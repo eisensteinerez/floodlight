@@ -108,28 +108,47 @@
     } catch { drawPlans(PLANNED, false) }
   }
 
-  /* ---------- verified performance: counts from the grader, published by sample size ---------- */
+  /* ---------- verified performance: counts from the grader, published by sample size ----------
+     Two records, never one number: game picks (match forecasts) and player props are different kinds of pick, so each
+     has its own count, its own sample-size tier (under 25: early results; 25 to 99: small sample; 100+: full) and its
+     own baseline: for game picks, always picking the market favourite over the same games; for props, the break-even
+     hit rate at the prices units are paid at. The range is the Wilson 95% interval (recordmath.js). */
+  const KINDS = [
+    ['games', 'matches', 'Game picks', 'Who wins a match, from our game model, locked at kick-off.'],
+    ['props', 'props', 'Player props', 'Over or under a player’s line, graded on the line it was published at.']];
+  function recordCard(s, [key, ck, name, line]) {
+    const R = window.flRecordMath, c = s[ck] || {}, r = (s.records || {})[key];
+    const won = r ? r.won : (c.won || 0), lost = r ? r.lost : (c.lost || 0), n = won + lost;
+    const id = `lpRec-${key}`, t = R ? R.tier(n) : n < 25 ? 'early' : n < 100 ? 'small' : 'full';
+    let body;
+    if (t === 'early') body = `<p class="lp-rec-tier">Early results</p><p>${n ? `${n} graded so far.` : 'None graded yet.'} A hit rate is published from 25 graded.</p>`;
+    else {
+      const iv = R && R.wilson(won, n), pc = v => `${Math.round(v * 100)}%`;
+      let base = '';
+      if (key === 'games') {
+        const f = r && r.fav;
+        base = !f || !f.n ? 'Always picking the market favourite: – (no market price was saved for these games)'
+          : f.n < 25 ? `Always picking the market favourite: – (${f.n} of these games had a saved market price; shown from 25)`
+          : `Always picking the market favourite: ${pc(f.won / f.n)} over the ${f.n} of these games with a saved market price`;
+      } else base = r && r.breakEven != null ? `Break-even at the saved prices: ${(r.breakEven * 100).toFixed(1)}% (${r.priced} priced)` : 'Break-even: – (no price was saved for these props)';
+      body = `<p class="lp-rec-tier">${t === 'small' ? 'Small sample' : 'Results'}</p>
+        <dl class="lp-recnums"><div><dt>Hits</dt><dd>${won}</dd></div><div><dt>Misses</dt><dd>${lost}</dd></div><div><dt>Hit rate</dt><dd>${pc(won / n)}</dd></div></dl>
+        <ul class="lp-recbase">${iv ? `<li>With ${n} graded, the hit rate is likely between ${pc(iv[0])} and ${pc(iv[1])}.</li>` : ''}<li>${esc(base)}</li></ul>
+        ${t === 'small' ? '<p class="lp-rec-note">A small sample: expect this to move a lot. Full reporting starts at 100.</p>' : ''}`;
+    }
+    return `<article class="lp-rec-k" aria-labelledby="${id}" data-rec="${key}" data-n="${n}"><h3 class="lp-rec-h" id="${id}">${name}</h3><p class="lp-rec-what">${line}</p>${body}</article>`;
+  }
   async function loadRecord() {
     const box = document.getElementById('lpRecord'); if (!box) return;
     let s;
     try { const r = await fetch('/api/grading/status', { credentials: 'same-origin' }); if (!r.ok) throw 0; s = await r.json() } catch { s = null }
     if (!s) { box.innerHTML = `<p class="lp-rec-empty">The pick record couldn’t be loaded just now. It is public to members in Pick history.</p>`; return }
     const sum = k => (s.matches?.[k] || 0) + (s.props?.[k] || 0);
-    const won = sum('won'), lost = sum('lost'), push = sum('push'), voided = sum('void'), corrected = sum('corrected');
-    const graded = won + lost + corrected, waiting = sum('published') + sum('locked') + sum('started') + sum('pending');
+    const push = sum('push'), voided = sum('void'), waiting = sum('published') + sum('locked') + sum('started') + sum('pending');
     const last = s.lastGraded ? new Date(s.lastGraded * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
-    let head, body;
-    if (graded < 25) {
-      head = 'Early results';
-      body = `<p>${graded ? `${graded} prediction${graded === 1 ? ' has' : 's have'} been graded so far.` : 'No prediction has been graded yet.'} That’s too few to say anything about accuracy, so we don’t publish a hit rate until at least 25 are graded.</p>`;
-    } else {
-      const rate = Math.round(won / (won + lost) * 100);
-      head = graded < 100 ? 'Results so far, small sample' : 'Results';
-      body = `<p>${graded < 100 ? `Only ${graded} graded predictions: a small sample, so expect this to move a lot. Full reporting starts at 100.` : 'Every graded prediction, including the misses. Past results don’t guarantee future ones.'}</p>
-        <dl class="lp-recnums"><div><dt>Hits</dt><dd>${won}</dd></div><div><dt>Misses</dt><dd>${lost}</dd></div><div><dt>Hit rate</dt><dd>${rate}%</dd></div>${corrected ? `<div><dt>Corrected</dt><dd>${corrected}</dd></div>` : ''}</dl>`;
-    }
-    box.innerHTML = `<h3 class="lp-rec-h">${head}</h3>${body}
-      <ul class="lp-recmeta"><li>${waiting} waiting for their games</li>${push + voided ? `<li>${push} pushes and ${voided} voided, not counted as hits or misses</li>` : ''}${last ? `<li>Last graded ${esc(last)}</li>` : ''}</ul>`;
+    box.innerHTML = `<div class="lp-rec-two">${KINDS.map(k => recordCard(s, k)).join('')}</div>
+      <p class="lp-rec-fine">Two separate records: a hit rate is never added up across game picks and player props. Past results don’t guarantee future ones.</p>
+      <ul class="lp-recmeta"><li>${waiting} waiting for their games</li>${push + voided ? `<li>${push} ${push === 1 ? 'push' : 'pushes'} and ${voided} voided, not counted as hits or misses</li>` : ''}${last ? `<li>Last graded ${esc(last)}</li>` : ''}</ul>`;
   }
 
   const FAQ = [
