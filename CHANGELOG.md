@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.30 · 8 December 2026
+
+"Admin mode" now shows only while the server confirms you're signed in as an admin. If you sign out in another tab, or your session ends while the page is open, Admin mode leaves as soon as you come back to the tab (or within 5 minutes), and the page shows you as signed out.
+
+Pull requests: [#131](https://github.com/eisensteinerez/floodlight/pull/131)
+
 ## v1.29 · 8 December 2026
 
 Floodlight is the new default theme: near-black layered surfaces, one amber accent, self-hosted Inter with tabular figures.
