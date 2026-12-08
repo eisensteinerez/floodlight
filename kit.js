@@ -11,6 +11,8 @@
      flKit.lineLab(el, o)             -> strip + chart + a line slider, wired: move the line and both follow
      flKit.skel(kind, n)              -> skeleton blocks the size of what will arrive
      flKit.state(o)                   -> empty, slow or failed: { kind, title, body, action: { label, attrs }, inline, center }
+     flKit.reliability(buckets, o)    -> the reliability diagram (said vs won per range, gap stems, a table): { id, min, table }
+     flKit.calGap(S, buckets, o)      -> the calibration gap tiles: overall gap, average gap per range, a computed verdict
    games: newest first, { v, opp, oppAbbr, date, home, min } as the market feed and labcore use. */
 (() => {
   const esc = s => (window.flCore?.esc ? flCore.esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
@@ -157,5 +159,56 @@
     return Array.from({ length: n }, (_, i) => `<span class="kit-skel is-${kind}" aria-hidden="true"${w ? ` style="width:${Array.isArray(w) ? w[i % w.length] : w}"` : ''}></span>`).join('');
   }
 
-  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced };
+  /* ---------- calibration: the reliability diagram and the calibration gap (Pick history, Predictions) ----------
+     buckets: [{ label, n, won, said, rate }] (said: the average chance we gave in the range; rate: the share that won).
+     One dot per range at (said, rate); the dashed diagonal is perfect calibration; a stem joins each dot to the
+     diagonal, so its length is that range's gap. Dot area follows n; under o.min (10) picks a dot is hollow and says
+     "too few". Every dot takes focus and reads its sentence; a table is one click away. */
+  function reliability(bs, o = {}) {
+    const MIN = o.min || 10, id = o.id || 'kit-rel', xs = (bs || []).filter(b => b.n);
+    if (!xs.length) return '';
+    const lowest = xs.some(b => b.said < 0.5) ? 0.3 : 0.5;
+    const W = 320, H = 248, L = 50, R = 14, T = 30, B = 40, x = v => L + (v - lowest) / (1 - lowest) * (W - L - R), y = v => T + (1 - v) * (H - T - B);
+    const maxN = Math.max(...xs.map(b => b.n)), rad = n => 5 + 9 * Math.sqrt(n / maxN);
+    const ticksX = [], ticksY = [0, 0.25, 0.5, 0.75, 1]; for (let v = lowest; v <= 1.0001; v += 0.1) ticksX.push(+v.toFixed(1));
+    const gapPts = b => Math.round((b.rate - b.said) * 100), sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const say = b => `${b.label}: we said ${pc(b.said)} on average, ${b.n >= MIN ? `${pc(b.rate)} won, a gap of ${sgn(gapPts(b))} points` : `${b.won} of ${b.n} won, too few to rate`}, ${b.n} ${b.n === 1 ? 'pick' : 'picks'}.`;
+    const ok = xs.filter(b => b.n >= MIN), big = ok.slice().sort((a, b) => b.n - a.n)[0];
+    const cap = big ? `Our ${big.label.replace('%', '')}% picks won ${pc(big.rate)} (n = ${big.n}). Dots below the line mean we were too confident; dots above it, too cautious. The stem from each dot to the line is its gap.`
+      : `No range has ${MIN} graded picks yet, so every dot is hollow. Dots below the line mean we were too confident.`;
+    const rows = xs.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="n">${b.n}</td><td class="n">${pc(b.said)}</td><td class="n">${b.n >= MIN ? pc(b.rate) : `${b.won} of ${b.n}`}</td><td class="n">${b.n >= MIN ? sgn(gapPts(b)) + ' pts' : 'too few'}</td></tr>`).join('');
+    return `<figure class="rel kit-rel" aria-labelledby="${id}-cap">
+      <div class="kit-gl-wrap"><svg class="rel-svg kit-rel-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Reliability diagram: the chance we gave against the share that won">
+        ${ticksY.map(v => `<line class="rel-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="rel-t" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${pc(v)}</text>`).join('')}
+        ${ticksX.map(v => `<text class="rel-t" x="${x(v)}" y="${H - B + 16}" text-anchor="middle">${pc(v)}</text>`).join('')}
+        <text class="rel-ax" x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Chance we gave</text>
+        <text class="rel-ax" transform="translate(11 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Share that won</text>
+        <line class="rel-diag" x1="${x(lowest)}" y1="${y(lowest)}" x2="${x(1)}" y2="${y(1)}"/><text class="rel-t rel-dl" x="${x(0.97)}" y="${y(0.97) - 8}" text-anchor="end">Perfect</text>
+        ${xs.map(b => { const cx = x(b.said), cy = y(b.rate), r = rad(b.n), few = b.n < MIN, dy = y(b.said);
+          return `<g class="rel-dot${few ? ' few' : ''}" tabindex="0" role="img" aria-label="${esc(say(b))}" data-n="${b.n}" data-r="${r.toFixed(1)}" data-gap="${few ? '' : gapPts(b)}"><title>${esc(say(b))}</title>
+            ${few || Math.abs(cy - dy) < r ? '' : `<line class="rel-stem" x1="${cx}" x2="${cx}" y1="${dy}" y2="${cy > dy ? cy - r : cy + r}"/>`}<circle class="rel-hit" cx="${cx}" cy="${cy}" r="${Math.max(r, 14)}"/><circle class="rel-c" cx="${cx}" cy="${cy}" r="${r.toFixed(1)}"/>
+            <text class="rel-n" x="${cx}" y="${cy > dy && !few ? cy + r + 13 : cy - r - 5}" text-anchor="middle">${few ? 'too few' : `n = ${b.n}`}</text></g>` }).join('')}
+      </svg></div>
+      <figcaption id="${id}-cap" class="kit-meta">${esc(cap)}</figcaption>
+      ${o.table === false ? '' : `<details class="kit-gl-tbl"><summary class="kit-meta">Show as a table</summary><table class="kit-table"><thead><tr><th scope="col">Range</th><th scope="col" class="n">Picks</th><th scope="col" class="n">We said</th><th scope="col" class="n">Won</th><th scope="col" class="n">Gap</th></tr></thead><tbody>${rows}</tbody></table></details>`}</figure>`;
+  }
+  /* The calibration gap in one line of tiles: actual minus stated over every graded pick (negative: too confident),
+     the average gap across the ranges weighted by picks (the expected calibration error, in points), and a verdict
+     computed from the Wilson range, never written by hand. S: { n, won, said } over graded picks; bs: buckets. */
+  function calGap(S, bs, o = {}) {
+    if (!S || !S.n || S.said == null) return '';
+    const MIN = o.min || 10, rate = S.won / S.n, gap = Math.round((rate - S.said) * 100), sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const rated = (bs || []).filter(b => b.n >= MIN), tot = rated.reduce((a, b) => a + b.n, 0);
+    const ece = tot ? Math.round(rated.reduce((a, b) => a + b.n * Math.abs(b.rate - b.said), 0) / tot * 100) : null;
+    const iv = window.flRecordMath?.wilson(S.won, S.n);
+    const v = !iv ? null : S.said > iv[1] ? ['over', 'Too confident', 'We said more than the range chance allows'] : S.said < iv[0] ? ['under', 'Too cautious', 'We said less than the range chance allows']
+      : ['ok', 'Within what chance allows', `With ${S.n} picks, ${pc(iv[0])} to ${pc(iv[1])} is likely`];
+    const tile = (k, val, sub, cls = '') => `<div class="kit-cal-t${cls}"><span class="kit-meta">${k}</span><b>${val}</b><small>${sub}</small></div>`;
+    return `<div class="kit-cal" role="group" aria-label="Calibration gap" data-gap="${gap}"${v ? ` data-verdict="${v[0]}"` : ''}>
+      ${tile('Calibration gap', `${sgn(gap)} pts`, `won ${pc(rate)} against the ${pc(S.said)} we said, ${S.n} picks`)}
+      ${tile('Average gap per range', ece == null ? '–' : `${ece} pts`, ece == null ? `shown once a range has ${MIN} picks` : `over ${rated.length} ${rated.length === 1 ? 'range' : 'ranges'} with ${MIN}+ picks`)}
+      ${v ? tile('Verdict', esc(v[1]), esc(v[2]), ` is-${v[0]}`) : ''}</div>`;
+  }
+
+  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced, reliability, calGap };
 })();
