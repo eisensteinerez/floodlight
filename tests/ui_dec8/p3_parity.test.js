@@ -13,6 +13,9 @@ const pin = (key, val) => { val = round(JSON.parse(JSON.stringify(val ?? null)))
 
 // every predictor on fixed standings, inside the real page: the page's own code, with its tables swapped for fixtures
 const PREDICT = () => {
+  // pinned with the game models' v2 changes and fitted stacks off (the code paths as pinned); the held-out switch-on
+  // (PR 115, model/params/flags.json and stack.json) is checked in tests/heldout_v2.test.js and p8_game_models
+  flModel.blend.setFlags(null); flModel.blend.setParams(null);
   const out = {}, keep = k => { const v = {}; for (const f of k) v[f] = undefined; return v };
   const pick = (P, ks) => P ? Object.fromEntries(ks.map(k => [k, P[k]])) : P;
   // soccer (index.html predict): a table where the home side is stronger

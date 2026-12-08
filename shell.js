@@ -234,7 +234,9 @@
     const k = current(), n = liveCount(), onSport = !pages()?.current() && !root.classList.contains('hub-on');
     root.classList.toggle('sport-on', onSport);
     const pg = pages()?.current(), v = (() => { try { return S.stack?.[S.stack.length - 1] } catch (e) { return null } })();
-    const profile = !!v && /player$/.test(v.type || '') && !!document.getElementById('sheet')?.classList.contains('open');
+    // a player profile counts only while it is on screen: one left behind Home or a page must not keep the sports row away
+    const shEl = document.getElementById('sheet');
+    const profile = !!v && /player$/.test(v.type || '') && !!shEl?.classList.contains('open') && shEl.getClientRects().length > 0 && !root.classList.contains('hub-on');
     const chrome = profile || pg === 'predictions' || pg === 'lab' ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
     if (root.dataset.chrome !== chrome) { root.dataset.chrome = chrome; if (chrome !== 'menu') spOpen(false) }
     spBtn.classList.toggle('on', chrome === 'menu' && onSport);
@@ -278,7 +280,12 @@
   function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"]'); if (!on || on === row._on) return; row._on = on;
     if (row.scrollWidth <= row.clientWidth) return; const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
     if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left - b.left - 24 }
-  let rowT = 0; const rows = () => { rowT = 0; document.querySelectorAll(ROWS).forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }) };
+  /* A table too wide for its box scrolls inside it; keyboard users reach it with Tab and scroll it with the arrow keys,
+     and a screen reader hears what it is. Only while it actually overflows. */
+  function tableScroll(w) { const over = w.scrollWidth > w.clientWidth + 1;
+    if (over && !w.dataset.sc) { w.dataset.sc = '1'; w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', `${(w.querySelector('caption')?.textContent || w.querySelector('th')?.textContent || 'Table').trim().replace(/\s+/g, ' ').slice(0, 80)}, scrolls sideways`) }
+    else if (!over && w.dataset.sc) { delete w.dataset.sc; w.removeAttribute('tabindex'); w.removeAttribute('role'); w.removeAttribute('aria-label') } }
+  let rowT = 0; const rows = () => { rowT = 0; document.querySelectorAll(ROWS).forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); document.querySelectorAll('.tbx-wrap').forEach(w => { if (w.offsetParent) tableScroll(w) }) };
   new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed'] }); addEventListener('resize', rows); rows();
   // the page redraws through render(); follow it, and anything else that changes what is showing
   if (typeof window.render === 'function') { const r = window.render; window.render = function () { const out = r.apply(this, arguments); queueMicrotask(sync); return out } }
@@ -293,5 +300,28 @@
   const quiet = rootEl => { for (const s of (rootEl.querySelectorAll ? rootEl.querySelectorAll('svg:not([aria-hidden]):not([role]):not([aria-label])') : [])) if (!s.querySelector('title')) s.setAttribute('aria-hidden', 'true') };
   let qT = 0; new MutationObserver(() => { if (qT) return; qT = requestAnimationFrame(() => { qT = 0; quiet(document.body) }) }).observe(document.body, { childList: true, subtree: true });
   quiet(document.body);
+  /* A new screen (a link, Back or Forward, or a typed address): once it has drawn, focus moves to its heading and a
+     polite line names it, so a screen reader hears where it landed and Tab starts from the top of the new content.
+     Left alone when the screen has already put focus inside itself (the Lab's search box), or a dialog is open. */
+  { const say = document.createElement('div'); say.className = 'sr-only'; say.id = 'routeSay'; say.setAttribute('role', 'status'); say.setAttribute('aria-live', 'polite'); document.body.append(say);
+    let was = location.hash, t = 0;
+    const heading = () => { const scope = document.querySelector('.flpage:not([hidden])') || document.querySelector('main.shell'); if (!scope) return null;
+      for (const sel of ['h1', '.pg-title', 'h2']) { const h = [...scope.querySelectorAll(sel)].find(x => x.offsetParent && !x.closest('[hidden],[aria-hidden="true"],.sr-only')); if (h) return h } return null };
+    const settle = () => { const a = document.activeElement, main = document.querySelector('main.shell');
+      if ([...document.querySelectorAll('[role="dialog"]:not([hidden]), dialog[open]')].some(d => d.offsetParent || d.getClientRects().length)) return;
+      const kept = a && a !== document.body && main?.contains(a) && !a.closest('[data-page],.tb-sports,.flmenu');
+      if (!kept) { const h = heading(); if (h) { if (!h.hasAttribute('tabindex')) { h.setAttribute('tabindex', '-1'); h.dataset.routeFocus = '' } h.focus({ preventScroll: true }) } }
+      const name = document.title.replace(/\s*·\s*Floodlight$/, '').trim() || 'Home'; say.textContent = ''; setTimeout(() => { say.textContent = `${name} page` }, 40) };
+    const moved = () => { if (location.hash === was) return; was = location.hash; if (/^#\/(go|join|match)\//.test(was)) return; clearTimeout(t); t = setTimeout(settle, 300) };
+    addEventListener('hashchange', moved); addEventListener('popstate', moved); document.addEventListener('fl:page', moved) }
+  /* Rows of buttons marked as a toolbar, and the day strip: the arrow keys (and Home, End) move along the row. Tab
+     still reaches each button too. A row with its own arrow handling (the date pages, tabs) is left to it. */
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(ev.key)) return;
+    const row = ev.target.closest?.('[role="toolbar"], .fld-track'); if (!row || ev.target.matches('input,select,textarea')) return;
+    const bs = [...row.querySelectorAll('button:not([disabled])')].filter(b => b.offsetParent), i = bs.indexOf(ev.target); if (i < 0) return;
+    const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : Math.max(0, Math.min(bs.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));
+    ev.preventDefault(); bs[j].focus(); bs[j].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  });
   window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu };
 })();

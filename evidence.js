@@ -218,7 +218,7 @@
     const lastDate = gs.find(g => g.date)?.date, rest = p.start && lastDate ? Math.max(0, Math.floor((+p.start - lastDate) / 864e5)) : null;
     const expMin = m5 && mins.length >= 5 ? tile('Expected minutes', fmt(Math.round(m5)), `Last-5 average${mAll ? ` · ${fmt(Math.round(mAll))} over the log` : ''}`) : '';
     const restT = rest != null ? tile('Rest', rest === 0 ? 'Same day' : `${rest} ${rest === 1 ? 'day' : 'days'}`, `Since his last game${rest <= 1 && DAILY.has(p.sport) && p.sport !== 'mlb' ? ' · back-to-back' : ''}`) : '';
-    return `${warn}<div class="ev-tiles">${tile('Floodlight’s chance', `${pct(p.ours)}%`, `Our projection · likely ${pct(R.lo)}–${pct(R.hi)}%`)}${tile('Market’s chance', p.market == null ? '–' : `${pct(p.market)}%`, p.market == null ? 'No two-sided price' : 'From the price, margin taken out')}${h10 ? tile('Hit rate', `${h10.h} of ${h10.n}`, `${esc(h10.label.toLowerCase())}, what happened`) : ''}
+    return `${warn}<div class="ev-tiles">${tile('Floodlight chance', `${pct(p.ours)}%`, `Our projection · likely ${pct(R.lo)}–${pct(R.hi)}%`)}${tile('Market chance', p.market == null ? '–' : `${pct(p.market)}%`, p.market == null ? 'No two-sided price' : 'From the price, margin taken out')}${h10 ? tile('Hit rate', `${h10.h} of ${h10.n}`, `${esc(h10.label.toLowerCase())}, what happened`) : ''}
         ${p.yes ? '' : tile('We project', fmt(Math.round(p.mu * 10) / 10), `Line ${fmt(p.line)}${p.sd ? ` · usually ${fmt(Math.max(0, Math.round((p.mu - p.sd) * 10) / 10))} to ${fmt(Math.round((p.mu + p.sd) * 10) / 10)}` : ''}`)}</div>
       ${sec('What these numbers mean', three(p, R, h10))}
       ${expMin || restT ? `<div class="ev-tiles">${expMin}${restT}</div>` : ''}
@@ -291,7 +291,7 @@
       R && R.model != null ? `Our model on its own says ${pct(R.model)}%; the market says ${p.market != null ? pct(p.market) + '%' : 'nothing yet'}. The number shown sits between them.` : '',
       last.weather ? `Weather at the last check: ${last.weather}.` : '',
       last.ai ? 'A news check was included.' : 'No news check was run for this match: late injuries and team news are not in it unless the book has priced them.'].filter(Boolean);
-    return `<div class="ev-tiles">${tile(`Floodlight: ${esc(pickName)}${k === 'draw' ? '' : ' to win'}`, `${pct(p.ours)}%`, R ? `Our forecast · range ${pct(R.lo)}–${pct(R.hi)}%` : 'Our forecast')}${tile('Market’s chance', p.market == null ? '–' : `${pct(p.market)}%`, p.market == null ? 'No price saved' : 'From the price, margin taken out')}${proj}</div>
+    return `<div class="ev-tiles">${tile(`Floodlight: ${esc(pickName)}${k === 'draw' ? '' : ' to win'}`, `${pct(p.ours)}%`, R ? `Our forecast · range ${pct(R.lo)}–${pct(R.hi)}%` : 'Our forecast')}${tile('Market chance', p.market == null ? '–' : `${pct(p.market)}%`, p.market == null ? 'No price saved' : 'From the price, margin taken out')}${proj}</div>
       ${sec('Every outcome', bars)}
       ${sec('What moved this forecast', trail, snaps.length > 1 ? `${snaps.length} forecasts saved. Since the first, our number for ${esc(pickName)} has ${delta === 0 ? 'not moved' : `moved ${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'point' : 'points'}`}.` : 'Only one forecast has been saved so far, so there is no movement to show yet.')}
       ${moved_(p)}

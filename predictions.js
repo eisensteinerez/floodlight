@@ -268,8 +268,8 @@
 
   /* ---------- the page ---------- */
   const DEFS = `<dl class="pd-dl">
-        <div><dt>Floodlight’s chance</dt><dd>Our projection for this side of the line, from past games with the recent ones counting more. It is the number we stand behind.</dd></div>
-        <div><dt>Market’s chance</dt><dd>What the app’s price says, with its margin taken out. Shown only where an app posts both sides.</dd></div>
+        <div><dt>Floodlight chance</dt><dd>Our projection for this side of the line, from past games with the recent ones counting more. It is the number we stand behind.</dd></div>
+        <div><dt>Market chance</dt><dd>What the app’s price says, with its margin taken out. Shown only where an app posts both sides.</dd></div>
         <div><dt>Hit rate</dt><dd>What actually happened: how often this side came in over recent games. It feeds our chance but is not the same thing.</dd></div>
         <div><dt>Raw and supported edge</dt><dd><span class="pd-short">In short: the raw edge is the gap between our chance and the market’s. The supported edge is that gap cut down by what stands behind it.</span><details class="pd-how"><summary>How it is calculated</summary>The cut depends on how many games, how recent, whether the matchup is confirmed, the injury report, role and minutes, how fresh the price is and how many providers post it. The board ranks by supported edge; each pick’s evidence shows both and why they differ.</details></dd></div>
         <div><dt>Things to weigh</dt><dd>A card shows the most important one, such as Small sample · 7 games. Open the pick to read every one.</dd></div>
@@ -502,7 +502,7 @@
         <span class="pd-tags">${badge}</span>
         <div class="pd-edge" title="${p.edge == null ? 'No market price' : `Raw edge ${edgeTxt(p.edge)}, supported edge ${sedgeTxt}`}"><span class="lb">Edge</span><b class="num">${sedgeTxt}</b>${p.edge == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">supported; raw edge ${edgeTxt(p.edge)}</span>`}</div>
         <button type="button" class="ib solid pd-add" data-pdadd="${esc(p.id)}" data-fk="add-${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)}, ${esc(p.text)}, ${on ? 'from' : 'to'} your slip">${ic(on ? 'check' : 'plus', 20)}</button></div>
-      <dl class="pd-bars">${bar('Floodlight’s chance', p.ours, 'ours')}${bar('Market’s chance', p.market, 'mkt')}
+      <dl class="pd-bars">${bar('Floodlight chance', p.ours, 'ours')}${bar('Market chance', p.market, 'mkt')}
         ${hitRow(p)}${gradeRow(p)}</dl>
       ${(p.av && p.av.tag == null && p.av.avail !== 'Not checked') || W.length || lk ? `<p class="pd-ctx pd-warn1">${p.av && p.av.tag == null && p.av.avail !== 'Not checked' ? `<span class="pd-av ok">${esc(p.av.avail)}</span>` : ''}${W.length ? `<span class="pd-w1" title="${esc(W[0][1])}">${WARN_IC}<span>${esc(W[0][0])}</span><span class="sr-only">: ${esc(W[0][1])}</span></span>${W.length > 1 ? `<span class="pd-wmore">+${W.length - 1} additional ${W.length === 2 ? 'risk' : 'risks'}</span>` : ''}` : ''}${lk ? lockTag(lk) : ''}</p>` : ''}
       ${mv || fol || multi ? `<div class="pd-meta">${mvTag}${fol ? `<span class="pl pd-fol">${ic('star', 14)}Following${fol.alert != null ? ` · alert at ${edgeTxt(fol.alert)}` : ''}</span>` : ''}${multi ? `<p class="pd-lines"><span class="lb">Lines posted</span>${lines.map(o => `<span class="pd-ln${o.line === p.line ? ' on' : ''}">${esc(BOOK[o.book] || o.book)} <b class="num">${fmtL(o.line)}</b></span>`).join('')}</p>` : ''}</div>` : ''}
@@ -797,7 +797,7 @@
     const cold = window.flEdge ? window.flEdge.cold((L.open || []).filter(p => p.type === 'prop'), 3) : [];
     return `<section class="card pd-fade" aria-label="Fade list"><div class="sec-h"><h2>Fade list</h2><span class="lb">The coldest players tonight</span></div>
       ${cold.length ? cold.map(p => `<button type="button" class="rw" data-pdlab="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" data-fk="fade-${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${esc(`${p.label} · line ${window.flEdge.fmt(p.line)}`)}</small></span>${window.flHeat.badge(p.heat)}</button>`).join('')
-        : `<p class="lb">${P.loading ? 'Loading…' : 'Nobody with a line posted tonight reads cold. A player lands here when their heat reading is under 40.'}</p>`}</section>`;
+        : `<p class="lb"${P.loading ? ' role="status"' : ''}>${P.loading ? 'Loading…' : 'Nobody with a line posted tonight reads cold. A player lands here when their heat reading is under 40.'}</p>`}</section>`;
   }
   /* the picks you follow: their edge now, or where they went */
   function followCard() {

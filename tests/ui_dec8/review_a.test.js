@@ -63,12 +63,12 @@ let B;
     assert.strictEqual(r.skl, 0, 'still grey: ' + r.txt); assert.match(r.txt, /No hot reads yet today/); assert.match(r.txt, /Check back after lines post/); assert.ok(r.link, 'no link to the Lab');
     await shot(p, 'review-a-home-hot-empty-1280'); assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
-  for (const w of [1280, 390]) await t(`${w} Lab "Start with tonight's hottest" with the lines never answering: an empty state after 8 s`, async () => {
+  for (const w of [1280, 390]) await t(`${w} Lab "Start with tonight's hottest" with the lines never answering: a slow state with Try again after 8 s (audit L3: not "No hot reads", which reads as an empty day)`, async () => {
     const p = await B.page(w, '#/lab', { role: 'admin', clock: Date.now(), before: ctx => ctx.route(/\/api\/(markets|lab\/board|dfs|props)/, never) });
     await p.waitForSelector('#labStart', { timeout: 10000 });
     await p.clock.fastForward(8500); await p.waitForTimeout(600);
     const r = await p.evaluate(() => { const h = document.getElementById('labStart'); return { skl: h.querySelectorAll('.skl').length, txt: h.innerText, btn: !!h.querySelector('[data-labtool="props"]') } });
-    assert.strictEqual(r.skl, 0, 'still grey: ' + r.txt); assert.match(r.txt, /No hot reads yet today/); assert.ok(r.btn, 'no way to Prop Explorer');
+    assert.strictEqual(r.skl, 0, 'still grey: ' + r.txt); assert.match(r.txt, /taking longer than expected/); assert.ok(!/No hot reads/.test(r.txt), 'a silent source is not an empty day'); assert.ok(r.btn, 'no way to Prop Explorer'); assert.ok(await p.evaluate(() => !!document.querySelector('#labStart [data-labretry]')), 'no Try again');
     await shot(p, `review-a-lab-start-empty-${w}`); assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

@@ -426,9 +426,9 @@
     const n = (p.games || []).filter(x => x.v != null).length;
     return `<dl class="rp-nums">
       <div><dt>Floodlight chance</dt><dd class="fig num">${pct(p.ours)}</dd></div>
-      <div><dt>Supported edge</dt><dd class="fig num">${p.sedge == null ? '–' : K.signed(p.sedge)}</dd>${p.sedge == null ? '<small class="lb">No market price, so no edge</small>' : ''}</div>
-      <div><dt>Evidence quality</dt><dd class="fig">${g ? g.grade : '–'}</dd>${g ? `<small class="lb">${esc(g.word)}</small>` : ''}</div>
-      <div><dt>Sample</dt><dd class="fig num">${n}</dd><small class="lb">${n === 1 ? 'game' : 'games'} on record</small></div></dl>`;
+      <div><dt>Supported edge</dt><dd class="fig num">${p.sedge == null ? '–' : K.signed(p.sedge)}</dd>${p.sedge == null ? '<dd class="dd-n"><small class="lb">No market price, so no edge</small></dd>' : ''}</div>
+      <div><dt>Evidence quality</dt><dd class="fig">${g ? g.grade : '–'}</dd>${g ? `<dd class="dd-n"><small class="lb">${esc(g.word)}</small></dd>` : ''}</div>
+      <div><dt>Sample</dt><dd class="fig num">${n}</dd><dd class="dd-n"><small class="lb">${n === 1 ? 'game' : 'games'} on record</small></dd></div></dl>`;
   }
   function edgeBox(p) {
     if (p.edge == null) return '';

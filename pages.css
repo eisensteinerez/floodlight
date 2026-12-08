@@ -223,6 +223,9 @@ html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--fo
 .lab-tool-i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);color:var(--accent)}
 .lab-tool[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow-card)}
 .lab-ws{display:grid;gap:14px;scroll-margin-top:12px;min-width:0}
+/* Prop Explorer on its own page (#/lab/explorer): the Lab's sections step aside, so it is one page with a way back */
+#pg-lab.lab-solo > :not(.lab-ws){display:none!important}
+.lab-back{justify-self:start;min-height:44px}
 .lab-ws[hidden],.lab-frame[hidden],.lab-classic[hidden],.lab-toolws[hidden],.lab-start[hidden]{display:none}
 .lab-ws-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
 .lab-ws-t h2{font-size:clamp(26px,3.2vw,40px);line-height:1.05;outline:0}
@@ -2347,7 +2350,7 @@ button.gx-evb{cursor:pointer}
 .gx-verdict b{display:block;color:var(--text)}
 .gx-pnote{margin:10px 0 0}
 /* headings that receive focus when a view opens (match centre, profiles, pages): the reader moves there; no ring on a heading */
-:is(#gxTitle,.pfh-name,.pg-title,.flpage h1,#sheet h1,#sheet h2)[tabindex="-1"]:focus{outline:none}
+:is(#gxTitle,.pfh-name,.pg-title,.flpage h1,#sheet h1,#sheet h2,[data-route-focus])[tabindex="-1"]:focus{outline:none}
 .gx-follow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .gx-follow .cx{display:inline-flex;align-items:center;gap:6px}
 .gx-follow .cx[aria-pressed="true"] svg{fill:currentColor}
@@ -2741,6 +2744,7 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .rp-nums>div{padding:12px;border-radius:var(--radius-tile);border:1px solid var(--border);background:var(--surface-2);min-width:0}
 .rp-nums dt{font:600 12px/1.2 var(--font-body);color:var(--muted)}
 .rp-nums dd{margin:6px 0 2px;font-size:28px}
+.rp-nums dd.dd-n,.rp-mini dd.dd-n{margin:0;font-size:inherit;line-height:1.3}
 .rp-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rp-acts .lk{margin:0 0 0 auto}
 .rp-sec{display:grid;gap:10px}
@@ -3773,7 +3777,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
   .px-t .px-when{grid-area:when;align-self:center}.px-t .px-bk{grid-area:bk;text-align:right;align-self:center}
   html:root[data-theme] .px-t .px-gc,html:root[data-theme] .px-t .px-bk{grid-column:auto}
   .px-t .px-hr{text-align:left}
-  .px-t .px-hr .kit-hr{display:grid;width:100%;box-sizing:border-box;justify-items:start;grid-template-columns:auto 1fr;column-gap:6px;align-items:baseline}
+  .px-t .px-hr .kit-hr{display:flex;flex-wrap:wrap;width:100%;box-sizing:border-box;justify-content:space-between;column-gap:6px;align-items:baseline}
   .px-t .px-hr .kit-hr-f{justify-self:end}
   html:root[data-theme] .px-t td.px-hr::before{content:attr(data-k);display:block;margin-bottom:2px;font:var(--k-w-strong) var(--k-fs-2xs)/1.2 var(--k-font);color:var(--k-ink-3)}
   html:root[data-theme] .px-t td.px-gc::before{display:none}

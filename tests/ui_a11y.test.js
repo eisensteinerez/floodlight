@@ -158,7 +158,7 @@ const UNNAMED = () => {
   });
   await t('15 spoiler-free: a hidden score is said in words, never as a dash', async () => {
     const p = await page(390, 844, false, '#/live'); await p.evaluate(() => window.flMC.setSpoilAll(true)); await p.waitForTimeout(400);
-    assert.ok(await p.evaluate(() => [...document.querySelectorAll('#pg-live [data-live]')].some(b => /score hidden by spoiler-free mode/.test(b.getAttribute('aria-label') || ''))), 'live games say why the score is hidden');
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll('#pg-live [data-live]')].some(b => /score hidden by spoiler-free mode/.test(b.getAttribute('aria-label') || b.querySelector(':scope > .sr-only')?.textContent || ''))), 'live games say why the score is hidden');
     await openGame(p);
     assert.ok(/score hidden by spoiler-free mode/i.test(await p.textContent('#gxTitle')), 'the match centre title says why');
     assert.strictEqual(await p.evaluate(() => [...document.querySelectorAll('.gx-sc')].filter(b => b.textContent.trim() === '–').length), 0, 'no bare dash');
