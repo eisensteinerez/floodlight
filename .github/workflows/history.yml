@@ -1,0 +1,27 @@
+# Past results for the held-out backtest (tools/heldout_v2.mjs): fetches ESPN's scoreboards (the site's own source)
+# and keeps them as a build artifact named "history". It runs here because the cloud sessions' proxy blocks ESPN.
+# Runs on a pull request that changes the fetcher or this file, or by hand.
+name: History
+on:
+  pull_request:
+    paths:
+      - tools/fetch_history.py
+      - .github/workflows/history.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tools/fetch_history.py --out history
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history
+          path: history/
+          retention-days: 30
