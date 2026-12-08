@@ -57,6 +57,12 @@
   /* ---------- markup ---------- */
   /* o = { key, home:{name,short,logo,col}, away:{…}, probs:{home,draw?,away}, pick:'home'|'draw'|'away', pickLabel, line, conf:'Strong'|'Lean'|'Toss-up', tag,
            score:[h,a], scoreNote, extra:[{v,l}], factors:[{ico,title,text,side}], my, final:{actual, text}, pickAttr: side => 'data-…', hint } */
+  /* the pick's three numbers kept apart (Prompt 8): what the model alone says, what the market says, and the gap in
+     points. A "Model vs market" or "In line with the market" tag only when a threshold was fitted on graded games
+     (model/blend.js gapTag); with none, no tag. o.split = { model, market, gap } for the picked side. */
+  const splitLine = o => { const s = o.split; if (!s || typeof s.model !== 'number' || o.final) return '';
+    const tag = s.gap != null && window.flModel?.blend ? window.flModel.blend.gapTag(o.splitKey || '', s.gap) : null, sg = g => g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
+    return `<p class="pr-note pr-split" title="Model: our numbers alone, before the market is blended in. Market: the betting market's chance with the margin removed. Gap: the difference in points.">Model ${pc(s.model)}% · ${typeof s.market === 'number' ? `Market ${pc(s.market)}% · Gap ${sg(s.gap)}` : 'No market price yet'}${tag ? ` · <b>${esc(tag)}</b>` : ''}</p>` };
   window.flPred = function (o) {
     const three = o.probs.draw != null, sides = [['home', o.home.short || o.home.name, o.home.col || 'var(--muted)']].concat(three ? [['draw', 'Draw', 'var(--line-2)']] : [], [['away', o.away.short || o.away.name, o.away.col || 'var(--muted)']]);
     if (o.flip) sides.reverse();           // American sports list the away team first
@@ -91,7 +97,7 @@
       <div class="pr-factors">${o.factors.map((f, i) => `<div class="pr-f${f.side ? ' ' + f.side : ''}" style="--i:${i};--c:${f.side === 'home' ? o.home.col : f.side === 'away' ? o.away.col : 'var(--line-2)'}"><span class="pr-fi">${ico(f.ico)}</span><div><b>${esc(f.title)}</b><p>${esc(f.text)}</p></div></div>`).join('')}</div>` : '';
     return `<fl-pred class="pr" data-k="${esc(o.key || '')}" style="--hc:${L.col || 'var(--muted)'};--ac:${R.col || 'var(--muted)'}">
       <div class="pr-card pr-verdict"><div class="pr-vh"><div class="pr-v"><small class="pr-k">${esc(post ? 'Pre-game prediction' : 'Floodlight prediction')}${o.tag || ''}</small>
-          <h4>${esc(head)}</h4>${sub ? `<p>${esc(sub)}</p>` : ''}${post ? `<span class="pr-out ${called ? 'ok' : 'miss'}">${outText}${o.final.text ? ' · ' + esc(o.final.text) : ''}</span>` : ''}</div>
+          <h4>${esc(head)}</h4>${sub ? `<p>${esc(sub)}</p>` : ''}${splitLine(o)}${post ? `<span class="pr-out ${called ? 'ok' : 'miss'}">${outText}${o.final.text ? ' · ' + esc(o.final.text) : ''}</span>` : ''}</div>
         <span class="pr-conf ${lvl}" title="How far our pick stands clear of the other results">${esc(o.conf === 'Toss-up' ? 'Toss-up' : o.conf + ' pick')}</span></div>${picks}</div>
       <div class="pr-row">${board}${crowd}</div>${factors}</fl-pred>`;
   };
