@@ -140,9 +140,10 @@ def receipt_ok(r):
 # ---------- what the model alone said (Prompt 6) ----------
 # Kept on the pick as "modelInfo", beside the receipt and never inside it, so every receipt published before keeps its
 # fingerprint. model_prob is the model on its own, market_prob the market's no-vig chance (with who priced it and
-# when), blended_prob the number the page showed, close_market_prob the market's last chance before the start.
+# when), blended_prob the number the page showed, close_market_prob the market's last chance before the start, and
+# raw_prob the shown number before the calibration layer (model/calibrate.js, calibration.py; None when no map applied).
 # All optional: a pick saved before Prompt 6 has no modelInfo, and nothing is backfilled.
-MODEL_INFO_FIELDS = ("model_version", "model_prob", "market_prob", "market_provider", "market_at", "blended_prob", "close_market_prob", "close_at")
+MODEL_INFO_FIELDS = ("model_version", "model_prob", "market_prob", "market_provider", "market_at", "blended_prob", "close_market_prob", "close_at", "raw_prob")
 
 
 def _p(v):
@@ -151,7 +152,7 @@ def _p(v):
 
 def model_info(**f):
     out = {k: f.get(k) for k in MODEL_INFO_FIELDS}
-    for k in ("model_prob", "market_prob", "blended_prob", "close_market_prob"):
+    for k in ("model_prob", "market_prob", "blended_prob", "close_market_prob", "raw_prob"):
         out[k] = _p(out[k])
     for k in ("market_at", "close_at"):
         out[k] = int(out[k]) if isinstance(out[k], (int, float)) and not isinstance(out[k], bool) and out[k] > 0 else None

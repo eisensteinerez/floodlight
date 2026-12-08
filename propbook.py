@@ -145,7 +145,9 @@ def _extra(p):
             "grade": p["grade"] if p.get("grade") in ("A", "B", "C", "D") else None, "providerMarketId": _ident(p.get("providerMarketId"), 60),
             "verifiedAt": None if va is None else int(va / 1000 if va > 1e11 else va),
             # Prompt 6: which model said it, and what it said on its own (the page's "ours" is the meter alone, with no market in it)
-            "modelVersion": _ident(p.get("modelVersion"), 40), "modelProb": _num(p.get("modelProb"), 0, 1), "blendedProb": _num(p.get("blendedProb"), 0, 1)}
+            "modelVersion": _ident(p.get("modelVersion"), 40), "modelProb": _num(p.get("modelProb"), 0, 1), "blendedProb": _num(p.get("blendedProb"), 0, 1),
+            # the meter's chance before the calibration layer (model/calibrate.js), only when a fitted map moved it
+            "rawProb": _num(p.get("rawProb"), 0, 1)}
 
 
 BOOK_NAME = {"prizepicks": "PrizePicks", "sleeper": "Sleeper", "underdog": "Underdog"}
@@ -204,7 +206,7 @@ def seen(picks, now=None):
                                  model_version=p.get("modelVersion"), model_prob=p["modelProb"] if p.get("modelProb") is not None else p["ours"],
                                  market_prob=p["market"], market_provider=p.get("provider") or ", ".join(BOOK_NAME.get(b, b) for b in p["books"]) or None,
                                  market_at=p.get("verifiedAt") or now, blended_prob=p["blendedProb"] if p.get("blendedProb") is not None else p["ours"],
-                                 close_market_prob=p["market"], close_at=now)}
+                                 close_market_prob=p["market"], close_at=now, raw_prob=p.get("rawProb"))}
                 if p.get("event"):
                     BOOK[key]["event"] = p["event"]
                 new += 1
@@ -361,7 +363,8 @@ def entries(limit=2000, since=None, receipts=False, tests=False, now=None):
                     _state["dirty"] = True
                 rc = e.get("receipt")
                 r.update({"first": f, "close": e.get("close"), "readings": e.get("readings") or [f], "source": e.get("source"), "calc": e.get("calc"),
-                          "corrections": e.get("corrections") or [], "receipt": rc, "receiptOk": gradebook.receipt_ok(rc), "grading": gradebook.grading(e)})
+                          "corrections": e.get("corrections") or [], "receipt": rc, "receiptOk": gradebook.receipt_ok(rc), "grading": gradebook.grading(e),
+                          "modelInfo": e.get("modelInfo")})
             if e.get("test"):
                 r["test"] = True
             out.append({**r, "key": e["key"], "sport": e["sport"], "player": e["player"], "team": e.get("team"), "opp": e.get("opp"), "k": e["k"],

@@ -92,8 +92,8 @@
         provider: (p.books || []).map(b => BOOK[b] || b).join(', '), sedge: p.sedge, lo: R ? +R.lo.toFixed(3) : null, hi: R ? +R.hi.toFixed(3) : null,
         sources: [ev.verified === 'schedule' ? 'ESPN schedule' : 'Provider schedule', 'ESPN game log', ...(p.books || []).map(b => BOOK[b] || b), ...(p.av?.lv && p.av.lv !== 'unknown' ? ['ESPN injury report'] : [])],
         injury: p.av?.report || '', lineup: p.av?.start || '', verifiedAt: p.at || now, tz: P.tz,
-        // which model made "ours" (the meter alone; the market is not mixed in), saved beside the receipt (Prompt 6)
-        modelVersion: window.flMeter?.VERSION || '', modelProb: +p.ours.toFixed(3), blendedProb: +p.ours.toFixed(3) });
+        // which model made "ours" (the meter alone; the market is not mixed in), saved beside the receipt (Prompt 6); raw: before calibration
+        modelVersion: p.modelVersion || window.flMeter?.VERSION || '', modelProb: +(p.raw ?? p.ours).toFixed(3), blendedProb: +p.ours.toFixed(3), rawProb: p.raw == null ? null : +p.raw.toFixed(3) });
     }
     for (let i = 0; i < out.length; i += 120)
       fetch('/api/props/seen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ props: out.slice(i, i + 120) }) }).catch(() => {});
