@@ -63,10 +63,61 @@
     // and score it summarises are hidden from screen readers so nothing is said twice. Anything extra under the card
     // (prices, the reason it is listed) is still read after it.
     const hide = o.label ? ' aria-hidden="true"' : '';
+    if (o.gc) return gameCard(o, hide);
     return `<button class="m mx ${o.state === 'in' ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre'}${o.cls ? ' ' + o.cls : ''}" ${o.attrs || ''} style="${colours(o)}">${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
       <span class="mx-top"${hide}>${badge(o)}${o.lg ? `<span class="mx-lg">${esc(o.lg)}</span>` : ''}${o.tv ? `<span class="mx-tv" title="${esc(o.tv)}">${TV}<span class="mx-tvn">${esc(o.tv)}</span></span>` : ''}</span>
       <span class="mx-main"${hide}>${side(o.a)}${middle(o)}${side(o.b)}</span>${o.extra ? `<span class="mx-x">${o.extra}</span>` : ''}</button>`;
   };
+
+  /* The game card of the sport pages (o.gc): the same facts as the standard card, drawn large. Both teams' colours come
+     in from the sides, the score is the biggest thing on it, a live game carries a pulsing dot beside its clock, and a
+     thin bar along the bottom splits the win chance (o.sliver: { a, d, b }, each 0 to 1, or left out when nobody has
+     priced it). Under the card, Floodlight's pick (o.pick: { name, tag, tone: 'hi' | 'mid' | 'lo', model, market,
+     hit, href, said }): the confidence tag in the accent, the model's chance beside the market's, and a link to that
+     game's props in the Lab. Model and market are whatever the sport hands over; a figure it doesn't have is not drawn. */
+  const pc = v => Math.round(v * 100);
+  function sliver(o) {
+    const s = o.sliver; if (!s || !(s.a > 0) || !(s.b > 0)) return '';
+    return `<span class="gc-sliver" aria-hidden="true" title="${esc(s.title || 'Win chance')}"><i class="a" style="flex:${s.a}"></i>${s.d > 0 ? `<i class="d" style="flex:${s.d}"></i>` : ''}<i class="b" style="flex:${s.b}"></i></span>`;
+  }
+  function pickStrip(p) {
+    if (!p) return '';
+    const bar = (label, v, k) => v == null ? '' : `<span class="gc-bar ${k}"><em>${label}</em><i><u style="width:${Math.max(2, Math.min(100, pc(v)))}%"></u></i><b class="num">${pc(v)}%</b></span>`;
+    const res = p.hit == null ? '' : `<span class="gc-tag ${p.hit ? 'hit' : 'miss'}">${p.hit ? 'Hit' : 'Miss'}</span>`;
+    const body = `<span class="gc-pk"><span class="gc-tag ${esc(p.tone || 'lo')}">${esc(p.tag || 'Pick')}</span>${res}<b>${esc(p.name || '')}</b></span><span class="gc-mm">${bar('Model', p.model, 'mdl')}${bar('Market', p.market, 'mkt')}</span>`;
+    return p.href ? `<a class="gc-pick" href="${esc(p.href)}" aria-label="${esc((p.said || p.name || 'Pick') + '. ' + (p.hrefLabel || 'Open the props for this game in the Lab'))}">${body}<span class="gc-go" aria-hidden="true">Props<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`
+      : `<div class="gc-pick"${p.said ? ` role="note" aria-label="${esc(p.said)}"` : ''}>${body}</div>`;
+  }
+  function gameCard(o, hide) {
+    const st = o.state === 'in' ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre';
+    const top = o.state === 'in' ? `<span class="gc-live"><i></i>${esc(o.spoil ? 'Live' : o.clock || 'Live')}</span>` : o.state === 'post' ? `<span class="gc-st">${esc(o.final || 'Final')}</span>` : `<span class="gc-st">${esc(o.note || 'Upcoming')}</span>`;
+    const team = t => `<span class="gc-t${t.lose ? ' lose' : ''}">${logo({ ...t, onerr: `data-name="${esc(t.name)}"` }, 'gc-logo')}<span class="gc-n">${t.rank ? `<em class="mx-rk">#${esc(String(t.rank).replace(/^#/, ''))}</em>` : ''}${esc(t.name)}</span>${t.record ? `<small class="gc-rec">${esc(t.record)}</small>` : ''}</span>`;
+    let mid;
+    if (o.state === 'pre') { const cd = o.date && !o.note ? untilText(+o.date) : '';
+      mid = `<span class="gc-mid pre"><b class="gc-time num">${o.time ? esc(o.time) : o.date ? time(o.date) : ''}</b>${cd ? `<small class="num" data-cd="${+o.date}">${cd}</small>` : `<small>${esc(o.sub || (o.date ? o.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''))}</small>`}</span>` }
+    else if (o.spoil) mid = `<span class="gc-mid"><span class="gc-sc num" aria-hidden="true"><b>–</b><i>:</i><b>–</b></span><small>Score hidden<span class="sr-only"> by spoiler-free mode</span></small></span>`;
+    else { const [fa, fb] = o.state === 'in' ? bump(o.id, String(o.a.score), String(o.b.score)) : [false, false];
+      mid = `<span class="gc-mid"><span class="gc-sc num"><b class="${o.a.lose ? 'lose' : ''}${fa ? ' bump' : ''}">${esc(o.a.score)}</b><i>:</i><b class="${o.b.lose ? 'lose' : ''}${fb ? ' bump' : ''}">${esc(o.b.score)}</b></span>${o.under ? `<small>${esc(o.under)}</small>` : ''}</span>` }
+    return `<div class="gc ${st}${o.cls ? ' ' + o.cls : ''}${o.pick ? ' has-pick' : ''}" style="${colours(o)}"><button type="button" class="gc-b" ${o.attrs || ''}>${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
+      <span class="gc-top"${hide}>${top}${o.lg ? `<span class="gc-lg">${o.lgLogo ? `<img src="${esc(o.lgLogo)}" alt="" data-name="${esc(o.lg)}">` : ''}${esc(o.lg)}</span>` : ''}${o.tv ? `<span class="gc-tv" title="${esc(o.tv)}">${TV}<span>${esc(o.tv)}</span></span>` : ''}</span>
+      <span class="gc-main"${hide}>${team(o.a)}${mid}${team(o.b)}</span>${o.extra ? `<span class="gc-x">${o.extra}</span>` : ''}${sliver(o)}</button>${pickStrip(o.pick)}</div>`;
+  }
+  window.flGamePick = pickStrip;
+  // a big crest that will not load becomes the team's initials (the shell's monogram only covers pictures up to 72px;
+  // fx.js leaves a grey dot once its own retry has failed, and that dot is what this replaces)
+  const mono = img => {
+    const w = String(img.alt || img.dataset.name || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!w.length || !img.isConnected) return;
+    const m = document.createElement('span'); m.className = 'fl-mono ' + img.className; m.setAttribute('aria-hidden', 'true');
+    m.textContent = w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase();
+    img.replaceWith(m);
+  };
+  const big = img => img instanceof HTMLImageElement && img.matches('.gc-logo, .md-sb-crest');
+  document.addEventListener('load', ev => { const img = ev.target; if (big(img) && /^data:image\/svg/.test(img.getAttribute('src') || '') && img.dataset.name) mono(img) }, true);
+  document.addEventListener('error', ev => {
+    const img = ev.target; if (!big(img)) return; const src = img.getAttribute('src');
+    setTimeout(() => { if (img.getAttribute('src') === src && !(img.complete && img.naturalWidth)) mono(img) }, 80);
+  }, true);
 
   /* the featured card at the top of a day: the same facts, larger, with room for a playing-surface graphic or other panel */
   window.flFeature = function (o) {
