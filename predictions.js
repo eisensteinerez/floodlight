@@ -91,7 +91,9 @@
         event: ev.id || '', playerId: p.fid || '', teamId: ev.teamId || '', oppId: ev.oppId || '', league: p.sport, marketId: p.mid || offer.mid || `${offer.book || (p.books || [])[0] || ''}:${p.k}:${p.line}`, providerMarketId: offer.mid || '', grade: gradeOf(p)?.grade || null,
         provider: (p.books || []).map(b => BOOK[b] || b).join(', '), sedge: p.sedge, lo: R ? +R.lo.toFixed(3) : null, hi: R ? +R.hi.toFixed(3) : null,
         sources: [ev.verified === 'schedule' ? 'ESPN schedule' : 'Provider schedule', 'ESPN game log', ...(p.books || []).map(b => BOOK[b] || b), ...(p.av?.lv && p.av.lv !== 'unknown' ? ['ESPN injury report'] : [])],
-        injury: p.av?.report || '', lineup: p.av?.start || '', verifiedAt: p.at || now, tz: P.tz });
+        injury: p.av?.report || '', lineup: p.av?.start || '', verifiedAt: p.at || now, tz: P.tz,
+        // which model made "ours" (the meter alone; the market is not mixed in), saved beside the receipt (Prompt 6)
+        modelVersion: window.flMeter?.VERSION || '', modelProb: +p.ours.toFixed(3), blendedProb: +p.ours.toFixed(3) });
     }
     for (let i = 0; i < out.length; i += 120)
       fetch('/api/props/seen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ props: out.slice(i, i + 120) }) }).catch(() => {});

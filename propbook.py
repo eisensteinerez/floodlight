@@ -143,7 +143,9 @@ def _extra(p):
             "sources": [s for s in (_text(x, 40) for x in (p.get("sources") or [])[:8] if isinstance(p.get("sources"), list)) if s] or None,
             "injury": _text(p.get("injury")), "lineup": _text(p.get("lineup")),
             "grade": p["grade"] if p.get("grade") in ("A", "B", "C", "D") else None, "providerMarketId": _ident(p.get("providerMarketId"), 60),
-            "verifiedAt": None if va is None else int(va / 1000 if va > 1e11 else va)}
+            "verifiedAt": None if va is None else int(va / 1000 if va > 1e11 else va),
+            # Prompt 6: which model said it, and what it said on its own (the page's "ours" is the meter alone, with no market in it)
+            "modelVersion": _ident(p.get("modelVersion"), 40), "modelProb": _num(p.get("modelProb"), 0, 1), "blendedProb": _num(p.get("blendedProb"), 0, 1)}
 
 
 BOOK_NAME = {"prizepicks": "PrizePicks", "sleeper": "Sleeper", "underdog": "Underdog"}
@@ -197,12 +199,19 @@ def seen(picks, now=None):
             e = BOOK.get(key)
             if not e:
                 BOOK[key] = {"key": key, **{x: p[x] for x in ("sport", "player", "team", "opp", "k", "label", "line", "side", "yes", "conf", "start")},
-                             "first": read, "close": read, "readings": [read], "receipt": make_receipt(key, p, read)}
+                             "first": read, "close": read, "readings": [read], "receipt": make_receipt(key, p, read),
+                             "modelInfo": gradebook.model_info(
+                                 model_version=p.get("modelVersion"), model_prob=p["modelProb"] if p.get("modelProb") is not None else p["ours"],
+                                 market_prob=p["market"], market_provider=p.get("provider") or ", ".join(BOOK_NAME.get(b, b) for b in p["books"]) or None,
+                                 market_at=p.get("verifiedAt") or now, blended_prob=p["blendedProb"] if p.get("blendedProb") is not None else p["ours"],
+                                 close_market_prob=p["market"], close_at=now)}
                 if p.get("event"):
                     BOOK[key]["event"] = p["event"]
                 new += 1
             elif not e.get("result") and now < e["start"] - gradebook.LOCK_BEFORE:
                 e["close"] = read
+                if isinstance(e.get("modelInfo"), dict) and read.get("side") == e.get("side") and read.get("line") == e.get("line"):
+                    e["modelInfo"].update(close_market_prob=gradebook._p(read.get("market")), close_at=int(now))   # the market's latest chance on the pick
                 rs = e.setdefault("readings", [e["first"]])
                 last = rs[-1] if rs else {}
                 moved = any(last.get(x) != read.get(x) for x in ("line", "side", "market"))

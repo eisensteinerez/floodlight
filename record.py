@@ -90,9 +90,31 @@ def log_kickoffs(now=None):
         if isinstance(mk, dict) and all(isinstance(mk.get(k), (int, float)) for k in ("home", "away")):
             e["market"] = {k: round(mk[k], 3) for k in ("home", "draw", "away") if isinstance(mk.get(k), (int, float))}
         e["receipt"] = make_receipt(e)
+        e["modelInfo"] = model_info(s)
         with _lock:
             RECORD[key] = e
             _state["dirty"] = True
+
+
+def _side_prob(d, pick):
+    """A chance for the pick from a forecast's probabilities: {home, draw, away} (soccer) or {pH} (football)."""
+    if not isinstance(d, dict):
+        return None
+    if pick in d and isinstance(d.get(pick), (int, float)):
+        return d[pick]
+    ph = d.get("pH")
+    if isinstance(ph, (int, float)) and pick in ("home", "away"):
+        return ph if pick == "home" else 1 - ph
+    return None
+
+
+def model_info(s):
+    """What the forecaster's model alone said about the graded pick (the last forecast before kick-off), the market's
+    no-vig chance from the same forecast and the number shown. The last forecast's market is also the closing price."""
+    pick, mk = s.get("pick"), s.get("market") or {}
+    return gradebook.model_info(model_version=s.get("version"), model_prob=_side_prob(s.get("model"), pick), market_prob=_side_prob(mk, pick),
+                                market_provider=(mk.get("book") if isinstance(mk, dict) else None), market_at=s.get("at"),
+                                blended_prob=_side_prob(s.get("final"), pick), close_market_prob=_side_prob(mk, pick), close_at=s.get("at"))
 
 
 def make_receipt(e, backfilled=False):

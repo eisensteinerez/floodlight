@@ -137,6 +137,44 @@ def receipt_ok(r):
     return isinstance(r, dict) and r.get("sha") == _fingerprint(r)
 
 
+# ---------- what the model alone said (Prompt 6) ----------
+# Kept on the pick as "modelInfo", beside the receipt and never inside it, so every receipt published before keeps its
+# fingerprint. model_prob is the model on its own, market_prob the market's no-vig chance (with who priced it and
+# when), blended_prob the number the page showed, close_market_prob the market's last chance before the start.
+# All optional: a pick saved before Prompt 6 has no modelInfo, and nothing is backfilled.
+MODEL_INFO_FIELDS = ("model_version", "model_prob", "market_prob", "market_provider", "market_at", "blended_prob", "close_market_prob", "close_at")
+
+
+def _p(v):
+    return round(float(v), 4) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1 else None
+
+
+def model_info(**f):
+    out = {k: f.get(k) for k in MODEL_INFO_FIELDS}
+    for k in ("model_prob", "market_prob", "blended_prob", "close_market_prob"):
+        out[k] = _p(out[k])
+    for k in ("market_at", "close_at"):
+        out[k] = int(out[k]) if isinstance(out[k], (int, float)) and not isinstance(out[k], bool) and out[k] > 0 else None
+    out["model_version"] = str(out["model_version"])[:40] if out["model_version"] else None
+    out["market_provider"] = str(out["market_provider"])[:60] if out["market_provider"] else None
+    return out
+
+
+def merge_model_info(a, b):
+    """Two copies of a pick's modelInfo: the earliest copy's numbers stand; the closing price is the latest one either saw."""
+    a = a if isinstance(a, dict) else None
+    b = b if isinstance(b, dict) else None
+    if not a or not b:
+        return dict(a or b) if (a or b) else None
+    out = dict(a)
+    for k in MODEL_INFO_FIELDS:
+        if out.get(k) is None and b.get(k) is not None:
+            out[k] = b[k]
+    if (b.get("close_at") or 0) > (a.get("close_at") or 0):
+        out["close_market_prob"], out["close_at"] = b.get("close_market_prob"), b.get("close_at")
+    return out
+
+
 def keep_receipt(e, r):
     """Put a receipt on a pick only if it has none: an existing receipt is never replaced."""
     if not isinstance(e.get("receipt"), dict):
@@ -175,6 +213,9 @@ def merge_entry(a, b):
         out["receipt"] = other["receipt"]   # the earliest copy's receipt wins; a copy with none takes the other's
     if not out.get("closing") and other.get("closing"):
         out["closing"] = other["closing"]
+    mi = merge_model_info(base.get("modelInfo"), other.get("modelInfo"))
+    if mi:
+        out["modelInfo"] = mi
     reads = {}
     for r in (a.get("readings") or []) + (b.get("readings") or []):
         if isinstance(r, dict) and r.get("at"):
