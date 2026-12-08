@@ -87,6 +87,7 @@
       </section>
       <div class="g4 lab-tools" role="tablist" aria-label="Lab tools">${TOOLS.map(([k, icon, name, line], i) => `<button type="button" class="card hit lab-tool" role="tab" id="labTab-${k}" data-labtool="${k}" aria-selected="false" aria-controls="labWs" tabindex="${i ? -1 : 0}"><span class="lab-tool-i" aria-hidden="true">${ic(icon, 22)}</span><b>${name}</b><span>${line}</span></button>`).join('')}</div>
       <section class="lab-ws" id="labWs" aria-label="Workspace" hidden>
+        <button type="button" class="bt ghost lab-back" id="labBack" data-lab="tolab" hidden>${ic('left', 18)}Back to the Lab</button>
         <div class="lab-ws-h"><div class="lab-ws-t"><span class="lb" id="labWsK">Workspace</span><h2 id="labWsT" tabindex="-1"></h2></div>
           <div class="lab-ws-a" id="labWsA"></div></div>
         <div class="lab-views" id="labViews" hidden></div>
@@ -102,6 +103,7 @@
         <div class="cx-row">${[['tennis', 'Tennis players'], ['combo', 'Combo of two players'], ['teamprops', 'Team props for today'], ['browse', 'Browse teams by league'], ['classic', 'College and minor leagues']].map(([k, l]) => `<button type="button" class="cx" data-labmore="${k}">${l}</button>`).join('')}</div></section>
       <p class="lb lab-note">Hit rates describe the past, not the next game. Bet only what you can afford to lose.</p>`;
     L.loaded = true; L.ready = false; L.engine = null;
+    const back = $('labBack'); if (back) back.hidden = !solo();
     drawTry(); drawStart(); drawBoards(); loadPicks();
   }
 
@@ -139,7 +141,8 @@
     const hot = L.picks ? (cmp ? window.flEdge.players(L.picks).sort((a, b) => Math.abs(b.heat - 50) - Math.abs(a.heat - 50)).slice(0, 9) : hotList(6)) : null;
     box.innerHTML = `<div class="sec-h"><h2>${cmp ? 'Add a player to Compare' : 'Start with tonight’s hottest'}</h2>${hot?.length ? `<span class="lb">${cmp ? 'Drag a card onto a slot, or select it to fill the next empty one' : 'Players with a line posted today'}</span>` : ''}</div>` +
       (hot == null ? (window.flSkel?.within('lab:start', drawStart) ? `<div class="g3" role="status"><span class="sr-only">Reading today’s player lines</span>${'<div class="skl lab-card-skl" aria-hidden="true"></div>'.repeat(6)}</div>`
-          : `<div class="card emp">${ic('lab', 28)}<b>No hot reads yet today</b><p>Check back after lines post. Until then, search any player above, or open Prop Explorer for every line it has.</p><button type="button" class="bt" data-labtool="props">Open Prop Explorer</button></div>`)
+          // the lines haven't answered (not "none today"): say so, with Try again, never an empty day that isn't one
+          : `<div class="card emp" role="status">${ic('lab', 28)}<b>Today’s lines are taking longer than expected</b><p>The source may be busy. You can still search any player above, or open Prop Explorer.</p><div class="cx-row"><button type="button" class="bt" data-labretry>Try again</button><button type="button" class="bt ghost" data-labtool="props">Open Prop Explorer</button></div></div>`)
         : hot.length ? `<div class="g3">${hot.map(p => `<button type="button" class="card hit lab-starter" data-labopen="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" draggable="true" data-cmpdrag="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${face(p.photo, p.name, 'avx av-lg')}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(SPORT_NAME[p.sport] || '')].filter(Boolean).join(' · ')}</small><small>${esc(p.text)}</small></span>${window.flHeat.badge(p.heat)}</button>`).join('')}</div>`
         : `<div class="card emp">${ic('lab', 28)}<b>${L.denied ? 'The Lab is switched off for your account' : 'No open line reads hot right now'}</b><p>${L.denied ? 'Ask your admin to switch it on.' : `A line is hot when the player cleared it 7 of the last 10 and 3 of the last 5 times, with 8 or more games. ${L.picks.length ? `None of the ${L.picks.length} open lines meets that yet. Prop Explorer lists them all with the same hit rates and a Hot filter.` : 'No player lines are open yet.'}`}</p>${!L.denied && L.picks.length ? '<button type="button" class="bt" data-labtool="props">Open Prop Explorer</button>' : ''}</div>`);
   }
@@ -268,7 +271,7 @@
     drawHead(o.compare ? (o.name ? `${o.name} and another player` : 'Compare two players') : o.name || (o.tab === 'team' ? 'Team props' : o.sport === 'tennis' ? 'Tennis' : 'More tools'));
     focusWs();
   }
-  function focusWs() { const ws = $('labWs'); if (!ws || L.kbTab) return; setTimeout(() => { ws.scrollIntoView({ behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }); $('labWsT')?.focus({ preventScroll: true }) }, 60) }
+  function focusWs() { const ws = $('labWs'); if (!ws || L.kbTab) return; if (solo()) return setTimeout(() => { scrollTo({ top: 0 }); $('labWsT')?.focus({ preventScroll: true }) }, 60); setTimeout(() => { ws.scrollIntoView({ behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }); $('labWsT')?.focus({ preventScroll: true }) }, 60) }
   function runTool(k, o = {}) {
     const c = L.cur, sport = c?.sport || store.get('lab.sport', 'nba');
     if (k === 'props') return openTools('props', { sport: o.sport || (c?.sport && L.engine === 'lab' ? c.sport : ''), filters: o.filters, sort: o.sort });
@@ -309,7 +312,7 @@
     const c = L.cur, b = L.board ? L.boards.find(x => x.id === L.board) : null;
     if (title != null) t.textContent = title; else if (L.engine === 'lab' && c) t.textContent = c.view === 'board' ? 'Prop explorer' : c.view === 'home' ? (c.tab === 'team' ? 'Pick a team' : 'Pick a player') : c.name;
     $('labWsK').textContent = b ? `Board: ${b.name}` : L.engine === 'classic' ? (L.hint || 'More tools') : L.engine === 'props' ? 'Open lines' : L.engine === 'compare' ? 'Compare' : L.engine === 'trends' ? 'Trends' : c?.sport ? `Workspace · ${SPORT_NAME[c.sport] || ''}` : 'Workspace';
-    $('labWsA').innerHTML = `${canSave() ? `<button type="button" class="bt ghost" data-lab="save" aria-expanded="${L.saving}">${ic('save', 18)}Save to a board</button>` : ''}<button type="button" class="ib" data-lab="closews" aria-label="Close the workspace">${ic('x', 18)}</button>`;
+    $('labWsA').innerHTML = `${canSave() ? `<button type="button" class="bt ghost" data-lab="save" aria-expanded="${L.saving}">${ic('save', 18)}Save to a board</button>` : ''}${solo() ? '' : `<button type="button" class="ib" data-lab="closews" aria-label="Close the workspace">${ic('x', 18)}</button>`}`;   // on Prop Explorer's own page, Back to the Lab is the way out
     const vs = $('labViews'); vs.hidden = !b;
     if (b) vs.innerHTML = `<span class="lb">In this board</span><div class="cx-row scroll">${b.items.map((v, i) => `<span class="lab-view"><button type="button" class="cx sm${!!c && viewKey(c) === viewKey(v) ? " on" : ""}"${!!c && viewKey(c) === viewKey(v) ? " aria-current=\"true\"" : ""} data-labview="${i}">${esc(viewLabel(v))}</button><button type="button" class="lab-rm" data-labrm="${i}" aria-label="Remove ${esc(viewLabel(v))} from this board">${ic('x', 14)}</button></span>`).join('')}</div>`;
     drawSave();
@@ -393,15 +396,32 @@
   document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !window.flMarkets?.open || L.picks == null) return; L.picks = window.flMarkets.open(); if (L.loaded && window.flPages.current() === 'lab') { drawTry(); drawCast(); drawStart() } drawBoards(); quietRedraw() });
   document.addEventListener('fl:hub', () => { if (L.loaded && window.flPages.current() === 'lab') { drawTry(); if (L.picks == null) loadPicks() } });
 
+  /* ---------- Prop Explorer as its own page (#/lab/explorer): the Lab's own sections step aside, Back returns ---------- */
+  const solo = () => !!$('pg-lab')?.classList.contains('lab-solo');
+  function setSolo(on) {
+    const pg = $('pg-lab'); if (!pg) return;
+    const was = pg.classList.contains('lab-solo'); pg.classList.toggle('lab-solo', on);
+    const b = $('labBack'); if (b) b.hidden = !on;
+    if (on) setTimeout(() => { if (solo()) document.title = 'Prop Explorer · Floodlight' }, 0);   // after flPages.show has named the page
+    // leaving Prop Explorer's page: the workspace it filled closes, so the Lab is the Lab again
+    if (was && !on && L.engine === 'props') { L.board = null; L.cur = null; L.saving = false; tool(null); setEngine(null) }
+  }
+  function toLab() {
+    // opened from the Lab's own tool button: one step back is the Lab, where the reader was; a shared link has no Lab behind it
+    if (L.soloFromLab) { L.soloFromLab = false; return history.back() }
+    window.flPages.show('lab');
+  }
+
   /* ---------- clicks ---------- */
   document.addEventListener('click', ev => {
     const pg = $('pg-lab'); if (!pg || pg.hidden) return;
     const t = ev.target;
+    if (t.closest('[data-labretry]')) { window.flSkel?.restart('lab:start'); L.loadingPicks = false; loadPicks(); return drawStart() }
     if (L.hits && !t.closest('.lab-bar')) closeHits();
     if (!pg.contains(t)) return;
     const hit = t.closest('[data-labhit]'); if (hit) return choose(flat()[+hit.dataset.labhit]);
     const o = t.closest('[data-labopen]'); if (o) { if (L.engine === 'compare' && o.dataset.cmpdrag && window.flLabTools) { try { return window.flLabTools.add(JSON.parse(o.dataset.cmpdrag)) } catch(e) { /* not valid JSON: keep the default */ } } let a = {}; try { a = JSON.parse(o.dataset.labopen) } catch(e) { /* not valid JSON: keep the default */ } return open(a) }
-    const tl = t.closest('[data-labtool]'); if (tl) return runTool(tl.dataset.labtool);
+    const tl = t.closest('[data-labtool]'); if (tl) { if (tl.dataset.labtool === 'props') { L.soloFromLab = true; L.toolNow = true; window.flPages.show('lab', 'explorer'); L.toolNow = false; return runTool('props') } return runTool(tl.dataset.labtool) }
     const mr = t.closest('[data-labmore]'); if (mr) return more(mr.dataset.labmore);
     const bd = t.closest('[data-labboard]'); if (bd) { const b = L.boards.find(x => x.id === bd.dataset.labboard); return b && openView(b, 0) }
     const vw = t.closest('[data-labview]'); if (vw) { const b = L.boards.find(x => x.id === L.board); return b && openView(b, +vw.dataset.labview) }
@@ -413,6 +433,7 @@
     if (a === 'cancelsave') { L.saving = false; drawHead(); return pg.querySelector('[data-lab="save"]')?.focus() }
     if (a === 'keep') { L.confirm = null; return drawBoards() }
     if (a === 'allboards') { L.allBoards = !L.allBoards; return drawBoards() }
+    if (a === 'tolab' || (a === 'closews' && solo())) return toLab();
     if (a === 'closews') { L.board = null; L.cur = null; L.saving = false; tool(null); setEngine(null); return $('labAsk')?.focus() }
   });
   document.addEventListener('submit', ev => { if (ev.target.id !== 'labSaveF') return; ev.preventDefault(); saveView($('labSaveN').value) });
@@ -671,7 +692,9 @@
     onShow(el, arg) {
       // #/lab/explorer?sport=nba&stat=pts… (Prop Explorer's own address, propx.js) and the older #/lab/props
       const [t0, qs] = String(arg || '').split('?'), tl = t0 === 'explorer' ? 'props' : t0;
-      if (tl === 'props' && window.flPropX?.fromAddress) { const o = window.flPropX.fromAddress(qs); setTimeout(() => runTool('props', { sport: o.sport, filters: qs ? o.filters : undefined, sort: o.sort }), 0) }
+      setSolo(tl === 'props'); if (tl !== 'props') L.soloFromLab = false;
+      if (tl === 'props' && L.toolNow) { /* the tool button runs it at once, right after this */ }
+      else if (tl === 'props' && window.flPropX?.fromAddress) { const o = window.flPropX.fromAddress(qs); setTimeout(() => runTool('props', { sport: o.sport, filters: qs ? o.filters : undefined, sort: o.sort }), 0) }
       else if (tl && TOOLS.some(t => t[0] === tl)) setTimeout(() => runTool(tl), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) { flLog('labpage', e) } } drawTry(); drawCast(); drawBoards(); if (L.picks == null) loadPicks() } });
   // old addresses: ?rs=1 and #research land on the Lab
   if (/[?&]rs=/.test(location.search) || location.hash === '#research') setTimeout(() => { history.replaceState(null, '', location.pathname); window.flPages.show('lab') }, 0);

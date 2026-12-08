@@ -35,6 +35,8 @@
           <button class="bt" type="submit">Publish the correction</button><p class="lb" role="alert" data-dsmsg></p></form>` });
   const get = u => flCore.fetchJSON(u, { message: s => String(s) });
 
+  // U2: nothing back after 12 seconds (the first read only) shows a slow state with Try again instead of "Checking…" for ever
+  function slowAfter() { clearTimeout(D.st); D.slow = false; if (!D.at) D.st = setTimeout(() => { if (!D.at) { D.slow = true; draw() } }, 12000) }
   async function load() {
     const [h, c, t, g] = await Promise.allSettled([get('/api/health'), get('/api/corrections'), get('/api/trust'), get('/api/grading/status')]);
     D.grading = g.status === 'fulfilled' ? g.value : D.grading;
@@ -251,7 +253,8 @@
     const inc = D.trust?.incidents, lastInc = inc ? Math.max(0, ...inc.open.map(x => x.from), ...inc.resolved.map(x => x.to)) || null : null;
     el.innerHTML = `<header class="pg-head"><div><h1 class="pg-title">Trust and data</h1><p class="pg-sub">Where every number comes from, how fresh it is, and what we fixed.</p>
         <p class="lb">Floodlight reads scores, rosters, lines and prices from outside providers and checks each line against the league schedule before showing it. When a source is late, it says so here and on the page that uses it. This page checks again every minute.</p></div></header>
-      ${D.err ? `<div class="card ds-alert" role="alert">${ic('help', 20)}<span>${esc(D.err)}</span><button type="button" class="bt sm" data-dsre>Try again</button></div>` : ''}
+      ${D.err ? `<div class="card ds-alert" role="alert">${ic('help', 20)}<span>${esc(D.err)}</span><button type="button" class="bt sm" data-dsre>Try again</button></div>`
+        : !D.at && D.slow ? `<div class="card ds-alert" role="status">${ic('help', 20)}<span>The status check is taking longer than expected. The server may be busy.</span><button type="button" class="bt sm" data-dsre>Try again</button></div>` : ''}
       ${tiles(feeds)}
       <section class="card ds-card" aria-labelledby="dsFeeds"><div class="sec-h"><h2 id="dsFeeds">Sources</h2><span class="lb" role="status">${!h && !D.at ? 'Checking…' : worst.length ? `${worst.length} of ${feeds.length} need a look` : feeds.some(f => f.state === 'live') ? 'Everything that has been read is answering' : feeds.length ? 'Nothing has been read yet' : ''}</span></div>
         ${feeds.length ? `<ul class="ds-list">${feeds.map(feedRow).join('')}</ul>` : `<p class="lb">${D.at ? 'No status yet.' : 'Checking…'}</p>`}
@@ -276,7 +279,7 @@
   }
 
   document.addEventListener('click', ev => {
-    if (ev.target.closest('[data-dsre]')) return load();
+    if (ev.target.closest('[data-dsre]')) { slowAfter(); return load() }
     if (ev.target.closest('[data-dsprobe]')) return D.probing ? null : runProbe();
     const rb = ev.target.closest('[data-report]');
     if (rb) { let f = {}; try { f = JSON.parse(rb.dataset.report) } catch { /* not valid JSON: keep the default */ } return reportDialog(f) }
@@ -307,6 +310,6 @@
   });
 
   window.flPages?.add('status', { title: 'Trust and data', render(el) { el.innerHTML = ''; draw() },
-    onShow(el, arg) { draw(); load().then(() => { if (arg === 'corrections') document.getElementById('corrections')?.scrollIntoView() }); clearInterval(D.t); D.t = setInterval(() => { if (!document.hidden) load() }, 60e3) },
+    onShow(el, arg) { slowAfter(); draw(); load().then(() => { if (arg === 'corrections') document.getElementById('corrections')?.scrollIntoView() }); clearInterval(D.t); D.t = setInterval(() => { if (!document.hidden) load() }, 60e3) },
     onHide() { clearInterval(D.t) } });
 })();

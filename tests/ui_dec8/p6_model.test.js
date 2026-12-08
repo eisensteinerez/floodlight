@@ -13,6 +13,9 @@ const round = x => typeof x === 'number' ? Math.round(x * 1e9) / 1e9 : Array.isA
 const NOW = Date.UTC(2026, 11, 8, 19, 41);
 
 const RUN = () => {
+  // pinned with the game models' v2 changes and fitted stacks off (the code paths as pinned); the held-out switch-on
+  // (PR 115, model/params/flags.json and stack.json) is checked in tests/heldout_v2.test.js and p8_game_models
+  flModel.blend.setFlags(null); flModel.blend.setParams(null);
   const out = {}, pick = (P, ks) => P ? Object.fromEntries(ks.map(k => [k, P[k]])) : P;
   // soccer: a market and confirmed lineups on top of the table
   const tbl = { h: { gp: 15, gf: 31, ga: 14 }, a: { gp: 15, gf: 19, ga: 22 }, c: { gp: 15, gf: 22, ga: 20 } };
