@@ -3293,7 +3293,7 @@ function lineupStrength(e, side){
 function snapshot(e, stage){
   const P = predict(e); if (!P.ready) return null;
   const list = snapsOf(e);
-  const s = { stage, at: Date.now(), final: P.final, pick: P.pick, top: P.top, score: P.score, lineup: P.lineup?.type || null,
+  const s = { stage, at: Date.now(), final: P.final, pick: P.pick, top: P.top, score: P.score, lineup: P.lineup?.type || null, strength: P.strength ? 'recent' : null,
     rH: P.lineup?.rH ?? null, rA: P.lineup?.rA ?? null, outH: P.outH, outA: P.outA,
     missH: (P.lineup?.missH || []).map(m => m.name), missA: (P.lineup?.missA || []).map(m => m.name) };
   const i = list.findIndex(x => x.stage === stage);
@@ -3394,6 +3394,18 @@ function standingsFor(slug){
   }
   return null;
 }
+// A team's recent results in all competitions (ESPN's team schedule, the feed the team page reads), for the
+// no-table fallback in predict(). Failed: remembered and asked for again after 5 minutes, like a table.
+S.recentCache = {};
+function recentFor(id){
+  if (id == null || id === '') return { failed: true };
+  const was = S.recentCache[id];
+  if (was && !(was.failed && Date.now() - was.failed > 5 * 60000)) return was;
+  S.recentCache[id] = { loading: true };
+  cj(`${BASE}/all/teams/${id}/schedule`).then(d => { S.recentCache[id] = { events: d.events || [] } })
+    .catch(() => { S.recentCache[id] = { failed: Date.now() } }).finally(rerenderPredictions);
+  return S.recentCache[id];
+}
 // Safety net: however many loads finish, the open match redraws at most a few times a second.
 let rrT, rrLast = 0; function rerenderPredictions(){ clearTimeout(rrT); rrT = setTimeout(() => { rrLast = Date.now();
   if (S.page === 'picks') renderPicks();
@@ -3410,25 +3422,47 @@ function predict(e){
     const alt = flModel.soccer.sharedTable(ok, key('home'), key('away'), e.slug);
     if (alt) { tbl = alt.table; tableFrom = alt.slug }
   }
-  const H = tbl?.[key('home')], A = tbl?.[key('away')];
-  const rows = tbl ? Object.values(tbl).filter(r => r.gp) : [];
+  let H = tbl?.[key('home')], A = tbl?.[key('away')];
+  let rows = tbl ? Object.values(tbl).filter(r => r.gp) : [];
   // Honest "not ready": no table yet, a table that failed, or a league table without one of the two sides is not a
   // prediction. Kept on purpose: a competition with no table at all (a cup) still predicts from form and the market,
   // and keyFactors() says so in words, but only when at least one of those is there.
   const ml0 = S.odds.get(e.id)?.ml, hasMarket = !!(ml0?.home && ml0?.away), hasForm = formPts(e.home.form) != null && formPts(e.away.form) != null;
-  const reason = !tbl ? 'loading' : S.standFail?.[e.slug] ? 'standings-failed' : rows.length && (!H || !A) ? 'team-missing' : !rows.length && !hasMarket && !hasForm ? 'no-inputs' : null;
+  let reason = !tbl ? 'loading' : S.standFail?.[e.slug] ? 'standings-failed' : rows.length && (!H || !A) ? 'team-missing' : !rows.length && !hasMarket && !hasForm ? 'no-inputs' : null;
+  // No usable table (it failed, a side is missing, or a cup with no shared table): with game models v2 on, each side's
+  // own last results in all competitions stand in, labelled lower confidence. Not enough results keeps the reason.
+  let strength = null; const why0 = reason, noTable = reason === 'standings-failed' || reason === 'team-missing' || (tbl && !rows.length && !tableFrom);
+  if (noTable && e.src !== 'fm' && flModel.blend.flagV2()) {
+    const rh = recentFor(key('home')), ra = recentFor(key('away'));
+    if (rh.loading || ra.loading) reason = 'loading';
+    else if (rh.events && ra.events) {
+      const RH = flModel.soccer.recentRow(rh.events, key('home'), e.id), RA = flModel.soccer.recentRow(ra.events, key('away'), e.id);
+      if (RH && RA) { H = RH; A = RA; rows = [RH, RA]; reason = null; strength = { why: why0 === 'standings-failed' ? 'failed' : why0 === 'team-missing' ? 'missing' : 'none',
+        lgH: RH.league, lgA: RA.league, cross: !!(RH.league && RA.league && RH.league !== RA.league) } }
+    }
+  }
   const outH = (e.news?.home?.players || []).filter(p => p.status).length, outA = (e.news?.away?.players || []).filter(p => p.status).length;
   const sH = lineupStrength(e, 'home'), sA = lineupStrength(e, 'away');
   // the math is in model/soccer.js; this reads the page and passes the inputs
-  const M = flModel.soccer.model({ H, A, rows, formH: e.home.form, formA: e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml, v2: flModel.blend.flagV2() });
+  // recent results already hold the last five, so form isn't counted a second time on top of them
+  const M = flModel.soccer.model({ H, A, rows, formH: strength ? null : e.home.form, formA: strength ? null : e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml, v2: flModel.blend.flagV2() });
   const lineup = sH && sA ? { type: e.fm?.type, rH: sH.r, rA: sA.r, missH: sH.missing, missA: sA.missing } : e.fm?.type ? { type: e.fm.type } : null;
-  return { ready: !reason, reason, H, A, ...M, outH, outA, lineup, tableFrom, tableName: tableFrom ? LG[tableFrom]?.name || tableFrom : null };
+  return { ready: !reason, reason, H, A, ...M, outH, outA, lineup, tableFrom, tableName: tableFrom ? LG[tableFrom]?.name || tableFrom : null, strength, lowConf: !!strength };
 }
+// the label on any prediction that rests on recent results instead of a table
+const lowTag = P => P.lowConf ? ` <small class="fc-tag low" title="No usable league table: built from each side's recent results, not adjusted for the level of opposition">Lower confidence</small>` : '';
+// why a prediction rests on recent results, in one or two plain sentences (keyFactors and reasons)
+function lowConfText(e, P){ const st = P.strength, lg = sl => LG[sl]?.name || null;
+  const why = st.why === 'failed' ? 'The league table didn’t load' : st.why === 'missing' ? 'One of these teams isn’t in the league table' : 'This competition has no table the two teams share';
+  return `${why}, so the model rates each side on its own recent results in all competitions.${st.cross ? ` They play in different leagues${lg(st.lgH) && lg(st.lgA) ? ` (${lg(st.lgH)} and ${lg(st.lgA)})` : ''}, and these numbers aren’t adjusted for the level of opposition.` : ' These numbers aren’t adjusted for the level of opposition.'}` }
 /* the same reasoning as reasons(), cut into short cards for the prediction panel */
 function keyFactors(e, P){
   const out = [], hn = e.home.name, an = e.away.name, ppg = r => r?.gp ? r.pts / r.gp : null;
   if (P.tableFrom) out.push({ ico: 'table', title: 'Table used', text: `This competition has no table, so the model uses the ${P.tableName} table, where both teams play.` });
-  if (P.H?.gp && P.A?.gp) {
+  if (P.strength) out.push({ ico: 'info', title: 'Lower confidence', text: lowConfText(e, P) });
+  if (P.strength) { const r = x => `${(x.gf / x.gp).toFixed(1)} and concede ${(x.ga / x.gp).toFixed(1)}`, gd = x => (x.gf - x.ga) / x.gp;
+    out.push({ ico: 'goals', side: gd(P.H) > gd(P.A) + .1 ? 'home' : gd(P.A) > gd(P.H) + .1 ? 'away' : '', title: 'Recent results', text: `Over their last ${P.H.gp}, ${hn} won ${P.H.w}, drew ${P.H.d}, lost ${P.H.l}, and score ${r(P.H)} a game. Over their last ${P.A.gp}, ${an} won ${P.A.w}, drew ${P.A.d}, lost ${P.A.l}, and score ${r(P.A)}.` }) }
+  else if (P.H?.gp && P.A?.gp) {
     const a = ppg(P.H), b = ppg(P.A);
     if (Math.abs(a - b) >= .05) out.push({ ico: 'table', side: a > b ? 'home' : 'away', title: 'League standing', text: `${a > b ? hn : an} take ${Math.max(a, b).toFixed(2)} points a game against ${Math.min(a, b).toFixed(2)}${P.H.rank && P.A.rank ? `, ${ord(a > b ? P.H.rank : P.A.rank)} against ${ord(a > b ? P.A.rank : P.H.rank)} in the table` : ''}.` });
     const gH = P.H.gf / P.H.gp, gA = P.A.gf / P.A.gp, cH = P.H.ga / P.H.gp, cA = P.A.ga / P.A.gp;
@@ -3451,7 +3485,8 @@ const ord = n => n + (['th','st','nd','rd'][(n % 100 > 10 && n % 100 < 14) || n 
 function reasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, ppg = r => r?.gp ? r.pts / r.gp : null;
   if (P.tableFrom) out.push(`This competition has no table, so the model uses the ${P.tableName} table, where both teams play.`);
-  if (P.H?.gp && P.A?.gp) {
+  if (P.strength) out.push(`Lower confidence. ${lowConfText(e, P)}`, `Last ${P.H.gp}: ${hn} ${P.H.w}-${P.H.d}-${P.H.l}, ${P.H.gf} scored and ${P.H.ga} conceded. Last ${P.A.gp}: ${an} ${P.A.w}-${P.A.d}-${P.A.l}, ${P.A.gf} scored and ${P.A.ga} conceded.`);
+  else if (P.H?.gp && P.A?.gp) {
     const a = ppg(P.H), b = ppg(P.A);
     out.push(`${a > b ? hn : an} take more points per game (${Math.max(a, b).toFixed(2)} vs ${Math.min(a, b).toFixed(2)})${P.H.rank && P.A.rank ? `, sitting ${ord(a > b ? P.H.rank : P.A.rank)} against ${ord(a > b ? P.A.rank : P.H.rank)}` : ''}.`);
     const gH = P.H.gf / P.H.gp, gA = P.A.gf / P.A.gp, cH = P.H.ga / P.H.gp, cA = P.A.ga / P.A.gp;
@@ -3599,7 +3634,7 @@ function insightPane(e, lite){
   let body = '';
   if (pv === 'sum' || lite) {
     const vdHTML = flPred({ key: 'soccer:' + e.id, home: { name: e.home.name, short: e.home.abbr || e.home.name, logo: e.home.logo, col: e.hc }, away: { name: e.away.name, short: e.away.abbr || e.away.name, logo: e.away.logo, col: e.ac },
-      probs: P.final, pick: P.pick, pickLabel: pickLabel(e, P.pick), line, conf: P.conf, tag: fcTag(P), split: P.split, splitKey: 'soccer', score: P.score, scoreNote: 'The single likeliest final score.',
+      probs: P.final, pick: P.pick, pickLabel: pickLabel(e, P.pick), line, conf: P.conf, tag: fcTag(P) + lowTag(P), split: P.split, splitKey: 'soccer', score: P.score, scoreNote: 'The single likeliest final score.',
       extra: [{ v: `${P.lh.toFixed(1)}–${P.la.toFixed(1)}`, l: 'Expected goals' }, { v: pct(P.o25) + '%', l: 'Over 2.5 goals' }, { v: pct(P.btts) + '%', l: 'Both score' }],
       factors: lite ? null : keyFactors(e, P), my: myPick?.pick, final: post ? { actual, text: `finished ${e.home.score}–${e.away.score}` } : null, pickAttr: k => `data-act="mypick" data-to="${k}"` });
     const pgHTML = '';
@@ -3695,12 +3730,12 @@ function renderPicks(){
         <em>${p.result === 'won' ? `✓ ${esc(p.final)}` : p.result === 'lost' ? `✗ ${esc(p.final)}` : 'Pending'}</em></button>`).join('')}</div>` : ''}
     <div class="sub-h"><h5>Predictions ${esc(dayLabel)}</h5><small>${pending ? `${pending} still loading` : ''}</small></div>
     ${typeof PFX === 'undefined' ? '' : PFX.bar('soccer', items, PF_CATS)}
-    <div class="cards">${shown.map(({ e, P }) => `<button class="m pred-card" data-ev="${esc(e.id)}" data-tab-to="insight" style="--hc:${e.hc};--ac:${e.ac}" aria-label="${esc(`${e.home.full} versus ${e.away.full}: prediction ${pickLabel(e, P.pick)}, ${pct(P.top)} percent, ${P.conf}. Most likely score ${P.score.join(' to ')}`)}">
+    <div class="cards">${shown.map(({ e, P }) => `<button class="m pred-card" data-ev="${esc(e.id)}" data-tab-to="insight" style="--hc:${e.hc};--ac:${e.ac}" aria-label="${esc(`${e.home.full} versus ${e.away.full}: prediction ${pickLabel(e, P.pick)}, ${pct(P.top)} percent, ${P.conf}${P.lowConf ? ', lower confidence' : ''}. Most likely score ${P.score.join(' to ')}`)}">
         <div class="st">${e.state === 'in' ? `<span class="min" style="color:var(--live)">${esc(e.clock)}</span>LIVE` : `<span class="ko">${e.date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`}</div>
         <div class="tms"><div class="tm"><img src="${esc(e.home.logo)}" alt="" loading="lazy"><span>${esc(e.home.name)}</span></div><div class="tm"><img src="${esc(e.away.logo)}" alt="" loading="lazy"><span>${esc(e.away.name)}</span></div>
           ${probBar(e, P.final)}
           <div class="pc-chips"><span><b class="num">${P.lh.toFixed(1)}–${P.la.toFixed(1)}</b>xG</span><span><b class="num">${pct(P.o25)}%</b>O2.5</span><span><b class="num">${pct(P.btts)}%</b>BTTS</span>${(() => { if (!P.market) return ''; const b = ['home', 'draw', 'away'].map(k => [k, P.model[k] - P.market[k]]).sort((x, y) => y[1] - x[1])[0]; return b[1] >= .04 ? `<span class="edge-c"><b class="num">+${pct(b[1])}</b>${esc(b[0] === 'draw' ? 'Draw' : e[b[0]].abbr || e[b[0]].name)} edge</span>` : '' })()}</div></div>
-        <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(pickLabel(e, P.pick))}</b><small class="num">${P.score.join('–')} · ${pct(P.top)}%${S.picks.find(p => p.id === e.id) ? ' · ★ picked' : ''}</small><small class="pfx-lg">${esc(LG[e.slug] && e.slug !== 'all' ? LG[e.slug].name : e.league?.name || '')}</small>${(() => { const sn = snapsOf(e).slice(-1)[0]; return sn && sn.stage !== 'early' ? `<small class="cp-tag ${sn.stage}">${sn.stage === 'final' ? 'Lineups in' : 'Day-before update'}</small>` : '' })()}</div></button>`).join('')
+        <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(pickLabel(e, P.pick))}</b><small class="num">${P.score.join('–')} · ${pct(P.top)}%${S.picks.find(p => p.id === e.id) ? ' · ★ picked' : ''}</small><small class="pfx-lg">${esc(LG[e.slug] && e.slug !== 'all' ? LG[e.slug].name : e.league?.name || '')}</small>${P.lowConf ? '<small class="cp-tag low">Lower confidence</small>' : ''}${(() => { const sn = snapsOf(e).slice(-1)[0]; return sn && sn.stage !== 'early' ? `<small class="cp-tag ${sn.stage}">${sn.stage === 'final' ? 'Lineups in' : 'Day-before update'}</small>` : '' })()}</div></button>`).join('')
       || (typeof PFX !== 'undefined' && PFX.empty('soccer', items.length)) || (pending ? '<div class="skel"></div><div class="skel"></div>' : `<div class="empty-state"><strong>No upcoming matches</strong>Pick another day with the date bar on the match list, or choose a different league.</div>`)}</div>
     <p class="srcnote">The model uses each team's goals scored and conceded per game, points per game, recent form, home advantage and reported absences; where Kalshi trades a match, the prediction is 60% market, 40% model. Tap a match for the full explanation.</p>${RG}`;
 }

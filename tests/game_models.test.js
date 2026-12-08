@@ -98,5 +98,20 @@ t('soccer cup fallback: only a league table both teams play in, with 3+ games ea
   assert.strictEqual(SO.sharedTable(tabs, 1, 2, 'eng.1'), null, 'the competition itself is skipped');
   assert.strictEqual(SO.sharedTable(tabs, null, 2, 'eng.fa'), null);
 });
+t('soccer no-table fallback: a team\'s own last results, counted as they happened; too few gives null', () => {
+  const ev = (id, date, me, op, done = true, slug = 'esp.1') => ({ id, date, league: { slug }, competitions: [{ status: { type: { completed: done } },
+    competitors: [{ id: '83', team: { id: '83' }, score: { value: me, displayValue: String(me) } }, { id: '9', team: { id: '9' }, score: String(op) }] }] });
+  const evs = [ev(1, '2026-11-01', 2, 0), ev(2, '2026-11-08', 1, 1), ev(3, '2026-11-15', 0, 1), ev(4, '2026-11-22', 3, 1, true, 'esp.copa_del_rey'),
+    ev(5, '2026-11-29', 2, 2), ev(6, '2026-12-06', 1, 0), ev(7, '2026-12-10', 0, 0, false), ev(8, '2026-12-03', 4, 0)];
+  const r = SO.recentRow(evs, 83, 8);
+  assert.deepStrictEqual({ gp: r.gp, gf: r.gf, ga: r.ga, w: r.w, d: r.d, l: r.l, pts: r.pts }, { gp: 6, gf: 9, ga: 5, w: 3, d: 2, l: 1, pts: 11 }, 'unfinished and the match itself are skipped');
+  assert.strictEqual(r.league, 'esp.1', 'a cup is never the home league'); assert.strictEqual(r.from, 'recent');
+  assert.strictEqual(SO.recentRow(evs.slice(0, 4), 83), null, 'under five matches is too few');
+  assert.strictEqual(SO.recentRow(evs, 83, null, 3, 3).gp, 3, 'only the last n'); assert.strictEqual(SO.recentRow(evs, 83, null, 3, 3).gf, 7, 'the newest first');
+  assert.strictEqual(SO.recentRow(evs, 999), null); assert.strictEqual(SO.recentRow(null, 83), null);
+  // the model takes them like table rows, with the league mean from the two sides' own games, not a made-up average
+  const H = SO.recentRow(evs, 83), m = SO.model({ H, A: H, rows: [H, H], v2: true });
+  close(m.mu, 13 / 7); assert.ok(m.model.home > m.model.away, 'home edge only');
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
