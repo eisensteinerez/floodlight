@@ -7,6 +7,10 @@ const { boot, t, done, ROOT } = require('./harness');
 const SHOTS = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
 const shot = async (p, name) => { if (!SHOTS) return; const d = path.join(ROOT, 'docs', 'ux-dec8', SHOTS); fs.mkdirSync(d, { recursive: true }); await p.screenshot({ path: path.join(d, name + '.png') }) };
 const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+// design v2 re-check: nothing past the screen's edge, even where an ancestor clips it (scrollWidth misses that); rows
+// that scroll sideways on purpose (inside the screen) are skipped
+const inside = (p, sel) => p.evaluate(sel => { const vw = document.documentElement.clientWidth; return [...document.querySelectorAll(sel)].filter(e => { const b = e.getBoundingClientRect();
+  if (!b.width || (b.right <= vw + 1 && b.left >= -1)) return false; for (let a = e.parentElement; a; a = a.parentElement) { const r = a.getBoundingClientRect(); if (/auto|scroll/.test(getComputedStyle(a).overflowX) && a.scrollWidth > a.clientWidth && r.right <= vw + 1 && r.left >= -1) return false } return true }).map(e => (e.className || e.tagName).toString().slice(0, 40)) }, sel);
 const TZ = 'America/New_York', NOW = Date.UTC(2026, 11, 8, 19, 41);   // Tue Dec 8, 2:41 PM Eastern
 const H = 36e5, D = 864e5;
 
@@ -72,6 +76,7 @@ let B;
       assert.strictEqual(r.head, '0 lines for “Jalen Johnson” in All sports');
       assert.ok(r.btns.includes('Clear the name') && r.btns.includes('Show all 47 open lines'), r.btns.join(' | '));
       assert.ok(await noOverflow(p));
+      assert.deepStrictEqual(await inside(p, '.px, .px *'), [], 'past the edge');
       await p.click('#pxBody .emp button:has-text("Show all 47 open lines")'); await p.waitForTimeout(400);
       assert.match(await p.textContent('.px-sum'), /^47 open lines/);
       await p.context().close();
@@ -202,6 +207,7 @@ let B;
       assert.ok(!/Floodlight’s chance|Hit rate|edge|\d+%/.test(r.heroTxt.replace(/Field goal %/g, '')), 'a chance, hit rate or edge without a line');
       assert.ok(r.ctx.includes('Schedule') && r.ctx.includes('Availability'), r.ctx.join(','));
       if (w === 390) assert.ok(r.tilesTop != null && r.tilesTop < 844, `stat tiles start at ${r.tilesTop}px`);
+      if (w === 390) assert.deepStrictEqual(await inside(p, '.pfh-id, .pfh-id *'), [], 'past the edge');
       await p.click('[data-lctell="on"]'); await p.waitForTimeout(400);
       assert.ok(await p.evaluate(() => !!window.flAlerts.postsFor({ sport: 'nba', player: 'LeBron James' })));
       assert.match(await p.textContent('.lnc-off .px-told'), /You’ll be told when LeBron James’s first line posts\./);
