@@ -3366,8 +3366,7 @@ function timelineBlock(e){
 // table (shrunk toward the league average early in a season), nudged for home advantage, recent form and injuries.
 // A Poisson grid turns expected goals into win / draw / loss chances, over 2.5, both teams to score and likely scores.
 // Where Kalshi trades the match, the shown prediction blends the model with the market price.
-const SHRINK = 4;          // games of "league average" mixed into each team's numbers
-const HOME_EDGE = 1.10, AWAY_EDGE = 0.92;
+// the soccer model's constants live in model/soccer.js (flModel.soccer.C)
 S.standCache = {}; S.standFail = {};
 S.picks = store.get('fl.picks', []);
 function standingsFor(slug){
@@ -3396,7 +3395,7 @@ let rrT, rrLast = 0; function rerenderPredictions(){ clearTimeout(rrT); rrT = se
   if (S.page === 'picks') renderPicks();
   if (S.sel && (S.tab === 'insight' || S.tab === 'centre') && S.stack[S.stack.length-1]?.type === 'match') renderSheet();
 }, Math.max(60, 400 - (Date.now() - rrLast))) }
-const formPts = f => { const r = (f || '').slice(-5).split('').filter(c => 'WDL'.includes(c)); return r.length ? r.reduce((a, c) => a + (c === 'W' ? 3 : c === 'D' ? 1 : 0), 0) / (r.length * 3) : null };
+const formPts = flModel.soccer.formPts;
 const { poisPmf: pois } = flCore;
 function predict(e){
   const tbl = standingsFor(e.slug);
@@ -3408,34 +3407,12 @@ function predict(e){
   // and keyFactors() says so in words, but only when at least one of those is there.
   const ml0 = S.odds.get(e.id)?.ml, hasMarket = !!(ml0?.home && ml0?.away), hasForm = formPts(e.home.form) != null && formPts(e.away.form) != null;
   const reason = !tbl ? 'loading' : S.standFail?.[e.slug] ? 'standings-failed' : rows.length && (!H || !A) ? 'team-missing' : !rows.length && !hasMarket && !hasForm ? 'no-inputs' : null;
-  const gpSum = rows.reduce((a, r) => a + r.gp, 0), mu = gpSum ? rows.reduce((a, r) => a + r.gf, 0) / gpSum : 1.35;
-  const rate = (r, k) => r ? ((r[k] || 0) + mu * SHRINK) / ((r.gp || 0) + SHRINK) / mu : 1;
-  let lh = mu * rate(H, 'gf') * rate(A, 'ga') * HOME_EDGE, la = mu * rate(A, 'gf') * rate(H, 'ga') * AWAY_EDGE;
-  const fh = formPts(e.home.form), fa = formPts(e.away.form);
-  if (fh != null) lh *= 1 + (fh - .5) * .16; if (fa != null) la *= 1 + (fa - .5) * .16;
   const outH = (e.news?.home?.players || []).filter(p => p.status).length, outA = (e.news?.away?.players || []).filter(p => p.status).length;
   const sH = lineupStrength(e, 'home'), sA = lineupStrength(e, 'away');
-  if (sH && sA) {
-    // a weakened eleven scores less and concedes more; the lineup already reflects injuries, so they aren't counted twice
-    lh *= Math.max(.8, Math.min(1.03, 1 - .3 * (1 - sH.r))) * (1 + .12 * Math.max(0, 1 - sA.r));
-    la *= Math.max(.8, Math.min(1.03, 1 - .3 * (1 - sA.r))) * (1 + .12 * Math.max(0, 1 - sH.r));
-  } else { lh *= 1 - Math.min(outH, 5) * .015; la *= 1 - Math.min(outA, 5) * .015 }
+  // the math is in model/soccer.js; this reads the page and passes the inputs
+  const M = flModel.soccer.model({ H, A, rows, formH: e.home.form, formA: e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml });
   const lineup = sH && sA ? { type: e.fm?.type, rH: sH.r, rA: sA.r, missH: sH.missing, missA: sA.missing } : e.fm?.type ? { type: e.fm.type } : null;
-  lh = Math.max(.2, Math.min(lh, 4.5)); la = Math.max(.2, Math.min(la, 4.5));
-  let ph = 0, pd = 0, pa = 0, o25 = 0, btts = 0; const scores = [];
-  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const p = pois(i, lh) * pois(j, la); if (i > j) ph += p; else if (i === j) pd += p; else pa += p; if (i + j > 2) o25 += p; if (i && j) btts += p; scores.push([i, j, p]) }
-  const tot = ph + pd + pa; ph /= tot; pd /= tot; pa /= tot;
-  scores.sort((a, b) => b[2] - a[2]);
-  const model = { home: ph, draw: pd, away: pa };
-  const ml = S.odds.get(e.id)?.ml;
-  let market = null;
-  if (ml?.home && ml?.away) { const d = ml.draw?.p ?? Math.max(0, 1 - ml.home.p - ml.away.p); const s = ml.home.p + d + ml.away.p; market = { home: ml.home.p / s, draw: d / s, away: ml.away.p / s } }
-  const final = market ? { home: .6 * market.home + .4 * ph, draw: .6 * market.draw + .4 * pd, away: .6 * market.away + .4 * pa } : model;
-  const pick = ['home', 'draw', 'away'].reduce((a, b) => final[b] > final[a] ? b : a);
-  const top = final[pick], conf = top >= .6 ? 'Strong' : top >= .45 ? 'Lean' : 'Toss-up';
-  // most likely score that agrees with the pick
-  const score = scores.find(([i, j]) => pick === 'home' ? i > j : pick === 'away' ? j > i : i === j) || scores[0];
-  return { ready: !reason, reason, H, A, lh, la, model, market, final, pick, top, conf, score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, outH, outA, mu, lineup };
+  return { ready: !reason, reason, H, A, ...M, outH, outA, lineup };
 }
 /* the same reasoning as reasons(), cut into short cards for the prediction panel */
 function keyFactors(e, P){
@@ -3493,7 +3470,7 @@ function probBar(e, f){
     <i style="flex-grow:${f.home};background:${e.hc}"><span>${pct(f.home)}%</span></i><i style="flex-grow:${f.draw};background:var(--draw)"><span>${pct(f.draw)}%</span></i><i style="flex-grow:${f.away};background:${e.ac}"><span>${pct(f.away)}%</span></i></div>`;
 }
 /* the full picture behind a soccer prediction: every scoreline, and every market that falls out of it */
-const DC_RHO = -0.08;       // low scores are a little more linked than plain Poisson says (Dixon-Coles)
+const DC_RHO = flModel.soccer.C.DC_RHO;   // low scores are a little more linked than plain Poisson says (Dixon-Coles)
 function scoreGrid(P){
   const N = 9, g = []; let wh = 0, wd = 0, wa = 0;
   for (let i = 0; i <= N; i++) { g.push([]); for (let j = 0; j <= N; j++) {
@@ -3542,13 +3519,7 @@ function predDepth(e, P, part){
     <div class="pd-2"><div><div class="sub-h"><h5>Total goals</h5></div>${totals}</div><div><div class="sub-h"><h5>Winning margin</h5></div>${margins}</div></div>`;
 }
 // What if: slide either attack up or down and the chances, the likely score and the goal markets follow.
-function wiCalc(lh, la){
-  let h = 0, d = 0, a = 0, o25 = 0, btts = 0, best = [0, 0, 0];
-  for (let i = 0; i <= 9; i++) for (let j = 0; j <= 9; j++) {
-    const tau = !i && !j ? 1 - lh * la * DC_RHO : !i && j === 1 ? 1 + lh * DC_RHO : i === 1 && !j ? 1 + la * DC_RHO : i === 1 && j === 1 ? 1 - DC_RHO : 1, p = pois(i, lh) * pois(j, la) * Math.max(.2, tau);
-    if (i > j) h += p; else if (i === j) d += p; else a += p; if (i + j > 2) o25 += p; if (i && j) btts += p; if (p > best[2]) best = [i, j, p] }
-  const t = h + d + a; return { home: h / t, draw: d / t, away: a / t, o25: o25 / t, btts: btts / t, score: best };
-}
+const wiCalc = flModel.soccer.whatIf;   // model/soccer.js
 // players out, soccer: each player's share of the best eleven's Transfermarkt value stands in for his share of the attack
 function soccerOutHTML(e, P){
   if (typeof flPredDeep === 'undefined' || !P?.lh) return '';

@@ -87,11 +87,11 @@ async function tnLoadRanks(evs){
 
 /* ---------- prediction model ---------- */
 // rating from the world ranking (about 110 points per doubling of the rank), win chance by the Elo curve
-const TN_DEFAULT_RANK = { slam: 120, atp: 110, wta: 110, chm: 260, chw: 260, itfm: 900, itfw: 800, other: 150, junior: 900 };
-const tnRating = r => 2000 - 110 * Math.log(Math.max(1, r));
-const tnBo3 = s => s * s * (3 - 2 * s), tnBo5 = s => s ** 3 * (10 - 15 * s + 6 * s * s);
-function tnSetP(p, bo){ let lo = 0, hi = 1; const f = bo === 5 ? tnBo5 : tnBo3; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (f(m) < p) lo = m; else hi = m } return (lo + hi) / 2 }
-function tnFromSets(s, bo, a = 0, b = 0){ const need = bo === 5 ? 3 : 2; const go = (x, y) => x >= need ? 1 : y >= need ? 0 : s * go(x + 1, y) + (1 - s) * go(x, y + 1); return go(a, b) }
+// the tennis model and its constants live in model/tennis.js (flModel.tennis); these names stay for the page
+const TN_DEFAULT_RANK = flModel.tennis.C.DEFAULT_RANK;
+const tnRating = flModel.tennis.rating, tnBo3 = flModel.tennis.bo3, tnBo5 = flModel.tennis.bo5;
+function tnSetP(p, bo){ return flModel.tennis.setP(p, bo) }
+function tnFromSets(s, bo, a = 0, b = 0){ return flModel.tennis.fromSets(s, bo, a, b) }
 function tnMarket(e){
   const books = (S.tn.odds.get(e.id)?.books || []).filter(b => b.ml?.home > 1 && b.ml?.away > 1); if (!books.length) return null;
   const ps = books.map(b => { const h = 1 / b.ml.home, a = 1 / b.ml.away; return h / (h + a) }).sort((x, y) => x - y);
@@ -101,26 +101,9 @@ function tnPredict(e){
   if (e.state === 'post' && !e.keepPred) return null;
   const t = tnTour(e), doubles = (e.home.players?.length || 1) > 1, M = tnMarket(e);
   const rH = tnRankOf(e, 'home'), rA = tnRankOf(e, 'away');
-  if (doubles && !M) return null;
-  const dflt = TN_DEFAULT_RANK[t.level] || 300, bo = tnBo(e);
-  let pModel = null;
-  if (!doubles && (rH || rA)) pModel = 1 / (1 + 10 ** (-(tnRating(rH || dflt * 1.6) - tnRating(rA || dflt * 1.6)) / 400));
-  if (pModel == null && !M) return null;
-  // the ranking curve is for best of three; stretch it for best of five
-  if (pModel != null && bo === 5) pModel = tnBo5(tnSetP(pModel, 3));
-  let pH = M ? (pModel != null ? .35 * pModel + .65 * M.p : M.p) : pModel;
-  pH = Math.min(.985, Math.max(.015, pH));
-  const s = tnSetP(pH, bo);
-  let pNow = pH;
-  if (e.state === 'in') pNow = tnFromSets(s, bo, e.home.sets || 0, e.away.sets || 0);
-  const need = bo === 5 ? 3 : 2, scores = [];
-  const comb = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r };
-  for (let l = 0; l < need; l++) { scores.push({ w: 'home', a: need, b: l, p: comb(need - 1 + l, l) * s ** need * (1 - s) ** l }); scores.push({ w: 'away', a: l, b: need, p: comb(need - 1 + l, l) * (1 - s) ** need * s ** l }) }
-  scores.sort((x, y) => y.p - x.p);
-  const pick = pNow >= .5 ? 'home' : 'away', top = Math.max(pNow, 1 - pNow);
-  const pDecider = scores.filter(x => Math.min(x.a, x.b) === need - 1).reduce((a, x) => a + x.p, 0);
-  return { pH: pNow, pPre: pH, pModel, market: M?.p ?? null, M, rH, rA, bo, s, scores, pick, top, conf: PFX.confOf(top), pDecider, doubles,
-    straight: { home: scores.filter(x => x.w === 'home' && x.b === 0)[0]?.p || 0, away: scores.filter(x => x.w === 'away' && x.a === 0)[0]?.p || 0 } };
+  // the math is in model/tennis.js; this reads the page and passes the inputs
+  const P = flModel.tennis.model({ rH, rA, dflt: TN_DEFAULT_RANK[t.level] || 300, doubles, M, bo: tnBo(e), live: e.state === 'in', setsH: e.home.sets, setsA: e.away.sets });
+  return P && { ...P, M, rH, rA, conf: PFX.confOf(P.top) };
 }
 function tnReasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name;

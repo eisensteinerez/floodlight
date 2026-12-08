@@ -236,40 +236,16 @@ function fbStandingsHTML(key, hl = []){
 }
 
 /* ---------- prediction model ---------- */
-const phi = x => { const t = 1 / (1 + .2316419 * Math.abs(x)), d = .3989423 * Math.exp(-x * x / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p };
+const phi = flModel.base.phiAS;   // model/base.js
 function fbPredict(e){
   const l = FBL[e.lg], H = fbTeamRow(e.lg, e.home.id), A = fbTeamRow(e.lg, e.away.id);
-  const rec = r => { const m = String(r || '').match(/(\d+)-(\d+)(?:-(\d+))?/); return m ? { w: +m[1], l: +m[2], t: +(m[3] || 0) } : null };
-  const gp = x => x ? x.w + x.l + x.t : 0;
-  const leagueAvg = 23;
-  const rate = (x, k) => x && gp(x) ? (x[k] + leagueAvg * 2) / (gp(x) + 2) : null;         // points per game, shrunk toward average
-  let rH = 0, rA = 0, totH = leagueAvg * 2, totA = leagueAvg * 2, base = 'table';
-  if (H?.pf != null && gp(H) && A && gp(A)) { rH = rate(H, 'pf') - rate(H, 'pa'); rA = rate(A, 'pf') - rate(A, 'pa'); totH = rate(H, 'pf') + rate(A, 'pa'); totA = rate(A, 'pf') + rate(H, 'pa') }
-  else { const a = rec(e.home.record), b = rec(e.away.record); base = a && b ? 'record' : 'none';
-    if (a && b) { rH = ((a.w + 1) / (gp(a) + 2) - .5) * 20; rA = ((b.w + 1) / (gp(b) + 2) - .5) * 20 } }
-  if (l.college && (e.home.rank || e.away.rank)) { rH += e.home.rank ? (26 - e.home.rank) * .25 : 0; rA += e.away.rank ? (26 - e.away.rank) * .25 : 0 }
-  const outs = side => (e.inj?.[side] || []).filter(x => /out|doubtful|injured reserve/i.test(x.status)).length;
-  const oH = outs('home'), oA = outs('away');
-  const hfa = e.neutral ? 0 : l.hfa;
-  let margin = (rH - rA) / 2 + hfa - Math.min(oH, 6) * .35 + Math.min(oA, 6) * .35;
-  // each side's expected points = (its scoring rate + the opponent's conceding rate) / 2, so the game total is half the sum
-  const T = Math.round(Math.min(80, Math.max(24, (totH + totA) / 2)) * 10) / 10;
-  const model = phi(margin / l.sd);
-  const ml = S.odds.get(e.id)?.ml;
-  const market = ml?.home && ml?.away ? ml.home.p / (ml.home.p + ml.away.p) : null;
-  // the sportsbook line and ESPN's matchup predictor (from the game summary) carry most of the weight when present
-  const pc = e.sum?.pickcenter?.[0], fpiP = +e.sum?.predictor?.homeTeam?.gameProjection / 100 || null;
-  const book = pc?.homeTeamOdds?.moneyLine && pc?.awayTeamOdds?.moneyLine ? (() => { const c = m => m > 0 ? 100 / (m + 100) : -m / (-m + 100), h = c(+pc.homeTeamOdds.moneyLine), a = c(+pc.awayTeamOdds.moneyLine); return h / (h + a) })() : null;
-  const mk = market ?? book, parts = [[.55, mk], [.25, fpiP], [.2, model]].filter(x => x[1] != null);
-  const pH = parts.reduce((a, [w, p]) => a + w * p, 0) / parts.reduce((a, [w]) => a + w, 0);
-  const pick = pH >= .5 ? 'home' : 'away', top = Math.max(pH, 1 - pH);
-  const conf = top >= .72 ? 'Strong' : top >= .58 ? 'Lean' : 'Toss-up';
-  const effMargin = mk != null || fpiP != null ? (pH - .5) * l.sd * 2.5 : margin;
-  const hs = Math.max(0, Math.round((T + effMargin) / 2)), as = Math.max(0, Math.round((T - effMargin) / 2));
+  // the math is in model/football.js; this reads the page and passes the inputs
+  const P = flModel.football.model({ H, A, recH: e.home.record, recA: e.away.record, l, rankH: e.home.rank, rankA: e.away.rank,
+    injH: e.inj?.home, injA: e.inj?.away, neutral: e.neutral, ml: S.odds.get(e.id)?.ml, sum: e.sum });
   // honest "not ready": with no table, no records and nothing from the market or ESPN, the model would only be the
   // league average. Kept on purpose: 'record' (win-loss records from the scoreboard) still predicts, as before.
-  const reason = base === 'none' && mk == null && fpiP == null ? (S.fb.stand[e.lg]?.failed ? 'standings-failed' : 'no-inputs') : null;
-  return { ready: !reason, reason, H, A, base, margin, effMargin, total: pc?.overUnder ? Math.round((.6 * pc.overUnder + .4 * T) * 10) / 10 : T, model, market, book, fpi: fpiP, pH, pick, top, conf, score: [hs, as], oH, oA, hfa, rH, rA };
+  const reason = P.base === 'none' && (P.market ?? P.book) == null && P.fpi == null ? (S.fb.stand[e.lg]?.failed ? 'standings-failed' : 'no-inputs') : null;
+  return { ready: !reason, reason, H, A, ...P };
 }
 function fbReasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, ppg = (x, k) => x && (x.w + x.l + x.t) ? (x[k] / (x.w + x.l + x.t)).toFixed(1) : null;

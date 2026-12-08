@@ -8,7 +8,8 @@ const path = require('path'), fs = require('fs'), assert = require('assert');
 const { boot, t, done, ROOT } = require('./harness');
 const PINS = path.join(ROOT, 'tests', 'model_pins.json'), PIN = process.argv.includes('--pin');
 const pins = PIN ? {} : JSON.parse(fs.readFileSync(PINS, 'utf8'));
-const round = x => typeof x === 'number' ? Math.round(x * 1e9) / 1e9 : Array.isArray(x) ? x.map(round) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, round(v)])) : x;
+// the model version is a new field (Prompt 6), so it is left out of the comparison
+const round = x => typeof x === 'number' ? Math.round(x * 1e9) / 1e9 : Array.isArray(x) ? x.map(round) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'version').map(([k, v]) => [k, round(v)])) : x;
 const NOW = Date.UTC(2026, 11, 8, 19, 41);
 
 const RUN = () => {
