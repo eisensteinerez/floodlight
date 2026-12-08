@@ -31,6 +31,13 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) });
     return reg;
   }).catch(() => {});
+  // the version in the footer ("FloodLight v1.12 · Dec 8"): the release that is live (version.json, see /healthz)
+  function badge() {
+    const els = document.querySelectorAll('[data-fl-version]');
+    if (els.length) fetch('/healthz', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d?.version) els.forEach(e => { e.textContent = d.label }) }).catch(() => {});
+  }
+  window.flApp.badge = badge;
+  addEventListener('load', () => setTimeout(badge, 1200));
   window.flApp.register = register;   // the tests register it themselves (automated browsers skip it below)
   if (sw && /^https?:$/.test(location.protocol) && !navigator.webdriver)
     addEventListener('load', () => setTimeout(register, 1500));
