@@ -204,7 +204,7 @@ let B;
       assert.strictEqual(r.h, 'No line posted yet for LeBron James.'); assert.match(r.next, /^Next game: vs Boston · Tomorrow /);
       assert.strictEqual(r.tag, 'Form, not a bet: no line has been posted.');
       assert.match(r.form[0], /points a game over the last 10, against 25 this season/); assert.match(r.form[1], /^Above the season average in \d+ of 10 games$/);
-      assert.ok(!/Floodlight’s chance|Hit rate|edge|\d+%/.test(r.heroTxt.replace(/Field goal %/g, '')), 'a chance, hit rate or edge without a line');
+      assert.ok(!/Floodlight’s chance|Floodlight chance|Hit rate|edge|\d+%/.test(r.heroTxt.replace(/Field goal %/g, '')), 'a chance, hit rate or edge without a line');
       assert.ok(r.ctx.includes('Schedule') && r.ctx.includes('Availability'), r.ctx.join(','));
       if (w === 390) assert.ok(r.tilesTop != null && r.tilesTop < 844, `stat tiles start at ${r.tilesTop}px`);
       if (w === 390) assert.deepStrictEqual(await inside(p, '.pfh-id, .pfh-id *'), [], 'past the edge');

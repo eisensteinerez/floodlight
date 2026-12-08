@@ -420,7 +420,7 @@
       : HEAT.failed ? state('pred', 'Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
       : linesOver() ? state('pred', 'Today’s plays have started', 'Every priced line is in play. See how they are doing on Predictions, or look at tomorrow.', tomorrow)
       : !top.length ? state('pred', 'No top plays yet', 'A play needs an open line priced on both sides with a positive supported edge. Lines usually go up in the morning, and this fills in by itself.')
-      : `<div class="hm-plays-h" aria-hidden="true"><span></span><span>Our chance</span><span>Edge</span><span>Last 10</span><span>Grade</span></div><ol class="hm-plays">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
+      : `<div class="hm-plays-h" aria-hidden="true"><span></span><span>Floodlight chance</span><span>Edge</span><span>Last 10</span><span>Grade</span></div><ol class="hm-plays">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="card hm-pl" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2><button type="button" class="lk" data-shell="pred">All predictions</button></div>${body}
       ${top.length ? '<p class="lb hm-pl-foot">Ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
   }
@@ -429,7 +429,7 @@
     const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], l10 = ws[1];
     return `<li><button type="button" class="hm-play" data-hublab="${esc(JSON.stringify(F.labArgs(p)))}">
       <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}<span class="rw-t hm-play-who"><b>${esc(p.name)}</b><small>${esc(p.text)}${p.game ? ' · ' + esc(p.game) : ''}</small></span>
-      <span class="hm-play-f hm-play-c"><small>Our chance</small><b class="num">${Math.round(p.ours * 100)}%</b></span>
+      <span class="hm-play-f hm-play-c"><small>Floodlight chance</small><b class="num">${Math.round(p.ours * 100)}%</b></span>
       <span class="hm-play-f hm-play-e"><small>Edge</small><b class="num">${ed > 0 ? '+' : ''}${ed}</b></span>
       <span class="hm-play-h">${l10 ? KT.hr(l10, 'L10') : ''}</span>
       <span class="hm-play-g">${g ? `<span class="kit-grade g-${esc(g.grade)}" title="${esc(g.word || '')}">${esc(g.grade)}<span class="sr-only">, ${esc(g.word || 'evidence grade')}</span></span>` : ''}</span></button></li>`;
