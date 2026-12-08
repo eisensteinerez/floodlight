@@ -564,6 +564,21 @@
     sport: p.sport, stat: p.text, line: p.line, side: p.side, verifiedAt: p.verifiedAt ? Math.round(+p.verifiedAt > 1e11 ? +p.verifiedAt / 1000 : +p.verifiedAt) : '', page: '#/lab (Prop Explorer)' });
   const inCard = p => { try { return !!window.flPredictions?.slip?.has(p.id) } catch (e) { return false } };
   const followed = p => { try { return !!window.flPredictions?.follow?.has(p) } catch (e) { return false } };
+  /* the deeper evidence (rpdeep.js, window.flDeep): loaded the first time a panel opens, so the Lab's first paint
+     does not carry it. Until it arrives a status line stands in; if it can't load, the panel says so. */
+  const DEEP = { state: window.flDeep ? 'ready' : 'idle' };
+  function needDeep() {
+    if (DEEP.state !== 'idle') return; DEEP.state = 'loading';
+    const sc = document.createElement('script'); sc.src = '/rpdeep.js'; sc.async = true;
+    sc.onload = () => { DEEP.state = window.flDeep ? 'ready' : 'failed'; if (R.p) redrawPanel() };
+    sc.onerror = () => { DEEP.state = 'failed'; if (R.p) redrawPanel() };
+    document.head.appendChild(sc);
+  }
+  function deep(p, gs, o) {
+    if (DEEP.state === 'ready' && window.flDeep) { try { return window.flDeep.sections(p, { games: gs, opp: p.oppName || o, can, upsell, moves: can('line_history') ? R.moves : [] }) } catch (e) { flLog('propx', e) } }
+    if (DEEP.state === 'failed') return '<section class="rp-sec dp-sec"><h3>What we expect</h3><p class="lb">The deeper evidence did not load. Close the panel and open it again.</p></section>';
+    needDeep(); return '<section class="rp-sec dp-sec"><p class="lb" role="status">Loading the deeper evidence…</p></section>';
+  }
   function redrawPanel(first) {
     const el = X.panel, p0 = R.p; if (!el || !p0) return;
     const p = find(p0.id) || p0, gone = !find(p0.id) && X.rows;   // the market left the board while the panel was open
@@ -590,6 +605,7 @@
       <section class="rp-sec"><h3>Every game against this line</h3><p class="rp-sum">${esc(s.summary)}</p>
         <div class="seg rp-tabs" role="tablist" aria-label="Show the games as"><button type="button" role="tab" id="rpTabC" aria-selected="${R.tab === 'chart'}" aria-controls="rpPane" data-rptab="chart" tabindex="${R.tab === 'chart' ? 0 : -1}">Chart</button><button type="button" role="tab" id="rpTabL" aria-selected="${R.tab === 'log'}" aria-controls="rpPane" data-rptab="log" tabindex="${R.tab === 'log' ? 0 : -1}">Game log</button></div>
         <div id="rpPane" role="tabpanel" aria-labelledby="${R.tab === 'chart' ? 'rpTabC' : 'rpTabL'}">${R.tab === 'chart' ? chart(p, gs) : log(p, gs)}</div></section>
+      ${deep(p, gs, o)}
       ${lensBox(p, gone)}
       <section class="rp-sec"><h3>Splits</h3>
         <dl class="rp-mini"><div><dt>Average</dt><dd class="num">${fmt(s.avg)}</dd></div><div><dt>Median</dt><dd class="num">${fmt(s.med)}</dd></div><div><dt>Line</dt><dd class="num">${fmt(p.line)}</dd></div></dl>

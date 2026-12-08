@@ -3885,3 +3885,38 @@ html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-col
 }
 .gx-follow .gx-fn-s{display:none}
 @media (max-width:620px){.gx-follow .gx-fn-l{display:none}.gx-follow .gx-fn-s{display:inline}}
+
+/* ---------- the research panel's deeper evidence (rpdeep.js, Prompt 10): spread of outcomes, matchup, role, prices ----------
+   Over and under use the kit's over/under colours; the line is the kit's line; dots are the last games, hit or miss
+   for the side shown, each also in the table alternative, so nothing is colour alone. */
+.dp{margin:0;display:grid;gap:var(--k-2)}
+.dp-svg{display:block;width:100%;height:auto;max-height:180px;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
+.dp-svg .dp-base{stroke:var(--k-hair);stroke-width:1}
+.dp-svg .dp-ov{fill:color-mix(in oklab,var(--k-over) 55%,transparent)}
+.dp-svg .dp-un{fill:color-mix(in oklab,var(--k-under) 35%,transparent)}
+.dp-svg .dp-push{fill:var(--k-push)}
+.dp-svg .dp-ln{stroke:var(--k-line);stroke-width:var(--k-line-w);stroke-dasharray:4 3}
+.dp-svg .dp-t{font-size:11px;font-weight:var(--k-w-strong);fill:var(--k-ink-2)}
+.dp-svg .dp-dot{stroke:var(--k-surface);stroke-width:1.5}.dp-svg .dp-dot.hit{fill:var(--k-hit-ink)}.dp-svg .dp-dot.miss{fill:var(--k-miss-ink)}.dp-svg .dp-dot.push{fill:var(--k-push)}
+.dp-key{display:flex;flex-wrap:wrap;gap:6px var(--k-4);font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3)}
+.dp-key span{display:inline-flex;align-items:center;gap:6px}
+.dp-key i{width:10px;height:10px;border-radius:3px}.dp-key i.ov{background:color-mix(in oklab,var(--k-over) 55%,transparent)}.dp-key i.un{background:color-mix(in oklab,var(--k-under) 35%,transparent)}
+.dp-key i.push{background:var(--k-push)}.dp-key i.dot{border-radius:50%;background:var(--k-ink-2)}
+.dp-tbl{margin-top:var(--k-2)}
+.dp-tbl summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font);text-decoration:underline;text-underline-offset:3px}
+.dp-range{margin:var(--k-3) 0 0;font:var(--k-w-reg) var(--k-fs-sm)/1.4 var(--k-font);color:var(--k-ink-2)}.dp-range b{color:var(--k-ink);font-weight:var(--k-w-fig)}
+.dp-sec h4{margin:var(--k-4) 0 var(--k-2);font:var(--k-w-strong) var(--k-fs-sm)/1.2 var(--k-font);color:var(--k-ink)}
+.dp-drv{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.dp-drv li{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:var(--k-2);align-items:baseline;font:var(--k-w-reg) var(--k-fs-sm)/1.35 var(--k-font);color:var(--k-ink-2)}
+.dp-drv b{font-weight:var(--k-w-fig);text-align:right}.dp-drv li.up b{color:var(--k-hit-ink)}.dp-drv li.dn b{color:var(--k-miss-ink)}
+.dp-warn,.dp-flag{margin:var(--k-2) 0 0;font:var(--k-w-reg) var(--k-fs-sm)/1.4 var(--k-font);color:var(--k-ink-2)}
+.dp-flag .kit-tag{margin-right:6px}
+.dp-px{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:var(--k-2)}
+.dp-px li{display:grid;gap:2px;padding:var(--k-2) var(--k-3);border-radius:var(--k-r-sm);background:var(--k-neutral-bg);font-family:var(--k-font)}
+.dp-px li span{font-size:var(--k-fs-xs);color:var(--k-ink-3)}.dp-px li b{font:var(--k-w-fig) var(--k-fs-lg)/1.15 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.dp-px li small{font-size:var(--k-fs-xs);color:var(--k-ink-2)}
+.dp-px li.best{background:var(--k-hit-bg);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-hit) 55%,transparent)}
+.dp-px li em{font:var(--k-w-strong) var(--k-fs-2xs)/1.2 var(--k-font);font-style:normal;color:var(--k-hit-ink)}
+.dp-mv{display:flex;align-items:center;gap:var(--k-3);margin-top:var(--k-3)}
+.dp-spark{width:160px;height:36px;overflow:visible}.dp-spark path{fill:none;stroke:var(--k-line);stroke-width:var(--k-line-w);stroke-linejoin:round}.dp-spark circle{fill:var(--k-line)}
+@media (forced-colors:active){.dp-svg :is(.dp-ov,.dp-un,.dp-push){forced-color-adjust:none}.dp-px li.best{border:2px solid CanvasText}}
