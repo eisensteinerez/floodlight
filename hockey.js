@@ -262,7 +262,7 @@ async function renderHockey(){
     el.innerHTML = hkDateBar(off) + chips + `<div class="livebar"><h2>${esc(key === 'all' ? (off === 0 ? 'Today' : day.toLocaleDateString([], { weekday: 'long' })) : HKL[key].name)}</h2><span class="count">${list.length} game${list.length === 1 ? '' : 's'}${live ? ` · <span class="pill live">${live} live</span>` : ''}</span>${lgBtn}</div>`
       + (list.length ? [...groups].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, l]) => `<div class="group"><div class="group-h">${hkLogo(k) ? `<img src="${esc(hkLogo(k))}" alt="">` : ''}<strong>${esc(HKL[k].name)}</strong><span>· ${esc(HKL[k].area)}</span>${key === 'all' ? `<button class="linkbtn bb-more" data-hklg="${k}">All ${esc(hkName(k))} games ›</button>` : ''}</div><div class="cards">${l.map(hkCard).join('')}</div></div>`).join('')
         : (() => { const n = d.events.filter(e => key === 'all' || e.lg === key).length; return n && window.flSched ? window.flSched.filteredEmpty(n, 'hk', S.hk.filter) : '' })() || `<div class="empty-state"><strong>${d.fsDown && d.espnDown ? "Couldn't load games" : 'No games'}</strong>${d.fsDown && d.espnDown ? 'Check your connection and try again.' : key !== 'all' ? `${esc(HKL[key].name)} has no games on this day. Use the arrows, or open standings, results & fixtures.${key === 'wjc' || key === 'spengler' ? ' It runs in late December.' : key === 'wch' ? ' It runs in May.' : key === 'olympics' ? ' The next Winter Olympics are in 2030.' : ''}` : 'Try another day.'}</div>`)
-      + (d.fsDown ? `<p class="srcnote">The local server isn't answering, so only the NHL and college hockey are shown. Start it with <code>python3 server.py --lan</code>.</p>` : '');
+      + (d.fsDown ? `<p class="srcnote">Showing the NHL and college hockey. Other leagues are delayed and will be back shortly.</p>` : '');
   };
   if (S.hk.days[off]) paint(); else el.innerHTML = hkDateBar(off) + '<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
   await hkLoadDay(off);
@@ -332,7 +332,7 @@ async function renderHkStats(){
   el.innerHTML = head + hkLoading(400);
   let d; try { d = await hkLoadStats(tab, ss.k, ss.dir, tab === 'skaters' || tab === 'realtime' ? pos : '') } catch { d = null }
   if (S.sport !== 'hockey' || S.hk.view !== 'stats' || S.hk.statTab !== tab) return;
-  if (!d) { el.innerHTML = head + `<div class="empty-state"><strong>Couldn't load NHL stats</strong>The full stat tables come from the NHL through the local server. Start it with <code>python3 server.py --lan</code>, then try again. Box scores, rosters and player pages still work without it.</div>`; return }
+  if (!d) { el.innerHTML = head + `<div class="empty-state"><strong>Couldn't load NHL stats</strong>The full stat tables are delayed. Try again in a minute. Box scores, rosters and player pages still work.</div>`; return }
   if (!d.rows.length) { el.innerHTML = head + `<div class="empty-state"><strong>No stats yet</strong>The regular season hasn't started.</div>`; return }
   const shot = r => { const ab = String(r.teamAbbrevs || '').split(',').pop().trim(); return r.playerId && ab ? `https://assets.nhle.com/mugs/nhl/${hkSeason()}/${ab}/${r.playerId}.png` : SIL };
   const nameCell = r => tab === 'teams' ? `<td class="t"><img src="https://assets.nhle.com/logos/nhl/svg/${esc(hkAbbrOf(r.teamFullName))}_light.svg" alt="" class="hk-tlogo" ${hkErr}><button class="linkbtn" data-hkteamname="${esc(r.teamFullName)}">${esc(r.teamFullName)}</button></td>`
@@ -728,7 +728,7 @@ function hkNhlHero(v, back){
     stats, caption: f ? `${esc(String(p.featuredStats.season || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1–$3'))} regular season · official NHL stats` : '' });
 }
 function hkNhlPane(v){
-  if (v.err) return `<div class="note">Couldn't load this player. The NHL's player pages come through the local server.</div>`;
+  if (v.err) return `<div class="note">Couldn't load this player. Try again in a minute.</div>`;
   const p = v.p; if (!p) return hkLoading();
   const goalie = p.position === 'G';
   const sCols = goalie ? [['gamesPlayed', 'GP'], ['wins', 'W'], ['losses', 'L'], ['otLosses', 'OTL'], ['goalsAgainstAvg', 'GAA', 2], ['savePctg', 'SV%', 3], ['shutouts', 'SO'], ['goalsAgainst', 'GA'], ['shotsAgainst', 'SA']]
@@ -816,7 +816,7 @@ function hkLeagueSheet(v){
   const tabs = [['stand', 'Standings'], ...(key === 'nhl' ? [['ldr', 'Leaders'], ['fut', 'Stanley Cup odds']] : []), ['res', 'Results'], ['fix', 'Fixtures']];
   let body;
   if (v.tab === 'stand') body = hkStandingsHTML(key);
-  else if (v.tab === 'ldr') { const L = v.ldr; body = !L ? hkLoading(300) : !L.s && !L.g ? `<div class="note">Leaders come from the NHL through the local server, which isn't answering.</div>`
+  else if (v.tab === 'ldr') { const L = v.ldr; body = !L ? hkLoading(300) : !L.s && !L.g ? `<div class="note">Leaders are delayed. Try again in a minute.</div>`
     : `<div class="bs-ldrs">${[...Object.entries(L.s || {}), ...Object.entries(L.g || {})].filter(([k, list]) => HK_LDR[k] && Array.isArray(list) && list.length).map(([k, list]) => `<div><h5>${HK_LDR[k]}</h5><ol>${list.map((p, i) => `<li><button class="ldr-row" data-hknhlp="${esc(p.id)}"><img src="${esc(p.headshot || SIL)}" alt="" ${hkFaceErr}><span>${esc(hkTxt(p.firstName))} ${esc(hkTxt(p.lastName))}<small>${esc(p.teamAbbrev || '')} · ${esc(p.position || '')}</small></span><b class="num">${k === 'toi' ? hkToi(p.value) : k === 'savePctg' ? (+p.value).toFixed(3).replace(/^0/, '') : k === 'faceoffLeaders' ? (+p.value * 100).toFixed(1) + '%' : k === 'goalsAgainstAverage' ? (+p.value).toFixed(2) : esc(p.value)}</b></button></li>`).join('')}</ol></div>`).join('')}</div><p class="srcnote">Official NHL leaders. Open NHL stats in the left menu for full sortable tables.</p>` }
   else if (v.tab === 'fut') { const evs = v.fut; body = !evs ? hkLoading(300) : !evs.length ? `<div class="note">No Stanley Cup market open on Kalshi right now.</div>`
     : evs.map(ev => `<div class="sub-h"><h5>${esc(ev.title || 'Stanley Cup')}</h5><small>Kalshi</small></div><div class="lines">${(ev.markets || []).map(m => ({ m, p: price(m) })).filter(x => x.p > .003).sort((a, b) => b.p - a.p).slice(0, 20).map(({ m, p }) => `<div class="ln"><span><b>${esc(m.yes_sub_title || m.title || '')}</b></span><span class="bar"><i style="width:${Math.max(1, pct(p))}%;background:var(--accent)"></i></span><span class="num pv">${pct(p)}% <small>${american(p)}</small> ${moveTag(p, prev(m))}</span></div>`).join('')}</div>`).join('') + RG }
