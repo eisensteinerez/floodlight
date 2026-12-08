@@ -60,8 +60,8 @@
     const mu = p.mu != null && isFinite(p.mu) ? p.mu : null, sd = p.sd != null && isFinite(p.sd) && p.sd > 0 ? p.sd : null;
     const lo = mu != null && sd ? Math.max(0, mu - sd) : null, hi = mu != null && sd ? mu + sd : null;
     const word = String(p.label || '').toLowerCase();
-    const bars = KT ? [KT.bar({ label: `Our chance, ${over ? 'over' : 'under'}`, value: p.ours, text: pct(p.ours) + '%', tone: p.ours >= .55 ? 'is-hit' : p.ours <= .45 ? 'is-miss' : '', mark: p.market,
-        aria: `Floodlight’s chance ${pct(p.ours)}%${p.market != null ? `, the market’s ${pct(p.market)}%` : ''}` }),
+    const bars = KT ? [KT.bar({ label: `Floodlight chance, ${over ? 'over' : 'under'}`, value: p.ours, text: pct(p.ours) + '%', tone: p.ours >= .55 ? 'is-hit' : p.ours <= .45 ? 'is-miss' : '', mark: p.market,
+        aria: `Floodlight chance ${pct(p.ours)}%${p.market != null ? `, the market’s ${pct(p.market)}%` : ''}` }),
       p.market != null ? KT.bar({ label: 'Market', value: p.market, text: pct(p.market) + '%' }) : ''].join('') : '';
     const mins = (p.games || []).map(x => x.min).filter(x => x != null && isFinite(x)), avg = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
     const minRow = mins.length >= 8 && KT ? (() => { const m5 = avg(mins.slice(0, 5)), m20 = avg(mins.slice(0, 20)), d = m5 - m20;
@@ -73,7 +73,7 @@
     const lab = p.games?.length ? `<div class="lc2-lab" data-lc2lab="${esc(p.mid || p.id)}"><h3 class="lc2-sh">${esc(statWord(p))}, game by game</h3><div class="lc2-mount">${KT ? KT.skel('bar') : ''}</div></div>` : '';
     return `<section class="card lnc lnc-on kit lc2" aria-labelledby="lcH">
       <header class="lc2-h"><div class="lnc-1"><h2 id="lcH" class="lnc-h">${dayName(+p.start)}</h2><b class="lnc-mk">${esc(p.text)}</b>${pr ? `<span class="lnc-pr num">${pr}</span>` : ''}</div>${chips}</header>
-      <div class="lnc-2 lc2-sum"><span class="lnc-ch"><small>Floodlight’s chance</small> <b class="num">${pct(p.ours)}%</b></span>${g ? `<span class="lnc-g"><small>Evidence</small> <b class="kit-grade g-${esc(g.grade)}">${esc(g.grade)}</b> <span>${esc(g.word)}</span></span>` : ''}${p.sedge != null ? `<span class="lc2-edge"><small>Supported edge</small> <b class="num">${edgeTxt(p.sedge)}</b></span>` : ''}</div>
+      <div class="lnc-2 lc2-sum"><span class="lnc-ch"><small>Floodlight chance</small> <b class="num">${pct(p.ours)}%</b></span>${g ? `<span class="lnc-g"><small>Evidence</small> <b class="kit-grade g-${esc(g.grade)}">${esc(g.grade)}</b> <span>${esc(g.word)}</span></span>` : ''}${p.sedge != null ? `<span class="lc2-edge"><small>Supported edge</small> <b class="num">${edgeTxt(p.sedge)}</b></span>` : ''}</div>
       <div class="lc2-body">${lab}
         <aside class="lc2-proj" aria-labelledby="lcP"><h3 id="lcP" class="lc2-sh">Floodlight projection</h3>
           ${mu != null ? `<p class="lc2-mu"><b class="kit-fig">${fmt(Math.round(mu * 10) / 10)}</b> <span>${esc(word)} expected</span></p>${lo != null ? `<p class="kit-meta">Two games in three land between ${fmt(Math.round(lo * 10) / 10)} and ${fmt(Math.round(hi * 10) / 10)}.</p>` : ''}` : ''}

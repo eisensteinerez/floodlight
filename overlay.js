@@ -109,6 +109,29 @@
     narrow.addEventListener?.('change', later); later() };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
+  /* ---------- swipe down to close, on a phone ----------
+     A finger that starts on the top strip of the open panel (its header, 88 px) and pulls down moves the panel with it;
+     let go past 96 px, or a quick flick, and it closes the same way its Close button does. A sideways pull, or a start
+     lower down (where the panel scrolls, and where charts and sliders take the finger), is left alone. */
+  { let g = null;
+    const panelOf = o => o.el.matches('[role="dialog"]') ? o.el : o.el.querySelector('[role="dialog"]') || o.el;
+    const closer = p => [...p.querySelectorAll('[data-gx="close"],[data-rp="close"],button[aria-label^="Close"],button[aria-label^="Back"],.x')].find(b => b.tagName === 'BUTTON' && shown(b));
+    const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.dataset.motion === 'reduce';
+    document.addEventListener('touchstart', ev => { g = null; const o = top(); if (!o || ev.touches.length !== 1 || !narrow.matches) return;
+      const p = panelOf(o), r = p.getBoundingClientRect(), t = ev.touches[0];
+      if (!p.contains(ev.target) || t.clientY - r.top > 88 || ev.target.closest('input,select,textarea,[role="slider"],.kit-slide,[data-rsdrag]')) return;
+      g = { p, y: t.clientY, x: t.clientX, t: performance.now(), dy: 0, on: false } }, { passive: true });
+    document.addEventListener('touchmove', ev => { if (!g) return; const t = ev.touches[0], dy = t.clientY - g.y, dx = t.clientX - g.x;
+      if (!g.on) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { g = null; return } if (dy < 8) return; g.on = true; g.p.style.transition = 'none' }
+      g.dy = Math.max(0, dy); g.p.style.transform = `translateY(${g.dy}px)` }, { passive: true });
+    const end = () => { if (!g) return; const { p, dy, t, on } = g; g = null; if (!on) return;
+      const fast = dy > 40 && dy / Math.max(1, performance.now() - t) > .6, go = dy > 96 || fast, b = go && closer(p);
+      p.style.transition = still() ? 'none' : 'transform .18s ease-out'; p.style.transform = '';
+      setTimeout(() => { p.style.transition = '' }, 200);
+      if (!go) return;
+      if (b) b.click(); else (p.contains(document.activeElement) ? document.activeElement : p).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) };
+    document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', () => { if (g) { g.dy = 0; end() } }, { passive: true }) }
+
   window.flOverlay = { open, close, top, name, guard, focusables };
 
   /* A row of tabs wider than its box (the match overlay's ten tabs on a laptop or phone) scrolls sideways: the chosen tab

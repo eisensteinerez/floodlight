@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="8c12d2410d">
+<html lang="en" data-build="035ced642e">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -60,17 +60,17 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://images.fotmob.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/dist/base.c64730b19b.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.25129cbb8d.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.c64730b19b.css"><link rel="stylesheet" href="/dist/skin.25129cbb8d.css"></noscript>
+<link rel="stylesheet" href="/dist/base.371202d753.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.7dbdad7aca.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.371202d753.css"><link rel="stylesheet" href="/dist/skin.7dbdad7aca.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script>window.FL_LAZY={"labpage":"/dist/labpage.2185bffc8d.js"}</script>
+<script>window.FL_LAZY={"labpage":"/dist/labpage.681a7ee8be.js"}</script>
 <script defer src="/dist/boot.a5a4cca20d.js"></script>
-<script defer src="/dist/core.325764b98e.js"></script>
+<script defer src="/dist/core.cd25dda699.js"></script>
 <script defer src="/dist/model.ac73347f45.js"></script>
 <script defer src="/dist/soccer.08e021e1be.js"></script>
 <script defer src="/dist/slate.89cd160ae9.js"></script>
@@ -81,12 +81,12 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 <script defer src="/dist/tennis.741483973e.js"></script>
 <script defer src="/dist/fight.e41f94bc9c.js"></script>
 <script defer src="/dist/research.5a4f9da34c.js"></script>
-<script defer src="/dist/look.fbbf4bd9c0.js"></script>
+<script defer src="/dist/look.84e0647e8f.js"></script>
 <script defer src="/dist/lab.903f64fd69.js"></script>
-<script defer src="/dist/pages.1518b071b1.js"></script>
-<script defer src="/dist/picks.4a5eb71150.js"></script>
+<script defer src="/dist/pages.6bfdede902.js"></script>
+<script defer src="/dist/picks.11d4110c09.js"></script>
 <script defer src="/dist/transfers.4be51bbf60.js"></script>
-<script defer src="/dist/members.d84a11df81.js"></script>
+<script defer src="/dist/members.f2cf6845be.js"></script>
 </head>
 <body>
 <div id="flGate" class="fl-splash">
@@ -118,7 +118,7 @@ document.addEventListener('error', ev => {
   </div>
   <div class="seg sport-sw" role="tablist" aria-label="Sport"><button role="tab" data-sport="soccer" class="sp-soccer">Soccer</button><button role="tab" data-sport="football" class="sp-football">Football</button><button role="tab" data-sport="basketball" class="sp-basketball">Basketball</button></div>
   <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search any team, player or league" autocomplete="off" aria-label="Search any team, player or league" aria-controls="sres" aria-expanded="false"><div class="sresults" id="sres" hidden role="listbox" aria-label="Search results"></div></label>
+    <input id="q" type="search" role="combobox" aria-autocomplete="list" placeholder="Search any team, player or league" autocomplete="off" aria-label="Search any team, player or league" aria-controls="sres" aria-expanded="false"><div class="sresults" id="sres" hidden role="listbox" aria-label="Search results"></div></label>
   <div class="sync" id="sync"><i></i><span id="syncTxt">Connecting</span></div>
 </div>
   <nav class="ticker" id="ticker" aria-label="Live and upcoming matches"></nav>

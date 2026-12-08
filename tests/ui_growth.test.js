@@ -107,7 +107,7 @@ const SMALL = () => [...document.querySelectorAll(':is(.obd-card, .flpage:not([h
     await openOnboarding(p); await toStep(p, 5);
     await p.waitForSelector('.obd-live', { timeout: 10000 });
     const txt = await p.locator('.obd-card').innerText();
-    for (const want of ['Anthony Edwards', 'Points', 'Over 25.5', 'Timberwolves', 'PrizePicks', 'verified', 'Hit rate', 'Supported edge', 'Evidence grade', 'Follow', 'Save to a board', 'Prediction Card'])
+    for (const want of ['Anthony Edwards', 'Points', 'Over 25.5', 'Timberwolves', 'PrizePicks', 'verified', 'Hit rate', 'Supported edge', 'Evidence quality', 'Follow', 'Save to a board', 'Prediction Card'])
       assert.ok(txt.includes(want), `the tour should say "${want}"`);
     assert.ok(/Over in \d+ of the last 10/.test(txt), 'the hit rate is the real count from the game log');
     assert.ok(/This one is [ABCD]/.test(txt), 'the evidence grade is the line’s own');

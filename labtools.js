@@ -603,6 +603,10 @@
     const sportsOn = [...new Set(pool.map(p => GROUP[p.sport]).filter(Boolean))], lgs = [...new Set(inSport.map(p => p.sport))];
     const statsOn = [...new Set(inLg.map(p => p.label).filter(Boolean))].sort(), booksOn = [...new Set(inLg.flatMap(p => p.books || []))].sort(), timesOn = TIMES.filter(t => inLg.some(p => tbucket(p) === t[0]));
     const L = lists(pool, f), loading = window.flEdge && !picks.length && !T.tried;
+    // U2: still reading after 12 s turns into a slow state with Try again (one request, only when pressed)
+    if (loading && !T.t0) { T.t0 = Date.now(); clearTimeout(T.slowT); T.slowT = setTimeout(() => { if (document.contains(host) && !host.hidden) trends(host, o, api) }, 12100) }
+    if (!loading) T.t0 = 0;
+    const slow = loading && Date.now() - T.t0 >= 12000;
     const act = active(f), focus = (() => { const a = document.activeElement; if (!a || !host.contains(a)) return ''; if (a.id) return '#' + CSS.escape(a.id); const n = a.getAttributeNames().find(x => x.startsWith('data-tr')); return n ? `[${n}="${CSS.escape(a.getAttribute(n))}"]` : '' })();
     // nothing left: the filter that, loosened, brings back the most runs
     const loosen = () => { let best = null; for (const k of act) { const n = lists(pool, f, k).runs.length; if (n && (!best || n > best.n)) best = { k, n } } return best };
@@ -619,12 +623,12 @@
         ${sel('order', 'Order runs by', [['long', 'Longest first'], ['rare', 'Least expected first']], f.order)}
       </div><div class="tr-fs"><p class="tr-count" role="status"><b class="num">${L.runs.length}</b> ${L.runs.length === 1 ? 'run matches' : 'runs match'} · <b class="num">${L.up.length}</b> heating up · <b class="num">${L.down.length}</b> cooling off</p>
         ${act.length ? `<button type="button" class="lk" data-trclear="all">Clear filters</button>` : ''}</div></fieldset>` : '';
-    const runEmpty = () => { if (loading) return 'Reading today’s lines…'; if (!pool.length) return 'No lines are posted yet today. Check back closer to game time.'; if (!act.length) return 'Nothing stands out here on today’s lines.';
+    const runEmpty = () => { if (slow) return 'Today’s lines are taking longer than expected. The source may be busy. <button type="button" class="lk" data-trretry>Try again</button>'; if (loading) return 'Reading today’s lines…'; if (!pool.length) return 'No lines are posted yet today. Check back closer to game time.'; if (!act.length) return 'Nothing stands out here on today’s lines.';
       const b = loosen(); return b ? `No runs match these filters. Loosen “${FLAB[b.k]}” (${esc(fText(b.k, f[b.k]))}) and ${b.n} ${b.n === 1 ? 'run matches' : 'runs match'}. <button type="button" class="lk" data-trclear="${b.k}">Clear ${esc(FLAB[b.k].toLowerCase())}</button>` : 'No runs match these filters. <button type="button" class="lk" data-trclear="all">Clear filters</button>' };
     const list = (title, sub, rows, note, empty, lid, extra = '') => `<section class="card tr-card" aria-labelledby="tr-${lid}"><header><h3 id="tr-${lid}">${title}</h3><p class="lb">${sub}</p></header>
-      ${rows.length ? `<ul class="tr-list">${rows.map((x, i) => trendRow(x, note(x), `${lid}-${i}`, note(x).replace(/<[^>]+>/g, ''))).join('')}</ul>${extra}` : `<p class="lb tr-empty">${empty()}</p>`}</section>`;
+      ${rows.length ? `<ul class="tr-list">${rows.map((x, i) => trendRow(x, note(x), `${lid}-${i}`, note(x).replace(/<[^>]+>/g, ''))).join('')}</ul>${extra}` : `<p class="lb tr-empty" role="status">${empty()}</p>`}</section>`;
     const runRows = T.more ? L.runs : L.runs.slice(0, 6);
-    const moveEmpty = () => loading ? 'Reading today’s lines…' : act.length && pool.length ? 'No player matches these filters here. Loosen one above.' : 'Nothing stands out here on today’s lines.';
+    const moveEmpty = () => slow ? 'Waiting for today’s lines.' : loading ? 'Reading today’s lines…' : act.length && pool.length ? 'No player matches these filters here. Loosen one above.' : 'Nothing stands out here on today’s lines.';
     host.innerHTML = `<div class="ltr">
       <form class="tr-ask card" data-trask><label class="lb" for="trQ">Trend for any player</label><div class="lc-in">${ic('search', 18)}<input class="inp" id="trQ" type="search" autocomplete="off" placeholder="Type a player’s name" value="${esc(T.q)}"><button class="bt sm" type="submit">Show the trend</button></div>
         <p class="lb">Or start from today’s lines below. Every trend opens that player’s games as a line, with the average and the posted line.</p></form>
@@ -642,6 +646,7 @@
         const sv = ev.target.closest('[data-trsave]'); if (sv) { const it = T.rows[sv.dataset.trsave]; return it && window.flBoards?.offer(it, sv) }
         const cl = ev.target.closest('[data-trclear]'); if (cl) { const k = cl.dataset.trclear; if (k === 'all') T.f = { ...F0, order: T.f.order }; else T.f[k] = F0[k]; if (k === 'sport' || k === 'all') T.f.lg = ''; saveF(); trends(host, {}, T.api); return host.querySelector('#trf-stat, #trQ')?.focus({ preventScroll: true }) }
         if (ev.target.closest('[data-trmore]')) { T.more = !T.more; return trends(host, {}, T.api) }
+        if (ev.target.closest('[data-trretry]')) { T.t0 = 0; T.waiting = false; return trends(host, {}, T.api) }
         const r = ev.target.closest('[data-tropen]'); if (!r) return; let a = {}; try { a = JSON.parse(r.dataset.tropen) } catch(e) { /* not valid JSON: keep the default */ }
         try { const it = T.rows[r.dataset.trid]; if (it) window.flRecent?.note(it) } catch (e) { flLog('labtools', e) }
         T.api?.openPlayer(a) });
