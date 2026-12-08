@@ -196,12 +196,16 @@
   const tab = (k, icon, label, attrs, extra = '') => `<button class="flb" data-k="${k}" ${attrs}>${ic(icon, 22)}<span>${label}</span>${extra}</button>`;
   bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('live', 'live', 'Live', 'data-shell="live"', '<b class="num" id="flBarLive" hidden></b>')}${tab('lab', 'lab', 'Lab', 'data-shell="lab"')}${tab('pred', 'pred', 'Predictions', 'data-shell="pred"')}${tab('more', 'more', 'More', 'data-shell="sports" aria-haspopup="dialog"')}`;
   document.body.appendChild(bar);
+  /* More: Parlays and Members first (Members only for owners and admins, who are the only ones it serves), then the
+     record, the rest of the app, and the member's own pages. Order only: what each opens is unchanged. */
+  const MORE = [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['trophy', 'Track record', 'data-page="history"'],
+    ['transfers', 'Transfers', 'data-shell="transfers"'], ['bell', 'Alerts', 'data-page="inbox"'], ['gear', 'Settings', 'data-page="settings"'], ['book', 'How to use', 'data-page="guide"'],
+    ['profile', 'My profile', 'data-page="profile"'], ['sun', 'Your day', 'data-page="today"'], ['trophy', 'Competitions', 'data-page="groups"'], ['week', 'Your week', 'data-page="recap"'],
+    ['fav', 'Favorites', 'data-shell="fav"'], ['clock', 'Trust and data', 'data-page="status"']];
   const sheet = document.createElement('div'); sheet.id = 'flSheet'; sheet.className = 'flsheet-bg'; sheet.hidden = true;
   sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-label="More"><h4>Sports</h4>
     <div class="flsheet-grid">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k)}<span>${l}</span></button>`).join('')}</div>
-    <h4>More</h4><div class="flsheet-grid"><button class="flsheet-i" data-page="today">${ic('sun')}<span>Your day</span></button><button class="flsheet-i" data-page="inbox">${ic('bell')}<span>Alerts</span></button><button class="flsheet-i" data-page="groups">${ic('trophy')}<span>Competitions</span></button><button class="flsheet-i" data-page="recap">${ic('week')}<span>Your week</span></button><button class="flsheet-i" data-shell="parlays">${ic('ticket')}<span>Parlays</span></button><button class="flsheet-i" data-page="profile">${ic('profile')}<span>My profile</span></button><button class="flsheet-i" data-shell="transfers">${ic('transfers')}<span>Transfers</span></button><button class="flsheet-i" data-shell="members">${ic('members')}<span>Members</span></button>
-      <button class="flsheet-i" data-shell="fav">${ic('fav')}<span>Favorites</span></button><button class="flsheet-i" data-page="settings">${ic('gear')}<span>Settings</span></button>
-      <button class="flsheet-i" data-page="guide">${ic('book')}<span>How to use</span></button><button class="flsheet-i" data-page="status">${ic('clock')}<span>Trust and data</span></button></div></div>`;
+    <h4>More</h4><div class="flsheet-grid" id="flSheetMore">${MORE.map(([icon, label, attrs, k]) => `<button class="flsheet-i" ${attrs}${k ? ` data-more="${k}"` : ''}>${ic(icon)}<span>${label}</span>${k === 'parlays' ? '<b class="flsheet-n num" hidden></b>' : ''}</button>`).join('')}</div></div>`;
   document.body.appendChild(sheet);
   function openSheetUI() { sheet.hidden = false; sheet.querySelector('.flsheet-i')?.focus({ preventScroll: true }); sync() }
   function closeSheetUI() { if (!sheet.hidden) { sheet.hidden = true; sync() } }
@@ -241,8 +245,21 @@
     const which = !sheet.hidden ? 'more' : ['home', 'live', 'lab', 'pred'].includes(k) ? k : 'more';
     mark([...bar.querySelectorAll('.flb')], bar.querySelector(`.flb[data-k="${which}"]`));
     const bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n;
+    moreMarks();
     sheet.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('on', onSport && b.dataset.k === chipKey()));
     document.dispatchEvent(new CustomEvent('fl:shell', { detail: { view: k, live: n } }));
+  }
+  /* More's marks: the parlay slip's legs as a count on Parlays and on More, an unread alert as a dot on More; the
+     Members item only for owners and admins */
+  document.addEventListener('fl:slip', () => moreMarks()); document.addEventListener('fl:inbox', () => moreMarks()); document.addEventListener('fl:me', () => moreMarks());
+  function moreMarks() {
+    const legs = (() => { try { return window.flParlays?.state?.draft?.legs?.length || 0 } catch (e) { return 0 } })(), unread = (() => { try { return window.flInbox?.unread?.() || 0 } catch (e) { return 0 } })();
+    const pn = sheet.querySelector('[data-more="parlays"] .flsheet-n'); if (pn) { pn.hidden = !legs; pn.textContent = legs || ''; pn.setAttribute('aria-label', `${legs} in your slip`) }
+    const mem = sheet.querySelector('[data-more="members"]'); if (mem) mem.hidden = (() => { try { return S.me?.role !== 'admin' } catch (e) { return true } })();
+    const mb = bar.querySelector('.flb[data-k="more"]'); if (!mb) return;
+    let tag = mb.querySelector('.flb-mark'); if (!tag) { tag = document.createElement('i'); tag.className = 'flb-mark'; mb.appendChild(tag) }
+    tag.hidden = !legs && !unread; tag.textContent = legs || ''; tag.classList.toggle('dot', !legs && !!unread);
+    mb.setAttribute('aria-label', `More${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
   }
   /* The bar steps out of the way while you scroll down and comes back when you scroll up. Never while the More sheet,
      a text field or the keyboard is in use, and not at all with reduced motion. */
