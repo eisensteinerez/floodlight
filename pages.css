@@ -3774,7 +3774,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
   .px-t .px-when{grid-area:when;align-self:center}.px-t .px-bk{grid-area:bk;text-align:right;align-self:center}
   html:root[data-theme] .px-t .px-gc,html:root[data-theme] .px-t .px-bk{grid-column:auto}
   .px-t .px-hr{text-align:left}
-  .px-t .px-hr .kit-hr{display:grid;width:100%;box-sizing:border-box;justify-items:start;grid-template-columns:auto 1fr;column-gap:6px;align-items:baseline}
+  .px-t .px-hr .kit-hr{display:flex;flex-wrap:wrap;width:100%;box-sizing:border-box;justify-content:space-between;column-gap:6px;align-items:baseline}
   .px-t .px-hr .kit-hr-f{justify-self:end}
   html:root[data-theme] .px-t td.px-hr::before{content:attr(data-k);display:block;margin-bottom:2px;font:var(--k-w-strong) var(--k-fs-2xs)/1.2 var(--k-font);color:var(--k-ink-3)}
   html:root[data-theme] .px-t td.px-gc::before{display:none}
