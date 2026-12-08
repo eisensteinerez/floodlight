@@ -5,9 +5,12 @@
      fails or takes longer than four seconds. Data (/api/...) is never kept here: each page already keeps its last
      reading with the time it was read, and says so.
    - With no connection and nothing kept yet, the page shows offline.html.
-   - Pressing a notification opens Floodlight on what it is about (the link travels in the notification's data). */
-const V = 'fl-app-1', FONTS = 'fl-fonts-1';
-const SHELL = ['/', 'offline.html', 'manifest.webmanifest', 'icons/icon-192.png'];
+   - Pressing a notification opens Floodlight on what it is about (the link travels in the notification's data).
+   - The built files (/dist/name.hash.js|css) never change at an address, so a kept copy is used first. The files a
+     signed-out visit needs are kept at install, and each new build gets a new cache (the old one is removed). */
+const BUILD = null;   // tools/build.mjs writes { build, shell } here in dist/sw.js; null when the files are served unbundled
+const V = 'fl-app-' + (BUILD ? BUILD.build : '1'), FONTS = 'fl-fonts-1';
+const SHELL = ['/', 'offline.html', 'manifest.webmanifest', 'icons/icon-192.png', ...(BUILD ? BUILD.shell : [])];
 
 self.addEventListener('install', ev => { ev.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())) });
 self.addEventListener('activate', ev => {
@@ -28,12 +31,21 @@ async function fresh(req, key) {
     return new Response('', { status: 504, statusText: 'Offline' });
   }
 }
+// a built file: its name changes with its contents, so the kept copy is always the right one
+async function kept(req) {
+  const c = await caches.open(V), hit = await c.match(req);
+  if (hit) return hit;
+  const r = await fetch(req);
+  if (r && r.ok && r.type === 'basic') c.put(req, r.clone());
+  return r;
+}
 self.addEventListener('fetch', ev => {
   const req = ev.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
     if (u.pathname.startsWith('/api/')) return;   // data goes straight to the network
     if (req.mode === 'navigate') return ev.respondWith(fresh(req, '/'));   // every address is the same page; the part after # picks the screen
+    if (u.pathname.startsWith('/dist/')) return ev.respondWith(kept(req));
     if (/\.(js|css|webmanifest|png|webp|svg|html)$/.test(u.pathname)) return ev.respondWith(fresh(req));
     return;
   }
