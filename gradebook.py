@@ -24,7 +24,11 @@ LOCK_BEFORE = 300          # a pick is locked five minutes before its start: no 
 DEFINITE = ("won", "lost", "push", "void")
 MIRROR = "https://raw.githubusercontent.com/eisensteinerez/floodlight/record-data/site-record.enc"
 SERVER = os.environ.get("RECORD_SERVER_URL") or "https://floodlight-x9sl.onrender.com/api/grading/state"
-STATUS = {"by": None, "at": 0, "server_at": 0, "mirror_at": 0, "errors": []}   # who graded last, and when
+STATUS = {"by": None, "at": 0, "server_at": 0, "github_at": 0, "mirror_at": 0, "errors": []}   # who graded last, and when
+# server_at: the server's own grader (the backup for GitHub's hourly timer) last went through its loop.
+# github_at: GitHub Actions last sent a graded copy. mirror_at: the server last took the record copy kept on GitHub.
+BOOT_AT = time.time()
+OVERDUE = 3 * 3600         # the owner is alerted when picks wait for a result and no grading run happened for 3 hours
 
 
 # ---------- lifecycle ----------
@@ -268,7 +272,23 @@ def status(record, propbook, storage_db):
     return {"matches": rc, "props": pc, "pending": waiting, "lastGraded": max(graded, default=0) or None,
             "lastRun": {"by": STATUS["by"], "at": STATUS["at"] or None}, "github": {"at": STATUS["mirror_at"] or None, "on": can_seal()},
             "storage": "database" if storage_db else "github" if STATUS["mirror_at"] else "disk",
-            "errors": STATUS["errors"][:3], "now": int(time.time())}
+            "errors": STATUS["errors"][:3], "now": int(time.time()),
+            # added for the Trust and data page: times only
+            "runs": {"server": STATUS["server_at"] or None, "github": STATUS["github_at"] or None},
+            "backup": {"at": STATUS["mirror_at"] or None}}
+
+
+def overdue(record, propbook, now=None):
+    """(hours since the last grading run, picks waiting) when picks whose game started more than 3 hours ago have no
+    result and nothing graded for 3 hours; None otherwise. A grading run is GitHub's hourly job or a grade the server
+    wrote itself. Right after a restart with no run on record, the server waits 3 hours before it says so."""
+    now = now or time.time()
+    due = sum(1 for e in list(record.RECORD.values()) + list(propbook.BOOK.values())
+              if not e.get("test") and not e.get("result") and (e.get("start") or e.get("ko") or now) < now - OVERDUE)
+    last = max(STATUS["at"] or 0, STATUS["github_at"] or 0)
+    if not due or now - (last or BOOT_AT) < OVERDUE:
+        return None
+    return (round((now - last) / 3600, 1) if last else None), due
 
 
 def note_error(where, ex):

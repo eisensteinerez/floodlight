@@ -1639,6 +1639,7 @@ def grading_absorb(got, by):
     gradebook.STATUS["mirror_at"] = int(time.time())
     if isinstance(got, dict) and got.get("by") == "github" and got.get("gradedAt"):
         gradebook.STATUS.update({"by": "github", "at": int(got["gradedAt"])})
+        gradebook.STATUS["github_at"] = max(gradebook.STATUS["github_at"], int(got["gradedAt"]))
     if n:
         record._save()
         propbook._save()
@@ -3175,11 +3176,15 @@ def monitor_report():
     rep["checks"].append({"key": "grading", "label": "Grading failures (no grade 30 hours after the start)", "n": len(late) + len(st.get("errors") or []),
                           "items": [{"player": e.get("player") or f"{e.get('home')} v {e.get('away')}", "sport": e.get("sport"), "start": e.get("start") or e.get("ko"),
                                      "reason": "Still no grade"} for e in late[:25]] + [{"reason": f"{x['where']}: {x['error']}", "at": x["at"]} for x in st.get("errors") or []]})
+    od = gradebook.overdue(record, propbook, now)
+    rep["checks"].append({"key": "grading_late", "label": "Grading overdue (no grading run for 3 hours while picks wait)", "n": 1 if od else 0,
+                          "items": [{"key": "grading", "reason": (f"last run {od[0]} hours ago" if od[0] is not None else "no run since the server started") + f", {od[1]} picks waiting"}] if od else []})
     unresolved = corrections.reports(open_only=True)
     rep["checks"].append({"key": "corrections", "label": "Unresolved data reports", "n": len(unresolved),
                           "items": [{"id": r["id"], "player": r.get("player") or "", "mid": r.get("marketId") or "", "provider": r.get("provider") or "", "reason": r["text"], "at": r["at"],
                                      "page": r.get("page") or ""} for r in unresolved[:25]]})
-    rep["grading"] = {"failures": len(late), "waiting": st.get("pending"), "lastRun": st.get("lastRun"), "lastGraded": st.get("lastGraded"), "errors": st.get("errors")}
+    rep["grading"] = {"failures": len(late), "waiting": st.get("pending"), "lastRun": st.get("lastRun"), "lastGraded": st.get("lastGraded"), "errors": st.get("errors"),
+                      "runs": st.get("runs"), "backup": st.get("backup"), "overdue": bool(od)}
     rep["corrections"] = {"unresolved": len(unresolved), "published": len(corrections.entries(500)), "reports": corrections.reports(limit=50)}
     rep["alerts"] = health.alerts(30)
     rep["upstream"] = upstream.report()   # the server's own reads per provider over 24 hours (upstream.py)
@@ -3190,7 +3195,7 @@ def _market_watch():
     """Every ten minutes: raise an internal alert (health.alert: kept for the owner, sent to Discord when set up) for
     each data-monitoring check that finds a problem."""
     time.sleep(120)
-    LIMIT = {"providers": 1, "schedules": 1, "stale": 10, "no_event": 25, "mismatch": 10, "timezone": 5, "duplicates": 3, "grading": 5, "corrections": 5}
+    LIMIT = {"providers": 1, "schedules": 1, "stale": 10, "no_event": 25, "mismatch": 10, "timezone": 5, "duplicates": 3, "grading": 5, "grading_late": 1, "corrections": 5}
     while True:
         try:
             for c in monitor_report()["checks"]:
