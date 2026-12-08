@@ -94,7 +94,12 @@
 
   function render(el, opts = {}) {
     P.el = el; P.standalone = !!opts.standalone;
-    if (!P.plans) { el.innerHTML = '<div class="pp-wrap"><p class="pp-lead" role="status">Loading plans…</p></div>'; load().then(() => P.el === el && render(el, opts)); return }
+    if (!P.plans) {   // draw into whichever element is showing when the plans arrive; after 12 s, the "didn't load" card
+      el.innerHTML = '<div class="pp-wrap"><p class="pp-lead" role="status">Loading plans…</p></div>';
+      const seq = P.seq = (P.seq || 0) + 1, again = () => P.seq === seq && P.el?.isConnected && render(P.el, { standalone: P.standalone });
+      const late = setTimeout(() => { if (!P.plans) { P.plans = { plans: [], error: true }; again() } }, 12000);
+      load().then(() => { clearTimeout(late); again() }); return;
+    }
     if (P.plans.error || !P.plans.plans?.length) { el.innerHTML = '<div class="pp-wrap"><div class="card"><h1 class="pg-title">Plans</h1><p>The plans didn\'t load. Check your connection and <button type="button" class="lk" data-pr="retry">try again</button>.</p></div></div>'; return }
     const u = me(), cur = u?.plan, trial = !u || cur?.trial_available !== false;
     if (!P.cycleSet && cur?.paid) { P.cycleSet = true; if (cur.plan === 'plus_annual') P.cycle = 'year' }   // open on the member's own billing period
