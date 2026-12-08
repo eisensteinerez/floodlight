@@ -419,7 +419,7 @@
     if (!pg.contains(t)) return;
     const hit = t.closest('[data-labhit]'); if (hit) return choose(flat()[+hit.dataset.labhit]);
     const o = t.closest('[data-labopen]'); if (o) { if (L.engine === 'compare' && o.dataset.cmpdrag && window.flLabTools) { try { return window.flLabTools.add(JSON.parse(o.dataset.cmpdrag)) } catch(e) { /* not valid JSON: keep the default */ } } let a = {}; try { a = JSON.parse(o.dataset.labopen) } catch(e) { /* not valid JSON: keep the default */ } return open(a) }
-    const tl = t.closest('[data-labtool]'); if (tl) { if (tl.dataset.labtool === 'props') { L.soloFromLab = true; return window.flPages.show('lab', 'explorer') } return runTool(tl.dataset.labtool) }
+    const tl = t.closest('[data-labtool]'); if (tl) { if (tl.dataset.labtool === 'props') { L.soloFromLab = true; L.toolNow = true; window.flPages.show('lab', 'explorer'); L.toolNow = false; return runTool('props') } return runTool(tl.dataset.labtool) }
     const mr = t.closest('[data-labmore]'); if (mr) return more(mr.dataset.labmore);
     const bd = t.closest('[data-labboard]'); if (bd) { const b = L.boards.find(x => x.id === bd.dataset.labboard); return b && openView(b, 0) }
     const vw = t.closest('[data-labview]'); if (vw) { const b = L.boards.find(x => x.id === L.board); return b && openView(b, +vw.dataset.labview) }
@@ -691,7 +691,8 @@
       // #/lab/explorer?sport=nba&stat=pts… (Prop Explorer's own address, propx.js) and the older #/lab/props
       const [t0, qs] = String(arg || '').split('?'), tl = t0 === 'explorer' ? 'props' : t0;
       setSolo(tl === 'props'); if (tl !== 'props') L.soloFromLab = false;
-      if (tl === 'props' && window.flPropX?.fromAddress) { const o = window.flPropX.fromAddress(qs); setTimeout(() => runTool('props', { sport: o.sport, filters: qs ? o.filters : undefined, sort: o.sort }), 0) }
+      if (tl === 'props' && L.toolNow) { /* the tool button runs it at once, right after this */ }
+      else if (tl === 'props' && window.flPropX?.fromAddress) { const o = window.flPropX.fromAddress(qs); setTimeout(() => runTool('props', { sport: o.sport, filters: qs ? o.filters : undefined, sort: o.sort }), 0) }
       else if (tl && TOOLS.some(t => t[0] === tl)) setTimeout(() => runTool(tl), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) { flLog('labpage', e) } } drawTry(); drawCast(); drawBoards(); if (L.picks == null) loadPicks() } });
   // old addresses: ?rs=1 and #research land on the Lab
   if (/[?&]rs=/.test(location.search) || location.hash === '#research') setTimeout(() => { history.replaceState(null, '', location.pathname); window.flPages.show('lab') }, 0);
