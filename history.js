@@ -61,29 +61,8 @@
      The diagonal is perfect calibration. Dot area follows the number of picks; under 10 picks a dot is hollow and says
      "too few". Plain SVG in token colours; every dot takes focus and has its sentence; the table stays under it. */
   const CAL_MIN = 10;
-  function relChart(bs, id) {
-    const xs = bs.filter(b => b.n), lowest = xs.some(b => b.said < 0.5) ? 0.3 : 0.5;
-    if (!xs.length) return '';
-    const W = 320, H = 248, L = 40, R = 14, T = 30, B = 40, x = v => L + (v - lowest) / (1 - lowest) * (W - L - R), y = v => T + (1 - v) * (H - T - B);
-    const maxN = Math.max(...xs.map(b => b.n)), rad = n => 5 + 9 * Math.sqrt(n / maxN);
-    const ticksX = [], ticksY = [0, 0.25, 0.5, 0.75, 1]; for (let v = lowest; v <= 1.0001; v += 0.1) ticksX.push(+v.toFixed(1));
-    const say = b => `${b.label}: we said ${pct(b.said)}% on average, ${b.n >= CAL_MIN ? `${pct(b.rate)}% won` : `${b.won} of ${b.n} won, too few to rate`}, ${nPicks(b.n)}.`;
-    const ok = xs.filter(b => b.n >= CAL_MIN), big = ok.slice().sort((a, b) => b.n - a.n)[0];
-    const cap = big ? `Our ${big.label.replace('%', '')}% picks won ${pct(big.rate)}% (n = ${big.n}). Dots below the line mean we were too confident; dots above it, too cautious.`
-      : `No range has ${CAL_MIN} graded picks yet, so every dot is hollow. Dots below the line mean we were too confident.`;
-    return `<figure class="rel" aria-labelledby="${id}-cap">
-      <svg class="rel-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Reliability chart: the chance we gave against the share that won">
-        ${ticksY.map(v => `<line class="rel-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="rel-t" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${pct(v)}%</text>`).join('')}
-        ${ticksX.map(v => `<text class="rel-t" x="${x(v)}" y="${H - B + 16}" text-anchor="middle">${pct(v)}%</text>`).join('')}
-        <text class="rel-ax" x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Chance we gave</text>
-        <text class="rel-ax" transform="translate(11 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Share that won</text>
-        <line class="rel-diag" x1="${x(lowest)}" y1="${y(lowest)}" x2="${x(1)}" y2="${y(1)}"/><text class="rel-t rel-dl" x="${x(0.97)}" y="${y(0.97) - 8}" text-anchor="end">Perfect</text>
-        ${xs.map(b => { const cx = x(b.said), cy = y(b.rate), r = rad(b.n), few = b.n < CAL_MIN;
-          return `<g class="rel-dot${few ? ' few' : ''}" tabindex="0" role="img" aria-label="${esc(say(b))}" data-n="${b.n}" data-r="${r.toFixed(1)}"><title>${esc(say(b))}</title><circle class="rel-hit" cx="${cx}" cy="${cy}" r="${Math.max(r, 14)}"/><circle class="rel-c" cx="${cx}" cy="${cy}" r="${r.toFixed(1)}"/>
-            <text class="rel-n" x="${cx}" y="${cy - r - 5}" text-anchor="middle">${few ? 'too few' : `n = ${b.n}`}</text></g>` }).join('')}
-      </svg>
-      <figcaption id="${id}-cap" class="lb">${esc(cap)}</figcaption></figure>`;
-  }
+  // the reliability diagram is the design system's (kit.js flKit.reliability): one component on every page
+  const relChart = (bs, id, o = {}) => window.flKit?.reliability ? flKit.reliability(bs, { id, min: CAL_MIN, ...o }) : '';
   const calBuckets = rows => { const g = rows.filter(e => graded(e) && e.ours != null);
     return CAL.map(([lo, hi, label]) => { const xs = g.filter(e => e.ours * 100 >= lo && e.ours * 100 < hi), n = xs.length, won = xs.filter(e => e.result === 'won').length;
       return { label, n, won, said: n ? xs.reduce((a, e) => a + e.ours, 0) / n : null, rate: n ? won / n : null } }) };
@@ -240,7 +219,7 @@
         ${cell('Units', S.units == null ? '–' : signed(S.units), S.units == null ? 'not tracked, no price saved' : `ROI ${signed(S.roi * 100)}% over ${S.staked} priced`)}
         ${cell('Closing line', S.move == null ? '–' : signed(S.move) + ' pts', S.move == null ? 'once a line moves' : `average move for our side${S.clvN ? `, beat ${pct(S.clv)}% of ${S.clvN}` : ''}`)}</div>
       ${basis(S)}${expectation(S)}
-      ${S.cal.length ? `<h3 class="hw-h3">Calibration by probability range</h3>${relChart(S.cal, 'hw-rel')}<details class="hw-d"><summary data-fk="hw-cal">Show the numbers</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">We said</th><th scope="col" class="r">Picks</th><th scope="col" class="r">Average</th><th scope="col" class="r">It hit</th></tr></thead>
+      ${S.cal.length ? `<h3 class="hw-h3">Calibration by probability range</h3>${relChart(S.cal, 'hw-rel', { table: false })}<details class="hw-d"><summary data-fk="hw-cal">Show the numbers</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">We said</th><th scope="col" class="r">Picks</th><th scope="col" class="r">Average</th><th scope="col" class="r">It hit</th></tr></thead>
         <tbody>${S.cal.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="r num">${b.n}</td><td class="r num">${pct(b.said)}%</td><td class="r num">${b.n >= 10 ? pct(b.rate) + '%' : `<span class="lb">${b.won} of ${b.n}</span>`}</td></tr>`).join('')}</tbody></table></div>
         <p class="lb">A range shows its hit rate from 10 graded picks.</p></details>` : ''}
       <div class="hw-by"><label class="fl-f hw-sel"><span>Record by</span><select class="inp" data-hwby data-fk="hw-by">${WBY.map(([k, l]) => `<option value="${k}"${k === by ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -264,8 +243,9 @@
     const g = rows.filter(e => graded(e) && e.ours != null), bs = calBuckets(rows);
     const shown = bs.filter(b => b.n || b.label !== 'Under 50%'), enough = b => b.n >= CAL_MIN;
     const diff = b => { if (!enough(b)) return b.n ? '<span class="lb">too few</span>' : '–'; const d = (b.rate - b.said) * 100; return `<span class="${Math.abs(d) < 5 ? '' : d > 0 ? 'hs-up' : 'hs-dn'}">${signed(d)} pts</span>` };
+    const S = { n: g.length, won: g.filter(e => e.result === 'won').length, said: g.length ? g.reduce((a, e) => a + e.ours, 0) / g.length : null };
     return `<section class="card hs-card" aria-labelledby="hs-cal-h"><div class="sec-h"><h2 id="hs-cal-h">Calibration</h2><span class="lb">When we said 70%, did about 70% hit?</span></div>
-      ${g.length ? relChart(bs, 'hs-rel') : ''}
+      ${g.length ? (window.flKit?.calGap ? flKit.calGap(S, bs, { min: CAL_MIN }) : '') + relChart(bs, 'hs-rel', { table: false }) : ''}
       <details class="hw-d hs-nums"><summary data-fk="hs-nums">Show the numbers</summary>
       <div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">Model range</th><th scope="col" class="r">Picks</th><th scope="col" class="r">We said</th><th scope="col" class="r">Actual hit rate</th><th scope="col" class="r">Difference</th></tr></thead>
         <tbody>${shown.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="r num">${b.n || '–'}</td><td class="r num">${b.n ? pct(b.said) + '%' : '–'}</td><td class="r num">${enough(b) ? pct(b.rate) + '%' : b.n ? `<span class="lb">${b.won} of ${b.n}</span>` : '–'}</td><td class="r num">${diff(b)}</td></tr>`).join('')}</tbody></table></div></details>
@@ -332,6 +312,7 @@
         : fav.n < EARLY ? `<span class="lb">${fav.won} of ${fav.n} won: too few games with a saved market price to rate (${EARLY})</span>` : `${pc(fav.rate)} <small class="lb">over the ${fav.n} of these games with a market price</small>`]);
       else pairs.push(['Break-even at the saved prices', be == null ? '<span class="lb">– no price was saved for these props</span>' : `${(be * 100).toFixed(1)}% <small class="lb">the hit rate that pays back, over ${beN} priced</small>`]);
       pairs.push(['Units', S.units == null ? '<span class="lb">Not tracked, no price saved</span>' : `${signed(S.units)} <small class="lb">ROI ${signed(S.roi * 100)}%${roiIv && roiIv[1] > roiIv[0] ? `, likely ${signed(roiIv[0] * 100)}% to ${signed(roiIv[1] * 100)}%` : roiIv ? '; no range, every priced pick had the same result' : S.staked < EARLY ? `; a range from ${EARLY} priced` : ''} over ${S.staked} priced</small>`]);
+      pairs.push(['Calibration gap', !rated ? `<span class="lb">shown from ${EARLY} graded</span>` : (gp => `${gp > 0 ? '+' : gp < 0 ? '−' : ''}${Math.abs(gp)} pts <small class="lb">won ${pc(S.rate)} against the ${pc(S.said)} we said: ${S.said > iv[1] ? 'too confident' : S.said < iv[0] ? 'too cautious' : 'within what chance allows'}</small>`)(Math.round((S.rate - S.said) * 100))]);
       pairs.push(['Last 30 days', roll.n ? `${roll.won}–${roll.lost} <small class="lb">${nPicks(roll.n)} graded${roll.n >= EARLY ? `, ${pc(roll.rate)}` : ''}</small>` : '<span class="lb">Nothing graded in the last 30 days</span>']);
       return `<article class="hs-two-k" aria-labelledby="${id}" data-two="${k}"><h3 id="${id}">${name}</h3><p class="lb">${line}</p>
         <dl class="hs-dl">${pairs.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd class="num">${b}</dd></div>`).join('')}</dl></article>`;
