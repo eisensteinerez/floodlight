@@ -8,6 +8,7 @@
      formH/A     the last results as letters ('WDLWW'), outH/A: players listed out, sH/sA: lineup strength { r } or null
      ml          the Kalshi moneyline { home: { p }, draw: { p }, away: { p } } or null
    -> { lh, la, model, market, final, pick, top, conf, score, o25, btts, likely, fh, fa, mu, version }
+   sharedTable(tables, homeId, awayId, skip): a cup match's stand-in table, the one league table both teams play in.
    Goals: a Poisson grid 0-8 per side on attack x defence rates shrunk toward the league mean (SHRINK games of
    average), home and away edges, form, then lineups (or a count of absentees), then a 60/40 blend with the market. */
 (function (root) {
@@ -83,7 +84,22 @@
       if (i > j) h += p; else if (i === j) d += p; else a += p; if (i + j > 2) o25 += p; if (i && j) btts += p; if (p > best[2]) best = [i, j, p] }
     const t = h + d + a; return { home: h / t, draw: d / t, away: a / t, o25: o25 / t, btts: btts / t, score: best };
   }
-  const api = { VERSION, VERSION2, C, formPts, model, whatIf, dcGrid, tau };
+  /* A competition with no table of its own (a cup): if both teams play in one league whose table the page has already
+     loaded, with at least MIN_GP games each, that table stands in, so the prediction rests on the two teams' own
+     records instead of "not enough data". Never a league average and never two different leagues' tables mixed:
+     teams from different leagues (or a table not loaded) give null, and the card keeps saying not enough data.
+     tables: { slug: { teamId: row } } (loading or failed tables are skipped). Behind fl.flag.modelV2 (soccer.js). */
+  const MIN_GP = 3;
+  function sharedTable(tables, homeId, awayId, skip, minGp = MIN_GP) {
+    if (homeId == null || awayId == null) return null;
+    for (const [slug, t] of Object.entries(tables || {})) {
+      if (slug === skip || !t || t.loading || typeof t !== 'object') continue;
+      const h = t[homeId], a = t[awayId];
+      if (h && a && h.gp >= minGp && a.gp >= minGp) return { slug, table: t, H: h, A: a };
+    }
+    return null;
+  }
+  const api = { VERSION, VERSION2, C, formPts, model, whatIf, dcGrid, tau, sharedTable };
   M.soccer = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

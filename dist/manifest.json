@@ -1,5 +1,5 @@
 {
- "build": "e7da4f5a7f",
+ "build": "c04a4f824b",
  "sources": {
   "index.html": "ccdcf25e2349dd71",
   "sw.js": "5fc71574bdbaf41c",
@@ -29,7 +29,7 @@
   "broadcast.js": "2c71d0e1e647772c",
   "model/base.js": "e8d6dbfb40368c39",
   "model/blend.js": "b5abb0741079bc40",
-  "model/soccer.js": "386dc5438f3a6098",
+  "model/soccer.js": "d8746cf33a9a1368",
   "model/basketball.js": "579f1823ae2b698b",
   "model/football.js": "854c8d8179731b57",
   "model/baseball.js": "3060e68d564e6bbd",
@@ -38,7 +38,7 @@
   "model/fight.js": "10fab3fc9367dd1b",
   "model/props.js": "fb9088181bd3c45a",
   "model/calibrate.js": "03b790b16ca07194",
-  "soccer.js": "93ff2a94cd23d6d2",
+  "soccer.js": "732f3ec2dcb8ccc0",
   "predfilter.js": "c1936e29bb96ef0c",
   "slate.js": "3533853c74047c0c",
   "football.js": "412df1fb9727f8f0",
@@ -116,10 +116,10 @@
   "boot.925d249009.js.map",
   "core.ebba39a472.js",
   "core.ebba39a472.js.map",
-  "model.99a39938d8.js",
-  "model.99a39938d8.js.map",
-  "soccer.d7ce7ef2a9.js",
-  "soccer.d7ce7ef2a9.js.map",
+  "model.cd32789052.js",
+  "model.cd32789052.js.map",
+  "soccer.f10f789704.js",
+  "soccer.f10f789704.js.map",
   "slate.89cd160ae9.js",
   "slate.89cd160ae9.js.map",
   "football.0a07efcf31.js",
@@ -160,8 +160,8 @@
  "brotli": [
   "boot.925d249009.js.br",
   "core.ebba39a472.js.br",
-  "model.99a39938d8.js.br",
-  "soccer.d7ce7ef2a9.js.br",
+  "model.cd32789052.js.br",
+  "soccer.f10f789704.js.br",
   "slate.89cd160ae9.js.br",
   "football.0a07efcf31.js.br",
   "basketball.f1502b425c.js.br",
@@ -189,8 +189,8 @@
  "js": {
   "boot": "boot.925d249009.js",
   "core": "core.ebba39a472.js",
-  "model": "model.99a39938d8.js",
-  "soccer": "soccer.d7ce7ef2a9.js",
+  "model": "model.cd32789052.js",
+  "soccer": "soccer.f10f789704.js",
   "slate": "slate.89cd160ae9.js",
   "football": "football.0a07efcf31.js",
   "basketball": "basketball.f1502b425c.js",
@@ -226,9 +226,9 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 2500915,
-   "jsGz": 853718,
-   "jsBr": 728279,
+   "jsRaw": 2501777,
+   "jsGz": 854046,
+   "jsBr": 728511,
    "files": 19
   },
   "css": {
