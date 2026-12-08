@@ -136,15 +136,16 @@
      need failed in the background. Every failure still shows in the panel and on Trust and data. */
   const STALE = '.fl-inline,.hm-slow,.hm-stamp,[data-fl-stale]';
   const viewStale = () => [...document.querySelectorAll(STALE)].some(e => e.getClientRects().length && !e.closest('[hidden],#feedPop'));
-  function paint() {
+  function paint(page) {
     if (!btn) return;
-    const on = bad().length > 0 && viewStale(); btn.hidden = !on; document.getElementById('sync')?.classList.toggle('sync-off', on);
-    if (!pop.hidden) { const f = document.activeElement?.dataset?.feedretry; drawPop(); if (f) pop.querySelector(`[data-feedretry="${CSS.escape(f)}"]`)?.focus() }
+    const on = bad().length > 0 && viewStale(); if (btn.hidden === on) btn.hidden = !on; document.getElementById('sync')?.classList.toggle('sync-off', on);
+    if (!pop.hidden && !page) { const f = document.activeElement?.dataset?.feedretry; drawPop(); if (f) pop.querySelector(`[data-feedretry="${CSS.escape(f)}"]`)?.focus() }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   // what the page shows changes without a feed changing (a page opens, a list draws): check the line and the notice
-  // again, at most once a frame (both return early when nothing changed, so this does not feed itself)
-  let seen = 0; new MutationObserver(() => { if (!btn || seen) return; seen = requestAnimationFrame(() => { seen = 0; paintLine(); paint() }) })
+  // again, at most once a frame (both return early when nothing changed, and the open panel is not redrawn from here,
+  // so this does not feed itself)
+  let seen = 0; new MutationObserver(() => { if (!btn || seen) return; seen = requestAnimationFrame(() => { seen = 0; paintLine(); paint(true) }) })
     .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 
   /* the one-line state where the data would have been */

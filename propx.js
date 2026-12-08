@@ -111,7 +111,9 @@
   }
   function address() {
     if (!X.host?.isConnected || window.flPages?.current?.() !== 'lab' || !/^#\/lab(\/|$)/.test(location.hash)) return;
-    const h = toAddress(); if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) { flLog('propx', e) }
+    const h = toAddress();
+    if (h === '#/lab/explorer' && location.hash === '#/lab/props') return;   // the plain tool address (U1) stays as it is; filters get the explorer link
+    if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) { flLog('propx', e) }
   }
   function fromAddress(qs) {
     const q = new URLSearchParams(qs || ''), d = K.defaults(), f = {};
@@ -224,7 +226,11 @@
     const what = waiting.some(p => /schedule/i.test(detail(p))) ? 'schedules reload' : 'the line source answers again';
     const say = [waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'line' : 'lines'} hidden while ${what}` : '', off ? `${off} taken off the board, each with the reason` : ''].filter(Boolean).join(' · ');
     const reasons = [...gone.reduce((m, p) => { const k = why(p) + (detail(p) ? ': ' + detail(p) : ''); return m.set(k, [...(m.get(k) || []), p]) }, new Map())].sort((a, b) => b[1].length - a[1].length);
-    const removed = gone.length ? `<details class="card drw px-gone"><summary>${esc(say)} <span class="lb">Show them</span></summary><div class="drw-b">${reasons.map(([w, ps]) => `<p class="lb px-gr">${esc(w)} (${ps.length})</p><ul class="px-gl">${ps.slice(0, 60).map(p => `<li><button type="button" class="rw px-gi" data-pxgone="${esc(JSON.stringify({ sport: p.sport, name: p.name }))}"><span class="rw-t"><b>${esc(p.name)}</b><small>${esc(p.text || p.label || '')}</small></span></button></li>`).join('')}${ps.length > 60 ? `<li class="lb">and ${ps.length - 60} more</li>` : ''}</ul>`).join('')}</div></details>` : '';
+    // with nothing open and the lines really off the board, that is the news: it shows in words and the list starts
+    // open (U8). Lines only held while a schedule reloads stay one closed line either way.
+    const lead = !pool.length && !waiting.length;
+    const goneSum = lead && gone.length ? `<p class="px-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${[...gone.reduce((m, p) => m.set(why(p), (m.get(why(p)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${n})`).join(', ')}.</p>` : '';
+    const removed = gone.length ? `${goneSum}<details class="card drw px-gone"${lead ? ' open' : ''}><summary>${esc(say)} <span class="lb">Show them</span></summary><div class="drw-b">${reasons.map(([w, ps]) => `<p class="lb px-gr">${esc(w)} (${ps.length})</p><ul class="px-gl">${ps.slice(0, 60).map(p => `<li><button type="button" class="rw px-gi" data-pxgone="${esc(JSON.stringify({ sport: p.sport, name: p.name }))}"><span class="rw-t"><b>${esc(p.name)}</b><small>${esc(p.text || p.label || '')}</small></span></button></li>`).join('')}${ps.length > 60 ? `<li class="lb">and ${ps.length - 60} more</li>` : ''}</ul>`).join('')}</div></details>` : '';
     el.innerHTML = status + sum + (pool.length ? staleNote() : '') + table + removed + `<p class="lb px-foot">Hit rates describe past games, not the next one. Supported edge and evidence are explained in each player’s research panel.</p>`;
   }
   function draw() { if (!X.host?.isConnected) return; const a = document.activeElement, id = a?.id, fk = a?.dataset?.pxsport || a?.dataset?.px || a?.dataset?.pxdrop;
