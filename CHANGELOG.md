@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.25 · 8 December 2026
+
+The props meter was tested on two seasons of real box scores (NBA points, MLB strikeouts, soccer shots and shots on target).
+Calibration maps are on for MLB strikeouts and soccer shots and shots on target, where held-out log loss and Brier both improved.
+NBA points is unchanged: no map beat it.
+
+Pull requests: [#123](https://github.com/eisensteinerez/floodlight/pull/123)
+
 ## v1.24 · 8 December 2026
 
 Pick history now says how sure its figures are.
