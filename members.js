@@ -378,6 +378,9 @@
     render() { M.note = ''; M.menu = null; draw(); load() },
     onHide() { closeMenu(); M.ask = null; document.getElementById('mbAsk')?.remove() } });
   // a reload on #/members: the page can only open once the site knows who is signed in
-  document.addEventListener('fl:me', () => { if (location.hash === '#/members' && !['members', 'adminonly'].includes(window.flPages.current())) window.flPages.show('members', undefined, { fromHash: true }) });
+  // and once we know nobody is signed in (fl:mechecked, only that: fl:me wakes every signed-in redraw), the visitor
+  // hears it is for admins
+  const fromAddress = () => { if (location.hash === '#/members' && !['members', 'adminonly'].includes(window.flPages.current())) window.flPages.show('members', undefined, { fromHash: true }) };
+  document.addEventListener('fl:me', fromAddress); document.addEventListener('fl:mechecked', fromAddress);
   window.flMembers = { _state: M };
 })();
