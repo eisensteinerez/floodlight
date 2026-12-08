@@ -153,6 +153,15 @@ html[data-theme] body::after{display:none}
 :root[data-theme] .flsheet-i[hidden]{display:none}
 .flsheet-n{margin-left:auto;min-width:22px;padding:2px 7px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 12px/1.3 var(--font-body);font-style:normal;text-align:center}.flsheet-n[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){:root[data-theme] .flbar{transition:none}}
+/* the soccer league chips: the short name on phones, the full one everywhere else */
+.chip .lg-short{display:none}
+@media (max-width:429px){.chip .lg-full{display:none}.chip .lg-short{display:inline}}
+/* chip rows that scroll sideways: snap to the chips and fade the side with more to see */
+:root[data-theme] :is(.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days){scroll-snap-type:x proximity}
+:root[data-theme] :is(.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days) > *{scroll-snap-align:start}
+:root[data-theme] :is(.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+:root[data-theme] :is(.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+:root[data-theme] :is(.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
 
 /* ---------- shared pieces ---------- */
 /* card: the frame every section sits in. feature = the one big card on a page */

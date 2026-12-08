@@ -270,6 +270,16 @@
       acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;
       if (acc > 24) root.classList.add('bar-hide'); else if (acc < -12) root.classList.remove('bar-hide') }, { passive: true });
     document.addEventListener('focusin', () => { if (typing()) root.classList.remove('bar-hide') }) }
+  /* Rows of chips that scroll sideways: a fade on the side with more to see, snap to the chips, and the chosen chip
+     brought into view (sideways only, the page never jumps). */
+  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days';
+  function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
+  function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => edges(row), { passive: true }) }
+  function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"]'); if (!on || on === row._on) return; row._on = on;
+    if (row.scrollWidth <= row.clientWidth) return; const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
+    if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left - b.left - 24 }
+  let rowT = 0; const rows = () => { rowT = 0; document.querySelectorAll(ROWS).forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }) };
+  new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed'] }); addEventListener('resize', rows); rows();
   // the page redraws through render(); follow it, and anything else that changes what is showing
   if (typeof window.render === 'function') { const r = window.render; window.render = function () { const out = r.apply(this, arguments); queueMicrotask(sync); return out } }
   document.addEventListener('click', () => setTimeout(sync, 0));
