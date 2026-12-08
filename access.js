@@ -59,11 +59,13 @@ html.fl-noresearch .rs-open{display:none!important}
     if (!t || t.closest('#flGate,.flpage')) return;
     ev.preventDefault(); ev.stopImmediatePropagation(); block('live');
   }, true);
+  /* the built page loads its stylesheets without blocking the first paint (the splash in index.html shows meanwhile):
+     nothing is revealed or drawn until they are in */
+  const styled = fn => (window.flCssReady || Promise.resolve()).then(fn);
   function open(user) {
-    root.classList.remove('fl-gating');
     window.FL_ROLE = user?.role || null;
     current = user || null; mark();
-    document.getElementById('flGate')?.remove();
+    styled(() => { root.classList.remove('fl-gating'); document.getElementById('flGate')?.remove() });
   }
 
   /* ---------- the front page and login ---------- */
@@ -105,9 +107,10 @@ html.fl-noresearch .rs-open{display:none!important}
   const PUBLIC = /^#\/(pricing|legal)(?:\/([a-z-]+))?$/;
   function publicPage() {
     const m = PUBLIC.exec(location.hash); if (!m) return false;
-    ready(() => {
+    ready(() => styled(() => {
       let g = document.getElementById('flGate');
       if (!g) { g = document.createElement('div'); g.id = 'flGate'; document.body.prepend(g) }
+      g.classList.remove('fl-splash');
       delete g.dataset.landing;   // the landing page is drawn again when the visitor leaves Plans or a policy
       g.innerHTML = `<div class="flg-land flg-pub"><nav class="flg-nav"><a class="flg-brand flg-home" href="#">${LOGO}Floodlight</a><a href="#/auth/login" data-g="login">Log in</a></nav>
         <main class="flg-pub-main" id="flgPub" tabindex="-1"></main>${FOOT}</div>`;
@@ -115,7 +118,7 @@ html.fl-noresearch .rs-open{display:none!important}
       if (m[1] === 'pricing') window.flPricing?.render(el, { standalone: true }); else window.flLegal?.render(el, m[2]);
       document.title = (m[1] === 'pricing' ? 'Plans' : 'Policies') + ' · Floodlight';
       el.focus({ preventScroll: true }); scrollTo({ top: 0 });
-    });
+    }));
     return true;
   }
   const FOOT = `<footer class="flg-foot"><span>Floodlight · research, not a sportsbook. 18+ (21+ where required). Hit rates show past results, not guarantees.</span>
@@ -138,9 +141,10 @@ html.fl-noresearch .rs-open{display:none!important}
      The dialog opens by itself for an invite link, an account waiting to be switched on, or an error. */
   function gate(user, err, show) {
     if (!user && signedOut && publicPage()) return;
-    ready(() => {
+    ready(() => styled(() => {
       let g = document.getElementById('flGate');
       if (!g) { g = document.createElement('div'); g.id = 'flGate'; document.body.prepend(g) }
+      g.classList.remove('fl-splash');
       const L = window.flLanding;
       if (L && !g.dataset.landing) { g.innerHTML = L.page(); g.dataset.landing = '1'; L.mount(g) }
       if (!L) g.innerHTML = `<div class="flg"><div id="flgSlot"></div></div>`;
@@ -148,7 +152,7 @@ html.fl-noresearch .rs-open{display:none!important}
       slot.innerHTML = card(user, err);
       if (L && (show || err || invite || (user && user.role === 'pending'))) L.open();
       if (err) g.querySelector('#flgUser')?.focus();
-    });
+    }));
   }
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-g]'); if (!b || !b.closest('#flGate')) return;
