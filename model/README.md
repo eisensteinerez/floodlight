@@ -48,6 +48,7 @@ Every model has a `VERSION`, saved with each locked pick (`modelInfo.model_versi
 | File | Version | Server equivalent |
 |---|---|---|
 | `base.js` | `base-1` | |
+| `calibrate.js` | `cal-1` (added to a pick's version as `+cal-1` when a fitted map moved its chance) | `calibration.py` |
 | `props.js` | `props-meter-1` (`judge`); `props-meter-2` (`judge2`, behind `fl.flag.propsV2`) | |
 | `soccer.js` | `soccer-page-1` | `soccer-server-1` (`forecaster.MODEL_VERSION`) |
 | `football.js` | `football-page-1` | `football-server-1` |
@@ -247,6 +248,26 @@ Kalshi, the books' chance and total.
 
 Confidence words outside the model files (for example tennis uses `PFX.confOf` in `predfilter.js`) are labels, not
 model inputs.
+
+## Calibration layer (`calibrate.js`, `calibration.py`)
+
+The last step before a chance is shown: a fitted map from the chance given to the picked side to the share of such
+picks that won. It applies to graded picks: the server's match forecasts (`forecaster.compute`, group
+`game:<league>`) and props on the board (`edge.js propPick`, group `prop:<sport>:<stat>`). The broader groups
+`prop:<sport>`, `game`, `prop` and `all` cover a pick whose own group has no fit.
+
+| | |
+|---|---|
+| Methods | temperature (`s(T·logit p)`), Platt (`s(a·logit p + b)`, a light pull toward a = 1, b = 0), shrink toward the base rate (`r + (p − r)·w`, with `w = n / (n + k)` when picks carry the games behind them, so thin evidence is pulled further), isotonic (pool adjacent violators; only from 200 training picks) |
+| Fitting | `node tools/fit_calibration.mjs --record record.json --props props.json [--write]`: the older 60% of each group trains, the newer 40% is held out |
+| Kept only when | the held-out picks have a lower log loss AND a lower or equal Brier score AND no worse calibration error (10 buckets) than the raw chances; at least 60 training and 30 held-out picks |
+| Saved in | `model/params/calibration.json` (shipped empty: nothing changes until real held-out picks justify a map) |
+| Side | never changes: every map is monotone, and a two-way pick at 50%+ stays at 50% or more |
+| Ledger | the shown chance is `blended_prob`; `raw_prob` keeps the chance before the map; the version gets `+cal-1` when a map applied. A refit reads `raw_prob`, so maps never stack |
+| Parity | `tests/test_calibration.py` checks `calibration.py` against `calibrate.js` on every method |
+
+Calibration does not change which picks are made, so the hit rate, units, ROI and closing-line value stay the same;
+only the stated chance (and the Brier score, log loss and calibration error that depend on it) moves.
 
 ## Backtest
 
