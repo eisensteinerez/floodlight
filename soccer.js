@@ -3912,12 +3912,7 @@ async function checkVersion(){
   try {
     const { v } = await fetch('/api/version', { cache: 'no-store' }).then(r => r.json());
     if (appVersion == null) { appVersion = v; return }
-    if (v !== appVersion && !$('updToast')) {
-      const t = document.createElement('div'); t.className = 'toast'; t.id = 'updToast';
-      t.setAttribute('role', 'status');   // the same notice the service worker raises after a deploy (pwa.js)
-      t.innerHTML = `<span>New version ready.</span><button type="button" class="btn" style="padding:6px 12px;font-size:12px" data-act="reload">Refresh</button>`;
-      $('toasts').appendChild(t);
-    }
+    if (v !== appVersion) window.flApp?.updated?.();   // the same notice, and the same move to the new build, as the service worker's (pwa.js)
   } catch (e) { window.flLog?.('index', e) }
 }
 // "Floodlight was updated": every 5 minutes, and when the window comes back into focus
