@@ -298,5 +298,19 @@
   const quiet = rootEl => { for (const s of (rootEl.querySelectorAll ? rootEl.querySelectorAll('svg:not([aria-hidden]):not([role]):not([aria-label])') : [])) if (!s.querySelector('title')) s.setAttribute('aria-hidden', 'true') };
   let qT = 0; new MutationObserver(() => { if (qT) return; qT = requestAnimationFrame(() => { qT = 0; quiet(document.body) }) }).observe(document.body, { childList: true, subtree: true });
   quiet(document.body);
+  /* A new screen (a link, Back or Forward, or a typed address): once it has drawn, focus moves to its heading and a
+     polite line names it, so a screen reader hears where it landed and Tab starts from the top of the new content.
+     Left alone when the screen has already put focus inside itself (the Lab's search box), or a dialog is open. */
+  { const say = document.createElement('div'); say.className = 'sr-only'; say.id = 'routeSay'; say.setAttribute('role', 'status'); say.setAttribute('aria-live', 'polite'); document.body.append(say);
+    let was = location.hash, t = 0;
+    const heading = () => { const scope = document.querySelector('.flpage:not([hidden])') || document.querySelector('main.shell'); if (!scope) return null;
+      for (const sel of ['h1', '.pg-title', 'h2']) { const h = [...scope.querySelectorAll(sel)].find(x => x.offsetParent && !x.closest('[hidden],[aria-hidden="true"],.sr-only')); if (h) return h } return null };
+    const settle = () => { const a = document.activeElement, main = document.querySelector('main.shell');
+      if ([...document.querySelectorAll('[role="dialog"]:not([hidden]), dialog[open]')].some(d => d.offsetParent || d.getClientRects().length)) return;
+      const kept = a && a !== document.body && main?.contains(a) && !a.closest('[data-page],.tb-sports,.flmenu');
+      if (!kept) { const h = heading(); if (h) { if (!h.hasAttribute('tabindex')) { h.setAttribute('tabindex', '-1'); h.dataset.routeFocus = '' } h.focus({ preventScroll: true }) } }
+      const name = document.title.replace(/\s*·\s*Floodlight$/, '').trim() || 'Home'; say.textContent = ''; setTimeout(() => { say.textContent = `${name} page` }, 40) };
+    const moved = () => { if (location.hash === was) return; was = location.hash; if (/^#\/(go|join|match)\//.test(was)) return; clearTimeout(t); t = setTimeout(settle, 300) };
+    addEventListener('hashchange', moved); addEventListener('popstate', moved); document.addEventListener('fl:page', moved) }
   window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu };
 })();

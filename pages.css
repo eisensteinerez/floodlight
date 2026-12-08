@@ -2347,7 +2347,7 @@ button.gx-evb{cursor:pointer}
 .gx-verdict b{display:block;color:var(--text)}
 .gx-pnote{margin:10px 0 0}
 /* headings that receive focus when a view opens (match centre, profiles, pages): the reader moves there; no ring on a heading */
-:is(#gxTitle,.pfh-name,.pg-title,.flpage h1,#sheet h1,#sheet h2)[tabindex="-1"]:focus{outline:none}
+:is(#gxTitle,.pfh-name,.pg-title,.flpage h1,#sheet h1,#sheet h2,[data-route-focus])[tabindex="-1"]:focus{outline:none}
 .gx-follow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .gx-follow .cx{display:inline-flex;align-items:center;gap:6px}
 .gx-follow .cx[aria-pressed="true"] svg{fill:currentColor}
