@@ -234,7 +234,9 @@
     const k = current(), n = liveCount(), onSport = !pages()?.current() && !root.classList.contains('hub-on');
     root.classList.toggle('sport-on', onSport);
     const pg = pages()?.current(), v = (() => { try { return S.stack?.[S.stack.length - 1] } catch (e) { return null } })();
-    const profile = !!v && /player$/.test(v.type || '') && !!document.getElementById('sheet')?.classList.contains('open');
+    // a player profile counts only while it is on screen: one left behind Home or a page must not keep the sports row away
+    const shEl = document.getElementById('sheet');
+    const profile = !!v && /player$/.test(v.type || '') && !!shEl?.classList.contains('open') && shEl.getClientRects().length > 0 && !root.classList.contains('hub-on');
     const chrome = profile || pg === 'predictions' || pg === 'lab' ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
     if (root.dataset.chrome !== chrome) { root.dataset.chrome = chrome; if (chrome !== 'menu') spOpen(false) }
     spBtn.classList.toggle('on', chrome === 'menu' && onSport);
