@@ -283,7 +283,7 @@ flag off every published number is unchanged (`tests/ui_dec8/p6_model`, `p3_pari
 
 | Sport | v2 change | Why it waits |
 |---|---|---|
-| Soccer | Dixon-Coles low-score correction (rho −0.08) in the page model, as the server already does. A cup with no table of its own uses the one league table both teams play in, if the page has loaded it and each has 3+ games (`sharedTable`); teams from different leagues are never combined and no league average is used, so such a match still says not enough data | needs graded page picks with the model-alone chance |
+| Soccer | Dixon-Coles low-score correction (rho −0.08) in the page model, as the server already does. A cup with no table of its own uses the one league table both teams play in, if the page has loaded it and each has 3+ games (`sharedTable`); teams from different leagues are never combined and no league average is used, so such a match still says not enough data. With no usable table at all (failed, a side missing, or a cup with no shared table), each side's own last 10 results in all competitions (ESPN team schedule, 5+ needed; `recentRow`), labelled lower confidence | needs graded page picks with the model-alone chance |
 | Basketball | poll prior shrinks with games played, `k / (k + gp)`, k = 8 | same |
 | Football | injuries by position and status (QB 6 NFL, 6.5 college, 5.5 UFL; out 1, doubtful .75, questionable .15; injured reserve only from news in the last 21 days; capped at QB + 4, at least 8), the league's own scoring average from the table | same |
 
