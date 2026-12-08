@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.18 · 8 December 2026
+
+A held-out backtest on real past ESPN results (4,013 soccer, 7,403 college basketball and 1,540 NBA games) decided which v2 model changes go live.
+On for everyone: the soccer low-score correction and the college basketball poll prior (both lowered held-out log loss and Brier), plus fitted model-and-market blends for the NBA and college basketball.
+Still off: positional injuries (no past injury reports to test on) and a fitted soccer blend (it did not pass on all three outcomes).
+
+Pull requests: [#115](https://github.com/eisensteinerez/floodlight/pull/115)
+
 ## v1.17 · 8 December 2026
 
 Prop Explorer's research panel adds the model's spread of outcomes with the over, under and push shares and the last games, plus matchup, role and minutes, and a price strip with line moves.
