@@ -241,3 +241,48 @@
   --tn-hard:var(--heat-ice); --tn-clay:var(--heat-warm); --tn-grass:var(--good); --tn-carpet:var(--text-2);
   --tn-slam:var(--accent-fill); --tn-on-slam:var(--on-accent); --tn-men:var(--heat-ice); --tn-women:var(--heat-warm);
 }
+
+/* ---------- Design system v2 (the "kit"): one scale for type, space, corners, depth and motion, and the colours
+   a research screen needs (hit and miss, over and under, the line). Every theme gets the same scale; colours come
+   from the theme's own surfaces and text, so each theme keeps its character. Components using these are in
+   themes.css under .kit-*, rendered by kit.js and shown together on #/styleguide (admins only).
+   Hit and miss were run through the dataviz palette validator (lightness band, chroma, colour-blind separation,
+   contrast) against the dark surface #121821 and the light surface #FFFFFF; the -ink versions are for text and pass
+   4.5:1 on every theme's surface (dark: 7.3 to 10.1, light: 5.4 to 6.3). The kit never shows hit or miss by colour
+   alone: a mark always has its number or a word beside it. */
+:root[data-theme],[data-theme-preview],.tok-scope{
+  /* type: one family for the interface; the display face is for front doors and the hero score only */
+  --k-font:var(--font-body); --k-font-display:var(--font-display);
+  --k-fs-2xs:11px; --k-fs-xs:12px; --k-fs-sm:13px; --k-fs-md:14px; --k-fs-base:16px; --k-fs-lg:18px; --k-fs-xl:22px; --k-fs-2xl:28px; --k-fs-3xl:36px; --k-fs-fig:44px;
+  --k-lh-tight:1.15; --k-lh-snug:1.3; --k-lh-body:1.5;
+  --k-w-reg:500; --k-w-strong:650; --k-w-fig:750;
+  --k-num:"tnum" 1,"lnum" 1;   /* every stat, price and percentage: figures line up in columns */
+  /* space: a 4 px grid */
+  --k-1:4px; --k-2:8px; --k-3:12px; --k-4:16px; --k-5:20px; --k-6:24px; --k-7:32px; --k-8:48px;
+  /* corners: nested corners step down by the padding between them */
+  --k-r-xs:6px; --k-r-sm:8px; --k-r-md:12px; --k-r-lg:16px; --k-r-xl:20px; --k-r-pill:999px;
+  /* surfaces and depth: on dark themes depth is a surface step and a hairline, not a shadow */
+  --k-bg:var(--bg); --k-surface:var(--surface); --k-raised:color-mix(in oklab,var(--surface) 94%,var(--text) 6%); --k-sunken:color-mix(in oklab,var(--surface) 70%,var(--bg) 30%);
+  --k-hair:color-mix(in oklab,var(--text) 10%,transparent); --k-hair-2:color-mix(in oklab,var(--text) 18%,transparent);
+  --k-ink:var(--text); --k-ink-2:var(--text-2); --k-ink-3:var(--muted);
+  --k-e1:0 0 0 1px var(--k-hair); --k-e2:0 1px 0 var(--k-hair),0 8px 24px rgba(0,0,0,.28); --k-e3:var(--shadow-pop);
+  --k-focus:0 0 0 2px var(--bg),0 0 0 4px var(--accent);
+  /* the line: one thin rule in the accent marks a prop's line wherever it is drawn (chart, bars, slider, line card) */
+  --k-line:var(--accent); --k-line-w:2px;
+  --k-accent:var(--accent); --k-on-accent:var(--on-accent);
+  /* motion: one curve, three durations */
+  --k-ease:cubic-bezier(.2,.8,.2,1); --k-t1:120ms; --k-t2:200ms; --k-t3:320ms;
+  /* the skeleton shimmer: a surface step, never a colour */
+  --k-skel:color-mix(in oklab,var(--text) 8%,transparent); --k-skel-hi:color-mix(in oklab,var(--text) 14%,transparent);
+}
+:root[data-scheme="dark"],.tok-scope[data-scheme="dark"],[data-theme-preview][data-scheme="dark"]{
+  --k-hit:#24AA8E; --k-miss:#E5604B; --k-hit-ink:#4FD1AE; --k-miss-ink:#FF8A75;
+}
+:root[data-scheme="light"],.tok-scope[data-scheme="light"],[data-theme-preview][data-scheme="light"]{
+  --k-hit:#00805F; --k-miss:#C23A1F; --k-hit-ink:#00704F; --k-miss-ink:#B0321A; --k-e2:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.08);
+}
+:root[data-theme],[data-theme-preview],.tok-scope{
+  --k-push:var(--muted); --k-over:var(--k-hit); --k-under:var(--k-miss);
+  --k-hit-bg:color-mix(in oklab,var(--k-hit) 18%,transparent); --k-miss-bg:color-mix(in oklab,var(--k-miss) 18%,transparent);
+  --k-neutral-bg:color-mix(in oklab,var(--text) 8%,transparent);
+}

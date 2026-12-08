@@ -102,6 +102,7 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "tokens.css", "themes.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
                 "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}   # the Lab: shared numbers (labcore.js)
+PUBLIC_FILES |= {"kit.js", "styleguide.js"}   # design system v2: the shared research pieces and #/styleguide
 PUBLIC_FILES |= {"marketfeed.js", "inbox.js", "daily.js", "compete.js", "pwa.js", "sw.js", "offline.html"}   # Home, alerts, daily habits and the installable app
 PUBLIC_FILES |= {"model/base.js", "model/soccer.js", "model/basketball.js", "model/football.js", "model/baseball.js", "model/hockey.js", "model/tennis.js", "model/fight.js", "model/props.js", "model/params/props.json", "model/calibrate.js", "model/params/calibration.json"}   # the model package (model/README.md)
 PUBLIC_FILES |= {"plan.js", "auth.js", "account.js", "pricing.js", "legal.js"}
