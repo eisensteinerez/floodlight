@@ -145,19 +145,22 @@ def fetch_basketball(key, path, extra=""):
     return out
 
 
-def add_pickcenter(games, path):
-    """ESPN's scoreboard drops the odds once a basketball game is over; the game summary keeps them (pickcenter, the
-    block forecaster.py reads). One request a game, a few at a time."""
+def add_pickcenter(games, path, three_way=False):
+    """ESPN's scoreboard drops the odds once a game is over; the game summary keeps them (pickcenter, the block
+    forecaster.py reads). One request a game, a few at a time. path: 'basketball/nba', 'soccer/eng.1', ..."""
     def one(g):
-        j = get(f"{ESPN}/basketball/{path}/summary?event={g['id']}", tries=2)
+        j = get(f"{ESPN}/{path if '/' in path else 'basketball/' + path}/summary?event={g['id']}", tries=2)
         pc = next((o for o in (j or {}).get("pickcenter") or [] if isinstance(o, dict)), None)
         if not pc:
             return
         sp = pc.get("spread")
         g["spread"] = float(sp) if isinstance(sp, (int, float)) else g.get("spread")
         g["details"] = pc.get("details") or g.get("details")
-        h, _, a = moneylines([pc])
-        if h and a:
+        h, d, a = moneylines([pc])
+        if three_way and h and d and a:
+            ps = [p_of(h), p_of(d), p_of(a)]
+            g["market"] = {"home": ps[0] / sum(ps), "draw": ps[1] / sum(ps), "away": ps[2] / sum(ps)}
+        elif not three_way and h and a:
             ph, pa = p_of(h), p_of(a)
             g["market"] = ph / (ph + pa)
     todo = [g for g in games if g["market"] is None]
@@ -184,6 +187,8 @@ def fetch_soccer():
                         out.append(g)
                 time.sleep(.12)
         print(f"{lg}: {len(out)} games so far", file=sys.stderr)
+    for lg in SOCCER:
+        add_pickcenter([g for g in out if g["lg"] == lg], f"soccer/{lg}", three_way=True)
     return out
 
 

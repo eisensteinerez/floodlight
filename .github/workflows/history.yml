@@ -34,5 +34,6 @@ jobs:
       # the held-out report, printed to the log (the session reads the log; the raw files stay in the artifact)
       - name: Held-out backtest
         run: |
-          node tools/heldout_v2.mjs --dir history --out reports > /dev/null
+          node tools/heldout_v2.mjs --dir history --out reports --write > /dev/null
           echo "=====REPORT====="; cat reports/heldout-v2.md; echo "=====JSON====="; cat reports/heldout-v2.json; echo "=====END====="
+          echo "=====FLAGS====="; cat model/params/flags.json; echo "=====STACK====="; cat model/params/stack.json; echo "=====END2====="
