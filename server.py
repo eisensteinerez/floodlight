@@ -103,6 +103,7 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}   # the Lab: shared numbers (labcore.js)
 PUBLIC_FILES |= {"marketfeed.js", "inbox.js", "daily.js", "compete.js", "pwa.js", "sw.js", "offline.html"}   # Home, alerts, daily habits and the installable app
 PUBLIC_FILES |= {"plan.js", "auth.js", "account.js", "pricing.js", "legal.js"}
+PUBLIC_FILES |= {"soccer.js", "base.css"}   # the soccer app and the match-centre styles, moved out of index.html (Prompt 4)
 PUBLIC_FILES |= {"routes.js", "states.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
 # plans.json, entitlements.py and ratelimit.py stay private: the browser reads the plans from /api/plans
 ROOT = Path(__file__).resolve().parent
