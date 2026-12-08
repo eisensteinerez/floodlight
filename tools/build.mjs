@@ -35,7 +35,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const GROUPS = [
   ['boot', ['core.js', 'states.js', 'auth.js', 'analytics.js', 'landing.js', 'access.js', 'plan.js', 'routes.js']],
   ['core', ['overlay.js', 'players.js', 'schedule.js', 'dates.js', 'cards.js', 'soccerrank.js', 'predict.js', 'whatif.js', 'sportfx.js', 'fmt.js', 'admin.js', 'statfx.js', 'morph.js', 'broadcast.js']],
-  ['model', ['model/base.js', 'model/soccer.js', 'model/basketball.js', 'model/football.js', 'model/baseball.js', 'model/hockey.js', 'model/tennis.js', 'model/fight.js', 'model/props.js']],
+  ['model', ['model/base.js', 'model/soccer.js', 'model/basketball.js', 'model/football.js', 'model/baseball.js', 'model/hockey.js', 'model/tennis.js', 'model/fight.js', 'model/props.js', 'model/calibrate.js']],
   ['soccer', ['soccer.js']],
   ['slate', ['predfilter.js', 'slate.js']],
   ['football', ['football.js']],

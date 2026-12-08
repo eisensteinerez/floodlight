@@ -1,0 +1,575 @@
+{
+ "generated": "2026-12-08",
+ "n": 133,
+ "groups": [
+  {
+   "key": "all",
+   "n": 133,
+   "train": 79,
+   "test": 54,
+   "chosen": null,
+   "reason": "no method beat the raw chances on the held-out picks",
+   "methods": [
+    {
+     "method": "none",
+     "test": {
+      "n": 54,
+      "logLoss": 0.5339001163696436,
+      "brier": 0.17938699999999996,
+      "ece": 0.0881481481481482,
+      "said": 0.7206296296296294,
+      "won": 0.7407407407407407
+     }
+    },
+    {
+     "method": "temperature",
+     "fitted": {
+      "method": "temperature",
+      "T": 0.42
+     },
+     "test": {
+      "n": 54,
+      "logLoss": 0.5836978535870987,
+      "brier": 0.1976900309230717,
+      "ece": 0.1323964144008376,
+      "said": 0.6083443263399032,
+      "won": 0.7407407407407407
+     }
+    },
+    {
+     "method": "platt",
+     "fitted": {
+      "method": "platt",
+      "a": 0.8289304179997774,
+      "b": -0.483834511327209
+     },
+     "test": {
+      "n": 54,
+      "logLoss": 0.5867805677370823,
+      "brier": 0.20149223839635885,
+      "ece": 0.15057843211909627,
+      "said": 0.5901623086216445,
+      "won": 0.7407407407407407
+     }
+    },
+    {
+     "method": "shrink",
+     "fitted": {
+      "method": "shrink",
+      "r": 0.5569620253164557,
+      "w": 0.39
+     },
+     "test": {
+      "n": 54,
+      "logLoss": 0.5839744479389783,
+      "brier": 0.19719495787527463,
+      "ece": 0.11994834974214731,
+      "said": 0.6207923909985934,
+      "won": 0.7407407407407407
+     }
+    },
+    {
+     "method": "isotonic",
+     "skipped": "needs 200 training picks"
+    }
+   ],
+   "params": null,
+   "hit": 0.631578947368421,
+   "said": 0.7121278195488725,
+   "money": {
+    "bets": 75,
+    "units": -6.465889551640833,
+    "roi": -0.08621186068854444
+   },
+   "clv": {
+    "n": 75,
+    "mean": -0.0032000000000000028
+   }
+  },
+  {
+   "key": "prop",
+   "n": 75,
+   "train": 45,
+   "test": 30,
+   "chosen": null,
+   "reason": "too few graded picks (45 to fit, 30 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5733333333333334,
+   "said": 0.7090000000000001,
+   "money": {
+    "bets": 75,
+    "units": -6.465889551640833,
+    "roi": -0.08621186068854444
+   },
+   "clv": {
+    "n": 75,
+    "mean": -0.0032000000000000028
+   }
+  },
+  {
+   "key": "game",
+   "n": 58,
+   "train": 34,
+   "test": 24,
+   "chosen": null,
+   "reason": "too few graded picks (34 to fit, 24 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.7068965517241379,
+   "said": 0.7161724137931033,
+   "money": {
+    "bets": 0,
+    "units": 0,
+    "roi": null
+   },
+   "clv": {
+    "n": 0,
+    "mean": null
+   }
+  },
+  {
+   "key": "prop:nhl",
+   "n": 38,
+   "train": 22,
+   "test": 16,
+   "chosen": null,
+   "reason": "too few graded picks (22 to fit, 16 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5789473684210527,
+   "said": 0.7559473684210524,
+   "money": {
+    "bets": 38,
+    "units": -6.018088524967294,
+    "roi": -0.15837075065703407
+   },
+   "clv": {
+    "n": 38,
+    "mean": -0.0005000000000000004
+   }
+  },
+  {
+   "key": "prop:nba",
+   "n": 31,
+   "train": 18,
+   "test": 13,
+   "chosen": null,
+   "reason": "too few graded picks (18 to fit, 13 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5806451612903226,
+   "said": 0.6478387096774193,
+   "money": {
+    "bets": 31,
+    "units": -0.13652648974701664,
+    "roi": -0.0044040803144198915
+   },
+   "clv": {
+    "n": 31,
+    "mean": -0.007161290322580651
+   }
+  },
+  {
+   "key": "game:nfl",
+   "n": 31,
+   "train": 18,
+   "test": 13,
+   "chosen": null,
+   "reason": "too few graded picks (18 to fit, 13 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.6129032258064516,
+   "said": 0.6730000000000002,
+   "money": {
+    "bets": 0,
+    "units": 0,
+    "roi": null
+   },
+   "clv": {
+    "n": 0,
+    "mean": null
+   }
+  },
+  {
+   "key": "game:fbs",
+   "n": 27,
+   "train": 16,
+   "test": 11,
+   "chosen": null,
+   "reason": "too few graded picks (16 to fit, 11 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.8148148148148148,
+   "said": 0.7657407407407409,
+   "money": {
+    "bets": 0,
+    "units": 0,
+    "roi": null
+   },
+   "clv": {
+    "n": 0,
+    "mean": null
+   }
+  },
+  {
+   "key": "prop:nhl:ppp",
+   "n": 13,
+   "train": 7,
+   "test": 6,
+   "chosen": null,
+   "reason": "too few graded picks (7 to fit, 6 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.7692307692307693,
+   "said": 0.7956923076923078,
+   "money": {
+    "bets": 13,
+    "units": 1.1348502884805696,
+    "roi": 0.08729617603696689
+   },
+   "clv": {
+    "n": 13,
+    "mean": -0.0032307692307692337
+   }
+  },
+  {
+   "key": "prop:nhl:goals",
+   "n": 11,
+   "train": 6,
+   "test": 5,
+   "chosen": null,
+   "reason": "too few graded picks (6 to fit, 5 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5454545454545454,
+   "said": 0.770818181818182,
+   "money": {
+    "bets": 11,
+    "units": -2.635369011252288,
+    "roi": -0.23957900102293525
+   },
+   "clv": {
+    "n": 11,
+    "mean": 0.00027272727272727295
+   }
+  },
+  {
+   "key": "prop:nhl:ast",
+   "n": 7,
+   "train": 4,
+   "test": 3,
+   "chosen": null,
+   "reason": "too few graded picks (4 to fit, 3 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.42857142857142855,
+   "said": 0.7151428571428571,
+   "money": {
+    "bets": 7,
+    "units": -2.3895567657255503,
+    "roi": -0.3413652522465072
+   },
+   "clv": {
+    "n": 7,
+    "mean": 0.0018571428571428589
+   }
+  },
+  {
+   "key": "prop:nba:stl",
+   "n": 7,
+   "train": 4,
+   "test": 3,
+   "chosen": null,
+   "reason": "too few graded picks (4 to fit, 3 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5714285714285714,
+   "said": 0.6755714285714286,
+   "money": {
+    "bets": 7,
+    "units": -0.6462523892951053,
+    "roi": -0.09232176989930076
+   },
+   "clv": {
+    "n": 7,
+    "mean": -0.04642857142857144
+   }
+  },
+  {
+   "key": "prop:nba:3pm",
+   "n": 6,
+   "train": 3,
+   "test": 3,
+   "chosen": null,
+   "reason": "too few graded picks (3 to fit, 3 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.6666666666666666,
+   "said": 0.6589999999999999,
+   "money": {
+    "bets": 6,
+    "units": 0.8937279233126467,
+    "roi": 0.14895465388544113
+   },
+   "clv": {
+    "n": 6,
+    "mean": -0.0020000000000000018
+   }
+  },
+  {
+   "key": "prop:nfl",
+   "n": 6,
+   "train": 3,
+   "test": 3,
+   "chosen": null,
+   "reason": "too few graded picks (3 to fit, 3 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5,
+   "said": 0.7276666666666666,
+   "money": {
+    "bets": 6,
+    "units": -0.31127453692652307,
+    "roi": -0.05187908948775385
+   },
+   "clv": {
+    "n": 6,
+    "mean": 0.00016666666666666682
+   }
+  },
+  {
+   "key": "prop:nba:ast",
+   "n": 5,
+   "train": 3,
+   "test": 2,
+   "chosen": null,
+   "reason": "too few graded picks (3 to fit, 2 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.2,
+   "said": 0.5866,
+   "money": {
+    "bets": 5,
+    "units": -3.3164983164983166,
+    "roi": -0.6632996632996633
+   },
+   "clv": {
+    "n": 5,
+    "mean": 0.023799999999999998
+   }
+  },
+  {
+   "key": "prop:nhl:pts",
+   "n": 5,
+   "train": 3,
+   "test": 2,
+   "chosen": null,
+   "reason": "too few graded picks (3 to fit, 2 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.4,
+   "said": 0.7165999999999999,
+   "money": {
+    "bets": 5,
+    "units": -1.8200604137965901,
+    "roi": -0.364012082759318
+   },
+   "clv": {
+    "n": 5,
+    "mean": 0.002200000000000002
+   }
+  },
+  {
+   "key": "prop:nba:reb",
+   "n": 5,
+   "train": 3,
+   "test": 2,
+   "chosen": null,
+   "reason": "too few graded picks (3 to fit, 2 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.6,
+   "said": 0.5611999999999999,
+   "money": {
+    "bets": 5,
+    "units": 0.5792670491851948,
+    "roi": 0.11585340983703896
+   },
+   "clv": {
+    "n": 5,
+    "mean": 0.0007999999999999785
+   }
+  },
+  {
+   "key": "prop:nba:blk",
+   "n": 4,
+   "train": 2,
+   "test": 2,
+   "chosen": null,
+   "reason": "too few graded picks (2 to fit, 2 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.75,
+   "said": 0.8145,
+   "money": {
+    "bets": 4,
+    "units": 0.3442439049193122,
+    "roi": 0.08606097622982806
+   },
+   "clv": {
+    "n": 4,
+    "mean": 0
+   }
+  },
+  {
+   "key": "prop:nba:pra",
+   "n": 2,
+   "train": 1,
+   "test": 1,
+   "chosen": null,
+   "reason": "too few graded picks (1 to fit, 1 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 1,
+   "said": 0.6080000000000001,
+   "money": {
+    "bets": 2,
+    "units": 1.9764650134259991,
+    "roi": 0.9882325067129996
+   },
+   "clv": {
+    "n": 2,
+    "mean": -0.003500000000000003
+   }
+  },
+  {
+   "key": "prop:nba:pts",
+   "n": 2,
+   "train": 1,
+   "test": 1,
+   "chosen": null,
+   "reason": "too few graded picks (1 to fit, 1 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5,
+   "said": 0.5935,
+   "money": {
+    "bets": 2,
+    "units": 0.03252032520325221,
+    "roi": 0.016260162601626105
+   },
+   "clv": {
+    "n": 2,
+    "mean": -0.0005000000000000004
+   }
+  },
+  {
+   "key": "prop:nhl:sog",
+   "n": 2,
+   "train": 1,
+   "test": 1,
+   "chosen": null,
+   "reason": "too few graded picks (1 to fit, 1 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5,
+   "said": 0.657,
+   "money": {
+    "bets": 2,
+    "units": -0.3079526226734348,
+    "roi": -0.1539763113367174
+   },
+   "clv": {
+    "n": 2,
+    "mean": -0.0020000000000000018
+   }
+  },
+  {
+   "key": "prop:nfl:rec",
+   "n": 2,
+   "train": 1,
+   "test": 1,
+   "chosen": null,
+   "reason": "too few graded picks (1 to fit, 1 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5,
+   "said": 0.708,
+   "money": {
+    "bets": 2,
+    "units": -0.3079526226734348,
+    "roi": -0.1539763113367174
+   },
+   "clv": {
+    "n": 2,
+    "mean": 0.0005000000000000004
+   }
+  },
+  {
+   "key": "prop:nfl:ryd",
+   "n": 2,
+   "train": 1,
+   "test": 1,
+   "chosen": null,
+   "reason": "too few graded picks (1 to fit, 1 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0.5,
+   "said": 0.7755000000000001,
+   "money": {
+    "bets": 2,
+    "units": -0.027613412228796763,
+    "roi": -0.013806706114398382
+   },
+   "clv": {
+    "n": 2,
+    "mean": 0
+   }
+  },
+  {
+   "key": "prop:nfl:rryd",
+   "n": 1,
+   "train": 0,
+   "test": 1,
+   "chosen": null,
+   "reason": "too few graded picks (0 to fit, 1 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 1,
+   "said": 0.804,
+   "money": {
+    "bets": 1,
+    "units": 1.0242914979757085,
+    "roi": 1.0242914979757085
+   },
+   "clv": {
+    "n": 1,
+    "mean": 0
+   }
+  },
+  {
+   "key": "prop:nfl:rlng",
+   "n": 1,
+   "train": 0,
+   "test": 1,
+   "chosen": null,
+   "reason": "too few graded picks (0 to fit, 1 to check; needs 60 and 30)",
+   "methods": [],
+   "params": null,
+   "hit": 0,
+   "said": 0.595,
+   "money": {
+    "bets": 1,
+    "units": -1,
+    "roi": -1
+   },
+   "clv": {
+    "n": 1,
+    "mean": 0
+   }
+  }
+ ],
+ "synthetic": false,
+ "source": "record.json and props.json"
+}
