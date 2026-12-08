@@ -148,7 +148,7 @@
       && (f.moved === 'all' || (() => { const m = movement(p); return f.moved === 'moved' ? !!m && m.d !== 0 : f.moved === 'easier' ? m?.easier === 1 : f.moved === 'harder' ? m?.easier === -1 : true })())
       && (!f.games || (p.games || []).filter(g => g.v != null).length >= f.games) && (!f.mins || (minsOf(p) ?? 0) >= f.mins));
   }
-  const SORTS = [['edge', 'Best supported edge'], ['evidence', 'Best evidence'], ['hit', 'Highest recent hit rate'], ['move', 'Biggest line movement'], ['soon', 'Starting soon'], ['new', 'Newly posted'], ['followed', 'Most followed'], ['researched', 'Most researched']];
+  const SORTS = [['edge', 'Best supported edge'], ['evidence', 'Best evidence'], ['hit', 'Best recent hit rate'], ['move', 'Biggest line movement'], ['soon', 'Starting soon'], ['new', 'Newly posted'], ['followed', 'Most followed'], ['researched', 'Most researched']];
   /* o: { grades, pop: { followed: Map(key -> n), researched: Map(key -> n) }, key: p -> string } */
   function sort(markets, by = 'edge', o = {}) {
     const g = p => GRADE_RANK[(o.grades?.get(p.id) || p.grade || grade(p))?.grade] || 0, se = p => p.sedge ?? -1e9, key = o.key || (p => p.id);

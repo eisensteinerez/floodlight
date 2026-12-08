@@ -142,22 +142,33 @@
         <div class="px-pa"><button type="button" class="bt ghost sm" data-px="clear"${act.length ? '' : ' disabled'}>Clear filters</button><button type="button" class="bt sm" data-px="closef">Done</button></div></div>`;
     $('pxHead').innerHTML = `<div class="px-top">
         <div class="cx-row scroll px-sports" role="group" aria-label="Sport">${sports.map(([k, l, c]) => `<button type="button" class="cx sm" data-pxsport="${k}" aria-pressed="${X.f.sport === k}">${esc(l)} <span class="num px-c">${c}</span></button>`).join('')}</div>
+        ${quick(all)}
         <div class="px-bar">
           <form class="px-q" role="search" aria-label="Find a player in the open lines" data-pxform><label class="sr-only" for="pxQ">Find a player</label>${ic('search', 18)}<input id="pxQ" class="inp" type="search" name="player" placeholder="Find a player…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="pxSay"${X.sug ? ' aria-controls="pxSug" aria-expanded="true"' : ''} value="${esc(X.f.q)}">
             ${X.sug ? `<ul class="px-sug" id="pxSug" role="listbox" aria-label="Players named ${esc(X.f.q)}">${X.sug.map((s, i) => `<li role="none"><button type="button" role="option" aria-selected="false" class="px-sug-i" data-pxsug="${i}"><b>${esc(s.name)}</b><small>${esc([SPORT[s.sport] || s.sport, s.sub].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>` : ''}</form>
           <label class="px-sort" for="pxSort"><span>Sort</span><select class="inp" id="pxSort" name="sort">${K.SORTS.map(([k, l]) => `<option value="${k}"${X.sort === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-          ${window.flBoards ? `<button type="button" class="bt ghost px-sv" data-px="saveview">${ic('save', 18)}Save view</button>` : ''}
+          ${window.flBoards ? `<button type="button" class="bt ghost px-sv" data-px="saveview">${ic('save', 18)}<span class="px-bt-t">Save view</span></button>` : ''}
           <button type="button" class="bt ghost px-fb" data-px="filters" aria-expanded="${X.panelOpen}" aria-controls="pxPanel">${ic('filter', 18)}Filters${act.filter(k => k !== 'q').length ? ` <span class="pl solid px-n">${act.filter(k => k !== 'q').length}</span>` : ''}</button>
         </div><p class="px-say lb" id="pxSay" role="status" aria-live="polite">${esc(X.say)}</p></div>
       ${panel}
       ${act.length ? `<div class="cx-row px-chips" role="group" aria-label="Filters in use">${act.map(k => `<button type="button" class="cx sm" data-pxdrop="${k}" aria-label="Remove the filter ${esc(chipName(k))}">${esc(chipName(k))}${ic('x', 14)}</button>`).join('')}<button type="button" class="lk" data-px="clear">Clear all</button></div>` : ''}`;
   }
-  function hr(w, k) {   // a hit-rate cell: the rate, and the count beside it so it is never colour alone
-    if (!w || !w.n) return `<td class="r num px-na" data-k="${k}">–</td>`;
-    const dec = w.n - w.push, r = dec ? w.hit / dec : null;
-    return `<td class="r num${r != null && r >= .7 ? ' px-hi' : r != null && r <= .3 ? ' px-lo' : ''}" data-k="${k}"><b>${r == null ? '–' : Math.round(r * 100) + '%'}</b><small>${w.hit}/${dec}</small></td>`;
+  /* one tap for the two filters people change most: the statistic, and (where the plan has it) the provider.
+     They set the same filter as the panel's selects, so the panel, the chips in use and a saved view all agree. */
+  function quick(all) {
+    const pool = all.filter(p => X.f.sport === 'all' || p.sport === X.f.sport); if (pool.length < 2) return '';
+    const cnt = f => { const m = new Map(); for (const p of pool) for (const v of [].concat(f(p) || [])) m.set(v, (m.get(v) || 0) + 1); return m };
+    const stats = cnt(p => p.k), labels = new Map(pool.map(p => [p.k, p.label])), books = cnt(p => p.books);
+    const row = (name, k, any, m, lab) => m.size < 2 ? '' : `<div class="kit-chips is-scroll px-quick" role="group" aria-label="${name}">
+        <button type="button" class="kit-chip" data-pxq="${k}" data-v="all" aria-pressed="${X.f[k] === 'all'}">${any}</button>${[...m].sort((a, b) => b[1] - a[1]).map(([v, n]) => `<button type="button" class="kit-chip" data-pxq="${k}" data-v="${esc(v)}" aria-pressed="${X.f[k] === v}">${esc(lab(v))} <span class="kit-chip-n">${n}</span></button>`).join('')}</div>`;
+    return row('Statistic', 'stat', 'Every stat', stats, v => labels.get(v) || v) + (can('advanced_filters') ? row('Provider', 'provider', 'Every provider', books, book) : '');
   }
-  const gradeTag = g => g ? `<span class="px-g px-g-${g.grade}" title="${esc(g.word)}"><b>${g.grade}</b><span class="sr-only">, ${esc(g.word)}</span></span>` : '–';
+  function hr(w, k) {   // a hit-rate cell: the rate, and the count beside it so it is never colour alone
+    if (!w || !w.n) return `<td class="r num px-hr px-na" data-k="${k}"><span class="kit-hr is-none"><b>–</b><small class="kit-hr-f">no games</small></span></td>`;
+    const dec = w.n - w.push, r = dec ? w.hit / dec : null, tone = window.flKit?.tone?.(r) || '';
+    return `<td class="r num px-hr" data-k="${k}"><span class="kit-hr ${tone}"><b>${r == null ? '–' : Math.round(r * 100) + '%'}</b><small class="kit-hr-f">${w.hit}/${dec}</small></span></td>`;
+  }
+  const gradeTag = g => g ? `<span class="px-g px-g-${g.grade} kit-grade g-${g.grade}" title="${esc(g.word)}"><b>${g.grade}</b><span class="sr-only">, ${esc(g.word)}</span></span>` : '–';
   function startTxt(p) { return MK.when(p.start ? +p.start : null, Date.now(), tz()) || 'Time not confirmed' }
   function opp(p) { const e = p.v?.event || {}; return e.opp || p.opp || '' }
   function row(r) {
@@ -171,9 +182,17 @@
       <td class="px-gc" data-k="Evidence">${gradeTag(r.g)}</td>
       <td class="px-bk"><small>${esc((p.books || []).map(book).join(', ') || '–')}</small></td></tr>`;
   }
+  // a column heading that sorts: pressed, it sets the same sort as the Sort menu; the active one says which way
+  const by = (k, label, cls = '', dir = 'descending') => `<th scope="col"${cls ? ` class="${cls}"` : ''}${X.sort === k ? ` aria-sort="${dir}"` : ''}><button type="button" data-px="by-${k}" title="Sort by ${esc(K.SORTS.find(s => s[0] === k)?.[1].toLowerCase() || k)}">${label}</button></th>`;
   function body() {
     const el = $('pxBody'); if (!el) return; el.setAttribute('aria-busy', String(X.loading && !X.rows));
-    if (!X.rows) { el.innerHTML = `<p class="sr-only" role="status">Loading the open lines…</p>${'<div class="skl px-skl" aria-hidden="true"></div>'.repeat(6)}`; return }
+    if (!X.rows) {
+      if (X.slow) { el.innerHTML = window.flKit ? flKit.state({ kind: 'slow', title: 'The open lines are taking longer than usual', body: 'They usually arrive in a few seconds.', action: { label: 'Try again', attrs: 'data-px="reload"' } }) : ''; return }
+      const sk = `<div class="px-skl">${window.flKit ? flKit.skel('line', 3, ['34%', '22%', '14%']) : ''}</div>`;
+      el.innerHTML = `<p class="sr-only" role="status">Loading the open lines…</p><div class="px-skl-w" aria-hidden="true">${sk.repeat(6)}</div>`;
+      clearTimeout(X.slowT); X.slowT = setTimeout(() => { if (!X.rows && X.host?.isConnected) { X.slow = true; body() } }, 12000);
+      return }
+    clearTimeout(X.slowT); X.slow = false;
     if (X.denied) { el.innerHTML = `<div class="card emp">${ic('lab', 28)}<b>The Lab is switched off for your account</b><p>Ask your admin to switch it on.</p></div>`; return }
     const all = X.rows.map(r => r.p), byId = new Map(X.rows.map(r => [r.p.id, r]));
     const list = K.sort(K.filter(all, X.f, { now: Date.now(), tz: tz(), dayDiff: MK.dayDiff, grades: X.grades }), X.sort, { grades: X.grades, pop: X.pop, key: keyOf });
@@ -189,8 +208,8 @@
           <p>${pool.length} open ${pool.length === 1 ? 'line is' : 'lines are'} hidden by ${X.f.q && active().filter(k => k !== 'q').length === 0 ? 'the name' : 'your filters'}.</p>
           <div class="px-emp-acts">${X.f.q ? '<button type="button" class="bt ghost" data-px="clearq">Clear the name</button>' : ''}<button type="button" class="bt${X.f.q ? ' ghost' : ''}" data-px="clear">Show all ${pool.length} open ${pool.length === 1 ? 'line' : 'lines'}</button></div>
           ${X.f.q ? tellBlock(X.notify) : ''}</div>`
-      : `<div class="px-tw"><table class="px-t"><caption class="sr-only">Open player lines, ${esc(K.SORTS.find(s => s[0] === X.sort)[1].toLowerCase())} first. Select a player for the research panel.</caption>
-          <thead><tr><th scope="col">Player</th><th scope="col">Line</th><th scope="col">Starts</th><th scope="col" class="r"><abbr title="Hit rate over the last 5 games">L5</abbr></th><th scope="col" class="r"><abbr title="Hit rate over the last 10 games">L10</abbr></th><th scope="col" class="r"><abbr title="Hit rate over the last 20 games">L20</abbr></th><th scope="col" class="r">Supported edge</th><th scope="col">Evidence</th><th scope="col">Provider</th></tr></thead>
+      : `<div class="px-tw kit-tw"><table class="px-t kit-table"><caption class="sr-only">Open player lines, ${esc(K.SORTS.find(s => s[0] === X.sort)[1].toLowerCase())} first. Select a player for the research panel.</caption>
+          <thead><tr><th scope="col">Player</th><th scope="col">Line</th>${by('soon', 'Starts', '', 'ascending')}<th scope="col" class="r"><abbr title="Hit rate over the last 5 games">L5</abbr></th>${by('hit', '<abbr title="Hit rate over the last 10 games">L10</abbr>', 'r')}<th scope="col" class="r"><abbr title="Hit rate over the last 20 games">L20</abbr></th>${by('edge', 'Supported edge', 'r')}${by('evidence', 'Evidence')}<th scope="col">Provider</th></tr></thead>
           <tbody>${shown.map(p => row(byId.get(p.id))).join('')}</tbody></table></div>
         ${list.length > shown.length ? `<button type="button" class="bt ghost wide" data-px="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>` : ''}`;
     const gone = X.removed.filter(p => X.f.sport === 'all' || p.sport === X.f.sport);
@@ -295,6 +314,7 @@
   document.addEventListener('click', ev => {
     const t = ev.target; if (!X.host?.contains(t)) return;
     const sp = t.closest('[data-pxsport]'); if (sp) { X.f.sport = sp.dataset.pxsport; X.shown = 40; save(); return draw() }
+    const qk = t.closest('[data-pxq]'); if (qk) { const k = qk.dataset.pxq, v = qk.dataset.v; X.f[k] = v === 'all' || X.f[k] === v ? 'all' : v; X.shown = 40; save(); draw(); return X.host.querySelector(`[data-pxq="${k}"][data-v="${CSS.escape(v)}"]`)?.focus() }
     const dr = t.closest('[data-pxdrop]'); if (dr) { X.f[dr.dataset.pxdrop] = K.defaults()[dr.dataset.pxdrop]; save(); draw(); return (X.host.querySelector('[data-pxdrop]') || $('pxQ'))?.focus() }
     const op = t.closest('[data-pxopen]'); if (op) return openPanel(op.dataset.pxopen, op);
     const sg = t.closest('[data-pxsug]'); if (sg) { const s = X.sug?.[+sg.dataset.pxsug]; X.sug = null; draw(); if (s) openPerson(s); return }
@@ -307,7 +327,8 @@
     if (a === 'tell' && X.notify) { window.flAlerts?.watchPosts(X.notify); draw(); return X.host.querySelector('[data-px="untell"]')?.focus() }
     if (a === 'untell' && X.notify) { window.flAlerts?.unwatchPosts(X.notify); draw(); return X.host.querySelector('[data-px="tell"]')?.focus() }
     if (a === 'more') { X.shown += 40; return body() }
-    if (a === 'reload') return load(true);
+    if (a === 'reload') { X.slow = false; X.loading = false; return load(true) }
+    if (a.startsWith('by-')) { X.sort = a.slice(3); save(); return draw() }
     if (a === 'saveview') return window.flBoards?.offer(viewItem(), t.closest('button'));
   });
 
