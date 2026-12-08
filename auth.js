@@ -9,7 +9,7 @@
    Also: the "accept the new terms" dialog when the terms changed since a member last accepted them.
    Without an email provider on your own computer, the server returns the link (devLink) and the card shows it. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const track = (n, p) => { try { window.flTrack?.(n, p) } catch {} };
   const A = { mode: 'login', err: '', msg: '', ticket: '', token: '', busy: false, terms: '', invite: null, host: null, gated: false };
   async function call(path, body) {

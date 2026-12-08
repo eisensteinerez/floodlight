@@ -5,7 +5,7 @@
 (() => {
   if (!window.flPages) return;
   const C = window.flParlay;
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const pct = x => Math.round(x * 100);
   const fmt = v => C ? C.fmt(v) : String(v);

@@ -13,7 +13,7 @@
    Every number is counted from the games /api/lab/player and the board return; nothing is estimated here. */
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const fmt = v => v == null || isNaN(v) ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
   const pct = x => Math.round(x * 100);

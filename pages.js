@@ -109,7 +109,7 @@
     panel(key, title, html) { const k = hKey(key);
       return `<section class="card hlp" id="hlp-${k}" aria-labelledby="hlp-${k}-h"${hOpen(k) ? '' : ' hidden'}><div class="hlp-top"><h2 class="hlp-h" id="hlp-${k}-h" tabindex="-1">${esc0(title)}</h2><button type="button" class="bt ghost sm" data-help-close="${k}">Got it</button></div><div class="hlp-b">${html}</div></section>` },
   };
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   defs.set('noaccess', { title: 'Ask your admin for access', fresh: true, render(el, svc) {
     const A = window.flAccess, name = A?.name(svc) || 'This part of Floodlight', mine = Object.entries(A?.services() || {}).filter(([k, on]) => on && A.name(k)).map(([k]) => A.name(k));
     el.innerHTML = `<div class="card emp na-card">${window.flShell?.ic?.('members', 32) || ''}<h1 class="na-h">Ask your admin for access</h1>

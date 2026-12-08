@@ -5,7 +5,7 @@
    With fewer than two readings there is no movement to draw, and it says so. Shown in the evidence panel and the match
    centre, for research only. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const BOOKS = { fanduel: 'FanDuel', draftkings: 'DraftKings', kalshi: 'Kalshi', polymarket: 'Polymarket' };
   const ORDER = ['fanduel', 'draftkings', 'kalshi', 'polymarket'];   // colour follows the book, never its rank
   const DASH = ['', '', '6 4', '2 3'];                                  // a second cue beside colour

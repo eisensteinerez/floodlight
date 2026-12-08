@@ -4,7 +4,7 @@
    a report is shown as "not listed", which is not the same as confirmed in the lineup. Floodlight does not read
    confirmed starting lineups yet, and the page says so. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const PATH = { nba: 'basketball/nba', wnba: 'basketball/wnba', nfl: 'football/nfl', nhl: 'hockey/nhl', mlb: 'baseball/mlb' };
   const NAME = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB' };

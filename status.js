@@ -5,7 +5,7 @@
      and a Try again button, so a card is never left blank. Try again refreshes that part when the page knows how
      (the Live Hub, the match centre) and reloads the page otherwise. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const bar = document.createElement('div'); bar.className = 'fl-netbar'; bar.setAttribute('role', 'status'); bar.hidden = true; document.body.appendChild(bar);
   let kind = '', hideT = 0;
   function show(k, html, ms) { kind = k; clearTimeout(hideT); bar.dataset.kind = k; bar.innerHTML = html; bar.hidden = false; if (ms) hideT = setTimeout(() => { if (kind === k) { bar.hidden = true; kind = '' } }, ms) }

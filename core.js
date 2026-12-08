@@ -15,7 +15,7 @@
   function pct(x, o) {
     if (!o) return Math.round(x * 100);
     if (x == null) return o.dash ?? '–';
-    const v = o.dp ? Math.round(x * 100 * 10 ** o.dp) / 10 ** o.dp : Math.round(x * 100);
+    const f = 10 ** (o.dp || 0), v = Math.round(x * (100 * f)) / f;
     return o.label ? v + '%' : v;
   }
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

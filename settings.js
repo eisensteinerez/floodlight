@@ -3,7 +3,7 @@
    This file is the picker and the other appearance controls. A change applies at once and is saved; nothing reloads. */
 (() => {
   const root = document.documentElement, T = window.FL_THEMES || {};
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
   const look = () => { try { return JSON.parse(ls.get('fl.look', '{}')) || {} } catch { return {} } };
   const setLook = patch => ls.set('fl.look', JSON.stringify({ ...look(), ...patch }));

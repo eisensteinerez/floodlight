@@ -4,7 +4,7 @@
    five games each with "Show all", and any competition can be folded (remembered). Seven orders replace the grouping.
    Off-screen sections skip layout (content-visibility), so a night of 100+ games scrolls smoothly. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const SPORTS = [['all', 'All sports'], ['soccer', 'Soccer'], ['football', 'Football'], ['basketball', 'Basketball'], ['baseball', 'Baseball'], ['hockey', 'Hockey'], ['tennis', 'Tennis'], ['ufc', 'UFC']];
   /* The reader's choices are kept in this browser, so leaving Live and coming back finds the page as it was. */

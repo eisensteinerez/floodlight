@@ -4,7 +4,7 @@
    so a theme switch recolours every meter with no script. The level name is always written out, so colour is never the only signal.
    Used by the site (index.html) and by the Lab page (lab.html). Styles are in heat.css. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const clamp = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
   const LEVELS = [
     { to: 19, name: 'Ice cold', note: 'Frozen. Well under this line lately.', kind: 'ice' },

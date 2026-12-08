@@ -23,7 +23,7 @@
   let batchT = 0, hydrateT = 0;
   const seenQ = [], photoQ = new Set();
   let sendT = 0;
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
 
   const fid = (sport, id) => {
     const s = String(sport || '').toLowerCase(), i = String(id || '').replace(/^\D+/, '');

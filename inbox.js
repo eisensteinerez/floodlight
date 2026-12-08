@@ -9,7 +9,7 @@
    the phone's notification shade opens Floodlight on that page (#/open/<link>), else straight from this tab.
    Alerts other parts of the site send on their own (browser notifications, page notes) are copied in too. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s = 18) => window.flShell?.ic?.(n, s) || '';
   const KEY = 'fl.inbox', MAX = 200, KEEP = 30 * 864e5;
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };

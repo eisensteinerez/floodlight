@@ -7,7 +7,7 @@
    A short slate is drawn as before. Every reason is read from the scoreboard: ranks, scores, state, TV and, where the
    page has them, market chances. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const BIG = 16, FIRST = 12;
   const NATIONAL = /\b(ESPN|ABC|FOX|CBS|NBC|TNT|ESPN2|FS1|BTN|SECN|ACCN|Peacock|Prime)\b/i;
   const open = new Set(), folded = new Map(), repaint = {};

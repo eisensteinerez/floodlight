@@ -14,7 +14,7 @@
       flSkel.failCard(what): "We couldn't load this player." with Try again and Close. */
 (() => {
   const SLOW = 12000, DEDUP = 60000, REST = 300000, BACKOFF = [2000, 6000], WINDOW = 60000;
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const hm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const NAME = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', 'college-football': 'College football', 'mens-college-basketball': 'College basketball',
     'womens-college-basketball': "Women's college basketball", atp: 'ATP', wta: 'WTA', ufc: 'UFC', all: 'Soccer' };

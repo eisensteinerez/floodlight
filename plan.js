@@ -16,7 +16,7 @@
    advanced_alerts, pick_history_full, share_cards, predictions_full, follows_unlimited.
    Fires "fl:plan" on document when the plan changes (after sign-in, checkout, cancel). */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const info = () => (window.S && S.me && S.me.plan) || null;
   const names = () => info()?.names || {};   // feature names come from plans.json through the server
   const enforced = () => !!info()?.enforced;

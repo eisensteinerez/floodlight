@@ -12,7 +12,7 @@
    The correction log (GET /api/corrections, corrections.py) lists every fix to something the site showed. */
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const STATE = { live: 'Live', delayed: 'Delayed', partial: 'Partial', unavailable: 'Unavailable', unknown: 'Not checked yet' };
   const NOTE = { live: 'Fresh, and answering on time.', delayed: 'Answering, but later than its normal refresh.', partial: 'Some sports or sources answered and some didn’t.',

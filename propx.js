@@ -14,7 +14,7 @@
 (() => {
   const K = window.flLabCore, MK = window.flMarket; if (!K || !MK) return;
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
   const pct = x => x == null ? '–' : Math.round(x * 100) + '%', fmt = v => v == null ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);

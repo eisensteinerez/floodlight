@@ -10,7 +10,7 @@
    then "Your Floodlight is ready." Every answer lands in the setting the rest of the site already reads, so nothing here is
    a second copy. Finishing or skipping marks it done for good; Settings has "Set up Home again". */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s = 16) => window.flShell?.ic?.(n, s) || '';
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
   const KEY = 'fl.onboarded';

@@ -16,7 +16,7 @@
    someone a little worse, so a 25-point scorer out costs an NBA team about 5 points, in line with typical on/off numbers.
    The win chance, projected score, spread and total are then recomputed from the adjusted means. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const pc = p => Math.round((p || 0) * 100);
   const REPLACE = .45;
   // how much more the other team scores when a defensive player is out, by sport (rough, from typical on/off numbers)

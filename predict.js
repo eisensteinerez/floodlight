@@ -4,7 +4,7 @@
    A sport hands over plain facts and gets the markup back. The <fl-pred> element plays the entrance once per game,
    counts the numbers up and fills in the community split. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const pc = p => Math.round((p || 0) * 100);
   const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.dataset.motion === 'reduce';
   const ICO = {

@@ -1230,7 +1230,7 @@ const S = {
 window.S = S;   // other files (home.js, pages.js) read the page state through window
 const prevScores = new Map();
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const { esc } = flCore;
 const ymd = d => d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
 const sameDay = (a,b) => ymd(a) === ymd(b);
 const store = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null?d:JSON.parse(v) }catch{ return d } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch{} } };

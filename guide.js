@@ -2,7 +2,7 @@
    to the real thing. Also holds What's new, Help and feedback, and the welcome tour.
    Nothing here reads match data. The pictures are drawn with the same shared pieces the real pages use. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
   const KEY = mac ? '⌘K' : 'Ctrl+K';

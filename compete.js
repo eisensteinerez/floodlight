@@ -3,7 +3,7 @@
    its game starts, grades it from the final or the box score, and keeps the weekly and season leaderboards.
    Routes: #/groups (your groups), #/groups/<id> (one group), #/groups/join/<CODE> (an invite link). */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s = 18) => window.flShell?.ic?.(n, s) || '';
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
   const C = { list: null, cur: null, tab: 'pick', err: '', busy: false, join: null, confirm: '', msg: '' };

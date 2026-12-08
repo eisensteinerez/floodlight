@@ -8,7 +8,7 @@
    Honest by construction: a miss stays on the list exactly like a hit, a push or void is never a hit, nothing is
    graded on a later line, test picks never appear, and a hit rate is only shown once there are enough graded picks. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const pct = x => Math.round(x * 100);
   const LG = { nfl: 'NFL', fbs: 'College football', fcs: 'College football (FCS)', ufl: 'UFL' };

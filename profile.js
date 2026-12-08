@@ -11,7 +11,7 @@
    only an owner adds to, one entry at a time with a source link (server.py, /api/awards). An athlete with no entries
    has no shelf and no Awards tab. The form is in the owner drawer (admin.js), never in the page. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const F = () => window.flFmt || { ord: n => n + 'th', pct: pc => ({ line: pc + ' percentile', head: pc + ' percentile', tail: '' }), rankLine: () => '' };
   const ord = n => F().ord(n);

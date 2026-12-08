@@ -4,7 +4,7 @@
    a friend counts after a verified payment, or after real use (3 different days, 5 searches or players opened, an
    account at least 2 days old) when nothing about the sign-up points back to the member's own browser or network. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const me = () => { try { return S.me } catch { return null } };
   const V = { data: null, err: '', recap: null, copied: false };
   const link = code => `${location.origin}/?ref=${encodeURIComponent(code)}`;

@@ -36,7 +36,7 @@
   window.flDays = { mark(sport, scope, date, n) { const k = sport + '|' + (scope || ''); const b = bucket(k), key = iso(date); if ((b.get(key) || 0) < n || !b.has(key)) { b.set(key, n); tell(k) } }, has: (k, key) => (known.get(k)?.get(key) || 0) > 0 };
 
   /* ---------- markup ---------- */
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   window.flDates = function ({ sport, scope = '', sel, days, attr, prev = '', next = '', cal = '', dots = true }) {
     const today = day0(new Date()), s = iso(sel), k = dots ? ensure(sport, scope, days) : '';
     const pills = days.map(d => { const key = iso(d), off = Math.round((day0(d) - today) / 864e5), on = key === s;

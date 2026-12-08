@@ -5,7 +5,7 @@
    every 30 seconds while it is on screen. Clicking a game switches to its sport and opens it there. */
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const root = document.documentElement;
   const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
   // every feed the hub reads: [sport, ESPN path, short name, league key on the sport page, weight for "biggest games"]

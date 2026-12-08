@@ -14,7 +14,7 @@
    Markets come from the one feed (marketfeed.js), injuries from the league reports (injuries.js), results from the pick
    record. Checks run while Floodlight is open in a tab, even a background one; there is no push service. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const KEY = 'fl.notify';
   const DEF = { on: false, start: true, score: true, final: true, lineup: true, quiet: false, qFrom: 23, qTo: 8, pkInjury: true, pkLine: true, pkResult: true, pkRemoved: true, pkReopen: true,
     plInjury: true, plLine: true, injSev: 'doubtful', edgeOn: false, edgeMin: 10, edgeMine: true, daily: false, dailyAt: 9, weekly: false, weeklyDay: 1, weeklyAt: 9,

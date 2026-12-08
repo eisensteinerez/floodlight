@@ -5,6 +5,7 @@ globalThis.window = globalThis;
 globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v) }, removeItem: k => { delete mem[k] } };
 globalThis.document = { addEventListener() {}, dispatchEvent() {} };
 globalThis.CustomEvent = class { constructor(t, o) { this.type = t; this.detail = o?.detail } };
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'));   // the shared helpers, loaded first as in the page
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'parlaycore.js'), 'utf8'));
 const C = window.flParlay;
 

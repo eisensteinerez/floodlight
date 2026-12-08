@@ -28,7 +28,7 @@ html.fl-noresearch .rs-open{display:none!important}
 `;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   async function call(path, body) {
     const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' }
       : { credentials: 'same-origin', cache: 'no-store' });

@@ -3,7 +3,7 @@
    built-in test checkout it finishes at once. Signed out, the buttons open the sign-up card and come back here.
    window.flPricing.render(el, {standalone}) draws the page anywhere (the signed-out front page uses it too). */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const money = c => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
   const day = t => new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(t));
   const track = (n, p) => { try { window.flTrack?.(n, p) } catch {} };

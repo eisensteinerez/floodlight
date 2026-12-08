@@ -7,7 +7,7 @@
      owner     paying members, trials, MRR, cancellations, plan limits switch, free Plus grants, email outbox
    Coming back from Stripe lands on #/account/billing?checkout=done&session=… and the page asks the server to sync. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const money = (c, cur = 'usd') => new Intl.NumberFormat(undefined, { style: 'currency', currency: cur.toUpperCase() }).format((c || 0) / 100);
   const day = t => t ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(t * 1000)) : '';
   const when = t => t ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t * 1000)) : '';
