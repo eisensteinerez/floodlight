@@ -1535,6 +1535,12 @@ function renderDates(){
 function counts(){
   const c = {}; for (const e of S.events.values()) { c[e.slug] ??= {n:0,live:0}; c[e.slug].n++; if (e.state==='in') c[e.slug].live++ } return c;
 }
+/* Short league names for the chip row on phones (under 430 px): the full name stays in aria-label and title.
+   Names without an entry that run past 14 characters are cut at a word, never mid-word. */
+const LG_SHORT = {'sco.1':'Scottish Prem.','isr.1':'Israeli Prem.','uefa.champions':'Champions Lg.','uefa.europa.conf':'Conference Lg.','concacaf.champions':'Concacaf CC',
+  'arg.1':'Liga Prof.','ksa.1':'Saudi Pro Lg.','caf.nations':'AFCON','uefa.nations':'UEFA Nations','concacaf.nations.league':'Concacaf NL'};
+function lgShort(l){ if (LG_SHORT[l.slug]) return LG_SHORT[l.slug]; const n = l.name || ''; if (n.length <= 14) return n;
+  const w = n.slice(0, 14).replace(/\s+\S*$/, ''); return (w || n.slice(0, 13)) + '…' }
 function renderRail(){
   const c = counts(); const totalLive = [...S.events.values()].filter(e=>e.state==='in').length;
   const badge = (n, live) => live ? `<b class="live">${live}</b>` : n ? `<b>${n}</b>` : '';
@@ -1558,7 +1564,8 @@ function renderRail(){
   $('rail').innerHTML = html;
   const active = [...favLeagueList(), ...[...LEAGUES, OTHER].filter(l => !S.favLeagues.includes(l.slug))].filter(l=>c[l.slug]);
   $('chips').innerHTML = `<button class="chip${!S.scope?' on':''}" data-f="all" data-global>All leagues</button>` +
-    active.map(l=>`<button class="chip${S.scope===l.key?' on':''}" data-f="${l.key}">${l.logo?`<img src="${esc(l.logo)}" alt="">`:''}${esc(l.name)}${c[l.slug].live?` <b>${c[l.slug].live}</b>`:''}</button>`).join('');
+    active.map(l=>{ const sh = lgShort(l), lv = c[l.slug].live;
+      return `<button class="chip${S.scope===l.key?' on':''}" data-f="${l.key}"${sh!==l.name?` aria-label="${esc(l.name)}${lv?`, ${lv} live`:''}" title="${esc(l.name)}"`:''}>${l.logo?`<img src="${esc(l.logo)}" alt="">`:''}${sh!==l.name?`<span class="lg-full">${esc(l.name)}</span><span class="lg-short" aria-hidden="true">${esc(sh)}</span>`:esc(l.name)}${lv?` <b>${lv}</b>`:''}</button>` }).join('');
 }
 
 /* ---------- match sheet ---------- */
