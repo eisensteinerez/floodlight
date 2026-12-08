@@ -251,7 +251,7 @@ async function bsStandings(key){
     // MLB lists divisions by id; show AL then NL, east to west
     if (l.sport === 1) groups.sort((a, b) => a.id - b.id);
     return S.bsb.stand[key] = groups.filter(g => g.entries.length);
-  } catch { return S.bsb.stand[key] = [] }
+  } catch { return S.bsb.stand[key] = Object.assign([], { failed: true }) }
 }
 const bsFsLogos = new Map();   // "league|team id" -> crest, filled from games
 function bsFsLogo(key, id){ const k = key + '|' + id; if (bsFsLogos.has(k)) return bsFsLogos.get(k);
@@ -308,7 +308,10 @@ function bsPredict(e, v){
   const share = .5 + (pH - .5) * .55; let hs = Math.round(T * share), as = Math.round(T * (1 - share));
   if (hs === as) pick === 'home' ? hs++ : as++;
   if ((hs > as) !== (pick === 'home')) [hs, as] = [as, hs];
-  return { H, A, lg, rH, rA, spH, spA, model, market, books, pH, pick, top, conf, total: T, score: [hs, as], hfa, base: H && A ? 'table' : 'none' };
+  // honest "not ready": without both teams' rows and without a market price the model is only the league average.
+  // Kept on purpose: 'none' with a market or bookmaker price still predicts, and bsReasons() says it leans on the market.
+  const st = S.bsb.stand[e.lg], reason = H && A || mk != null ? null : !st ? 'loading' : st.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs';
+  return { ready: !reason, reason, H, A, lg, rH, rA, spH, spA, model, market, books, pH, pick, top, conf, total: T, score: [hs, as], hfa, base: H && A ? 'table' : 'none' };
 }
 function bsReasons(e, P, v){
   const out = [], hn = e.home.name, an = e.away.name, f = (x, d = 2) => x == null ? '–' : x.toFixed(d), pg = (r, k) => r?.gp ? (r[k] / r.gp).toFixed(2) : '–';
@@ -553,12 +556,13 @@ function bsKalshiHTML(e){
   if (o.spread?.length) h += `<div class="sub-h"><h5>Run line · win by more than</h5></div><div class="lines">${o.spread.map(x => `<div class="ln${flashKey(e.id + 's' + x.side + x.line, x.p)}"><span><b>${esc(e[x.side].abbr)} −${x.line}</b> <small>${esc(e[x.side].name)} by ${Math.ceil(x.line)}+</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:${x.side === 'home' ? e.hc : e.ac}"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>`;
   if (o.total?.length) { const main = o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a);
     h += `<div class="sub-h"><h5>Total runs · over</h5><small>Main line ${main.line}</small></div><div class="lines">${o.total.map(x => `<div class="ln${x === main ? ' main' : ''}${flashKey(e.id + 't' + x.line, x.p)}"><span><b>Over ${x.line}</b> <small>Under ${pct(1 - x.p)}%</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:var(--accent)"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>` }
-  return h + `<p class="srcnote">Kalshi prices refresh every 30 seconds while this tab is open. ▲▼ show the 24-hour change.</p>`;
+  return h + `<p class="srcnote">${o.at ? `Kalshi prices ${flCore.asOf(o.at)}. ` : ''}Kalshi prices refresh every 30 seconds while this tab is open. ▲▼ show the 24-hour change.</p>`;
 }
 function bsPredPane(v){
   const e = v.e;
   if (!S.bsb.stand[e.lg]) { bsStandings(e.lg).then(() => renderSheet()); return `<div class="skel" style="height:260px"></div>` }
   const P = bsPredict(e, v), post = e.state === 'post', win = post ? (+e.home.score > +e.away.score ? 'home' : 'away') : null;
+  if (!P.ready) return flCore.notReadyNote(P);
   return flPredDeep({ key: 'bsb:' + e.id, flip: true, model: { kind: 'normal', mean: [+P.score[0], +P.score[1]], sd: 4.4, totSd: 4.5, unit: e.src === 'bb' ? 'points' : 'runs', step: 1, replace: .75 },
       roster: e.lg === 'mlb' ? () => flRoster.baseball('baseball/mlb', { home: e.home.id, away: e.away.id }) : null,
       markets: [{ label: `${e.home.name} win chance`, model: P.pH, market: P.market ?? null, fmt: x => x == null ? '–' : Math.round(x * 100) + '%' }],
@@ -1160,13 +1164,13 @@ async function renderBsPicks(){
   await Promise.allSettled([...new Set(evs.map(e => e.lg))].map(bsStandings));
   await bsOddsForList(evs).catch(() => {});
   if (S.bsb.view !== 'picks') return;
-  const preds = evs.map(e => ({ e, P: bsPredict(e, null) })).sort((a, b) => b.P.top - a.P.top);
+  const all = evs.map(e => ({ e, P: bsPredict(e, null) })), preds = all.filter(x => x.P.ready).sort((a, b) => b.P.top - a.P.top), waiting = all.length - preds.length;
   // filters (predfilter.js): league group, league, confidence, first pitch, value against the market, my teams
   const items = preds.map(({ e, P }) => ({ e, P, id: e.id, lg: e.lg, lgName: BSL[e.lg].name, cat: BSL[e.lg].grp, order: BS_LEAGUES.indexOf(BSL[e.lg]), date: e.date, live: e.state === 'in',
     conf: P.conf, top: P.top, edge: P.market != null && P.model != null ? (P.pick === 'home' ? P.model - P.market : P.market - P.model) : null,
     fav: S.fav.some(f => f.sport === 'baseball' && (String(f.tid) === e.home.id || String(f.tid) === e.away.id)) }));
   const shown = PFX.apply('baseball', items);
-  el.innerHTML = `<div class="quick">${bsLgSelect()}</div><div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} game${preds.length === 1 ? '' : 's'} today and tomorrow${lg !== 'all' ? ' · ' + esc(BSL[lg].name) : ''}</span></div>
+  el.innerHTML = `<div class="quick">${bsLgSelect()}</div><div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} game${preds.length === 1 ? '' : 's'} today and tomorrow${lg !== 'all' ? ' · ' + esc(BSL[lg].name) : ''}${waiting ? ` · ${waiting} without enough data to predict yet` : ''}</span></div>
     ${PFX.bar('baseball', items, BS_GROUPS)}
     <div class="cards">${shown.map(({ e, P }) => `<button class="m pred-card fb" data-bsgame="${esc(e.id)}" data-bstab="pred" style="--hc:${e.ac};--ac:${e.hc}">
       <div class="st"><span class="ko">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>${esc(e.date.toLocaleDateString([], { weekday: 'short' }))}</div>

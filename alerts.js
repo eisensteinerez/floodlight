@@ -92,11 +92,12 @@
   /* While game alerts are on and one of your games is today and not over, keep the scoreboard fresh even when this tab
      is in the background (Home and Live only refresh while you look at them). Browsers slow background timers to about
      a minute, which is the pace we want anyway. */
-  setInterval(() => {
+  // the one task that runs while hidden, on purpose: only with game alerts switched on, and only for your games today
+  flSchedule.every('alerts:background', 60000, () => {
     if (!A.on || !document.hidden) return;
     const H = window.flHub; if (!H?.games) return;
     if (H.games().some(g => g.state !== 'post' && mineG(g) && g.date - Date.now() < 3 * 3600e3)) H.load?.(true);
-  }, 60000);
+  }, { hidden: 'run' });
 
   /* ---------- players, picks, line rules and edge thresholds ---------- */
   const SEV = { out: ['out'], doubtful: ['out', 'doubtful'], any: ['out', 'doubtful', 'questionable', 'dtd', 'probable', 'active', ''] };
@@ -185,10 +186,10 @@
   }
   const condText = r => r.cond === 'move' ? `Any move from ${fmtL(r.from)}` : r.cond === 'above' ? `Moves to ${fmtL(r.value)} or higher` : `Moves to ${fmtL(r.value)} or lower`;
   ['fl:feed', 'fl:markets', 'fl:board', 'fl:injuries'].forEach(e => document.addEventListener(e, () => setTimeout(checkMarkets, 50)));
-  setInterval(() => { checkMarkets(); summaries() }, 120000);
+  flSchedule.every('alerts:markets', 120000, () => { checkMarkets(); summaries() }, { hidden: 'run' });   // reads what is already loaded: no requests
   setTimeout(() => { checkMarkets(); summaries() }, 9000);
   // the injury reports for followed picks and players load on their own every ten minutes
-  setInterval(() => { const I = window.flInjuries; if (!I) return; const sp = new Set([...(store.get('fl.pdFollow', []) || []).map(f => f.sport), ...(store.get('fl.follows', []) || []).filter(x => x.k === 'player').map(x => x.lg)]); sp.forEach(s => I.PATH?.[s] && I.load(s, true)) }, 10 * 60000);
+  flSchedule.every('alerts:injuries', 10 * 60000, () => { const I = window.flInjuries; if (!I) return; const sp = new Set([...(store.get('fl.pdFollow', []) || []).map(f => f.sport), ...(store.get('fl.follows', []) || []).filter(x => x.k === 'player').map(x => x.lg)]); sp.forEach(s => I.PATH?.[s] && I.load(s, true)) });
 
   /* ---------- daily and weekly summaries ---------- */
   function summaries() {

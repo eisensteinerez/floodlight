@@ -18,7 +18,7 @@
   const NOTE = { live: 'Fresh, and answering on time.', delayed: 'Answering, but later than its normal refresh.', partial: 'Some sports or sources answered and some didn’t.',
     unavailable: 'The last tries failed, so nothing fresh is in hand.', unknown: 'Nothing has asked for it since the server started.' };
   const SPORT = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB' };
-  const D = { at: 0, health: null, corr: null, trust: null, alerts: null, flags: null, mon: null, err: '', t: 0 };
+  const D = { at: 0, health: null, corr: null, trust: null, grading: null, alerts: null, flags: null, mon: null, err: '', t: 0 };
   const LEAGUE = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer', cfb: 'College football', cbb: 'College basketball' };
   const when = ts => ts ? new Date(ts * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   const span = (a, b) => { const m = Math.max(1, Math.round((b - a) / 60)); return m < 90 ? `${m} min` : `${Math.round(m / 6) / 10} h` };
@@ -36,7 +36,8 @@
   const get = u => flCore.fetchJSON(u, { message: s => String(s) });
 
   async function load() {
-    const [h, c, t] = await Promise.allSettled([get('/api/health'), get('/api/corrections'), get('/api/trust')]);
+    const [h, c, t, g] = await Promise.allSettled([get('/api/health'), get('/api/corrections'), get('/api/trust'), get('/api/grading/status')]);
+    D.grading = g.status === 'fulfilled' ? g.value : D.grading;
     D.health = h.status === 'fulfilled' ? h.value : D.health; D.corr = c.status === 'fulfilled' ? c.value.entries || [] : D.corr;
     D.trust = t.status === 'fulfilled' ? t.value : D.trust;
     D.err = h.status === 'rejected' && !D.health ? 'The server didn’t answer, so the status below is only what this page has read itself.' : '';
@@ -137,6 +138,22 @@
       <small class="lb">${open ? `Since ${esc(when(x.from))}, ${esc(span(x.from, Date.now() / 1000))} so far` : `${esc(when(x.from))} to ${esc(when(x.to))}, ${esc(span(x.from, x.to))}`}${x.err ? ` · ${esc(x.err)}` : ''}</small></span>${pill(open ? 'unavailable' : 'live').replace('Live', 'Resolved')}</li>`;
     if (!i.open.length && !i.resolved.length) return '<p class="lb">No outages in the last 30 days.</p>';
     return `<ul class="ds-subs">${i.open.map(x => row(x, true)).join('')}${i.resolved.map(x => row(x, false)).join('')}</ul>`;
+  }
+
+  /* ---------- grading: when picks were last graded and when the record was last backed up (GET /api/grading/status,
+     counts and times only). GitHub grades every hour; the server's own grader is the backup when GitHub's timer slips. */
+  const OVERDUE = 3 * 3600;
+  function gradingBlock() {
+    const g = D.grading;
+    if (!g) return `<p class="lb">${D.at ? 'The grading status didn’t load.' : 'Checking…'}</p>`;
+    const now = g.now || Date.now() / 1000, last = Math.max(g.lastRun?.at || 0, g.runs?.github || 0) || null;
+    const late = g.pending > 0 && (!last || now - last > OVERDUE);
+    const t = ts => ts ? `<time datetime="${new Date(ts * 1000).toISOString()}" title="${esc(when(ts))}">${esc(ago(ts) || when(ts))}</time>` : 'not yet';
+    const by = { github: 'GitHub’s hourly grader', server: 'the server' }[g.lastRun?.by] || '';
+    return `<ul class="ds-subs">
+      <li><span><b>Last grading run</b> · ${t(last)}${by ? ` <small class="lb">by ${esc(by)}</small>` : ''}<small class="lb">${g.pending ? `${g.pending} ${g.pending === 1 ? 'pick is' : 'picks are'} waiting for a result.` : 'No picks are waiting for a result.'}</small></span>${pill(late ? 'delayed' : last ? 'live' : 'unknown')}</li>
+      <li><span><b>Backup grader on the server</b> · last ran ${t(g.runs?.server)}<small class="lb">Grades on its own when GitHub’s timer slips.</small></span></li>
+      <li><span><b>Last record backup</b> · ${t(g.backup?.at ?? g.github?.at)}<small class="lb">${g.storage === 'database' ? 'The record is kept in the database, with a copy on GitHub.' : 'A copy of the record is kept on GitHub, so a restart never loses a pick.'}</small></span></li></ul>`;
   }
 
   /* ---------- how the numbers are made ---------- */
@@ -243,6 +260,7 @@
         ${marketsBlock()}${foot(newestMk, SRC.markets, { what: 'Verified player lines', page: '#/status' }, 'Verified player lines')}</section>
       <section class="card ds-card" aria-labelledby="dsInc"><div class="sec-h"><h2 id="dsInc">Incidents</h2><span class="lb">Outages in the last 30 days and how long they lasted</span></div>
         ${incidentsBlock()}${foot(lastInc || (D.trust && D.trust.now), SRC.incidents, { what: 'Incidents', page: '#/status' }, 'Incidents')}</section>
+      <section class="card ds-card" aria-labelledby="dsGrade"><div class="sec-h"><h2 id="dsGrade">Grading</h2><span class="lb">When picks were last graded and backed up</span></div>${gradingBlock()}</section>
       <section class="card ds-card" aria-labelledby="dsRoster"><div class="sec-h"><h2 id="dsRoster">Player teams</h2><span class="lb">Every page takes a player’s team from these roster reads</span></div>${rosterBlock(h?.rosters)}
         ${foot(Math.max(0, ...Object.values(h?.rosters || {}).map(x => x.read || 0)) || null, '<p>Team rosters come from ESPN and are read twice a day. A player whose team differs between the roster and a provider is held off every page until the roster confirms it.</p>', { what: 'Player teams', page: '#/status' }, 'Player teams')}</section>
       <section class="card ds-card" aria-labelledby="dsMeth"><div class="sec-h"><h2 id="dsMeth">How the numbers are made</h2><span class="lb">The rules behind every card</span></div>${methodBlock()}</section>

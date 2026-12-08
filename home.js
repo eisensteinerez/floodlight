@@ -738,17 +738,19 @@
   }
 
   /* ---------- showing and leaving the hub ---------- */
-  let poll = 0;
+  let poll = null;
+  const liveNow = () => (window.flHub?.games?.() || []).some(g => g.state === 'in');
   let shownAt = 0;
   function show() {
     if (window.flPages?.current?.()) window.flPages.hide();   // Home from Live, the Lab, Predictions or any other page: close it, or both stay hidden
     shownAt = Date.now(); root.classList.add('hub-on'); sec.hidden = false;
     window.S && S.stack?.length && typeof closeSheet === 'function' && closeSheet(true);
     paint(); load(); scrollTo({ top: 0 });
-    clearInterval(poll); poll = setInterval(() => { if (!document.hidden && root.classList.contains('hub-on') && !(window.flSaver?.() && Date.now() - H.at < 12e4)) load(true) }, 30000);   // data saver: every two minutes
+    // every 30 s while a game is in play, else once a minute; data saver: every two minutes. Rests while the tab is hidden.
+    poll?.stop(); poll = flSchedule.every('home:poll', () => liveNow() ? 30000 : 60000, () => { if (root.classList.contains('hub-on') && !(window.flSaver?.() && Date.now() - H.at < 12e4)) return load(true) });
     window.flShell?.sync?.();
   }
-  function hide() { if (!root.classList.contains('hub-on')) return; root.classList.remove('hub-on'); sec.hidden = true; clearInterval(poll) }
+  function hide() { if (!root.classList.contains('hub-on')) return; root.classList.remove('hub-on'); sec.hidden = true; poll?.stop(); poll = null }
   // for the first-visit setup (onboard.js): favorite sports, and following a team from a game on the board
   const following = (g, t) => favList().some(f => f.id === favId(g, t) || (f.tid && String(f.tid) === t.id && f.sport === g.sport) || (!PRE[g.sport] && (f.name || '').toLowerCase() === (t.full || t.name || '').toLowerCase()));
   function setSports(list) { MY.sports = SPORTS.map(s => s[0]).filter(k => k !== 'all' && list.includes(k)); saveMine(); if (root.classList.contains('hub-on')) paint() }
@@ -876,14 +878,14 @@
   function toast(t) { const host = $('toasts'); if (!host) return; const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; host.appendChild(d); setTimeout(() => d.remove(), 4200) }
 
   // countdowns tick every second while the hub is on screen
-  setInterval(() => {
-    if (document.hidden || !root.classList.contains('hub-on')) return;
+  flSchedule.every('home:countdown', 1000, () => {
+    if (!root.classList.contains('hub-on')) return;
     sec.querySelectorAll('[data-hubcd]').forEach(el => { const s = Math.max(0, Math.floor((+el.dataset.hubcd - Date.now()) / 1000)), v = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
       el.querySelectorAll('b').forEach((b, i) => { const t = String(v[i]).padStart(2, '0'); if (b.textContent !== t) b.textContent = t }) });
-  }, 1000);
+  });
 
   // the hub is the landing page, unless the address asks for something else
   load();
   if (!location.hash && !/[?&](sport|match|rs)=/.test(location.search) && store.get('fl.hubLanding', true)) show();
-  else setInterval(() => { if (!document.hidden && !root.classList.contains('hub-on')) load() }, 120000);   // keeps the sidebar's live count right
+  else flSchedule.every('home:sidebar', 120000, () => { if (!root.classList.contains('hub-on')) return load() });   // keeps the sidebar's live count right
 })();

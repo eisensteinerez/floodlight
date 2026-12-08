@@ -100,6 +100,7 @@ async function loadDay(slugs){
   const results = await Promise.allSettled(list.map(slug => getJSON(`${BASE}/${slug}/scoreboard?dates=${day}`).then(d=>({slug,d}))));
   if (seq !== loadSeq) return;
   if (!slugs) { S.events = new EvMap(); S.byLeague = {}; }
+  const anyOk = results.some(r => r.status === 'fulfilled');
   for (const r of results) {
     if (r.status !== 'fulfilled') continue;
     const { slug, d } = r.value;
@@ -114,7 +115,7 @@ async function loadDay(slugs){
   await Promise.allSettled(fmList.map(loadFMDay));
   if (!slugs) flDays.mark('soccer', '', S.date, S.events.size);   // the date strip's dot for this day
   detectGoals();
-  S.loading = false; S.lastSync = new Date();
+  S.loading = false; if (anyOk) S.lastSync = new Date();   // "as of" only moves when a scoreboard actually answered
   setSync(false);
   render();
   loadListOdds().catch(() => {});
@@ -190,7 +191,7 @@ function render(){
   const live = evs.filter(e=>e.state==='in').length;
   const today = sameDay(S.date, new Date());
   $('listTitle').textContent = S.scope && LG[S.scope] ? LG[S.scope].name + (S.filter !== 'all' ? ' · ' + QUICK_LABEL[S.filter] : '') : S.filter === 'live' ? 'Live now' : S.filter === 'tv' ? 'On TV' : S.filter === 'fav' ? 'My teams' : today ? 'Today' : S.date.toLocaleDateString([], {weekday:'long', day:'numeric', month:'short', ...(S.date.getFullYear() !== new Date().getFullYear() ? {year:'numeric'} : {})});
-  $('listCount').innerHTML = `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}`;
+  $('listCount').innerHTML = `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}${today && S.lastSync ? ` · ${flCore.asOf(S.lastSync, 'Scores as of')}` : ''}`;
   $('lgInfo')?.remove();
   if (scopeLeague()) $('listCount').insertAdjacentHTML('afterend', `<button class="btn ghost lginfo" id="lgInfo" data-act="lginfo">Table, top scorers & odds</button>`);
   $('lgModes')?.remove();
@@ -1189,8 +1190,9 @@ function prefsPanel(){
 /* ---------- research: search, team pages, player pages ---------- */
 const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/soccer';
 const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer';
-const memo = new Map();
-function cj(url){ if (!memo.has(url)) memo.set(url, getJSON(url).catch(err => { memo.delete(url); throw err })); return memo.get(url) }
+// cj(url): JSON kept for 10 minutes in flData (core.js), then the kept answer is shown while a fresh one loads; one
+// request for any number of callers, and failures are not kept. It used to keep every answer for the whole visit.
+function cj(url){ return flData.get(url, { key: 'cj:' + url, ttl: 10 * 60000, fetcher: u => getJSON(u) }) }
 // A small cache on the device itself (IndexedDB) for things that no longer change: finished games, past seasons, box
 // scores. The second look at a player then needs one small request instead of dozens.
 const disk = (() => {
@@ -2463,7 +2465,7 @@ async function refreshMarket(){
     renderMarket();
   } catch (e) { window.flLog?.('index', e) }
 }
-setInterval(refreshMarket, 120000);
+flSchedule.every('soccer:transfers', 120000, refreshMarket);
 
 function marketFiltered(){
   const m = S.mk, q = normName(m.q);
@@ -2630,7 +2632,8 @@ async function loadFutures(v){
   v.fut = { groups, at: new Date() };
   if (S.stack[0] === v) renderSheet();
 }
-setInterval(() => { const v = S.stack[S.stack.length-1]; if (!document.hidden && v?.type === 'league' && v.tab === 'odds' && v.fut && !v.fut.loading) loadFutures(v) }, 30000);
+// outright odds while that tab is open: once a minute (they are not live prices)
+flSchedule.every('soccer:futures', 60000, () => { const v = S.stack[S.stack.length-1]; if (v?.type === 'league' && v.tab === 'odds' && v.fut && !v.fut.loading) loadFutures(v) });
 
 function fmLeadersPane(v){
   if (S.serverOK === false) return `<div class="note">ESPN has no player stats for this competition and season.</div>`;
@@ -3321,7 +3324,7 @@ async function runCheckpoints(){
     }
   } finally { cpBusy = false }
 }
-setInterval(runCheckpoints, 60000);
+flSchedule.every('soccer:checkpoints', 60000, runCheckpoints);
 setTimeout(runCheckpoints, 8000);
 
 const LINEUP_LABEL = { standard: 'Confirmed lineups', confirmed: 'Confirmed lineups', predicted: 'Predicted lineups', lastStarting11: 'Last starting XI (predictions not out yet)' };
@@ -3365,15 +3368,17 @@ function timelineBlock(e){
 // Where Kalshi trades the match, the shown prediction blends the model with the market price.
 const SHRINK = 4;          // games of "league average" mixed into each team's numbers
 const HOME_EDGE = 1.10, AWAY_EDGE = 0.92;
-S.standCache = {};
+S.standCache = {}; S.standFail = {};
 S.picks = store.get('fl.picks', []);
 function standingsFor(slug){
-  if (S.standCache[slug]) return S.standCache[slug].loading ? null : S.standCache[slug];
+  // a table that failed to load is remembered as failed (so predict() can say so) and asked for again after 5 minutes
+  const was = S.standCache[slug];
+  if (was && !(S.standFail[slug] && Date.now() - S.standFail[slug] > 5 * 60000)) return was.loading ? null : was;
   S.standCache[slug] = { loading: true };
-  const done = map => { S.standCache[slug] = map; rerenderPredictions() };
+  const done = (map, failed) => { S.standCache[slug] = map; if (failed) S.standFail[slug] = Date.now(); else delete S.standFail[slug]; rerenderPredictions() };
   if (FM_SOURCE[slug]) {
     const use = L => { const m = {}; for (const r of L?.table || []) { const [gf, ga] = String(r.goals || '0-0').split('-').map(Number); m['fm' + r.id] = { gp: r.played, w: r.wins, d: r.draws, l: r.losses, gf, ga, pts: r.pts, rank: r.rank } } return m };
-    (S.fmLeague?.[slug] ? Promise.resolve() : loadFMDay(slug)).then(() => done(use(S.fmLeague?.[slug]))).catch(() => done({}));
+    (S.fmLeague?.[slug] ? Promise.resolve() : loadFMDay(slug)).then(() => done(use(S.fmLeague?.[slug]))).catch(() => done({}, true));
   } else {
     cj(`${BASE2}/${slug}/standings`).then(d => {
       const m = {};
@@ -3382,7 +3387,7 @@ function standingsFor(slug){
         m[x.team?.id] = { gp: v('gamesPlayed'), w: v('wins'), d: v('ties'), l: v('losses'), gf: v('pointsFor'), ga: v('pointsAgainst'), pts: v('points'), rank: v('rank') };
       }
       done(m);
-    }).catch(() => done({}));
+    }).catch(() => done({}, true));
   }
   return null;
 }
@@ -3398,6 +3403,11 @@ function predict(e){
   const key = side => e.src === 'fm' ? e[side].id : e[side].id;
   const H = tbl?.[key('home')], A = tbl?.[key('away')];
   const rows = tbl ? Object.values(tbl).filter(r => r.gp) : [];
+  // Honest "not ready": no table yet, a table that failed, or a league table without one of the two sides is not a
+  // prediction. Kept on purpose: a competition with no table at all (a cup) still predicts from form and the market,
+  // and keyFactors() says so in words, but only when at least one of those is there.
+  const ml0 = S.odds.get(e.id)?.ml, hasMarket = !!(ml0?.home && ml0?.away), hasForm = formPts(e.home.form) != null && formPts(e.away.form) != null;
+  const reason = !tbl ? 'loading' : S.standFail?.[e.slug] ? 'standings-failed' : rows.length && (!H || !A) ? 'team-missing' : !rows.length && !hasMarket && !hasForm ? 'no-inputs' : null;
   const gpSum = rows.reduce((a, r) => a + r.gp, 0), mu = gpSum ? rows.reduce((a, r) => a + r.gf, 0) / gpSum : 1.35;
   const rate = (r, k) => r ? ((r[k] || 0) + mu * SHRINK) / ((r.gp || 0) + SHRINK) / mu : 1;
   let lh = mu * rate(H, 'gf') * rate(A, 'ga') * HOME_EDGE, la = mu * rate(A, 'gf') * rate(H, 'ga') * AWAY_EDGE;
@@ -3425,7 +3435,7 @@ function predict(e){
   const top = final[pick], conf = top >= .6 ? 'Strong' : top >= .45 ? 'Lean' : 'Toss-up';
   // most likely score that agrees with the pick
   const score = scores.find(([i, j]) => pick === 'home' ? i > j : pick === 'away' ? j > i : i === j) || scores[0];
-  return { ready: !!tbl, H, A, lh, la, model, market, final, pick, top, conf, score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, outH, outA, mu, lineup };
+  return { ready: !reason, reason, H, A, lh, la, model, market, final, pick, top, conf, score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, outH, outA, mu, lineup };
 }
 /* the same reasoning as reasons(), cut into short cards for the prediction panel */
 function keyFactors(e, P){
@@ -3592,7 +3602,7 @@ function insightPane(e, lite){
   }
   if (KX[e.slug] && !S.odds.get(e.id)?.ml && oddsDue(e)) loadMatchOdds(e).then(rerenderPredictions).catch(() => {});
   let P = predict(e);
-  if (!P.ready) return `<div class="skel" style="height:280px"></div>`;
+  if (!P.ready) return P.reason === 'loading' ? `<div class="skel" style="height:280px"></div>` : flCore.notReadyNote(P);
   P = fcApplySoccer(e, P);
   const post = e.state === 'post', hs = +e.home.score, as = +e.away.score;
   const actual = post ? (hs > as ? 'home' : hs < as ? 'away' : 'draw') : null;
@@ -3644,7 +3654,7 @@ async function runResearch(e){
   const P = predict(e);
   const prompt = `Today is ${new Date().toISOString().slice(0, 10)}. Write a preview of ${e.home.full} vs ${e.away.full} (${e.league.name}), kick-off ${e.date.toUTCString()}, ${e.home.full} at home.
 Search for recent credible coverage (club sites, BBC Sport, ESPN, The Athletic, Sky Sports, Reuters, AP, reputable national outlets): team news, injuries and suspensions, likely lineups, manager comments, form, head-to-head and tactical match-ups.
-For context, a statistical model gives ${e.home.name} ${pct(P.model.home)}%, draw ${pct(P.model.draw)}%, ${e.away.name} ${pct(P.model.away)}%${P.market ? `, and Kalshi prices them at ${pct(P.market.home)}% / ${pct(P.market.draw)}% / ${pct(P.market.away)}%` : ''}.
+${P.ready ? `For context, a statistical model gives ${e.home.name} ${pct(P.model.home)}%, draw ${pct(P.model.draw)}%, ${e.away.name} ${pct(P.model.away)}%${P.market ? `, and Kalshi prices them at ${pct(P.market.home)}% / ${pct(P.market.draw)}% / ${pct(P.market.away)}%` : ''}.` : 'There is no statistical model figure for this game yet.'}
 Give an honest, balanced verdict. This is analysis for a fan, not betting advice: do not recommend stakes or tell the reader to bet.
 Reply with one JSON object only: {"summary":"3-5 sentences","prediction":{"outcome":"e.g. Arsenal win","score":"2-1","confidence":"low|medium|high"},"factors":["..."],"risks":["..."],"sources":[{"title":"","url":""}]}`;
   try {
@@ -3818,8 +3828,10 @@ document.addEventListener('pointerover', showTip); document.addEventListener('fo
 
 /* ---------- refresh loop ---------- */
 function liveSlugs(){ return [...new Set([...S.events.values()].filter(e => e.state === 'in' || (e.state==='pre' && Math.abs(e.date - Date.now()) < 15*60e3)).map(e=>e.slug))] }
-setInterval(() => { if (document.hidden) return; const ls = liveSlugs(); if (ls.length && sameDay(S.date, new Date())) loadDay(ls) }, 20000);
-setInterval(() => { if (!document.hidden) loadDay() }, 180000);
+// the leagues with a match in play, every 20 s; every league, every 3 minutes. Both rest while the tab is hidden and
+// catch up once when it is seen again (flSchedule in core.js)
+flSchedule.every('soccer:live', 20000, () => loadDay(liveSlugs()), { when: () => liveSlugs().length > 0 && sameDay(S.date, new Date()) });
+flSchedule.every('soccer:day', 180000, () => loadDay());
 // "Try again" on a league table that failed to load (states.js draws the line), and a source tried again from the header
 document.addEventListener('click', ev => {
   const b = ev.target.closest?.('[data-lgtblretry],[data-mttblretry],[data-tttblretry]'); if (!b) return;
@@ -3829,9 +3841,10 @@ document.addEventListener('click', ev => {
   const v = S.stack[S.stack.length-1]; if (b.hasAttribute('data-tttblretry') && v) return loadTeamTable(v);
 });
 document.addEventListener('fl:feedretry', ev => { if (ev.detail?.ok && S.sport === 'soccer' && !document.hidden) loadDay(); else if (ev.detail?.ok) render() });
-setInterval(() => { const e = S.events.get(S.sel); if (!document.hidden && e && e.state === 'in') loadSummary() }, 25000);
-setInterval(() => { const e = S.events.get(S.sel); if (document.hidden || !e || S.tab !== 'odds' || S.stack[S.stack.length-1]?.type !== 'match') return;
-  loadMatchOdds(e).then(() => { if (S.tab === 'odds' && S.sel === e.id) renderSheet() }).catch(() => {}) }, 20000);
+flSchedule.every('soccer:summary', 25000, () => loadSummary(), { when: () => S.events.get(S.sel)?.state === 'in' });
+// a match's odds while its Odds tab is open: every 20 s while it is in play, else once a minute
+flSchedule.every('soccer:match-odds', () => S.events.get(S.sel)?.state === 'in' ? 20000 : 60000, () => { const e = S.events.get(S.sel); if (!e || S.tab !== 'odds' || S.stack[S.stack.length-1]?.type !== 'match') return;
+  return loadMatchOdds(e).then(() => { if (S.tab === 'odds' && S.sel === e.id) renderSheet() }).catch(() => {}) });
 
 // tell the viewer when a newer version of the app is on the server, instead of silently running the old one
 let appVersion = null;
@@ -3846,7 +3859,8 @@ async function checkVersion(){
     }
   } catch (e) { window.flLog?.('index', e) }
 }
-setInterval(() => { if (!document.hidden) checkVersion() }, 30000);
+// "Floodlight was updated": every 5 minutes, and when the window comes back into focus
+flSchedule.every('version', 5 * 60000, checkVersion, { focus: true });
 (function init(){
   checkVersion();
   applyPrefs(); renderProfileBtn(); loadMe();

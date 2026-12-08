@@ -321,6 +321,7 @@ def _loop():
         try:
             if grade_pending():
                 gradebook.STATUS.update({"by": "server", "at": int(time.time())})
+            gradebook.STATUS["server_at"] = int(time.time())
             recheck()
             if _state["dirty"]:
                 _save()

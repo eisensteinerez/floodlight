@@ -15,7 +15,7 @@
   const UNIT = { soccer: ['goal', 'goals'], hockey: ['goal', 'goals'], baseball: ['run', 'runs'], football: ['point', 'points'], basketball: ['point', 'points'] };
   const RUN_MIN = { basketball: 8, football: 14, hockey: 3, soccer: 3, baseball: 4 };   // unanswered scoring worth a mention
   const LIVE_MS = 20000, IDLE_MS = 90000;
-  const M = { odds: null, oddsAt: 0, oddsErr: '', oddsBusy: false, g: null, d: null, at: 0, err: '', loading: false, timer: 0, tick: 0, sel: null, every: false, mode: 'lead', from: null, seq: 0 };
+  const M = { odds: null, oddsAt: 0, oddsErr: '', oddsBusy: false, g: null, d: null, at: 0, err: '', loading: false, timer: null, tick: null, sel: null, every: false, mode: 'lead', from: null, seq: 0 };
 
   /* ---------- spoiler-free ---------- */
   const SP = store.get('fl.spoil', { all: false, hide: [], show: [] });
@@ -498,12 +498,12 @@
     host.hidden = false; root.classList.add('gx-on'); paint(); window.flOverlay?.open(host, { from: M.from });
     const t = sheet.querySelector('#gxTitle'); if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }) } else sheet.focus({ preventScroll: true });
     load();
-    clearInterval(M.timer); M.timer = setInterval(() => { if (document.hidden || host.hidden) return; const live = (M.d?.state || M.g.state) === 'in'; if (Date.now() - (M.at || 0) >= (live ? LIVE_MS : IDLE_MS) * (window.flSaver?.() ? 4 : 1) - 500) load(true) }, 5000);
-    clearInterval(M.tick); M.tick = setInterval(() => { sheet.querySelectorAll('[data-gxago]').forEach(t => { const x = ago(+t.dataset.gxago); if (t.textContent !== x) t.textContent = x }); sheet.querySelectorAll('[data-gxto]').forEach(t => { const x = until(+t.dataset.gxto); if (t.textContent !== x) t.textContent = x }) }, 1000);
+    M.timer?.stop(); M.timer = flSchedule.every('match:refresh', 5000, () => { if (host.hidden) return; const live = (M.d?.state || M.g.state) === 'in'; if (Date.now() - (M.at || 0) >= (live ? LIVE_MS : IDLE_MS) * (window.flSaver?.() ? 4 : 1) - 500) load(true) });
+    M.tick?.stop(); M.tick = flSchedule.every('match:ago', 1000, () => { sheet.querySelectorAll('[data-gxago]').forEach(t => { const x = ago(+t.dataset.gxago); if (t.textContent !== x) t.textContent = x }); sheet.querySelectorAll('[data-gxto]').forEach(t => { const x = until(+t.dataset.gxto); if (t.textContent !== x) t.textContent = x }) });
     return true;
   }
   function close() {
-    if (host.hidden) return; host.hidden = true; root.classList.remove('gx-on'); clearInterval(M.timer); clearInterval(M.tick); M.seq++; window.flOverlay?.close(host, { focus: false });
+    if (host.hidden) return; host.hidden = true; root.classList.remove('gx-on'); M.timer?.stop(); M.tick?.stop(); M.seq++; window.flOverlay?.close(host, { focus: false });
     // the opener may have been redrawn while the game was open (Home and Live refresh): find its new copy by what it opens
     let f = M.from; if (f && !document.contains(f) && M.fromSel) f = document.querySelector(M.fromSel);
     M.g = null; M.d = null; if (f && document.contains(f)) f.focus({ preventScroll: true });
@@ -521,7 +521,7 @@
     if (++M.miss >= 2) gone();
   });
   function gone() {
-    if (M.gone || !M.g) return; M.gone = true; M.loading = false; clearInterval(M.timer); paint();
+    if (M.gone || !M.g) return; M.gone = true; M.loading = false; M.timer?.stop(); paint();
     sayNow('This match is no longer available.');
   }
 

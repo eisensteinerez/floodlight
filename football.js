@@ -215,7 +215,7 @@ async function fbStandings(key){
         pf: num('pointsFor'), pa: num('pointsAgainst'), pct: v('winPercent')?.displayValue || '', streak: v('streak')?.displayValue || '', seed: num('playoffSeed') || null,
         home: v('Home')?.displayValue || v('home')?.displayValue || '', road: v('Road')?.displayValue || v('road')?.displayValue || '', conf: v('vs. Conf.')?.displayValue || v('conferenceRecord')?.displayValue || '' } }) }));
     S.fb.stand[key] = groups; return groups;
-  } catch { return S.fb.stand[key] = [] }
+  } catch { return S.fb.stand[key] = Object.assign([], { failed: true }) }
 }
 function fbTeamRow(key, id){ for (const g of S.fb.stand[key] || []) { const r = g.entries.find(x => x.id === id); if (r) return { ...r, group: g.name, groupLogo: g.logo } } return null }
 // conference logos: ESPN keeps one per college conference id, and AFC/NFC badges for the NFL
@@ -266,7 +266,10 @@ function fbPredict(e){
   const conf = top >= .72 ? 'Strong' : top >= .58 ? 'Lean' : 'Toss-up';
   const effMargin = mk != null || fpiP != null ? (pH - .5) * l.sd * 2.5 : margin;
   const hs = Math.max(0, Math.round((T + effMargin) / 2)), as = Math.max(0, Math.round((T - effMargin) / 2));
-  return { H, A, base, margin, effMargin, total: pc?.overUnder ? Math.round((.6 * pc.overUnder + .4 * T) * 10) / 10 : T, model, market, book, fpi: fpiP, pH, pick, top, conf, score: [hs, as], oH, oA, hfa, rH, rA };
+  // honest "not ready": with no table, no records and nothing from the market or ESPN, the model would only be the
+  // league average. Kept on purpose: 'record' (win-loss records from the scoreboard) still predicts, as before.
+  const reason = base === 'none' && mk == null && fpiP == null ? (S.fb.stand[e.lg]?.failed ? 'standings-failed' : 'no-inputs') : null;
+  return { ready: !reason, reason, H, A, base, margin, effMargin, total: pc?.overUnder ? Math.round((.6 * pc.overUnder + .4 * T) * 10) / 10 : T, model, market, book, fpi: fpiP, pH, pick, top, conf, score: [hs, as], oH, oA, hfa, rH, rA };
 }
 function fbReasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, ppg = (x, k) => x && (x.w + x.l + x.t) ? (x[k] / (x.w + x.l + x.t)).toFixed(1) : null;
@@ -402,11 +405,12 @@ function fbOddsPane(e){
   if (o.spread?.length) h += `<div class="sub-h"><h5>Spread · win by more than</h5></div><div class="lines">${o.spread.map(x => `<div class="ln${flashKey(e.id + 's' + x.side + x.line, x.p)}"><span><b>${esc(e[x.side].abbr)} −${x.line}</b> <small>${esc(e[x.side].name)} by ${Math.ceil(x.line)}+</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:${x.side === 'home' ? e.hc : e.ac}"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>`;
   if (o.total?.length) { const main = o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a);
     h += `<div class="sub-h"><h5>Total points · over</h5><small>Main line ${main.line}</small></div><div class="lines">${o.total.map(x => `<div class="ln${x === main ? ' main' : ''}${flashKey(e.id + 't' + x.line, x.p)}"><span><b>Over ${x.line}</b> <small>Under ${pct(1 - x.p)}%</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:var(--accent)"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>` }
-  return h + `<p class="srcnote">Prices from Kalshi, refreshed when you open this tab. ▲▼ show the 24-hour change. American odds are converted from the price and ignore fees.</p>`;
+  return h + `<p class="srcnote">Prices from Kalshi${o.at ? `, ${flCore.asOf(o.at)}` : ''}, refreshed when you open this tab. ▲▼ show the 24-hour change. American odds are converted from the price and ignore fees.</p>`;
 }
 function fbPredPane(e){
   if (!S.fb.stand[e.lg] && !FBL[e.lg].tsdb) { fbStandings(e.lg).then(() => renderSheet()); return `<div class="skel" style="height:260px"></div>` }
   const P = fcApplyFootball(e, fbPredict(e)), post = e.state === 'post', win = post ? (+e.home.score > +e.away.score ? 'home' : 'away') : null;
+  if (!P.ready) return flCore.notReadyNote(P);
   const o = S.odds.get(e.id), mainTotal = o?.total?.length ? o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a) : null;
   const pickTeam = e[P.pick];
   return flPredDeep({ key: 'fb:' + e.id, flip: true, model: { kind: 'normal', mean: [+P.score[0], +P.score[1]], sd: FBL[e.lg].sd || 13.5, unit: 'points', step: 7, replace: .62 },
@@ -835,14 +839,14 @@ async function renderFbPicks(){
   const evs = keys.flatMap(k => S.fb.data[`${k}|${fbWeekOf(k) ? fbWeekOf(k).type + '-' + fbWeekOf(k).week : 'now'}`]?.events || []).filter(e => e.state !== 'post');
   await fbOddsForList(evs).catch(() => {});
   if (S.fb.view !== 'picks') return;
-  const preds = evs.map(e => ({ e, P: fbPredict(e) })).sort((a, b) => b.P.top - a.P.top);
+  const all = evs.map(e => ({ e, P: fbPredict(e) })), preds = all.filter(x => x.P.ready).sort((a, b) => b.P.top - a.P.top), waiting = all.length - preds.length;
   // filters (predfilter.js): pro or college, league, confidence, kick-off, value against the market, my teams
   const items = preds.map(({ e, P }) => ({ e, P, id: e.id, lg: e.lg, lgName: FBL[e.lg].name, cat: FBL[e.lg].college ? 'college' : 'pro', order: FB_LEAGUES.indexOf(FBL[e.lg]), date: e.date, live: e.state === 'in',
     conf: P.conf, top: P.top, edge: P.market != null ? (P.pick === 'home' ? P.model - P.market : P.market - P.model) : null,
     fav: S.fav.some(f => f.sport === 'football' && (String(f.tid) === String(e.home.id) || String(f.tid) === String(e.away.id))),
     ranked: !!(e.home.rank || e.away.rank) }));
   const shown = PFX.apply('football', items);
-  el.innerHTML = `<div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} upcoming game${preds.length === 1 ? '' : 's'} · ${esc(keys.map(k => FBL[k].name).join(' + '))}</span></div>
+  el.innerHTML = `<div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} upcoming game${preds.length === 1 ? '' : 's'} · ${esc(keys.map(k => FBL[k].name).join(' + '))}${waiting ? ` · ${waiting} without enough data to predict yet` : ''}</span></div>
     <div class="quick">${['all', ...FB_LEAGUES.filter(l => !l.tsdb).map(l => l.key)].map(k => `<button class="qf" data-fbpicklg="${k}" aria-pressed="${S.fb.lg === k}">${k === 'all' ? 'NFL + FBS' : esc(FBL[k].name)}</button>`).join('')}</div>
     ${PFX.bar('football', items, [['pro', 'Pro'], ['college', 'College']])}
     <div class="cards">${shown.map(({ e, P }) => `<button class="m pred-card fb" data-fbgame="${esc(e.id)}" data-fbl="${esc(e.lg)}" data-fbtab="pred" style="--hc:${e.ac};--ac:${e.hc}">
