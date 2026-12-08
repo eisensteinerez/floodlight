@@ -513,7 +513,7 @@ async function rsLoadFs(o){
 // run fn over items, n at a time
 async function rsPool(items, n, fn){
   let i = 0;
-  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; try { await fn(x) } catch {} } }));
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; try { await fn(x) } catch (e) { globalThis.flLog?.('research', e) } } }));
 }
 // FotMob's player page lists only the latest matches. Every other match comes from the match pages: this season from
 // the team's fixtures (all competitions), then every competition of every season of the career, most important first:
@@ -1242,7 +1242,7 @@ function rsDfsNote(sport){
 }
 /* The ranked prop board is Prop Explorer, on the verified market feed: an old link to this tab lands there, so there is
    only one list of current lines and it can't disagree with Predictions or Home. */
-function rsExplorer(){ try { if (window.flLab?.open) return window.flLab.open({ tool: 'props', sport: RS_FEED.has(S.rs.sport) ? S.rs.sport : '' }) } catch (e) {} S.rs.tab = 'player'; rsRender() }
+function rsExplorer(){ try { if (window.flLab?.open) return window.flLab.open({ tool: 'props', sport: RS_FEED.has(S.rs.sport) ? S.rs.sport : '' }) } catch (e) { globalThis.flLog?.('research', e) } S.rs.tab = 'player'; rsRender() }
 function rsPropsHTML(){
   const ok = RS_FEED.has(S.rs.sport);
   if (ok) setTimeout(rsExplorer, 0);

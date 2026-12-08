@@ -15,7 +15,7 @@
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const F = () => window.flFmt || { ord: n => n + 'th', pct: pc => ({ line: pc + ' percentile', head: pc + ' percentile', tail: '' }), rankLine: () => '' };
   const ord = n => F().ord(n);
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const norm = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').replace(/ (jr|sr|ii|iii|iv)$/, '').trim();
   const medal = s => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-2.500 6h-3z"/><circle cx="12" cy="15" r="5.500"/><path d="M11.200 13.500l1-.7V17"/></svg>`;
   const pencil = s => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>`;
@@ -50,7 +50,7 @@
 
   /* ---------- the awards file ---------- */
   const cache = new Map();   // "sport:id" -> { list } once loaded, { loading } before
-  const rerender = () => { try { if (window.S?.stack?.length && typeof renderSheet === 'function') renderSheet(); else if (window.S?.sport === 'ufc' && typeof ufcRender === 'function') ufcRender() } catch (e) {} window.dispatchEvent(new Event('fl:awards')); document.dispatchEvent(new Event('fl:admin-refresh')) };
+  const rerender = () => { try { if (window.S?.stack?.length && typeof renderSheet === 'function') renderSheet(); else if (window.S?.sport === 'ufc' && typeof ufcRender === 'function') ufcRender() } catch (e) { flLog('profile', e) } window.dispatchEvent(new Event('fl:awards')); document.dispatchEvent(new Event('fl:admin-refresh')) };
   function awards(sport, id) {
     if (!CATALOGUE[sport] || !id) return [];
     const k = sport + ':' + id, c = cache.get(k); if (c) return c.list || [];
@@ -278,13 +278,13 @@
     if (d.pfact || d.pfprop) return act(d, t);
     if (d.pfcar) return carAct(v, t);
   });
-  function leaveSheet() { try { if (typeof closeSheet === 'function') closeSheet(true) } catch (e) {} }
+  function leaveSheet() { try { if (typeof closeSheet === 'function') closeSheet(true) } catch (e) { flLog('profile', e) } }
   function crumb(k, t) {
     if (k === 'search') { const b = document.querySelector('#gsBack .gs-back-go'); leaveSheet(); if (b) b.click(); else window.flSearch?.open?.(); return }
     if (k === 'sport') return leaveSheet();
     if (k === 'league') {   // the sport page, on this league
       const lg = t.dataset.lg, S = window.S; leaveSheet();
-      if (lg && S) { const st = { basketball: S.bb, football: S.fb, hockey: S.hk, baseball: S.bs }[S.sport]; if (st && 'lg' in st && st.lg !== lg) { st.lg = lg; try { typeof render === 'function' && render() } catch (e) {} } }
+      if (lg && S) { const st = { basketball: S.bb, football: S.fb, hockey: S.hk, baseball: S.bs }[S.sport]; if (st && 'lg' in st && st.lg !== lg) { st.lg = lg; try { typeof render === 'function' && render() } catch (e) { flLog('profile', e) } } }
     }
   }
   /* the player card as a picture (share.js): the header's own numbers, and a line only when the verified feed has it open
@@ -296,7 +296,7 @@
       sub: [[o.team, o.position].filter(Boolean).join(' · '), line ? `Open line: ${side} ${fmt(line.line)} ${line.label || line.k}${line.verifiedAt ? `, verified ${new Date(line.verifiedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}` : ''].filter(Boolean).join('. '),
       stats: o.stats || [],
       markets: line ? [{ mid: line.mid, sport: line.sport, name: line.name, k: line.k }] : [] }, btn);
-    try { window.flTrack?.('share', { kind: 'player' }) } catch (e) {}
+    try { window.flTrack?.('share', { kind: 'player' }) } catch(e) { /* usage statistics must never break the page */ }
   }
   function act(d, t) {
     const o = who; if (!o) return;
@@ -421,7 +421,7 @@
   document.addEventListener('input', e => {
     if (!e.target.matches?.('[data-pfcar-q]')) return; const v = top(); if (!v) return;
     clearTimeout(qT); const val = e.target.value, pos = e.target.selectionStart;
-    qT = setTimeout(() => { (v.car ||= { all: false, q: '', basis: 'avg', type: 'reg', sort: null, pin: '' }).q = val; renderSheet(); const i = document.querySelector('[data-pfcar-q]'); if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(pos, pos) } catch (x) {} } }, 220);
+    qT = setTimeout(() => { (v.car ||= { all: false, q: '', basis: 'avg', type: 'reg', sort: null, pin: '' }).q = val; renderSheet(); const i = document.querySelector('[data-pfcar-q]'); if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(pos, pos) } catch(x) { /* this element can't take that here: nothing to do */ } } }, 220);
   });
   document.addEventListener('change', e => {
     if (!e.target.matches?.('[data-pfcar-pin]')) return; const v = top(); if (!v) return;

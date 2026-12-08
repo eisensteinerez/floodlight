@@ -12,10 +12,10 @@
 (() => {
   const { esc } = flCore;
   const ic = (n, s = 16) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const KEY = 'fl.onboarded';
   const done = () => { try { return !!localStorage.getItem(KEY) } catch { return true } };
-  const mark = how => { try { localStorage.setItem(KEY, JSON.stringify({ how, at: Date.now() })) } catch {} };
+  const mark = how => { try { localStorage.setItem(KEY, JSON.stringify({ how, at: Date.now() })) } catch { /* storage blocked (private browsing): carry on without it */ } };
   const O = { step: 0, sports: [], from: null, el: null, q: '', pq: '', phits: null, pseq: 0, said: '' };
   const SPORTS = [['soccer', 'Soccer'], ['football', 'Football'], ['basketball', 'Basketball'], ['baseball', 'Baseball'], ['hockey', 'Hockey'], ['tennis', 'Tennis'], ['ufc', 'UFC'], ['boxing', 'Boxing']];
   const STEPS = [['Sports', 'What do you follow?'], ['Teams', 'Pick about three teams'], ['Players', 'Players to follow'], ['Interests', 'What are you here for?'], ['Alerts', 'What should we tell you about?'], ['How it works', 'How to read a player']];
@@ -130,7 +130,7 @@
   const interests = () => store.get('fl.interests', []);
   function setInterests(list) {
     store.set('fl.interests', list);
-    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { interests: list }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) {}
+    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { interests: list }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) { flLog('onboard', e) }
   }
 
   /* ---------- players: ESPN's player search ---------- */
@@ -159,12 +159,12 @@
   const tzName = z => { try { const p = new Intl.DateTimeFormat([], { timeZone: z, timeZoneName: 'long' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName')?.value; return `${z.split('/').pop().replace(/_/g, ' ')}${p ? ` (${p})` : ''}` } catch { return z } };
   function saveTz(z) {
     store.set('fl.tz', z);
-    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { tz: z }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) {}
+    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { tz: z }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) { flLog('onboard', e) }
   }
   function saveBooks(list) {
     store.set('fl.myBooks', list);
-    if (list.length === 1) { store.set('fl.book', list[0]); try { if (window.S) S.bookSel = list[0] } catch (e) {} }
-    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { books: list }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) {}
+    if (list.length === 1) { store.set('fl.book', list[0]); try { if (window.S) S.bookSel = list[0] } catch (e) { flLog('onboard', e) } }
+    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { books: list }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) { flLog('onboard', e) }
   }
   const NDEF = { on: false, start: true, score: true, final: true, pkInjury: true, pkLine: true, pkResult: true };
   const notify = () => { try { return { ...NDEF, ...JSON.parse(localStorage.getItem('fl.notify') || '{}') } } catch { return { ...NDEF } } };
@@ -302,7 +302,7 @@
       <footer class="obd-foot"><button type="button" class="lk obd-skip" data-ob="skip">Skip setup</button>
         <span class="obd-nav">${O.step ? '<button type="button" class="bt ghost" data-ob="back">Back</button>' : ''}<button type="button" class="bt" data-ob="next">${last ? 'Finish' : 'Next'}</button></span></footer>`;
     const f = focusSel ? el.querySelector(focusSel) : el.querySelector('#obTitle');
-    f?.focus({ preventScroll: !!focusSel }); if (caret != null && f?.setSelectionRange && f.type === 'search') try { f.setSelectionRange(caret, caret) } catch (e) {}
+    f?.focus({ preventScroll: !!focusSel }); if (caret != null && f?.setSelectionRange && f.type === 'search') try { f.setSelectionRange(caret, caret) } catch(e) { /* this element can't take that here: nothing to do */ }
   }
   const say = t => { O.said = t };
   function open(force, from) {
@@ -314,9 +314,9 @@
   }
   function close(how) {
     if (!O.el) return; mark(how);
-    try { window.flTrack?.(how === 'finished' ? 'onboarding_done' : 'onboarding_skip', { step: O.step, teams: favs().length, players: favPlayers().length, live: !!T.m }) } catch (e) {}
+    try { window.flTrack?.(how === 'finished' ? 'onboarding_done' : 'onboarding_skip', { step: O.step, teams: favs().length, players: favPlayers().length, live: !!T.m }) } catch(e) { /* usage statistics must never break the page */ }
     O.el.remove(); O.el = null; document.documentElement.classList.remove('obd-on');
-    if (how === 'finished' && window.flHub?.show) { try { localStorage.removeItem('fl.upTab') } catch (e) {} window.flHub.show() }   // Up next opens on "For you" with the new choices
+    if (how === 'finished' && window.flHub?.show) { try { localStorage.removeItem('fl.upTab') } catch(e) { /* storage blocked (private browsing): carry on without it */ } window.flHub.show() }   // Up next opens on "For you" with the new choices
     (O.from && O.from !== document.body && document.contains(O.from) ? O.from : document.querySelector('#hub h1, .tb-brand'))?.focus?.({ preventScroll: true });   // a first visit opened over nothing: land on Home's heading
   }
   const parse = s => { try { return JSON.parse(s) } catch { return null } };
@@ -368,15 +368,15 @@
 
   /* first visit: landing on Home, nothing set up yet, not inside a theme preview or the Lab's embed */
   function maybe() {
-    let fresh = false; try { fresh = sessionStorage.getItem('fl.newAccount') === '1'; sessionStorage.removeItem('fl.newAccount') } catch {}
+    let fresh = false; try { fresh = sessionStorage.getItem('fl.newAccount') === '1'; sessionStorage.removeItem('fl.newAccount') } catch { /* storage blocked (private browsing): carry on without it */ }
     if (fresh && window.top === window) return open(true);   // right after sign-up, whatever the page
     if (done() || window.top !== window || /[?&](flpreview|embed)=/.test(location.search) || location.hash) return;
-    let has = false; try { has = (window.S?.fav || []).length || JSON.parse(localStorage.getItem('fl.favSports') || '[]').length || localStorage.getItem('fl.homeSkip') } catch {}
+    let has = false; try { has = (window.S?.fav || []).length || JSON.parse(localStorage.getItem('fl.favSports') || '[]').length || localStorage.getItem('fl.homeSkip') } catch { /* storage blocked (private browsing): carry on without it */ }
     if (has) return mark('had-setup');
     open();
   }
   // signing up inside the app (no reload): open as soon as the new account is in
-  document.addEventListener('fl:me', () => { let f = false; try { f = sessionStorage.getItem('fl.newAccount') === '1' } catch {} if (f && window.S?.me && !O.el) setTimeout(maybe, 400) });
+  document.addEventListener('fl:me', () => { let f = false; try { f = sessionStorage.getItem('fl.newAccount') === '1' } catch { /* storage blocked (private browsing): carry on without it */ } if (f && window.S?.me && !O.el) setTimeout(maybe, 400) });
   if (document.readyState === 'complete') setTimeout(maybe, 1200); else addEventListener('load', () => setTimeout(maybe, 1200));
 
   const settingsCard = () => `<section class="card feature st-card" aria-labelledby="stObH"><p class="st-crumb">Settings › Home</p><div class="st-h"><h2 id="stObH">Home setup</h2></div>

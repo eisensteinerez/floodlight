@@ -12,7 +12,7 @@
   const { esc } = flCore;
   const ic = (n, s = 18) => window.flShell?.ic?.(n, s) || '';
   const KEY = 'fl.inbox', MAX = 200, KEEP = 30 * 864e5;
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const CAT = { start: 'games', score: 'games', final: 'games', lineup: 'games', injury: 'injuries', line: 'lines', removed: 'picks', reopened: 'picks', edge: 'picks', graded: 'picks', summary: 'summaries', weekly: 'summaries', achievement: 'summaries', test: 'summaries', other: 'picks' };
   const ICON = { games: 'live', injuries: 'help', lines: 'trend', picks: 'pred', summaries: 'clock' };
   const FILTERS = [['all', 'All'], ['unread', 'Unread'], ['games', 'Games'], ['picks', 'Picks'], ['lines', 'Lines'], ['injuries', 'Injuries'], ['summaries', 'Summaries']];
@@ -38,7 +38,7 @@
     const can = Orig && Orig.permission === 'granted' && !o.quiet && !quietNow();
     if (can) {
       const opts = { body, tag: o.tag || it.id, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', silent: !!o.silent, data: { url: linkURL(o.link), id: it.id } };
-      try { const reg = await navigator.serviceWorker?.getRegistration?.(); if (reg?.showNotification) { await reg.showNotification(title, opts); return it } } catch (e) {}
+      try { const reg = await navigator.serviceWorker?.getRegistration?.(); if (reg?.showNotification) { await reg.showNotification(title, opts); return it } } catch(e) { /* the browser refused: optional */ }
       try { const n = new Orig(title, opts); n.onclick = () => { window.focus(); openItem(it); n.close() }; return it } catch (e) { /* some phones only allow notifications from a service worker */ }
     }
     if (!o.silentPage) toast(it, kind === 'score' || kind === 'start');
@@ -55,11 +55,11 @@
   /* ---------- copying in alerts sent elsewhere (Predictions' own notes and notifications) ---------- */
   const guess = tag => /line/.test(tag) ? 'line' : /inj/.test(tag) ? 'injury' : /res/.test(tag) ? 'graded' : /edge/.test(tag) ? 'edge' : 'other';
   if (Orig) {
-    const N = function (title, o = {}) { try { add(guess(String(o.tag || '')), title, o.body, { tag: o.tag, link: o.tag && /^fl-/.test(o.tag) ? { page: 'predictions' } : null }) } catch (e) {} return new Orig(title, o) };
+    const N = function (title, o = {}) { try { add(guess(String(o.tag || '')), title, o.body, { tag: o.tag, link: o.tag && /^fl-/.test(o.tag) ? { page: 'predictions' } : null }) } catch (e) { flLog('inbox', e) } return new Orig(title, o) };
     N.prototype = Orig.prototype;
     Object.defineProperty(N, 'permission', { get: () => Orig.permission });
     N.requestPermission = (...a) => Orig.requestPermission(...a);
-    try { window.Notification = N } catch (e) {}
+    try { window.Notification = N } catch(e) { /* the browser refused: optional */ }
   }
   const host = document.getElementById('toasts');
   if (host) new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) {
@@ -76,7 +76,7 @@
   }
   // #/open/<link>: what a notification tap or a shared deep link opens
   function deep(arg) {
-    let link = null; try { link = JSON.parse(arg) } catch (e) {}
+    let link = null; try { link = JSON.parse(arg) } catch(e) { /* not valid JSON: keep the default */ }
     const it = link && L.find(x => JSON.stringify(x.link) === JSON.stringify(link)); if (it) { it.read = true; save() }
     // after every page has registered (a cold start from a notification arrives before the later scripts load), and with
     // the #/open/ address replaced, so Back goes to where you were and never re-opens the alert

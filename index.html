@@ -15,7 +15,7 @@
 <script id="flBoot">
 /* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Night Match. */
 (function(){var T={'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#07080A','Barlow+Condensed:ital,wght@1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Syne:wght@800','Stadium Gold']};
-var r=document.documentElement,t=null,p={};try{t=localStorage.getItem('floodlight-theme');p=JSON.parse(localStorage.getItem('fl.look')||'{}')||{}}catch(e){}
+var r=document.documentElement,t=null,p={};try{t=localStorage.getItem('floodlight-theme');p=JSON.parse(localStorage.getItem('fl.look')||'{}')||{}}catch(e) { /* storage blocked (private browsing): carry on without it */ }
 var pv=/[?&]flpreview=([a-z-]+)/.exec(location.search);if(pv&&window.parent!==window){t=pv[1];window.FL_PREVIEW=true;r.classList.add('fl-preview')}   /* the theme preview in Settings: this theme, nothing saved */
 if(!Object.prototype.hasOwnProperty.call(T,t))t='night-match';
 window.FL_THEMES=T;window.flApplyTheme=function(id){if(!Object.prototype.hasOwnProperty.call(T,id))id='night-match';r.dataset.theme=id;r.dataset.scheme=T[id][0];
@@ -1233,7 +1233,7 @@ const $ = id => document.getElementById(id);
 const { esc } = flCore;
 const ymd = d => d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
 const sameDay = (a,b) => ymd(a) === ymd(b);
-const store = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null?d:JSON.parse(v) }catch{ return d } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch{} } };
+const store = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null?d:JSON.parse(v) }catch{ return d } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch { /* storage blocked (private browsing): carry on without it */ } } };
 
 /* ---------- colours ---------- */
 function hex(c){ c = (c||'').replace('#',''); return /^[0-9a-f]{6}$/i.test(c) ? '#'+c : null }
@@ -1582,7 +1582,7 @@ async function loadPickedEvent(id){
       const ev = (j.events || []).find(x => String(x.id) === String(id));
       const m = ev && norm(ev, slug);
       if (m) { S.extra.set(m.id, m); return m }
-    } catch {}
+    } catch (e) { window.flLog?.('index', e) }
   }
   return read ? null : 'offline';   // the schedule answered and the game is not on it, or nothing answered at all
 }
@@ -2127,7 +2127,7 @@ document.addEventListener('load', ev => {
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255 }
     const dark = n > 20 && sum / n < 0.15; logoDark.set(probe.src, dark);
     document.querySelectorAll('img').forEach(i => { if (i.src === probe.src) paintLogo(i, dark) });
-  } catch {} };
+  } catch (e) { window.flLog?.('index', e) } };
   probe.src = img.src;
 }, true);
 
@@ -2838,7 +2838,7 @@ function act(a, el, ev){
   if (a === 'fav') { const t = v.data.team; return toggleFav({ id: v.id, name: t.displayName, logo: logoOf(t), lg: v.data.lg }) }
   if (a === 'tab') { v.tab = el.dataset.to; return renderSheet() }
   if (a === 'predict') return runPrediction(v);
-  if (a === 'forget-key') { try { localStorage.removeItem('fl.key') } catch {} return renderSheet() }
+  if (a === 'forget-key') { try { localStorage.removeItem('fl.key') } catch { /* storage blocked (private browsing): carry on without it */ } return renderSheet() }
 }
 document.addEventListener('submit', ev => {
   if (['loginForm','signupForm','editForm','delForm'].includes(ev.target.id)) { ev.preventDefault(); return profileSubmit(ev.target) }
@@ -2960,7 +2960,7 @@ async function cmpLoad(v, id){
 let cmpT, cmpSeq = 0;
 document.addEventListener('input', ev => { const t = ev.target.closest?.('[data-cmpq]'); if (!t) return; clearTimeout(cmpT);
   cmpT = setTimeout(async () => { const q = t.value.trim(), box = $('cmpRes'), seq = ++cmpSeq; if (!box) return; if (q.length < 3) { box.innerHTML = ''; return }
-    let items = []; try { items = (await cj(`https://site.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(q)}&type=player&sport=soccer&limit=7`)).items || [] } catch {}
+    let items = []; try { items = (await cj(`https://site.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(q)}&type=player&sport=soccer&limit=7`)).items || [] } catch (e) { window.flLog?.('index', e) }
     if (seq !== cmpSeq || !$('cmpRes')) return;
     $('cmpRes').innerHTML = items.map(x => `<button class="cmp-hit" data-cmp="${esc(x.id)}">${face(x.displayName, x.teamRelationships?.[0]?.displayName || '', x.headshot?.href || '', 'face-s')}<span><b>${esc(x.displayName)}</b><small>${esc(x.teamRelationships?.[0]?.displayName || x.league || '')}</small></span></button>`).join('') || '<div class="sr-none">No players found.</div>' }, 250) });
 document.addEventListener('click', ev => { const t = ev.target.closest?.('[data-cmp],[data-act="cmpclear"]'); if (!t) return; const v = S.stack[S.stack.length - 1]; if (v?.type !== 'player') return;
@@ -3122,7 +3122,7 @@ async function openMatchPlayer(e, ref){
   if (e.state === 'pre' || S.serverOK === false) return fallback();
   $('announce').textContent = `Loading ${ref.name || 'player'} match stats`;
   let d = null;
-  try { d = await Promise.race([matchStatsFor(e), new Promise((_, no) => setTimeout(no, 8000))]) } catch {}
+  try { d = await Promise.race([matchStatsFor(e), new Promise((_, no) => setTimeout(no, 8000))]) } catch (e) { window.flLog?.('index', e) }
   const p = d && findMatchPlayer(d, ref);
   if (!p || !(p.minutes > 0)) return fallback();   // unused sub, or no FotMob stats for this match
   openPlayerCard(d, p, { espn: ref.espn, color: p.side === 'away' ? e.ac : e.hc });
@@ -3136,7 +3136,7 @@ async function openCardFromProfile(v, mid){
     const d = await cjT(`/api/fm/matchstats?id=${encodeURIComponent(mid)}`, 30 * 60e3);
     const p = d.players.find(x => String(x.id) === String(v.fm.id));
     if (p && p.minutes > 0) return openPlayerCard(d, p, { espn: v.data?.a ? v.id : null, color: v.color });
-  } catch {}
+  } catch (e) { window.flLog?.('index', e) }
   toast('FotMob has no detailed stats for this match.');
 }
 
@@ -3472,8 +3472,8 @@ async function openPlayerByName(name){
     const d = await cj(`https://site.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(name)}&type=player&sport=soccer&limit=3`);
     const hit = (d.items || []).find(x => teamSim(x.displayName, name) >= .85) || d.items?.[0];
     if (hit) return openPlayer(hit.id);
-  } catch {}
-  try { const f = await cjT(`/api/fm/player?name=${encodeURIComponent(name)}`, 30 * 60e3); if (f.id) return openPlayer('fm' + f.id) } catch {}
+  } catch (e) { window.flLog?.('index', e) }
+  try { const f = await cjT(`/api/fm/player?name=${encodeURIComponent(name)}`, 30 * 60e3); if (f.id) return openPlayer('fm' + f.id) } catch (e) { window.flLog?.('index', e) }
   $('announce').textContent = `No ESPN profile found for ${name}.`;
   const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<span>No ESPN profile found for ${esc(name)}.</span>`;
   $('toasts').appendChild(t); setTimeout(() => t.remove(), 4000);
@@ -3657,7 +3657,7 @@ async function refreshMarket(){
       $('toasts').appendChild(t); setTimeout(() => t.remove(), 7000);
     }
     renderMarket();
-  } catch {}
+  } catch (e) { window.flLog?.('index', e) }
 }
 setInterval(refreshMarket, 120000);
 
@@ -3977,7 +3977,7 @@ function adoptUser(user){
   renderProfileBtn(); render(); if (!$('profile').hidden) renderProfile();
   document.dispatchEvent(new CustomEvent('fl:me'));
 }
-async function loadMe(){ try { const d = await api('/api/me'); if (d.user) adoptUser(d.user) } catch {} }
+async function loadMe(){ try { const d = await api('/api/me'); if (d.user) adoptUser(d.user) } catch (e) { window.flLog?.('index', e) } }
 let saveT;
 function savePrefs(){
   store.set('fl.fav', S.fav); store.set('fl.favPlayers', S.favPlayers); store.set('fl.favLeagues', S.favLeagues);
@@ -4040,7 +4040,7 @@ function favPlayerRow(p){
 // your pick record at a glance: hit rate ring, totals, current streak and the latest picks
 function profilePicksHTML(){
   const settled = S.picks.filter(p => p.result).sort((a, b) => new Date(a.date) - new Date(b.date)), won = settled.filter(p => p.result === 'won').length, open = S.picks.length - settled.length;
-  let other = 0; try { other = Object.keys(JSON.parse(localStorage.getItem('fl.sidepicks') || '{}')).length } catch {}
+  let other = 0; try { other = Object.keys(JSON.parse(localStorage.getItem('fl.sidepicks') || '{}')).length } catch { /* storage blocked (private browsing): carry on without it */ }
   if (!S.picks.length && !other) return `<section class="pf-sec pf-rec"><h5>Your picks</h5><p class="pf-empty">No picks yet. Open any game's Prediction tab and tap a side to start your record.</p></section>`;
   const rate = settled.length ? won / settled.length : 0, C = 2 * Math.PI * 30;
   let streak = 0; for (let i = settled.length - 1; i >= 0 && settled[i].result === settled[settled.length - 1].result; i--) streak++;
@@ -4106,7 +4106,7 @@ function renderProfile(){
       ${me ? `<div class="pf-foot"><button class="btn ghost" data-act="logout">Log out</button>
         <button class="linkbtn pf-delete" data-page="account" data-arg="data" data-act="pfclose">Delete account</button></div>` : ''}
     </div>`;
-  if (keep && $(keep)) { $(keep).focus(); if (caret != null && $(keep).setSelectionRange) try { $(keep).setSelectionRange(caret, caret) } catch {} }
+  if (keep && $(keep)) { $(keep).focus(); if (caret != null && $(keep).setSelectionRange) try { $(keep).setSelectionRange(caret, caret) } catch { /* this element can't take that here: nothing to do */ } }
 }
 let pfT;
 async function profileSearch(kind, q){
@@ -4118,7 +4118,7 @@ async function profileSearch(kind, q){
       const d = await cj(`https://site.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(q)}&type=${kind === 'team' ? 'team' : 'player'}&sport=soccer&limit=6`);
       if (kind === 'team') S.prof.resT = (d.items || []).map(t => ({ id: t.id, name: t.displayName, lg: t.defaultLeagueSlug || t.league, lgName: LG[t.defaultLeagueSlug]?.name || '', logo: t.logos?.[0]?.href || imgTeam(t.displayName) }));
       else S.prof.resP = (d.items || []).map(p => ({ id: p.id, name: p.displayName, team: (p.teamRelationships?.[0]?.displayName || '').replace(/\s*\(.*\)$/, ''), photo: '' }));
-    } catch {}
+    } catch (e) { window.flLog?.('index', e) }
     renderProfile();
   }, 250);
 }
@@ -4157,7 +4157,7 @@ async function profileSubmit(form){
       const tv = (await api('/api/me')).terms;
       const d = await api('/api/auth/signup', { display: $('suName').value || $('suUser').value, username: $('suUser').value, password: $('suPass').value, email: $('suEmail').value, adult: true, terms: tv,
         prefs: { favTeams: S.fav, favPlayers: S.favPlayers, favLeagues: S.favLeagues, color: COLORS[Math.floor(Math.random() * COLORS.length)] } });
-      try { sessionStorage.setItem('fl.newAccount', '1') } catch {}
+      try { sessionStorage.setItem('fl.newAccount', '1') } catch { /* storage blocked (private browsing): carry on without it */ }
       adoptUser(d.user); toast(`Profile created. Check ${d.user.email} for a link to confirm your email.`);
     } else if (form.id === 'editForm') {
       const d = await api('/api/me/prefs', { display: $('edName').value, bio: $('edBio').value, color: S.me.prefs?.color || COLORS[3] });
@@ -5040,7 +5040,7 @@ async function checkVersion(){
       t.innerHTML = `<span>Floodlight was updated.</span><button class="btn" style="padding:6px 12px;font-size:12px" data-act="reload">Reload</button>`;
       $('toasts').appendChild(t);
     }
-  } catch {}
+  } catch (e) { window.flLog?.('index', e) }
 }
 setInterval(() => { if (!document.hidden) checkVersion() }, 30000);
 (function init(){

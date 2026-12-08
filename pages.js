@@ -19,8 +19,8 @@
     if (d.guard && d.guard(arg) === false) return false;
     if (cur && cur !== name) leave(cur);
     window.flHub?.on?.() && window.flHub.hide();
-    try { S.stack?.length && typeof closeSheet === 'function' && closeSheet(true) } catch (e) {}
-    try { S.rs?.open && typeof closeResearch === 'function' && closeResearch() } catch (e) {}
+    try { S.stack?.length && typeof closeSheet === 'function' && closeSheet(true) } catch (e) { flLog('pages', e) }
+    try { S.rs?.open && typeof closeResearch === 'function' && closeResearch() } catch (e) { flLog('pages', e) }
     const el = host(name); lastFocus = document.activeElement;
     cur = name; root.classList.add('page-on'); root.dataset.page = name; el.hidden = false;
     if (!el.dataset.ready || d.fresh) { d.render(el, arg); el.dataset.ready = '1' }
@@ -87,7 +87,7 @@
   const HLP = { seen: (() => { try { return JSON.parse(localStorage.getItem('fl.help') || '{}') || {} } catch { return {} } })(), open: new Map() };
   const hKey = k => String(k).replace(/[^a-z0-9-]/gi, '');
   function hOpen(k) {
-    if (!HLP.open.has(k)) { HLP.open.set(k, !HLP.seen[k]); if (!HLP.seen[k]) { HLP.seen[k] = 1; try { localStorage.setItem('fl.help', JSON.stringify(HLP.seen)) } catch {} } }
+    if (!HLP.open.has(k)) { HLP.open.set(k, !HLP.seen[k]); if (!HLP.seen[k]) { HLP.seen[k] = 1; try { localStorage.setItem('fl.help', JSON.stringify(HLP.seen)) } catch { /* storage blocked (private browsing): carry on without it */ } } }
     return HLP.open.get(k);
   }
   function hSet(k, on, focus) {

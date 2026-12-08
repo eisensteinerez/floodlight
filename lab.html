@@ -7,7 +7,7 @@
 <script>
 /* The saved theme, set before anything is drawn. Unknown or missing: Night Match. */
 (function(){var T={'night-match':'dark','team-colors':'light','members-club':'dark','aurora-glass':'dark','chrono':'light','stadium-gold':'dark'},t=new URLSearchParams(location.search).get('theme');
-try{if(!T[t])t=localStorage.getItem('floodlight-theme')}catch(e){}if(!T[t])t='night-match';var r=document.documentElement;r.dataset.theme=t;r.dataset.scheme=T[t];
+try{if(!T[t])t=localStorage.getItem('floodlight-theme')}catch(e) { /* storage blocked (private browsing): carry on without it */ }if(!T[t])t='night-match';var r=document.documentElement;r.dataset.theme=t;r.dataset.scheme=T[t];
 document.write('<link rel="stylesheet" id="flFonts" href="/api/lab/fonts.css?theme='+t+'">')})();
 </script>
 <style>
@@ -436,7 +436,7 @@ const APP_ID = '__DISCORD_APP_ID__';
 const QS = new URLSearchParams(location.search);
 const IN_DISCORD = QS.has('frame_id');
 const THEME_SCHEME = { 'night-match': 'dark', 'team-colors': 'light', 'members-club': 'dark', 'aurora-glass': 'dark', chrono: 'light', 'stadium-gold': 'dark' };
-{ let t = QS.get('theme'); if (!THEME_SCHEME[t]) { try { t = localStorage.getItem('floodlight-theme') } catch (e) {} } if (!THEME_SCHEME[t]) t = 'night-match';
+{ let t = QS.get('theme'); if (!THEME_SCHEME[t]) { try { t = localStorage.getItem('floodlight-theme') } catch(e) { /* storage blocked (private browsing): carry on without it */ } } if (!THEME_SCHEME[t]) t = 'night-match';
   document.documentElement.dataset.theme = t; document.documentElement.dataset.scheme = THEME_SCHEME[t] }
 // each theme's own faces, served through this server so they also load inside Discord
 function labTheme(t) { if (!THEME_SCHEME[t]) return; const r = document.documentElement; r.dataset.theme = t; r.dataset.scheme = THEME_SCHEME[t];
@@ -447,11 +447,11 @@ labTheme(document.documentElement.dataset.theme);
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return; if (e.data.flTheme) labTheme(e.data.flTheme); if ('flMotion' in e.data) document.documentElement.dataset.motion = e.data.flMotion || '';
   if (e.data.flLab && typeof openFromPage === 'function') openFromPage(e.data.flLab) });
 addEventListener('storage', e => { if (e.key === 'floodlight-theme' && !QS.get('theme')) labTheme(e.newValue) });
-try { if ((JSON.parse(localStorage.getItem('fl.look') || '{}') || {}).motion === 'reduce') document.documentElement.dataset.motion = 'reduce' } catch (e) {}
+try { if ((JSON.parse(localStorage.getItem('fl.look') || '{}') || {}).motion === 'reduce') document.documentElement.dataset.motion = 'reduce' } catch(e) { /* storage blocked (private browsing): carry on without it */ }
 if (QS.get('embed')) document.body.classList.add('embed');
 const IN_PAGE = QS.get('embed') === 'page' && window.parent !== window;   // inside the site's Lab page, which has its own search bar
 if (IN_PAGE) document.body.classList.add('inpage');
-const tellPage = o => { if (!IN_PAGE) return; try { window.parent.postMessage({ lab: 'state', ...o }, location.origin) } catch (e) {} };
+const tellPage = o => { if (!IN_PAGE) return; try { window.parent.postMessage({ lab: 'state', ...o }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ } };
 const SPORTS = [['nba','NBA'],['wnba','WNBA'],['nfl','NFL'],['nhl','NHL'],['mlb','MLB'],['soccer','Soccer'],['ufc','UFC'],['boxing','Boxing']];
 const FIGHT = new Set(['ufc','boxing']);   // fighters: one fight is one game, no teams, no prop board
 const HERO = { nba:['pts','reb','ast','3pm','pra'], wnba:['pts','reb','ast','3pm','pra'], nfl:['pyd','ryd','reyd','rec','td'], nhl:['goals','ast','pts','sog','toi'],
@@ -461,7 +461,7 @@ const YES = new Set(['win','btts','cs','dd','g1']);
 const BK = { prizepicks:'PP', sleeper:'SL', DraftKings:'DK' }, BOOK = { prizepicks:'PrizePicks', sleeper:'Sleeper' };
 const S = { tab:'player', sport:'nba', pass:'', p:null, k:null, line:null, side:'over', range:'l10', back:10, mode:'bars', opp:'', venue:'all', comp:'all', res:'all', minMin:0, maxMin:0, season:'all', rest:'all',
   sort:{ col:'l10', dir:-1 }, board:{}, drag:null, chartKey:'' };
-const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
 const $ = s => document.querySelector(s);
 const { esc } = flCore;
 const norm = s => String(s || '').normalize('NFKD').replace(/[^\w ]/g, '').toLowerCase().trim();
@@ -481,7 +481,7 @@ const dayLong = iso => new Date(iso).toLocaleDateString(undefined, { weekday: 's
 const tipAttr = html => ` data-tip="${esc(html)}" tabindex="0"`;
 
 if (QS.get('embed') && window.parent !== window) {
-  const tell = () => { try { window.parent.postMessage({ lab: 'height', h: Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) }, location.origin) } catch (e) {} };
+  const tell = () => { try { window.parent.postMessage({ lab: 'height', h: Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ } };
   addEventListener('load', () => { new ResizeObserver(tell).observe(document.querySelector('.wrap')); tell() });
 }
 /* ---------- Discord: the Embedded App handshake (what @discord/embedded-app-sdk sends first) ---------- */
@@ -517,7 +517,7 @@ async function start() {
   if (want.team) load(want.team, 'team');
   else if (want.player) load(want.player, 'player', { stat: QS.get('stat') || '', line: QS.get('line') });
   else render();
-  if (IN_PAGE) try { window.parent.postMessage({ lab: 'ready' }, location.origin) } catch (e) {}
+  if (IN_PAGE) try { window.parent.postMessage({ lab: 'ready' }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ }
 }
 function gate(m) {
   $('#view').innerHTML = `<div class="empty"><div class="beam"></div><h2>The Lab is locked</h2><p>${esc(m)}</p></div>`;
@@ -556,9 +556,9 @@ function home() {
    same feed files (markets.js, edge.js, market.js), reading the board through this page's api(). Either way the
    clock checks (started, not re-verified, ruled out) run again on every draw through market.js gate(). */
 window.flBoardFetch = (url, ms) => api(String(url).replace(/^\/api\/lab\//, ''), ms);
-function FEED() { try { if (window.parent !== window && window.parent.flMarkets?.list) return window.parent.flMarkets } catch (e) {} return window.flMarkets }
-function feedDoc() { try { if (window.parent !== window && window.parent.flMarkets?.list) return window.parent.document } catch (e) {} return document }
-const MK = () => { try { if (window.parent !== window && window.parent.flMarket) return window.parent.flMarket } catch (e) {} return window.flMarket };
+function FEED() { try { if (window.parent !== window && window.parent.flMarkets?.list) return window.parent.flMarkets } catch (e) { window.flLog?.('lab', e) } return window.flMarkets }
+function feedDoc() { try { if (window.parent !== window && window.parent.flMarkets?.list) return window.parent.document } catch (e) { window.flLog?.('lab', e) } return document }
+const MK = () => { try { if (window.parent !== window && window.parent.flMarket) return window.parent.flMarket } catch (e) { window.flLog?.('lab', e) } return window.flMarket };
 const msOf = v => v == null || v === '' ? null : typeof v === 'number' ? (v > 1e11 ? v : v * 1000) : (Date.parse(v) || null);
 // a feed market in the row shape this page draws
 function asRow(p) { return { _p: p, player: p.name, k: p.k, label: p.label, line: p.line, side: p.side, team: p.team, teamName: p.teamName, opp: p.oppName || p.opp, home: p.home,
@@ -580,7 +580,7 @@ async function boardFor(sp, force) {
 // the feed changed anywhere (a game started, a line moved, a player was ruled out): take what is open now and redraw
 try { feedDoc().addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load') return;
   for (const sp of Object.keys(S.board)) S.board[sp] = { ...boardOf(sp, null), error: S.board[sp].error };
-  if (S.tab === 'board') renderBoard(); else if ($('#lhHot')) hotPreview(S.sport) }) } catch (e) {}
+  if (S.tab === 'board') renderBoard(); else if ($('#lhHot')) hotPreview(S.sport) }) } catch (e) { window.flLog?.('lab', e) }
 const dayLabel = t => { const d = new Date(t), n = new Date(); const k = x => x.toDateString(); const tm = new Date(n); tm.setDate(n.getDate() + 1);
   return k(d) === k(n) ? 'Today' : k(d) === k(tm) ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' }) };
 const timeOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -644,7 +644,7 @@ async function load(name, kind, o = {}) {
     const want = p.want && p.stats.some(s => s.k === p.want) ? p.want : p.stats.some(s => s.k === o.stat) ? o.stat : defaultStat();
     pickStat(want, o.line != null && o.line !== '' && !isNaN(+o.line) ? +o.line : null);
     if (S.wantSide) { S.side = S.wantSide; S.wantSide = null; render() }
-    try { window.parent !== window && window.parent.postMessage({ lab: 'loaded', name: p.name, sport: p.sport, kind }, location.origin) } catch {}
+    try { window.parent !== window && window.parent.postMessage({ lab: 'loaded', name: p.name, sport: p.sport, kind }, location.origin) } catch { /* the other frame is gone: nothing to tell it */ }
   } catch (e) { if (seq !== loadSeq) return; S.p = null; $('#msg').innerHTML = ''; notFound(name, kind, e.message) }
 }
 function drawRecent() {
@@ -1148,7 +1148,7 @@ document.addEventListener('pointermove', e => { const c = e.target.closest && e.
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.mini nav a'); if (!a) return; e.preventDefault(); const el = document.getElementById(a.getAttribute('href').slice(1)); if (!el) return;
   const bar = $('#mini').offsetHeight + 8;
   // inside the site, the site page scrolls: ask it to bring this point of the frame under the bar
-  if (VIS != null && window.parent !== window) { try { window.parent.postMessage({ lab: 'scrollTo', y: el.getBoundingClientRect().top - bar }, location.origin) } catch (x) {} }
+  if (VIS != null && window.parent !== window) { try { window.parent.postMessage({ lab: 'scrollTo', y: el.getBoundingClientRect().top - bar }, location.origin) } catch(x) { /* the other frame is gone: nothing to tell it */ } }
   else scrollTo({ top: el.getBoundingClientRect().top + scrollY - ($('.top').offsetHeight + bar), behavior: 'smooth' });
   el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }) });
 start();

@@ -40,7 +40,7 @@
   const urlOf = s => { const p = new URLSearchParams(); if (s.group) p.set('groups', s.group); p.set('limit', '400');
     if (s.week) { p.set('week', s.week); if (s.type) p.set('seasontype', s.type); if (s.season) p.set('dates', s.season) } else if (s.day) p.set('dates', s.day);
     return `${ESPN}${s.path}/scoreboard?${p}` };
-  const emit = rec => { try { document.dispatchEvent(new CustomEvent('fl:schedule', { detail: { key: rec.key } })) } catch (e) {} };
+  const emit = rec => { try { document.dispatchEvent(new CustomEvent('fl:schedule', { detail: { key: rec.key } })) } catch (e) { flLog('schedule', e) } };
   const getJ = u => (typeof getJSON === 'function' ? getJSON(u) : fetch(u).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 
   function weekBounds(d, s) {

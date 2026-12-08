@@ -11,7 +11,7 @@
   const money = (c, cur = 'usd') => new Intl.NumberFormat(undefined, { style: 'currency', currency: cur.toUpperCase() }).format((c || 0) / 100);
   const day = t => t ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(t * 1000)) : '';
   const when = t => t ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t * 1000)) : '';
-  const track = (n, p) => { try { window.flTrack?.(n, p) } catch {} };
+  const track = (n, p) => { try { window.flTrack?.(n, p) } catch { /* usage statistics must never break the page */ } };
   const TABS = [['profile', 'Profile and email'], ['security', 'Sign-in and security'], ['billing', 'Plan and billing'], ['data', 'Your data']];
   const A = { tab: 'profile', el: null, msg: {}, err: {}, bill: null, sess: null, setup: null, codes: null, owner: null, outbox: null, busy: '' };
   const me = () => window.S?.me || null;
@@ -23,7 +23,7 @@
     return d;
   }
   async function refreshMe() {
-    try { const d = await call('/api/me'); if (d.user) { if (typeof adoptUser === 'function') adoptUser(d.user); else S.me = d.user } } catch {}
+    try { const d = await call('/api/me'); if (d.user) { if (typeof adoptUser === 'function') adoptUser(d.user); else S.me = d.user } } catch (e) { flLog('account', e) }
   }
   const say = (k, m) => { A.msg[k] = m; A.err[k] = '' };
   const oops = (k, e) => { A.err[k] = e.message || String(e); A.msg[k] = '' };
@@ -240,7 +240,7 @@
     const q = new URLSearchParams(qs || '');
     A.tab = TABS.some(t => t[0] === tab) || tab === 'owner' ? tab : 'profile';
     if (q.get('session')) {
-      let was = {}; try { was = JSON.parse(sessionStorage.getItem('fl.checkout') || '{}'); sessionStorage.removeItem('fl.checkout') } catch {}
+      let was = {}; try { was = JSON.parse(sessionStorage.getItem('fl.checkout') || '{}'); sessionStorage.removeItem('fl.checkout') } catch { /* storage blocked (private browsing): carry on without it */ }
       try {
         const d = await call('/api/billing/sync', { session: q.get('session'), gift: q.get('gift') === 'done' });
         if (q.get('checkout')) { say('plan', '<strong>Thanks. Your plan is on.</strong> A receipt is on its way to your email.'); track(was.trial ? 'trial_start' : 'subscribe', { plan: d.plan?.plan }) }

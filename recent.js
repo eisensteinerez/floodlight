@@ -11,7 +11,7 @@
    browser only (40 items) and can be cleared from Home. flRecent.open(item) is also how saved boards reopen things. */
 (() => {
   const KEY = 'fl.recentItems', MAX = 40;
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const KINDS = ['player', 'team', 'compare', 'trend', 'pred', 'parlay', 'game', 'filters', 'props', 'note'];
   const ok = x => x && typeof x === 'object' && KINDS.includes(x.kind) && typeof x.key === 'string' && x.key && typeof x.label === 'string' && x.label;
   let R = (store.get(KEY, []) || []).filter(ok);
@@ -70,7 +70,7 @@
         R.unshift({ kind: a.team ? 'team' : 'player', key: `${a.team ? 'team' : 'player'}:${a.sport || ''}:${r.label}`, label: r.label, sub: 'In the Lab', open: { lab: { sport: a.sport, name: a.name || r.label, kind: a.team ? 'team' : 'player' } }, at: r.at || Date.now() }) }
       for (const g of (store.get('fl.recentGames', []) || []).slice(0, 4).reverse()) if (g.key && g.a) R.unshift({ kind: 'game', key: 'game:' + g.key, label: `${g.a} v ${g.b}`, sub: '', open: { game: { sport: g.sport, lg: '', id: g.id } }, at: g.at || Date.now() });
       R = R.filter(ok).sort((a, b) => b.at - a.at).slice(0, MAX); store.set(KEY, R);
-    } catch (e) {}
+    } catch(e) { /* storage blocked (private browsing): carry on without it */ }
     store.set('fl.recentMoved', true);
   }
 })();

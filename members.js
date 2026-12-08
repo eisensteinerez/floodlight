@@ -118,7 +118,7 @@
       ${logCard()}${feedbackCard()}
       ${policyCard()}`;
     const back = keepSel || (M.refocus && !M.ask ? `[data-k="${CSS.escape(M.refocus)}"]` : null); if (back && !M.ask) M.refocus = null;
-    if (back) { const t = host.querySelector(back); if (t) { t.focus({ preventScroll: true }); if (t.id === 'mbQ' && caret != null) try { t.setSelectionRange(caret, caret) } catch (e) {} } }
+    if (back) { const t = host.querySelector(back); if (t) { t.focus({ preventScroll: true }); if (t.id === 'mbQ' && caret != null) try { t.setSelectionRange(caret, caret) } catch(e) { /* this element can't take that here: nothing to do */ } } }
     drawMenu(); drawAsk();
   }
 

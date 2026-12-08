@@ -25,10 +25,10 @@
   let A = read();
   // saving also counts, without any detail, an alert switched on or a line alert added (owner dashboard: alerts created)
   let was = { on: !!A.on, rules: (A.rules || []).length };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)) } catch {}
-    try { document.dispatchEvent(new CustomEvent('fl:alerts')) } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)) } catch { /* storage blocked (private browsing): carry on without it */ }
+    try { document.dispatchEvent(new CustomEvent('fl:alerts')) } catch (e) { flLog('alerts', e) }
     const now = { on: !!A.on, rules: (A.rules || []).length };
-    try { if (now.on && !was.on) window.flTrack?.('alert_create', { kind: 'on' }); if (now.rules > was.rules) window.flTrack?.('alert_create', { kind: 'line' }) } catch (e) {}
+    try { if (now.on && !was.on) window.flTrack?.('alert_create', { kind: 'on' }); if (now.rules > was.rules) window.flTrack?.('alert_create', { kind: 'line' }) } catch(e) { /* usage statistics must never break the page */ }
     was = now };
   const can = () => 'Notification' in window;
   const perm = () => can() ? Notification.permission : 'unsupported';   // 'granted' | 'denied' | 'default' | 'unsupported'
@@ -36,7 +36,7 @@
   const flat = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const fmtL = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
   const sign = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   // what each check last saw, so a change is told once and opening the page never rings
   let ST = store.get('fl.alertState', {}); ST.p = ST.p || {}; ST.pl = ST.pl || {}; ST.e = ST.e || {}; ST.lu = ST.lu || {}; ST.sum = ST.sum || {};
   const saveST = () => store.set('fl.alertState', ST);
@@ -84,7 +84,7 @@
         const r = await fetch(`/api/fm/lineup?date=${ymd}&home=${encodeURIComponent(g.a.full || g.a.name)}&away=${encodeURIComponent(g.b.full || g.b.name)}`, { credentials: 'same-origin' }).then(x => x.ok ? x.json() : null);
         const ok = r && !r.error && r.home?.starters?.length && r.away?.starters?.length && !/predict/i.test(String(r.type || ''));
         if (ok) { ST.lu[g.key] = Date.now(); saveST(); send('lineup', `Lineups confirmed: ${g.a.name} v ${g.b.name}`, `${r.home.formation || ''} v ${r.away.formation || ''}`.trim() || 'Both starting elevens are out.', { link: gameLink(g), tag: 'lu-' + g.key }) }
-      } catch (e) {}
+      } catch (e) { flLog('alerts', e) }
     }
     LU.busy = false;
   }
@@ -329,7 +329,7 @@
   document.addEventListener('click', ev => {
     if (ev.target.closest?.('[data-al-test]')) send('test', 'Test notification from Floodlight', 'If you can read this outside the page, browser notifications work. It is also in your alerts inbox.', { tag: 'test-' + Date.now() });
     if (ev.target.closest?.('[data-al-prev]')) preview(document.getElementById('alPv')?.value || PV.k);
-    if (ev.target.closest?.('[data-al-ask]')) { (async () => { try { await Notification.requestPermission() } catch {} repaint('al-on') })() }
+    if (ev.target.closest?.('[data-al-ask]')) { (async () => { try { await Notification.requestPermission() } catch { /* the browser refused: optional */ } repaint('al-on') })() }
     if (ev.target.closest?.('[data-al-reset]')) { reset(); repaint('al-on') }
     if (ev.target.closest?.('[data-page-home]')) window.flHome?.edit ? window.flHome.edit() : window.flHub?.show?.();
     const r = ev.target.closest?.('[data-al-rule]'); if (r) { const [a, id] = r.dataset.alRule.split(':');
@@ -350,7 +350,7 @@
   const postKey = o => `${o.sport || 'all'}|${flat(o.player || '')}`;
   const postsFor = o => (A.posts || []).find(w => w.on && !w.fired && postKey(w) === postKey(o)) || null;
   function watchPosts(o = {}) { const have = postsFor(o); if (have) return have; const w = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sport: o.sport || 'all', player: o.player || '', on: true, at: Date.now() };
-    A.posts = [...(A.posts || []).filter(x => x.on && !x.fired), w].slice(-40); save(); try { window.flTrack?.('alert_create', { kind: 'post' }) } catch (e) {} setTimeout(checkMarkets, 50); return w }
+    A.posts = [...(A.posts || []).filter(x => x.on && !x.fired), w].slice(-40); save(); try { window.flTrack?.('alert_create', { kind: 'post' }) } catch(e) { /* usage statistics must never break the page */ } setTimeout(checkMarkets, 50); return w }
   function unwatchPosts(o) { const w = typeof o === 'string' ? (A.posts || []).find(x => x.id === o) : postsFor(o || {}); if (!w) return false; A.posts = (A.posts || []).filter(x => x !== w); save(); return true }
   window.flAlerts = { on: () => A.on, card, reset, set, pick: () => false, quiet: quietNow, watchLine, settings: () => ({ ...A }), check: checkMarkets, watchPosts, unwatchPosts, postsFor };
 })();

@@ -11,7 +11,7 @@
   const $ = id => document.getElementById(id);
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const { pct } = flCore, fmt = C.fmt;
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
@@ -30,7 +30,7 @@
   // the draft is kept in this browser, and offered on Home's "Continue researching" while it has picks
   const saveDraft = () => { store.set('fl.parlayDraft', V.draft); const legs = V.draft.legs;
     try { if (legs.length) window.flRecent?.note({ kind: 'parlay', key: 'parlay-draft', label: `Your unfinished ${legs.length}-pick parlay`, sub: legs.slice(0, 2).map(l => l.short || l.text).join(' · '), open: { parlay: true } });
-      else window.flRecent?.drop?.('parlay-draft') } catch (e) {}
+      else window.flRecent?.drop?.('parlay-draft') } catch (e) { flLog('parlays', e) }
     document.dispatchEvent(new CustomEvent('fl:slip', { detail: { legs: legs.length } })) };
 
   /* ---------- following the games ---------- */
@@ -142,7 +142,7 @@
     const a = document.activeElement, k = a?.closest?.('[data-fk]')?.dataset.fk, sel = a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null;
     const form = document.querySelector('#pg-parlays form[data-pyform]'), typed = form ? [form.dataset.pyform, form.name.value, form.odds.value, form.stake.value] : null; fn();
     const f2 = typed && document.querySelector(`#pg-parlays form[data-pyform="${typed[0]}"]`); if (f2) { f2.name.value = typed[1]; f2.odds.value = typed[2]; f2.stake.value = typed[3] }
-    if (k) { const b = [...document.querySelectorAll('#pg-parlays [data-fk]')].find(x => x.dataset.fk === k); b?.focus({ preventScroll: true }); try { if (sel && b && 'selectionStart' in b) b.setSelectionRange(sel[0], sel[1]) } catch (e) {} }
+    if (k) { const b = [...document.querySelectorAll('#pg-parlays [data-fk]')].find(x => x.dataset.fk === k); b?.focus({ preventScroll: true }); try { if (sel && b && 'selectionStart' in b) b.setSelectionRange(sel[0], sel[1]) } catch(e) { /* this element can't take that here: nothing to do */ } }
   }
   function draw() { if (!$('pyMain')) return; keep(() => { drawBuild(); drawMain(); drawSide() }) }
 
@@ -601,7 +601,7 @@
     const title = p.status === 'open' ? `${nameOf(p)}${p.ours0 != null ? ` · ${pct(p.ours0)}% at the start` : ''}` : `${nameOf(p)} · ${p.status === 'won' ? 'Won' : p.status === 'lost' ? 'Lost' : 'Push'}`;
     const cv = mk({ kicker: 'Floodlight · Parlay', title, rows: p.legs.map(l => [l.short || l.text, l.res ? res[l.res] || '' : `${pct(C.start0(l))}%`, l.game || '']),
       foot: [`${plural(n, 'pick')}, locked ${dayOf(p.at)}`, 'Chances are estimates, not a promise of what happens next.'] });
-    try { window.flTrack?.('card_create', { n, kind: 'parlay' }) } catch (e) {}
+    try { window.flTrack?.('card_create', { n, kind: 'parlay' }) } catch(e) { /* usage statistics must never break the page */ }
     cv.toBlob(async b => { if (!b) return; const file = new File([b], 'parlay.png', { type: 'image/png' });
       try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: nameOf(p) }); return } } catch (e) { if (e?.name === 'AbortError') return }
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'parlay.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Saved the parlay as a picture.') }, 'image/png');

@@ -13,7 +13,7 @@
   const $ = id => document.getElementById(id);
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch(e) { /* storage blocked (private browsing): carry on without it */ } } };
   const get = url => flCore.fetchJSON(url, { lenient: true });
   const post = (url, body) => flCore.fetchJSON(url, { body, lenient: true, message: (s, d) => d.error || 'That did not save.' });
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
@@ -221,7 +221,7 @@
     if (window.flAccess && !window.flAccess.has('alerts')) { T.msg = 'Alerts are switched off for your account. Ask your admin for access.'; return }
     T.follows = follows(f) ? T.follows.filter(x => followKey(x) !== followKey(f)) : [...T.follows, f].slice(-200);
     store.set('fl.follows', T.follows);
-    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { follows: T.follows }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) {}
+    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { follows: T.follows }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) { flLog('transfers', e) }
     T.msg = follows(f) ? `Saved. You follow ${f.name}. Floodlight cannot send alerts yet, so you will see these moves here until a way to notify you is added.` : `You no longer follow ${f.name}.`;
   }
   document.addEventListener('fl:me', () => { const mine = window.S?.me?.prefs?.follows; if (Array.isArray(mine) && mine.length) { T.follows = mine; store.set('fl.follows', mine) } });
@@ -330,7 +330,7 @@
     const sport = CHIP[o.lg]; if (!sport) return;
     if (o.lg === 'soccer') return window.flLab?.open({ sport: 'soccer', name: o.name, team: true });
     leaveTo(sport);
-    setTimeout(() => { try { if (o.lg === 'nba' && typeof openBbTeam === 'function') openBbTeam(o.id, 'nba'); else if (o.lg === 'nfl' && typeof openFbTeam === 'function') openFbTeam(o.id, 'nfl'); else if (o.lg === 'mlb' && typeof openBsTeam === 'function') openBsTeam(o.id, 'mlb') } catch (e) {} }, 60);
+    setTimeout(() => { try { if (o.lg === 'nba' && typeof openBbTeam === 'function') openBbTeam(o.id, 'nba'); else if (o.lg === 'nfl' && typeof openFbTeam === 'function') openFbTeam(o.id, 'nfl'); else if (o.lg === 'mlb' && typeof openBsTeam === 'function') openBsTeam(o.id, 'mlb') } catch (e) { flLog('transfers', e) } }, 60);
   }
   async function openPlayerOf(o) {
     const sport = CHIP[o.lg]; if (!sport) return;
@@ -339,10 +339,10 @@
     if (!id) try {   // the ESPN lists name the player but give no id: look the name up in that league
       const d = await (typeof cj === 'function' ? cj : u => fetch(u).then(r => r.json()))(`https://site.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(o.name)}&type=player&limit=8`);
       id = (d.items || []).find(x => (x.league || x.defaultLeagueSlug) === o.lg && norm(x.displayName) === norm(o.name))?.id || '';
-    } catch (e) {}
+    } catch (e) { flLog('transfers', e) }
     if (!id) return window.flLab?.open({ sport: o.lg, name: o.name });   // not found by name: the Lab can still look the player up
     leaveTo(sport);
-    setTimeout(() => { try { if (o.lg === 'nba' && typeof openBbPlayer === 'function') openBbPlayer(String(id), 'nba'); else if (o.lg === 'nfl' && typeof openFbPlayer === 'function') openFbPlayer(String(id), 'nfl'); else if (o.lg === 'mlb' && typeof openBsPlayer === 'function') openBsPlayer(String(id), 'mlb') } catch (e) {} }, 60);
+    setTimeout(() => { try { if (o.lg === 'nba' && typeof openBbPlayer === 'function') openBbPlayer(String(id), 'nba'); else if (o.lg === 'nfl' && typeof openFbPlayer === 'function') openFbPlayer(String(id), 'nfl'); else if (o.lg === 'mlb' && typeof openBsPlayer === 'function') openBsPlayer(String(id), 'mlb') } catch (e) { flLog('transfers', e) } }, 60);
   }
 
   document.addEventListener('click', ev => {
@@ -360,8 +360,8 @@
     if ('twretry' in d) { T.data[T.lg] = null; draw(); return refresh(true) }
     if ('twmarket' in d) { leaveTo('soccer'); return setTimeout(() => typeof openMarket === 'function' && openMarket(), 60) }
     if (d.twfollow) { let f; try { f = JSON.parse(d.twfollow) } catch (e) { return } toggleFollow(f); if (window.flPages?.current?.() === 'transfers') { draw(); keep(`[data-twfollow='${CSS.escape(d.twfollow)}']`) } return }
-    if (d.twteam) { try { openTeamOf(JSON.parse(d.twteam)) } catch (e) {} return }
-    if (d.twplayer) { try { openPlayerOf(JSON.parse(d.twplayer)) } catch (e) {} return }
+    if (d.twteam) { try { openTeamOf(JSON.parse(d.twteam)) } catch(e) { /* not valid JSON: keep the default */ } return }
+    if (d.twplayer) { try { openPlayerOf(JSON.parse(d.twplayer)) } catch(e) { /* not valid JSON: keep the default */ } return }
     if (d.twdrm) { T.dateOpen = true; post('/api/admin/transfers/dates', { op: 'remove', id: d.twdrm }).then(r => { T.dates = r.dates || []; T.dateMsg = 'Removed.' }).catch(e => { T.dateMsg = e.message }).then(draw) }
   });
   // a mistake in a move goes to the owners' feedback list (Members page), with the sentence it came from
@@ -593,7 +593,7 @@
     if (window.flAccess && !window.flAccess.has('alerts')) return { error: 'Alerts are switched off for your account. Ask your admin for access.' };
     T.follows = follows(f) ? T.follows.filter(x => followKey(x) !== followKey(f)) : [...T.follows, f].slice(-200);
     store.set('fl.follows', T.follows);
-    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { follows: T.follows }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) {}
+    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { follows: T.follows }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) { flLog('transfers', e) }
     return { on: follows(f) };
   }
   window.flTransfers = { latest, movesCard, moves, openMove, showMove, LEAGUES, status, follow: followPlayer, following: follows, _read: { fromEspn, fromEvents, fromMlb, fromSoccer } };

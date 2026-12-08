@@ -70,7 +70,7 @@
   const say = t => { const s = document.getElementById('rfSay'); if (s) { s.textContent = ''; setTimeout(() => { s.textContent = t }, 30) } };
   document.addEventListener('click', async ev => {
     const a = ev.target.closest?.('[data-rf]')?.dataset.rf; if (!a) return;
-    if (a === 'signin') { try { S.prof.mode = 'login' } catch {} return typeof openProfile === 'function' && openProfile() }
+    if (a === 'signin') { try { S.prof.mode = 'login' } catch (e) { flLog('referrals', e) } return typeof openProfile === 'function' && openProfile() }
     if (a === 'reload') { V.err = ''; window.flPages.redraw('invite'); return load() }
     if (!V.data) return;
     const url = link(V.data.code);
@@ -79,7 +79,7 @@
       catch { const i = document.getElementById('rfUrl'); i.focus(); i.select(); say('Press Ctrl+C or Cmd+C to copy the selected link.') }
       window.flTrack?.('invite_copy');
     }
-    if (a === 'share') { try { await navigator.share({ title: 'Floodlight', text: 'Research every game in one place.', url }); window.flTrack?.('share', { kind: 'invite' }) } catch {} }
+    if (a === 'share') { try { await navigator.share({ title: 'Floodlight', text: 'Research every game in one place.', url }); window.flTrack?.('share', { kind: 'invite' }) } catch { /* usage statistics must never break the page */ } }
     if (a === 'recap' && window.flShare && V.recap) {
       const w = V.recap.thisWeek || {};
       window.flShare.share({ kicker: 'My week on Floodlight', title: `${(w.search || 0) + (w.player_open || 0)} research moves this week`, file: 'weekly-recap',

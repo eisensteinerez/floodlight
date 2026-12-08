@@ -156,6 +156,6 @@
       ${sec('Fight history', o.historySub || '', hist, 'fgt-histc')}${o.source ? `<p class="lb fgt-src">${o.source}</p>` : ''}`;
     return { hero, body, gold };
   }
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-fgtlab]'); if (b) { try { window.flLab?.open(JSON.parse(b.dataset.fgtlab)) } catch (x) {} } });
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-fgtlab]'); if (b) { try { window.flLab?.open(JSON.parse(b.dataset.fgtlab)) } catch(x) { /* not valid JSON: keep the default */ } } });
   window.flFighter = { page, belt, miniBelt, defs };
 })();

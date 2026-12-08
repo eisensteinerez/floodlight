@@ -39,7 +39,7 @@
 
   /* picks for sports that keep no pick list of their own: remembered in this browser, and counted in the community split */
   const mine = { all: (() => { try { return JSON.parse(localStorage.getItem('fl.sidepicks') || '{}') } catch { return {} } })(),
-    get(k) { return this.all[k] }, set(k, v) { if (v) this.all[k] = v; else delete this.all[k]; const ks = Object.keys(this.all); if (ks.length > 400) delete this.all[ks[0]]; try { localStorage.setItem('fl.sidepicks', JSON.stringify(this.all)) } catch {} } };
+    get(k) { return this.all[k] }, set(k, v) { if (v) this.all[k] = v; else delete this.all[k]; const ks = Object.keys(this.all); if (ks.length > 400) delete this.all[ks[0]]; try { localStorage.setItem('fl.sidepicks', JSON.stringify(this.all)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
 
   /* turn a sport's plain-sentence reasons into factor cards */
   const KIND = [[/\b(at home|home (court|ice|field|advantage)|on the road|neutral)\b/i, 'home', 'Home advantage'], [/\b(market|books?|sportsbooks?|kalshi|odds|traders|line|priced?)\b/i, 'market', 'The market'],

@@ -8,7 +8,7 @@
   const $ = id => document.getElementById(id);
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
   const LAB_SPORTS = new Set(['nba', 'wnba', 'nfl', 'nhl', 'mlb', 'soccer', 'ufc', 'boxing']);
   const SPORT_NAME = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer', ufc: 'UFC', boxing: 'Boxing', tennis: 'Tennis' };
@@ -23,7 +23,7 @@
   const frame = () => $('labFrame');
 
   const can = f => { try { return window.flPlan?.can?.(f) ?? true } catch (e) { return true } };
-  const track = (ev, o) => { try { window.flTrack?.(ev, o) } catch (e) {} };
+  const track = (ev, o) => { try { window.flTrack?.(ev, o) } catch(e) { /* usage statistics must never break the page */ } };
   /* ---------- saved boards: archived ones step aside, the free plan keeps one board ---------- */
   const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);   // unique even for two boards made in the same millisecond
   const live = () => L.boards.filter(b => !b.archived);
@@ -214,7 +214,7 @@
   function setEngine(e) {
     L.engine = e; const ws = $('labWs'); if (!ws) return;
     ws.hidden = !e; $('labFrameBox').hidden = e !== 'lab'; $('labClassic').hidden = e !== 'classic'; $('labTool').hidden = !['compare', 'trends', 'props'].includes(e);
-    if (e !== 'classic') { try { typeof closeResearch === 'function' && S.rs.open && closeResearch() } catch (x) {} }
+    if (e !== 'classic') { try { typeof closeResearch === 'function' && S.rs.open && closeResearch() } catch (x) { flLog('labpage', x) } }
     drawStart(); drawHead();
   }
   /* The four tools are tabs: one workspace below them, and only one tool in it at a time. With a player or team open
@@ -291,7 +291,7 @@
     if (k === 'combo') return openTools('compare', {});
     if (k === 'book') return openTools('props', {});   // the old sportsbook prop board is Prop Explorer, on the verified feed
     if (k === 'teamprops') return openClassic({ tab: 'team' });
-    if (k === 'browse') { openClassic({ tab: 'player' }); try { S.rs.browse = { ...(S.rs.browse || {}), open: true, sport: S.rs.sport }; document.querySelector('#rs [data-rs="browse"]')?.click() } catch (e) {} return }
+    if (k === 'browse') { openClassic({ tab: 'player' }); try { S.rs.browse = { ...(S.rs.browse || {}), open: true, sport: S.rs.sport }; document.querySelector('#rs [data-rs="browse"]')?.click() } catch (e) { flLog('labpage', e) } return }
     openClassic({ tab: 'player' });
   }
 
@@ -323,7 +323,7 @@
   }
   function saveBoards(note) {
     store.set('fl.labBoards', L.boards);
-    try { if (S.me && typeof api === 'function') api('/api/me/prefs', { boards: L.boards.slice(0, 30) }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) {}
+    try { if (S.me && typeof api === 'function') api('/api/me/prefs', { boards: L.boards.slice(0, 30) }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) { flLog('labpage', e) }
     reshare(); drawBoards(); drawBoardsPage(); if (note) say(note);
   }
   function say(t) { const a = $('announce'); if (a) { a.textContent = ''; setTimeout(() => { a.textContent = t }, 30) } }
@@ -357,7 +357,7 @@
   const gone = () => store.get('fl.labBoardsGone', []).filter(g => Date.now() - g.at < 60 * 864e5);
   document.addEventListener('fl:me', () => { try { const mine = S.me?.prefs?.boards; if (Array.isArray(mine) && mine.length) { const by = new Map(), dead = new Set(gone().map(g => g.id)); for (const b of [...mine, ...L.boards]) { const o = by.get(b.id); if (!o || (b.at || 0) > (o.at || 0)) by.set(b.id, b) }
     const merged = [...by.values()].filter(b => b && b.id && Array.isArray(b.items) && !dead.has(b.id)), differs = JSON.stringify(merged) !== JSON.stringify(mine);
-    L.boards = merged; store.set('fl.labBoards', L.boards); if (differs) saveBoards() } else if (S.me && L.boards.length) saveBoards() } catch (e) {} drawBoards(); drawBoardsPage(); if (L.loaded && window.flPages.current() === 'lab') window.flPages.redraw('lab') });
+    L.boards = merged; store.set('fl.labBoards', L.boards); if (differs) saveBoards() } else if (S.me && L.boards.length) saveBoards() } catch(e) { /* storage blocked (private browsing): carry on without it */ } drawBoards(); drawBoardsPage(); if (L.loaded && window.flPages.current() === 'lab') window.flPages.redraw('lab') });
 
   /* ---------- what the workspace says back ---------- */
   addEventListener('message', ev => {
@@ -382,7 +382,7 @@
   }
   let scrollF = 0;
   const tellScroll = () => { scrollF = 0; const f = $('labFrame'); if (!f || !L.ready || L.engine !== 'lab' || $('labFrameBox')?.hidden) return;
-    try { f.contentWindow.postMessage({ flScroll: Math.round(siteTop() - f.getBoundingClientRect().top) }, location.origin) } catch (e) {} };
+    try { f.contentWindow.postMessage({ flScroll: Math.round(siteTop() - f.getBoundingClientRect().top) }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ } };
   addEventListener('scroll', () => { if (!scrollF) scrollF = requestAnimationFrame(tellScroll) }, { passive: true });
   addEventListener('resize', () => { if (!scrollF) scrollF = requestAnimationFrame(tellScroll) });
   document.addEventListener('fl:theme', () => { const f = frame(); if (L.ready && f?.contentWindow) f.contentWindow.postMessage({ flTheme: root.dataset.theme, flMotion: root.dataset.motion || '' }, location.origin) });
@@ -397,7 +397,7 @@
     if (L.hits && !t.closest('.lab-bar')) closeHits();
     if (!pg.contains(t)) return;
     const hit = t.closest('[data-labhit]'); if (hit) return choose(flat()[+hit.dataset.labhit]);
-    const o = t.closest('[data-labopen]'); if (o) { if (L.engine === 'compare' && o.dataset.cmpdrag && window.flLabTools) { try { return window.flLabTools.add(JSON.parse(o.dataset.cmpdrag)) } catch (e) {} } let a = {}; try { a = JSON.parse(o.dataset.labopen) } catch (e) {} return open(a) }
+    const o = t.closest('[data-labopen]'); if (o) { if (L.engine === 'compare' && o.dataset.cmpdrag && window.flLabTools) { try { return window.flLabTools.add(JSON.parse(o.dataset.cmpdrag)) } catch(e) { /* not valid JSON: keep the default */ } } let a = {}; try { a = JSON.parse(o.dataset.labopen) } catch(e) { /* not valid JSON: keep the default */ } return open(a) }
     const tl = t.closest('[data-labtool]'); if (tl) return runTool(tl.dataset.labtool);
     const mr = t.closest('[data-labmore]'); if (mr) return more(mr.dataset.labmore);
     const bd = t.closest('[data-labboard]'); if (bd) { const b = L.boards.find(x => x.id === bd.dataset.labboard); return b && openView(b, 0) }
@@ -665,7 +665,7 @@
     compare: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('compare', a.who === 'one' ? { ...a, a: a.a || a.name } : a.a && a.b ? { sport: a.sport, a: a.a, b: a.b, stat: a.stat, statB: a.statB, win: a.win, preset: a.preset, mode: a.mode, venue: a.venue, vs: a.vs } : { sport: a.sport, name: a.name, stat: a.stat }) },
     trends: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('trends', { sport: a.sport, filters: a.filters }) } };
   window.flPages?.add('lab', { title: 'The Lab', render,
-    onShow(el, arg) { if (arg && TOOLS.some(t => t[0] === arg)) setTimeout(() => runTool(arg), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) {} } drawTry(); drawCast(); drawBoards(); if (L.picks == null) loadPicks() } });
+    onShow(el, arg) { if (arg && TOOLS.some(t => t[0] === arg)) setTimeout(() => runTool(arg), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) { flLog('labpage', e) } } drawTry(); drawCast(); drawBoards(); if (L.picks == null) loadPicks() } });
   // old addresses: ?rs=1 and #research land on the Lab
   if (/[?&]rs=/.test(location.search) || location.hash === '#research') setTimeout(() => { history.replaceState(null, '', location.pathname); window.flPages.show('lab') }, 0);
 })();

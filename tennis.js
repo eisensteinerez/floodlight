@@ -442,7 +442,7 @@ async function tnFindPlayer(name, tour, id){
     const k = /\.\s*$/.test(name) ? tnFsKey(name) : (() => { const parts = name.split(' '); return tnKey(parts.slice(1).join(' ') || parts[0], parts[0]) })();
     const hit = (id && P.find(x => x.id === id)) || P.find(x => { const parts = x.name.split(' '); return tnKey(parts.slice(1).join(' '), parts[0]) === k || tnFsKey(x.name) === k }) || P.find(x => (tour === 'wta' ? /women/i : /men/i).test(x.gender || '')) || P[0];
     if (hit) return openTnPlayer(hit.id, hit.slug);
-  } catch {}
+  } catch (e) { flLog('tennis', e) }
   alert(`Couldn't find ${name} on Flashscore.`);
 }
 async function tnPlayerEspn(v){
@@ -590,15 +590,18 @@ async function tnSearch(q){
   q = q.trim(); if (q.length < 2) { box.hidden = true; return }
   const seq = ++tnSearchSeq;
   box.innerHTML = '<div class="sr-none">Searching…</div>'; box.hidden = false;
-  let P = [];
-  try { P = (await getJSON(`/api/tn/search?q=${encodeURIComponent(q)}`)).players || [] } catch {}
+  let P = [], failed = false;
+  try { P = (await getJSON(`/api/tn/search?q=${encodeURIComponent(q)}`)).players || [] } catch (e) { failed = true; flLog('tennis', e) }
   if (seq !== tnSearchSeq) return;
   const today = Object.values(S.tn.days).flatMap(d => d.events || []).filter(e => `${e.home.name} ${e.away.name}`.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
   let h = '';
   if (P.length) h += `<div class="sr-h">Players</div>` + P.map(x => `<button class="sr" data-tnplayer="${esc(x.id)}" data-tnslug="${esc(x.slug)}"><img class="face espn-shot" src="${esc(x.img || SIL)}" alt="" ${tnFaceErr}><div><strong>${esc(x.name)}</strong><small>${esc([x.country, x.gender].filter(Boolean).join(' · '))}</small></div></button>`).join('');
   if (today.length) h += `<div class="sr-h">Matches</div>` + today.map(e => `<button class="sr" data-tngame="${esc(e.id)}"><div><strong>${esc(e.home.name)} v ${esc(e.away.name)}</strong><small>${esc(tnTour(e).name || '')} · ${e.state === 'in' ? 'Live' : e.state === 'post' ? 'Finished' : e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></div></button>`).join('');
-  box.innerHTML = h || `<div class="sr-none">No tennis players match “${esc(q)}”.</div>`; box.hidden = false;
+  // a search that didn't answer says so, with a retry, instead of "no players match"
+  const down = failed ? `<div class="sr-none" role="status">Player search didn’t answer${h ? ', so only today’s matches are listed' : ''}. <button type="button" class="lk" data-tnsearchretry="${esc(q)}">Try again</button></div>` : '';
+  box.innerHTML = h + down || `<div class="sr-none">No tennis players match “${esc(q)}”.</div>`; box.hidden = false;
 }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-tnsearchretry]'); if (b) tnSearch(b.dataset.tnsearchretry) });
 
 /* ---------- hooks into the main app ---------- */
 (function tnInstall(){
@@ -647,7 +650,7 @@ document.addEventListener('click', ev => {
     savePrefs(); renderSheet(); if (S.sport === 'tennis') tnRail() }
 }, true);
 document.addEventListener('input', ev => { const t = ev.target.closest('[data-tnrq]'); if (!t) return; S.tn.rankQ = t.value; clearTimeout(tnSearchSeq.t); const pos = t.selectionStart;
-  renderTnRank().then(() => { const i = document.querySelector('[data-tnrq]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos) } catch {} } }) });
+  renderTnRank().then(() => { const i = document.querySelector('[data-tnrq]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos) } catch { /* this element can't take that here: nothing to do */ } } }) });
 PFX.on('tennis', () => S.sport === 'tennis' && S.tn.view === 'picks' && renderTnPicks());
 setInterval(() => { if (document.hidden || S.sport !== 'tennis') return;
   const d = S.tn.days[S.tn.off]; if (S.tn.view === 'matches' && d?.events.some(e => e.state === 'in' || (e.state === 'pre' && e.date < Date.now() + 10 * 6e4))) { d.at = 0; renderTennis() }

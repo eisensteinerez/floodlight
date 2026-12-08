@@ -34,7 +34,7 @@
   /* o: { kicker, title, sub, stats: [[label, value, tone]], score: { a, b, sa, sb, status }, notes: [text], foot } */
   async function draw(o) {
     const T = theme();
-    try { await Promise.all([`700 40px ${T.display}`, `600 20px ${T.body}`, T.brandFont].map(f => document.fonts.load(f))) } catch (e) {}
+    try { await Promise.all([`700 40px ${T.display}`, `600 20px ${T.body}`, T.brandFont].map(f => document.fonts.load(f))) } catch (e) { flLog('share', e) }
     const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
     const ctx = c.getContext('2d'); ctx.scale(2, 2); ctx.textBaseline = 'alphabetic';
     // ground, one lamp of the theme's accent from the top left, and a panel

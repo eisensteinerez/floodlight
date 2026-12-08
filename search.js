@@ -277,8 +277,8 @@
   /* Opening a result: close the results, leave Home or any page, open the destination, give it its own address,
      put focus on its heading, empty the box (the query lives on only in recent searches) and offer a way back. */
   function leave() {
-    try { window.flPages?.current?.() && window.flPages.hide() } catch (e) {}
-    try { window.flHub?.on?.() && window.flHub.hide() } catch (e) {}
+    try { window.flPages?.current?.() && window.flPages.hide() } catch (e) { flLog('search', e) }
+    try { window.flHub?.on?.() && window.flHub.hide() } catch (e) { flLog('search', e) }
   }
   const addr = it => { const a = it.attrs || {}, q = new URLSearchParams({ k: it.kind, sp: it.sp || '', id: it.id, t: it.title || '' });
     for (const [k, v] of Object.entries(a)) q.set('a.' + k, v);
@@ -368,8 +368,8 @@
     retireBack(ev); const was = atGo; atGo = location.hash.startsWith('#/go/');
     if (atGo) return replay();
     if (!was) return;
-    try { if (S.stack?.length && typeof closeSheet === 'function') closeSheet(true) } catch (e) {}
-    try { if (document.documentElement.classList.contains('gx-on')) window.flMC?.close() } catch (e) {}
+    try { if (S.stack?.length && typeof closeSheet === 'function') closeSheet(true) } catch (e) { flLog('search', e) }
+    try { if (document.documentElement.classList.contains('gx-on')) window.flMC?.close() } catch(e) { /* this element can't take that here: nothing to do */ }
     const f = G.from; G.from = null;
     if (!location.hash && (f?.hub || !f) && window.flHub && !window.flPages?.current?.()) window.flHub.show();
   });
@@ -495,7 +495,7 @@
     else if (ev.key === 'ArrowRight' && inRes && ev.target.classList.contains('gs-go')) { const a = ev.target.parentElement.querySelector('.gs-act'); if (a) { ev.preventDefault(); a.focus() } }
     else if (ev.key === 'ArrowLeft' && inRes && ev.target.classList.contains('gs-act')) { ev.preventDefault(); ev.target.closest('.gs-row').querySelector('.gs-go').focus() }
     else if (ev.key === 'Enter' && inBox) {
-      ev.preventDefault(); ev.stopImmediatePropagation(); try { clearTimeout(qT) } catch (e) {}
+      ev.preventDefault(); ev.stopImmediatePropagation(); try { clearTimeout(qT) } catch (e) { flLog('search', e) }
       const fresh = G.res && G.res.raw === input.value && !box.hidden;
       if (fresh && rows.length && box.querySelector('.gs-go')) return go(rows[+box.querySelector('.gs-go').dataset.gs]);
       S.q = input.value; run(input.value, true);
@@ -522,11 +522,11 @@
   // a sport switched from anywhere re-ranks open results
   if (typeof setSport === 'function') { const _set = setSport; window.setSport = setSport = function (sp) { const r = _set.apply(this, arguments); if (G.res && !box.hidden) setTimeout(() => draw(G.res), 0); return r } }
   // Home's game list feeds the "Games today" section; make sure it is loading
-  input.addEventListener('focus', () => { try { window.flHub?.games?.().length || window.flHub?.load?.() } catch (e) {} }, { once: true });
+  input.addEventListener('focus', () => { try { window.flHub?.games?.().length || window.flHub?.load?.() } catch (e) { flLog('search', e) } }, { once: true });
 
   // Cmd/Ctrl + K opens this search from anywhere (on phones it fills the screen); pressed again it closes
   function openSearch() {
-    try { window.flShell?.closeMenu?.() } catch (e) {}
+    try { window.flShell?.closeMenu?.() } catch (e) { flLog('search', e) }
     const top = document.querySelector('.top'); if (matchMedia('(max-width:1100px)').matches) { top?.classList.add('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'true') }
     input.focus(); input.select(); if (input.value.trim()) run(input.value, true); else drawEmpty();
   }

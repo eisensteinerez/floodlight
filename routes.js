@@ -21,10 +21,10 @@
   const LAB_TOOLS = ['props', 'compare', 'matchup', 'trends'];
   const OWNED_ELSEWHERE = new Set(['go', 'join']);
   const LG_KEY = { football: 'fl.fbLg', basketball: 'fl.bbLg' };
-  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch(e) { /* storage blocked (private browsing): carry on without it */ } };
   const parse = (h = location.hash) => { const m = /^#\/([a-z0-9-]+)(?:\/([^?]*))?$/.exec(h || ''); return m ? { name: m[1], rest: m[2] ? decodeURIComponent(m[2]) : '' } : null };
   const sportOf = name => SPORTS[name] ? name : SPORT_ALIAS[name] || null;
-  const replace = h => { if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) {} };
+  const replace = h => { if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ } };
 
   /* 1. before anything else reads it: a sport address decides the sport */
   const first = parse();
@@ -40,8 +40,8 @@
   // open a sport address (also used for Back and Forward)
   function openSport(name, rest) {
     const [sp, lg, , label] = SPORTS[name];
-    try { window.flHub?.on?.() && window.flHub.hide() } catch (e) {}
-    try { window.flPages?.current?.() && window.flPages.hide({ fromHash: true }) } catch (e) {}
+    try { window.flHub?.on?.() && window.flHub.hide() } catch (e) { flLog('routes', e) }
+    try { window.flPages?.current?.() && window.flPages.hide({ fromHash: true }) } catch (e) { flLog('routes', e) }
     try {
       if (lg && sp === 'football' && S.fb) { S.fb.lg = lg; S.fb.view = 'games'; put('fl.fbLg', lg) }
       if (lg && sp === 'basketball' && S.bb) { S.bb.lg = lg; S.bb.view = 'games'; put('fl.bbLg', lg) }
@@ -92,10 +92,10 @@
     // replace the empty entry a page just left behind (pages.js pushes it), or a bare first load with no Home on screen;
     // coming from Home it is a step forward, so Back returns to Home
     const fresh = Date.now() - pageLeftAt < 400 || (!location.hash && !hubWasOn);
-    try { if (fresh) history.replaceState(null, '', location.pathname + location.search + want); else history.pushState(null, '', location.pathname + location.search + want) } catch (e) {}
+    try { if (fresh) history.replaceState(null, '', location.pathname + location.search + want); else history.pushState(null, '', location.pathname + location.search + want) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ }
     hubWasOn = false; title(SPORTS[want.slice(2)]?.[3]);
   }
-  function homeShown() { if (sportOf(parse()?.name || '')) { try { history.pushState(null, '', location.pathname + location.search) } catch (e) {} title('') } }
+  function homeShown() { if (sportOf(parse()?.name || '')) { try { history.pushState(null, '', location.pathname + location.search) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ } title('') } }
 
   const table = [
     ...Object.entries(SPORTS).map(([k, [sp, lg, chip, label]]) => ({ address: '#/' + k, opens: `${label} (the ${chip} chip${lg ? `, ${lg} league first` : ''})`, nav: chip, title: label + ' · Floodlight', shareable: true, access: 'live' })),
@@ -104,7 +104,7 @@
     { address: '#/<anything else>', opens: 'Not found page', nav: '', title: 'Page not found · Floodlight', shareable: false, access: 'everyone' },
   ];
   // Back to an empty address: Home, the same as opening the site
-  function home() { try { if (window.flHub && !window.flHub.on() && JSON.parse(localStorage.getItem('fl.hubLanding') ?? 'true') !== false) window.flHub.show() } catch (e) {} }
+  function home() { try { if (window.flHub && !window.flHub.on() && JSON.parse(localStorage.getItem('fl.hubLanding') ?? 'true') !== false) window.flHub.show() } catch(e) { /* storage blocked (private browsing): carry on without it */ } }
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => { const H = window.flHub; if (!H || H._routed) return; const s = H.show; H.show = function () { const r = s.apply(this, arguments); homeShown(); return r }; H._routed = true }, 0));
   window.flRoutes = { home, table, handle, parse, sportOf, sportChosen, homeShown, sportAddress, LAB_TOOLS, SPORTS, PAGE_ALIAS };
 })();

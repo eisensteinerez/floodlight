@@ -56,7 +56,7 @@
     F.open = open; F.gone = off; F.at = now;
     arm();
     if (added.length || changed.length || removed.length || reason === 'load')
-      try { document.dispatchEvent(new CustomEvent('fl:markets', { detail: { sport: only || 'all', reason, added, changed, removed } })) } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('fl:markets', { detail: { sport: only || 'all', reason, added, changed, removed } })) } catch (e) { globalThis.flLog?.('markets', e) }
   }
   /* the next moment something must change by itself: a game starting, a market passing its verification age, midnight */
   function arm() {

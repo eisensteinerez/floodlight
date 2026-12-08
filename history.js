@@ -119,7 +119,7 @@
     inflight = once().then(() => Hs.err ? new Promise(ok => setTimeout(ok, 3000)).then(once) : null).then(() => {
       if (!Hs.err) Hs.at = Date.now();
       Hs.loading = false; inflight = null; draw();
-      try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) { globalThis.flLog?.('history', e) }
       return Hs });
     return inflight;
   }
@@ -250,7 +250,7 @@
           <tbody>${groups.map(r => `<tr><th scope="row">${esc(r.k)}</th><td class="r num">${r.won}–${r.lost}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num">${groupRate(r, by)}</td><td class="r num">${unitsCell(r)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lb">Nothing graded in this group yet.</p>'}</div>
       <p class="lb">${S.waiting ? `${S.waiting} published ${S.waiting === 1 ? 'pick is' : 'picks are'} locked, waiting for ${S.waiting === 1 ? 'its game' : 'their games'} to finish, and not counted yet. ` : ''}Only finished games are graded.</p>${link}</section>`;
   }
-  document.addEventListener('change', ev => { const sel = ev.target.closest?.('[data-hwby]'); if (!sel) return; Hs.wBy = sel.value; try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) {} });
+  document.addEventListener('change', ev => { const sel = ev.target.closest?.('[data-hwby]'); if (!sel) return; Hs.wBy = sel.value; try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) { globalThis.flLog?.('history', e) } });
   document.addEventListener('click', ev => { if (ev.target.closest?.('[data-hw="reload"]')) load(true) });
 
   function breakdown(rows) {

@@ -15,7 +15,7 @@
    A leg that can't be matched to a game or a player is left waiting. It is never guessed. */
 (() => {
   const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const { clamp } = flCore;
   const norm = s => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/gi, ' ').replace(/\b(jr|sr|ii|iii|iv)\b/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   const num = x => { if (x == null || x === '' || x === '--' || x === '-') return null; const n = parseFloat(String(x).replace(/,/g, '')); return isNaN(n) ? null : n };
@@ -669,7 +669,7 @@
   // parlays made before signing in move to the account while none of their games has started
   async function pushLocal() {
     for (const p of P.list.filter(x => x.local && x.status === 'open' && x.legs.every(l => l.start > Date.now()))) {
-      try { const d = await api('/api/parlays', { op: 'add', name: p.name, legs: p.legs, odds: p.odds, stake: p.stake, ours0: p.ours0, market0: p.market0, lo0: p.lo0, hi0: p.hi0, warn: p.warn, edited: p.edited }); P.list = [...d.parlays, ...P.list.filter(x => x.local && x.id !== p.id)]; changed() } catch {}
+      try { const d = await api('/api/parlays', { op: 'add', name: p.name, legs: p.legs, odds: p.odds, stake: p.stake, ours0: p.ours0, market0: p.market0, lo0: p.lo0, hi0: p.hi0, warn: p.warn, edited: p.edited }); P.list = [...d.parlays, ...P.list.filter(x => x.local && x.id !== p.id)]; changed() } catch (e) { globalThis.flLog?.('parlaycore', e) }
     }
   }
   async function add(draft) {

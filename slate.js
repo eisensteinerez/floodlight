@@ -151,7 +151,7 @@
   const startOf = s => { const d = new Date(s); d.setHours(0, 0, 0, 0); return d };
   function checkDay() {
     const k = new Date().toDateString();
-    if (k !== dayKey) { const was = startOf(dayKey); dayKey = k; try { document.dispatchEvent(new CustomEvent('fl:newday', { detail: { was, now: startOf(k) } })) } catch (e) {} }
+    if (k !== dayKey) { const was = startOf(dayKey); dayKey = k; try { document.dispatchEvent(new CustomEvent('fl:newday', { detail: { was, now: startOf(k) } })) } catch (e) { flLog('slate', e) } }
     armDay();
   }
   function armDay() { clearTimeout(dayT); const n = new Date(), m = new Date(n); m.setHours(24, 0, 1, 0); dayT = setTimeout(checkDay, Math.max(1000, m - n)) }

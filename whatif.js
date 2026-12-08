@@ -26,7 +26,7 @@
     runs: opt([['.14', 'Starting pitcher (+14%)'], ['.05', 'Gold Glove fielder (+5%)'], ['.03', 'Key reliever (+3%)']]) };
   const CFG = new Map();      // key -> latest options (functions cannot live in markup)
   const ST = new Map();       // key -> { out:Set, added:[{side,name,share}], fit:{home,away}, roster, loading, view }
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem('fl.wi.' + k) || 'null') } catch { return null } }, set(k, v) { try { localStorage.setItem('fl.wi.' + k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem('fl.wi.' + k) || 'null') } catch { return null } }, set(k, v) { try { localStorage.setItem('fl.wi.' + k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const st = k => { if (!ST.has(k)) { const s = store.get(k) || {}; ST.set(k, { out: new Set(s.out || []), added: s.added || [], fit: s.fit || { home: 100, away: 100 }, view: 'sum' }) } return ST.get(k) };
   const save = k => { const s = ST.get(k); store.set(k, { out: [...s.out], added: s.added, fit: s.fit }) };
 

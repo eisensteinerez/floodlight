@@ -408,9 +408,9 @@
     let sayEl = document.getElementById('lcSay'); if (!sayEl) { sayEl = document.createElement('p'); sayEl.id = 'lcSay'; sayEl.className = 'sr-only'; sayEl.setAttribute('role', 'status'); h.after(sayEl) }
     const line = h.querySelector('.lc-sum')?.textContent.trim() || '';
     if (line && sayEl.textContent !== line) sayEl.textContent = line;
-    if (keep) { const el = h.querySelector(keep); if (el) { el.focus({ preventScroll: true }); if (caret != null && el.setSelectionRange && el.type === 'search') try { el.setSelectionRange(caret, caret) } catch (e) {} } }
+    if (keep) { const el = h.querySelector(keep); if (el) { el.focus({ preventScroll: true }); if (caret != null && el.setSelectionRange && el.type === 'search') try { el.setSelectionRange(caret, caret) } catch(e) { /* this element can't take that here: nothing to do */ } } }
     // the view, for "Continue researching", once both players are in and whenever the view changes
-    const it = cmpItem(); if (it && it.key !== C.noted) { C.noted = it.key; try { window.flRecent?.note(it) } catch (e) {} }
+    const it = cmpItem(); if (it && it.key !== C.noted) { C.noted = it.key; try { window.flRecent?.note(it) } catch (e) { flLog('labtools', e) } }
   }
   function focusSlot(k) { const h = C.host; if (!h) return; if (C[k]?.d) (h.querySelector(`[data-cmp="change"][data-k="${k}"]`))?.focus({ preventScroll: true }); else h.querySelector('#lc-' + k)?.focus({ preventScroll: true }) }
   // search a slot: tonight's players with a line in this sport first, then ESPN's player search for the sport
@@ -423,7 +423,7 @@
       const mine = [...new Map((window.flEdge?.all() || []).filter(p => p.sport === C.sport && p.name.toLowerCase().includes(n)).map(p => [p.name, { name: p.name, sub: [p.teamStatus === 'verified' ? p.teamName || p.team : '', 'line posted today'].filter(Boolean).join(' · '), img: p.photo }])).values()].slice(0, 4);
       let es = [];
       try { const sp = SPORTS.find(s => s[0] === C.sport)[2], d = await (typeof cj === 'function' ? cj : u => fetch(u).then(r => r.json()))(`${ESPN}?query=${encodeURIComponent(q.trim())}&type=player&sport=${sp}&limit=8`);
-        es = (d.items || []).filter(x => C.sport === 'soccer' || (OK_LG[C.sport] || []).includes(x.league || x.defaultLeagueSlug)).map(x => ({ name: x.displayName, sub: [x.teamRelationships?.[0]?.displayName, x.isRetired ? 'retired' : ''].filter(Boolean).join(' · '), img: x.headshot?.href || '' })) } catch (e) {}
+        es = (d.items || []).filter(x => C.sport === 'soccer' || (OK_LG[C.sport] || []).includes(x.league || x.defaultLeagueSlug)).map(x => ({ name: x.displayName, sub: [x.teamRelationships?.[0]?.displayName, x.isRetired ? 'retired' : ''].filter(Boolean).join(' · '), img: x.headshot?.href || '' })) } catch (e) { flLog('labtools', e) }
       if (C.q[k] !== q) return;
       const seen = new Set(), all = [...mine, ...es].filter(x => x.name && !seen.has(x.name.toLowerCase()) && seen.add(x.name.toLowerCase())).slice(0, 7);
       C.hits[k] = all.length ? all : [{ name: q.trim(), sub: `Look up “${q.trim()}” in ${NAME[C.sport]}`, img: '' }]; C.sel[k] = -1; draw();
@@ -458,7 +458,7 @@
       if (ev.key === 'Escape' && hs.length) { ev.preventDefault(); ev.stopPropagation(); C.hits[k] = null; draw() } });
     // drag the line: pointer capture on the handle, live repaint while moving, one full redraw on release
     host.addEventListener('pointerdown', ev => { const hd = ev.target.closest?.('[data-cmphd]'); if (!hd || ev.button > 0) return; ev.preventDefault(); hd.focus({ preventScroll: true });
-      C.drag = { key: hd.dataset.cmphd, el: hd, v: null }; try { hd.setPointerCapture(ev.pointerId) } catch (e) {} hd.classList.add('drag'); dragTo(ev) });
+      C.drag = { key: hd.dataset.cmphd, el: hd, v: null }; try { hd.setPointerCapture(ev.pointerId) } catch (e) { flLog('labtools', e) } hd.classList.add('drag'); dragTo(ev) });
     host.addEventListener('pointermove', ev => { if (C.drag) dragTo(ev) });
     const up = () => { if (!C.drag) return; C.drag = null; draw() };
     host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('lostpointercapture', up);
@@ -483,7 +483,7 @@
     host.addEventListener('dragover', ev => { const z = ev.target.closest('[data-cmpdrop]'); if (!z || !ev.dataTransfer.types.includes('application/x-fl-player')) return; ev.preventDefault(); z.classList.add('over') });
     host.addEventListener('dragleave', ev => ev.target.closest?.('[data-cmpdrop]')?.classList.remove('over'));
     host.addEventListener('drop', ev => { const z = ev.target.closest('[data-cmpdrop]'); if (!z) return; ev.preventDefault(); z.classList.remove('over');
-      try { const p = JSON.parse(ev.dataTransfer.getData('application/x-fl-player')); if (p.sport && p.sport !== C.sport && NAME[p.sport]) { C.sport = p.sport; C.a = C.b = null; C.stat = '' } if (p.stat) C.stat = p.stat; put(z.dataset.cmpdrop, p.name) } catch (e) {} });
+      try { const p = JSON.parse(ev.dataTransfer.getData('application/x-fl-player')); if (p.sport && p.sport !== C.sport && NAME[p.sport]) { C.sport = p.sport; C.a = C.b = null; C.stat = '' } if (p.stat) C.stat = p.stat; put(z.dataset.cmpdrop, p.name) } catch(e) { /* not valid JSON: keep the default */ } });
     // the chart is drawn at the width it has; a new width draws it again
     if (window.ResizeObserver) { let rT = 0; new ResizeObserver(() => { if (Math.abs(host.clientWidth - C.w) < 12 || C.drag) return; clearTimeout(rT); rT = setTimeout(draw, 120) }).observe(host) }
   }
@@ -588,7 +588,7 @@
       ${window.flBoards ? `<button type="button" class="ib tr-save" data-trsave="${id}" aria-label="Save ${esc(p.name)}, ${esc(String(p.label).toLowerCase())}, to a board">${ic('save', 18)}</button>` : ''}
       ${c ? `<p class="tr-ctx ${c.tone}">${c.label ? `<b>${esc(c.label)}</b> ` : ''}<span>${esc(c.why)}</span></p>` : ''}</li>`;
   }
-  const saveF = () => { try { sessionStorage.setItem(FKEY, JSON.stringify(T.f)) } catch (e) {} };
+  const saveF = () => { try { sessionStorage.setItem(FKEY, JSON.stringify(T.f)) } catch(e) { /* storage blocked (private browsing): carry on without it */ } };
   const active = f => Object.keys(FLAB).filter(k => k === 'venue' ? f.venue !== 'all' : !!f[k]);
   const fText = (k, v) => k === 'min' ? `${v}+ games` : k === 'venue' ? (v === 'home' ? 'home games' : 'away games') : k === 'time' ? TIMES.find(t => t[0] === v)?.[1] : k === 'side' ? `${v} runs` : k === 'lg' ? NAME[v] : v;
   let noteT = 0;
@@ -642,15 +642,15 @@
         const sv = ev.target.closest('[data-trsave]'); if (sv) { const it = T.rows[sv.dataset.trsave]; return it && window.flBoards?.offer(it, sv) }
         const cl = ev.target.closest('[data-trclear]'); if (cl) { const k = cl.dataset.trclear; if (k === 'all') T.f = { ...F0, order: T.f.order }; else T.f[k] = F0[k]; if (k === 'sport' || k === 'all') T.f.lg = ''; saveF(); trends(host, {}, T.api); return host.querySelector('#trf-stat, #trQ')?.focus({ preventScroll: true }) }
         if (ev.target.closest('[data-trmore]')) { T.more = !T.more; return trends(host, {}, T.api) }
-        const r = ev.target.closest('[data-tropen]'); if (!r) return; let a = {}; try { a = JSON.parse(r.dataset.tropen) } catch (e) {}
-        try { const it = T.rows[r.dataset.trid]; if (it) window.flRecent?.note(it) } catch (e) {}
+        const r = ev.target.closest('[data-tropen]'); if (!r) return; let a = {}; try { a = JSON.parse(r.dataset.tropen) } catch(e) { /* not valid JSON: keep the default */ }
+        try { const it = T.rows[r.dataset.trid]; if (it) window.flRecent?.note(it) } catch (e) { flLog('labtools', e) }
         T.api?.openPlayer(a) });
       host.addEventListener('change', ev => { const s = ev.target.closest('[data-trf]'); if (!s) return; const k = s.dataset.trf;
         T.f[k] = k === 'min' ? +s.value : s.value; if (k === 'sport') T.f.lg = ''; if (k === 'sport' || k === 'lg') { T.f.stat = ''; T.f.book = ''; T.f.time = '' }
         saveF(); trends(host, {}, T.api);
         // the chosen filters, for "Continue researching" (only once they settle, and only when some are set)
         clearTimeout(noteT); noteT = setTimeout(() => { const a = active(T.f); if (!a.length) return;
-          try { window.flRecent?.note({ kind: 'filters', key: 'trends:' + JSON.stringify(T.f), label: `Trends: ${a.map(k => fText(k, T.f[k])).join(', ')}`, sub: host.querySelector('.tr-count')?.textContent.trim() || '', open: { page: 'trends', filters: { ...T.f } } }) } catch (e) {} }, 1200) });
+          try { window.flRecent?.note({ kind: 'filters', key: 'trends:' + JSON.stringify(T.f), label: `Trends: ${a.map(k => fText(k, T.f[k])).join(', ')}`, sub: host.querySelector('.tr-count')?.textContent.trim() || '', open: { page: 'trends', filters: { ...T.f } } }) } catch (e) { flLog('labtools', e) } }, 1200) });
       host.addEventListener('submit', ev => { if (!ev.target.matches('[data-trask]')) return; ev.preventDefault(); const q = $('trQ').value.trim(); T.q = q; if (q.length > 1) T.api?.openPlayer({ sport: o.sport || 'nba', name: q, mode: 'trend' }) });
     }
     if (loading && !T.waiting) { T.waiting = true; window.flEdge.props(null).catch(() => {}).finally(() => { T.waiting = false; T.tried = true; if (document.contains(host) && !host.hidden) trends(host, o, api) }) }

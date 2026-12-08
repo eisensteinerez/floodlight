@@ -40,7 +40,7 @@
 
   const SRC = new Map();   // id -> { id, name, kind, url, status, err, at, good, bad, until, tries: [times], said }
   const rec = s => { let r = SRC.get(s.id); if (!r) { r = { ...s, good: 0, bad: false, tries: [], said: 0, until: 0 }; SRC.set(s.id, r) } return r };
-  let tick = 0; const changed = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => { paint(); try { document.dispatchEvent(new CustomEvent('fl:feeds')) } catch (e) {} }) };
+  let tick = 0; const changed = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => { paint(); try { document.dispatchEvent(new CustomEvent('fl:feeds')) } catch (e) { flLog('states', e) } }) };
 
   function flFeedErr(source, info = {}) {
     const s = typeof source === 'string' ? (SRC.get(source) || { id: source, name: source }) : source; const r = rec(s);
@@ -72,7 +72,7 @@
       const now = Date.now(); r.tries = r.tries.filter(x => now - x < WINDOW); if (r.tries.length >= BACKOFF.length) return;
       const wait = BACKOFF[r.tries.push(now) - 1];
       setTimeout(() => { r.until = 0; _fetch(url, { credentials: init?.credentials }).then(res => {
-        if (res.ok) { flFeedOk(s, url); try { document.dispatchEvent(new CustomEvent('fl:feedretry', { detail: { id: s.id, ok: true, auto: true } })) } catch (e) {} }
+        if (res.ok) { flFeedOk(s, url); try { document.dispatchEvent(new CustomEvent('fl:feedretry', { detail: { id: s.id, ok: true, auto: true } })) } catch (e) { flLog('states', e) } }
         else { flFeedErr(s, { url, status: res.status }); r.until = Date.now() + REST; later(res.status) } }, () => { flFeedErr(s, { url, error: 'no answer' }); r.until = Date.now() + REST; later(0) }) }, wait);
     };
     return _fetch(input, init).then(res => {
@@ -92,7 +92,7 @@
   function retry(id) {
     const r = SRC.get(id); if (!r?.url) return Promise.resolve(false);
     manual = r.url; r.until = 0;
-    return window.fetch(r.url).then(res => res.ok).catch(() => false).then(ok => { try { document.dispatchEvent(new CustomEvent('fl:feedretry', { detail: { id, ok } })) } catch (e) {} paint(); return ok });
+    return window.fetch(r.url).then(res => res.ok).catch(() => false).then(ok => { try { document.dispatchEvent(new CustomEvent('fl:feedretry', { detail: { id, ok } })) } catch (e) { flLog('states', e) } paint(); return ok });
   }
 
   /* the words for one source, never the upstream's own text */
@@ -186,7 +186,7 @@
     if (ready) { clearTimeout(v._skT); v._skT = 0; queueMicrotask(() => sheet?.removeAttribute('aria-busy')); return false }
     v._sk0 = v._sk0 || Date.now();
     const failed = !!v.err || Date.now() - v._sk0 >= SLOW;
-    if (!failed && !v._skT) v._skT = setTimeout(() => { try { if (S.stack.includes(v) && typeof renderSheet === 'function') renderSheet() } catch (e) {} }, SLOW - (Date.now() - v._sk0) + 50);
+    if (!failed && !v._skT) v._skT = setTimeout(() => { try { if (S.stack.includes(v) && typeof renderSheet === 'function') renderSheet() } catch (e) { flLog('states', e) } }, SLOW - (Date.now() - v._sk0) + 50);
     queueMicrotask(() => sheet?.setAttribute('aria-busy', String(!failed)));
     return failed;
   };

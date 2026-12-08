@@ -92,12 +92,12 @@
   }
   // the buttons: open the research on this line, and the notify switch
   document.addEventListener('click', e => {
-    const op = e.target.closest?.('[data-lcopen]'); if (op) { const p = window.flMarkets?.get?.(op.dataset.lcopen); if (!p) return; try { if (typeof leaveSheet === 'function') leaveSheet() } catch (x) {} return window.flLab?.open?.({ sport: p.sport, name: p.name, kind: 'player', stat: p.k, line: p.line, side: p.side }) }
+    const op = e.target.closest?.('[data-lcopen]'); if (op) { const p = window.flMarkets?.get?.(op.dataset.lcopen); if (!p) return; try { if (typeof leaveSheet === 'function') leaveSheet() } catch (x) { flLog('linecard', x) } return window.flLab?.open?.({ sport: p.sport, name: p.name, kind: 'player', stat: p.k, line: p.line, side: p.side }) }
     const tl = e.target.closest?.('[data-lctell]'); if (!tl) return;
     const w = window.flProfile?.who?.(); if (!w?.lab || !w.name) return;
     const o = { sport: w.lab, player: w.name };
     if (tl.dataset.lctell === 'on') window.flAlerts?.watchPosts(o); else window.flAlerts?.unwatchPosts(o);
-    try { if (typeof renderSheet === 'function') renderSheet() } catch (x) {}
+    try { if (typeof renderSheet === 'function') renderSheet() } catch (x) { flLog('linecard', x) }
     document.querySelector(tl.dataset.lctell === 'on' ? '[data-lctell="off"]' : '[data-lctell="on"]')?.focus();
   });
   window.flLineCard = { card, lines, form };

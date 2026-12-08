@@ -86,7 +86,7 @@ async function bbListOdds(off){
   for (let i = 0; i < spec.length; i += 30) {
     const part = spec.slice(i, i + 30);
     try { const r = await getJSON(`/api/bb/odds?ids=${part.map(x => x.slice(0, 3).join(':')).join(',')}`);
-      for (const [id, , , e] of part) if (r[id] && !(S.bb.odds.get(e.id)?.full && Date.now() - S.bb.odds.get(e.id).at < 120000)) S.bb.odds.set(e.id, { ...r[id], at: Date.now() }) } catch {}
+      for (const [id, , , e] of part) if (r[id] && !(S.bb.odds.get(e.id)?.full && Date.now() - S.bb.odds.get(e.id).at < 120000)) S.bb.odds.set(e.id, { ...r[id], at: Date.now() }) } catch (e) { flLog('basketball', e) }
   }
   return true;
 }

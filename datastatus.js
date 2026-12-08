@@ -261,7 +261,7 @@
     if (ev.target.closest('[data-dsre]')) return load();
     if (ev.target.closest('[data-dsprobe]')) return D.probing ? null : runProbe();
     const rb = ev.target.closest('[data-report]');
-    if (rb) { let f = {}; try { f = JSON.parse(rb.dataset.report) } catch { } return reportDialog(f) }
+    if (rb) { let f = {}; try { f = JSON.parse(rb.dataset.report) } catch { /* not valid JSON: keep the default */ } return reportDialog(f) }
     const rs = ev.target.closest('[data-dsres]');
     if (rs) return fetch('/api/admin/corrections', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'resolve', id: rs.dataset.dsres, outcome: rs.dataset.out }) })
       .then(r => { window.flAdmin?.say?.(r.ok ? 'Report closed.' : 'It wasn’t saved. Try again.'); load() });

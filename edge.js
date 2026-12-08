@@ -55,7 +55,7 @@
      once (marked with its age) while a fresh one loads, and a failed check falls back to it instead of an empty page. */
   const KEEP = 3 * 3600e3;
   const disk = { get(sport) { try { const v = JSON.parse(localStorage.getItem('fl.board.' + sport)); return v && v.d && Date.now() - v.got < KEEP ? v : null } catch { return null } },
-    set(sport, d, got) { try { localStorage.setItem('fl.board.' + sport, JSON.stringify({ got, d })) } catch {} } };
+    set(sport, d, got) { try { localStorage.setItem('fl.board.' + sport, JSON.stringify({ got, d })) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   // at: when the server read the books (it re-reads them at most every 15 minutes). got: when this browser asked.
   /* A prop whose player record is being checked (two rosters, a sportsbook that disagrees, a game the player's team
      isn't in) is held back from every list, Predictions, Home, the Lab and parlays alike, and listed apart with the
@@ -72,7 +72,7 @@
     const promise = get('/api/lab/board?sport=' + encodeURIComponent(sport), 45000).then(d => { const got = Date.now(); disk.set(sport, d, got); return shape(d, sport, got) })
       .catch(e => { const old = (c?.data?.picks ? c.data : null) || kept(sport), err = { error: e.message || 'It did not load.', status: e.status || 0, failedAt: Date.now() };
         return old && old.at ? { ...old, ...err, stale: true } : { sport, picks: [], checked: 0, at: 0, ...err } })
-      .then(data => { cache.set(sport, { at: Date.now(), data }); try { document.dispatchEvent(new CustomEvent('fl:board', { detail: { sport } })) } catch (e) {} return data });
+      .then(data => { cache.set(sport, { at: Date.now(), data }); try { document.dispatchEvent(new CustomEvent('fl:board', { detail: { sport } })) } catch (e) { globalThis.flLog?.('edge', e) } return data });
     cache.set(sport, { at: c?.at || 0, data: c?.data, promise });
     return promise;
   }
@@ -86,7 +86,7 @@
      re-read it recently. A board from an older server (no market ids) falls back to the start-time check alone. */
   const upcoming = (picks, now = Date.now()) => picks.filter(p => p.mid ? window.flMarket?.gate(p, { now }).status === 'open' : p.start && +p.start > now);
   async function props(sports, force, onPart) {
-    const res = await Promise.all((sports || SPORTS.map(s => s[0])).map(s => board(s, force).then(r => { try { onPart?.(r) } catch (e) {} return r })));
+    const res = await Promise.all((sports || SPORTS.map(s => s[0])).map(s => board(s, force).then(r => { try { onPart?.(r) } catch (e) { globalThis.flLog?.('edge', e) } return r })));
     return { picks: upcoming(res.flatMap(r => r.picks)), by: Object.fromEntries(res.map(r => [r.sport, r])), denied: res.length > 0 && res.every(r => r.status === 401 || r.status === 403) };
   }
   // what is in hand for a sport right now: this visit's answer, or the reading kept from the last visit

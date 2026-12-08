@@ -121,7 +121,7 @@
     const a = g.dataset.guide;
     if (a === 'tour') return tour.start(g);
     if (a === 'clear') { const q = document.getElementById('gdQ'); q.value = ''; filter(''); return q.focus() }
-    if (a === 'signin') { try { S.prof.mode = 'login' } catch (e) {} return typeof openProfile === 'function' && openProfile() }
+    if (a === 'signin') { try { S.prof.mode = 'login' } catch (e) { flLog('guide', e) } return typeof openProfile === 'function' && openProfile() }
     if (a === 'search') { window.flPages?.hide(); const s = document.querySelector('header.top .search input'); const b = document.querySelector('.tb-search');
       if (s && s.offsetParent) s.focus(); else b?.click(); }
   });
@@ -179,7 +179,7 @@
         });
       }
       box.hidden = false; draw();
-      try { localStorage.setItem('fl.tour', '1') } catch (e) {}
+      try { localStorage.setItem('fl.tour', '1') } catch(e) { /* storage blocked (private browsing): carry on without it */ }
     }
     function close(leaving) { if (!box || box.hidden) return; box.hidden = true; if (!leaving) back?.focus?.() }
     return { start, close, seen: () => { try { return !!localStorage.getItem('fl.tour') } catch (e) { return true } } };
@@ -187,7 +187,7 @@
   // first visit after signing in (or on an open site): show the tour once
   let offered = false;
   function offer() { if (offered || tour.seen() || window.FL_PREVIEW) return; if (document.querySelector('.flg:not([hidden]),.modal:not([hidden]),[aria-modal="true"]:not([hidden])')) return; offered = true; tour.start(document.getElementById('flDots')) }
-  document.addEventListener('fl:me', () => { try { if (S.me) setTimeout(offer, 900) } catch (e) {} });
+  document.addEventListener('fl:me', () => { try { if (S.me) setTimeout(offer, 900) } catch (e) { flLog('guide', e) } });
 
   window.flTour = tour;
   window.flPages?.add('guide', { title: 'How to use Floodlight', render, onShow, fresh: true });
