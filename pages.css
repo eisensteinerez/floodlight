@@ -223,6 +223,9 @@ html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--fo
 .lab-tool-i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);color:var(--accent)}
 .lab-tool[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow-card)}
 .lab-ws{display:grid;gap:14px;scroll-margin-top:12px;min-width:0}
+/* Prop Explorer on its own page (#/lab/explorer): the Lab's sections step aside, so it is one page with a way back */
+#pg-lab.lab-solo > :not(.lab-ws){display:none!important}
+.lab-back{justify-self:start;min-height:44px}
 .lab-ws[hidden],.lab-frame[hidden],.lab-classic[hidden],.lab-toolws[hidden],.lab-start[hidden]{display:none}
 .lab-ws-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
 .lab-ws-t h2{font-size:clamp(26px,3.2vw,40px);line-height:1.05;outline:0}
