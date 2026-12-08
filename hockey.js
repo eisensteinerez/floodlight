@@ -605,7 +605,7 @@ function hkTeamHero(v, back){
   const name = espn ? t?.displayName : t?.name, logo = espn ? t?.logos?.[0]?.href : t?.logo || S.hk.logos?.[v.id];
   const col = espn && hex(t?.color) && lum(hex(t.color)) > .03 ? hex(t.color) : '#' + fmColor(name || v.id); v.color = col;
   const favId = `hk-${v.lg}-${v.id}`, isFavd = S.fav.some(f => f.id === favId);
-  return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${logo ? `<img class="crest" src="${esc(logo)}" alt="">` : ''}<div><h3>${esc(name || 'Loading…')}</h3>
+  return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${logo ? `<img class="crest" src="${esc(logo)}" alt="">` : ''}<div><h3>${window.flSkel ? flSkel.title(name) : esc(name || '')}</h3>
     <p>${row ? `<span>${row.w}-${row.l}-${row.otl}</span><span>${row.pts} pts</span>` : espn && t?.record?.items?.[0]?.summary ? `<span>${esc(t.record.items[0].summary)}</span>` : ''}${espn && t?.standingSummary ? `<span>${esc(t.standingSummary)}</span>` : row?.group ? `<span>${esc(row.group)}</span>` : ''}<span>${esc(l.name)}</span>${!espn && t?.venue ? `<span>${esc(t.venue)}${t.city ? ', ' + esc(t.city) : ''}</span>` : ''}</p>
     ${name ? `<button class="favbtn" data-hkact="fav" aria-pressed="${isFavd}">${isFavd ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
     ${row?.gp ? `<div class="tiles"><div class="tile"><b class="num">${row.pts}</b><span>Points (${row.ppct.toFixed(3).replace(/^0/, '')})</span></div><div class="tile"><b class="num">${(row.gf / row.gp).toFixed(2)}</b><span>Goals for a game</span></div><div class="tile"><b class="num">${(row.ga / row.gp).toFixed(2)}</b><span>Against a game</span></div><div class="tile"><b class="num">${row.gf - row.ga > 0 ? '+' : ''}${row.gf - row.ga}</b><span>Goal difference</span></div></div>` : ''}</div>`;
@@ -658,9 +658,9 @@ function hkTeamPane(v){
 
 /* ---------- player pages ---------- */
 // ESPN (NHL, college): bio, every stat ESPN keeps by season, game log and splits
-function openHkPlayer(id, lgKey){
+function openHkPlayer(id, lgKey, nameHint){
   const l = HKL[lgKey] || HKL.nhl; if (!id) return;
-  if (viewBlocked({ type: 'hkplayer' })) return; pushView({ type: 'hkplayer', id: String(id), lg: l.key, tab: 'stats' });
+  if (viewBlocked({ type: 'hkplayer' })) return; pushView({ type: 'hkplayer', id: String(id), lg: l.key, tab: 'stats', ...(nameHint ? { hint: nameHint } : {}) });
   const v = S.stack[S.stack.length - 1], re = () => S.stack.includes(v) && renderSheet();
   Promise.allSettled([cj(`${HKW}/${l.path}/athletes/${id}`), cj(`${HKW}/${l.path}/athletes/${id}/stats`), cj(`${HKW}/${l.path}/athletes/${id}/gamelog`), cj(`${HKW}/${l.path}/athletes/${id}/splits`)]).then(([b, s, g, sp]) => {
     v.bio = val(b)?.athlete; v.stats = val(s); v.log = val(g); v.splits = val(sp); if (!v.bio) v.err = true; re() });
@@ -954,3 +954,5 @@ tr.hk-minor td{color:var(--muted)}
 td.hk-l{text-align:left!important;white-space:nowrap}td.hk-l small{color:var(--muted);font-size:12px;margin-left:4px}
 </style>`);
 if (S.sport === 'hockey') { S.stack = []; const sh = $('sheet'); if (sh && !sh.querySelector('.sheet-empty')) { sh.innerHTML = emptySheet(); sh.classList.remove('open') } setTimeout(render, 0) }
+// "Try again" on a player that didn't load opens it again (states.js)
+window.flSkel?.reopen('hkplayer', v => openHkPlayer(v.id, v.lg, v.hint));

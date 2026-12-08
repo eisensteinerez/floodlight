@@ -329,6 +329,7 @@
         // the sport pages listen for clicks on these data attributes; a short-lived button outside the results reuses them as they are
         const b = document.createElement('button'); b.type = 'button'; b.hidden = true;
         for (const [k, v] of Object.entries(a)) b.dataset[k] = v;
+        if (it.title) b.dataset.hint = it.title;   // the name shows at once while the page loads (states.js)
         document.body.appendChild(b); b.click(); b.remove();
       }
     }

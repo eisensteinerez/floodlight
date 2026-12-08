@@ -57,9 +57,17 @@
     for (const r of window.flSched?.all?.() || []) if (r.at && (!last.has(r.spec.path) || last.get(r.spec.path).at < r.at)) last.set(r.spec.path, r);
     for (const [path, r] of last) mine.push({ sport: path, name: `${NAME[path] || path} (this browser)`, state: r.status === 'error' ? 'unavailable' : Date.now() - r.at > 3600e3 ? 'delayed' : 'live',
       at: r.status === 'error' ? null : r.at / 1000, err: r.status === 'error' ? 'didn’t answer' : '' });
-    if (!mine.length) return feeds;
-    return feeds.map(f => f.feed !== 'schedules' ? f : { ...f, sports: [...f.sports, ...mine], state: f.state === 'unknown' ? (mine.every(m => m.state === 'live') ? 'live' : 'partial') : f.state,
-      at: Math.max(f.at || 0, ...mine.map(m => m.at || 0)) || null });
+    if (!mine.length) return withBrowser(feeds);
+    return withBrowser(feeds.map(f => f.feed !== 'schedules' ? f : { ...f, sports: [...f.sports, ...mine], state: f.state === 'unknown' ? (mine.every(m => m.state === 'live') ? 'live' : 'partial') : f.state,
+      at: Math.max(f.at || 0, ...mine.map(m => m.at || 0)) || null }));
+  }
+  /* every outside feed this browser has read (states.js), with the raw error, the address and the last good time */
+  function withBrowser(feeds) {
+    const br = window.flFeeds?.list?.() || []; if (!br.length) return feeds;
+    const at = Math.max(0, ...br.map(r => r.good || 0));
+    return [...feeds, { feed: 'browser', bare: true, label: 'Reads from this browser', state: br.some(r => r.bad) ? (br.every(r => r.bad) ? 'unavailable' : 'partial') : 'live', at: at ? at / 1000 : null,
+      sports: br.map(r => ({ sport: r.id, name: r.name, state: r.bad ? 'unavailable' : 'live', at: r.good ? r.good / 1000 : null,
+        err: r.bad ? `${r.slow ? 'no answer yet' : r.status ? 'HTTP ' + r.status : 'no answer'}${r.detail ? ' · ' + r.detail : ''}${r.url ? ' · ' + r.url : ''}` : '' })) }];
   }
 
   const pill = st => `<span class="ds-st ds-${esc(st)}"><i aria-hidden="true"></i>${esc(STATE[st] || st)}</span>`;
@@ -68,7 +76,7 @@
     const subs = f.sports.filter(s => s.sport !== 'all' || f.sports.length === 1);
     return `<li class="ds-row"><details${f.state === 'partial' || f.state === 'unavailable' ? ' open' : ''}><summary><span class="ds-name"><b>${esc(f.label)}</b><small>${esc(when)}</small></span>${pill(f.state)}</summary>
       <p class="lb">${esc(NOTE[f.state] || '')}</p>
-      ${subs.length ? `<ul class="ds-subs">${subs.map(s => `<li><span>${esc(s.name)} ${esc(f.label.toLowerCase())}: ${s.at ? `updated ${esc(ago(s.at))}` : 'not read yet'}${s.state !== 'live' && s.err ? ` <small class="lb">· ${esc(s.err)}</small>` : ''}</span>${pill(s.state)}</li>`).join('')}</ul>` : ''}</details></li>`;
+      ${subs.length ? `<ul class="ds-subs">${subs.map(s => `<li><span>${esc(s.name)}${f.bare ? '' : ' ' + esc(f.label.toLowerCase())}: ${s.at ? `updated ${esc(ago(s.at))}` : 'not read yet'}${s.state !== 'live' && s.err ? ` <small class="lb">· ${esc(s.err)}</small>` : ''}</span>${pill(s.state)}</li>`).join('')}</ul>` : ''}</details></li>`;
   }
   function rosterBlock(r) {
     if (!r) return '';

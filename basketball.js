@@ -550,7 +550,7 @@ function bbTeamHero(v, back){
   const col = espn && hex(t?.color) && lum(hex(t.color)) > .03 ? hex(t.color) : '#' + fmColor(name || v.id);
   v.color = col;
   const favId = `bb-${v.lg}-${v.id}`, isFavd = S.fav.some(f => f.id === favId);
-  return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${logo ? `<img class="crest" src="${esc(logo)}" alt="">` : ''}<div><h3>${esc(name || 'Loading…')}</h3>
+  return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${logo ? `<img class="crest" src="${esc(logo)}" alt="">` : ''}<div><h3>${window.flSkel ? flSkel.title(name) : esc(name || '')}</h3>
     <p>${row ? `<span>${row.w}-${row.l}</span>` : espn && t?.record?.items?.[0]?.summary ? `<span>${esc(t.record.items[0].summary)}</span>` : ''}${espn && t?.standingSummary ? `<span>${esc(t.standingSummary)}</span>` : row?.group ? `<span>${esc(row.group)}</span>` : ''}<span>${esc(l.name)}</span>${!espn && t?.venue ? `<span>${esc(t.venue)}${t.city ? ', ' + esc(t.city) : ''}</span>` : ''}</p>
     ${name ? `<button class="favbtn" data-bbact="fav" aria-pressed="${isFavd}">${isFavd ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
     ${row ? `<div class="tiles"><div class="tile"><b class="num">${row.w}-${row.l}</b><span>Record</span></div><div class="tile"><b class="num">${bbFix(row.ppg)}</b><span>Points a game</span></div><div class="tile"><b class="num">${bbFix(row.oppg)}</b><span>Allowed a game</span></div><div class="tile"><b class="num">${row.ppg - row.oppg > 0 ? '+' : ''}${bbFix(row.ppg - row.oppg)}</b><span>Point difference</span></div></div>` : ''}</div>`;
@@ -642,9 +642,9 @@ function bbRankIn(pool, id, key, low){
   const n = q.length + (inPool ? 0 : 1);
   return { rank: better + 1, n, pc: Math.round((1 - better / Math.max(1, n - 1)) * 100), qualified: inPool, val: v };
 }
-function openBbPlayer(id, lgKey){
+function openBbPlayer(id, lgKey, nameHint){
   const l = BBL[lgKey] || BBL.nba; if (!id) return;
-  if (viewBlocked({ type: 'bbplayer' })) return; pushView({ type: 'bbplayer', id: String(id), lg: l.key, tab: 'overview' });
+  if (viewBlocked({ type: 'bbplayer' })) return; pushView({ type: 'bbplayer', id: String(id), lg: l.key, tab: 'overview', ...(nameHint ? { hint: nameHint } : {}) });
   const v = S.stack[S.stack.length - 1], re = () => S.stack.includes(v) && renderSheet();
   Promise.allSettled([cj(`${BBW}/${l.path}/athletes/${id}`), cj(`${BBW}/${l.path}/athletes/${id}/stats`), cj(`${BBW}/${l.path}/athletes/${id}/gamelog`), cj(`${BBW}/${l.path}/athletes/${id}/splits`)]).then(([b, s, g, sp]) => {
     v.bio = val(b)?.athlete; v.stats = val(s); v.log = val(g); v.splits = val(sp); if (!v.bio) v.err = true;
@@ -996,3 +996,5 @@ button.fx.bb-fx{width:100%;text-align:left}button.fx.bb-fx:hover{background:var(
 @media (max-width:620px){ .bb-viz{grid-template-columns:1fr} .bb-bh,.bb-br{grid-template-columns:minmax(64px,1fr) 52px 52px minmax(70px,1fr) minmax(70px,1fr);gap:5px;font-size:12px} }
 </style>`);
 if (S.sport === 'basketball') setTimeout(render, 0);
+// "Try again" on a player that didn't load opens it again (states.js)
+window.flSkel?.reopen('bbplayer', v => openBbPlayer(v.id, v.lg, v.hint));

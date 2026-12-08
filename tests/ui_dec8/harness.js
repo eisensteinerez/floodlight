@@ -19,7 +19,9 @@ async function boot() {
     await stub(ctx);
     if (o.role) await ctx.route('**/api/me', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user: { username: 'u', display: 'U', role: o.role, status: 'active', prefs: {} } }) }));
     await ctx.addInitScript(s => { if (!sessionStorage.getItem('dec8.seeded')) { sessionStorage.setItem('dec8.seeded', '1'); localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.sport', JSON.stringify(s)) } }, o.sport || 'basketball');
+    if (o.before) await o.before(ctx);
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
+    if (o.clock) await p.clock.install({ time: o.clock });
     await p.goto(base + hash, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.flHub?.games?.().length > 0, null, { timeout: 15000 }).catch(() => {});
     await p.waitForTimeout(900); return p;
   };
