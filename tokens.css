@@ -286,3 +286,5 @@
   --k-hit-bg:color-mix(in oklab,var(--k-hit) 18%,transparent); --k-miss-bg:color-mix(in oklab,var(--k-miss) 18%,transparent);
   --k-neutral-bg:color-mix(in oklab,var(--text) 8%,transparent);
 }
+/* Chrono's accent is a red close to the miss colour, so its line is drawn in ink: the line never reads as a miss */
+:root[data-theme="chrono"],[data-theme-preview="chrono"]{--k-line:var(--text)}

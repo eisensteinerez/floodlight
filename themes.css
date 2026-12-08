@@ -1181,7 +1181,7 @@ html.own-bar-on body{padding-bottom:76px}
 
 /* small pieces */
 .kit-tag{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:var(--k-r-xs);background:var(--k-neutral-bg);color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font)}
-.kit-tag.is-hit{background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-tag.is-miss{background:var(--k-miss-bg);color:var(--k-miss-ink)}
+.kit-tag:is(.is-hit,.is-hit2){background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-tag:is(.is-miss,.is-miss2){background:var(--k-miss-bg);color:var(--k-miss-ink)}
 .kit-grade{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--k-r-sm);font:var(--k-w-fig) var(--k-fs-md)/1 var(--k-font);background:var(--k-neutral-bg);color:var(--k-ink)}
 .kit-grade.g-A{background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-grade.g-D{background:var(--k-miss-bg);color:var(--k-miss-ink)}
 .kit-fig{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
