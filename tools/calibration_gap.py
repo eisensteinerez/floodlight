@@ -89,7 +89,8 @@ def _read(path):
 def _version(e):
     rc = e.get("receipt") or {}
     first = e.get("first") or {}
-    for v in (e.get("model_version"), rc.get("model_version") if isinstance(rc, dict) else None, first.get("model_version")):
+    mi = e.get("modelInfo") if isinstance(e.get("modelInfo"), dict) else {}   # saved since Prompt 6
+    for v in (mi.get("model_version"), e.get("model_version"), rc.get("model_version") if isinstance(rc, dict) else None, first.get("model_version")):
         if isinstance(v, str) and v:
             return v
     return "Not recorded"

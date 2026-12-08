@@ -1,0 +1,14 @@
+{
+ "nba-points-props": {
+  "model": "props-meter-1",
+  "n": 485,
+  "logLoss": 0.665842,
+  "brier": 0.23658
+ },
+ "nba-moneyline": {
+  "model": "basketball-page-1",
+  "n": 592,
+  "logLoss": 0.609834,
+  "brier": 0.211073
+ }
+}

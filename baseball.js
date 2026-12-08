@@ -290,28 +290,15 @@ function bsBooksProb(books){
 }
 function bsBooksTotal(books){ const ls = (books || []).map(b => b.total?.length ? b.total.reduce((x, y) => Math.abs(1 / y.over - 1 / y.under) < Math.abs(1 / x.over - 1 / x.under) ? y : x).line : null).filter(x => x != null); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : null }
 function bsPredict(e, v){
-  const lg = bsLgRPG(e.lg), H = bsTeamRow(e.lg, e.home.id), A = bsTeamRow(e.lg, e.away.id), K = 20;
-  const off = r => r && r.gp ? (r.rs + lg * K) / (r.gp + K) : lg, def = r => r && r.gp ? (r.ra + lg * K) / (r.gp + K) : lg;
-  const spH = bsSpRA9(v?.sp?.home, lg), spA = bsSpRA9(v?.sp?.away, lg);
-  const prevH = spH != null ? .42 * def(H) + .58 * spH : def(H), prevA = spA != null ? .42 * def(A) + .58 * spA : def(A);
-  const hfa = bsInPlayoffs(e) ? 1.02 : 1.03;
-  let rH = off(H) * prevA / lg * hfa, rA = off(A) * prevH / lg / hfa;
-  rH = Math.min(12, Math.max(1.5, rH)); rA = Math.min(12, Math.max(1.5, rA));
-  const model = rH ** 1.83 / (rH ** 1.83 + rA ** 1.83);
-  const ml = S.odds.get(e.id)?.ml, market = ml?.home && ml?.away ? ml.home.p / (ml.home.p + ml.away.p) : null;
-  const books = bsBooksProb(v?.books), mk = market ?? books;
-  const pH = mk != null ? .6 * mk + .4 * model : model;
-  const pick = pH >= .5 ? 'home' : 'away', top = Math.max(pH, 1 - pH), conf = top >= .64 ? 'Strong' : top >= .555 ? 'Lean' : 'Toss-up';
+  const lg = bsLgRPG(e.lg), H = bsTeamRow(e.lg, e.home.id), A = bsTeamRow(e.lg, e.away.id);
   const o = S.odds.get(e.id), kxT = o?.total?.length ? o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a).line : null;
-  const mkT = kxT ?? bsBooksTotal(v?.books), T = mkT != null ? .6 * mkT + .4 * (rH + rA) : rH + rA;
-  // split the projected total by the win chance, so the projected score always agrees with the pick
-  const share = .5 + (pH - .5) * .55; let hs = Math.round(T * share), as = Math.round(T * (1 - share));
-  if (hs === as) pick === 'home' ? hs++ : as++;
-  if ((hs > as) !== (pick === 'home')) [hs, as] = [as, hs];
+  // the math is in model/baseball.js; this reads the page (starters, books, Kalshi) and passes the inputs
+  const P = flModel.baseball.model({ H, A, lg, spH: bsSpRA9(v?.sp?.home, lg), spA: bsSpRA9(v?.sp?.away, lg), playoffs: bsInPlayoffs(e),
+    ml: o?.ml, books: bsBooksProb(v?.books), kxT, booksT: bsBooksTotal(v?.books) });
   // honest "not ready": without both teams' rows and without a market price the model is only the league average.
   // Kept on purpose: 'none' with a market or bookmaker price still predicts, and bsReasons() says it leans on the market.
-  const st = S.bsb.stand[e.lg], reason = H && A || mk != null ? null : !st ? 'loading' : st.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs';
-  return { ready: !reason, reason, H, A, lg, rH, rA, spH, spA, model, market, books, pH, pick, top, conf, total: T, score: [hs, as], hfa, base: H && A ? 'table' : 'none' };
+  const st = S.bsb.stand[e.lg], reason = H && A || (P.market ?? P.books) != null ? null : !st ? 'loading' : st.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs';
+  return { ready: !reason, reason, ...P };
 }
 function bsReasons(e, P, v){
   const out = [], hn = e.home.name, an = e.away.name, f = (x, d = 2) => x == null ? '–' : x.toFixed(d), pg = (r, k) => r?.gp ? (r[k] / r.gp).toFixed(2) : '–';

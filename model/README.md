@@ -1,0 +1,253 @@
+# Floodlight model package
+
+The probability math the site runs. Every file here is pure: inputs in, numbers out, no page, no stored state. The
+page files (`soccer.js`, `basketball.js`, ...) are thin adapters: they read tables, odds and lineups from the page,
+call these functions, and get the same numbers as before (pinned in `tests/model_pins.json` and
+`tests/predict_pins.json`).
+
+Each file works in the browser (`window.flModel.<sport>`, the `model` bundle, after `core.js`) and in Node
+(`require('./model/<sport>.js')`), so the backtest (`tools/backtest.mjs`) runs the same code the pages run.
+
+## Which model is the source of truth
+
+| Picks | Graded? | Source of truth | Notes |
+|---|---|---|---|
+| Match forecasts: soccer, NFL and college football (and NBA/WNBA on request from Discord) | Yes, `record.json` | **`forecaster.py` on the server** (`model_soccer`, `model_football`) | `record.py` locks the last forecast before kick-off. The page shows the server's forecast whenever it has one (`forecast.js` `fcApplySoccer`, `fcApplyFootball`). |
+| Player props | Yes, `propbook.json` | **`model/props.js`** (the meter) | The Predictions page sends the meter's chance with its version; `propbook.py` locks it. |
+| Page predictions for every other game (basketball, baseball, hockey, tennis, UFC, boxing, and soccer/football without a server forecast) | No | `model/<sport>.js` | Shown on the page only. |
+
+The page's soccer and football models are **not** the same as `forecaster.py`'s. They differ on purpose and were left
+alone, because Prompt 6 may not change any published number:
+
+| | Page (`model/soccer.js`) | Server (`forecaster.py model_soccer`) |
+|---|---|---|
+| Shrinkage | 4 games of league average | 5 games |
+| Home / away | ×1.10 / ×0.92 on expected goals | ×1.12 / ×0.88 on the league mean |
+| Venue split | no | 40% home/away split when both have 2+ games |
+| Form | ±8% to the side's own goals | +12% own, −5% the opponent's |
+| Lineups | strength from the starting XI's value | the same idea, ×0.78–1.03 and +15% leak |
+| Head-to-head | no | ±4% |
+| Score grid | plain Poisson (Dixon-Coles only in the scoreline panel) | Dixon-Coles, rho −0.08 |
+| Market blend | 60% Kalshi | 60% the sportsbook in ESPN's pickcenter |
+
+| | Page (`model/football.js`) | Server (`model_football`) |
+|---|---|---|
+| Strength | points for/against, 2 games of 23 ppg | net points over (gp + 2) × 0.6 |
+| Form | none | 0.12 × the last five margins |
+| Injuries | 0.35 points a player out (up to 6) | by position, quarterback by league value |
+| Blend | 55% market, 25% ESPN FPI, 20% model | the same weights, on margins and chances |
+
+What is tested for parity: the shared primitives (normal curve, Poisson, American odds, margin removal) agree between
+`forecaster.py` and `model/base.js` (`tests/test_model_parity.py`). Bringing the two game models together is a model
+change, so it belongs to the game-models prompt (Prompt 8) and must go through the backtest first.
+
+## Versions
+
+Every model has a `VERSION`, saved with each locked pick (`modelInfo.model_version`):
+
+| File | Version | Server equivalent |
+|---|---|---|
+| `base.js` | `base-1` | |
+| `props.js` | `props-meter-1` | |
+| `soccer.js` | `soccer-page-1` | `soccer-server-1` (`forecaster.MODEL_VERSION`) |
+| `football.js` | `football-page-1` | `football-server-1` |
+| `basketball.js` | `basketball-page-1` | `basketball-server-1` (Discord requests only) |
+| `baseball.js` | `baseball-page-1` | |
+| `hockey.js` | `hockey-page-1` | |
+| `tennis.js` | `tennis-page-1` | |
+| `fight.js` | `fight-page-1` | |
+
+Change the version whenever a change moves a published number.
+
+## What each locked pick saves (Prompt 6)
+
+`modelInfo` on each new prop and match pick, beside the receipt and never inside it (old receipts keep their
+fingerprint; `tests/test_model_ledger.py`): `model_version`, `model_prob` (the model on its own), `market_prob` (the
+market's no-vig chance) with `market_provider` and `market_at`, `blended_prob` (the number shown) and
+`close_market_prob` with `close_at` (the market's last chance before the start). Picks saved before Prompt 6 have no
+`modelInfo`; nothing was backfilled.
+
+## Inputs, formulas and every constant
+
+"Source" says where a number comes from. Most were set by hand when the model was written and have no recorded
+source: they say **TODO: fit**, which means the backtest should test them before anyone trusts them more.
+
+### base.js
+
+| Constant | Value | Source |
+|---|---|---|
+| `phiAS` coefficients | 0.2316419, 0.3989423, 0.3193815, −0.3565638, 1.781478, −1.821256, 1.330274 | Abramowitz and Stegun 26.2.17 (error under 7.5e-8) |
+| `EPS` (log-loss clip) | 1e-6 | the same as `tools/calibration_gap.py` |
+| Calibration buckets | 10, equal width | Prompt 6 |
+| Wilson z | 1.96 | 95% interval |
+
+Distributions (`poisPmf`, `poisCdf`, `Phi`, `erf`) come from `core.js` (Abramowitz and Stegun 7.1.26 for erf).
+
+### props.js (the meter)
+
+Inputs: the player's games, newest first (`v`, `home`, `min`, `opp`), the line, the side, the stat, the next opponent
+and venue. Output: the chance the side comes in, and the projection behind it.
+
+Formula: (1) the hit rate with each game weighted 0.5^(age/10), plus a prior of 1.5 hits in 3; (2) the weighted mean
+and spread, nudged for venue, opponent and minutes, turned into a chance with the normal curve, or a Poisson for low
+whole-number counts; the two are blended by sample size and clamped.
+
+| Constant | Value | Source |
+|---|---|---|
+| Recency half-life | 10 games | TODO: fit |
+| Games used | newest 60 | TODO: fit |
+| Minimum games | 3 (null below) | design |
+| Prior | 1.5 hits in 3 games | TODO: fit |
+| Venue weight | 0.35 of the home/away gap, needs 5+ games | TODO: fit |
+| Opponent weight | 0.08 a game, up to 0.30, needs 2+ games | TODO: fit |
+| Minutes weight | 0.5 of the change, when the last 5 differ 6%+ from the average, needs 10+ games | TODO: fit |
+| "Worth mentioning" | 2% of the base | design (notes only) |
+| Low-count rule | whole numbers, min ≥ 0, mean < 6, variance ≤ 1.6 × mean | TODO: fit |
+| Hit-rate weight | 0.5 (20+ games), 0.42 (10+), 0.3 | TODO: fit |
+| Clamp | 0.02 to 0.98 | design |
+| Confidence | High: 20+ games and 10+ effective; Medium: 10+; Low | design |
+
+### soccer.js (page)
+
+Inputs: the two table rows (`gp`, `gf`, `ga`), every row with games, recent form letters, players out, lineup strength,
+Kalshi's moneyline. Formula: expected goals = league mean × attack × opposing defence (each shrunk toward the mean) ×
+home/away edge, then form, then lineups (or absentees), clamped; a Poisson grid; 60/40 market/model when priced.
+
+| Constant (`C`) | Value | Source |
+|---|---|---|
+| `SHRINK` | 4 games | TODO: fit |
+| `HOME_EDGE`, `AWAY_EDGE` | 1.10, 0.92 | TODO: fit (the server uses 1.12 / 0.88) |
+| `MU_DEFAULT` | 1.35 goals | typical top-flight average; TODO: per league |
+| `FORM_W` | 0.16 (±8%) | TODO: fit |
+| `XI_CUT`, `XI_FLOOR`, `XI_CAP`, `XI_LEAK` | 0.3, 0.8, 1.03, 0.12 | TODO: fit |
+| `OUT_EACH`, `OUT_MAX` | 1.5% a player, up to 5 | TODO: fit |
+| `GOALS_MIN`, `GOALS_MAX`, `GRID` | 0.2, 4.5, 0–8 | design |
+| `MARKET_W`, `MODEL_W` | 0.6, 0.4 | TODO: fit (the calibration-gap report suggests testing more market weight) |
+| `STRONG`, `LEAN` | 0.60, 0.45 | design (labels only) |
+| `DC_RHO` | −0.08 | Dixon and Coles (1997) range; TODO: fit |
+
+### basketball.js (page)
+
+Inputs: table rows (`gp`, `ppg`, `oppg`), the books (`pH`, `spread`, `total`), the league (`hca`, `sd`, `college`,
+`total` from `BB_LEAGUES` in `basketball.js`), AP ranks, ESPN's chance. Formula: margin = shrunk average margins +
+home court + a fading poll bonus; chance = normal curve over the league's sd; 70/30 market/model, then ESPN 20%.
+
+| Constant (`C`) | Value | Source |
+|---|---|---|
+| `SHRINK_GP` | 6 games | TODO: fit |
+| `POLL_PTS`, `POLL_FADE_GP` | 0.35 points a place, fades out by 30 games | TODO: fit |
+| `MARKET_W`, `MODEL_W` | 0.7, 0.3 (chance, margin and total) | TODO: fit |
+| `ESPN_W`, `REST_W` | 0.2, 0.8 | TODO: fit |
+| `TOTAL_DEFAULT` | WNBA 162, NBA 228, other 160 | recent league scoring, set by hand |
+| `STRONG`, `LEAN` | 0.72, 0.60 | design |
+| League `hca` / `sd` | NBA 2.4 / 12.5, WNBA 2.2 / 11.5, CBB 3.2 / 11, WCBB 3.4 / 12.5, Europe 3 / 11–11.5, ... | `BB_LEAGUES` in `basketball.js`; TODO: fit |
+
+### football.js (page)
+
+Inputs: table rows (`w`, `l`, `t`, `pf`, `pa`) or the scoreboard records, the league (`hfa`, `sd`, `college` from
+`FB_LEAGUES`), AP ranks, injury lists, Kalshi's moneyline, ESPN's game summary (sportsbook line, FPI).
+
+| Constant (`C`) | Value | Source |
+|---|---|---|
+| `LEAGUE_AVG`, `SHRINK_GP` | 23 points, 2 games | TODO: per league (the server uses 22.5 NFL, 28 FBS) |
+| `RECORD_PTS` | 20 points per unit of win rate | TODO: fit |
+| `POLL_PTS` | 0.25 a place | TODO: fit |
+| `OUT_PTS`, `OUT_MAX` | 0.35 a player, up to 6 | TODO: fit (the server weighs by position) |
+| `TOTAL_MIN`, `TOTAL_MAX` | 24, 80 | design |
+| `W_MARKET`, `W_FPI`, `W_MODEL` | 0.55, 0.25, 0.20 | the same weights as the server; TODO: fit |
+| `EFF_SD` | 2.5 | TODO: fit |
+| `OU_W`, `OU_MODEL_W` | 0.6, 0.4 | TODO: fit |
+| `STRONG`, `LEAN` | 0.72, 0.58 | design |
+| League `hfa` / `sd` | NFL 1.8 / 13.5, FBS and FCS 3 / 16, D2 and D3 3 / 17, UFL 2 / 14 | `FB_LEAGUES` in `football.js`; TODO: fit |
+
+### baseball.js (page)
+
+Inputs: table rows (`gp`, `rs`, `ra`), league runs a game (`bsLgRPG`, 4.5 when under 20 games), each starter's runs
+allowed a nine (`bsSpRA9` in `baseball.js`: half ERA, half FIP + 3.1, × 1.08, shrunk 35 innings toward the league),
+Kalshi, the books' chance and total.
+
+| Constant (`C`) | Value | Source |
+|---|---|---|
+| `K` | 20 games | TODO: fit |
+| `SP_W`, `TEAM_W` | 0.58, 0.42 | TODO: fit |
+| `HFA`, `HFA_PLAYOFF` | ×1.03, ×1.02 | TODO: fit |
+| `RUNS_MIN`, `RUNS_MAX` | 1.5, 12 | design |
+| `PYTH` | 1.83 | the Pythagenport-style exponent commonly used for MLB |
+| `MARKET_W`, `MODEL_W` | 0.6, 0.4 (chance and total) | TODO: fit |
+| `SHARE` | 0.55 | design (splits the total so the score agrees with the pick) |
+| `STRONG`, `LEAN` | 0.64, 0.555 | design |
+| In `baseball.js`: FIP constant 3.1, runs-to-earned 1.08, 35 innings, league default 4.5 | | FIP constant is the usual league value; the rest TODO: fit |
+
+### hockey.js (page)
+
+| Constant (`C`) | Value | Source |
+|---|---|---|
+| `K` | 10 games | TODO: fit |
+| `MU_MIN_GP` | 20 games before the league mean is used | design |
+| `GOALS_MIN`, `GOALS_MAX`, `GRID` | 0.8, 6, 0–11 | design |
+| `OT_HOME` | a regulation tie goes 52% home | TODO: fit |
+| `MARKET_W`, `MODEL_W` | 0.65, 0.35 | TODO: fit |
+| `TOTAL_MARKET_W`, `TOTAL_MODEL_W` | 0.6, 0.4 | TODO: fit |
+| `STRONG`, `LEAN` | 0.65, 0.565 | design |
+| League `mu` / `hia` | in `HK_LEAGUES` (`hockey.js`) | TODO: fit |
+
+### tennis.js (page)
+
+| Constant (`C`) | Value | Source |
+|---|---|---|
+| `RATING_BASE`, `RATING_PER_LN` | 2000, 110 | about 110 rating points per doubling of the rank; TODO: fit |
+| `ELO_SCALE` | 400 | the Elo curve |
+| `UNKNOWN_X` | an unranked player counts as 1.6 × the level's default rank | TODO: fit |
+| `DEFAULT_RANK` | slam 120, ATP/WTA 110, Challenger 260, ITF 900/800, other 150, junior 900 | TODO: fit |
+| `MODEL_W`, `MARKET_W` | 0.35, 0.65 | TODO: fit |
+| `P_MIN`, `P_MAX` | 0.015, 0.985 | design |
+| Best of 3 / 5 | s²(3 − 2s), s³(10 − 15s + 6s²) | exact, from a per-set chance |
+
+### fight.js (UFC and boxing)
+
+| Constant | Value | Source |
+|---|---|---|
+| UFC `WR_PTS` | 3.2 per unit of (shrunk) win rate | TODO: fit |
+| UFC `EXP_FIGHTS`, `EXP_PTS` | full experience at 25 fights, worth 0.5 | TODO: fit |
+| UFC `AGE_PTS`, `REACH_PTS` | 0.045 a year, 0.03 an inch | TODO: fit |
+| UFC `ROUND_DECAY`, `ROUND_FIRST` | 0.62, 0.38 | TODO: fit |
+| Boxing prior | 2 wins in 4 | TODO: fit |
+| Boxing `KO_LIFT`, `KO_DEFAULT` | 0.18, 0.5 | TODO: fit |
+| Boxing experience | up to 30 fights, / 150 | TODO: fit |
+| Boxing `POWER` | 3 | TODO: fit |
+| Boxing reach | 0.003 a cm, up to ±0.03 | TODO: fit |
+| Boxing clamp | 0.08 to 0.92 | design |
+| Boxing `STRONG`, `LEAN` | 0.70, 0.58 | design |
+
+### Display labels in the page files
+
+Confidence words outside the model files (for example tennis uses `PFX.confOf` in `predfilter.js`) are labels, not
+model inputs.
+
+## Backtest
+
+`tools/backtest.mjs` replays a model walk-forward and scores it (Brier, log loss, accuracy, a 10-bucket calibration
+table, units and ROI at the stored price, the mean closing-line movement) against three baselines: the market's
+no-vig chance, the walk-forward league average, and always the market favourite. A change counts as better only if it
+beats the baselines out of sample on log loss.
+
+```
+node tools/backtest.mjs --sport nba --market points --props propbook.json --logs logs.json [--from 2026-10-01]
+node tools/backtest.mjs --sport nba --market moneyline --games games.json [--from 2026-10-01]
+node tools/backtest.mjs --ledger --record record.json --props propbook.json
+```
+
+Data it needs, and where it comes from:
+
+| Data | Stored today? |
+|---|---|
+| Graded props with line, side, result, first market and price, closing market | Yes: `propbook.json` (and `modelInfo` since Prompt 6) |
+| Graded match forecasts with the model alone, market and shown chance | Yes: `record.json`; the model-alone chance only since Prompt 6 |
+| Player game logs before each pick | Not stored. ESPN keeps them, so they can be rebuilt for any past date; nothing is lost by waiting. |
+| Game results (scores) | Not stored for games without a forecast. ESPN keeps them. |
+| Each game's opening and closing market price | **Was lost after 14 days** (`line_history.json`). Since Prompt 6, `price_archive.json` keeps one row per started game: the books' median no-vig chance at the first reading and the last reading before the start. |
+
+The regression gate (`tests/backtest_gate.test.js`, `model/backtest.config.json`) fails when a run's log loss on the
+stored reference data gets worse than `reports/reference/backtest-reference.json` by more than the tolerance (0.005).
+The reference data is the **synthetic** fixture in `tests/fixtures/backtest` (made by `tools/backtest_fixture.mjs`),
+because this repository holds no production results. It guards the code; it says nothing about real performance.

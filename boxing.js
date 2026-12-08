@@ -199,15 +199,8 @@ function bxTape(v){
     ${v.type === 'bxfight' && (!A.found || !B.found) ? `<p class="srcnote">${[A, B].filter(f => !f.found).map(f => esc(f.name)).join(' and ')} could not be matched to a Wikipedia page, so that corner is blank.</p>` : ''}
     <p class="srcnote">${v.type === 'bxfight' ? 'Records and measurements from Wikipedia. Tap a name for the full profile.' : 'Records and measurements from ESPN.'}</p>`;
 }
-// a plain reading of the two records: win rate, stoppage power and experience. No market, no form.
-function bxPredict(A, B){
-  if (A.wins == null || B.wins == null) return null;
-  const s = f => { const n = f.wins + (f.losses || 0) + (f.draws || 0), wr = (f.wins + 2) / (n + 4), kr = f.ko != null && f.wins ? f.ko / f.wins : .5; return wr * (1 + .18 * kr) * (1 + Math.min(n, 30) / 150) };
-  let p = s(A) ** 3 / (s(A) ** 3 + s(B) ** 3);
-  if (A.reach && B.reach) p += Math.max(-.03, Math.min(.03, (A.reach - B.reach) * .003));
-  p = Math.max(.08, Math.min(.92, p)); const top = Math.max(p, 1 - p);
-  return { pH: p, pick: p >= .5 ? 'home' : 'away', top, conf: top >= .7 ? 'Strong' : top >= .58 ? 'Lean' : 'Toss-up' };
-}
+// a plain reading of the two records: win rate, stoppage power and experience. No market, no form. (model/fight.js)
+function bxPredict(A, B){ return flModel.fight.box(A, B) }
 function bxPredPane(v){
   const [A, B] = bxCorners(v); if (A.loading || B.loading) return '<div class="skel" style="height:300px"></div>';
   const P = bxPredict(A, B); if (!P) return `<div class="note">Not enough on record to call this one: a fight record is missing for at least one corner.</div>`;

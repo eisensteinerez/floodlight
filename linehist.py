@@ -9,6 +9,10 @@ Saved to .floodlight-cache/line_history.json, and to the database copy when one 
 batched: at most one save a minute.
 
 Nothing here is a forecast. It is only what the books posted, and when we read it.
+
+The price archive (Prompt 6): readings go after 14 days, but a backtest needs each game's opening and closing price
+long after. So once a game has started, one small row is kept for it in price_archive.json: the books' median no-vig
+chance for each side at the first reading and at the last reading before the start, and when. Up to 20,000 games.
 """
 import datetime
 import re
@@ -28,14 +32,19 @@ D = {}
 _lock = threading.Lock()
 _hist = {}            # key -> {"sport", "lg", "home", "away", "ko", "pts": [reading, ...]}
 _file = None
+_archive_file = None
+_archive = {}         # key -> {"sport", "lg", "home", "away", "ko", "open": {"t", "home", "draw"?, "away", "books"}, "close": {...}}
+ARCHIVE_MAX = 20000
 _dirty = False
 _saved_at = 0.0
 
 
 def setup(cache_dir, al=None, similar=None):
-    global _file, _hist
+    global _file, _hist, _archive_file, _archive
     _file = Path(cache_dir) / "line_history.json"
     _hist = storage.load(_file, {}) or {}
+    _archive_file = Path(cache_dir) / "price_archive.json"
+    _archive = storage.load(_archive_file, {}) or {}
     D.update(al=al, similar=similar)
     _prune(time.time())
 
@@ -136,9 +145,48 @@ def record(q, b):
     _maybe_save(now)
 
 
+def no_vig(reading):
+    """The books' median no-vig chance for each side to win, from one reading, or None."""
+    rows = []
+    for row in (reading.get("ml") or {}).values():
+        ps = {k: v[0] for k, v in row.items() if isinstance(v, list) and v and isinstance(v[0], (int, float)) and v[0] > 0}
+        if "home" in ps and "away" in ps:
+            s = sum(ps.values())
+            rows.append({k: p / s for k, p in ps.items()})
+    if not rows:
+        return None
+    med = lambda xs: sorted(xs)[len(xs) // 2] if len(xs) % 2 else sum(sorted(xs)[len(xs) // 2 - 1:len(xs) // 2 + 1]) / 2
+    out = {k: round(med([r[k] for r in rows if k in r]), 4) for k in ("home", "draw", "away") if any(k in r for r in rows)}
+    return {"t": reading.get("t"), **out, "books": len(rows)}
+
+
+def _archive_games(now):
+    """One row per game that has started: its opening and closing no-vig prices (call with _lock held)."""
+    for k, g in _hist.items():
+        ko = g.get("ko")
+        if not ko or ko > now:
+            continue
+        pre = [p for p in g.get("pts") or [] if p.get("t", 0) <= ko]
+        o = next((x for x in (no_vig(p) for p in pre) if x), None)
+        c = next((x for x in (no_vig(p) for p in reversed(pre)) if x), None)
+        if o and c:
+            _archive[k] = {x: g.get(x) for x in ("sport", "lg", "home", "away", "ko")} | {"open": o, "close": c}
+    if len(_archive) > ARCHIVE_MAX:
+        for k in sorted(_archive, key=lambda k: _archive[k].get("ko") or 0)[:len(_archive) - ARCHIVE_MAX]:
+            _archive.pop(k)
+
+
+def archive():
+    """The kept opening and closing prices, {key: row}."""
+    with _lock:
+        _archive_games(time.time())
+        return {k: dict(v) for k, v in _archive.items()}
+
+
 def _prune(now):
     cut = now - KEEP_DAYS * 86400
     with _lock:
+        _archive_games(now)   # before any reading is dropped
         for k in list(_hist):
             g = _hist[k]
             g["pts"] = [p for p in g.get("pts") or [] if p.get("t", 0) >= cut]
@@ -152,10 +200,12 @@ def _prune(now):
 _save_lock = threading.Lock()
 
 
-def _write(data):
+def _write(data, arch=None):
     with _save_lock:   # one writer at a time: storage.save goes through a single temporary file
         try:
             storage.save(_file, data)
+            if arch is not None and _archive_file:
+                storage.save(_archive_file, arch)
         except Exception as e:
             print(f"line history: couldn't save: {e}")
 
@@ -168,11 +218,12 @@ def _maybe_save(now, force=False):
     _prune(now)
     with _lock:
         data = {k: {**g, "pts": list(g["pts"])} for k, g in _hist.items()}
+        arch = {k: dict(v) for k, v in _archive.items()}
         _dirty = False
     if force:
-        _write(data)
+        _write(data, arch)
     else:
-        threading.Thread(target=_write, args=(data,), daemon=True, name="line-history-save").start()
+        threading.Thread(target=_write, args=(data, arch), daemon=True, name="line-history-save").start()
 
 
 def flush():

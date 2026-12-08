@@ -296,22 +296,15 @@ function ufcTape(f){
 function ufcPredict(f){
   const A = { ...f.a, ...(ufcAthlete(f.a.id) || {}) }, B = { ...f.b, ...(ufcAthlete(f.b.id) || {}) }, ra = ufcRec(A.rec), rb = ufcRec(B.rec);
   if (!ra || !rb) return null;
-  const wr = r => (r.w + 1) / (r.w + r.l + 2), exp = r => Math.min(1, (r.w + r.l) / 25);
-  let x = (wr(ra) - wr(rb)) * 3.2 + (exp(ra) - exp(rb)) * .5;
-  const age = (A.age && B.age) ? (B.age - A.age) * .045 : 0; x += age;
-  const reach = (ufcInch(A.reach) && ufcInch(B.reach)) ? (ufcInch(A.reach) - ufcInch(B.reach)) * .03 : 0; x += reach;
-  const pA = 1 / (1 + Math.exp(-x));
-  const share = (p, r) => { const k = ufcSplit(p.ko)[0] || 0, s = ufcSplit(p.sub)[0] || 0, w = r.w || 1; return { ko: k / w, sub: s / w, dec: Math.max(0, 1 - (k + s) / w) } };
-  const ma = share(A, ra), mb = share(B, rb), mix = { ko: pA * ma.ko + (1 - pA) * mb.ko, sub: pA * ma.sub + (1 - pA) * mb.sub, dec: pA * ma.dec + (1 - pA) * mb.dec };
-  const t = mix.ko + mix.sub + mix.dec || 1; mix.ko /= t; mix.sub /= t; mix.dec /= t;
-  const fin = 1 - mix.dec, rounds = f.rounds || 3;
-  const rp = Array.from({ length: rounds }, (_, i) => fin * Math.pow(.62, i) * .38 / (1 - Math.pow(.62, rounds))).map(p => p);
-  const why = [];
-  if (Math.abs(wr(ra) - wr(rb)) > .05) why.push({ t: 'Record', x: `${wr(ra) > wr(rb) ? A.name : B.name} wins more often (${ra.w}-${ra.l} against ${rb.w}-${rb.l}).` });
+  // the math is in model/fight.js; this reads the records and passes numbers in
+  const P = flModel.fight.ufc({ ra, rb, ageA: A.age, ageB: B.age, reachA: ufcInch(A.reach), reachB: ufcInch(B.reach),
+    koA: ufcSplit(A.ko)[0], subA: ufcSplit(A.sub)[0], koB: ufcSplit(B.ko)[0], subB: ufcSplit(B.sub)[0], rounds: f.rounds });
+  const { pA, mix, rp } = P, { wrA, wrB, age, reach } = P.parts, why = [];
+  if (Math.abs(wrA - wrB) > .05) why.push({ t: 'Record', x: `${wrA > wrB ? A.name : B.name} wins more often (${ra.w}-${ra.l} against ${rb.w}-${rb.l}).` });
   if (Math.abs(age) > .1) why.push({ t: 'Age', x: `${age > 0 ? A.name : B.name} is ${Math.abs(A.age - B.age)} years younger.` });
   if (Math.abs(reach) > .05) why.push({ t: 'Reach', x: `${reach > 0 ? A.name : B.name} has ${Math.abs(ufcInch(A.reach) - ufcInch(B.reach))}″ more reach.` });
   why.push({ t: 'Finishing', x: `This fight goes the distance about ${Math.round(mix.dec * 100)}% of the time on these two records.` });
-  return { pA, mix, rp, why, A, B };
+  return { pA, mix, rp, why, A, B, version: P.version };
 }
 function ufcPredPane(f){
   const P = ufcPredict(f); if (!P) return `<div class="note">Not enough of a record on one side for a prediction.</div>`;

@@ -260,7 +260,7 @@ function bbStandingsHTML(key, hl = []){
 
 /* ---------- predictions ---------- */
 const bbMainTotal = b => b.total?.length ? b.total.reduce((x, y) => Math.abs(y.over - y.under) < Math.abs(x.over - x.under) ? y : x) : null;
-const bbPhi = x => { const t = 1 / (1 + .2316419 * Math.abs(x)), d = .3989423 * Math.exp(-x * x / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p };
+const bbPhi = flModel.base.phiAS;   // model/base.js
 // consensus from the bookmakers: average no-vig chance of the home win, main spread and total
 function bbMarket(e){
   const books = S.bb.odds?.get(e.id)?.books || [];
@@ -281,26 +281,10 @@ function bbPredict(e){
   const M = bbMarket(e);
   // honest "not ready": both teams need a table row unless the market prices the game (market-led is kept on purpose)
   if ((!H || !A) && M.pH == null) return flCore.notReady(!S.bb.stand[e.lg] ? 'loading' : S.bb.stand[e.lg]?.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs');
-  const rate = r => { if (!r || !r.gp) return 0; const k = r.gp / (r.gp + 6); return (r.ppg - r.oppg) * k };
-  const hca = e.neutral ? 0 : l.hca;
-  // college: an AP Top 25 ranking is worth points while there are only a few games to go on
-  const poll = t => l.college && t.rank ? (26 - t.rank) * .35 * (1 - Math.min(1, ((H?.gp || 0) + (A?.gp || 0)) / 30)) : 0;
-  const model = rate(H) - rate(A) + hca + poll(e.home) - poll(e.away);
-  const lg = (() => { const rows = (S.bb.stand[e.lg]?.groups || []).flatMap(g => g.rows).filter(r => r.gp); return rows.length ? rows.reduce((s, r) => s + r.ppg, 0) / rows.length : null })();
-  const exp = (o, d) => o && d && o.gp ? ((o.ppg + d.oppg) / 2) : lg;
-  let total = (exp(H, A) ?? 0) + (exp(A, H) ?? 0);
-  let pModel = bbPhi(model / l.sd);
-  let pH = pModel, margin = model, src = ['model'];
-  if (M.pH != null) { pH = M.pH * .7 + pModel * .3; src.push('market') }
-  if (M.spread != null) margin = -M.spread * .7 + model * .3;
-  else if (M.pH != null) { // turn the market chance back into a margin
-    let lo = -40, hi = 40; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (bbPhi(mid / l.sd) < pH) lo = mid; else hi = mid } margin = (lo + hi) / 2 }
-  if (M.total != null) total = total ? M.total * .7 + total * .3 : M.total;
-  if (!total) total = l.total || (l.key === 'wnba' ? 162 : l.key === 'nba' ? 228 : 160);
-  const espnP = S.bb.espnPred?.get(e.id); if (espnP != null) { pH = pH * .8 + espnP * .2; src.push('espn') }
-  const top = Math.max(pH, 1 - pH);
-  const sH = Math.round(total / 2 + margin / 2), sA = Math.round(total / 2 - margin / 2);
-  return { ready: true, pH, pModel, market: M.pH, margin, total, score: [sH, sA], pick: pH >= .5 ? 'home' : 'away', top, conf: top >= .72 ? 'Strong' : top >= .6 ? 'Lean' : 'Toss-up', src, H, A, hca, M };
+  // the math is in model/basketball.js; this reads the page and passes the inputs
+  const rows = (S.bb.stand[e.lg]?.groups || []).flatMap(g => g.rows).filter(r => r.gp);
+  const P = flModel.basketball.model({ H, A, M, l, neutral: e.neutral, rankH: e.home.rank, rankA: e.away.rank, rows, espnP: S.bb.espnPred?.get(e.id) ?? null });
+  return { ready: true, ...P, H, A, M };
 }
 function bbReasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, H = P.H, A = P.A;

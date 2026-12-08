@@ -170,14 +170,7 @@ function hkStandingsHTML(key, hl = []){
    average early on), with home ice. A Poisson grid gives regulation results; ties go to overtime and the shootout,
    which the home side wins a little over half the time. Bookmakers (no vig), Kalshi and ESPN's line carry 65%. */
 const hkPois = flCore.poisPmf;
-function hkGrid(lh, la){
-  let reg = { home: 0, draw: 0, away: 0 }, plH = 0, plA = 0; const scores = [], tot = {};
-  for (let i = 0; i <= 11; i++) for (let j = 0; j <= 11; j++) { const p = hkPois(i, lh) * hkPois(j, la);
-    if (i > j) reg.home += p; else if (i === j) reg.draw += p; else reg.away += p;
-    if (i - j >= 2) plH += p; if (j - i >= 2) plA += p; tot[i + j] = (tot[i + j] || 0) + p; scores.push([i, j, p]) }
-  scores.sort((a, b) => b[2] - a[2]);
-  return { reg, pH: reg.home + reg.draw * .52, plH, plA, tot, scores };
-}
+function hkGrid(lh, la){ return flModel.hockey.grid(lh, la) }   // model/hockey.js
 const hkAm2p = a => a == null || isNaN(+a) || !+a ? null : +a < 0 ? -a / (-a + 100) : 100 / (+a + 100);
 function hkMarket(e){
   const books = S.hk.odds.get(e.id)?.books || [];
@@ -198,24 +191,9 @@ function hkPredict(e){
   const l = HKL[e.lg], H = hkRow(e.lg, e.home.id), A = hkRow(e.lg, e.away.id), M = hkMarket(e);
   // honest "not ready": both teams need a table row unless the market prices the game (market-led is kept on purpose)
   if ((!H || !A) && M.pH == null) return flCore.notReady(!S.hk.stand[e.lg] ? 'loading' : S.hk.stand[e.lg]?.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs');
+  // the math is in model/hockey.js; this reads the page and passes the inputs
   const rows = (S.hk.stand[e.lg]?.groups || []).flatMap(g => g.rows).filter(r => r.gp);
-  const gp = rows.reduce((s, r) => s + r.gp, 0), mu = gp > 20 ? rows.reduce((s, r) => s + r.gf, 0) / gp : l.mu, K = 10;
-  const att = r => r?.gp ? ((r.gf || 0) + mu * K) / (r.gp + K) / mu : 1, def = r => r?.gp ? ((r.ga || 0) + mu * K) / (r.gp + K) / mu : 1;
-  const hia = e.neutral ? 1 : l.hia;
-  let lh = mu * att(H) * def(A) * hia, la = mu * att(A) * def(H) / hia;
-  lh = Math.max(.8, Math.min(lh, 6)); la = Math.max(.8, Math.min(la, 6));
-  const G0 = hkGrid(lh, la), pModel = G0.pH, tModel = lh + la;
-  let pH = M.pH != null ? .65 * M.pH + .35 * pModel : pModel;
-  const total = M.total != null ? .6 * M.total + .4 * tModel : tModel;
-  // bend the goal expectations until the grid agrees with the blended chance and total
-  let lo = .3, hi = 3; for (let i = 0; i < 30; i++) { const k = (lo + hi) / 2, s = total / (lh * k + la / k); if (hkGrid(lh * k * s, la / k * s).pH < pH) lo = k; else hi = k }
-  const k = (lo + hi) / 2, s = total / (lh * k + la / k), fh = lh * k * s, fa = la / k * s, G = hkGrid(fh, fa);
-  const pick = pH >= .5 ? 'home' : 'away', top = Math.max(pH, 1 - pH), conf = top >= .65 ? 'Strong' : top >= .565 ? 'Lean' : 'Toss-up';
-  const win = G.scores.find(([i, j]) => pick === 'home' ? i > j : j > i) || G.scores[0];
-  const line = Math.round(total * 2) / 2 % 1 ? Math.round(total * 2) / 2 : Math.floor(total) + .5;
-  const over = Object.entries(G.tot).reduce((s, [g, p]) => s + (+g > line ? p : 0), 0);
-  return { ready: true, pH, pModel, market: M.pH, M, lh: fh, la: fa, total, tModel, reg: G.reg, ot: G.reg.draw, pl: { home: G.plH, away: G.plA }, ou: { line, over }, pick, top, conf,
-    score: [win[0], win[1]], likely: G.scores.slice(0, 4), H, A, mu, hia };
+  return { ready: true, ...flModel.hockey.model({ H, A, M, l, neutral: e.neutral, rows }), M, H, A };
 }
 function hkReasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, H = P.H, A = P.A, pg = (x, n) => x?.gp ? (x[n] / x.gp).toFixed(2) : '–';
