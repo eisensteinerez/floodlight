@@ -2799,7 +2799,7 @@ function adoptUser(user){
   renderProfileBtn(); render(); if (!$('profile').hidden) renderProfile();
   document.dispatchEvent(new CustomEvent('fl:me'));
 }
-async function loadMe(){ try { const d = await api('/api/me'); if (d.user) adoptUser(d.user) } catch (e) { window.flLog?.('index', e) } }
+async function loadMe(){ try { const d = await api('/api/me'); S.meChecked = true; if (d.user) adoptUser(d.user); else document.dispatchEvent(new CustomEvent('fl:me')) } catch (e) { window.flLog?.('index', e) } }
 let saveT;
 function savePrefs(){
   store.set('fl.fav', S.fav); store.set('fl.favPlayers', S.favPlayers); store.set('fl.favLeagues', S.favLeagues);

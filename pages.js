@@ -16,7 +16,11 @@
   function show(name, arg, opts = {}) {
     if (NEEDS[name] && window.flAccess && !window.flAccess.has(NEEDS[name]) && defs.has('noaccess')) { arg = NEEDS[name]; name = 'noaccess' }
     const d = defs.get(name); if (!d) return false;
-    if (d.guard && d.guard(arg) === false) return false;
+    if (d.guard && d.guard(arg) === false) {
+      // an admin page opened by its address by someone who isn't one: say so on the page, never a silent nothing
+      if (opts.fromHash && d.adminOnly && window.S?.meChecked && defs.has('adminonly')) return show('adminonly', d.adminOnly, opts);
+      return false;
+    }
     if (cur && cur !== name) leave(cur);
     window.flHub?.on?.() && window.flHub.hide();
     try { S.stack?.length && typeof closeSheet === 'function' && closeSheet(true) } catch (e) { flLog('pages', e) }
@@ -116,6 +120,12 @@
       <p>${esc(name)} is switched off for your account. Nothing is broken: an admin chooses which parts of Floodlight each member can open, and they can switch this on for you.</p>
       ${mine.length ? `<p class="na-have">You can open: ${mine.map(esc).join(', ')}.</p>` : ''}
       <div class="cx-row na-go"><button type="button" class="bt" data-shell="home">Go to Home</button><button type="button" class="bt ghost" data-shell="profile">Open my profile</button></div></div>`;
+  } });
+  defs.set('adminonly', { title: 'This page is for admins', fresh: true, render(el, what) {
+    const signedIn = !!window.S?.me;
+    el.innerHTML = `<div class="card emp na-card">${window.flShell?.ic?.('members', 32) || ''}<h1 class="na-h">This page is for admins</h1>
+      <p>${esc(what || 'This page')} is where admins invite people and choose what each member can open. ${signedIn ? 'Your account is a member account, so it isn’t available to you.' : 'Sign in with an admin account to open it.'}</p>
+      <div class="cx-row na-go"><button type="button" class="bt" data-shell="home">Go to Home</button>${signedIn ? '' : '<button type="button" class="bt ghost" data-shell="profile">Sign in</button>'}</div></div>`;
   } });
   window.flPages = { add(name, def) { defs.set(name, def); if (location.hash.startsWith('#/' + name)) setTimeout(fromHash, 0) }, show, hide, has: n => defs.has(n), current: () => cur, redraw(name) { const el = els.get(name), d = defs.get(name); if (el && d && !el.hidden) d.render(el) } };
 })();

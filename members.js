@@ -374,9 +374,10 @@
 
   window.flPages.add('members', { title: 'Members', fresh: true,
     guard: () => admin(),   // everyone else is sent to their own profile by the Members button
+    adminOnly: 'Members',   // opened by its address by anyone else: "This page is for admins" (pages.js)
     render() { M.note = ''; M.menu = null; draw(); load() },
     onHide() { closeMenu(); M.ask = null; document.getElementById('mbAsk')?.remove() } });
   // a reload on #/members: the page can only open once the site knows who is signed in
-  document.addEventListener('fl:me', () => { if (location.hash === '#/members' && window.flPages.current() !== 'members' && admin()) window.flPages.show('members', undefined, { fromHash: true }) });
+  document.addEventListener('fl:me', () => { if (location.hash === '#/members' && !['members', 'adminonly'].includes(window.flPages.current())) window.flPages.show('members', undefined, { fromHash: true }) });
   window.flMembers = { _state: M };
 })();
