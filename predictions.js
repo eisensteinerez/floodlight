@@ -297,6 +297,8 @@
      tomorrow has picks, the board opens on tomorrow and says so (slate.js has the rule Home uses too). */
   const WHEN_SET = 'fl.pdWhenSet';
   function chooseWhen(v) { P.autoNote = false; P.autoDone = true; try { sessionStorage.setItem(WHEN_SET, v) } catch (e) {} }
+  // a new day: the smart default may choose again (unless the reader already chose), and every window is recounted
+  document.addEventListener('fl:newday', () => { let set = null; try { set = sessionStorage.getItem(WHEN_SET) } catch (e) {} if (!set) { P.autoDone = false; P.autoNote = false; if (P.when === 'tomorrow') P.when = 'tonight' } draw() });
   function autoWhen(L) {
     if (P.autoDone || P.loading) return false;
     let set = null; try { set = sessionStorage.getItem(WHEN_SET) } catch (e) {}
