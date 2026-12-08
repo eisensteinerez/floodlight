@@ -89,5 +89,14 @@ t('tennis keeps 35/65 through the stack', () => {
   const r = TN.model ? TN.model({ rH: 5, rA: 40, level: 'atp', bo: 3, M: { p: .7 } }) : null;
   if (r && r.pModel != null) close(r.pPre, .35 * r.pModel + .65 * .7);
 });
+t('soccer cup fallback: only a league table both teams play in, with 3+ games each; never two leagues mixed', () => {
+  const tabs = { 'eng.fa': {}, 'eng.2': { 7: { gp: 15 }, 9: { gp: 15 } }, 'eng.1': { 1: { gp: 15, gf: 30 }, 2: { gp: 15, gf: 20 }, 3: { gp: 2 } }, 'esp.1': { 4: { gp: 15 } }, 'ger.1': { loading: true } };
+  const got = SO.sharedTable(tabs, 1, 2, 'eng.fa'); assert.strictEqual(got.slug, 'eng.1'); assert.strictEqual(got.H.gf, 30);
+  assert.strictEqual(SO.sharedTable(tabs, 1, 7, 'eng.fa'), null, 'different leagues are never combined');
+  assert.strictEqual(SO.sharedTable(tabs, 1, 3, 'eng.fa'), null, 'under 3 games is too few');
+  assert.strictEqual(SO.sharedTable(tabs, 1, 4, 'eng.fa'), null);
+  assert.strictEqual(SO.sharedTable(tabs, 1, 2, 'eng.1'), null, 'the competition itself is skipped');
+  assert.strictEqual(SO.sharedTable(tabs, null, 2, 'eng.fa'), null);
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

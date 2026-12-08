@@ -101,7 +101,10 @@
     return { mine: mineGames(list).length, players: playersWithLines().length, inj: injuryNews().length, moves: moves().length, results: newResults().length };
   }
   const partOfDay = () => { const h = new Date().getHours(); return h < 5 ? 'evening' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening' };
-  const firstName = () => String(window.S?.me?.display || window.S?.me?.username || '').trim().split(/\s+/)[0];
+  // the person's own name: the display name's first word, else a first name; never the username ("floodlight_admin"),
+  // and nothing that reads like a handle (underscores, digits), in which case the greeting has no name at all
+  const firstName = () => { const me = window.S?.me || {}, w = String(me.display || me.firstName || me.first_name || '').trim().split(/\s+/)[0] || '';
+    return w && w !== me.username && /^[\p{L}][\p{L}'’.-]*$/u.test(w) ? w : '' };
   const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
   function greeting(list) {
     const c = counts(list), nm = firstName();

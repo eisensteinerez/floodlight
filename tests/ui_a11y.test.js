@@ -220,8 +220,8 @@ const UNNAMED = () => {
       const p = await ctx.newPage(); await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
       const bar = await p.locator('#flOwn').count(); await p.click('#flDots'); const item = await p.locator('#flMenu [data-own="mode"]').count();
       if (role === 'member') assert.deepStrictEqual([bar, item], [0, 0], 'a member sees nothing');
-      else if (w < 821) { assert.deepStrictEqual([bar, item], [0, 1], 'phone: menu item, no floating bar'); assert.ok(await p.locator('#flDots.own-tagged').count(), 'the menu button shows Admin is on') }
-      else assert.strictEqual(bar, 1, 'wide: the corner bar');
+      // since the live review (Dec 8) the same on every screen: the menu item, never a floating pill
+      else { assert.deepStrictEqual([bar, item], [0, 1], `${w}: menu item, no floating bar`); assert.ok(await p.locator('#flDots.own-tagged').count(), 'the menu button shows Admin is on') }
       await ctx.close();
     }
   });

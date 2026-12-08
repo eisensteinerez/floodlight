@@ -354,7 +354,7 @@ function renderRail(){
   let html = `<h4>Matchday</h4>
     <button class="lg${S.filter==='all'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="all" data-global><span class="dot">●</span><span>All matches</span>${badge(S.events.size,0)}</button>
     <button class="lg${S.filter==='live'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="live" data-global><span class="dot" style="color:var(--live)">◉</span><span>Live now</span>${totalLive?`<b class="live">${totalLive}</b>`:''}</button>`;
-  html += `<button class="lg${S.filter==='tv'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="tv" data-global><span class="dot">▭</span><span>On TV</span></button><button class="lg${S.page==='transfers'?' on':''}" data-act="tc" aria-current="${S.page==='transfers'}"><span class="dot">⇄</span><span>Transfer market</span></button><button class="lg${S.page==='picks'?' on':''}" data-act="picks" aria-current="${S.page==='picks'}"><span class="dot">%</span><span>Predictions</span></button>`;
+  html += `<button class="lg${S.filter==='tv'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="tv" data-global><span class="dot dot-ic" aria-hidden="true">${window.flShell?.ic ? window.flShell.ic('tv', 16) : ''}</span><span>On TV</span></button><button class="lg${S.page==='transfers'?' on':''}" data-act="tc" aria-current="${S.page==='transfers'}"><span class="dot">⇄</span><span>Transfer market</span></button><button class="lg${S.page==='picks'?' on':''}" data-act="picks" aria-current="${S.page==='picks'}"><span class="dot">%</span><span>Predictions</span></button>`;
   if (S.fav.some(f => !f.sport)) html += `<h4>My teams</h4>` + S.fav.filter(f => !f.sport).map(f => `<button class="lg" data-team="${esc(f.id)}" data-lg="${esc(f.lg||'')}"><img src="${esc(f.logo||logoOf(f))}" alt=""><span>${esc(f.name)}</span></button>`).join('');
   if (S.favPlayers.length) html += `<h4>My players</h4>` + S.favPlayers.map(p => `<button class="lg" data-player="${esc(p.id)}">${face(p.name, p.team, p.photo || '', 'mini')}<span>${esc(p.name)}</span></button>`).join('');
   // starred leagues lead the league list in the order you set in your profile; the rest keep their regions
@@ -409,6 +409,7 @@ async function select(id){
   S.tab = 'centre'; S.pv = 'sum';
   renderSheet();
   $('sheet').classList.add('open');
+  window.flRoutes?.matchShown?.('soccer', id);   // #/match/<id>: the open match can be shared
   if (matchMedia('(max-width:820px)').matches) $('closeBtn')?.focus();
   await loadSummary();
 }
@@ -2602,6 +2603,7 @@ function setBig(on){
 // signal. Only a match that has gone away is announced ("This match is no longer available"), see select().
 function closeSheet(quiet){
   const leagueRoot = S.stack.length === 1 && S.stack[0].type === 'league';
+  if (S.stack[0]?.type === 'match') window.flRoutes?.matchClosed?.();
   if (S.big) setBig(false);
   S.sel = null; S.summary = null;
   document.querySelectorAll('.m.sel,.ftr.sel,.tk.sel').forEach(x => x.classList.remove('sel'));
@@ -3400,8 +3402,14 @@ let rrT, rrLast = 0; function rerenderPredictions(){ clearTimeout(rrT); rrT = se
 const formPts = flModel.soccer.formPts;
 const { poisPmf: pois } = flCore;
 function predict(e){
-  const tbl = standingsFor(e.slug);
+  let tbl = standingsFor(e.slug), tableFrom = null;
   const key = side => e.src === 'fm' ? e[side].id : e[side].id;
+  // a cup (a table with no rows): with game models v2 on, the league table both teams play in, if the page has it
+  if (tbl && !Object.values(tbl).some(r => r.gp) && flModel.blend.flagV2()) {
+    const ok = Object.fromEntries(Object.entries(S.standCache || {}).filter(([k]) => !S.standFail?.[k]));
+    const alt = flModel.soccer.sharedTable(ok, key('home'), key('away'), e.slug);
+    if (alt) { tbl = alt.table; tableFrom = alt.slug }
+  }
   const H = tbl?.[key('home')], A = tbl?.[key('away')];
   const rows = tbl ? Object.values(tbl).filter(r => r.gp) : [];
   // Honest "not ready": no table yet, a table that failed, or a league table without one of the two sides is not a
@@ -3414,11 +3422,12 @@ function predict(e){
   // the math is in model/soccer.js; this reads the page and passes the inputs
   const M = flModel.soccer.model({ H, A, rows, formH: e.home.form, formA: e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml, v2: flModel.blend.flagV2() });
   const lineup = sH && sA ? { type: e.fm?.type, rH: sH.r, rA: sA.r, missH: sH.missing, missA: sA.missing } : e.fm?.type ? { type: e.fm.type } : null;
-  return { ready: !reason, reason, H, A, ...M, outH, outA, lineup };
+  return { ready: !reason, reason, H, A, ...M, outH, outA, lineup, tableFrom, tableName: tableFrom ? LG[tableFrom]?.name || tableFrom : null };
 }
 /* the same reasoning as reasons(), cut into short cards for the prediction panel */
 function keyFactors(e, P){
   const out = [], hn = e.home.name, an = e.away.name, ppg = r => r?.gp ? r.pts / r.gp : null;
+  if (P.tableFrom) out.push({ ico: 'table', title: 'Table used', text: `This competition has no table, so the model uses the ${P.tableName} table, where both teams play.` });
   if (P.H?.gp && P.A?.gp) {
     const a = ppg(P.H), b = ppg(P.A);
     if (Math.abs(a - b) >= .05) out.push({ ico: 'table', side: a > b ? 'home' : 'away', title: 'League standing', text: `${a > b ? hn : an} take ${Math.max(a, b).toFixed(2)} points a game against ${Math.min(a, b).toFixed(2)}${P.H.rank && P.A.rank ? `, ${ord(a > b ? P.H.rank : P.A.rank)} against ${ord(a > b ? P.A.rank : P.H.rank)} in the table` : ''}.` });
@@ -3441,6 +3450,7 @@ const pickLabel = (e, k) => k === 'draw' ? 'Draw' : `${e[k].name} win`;
 const ord = n => n + (['th','st','nd','rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]);
 function reasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, ppg = r => r?.gp ? r.pts / r.gp : null;
+  if (P.tableFrom) out.push(`This competition has no table, so the model uses the ${P.tableName} table, where both teams play.`);
   if (P.H?.gp && P.A?.gp) {
     const a = ppg(P.H), b = ppg(P.A);
     out.push(`${a > b ? hn : an} take more points per game (${Math.max(a, b).toFixed(2)} vs ${Math.min(a, b).toFixed(2)})${P.H.rank && P.A.rank ? `, sitting ${ord(a > b ? P.H.rank : P.A.rank)} against ${ord(a > b ? P.A.rank : P.H.rank)}` : ''}.`);
