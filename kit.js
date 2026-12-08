@@ -200,12 +200,13 @@
     const MIN = o.min || 10, rate = S.won / S.n, gap = Math.round((rate - S.said) * 100), sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
     const rated = (bs || []).filter(b => b.n >= MIN), tot = rated.reduce((a, b) => a + b.n, 0);
     const ece = tot ? Math.round(rated.reduce((a, b) => a + b.n * Math.abs(b.rate - b.said), 0) / tot * 100) : null;
+    // the 95% range for the hit rate (Wilson), so the gap's own range is that minus what we said
     const iv = window.flRecordMath?.wilson(S.won, S.n);
     const v = !iv ? null : S.said > iv[1] ? ['over', 'Too confident', 'We said more than the range chance allows'] : S.said < iv[0] ? ['under', 'Too cautious', 'We said less than the range chance allows']
       : ['ok', 'Within what chance allows', `With ${S.n} picks, ${pc(iv[0])} to ${pc(iv[1])} is likely`];
     const tile = (k, val, sub, cls = '') => `<div class="kit-cal-t${cls}"><span class="kit-meta">${k}</span><b>${val}</b><small>${sub}</small></div>`;
     return `<div class="kit-cal" role="group" aria-label="Calibration gap" data-gap="${gap}"${v ? ` data-verdict="${v[0]}"` : ''}>
-      ${tile('Calibration gap', `${sgn(gap)} pts`, `won ${pc(rate)} against the ${pc(S.said)} we said, ${S.n} picks`)}
+      ${tile('Calibration gap', `${sgn(gap)} pts`, `won ${pc(rate)} against the ${pc(S.said)} we said, ${S.n} picks${iv ? `; likely ${sgn(Math.round((iv[0] - S.said) * 100))} to ${sgn(Math.round((iv[1] - S.said) * 100))} pts` : ''}`)}
       ${tile('Average gap per range', ece == null ? '–' : `${ece} pts`, ece == null ? `shown once a range has ${MIN} picks` : `over ${rated.length} ${rated.length === 1 ? 'range' : 'ranges'} with ${MIN}+ picks`)}
       ${v ? tile('Verdict', esc(v[1]), esc(v[2]), ` is-${v[0]}`) : ''}</div>`;
   }
