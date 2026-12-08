@@ -12,8 +12,12 @@ model version that is saved with every new pick, so receipts made before a chang
   toward the base rate (further when a reading rests on few games) and isotonic, fitted per sport and market by
   `tools/fit_calibration.mjs` on graded picks, kept only when held-out picks are better on log loss and Brier and no
   worse on calibration error.
-- **Live effect today:** none. `model/params/calibration.json` ships empty, because the real ledger has not been fitted
-  yet. Every chance, label and pick is unchanged.
+- **Live effect today:** no chance changes. Fitted on the real ledger (133 graded picks), no map beat the raw chances
+  on held-out picks, so `model/params/calibration.json` ships empty and every chance, label and pick is unchanged.
+- **Ledger fix:** NFL and college football picks now save the market's chance (it was saved as `pH` and dropped), so
+  new game picks count in units, ROI and closing-line value.
+- **Analysis:** `docs/calibration-gap-2026-12-08.md` on the real ledger: the 71% vs 63% gap is all props (said 71%,
+  won 57%, one evening of 75 props); game picks were on target (72% vs 71%).
 - **Ledger:** `modelInfo.raw_prob` (the chance before calibration) is stored beside the receipt; the record and props
   exports now include `modelInfo`. Old receipts still verify.
 - **Roll back:** revert the merge commit; nothing stored needs undoing.
