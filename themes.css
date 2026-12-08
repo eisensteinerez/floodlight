@@ -1030,3 +1030,4 @@ html.own-bar-on body{padding-bottom:76px}
 @media (min-width:821px) and (max-width:1000px){.tb-members{display:none}.flm-narrow{display:flex!important}}
 @media (min-width:821px) and (max-width:960px){.tb-brand b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}:root[data-theme] .tb-search{flex:none}}
 .flm-narrow{display:none!important}
+.as-of{white-space:nowrap}

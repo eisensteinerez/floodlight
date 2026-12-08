@@ -12,6 +12,7 @@
                                  one request for many callers, and route-bound requests cancelled on a page change
      flSchedule.every(name, ms, fn, o)   the one timer: pauses in a hidden tab, backs off after failures, catches up
                                  once when the tab is seen again
+     asOf(t, label)              "as of 7:41 PM" with a <time> element, for a list or board that has no time yet ('' for no t)
      notReady(reason), notReadyNote(P)   a predictor with missing inputs answers {ready: false, reason} and the
                                  page shows one plain line instead of a probability
 
@@ -181,7 +182,10 @@
   const notReady = reason => ({ ready: false, reason });
   const notReadyNote = P => `<div class="note" role="status"><b>Not enough data to predict yet.</b> ${esc(WHY[P?.reason] || WHY['no-inputs'])}</div>`;
 
-  const api = { esc, pct, clamp, erf, Phi, poisPmf, poisCdf, poisDist, fetchJSON, backoff, flLog, logs: () => LOGS.slice(), flData, flSchedule, notReady, notReadyNote };
+  const asOf = (t, label = 'as of') => { if (!t) return ''; const d = new Date(t); if (isNaN(d)) return '';
+    return `<span class="as-of">${esc(label)} <time datetime="${d.toISOString()}">${esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</time></span>` };
+
+  const api = { esc, pct, clamp, erf, Phi, poisPmf, poisCdf, poisDist, fetchJSON, backoff, flLog, logs: () => LOGS.slice(), flData, flSchedule, asOf, notReady, notReadyNote };
   root.flCore = api; root.flLog = flLog; root.flData = flData; root.flSchedule = flSchedule;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

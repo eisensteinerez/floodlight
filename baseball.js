@@ -556,12 +556,13 @@ function bsKalshiHTML(e){
   if (o.spread?.length) h += `<div class="sub-h"><h5>Run line · win by more than</h5></div><div class="lines">${o.spread.map(x => `<div class="ln${flashKey(e.id + 's' + x.side + x.line, x.p)}"><span><b>${esc(e[x.side].abbr)} −${x.line}</b> <small>${esc(e[x.side].name)} by ${Math.ceil(x.line)}+</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:${x.side === 'home' ? e.hc : e.ac}"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>`;
   if (o.total?.length) { const main = o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a);
     h += `<div class="sub-h"><h5>Total runs · over</h5><small>Main line ${main.line}</small></div><div class="lines">${o.total.map(x => `<div class="ln${x === main ? ' main' : ''}${flashKey(e.id + 't' + x.line, x.p)}"><span><b>Over ${x.line}</b> <small>Under ${pct(1 - x.p)}%</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:var(--accent)"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>` }
-  return h + `<p class="srcnote">Kalshi prices refresh every 30 seconds while this tab is open. ▲▼ show the 24-hour change.</p>`;
+  return h + `<p class="srcnote">${o.at ? `Kalshi prices ${flCore.asOf(o.at)}. ` : ''}Kalshi prices refresh every 30 seconds while this tab is open. ▲▼ show the 24-hour change.</p>`;
 }
 function bsPredPane(v){
   const e = v.e;
   if (!S.bsb.stand[e.lg]) { bsStandings(e.lg).then(() => renderSheet()); return `<div class="skel" style="height:260px"></div>` }
   const P = bsPredict(e, v), post = e.state === 'post', win = post ? (+e.home.score > +e.away.score ? 'home' : 'away') : null;
+  if (!P.ready) return flCore.notReadyNote(P);
   return flPredDeep({ key: 'bsb:' + e.id, flip: true, model: { kind: 'normal', mean: [+P.score[0], +P.score[1]], sd: 4.4, totSd: 4.5, unit: e.src === 'bb' ? 'points' : 'runs', step: 1, replace: .75 },
       roster: e.lg === 'mlb' ? () => flRoster.baseball('baseball/mlb', { home: e.home.id, away: e.away.id }) : null,
       markets: [{ label: `${e.home.name} win chance`, model: P.pH, market: P.market ?? null, fmt: x => x == null ? '–' : Math.round(x * 100) + '%' }],

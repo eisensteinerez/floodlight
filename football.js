@@ -405,11 +405,12 @@ function fbOddsPane(e){
   if (o.spread?.length) h += `<div class="sub-h"><h5>Spread · win by more than</h5></div><div class="lines">${o.spread.map(x => `<div class="ln${flashKey(e.id + 's' + x.side + x.line, x.p)}"><span><b>${esc(e[x.side].abbr)} −${x.line}</b> <small>${esc(e[x.side].name)} by ${Math.ceil(x.line)}+</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:${x.side === 'home' ? e.hc : e.ac}"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>`;
   if (o.total?.length) { const main = o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a);
     h += `<div class="sub-h"><h5>Total points · over</h5><small>Main line ${main.line}</small></div><div class="lines">${o.total.map(x => `<div class="ln${x === main ? ' main' : ''}${flashKey(e.id + 't' + x.line, x.p)}"><span><b>Over ${x.line}</b> <small>Under ${pct(1 - x.p)}%</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:var(--accent)"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>` }
-  return h + `<p class="srcnote">Prices from Kalshi, refreshed when you open this tab. ▲▼ show the 24-hour change. American odds are converted from the price and ignore fees.</p>`;
+  return h + `<p class="srcnote">Prices from Kalshi${o.at ? `, ${flCore.asOf(o.at)}` : ''}, refreshed when you open this tab. ▲▼ show the 24-hour change. American odds are converted from the price and ignore fees.</p>`;
 }
 function fbPredPane(e){
   if (!S.fb.stand[e.lg] && !FBL[e.lg].tsdb) { fbStandings(e.lg).then(() => renderSheet()); return `<div class="skel" style="height:260px"></div>` }
   const P = fcApplyFootball(e, fbPredict(e)), post = e.state === 'post', win = post ? (+e.home.score > +e.away.score ? 'home' : 'away') : null;
+  if (!P.ready) return flCore.notReadyNote(P);
   const o = S.odds.get(e.id), mainTotal = o?.total?.length ? o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a) : null;
   const pickTeam = e[P.pick];
   return flPredDeep({ key: 'fb:' + e.id, flip: true, model: { kind: 'normal', mean: [+P.score[0], +P.score[1]], sd: FBL[e.lg].sd || 13.5, unit: 'points', step: 7, replace: .62 },

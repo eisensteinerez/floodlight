@@ -557,12 +557,12 @@ function hkOddsPane(v){
     if (kx.total?.length) { const main = kx.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a);
       h += `<div class="sub-h"><h5>Total goals · over</h5><small>Main line ${main.line}</small></div><div class="lines">${kx.total.map(x => `<div class="ln${x === main ? ' main' : ''}"><span><b>Over ${x.line}</b></span><span class="bar"><i style="width:${pct(x.p)}%;background:var(--accent)"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small></span></div>`).join('')}</div>` }
   }
-  return h + `<p class="srcnote">Sportsbook prices from Flashscore's odds comparison${o?.region ? ` (${esc(o.region)} market)` : ''}, plus ESPN's line and Kalshi for the NHL. Prices change quickly; check the book before betting.</p>${RG}`;
+  return h + `<p class="srcnote">Sportsbook prices from Flashscore's odds comparison${o?.region ? ` (${esc(o.region)} market)` : ''}${o?.at ? `, ${flCore.asOf(o.at)}` : ''}, plus ESPN's line and Kalshi for the NHL. Prices change quickly; check the book before betting.</p>${RG}`;
 }
 function hkPredPane(v){
   const e = v.e;
   if (!S.hk.stand[e.lg] || (!v.loaded && !S.hk.odds.get(e.id) && !e.line)) return hkLoading();
-  const P = hkPredict(e); if (!P) return `<div class="note">Not enough information to predict this game yet.</div>`;
+  const P = hkPredict(e); if (!P.ready) return flCore.notReadyNote(P);
   const post = e.state === 'post', win = post ? (+e.home.score > +e.away.score ? 'home' : 'away') : null;
   const us = hkUS(e), [L, R, lc, rc, pL] = us ? [e.away, e.home, e.ac, e.hc, 1 - P.pH] : [e.home, e.away, e.hc, e.ac, P.pH];
   const [sL, sR] = us ? [P.score[1], P.score[0]] : P.score, fav = P.pick, dog = fav === 'home' ? 'away' : 'home';

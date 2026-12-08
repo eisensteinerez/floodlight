@@ -100,6 +100,7 @@ async function loadDay(slugs){
   const results = await Promise.allSettled(list.map(slug => getJSON(`${BASE}/${slug}/scoreboard?dates=${day}`).then(d=>({slug,d}))));
   if (seq !== loadSeq) return;
   if (!slugs) { S.events = new EvMap(); S.byLeague = {}; }
+  const anyOk = results.some(r => r.status === 'fulfilled');
   for (const r of results) {
     if (r.status !== 'fulfilled') continue;
     const { slug, d } = r.value;
@@ -114,7 +115,7 @@ async function loadDay(slugs){
   await Promise.allSettled(fmList.map(loadFMDay));
   if (!slugs) flDays.mark('soccer', '', S.date, S.events.size);   // the date strip's dot for this day
   detectGoals();
-  S.loading = false; S.lastSync = new Date();
+  S.loading = false; if (anyOk) S.lastSync = new Date();   // "as of" only moves when a scoreboard actually answered
   setSync(false);
   render();
   loadListOdds().catch(() => {});
@@ -190,7 +191,7 @@ function render(){
   const live = evs.filter(e=>e.state==='in').length;
   const today = sameDay(S.date, new Date());
   $('listTitle').textContent = S.scope && LG[S.scope] ? LG[S.scope].name + (S.filter !== 'all' ? ' · ' + QUICK_LABEL[S.filter] : '') : S.filter === 'live' ? 'Live now' : S.filter === 'tv' ? 'On TV' : S.filter === 'fav' ? 'My teams' : today ? 'Today' : S.date.toLocaleDateString([], {weekday:'long', day:'numeric', month:'short', ...(S.date.getFullYear() !== new Date().getFullYear() ? {year:'numeric'} : {})});
-  $('listCount').innerHTML = `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}`;
+  $('listCount').innerHTML = `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}${today && S.lastSync ? ` · ${flCore.asOf(S.lastSync, 'Scores as of')}` : ''}`;
   $('lgInfo')?.remove();
   if (scopeLeague()) $('listCount').insertAdjacentHTML('afterend', `<button class="btn ghost lginfo" id="lgInfo" data-act="lginfo">Table, top scorers & odds</button>`);
   $('lgModes')?.remove();
