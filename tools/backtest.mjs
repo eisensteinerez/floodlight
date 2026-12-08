@@ -60,10 +60,11 @@ function money(rows, take) {
 }
 
 /* ---------- player props ---------- */
-export function propsRun({ props, logs, sport = 'nba', market = 'points', from = null }) {
-  const K = { points: 'pts', rebounds: 'reb', assists: 'ast', pts: 'pts', reb: 'reb', ast: 'ast' }[market] || market;
+export function propsRun({ props, logs, sport = 'nba', market = 'points', from = null, to = null, version = 'v1', params = null, keep = false }) {
+  const K = { points: 'pts', rebounds: 'reb', assists: 'ast', threes: 'fg3m', pts: 'pts', reb: 'reb', ast: 'ast', fg3m: 'fg3m' }[market] || market;
+  const judge = version === 'v2' ? (games, o) => PROPS.judge2(games, { ...o, sport, params: params || undefined }) : PROPS.judge;
   const L = logs?.players || {}, list = entries(props)
-    .filter(e => e.sport === sport && e.k === K && (e.result === 'won' || e.result === 'lost') && e.start && !e.test && (!from || dayOf(e.start) >= from))
+    .filter(e => e.sport === sport && e.k === K && (e.result === 'won' || e.result === 'lost') && e.start && !e.test && (!from || dayOf(e.start) >= from) && (!to || dayOf(e.start) < to))
     .sort((a, b) => a.start - b.start);
   const rows = [], skipped = { noLog: 0, shortLog: 0 }, base = { over: rate(), under: rate() }, fav = rate();
   for (const e of list) {
@@ -72,16 +73,21 @@ export function propsRun({ props, logs, sport = 'nba', market = 'points', from =
     if (!g) { skipped.noLog++; continue }
     // only games before the pick's day, newest first, in the meter's shape
     const games = g.games.filter(x => x.date < day && x.stats?.[K] != null).sort((a, b) => a.date < b.date ? 1 : -1)
-      .map(x => ({ v: x.stats[K], home: x.home, min: x.min, opp: x.opp, oppAbbr: x.oppAbbr }));
-    const J = PROPS.judge(games, { line, side, stat: K, opp: e.opp });
+      .map(x => ({ v: x.stats[K], home: x.home, min: x.min, opp: x.opp, oppAbbr: x.oppAbbr, date: x.date }));
+    // v2 also gets the venue (from the player's own log for that day, known before the game) and the date; v1 is
+    // called the way the board calls it (edge.js), so its numbers stay the ones the site published
+    const today = version === 'v2' ? g.games.find(x => x.date === day) : null;
+    const J = judge(games, { line, side, stat: K, opp: e.opp, date: e.start * 1000, nextHome: today ? !!today.home : null });
     if (!J) { skipped.shortLog++; continue }
     const y = e.result === 'won' ? 1 : 0, mkt = mi.market_prob ?? first.market ?? null, close = mi.close_market_prob ?? e.close?.market ?? null;
-    rows.push({ p: J.p, y, mkt: typeof mkt === 'number' ? mkt : null, close: typeof close === 'number' ? close : null, dec: decOf(first.price),
+    rows.push({ p: J.p, y, side, key: e.key, mkt: typeof mkt === 'number' ? mkt : null, close: typeof close === 'number' ? close : null, dec: decOf(first.price),
       league: base[side].get(), fav: typeof mkt === 'number' ? (mkt >= .5 ? fav.get() : 1 - fav.get()) : null, stored: first.ours ?? null });
     base[side].add(y); if (typeof mkt === 'number') fav.add(mkt >= .5 ? y : 1 - y);
   }
-  return finish(rows, { kind: 'props', sport, market: K, from, picks: list.length, skipped, model: PROPS.VERSION,
+  const out = finish(rows, { kind: 'props', sport, market: K, from, to, picks: list.length, skipped, model: version === 'v2' ? PROPS.VERSION2 : PROPS.VERSION,
     data: 'propbook (graded props: line, side, result, first market and price, closing market) and player game logs' });
+  if (keep) Object.defineProperty(out, 'rows', { value: rows, enumerable: false });
+  return out;
 }
 
 /* ---------- game winner (basketball page model) ---------- */
@@ -140,7 +146,7 @@ function finish(rows, meta) {
   };
   const clv = rows.filter(r => r.mkt != null && r.close != null), sideClose = r => meta.side && r.side === 'away' ? (1 - r.close) - (1 - r.mkt) : r.close - r.mkt;
   const out = { meta: { ...meta, generated: new Date().toISOString() }, model: m, calibration: B.calibration(rows.map(r => r.p), rows.map(r => r.y), 10), baselines: base,
-    money: { all: money(rows, () => true), edge: money(rows, r => r.mkt != null && r.p > (meta.side && r.side === 'away' ? 1 - r.mkt : r.mkt)) },
+    money: { all: money(rows, () => true), agree: money(rows, r => r.p > .5), edge: money(rows, r => r.mkt != null && r.p > (meta.side && r.side === 'away' ? 1 - r.mkt : r.mkt)) },
     clv: { n: clv.length, mean: clv.length ? clv.reduce((a, r) => a + sideClose(r), 0) / clv.length : null } };
   out.verdict = verdict(out);
   return out;
