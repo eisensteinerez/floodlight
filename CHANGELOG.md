@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.11 · 8 December 2026
+
+Every new pick, game or player prop, now saves three chances from the moment it is published: the model's own, the
+market's with the bookmaker margin removed, and the one shown on the site. Older picks are marked "before
+versioning" rather than filled in. This makes future calibration and backtests measurable on real picks.
+
+Pull requests: [#112](https://github.com/eisensteinerez/floodlight/pull/112)
+
 ## v1.10 · 8 December 2026
 
 Predictions cards now show the last 5, 10 and 20 hit rates as chips with their counts (7/10), the evidence grade as a badge, and the edge and rank in the interface figures (Stadium Gold keeps its gold display figures); the two chance bars are thinner on one scale.
