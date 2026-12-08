@@ -10,6 +10,8 @@ How plays are counted:
   - props channels: a card is one play, like a parlay. Every pick hits = a win, one miss = a loss; a push or a player
     who didn't play doesn't break it.
   - soccer channels: every pick is its own play (4 picks that all hit = 4-0).
+  - NFL PICKS / NBA PICKS posts (the props channels' format from 2026-12-08): five single bets in any market, so every
+    pick is its own play too.
   - a later card for the same day and play replaces the earlier one (the 6 PM update replaces the 11:30 card), while
     separate plays (Play #1 and Play #2, a best bet and a ladder) count separately. Practice posts are ignored.
   - a pick that can't be verified for certain (a name that matches two games, a game that can't be found) is shown
@@ -140,7 +142,7 @@ def add_posts(ch, posts):
                 if old and old.get("reported"):
                     continue
                 STATE["cards"][cid] = {"id": cid, "ch": ch, "post": p["id"], "at": p["at"].isoformat(), "slate": c["slate"].isoformat(),
-                                       "sport": c["sport"], "play": c["play"], "single": soccer, "legs": c["legs"],
+                                       "sport": c["sport"], "play": c["play"], "single": soccer or bool(c.get("single")), "legs": c["legs"],
                                        "extras": c.get("extras") or [], "title": c.get("title") or "",
                                        "result": None, "superseded": False, "reported": None}
 
@@ -289,6 +291,8 @@ def play_name(c):
         return re.sub(r"\b(\w)", lambda m: m[1].upper(), p[4:]).replace("-Leg", "-leg")
     if p.startswith("single:"):
         return "Single"
+    if p == "picks":
+        return f"{(c.get('sport') or '').upper()} PICKS".strip()
     return {"main": "", "best": "Best bet", "ladder": "Ladder", "longshot": "Longshot"}.get(p, "")
 
 
@@ -373,9 +377,12 @@ def outcome_of(snap, c):
     return tuple(snap["legs"]) if c["single"] else snap["result"]
 
 
+_RECAP = {"day": None}      # a set time run late still recaps its own night (see scheduled)
+
+
 def recap_day():
     """The slate a run recaps: at 12:30 AM and 8 AM that is the day before."""
-    return (now_et() - dt.timedelta(hours=9)).date().isoformat()
+    return _RECAP["day"] or (now_et() - dt.timedelta(hours=9)).date().isoformat()
 
 
 def chunks(blocks, size=3900, sep="\n\n"):
@@ -395,11 +402,12 @@ def channel_report(ch, new, fixed, everything, update=False, late=()):
     also by sport). A list of embeds: long nights are split so nothing is cut off."""
     name, icon = STATE["channels"].get(ch, ch), STATE.get("icons", {}).get(ch, "🎯")
     soccer = is_soccer(ch)
+    picks = not soccer and any(c["single"] for c in list(new) + list(late) + [c for c, _ in fixed])   # NFL / NBA PICKS
     today, alltime = stats(new + list(late) + [c for c, _ in fixed]), stats(everything)
     blocks = [card_block(c) for c in new] + [card_block(c, late=True) for c in late] + [card_block(c, was) for c, was in fixed]
     parts = chunks(blocks) or ["–"]
     color = B.GREY if not today["n"] else B.GREEN if today["won"] >= today["lost"] else B.RED
-    unit = "picks" if soccer else "cards"
+    unit = "picks" if soccer or picks else "cards"
     fields = [{"name": "Today", "value": f"**{wl(today)}** {unit}", "inline": True},
               {"name": "All-time", "value": f"**{wl(alltime)}** · {pct(alltime['pct'])}", "inline": True},
               {"name": "Streak", "value": f"**{alltime['streak']}**", "inline": True}]
@@ -416,6 +424,7 @@ def channel_report(ch, new, fixed, everything, update=False, late=()):
         if i == len(parts) - 1:
             e["fields"] = fields
             e["footer"] = {"text": "Every pick counts on its own" if soccer else
+                           "NFL / NBA PICKS: every pick counts on its own · a push or a player who didn't play doesn't count" if picks else
                            "A card is one play: all picks hit = win, one miss = loss · pushes and DNPs don't break it · "
                            "extras and add-ons are shown, not counted"}
         out.append(e)
@@ -438,7 +447,7 @@ def board_block(by_ch):
         sub = lambda subs, k: wl(subs[k]) if k in subs else "–"
         lines = [f"{'CHANNEL'.ljust(w)}  {'ALL':>6} {'WIN%':>4}  {'NBA':>5}  {'NFL':>5}"]
         lines += [f"{n.ljust(w)}  {wl(s):>6} {pct(s['pct']):>4}  {sub(subs, 'NBA'):>5}  {sub(subs, 'NFL'):>5}" for n, s, subs in props]
-        out.append("**Props** (each card is one play)\n```\n" + "\n".join(lines) + "\n```")
+        out.append("**Props** (each card is one play; NFL / NBA PICKS count every pick)\n```\n" + "\n".join(lines) + "\n```")
     if soccer:
         w = max(len(n) for n, _, _ in soccer)
         lines = [f"{'CHANNEL'.ljust(w)}  {'ALL':>6} {'WIN%':>4}"]
@@ -647,33 +656,61 @@ def times():
     return out or [(0, 30), (8, 0)]
 
 
-def due_slots(delay=0, window=120):
+def due_slots(delay=0, window=120, catch_up=False):
     """The set times due now and not done yet: [(index, slot)]. Each runs inside `window` minutes from its time plus
-    `delay`."""
+    `delay`. With `catch_up` a set time that was missed stays due until the next set time (the last one until
+    midnight): GitHub's timer in this repo fires hours late or not at all, so a 35-minute window was almost never hit
+    and the results stopped posting."""
     t = now_et()
+    ts = sorted(times())
     out = []
-    for i, (hh, mm) in enumerate(times()):
+    for i, (hh, mm) in enumerate(ts):
         at = t.replace(hour=hh, minute=mm, second=0, microsecond=0) + dt.timedelta(minutes=delay)
         slot = f"{t.date()} {hh:02d}:{mm:02d}"
-        if at <= t < at + dt.timedelta(minutes=window) and slot not in STATE["posted"]:
+        end = at + dt.timedelta(minutes=window)
+        if catch_up:
+            later = [t.replace(hour=h2, minute=m2, second=0, microsecond=0) for h2, m2 in ts[i + 1:]]
+            end = max(end, later[0] if later else t.replace(hour=23, minute=59, second=59, microsecond=0))
+        if at <= t < end and slot not in STATE["posted"]:
             out.append((i, slot))
     return out
 
 
-def scheduled(delay=0, runner="server", window=120):
-    """Run whatever set time is due. A run that fails (Discord or a data source down) is tried again on the next call."""
+def slot_recap(slot):
+    """The night a set time recaps: the day before its own time minus nine hours (12:30 AM and 8 AM: the day before)."""
+    d, hm = slot.split(" ")
+    at = dt.datetime.fromisoformat(f"{d}T{hm}")
+    return (at - dt.timedelta(hours=9)).date().isoformat()
+
+
+def scheduled(delay=0, runner="server", window=120, catch_up=True):
+    """Run whatever set time is due. A run that fails (Discord or a data source down) is tried again on the next call.
+    A set time run late (GitHub's timer, or a server that couldn't reach Discord) still recaps its own night."""
     reload()
-    for i, slot in due_slots(delay, window):
+    due = due_slots(delay, window, catch_up)
+    if not due:
+        done = sorted(STATE.get("posted") or {})[-2:]
+        print(f"pick tracker: nothing due ({runner}); last set times posted: {', '.join(done) or 'none'}"
+              + (f"; last error: {STATE['postError']}" if STATE.get("postError") else ""))
+    for i, slot in due:
         tried = STATE.setdefault("tries", {}).get(slot, 0)
         if time.time() - tried < 540:
             continue
         STATE["tries"][slot] = time.time()
+        earlier = [f"{slot[:10]} {hh:02d}:{mm:02d}" for hh, mm in sorted(times())[:i]]
+        final = i > 0 and any(s in STATE["posted"] for s in earlier)   # "Updated results" only after the night's post
+        _RECAP["day"] = slot_recap(slot)
         try:
-            run(final=i > 0, fresh=False)
+            run(final=final, fresh=False)
             ok = not STATE.get("postError")
         except Exception as e:
             print(f"pick tracker: run at {slot} failed: {type(e).__name__}: {e}", file=sys.stderr)
             ok = False
+        finally:
+            _RECAP["day"] = None
+        if ok:
+            for s in earlier:                       # a missed 12:30 AM is covered by the 8 AM post
+                STATE["posted"].setdefault(s, int(time.time()))
         if ok:
             STATE["posted"][slot] = int(time.time())
             STATE["ranBy"] = {"who": runner, "at": int(time.time())}
@@ -695,7 +732,7 @@ def _loop():
     time.sleep(60)
     while True:   # the site runs on Render's paid plan, which never sleeps, so the server no longer pings itself awake
         try:
-            if due_slots(SERVER_DELAY):
+            if due_slots(SERVER_DELAY, catch_up=True):
                 scheduled(SERVER_DELAY)
         except Exception as e:
             print(f"pick tracker: {type(e).__name__}: {e}", file=sys.stderr)
@@ -893,7 +930,7 @@ if __name__ == "__main__":
             msgs = run(final=False)
             print(f"posted {len(msgs)} message(s)" + (f" · {STATE['postError']}" if STATE.get("postError") else ""))
         else:
-            scheduled(runner="github", window=SERVER_DELAY - 5)   # after that the server takes the set time
+            scheduled(runner="github", window=SERVER_DELAY - 5)   # GitHub first; from minute 40 the server too, until the next set time
         STATE["ranBy"] = {"who": "github", "at": int(time.time())}
         save()
     elif cmd == "delete":   # take down the bot's own posts in the results channel: delete <message id> ...

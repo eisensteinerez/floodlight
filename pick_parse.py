@@ -595,6 +595,35 @@ def merge_singles(secs):
     return rest
 
 
+PICKS_HEAD = re.compile(r"^\W*(nfl|nba|wnba)\s+picks\s*[—–-]", re.I | re.M)
+KEYCAP = re.compile(r"^\W*?[1-9]\ufe0f?\u20e3")
+
+
+def picks_cards(text, posted_et):
+    """NFL PICKS / NBA PICKS posts (the Daily Picks bot, from 2026-12-08): every numbered pick is a single bet of its
+    own, in any market. The NFL and NBA posts land together, so each heading starts that sport's card. Only the
+    numbered pick lines are read: the reasons under them never become picks. [] for any other post."""
+    text = fold(text)
+    heads = list(PICKS_HEAD.finditer(text))
+    out = []
+    for i, m in enumerate(heads):
+        body = text[m.start():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        sport = m[1].lower()
+        legs = []
+        for line in body.splitlines():
+            if not KEYCAP.match(line):
+                continue
+            g = parse_leg(line, "props", sport) or {"t": "raw", "label": strip_price(clean_line(line))[:80], "result": "unknown"}
+            if g["t"] not in ("prop", "raw") and not g.get("sport"):
+                g["sport"] = sport
+            if leg_key(g) not in {leg_key(x) for x in legs}:
+                legs.append(g)
+        if legs:
+            out.append({"play": "picks", "sport": sport, "slate": slate_date(body, posted_et), "legs": legs, "extras": [],
+                        "title": body.splitlines()[0][:80], "single": True})
+    return out
+
+
 def cards_in(post, kind, posted_et, singles=False):
     """A post's cards: [{"play", "sport", "slate", "legs"}]. Empty for practice posts and posts with no card.
     `singles`: the channel posts singles as plays of their own (cafe-picks, parlay-predictor); in the props channels a
@@ -617,6 +646,10 @@ def cards_in(post, kind, posted_et, singles=False):
             c = cards.setdefault((play, sport), {"play": play, "sport": sport, "slate": slate, "legs": []})
             c["legs"].append(g)
         return list(cards.values())
+    if kind != "soccer":
+        picks = picks_cards(text, posted_et)
+        if picks:
+            return picks
     slate = slate_date(text, posted_et)
     secs = sections(text, kind)
     if kind != "soccer" and not singles:
