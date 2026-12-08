@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.31 · 8 December 2026
+
+Soccer keeps every league's matches when some scoreboards are late. Before, one refresh where most leagues didn't answer (often right after closing a match) emptied the list to "Nothing has loaded yet", and the live count fell from 16 to 3 or 4. A late league now keeps its last good matches for the same day, and the list's "Scores as of" time moves only when a scoreboard actually answers.
+
+Pull requests: [#132](https://github.com/eisensteinerez/floodlight/pull/132)
+
 ## v1.30 · 8 December 2026
 
 "Admin mode" now shows only while the server confirms you're signed in as an admin. If you sign out in another tab, or your session ends while the page is open, Admin mode leaves as soon as you come back to the tab (or within 5 minutes), and the page shows you as signed out.
