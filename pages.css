@@ -2466,6 +2466,12 @@ html:root[data-theme] .pf-sort{display:inline-flex;align-items:center;gap:4px;mi
 .pd-srcp .lb{margin:0;max-width:78ch}
 .pd-delay{display:flex;align-items:center;gap:10px;margin:0 0 4px;padding:10px 12px 10px 14px;border-radius:var(--radius-tile);border:1px solid var(--border);background:var(--surface);font:500 14px/1.45 var(--font-body);color:var(--text-2)}
 .pd-delay > svg{flex:none;color:var(--warning,var(--text-2))}.pd-delay b{color:var(--text);font-weight:600}.pd-delay > span{flex:1;min-width:0}
+/* the board opened on tomorrow by itself: say so, offer today back, let the reader dismiss it */
+.pd-auto{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;padding:6px 6px 6px 14px;border-radius:var(--radius-tile);border:1px solid var(--border);background:var(--surface);font:500 14px/1.45 var(--font-body);color:var(--text-2)}
+.pd-auto > span{flex:1 1 220px;min-width:0}.pd-auto .lk{min-height:44px;padding:0 8px}
+.pd-auto-x{flex:none;inline-size:44px;block-size:44px;display:grid;place-items:center;border:0;border-radius:var(--radius-tile);background:none;color:var(--text-2);font-size:20px;cursor:pointer}
+.pd-auto-x:hover{color:var(--text);background:var(--surface-2,var(--surface))}
+.pd-short{display:block}.pd-how{margin-top:6px}.pd-how > summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--text)}
 /* the game behind a pick, its availability and price time, its warnings */
 .pd-mu{font-variant-numeric:tabular-nums}
 .pd-ctx{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:2px 0 0;font:500 13px/1.4 var(--font-body);color:var(--muted)}
