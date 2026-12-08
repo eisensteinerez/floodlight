@@ -13,8 +13,35 @@
   }
   // a page that belongs to a service a member does not have opens the "Ask your admin" page in its place
   const NEEDS = { lab: 'lab', predictions: 'predictions', transfers: 'transfers', live: 'live', parlays: 'predictions', history: 'predictions', injuries: 'predictions', boards: 'lab' };
+  /* Pages whose code is loaded on first use (tools/build.mjs LAZY): the Lab, Prop Explorer, the Lab tools and boards.
+     The built page lists their bundle in window.FL_LAZY instead of loading it up front; it is fetched when one of these
+     pages is opened, or once the browser is idle after the first screen. Unbundled, everything is already loaded. */
+  const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage' };
+  const lazyState = new Map();
+  function flLazy(group) {
+    const src = window.FL_LAZY?.[group];
+    if (!src) return Promise.resolve();
+    if (!lazyState.has(group)) lazyState.set(group, new Promise(res => {
+      const sc = document.createElement('script'); sc.src = src; sc.async = false;
+      sc.onload = () => res(true); sc.onerror = () => { lazyState.delete(group); res(false) };
+      document.head.appendChild(sc);
+    }));
+    return lazyState.get(group);
+  }
+  flLazy.waiting = name => !defs.has(name) && !!LAZY[name] && !!window.FL_LAZY?.[LAZY[name]];
+  window.flLazy = flLazy;
+  // callers that open the Lab before its code is in (search, profiles, Home) get it loaded first
+  if (window.FL_LAZY?.labpage && !window.flLab) {
+    const later = fn => (...a) => flLazy('labpage').then(() => window.flLab?.[fn] && !window.flLab[fn].stub && window.flLab[fn](...a));
+    window.flLab = { open: later('open'), compare: later('compare'), trends: later('trends'), recent: () => [], boards: () => [] };
+    for (const k of ['open', 'compare', 'trends']) window.flLab[k].stub = true;
+  }
+  const idle = () => (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => Object.keys(window.FL_LAZY || {}).forEach(flLazy), { timeout: 4000 });
+  if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
+
   function show(name, arg, opts = {}) {
     if (NEEDS[name] && window.flAccess && !window.flAccess.has(NEEDS[name]) && defs.has('noaccess')) { arg = NEEDS[name]; name = 'noaccess' }
+    if (flLazy.waiting(name)) { flLazy(LAZY[name]).then(ok => { if (ok && defs.has(name)) show(name, arg, opts) }); return true }
     const d = defs.get(name); if (!d) return false;
     if (d.guard && d.guard(arg) === false) {
       // an admin page opened by its address by someone who isn't one: say so on the page, never a silent nothing
@@ -56,7 +83,7 @@
   }
   function fromHash(ev) {
     const m = /^#\/([a-z0-9-]+)(?:\/(.+))?$/.exec(location.hash);
-    if (m && defs.has(m[1])) show(m[1], m[2] ? decodeURIComponent(m[2]) : undefined, { fromHash: true });
+    if (m && (defs.has(m[1]) || flLazy.waiting(m[1]))) show(m[1], m[2] ? decodeURIComponent(m[2]) : undefined, { fromHash: true });
     else if (m && window.flRoutes?.handle(m[1], m[2] ? decodeURIComponent(m[2]) : '')) { /* a sport, an old name or not found (routes.js) */ }
     else if (cur) hide({ fromHash: true });
     else if (!location.hash && ev?.type === 'popstate') window.flRoutes?.home?.();
@@ -127,5 +154,5 @@
       <p>${esc(what || 'This page')} is where admins invite people and choose what each member can open. ${signedIn ? 'Your account is a member account, so it isn’t available to you.' : 'Sign in with an admin account to open it.'}</p>
       <div class="cx-row na-go"><button type="button" class="bt" data-shell="home">Go to Home</button>${signedIn ? '' : '<button type="button" class="bt ghost" data-shell="profile">Sign in</button>'}</div></div>`;
   } });
-  window.flPages = { add(name, def) { defs.set(name, def); if (location.hash.startsWith('#/' + name)) setTimeout(fromHash, 0) }, show, hide, has: n => defs.has(n), current: () => cur, redraw(name) { const el = els.get(name), d = defs.get(name); if (el && d && !el.hidden) d.render(el) } };
+  window.flPages = { add(name, def) { defs.set(name, def); if (location.hash.startsWith('#/' + name)) setTimeout(fromHash, 0) }, show, hide, has: n => defs.has(n) || flLazy.waiting(n), current: () => cur, redraw(name) { const el = els.get(name), d = defs.get(name); if (el && d && !el.hidden) d.render(el) } };
 })();

@@ -56,6 +56,9 @@ const GROUPS = [
 /* A signed-out visitor on the members-only site needs only these: the boot bundle (sign-in, the landing page, the
    address table) plus Plans and the policies, which it can open while signed out, and the installable-app script. */
 const LANDING = ['boot', 'public'];
+/* Loaded on first use, not with the page (pages.js flLazy): the Lab, Prop Explorer, the Lab tools and boards. Their bundle
+   is fetched when one of those pages opens, or once the browser is idle after the first screen. */
+const LAZY = ['labpage'];
 const PUBLIC = ['pricing.js', 'legal.js', 'pwa.js'];
 const CSS = [['base', ['heat.css', 'pages.css', 'base.css']], ['skin', ['theme.css', 'arena.css', 'tokens.css', 'themes.css']]];
 /* After the boot bundle: the theme sheet has the last word, as fx.js arranges on the full app. Here it matters for
@@ -177,24 +180,29 @@ for (const [name, files] of [...GROUPS, ['public', PUBLIC]]) {
 for (const [name, files] of CSS) out.css[name] = await minify(name, 'css', concat(files.map(f => ({ file: f, code: read(f), post: '\n' }))));
 
 /* ---------- the two pages ---------- */
-function page(groups) {
+function page(groups, lazy = []) {
   let h = HTML;
   let firstLink = true;
   h = h.replace(LINK_RE, () => {
     if (!firstLink) return '';
     firstLink = false;
-    return `<link rel="stylesheet" href="/dist/${out.css.base.file}">\n<link rel="stylesheet" href="/dist/${out.css.skin.file}" id="flTheme">\n`;
+    /* Not render-blocking: the splash in index.html paints at once with its own few lines of CSS, and access.js waits
+       for window.flCssReady before it shows anything that needs these. Without scripts the plain links still apply. */
+    const base = `/dist/${out.css.base.file}`, skin = `/dist/${out.css.skin.file}`;
+    return `<link rel="stylesheet" href="${base}" media="print" onload="this.media='all'" data-fl-css>\n<link rel="stylesheet" href="${skin}" id="flTheme" media="print" onload="this.media='all'" data-fl-css>\n`
+      + `<noscript><link rel="stylesheet" href="${base}"><link rel="stylesheet" href="${skin}"></noscript>\n`;
   });
   let firstScript = true;
   h = h.replace(SCRIPT_RE, () => {
     if (!firstScript) return '';
     firstScript = false;
-    return groups.map(g => `<script defer src="/dist/${out.js[g].file}"></script>\n`).join('');
+    const later = lazy.length ? `<script>window.FL_LAZY=${JSON.stringify(Object.fromEntries(lazy.map(g => [g, '/dist/' + out.js[g].file])))}</script>\n` : '';
+    return later + groups.filter(g => !lazy.includes(g)).map(g => `<script defer src="/dist/${out.js[g].file}"></script>\n`).join('');
   });
   return h.replace('<html lang="en">', '<html lang="en" data-build="' + BUILD + '">');
 }
 const BUILD = sha(Object.values(out.js).concat(Object.values(out.css)).map(x => x.file).join()).slice(0, 10);
-fs.writeFileSync(path.join(DIST, 'index.html'), page(GROUPS.map(g => g[0])));
+fs.writeFileSync(path.join(DIST, 'index.html'), page(GROUPS.map(g => g[0]), LAZY));
 fs.writeFileSync(path.join(DIST, 'landing.html'), page(LANDING));
 /* the service worker of this build: its own cache name, and the signed-out files kept at install */
 const SW = read('sw.js'), SW_AT = 'const BUILD = null;';
@@ -208,6 +216,8 @@ const appNames = GROUPS.map(g => g[0]), cssNames = CSS.map(c => c[0]);
 const sizes = {
   landing: { jsRaw: sum(LANDING, 'raw'), jsGz: sum(LANDING, 'gz'), jsBr: sum(LANDING, 'br'), files: LANDING.length },
   app: { jsRaw: sum(appNames, 'raw'), jsGz: sum(appNames, 'gz'), jsBr: sum(appNames, 'br'), files: appNames.length },
+  appFirst: (n => ({ jsRaw: sum(n, 'raw'), jsGz: sum(n, 'gz'), jsBr: sum(n, 'br'), files: n.length }))(appNames.filter(g => !LAZY.includes(g))),
+  lazy: { jsRaw: sum(LAZY, 'raw'), jsGz: sum(LAZY, 'gz'), jsBr: sum(LAZY, 'br'), files: LAZY.length },
   css: { raw: sum(cssNames, 'raw', 'css'), gz: sum(cssNames, 'gz', 'css'), br: sum(cssNames, 'br', 'css'), files: cssNames.length },
 };
 const files = [...Object.values(out.js), ...Object.values(out.css)].flatMap(x => [x.file, x.file + '.map']);
@@ -215,6 +225,7 @@ fs.writeFileSync(path.join(DIST, 'manifest.json'), JSON.stringify({
   build: BUILD, sources: sourceHashes(), files, brotli: [...Object.values(out.js), ...Object.values(out.css)].map(x => x.file + '.br'), sw: 'sw.js', pages: ['index.html', 'landing.html'],
   js: Object.fromEntries(Object.entries(out.js).map(([k, v]) => [k, v.file])), css: Object.fromEntries(Object.entries(out.css).map(([k, v]) => [k, v.file])),
   landing: [...LANDING.map(g => out.js[g].file), ...cssNames.map(c => out.css[c].file)],
+  lazy: LAZY.map(g => out.js[g].file),
   sizes, budget: BUDGET,
 }, null, 1) + '\n');
 
@@ -224,6 +235,8 @@ for (const [k, v] of Object.entries(out.js)) console.log(`${(k + '.js').padEnd(1
 for (const [k, v] of Object.entries(out.css)) console.log(`${(k + '.css').padEnd(12)}${kb(v.raw)} ${kb(v.gz)} ${kb(v.br)}`);
 console.log(`\nsigned out (landing): JS ${kb(sizes.landing.jsGz)} gzip in ${sizes.landing.files} files (budget ${kb(BUDGET.landingJsGz)})`);
 console.log(`signed in (app):      JS ${kb(sizes.app.jsGz)} gzip in ${sizes.app.files} files`);
+console.log(`  first load:         JS ${kb(sizes.appFirst.jsGz)} gzip (${kb(sizes.appFirst.jsBr)} brotli) in ${sizes.appFirst.files} files`);
+console.log(`  on first use (${LAZY.join(', ')}): JS ${kb(sizes.lazy.jsGz)} gzip (${kb(sizes.lazy.jsBr)} brotli)`);
 console.log(`CSS:                     ${kb(sizes.css.gz)} gzip in ${sizes.css.files} files (${kb(sizes.css.raw)} raw)`);
 console.log(`wrapped in try/catch: ${wrapped.length} of ${flat.length} files`);
 if (notes.length) console.log('\nhoisting to check by hand:\n  ' + notes.join('\n  '));

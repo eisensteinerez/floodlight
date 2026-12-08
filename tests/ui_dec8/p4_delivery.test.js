@@ -69,8 +69,13 @@ async function open(browser, base, hash = '', o = {}) {
   await test('signed in (open server): every bundle loads in page order and Home starts', async () => {
     const p = await open(browser, openSrv.base, '#/home', { stub: true });
     await p.waitForFunction(() => !document.documentElement.classList.contains('fl-gating') && window.flHub, null, { timeout: 15000 });
-    const want = Object.entries(manifest.js).filter(([k]) => k !== 'public').map(([, f]) => 'dist/' + f);
-    assert.deepStrictEqual(p.scripts.filter(s => s.startsWith('dist/')), want);
+    // the Lab's bundle (manifest.lazy) is not loaded up front: it comes on first use or once the browser is idle, after the rest
+    const lazy = (manifest.lazy || []).map(f => 'dist/' + f);
+    const want = Object.entries(manifest.js).filter(([k]) => k !== 'public').map(([, f]) => 'dist/' + f).filter(f => !lazy.includes(f));
+    assert.deepStrictEqual(p.scripts.filter(s => s.startsWith('dist/') && !lazy.includes(s)), want);
+    for (let i = 0; i < 100 && !lazy.every(f => p.scripts.includes(f)); i++) await p.waitForTimeout(100);
+    const order = p.scripts.filter(s => s.startsWith('dist/'));
+    assert.deepStrictEqual(order.slice(-lazy.length), lazy, order.join(' '));
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   });

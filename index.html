@@ -24,8 +24,36 @@ var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap',l=
 if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='flFonts';document.head.appendChild(l)}if(l.getAttribute('href')!==href)l.setAttribute('href',href);return id};
 window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright
 /* nothing shows until access.js has asked who is signed in (it removes fl-gating); set here because the scripts load with defer */
-r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g)})();
+r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g);
+/* the splash (#flGate.fl-splash below) takes the theme's own background before any stylesheet arrives */
+r.style.setProperty('--fl-boot-bg',T[t][1])})();
 </script>
+<style id="flSplashCss">
+/* The app shell that paints before any stylesheet or script: logo, a skeleton header, a few skeleton cards.
+   access.js replaces it (signed out: the landing page) or removes it (signed in) once the stylesheets are in. */
+html{background:var(--fl-boot-bg,#0A0D12)}
+.fl-splash{min-height:100vh;min-height:100dvh;background:var(--fl-boot-bg,#0A0D12);color:#E8ECF2;font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[data-scheme=light] .fl-splash{color:#141A24}
+.fl-splash .sp-top{display:flex;align-items:center;gap:16px;height:60px;padding:0 max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.fl-splash .sp-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.01em}
+.fl-splash .sp-brand svg{width:28px;height:28px}
+.fl-splash .sp-pills{display:flex;gap:6px;margin-left:8px}
+.fl-splash .sp-s{display:block;border-radius:999px;background:color-mix(in srgb,currentColor 9%,transparent);animation:spPulse 1.4s ease-in-out infinite}
+.fl-splash .sp-pills .sp-s{width:84px;height:30px}
+.fl-splash .sp-search{flex:1;max-width:420px;height:36px;margin-left:auto}
+.fl-splash .sp-main{max-width:1200px;margin:0 auto;padding:20px 16px;display:grid;gap:12px}
+.fl-splash .sp-h{width:180px;height:22px;border-radius:6px}
+.fl-splash .sp-card{height:92px;border-radius:14px}
+.fl-splash .sp-nav{display:none}
+.fl-splash .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.fl-splash .sp-slow{margin:8px 0 0;font-weight:500;font-size:14px;opacity:.8}
+.fl-splash .sp-slow button{margin-left:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+@media (max-width:720px){.fl-splash .sp-pills,.fl-splash .sp-search{display:none}
+  .fl-splash .sp-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;position:fixed;left:0;right:0;bottom:0;height:56px;padding:13px 20px calc(13px + env(safe-area-inset-bottom,0px));border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+  .fl-splash .sp-nav .sp-s{height:30px;border-radius:8px}}
+@keyframes spPulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.fl-splash .sp-s{animation:none}}
+</style>
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
 <link rel="preconnect" href="https://site.web.api.espn.com" crossorigin>
 <link rel="preconnect" href="https://a.espncdn.com">
@@ -39,6 +67,11 @@ r.classList.add('fl-gating');var g=document.createElement('style');g.textContent
 <link rel="stylesheet" href="themes.css" id="flThemes">
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="base.css">
+<script>
+/* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
+   access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
+window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
+</script>
 <script src="core.js"></script>
 <script src="recordmath.js"></script>
 <script src="states.js"></script>
@@ -50,6 +83,17 @@ r.classList.add('fl-gating');var g=document.createElement('style');g.textContent
 <script src="routes.js"></script>
 </head>
 <body>
+<div id="flGate" class="fl-splash">
+  <div class="sp-top"><div class="sp-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="12" width="3" height="18" rx="1" fill="currentColor"/><rect x="5" y="3" width="22" height="10" rx="2" fill="currentColor"/><g fill="var(--fl-boot-bg,#0A0D12)"><circle cx="9.5" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>Floodlight</div>
+    <div class="sp-pills" aria-hidden="true"><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i></div><i class="sp-s sp-search" aria-hidden="true"></i></div>
+  <div class="sp-main"><i class="sp-s sp-h" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i>
+    <p class="sp-slow" id="flSplashSlow" role="status"><span class="sr-only">Loading Floodlight</span></p></div>
+  <div class="sp-nav" aria-hidden="true"><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i></div>
+</div>
+<script>
+/* 12 seconds at most for the splash: after that it says so and offers Try again (a reload) */
+setTimeout(function(){var s=document.getElementById('flSplashSlow');if(!s||!s.closest('.fl-splash'))return;s.innerHTML='Still loading. The connection looks slow.<button type="button" onclick="location.reload()">Try again</button>'},12000);
+</script>
 <a class="skip" href="#groups">Skip to matches</a>
 <script>
 document.addEventListener('error', ev => {
