@@ -17,7 +17,7 @@ const open = (B, w, o = {}) => B.page(w, '#/styleguide', { role: o.role ?? 'admi
     for (const s of ['tokens', 'type', 'cards', 'chips', 'hit', 'bars', 'chart', 'table', 'skel', 'states']) assert.ok(ids.includes('sg-' + s), 'missing ' + s);
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
-    const q = await open(B, 1280, { role: 'member' }); await q.waitForTimeout(800);
+    const q = await open(B, 1280, { role: 'member' }); await q.waitForFunction(() => /This page is for admins/.test(document.getElementById('pg-styleguide')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
     assert.match(await q.textContent('#pg-styleguide'), /This page is for admins/); assert.strictEqual(await q.$('#sgRoot'), null);
     await q.context().close();
   });

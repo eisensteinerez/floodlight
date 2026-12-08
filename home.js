@@ -25,6 +25,7 @@
   /* Home's sections, in the order a member wants them. Each can move up or down; most can be switched off. A key in
      `sw` is a switch: on unless it is listed in MY.off. */
   const MODS = [
+    { k: 'plays', l: 'Top plays and the record', sw: [['plays', 'Show them']] },
     { k: 'brief', l: 'Tonight in 60 seconds', sw: [['brief', 'Show it']] },
     { k: 'mine', l: 'Your games', sw: [] },
     { k: 'top', l: 'Featured game', sw: [['hot', 'Hot and cold players beside it']] },
@@ -404,6 +405,54 @@
       <div class="hm-rows">${cold.length ? cold.map(heatRow).join('') : none('Nobody is ice cold', 'No player with a line today reads under 40.')}</div>${stamp('heat')}</aside>`;
   }
 
+  /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions and the best-edge
+     card), each with Floodlight's chance, the edge, the last-10 hit rate against the line and the evidence grade. Beside
+     them, the record from Pick history, with its sample size said plainly. Nothing here is new data: the lines are the
+     feed every page reads, the record is the graded ledger. */
+  function plays() {
+    if (MY.off.includes('plays')) return '';
+    const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
+    const top = HEAT.picks && F ? F.ranked(HEAT.picks).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now())).slice(0, 5) : [];
+    // the same 8-second allowance as Hot right now (one key: one wait for the same lines), then a state with a way on
+    const body = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? loadingRows(5, `Finding the top plays ${now}…`)
+        : state('pred', 'No top plays yet', 'Check back after lines post. This fills in by itself when they do.', retry('heat')))
+      : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
+      : HEAT.failed ? state('pred', 'Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
+      : linesOver() ? state('pred', 'Today’s plays have started', 'Every priced line is in play. See how they are doing on Predictions, or look at tomorrow.', tomorrow)
+      : !top.length ? state('pred', 'No top plays yet', 'A play needs an open line priced on both sides with a positive supported edge. Lines usually go up in the morning, and this fills in by itself.')
+      : `<div class="hm-plays-h" aria-hidden="true"><span></span><span>Our chance</span><span>Edge</span><span>Last 10</span><span>Grade</span></div><ol class="hm-plays">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
+    return `<section class="hm-today" aria-label="Top plays and the record"><div class="card hm-pl" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2><button type="button" class="lk" data-shell="pred">All predictions</button></div>${body}
+      ${top.length ? '<p class="lb hm-pl-foot">Ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
+  }
+  function playRow(p, i) {
+    const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p), ed = F.edge(p);
+    const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], l10 = ws[1];
+    return `<li><button type="button" class="hm-play" data-hublab="${esc(JSON.stringify(F.labArgs(p)))}">
+      <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}<span class="rw-t hm-play-who"><b>${esc(p.name)}</b><small>${esc(p.text)}${p.game ? ' · ' + esc(p.game) : ''}</small></span>
+      <span class="hm-play-f hm-play-c"><small>Our chance</small><b class="num">${Math.round(p.ours * 100)}%</b></span>
+      <span class="hm-play-f hm-play-e"><small>Edge</small><b class="num">${ed > 0 ? '+' : ''}${ed}</b></span>
+      <span class="hm-play-h">${l10 ? KT.hr(l10, 'L10') : ''}</span>
+      <span class="hm-play-g">${g ? `<span class="kit-grade g-${esc(g.grade)}" title="${esc(g.word || '')}">${esc(g.grade)}<span class="sr-only">, ${esc(g.word || 'evidence grade')}</span></span>` : ''}</span></button></li>`;
+  }
+  let REC_T0 = 0;
+  // the record, as Pick history keeps it: hit rate only from 25 graded picks, "Limited sample" until 100
+  function recordCard() {
+    const Hh = window.flHistory; if (!Hh) return '';
+    const Hs = Hh.state, head = '<div class="sec-h"><h2 id="hmRecH">Our record</h2></div>', link = '<button type="button" class="lk" data-page="history">Open Pick history</button>';
+    if (!Hs.rows && !Hs.status && !Hs.loading && !Hs.at && !Hs.err) { REC_T0 = Date.now(); wakeSlow(); Hh.load() }
+    const wrap = (x, busy) => `<aside class="card hm-rec" aria-labelledby="hmRecH"${busy ? ' aria-busy="true"' : ''}>${head}${x}</aside>`;
+    if (!Hs.rows && !Hs.status) return Hs.err && !Hs.loading ? wrap(state('', 'The record didn’t load', 'The record itself is safe on the server. Try again in a moment.', '<button type="button" class="bt ghost sm" data-hubretry="record">Try again</button>'))
+      : slow(REC_T0) ? wrap(slowState(2, 'The record is taking longer than expected', 'record')) : wrap(loadingRows(2, 'Reading the record…'), true);
+    // game picks and player props apart, as Pick history shows them (never one blended rate)
+    const rows = Hh.all(Hs.rows, Hs.props, Hs.upcoming), S = Hh.summary(rows), pc = x => Math.round(x * 100), EARLY = Hh.EARLY || 25, FULL = Hh.FULL || 100;
+    if (!S.n) return wrap(`<p class="hm-rec-big">No graded picks yet</p><p class="lb">${S.waiting ? `${S.waiting} ${S.waiting === 1 ? 'pick is' : 'picks are'} waiting for ${S.waiting === 1 ? 'its game' : 'their games'}.` : 'Each pick is saved with its numbers when it is published.'}</p>${link}`);
+    const line = ([k, name]) => { const { S: K, iv } = Hh.kindRecord(rows, k), rec = `${K.won}–${K.lost}`;
+      const fig = K.n >= EARLY ? `<b class="num">${pc(K.rate)}%</b>` : `<b class="num">${rec}</b>`;
+      const sub = !K.n ? 'Nothing graded yet' : K.n < EARLY ? `hits–misses · a hit rate shows from ${EARLY}` : `${rec} of ${K.n}${iv ? ` · likely ${pc(iv[0])}–${pc(iv[1])}%` : ''}${K.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : ''}`;
+      return `<div class="hm-rec-k" data-rec="${k}"><span class="hm-rec-n">${name}</span>${K.n ? fig : ''}<small>${sub}</small></div>` };
+    return wrap(`<div class="hm-rec-two">${[['match', 'Game picks'], ['prop', 'Player props']].map(line).join('')}</div>${link}`);
+  }
+
   /* the three cards: best edge, transfer wire, the Lab */
   function edgeCard() {
     const F = window.flFeed, pc = x => Math.round(x * 100), top = HEAT.picks ? F.ranked(HEAT.picks)[0] : null, ed = top ? F.edge(top) : 0, sup = top?.sedge != null;
@@ -705,6 +754,7 @@
     const keep = act && !keepAsk ? ['data-hubday', 'data-hub', 'data-hublab', 'data-hubgo', 'data-hubmy', 'data-hubsport', 'data-hubsec', 'data-hubmove', 'data-hubfav', 'data-hubunfav', 'data-hublv', 'data-shell', 'data-hubup', 'data-hubfm', 'data-hubrc', 'data-hubpin', 'data-hubcmd'].map(a => act.hasAttribute(a) ? `[${a}="${CSS.escape(act.getAttribute(a))}"]${act.dataset.hubtab ? `[data-hubtab="${act.dataset.hubtab}"]` : ''}` : '').find(Boolean) : null;
     // each section is drawn on its own, then laid out in the member's order
     const part = {
+      plays: () => plays(),
       brief: () => ready ? brief(list, ftr) : '',
       mine: () => mine(list),
       back: () => back(list),
@@ -724,7 +774,8 @@
         ${fell ? `<p class="lb hm-fell">${esc(fell)}</p>` : ''}
         ${!ready ? (slow(H.t0) ? '' : `<div class="g4 hm-cards" aria-hidden="true">${'<div class="skl hm-card-skl"></div>'.repeat(4)}</div>`) : four.length ? `<div class="g4 hm-cards">${four.map(g => window.flCard({ ...noSpoil(facts(g)), attrs: hubAttr(g), extra: tab !== 'all' && reason(g, tab === 'tv' ? 'tv' : '') ? `<span class="lb hm-why1">${esc(reason(g, tab === 'tv' ? 'tv' : '').split('. ')[0])}</span>` : '' })).join('')}</div>`
           : `<p class="hm-none"><b>${tab === 'tv' ? `No other games on national TV ${today ? 'today' : 'on this day'}` : tab === 'major' ? `No other major games ${today ? 'today' : 'on this day'}` : `Nothing else ${today ? 'today' : 'on this day'}`}</b><span>${tab === 'all' ? 'The featured game is the only one on the board.' : 'Choose All sports to see every game.'}</span></p>`}</section>`,
-      three: () => `${MY.off.includes('three') ? '' : `<div class="g3 hm-three">${edgeCard()}${wireCard()}${labCard()}</div>`}`,
+      // with Top plays on, the best edge is its first row, so it is not repeated here
+      three: () => `${MY.off.includes('three') ? '' : MY.off.includes('plays') ? `<div class="g3 hm-three">${edgeCard()}${wireCard()}${labCard()}</div>` : `<div class="g2 hm-three">${wireCard()}${labCard()}</div>`}`,
       low: () => `${((f, st) => f && st ? `<div class="g2 hm-low">${st}<div class="vst">${f}</div></div>` : f ? `<div class="g3 hm-fights">${f}</div>` : st)(today && !MY.off.includes('fights') ? fightTiles() : '', MY.off.includes('standouts') ? '' : standouts(list))}`,
     };
     // while Home is being edited, the editor sits at the top where it was opened
@@ -758,6 +809,7 @@
   function setSports(list) { MY.sports = SPORTS.map(s => s[0]).filter(k => k !== 'all' && list.includes(k)); saveMine(); if (root.classList.contains('hub-on')) paint() }
   // alerts: games of teams you follow (not quiet ones), and games you watch
   const loud = g => watching(g.key) || [g.a, g.b].some(t => { const l = level(g, t); return l && l !== 'quiet' });
+  document.addEventListener('fl:record', () => { if (root.classList.contains('hub-on') && !MY.off.includes('plays')) paint() });
   window.flHome = { loud, level, edit() { show(); MY.edit = true; paint(); sec.querySelector('#hmEditH')?.focus() }, watch, watching, seen, mine: () => MY, isMine: g => isMine(g), following, follow: (g, t) => { follow(g, t); if (root.classList.contains('hub-on')) paint(); return following(g, t) }, setSports, SPORTS };
   window.flHub = { show, hide, load, on: () => root.classList.contains('hub-on'), games: () => H.games, open: g => openGame(g.sport, g.lg, g.id), card, ufc: () => H.ufc, at: () => H.at,
     day: () => H.day, setDay(d) { if (+d === +H.day) return load(); H.day = d; H.games = []; H.at = 0; return load(true) },
@@ -795,7 +847,7 @@
     if (up) { MY.up = up.dataset.hubup; store.set('fl.upTab', MY.up); paint(); const sel = sec.querySelector(`.hm-uptabs [data-hubup="${MY.up}"]`);
       if (up.dataset.hubjump) { const h = $('hmUpH'); h?.scrollIntoView({ block: 'start', behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }) } else sel?.focus(); return }
     const rt = ev.target.closest('[data-hubretry]');
-    if (rt) { const k = rt.dataset.hubretry; if (k === 'heat') { window.flSkel?.restart('home:heat'); HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else if (k === 'next') { NX.key = ''; NX.loading = false; loadNext() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); load(true) } return paint() }
+    if (rt) { const k = rt.dataset.hubretry; if (k === 'record') { REC_T0 = Date.now(); wakeSlow(); window.flHistory?.load(true); return paint() } if (k === 'heat') { window.flSkel?.restart('home:heat'); HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else if (k === 'next') { NX.key = ''; NX.loading = false; loadNext() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); load(true) } return paint() }
     const my = ev.target.closest('[data-hubmy],[data-hubsport],[data-hubfav],[data-hubunfav],[data-hubunwatch],[data-hublv]');
     if (my) { const m = my.dataset;
       if (m.hubmy === 'edit') { MY.edit = true; paint(); return sec.querySelector('#hmEditH')?.focus() }

@@ -98,7 +98,8 @@ const UNNAMED = () => {
   });
   await t('13 a control with no name never reaches the tab order inside an overlay', async () => {
     const p = await page(); await openGame(p);
-    await p.evaluate(() => { const b = document.createElement('button'); b.id = 'blank'; document.querySelector('.gx-body').appendChild(b) }); await p.waitForTimeout(150);
+    // the overlay's body can redraw when its data lands, taking the test's button with it: add it again until it stays
+    for (let i = 0; i < 4 && !(await p.evaluate(() => !!document.getElementById('blank'))); i++) { await p.evaluate(() => { const b = document.createElement('button'); b.id = 'blank'; document.querySelector('.gx-body')?.appendChild(b) }); await p.waitForTimeout(400) }
     assert.deepStrictEqual(await p.evaluate(() => [document.getElementById('blank').tabIndex, document.getElementById('blank').getAttribute('aria-hidden')]), [-1, 'true']);
     await p.context().close();
   });
