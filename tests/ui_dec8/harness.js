@@ -18,7 +18,8 @@ async function boot() {
     const ctx = await browser.newContext({ viewport: { width: w, height: phone ? 844 : 800 }, hasTouch: touch, isMobile: phone && touch, deviceScaleFactor: phone ? 2 : 1, ...(o.tz ? { timezoneId: o.tz } : {}) });
     await stub(ctx);
     if (o.role) await ctx.route('**/api/me', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user: { username: 'u', display: 'U', role: o.role, status: 'active', prefs: {} } }) }));
-    await ctx.addInitScript(s => { if (!sessionStorage.getItem('dec8.seeded')) { sessionStorage.setItem('dec8.seeded', '1'); localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.sport', JSON.stringify(s)) } }, o.sport || 'basketball');
+    await ctx.addInitScript(s => { localStorage.setItem('fl.themeV', '2');   // past the one-time move to Floodlight, so a seeded theme holds
+      if (!sessionStorage.getItem('dec8.seeded')) { sessionStorage.setItem('dec8.seeded', '1'); localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.sport', JSON.stringify(s)) } }, o.sport || 'basketball');
     if (o.before) await o.before(ctx);
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     if (o.clock) await p.clock.install({ time: o.clock });

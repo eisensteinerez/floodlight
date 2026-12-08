@@ -155,7 +155,8 @@ _fonts = {}
 
 def fonts_css(theme="night-match"):
     """Google's font sheet for one theme with the font files pointed at this server, so the Lab's type also loads inside Discord."""
-    theme = theme if theme in THEME_FONTS else "night-match"
+    if theme == "floodlight" or theme not in THEME_FONTS:
+        return ""   # Floodlight (the default) uses Inter, self-hosted and declared in tokens.css
     if not _fonts.get(theme):
         try:
             url = f"https://fonts.googleapis.com/css2?family={THEME_FONTS[theme]}&display=swap"
