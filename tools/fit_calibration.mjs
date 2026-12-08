@@ -43,6 +43,8 @@ export function samples({ record, props }) {
     out.push({ t: sec(e.start), p, y: e.result === 'won' ? 1 : 0, key: `prop:${e.sport}:${e.k}`, sport: e.sport, kind: 'prop', ev: f.n ?? e.n ?? null,
       mkt: mi.market_prob ?? f.market ?? e.market ?? null, close: mi.close_market_prob ?? e.close?.market ?? null, dec: decOf(f.price), version: mi.model_version || null });
   }
+  // units as the site pays them (history.js): the saved book price, else the market's no-vig chance for the side
+  for (const s of out) if (!s.dec && typeof s.mkt === 'number' && s.mkt > 0 && s.mkt < 1) s.dec = 1 / s.mkt;
   return out.filter(s => isFinite(s.t)).sort((a, b) => a.t - b.t);
 }
 
@@ -120,7 +122,7 @@ ${dots(rel.before, 'before', '#c2541b')}${dots(rel.after, 'after', '#1f6f8b')}
 export function markdown(o, meta = {}) {
   const fitted = o.groups.filter(g => g.chosen), tbl = o.groups.map(g => {
     const none = g.methods.find(m => m.method === 'none')?.test, best = g.chosen ? g.methods.find(m => m.method === g.chosen).test : null;
-    return `| ${g.key} | ${g.n} | ${g.test || '–'} | ${pc(g.said)} | ${pc(g.hit)} | ${g.money.bets ? `${g.money.units.toFixed(1)}u, ${pc(g.money.roi)} (${g.money.bets})` : 'no price saved'} | ${g.clv.n ? `${(g.clv.mean * 100).toFixed(1)} pts (${g.clv.n})` : '–'} | ${f(none?.logLoss)} → ${best ? f(best.logLoss) : 'same'} | ${f(none?.brier)} → ${best ? f(best.brier) : 'same'} | ${f(none?.ece)} → ${best ? f(best.ece) : 'same'} | ${g.chosen || '—'} |`;
+    return `| ${g.key} | ${g.n} | ${g.test || '–'} | ${pc(g.said)} | ${pc(g.hit)} | ${g.money.bets ? `${g.money.units.toFixed(1)}u, ${pc(g.money.roi)} (${g.money.bets})` : 'no price or market saved'} | ${g.clv.n ? `${(g.clv.mean * 100).toFixed(1)} pts (${g.clv.n})` : '–'} | ${f(none?.logLoss)} → ${best ? f(best.logLoss) : 'same'} | ${f(none?.brier)} → ${best ? f(best.brier) : 'same'} | ${f(none?.ece)} → ${best ? f(best.ece) : 'same'} | ${g.chosen || '—'} |`;
   }).join('\n');
   const detail = o.groups.filter(g => g.test).map(g => `### ${g.key}\n\n${g.reason}.\n\n| Method | Held-out log loss | Brier | Calibration error | Mean said | Won |\n|---|---:|---:|---:|---:|---:|\n` +
     g.methods.map(m => m.test ? `| ${m.method}${m.method === g.chosen ? ' (kept)' : ''} | ${f(m.test.logLoss, 4)} | ${f(m.test.brier, 4)} | ${f(m.test.ece, 4)} | ${pc(m.test.said)} | ${pc(m.test.won)} |` : `| ${m.method} | ${m.skipped} | | | | |`).join('\n') +

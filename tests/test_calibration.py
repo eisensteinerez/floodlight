@@ -78,3 +78,14 @@ def test_locked_pick_keeps_the_raw_chance_beside_the_receipt():
     s.pop("raw")
     assert record.model_info(s)["raw_prob"] is None
     assert "raw_prob" in gradebook.MODEL_INFO_FIELDS
+
+
+def test_football_market_is_saved_on_game_picks():
+    # gather_football saves the market as {pH, margin, ...}; before this fix the record dropped it, so no graded game
+    # pick had a market chance and none counted in units, ROI or closing-line value
+    fb = {"pH": .64, "margin": 3.5, "total": 44.5, "details": "KC -3.5", "book": "ESPN BET"}
+    assert record._market_sides(fb) == {"home": .64, "away": .36}
+    assert record._market_sides({"home": .5, "draw": .27, "away": .23, "book": "x"}) == {"home": .5, "draw": .27, "away": .23}
+    assert record._market_sides({"pH": None}) is None and record._market_sides(None) is None
+    r = record._reading({"at": 1, "pick": "away", "top": .6, "final": {"home": .4, "away": .6}, "market": fb})
+    assert r["market"] == {"home": .64, "away": .36}
