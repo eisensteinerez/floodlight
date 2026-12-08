@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.28 · 8 December 2026
+
+After a deploy, an open Floodlight now moves to the new version by itself: on your next change of page, or at once if the tab is in the background. It never reloads while you're typing, and "Refresh" still does it right away. Before, the old version kept running until you pressed Refresh, so a merged change could look missing. A new Deploy check also confirms after each deploy that the live site reports the commit that was just deployed.
+
+Pull requests: [#130](https://github.com/eisensteinerez/floodlight/pull/130)
+
 ## v1.27 · 8 December 2026
 
 When FotMob turns our requests away, the Israeli league table and fixtures now say so where they would have been and give the time we will check again. Before, the page showed a skeleton that never finished and kept asking. The server waits 30 minutes before asking FotMob again and tells the page how long that is. Nothing keeps retrying in the meantime.
