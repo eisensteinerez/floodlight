@@ -31,7 +31,7 @@
   const keyOf = p => `${p.sport}|${p.name}|${p.k}`;
   const guest = () => { let g = store.get('fl.guest', ''); if (!g) { g = Math.random().toString(36).slice(2, 12); store.set('fl.guest', g) } return g };
 
-  const X = { host: null, api: null, f: { ...K.defaults(), ...store.get('fl.px', {}) }, sort: store.get('fl.pxSort', 'edge'), rows: null, removed: [], at: 0, err: '', loading: false,
+  const X = { host: null, api: null, f: { ...K.defaults(), ...store.get('fl.px', {}), q: '' }, sort: store.get('fl.pxSort', 'edge'), rows: null, removed: [], at: 0, err: '', loading: false,
     panelOpen: false, shown: 40, pop: null, popAt: 0, grades: new Map(), panel: null, say: '', sug: null, notify: null, again: 0 };
   if (!K.SORTS.some(s => s[0] === X.sort)) X.sort = 'edge';
 
@@ -72,7 +72,9 @@
       open: { lab: { tool: 'props', sport: X.f.sport === 'all' ? '' : X.f.sport, filters: { ...X.f }, sort: X.sort } } };
   }
   let noteT = 0;
-  const save = () => { store.set('fl.px', X.f); store.set('fl.pxSort', X.sort);
+  // the filters are kept for the next visit, but not a typed player name: it belonged to one search, and coming back to
+  // "0 lines for <someone>" from an old search looked broken. The address carries the whole view, name included.
+  const save = () => { store.set('fl.px', { ...X.f, q: '' }); store.set('fl.pxSort', X.sort); address();
     clearTimeout(noteT); noteT = setTimeout(() => { if (active().filter(k => k !== 'sport').length) try { window.flRecent?.note({ ...viewItem(), key: 'props:last' }) } catch (e) { flLog('propx', e) } }, 800) };
   const ADV = ['league', 'game', 'team', 'provider', 'l5', 'l10', 'l20', 'edge', 'grade', 'when', 'injury', 'lineup', 'moved', 'games', 'mins'];
   const isAdv = k => ADV.includes(k);
@@ -98,13 +100,32 @@
       hot: 'Running hot', l5: `Last 5: ${find(RATE, v)}`, l10: `Last 10: ${find(RATE, v)}`, l20: `Last 20: ${find(RATE, v)}`, edge: `Supported edge ${find(EDGE, v)}`, grade: `Evidence ${find(GRADES, v)}`, when: find(WHEN, v),
       injury: find(INJ, v), lineup: `Lineup: ${find(LINEUP, v).toLowerCase()}`, moved: find(MOVED, v), games: `${find(GAMES, v)} games`, mins: `Minutes ${find(MINS, v)}` }[k] || k;
   };
+  /* the explorer's own address, so a view can be shared or bookmarked: #/lab/explorer?sport=nba&stat=pts&hot=true&sort=edge
+     (only what differs from the defaults). labpage.js reads it back (fromAddress). */
+  function toAddress() {
+    const q = new URLSearchParams(), d = K.defaults();
+    if (X.f.sport && X.f.sport !== d.sport) q.set('sport', X.f.sport);
+    for (const k of active()) q.set(k, typeof X.f[k] === 'string' ? X.f[k] : JSON.stringify(X.f[k]));
+    if (X.sort !== 'edge') q.set('sort', X.sort);
+    const s = q.toString(); return '#/lab/explorer' + (s ? '?' + s : '');
+  }
+  function address() {
+    if (!X.host?.isConnected || window.flPages?.current?.() !== 'lab' || !/^#\/lab(\/|$)/.test(location.hash)) return;
+    const h = toAddress(); if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) { flLog('propx', e) }
+  }
+  function fromAddress(qs) {
+    const q = new URLSearchParams(qs || ''), d = K.defaults(), f = {};
+    for (const [k, v] of q) { if (k === 'sort' || !(k in d) && k !== 'sport') continue; let x = v; if (typeof d[k] !== 'string') try { x = JSON.parse(v) } catch { continue } f[k] = x }
+    return { filters: f, sort: q.get('sort') || undefined, sport: q.get('sport') || undefined };
+  }
   function mount(host, o = {}, api = {}) {
     X.host = host; X.api = api; X.shown = 40;
+    if (!o.filters) X.f.q = '';   // a fresh open starts without an old player name (a saved view or a link brings its own)
     // a view saved on a board, or in Continue researching, comes back with every filter and the sort exactly as they were
     if (o.filters && typeof o.filters === 'object') { X.f = { ...K.defaults(), ...o.filters }; X.panelOpen = active().some(isAdv) }
     if (o.sort && K.SORTS.some(s => s[0] === o.sort)) X.sort = o.sort;
-    if (o.filters || o.sort) save();
     if (o.sport) X.f.sport = o.sport;
+    if (o.filters || o.sort || o.sport) save(); else address();
     host.innerHTML = `<div class="px" id="px"><div id="pxHead"></div><div id="pxBody" aria-live="polite" aria-busy="true"></div></div>`;
     draw(); load();
   }
@@ -195,9 +216,15 @@
         ${list.length > shown.length ? `<button type="button" class="bt ghost wide" data-px="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>` : ''}`;
     const gone = X.removed.filter(p => X.f.sport === 'all' || p.sport === X.f.sport);
     const why = p => p.message || MK.removalMessage(p.status, p.removalReason || p.reason) || p.statusLabel || p.v?.label || 'Removed';
-    const groups = [...gone.reduce((m, p) => m.set(why(p), (m.get(why(p)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
-    const goneSum = !pool.length && gone.length ? `<p class="px-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${groups.map(([w, n]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${n})`).join(', ')}.</p>` : '';
-    const removed = gone.length ? `${goneSum}<details class="card drw px-gone"${!pool.length ? ' open' : ''}><summary>Taken off the board <span class="lb">${gone.length} ${gone.length === 1 ? 'line' : 'lines'}, each with the reason</span></summary><div class="drw-b"><ul class="px-gl">${gone.slice(0, 60).map(p => `<li><span class="rw-t"><b>${esc(p.name)} · ${esc(p.text || p.label || '')}</b><small>${esc(p.message || MK.removalMessage(p.status, p.removalReason || p.reason) || p.statusLabel || p.v?.label || 'Removed')}${p.removalReason || p.v?.text ? ': ' + esc(p.removalReason || p.v?.text) : ''}</small></span></li>`).join('')}</ul></div></details>` : '';
+    /* lines off the board: one line saying how many and why (never a row of the same reason for each of 156 lines),
+       closed until asked; inside, the lines grouped by reason, each one opening its player */
+    const detail = p => p.removalReason || p.v?.text || '';
+    const temp = p => ['provider_unavailable', 'awaiting_verification'].includes(p.status) || /temporar|did not load|not checked/i.test(`${why(p)} ${detail(p)}`);
+    const waiting = gone.filter(temp), off = gone.length - waiting.length;
+    const what = waiting.some(p => /schedule/i.test(detail(p))) ? 'schedules reload' : 'the line source answers again';
+    const say = [waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'line' : 'lines'} hidden while ${what}` : '', off ? `${off} taken off the board, each with the reason` : ''].filter(Boolean).join(' · ');
+    const reasons = [...gone.reduce((m, p) => { const k = why(p) + (detail(p) ? ': ' + detail(p) : ''); return m.set(k, [...(m.get(k) || []), p]) }, new Map())].sort((a, b) => b[1].length - a[1].length);
+    const removed = gone.length ? `<details class="card drw px-gone"><summary>${esc(say)} <span class="lb">Show them</span></summary><div class="drw-b">${reasons.map(([w, ps]) => `<p class="lb px-gr">${esc(w)} (${ps.length})</p><ul class="px-gl">${ps.slice(0, 60).map(p => `<li><button type="button" class="rw px-gi" data-pxgone="${esc(JSON.stringify({ sport: p.sport, name: p.name }))}"><span class="rw-t"><b>${esc(p.name)}</b><small>${esc(p.text || p.label || '')}</small></span></button></li>`).join('')}${ps.length > 60 ? `<li class="lb">and ${ps.length - 60} more</li>` : ''}</ul>`).join('')}</div></details>` : '';
     el.innerHTML = status + sum + (pool.length ? staleNote() : '') + table + removed + `<p class="lb px-foot">Hit rates describe past games, not the next one. Supported edge and evidence are explained in each player’s research panel.</p>`;
   }
   function draw() { if (!X.host?.isConnected) return; const a = document.activeElement, id = a?.id, fk = a?.dataset?.pxsport || a?.dataset?.px || a?.dataset?.pxdrop;
@@ -297,6 +324,7 @@
     const sp = t.closest('[data-pxsport]'); if (sp) { X.f.sport = sp.dataset.pxsport; X.shown = 40; save(); return draw() }
     const dr = t.closest('[data-pxdrop]'); if (dr) { X.f[dr.dataset.pxdrop] = K.defaults()[dr.dataset.pxdrop]; save(); draw(); return (X.host.querySelector('[data-pxdrop]') || $('pxQ'))?.focus() }
     const op = t.closest('[data-pxopen]'); if (op) return openPanel(op.dataset.pxopen, op);
+    const gi = t.closest('[data-pxgone]'); if (gi) { try { return openPerson(JSON.parse(gi.dataset.pxgone)) } catch (e) { return flLog('propx', e) } }
     const sg = t.closest('[data-pxsug]'); if (sg) { const s = X.sug?.[+sg.dataset.pxsug]; X.sug = null; draw(); if (s) openPerson(s); return }
     const tr = t.closest('tr[data-pxrow]'); if (tr && !t.closest('a,button,select,input')) return openPanel(tr.dataset.pxrow, tr.querySelector('[data-pxopen]'));
     const a = t.closest('[data-px]')?.dataset.px; if (!a) return;
@@ -591,5 +619,5 @@
   }
   setTimeout(fromLink, 900);
 
-  window.flPropX = { mount, open: openPanel, close: closePanel, load, rows: () => X.rows, state: X };
+  window.flPropX = { mount, fromAddress, toAddress, open: openPanel, close: closePanel, load, rows: () => X.rows, state: X };
 })();
