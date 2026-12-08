@@ -1,2 +1,2 @@
-PR: NN
+PR: 130
 After a deploy, an open Floodlight now moves to the new version by itself: on your next change of page, or at once if the tab is in the background. It never reloads while you're typing, and "Refresh" still does it right away. Before, the old version kept running until you pressed Refresh, so a merged change could look missing. A new Deploy check also confirms after each deploy that the live site reports the commit that was just deployed.
