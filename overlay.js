@@ -110,4 +110,23 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.flOverlay = { open, close, top, name, guard, focusables };
+
+  /* A row of tabs wider than its box (the match overlay's ten tabs on a laptop or phone) scrolls sideways: the chosen tab
+     is scrolled into view when the row is drawn, and an edge with more tabs behind it fades out, so nothing looks cut off. */
+  const fadeTabs = t => { const l = t.scrollLeft > 2, r = Math.ceil(t.scrollLeft + t.clientWidth) < t.scrollWidth - 2; t.classList.toggle('fade-l', l); t.classList.toggle('fade-r', r) };
+  document.addEventListener('scroll', ev => { const t = ev.target; if (t?.classList?.contains('tabs')) fadeTabs(t) }, true);
+  let tabsT = 0;
+  /* a player's name in a panel heading: at most two lines, words whole; the type steps down until it fits */
+  const fitName = h => {
+    if (!h.getClientRects().length) return; h.style.removeProperty('font-size'); h.dataset.fit = h.textContent;
+    const lines = () => { const lh = parseFloat(getComputedStyle(h).lineHeight) || parseFloat(getComputedStyle(h).fontSize) * 1.1; return Math.round(h.getBoundingClientRect().height / lh) };
+    let px = parseFloat(getComputedStyle(h).fontSize), n = 0;
+    while ((lines() > 2 || h.scrollWidth > h.clientWidth + 1) && px > 22 && n++ < 40) { px = Math.max(22, px - 3); h.style.setProperty('font-size', px + 'px', 'important') }
+  };
+  const allTabs = () => { tabsT = 0; document.querySelectorAll('.pfh-name').forEach(h => { if (h.dataset.fit !== h.textContent) fitName(h) }); document.querySelectorAll('.tabs').forEach(t => {
+    if (!t.dataset.fade && t.scrollWidth > t.clientWidth + 2) { t.dataset.fade = '1'; const on = t.querySelector('.tab.on,[aria-selected="true"]');
+      if (on) { const a = on.offsetLeft - t.offsetLeft, b = a + on.offsetWidth; if (a < t.scrollLeft + 24 || b > t.scrollLeft + t.clientWidth - 24) t.scrollLeft = Math.max(0, a - 24) } }
+    fadeTabs(t) }) };
+  new MutationObserver(() => { if (!tabsT) tabsT = requestAnimationFrame(allTabs) }).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', () => { document.querySelectorAll('.pfh-name').forEach(h => delete h.dataset.fit); if (!tabsT) tabsT = requestAnimationFrame(allTabs) });
 })();
