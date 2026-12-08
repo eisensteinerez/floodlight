@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.23 · 8 December 2026
+
+Prop Explorer is now a page of its own, at #/lab/explorer. Before, it opened under the Lab with the Lab's sections above it, so you scrolled through two pages at once. "Back to the Lab" and the browser's Back both return to the Lab, and a shared link opens Prop Explorer directly.
+
+Pull requests: [#125](https://github.com/eisensteinerez/floodlight/pull/125)
+
+Before: [prop-explorer-1280-before.png](docs/releases/v1.23/prop-explorer-1280-before.png), [prop-explorer-390-before.png](docs/releases/v1.23/prop-explorer-390-before.png)
+
+After: [prop-explorer-1280-after.png](docs/releases/v1.23/prop-explorer-1280-after.png), [prop-explorer-390-after.png](docs/releases/v1.23/prop-explorer-390-after.png)
+
 ## v1.22 · 8 December 2026
 
 Screen readers now hear where they land after every page change, and focus starts at the new page's heading. Day pills,
