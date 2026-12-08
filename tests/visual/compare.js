@@ -49,6 +49,7 @@ async function shot(browser, base, theme, w, sc) {
   if (sc.gated) await p.waitForSelector('#flGate', { timeout: 15000 }).catch(() => {});
   else if (!sc.path) await p.waitForFunction(() => !document.documentElement.classList.contains('fl-gating'), null, { timeout: 15000 }).catch(() => {});
   if (sc.open) { await p.waitForFunction(() => window.flMC, null, { timeout: 15000 }); await p.evaluate(() => window.flMC.open({ sport: 'basketball', id: '401001' }, document.querySelector('button'))); await p.waitForSelector('#gxTitle', { timeout: 15000 }).catch(() => {}) }
+  await p.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});   // late answers (the live ticker) have arrived
   await p.evaluate(() => document.fonts.ready);
   // skeletons give way to the answer or to a "slow" state within 12 s (states.js), so wait that out first
   await p.waitForFunction(() => ![...document.querySelectorAll('[class*="skel"],[class*="skl"]')].some(e => e.offsetParent && e.getBoundingClientRect().height), null, { timeout: 15000, polling: 250 }).catch(() => {});

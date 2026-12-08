@@ -1,26 +1,6 @@
 /* Floodlight · the match-centre layout and the pieces index.html used to carry in its own <style> (moved here as it was, Prompt 4).
    Loads after pages.css, as before. */
 /* Layout: three-pane match centre. Competitions rail | fixtures list | match sheet (pitch, stats, flow). Collapses to chips + sheet on phones. */
-:root{
-  --bg:#EEF1F5; --surface:#FFFFFF; --surface-2:#F5F7FA; --line:#DCE1EA; --fg:#0E1420; --muted:#5C677D;
-  --accent:#A87400; --accent-ink:#FFFFFF; --live:#E5383B; --win:#1F9D55; --draw:#8A93A6; --loss:#D64545;
-  --pitch:#2F7A4C; --pitch-2:#2B7146; --chalk:rgba(255,255,255,.85);
-  --shadow:0 1px 2px rgba(14,20,32,.06),0 6px 24px rgba(14,20,32,.06);
-  --f-display:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif;
-  --f-body:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;   /* numbers use tabular figures, set on body */
-  color-scheme:light;
-}
-@media (prefers-color-scheme: dark){:root:not([data-scheme="light"]){
-  --bg:#0B111C; --surface:#121A28; --surface-2:#182234; --line:#243049; --fg:#E8ECF3; --muted:#8C98B0;
-  --accent:#F4C542; --accent-ink:#1A1405; --live:#FF5A5F; --win:#3FCB7E; --draw:#8C98B0; --loss:#FF6B6B;
-  --pitch:#164A2E; --pitch-2:#14432A; --chalk:rgba(255,255,255,.7);
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 30px rgba(0,0,0,.25); color-scheme:dark}}
-:root[data-scheme="dark"]{
-  --bg:#0B111C; --surface:#121A28; --surface-2:#182234; --line:#243049; --fg:#E8ECF3; --muted:#8C98B0;
-  --accent:#F4C542; --accent-ink:#1A1405; --live:#FF5A5F; --win:#3FCB7E; --draw:#8C98B0; --loss:#FF6B6B;
-  --pitch:#164A2E; --pitch-2:#14432A; --chalk:rgba(255,255,255,.7);
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 30px rgba(0,0,0,.25); color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -397,7 +377,6 @@ img.espn-shot{object-fit:contain;object-position:50% 100%}
 .bottomnav{display:none}
 .chips.mk-hide{display:none!important}
 code{font-family:var(--f-mono);font-size:.92em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
-:root[data-contrast="high"]{--muted:color-mix(in oklab,var(--fg) 82%,var(--bg));--line:color-mix(in oklab,var(--fg) 45%,var(--bg));--surface-2:color-mix(in oklab,var(--fg) 10%,var(--bg))}
 :root[data-contrast="high"] :focus-visible{outline-width:3px!important;outline-offset:3px!important}
 :root[data-contrast="high"] .m,:root[data-contrast="high"] .tk,:root[data-contrast="high"] .qf{border-width:2px}
 :root[data-motion="reduce"] *{animation:none!important;transition:none!important}
@@ -838,11 +817,6 @@ details.youth{margin-top:18px}details.youth summary{cursor:pointer;font-weight:6
 /* ---------- sports-app look: profiles, stats, lineups ---------- */
 /* Team-colour header band with white type (ESPN), compact stat strips, flat lists with bold section
    heads, and FotMob-style lineups and percentile pills. Everything below overrides the rules above. */
-:root{
-  --f-display:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif;
-  --f-body:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-}
 body{font-feature-settings:"tnum" 1,"cv11" 1}
 
 /* header band */
