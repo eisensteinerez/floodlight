@@ -1,0 +1,9 @@
+{
+  "_note": "The regression gate (tests/backtest_gate.test.js): a model change fails the tests when its backtest log loss on the stored reference data gets worse than the reference by more than this tolerance. Refresh the reference with: node tests/backtest_gate.test.js --update (only when a change is meant to move the numbers, and say so in the PR).",
+  "tolerance": { "logLoss": 0.005 },
+  "reference": "reports/reference/backtest-reference.json",
+  "runs": {
+    "nba-points-props": { "kind": "props", "sport": "nba", "market": "points", "props": "tests/fixtures/backtest/nba_props.json", "logs": "tests/fixtures/backtest/nba_logs.json" },
+    "nba-moneyline": { "kind": "games", "sport": "nba", "games": "tests/fixtures/backtest/nba_games.json" }
+  }
+}
