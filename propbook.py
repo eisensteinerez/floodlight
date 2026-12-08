@@ -47,6 +47,10 @@ D = {}            # cache_dir, board(sport) -> the Lab board, grade(g, slate) ->
 BOOK = {}
 _lock = threading.RLock()
 _state = {"dirty": False}
+LAST = {}          # sport -> (when, posted lines): the last board that loaded, used for up to LAST_FOR seconds
+HELD = []          # props seen while no board could check them: checked again when one loads, for up to HOLD_FOR seconds
+STATS = {"seen": 0, "added": 0, "held": 0, "notPosted": 0, "expired": 0}   # since the server started, for Trust and data
+LAST_FOR, HOLD_FOR = 1800, 2 * 3600
 
 
 def _path():
@@ -85,12 +89,17 @@ def game_day(start):
     return dt.datetime.fromtimestamp(start, dt.timezone.utc).astimezone(ET).date().isoformat()
 
 
-def _posted(sport):
-    """{(player, stat): {line: books}} from the server's own board, so only real lines are kept."""
+def _posted(sport, now=None):
+    """{(player, stat): {line: books}} from the server's own board, so only real lines are kept. When the board does not
+    load, the last one that did is used for up to LAST_FOR seconds; with none, None (the props wait in HELD)."""
+    now = now or time.time()
     try:
-        b = D["board"](sport) or {}
+        b = D["board"](sport)
     except Exception:
-        return None
+        b = None
+    if not b:
+        last = LAST.get(sport)
+        return last[1] if last and now - last[0] <= LAST_FOR else None
     out = {}
     for r in b.get("rows") or []:
         out.setdefault((norm(r.get("player")), r.get("k")), {})
@@ -99,6 +108,7 @@ def _posted(sport):
                 out[(norm(r.get("player")), r.get("k"))].setdefault(float(o["line"]), set()).add(o.get("book"))
         if isinstance(r.get("line"), (int, float)):
             out[(norm(r.get("player")), r.get("k"))].setdefault(float(r["line"]), set())
+    LAST[sport] = (now, out)
     return out
 
 
@@ -180,18 +190,27 @@ def seen(picks, now=None):
     """Lock in the props a page showed. Returns how many were new."""
     now = now or time.time()
     picks = [c for c in (_clean(p, now) for p in (picks or [])[:400]) if c]
+    STATS["seen"] += len(picks)
+    with _lock:   # props that waited for a board come first, so a fresh reading of the same prop lands after them
+        keep = [(at, p) for at, p in HELD if now - at <= HOLD_FOR and now < p["start"]]
+        STATS["expired"] += len(HELD) - len(keep)
+        waiting, HELD[:] = keep, []
     boards, new = {}, 0
-    for p in picks:
+    for at, p in waiting + [(now, p) for p in picks]:
         if p["sport"] not in boards:
-            boards[p["sport"]] = _posted(p["sport"])
+            boards[p["sport"]] = _posted(p["sport"], now)
         posted = boards[p["sport"]]
-        if posted is not None:   # no board to check against (it didn't load) means nothing is accepted
-            lines = posted.get((norm(p["player"]), p["k"]))
-            if not lines or p["line"] not in lines:
-                continue
-            p["books"] = sorted({b for b in (lines.get(p["line"]) or set()) if b in BOOKS} | set(p["books"]))
-        else:
+        if posted is None:   # no board to check against: never accepted unchecked, held for the next one instead
+            with _lock:
+                if len(HELD) < 400:
+                    HELD.append((at, p))
+                    STATS["held"] += at == now
             continue
+        lines = posted.get((norm(p["player"]), p["k"]))
+        if not lines or p["line"] not in lines:
+            STATS["notPosted"] += 1
+            continue
+        p["books"] = sorted({b for b in (lines.get(p["line"]) or set()) if b in BOOKS} | set(p["books"]))
         key = f"{p['sport']}:{game_day(p['start'])}:{norm(p['player'])}:{p['k']}"
         edge = None if p["market"] is None else round((p["ours"] - p["market"]) * 100)
         read = {"line": p["line"], "side": p["side"], "ours": p["ours"], "market": p["market"], "edge": edge, "at": int(now), "books": p["books"],
@@ -223,6 +242,7 @@ def seen(picks, now=None):
             else:
                 continue
             _state["dirty"] = True
+    STATS["added"] += new
     return new
 
 

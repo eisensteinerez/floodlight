@@ -320,7 +320,9 @@ def status(record, propbook, storage_db):
             "backup": {"at": STATUS["mirror_at"] or None},
             # Prompt 9: the two records the landing page shows apart, each with its baseline (counts only)
             "records": {"games": record.baseline() if hasattr(record, "baseline") else None,
-                        "props": propbook.baseline() if hasattr(propbook, "baseline") else None}}
+                        "props": propbook.baseline() if hasattr(propbook, "baseline") else None},
+            # props the pages showed since the server started: how many were kept, held for a board, or not on one
+            "propIntake": dict(getattr(propbook, "STATS", {}), waiting=len(getattr(propbook, "HELD", [])))}
 
 
 def overdue(record, propbook, now=None):

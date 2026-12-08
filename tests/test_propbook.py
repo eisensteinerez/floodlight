@@ -93,3 +93,32 @@ def test_mlb_grader_reads_the_day():
     assert go({"player": "A", "stat": "h", "line": 1.5, "side": "over"}, dt.date(2026, 9, 3)) == ("won", "2")
     assert go({"player": "A", "stat": "h", "line": 2, "side": "over"}, dt.date(2026, 9, 3)) == ("push", "2")
     assert go({"player": "A", "stat": "h", "line": 1.5, "side": "over"}, dt.date(2026, 9, 4))[0] == "void"   # long over, no game: didn't play
+
+
+def test_a_board_that_does_not_load_holds_the_props_instead_of_dropping_them():
+    """Since Nov 24 the ledger stopped growing: when the Lab board failed to load, seen() threw every prop away.
+    Now the last good board (up to 30 minutes old) still checks them, and with none they wait for the next board."""
+    state = {"up": True}
+
+    def board(s):
+        if not state["up"]:
+            raise RuntimeError("PrizePicks 503")
+        return BOARD.get(s, {"rows": []})
+    PB.BOOK.clear(); PB.HELD.clear(); PB.LAST.clear()
+    PB.setup(cache_dir=tempfile.mkdtemp(), board=board, grade=lambda g, s: (None, ""), mlb=lambda g, s: (None, ""), loop=False)
+    # 1. the board answered a few minutes ago, then failed: its lines still count
+    PB.seen([prop(player="Nobody Real")], now=NOW - 300)
+    state["up"] = False
+    assert PB.seen([prop()], now=NOW) == 1
+    # 2. never a board for this sport: held, not lost, and never accepted unchecked
+    PB.BOOK.clear(); PB.LAST.clear()
+    assert PB.seen([prop(), prop(line=30.5)], now=NOW) == 0 and not PB.BOOK
+    assert len(PB.HELD) == 2 and PB.STATS["held"] == 2
+    # 3. the board is back: the held prop is checked and kept, the made-up line still is not
+    state["up"] = True
+    assert PB.seen([], now=NOW + 600) == 1 and len(PB.BOOK) == 1 and not PB.HELD
+    # 4. a board that has been down for over 30 minutes is not trusted; held props expire after 2 hours
+    state["up"] = False
+    assert PB.seen([prop(player="Jalen Brunson", k="reb", line=8.5)], now=NOW + 600 + 1801) == 0 and len(PB.HELD) == 1
+    PB.seen([], now=NOW + 600 + 2 * 3600 + 1802)
+    assert not PB.HELD
