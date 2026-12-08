@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.7 · 8 December 2026
+
+Behind the game-models test switch: a cup match with no table, form or price can now be predicted from the league
+table both teams play in, when the site has it. Teams from different leagues are never compared this way, so those
+matches still say there isn't enough data. Nothing changes for visitors until graded matches show it helps.
+
+Pull requests: [#108](https://github.com/eisensteinerez/floodlight/pull/108)
+
 ## v1.6 · 8 December 2026
 
 No more mixed messages: Soccer no longer says "Nothing has loaded yet" above a full list of matches, and the "Some data delayed" badge only shows when the page you're on is actually missing data.
