@@ -792,6 +792,18 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 /* the match centre and menus */
 :root[data-theme="stadium-gold"] .sheet{border:1px solid transparent;background:var(--panel) padding-box,var(--gold-edge) border-box}
 :root[data-theme="stadium-gold"] .tabs,:root[data-theme="stadium-gold"] .shell.stage .tabs{background:#0D0E12}
+/* a tab row wider than its box scrolls sideways, whole tabs only; the side with more fades out (overlay.js) */
+:root[data-theme] .tabs{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;flex-wrap:nowrap}
+:root[data-theme] .tabs::-webkit-scrollbar{display:none}
+:root[data-theme] .tabs > .tab{flex:0 0 auto;white-space:nowrap}
+/* the match overlay centres its tabs (theme.css), but centred content wider than its box hangs off both ends and the
+   first tabs can't be scrolled to ("Com…" cut off at the right, Overview at the left): centre with auto margins instead */
+:root[data-theme] .shell.stage-match .tabs{justify-content:flex-start}
+:root[data-theme] .shell.stage-match .tabs > .tab:first-child{margin-inline-start:auto}
+:root[data-theme] .shell.stage-match .tabs > .tab:last-child{margin-inline-end:auto}
+:root[data-theme] .tabs.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+:root[data-theme] .tabs.fade-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent)}
+:root[data-theme] .tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 :root[data-theme="stadium-gold"] :is(.flmenu,.sresults,.lab-hits,.toast){border-color:var(--border-2)}
 @media (max-width:820px){:root[data-theme="stadium-gold"] .sheet{border:0;background:var(--bg)}}
 
@@ -973,7 +985,9 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 .shell > #flDelay{grid-column:1/-1;margin:0}   /* the page grid's first row, across every column (states.js) */
 .shell > #flDelay[hidden]{display:none}
 .skl.fl-skh{min-height:0;display:inline-block;width:min(14ch,70%);height:.8em;border-radius:8px;vertical-align:middle}
-:root[data-theme] .pfh-name{overflow-wrap:anywhere}
+/* a player's name breaks between words only ("Johnson", never "Johnso/n"), on at most two lines: overlay.js shrinks the
+   size (never under 22 px) until the name fits in two lines of the panel */
+:root[data-theme] .pfh-name{overflow-wrap:normal;word-break:normal;hyphens:manual;text-wrap:balance}
 :root[data-theme] .pfh-name.is-wait{font-size:var(--title-dense)!important}
 .fl-fail{margin:16px 0;display:grid;gap:8px;justify-items:start}
 .fl-fail p{margin:0}
