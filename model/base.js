@@ -4,6 +4,8 @@
      distributions   poisPmf, poisCdf, Phi (from core.js, one copy) and phiAS, the Abramowitz and Stegun 26.2.17
                      normal curve the basketball and football models were written with (kept so their numbers hold)
      prices          american(ml) -> chance, decimal2(home, away) -> the home side's no-vig chance, noVig(ps) -> ps / sum
+     counts          lgamma (Lanczos), nbPmf(k, m, r), nbCdf(k, m, r): negative binomial with mean m and size r
+                     (variance m + m^2 / r; r = Infinity is the Poisson)
      scoring         brier, logLoss (clipped at 1e-6, the same as tools/calibration_gap.py), accuracy, wilson,
                      calibration(ps, ys, 10) -> ten equal-width buckets
    Every sport file carries its own VERSION; the page saves it with each pick so a record can be split by version. */
@@ -18,6 +20,12 @@
   const american = ml => { const a = +ml; return !isFinite(a) || !a ? null : a < 0 ? -a / (-a + 100) : 100 / (a + 100) };
   const decimal2 = (home, away) => { if (!(home > 1 && away > 1)) return null; const h = 1 / home, a = 1 / away; return h / (h + a) };
   const noVig = ps => { const s = ps.reduce((a, b) => a + (b || 0), 0); return s ? ps.map(p => p == null ? null : p / s) : ps };
+
+  const LG = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5];
+  const lgamma = x => { let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const q of LG) s += q / ++y; return -t + Math.log(2.5066282746310005 * s / x) };
+  const nbPmf = (k, m, r) => { if (k < 0 || !Number.isInteger(k)) return 0; if (!isFinite(r) || r > 1e5) return core.poisPmf(k, m); if (m <= 0) return k === 0 ? 1 : 0;
+    return Math.exp(lgamma(k + r) - lgamma(r) - lgamma(k + 1) + r * Math.log(r / (r + m)) + k * Math.log(m / (r + m))) };
+  const nbCdf = (k, m, r) => { if (k < 0) return 0; if (!isFinite(r) || r > 1e5) return core.poisCdf(Math.floor(k), m); let s = 0; for (let i = 0; i <= Math.floor(k); i++) s += nbPmf(i, m, r); return Math.min(1, s) };
 
   const EPS = 1e-6;
   const clip = p => Math.min(1 - EPS, Math.max(EPS, p));
@@ -35,7 +43,7 @@
     return out.map(b => ({ ...b, said: b.n ? b.said / b.n : null, rate: b.n ? b.won / b.n : null, range: b.n ? wilson(b.won, b.n) : [null, null] }));
   }
 
-  const api = { VERSION, poisPmf: core.poisPmf, poisCdf: core.poisCdf, Phi: core.Phi, erf: core.erf, phiAS, american, decimal2, noVig,
+  const api = { VERSION, poisPmf: core.poisPmf, poisCdf: core.poisCdf, Phi: core.Phi, erf: core.erf, phiAS, american, decimal2, noVig, lgamma, nbPmf, nbCdf,
     EPS, brier, logLoss, accuracy, wilson, calibration };
   M.base = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

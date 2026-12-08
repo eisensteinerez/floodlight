@@ -48,7 +48,7 @@ Every model has a `VERSION`, saved with each locked pick (`modelInfo.model_versi
 | File | Version | Server equivalent |
 |---|---|---|
 | `base.js` | `base-1` | |
-| `props.js` | `props-meter-1` | |
+| `props.js` | `props-meter-1` (`judge`); `props-meter-2` (`judge2`, behind `fl.flag.propsV2`) | |
 | `soccer.js` | `soccer-page-1` | `soccer-server-1` (`forecaster.MODEL_VERSION`) |
 | `football.js` | `football-page-1` | `football-server-1` |
 | `basketball.js` | `basketball-page-1` | `basketball-server-1` (Discord requests only) |
@@ -106,6 +106,30 @@ whole-number counts; the two are blended by sample size and clamped.
 | Hit-rate weight | 0.5 (20+ games), 0.42 (10+), 0.3 | TODO: fit |
 | Clamp | 0.02 to 0.98 | design |
 | Confidence | High: 20+ games and 10+ effective; Medium: 10+; Low | design |
+
+### props.js v2 (`judge2`, Prompt 7, off unless `fl.flag.propsV2`)
+
+Inputs: as v1, plus `sport`, `date` (the game's start, for back-to-backs) and `nextHome`. Output: every v1 field plus
+`p_over`, `p_under`, `p_push` (they add to 1), `dist`, `r`, `interval` (95%, from the uncertainty in the average),
+`drivers` (the 3 adjustments that moved `p` most, in points), `calibrated` and `version`. `p` is the side's chance when
+it is not a push.
+
+Formula: recency-weighted average and spread (half-life per family); the spread chosen from the player's own numbers
+(`chooseDist`: whole numbers more spread than their average, negative binomial by the method of moments; less spread,
+the normal curve read at whole numbers; average under 3, Poisson; other stats, normal), with the uncertainty in the
+average added (one predictive reading; v1 counted the same games twice, once as a hit rate and once as a curve). The
+hit rate is added back only with a fitted weight (`wEmp`). Adjustments are used only where the fitting kept them.
+Calibration (Platt) last, only when fitted on 200+ outcomes. No sample-size shrink: that is the Supported edge's step.
+
+| Constant | Value | Source |
+|---|---|---|
+| Per family: `halfLife`, `dist`, `wEmp`, `adj`, `rest`, `calib` | `model/params/props.json` | `tools/fit_props.mjs`; **fitted on the synthetic fixture only** |
+| Defaults (a family with no fit) | half-life 10, `dist` auto, `wEmp` 0, all of venue/opponent/minutes on, rest off | v1's settings, minus the double count |
+| Prior on the hit rate | 1.5 hits in 3 | v1 |
+| `REST_CAP` | ±12% | design (a small capped function) |
+| Paired test to keep an adjustment | t ≥ 1.64 on the test days | one-sided 95% |
+| Calibration minimum | 200 training outcomes | Prompt 7 |
+| Clamp | 0.02 to 0.98 | v1 |
 
 ### soccer.js (page)
 
@@ -246,6 +270,12 @@ Data it needs, and where it comes from:
 | Player game logs before each pick | Not stored. ESPN keeps them, so they can be rebuilt for any past date; nothing is lost by waiting. |
 | Game results (scores) | Not stored for games without a forecast. ESPN keeps them. |
 | Each game's opening and closing market price | **Was lost after 14 days** (`line_history.json`). Since Prompt 6, `price_archive.json` keeps one row per started game: the books' median no-vig chance at the first reading and the last reading before the start. |
+
+Fitting the props model v2 (writes `model/params/props.json` and `reports/props-v2.md`):
+
+```
+node tools/fit_props.mjs --props propbook.json --logs logs.json [--sport nba] [--split 0.6] [--edge-before old-edge.js]
+```
 
 The regression gate (`tests/backtest_gate.test.js`, `model/backtest.config.json`) fails when a run's log loss on the
 stored reference data gets worse than `reports/reference/backtest-reference.json` by more than the tolerance (0.005).

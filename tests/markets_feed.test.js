@@ -116,7 +116,10 @@ let n = 0; const t = async (name, fn) => { clock = NOW0; await fn(); n++; consol
       row('DeVonta Smith', { k: 'rec', line: 4.5, start: new Date(NOW0 - MIN).toISOString() })]);
     await F.list({ sport: 'nfl', force: true });
     const explorerHot = K.filter(F.open('nfl'), { ...K.defaults(), hot: true }, { now: clock }).map(p => p.name).sort();
-    assert.deepEqual(explorerHot, ['A.J. Brown', 'Jalen Hurts']);
+    // Barkley's server flag is for the Over and can't make it hot; since Prompt 7 the pick is the side the model prefers
+    // (the Under: 8 of the last 10 under 95.5), and that side is hot by the same rule
+    assert.equal(F.open('nfl').find(p => p.name === 'Saquon Barkley').side, 'under');
+    assert.deepEqual(explorerHot, ['A.J. Brown', 'Jalen Hurts', 'Saquon Barkley']);
     assert.deepEqual(F.hot(10, { sport: 'nfl' }).map(p => p.name).sort(), explorerHot);
     assert.deepEqual(E.hot(E.all(), 10).map(p => p.name).sort(), explorerHot);   // the Lab's start screen
     assert.deepEqual(FD.hot(10).map(p => p.name).sort(), explorerHot);           // Home's Hot right now

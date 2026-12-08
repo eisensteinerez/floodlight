@@ -1,0 +1,382 @@
+{
+ "version": "props-meter-2",
+ "generated": "2026-12-08",
+ "data": "SYNTHETIC fixture (tests/fixtures/backtest). Not fitted on real results.",
+ "sport": "nba",
+ "split": {
+  "train": [
+   "2026-11-12",
+   "2026-12-18"
+  ],
+  "test": [
+   "2026-12-18",
+   "2027-01-10"
+  ]
+ },
+ "families": {
+  "nba:ast": {
+   "halfLife": 45,
+   "dist": "negbin",
+   "wEmp": 0.1,
+   "adj": {
+    "venue": false,
+    "opp": false,
+    "min": false,
+    "rest": false
+   },
+   "rest": 0,
+   "calib": null,
+   "trained": {
+    "from": "2026-11-12",
+    "to": "2026-12-18",
+    "n": 234
+   },
+   "tested": {
+    "from": "2026-12-18",
+    "to": "2027-01-10",
+    "n": 141
+   },
+   "metrics": {
+    "v1": {
+     "logLoss": 0.6679,
+     "brier": 0.2377
+    },
+    "v2": {
+     "logLoss": 0.6599,
+     "brier": 0.2342
+    },
+    "market": {
+     "logLoss": 0.6176,
+     "n": 141
+    }
+   },
+   "decisions": [
+    {
+     "idea": "half-life 45, spread negbin, hit-rate weight 0.1",
+     "kept": true,
+     "why": "lowest training log loss of the grid",
+     "train": 0.655,
+     "test": 0.6592
+    },
+    {
+     "idea": "adjustment: venue",
+     "kept": false,
+     "train": 0.655,
+     "trainWithout": 0.6518,
+     "test": 0.6592,
+     "testWithout": 0.6628,
+     "t": 0.8422
+    },
+    {
+     "idea": "adjustment: opp",
+     "kept": false,
+     "train": 0.6518,
+     "trainWithout": 0.65,
+     "test": 0.6628,
+     "testWithout": 0.6604,
+     "t": -0.4246
+    },
+    {
+     "idea": "adjustment: min",
+     "kept": false,
+     "train": 0.65,
+     "trainWithout": 0.6502,
+     "test": 0.6604,
+     "testWithout": 0.6599,
+     "t": -0.3401
+    },
+    {
+     "idea": "adjustment: back to back (-12%)",
+     "kept": false,
+     "train": 0.6429,
+     "trainWithout": 0.6502,
+     "test": 0.6783,
+     "testWithout": 0.6599,
+     "t": -2.1378
+    },
+    {
+     "idea": "calibration (Platt a 0.04, b 1.0963)",
+     "kept": false,
+     "train": 0.6527,
+     "trainWithout": 0.6502,
+     "test": 0.658,
+     "testWithout": 0.6599,
+     "t": 0.8175
+    }
+   ]
+  },
+  "nba:fg3m": {
+   "halfLife": 45,
+   "dist": "poisson",
+   "wEmp": 0.35,
+   "adj": {
+    "venue": true,
+    "opp": false,
+    "min": false,
+    "rest": false
+   },
+   "rest": 0,
+   "calib": null,
+   "trained": {
+    "from": "2026-11-12",
+    "to": "2026-12-18",
+    "n": 236
+   },
+   "tested": {
+    "from": "2026-12-18",
+    "to": "2027-01-10",
+    "n": 157
+   },
+   "metrics": {
+    "v1": {
+     "logLoss": 0.6543,
+     "brier": 0.2315
+    },
+    "v2": {
+     "logLoss": 0.6376,
+     "brier": 0.224
+    },
+    "market": {
+     "logLoss": 0.5942,
+     "n": 157
+    }
+   },
+   "decisions": [
+    {
+     "idea": "half-life 45, spread poisson, hit-rate weight 0.35",
+     "kept": true,
+     "why": "lowest training log loss of the grid",
+     "train": 0.6028,
+     "test": 0.6404
+    },
+    {
+     "idea": "adjustment: venue",
+     "kept": true,
+     "train": 0.6028,
+     "trainWithout": 0.5987,
+     "test": 0.6404,
+     "testWithout": 0.6465,
+     "t": 2.4289
+    },
+    {
+     "idea": "adjustment: opp",
+     "kept": false,
+     "train": 0.6028,
+     "trainWithout": 0.6002,
+     "test": 0.6404,
+     "testWithout": 0.6372,
+     "t": -0.9471
+    },
+    {
+     "idea": "adjustment: min",
+     "kept": false,
+     "train": 0.6002,
+     "trainWithout": 0.5996,
+     "test": 0.6372,
+     "testWithout": 0.6376,
+     "t": 0.5166
+    },
+    {
+     "idea": "adjustment: back to back (-4%)",
+     "kept": false,
+     "train": 0.5994,
+     "trainWithout": 0.5996,
+     "test": 0.6361,
+     "testWithout": 0.6376,
+     "t": 0.9956
+    },
+    {
+     "idea": "calibration (Platt a -0.1686, b 1.0784)",
+     "kept": false,
+     "train": 0.6,
+     "trainWithout": 0.5996,
+     "test": 0.633,
+     "testWithout": 0.6376,
+     "t": 0.6753
+    }
+   ]
+  },
+  "nba:pts": {
+   "halfLife": 45,
+   "dist": "normal",
+   "wEmp": 0.35,
+   "adj": {
+    "venue": true,
+    "opp": false,
+    "min": false,
+    "rest": false
+   },
+   "rest": 0,
+   "calib": null,
+   "trained": {
+    "from": "2026-11-12",
+    "to": "2026-12-18",
+    "n": 276
+   },
+   "tested": {
+    "from": "2026-12-18",
+    "to": "2027-01-10",
+    "n": 209
+   },
+   "metrics": {
+    "v1": {
+     "logLoss": 0.6744,
+     "brier": 0.2404
+    },
+    "v2": {
+     "logLoss": 0.6664,
+     "brier": 0.2365
+    },
+    "market": {
+     "logLoss": 0.6319,
+     "n": 209
+    }
+   },
+   "decisions": [
+    {
+     "idea": "half-life 45, spread normal, hit-rate weight 0.35",
+     "kept": true,
+     "why": "lowest training log loss of the grid",
+     "train": 0.6521,
+     "test": 0.6699
+    },
+    {
+     "idea": "adjustment: venue",
+     "kept": true,
+     "train": 0.6521,
+     "trainWithout": 0.6547,
+     "test": 0.6699,
+     "testWithout": 0.6747,
+     "t": 1.8336
+    },
+    {
+     "idea": "adjustment: opp",
+     "kept": false,
+     "train": 0.6521,
+     "trainWithout": 0.6519,
+     "test": 0.6699,
+     "testWithout": 0.6672,
+     "t": -0.8936
+    },
+    {
+     "idea": "adjustment: min",
+     "kept": false,
+     "train": 0.6519,
+     "trainWithout": 0.652,
+     "test": 0.6672,
+     "testWithout": 0.6664,
+     "t": -0.3622
+    },
+    {
+     "idea": "adjustment: back to back (+4%)",
+     "kept": false,
+     "train": 0.6466,
+     "trainWithout": 0.652,
+     "test": 0.6644,
+     "testWithout": 0.6664,
+     "t": 0.5505
+    },
+    {
+     "idea": "calibration (Platt a 0.0491, b 1.2369)",
+     "kept": false,
+     "train": 0.6479,
+     "trainWithout": 0.652,
+     "test": 0.6701,
+     "testWithout": 0.6664,
+     "t": -0.8365
+    }
+   ]
+  },
+  "nba:reb": {
+   "halfLife": 5,
+   "dist": "normal",
+   "wEmp": 0.2,
+   "adj": {
+    "venue": false,
+    "opp": false,
+    "min": false,
+    "rest": true
+   },
+   "rest": -0.12,
+   "calib": null,
+   "trained": {
+    "from": "2026-11-12",
+    "to": "2026-12-18",
+    "n": 237
+   },
+   "tested": {
+    "from": "2026-12-18",
+    "to": "2027-01-10",
+    "n": 188
+   },
+   "metrics": {
+    "v1": {
+     "logLoss": 0.6674,
+     "brier": 0.2373
+    },
+    "v2": {
+     "logLoss": 0.6621,
+     "brier": 0.2349
+    },
+    "market": {
+     "logLoss": 0.6499,
+     "n": 188
+    }
+   },
+   "decisions": [
+    {
+     "idea": "half-life 5, spread normal, hit-rate weight 0.2",
+     "kept": true,
+     "why": "lowest training log loss of the grid",
+     "train": 0.6967,
+     "test": 0.6806
+    },
+    {
+     "idea": "adjustment: venue",
+     "kept": false,
+     "train": 0.6967,
+     "trainWithout": 0.6989,
+     "test": 0.6806,
+     "testWithout": 0.674,
+     "t": -1.5807
+    },
+    {
+     "idea": "adjustment: opp",
+     "kept": false,
+     "train": 0.6989,
+     "trainWithout": 0.6965,
+     "test": 0.674,
+     "testWithout": 0.6756,
+     "t": 0.3471
+    },
+    {
+     "idea": "adjustment: min",
+     "kept": false,
+     "train": 0.6965,
+     "trainWithout": 0.6961,
+     "test": 0.6756,
+     "testWithout": 0.6758,
+     "t": 0.6153
+    },
+    {
+     "idea": "adjustment: back to back (-12%)",
+     "kept": true,
+     "train": 0.6888,
+     "trainWithout": 0.6961,
+     "test": 0.6621,
+     "testWithout": 0.6758,
+     "t": 1.8225
+    },
+    {
+     "idea": "calibration (Platt a -0.2239, b 0.494)",
+     "kept": false,
+     "train": 0.6895,
+     "trainWithout": 0.6888,
+     "test": 0.6647,
+     "testWithout": 0.6621,
+     "t": -0.325
+    }
+   ]
+  }
+ }
+}

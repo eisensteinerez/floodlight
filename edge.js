@@ -16,14 +16,17 @@
   function propPick(r, sport) {
     const games = (r.games || []).map(g => ({ v: g[0], home: g[1] == null ? null : !!g[1], min: g[2], opp: g[3] || '', oppAbbr: g[4] || '', date: g[5] ? Date.parse(g[5].length === 10 ? g[5] + 'T12:00:00Z' : g[5]) || null : null }));
     const yes = YES.has(r.k), pct = x => Math.round(x * 100);
-    const read = side => window.flMeter?.judge(games, { line: r.line, side, yes, stat: r.k, opp: r.opp });
+    // v2 (fl.flag.propsV2) also reads the venue, the date (for back-to-backs) and the sport; v1 is called as it always was
+    const v2 = window.flMeter?.v2 ? { nextHome: r.home ?? null, date: r.start || null, sport } : {};
+    const read = side => window.flMeter?.judge(games, { line: r.line, side, yes, stat: r.k, opp: r.opp, ...v2 });
     // the market: a two-sided price at this exact line, averaged when more than one book posts it
     const priced = (r.offers || []).filter(o => o.pOver != null && o.line === r.line);
     const mOver = priced.length ? priced.reduce((a, o) => a + o.pOver, 0) / priced.length : null;
-    // the side: the one the board ranked (its better last-10 record), unless a market price says our edge is on the other
-    let side = r.side, J = read(side); if (!J) return null;
-    let market = mOver == null ? null : side === 'over' ? mOver : 1 - mOver;
-    if (market != null && J.p < market) { side = side === 'over' ? 'under' : 'over'; J = read(side); market = 1 - market }
+    // the side: the one the model prefers on its own (over 50% for that side), never chosen by looking at the market,
+    // so a pick's edge can be negative when the market is keener than we are. An even reading keeps the board's side.
+    const Jo = read('over'); if (!Jo) return null;
+    const side = Jo.p > .5 ? 'over' : Jo.p < .5 ? 'under' : (r.side === 'under' ? 'under' : 'over'), J = side === 'over' ? Jo : read('under');
+    const market = mOver == null ? null : side === 'over' ? mOver : 1 - mOver;
     const ours = J.p, over = side === 'over';
     // reasons, counted from the same games the reading uses
     const hits = n => { const gs = games.filter(g => g.v != null).slice(0, n).filter(g => g.v !== r.line); return gs.length ? { n: gs.length, hit: gs.filter(g => over ? g.v > r.line : g.v < r.line).length } : null };
@@ -41,6 +44,8 @@
       start: start && !isNaN(start) ? start : null, game: [r.team, r.opp].filter(Boolean).join(' v '), gameKey: `${sport}:${[r.team, r.opp].filter(Boolean).sort().join('|') || r.player}`,
       books: r.books || [], l5: rate(h5), l10: rate(h10), l20: rate(h20), h10, avg: S ? S.avg : r.avg, smp: S, mu: J.mu, sd: J.sd,
       games: games.slice(0, 60), offers: r.offers || [], neff: J.neff,   // the games and prices behind the reading, for the evidence panel   // mu and sd: what the reading expects, used to follow the pick live
+      // v2 only (undefined with v1): the push chance at a whole-number line, the range for our chance, the top 3 factors
+      pPush: J.p_push, range: J.interval, drivers: J.drivers, calibrated: J.calibrated, modelVersion: window.flMeter?.VERSION,
       // the verified market service's record (markets.py): ids, status, the provider's real read time, the game it belongs to
       ...mrec(r),
       // running hot: the one rule (market.js hotRead), on this pick's own side and line, the same games every page reads
