@@ -3,7 +3,7 @@
  "sources": {
   "index.html": "4b71c082674346fc",
   "sw.js": "5fc71574bdbaf41c",
-  "tools/build.mjs": "6a74b882fd110183",
+  "tools/build.mjs": "0e691a51b7df7629",
   "core.js": "63810592c42ab29e",
   "recordmath.js": "a32d76f9e7aa13d5",
   "states.js": "9a33d4b1a69acfff",
@@ -217,6 +217,9 @@
   "public.308e5c7c8b.js",
   "base.c64730b19b.css",
   "skin.25129cbb8d.css"
+ ],
+ "lazy": [
+  "labpage.2185bffc8d.js"
  ],
  "sizes": {
   "landing": {

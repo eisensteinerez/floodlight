@@ -225,6 +225,7 @@ fs.writeFileSync(path.join(DIST, 'manifest.json'), JSON.stringify({
   build: BUILD, sources: sourceHashes(), files, brotli: [...Object.values(out.js), ...Object.values(out.css)].map(x => x.file + '.br'), sw: 'sw.js', pages: ['index.html', 'landing.html'],
   js: Object.fromEntries(Object.entries(out.js).map(([k, v]) => [k, v.file])), css: Object.fromEntries(Object.entries(out.css).map(([k, v]) => [k, v.file])),
   landing: [...LANDING.map(g => out.js[g].file), ...cssNames.map(c => out.css[c].file)],
+  lazy: LAZY.map(g => out.js[g].file),
   sizes, budget: BUDGET,
 }, null, 1) + '\n');
 
