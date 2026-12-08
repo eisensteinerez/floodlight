@@ -3642,3 +3642,87 @@ html:root[data-theme] .pd-slip.has .bt.pd-clear:hover{background:color-mix(in ok
 .sg-sk{display:grid;gap:var(--k-3)}
 @media (max-width:600px){.sg-tr{grid-template-columns:1fr;gap:var(--k-1)}.sg-h1{font-size:var(--k-fs-2xl)}}
 .sg-rules{margin:0;padding-left:1.2em;display:grid;gap:6px;max-width:72ch;font:var(--k-w-reg) var(--k-fs-md)/var(--k-lh-body) var(--k-font);color:var(--k-ink-2)}
+
+/* ---------- The player page, design v2 (profile.js header, linecard.js money card) ----------
+   The first screen is for the bet: a compact header (face, name, team, status, next game, actions), then the line card
+   with the hit-rate strip, the game log against the line and Floodlight's projection. Season tiles follow. */
+html:root[data-theme] .hero.pfh{padding-bottom:var(--k-6)}
+html:root[data-theme] .pfh .pfh-main{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--k-4) var(--k-5);padding:var(--k-2) var(--k-6) 0}
+html:root[data-theme] .pfh .pfh-main > .face,html:root[data-theme] .pfh .pfh-main > .tcard{width:72px!important;height:72px!important;border:1px solid var(--k-hair-2);margin:0}
+html:root[data-theme] .pfh .pfh-id{gap:var(--k-2);align-content:center}
+html:root[data-theme] .pfh .pfh-name{font:var(--k-w-fig) clamp(26px,4.2cqi,38px)/1.1 var(--k-font)!important;letter-spacing:-.01em!important;text-transform:none;overflow-wrap:break-word;word-break:normal;hyphens:manual;text-wrap:balance;max-width:100%}
+html:root[data-theme="stadium-gold"] .pfh .pfh-name{font-family:var(--font-display)!important;text-transform:uppercase;letter-spacing:0!important}   /* Stadium Gold keeps its capital poster face, at the working size */
+html:root[data-theme] .pfh .pfh-sub,html:root[data-theme] .pfh .pfh-now{margin:0;font:var(--k-w-reg) var(--k-fs-md)/1.35 var(--k-font);color:var(--k-ink-2)}
+html:root[data-theme] .pfh .pfh-badges{gap:6px}
+html:root[data-theme] .pfh .pfh-chips{gap:6px}
+html:root[data-theme] .pfh .pfh-chips .pl{min-height:24px;padding:2px 8px;border-radius:var(--k-r-xs);font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);background:var(--k-neutral-bg);border:0;color:var(--k-ink-2)}
+html:root[data-theme] .pfh .pfh-acts{gap:var(--k-2);flex-wrap:wrap}
+html:root[data-theme] .pfh .pfh-main > .lnc,html:root[data-theme] .pfh .pfh-main > .pfh-stats{grid-column:1/-1}
+/* season tiles: figures in the interface face, left aligned, quieter than the line card */
+html:root[data-theme] .pfh .pfh-stats{gap:var(--k-2);grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+html:root[data-theme] .hero.pfh .pfh-stats .tile{justify-items:start;text-align:left;padding:var(--k-3) var(--k-4);border:0;border-radius:var(--k-r-md);background:var(--k-surface);box-shadow:var(--k-e1);gap:2px}
+html:root[data-theme] .hero.pfh .pfh-stats b{font:var(--k-w-fig) var(--k-fs-2xl)/1.1 var(--k-font);font-feature-settings:var(--k-num);letter-spacing:0}
+html:root[data-theme] .hero.pfh .pfh-stats .tile .lb{font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3)}
+html:root[data-theme] .hero.pfh .pfh-stats .tile em{font:var(--k-w-reg) var(--k-fs-xs)/1.35 var(--k-font);color:var(--k-ink-3)}
+
+/* the money card */
+html:root[data-theme] .pfh .pfh-main > .lnc.lc2{container-type:inline-size;display:grid;gap:var(--k-4);padding:var(--k-5);border:0;border-radius:var(--k-r-xl);background:var(--k-surface);box-shadow:var(--k-e1);margin:var(--k-2) 0 0}
+.lc2-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--k-3)}
+.lc2-h .lnc-1{display:grid;gap:2px}
+html:root[data-theme] .lc2 .lnc-h{margin:0;font:var(--k-w-strong) var(--k-fs-sm)/1.2 var(--k-font)!important;letter-spacing:0!important;text-transform:none;color:var(--k-ink-3)}
+html:root[data-theme] .lc2 .lnc-mk{font:var(--k-w-fig) var(--k-fs-xl)/1.2 var(--k-font);color:var(--k-ink)}
+html:root[data-theme] .lc2 .lnc-pr{font:var(--k-w-reg) var(--k-fs-sm)/1.3 var(--k-font);color:var(--k-ink-2)}
+.lc2-pick{max-width:100%}
+.lc2-sum{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-2) var(--k-5);padding:var(--k-3) 0;border-block:1px solid var(--k-hair)}
+html:root[data-theme] .lc2 .lnc-ch{font:var(--k-w-reg) var(--k-fs-md)/1.2 var(--k-font);color:var(--k-ink-2)}
+html:root[data-theme] .lc2 .lnc-ch b{font:var(--k-w-fig) var(--k-fs-xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);margin-left:6px}
+html:root[data-theme] .lc2 .lnc-g{font:var(--k-w-reg) var(--k-fs-md)/1.2 var(--k-font);color:var(--k-ink-2)}
+.lc2-edge{font:var(--k-w-reg) var(--k-fs-md)/1.2 var(--k-font);color:var(--k-ink-2)}.lc2-edge b{font-weight:var(--k-w-fig);color:var(--k-ink);margin-left:4px}
+.lc2-body{display:grid;gap:var(--k-5)}
+@container (min-width:760px){.lc2-body{grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr);align-items:start}}
+.lc2-sh{margin:0 0 var(--k-3);font:var(--k-w-strong) var(--k-fs-md)/1.2 var(--k-font)!important;letter-spacing:0!important;color:var(--k-ink-2)}
+.lc2-lab .kit-ll{display:grid;gap:var(--k-4)}
+.lc2-proj{display:grid;gap:var(--k-3);align-content:start;padding:var(--k-4);border-radius:var(--k-r-lg);background:var(--k-sunken)}
+.lc2-proj .lc2-sh{margin:0}
+.lc2-mu{margin:0;display:flex;align-items:baseline;gap:var(--k-2);color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-md)/1.2 var(--k-font)}
+.lc2-mu .kit-fig{font-size:var(--k-fs-fig)}
+.lc2-drv{margin:0;padding:0;list-style:none;display:grid;gap:4px;font:var(--k-w-reg) var(--k-fs-sm)/1.3 var(--k-font);color:var(--k-ink-2)}.lc2-drv b{color:var(--k-ink);margin-right:4px}
+html:root[data-theme] .lc2 .lnc-more > summary{min-height:36px;color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font);text-decoration:underline;text-underline-offset:3px}
+html:root[data-theme] .lc2 .lnc-tiers{grid-template-columns:1fr 1fr;margin:var(--k-2) 0}
+html:root[data-theme] .lc2 .lnc-tiers b{font:var(--k-w-fig) var(--k-fs-base)/1.2 var(--k-font);font-feature-settings:var(--k-num)}
+.lc2-min{display:grid;gap:4px;margin:var(--k-2) 0}
+.lc2 .lnc-acts{display:flex;flex-wrap:wrap;gap:var(--k-2)}
+.lc2-note{margin:0}
+@media (max-width:620px){
+  html:root[data-theme] .pfh .pfh-main{padding:var(--k-1) var(--k-4) 0;gap:var(--k-3)}
+  html:root[data-theme] .pfh .pfh-main > .face,html:root[data-theme] .pfh .pfh-main > .tcard{width:56px!important;height:56px!important}
+  html:root[data-theme] .pfh .pfh-acts{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--k-4) * -1);padding:2px var(--k-4)}
+  html:root[data-theme] .pfh .pfh-acts .bt{flex:none}
+  html:root[data-theme] .pfh .pfh-id{grid-column:2}
+  html:root[data-theme] .pfh .pfh-main > .lnc.lc2{padding:var(--k-4);border-radius:var(--k-r-lg)}
+  .lc2-mu .kit-fig{font-size:var(--k-fs-3xl)}
+}
+/* the player page's chrome on one row: breadcrumbs left, the panel's own buttons right */
+html:root[data-theme] .hero.pfh{position:relative;padding-top:0}
+html:root[data-theme] .hero.pfh > .hero-top{position:absolute;top:var(--k-3);right:var(--k-4);margin:0;padding:0;z-index:2;gap:var(--k-2)}
+html:root[data-theme] .hero.pfh > .pf-nav{min-height:68px;align-items:center;padding:var(--k-3) 128px 0 var(--k-6);margin:0}
+html:root[data-theme] .hero.pfh > .pf-nav .pf-nav-go{margin:0}
+html:root[data-theme] .pfh .pfh-main > .face,html:root[data-theme] .pfh .pfh-main > .tcard{align-self:start}
+@media (max-width:620px){html:root[data-theme] .hero.pfh > .pf-nav{padding:var(--k-3) 60px 0 var(--k-4);min-height:60px;margin-inline:0!important}html:root[data-theme] .hero.pfh .pf-crumbs ol{font-size:var(--k-fs-sm)}}
+/* wide: the actions sit to the right of who the player is, so the line card starts higher */
+@container sheet (min-width:760px){
+  html:root[data-theme] .pfh .pfh-id{grid-template-columns:minmax(0,1fr) auto;column-gap:var(--k-5);row-gap:6px;justify-items:start}
+  html:root[data-theme] .pfh .pfh-id > *{grid-column:1}
+  html:root[data-theme] .pfh .pfh-id > .pfh-acts{grid-column:2;grid-row:1/span 6;align-self:start;justify-content:flex-end;max-width:300px}
+}
+
+/* the three numbers that matter: a label over each figure on narrow screens, so they read as one row instead of three lines */
+.lc2-sum small{font:inherit;color:inherit}
+@container sheet (max-width:620px){
+  .lc2-sum{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:var(--k-1) var(--k-3)}
+  .lc2-sum > span{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;align-items:center;gap:var(--k-1) 6px;align-self:stretch}
+  .lc2-sum > span > small{align-self:start}
+  .lc2-sum > span > small{grid-column:1/-1;font-size:var(--k-fs-xs);color:var(--k-ink-3)}
+  html:root[data-theme] .lc2 .lc2-sum b{margin-left:0}
+  .lc2-sum .lnc-g > span{font-size:var(--k-fs-xs);color:var(--k-ink-2);line-height:1.2}
+}
