@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Floodlight Lab</title>
 <script>
-/* The saved theme, set before anything is drawn. Unknown or missing: Night Match. */
-(function(){var T={'night-match':'dark','team-colors':'light','members-club':'dark','aurora-glass':'dark','chrono':'light','stadium-gold':'dark'},t=new URLSearchParams(location.search).get('theme');
-try{if(!T[t])t=localStorage.getItem('floodlight-theme')}catch(e) { /* storage blocked (private browsing): carry on without it */ }if(!T[t])t='night-match';var r=document.documentElement;r.dataset.theme=t;r.dataset.scheme=T[t];
+/* The saved theme, set before anything is drawn. Unknown or missing: Floodlight. */
+(function(){var T={'floodlight':'dark','night-match':'dark','team-colors':'light','members-club':'dark','aurora-glass':'dark','chrono':'light','stadium-gold':'dark'},t=new URLSearchParams(location.search).get('theme');
+try{if(!T[t])t=localStorage.getItem('floodlight-theme')}catch(e) { /* storage blocked (private browsing): carry on without it */ }if(!T[t])t='floodlight';var r=document.documentElement;r.dataset.theme=t;r.dataset.scheme=T[t];
 document.write('<link rel="stylesheet" id="flFonts" href="/api/lab/fonts.css?theme='+t+'">')})();
 </script>
 <style>
@@ -438,7 +438,7 @@ html.dragging .tip{display:none!important}
 const APP_ID = '__DISCORD_APP_ID__';
 const QS = new URLSearchParams(location.search);
 const IN_DISCORD = QS.has('frame_id');
-const THEME_SCHEME = { 'night-match': 'dark', 'team-colors': 'light', 'members-club': 'dark', 'aurora-glass': 'dark', chrono: 'light', 'stadium-gold': 'dark' };
+const THEME_SCHEME = { floodlight: 'dark', 'night-match': 'dark', 'team-colors': 'light', 'members-club': 'dark', 'aurora-glass': 'dark', chrono: 'light', 'stadium-gold': 'dark' };
 { let t = QS.get('theme'); if (!THEME_SCHEME[t]) { try { t = localStorage.getItem('floodlight-theme') } catch(e) { /* storage blocked (private browsing): carry on without it */ } } if (!THEME_SCHEME[t]) t = 'night-match';
   document.documentElement.dataset.theme = t; document.documentElement.dataset.scheme = THEME_SCHEME[t] }
 // each theme's own faces, served through this server so they also load inside Discord

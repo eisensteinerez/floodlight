@@ -194,7 +194,7 @@ async function renderTennis(){
       + (list.length ? [...groups].sort((a, b) => { const ta = S.tn.tours[a[0]] || {}, tb = S.tn.tours[b[0]] || {}; return order.indexOf(ta.level) - order.indexOf(tb.level) || (ta.disc > tb.disc ? 1 : ta.disc < tb.disc ? -1 : 0) || (b[1].some(e => e.state === 'in') - a[1].some(e => e.state === 'in')) || String(ta.name).localeCompare(tb.name) })
           .map(([k, l]) => { const t = S.tn.tours[k] || {}, open = S.tn.open?.[k] || l.length <= TN_SHOW, sorted = [...l].sort((a, b) => (b.state === 'in') - (a.state === 'in') || (a.state === 'post') - (b.state === 'post') || a.date - b.date);
             return `<div class="group">${tnTourHead(t, l.length)}<div class="cards">${(open ? sorted : sorted.slice(0, TN_SHOW)).map(tnCard).join('')}</div>${open ? '' : `<button class="linkbtn bb-more" data-tnact="more" data-to="${esc(k)}">Show all ${l.length} matches ›</button>`}</div>` }).join('')
-        : `<div class="empty-state"><strong>${d.down ? "Couldn't load matches" : 'No matches'}</strong>${d.down ? 'The local server isn\'t answering. Start it with <code>python3 server.py --lan</code>.' : S.tn.filter === 'live' ? 'Nothing live right now.' : 'Try another day, tour or singles/doubles.'}</div>`)
+        : `<div class="empty-state"><strong>${d.down ? "Couldn't load matches" : 'No matches'}</strong>${d.down ? 'Tennis data is delayed. Try again in a minute.' : S.tn.filter === 'live' ? 'Nothing live right now.' : 'Try another day, tour or singles/doubles.'}</div>`)
       + `<p class="srcnote">Scores, stats and odds from Flashscore; rankings from ESPN. Times are local.</p>`;
     if (html !== el._tnHtml) { el._tnHtml = html; el.innerHTML = html }
   };
@@ -308,7 +308,7 @@ function tnPane(v){
   if (v.tab === 'pred') return tnPredPane(v);
   if (v.tab === 'odds') return tnOddsPane(v);
   if (!g) return tnLoading();
-  if (g.error) return `<div class="note">Couldn't load this match. Is the local server running?</div>`;
+  if (g.error) return `<div class="note">Couldn't load this match. Try again in a minute.</div>`;
   if (v.tab === 'summary') return tnSummaryPane(v);
   if (v.tab === 'stats') return tnStatsPane(v);
   if (v.tab === 'pbp') return tnPbpPane(v);

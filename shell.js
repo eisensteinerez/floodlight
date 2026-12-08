@@ -161,6 +161,29 @@
     if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'k') { ev.preventDefault(); ev.stopImmediatePropagation(); closeSheetUI(); openLab(true) }
   }, true);
   function openLab(focus) { if (!pages()?.show('lab')) return document.querySelector('[data-rs="open"]')?.click(); if (focus) setTimeout(() => document.getElementById('labAsk')?.focus(), 60) }
+  // the hint in the search box names the shortcut this keyboard has
+  if (!/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '')) document.querySelectorAll('.kbd-k').forEach(k => { k.textContent = 'Ctrl K' });
+
+  /* ---------- a logo or small photo that will not load becomes a monogram in a circle, never a broken picture ----------
+     Runs after the pages' own fallbacks (fx.js retries the full-size picture, soccer.js and the sport pages try other
+     sources): if one of them gave the picture a new address, that try gets its own chance first. */
+  const monoText = s => { const w = String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '' : w.length === 1 ? w[0].slice(0, w[0].length <= 3 ? 1 : 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase() };
+  document.addEventListener('error', ev => {
+    const img = ev.target; if (!(img instanceof HTMLImageElement) || img.dataset.nomono != null) return;
+    const src = img.getAttribute('src');
+    setTimeout(() => {
+      if (!img.isConnected || img.getAttribute('src') !== src || (img.complete && img.naturalWidth)) return;
+      const r = img.getBoundingClientRect(), size = Math.round(Math.max(r.width, r.height));
+      if (!size || size > 72) return;   // hidden pictures stay hidden; big photos have their own fallbacks
+      const near = t => t && t.nodeType === 3 ? t.textContent : t?.nodeType === 1 && !t.matches('img,.fl-mono') ? t.textContent : '';
+      const name = img.alt || img.dataset.name || img.title || near(img.nextSibling).trim().split(/[\s–-]+/)[0] || near(img.previousSibling).trim().split(/[\s–-]+/).pop();
+      const m = document.createElement('span');
+      m.className = 'fl-mono ' + img.className; m.textContent = monoText(name);
+      m.style.width = m.style.height = size + 'px'; m.style.fontSize = Math.max(8, Math.round(size * .4)) + 'px';
+      if (img.alt) { m.setAttribute('role', 'img'); m.setAttribute('aria-label', img.alt) } else m.setAttribute('aria-hidden', 'true');
+      img.replaceWith(m);
+    }, 0);
+  }, true);
 
   /* ---------- page transitions: changing sport, day or filter brings the new list in softly ---------- */
   let navT = 0;

@@ -13,7 +13,7 @@
    5. flSkel.title(name): a heading's text, or a skeleton bar the height of the heading while the name is unknown.
       flSkel.failCard(what): "We couldn't load this player." with Try again and Close. */
 (() => {
-  const SLOW = 12000, DEDUP = 60000, REST = 300000, BACKOFF = [2000, 6000], WINDOW = 60000;
+  const SLOW = 12000, SKEL = 8000, DEDUP = 60000, REST = 300000, BACKOFF = [2000, 6000], WINDOW = 60000;
   const { esc } = flCore;
   const hm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const NAME = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', 'college-football': 'College football', 'mens-college-basketball': 'College basketball',
@@ -220,15 +220,15 @@
     hint = { name: NAMEISH.test(raw) ? raw : '', data: { ...t.dataset }, at: Date.now() };
   }, true);
   flSkel.takeHint = () => { const h = hint && Date.now() - hint.at < 2500 ? hint : null; hint = null; return h };
-  /* a panel waiting for its data: marks the panel busy, and after 12 s (or a failed read) says it failed */
+  /* a panel waiting for its data: marks the panel busy, and after 8 s (or a failed read) says it failed */
   const REOPEN = {};
   flSkel.reopen = (type, fn) => { REOPEN[type] = fn };
   flSkel.wait = (v, ready) => {
     const sheet = document.getElementById('sheet');
     if (ready) { clearTimeout(v._skT); v._skT = 0; queueMicrotask(() => sheet?.removeAttribute('aria-busy')); return false }
     v._sk0 = v._sk0 || Date.now();
-    const failed = !!v.err || Date.now() - v._sk0 >= SLOW;
-    if (!failed && !v._skT) v._skT = setTimeout(() => { try { if (S.stack.includes(v) && typeof renderSheet === 'function') renderSheet() } catch (e) { flLog('states', e) } }, SLOW - (Date.now() - v._sk0) + 50);
+    const failed = !!v.err || Date.now() - v._sk0 >= SKEL;
+    if (!failed && !v._skT) v._skT = setTimeout(() => { try { if (S.stack.includes(v) && typeof renderSheet === 'function') renderSheet() } catch (e) { flLog('states', e) } }, SKEL - (Date.now() - v._sk0) + 50);
     queueMicrotask(() => sheet?.setAttribute('aria-busy', String(!failed)));
     return failed;
   };

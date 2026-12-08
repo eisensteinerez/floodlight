@@ -9,7 +9,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 const arg = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1].split(',') : null;
-const THEMES = arg('--themes') || ['night-match', 'stadium-gold', 'team-colors', 'members-club', 'aurora-glass', 'chrono'];
+const THEMES = arg('--themes') || ['floodlight', 'night-match', 'stadium-gold', 'team-colors', 'members-club', 'aurora-glass', 'chrono'];
 const ROUTES = arg('--routes') || ['#/', '#/basketball', '#/lab/props', '#/predictions'];
 const OUT = process.argv[2] || '/tmp/fl-lh.json';
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
@@ -22,7 +22,7 @@ for (const theme of THEMES) {
   const chrome = await chromeLauncher.launch({ chromePath, chromeFlags: ['--headless=new', '--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
   // the theme and "onboarded", set once in this profile; Lighthouse keeps storage (disableStorageReset)
   const { chromium } = require('playwright'); const b = await chromium.connectOverCDP(`http://127.0.0.1:${chrome.port}`); const pg = await b.contexts()[0].newPage();
-  await pg.goto(base); await pg.evaluate(t => { localStorage.setItem('floodlight-theme', t); localStorage.setItem('fl.onboarded', '1') }, theme); await pg.close(); await b.close();
+  await pg.goto(base); await pg.evaluate(t => { localStorage.setItem('floodlight-theme', t); localStorage.setItem('fl.themeV', '2'); localStorage.setItem('fl.onboarded', '1') }, theme); await pg.close(); await b.close();
   for (const r of ROUTES) {
     const res = await lighthouse(base + r, { port: chrome.port, onlyCategories: ['performance', 'accessibility'], disableStorageReset: true, output: 'json', logLevel: 'error' });
     const c = res.lhr.categories, fails = Object.values(res.lhr.audits).filter(a => a.score === 0 && c.accessibility.auditRefs.some(x => x.id === a.id)).map(a => a.id);
