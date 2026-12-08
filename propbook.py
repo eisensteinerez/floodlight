@@ -388,6 +388,33 @@ def counts(now=None):
     return out
 
 
+def _dec(price, mkt):
+    """Decimal odds a prop is paid at: the book's price when one was saved, else the market's no-vig chance (the same
+    rule as units in Pick history; recordmath.js dec)."""
+    if isinstance(price, (int, float)) and not isinstance(price, bool) and price:
+        return 1 + price / 100 if price > 0 else 1 + 100 / -price
+    if isinstance(mkt, (int, float)) and not isinstance(mkt, bool) and .02 < mkt < .98:
+        return 1 / mkt
+    return None
+
+
+def baseline():
+    """The props record for the landing page and its baseline: hits and misses, and the break-even hit rate at the
+    prices units are paid at (52.4% at -110), over the graded props that had one. Counts only."""
+    won = lost = 0
+    inv = []
+    with _lock:
+        for e in BOOK.values():
+            if e.get("test") or e.get("result") not in ("won", "lost"):
+                continue
+            won += e["result"] == "won"
+            lost += e["result"] == "lost"
+            d = _dec((e.get("first") or {}).get("price"), e.get("market"))
+            if d and d > 1:
+                inv.append(1 / d)
+    return {"won": won, "lost": lost, "breakEven": round(sum(inv) / len(inv), 4) if inv else None, "priced": len(inv)}
+
+
 def moves(sport, player, k, start=None):
     """Every reading kept for one player's stat, newest prop first: the prop's line-movement history."""
     p, out = norm(player), []
