@@ -20,10 +20,11 @@
     // the market: a two-sided price at this exact line, averaged when more than one book posts it
     const priced = (r.offers || []).filter(o => o.pOver != null && o.line === r.line);
     const mOver = priced.length ? priced.reduce((a, o) => a + o.pOver, 0) / priced.length : null;
-    // the side: the one the board ranked (its better last-10 record), unless a market price says our edge is on the other
-    let side = r.side, J = read(side); if (!J) return null;
-    let market = mOver == null ? null : side === 'over' ? mOver : 1 - mOver;
-    if (market != null && J.p < market) { side = side === 'over' ? 'under' : 'over'; J = read(side); market = 1 - market }
+    // the side: the one the model prefers on its own (over 50% for that side), never chosen by looking at the market,
+    // so a pick's edge can be negative when the market is keener than we are. An even reading keeps the board's side.
+    const Jo = read('over'); if (!Jo) return null;
+    const side = Jo.p > .5 ? 'over' : Jo.p < .5 ? 'under' : (r.side === 'under' ? 'under' : 'over'), J = side === 'over' ? Jo : read('under');
+    const market = mOver == null ? null : side === 'over' ? mOver : 1 - mOver;
     const ours = J.p, over = side === 'over';
     // reasons, counted from the same games the reading uses
     const hits = n => { const gs = games.filter(g => g.v != null).slice(0, n).filter(g => g.v !== r.line); return gs.length ? { n: gs.length, hit: gs.filter(g => over ? g.v > r.line : g.v < r.line).length } : null };
