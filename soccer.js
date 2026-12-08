@@ -354,7 +354,7 @@ function renderRail(){
   let html = `<h4>Matchday</h4>
     <button class="lg${S.filter==='all'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="all" data-global><span class="dot">●</span><span>All matches</span>${badge(S.events.size,0)}</button>
     <button class="lg${S.filter==='live'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="live" data-global><span class="dot" style="color:var(--live)">◉</span><span>Live now</span>${totalLive?`<b class="live">${totalLive}</b>`:''}</button>`;
-  html += `<button class="lg${S.filter==='tv'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="tv" data-global><span class="dot">▭</span><span>On TV</span></button><button class="lg${S.page==='transfers'?' on':''}" data-act="tc" aria-current="${S.page==='transfers'}"><span class="dot">⇄</span><span>Transfer market</span></button><button class="lg${S.page==='picks'?' on':''}" data-act="picks" aria-current="${S.page==='picks'}"><span class="dot">%</span><span>Predictions</span></button>`;
+  html += `<button class="lg${S.filter==='tv'&&!S.scope&&S.page!=='transfers'?' on':''}" data-f="tv" data-global><span class="dot dot-ic" aria-hidden="true">${window.flShell?.ic ? window.flShell.ic('tv', 16) : ''}</span><span>On TV</span></button><button class="lg${S.page==='transfers'?' on':''}" data-act="tc" aria-current="${S.page==='transfers'}"><span class="dot">⇄</span><span>Transfer market</span></button><button class="lg${S.page==='picks'?' on':''}" data-act="picks" aria-current="${S.page==='picks'}"><span class="dot">%</span><span>Predictions</span></button>`;
   if (S.fav.some(f => !f.sport)) html += `<h4>My teams</h4>` + S.fav.filter(f => !f.sport).map(f => `<button class="lg" data-team="${esc(f.id)}" data-lg="${esc(f.lg||'')}"><img src="${esc(f.logo||logoOf(f))}" alt=""><span>${esc(f.name)}</span></button>`).join('');
   if (S.favPlayers.length) html += `<h4>My players</h4>` + S.favPlayers.map(p => `<button class="lg" data-player="${esc(p.id)}">${face(p.name, p.team, p.photo || '', 'mini')}<span>${esc(p.name)}</span></button>`).join('');
   // starred leagues lead the league list in the order you set in your profile; the rest keep their regions
@@ -409,6 +409,7 @@ async function select(id){
   S.tab = 'centre'; S.pv = 'sum';
   renderSheet();
   $('sheet').classList.add('open');
+  window.flRoutes?.matchShown?.('soccer', id);   // #/match/<id>: the open match can be shared
   if (matchMedia('(max-width:820px)').matches) $('closeBtn')?.focus();
   await loadSummary();
 }
@@ -2602,6 +2603,7 @@ function setBig(on){
 // signal. Only a match that has gone away is announced ("This match is no longer available"), see select().
 function closeSheet(quiet){
   const leagueRoot = S.stack.length === 1 && S.stack[0].type === 'league';
+  if (S.stack[0]?.type === 'match') window.flRoutes?.matchClosed?.();
   if (S.big) setBig(false);
   S.sel = null; S.summary = null;
   document.querySelectorAll('.m.sel,.ftr.sel,.tk.sel').forEach(x => x.classList.remove('sel'));

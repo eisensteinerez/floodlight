@@ -497,13 +497,13 @@
     window.flHome?.seen(g); sheet.innerHTML = ''; sheet.classList.remove('gx-tight'); loadFc();
     host.hidden = false; root.classList.add('gx-on'); paint(); window.flOverlay?.open(host, { from: M.from });
     const t = sheet.querySelector('#gxTitle'); if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }) } else sheet.focus({ preventScroll: true });
-    load();
+    load(); window.flRoutes?.matchShown?.(g.sport, g.id);   // #/match/<sport>/<id>: the open game can be shared
     M.timer?.stop(); M.timer = flSchedule.every('match:refresh', 5000, () => { if (host.hidden) return; const live = (M.d?.state || M.g.state) === 'in'; if (Date.now() - (M.at || 0) >= (live ? LIVE_MS : IDLE_MS) * (window.flSaver?.() ? 4 : 1) - 500) load(true) });
     M.tick?.stop(); M.tick = flSchedule.every('match:ago', 1000, () => { sheet.querySelectorAll('[data-gxago]').forEach(t => { const x = ago(+t.dataset.gxago); if (t.textContent !== x) t.textContent = x }); sheet.querySelectorAll('[data-gxto]').forEach(t => { const x = until(+t.dataset.gxto); if (t.textContent !== x) t.textContent = x }) });
     return true;
   }
   function close() {
-    if (host.hidden) return; host.hidden = true; root.classList.remove('gx-on'); M.timer?.stop(); M.tick?.stop(); M.seq++; window.flOverlay?.close(host, { focus: false });
+    if (host.hidden) return; host.hidden = true; root.classList.remove('gx-on'); window.flRoutes?.matchClosed?.(); M.timer?.stop(); M.tick?.stop(); M.seq++; window.flOverlay?.close(host, { focus: false });
     // the opener may have been redrawn while the game was open (Home and Live refresh): find its new copy by what it opens
     let f = M.from; if (f && !document.contains(f) && M.fromSel) f = document.querySelector(M.fromSel);
     M.g = null; M.d = null; if (f && document.contains(f)) f.focus({ preventScroll: true });
