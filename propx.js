@@ -179,7 +179,6 @@
     const list = K.sort(K.filter(all, X.f, { now: Date.now(), tz: tz(), dayDiff: MK.dayDiff, grades: X.grades }), X.sort, { grades: X.grades, pop: X.pop, key: keyOf });
     const shown = list.slice(0, X.shown), sports = new Set(list.map(p => p.sport)).size;
     const status = X.err ? `<p class="px-err" role="alert">${ic('help', 16)}The lines did not refresh: ${esc(X.err)} <button type="button" class="bt ghost sm" data-px="reload">Try again</button></p>` : '';
-    const note = '';
     const sum = `<p class="px-sum" role="status"><b class="num">${list.length}</b> ${list.length === 1 ? 'open line' : 'open lines'}${active().length ? ' for your filters' : ''}${X.f.sport === 'all' && sports > 1 ? ` across ${sports} sports` : ''}${X.at ? ` · checked <time datetime="${new Date(X.at).toISOString()}">${clockOf(X.at)}</time>` : ''}${X.loading ? ' · checking…' : ''}${list.length !== all.length ? ` <span class="lb">(${all.length - list.length} hidden by filters)</span>` : ''}</p>`;
     const pool = X.f.sport === 'all' ? all : all.filter(p => p.sport === X.f.sport), sportName = X.f.sport === 'all' ? 'All sports' : SPORT[X.f.sport] || X.f.sport;
     X.notify = !pool.length ? { sport: X.f.sport, player: '' } : !list.length && X.f.q ? { sport: X.f.sport, player: X.f.q } : null;
@@ -199,7 +198,7 @@
     const groups = [...gone.reduce((m, p) => m.set(why(p), (m.get(why(p)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
     const goneSum = !pool.length && gone.length ? `<p class="px-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${groups.map(([w, n]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${n})`).join(', ')}.</p>` : '';
     const removed = gone.length ? `${goneSum}<details class="card drw px-gone"${!pool.length ? ' open' : ''}><summary>Taken off the board <span class="lb">${gone.length} ${gone.length === 1 ? 'line' : 'lines'}, each with the reason</span></summary><div class="drw-b"><ul class="px-gl">${gone.slice(0, 60).map(p => `<li><span class="rw-t"><b>${esc(p.name)} · ${esc(p.text || p.label || '')}</b><small>${esc(p.message || MK.removalMessage(p.status, p.removalReason || p.reason) || p.statusLabel || p.v?.label || 'Removed')}${p.removalReason || p.v?.text ? ': ' + esc(p.removalReason || p.v?.text) : ''}</small></span></li>`).join('')}</ul></div></details>` : '';
-    el.innerHTML = status + sum + note + table + removed + `<p class="lb px-foot">Hit rates describe past games, not the next one. Supported edge and evidence are explained in each player’s research panel.</p>`;
+    el.innerHTML = status + sum + (pool.length ? staleNote() : '') + table + removed + `<p class="lb px-foot">Hit rates describe past games, not the next one. Supported edge and evidence are explained in each player’s research panel.</p>`;
   }
   function draw() { if (!X.host?.isConnected) return; const a = document.activeElement, id = a?.id, fk = a?.dataset?.pxsport || a?.dataset?.px || a?.dataset?.pxdrop;
     head(); body();
@@ -217,6 +216,15 @@
     if (X.err) out.add('The line service');
     return [...out];
   }
+  // a provider that failed while other providers' lines are on the board: its own lines are off (markets.py marks them
+  // provider_unavailable), so say so, with its last good reading, instead of letting the board look complete
+  function staleNote() {
+    const by = new Map();
+    for (const s of sportsIn()) for (const [k, v] of Object.entries(X.by?.[s]?.providers || {})) if (v && v.ok === false && v.at && (!by.has(book(k)) || by.get(book(k)) < v.at)) by.set(book(k), v.at);
+    if (!by.size) return '';
+    const names = [...by.keys()], at = Math.min(...by.values()) * 1000;
+    return `<p class="px-stale" role="status">${ic('help', 16)}<span>${esc(names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0])} ${names.length > 1 ? 'are' : 'is'} unavailable from our server right now, so ${names.length > 1 ? 'their' : 'its'} lines are off the board until ${names.length > 1 ? 'they answer' : 'it answers'}. Last good reading: <time datetime="${new Date(at).toISOString()}">${clockOf(at)}</time>.</span></p>`;
+  }
   // "Lines usually post by …": the median first sighting over the last 14 days (markets.py post_times); nothing without history
   function postedBy() {
     let best = null;
@@ -232,10 +240,11 @@
     return A.postsFor(o) ? `<p class="px-told" role="status">${ic('check', 16)}<span>You’ll be told when ${esc(what)}.</span> <button type="button" class="lk" data-px="untell">Turn off<span class="sr-only"> the alert for when ${esc(what)}</span></button></p>`
       : `<button type="button" class="bt px-tell" data-px="tell">${ic('bell', 18)}Tell me when ${esc(what)}</button>`;
   }
+  const lastGood = () => Math.max(0, ...sportsIn().flatMap(s => Object.values(X.by?.[s]?.providers || {}).filter(v => v && v.ok === false && v.at).map(v => v.at * 1000)));
   function emptyCard(ttl) {
     const bad = failed();
     if (bad.length) return `<div class="card emp px-none">${ic('help', 28)}<b>${esc(bad.length > 1 ? bad.slice(0, -1).join(', ') + ' and ' + bad[bad.length - 1] : bad[0])} didn’t answer</b>
-      <p>So we can’t tell whether lines are posted. The reason is on Trust and data.</p><div class="px-emp-acts"><button type="button" class="bt" data-px="reload">Try again</button></div></div>`;
+      <p>So we can’t tell whether lines are posted.${lastGood() ? ` The last good reading was at ${clockOf(lastGood())}.` : ''} The reason is on Trust and data.</p><div class="px-emp-acts"><button type="button" class="bt" data-px="reload">Try again</button></div></div>`;
     const by = postedBy();
     return `<div class="card emp px-none">${ic('bars', 28)}<b>No lines posted yet for today’s games</b>
       <p>${ttl ? `We check every ${Math.round(ttl / 60)} minutes.` : 'New lines appear here as soon as they are verified.'}${by ? ` ${esc(by)}` : ''}</p>${tellBlock(X.notify)}</div>`;

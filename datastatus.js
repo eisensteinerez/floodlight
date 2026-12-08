@@ -162,7 +162,37 @@
       <tbody>${srcs.map(x => `<tr><th scope="row">${esc(x.name)} <small class="lb">${esc(String(x.sport || '').toUpperCase())} · ${esc(KIND[x.kind] || x.kind)}</small></th>
         <td><span class="ds-st ${x.state === 'live' ? 'ok' : x.state === 'idle' ? '' : 'bad'}">${esc(SRC[x.state] || x.state)}</span>${x.error ? `<small class="lb">${esc(x.error)}</small>` : ''}</td>
         <td class="r num">${x.lastSuccess ? `<time datetime="${new Date(x.lastSuccess * 1000).toISOString()}" title="${esc(when(x.lastSuccess))}">${esc(ago(x.lastSuccess) || when(x.lastSuccess))}</time>` : 'Never'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lb">No source has been read since the server started.</p>';
-    return `${table}<ul class="ds-subs">${m.checks.map(c => `<li><span><b>${esc(c.label)}</b>${c.items.length ? `<small class="lb">${c.items.slice(0, 3).map(x => esc([x.player || x.key, x.stat, x.line, x.reason || x.error].filter(v => v != null && v !== '').join(' · '))).join('<br>')}</small>` : ''}</span><b class="num ds-n${c.n ? ' bad' : ''}">${c.n}</b></li>`).join('')}</ul>`;
+    return `${table}${upstreamBlock(m.upstream || [])}<ul class="ds-subs">${m.checks.map(c => `<li><span><b>${esc(c.label)}</b>${c.items.length ? `<small class="lb">${c.items.slice(0, 3).map(x => esc([x.player || x.key, x.stat, x.line, x.reason || x.error].filter(v => v != null && v !== '').join(' · '))).join('<br>')}</small>` : ''}</span><b class="num ds-n${c.n ? ' bad' : ''}">${c.n}</b></li>`).join('')}</ul>`;
+  }
+  /* the server's own reads per provider over 24 hours (upstream.py), and the owner's probe */
+  const owner = () => typeof S !== 'undefined' && S.me && S.me.rank === 'owner';
+  const pct = r => r == null ? '–' : `${Math.round(r * 1000) / 10}%`;
+  function upstreamBlock(up) {
+    const probe = owner() ? `<div class="ds-probe"><button type="button" class="bt sm ghost" data-dsprobe${D.probing ? ' disabled' : ''}>${D.probing ? 'Probing…' : 'Run the provider probe'}</button>
+      <span class="lb">One small read per provider from this server, without retries. Up to 6 an hour.</span></div>${probeOut()}` : '';
+    if (!up.length) return `<p class="lb">The server hasn’t read from an outside provider since it started.</p>${probe}`;
+    return `<p class="lb ds-cap">Server reads by provider over the last 24 hours. Every try counts, retries included.</p><div class="tbx-wrap"><table class="tbx ds-src ds-up"><caption class="sr-only">Server reads by provider, last 24 hours</caption>
+      <thead><tr><th scope="col">Provider</th><th scope="col">Success, 24 h</th><th scope="col">Last failure</th></tr></thead>
+      <tbody>${up.map(x => `<tr><th scope="row">${esc(x.provider)}</th>
+        <td class="num"><span class="ds-st ${x.rate == null ? '' : x.rate >= 0.95 ? 'ok' : 'bad'}">${pct(x.rate)}</span><small class="lb">${x.calls} ${x.calls === 1 ? 'read' : 'reads'}</small></td>
+        <td>${x.lastFail ? `${esc(x.lastFail.label.charAt(0).toUpperCase() + x.lastFail.label.slice(1))}<small class="lb">${esc([x.lastFail.family, x.lastFail.host, ago(x.lastFail.at) || when(x.lastFail.at)].filter(Boolean).join(' · '))}</small>` : 'None'}</td></tr>`).join('')}</tbody></table></div>${probe}`;
+  }
+  function probeOut() {
+    const p = D.probe; if (!p) return '';
+    if (p.error) return `<p class="lb" role="alert">${esc(p.error)}</p>`;
+    const where = `Probe from ${p.egress === 'render' ? 'the Render server' : 'this server'} at ${when(p.at)}`;
+    return `<p class="lb ds-cap">${esc(where)}</p><div class="tbx-wrap"><table class="tbx ds-src ds-up"><caption class="sr-only">${esc(where)}</caption>
+      <thead><tr><th scope="col">Read</th><th scope="col">Result</th></tr></thead>
+      <tbody>${p.results.map(r => `<tr><th scope="row">${esc(r.label)}<small class="lb">${esc(r.host)}</small></th>
+        <td><span class="ds-st ${r.ok ? 'ok' : 'bad'}">${esc(r.label_result.charAt(0).toUpperCase() + r.label_result.slice(1))}</span>
+          <small class="lb num">${esc([r.status != null ? `HTTP ${r.status}` : '', `${r.ms} ms`, r.error || ''].filter(Boolean).join(' · '))}</small></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  async function runProbe() {
+    D.probing = true; draw();
+    try { const r = await fetch('/api/admin/probe', { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); D.probe = r.ok ? j : { error: j.error || `The probe didn’t run (HTTP ${r.status}).` } }
+    catch (e) { D.probe = { error: 'The probe didn’t run: the server didn’t answer.' } }
+    D.probing = false; draw();
+    window.flAdmin?.say?.(D.probe.error ? D.probe.error : `Probe done: ${D.probe.results.filter(r => r.ok).length} of ${D.probe.results.length} reads answered.`);
   }
   function reportsBlock() {
     const rs = (D.mon?.corrections?.reports || []).filter(r => !r.resolved);
@@ -229,6 +259,7 @@
 
   document.addEventListener('click', ev => {
     if (ev.target.closest('[data-dsre]')) return load();
+    if (ev.target.closest('[data-dsprobe]')) return D.probing ? null : runProbe();
     const rb = ev.target.closest('[data-report]');
     if (rb) { let f = {}; try { f = JSON.parse(rb.dataset.report) } catch { } return reportDialog(f) }
     const rs = ev.target.closest('[data-dsres]');

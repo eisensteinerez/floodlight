@@ -24,6 +24,7 @@ RULES = {
     "report": (12, 3600),            # "Report incorrect data" from one member or address
     "support": (5, 3600),            # Help center messages from a signed-out address
     "checkout": (20, 3600),          # checkout and billing changes one member starts
+    "probe": (6, 3600),              # the owner's provider probe (upstream.probe): a handful of outside reads each time
 }
 
 _hits = {}

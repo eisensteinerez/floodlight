@@ -14,6 +14,7 @@ import re
 import sys
 
 import discord_bot as B
+import upstream
 import pick_parse as P
 import pick_story as S
 
@@ -258,6 +259,24 @@ def outcome_from(g, hs, as_, sides, shown):
     return "unknown", shown
 
 
+def held(fn):
+    """A grade of "unknown" or "void" worked out while a provider was failing is the outage talking: keep the pick
+    pending (result None) with g["retry"] saying why, so the next run tries again. Hits, misses and pushes come from
+    real numbers and stand. Only this thread's reads count (upstream.failed_since)."""
+    def go(g, slate):
+        m = upstream.mark()
+        res, shown = fn(g, slate)
+        bad = upstream.failed_since(m, this_thread=True)
+        if res in ("unknown", "void") and bad:
+            g["retry"] = f"{bad['provider']} didn't answer ({bad['label']}); pending, will retry"
+            return None, ""
+        g.pop("retry", None)
+        return res, shown
+    go.__name__, go.__doc__ = fn.__name__, fn.__doc__
+    return go
+
+
+@held
 def grade_team_leg(g, slate):
     """(result, shown). result None = not finished yet."""
     sport = g.get("sport") or "nba"
@@ -403,6 +422,7 @@ def result_of(g, v):
     return "push" if v == g["line"] else "won" if (v > g["line"]) == (g["side"] == "over") else "lost"
 
 
+@held
 def grade_prop(g, slate):
     """(result, shown). Also sets g["why"]: what happened in his game when the pick missed or he didn't play."""
     sport = g["sport"]
@@ -489,7 +509,12 @@ def grade_prop(g, slate):
 
 
 def explain(g, sport, event_id, o, v, games, x, res):
-    """g["why"]: the story of his game, for a miss, a push or a DNP."""
+    """g["why"]: the story of his game, for a miss, a push or a DNP. A failed read here never holds up the grade."""
+    with upstream.quiet():
+        _explain(g, sport, event_id, o, v, games, x, res)
+
+
+def _explain(g, sport, event_id, o, v, games, x, res):
     try:
         sm = summary(sport, event_id)
         prior = [y for y in games if not x or y["date"] < x["date"]][-10:]

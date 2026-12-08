@@ -61,6 +61,7 @@ import accounts
 import billing
 import entitlements
 import ratelimit
+import upstream
 import corrections
 import gradebook
 import analytics
@@ -135,7 +136,21 @@ def _read(r):
     return raw.decode("utf-8", "replace")
 
 
-def fetch(url, ttl, as_json=False):
+def fetch(url, ttl, as_json=False, stale=0):
+    """A cached GET. stale (seconds): when the provider fails, hand back the last good copy if it is younger than this,
+    and tell upstream.py, so the reply can say "showing the last reading from ..." instead of failing."""
+    try:
+        return _fetch(url, ttl, as_json)
+    except Exception:
+        with _lock:
+            hit = _cache.get(url)
+        if stale and hit and time.time() - hit[0] < stale:
+            upstream.note_stale(upstream.provider_of(url) or "", hit[0])
+            return hit[1]
+        raise
+
+
+def _fetch(url, ttl, as_json=False):
     now = time.time()
     with _lock:
         hit = _cache.get(url)
@@ -2865,6 +2880,12 @@ class Handler(SimpleHTTPRequestHandler):
                 if role_of(user) != "admin":
                     return self.send_json({"error": "Only admins can see this."}, 403)
                 return self.send_json(monitor_report())
+            if u.path == "/api/admin/probe":   # owner only: one cheap read per provider from this server, classified (upstream.py)
+                if rank_of(user) != "owner":
+                    return self.send_json({"error": "Only the owner can run the probe."}, 403)
+                if not ratelimit.take("probe", "u:" + user["username"].lower()):
+                    return self.send_json({"error": "The probe was run a few times already. Try again in an hour."}, 429)
+                return self.send_json(upstream.probe())
             if u.path == "/api/trust":   # the Trust and Data Center page: verified markets per sport and incidents, no re-read
                 return self.send_json({"markets": markets.summary(), "incidents": health.incidents(), "now": int(time.time())}, max_age=60)
             if u.path == "/api/corrections":   # the public correction log (corrections.py)
@@ -3128,6 +3149,7 @@ def monitor_report():
     rep["grading"] = {"failures": len(late), "waiting": st.get("pending"), "lastRun": st.get("lastRun"), "lastGraded": st.get("lastGraded"), "errors": st.get("errors")}
     rep["corrections"] = {"unresolved": len(unresolved), "published": len(corrections.entries(500)), "reports": corrections.reports(limit=50)}
     rep["alerts"] = health.alerts(30)
+    rep["upstream"] = upstream.report()   # the server's own reads per provider over 24 hours (upstream.py)
     return rep
 
 
@@ -3186,6 +3208,7 @@ def _memory_guard():
 
 if __name__ == "__main__":
     import atexit
+    upstream.install()   # every read from ESPN, Sleeper, PrizePicks and the rest: logged, classified, retried (upstream.py)
     atexit.register(save_photos)
     linehist.setup(CACHE_DIR, al=odds._al, similar=similar)
     atexit.register(linehist.flush)

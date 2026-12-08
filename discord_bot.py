@@ -44,6 +44,7 @@ import urllib.parse
 import urllib.request
 
 import teamcheck
+import upstream
 
 API = "https://discord.com/api/v10"
 UA = "DiscordBot (https://github.com/eisensteinerez/floodlight, 1.0)"
@@ -86,8 +87,14 @@ def memo(key, ttl, fn):
     return val
 
 
+_reads = threading.local()   # /research sets stale_ok: a failed read may hand back the last good copy (server.fetch)
+STALE_OK = 3 * 86400
+
+
 def get_json(url, ttl):
     if D.get("fetch"):
+        if getattr(_reads, "stale_ok", False):
+            return D["fetch"](url, ttl, as_json=True, stale=STALE_OK)
         return D["fetch"](url, ttl, as_json=True)
     return memo(url, ttl, lambda: json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20)))
 
@@ -638,12 +645,13 @@ def cmd_research(o):
     if not key:
         return err(f"I don't know the stat \"{label}\" for {SPORTS[sport]}. Try one of: " + ", ".join(s["l"] for s in STAT[stat_sport(sport)].values()))
     sd = STAT[stat_sport(sport)][key]
+    _reads.stale_ok = True   # an outage hands back the last good copy, and the reply says so (stale_note)
     p = load_player(sport, player)
     if sd["deep"]:
         soccer_deep(p, 20)
     games = [g for g in p["games"] if sd["get"](g) is not None]
-    if not games:
-        return err(f"{p['name']} has no {sd['l'].lower()} numbers in their recent games.")
+    if not games:   # a LookupError, so run() can tell an outage from a player with no numbers
+        raise LookupError(f"{p['name']} has no {sd['l'].lower()} numbers in their recent games.")
     posted = []
     try:
         posted = posted_lines(sport, p["name"], key)
@@ -1232,18 +1240,64 @@ def clean(msg):
     return msg
 
 
+# the providers a command's own reads go to: a failure there explains an empty answer (upstream.py)
+READS = ("ESPN", "MLB", "FotMob", "NHL", "Flashscore", "Sleeper", "PrizePicks", "TheSportsDB")
+
+
+def when(t):
+    """A Discord timestamp: each reader sees it in their own time zone."""
+    return f"<t:{int(t)}:f> (<t:{int(t)}:R>)"
+
+
+def down(bad):
+    """The reply when a provider failed: which one, how (the failure class) and when it last answered."""
+    last = f"It last answered {when(bad['lastOk'])}." if bad.get("lastOk") else "It hasn't answered since the server last started."
+    return err(f"**{bad['provider']} is unavailable from our server right now** ({bad['label']}). {last}\n"
+               f"Nothing is wrong with what you typed. Try again in a few minutes; the site's Trust and data page shows when it is back.")
+
+
+def stale_note(m):
+    st = upstream.stale_since(m)
+    return f"-# ⚠️ {st['provider']} is unavailable from our server right now, showing the last reading from {when(st['at'])}." if st else ""
+
+
 def run(name, opts):
     fn = COMMANDS.get(name)
     if not fn:
         return err("Unknown command.")
+    m = upstream.mark()
+    _reads.stale_ok = False
     try:
         with _work:
-            return clean(fn(opts))
+            msg = clean(fn(opts))
+        note = stale_note(m)
+        if note and msg.get("embeds"):
+            e = msg["embeds"][0]
+            e["description"] = (note + "\n" + (e.get("description") or ""))[:4000]
+        return msg
     except LookupError as e:
+        bad = upstream.failed_since(m, READS, this_thread=True)
+        if bad:   # "couldn't find" after the provider failed is the outage talking, not the player
+            print(f"discord: /{name} {bad['provider']} {bad['cls']} -> outage reply instead of \"{e}\"", file=sys.stderr)
+            return down(bad)
         return err(str(e))
     except Exception as e:
         print(f"discord: /{name} failed: {type(e).__name__}: {e}", file=sys.stderr)
-        return err("A data source didn't answer. Try again in a minute.")
+        bad = upstream.failed_since(m, READS, this_thread=True)
+        return down(bad) if bad else err("A data source didn't answer. Try again in a minute.")
+    finally:
+        _reads.stale_ok = False
+
+
+SLOW_AFTER = 25   # seconds of "thinking" before the reply says what it is waiting on
+
+
+def slow_reply(m, name):
+    bad = upstream.failed_since(m, READS)
+    if bad:
+        return err(f"Still working on /{name}: **{bad['provider']} is slow or unavailable from our server right now** ({bad['label']}). "
+                   f"This message is replaced with the answer if it arrives in the next few minutes.")
+    return err(f"Still working on /{name}: the data sources are slow right now. This message is replaced with the answer if it arrives in the next few minutes.")
 
 
 # ---------- talking to Discord ----------
@@ -1338,19 +1392,33 @@ def handle(body, headers):
     # is rate limiting this server). A slow one shows "Floodlight is thinking..." and is edited in when ready.
     box, quick, late = {}, threading.Event(), threading.Event()
 
-    def work():
-        box["msg"] = run(name, opts)
-        quick.set()
-        late.wait(1)
-        if not box.get("late"):
-            return
+    def send(msg):
         for wait in (0, 20, 60, 150, 300):   # the reply can be edited in for 15 minutes; keep trying through a rate limit
             time.sleep(wait)
             try:
-                discord("PATCH", f"/webhooks/{it['application_id']}/{it['token']}/messages/@original", box["msg"])
+                discord("PATCH", f"/webhooks/{it['application_id']}/{it['token']}/messages/@original", msg)
                 return
             except Exception as e:
                 print(f"discord: couldn't send the reply: {e}", file=sys.stderr)
+
+    def work():
+        m, done = upstream.mark(), threading.Event()
+
+        def go():
+            box["msg"] = run(name, opts)
+            done.set()
+        threading.Thread(target=go, daemon=True, name=f"discord-{name}-run").start()
+        if done.wait(SLOW_AFTER):
+            quick.set()
+            late.wait(1)
+            if box.get("late"):
+                send(box["msg"])
+            return
+        # never stuck on "thinking": say what it is waiting on, then put the answer in its place if it comes
+        late.wait(1)
+        send(slow_reply(m, name))
+        if done.wait(12 * 60):
+            send(box["msg"])
     threading.Thread(target=work, daemon=True, name=f"discord-{name}").start()
     if quick.wait(2.2):
         late.set()
@@ -1543,6 +1611,7 @@ if __name__ == "__main__":
         opts = dict(a.split("=", 1) for a in args[1:])
         if "line" in opts:
             opts["line"] = float(opts["line"])
+        upstream.install()   # the same watched reads as the server, so the reply names a failing provider
         print(json.dumps(run(args[0], opts), indent=1, default=str))
     else:
         print(__doc__)
