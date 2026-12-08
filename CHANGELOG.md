@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.6 · 8 December 2026
+
+No more mixed messages: Soccer no longer says "Nothing has loaded yet" above a full list of matches, and the "Some data delayed" badge only shows when the page you're on is actually missing data.
+"Hot right now" and the Lab's "Start with tonight's hottest" never stay grey: after 8 seconds they say "No hot reads yet today" and link to the Lab.
+Prop Explorer puts lines held back by a slow source into one line ("156 lines hidden while schedules reload") that opens on request, and each row opens its player. It no longer brings back an old player search, and every view has its own shareable address.
+Fixed two requests ESPN was rejecting: the NFL schedule and league tables for matches without a league.
+
+Pull requests: [#107](https://github.com/eisensteinerez/floodlight/pull/107)
+
+Before: [soccer-some-late-before-1280.png](docs/releases/v1.6/soccer-some-late-before-1280.png)
+
+After: [explorer-held-after-1280.png](docs/releases/v1.6/explorer-held-after-1280.png), [home-hot-empty-after-1280.png](docs/releases/v1.6/home-hot-empty-after-1280.png), [soccer-some-late-after-1280.png](docs/releases/v1.6/soccer-some-late-after-1280.png)
+
 ## v1.5 · 8 December 2026
 
 The track record now shows game picks and player props as two separate records, on the landing page, in Pick history

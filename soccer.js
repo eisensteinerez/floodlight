@@ -829,7 +829,9 @@ async function loadTable(e){
   const season = S.tblSeason ?? seasonOf(e.date, slug), key = slug + '|' + season;
   if (target() && !$('mtSeason')) target().insertAdjacentHTML('beforebegin', `<div class="tc-bar">${seasonSelect('mtSeason', season, slug)}</div>`);
   let data = S.standings[key], failed = false;
-  if (!data) {
+  // a match from ESPN's all-competitions scoreboard ("all") names no league, and ESPN answers its table with HTTP 400:
+  // use the table that came with the match summary instead of asking
+  if (!data && slug && slug !== 'all') {
     try { data = await getJSON(`${BASE2}/${slug}/standings?season=${season}`); S.standings[key] = data } catch { data = null; failed = true }
   }
   const el = target(); if (!el || S.tab !== 'table') return;

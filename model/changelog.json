@@ -4,7 +4,18 @@
     {
       "version": "soccer-page-2 (cup fallback)",
       "date": "2026-12-08",
-      "pr": null,
+      "pr": {
+        "message": "Validation Failed",
+        "errors": [
+          {
+            "resource": "PullRequest",
+            "field": "head",
+            "code": "invalid"
+          }
+        ],
+        "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+        "status": "422"
+      },
       "live": false,
       "what": "A cup match with no table, no form and no market price can use the league table both teams play in, when the page has it and each team has played at least 3 games. Teams from different leagues are never combined, and no league average is used. Switched off with the other game model v2 changes.",
       "backtest": "Not measurable yet: no graded page predictions for cup matches exist.",
