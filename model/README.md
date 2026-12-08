@@ -51,9 +51,9 @@ Every model has a `VERSION`, saved with each locked pick (`modelInfo.model_versi
 | `blend.js` | `blend-1` (the combination step; each result carries `blend: 'fitted'` or `'default'`) | `blend.py` |
 | `calibrate.js` | `cal-1` (added to a pick's version as `+cal-1` when a fitted map moved its chance) | `calibration.py` |
 | `props.js` | `props-meter-1` (`judge`); `props-meter-2` (`judge2`, behind `fl.flag.propsV2`) | |
-| `soccer.js` | `soccer-page-1`; `soccer-page-2` behind `fl.flag.modelV2` | `soccer-server-1` (`forecaster.MODEL_VERSION`) |
-| `football.js` | `football-page-1`; `football-page-2` behind `fl.flag.modelV2` | `football-server-1` |
-| `basketball.js` | `basketball-page-1`; `basketball-page-2` behind `fl.flag.modelV2` | `basketball-server-1` (Discord requests only) |
+| `soccer.js` | `soccer-page-2` (low-score correction on since the held-out backtest; the cup and recent-results fallbacks behind `fl.flag.modelV2`) | `soccer-server-1` (`forecaster.MODEL_VERSION`) |
+| `football.js` | `football-page-1`; `football-page-2` behind `fl.flag.modelV2` (positional injuries can't be tested on past games) | `football-server-1` |
+| `basketball.js` | `basketball-page-1`; `basketball-page-2` for college (the poll prior, on since the held-out backtest) | `basketball-server-1` (Discord requests only) |
 | `baseball.js` | `baseball-page-1` | |
 | `hockey.js` | `hockey-page-1` | |
 | `tennis.js` | `tennis-page-1` | |
@@ -288,6 +288,14 @@ flag off every published number is unchanged (`tests/ui_dec8/p6_model`, `p3_pari
 | Football | injuries by position and status (QB 6 NFL, 6.5 college, 5.5 UFL; out 1, doubtful .75, questionable .15; injured reserve only from news in the last 21 days; capped at QB + 4, at least 8), the league's own scoring average from the table | same |
 
 Each v2 change is switched on for everyone only after the backtest shows it beats v1 on held-out games.
+
+**Held-out backtest (8 December 2026).** `tools/heldout_v2.mjs` replays the page models walk-forward on real past
+ESPN results (`tools/fetch_history.py`, run by `.github/workflows/history.yml` because the cloud proxy blocks ESPN)
+and switches a v2 change on for everyone only when the newest 40% of games show a lower log loss AND a lower Brier.
+The verdicts are in `model/params/flags.json`, read by `blend.flagV2(name)`: `soccerDC` on, `cbbPrior` on,
+`injuryPositions` off (no injury reports exist for past games). The fitted model-and-market stacks it writes to
+`stack.json` passed for the NBA and men's college basketball, not for soccer. The manual flag still turns every v2
+change on. Report: `reports/heldout-v2-2026-12-08.md`.
 
 ## Calibration layer (`calibrate.js`, `calibration.py`)
 

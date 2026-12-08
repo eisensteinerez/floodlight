@@ -50,7 +50,7 @@
   try {
     let worst = 0;
     new PerformanceObserver(list => { for (const e of list.getEntries()) worst = Math.max(worst, e.startTime) }).observe({ type: 'largest-contentful-paint', buffered: true });
-    addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && worst > 2500) { track('slow_page', { name: (document.documentElement.dataset.page || (document.getElementById('flGate') ? 'landing' : 'home')), ms: Math.round(worst), device: device() }); worst = 0; flush(true) } }, { capture: true });
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && worst > 2500) { track('slow_page', { name: (document.documentElement.dataset.page || (document.querySelector('#flGate:not(.fl-splash)') ? 'landing' : 'home')), ms: Math.round(worst), device: device() }); worst = 0; flush(true) } }, { capture: true });
   } catch { /* this browser can't measure paint times: nothing to report */ }
 
   /* ---------- the invite code ---------- */

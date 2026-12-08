@@ -34,7 +34,8 @@ const CARDS = () => {
       for (const c of out) {
         const pc = x => Math.round(x * 100), g = c.split.gap, sg = g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
         assert.strictEqual(c.text, `Model ${pc(c.split.model)}% · Market ${pc(c.split.market)}% · Gap ${sg}`, c.k);
-        assert.strictEqual(c.blend, 'default', `${c.k}: the hand-set weights still decide the shown chance`);
+        // the NBA uses the stack that beat the hand-set weights held out (model/params/stack.json, PR 115); the rest keep theirs
+        assert.strictEqual(c.blend, c.k === 'nba' ? 'fitted' : 'default', `${c.k}: the shown chance's combination step`);
         assert.ok(!/Model vs market|In line with the market/.test(c.text));
       }
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');

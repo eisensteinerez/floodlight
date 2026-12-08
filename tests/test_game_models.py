@@ -73,8 +73,13 @@ def test_stack_agrees(js):
 
 
 def test_no_fitted_stack_keeps_the_hand_set_weights():
-    assert json.load(open(os.path.join(ROOT, "model", "params", "stack.json")))["stacks"] == {}
-    assert BLD.load() is None
+    # the shipped stacks: only leagues whose fitted stack beat the hand-set weights on held-out games (log loss AND
+    # Brier); soccer and football have none, so they keep their hand-set weights exactly
+    stacks = json.load(open(os.path.join(ROOT, "model", "params", "stack.json")))["stacks"]
+    assert set(stacks) <= {"nba", "cbb"}
+    for k, v in stacks.items():
+        h = v["model+market"]["heldOut"]
+        assert h["after"]["logLoss"] < h["before"]["logLoss"] and h["after"]["brier"] < h["before"]["brier"], k
     p, how = BLD.stack("soccer:home", {"model": .5, "market": .4}, lambda: .6 * .4 + .4 * .5)
     assert how == "default" and abs(p - .44) < 1e-12
     d = {"lg": "nfl", "home": {"row": {"gp": 10, "gf": 260, "ga": 200}, "id": "1"}, "away": {"row": {"gp": 10, "gf": 210, "ga": 230}, "id": "2"},

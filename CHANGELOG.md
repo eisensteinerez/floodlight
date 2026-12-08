@@ -2,6 +2,25 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.19 · 8 December 2026
+
+The first visit no longer opens on a blank screen. The Floodlight logo, a skeleton header and skeleton cards appear right away (about 0.2 s on a slow phone connection, down from 2.5 s), and the app replaces them once it is ready. If that takes longer than 12 seconds, the screen says so and offers Try again.
+The Lab, Prop Explorer, the Lab tools and boards now load the first time you open them, or quietly once the first screen is up. That takes 58 KB (gzip) off the first load: 842 KB down to 784 KB.
+
+Pull requests: [#121](https://github.com/eisensteinerez/floodlight/pull/121)
+
+Before: [cold-load-1280-before.png](docs/releases/v1.19/cold-load-1280-before.png), [cold-load-390-before.png](docs/releases/v1.19/cold-load-390-before.png)
+
+After: [cold-load-1280-after.png](docs/releases/v1.19/cold-load-1280-after.png), [cold-load-390-after.png](docs/releases/v1.19/cold-load-390-after.png)
+
+## v1.18 · 8 December 2026
+
+A held-out backtest on real past ESPN results (4,013 soccer, 7,403 college basketball and 1,540 NBA games) decided which v2 model changes go live.
+On for everyone: the soccer low-score correction and the college basketball poll prior (both lowered held-out log loss and Brier), plus fitted model-and-market blends for the NBA and college basketball.
+Still off: positional injuries (no past injury reports to test on) and a fitted soccer blend (it did not pass on all three outcomes).
+
+Pull requests: [#115](https://github.com/eisensteinerez/floodlight/pull/115)
+
 ## v1.17 · 8 December 2026
 
 Prop Explorer's research panel adds the model's spread of outcomes with the over, under and push shares and the last games, plus matchup, role and minutes, and a price strip with line moves.
