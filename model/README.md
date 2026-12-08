@@ -262,7 +262,7 @@ weights on the newer 40% of graded games (lower log loss, Brier no worse), from 
 | Fitting | `node tools/fit_stack.mjs --record record.json [--write]` (`--synthetic` to exercise the code) |
 | Saved in | `model/params/stack.json`: shipped empty, so every pick uses the hand-set weights (`blend: 'default'`) |
 | Why empty | `record.json` holds 58 graded game picks and none saved the model-alone chance and the market separately before Prompt 6, so there is nothing to fit or test yet (`reports/game-models-v2.md`) |
-| Gap tag | the verdict card shows `Model X% · Market Y% · Gap ±Z`; a tag ("big gap") appears only when a gap threshold was confirmed on held-out picks (`stack.json gap`), so none shows today |
+| Gap tag | the verdict card shows `Model X% · Market Y% · Gap ±Z`; a "Model vs market" or "In line with the market" tag appears only when a gap threshold was confirmed on held-out picks (`stack.json gap`), so none shows today |
 
 **Sport changes, all behind `fl.flag.modelV2`** (`localStorage['fl.flag.modelV2'] = '1'` or `?modelV2=1`). With the
 flag off every published number is unchanged (`tests/ui_dec8/p6_model`, `p3_parity`).
