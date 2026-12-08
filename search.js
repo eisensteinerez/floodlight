@@ -341,21 +341,30 @@
     document.getElementById('gsBack')?.remove();
     if (!G.last) return;
     const b = document.createElement('div'); b.id = 'gsBack'; b.className = 'gs-back';
-    b.innerHTML = `<button type="button" class="gs-back-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to results for “${esc(G.last.raw)}”</button><button type="button" class="gs-back-x" aria-label="Dismiss back to results">${'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</button>`;
+    b.innerHTML = `<button type="button" class="gs-back-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="gs-back-q">Back to results for “${esc(G.last.raw)}”</span></button><button type="button" class="gs-back-x" aria-label="Dismiss back to results">${'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</button>`;
     document.body.appendChild(b);
     b.querySelector('.gs-back-go').addEventListener('click', () => { const l = G.last; b.remove(); if (!l) return;
       if (matchMedia('(max-width:820px)').matches) { document.querySelector('.top')?.classList.add('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'true') }
       input.value = l.raw; G.q = l.raw; G.res = l.res; clear.hidden = false; input.focus(); draw(l.res) });
     b.querySelector('.gs-back-x').addEventListener('click', () => { b.remove(); G.last = null });
-    clearTimeout(G.backT); G.backT = setTimeout(() => document.getElementById('gsBack')?.remove(), 120000);
+    clearTimeout(G.backT); G.backT = setTimeout(retireBack, 30000); G.backAt = Date.now();
   }
+  /* The bar belongs to one flow, "I opened a search result". Any change of route retires it: a new address (typed, a
+     link, Back or Forward), a page opening or closing, Home coming back, the result closing, or 30 seconds passing.
+     Page and Home changes inside the moment the result itself is opening do not count. */
+  function retireBack(ev) {
+    if (ev && ev.type !== 'popstate' && ev.type !== 'hashchange' && Date.now() - (G.backAt || 0) < 400) return;
+    clearTimeout(G.backT); document.getElementById('gsBack')?.remove();
+  }
+  addEventListener('hashchange', retireBack);
+  document.addEventListener('fl:page', retireBack);
   // moving on somewhere else retires the bar
   document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-shell],[data-page],button[data-sport],.rail button') || box.contains(ev.target)) return;
     document.getElementById('gsBack')?.remove(); if (atGo) { history.replaceState(null, '', location.pathname + location.search); atGo = false } }, true);
   // the address a result gave: Back closes what it opened and returns to where you were; a shared link opens it again
   let atGo = location.hash.startsWith('#/go/');
-  addEventListener('popstate', () => {
-    const was = atGo; atGo = location.hash.startsWith('#/go/');
+  addEventListener('popstate', ev => {
+    retireBack(ev); const was = atGo; atGo = location.hash.startsWith('#/go/');
     if (atGo) return replay();
     if (!was) return;
     try { if (S.stack?.length && typeof closeSheet === 'function') closeSheet(true) } catch (e) {}
@@ -366,12 +375,15 @@
   function replay() { const it = fromAddr(location.hash); if (it.kind) go(it, { replay: true }) }
   if (location.hash.startsWith('#/go/')) { let n = 0; const t = setInterval(() => { if (++n > 50 || (it => it.kind !== 'game' || window.flHub?.at?.())(fromAddr(location.hash))) { clearInterval(t); replay() } }, 200) }
   // closing what a result opened goes back a step in history, so the address matches the screen again
-  if (typeof closeSheet === 'function') { const _close = closeSheet; window.closeSheet = closeSheet = function (quiet) { const r = _close.apply(this, arguments); if (!quiet && location.hash.startsWith('#/go/') && history.state?.flGo) history.back(); else if (!quiet && location.hash.startsWith('#/go/')) { history.replaceState(null, '', location.pathname + location.search); atGo = false } return r } }
-  // the match centre closed (its X, Esc or the backdrop) after a result opened it: step back, and land on "Back to results"
-  new MutationObserver(() => { const on = document.documentElement.classList.contains('gx-on');
-    if (!on && G.gx && atGo) { G.gx = false; if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } setTimeout(() => document.querySelector('#gsBack .gs-back-go')?.focus(), 0) }
+  if (typeof closeSheet === 'function') { const _close = closeSheet; window.closeSheet = closeSheet = function (quiet) { const r = _close.apply(this, arguments); if (!S.stack?.length) retireBack(); if (!quiet && location.hash.startsWith('#/go/') && history.state?.flGo) history.back(); else if (!quiet && location.hash.startsWith('#/go/')) { history.replaceState(null, '', location.pathname + location.search); atGo = false } return r } }
+  // the match centre closed (its X, Esc or the backdrop) after a result opened it: step back, and the result is over.
+  // Home coming back is a route change too, and retires the bar.
+  let hubWas = document.documentElement.classList.contains('hub-on');
+  new MutationObserver(() => { const cl = document.documentElement.classList, on = cl.contains('gx-on'), hub = cl.contains('hub-on');
+    if (!on && G.gx && atGo) { G.gx = false; retireBack(); if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } }
+    if (hub && !hubWas) retireBack({ type: 'hub' }); hubWas = hub;
     G.gx = on && location.hash.startsWith('#/go/') }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  if (typeof goBack === 'function') { const _back = goBack; window.goBack = goBack = function () { const r = _back.apply(this, arguments); if (!S.stack.length && location.hash.startsWith('#/go/')) { if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } } return r } }
+  if (typeof goBack === 'function') { const _back = goBack; window.goBack = goBack = function () { const r = _back.apply(this, arguments); if (!S.stack.length) retireBack(); if (!S.stack.length && location.hash.startsWith('#/go/')) { if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } } return r } }
   function follow(it, btn) {
     const sp = it.sp, a = it.attrs || {};
     const entry = sp === 'soccer' ? { id: it.id, name: it.title, logo: it.img, lg: a.lg || '' }

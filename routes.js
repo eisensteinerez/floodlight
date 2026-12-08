@@ -1,0 +1,110 @@
+/* Floodlight · the address table: every address a person can type, bookmark or share, and what it opens.
+   Loaded before the page scripts, so a sport address is in place before any of them reads the remembered sport
+   (fl.sport is only the default when the address is empty). Full pages (#/predictions, #/lab, …) still belong to
+   pages.js; this file adds the sports, the Lab tools, the old names for Pick history, and a "not found" page.
+     #/soccer #/football #/basketball #/baseball #/hockey #/tennis #/ufc #/boxing #/college-football #/college-basketball
+       optional: #/soccer/league/<slug>, #/soccer/date/YYYY-MM-DD
+     #/lab/props #/lab/compare #/lab/matchup #/lab/trends   (pages.js passes the tool to the Lab page)
+     #/record #/track-record #/trackrecord #/pick-history  ->  #/history (Pick history, what the app's own links use)
+   Addresses owned elsewhere are left alone: #/go/… (search.js), #/join/… (access.js), #/lab?px=… (propx.js).
+   flRoutes.table lists every row: { address, opens, nav, title, shareable, access }. */
+(function () {
+  const SPORTS = {   // address -> [sport, league chosen first, the sport-bar chip, title]
+    soccer: ['soccer', null, 'soccer', 'Soccer'], football: ['football', 'nfl', 'football', 'Football'],
+    basketball: ['basketball', 'nba', 'basketball', 'Basketball'], baseball: ['baseball', null, 'baseball', 'Baseball'],
+    hockey: ['hockey', null, 'hockey', 'Hockey'], tennis: ['tennis', null, 'tennis', 'Tennis'], ufc: ['ufc', null, 'ufc', 'UFC'],
+    boxing: ['boxing', null, 'boxing', 'Boxing'], 'college-football': ['football', 'fbs', 'cfb', 'College football'],
+    'college-basketball': ['basketball', 'cbb', 'cbb', 'College basketball'],
+  };
+  const SPORT_ALIAS = { nfl: 'football', nba: 'basketball', mlb: 'baseball', nhl: 'hockey', mma: 'ufc', cfb: 'college-football', cbb: 'college-basketball', ncaaf: 'college-football', ncaab: 'college-basketball', 'american-football': 'football' };
+  const PAGE_ALIAS = { record: 'history', 'track-record': 'history', trackrecord: 'history', 'pick-history': 'history', 'pick-record': 'history' };
+  const LAB_TOOLS = ['props', 'compare', 'matchup', 'trends'];
+  const OWNED_ELSEWHERE = new Set(['go', 'join']);
+  const LG_KEY = { football: 'fl.fbLg', basketball: 'fl.bbLg' };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+  const parse = (h = location.hash) => { const m = /^#\/([a-z0-9-]+)(?:\/([^?]*))?$/.exec(h || ''); return m ? { name: m[1], rest: m[2] ? decodeURIComponent(m[2]) : '' } : null };
+  const sportOf = name => SPORTS[name] ? name : SPORT_ALIAS[name] || null;
+  const replace = h => { if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) {} };
+
+  /* 1. before anything else reads it: a sport address decides the sport */
+  const first = parse();
+  const firstSport = first && sportOf(first.name);
+  if (firstSport) { const [sp, lg] = SPORTS[firstSport]; put('fl.sport', sp); if (lg && LG_KEY[sp]) put(LG_KEY[sp], lg) }
+
+  // the address of the sport on screen (college leagues get their own)
+  function sportAddress() {
+    try { const sp = S.sport || 'soccer'; if (sp === 'football' && S.fb?.lg === 'fbs') return '#/college-football'; if (sp === 'basketball' && S.bb?.lg === 'cbb') return '#/college-basketball'; return '#/' + sp } catch (e) { return '' }
+  }
+  function title(t) { document.title = t ? t + ' · Floodlight' : 'Floodlight' }
+
+  // open a sport address (also used for Back and Forward)
+  function openSport(name, rest) {
+    const [sp, lg, , label] = SPORTS[name];
+    try { window.flHub?.on?.() && window.flHub.hide() } catch (e) {}
+    try { window.flPages?.current?.() && window.flPages.hide({ fromHash: true }) } catch (e) {}
+    try {
+      if (lg && sp === 'football' && S.fb) { S.fb.lg = lg; S.fb.view = 'games'; put('fl.fbLg', lg) }
+      if (lg && sp === 'basketball' && S.bb) { S.bb.lg = lg; S.bb.view = 'games'; put('fl.bbLg', lg) }
+      if (typeof setSport === 'function' && (S.sport !== sp || lg)) setSport(sp);
+    } catch (e) { console.warn('route', e) }
+    const [kind, val] = (rest || '').split('/');
+    try {
+      if (sp === 'soccer' && kind === 'league' && val && typeof openLeague === 'function') openLeague(val, true);
+      if (sp === 'soccer' && kind === 'date' && /^\d{4}-\d\d-\d\d$/.test(val || '') && typeof goToDate === 'function') goToDate(new Date(val + 'T12:00:00'));
+    } catch (e) { console.warn('route', e) }
+    replace('#/' + name + (rest ? '/' + rest : ''));
+    title(label);
+    return true;
+  }
+
+  /* 2. what pages.js asks when an address names no page of its own. true = handled. */
+  function handle(name, rest) {
+    if (OWNED_ELSEWHERE.has(name)) return false;
+    const sp = sportOf(name);
+    if (sp) return openSport(sp, rest);
+    if (PAGE_ALIAS[name] && window.flPages) { replace('#/' + PAGE_ALIAS[name]); return window.flPages.show(PAGE_ALIAS[name], undefined, { fromHash: true }) }
+    if (!window.flPages || !booted) return false;
+    return window.flPages.show('notfound', undefined, { fromHash: true });
+  }
+
+  /* 3. the "not found" page: never the previous screen */
+  const NF = `<div class="nf"><h1 class="pg-title" id="nfH" tabindex="-1">We can't find that page</h1><p class="lb">The address may be old or mistyped.</p>
+    <p class="nf-go"><button type="button" class="bt" data-shell="home">Go to Home</button><button type="button" class="bt ghost" data-page="predictions">Open Predictions</button>
+    <button type="button" class="bt ghost" data-page="lab">Open the Lab</button><button type="button" class="bt ghost" data-page="history">See the track record</button></p></div>`;
+  let booted = false;
+  function boot() {
+    if (booted) return; booted = true;
+    window.flPages?.add('notfound', { title: 'Page not found', render(el) { el.innerHTML = NF }, onShow() { title('Page not found'); setTimeout(() => document.getElementById('nfH')?.focus(), 0) } });
+    const p = parse();
+    if (p && firstSport && p.name === first.name) { const name = sportOf(p.name); replace('#/' + name + (p.rest ? '/' + p.rest : '')); title(SPORTS[name][3]); if (p.rest) openSport(name, p.rest); return }
+    if (p && !window.flPages?.current?.() && !(window.flPages?.has?.(p.name))) handle(p.name, p.rest);
+  }
+  document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
+
+  /* 4. the address follows the screen: a sport chosen from the bar gets its own address (Back returns to the last
+     one), and going Home clears it. A page that just closed has already left an entry, so that one is replaced. */
+  let pageLeftAt = 0, hubWasOn = false;
+  // a sport chip is pressed: note whether Home was on screen before setSport hides it
+  document.addEventListener('click', e => { if (e.target.closest?.('button[data-sport]')) hubWasOn = !!window.flHub?.on?.() }, true);
+  document.addEventListener('fl:page', e => { if (!e.detail?.name) pageLeftAt = Date.now() });
+  function sportChosen() {
+    const want = sportAddress(); if (!want || location.hash === want) return;
+    // replace the empty entry a page just left behind (pages.js pushes it), or a bare first load with no Home on screen;
+    // coming from Home it is a step forward, so Back returns to Home
+    const fresh = Date.now() - pageLeftAt < 400 || (!location.hash && !hubWasOn);
+    try { if (fresh) history.replaceState(null, '', location.pathname + location.search + want); else history.pushState(null, '', location.pathname + location.search + want) } catch (e) {}
+    hubWasOn = false; title(SPORTS[want.slice(2)]?.[3]);
+  }
+  function homeShown() { if (sportOf(parse()?.name || '')) { try { history.pushState(null, '', location.pathname + location.search) } catch (e) {} title('') } }
+
+  const table = [
+    ...Object.entries(SPORTS).map(([k, [sp, lg, chip, label]]) => ({ address: '#/' + k, opens: `${label} (the ${chip} chip${lg ? `, ${lg} league first` : ''})`, nav: chip, title: label + ' · Floodlight', shareable: true, access: 'live' })),
+    ...LAB_TOOLS.map(t => ({ address: '#/lab/' + t, opens: `The Lab, ${t} tool`, nav: 'lab', title: 'The Lab · Floodlight', shareable: true, access: 'lab' })),
+    ...Object.keys(PAGE_ALIAS).map(a => ({ address: '#/' + a, opens: 'Pick history (#/history)', nav: 'pred', title: 'Pick history · Floodlight', shareable: true, access: 'predictions' })),
+    { address: '#/<anything else>', opens: 'Not found page', nav: '', title: 'Page not found · Floodlight', shareable: false, access: 'everyone' },
+  ];
+  // Back to an empty address: Home, the same as opening the site
+  function home() { try { if (window.flHub && !window.flHub.on() && JSON.parse(localStorage.getItem('fl.hubLanding') ?? 'true') !== false) window.flHub.show() } catch (e) {} }
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => { const H = window.flHub; if (!H || H._routed) return; const s = H.show; H.show = function () { const r = s.apply(this, arguments); homeShown(); return r }; H._routed = true }, 0));
+  window.flRoutes = { home, table, handle, parse, sportOf, sportChosen, homeShown, sportAddress, LAB_TOOLS, SPORTS, PAGE_ALIAS };
+})();

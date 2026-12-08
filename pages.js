@@ -51,9 +51,11 @@
     requestAnimationFrame(go);
   }
   function fromHash(ev) {
-    const m = /^#\/([a-z-]+)(?:\/(.+))?$/.exec(location.hash);
+    const m = /^#\/([a-z0-9-]+)(?:\/(.+))?$/.exec(location.hash);
     if (m && defs.has(m[1])) show(m[1], m[2] ? decodeURIComponent(m[2]) : undefined, { fromHash: true });
+    else if (m && window.flRoutes?.handle(m[1], m[2] ? decodeURIComponent(m[2]) : '')) { /* a sport, an old name or not found (routes.js) */ }
     else if (cur) hide({ fromHash: true });
+    else if (!location.hash && ev?.type === 'popstate') window.flRoutes?.home?.();
     if (ev?.type === 'popstate') popAt = performance.now();
     if (ev?.type === 'popstate' || (ev?.type === 'hashchange' && performance.now() - popAt < 400)) restore();   // Back fires both
   }
@@ -115,5 +117,5 @@
       ${mine.length ? `<p class="na-have">You can open: ${mine.map(esc).join(', ')}.</p>` : ''}
       <div class="cx-row na-go"><button type="button" class="bt" data-shell="home">Go to Home</button><button type="button" class="bt ghost" data-shell="profile">Open my profile</button></div></div>`;
   } });
-  window.flPages = { add(name, def) { defs.set(name, def); if (location.hash.startsWith('#/' + name)) setTimeout(fromHash, 0) }, show, hide, current: () => cur, redraw(name) { const el = els.get(name), d = defs.get(name); if (el && d && !el.hidden) d.render(el) } };
+  window.flPages = { add(name, def) { defs.set(name, def); if (location.hash.startsWith('#/' + name)) setTimeout(fromHash, 0) }, show, hide, has: n => defs.has(n), current: () => cur, redraw(name) { const el = els.get(name), d = defs.get(name); if (el && d && !el.hidden) d.render(el) } };
 })();
