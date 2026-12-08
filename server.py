@@ -104,6 +104,7 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
+PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
 PUBLIC_FILES |= {"recordmath.js", "model/changelog.json"}   # the record's arithmetic and the model changelog (Prompt 9)
 PUBLIC_FILES |= {"kit.js", "styleguide.js"}   # design system v2: the shared research pieces and #/styleguide
 PUBLIC_FILES |= {"marketfeed.js", "inbox.js", "daily.js", "compete.js", "pwa.js", "sw.js", "offline.html"}   # Home, alerts, daily habits and the installable app

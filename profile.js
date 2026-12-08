@@ -142,7 +142,7 @@
   const fmtOne = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, '');
   function hero(o) {
     /* while the player is loading: the name from the row or search result that opened it, or a bar the height of the
-       heading; the panel is busy; after 12 s with nothing (or a failed read), say so with Try again and Close */
+       heading; the panel is busy; after 8 s with nothing (or a failed read), say so with Try again and Close */
     const v = (() => { try { return S.stack[S.stack.length - 1] } catch (e) { return null } })(), K = window.flSkel;
     if (K && v) { const failed = K.wait(v, !!o.name); if (failed) return `<div class="hero solo pfh">${typeof topBar === 'function' ? topBar(o.back) : ''}${K.failCard('this player')}</div>` }
     const lab = o.lab || (LAB.has(o.heatSport) ? o.heatSport : LAB.has(o.sport) ? o.sport : '');

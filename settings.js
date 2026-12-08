@@ -8,6 +8,7 @@
   const look = () => { try { return JSON.parse(ls.get('fl.look', '{}')) || {} } catch { return {} } };
   const setLook = patch => ls.set('fl.look', JSON.stringify({ ...look(), ...patch }));
   const THEMES = [
+    ['floodlight', 'Floodlight', 'Near-black, one amber light, clean numbers. The default.'],
     ['night-match', 'Night Match', 'Stadium at night. Dark with gold light.'],
     ['team-colors', 'Team Colors', 'Bright and bold. Cards in each team’s colors.'],
     ['members-club', 'Members’ Club', 'Deep green, champagne and serif type.'],
