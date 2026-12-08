@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.29 · 8 December 2026
+
+Floodlight is the new default theme: near-black layered surfaces, one amber accent, self-hosted Inter with tabular figures.
+Slim top bar, pill sport tabs, a ⌘K hint, one flat card with a 1 px hover lift, small uppercase labels.
+Broken team logos become monograms; developer messages are gone; skeletons give way after 8 s.
+
+Pull requests: [#129](https://github.com/eisensteinerez/floodlight/pull/129)
+
+Before: [pro-basketball-1440-before.png](docs/releases/v1.29/pro-basketball-1440-before.png), [pro-basketball-390-before.png](docs/releases/v1.29/pro-basketball-390-before.png), [pro-cmdk-1440-before.png](docs/releases/v1.29/pro-cmdk-1440-before.png), [pro-cmdk-390-before.png](docs/releases/v1.29/pro-cmdk-390-before.png), [pro-home-1440-before.png](docs/releases/v1.29/pro-home-1440-before.png), [pro-home-390-before.png](docs/releases/v1.29/pro-home-390-before.png), [pro-predictions-1440-before.png](docs/releases/v1.29/pro-predictions-1440-before.png), [pro-predictions-390-before.png](docs/releases/v1.29/pro-predictions-390-before.png), [pro-props-1440-before.png](docs/releases/v1.29/pro-props-1440-before.png), [pro-props-390-before.png](docs/releases/v1.29/pro-props-390-before.png)
+
+After: [pro-basketball-1440-after.png](docs/releases/v1.29/pro-basketball-1440-after.png), [pro-basketball-390-after.png](docs/releases/v1.29/pro-basketball-390-after.png), [pro-cmdk-1440-after.png](docs/releases/v1.29/pro-cmdk-1440-after.png), [pro-cmdk-390-after.png](docs/releases/v1.29/pro-cmdk-390-after.png), [pro-home-1440-after.png](docs/releases/v1.29/pro-home-1440-after.png), [pro-home-390-after.png](docs/releases/v1.29/pro-home-390-after.png), [pro-predictions-1440-after.png](docs/releases/v1.29/pro-predictions-1440-after.png), [pro-predictions-390-after.png](docs/releases/v1.29/pro-predictions-390-after.png), [pro-props-1440-after.png](docs/releases/v1.29/pro-props-1440-after.png), [pro-props-390-after.png](docs/releases/v1.29/pro-props-390-after.png)
+
 ## v1.28 · 8 December 2026
 
 After a deploy, an open Floodlight now moves to the new version by itself: on your next change of page, or at once if the tab is in the background. It never reloads while you're typing, and "Refresh" still does it right away. Before, the old version kept running until you pressed Refresh, so a merged change could look missing. A new Deploy check also confirms after each deploy that the live site reports the commit that was just deployed.
