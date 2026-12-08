@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.15 · 8 December 2026
+
+Team crests and player pictures now come from Floodlight's own server and are kept for a week; a crest that can't be found shows the team's initials instead of a gap.
+When FotMob or Kalshi doesn't answer, the last good table or price is shown with how old it is, and "Some data delayed" says which source. Kalshi is asked at most once every 90 seconds per query.
+Anything still loading after 8 seconds now says "This is taking longer than expected" with Try again. Opening the Members page without admin rights says it is for admins.
+
+Pull requests: [#117](https://github.com/eisensteinerez/floodlight/pull/117)
+
+Before: [home-before-1280.png](docs/releases/v1.15/home-before-1280.png), [home-before-390.png](docs/releases/v1.15/home-before-390.png)
+
+After: [home-after-1280.png](docs/releases/v1.15/home-after-1280.png), [home-after-390.png](docs/releases/v1.15/home-after-390.png)
+
 ## v1.14 · 8 December 2026
 
 The signed-out landing page moves to design system v2: the hero example reads like the prop card (hit and miss bars, the line colour, toned Last 5/10/20 tiles) and the headline is shorter.
