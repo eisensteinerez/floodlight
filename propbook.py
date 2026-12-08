@@ -60,6 +60,8 @@ def _path():
 def setup(**deps):
     D.update(deps)
     BOOK.update(storage.load(_path(), {}))
+    if gradebook.migrate_all(BOOK, "prop"):   # ledger schema 2 (gradebook.migrate_model_info): saved on the next write
+        _state["dirty"] = True
     if deps.get("loop", True):
         threading.Thread(target=_loop, daemon=True, name="propbook").start()
 
@@ -225,7 +227,9 @@ def seen(picks, now=None):
                                  model_version=p.get("modelVersion"), model_prob=p["modelProb"] if p.get("modelProb") is not None else p["ours"],
                                  market_prob=p["market"], market_provider=p.get("provider") or ", ".join(BOOK_NAME.get(b, b) for b in p["books"]) or None,
                                  market_at=p.get("verifiedAt") or now, blended_prob=p["blendedProb"] if p.get("blendedProb") is not None else p["ours"],
-                                 close_market_prob=p["market"], close_at=now, raw_prob=p.get("rawProb"))}
+                                 close_market_prob=p["market"], close_at=now, raw_prob=p.get("rawProb"),
+                                 published_at=p.get("verifiedAt") or now, published_model_prob=p["modelProb"] if p.get("modelProb") is not None else p["ours"],
+                                 published_market_prob=p["market"], published_blended_prob=p["blendedProb"] if p.get("blendedProb") is not None else p["ours"])}
                 if p.get("event"):
                     BOOK[key]["event"] = p["event"]
                 new += 1
@@ -458,7 +462,9 @@ def absorb(other):
         return 0
     with _lock:
         before = {k: (v.get("result"), len(v.get("readings") or [])) for k, v in BOOK.items()}
-        merged = gradebook.merge(BOOK, {k: v for k, v in other.items() if isinstance(v, dict) and v.get("start")})
+        theirs = {k: v for k, v in other.items() if isinstance(v, dict) and v.get("start")}
+        gradebook.migrate_all(theirs, "prop")
+        merged = gradebook.merge(BOOK, theirs)
         BOOK.clear()
         BOOK.update(merged)
         changed = sum(1 for k, v in BOOK.items() if before.get(k) != (v.get("result"), len(v.get("readings") or [])))
