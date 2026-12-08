@@ -2,6 +2,50 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.11 · 8 December 2026
+
+Every new pick, game or player prop, now saves three chances from the moment it is published: the model's own, the
+market's with the bookmaker margin removed, and the one shown on the site. Older picks are marked "before
+versioning" rather than filled in. This makes future calibration and backtests measurable on real picks.
+
+Pull requests: [#112](https://github.com/eisensteinerez/floodlight/pull/112)
+
+## v1.10 · 8 December 2026
+
+Predictions cards now show the last 5, 10 and 20 hit rates as chips with their counts (7/10), the evidence grade as a badge, and the edge and rank in the interface figures (Stadium Gold keeps its gold display figures); the two chance bars are thinner on one scale.
+In the match centre the section links are quiet, with the gold line only under the one you're on.
+On phones the game's Share, Follow game and Hide score buttons sit on one row (Share as an icon), and the two Follow buttons use the short team names so both fit on one line.
+
+Pull requests: [#111](https://github.com/eisensteinerez/floodlight/pull/111)
+
+Before: [match-1280-before.png](docs/releases/v1.10/match-1280-before.png), [match-390-before.png](docs/releases/v1.10/match-390-before.png), [pred-card-1280-before.png](docs/releases/v1.10/pred-card-1280-before.png)
+
+After: [match-1280-after.png](docs/releases/v1.10/match-1280-after.png), [match-390-after.png](docs/releases/v1.10/match-390-after.png), [pred-card-1280-after.png](docs/releases/v1.10/pred-card-1280-after.png)
+
+## v1.9 · 8 December 2026
+
+Home "Today" now opens with Top plays: the five best open lines by supported edge (the same ranking as Predictions), each with Floodlight's chance, the edge, the last-10 hit rate with its count, and the evidence grade.
+Beside them, Our record from Pick history, with game picks and player props apart: each hit rate with its likely range, the hits and misses, and "Limited sample" under 100 graded; under 25 only hits and misses.
+The separate Best edge card is no longer repeated while Top plays is on (it comes back if Top plays is switched off in Edit your Home), and its figures no longer clip.
+
+Pull requests: [#110](https://github.com/eisensteinerez/floodlight/pull/110)
+
+Before: [home-1280-before.png](docs/releases/v1.9/home-1280-before.png), [home-390-before.png](docs/releases/v1.9/home-390-before.png)
+
+After: [home-1280-after.png](docs/releases/v1.9/home-1280-after.png), [home-390-after.png](docs/releases/v1.9/home-390-after.png)
+
+## v1.8 · 8 December 2026
+
+The greeting uses your display name (or your first name, or no name), never a username. Admin mode lives only in the account menu, so no "Admin" pill floats over the page.
+Long player names wrap between words in at most two lines. A match's tab strip scrolls sideways with faded edges, and an open match has its own address (#/match/<id>) to share. On TV now has a TV icon.
+Player props the Predictions page shows are no longer thrown away when the lines board fails to load: the last good board checks them, or they wait for the next one.
+
+Pull requests: [#109](https://github.com/eisensteinerez/floodlight/pull/109)
+
+Before: [long-name-before-390.png](docs/releases/v1.8/long-name-before-390.png), [match-tabs-before-390.png](docs/releases/v1.8/match-tabs-before-390.png)
+
+After: [long-name-after-390.png](docs/releases/v1.8/long-name-after-390.png), [match-tabs-after-390.png](docs/releases/v1.8/match-tabs-after-390.png)
+
 ## v1.7 · 8 December 2026
 
 Behind the game-models test switch: a cup match with no table, form or price can now be predicted from the league

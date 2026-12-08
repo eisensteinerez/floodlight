@@ -503,7 +503,7 @@
         <div class="pd-edge" title="${p.edge == null ? 'No market price' : `Raw edge ${edgeTxt(p.edge)}, supported edge ${sedgeTxt}`}"><span class="lb">Edge</span><b class="num">${sedgeTxt}</b>${p.edge == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">supported; raw edge ${edgeTxt(p.edge)}</span>`}</div>
         <button type="button" class="ib solid pd-add" data-pdadd="${esc(p.id)}" data-fk="add-${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)}, ${esc(p.text)}, ${on ? 'from' : 'to'} your slip">${ic(on ? 'check' : 'plus', 20)}</button></div>
       <dl class="pd-bars">${bar('Floodlight’s chance', p.ours, 'ours')}${bar('Market’s chance', p.market, 'mkt')}
-        ${p.type === 'prop' && p.smp?.n ? `<div class="pd-hr"><dt>Hit rate, ${esc(p.smp.label)}</dt><dd><b class="num">${p.smp.hits} of ${p.smp.n}</b></dd></div>` : ''}${gradeRow(p)}</dl>
+        ${hitRow(p)}${gradeRow(p)}</dl>
       ${(p.av && p.av.tag == null && p.av.avail !== 'Not checked') || W.length || lk ? `<p class="pd-ctx pd-warn1">${p.av && p.av.tag == null && p.av.avail !== 'Not checked' ? `<span class="pd-av ok">${esc(p.av.avail)}</span>` : ''}${W.length ? `<span class="pd-w1" title="${esc(W[0][1])}">${WARN_IC}<span>${esc(W[0][0])}</span><span class="sr-only">: ${esc(W[0][1])}</span></span>${W.length > 1 ? `<span class="pd-wmore">+${W.length - 1} additional ${W.length === 2 ? 'risk' : 'risks'}</span>` : ''}` : ''}${lk ? lockTag(lk) : ''}</p>` : ''}
       ${mv || fol || multi ? `<div class="pd-meta">${mvTag}${fol ? `<span class="pl pd-fol">${ic('star', 14)}Following${fol.alert != null ? ` · alert at ${edgeTxt(fol.alert)}` : ''}</span>` : ''}${multi ? `<p class="pd-lines"><span class="lb">Lines posted</span>${lines.map(o => `<span class="pd-ln${o.line === p.line ? ' on' : ''}">${esc(BOOK[o.book] || o.book)} <b class="num">${fmtL(o.line)}</b></span>`).join('')}</p>` : ''}</div>` : ''}
       ${why.length ? `<ul class="cx-row pd-why" aria-label="Why">${why.map(r => `<li class="pl">${esc(r)}</li>`).join('')}</ul>` : ''}
@@ -526,7 +526,15 @@
   function rangeOf(p) { const E = window.flEvidence; if (!E) return null; if (p.type === 'prop') return E.propRange(p); const v = P.ev.get(p.id); return v && !v.error ? E.matchRange(p, (v.snaps || []).filter(s => s.pick && s.final).slice(-1)[0]) : null }
   /* the evidence grade, A to D, apart from the edge and the chance (labcore.js): how much stands behind the number */
   const gradeOf = p => p.grade?.grade ? p.grade : window.flLabCore?.grade(p) || null;
-  function gradeRow(p) { const g = gradeOf(p); return g ? `<div class="pd-hr pd-eg"><dt>Evidence quality</dt><dd><b class="pd-gl g-${g.grade}">${g.grade}</b> <span>${esc(g.word)}</span></dd></div>` : '' }
+  function gradeRow(p) { const g = gradeOf(p); return g ? `<div class="pd-hr pd-eg"><dt>Evidence quality</dt><dd><b class="pd-gl kit-grade g-${g.grade}">${g.grade}</b> <span>${esc(g.word)}</span></dd></div>` : '' }
+  /* a prop's hit rates against its line: last 5, 10 and 20 as the kit's chips (rate and count, never colour alone),
+     the same counting as the Lab; without the games, the one figure the pick carries */
+  function hitRow(p) {
+    if (p.type !== 'prop') return '';
+    const KT = window.flKit, ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }).slice(0, 3).filter(w => w.n) : [];
+    if (ws.length) return `<div class="pd-hr pd-hrs"><dt>Hit rate</dt><dd class="pd-hrc">${ws.map(w => KT.hr(w)).join('')}</dd></div>`;
+    return p.smp?.n ? `<div class="pd-hr"><dt>Hit rate, ${esc(p.smp.label)}</dt><dd><b class="num">${p.smp.hits} of ${p.smp.n}</b></dd></div>` : '';
+  }
   /* the supported edge, step by step: raw edge, what sample size, availability, data quality and a moving line took off */
   function breakdownTable(p) {
     const K = window.flLabCore; if (!K || p.edge == null) return '';

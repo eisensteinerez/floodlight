@@ -143,7 +143,12 @@ def receipt_ok(r):
 # when), blended_prob the number the page showed, close_market_prob the market's last chance before the start, and
 # raw_prob the shown number before the calibration layer (model/calibrate.js, calibration.py; None when no map applied).
 # All optional: a pick saved before Prompt 6 has no modelInfo, and nothing is backfilled.
-MODEL_INFO_FIELDS = ("model_version", "model_prob", "market_prob", "market_provider", "market_at", "blended_prob", "close_market_prob", "close_at", "raw_prob")
+# published_*: the same three chances for the graded side as they stood when the pick was first published (a game
+# pick's model_prob is from its last forecast before kick-off; published_* keeps the first one, so a backtest can
+# score either). Added 8 December 2026 (ledger schema 2, migrate_model_info below).
+MODEL_INFO_FIELDS = ("model_version", "model_prob", "market_prob", "market_provider", "market_at", "blended_prob", "close_market_prob", "close_at", "raw_prob",
+                     "published_at", "published_model_prob", "published_market_prob", "published_blended_prob")
+LEDGER_SCHEMA = 2
 
 
 def _p(v):
@@ -152,13 +157,58 @@ def _p(v):
 
 def model_info(**f):
     out = {k: f.get(k) for k in MODEL_INFO_FIELDS}
-    for k in ("model_prob", "market_prob", "blended_prob", "close_market_prob", "raw_prob"):
+    for k in ("model_prob", "market_prob", "blended_prob", "close_market_prob", "raw_prob", "published_model_prob", "published_market_prob", "published_blended_prob"):
         out[k] = _p(out[k])
-    for k in ("market_at", "close_at"):
+    for k in ("market_at", "close_at", "published_at"):
         out[k] = int(out[k]) if isinstance(out[k], (int, float)) and not isinstance(out[k], bool) and out[k] > 0 else None
     out["model_version"] = str(out["model_version"])[:40] if out["model_version"] else None
     out["market_provider"] = str(out["market_provider"])[:60] if out["market_provider"] else None
+    out["schema"] = LEDGER_SCHEMA
     return out
+
+
+def migrate_model_info(e, kind):
+    """Bring one pick's modelInfo to ledger schema 2. Idempotent, and never touches the receipt (modelInfo sits beside
+    it), so every receipt still verifies. Nothing is estimated: a number is copied only from what the pick itself
+    saved at publication, and anything it never saved stays None.
+    - No modelInfo (a pick from before 8 December 2026): every field None, marked "before versioning".
+    - A prop's model_prob, market_prob and blended_prob were saved when it was first seen, so they are its
+      published_* numbers. A game pick's were saved at kick-off; its first reading kept the shown chance and the
+      market's, so those become published_blended_prob and published_market_prob when the first reading picked the
+      same side; the model-alone chance at publication was never saved, so published_model_prob stays None.
+    Returns True when something changed."""
+    if not isinstance(e, dict):
+        return False
+    mi = e.get("modelInfo")
+    if isinstance(mi, dict) and mi.get("schema") == LEDGER_SCHEMA:
+        return False
+    if not isinstance(mi, dict):
+        e["modelInfo"] = dict(model_info(), missing="before versioning")
+        return True
+    out = model_info(**mi)
+    if mi.get("missing"):
+        out["missing"] = mi["missing"]
+    first = e.get("first") or {}
+    if kind == "prop":
+        out["published_at"] = out["published_at"] or out["market_at"] or (int(first["at"]) if first.get("at") else None)
+        for k in ("model_prob", "market_prob", "blended_prob"):
+            if out["published_" + k] is None:
+                out["published_" + k] = out[k]
+    else:
+        pick = e.get("pick")
+        if first.get("pick") == pick:
+            out["published_at"] = out["published_at"] or (int(first["at"]) if first.get("at") else None)
+            if out["published_blended_prob"] is None:
+                out["published_blended_prob"] = _p((first.get("probs") or {}).get(pick))
+            if out["published_market_prob"] is None:
+                out["published_market_prob"] = _p((first.get("market") or {}).get(pick))
+    e["modelInfo"] = out
+    return True
+
+
+def migrate_all(entries, kind):
+    """Ledger schema 2 for every pick in a record (dict of key -> pick). Returns how many changed."""
+    return sum(1 for e in (entries or {}).values() if migrate_model_info(e, kind))
 
 
 def merge_model_info(a, b):
