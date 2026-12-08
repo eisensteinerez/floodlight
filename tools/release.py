@@ -29,8 +29,13 @@ TAG = re.compile(r"^v1\.(\d+)$")
 HEADER = "# Changelog\n\nWhat changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.\n"
 
 
+# who the release commit and tags are from (a CI runner has no git identity of its own)
+WHO = {"GIT_AUTHOR_NAME": "Floodlight release", "GIT_AUTHOR_EMAIL": "actions@users.noreply.github.com",
+       "GIT_COMMITTER_NAME": "Floodlight release", "GIT_COMMITTER_EMAIL": "actions@users.noreply.github.com"}
+
+
 def git(*args, check=True):
-    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, env={**os.environ, **WHO})
     if check and r.returncode:
         raise SystemExit(f"git {' '.join(args)} failed: {r.stderr.strip()}")
     return r.stdout.strip()
@@ -152,8 +157,7 @@ def release(dry=False, today=None):
     log.write_text(HEADER + "\n" + text + "\n" + body.lstrip("\n"))
     (ROOT / "version.json").write_text(json.dumps({"version": version, "date": today.isoformat(), "prs": [n for n, _ in prs]}) + "\n")
     git("add", "CHANGELOG.md", "version.json")
-    git("-c", "user.name=Floodlight release", "-c", "user.email=actions@users.noreply.github.com",
-        "commit", "-q", "-m", f"Release {version}\n\n" + "\n".join(f"#{n} {t}" for n, t in prs))
+    git("commit", "-q", "-m", f"Release {version}\n\n" + "\n".join(f"#{n} {t}" for n, t in prs))
     git("tag", "-a", version, "-m", f"Floodlight {version}")
     (ROOT / ".git" / "RELEASE_NOTES.md").write_text(text.split("\n", 2)[2] if text.count("\n") > 1 else text)
     print(version)

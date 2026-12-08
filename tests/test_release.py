@@ -13,7 +13,8 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 
 
 def sh(cwd, *args, env=None):
-    r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env={**os.environ, **(env or {})})
+    who = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+    r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env={**os.environ, **who, **(env or {})})
     assert r.returncode == 0, f"{args}: {r.stdout}\n{r.stderr}"
     return r.stdout.strip()
 
