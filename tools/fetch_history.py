@@ -30,6 +30,7 @@ SEASONS = {
     "soccer": [("2024-08-15", "2025-05-31"), ("2025-08-08", "2026-05-31"), ("2026-08-14", "2026-12-07")],
 }
 SOCCER = ["eng.1", "esp.1", "ger.1", "ita.1", "fra.1"]
+SAMPLE = {"cbb": [], "nba": [], "soccer": []}   # a few raw odds blocks, printed so the log shows what ESPN keeps
 
 
 def get(url, tries=3):
@@ -92,7 +93,14 @@ def parse(ev, lg, three_way):
         return None
     g = {"date": (ev.get("date") or "")[:10], "lg": lg, "id": str(ev.get("id")), "home": str((H.get("team") or {}).get("id") or H.get("id")),
          "away": str((A.get("team") or {}).get("id") or A.get("id")), "hs": hs, "as": as_, "neutral": bool(comp.get("neutralSite")),
-         "rankH": rank(H), "rankA": rank(A), "market": None}
+         "rankH": rank(H), "rankA": rank(A), "market": None,
+         "abbrH": (H.get("team") or {}).get("abbreviation"), "abbrA": (A.get("team") or {}).get("abbreviation")}
+    o0 = (comp.get("odds") or [None])[0] or {}
+    sp = o0.get("spread")
+    g["spread"] = float(sp) if isinstance(sp, (int, float)) else None    # the home side's points, as ESPN lists it
+    g["details"] = o0.get("details")
+    if o0 and len(SAMPLE[lg if not three_way else "soccer"]) < 3:
+        SAMPLE[lg if not three_way else "soccer"].append(o0)
     h, d, a = moneylines(comp.get("odds"))
     if three_way and h and d and a:
         ps = [p_of(h), p_of(d), p_of(a)]
@@ -139,7 +147,10 @@ def fetch_soccer():
     for lg in SOCCER:
         for a, b in SEASONS["soccer"]:
             for m0, m1 in months(a, b):
-                j = get(f"{ESPN}/soccer/{lg}/scoreboard?dates={m0:%Y%m%d}-{m1:%Y%m%d}&limit=1000")
+                if m0.day != 1:
+                    m0 = m0.replace(day=1)
+                # ESPN takes one whole month per soccer request (date ranges are refused, as soccer.js notes)
+                j = get(f"{ESPN}/soccer/{lg}/scoreboard?dates={m0:%Y%m}")
                 for ev in (j or {}).get("events") or []:
                     g = parse(ev, lg, True)
                     if g and g["id"] not in seen:
@@ -167,7 +178,8 @@ def main():
         with open(os.path.join(o.out, f"{k}.json"), "w") as f:
             json.dump({"_note": f"ESPN scoreboards, fetched {stamp} by tools/fetch_history.py. Real results; market is null where ESPN lists no moneyline.",
                        "games": games}, f)
-        print(f"{k}: {len(games)} games, {sum(1 for g in games if g['market'] is not None)} with a market price", file=sys.stderr)
+        print(f"{k}: {len(games)} games, {sum(1 for g in games if g['market'] is not None)} with a moneyline, {sum(1 for g in games if g.get('spread') is not None)} with a spread", file=sys.stderr)
+        print(f"{k} odds sample: {json.dumps(SAMPLE[k])[:1500]}", file=sys.stderr)
 
 
 if __name__ == "__main__":

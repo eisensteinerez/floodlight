@@ -70,6 +70,21 @@ export function soccerRows(games) {
 }
 
 /* ---------- basketball ---------- */
+// The bookmaker's chance for the home side: the no-vig moneyline when ESPN still lists it; otherwise the closing
+// point spread turned into a chance with the league's normal curve (the same curve basketball.js uses to turn a chance
+// back into a margin). Neither: null, never a guess. ESPN's line text ("BOS -5.5") names the favourite.
+export function homeSpread(g) {
+  const m = /^\s*([A-Z0-9&.'-]+)\s+([-+]?\d+(?:\.\d+)?)\s*$/i.exec(g.details || '');
+  if (m) { const v = +m[2]; if (m[1] === g.abbrH) return v; if (m[1] === g.abbrA) return -v; return null }
+  if (/^\s*(even|pk|pick)/i.test(g.details || '')) return 0;
+  return null;
+}
+export function marketOf(g, l) {
+  if (typeof g.market === 'number') return { p: g.market, from: 'moneyline' };
+  const s = homeSpread(g);
+  return s == null ? { p: null, from: null } : { p: BB.phi(-s / l.sd), from: 'spread' };
+}
+
 export function basketballRows(games, key) {
   const l = BT.bbLeagues()[key]; if (!l) throw new Error(`no league numbers for ${key} in basketball.js`);
   const out = [], seasons = new Map();
@@ -87,7 +102,8 @@ export function basketballRows(games, key) {
         if ((!H || !A) && !(l.college && (g.rankH || g.rankA))) continue;
         const x = { H, A, M: { pH: null, spread: null, total: null }, l, neutral: !!g.neutral, rows, espnP: null, rankH: g.rankH, rankA: g.rankA };
         const a = BB.model({ ...x }), b = BB.model({ ...x, v2: true });
-        out.push({ date: g.date, lg: key, y: g.hs > g.as ? 1 : 0, market: typeof g.market === 'number' ? g.market : null, v1: a.pModel, v2: b.pModel,
+        const mk = marketOf(g, l);
+        out.push({ date: g.date, lg: key, y: g.hs > g.as ? 1 : 0, market: mk.p, marketFrom: mk.from, v1: a.pModel, v2: b.pModel,
           ranked: !!(g.rankH || g.rankA), early: Math.min(H?.gp || 0, A?.gp || 0) < 10 });
       }
       for (const g of todays) for (const [id, f, a] of [[g.home, g.hs, g.as], [g.away, g.as, g.hs]]) { const t = T[id] ||= { gp: 0, pf: 0, pa: 0 }; t.gp++; t.pf += f; t.pa += a }
@@ -114,7 +130,7 @@ export function evaluate({ soccer = [], cbb = [], nba = [] }) {
   R.flags.soccerDC = socOn;
   // 2. college basketball poll prior
   const C = basketballRows(cbb, 'cbb'), Ch = heldOut(C);
-  R.counts.cbb = { games: cbb.length, predicted: C.length, held: Ch.length, priced: C.filter(r => r.market != null).length, ranked: C.filter(r => r.ranked).length };
+  R.counts.cbb = { games: cbb.length, predicted: C.length, held: Ch.length, priced: C.filter(r => r.market != null).length, fromSpread: C.filter(r => r.marketFrom === 'spread').length, ranked: C.filter(r => r.ranked).length };
   const c1 = score2(Ch, 'v1'), c2 = score2(Ch, 'v2'), cbbOn = better(c1, c2);
   const Cr = Ch.filter(r => r.ranked), Ce = C.filter(r => r.ranked && r.early);
   R.tables.push(['College basketball poll prior', 'held out', c1, c2, cbbOn ? 'better on both' : 'not better on both'],
@@ -125,7 +141,7 @@ export function evaluate({ soccer = [], cbb = [], nba = [] }) {
   R.flags.injuryPositions = false;
   // 4. blend weights: the hand-set market share against a stack fitted on the older 60%
   const N = basketballRows(nba, 'nba');
-  R.counts.nba = { games: nba.length, predicted: N.length, priced: N.filter(r => r.market != null).length };
+  R.counts.nba = { games: nba.length, predicted: N.length, priced: N.filter(r => r.market != null).length, fromSpread: N.filter(r => r.marketFrom === 'spread').length };
   const rows = [];
   // basketball: the page's own model (v1 is what runs today; v2 only for cbb if it passed)
   for (const r of N) if (r.market != null) rows.push({ key: 'nba', t: r.date, model: r.v1, market: r.market, y: r.y });
@@ -151,7 +167,7 @@ Brier are both lower. Lower is better for both. Soccer is scored three-way (Brie
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
 ${t}
 
-Data: soccer ${R.counts.soccer.games} games (Premier League, LaLiga, Bundesliga, Serie A, Ligue 1), ${R.counts.soccer.predicted} predicted (both sides already in the table), ${R.counts.soccer.priced} with a market price. College basketball ${R.counts.cbb.games} games, ${R.counts.cbb.predicted} predicted, ${R.counts.cbb.ranked} with a ranked side, ${R.counts.cbb.priced} priced. NBA ${R.counts.nba.games} games, ${R.counts.nba.priced} priced.
+Data: soccer ${R.counts.soccer.games} games (Premier League, LaLiga, Bundesliga, Serie A, Ligue 1), ${R.counts.soccer.predicted} predicted (both sides already in the table), ${R.counts.soccer.priced} with a market price. College basketball ${R.counts.cbb.games} games, ${R.counts.cbb.predicted} predicted, ${R.counts.cbb.ranked} with a ranked side, ${R.counts.cbb.priced} priced (${R.counts.cbb.fromSpread} of them from the closing spread). NBA ${R.counts.nba.games} games, ${R.counts.nba.priced} priced (${R.counts.nba.fromSpread} from the spread). Where ESPN keeps only the point spread, the market chance is the spread on the league's normal curve, the same curve basketball.js uses.
 
 ## Flags
 
