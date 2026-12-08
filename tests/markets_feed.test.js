@@ -16,7 +16,7 @@ global.CustomEvent = class { constructor(type, o) { this.type = type; this.detai
 const disk = new Map(); global.localStorage = { getItem: k => disk.has(k) ? disk.get(k) : null, setItem: (k, v) => disk.set(k, String(v)), removeItem: k => disk.delete(k) };
 let BOARD = {};
 global.fetch = async url => { const sp = new URL('http://x' + url).searchParams.get('sport'); const d = BOARD[sp] || { rows: [] }; return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(d)) } };
-for (const f of ['meter.js', 'market.js', 'labcore.js', 'edge.js', 'markets.js', 'marketfeed.js']) require(path.join(ROOT, f));
+for (const f of ['core.js', 'meter.js', 'market.js', 'labcore.js', 'edge.js', 'markets.js', 'marketfeed.js']) require(path.join(ROOT, f));
 const MK = window.flMarket, E = window.flEdge, F = window.flMarkets, K = window.flLabCore, FD = window.flFeed;
 
 // lab.html's own feed functions (Prop Explorer), run here exactly as written there
