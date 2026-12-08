@@ -2,6 +2,42 @@
   "about": "Every model version a pick can carry (modelInfo.model_version), newest first. Backtest numbers are real ledger numbers where they exist; null where nothing could be measured yet. Picks saved before 8 December 2026 carry no version and show as 'before versioning'. Shown in Pick history under Model changelog.",
   "entries": [
     {
+      "version": "soccer-page-2 (low-score correction), basketball-page-2 (college poll prior), blend-1 (NBA and college stacks)",
+      "date": "2026-12-08",
+      "pr": 0,
+      "live": true,
+      "what": "Switched on for everyone after a held-out backtest on real past ESPN results: the soccer page model's Dixon-Coles low-score correction, the college basketball poll prior worth 8 games, and a fitted model-and-market stack for the NBA and men's college basketball (used when ESPN's own chance is absent). Positional injuries stay off: ESPN keeps no injury reports for past games, so they can't be tested. Soccer keeps its 60/40 blend: the fitted stack did not pass on all three outcomes. The cup and recent-results fallbacks stay behind the manual v2 flag.",
+      "backtest": "Held out (newest 40%): soccer 1606 matches, log loss 1.0187 to 1.0179, Brier 0.6099 to 0.6092; college 2962 games, log loss 0.5711 to 0.5709, Brier 0.1944 to 0.1943; NBA stack log loss 0.551 to 0.545; college stack 0.518 to 0.508. Full table: reports/heldout-v2-2026-12-08.md.",
+      "metrics": {
+        "soccerHeldOut": 1606,
+        "soccerLogLoss": [
+          1.0187,
+          1.0179
+        ],
+        "soccerBrier": [
+          0.6099,
+          0.6092
+        ],
+        "cbbHeldOut": 2962,
+        "cbbLogLoss": [
+          0.5711,
+          0.5709
+        ],
+        "cbbBrier": [
+          0.1944,
+          0.1943
+        ],
+        "nbaStackLogLoss": [
+          0.5507,
+          0.5448
+        ],
+        "cbbStackLogLoss": [
+          0.5182,
+          0.5081
+        ]
+      }
+    },
+    {
       "version": "soccer-page-2 (recent-results fallback)",
       "date": "2026-12-08",
       "pr": 114,
