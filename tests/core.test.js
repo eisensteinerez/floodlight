@@ -36,7 +36,7 @@ const CASES = {
   twoGames: [G([30, 25]), { line: 27.5, side: 'over', stat: 'pts' }],
 };
 
-const M = browser(['core.js', 'meter.js']);
+const M = browser(['core.js', 'model/props.js', 'meter.js']);
 t('the props meter (flMeter.judge) gives today’s numbers for every kind of input', () => {
   for (const [k, [gs, o]] of Object.entries(CASES)) { const j = M.flMeter.judge(gs, o); const { notes, fair, ...rest } = j || {}; pin('judge.' + k, j ? rest : null) }
   assert.strictEqual(M.flMeter.judge(G([30, 25]), { line: 27.5 }), null);   // under 3 games: no reading
@@ -51,7 +51,7 @@ function labMeter() {
     if (lines[i].startsWith('const ') || /\}\s*$/.test(lines[i]) && !lines[i].trimEnd().endsWith('{')) return lines[i];
     let j = i; while (j < lines.length && lines[j] !== '}') j++; return lines.slice(i, j + 1).join('\n') };
   const code = ['norm', 'avg', 'YES', 'isYes', 'sameOpp', 'erf', 'Phi', 'poisCdf', 'judge', 'meterOf'].map(grab).filter(Boolean).join('\n');
-  const ctx = browser(['core.js', 'meter.js']);
+  const ctx = browser(['core.js', 'model/props.js', 'meter.js']);
   vm.runInContext(code + '\n;globalThis.__lab = { meterOf, setS: s => { S = s } };', Object.assign(ctx, {}), { filename: 'lab.html' });
   return ctx;
 }
@@ -113,7 +113,7 @@ print(json.dumps({"hot": out, "consts": [M.HOT_L10, M.HOT_L5, M.HOT_N]}))`;
 
 // ---------- the small helpers every page used to define for itself ----------
 t('the maths helpers give today’s numbers', () => {
-  const C = browser(['core.js', 'meter.js']);
+  const C = browser(['core.js', 'model/props.js', 'meter.js']);
   const erf = x => { const s = x < 0 ? -1 : 1; x = Math.abs(x); const tt = 1 / (1 + .3275911 * x); return s * (1 - (((((1.061405429 * tt - 1.453152027) * tt) + 1.421413741) * tt - .284496736) * tt + .254829592) * tt * Math.exp(-x * x)) };
   const pois = (k, l) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p };
   pin('erf', [-2, -.5, 0, .3, 1, 2.5].map(erf));
