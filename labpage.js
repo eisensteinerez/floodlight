@@ -138,7 +138,8 @@
     // in Compare, any player with a line today can be dragged in, so the list isn't limited to the hot ones
     const hot = L.picks ? (cmp ? window.flEdge.players(L.picks).sort((a, b) => Math.abs(b.heat - 50) - Math.abs(a.heat - 50)).slice(0, 9) : hotList(6)) : null;
     box.innerHTML = `<div class="sec-h"><h2>${cmp ? 'Add a player to Compare' : 'Start with tonight’s hottest'}</h2>${hot?.length ? `<span class="lb">${cmp ? 'Drag a card onto a slot, or select it to fill the next empty one' : 'Players with a line posted today'}</span>` : ''}</div>` +
-      (hot == null ? `<div class="g3">${'<div class="skl lab-card-skl"></div>'.repeat(6)}</div>`
+      (hot == null ? (window.flSkel?.within('lab:start', drawStart) ? `<div class="g3" role="status"><span class="sr-only">Reading today’s player lines</span>${'<div class="skl lab-card-skl" aria-hidden="true"></div>'.repeat(6)}</div>`
+          : `<div class="card emp">${ic('lab', 28)}<b>No hot reads yet today</b><p>Check back after lines post. Until then, search any player above, or open Prop Explorer for every line it has.</p><button type="button" class="bt" data-labtool="props">Open Prop Explorer</button></div>`)
         : hot.length ? `<div class="g3">${hot.map(p => `<button type="button" class="card hit lab-starter" data-labopen="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" draggable="true" data-cmpdrag="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${face(p.photo, p.name, 'avx av-lg')}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(SPORT_NAME[p.sport] || '')].filter(Boolean).join(' · ')}</small><small>${esc(p.text)}</small></span>${window.flHeat.badge(p.heat)}</button>`).join('')}</div>`
         : `<div class="card emp">${ic('lab', 28)}<b>${L.denied ? 'The Lab is switched off for your account' : 'No open line reads hot right now'}</b><p>${L.denied ? 'Ask your admin to switch it on.' : `A line is hot when the player cleared it 7 of the last 10 and 3 of the last 5 times, with 8 or more games. ${L.picks.length ? `None of the ${L.picks.length} open lines meets that yet. Prop Explorer lists them all with the same hit rates and a Hot filter.` : 'No player lines are open yet.'}`}</p>${!L.denied && L.picks.length ? '<button type="button" class="bt" data-labtool="props">Open Prop Explorer</button>' : ''}</div>`);
   }
@@ -667,7 +668,11 @@
     compare: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('compare', a.who === 'one' ? { ...a, a: a.a || a.name } : a.a && a.b ? { sport: a.sport, a: a.a, b: a.b, stat: a.stat, statB: a.statB, win: a.win, preset: a.preset, mode: a.mode, venue: a.venue, vs: a.vs } : { sport: a.sport, name: a.name, stat: a.stat }) },
     trends: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('trends', { sport: a.sport, filters: a.filters }) } };
   window.flPages?.add('lab', { title: 'The Lab', render,
-    onShow(el, arg) { if (arg && TOOLS.some(t => t[0] === arg)) setTimeout(() => runTool(arg), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) { flLog('labpage', e) } } drawTry(); drawCast(); drawBoards(); if (L.picks == null) loadPicks() } });
+    onShow(el, arg) {
+      // #/lab/explorer?sport=nba&stat=pts… (Prop Explorer's own address, propx.js) and the older #/lab/props
+      const [t0, qs] = String(arg || '').split('?'), tl = t0 === 'explorer' ? 'props' : t0;
+      if (tl === 'props' && window.flPropX?.fromAddress) { const o = window.flPropX.fromAddress(qs); setTimeout(() => runTool('props', { sport: o.sport, filters: qs ? o.filters : undefined, sort: o.sort }), 0) }
+      else if (tl && TOOLS.some(t => t[0] === tl)) setTimeout(() => runTool(tl), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) { flLog('labpage', e) } } drawTry(); drawCast(); drawBoards(); if (L.picks == null) loadPicks() } });
   // old addresses: ?rs=1 and #research land on the Lab
   if (/[?&]rs=/.test(location.search) || location.hash === '#research') setTimeout(() => { history.replaceState(null, '', location.pathname); window.flPages.show('lab') }, 0);
 })();

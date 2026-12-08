@@ -73,7 +73,7 @@ async function fbLoad(key, wk){
       meta = { label: `${days[0].toLocaleDateString([], { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString([], { day: 'numeric', month: 'short' })}`, start: start.toISOString() };
     } else if (window.flSched) {
       // the one schedule request (schedule.js): the nav count, heading, week control, list and ticker all read this record
-      const spec = { path: l.path, group: l.group, league: l.key, week: wk?.week, type: wk?.type };
+      const spec = { path: 'football/' + l.path, group: l.group, league: l.key, week: wk?.week, type: wk?.type };   // the sport is part of ESPN's path: without it ESPN answers HTTP 400
       let r = await window.flSched.week(spec);
       if (r.status === 'error') throw new Error(r.error);
       let d = r.raw;
