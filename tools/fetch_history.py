@@ -20,6 +20,7 @@ import os
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 ESPN = "https://site.api.espn.com/apis/site/v2/sports"
 UA = {"User-Agent": "floodlight-backtest/1.0"}
@@ -65,6 +66,8 @@ def p_of(a):
 def moneylines(odds):
     """(home, draw, away) American prices from ESPN's odds block, closing line when there is one."""
     for o in odds or []:
+        if not isinstance(o, dict):
+            continue
         h, d, a = (o.get("homeTeamOdds") or {}).get("moneyLine"), (o.get("drawOdds") or {}).get("moneyLine"), (o.get("awayTeamOdds") or {}).get("moneyLine")
         ml = o.get("moneyline") or {}
         pick = lambda side: ((ml.get(side) or {}).get("close") or {}).get("odds") or ((ml.get(side) or {}).get("open") or {}).get("odds")
@@ -95,7 +98,7 @@ def parse(ev, lg, three_way):
          "away": str((A.get("team") or {}).get("id") or A.get("id")), "hs": hs, "as": as_, "neutral": bool(comp.get("neutralSite")),
          "rankH": rank(H), "rankA": rank(A), "market": None,
          "abbrH": (H.get("team") or {}).get("abbreviation"), "abbrA": (A.get("team") or {}).get("abbreviation")}
-    o0 = (comp.get("odds") or [None])[0] or {}
+    o0 = next((o for o in comp.get("odds") or [] if isinstance(o, dict)), {})
     sp = o0.get("spread")
     g["spread"] = float(sp) if isinstance(sp, (int, float)) else None    # the home side's points, as ESPN lists it
     g["details"] = o0.get("details")
@@ -142,6 +145,29 @@ def fetch_basketball(key, path, extra=""):
     return out
 
 
+def add_pickcenter(games, path):
+    """ESPN's scoreboard drops the odds once a basketball game is over; the game summary keeps them (pickcenter, the
+    block forecaster.py reads). One request a game, a few at a time."""
+    def one(g):
+        j = get(f"{ESPN}/basketball/{path}/summary?event={g['id']}", tries=2)
+        pc = next((o for o in (j or {}).get("pickcenter") or [] if isinstance(o, dict)), None)
+        if not pc:
+            return
+        sp = pc.get("spread")
+        g["spread"] = float(sp) if isinstance(sp, (int, float)) else g.get("spread")
+        g["details"] = pc.get("details") or g.get("details")
+        h, _, a = moneylines([pc])
+        if h and a:
+            ph, pa = p_of(h), p_of(a)
+            g["market"] = ph / (ph + pa)
+    todo = [g for g in games if g["market"] is None]
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        for i, _ in enumerate(ex.map(one, todo)):
+            if i % 1000 == 999:
+                print(f"  {path}: {i + 1}/{len(todo)} summaries", file=sys.stderr)
+    return games
+
+
 def fetch_soccer():
     out, seen = [], set()
     for lg in SOCCER:
@@ -164,14 +190,15 @@ def fetch_soccer():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="history")
-    ap.add_argument("--only", default="cbb,nba,soccer")
+    ap.add_argument("--only", default="soccer,nba,cbb")
     o = ap.parse_args()
     os.makedirs(o.out, exist_ok=True)
     want = set(o.only.split(","))
     stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    jobs = {"cbb": lambda: fetch_basketball("cbb", "mens-college-basketball", "&groups=50"),
-            "nba": lambda: fetch_basketball("nba", "nba"), "soccer": fetch_soccer}
-    for k, fn in jobs.items():
+    jobs = {"cbb": lambda: add_pickcenter(fetch_basketball("cbb", "mens-college-basketball", "&groups=50"), "mens-college-basketball"),
+            "nba": lambda: add_pickcenter(fetch_basketball("nba", "nba"), "nba"), "soccer": fetch_soccer}
+    for k in ("soccer", "nba", "cbb"):
+        fn = jobs[k]
         if k not in want:
             continue
         games = sorted(fn(), key=lambda g: (g["date"], g["id"]))

@@ -10,10 +10,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: history-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
