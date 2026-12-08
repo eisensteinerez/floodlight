@@ -905,7 +905,7 @@ function setSport(sp){
 document.addEventListener('click', ev => {
   const t = ev.target.closest('button[data-sport],[data-fblg],[data-fbview],[data-fbgame],[data-fbteam],[data-fbplayer],[data-fbact],[data-fbfilter],[data-fbpicklg]'); if (!t) return;
   hideResults();
-  if (t.dataset.sport) return setSport(t.dataset.sport);
+  if (t.dataset.sport) { setSport(t.dataset.sport); window.flRoutes?.sportChosen(); return }
   if (t.dataset.fblg) { S.fb.lg = t.dataset.fblg; S.fb.view = 'games'; store.set('fl.fbLg', S.fb.lg); window.scrollTo({ top: 0 }); return render() }
   if (t.dataset.fbview) { S.fb.view = t.dataset.fbview; return render() }
   if (t.dataset.fbfilter) { S.fb.filter = t.dataset.fbfilter; return render() }
