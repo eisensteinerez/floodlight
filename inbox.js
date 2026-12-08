@@ -94,7 +94,7 @@
     badge();
   }
   function badge() {
-    const b = document.getElementById('tbBell'), n = document.getElementById('tbBellN'), u = unread(); if (!b) return;
+    const b = document.getElementById('tbBell'), n = document.getElementById('tbBellN'), u = unread(); document.dispatchEvent(new CustomEvent('fl:inbox', { detail: { unread: u } })); if (!b) return;
     b.setAttribute('aria-label', u ? `Alerts, ${u} unread` : 'Alerts'); n.hidden = !u; n.textContent = u > 99 ? '99+' : u;
     document.querySelectorAll('[data-inbox-n]').forEach(x => { x.textContent = u ? String(u) : ''; x.hidden = !u });
   }

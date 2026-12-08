@@ -30,7 +30,8 @@
   // the draft is kept in this browser, and offered on Home's "Continue researching" while it has picks
   const saveDraft = () => { store.set('fl.parlayDraft', V.draft); const legs = V.draft.legs;
     try { if (legs.length) window.flRecent?.note({ kind: 'parlay', key: 'parlay-draft', label: `Your unfinished ${legs.length}-pick parlay`, sub: legs.slice(0, 2).map(l => l.short || l.text).join(' · '), open: { parlay: true } });
-      else window.flRecent?.drop?.('parlay-draft') } catch (e) {} };
+      else window.flRecent?.drop?.('parlay-draft') } catch (e) {}
+    document.dispatchEvent(new CustomEvent('fl:slip', { detail: { legs: legs.length } })) };
 
   /* ---------- following the games ---------- */
   const unsettled = p => p.legs.some(l => !l.res);

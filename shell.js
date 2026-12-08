@@ -244,6 +244,15 @@
     sheet.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('on', onSport && b.dataset.k === chipKey()));
     document.dispatchEvent(new CustomEvent('fl:shell', { detail: { view: k, live: n } }));
   }
+  /* The bar steps out of the way while you scroll down and comes back when you scroll up. Never while the More sheet,
+     a text field or the keyboard is in use, and not at all with reduced motion. */
+  { let lastY = scrollY, acc = 0; const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || root.dataset.motion === 'reduce';
+    const typing = () => { const a = document.activeElement; return !!a && (a.matches?.('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]),textarea,select,[contenteditable="true"]')) };
+    addEventListener('scroll', () => { const y = scrollY, d = y - lastY; lastY = y;
+      if (still() || !sheet.hidden || typing() || y < 80) { acc = 0; root.classList.remove('bar-hide'); return }
+      acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;
+      if (acc > 24) root.classList.add('bar-hide'); else if (acc < -12) root.classList.remove('bar-hide') }, { passive: true });
+    document.addEventListener('focusin', () => { if (typing()) root.classList.remove('bar-hide') }) }
   // the page redraws through render(); follow it, and anything else that changes what is showing
   if (typeof window.render === 'function') { const r = window.render; window.render = function () { const out = r.apply(this, arguments); queueMicrotask(sync); return out } }
   document.addEventListener('click', () => setTimeout(sync, 0));
