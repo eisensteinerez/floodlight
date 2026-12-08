@@ -4,7 +4,7 @@
     {
       "version": "soccer-page-2 (recent-results fallback)",
       "date": "2026-12-08",
-      "pr": 0,
+      "pr": 114,
       "live": false,
       "what": "A match with no usable league table (the table failed to load, one team is missing from it, or a cup with no table both teams share) can use each team's own last 10 finished matches in all competitions from ESPN's team schedule, the feed the team page already reads. Needs at least 5 results a side. Goals and results are counted as they happened, form is not counted twice, and the prediction is labelled lower confidence because the numbers are not adjusted for the level of opposition. Switched off with the other game model v2 changes.",
       "backtest": "Not measurable yet: no graded page predictions for matches without a table.",
