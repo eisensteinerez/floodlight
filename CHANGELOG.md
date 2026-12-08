@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.22 · 8 December 2026
+
+Screen readers now hear where they land after every page change, and focus starts at the new page's heading. Day pills,
+game cards and the search box have names that match what is on screen; chips and small buttons are 44 px on phones;
+the sports row and day strip work with the arrow keys; phone panels close when pulled down by their header.
+Trust and data and the Lab no longer wait for ever when a source is silent: after 12 seconds they say so, with Try again.
+
+Pull requests: [#120](https://github.com/eisensteinerez/floodlight/pull/120)
+
+Before: [a11y-lab-trends-slow-1280-before.png](docs/releases/v1.22/a11y-lab-trends-slow-1280-before.png), [a11y-prop-explorer-390-before.png](docs/releases/v1.22/a11y-prop-explorer-390-before.png), [a11y-research-panel-390-before.png](docs/releases/v1.22/a11y-research-panel-390-before.png), [a11y-route-focus-1280-before.png](docs/releases/v1.22/a11y-route-focus-1280-before.png), [a11y-trust-slow-1280-before.png](docs/releases/v1.22/a11y-trust-slow-1280-before.png)
+
+After: [a11y-lab-trends-slow-1280-after.png](docs/releases/v1.22/a11y-lab-trends-slow-1280-after.png), [a11y-prop-explorer-390-after.png](docs/releases/v1.22/a11y-prop-explorer-390-after.png), [a11y-research-panel-390-after.png](docs/releases/v1.22/a11y-research-panel-390-after.png), [a11y-route-focus-1280-after.png](docs/releases/v1.22/a11y-route-focus-1280-after.png), [a11y-trust-slow-1280-after.png](docs/releases/v1.22/a11y-trust-slow-1280-after.png)
+
 ## v1.21 · 8 December 2026
 
 Two pinned browser tests (p3_parity, p6_model) now pin the game models with the v2 switch-on and the fitted blends turned off inside the test.
