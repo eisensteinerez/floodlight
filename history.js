@@ -10,7 +10,7 @@
 (() => {
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const pct = x => Math.round(x * 100);
+  const { pct } = flCore;
   const LG = { nfl: 'NFL', fbs: 'College football', fcs: 'College football (FCS)', ufl: 'UFL' };
   const PROP_SPORT = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer' };
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };

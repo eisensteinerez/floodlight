@@ -16,7 +16,7 @@
 (() => {
   const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const { clamp } = flCore;
   const norm = s => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/gi, ' ').replace(/\b(jr|sr|ii|iii|iv)\b/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   const num = x => { if (x == null || x === '' || x === '--' || x === '-') return null; const n = parseFloat(String(x).replace(/,/g, '')); return isNaN(n) ? null : n };
   const fmt = v => v == null ? '–' : Number.isInteger(v) ? String(v) : (+(+v).toFixed(1)).toString();
@@ -42,8 +42,7 @@
     h: 'hits', tb: 'total_bases', hrr: 'hrr', rbi: 'rbi', r: 'runs', hr: 'home_runs', pk: 'strikeouts', shots: 'shots', sot: 'sot', assists: 'assists', passes: 'passes', tackles: 'tackles' };
 
   /* ---------- sums ---------- */
-  const erf = x => { const s = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + .3275911 * x); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x)) };
-  const Phi = z => .5 * (1 + erf(z / Math.SQRT2));
+  const { Phi } = flCore;   // the standard normal CDF (core.js)
   // the inverse of Phi (Acklam's approximation), for turning a chance to win into an expected margin
   function PhiInv(p) {
     p = clamp(p, 1e-6, 1 - 1e-6);
@@ -54,7 +53,7 @@
     const q = p - .5, r = q * q;
     return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
   }
-  const pois = (lam, n = 16) => { const out = []; let t = Math.exp(-lam); for (let i = 0; i < n; i++) { out.push(t); t *= lam / (i + 1) } return out };
+  const pois = flCore.poisDist;
   // the chance a count that is at `cur` finishes above `line`, with `lam` more expected
   const poisOver = (cur, lam, line) => { const need = Math.floor(line - cur) + 1; if (need <= 0) return 1; let s = 0, t = Math.exp(-lam); for (let i = 0; i < need; i++) { s += t; t *= lam / (i + 1) } return clamp(1 - s, 0, 1) };
   // low-scoring games: every way the rest of the game can go, given each side's expected goals from here

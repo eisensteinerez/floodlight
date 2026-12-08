@@ -2238,7 +2238,7 @@ async function loadMatchOdds_(e){
   o.at = Date.now(); o.found = !!(kg || ks || kt);
   S.odds.set(e.id, o); return o;
 }
-const pct = p => Math.round(p * 100);
+const { pct } = flCore;
 const american = p => !p || p >= .995 || p <= .005 ? '–' : p >= .5 ? '−' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p);
 function moveTag(p, was){
   if (was == null || !p) return '';
@@ -4588,7 +4588,7 @@ let rrT, rrLast = 0; function rerenderPredictions(){ clearTimeout(rrT); rrT = se
   if (S.sel && (S.tab === 'insight' || S.tab === 'centre') && S.stack[S.stack.length-1]?.type === 'match') renderSheet();
 }, Math.max(60, 400 - (Date.now() - rrLast))) }
 const formPts = f => { const r = (f || '').slice(-5).split('').filter(c => 'WDL'.includes(c)); return r.length ? r.reduce((a, c) => a + (c === 'W' ? 3 : c === 'D' ? 1 : 0), 0) / (r.length * 3) : null };
-const pois = (k, l) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p };
+const { poisPmf: pois } = flCore;
 function predict(e){
   const tbl = standingsFor(e.slug);
   const key = side => e.src === 'fm' ? e[side].id : e[side].id;

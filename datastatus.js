@@ -166,7 +166,7 @@
   }
   /* the server's own reads per provider over 24 hours (upstream.py), and the owner's probe */
   const owner = () => typeof S !== 'undefined' && S.me && S.me.rank === 'owner';
-  const pct = r => r == null ? '–' : `${Math.round(r * 1000) / 10}%`;
+  const pct = r => flCore.pct(r, { label: true, dp: 1 });
   function upstreamBlock(up) {
     const probe = owner() ? `<div class="ds-probe"><button type="button" class="bt sm ghost" data-dsprobe${D.probing ? ' disabled' : ''}>${D.probing ? 'Probing…' : 'Run the provider probe'}</button>
       <span class="lb">One small read per provider from this server, without retries. Up to 6 an hour.</span></div>${probeOut()}` : '';

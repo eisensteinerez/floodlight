@@ -7,7 +7,7 @@
   const C = window.flParlay;
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const pct = x => Math.round(x * 100);
+  const { pct } = flCore;
   const fmt = v => C ? C.fmt(v) : String(v);
   const r2 = v => Math.round(v * 100) / 100;
   const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(r2(Math.abs(v)));

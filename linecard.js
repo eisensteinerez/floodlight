@@ -15,7 +15,7 @@
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const flat = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
-  const pct = x => Math.round(x * 100), fmt = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+  const { pct } = flCore, fmt = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
   const edgeTxt = e => e == null ? '–' : (e > 0 ? '+' : e < 0 ? '−' : '') + Math.abs(e);
   const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} minutes ago` : s < 86400 ? `${Math.round(s / 3600)} hours ago` : `${Math.round(s / 86400)} days ago` };
   const LAB = new Set(['nba', 'wnba', 'nfl', 'nhl', 'mlb', 'soccer']);

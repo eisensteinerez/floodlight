@@ -16,7 +16,7 @@
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const fmt = v => v == null || isNaN(v) ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
-  const pct = x => Math.round(x * 100);
+  const { pct } = flCore;
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
   const SPORTS = [['nba', 'NBA', 'basketball'], ['wnba', 'WNBA', 'basketball'], ['nfl', 'NFL', 'football'], ['nhl', 'NHL', 'hockey'], ['mlb', 'MLB', 'baseball'], ['soccer', 'Soccer', 'soccer']];

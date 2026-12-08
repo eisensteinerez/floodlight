@@ -169,7 +169,7 @@ function hkStandingsHTML(key, hl = []){
    Expected goals for each side = league average × its scoring rate × the opponent's conceding rate (both shrunk toward
    average early on), with home ice. A Poisson grid gives regulation results; ties go to overtime and the shootout,
    which the home side wins a little over half the time. Bookmakers (no vig), Kalshi and ESPN's line carry 65%. */
-const hkPois = (k, l) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p };
+const hkPois = flCore.poisPmf;
 function hkGrid(lh, la){
   let reg = { home: 0, draw: 0, away: 0 }, plH = 0, plA = 0; const scores = [], tot = {};
   for (let i = 0; i <= 11; i++) for (let j = 0; j <= 11; j++) { const p = hkPois(i, lh) * hkPois(j, la);

@@ -31,9 +31,7 @@
   const save = k => { const s = ST.get(k); store.set(k, { out: [...s.out], added: s.added, fit: s.fit }) };
 
   /* ---------- the maths ---------- */
-  const erf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y };
-  const phi = z => .5 * (1 + erf(z / Math.SQRT2));
-  const pois = (k, l) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p };
+  const { Phi: phi, poisPmf: pois } = flCore;   // the normal CDF and the Poisson chance (core.js)
   function outcome(m, mean) {
     if (m.kind === 'poisson') {
       let h = 0, d = 0, a = 0; const grid = [];
