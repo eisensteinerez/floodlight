@@ -135,7 +135,7 @@ async function open(browser, base, hash = '', o = {}) {
     assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.build), manifest.build, 'the kept page opened offline');
     await ctx.close();
   });
-  await test('"Floodlight was updated" appears when /api/version moves', async () => {
+  await test('"New version ready" appears when /api/version moves', async () => {
     let v = 1;
     const ctx = await browser.newContext(); await stub(ctx);
     await ctx.route('**/api/version', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ v }) }));
@@ -145,7 +145,7 @@ async function open(browser, base, hash = '', o = {}) {
     await p.waitForTimeout(400); v = 2;
     await p.evaluate(() => checkVersion());
     await p.waitForSelector('#updToast [data-act="reload"]', { timeout: 5000 });
-    assert.match(await p.textContent('#updToast'), /Floodlight was updated/);
+    assert.match(await p.textContent('#updToast'), /New version ready/);
     await ctx.close();
   });
 
