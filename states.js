@@ -148,7 +148,9 @@
   /* the line above a sport's games when its scores are late */
   let lineEl;
   function paintLine() {
-    if (!lineEl) { const c = document.getElementById('chips'); if (!c) return; lineEl = document.createElement('div'); lineEl.id = 'flDelay'; lineEl.hidden = true; c.after(lineEl);
+    // the first row of the page grid, across every column (themes.css): placed after the league chips it took the games
+    // column's cell, and on a wide screen the games fell into the competitions column under the rail
+    if (!lineEl) { const c = document.getElementById('rail'); if (!c) return; lineEl = document.createElement('div'); lineEl.id = 'flDelay'; lineEl.hidden = true; c.before(lineEl);
       lineEl.addEventListener('click', ev => { const b = ev.target.closest('[data-delayretry]'); if (!b) return; b.disabled = true; b.textContent = 'Trying…';
         Promise.all(delayedFor(window.S?.sport).map(r => retry(r.id))) }) }
     const root = document.documentElement, list = root.classList.contains('sport-on') ? delayedFor(window.S?.sport) : [];

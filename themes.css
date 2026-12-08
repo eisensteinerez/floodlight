@@ -971,7 +971,8 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
   border:1px solid color-mix(in oklab,var(--warning,#F2B544) 40%,var(--border));background:color-mix(in oklab,var(--warning,#F2B544) 7%,var(--surface));color:var(--text);font:500 14px/1.4 var(--font-body)}
 .fl-inline p{margin:0;flex:1 1 220px}
 .fl-inline-dot{width:8px;height:8px;border-radius:50%;background:var(--warning,#F2B544);flex:none}
-#flDelay{margin:0 0 4px}
+.shell > #flDelay{grid-column:1/-1;margin:0}   /* the page grid's first row, across every column (states.js) */
+.shell > #flDelay[hidden]{display:none}
 .skl.fl-skh{min-height:0;display:inline-block;width:min(14ch,70%);height:.8em;border-radius:8px;vertical-align:middle}
 :root[data-theme] .pfh-name{overflow-wrap:anywhere}
 :root[data-theme] .pfh-name.is-wait{font-size:var(--title-dense)!important}
