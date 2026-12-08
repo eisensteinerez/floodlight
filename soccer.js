@@ -3367,15 +3367,17 @@ function timelineBlock(e){
 // Where Kalshi trades the match, the shown prediction blends the model with the market price.
 const SHRINK = 4;          // games of "league average" mixed into each team's numbers
 const HOME_EDGE = 1.10, AWAY_EDGE = 0.92;
-S.standCache = {};
+S.standCache = {}; S.standFail = {};
 S.picks = store.get('fl.picks', []);
 function standingsFor(slug){
-  if (S.standCache[slug]) return S.standCache[slug].loading ? null : S.standCache[slug];
+  // a table that failed to load is remembered as failed (so predict() can say so) and asked for again after 5 minutes
+  const was = S.standCache[slug];
+  if (was && !(S.standFail[slug] && Date.now() - S.standFail[slug] > 5 * 60000)) return was.loading ? null : was;
   S.standCache[slug] = { loading: true };
-  const done = map => { S.standCache[slug] = map; rerenderPredictions() };
+  const done = (map, failed) => { S.standCache[slug] = map; if (failed) S.standFail[slug] = Date.now(); else delete S.standFail[slug]; rerenderPredictions() };
   if (FM_SOURCE[slug]) {
     const use = L => { const m = {}; for (const r of L?.table || []) { const [gf, ga] = String(r.goals || '0-0').split('-').map(Number); m['fm' + r.id] = { gp: r.played, w: r.wins, d: r.draws, l: r.losses, gf, ga, pts: r.pts, rank: r.rank } } return m };
-    (S.fmLeague?.[slug] ? Promise.resolve() : loadFMDay(slug)).then(() => done(use(S.fmLeague?.[slug]))).catch(() => done({}));
+    (S.fmLeague?.[slug] ? Promise.resolve() : loadFMDay(slug)).then(() => done(use(S.fmLeague?.[slug]))).catch(() => done({}, true));
   } else {
     cj(`${BASE2}/${slug}/standings`).then(d => {
       const m = {};
@@ -3384,7 +3386,7 @@ function standingsFor(slug){
         m[x.team?.id] = { gp: v('gamesPlayed'), w: v('wins'), d: v('ties'), l: v('losses'), gf: v('pointsFor'), ga: v('pointsAgainst'), pts: v('points'), rank: v('rank') };
       }
       done(m);
-    }).catch(() => done({}));
+    }).catch(() => done({}, true));
   }
   return null;
 }
@@ -3400,6 +3402,11 @@ function predict(e){
   const key = side => e.src === 'fm' ? e[side].id : e[side].id;
   const H = tbl?.[key('home')], A = tbl?.[key('away')];
   const rows = tbl ? Object.values(tbl).filter(r => r.gp) : [];
+  // Honest "not ready": no table yet, a table that failed, or a league table without one of the two sides is not a
+  // prediction. Kept on purpose: a competition with no table at all (a cup) still predicts from form and the market,
+  // and keyFactors() says so in words, but only when at least one of those is there.
+  const ml0 = S.odds.get(e.id)?.ml, hasMarket = !!(ml0?.home && ml0?.away), hasForm = formPts(e.home.form) != null && formPts(e.away.form) != null;
+  const reason = !tbl ? 'loading' : S.standFail?.[e.slug] ? 'standings-failed' : rows.length && (!H || !A) ? 'team-missing' : !rows.length && !hasMarket && !hasForm ? 'no-inputs' : null;
   const gpSum = rows.reduce((a, r) => a + r.gp, 0), mu = gpSum ? rows.reduce((a, r) => a + r.gf, 0) / gpSum : 1.35;
   const rate = (r, k) => r ? ((r[k] || 0) + mu * SHRINK) / ((r.gp || 0) + SHRINK) / mu : 1;
   let lh = mu * rate(H, 'gf') * rate(A, 'ga') * HOME_EDGE, la = mu * rate(A, 'gf') * rate(H, 'ga') * AWAY_EDGE;
@@ -3427,7 +3434,7 @@ function predict(e){
   const top = final[pick], conf = top >= .6 ? 'Strong' : top >= .45 ? 'Lean' : 'Toss-up';
   // most likely score that agrees with the pick
   const score = scores.find(([i, j]) => pick === 'home' ? i > j : pick === 'away' ? j > i : i === j) || scores[0];
-  return { ready: !!tbl, H, A, lh, la, model, market, final, pick, top, conf, score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, outH, outA, mu, lineup };
+  return { ready: !reason, reason, H, A, lh, la, model, market, final, pick, top, conf, score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, outH, outA, mu, lineup };
 }
 /* the same reasoning as reasons(), cut into short cards for the prediction panel */
 function keyFactors(e, P){
@@ -3594,7 +3601,7 @@ function insightPane(e, lite){
   }
   if (KX[e.slug] && !S.odds.get(e.id)?.ml && oddsDue(e)) loadMatchOdds(e).then(rerenderPredictions).catch(() => {});
   let P = predict(e);
-  if (!P.ready) return `<div class="skel" style="height:280px"></div>`;
+  if (!P.ready) return P.reason === 'loading' ? `<div class="skel" style="height:280px"></div>` : flCore.notReadyNote(P);
   P = fcApplySoccer(e, P);
   const post = e.state === 'post', hs = +e.home.score, as = +e.away.score;
   const actual = post ? (hs > as ? 'home' : hs < as ? 'away' : 'draw') : null;
@@ -3646,7 +3653,7 @@ async function runResearch(e){
   const P = predict(e);
   const prompt = `Today is ${new Date().toISOString().slice(0, 10)}. Write a preview of ${e.home.full} vs ${e.away.full} (${e.league.name}), kick-off ${e.date.toUTCString()}, ${e.home.full} at home.
 Search for recent credible coverage (club sites, BBC Sport, ESPN, The Athletic, Sky Sports, Reuters, AP, reputable national outlets): team news, injuries and suspensions, likely lineups, manager comments, form, head-to-head and tactical match-ups.
-For context, a statistical model gives ${e.home.name} ${pct(P.model.home)}%, draw ${pct(P.model.draw)}%, ${e.away.name} ${pct(P.model.away)}%${P.market ? `, and Kalshi prices them at ${pct(P.market.home)}% / ${pct(P.market.draw)}% / ${pct(P.market.away)}%` : ''}.
+${P.ready ? `For context, a statistical model gives ${e.home.name} ${pct(P.model.home)}%, draw ${pct(P.model.draw)}%, ${e.away.name} ${pct(P.model.away)}%${P.market ? `, and Kalshi prices them at ${pct(P.market.home)}% / ${pct(P.market.draw)}% / ${pct(P.market.away)}%` : ''}.` : 'There is no statistical model figure for this game yet.'}
 Give an honest, balanced verdict. This is analysis for a fan, not betting advice: do not recommend stakes or tell the reader to bet.
 Reply with one JSON object only: {"summary":"3-5 sentences","prediction":{"outcome":"e.g. Arsenal win","score":"2-1","confidence":"low|medium|high"},"factors":["..."],"risks":["..."],"sources":[{"title":"","url":""}]}`;
   try {

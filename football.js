@@ -215,7 +215,7 @@ async function fbStandings(key){
         pf: num('pointsFor'), pa: num('pointsAgainst'), pct: v('winPercent')?.displayValue || '', streak: v('streak')?.displayValue || '', seed: num('playoffSeed') || null,
         home: v('Home')?.displayValue || v('home')?.displayValue || '', road: v('Road')?.displayValue || v('road')?.displayValue || '', conf: v('vs. Conf.')?.displayValue || v('conferenceRecord')?.displayValue || '' } }) }));
     S.fb.stand[key] = groups; return groups;
-  } catch { return S.fb.stand[key] = [] }
+  } catch { return S.fb.stand[key] = Object.assign([], { failed: true }) }
 }
 function fbTeamRow(key, id){ for (const g of S.fb.stand[key] || []) { const r = g.entries.find(x => x.id === id); if (r) return { ...r, group: g.name, groupLogo: g.logo } } return null }
 // conference logos: ESPN keeps one per college conference id, and AFC/NFC badges for the NFL
@@ -266,7 +266,10 @@ function fbPredict(e){
   const conf = top >= .72 ? 'Strong' : top >= .58 ? 'Lean' : 'Toss-up';
   const effMargin = mk != null || fpiP != null ? (pH - .5) * l.sd * 2.5 : margin;
   const hs = Math.max(0, Math.round((T + effMargin) / 2)), as = Math.max(0, Math.round((T - effMargin) / 2));
-  return { H, A, base, margin, effMargin, total: pc?.overUnder ? Math.round((.6 * pc.overUnder + .4 * T) * 10) / 10 : T, model, market, book, fpi: fpiP, pH, pick, top, conf, score: [hs, as], oH, oA, hfa, rH, rA };
+  // honest "not ready": with no table, no records and nothing from the market or ESPN, the model would only be the
+  // league average. Kept on purpose: 'record' (win-loss records from the scoreboard) still predicts, as before.
+  const reason = base === 'none' && mk == null && fpiP == null ? (S.fb.stand[e.lg]?.failed ? 'standings-failed' : 'no-inputs') : null;
+  return { ready: !reason, reason, H, A, base, margin, effMargin, total: pc?.overUnder ? Math.round((.6 * pc.overUnder + .4 * T) * 10) / 10 : T, model, market, book, fpi: fpiP, pH, pick, top, conf, score: [hs, as], oH, oA, hfa, rH, rA };
 }
 function fbReasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, ppg = (x, k) => x && (x.w + x.l + x.t) ? (x[k] / (x.w + x.l + x.t)).toFixed(1) : null;
@@ -835,14 +838,14 @@ async function renderFbPicks(){
   const evs = keys.flatMap(k => S.fb.data[`${k}|${fbWeekOf(k) ? fbWeekOf(k).type + '-' + fbWeekOf(k).week : 'now'}`]?.events || []).filter(e => e.state !== 'post');
   await fbOddsForList(evs).catch(() => {});
   if (S.fb.view !== 'picks') return;
-  const preds = evs.map(e => ({ e, P: fbPredict(e) })).sort((a, b) => b.P.top - a.P.top);
+  const all = evs.map(e => ({ e, P: fbPredict(e) })), preds = all.filter(x => x.P.ready).sort((a, b) => b.P.top - a.P.top), waiting = all.length - preds.length;
   // filters (predfilter.js): pro or college, league, confidence, kick-off, value against the market, my teams
   const items = preds.map(({ e, P }) => ({ e, P, id: e.id, lg: e.lg, lgName: FBL[e.lg].name, cat: FBL[e.lg].college ? 'college' : 'pro', order: FB_LEAGUES.indexOf(FBL[e.lg]), date: e.date, live: e.state === 'in',
     conf: P.conf, top: P.top, edge: P.market != null ? (P.pick === 'home' ? P.model - P.market : P.market - P.model) : null,
     fav: S.fav.some(f => f.sport === 'football' && (String(f.tid) === String(e.home.id) || String(f.tid) === String(e.away.id))),
     ranked: !!(e.home.rank || e.away.rank) }));
   const shown = PFX.apply('football', items);
-  el.innerHTML = `<div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} upcoming game${preds.length === 1 ? '' : 's'} · ${esc(keys.map(k => FBL[k].name).join(' + '))}</span></div>
+  el.innerHTML = `<div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} upcoming game${preds.length === 1 ? '' : 's'} · ${esc(keys.map(k => FBL[k].name).join(' + '))}${waiting ? ` · ${waiting} without enough data to predict yet` : ''}</span></div>
     <div class="quick">${['all', ...FB_LEAGUES.filter(l => !l.tsdb).map(l => l.key)].map(k => `<button class="qf" data-fbpicklg="${k}" aria-pressed="${S.fb.lg === k}">${k === 'all' ? 'NFL + FBS' : esc(FBL[k].name)}</button>`).join('')}</div>
     ${PFX.bar('football', items, [['pro', 'Pro'], ['college', 'College']])}
     <div class="cards">${shown.map(({ e, P }) => `<button class="m pred-card fb" data-fbgame="${esc(e.id)}" data-fbl="${esc(e.lg)}" data-fbtab="pred" style="--hc:${e.ac};--ac:${e.hc}">

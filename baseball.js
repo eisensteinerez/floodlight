@@ -251,7 +251,7 @@ async function bsStandings(key){
     // MLB lists divisions by id; show AL then NL, east to west
     if (l.sport === 1) groups.sort((a, b) => a.id - b.id);
     return S.bsb.stand[key] = groups.filter(g => g.entries.length);
-  } catch { return S.bsb.stand[key] = [] }
+  } catch { return S.bsb.stand[key] = Object.assign([], { failed: true }) }
 }
 const bsFsLogos = new Map();   // "league|team id" -> crest, filled from games
 function bsFsLogo(key, id){ const k = key + '|' + id; if (bsFsLogos.has(k)) return bsFsLogos.get(k);
@@ -308,7 +308,10 @@ function bsPredict(e, v){
   const share = .5 + (pH - .5) * .55; let hs = Math.round(T * share), as = Math.round(T * (1 - share));
   if (hs === as) pick === 'home' ? hs++ : as++;
   if ((hs > as) !== (pick === 'home')) [hs, as] = [as, hs];
-  return { H, A, lg, rH, rA, spH, spA, model, market, books, pH, pick, top, conf, total: T, score: [hs, as], hfa, base: H && A ? 'table' : 'none' };
+  // honest "not ready": without both teams' rows and without a market price the model is only the league average.
+  // Kept on purpose: 'none' with a market or bookmaker price still predicts, and bsReasons() says it leans on the market.
+  const st = S.bsb.stand[e.lg], reason = H && A || mk != null ? null : !st ? 'loading' : st.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs';
+  return { ready: !reason, reason, H, A, lg, rH, rA, spH, spA, model, market, books, pH, pick, top, conf, total: T, score: [hs, as], hfa, base: H && A ? 'table' : 'none' };
 }
 function bsReasons(e, P, v){
   const out = [], hn = e.home.name, an = e.away.name, f = (x, d = 2) => x == null ? '–' : x.toFixed(d), pg = (r, k) => r?.gp ? (r[k] / r.gp).toFixed(2) : '–';
@@ -1160,13 +1163,13 @@ async function renderBsPicks(){
   await Promise.allSettled([...new Set(evs.map(e => e.lg))].map(bsStandings));
   await bsOddsForList(evs).catch(() => {});
   if (S.bsb.view !== 'picks') return;
-  const preds = evs.map(e => ({ e, P: bsPredict(e, null) })).sort((a, b) => b.P.top - a.P.top);
+  const all = evs.map(e => ({ e, P: bsPredict(e, null) })), preds = all.filter(x => x.P.ready).sort((a, b) => b.P.top - a.P.top), waiting = all.length - preds.length;
   // filters (predfilter.js): league group, league, confidence, first pitch, value against the market, my teams
   const items = preds.map(({ e, P }) => ({ e, P, id: e.id, lg: e.lg, lgName: BSL[e.lg].name, cat: BSL[e.lg].grp, order: BS_LEAGUES.indexOf(BSL[e.lg]), date: e.date, live: e.state === 'in',
     conf: P.conf, top: P.top, edge: P.market != null && P.model != null ? (P.pick === 'home' ? P.model - P.market : P.market - P.model) : null,
     fav: S.fav.some(f => f.sport === 'baseball' && (String(f.tid) === e.home.id || String(f.tid) === e.away.id)) }));
   const shown = PFX.apply('baseball', items);
-  el.innerHTML = `<div class="quick">${bsLgSelect()}</div><div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} game${preds.length === 1 ? '' : 's'} today and tomorrow${lg !== 'all' ? ' · ' + esc(BSL[lg].name) : ''}</span></div>
+  el.innerHTML = `<div class="quick">${bsLgSelect()}</div><div class="livebar"><h2>Predictions</h2><span class="count">${preds.length} game${preds.length === 1 ? '' : 's'} today and tomorrow${lg !== 'all' ? ' · ' + esc(BSL[lg].name) : ''}${waiting ? ` · ${waiting} without enough data to predict yet` : ''}</span></div>
     ${PFX.bar('baseball', items, BS_GROUPS)}
     <div class="cards">${shown.map(({ e, P }) => `<button class="m pred-card fb" data-bsgame="${esc(e.id)}" data-bstab="pred" style="--hc:${e.ac};--ac:${e.hc}">
       <div class="st"><span class="ko">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>${esc(e.date.toLocaleDateString([], { weekday: 'short' }))}</div>

@@ -113,7 +113,7 @@ async function hkListPredictions(off){
   const evs = (S.hk.days[off]?.events || []).filter(e => e.state === 'pre'); if (!evs.length) return false;
   await Promise.allSettled([...new Set(evs.map(e => e.lg))].map(hkStandings));
   let ch = false;
-  for (const e of evs) { const P = hkPredict(e); if (P && Math.abs((S.hk.pred.get(e.id)?.pH ?? -1) - P.pH) > .001) { S.hk.pred.set(e.id, P); ch = true } }
+  for (const e of evs) { const P = hkPredict(e); if (P.ready && Math.abs((S.hk.pred.get(e.id)?.pH ?? -1) - P.pH) > .001) { S.hk.pred.set(e.id, P); ch = true } }
   return ch;
 }
 
@@ -141,7 +141,7 @@ async function hkStandings(key){
       return { id: r.id, slug: r.slug, name: r.name, full: r.name, logo: S.hk.logos?.[r.id] || '', gp: r.gp, w, l: r.l, otl, t: r.d || 0, pts: r.pts || 2 * w + otl, gf: r.gf, ga: r.ga,
         ppct: r.gp ? (r.pts || 2 * w + otl) / (r.pts && r.pts > 2.2 * r.gp ? 3 * r.gp : 2 * r.gp) : 0, streak: '', form: r.form, rank: r.rank, zone: r.zone, zoneColor: r.zoneColor, rw: r.otw != null ? r.w : null } }) }));
     return S.hk.stand[key] = { groups, at: Date.now() };
-  } catch { return S.hk.stand[key] = { groups: [], at: Date.now() - 540000 } }
+  } catch { return S.hk.stand[key] = { groups: [], at: Date.now() - 540000, failed: true } }
 }
 async function hkLeague(key){
   const c = S.hk.league[key]; if (c && Date.now() - c.at < 300000) return c;
@@ -196,7 +196,8 @@ function hkMarket(e){
 }
 function hkPredict(e){
   const l = HKL[e.lg], H = hkRow(e.lg, e.home.id), A = hkRow(e.lg, e.away.id), M = hkMarket(e);
-  if (!H && !A && M.pH == null) return null;
+  // honest "not ready": both teams need a table row unless the market prices the game (market-led is kept on purpose)
+  if ((!H || !A) && M.pH == null) return flCore.notReady(!S.hk.stand[e.lg] ? 'loading' : S.hk.stand[e.lg]?.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs');
   const rows = (S.hk.stand[e.lg]?.groups || []).flatMap(g => g.rows).filter(r => r.gp);
   const gp = rows.reduce((s, r) => s + r.gp, 0), mu = gp > 20 ? rows.reduce((s, r) => s + r.gf, 0) / gp : l.mu, K = 10;
   const att = r => r?.gp ? ((r.gf || 0) + mu * K) / (r.gp + K) / mu : 1, def = r => r?.gp ? ((r.ga || 0) + mu * K) / (r.gp + K) / mu : 1;
@@ -213,7 +214,7 @@ function hkPredict(e){
   const win = G.scores.find(([i, j]) => pick === 'home' ? i > j : j > i) || G.scores[0];
   const line = Math.round(total * 2) / 2 % 1 ? Math.round(total * 2) / 2 : Math.floor(total) + .5;
   const over = Object.entries(G.tot).reduce((s, [g, p]) => s + (+g > line ? p : 0), 0);
-  return { pH, pModel, market: M.pH, M, lh: fh, la: fa, total, tModel, reg: G.reg, ot: G.reg.draw, pl: { home: G.plH, away: G.plA }, ou: { line, over }, pick, top, conf,
+  return { ready: true, pH, pModel, market: M.pH, M, lh: fh, la: fa, total, tModel, reg: G.reg, ot: G.reg.draw, pl: { home: G.plH, away: G.plA }, ou: { line, over }, pick, top, conf,
     score: [win[0], win[1]], likely: G.scores.slice(0, 4), H, A, mu, hia };
 }
 function hkReasons(e, P){
@@ -307,7 +308,7 @@ async function renderHkPicks(){
   const paint = () => {
     if (S.sport !== 'hockey' || S.hk.view !== 'picks') return;
     const evs = [0, 1].flatMap(o => S.hk.days[o]?.events || []).filter(e => e.state !== 'post');
-    const items = evs.map(e => { const P = hkPredict(e); if (!P) return null;
+    const items = evs.map(e => { const P = hkPredict(e); if (!P.ready) return null;
       return { e, P, id: e.id, lg: e.lg, lgName: HKL[e.lg].name, cat: HKL[e.lg].region, order: HK_LEAGUES.indexOf(HKL[e.lg]), date: e.date, live: e.state === 'in', conf: P.conf, top: P.top,
         edge: P.market != null ? (P.pick === 'home' ? P.pModel - P.market : P.market - P.pModel) : null, fav: S.fav.some(f => f.sport === 'hockey' && (f.tid === e.home.id || f.tid === e.away.id)) } }).filter(Boolean);
     const shown = PFX.apply('hockey', items), loading = !S.hk.days[0] || !S.hk.days[1];
@@ -393,7 +394,7 @@ async function hkLoadGame(v){
   } else jobs.push(hkFsGame(v));
   for (const j of jobs) j.then(re);
   await Promise.allSettled(jobs); v.loaded = true;
-  if (e.state === 'pre') { const P = hkPredict(e); if (P) S.hk.pred.set(e.id, P) }
+  if (e.state === 'pre') { const P = hkPredict(e); if (P.ready) S.hk.pred.set(e.id, P) }
   re();
 }
 async function hkFsGame(v){

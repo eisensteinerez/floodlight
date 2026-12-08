@@ -12,6 +12,8 @@
                                  one request for many callers, and route-bound requests cancelled on a page change
      flSchedule.every(name, ms, fn, o)   the one timer: pauses in a hidden tab, backs off after failures, catches up
                                  once when the tab is seen again
+     notReady(reason), notReadyNote(P)   a predictor with missing inputs answers {ready: false, reason} and the
+                                 page shows one plain line instead of a probability
 
    The numbers here are the ones the pages computed before they shared them (tests/core.test.js pins them). */
 (function (root) {
@@ -167,7 +169,19 @@
   if (root.addEventListener) root.addEventListener('focus', () => { for (const t of [...TASKS.values()]) t.focus() });
   const flSchedule = { every, list: () => [...TASKS.values()].map(t => t.info()), stop: name => TASKS.get(name)?.stop() };
 
-  const api = { esc, pct, clamp, erf, Phi, poisPmf, poisCdf, poisDist, fetchJSON, backoff, flLog, logs: () => LOGS.slice(), flData, flSchedule };
+  /* ---------- honest "not ready" ----------
+     The five game predictors never guess from league averages when their inputs didn't load. They answer
+     { ready: false, reason } and the page says so in one line. */
+  const WHY = {
+    loading: 'The numbers it needs are still loading.',
+    'standings-failed': 'The league table didn’t load.',
+    'team-missing': 'One of these teams isn’t in the league table yet.',
+    'no-inputs': 'There’s no table, record or market price for this game yet.'
+  };
+  const notReady = reason => ({ ready: false, reason });
+  const notReadyNote = P => `<div class="note" role="status"><b>Not enough data to predict yet.</b> ${esc(WHY[P?.reason] || WHY['no-inputs'])}</div>`;
+
+  const api = { esc, pct, clamp, erf, Phi, poisPmf, poisCdf, poisDist, fetchJSON, backoff, flLog, logs: () => LOGS.slice(), flData, flSchedule, notReady, notReadyNote };
   root.flCore = api; root.flLog = flLog; root.flData = flData; root.flSchedule = flSchedule;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

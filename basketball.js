@@ -168,7 +168,7 @@ async function bbListPredictions(off){
   const keys = [...new Set(evs.map(e => e.lg))].filter(k => S.bb.view === 'picks' || S.bb.lg === 'all' || k === S.bb.lg);
   await Promise.allSettled(keys.map(bbStandings));
   S.bb.pred ||= new Map(); let ch = false;
-  for (const e of evs) { const P = bbPredict(e); if (P && Math.abs((S.bb.pred.get(e.id)?.pH ?? -1) - P.pH) > .001) { S.bb.pred.set(e.id, P); ch = true } }
+  for (const e of evs) { const P = bbPredict(e); if (P.ready && Math.abs((S.bb.pred.get(e.id)?.pH ?? -1) - P.pH) > .001) { S.bb.pred.set(e.id, P); ch = true } }
   return ch;
 }
 function bbTicker(){
@@ -187,7 +187,7 @@ async function renderBbPicks(){
   const paint = () => {
     if (S.sport !== 'basketball' || S.bb.view !== 'picks') return;
     const evs = [0, 1].flatMap(o => S.bb.days[o]?.events || []).filter(e => e.state !== 'post');
-    const items = evs.map(e => { const P = bbPredict(e); if (!P) return null;
+    const items = evs.map(e => { const P = bbPredict(e); if (!P.ready) return null;
       return { e, P, id: e.id, lg: e.lg, lgName: BBL[e.lg].name, cat: BBL[e.lg].region, order: BB_LEAGUES.indexOf(BBL[e.lg]), date: e.date, live: e.state === 'in', conf: P.conf, top: P.top,
         edge: P.market != null ? (P.pick === 'home' ? P.pModel - P.market : P.market - P.pModel) : null,
         fav: S.fav.some(f => f.sport === 'basketball' && (f.tid === e.home.id || f.tid === e.away.id)) } }).filter(Boolean);
@@ -233,7 +233,7 @@ async function bbStandings(key){
     const groups = (L.standings || []).map(g => ({ name: g.name, rows: g.rows.map(r => ({ id: r.id, slug: r.slug, name: r.name, full: r.name, logo: bbTeamLogo(key, r.id), gp: r.gp, w: r.w, l: r.l,
       pct: r.pct || (r.w + r.l ? (r.w / (r.w + r.l)).toFixed(3).replace(/^0/, '') : ''), ppg: r.gp ? r.pf / r.gp : 0, oppg: r.gp ? r.pa / r.gp : 0, streak: '', form: r.form, rank: r.rank, zone: r.zone, zoneColor: r.zoneColor })) }));
     return S.bb.stand[key] = { groups, at: Date.now() };
-  } catch { return S.bb.stand[key] = { groups: [], at: Date.now() - 540000 } }
+  } catch { return S.bb.stand[key] = { groups: [], at: Date.now() - 540000, failed: true } }
 }
 async function bbLeague(key){
   const c = S.bb.league[key]; if (c && Date.now() - c.at < 300000) return c;
@@ -279,7 +279,8 @@ function bbMarket(e){
 function bbPredict(e){
   const l = BBL[e.lg], H = bbRow(e.lg, e.home.id), A = bbRow(e.lg, e.away.id);
   const M = bbMarket(e);
-  if (!H && !A && M.pH == null) return null;
+  // honest "not ready": both teams need a table row unless the market prices the game (market-led is kept on purpose)
+  if ((!H || !A) && M.pH == null) return flCore.notReady(!S.bb.stand[e.lg] ? 'loading' : S.bb.stand[e.lg]?.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs');
   const rate = r => { if (!r || !r.gp) return 0; const k = r.gp / (r.gp + 6); return (r.ppg - r.oppg) * k };
   const hca = e.neutral ? 0 : l.hca;
   // college: an AP Top 25 ranking is worth points while there are only a few games to go on
@@ -299,7 +300,7 @@ function bbPredict(e){
   const espnP = S.bb.espnPred?.get(e.id); if (espnP != null) { pH = pH * .8 + espnP * .2; src.push('espn') }
   const top = Math.max(pH, 1 - pH);
   const sH = Math.round(total / 2 + margin / 2), sA = Math.round(total / 2 - margin / 2);
-  return { pH, pModel, market: M.pH, margin, total, score: [sH, sA], pick: pH >= .5 ? 'home' : 'away', top, conf: top >= .72 ? 'Strong' : top >= .6 ? 'Lean' : 'Toss-up', src, H, A, hca, M };
+  return { ready: true, pH, pModel, market: M.pH, margin, total, score: [sH, sA], pick: pH >= .5 ? 'home' : 'away', top, conf: top >= .72 ? 'Strong' : top >= .6 ? 'Lean' : 'Toss-up', src, H, A, hca, M };
 }
 function bbReasons(e, P){
   const out = [], hn = e.home.name, an = e.away.name, H = P.H, A = P.A;
@@ -341,7 +342,7 @@ async function bbLoadGame(v){
   } else { v.fsid = e.id; v.ja = e.home.pid; v.jb = e.away.pid; jobs.push(bbFsGame(v)) }
   for (const j of jobs) j.then(re);
   await Promise.allSettled(jobs); v.loaded = true;
-  if (e.state === 'pre') { const P = bbPredict(e); if (P) (S.bb.pred ||= new Map()).set(e.id, P) }
+  if (e.state === 'pre') { const P = bbPredict(e); if (P.ready) (S.bb.pred ||= new Map()).set(e.id, P) }
   re();
 }
 async function bbFsGame(v){
