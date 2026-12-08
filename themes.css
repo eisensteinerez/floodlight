@@ -28,7 +28,6 @@ html[data-theme] body::after{display:none}
 .flpage[hidden]{display:none}
 .page-on .shell > :not(.flpage){display:none!important}
 .page-on .shell,.hub-on .shell{grid-template-columns:minmax(0,1fr)!important}
-:root[data-theme] .fl-foot{display:none}
 
 /* ---------- top bar ---------- */
 :root[data-theme] .top{position:relative;top:auto;z-index:30;background:none;border:0;box-shadow:none;padding:0}

@@ -110,6 +110,26 @@ PUBLIC_FILES |= {"soccer.js", "base.css"}   # the soccer app and the match-centr
 PUBLIC_FILES |= {"routes.js", "states.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
 # plans.json, entitlements.py and ratelimit.py stay private: the browser reads the plans from /api/plans
 ROOT = Path(__file__).resolve().parent
+
+
+_VERSION = {"mtime": None, "v": None}
+def app_version():
+    """The release version (version.json, written by tools/release.py on each merge to main): the footer badge and /healthz.
+    {"version": "v1.12", "date": "2026-12-08", "label": "FloodLight v1.12 · Dec 8"}, or None before the first release."""
+    f = ROOT / "version.json"
+    try:
+        m = f.stat().st_mtime
+    except OSError:
+        return None
+    if _VERSION["mtime"] != m:
+        try:
+            d = json.loads(f.read_text())
+            day = datetime.date.fromisoformat(d["date"])
+            v = {"version": d["version"], "date": d["date"], "label": f"FloodLight {d['version']} · {day:%b} {day.day}"}
+        except (ValueError, KeyError, TypeError):
+            v = None
+        _VERSION.update(mtime=m, v=v)
+    return _VERSION["v"]
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 KALSHI = "https://api.elections.kalshi.com/trade-api/v2/"
 TM = "https://www.transfermarkt.com"
@@ -2665,7 +2685,7 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/api/me", "/api/version", "/api/record", "/api/props/record", "/api/grading/status")
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/props/record", "/api/grading/status")
 
     def do_GET(self):
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
@@ -2679,6 +2699,9 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == "/api/test/slow" and os.environ.get("FLOODLIGHT_TEST_SLOW") == "1":   # tests only: a data request that holds an API thread
             time.sleep(min(float(q.get("s") or 5), 60))
             return self.send_json({"ok": True})
+        if u.path == "/healthz":   # for people and monitors: up, and which version (open to everyone, no data)
+            return self.send_json({"ok": True, **(app_version() or {"version": None, "label": "FloodLight"}), "build": bundles.build_id(),
+                                   "commit": (os.environ.get("RENDER_GIT_COMMIT") or "")[:7] or None})
         if u.path == "/api/picks/state":
             import pick_tracker
             data = pick_tracker.state_blob()
@@ -2818,7 +2841,7 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/version":   # lets an open page notice that the app was updated
                 # the page or a new build (dist/manifest.json): either one means an open page is out of date
                 stamps = [(ROOT / "index.html").stat().st_mtime] + [(bundles.DIST / "manifest.json").stat().st_mtime] * bool(bundles.manifest())
-                return self.send_json({"v": int(max(stamps))})
+                return self.send_json({"v": int(max(stamps)), **({"version": app_version()["version"], "label": app_version()["label"]} if app_version() else {})})
             if u.path == "/api/me":
                 _, user = session_user(self.headers.get("Cookie"))
                 return self.send_auth(200, {"user": public_user(user) if user else None, "gated": GATED, "terms": accounts.TERMS_VERSION})
