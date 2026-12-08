@@ -15,7 +15,7 @@ async function boot() {
   const browser = await chromium.launch();
   const page = async (w = 1280, hash = '', o = {}) => {
     const phone = w < 900, touch = o.touch ?? phone;
-    const ctx = await browser.newContext({ viewport: { width: w, height: phone ? 844 : 800 }, hasTouch: touch, isMobile: phone && touch, deviceScaleFactor: phone ? 2 : 1 });
+    const ctx = await browser.newContext({ viewport: { width: w, height: phone ? 844 : 800 }, hasTouch: touch, isMobile: phone && touch, deviceScaleFactor: phone ? 2 : 1, ...(o.tz ? { timezoneId: o.tz } : {}) });
     await stub(ctx);
     if (o.role) await ctx.route('**/api/me', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user: { username: 'u', display: 'U', role: o.role, status: 'active', prefs: {} } }) }));
     await ctx.addInitScript(s => { if (!sessionStorage.getItem('dec8.seeded')) { sessionStorage.setItem('dec8.seeded', '1'); localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.sport', JSON.stringify(s)) } }, o.sport || 'basketball');
