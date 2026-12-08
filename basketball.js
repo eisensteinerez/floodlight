@@ -673,6 +673,8 @@ function bbPlayerHero(v, back){
     avail: !a ? null : inj ? { text: inj.status || 'Injured', tone: /out/i.test(inj.status || '') ? 'out' : 'warn', what: [inj.details?.type, inj.details?.returnDate ? 'expected back ' + new Date(inj.details.returnDate).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''].filter(Boolean).join(', ') } : a.status?.name ? { text: a.status.name, tone: /active/i.test(a.status.name) ? 'ok' : 'warn' } : null,
     next: t?.id ? { path: 'basketball/' + l.path, teamId: t.id } : null,
     chips: a ? [a.age ? 'Age ' + a.age : '', a.displayHeight, a.displayExperience, a.displayWeight, a.displayDraft ? 'Drafted ' + a.displayDraft : '', a.displayBirthPlace, a.college?.name] : [],
+    // form for the line card when no line is posted: points from the game log, against the season average above
+    form: flProfile.formFrom?.(v.log, 'PTS', 'points', sv('avgPoints')),
     stats: hl, caption: last ? `${esc(last.season?.displayName || '')} season${v.pool ? ` · ranked among ${esc(l.name)} players with enough games` : ''}` : '' });
 }
 // the ranked stats, once, for the Overview (Standard and Advanced views) and the All stats tab

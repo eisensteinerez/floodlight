@@ -684,6 +684,8 @@ function hkPlayerHero(v, back){
     teamId: t?.id, team: t ? `<span class="pfh-team"><img src="${esc(t.logos?.[0]?.href || '')}" alt="" onerror="this.remove()"><button class="linkbtn" data-hkteam="${esc(t.id)}" data-hkl="${esc(v.lg)}">${esc(t.displayName)}</button></span>` : '',
     number: a?.displayJersey, position: a?.position?.displayName,
     chips: a ? [a.age ? 'Age ' + a.age : '', a.displayHeight, a.displayWeight, a.hand?.displayValue ? (goalie ? 'Catches ' : 'Shoots ') + a.hand.displayValue.toLowerCase() : '', a.displayExperience, a.displayDraft ? 'Drafted ' + a.displayDraft : '', a.displayBirthPlace] : [],
+    // form for the line card when no line is posted: skaters' points from the game log (time on ice is not in minutes)
+    form: goalie ? null : flProfile.formFrom?.(v.log, 'PTS', 'points', (() => { const p = +sv(['points']), gp = +sv(['gamesPlayed']); return p >= 0 && gp > 0 ? p / gp : null })(), '-'),
     stats, caption: esc(season) });
 }
 function hkPlayerPane(v){
