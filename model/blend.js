@@ -72,11 +72,18 @@
   if (typeof window !== 'undefined' && window.document && typeof fetch === 'function' && !(typeof process !== 'undefined' && process.versions?.node))
     fetch('/model/params/stack.json').then(r => r.ok ? r.json() : null).then(setParams).catch(() => {});
 
-  // game models v2 (Prompt 8) are off unless fl.flag.modelV2 is set (localStorage 'fl.flag.modelV2' = '1', or
-  // ?modelV2=1 in the address): their changes could not be tested on real graded games (reports/game-models-v2.md)
-  const flagV2 = () => { try { return /[?&]modelV2=1\b/.test(root.location?.search || '') || root.localStorage?.getItem('fl.flag.modelV2') === '1' } catch { return false } };
+  // game models v2 (Prompt 8): every change is on with fl.flag.modelV2 (localStorage 'fl.flag.modelV2' = '1', or
+  // ?modelV2=1 in the address). Without it, only the changes named in model/params/flags.json are on.
+  // flagV2(name): one v2 change is on for everyone once the held-out backtest showed it lowers log loss AND Brier
+  // (model/params/flags.json, written by tools/heldout_v2.mjs). The manual flag still turns every v2 change on.
+  let FLAGS = {};
+  const setFlags = j => { FLAGS = j && j.flags && typeof j.flags === 'object' ? j.flags : {} };
+  const flagV2 = name => { try { if (/[?&]modelV2=1\b/.test(root.location?.search || '') || root.localStorage?.getItem('fl.flag.modelV2') === '1') return true } catch {}
+    return !!(name && FLAGS[name] === true) };
+  if (typeof window !== 'undefined' && window.document && typeof fetch === 'function' && !(typeof process !== 'undefined' && process.versions?.node))
+    fetch('/model/params/flags.json').then(r => r.ok ? r.json() : null).then(setFlags).catch(() => {});
 
-  const api = { VERSION, flagV2, stack, split, gapTag, fit, setParams, params, logit: lg, sig, present };
+  const api = { VERSION, flagV2, setFlags, flags: () => ({ ...FLAGS }), stack, split, gapTag, fit, setParams, params, logit: lg, sig, present };
   M.blend = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

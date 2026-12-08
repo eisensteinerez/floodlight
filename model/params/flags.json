@@ -1,0 +1,9 @@
+{
+ "about": "Game model v2 changes switched on for everyone because the held-out backtest (tools/heldout_v2.mjs, reports/heldout-v2.md) showed lower log loss AND Brier. fl.flag.modelV2 still turns every v2 change on for testing.",
+ "generated": null,
+ "flags": {
+  "soccerDC": false,
+  "cbbPrior": false,
+  "injuryPositions": false
+ }
+}
