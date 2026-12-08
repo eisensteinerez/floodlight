@@ -39,6 +39,8 @@ def _path():
 def setup(**deps):
     D.update(deps)
     RECORD.update(storage.load(_path(), {}))
+    if gradebook.migrate_all(RECORD, "game"):   # ledger schema 2 (gradebook.migrate_model_info): saved on the next write
+        _state["dirty"] = True
     if deps.get("loop", True):
         threading.Thread(target=_loop, daemon=True, name="record").start()
 
@@ -102,7 +104,7 @@ def log_kickoffs(now=None):
              "first": reads[0], "readings": reads, "locked": int(ko), "why_pick": [str(r)[:160] for r in (s.get("reasons") or [])[:6]]}
         e["market"] = _market_sides(s.get("market"))
         e["receipt"] = make_receipt(e)
-        e["modelInfo"] = model_info(s)
+        e["modelInfo"] = model_info(s, snaps[0])
         with _lock:
             RECORD[key] = e
             _state["dirty"] = True
@@ -120,14 +122,19 @@ def _side_prob(d, pick):
     return None
 
 
-def model_info(s):
+def model_info(s, first=None):
     """What the forecaster's model alone said about the graded pick (the last forecast before kick-off), the market's
-    no-vig chance from the same forecast and the number shown. The last forecast's market is also the closing price."""
+    no-vig chance from the same forecast and the number shown. The last forecast's market is also the closing price.
+    first: the first forecast published for the match; its three chances for the same side are the published_* ones."""
     pick, mk = s.get("pick"), s.get("market") or {}
+    f = first or s
+    fmk = f.get("market") or {}
     return gradebook.model_info(model_version=s.get("version"), model_prob=_side_prob(s.get("model"), pick), market_prob=_side_prob(mk, pick),
                                 market_provider=(mk.get("book") if isinstance(mk, dict) else None), market_at=s.get("at"),
                                 blended_prob=_side_prob(s.get("final"), pick), close_market_prob=_side_prob(mk, pick), close_at=s.get("at"),
-                                raw_prob=_side_prob(s.get("raw"), pick) if s.get("raw") else None)
+                                raw_prob=_side_prob(s.get("raw"), pick) if s.get("raw") else None,
+                                published_at=f.get("at"), published_model_prob=_side_prob(f.get("model"), pick),
+                                published_market_prob=_side_prob(fmk, pick), published_blended_prob=_side_prob(f.get("final"), pick))
 
 
 def make_receipt(e, backfilled=False):
@@ -342,7 +349,9 @@ def absorb(other):
         return 0
     with _lock:
         before = {k: (v.get("result"), len(v.get("readings") or [])) for k, v in RECORD.items()}
-        merged = gradebook.merge(RECORD, {k: v for k, v in other.items() if isinstance(v, dict) and v.get("ko")})
+        theirs = {k: v for k, v in other.items() if isinstance(v, dict) and v.get("ko")}
+        gradebook.migrate_all(theirs, "game")
+        merged = gradebook.merge(RECORD, theirs)
         RECORD.clear()
         RECORD.update(merged)
         changed = sum(1 for k, v in RECORD.items() if before.get(k) != (v.get("result"), len(v.get("readings") or [])))

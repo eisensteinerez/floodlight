@@ -47,7 +47,9 @@ def test_a_new_prop_keeps_model_market_blend_and_close_outside_its_receipt():
     e = list(PB.BOOK.values())[0]
     mi = e["modelInfo"]
     assert mi == {"model_version": "props-meter-1", "model_prob": 0.64, "market_prob": 0.52, "market_provider": "PrizePicks", "market_at": NOW - 60,
-                  "blended_prob": 0.64, "close_market_prob": 0.52, "close_at": NOW, "raw_prob": None}
+                  "blended_prob": 0.64, "close_market_prob": 0.52, "close_at": NOW, "raw_prob": None,
+                  # ledger schema 2: the same chances as published (a prop is published when it is first seen)
+                  "published_at": NOW - 60, "published_model_prob": 0.64, "published_market_prob": 0.52, "published_blended_prob": 0.64, "schema": 2}
     assert GB.receipt_ok(e["receipt"]) and not any(k in e["receipt"] for k in GB.MODEL_INFO_FIELDS + ("modelInfo",))
     # the receipt is the same one the code made before Prompt 6 for the same prop
     assert e["receipt"]["sha"] == PB.make_receipt(e["key"], {**prop(), "books": ["prizepicks"]}, e["first"])["sha"]
@@ -81,7 +83,8 @@ def test_a_locked_match_forecast_keeps_the_model_alone_and_the_market():
     R.log_kickoffs(now=NOW)
     e = R.RECORD["k1"]
     assert e["modelInfo"] == {"model_version": "soccer-server-1", "model_prob": 0.66, "market_prob": 0.53, "market_provider": "ESPN BET",
-                              "market_at": NOW - 1800, "blended_prob": 0.58, "close_market_prob": 0.53, "close_at": NOW - 1800, "raw_prob": None}
+                              "market_at": NOW - 1800, "blended_prob": 0.58, "close_market_prob": 0.53, "close_at": NOW - 1800, "raw_prob": None,
+                              "published_at": NOW - 1800, "published_model_prob": 0.66, "published_market_prob": 0.53, "published_blended_prob": 0.58, "schema": 2}
     assert GB.receipt_ok(e["receipt"])
     # football: the model and the market give pH
     R.RECORD.clear()
