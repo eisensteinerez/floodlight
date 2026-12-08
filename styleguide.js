@@ -15,6 +15,8 @@
   const sw = (name, v, note) => `<li class="sg-sw"><i style="background:var(${v})"></i><b>${esc(name)}</b><code>${esc(v)}</code>${note ? `<small>${esc(note)}</small>` : ''}</li>`;
   const sec = (id, title, sub, body) => `<section class="sg-sec" aria-labelledby="sg-${id}"><header class="sg-sh"><h2 id="sg-${id}">${esc(title)}</h2>${sub ? `<p>${sub}</p>` : ''}</header>${body}</section>`;
 
+  // who is signed in can arrive after the page drew (an open local build draws it at once): draw again when it does
+  document.addEventListener('fl:me', () => { const el = document.getElementById('pg-styleguide'); if (el && !el.hidden && el.querySelector('#sgRoot') && !admin()) render(el) });
   function render(el) {
     if (!admin()) {   // who is signed in can arrive a moment after the page: look again for a few seconds before saying no
       el.innerHTML = `<div class="kit sg"><h1 class="sg-h1">Styleguide</h1><p class="kit-meta" role="status">This page is for admins.</p></div>`;
