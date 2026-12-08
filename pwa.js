@@ -14,16 +14,25 @@
   }
   document.addEventListener('click', ev => { if (ev.target.closest?.('[data-install]')) { window.flShell?.closeMenu?.(); install() } });
   window.flApp = { canInstall: () => !!ask, install, standalone: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };
-  /* a deploy: the new service worker takes over and says so; the page offers a refresh instead of running old code.
-     Coming back to the tab asks the server whether there is a newer build (the browser compares sw.js). */
+  /* a deploy: the new service worker takes over and says so (or /api/version moves, soccer.js checkVersion). The page
+     then moves to the new build by itself at a safe moment: at once if the tab is in the background, otherwise on the
+     next change of page (the address carries the screen, so nothing is lost), never while someone is typing. "Refresh"
+     does it now. Before, the old code kept running until Refresh was pressed, so a merged change looked missing. */
+  let stale = false;
+  const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(button|checkbox|radio|submit|range)$/.test(a.type) && !!a.value)) };
+  const apply = () => { if (stale && !typing()) location.reload() };
   function updated() {
+    stale = true;
+    if (document.visibilityState === 'hidden') return apply();
     if (document.getElementById('updToast')) return;
     const box = document.getElementById('toasts') || document.body, t = document.createElement('div');
     t.className = 'toast'; t.id = 'updToast'; t.setAttribute('role', 'status');
-    t.innerHTML = '<span>New version ready.</span><button type="button" class="btn" style="padding:6px 12px;font-size:12px">Refresh</button>';
+    t.innerHTML = '<span>New version ready. It opens when you change page.</span><button type="button" class="btn" style="padding:6px 12px;font-size:12px;min-height:44px" data-act="reload">Refresh</button>';
     t.querySelector('button').addEventListener('click', () => location.reload());
     box.appendChild(t);
   }
+  addEventListener('hashchange', apply);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') apply() });
   window.flApp.updated = updated;
   const sw = navigator.serviceWorker;
   if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated() });
