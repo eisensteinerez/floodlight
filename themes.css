@@ -1274,19 +1274,16 @@ a.kit-chip{text-decoration:none}
 :root[data-theme="floodlight"] .top:has(.tb-row2:not([hidden])) .top-in{padding-bottom:0}
 :root[data-theme="floodlight"] .tb-brand b{font-size:19px;font-weight:700}
 :root[data-theme="floodlight"] .tb-dot{width:9px;height:9px;box-shadow:0 0 0 3px color-mix(in oklab,var(--accent-fill) 22%,transparent),0 0 14px color-mix(in oklab,var(--accent-fill) 60%,transparent)}
-:root[data-theme="floodlight"] .tbn{height:40px;padding:0 14px;font-size:14px;font-weight:550;transition:background-color var(--t-fast) ease,color var(--t-fast) ease}
+:root[data-theme="floodlight"] .tbn{padding:0 14px;font-size:14px;font-weight:550;transition:background-color var(--t-fast) ease,color var(--t-fast) ease}
 :root[data-theme="floodlight"] .tbn.on{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
-:root[data-theme="floodlight"] .tb-members,:root[data-theme="floodlight"] .tb-ic{height:40px;background:transparent}
-:root[data-theme="floodlight"] .tb-ic{width:40px}
+:root[data-theme="floodlight"] .tb-members,:root[data-theme="floodlight"] .tb-ic{background:transparent}
 :root[data-theme="floodlight"] .tb-members{padding:0 16px;font-size:14px}
 :root[data-theme="floodlight"] .tb-members:hover,:root[data-theme="floodlight"] .tb-ic:hover{background:var(--surface-2)}
 :root[data-theme="floodlight"] :is(.tb-members.on,.tb-dots[aria-expanded="true"]){background:var(--pill-bg)}
 :root[data-theme="floodlight"] .top .search{position:relative}
-:root[data-theme="floodlight"] .search input{height:40px;border-radius:var(--r-ctl);background:var(--surface);border-color:var(--border);padding:0 64px 0 40px;font-size:14px;transition:border-color var(--t-fast) ease,background-color var(--t-fast) ease}
+:root[data-theme="floodlight"] .search input{border-radius:var(--r-ctl);background:var(--surface);border-color:var(--border);padding:0 64px 0 40px;font-size:14px;transition:border-color var(--t-fast) ease,background-color var(--t-fast) ease}
 :root[data-theme="floodlight"] .search input:hover{border-color:var(--border-2)}
 :root[data-theme="floodlight"] .search input:focus{background:var(--surface-2);border-color:var(--border-2)}
-:root[data-theme="floodlight"] .search svg{left:14px;top:11px}
-:root[data-theme="floodlight"] .sresults{top:48px}
 /* sport tabs: pills, the open sport in white */
 :root[data-theme="floodlight"] .tbs{height:36px;padding:0 14px;background:transparent;font-size:13.5px;font-weight:550;transition:border-color var(--t-fast) ease,color var(--t-fast) ease,background-color var(--t-fast) ease}
 :root[data-theme="floodlight"] .tbs:hover{background:var(--surface-2)}
@@ -1294,10 +1291,20 @@ a.kit-chip{text-decoration:none}
 :root[data-theme="floodlight"] .sync{font-size:12px}
 /* the score strip */
 :root[data-theme="floodlight"] .ticker{margin-top:12px}
-:root[data-theme="floodlight"] .tk{min-height:40px;border-radius:var(--r-ctl);background:var(--surface);font-size:13px;transition:border-color var(--t-fast) ease,transform var(--t-fast) ease}
+:root[data-theme="floodlight"] .tk{border-radius:var(--r-ctl);background:var(--surface);font-size:13px;transition:border-color var(--t-fast) ease,transform var(--t-fast) ease}
 :root[data-theme="floodlight"] .tk:hover{border-color:var(--border-2);transform:translateY(-1px)}
 :root[data-theme="floodlight"] .tk .s{font-size:15px}
 :root[data-theme="floodlight"] .tk img,:root[data-theme="floodlight"] .tk .fl-mono{width:18px;height:18px}
+
+/* with a mouse on a wide screen the bar's controls are 40 px; on touch they keep 44 */
+@media (min-width:821px) and (pointer:fine){
+  :root[data-theme="floodlight"] :is(.tbn,.tb-members,.tb-ic){height:40px}
+  :root[data-theme="floodlight"] .tb-ic{width:40px}
+  :root[data-theme="floodlight"] .tk{min-height:40px}
+  :root[data-theme="floodlight"] .search input{height:40px}
+  :root[data-theme="floodlight"] .search svg{left:14px;top:11px}
+  :root[data-theme="floodlight"] .sresults{top:48px}
+}
 
 /* the ⌘K hint in the search box (shell.js writes Ctrl K on Windows and Linux) */
 .kbd-k{display:none}
