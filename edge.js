@@ -27,7 +27,10 @@
     const Jo = read('over'); if (!Jo) return null;
     const side = Jo.p > .5 ? 'over' : Jo.p < .5 ? 'under' : (r.side === 'under' ? 'under' : 'over'), J = side === 'over' ? Jo : read('under');
     const market = mOver == null ? null : side === 'over' ? mOver : 1 - mOver;
-    const ours = J.p, over = side === 'over';
+    // the calibration layer (model/calibrate.js): the side's chance through the map fitted for this sport and stat on
+    // graded picks, if one beat the raw chances on held-out picks; otherwise it is the meter's number unchanged
+    const CAL = window.flModel?.calibrate, cal = CAL ? CAL.pickSide(CAL.params(), `prop:${sport}:${r.k}`, J.p, J.n) : { p: J.p, method: null };
+    const ours = cal.p, over = side === 'over';
     // reasons, counted from the same games the reading uses
     const hits = n => { const gs = games.filter(g => g.v != null).slice(0, n).filter(g => g.v !== r.line); return gs.length ? { n: gs.length, hit: gs.filter(g => over ? g.v > r.line : g.v < r.line).length } : null };
     const h5 = hits(5), h10 = hits(10), h20 = hits(20), rate = h => h ? h.hit / h.n : null;
@@ -45,7 +48,7 @@
       books: r.books || [], l5: rate(h5), l10: rate(h10), l20: rate(h20), h10, avg: S ? S.avg : r.avg, smp: S, mu: J.mu, sd: J.sd,
       games: games.slice(0, 60), offers: r.offers || [], neff: J.neff,   // the games and prices behind the reading, for the evidence panel   // mu and sd: what the reading expects, used to follow the pick live
       // v2 only (undefined with v1): the push chance at a whole-number line, the range for our chance, the top 3 factors
-      pPush: J.p_push, range: J.interval, drivers: J.drivers, calibrated: J.calibrated, modelVersion: window.flMeter?.VERSION,
+      pPush: J.p_push, range: J.interval, drivers: J.drivers, calibrated: J.calibrated, modelVersion: (window.flMeter?.VERSION || '') + (CAL && cal.method ? CAL.versionTag(cal) : ''), raw: cal.method ? J.p : null,
       // the verified market service's record (markets.py): ids, status, the provider's real read time, the game it belongs to
       ...mrec(r),
       // running hot: the one rule (market.js hotRead), on this pick's own side and line, the same games every page reads
