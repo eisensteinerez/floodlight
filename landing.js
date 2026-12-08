@@ -21,17 +21,20 @@
   const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2 };
   const fmt1 = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, '');
   function hits(line, n) { const g = GAMES.slice(-n); return g.filter(x => x > line).length }
+  /* the same hit-rate tones as flKit.tone (kit.js is not in the landing bundle, so the five steps are repeated here) */
+  const tone = r => r >= .7 ? 'is-hit2' : r >= .55 ? 'is-hit' : r > .45 ? 'is-even' : r > .3 ? 'is-miss' : 'is-miss2';
   function example() {
     return `<figure class="lp-ex" aria-labelledby="lpExCap">
-      <div class="lp-ex-top"><div><b>Sample guard</b><span>Points, last 20 games</span></div><span class="lp-tag">Sample data</span></div>
+      <div class="lp-ex-top"><span class="lp-ex-av" aria-hidden="true">SG</span><div><b>Sample guard</b><span>Points, last 20 games</span></div><span class="kit-tag lp-ex-tag">Sample data</span></div>
       <div class="lp-bars" id="lpBars" style="--at:${(24.5 / TOP * 100).toFixed(2)}%" aria-hidden="true">
         ${GAMES.map((v, i) => `<i style="--h:${(v / TOP * 100).toFixed(2)}%;--d:${i * 18}ms" data-v="${v}"></i>`).join('')}
         <span class="lp-line"><em id="lpLineTag">24.5</em></span>
       </div>
+      <ul class="kit-gl-key lp-key" aria-hidden="true"><li><i class="o"></i>Cleared the line</li><li><i class="u"></i>Fell short</li><li><i class="l"></i>The line</li></ul>
       <label class="lp-slide" for="lpLine"><span>Move the line</span>
         <input type="range" id="lpLine" min="16.5" max="33.5" step="1" value="24.5" aria-valuetext="Line 24.5 points"></label>
       <dl class="lp-rates" id="lpRates"></dl>
-      <figcaption id="lpExCap" class="lp-cap">Filled bars cleared the line, outlined bars fell short. This is how the Lab shows every player, team and stat.</figcaption>
+      <figcaption id="lpExCap" class="lp-cap">Solid bars cleared the line, outlined bars fell short. The Lab shows every player, team and stat this way.</figcaption>
       <p class="sr-only" role="status" aria-live="polite" id="lpSay"></p>
     </figure>`;
   }
@@ -41,8 +44,8 @@
     document.getElementById('lpLineTag').textContent = line;
     bars.querySelectorAll('i').forEach(b => b.classList.toggle('ov', +b.dataset.v > line));
     const rows = [['Last 5', hits(line, 5), 5], ['Last 10', hits(line, 10), 10], ['Last 20', hits(line, 20), 20]];
-    rates.innerHTML = rows.map(([k, h, n]) => `<div><dt>${k}</dt><dd><b>${h} of ${n}</b><small>${Math.round(h / n * 100)}%</small></dd></div>`).join('')
-      + `<div><dt>Average</dt><dd><b>${fmt1(avg(GAMES))}</b><small>median ${fmt1(med(GAMES))}</small></dd></div>`;
+    rates.innerHTML = rows.map(([k, h, n]) => `<div class="${tone(h / n)}"><dt>${k}</dt><dd><b>${Math.round(h / n * 100)}%</b><small>${h} of ${n}</small></dd></div>`).join('')
+      + `<div class="is-avg"><dt>Average</dt><dd><b>${fmt1(avg(GAMES))}</b><small>median ${fmt1(med(GAMES))}</small></dd></div>`;
     return rows;
   }
 
@@ -51,14 +54,13 @@
     lab: `<div class="lp-shot lp-split" aria-hidden="true">
         <div class="lp-shot-h"><b>Sample guard</b><span>Over 24.5 points</span></div>
         <table><thead><tr><th>Split</th><th>Record</th><th>Avg</th></tr></thead><tbody>
-          <tr><td>Last 5</td><td>3 of 5</td><td>25.8</td></tr><tr><td>Last 10</td><td>6 of 10</td><td>25.2</td></tr>
-          <tr><td>This season</td><td>11 of 20</td><td>25.3</td></tr><tr><td>Home</td><td>6 of 10</td><td>26.1</td></tr>
-          <tr><td>Away</td><td>5 of 10</td><td>24.5</td></tr><tr><td>Against tonight’s opponent</td><td>2 of 3</td><td>27.0</td></tr></tbody></table></div>`,
+          ${[['Last 5', 3, 5, '25.8'], ['Last 10', 6, 10, '25.2'], ['This season', 11, 20, '25.3'], ['Home', 6, 10, '26.1'], ['Away', 5, 10, '24.5'], ['Against tonight’s opponent', 2, 3, '27.0']]
+            .map(([k, h, n, a]) => `<tr><td>${k}</td><td><span class="kit-tag ${tone(h / n)}">${Math.round(h / n * 100)}%</span> ${h} of ${n}</td><td>${a}</td></tr>`).join('')}</tbody></table></div>`,
     predictions: `<div class="lp-shot lp-receipt" aria-hidden="true">
-        <div class="lp-shot-h"><b>Prediction receipt</b><span class="lp-tag">Example</span></div>
+        <div class="lp-shot-h"><b>Prediction receipt</b><span class="kit-tag">Example</span></div>
         <dl><div><dt>Pick</dt><dd>Sample guard over 24.5 points</dd></div><div><dt>Game</dt><dd>Harbor at Summit, 7:30 PM</dd></div>
           <div><dt>Line and price when published</dt><dd>24.5 at −110</dd></div><div><dt>Published</dt><dd>4:12 PM, locked 5 minutes before the start</dd></div>
-          <div><dt>Result</dt><dd><span class="lp-res">Hit</span> 27 points, graded from the official box score</dd></div>
+          <div><dt>Result</dt><dd><span class="kit-tag is-hit">Hit</span> 27 points, graded from the official box score</dd></div>
           <div><dt>Closing line</dt><dd>25.5</dd></div></dl></div>`,
     live: `<div class="lp-shot lp-live" aria-hidden="true">
         <div class="lp-shot-h"><b>Tonight</b><span>3 live</span></div>
@@ -121,7 +123,7 @@
     const won = r ? r.won : (c.won || 0), lost = r ? r.lost : (c.lost || 0), n = won + lost;
     const id = `lpRec-${key}`, t = R ? R.tier(n) : n < 25 ? 'early' : n < 100 ? 'small' : 'full';
     let body;
-    if (t === 'early') body = `<p class="lp-rec-tier">Early results</p><p>${n ? `${n} graded so far.` : 'None graded yet.'} A hit rate is published from 25 graded.</p>`;
+    if (t === 'early') body = `<p class="lp-rec-tier"><span class="kit-tag">Early results</span></p><p>${n ? `${n} graded so far.` : 'None graded yet.'} A hit rate is published from 25 graded.</p>`;
     else {
       const iv = R && R.wilson(won, n), pc = v => `${Math.round(v * 100)}%`;
       let base = '';
@@ -131,17 +133,24 @@
           : f.n < 25 ? `Always picking the market favourite: – (${f.n} of these games had a saved market price; shown from 25)`
           : `Always picking the market favourite: ${pc(f.won / f.n)} over the ${f.n} of these games with a saved market price`;
       } else base = r && r.breakEven != null ? `Break-even at the saved prices: ${(r.breakEven * 100).toFixed(1)}% (${r.priced} priced)` : 'Break-even: – (no price was saved for these props)';
-      body = `<p class="lp-rec-tier">${t === 'small' ? 'Small sample' : 'Results'}</p>
+      body = `<p class="lp-rec-tier"><span class="kit-tag">${t === 'small' ? 'Small sample' : 'Results'}</span></p>
         <dl class="lp-recnums"><div><dt>Hits</dt><dd>${won}</dd></div><div><dt>Misses</dt><dd>${lost}</dd></div><div><dt>Hit rate</dt><dd>${pc(won / n)}</dd></div></dl>
         <ul class="lp-recbase">${iv ? `<li>With ${n} graded, the hit rate is likely between ${pc(iv[0])} and ${pc(iv[1])}.</li>` : ''}<li>${esc(base)}</li></ul>
         ${t === 'small' ? '<p class="lp-rec-note">A small sample: expect this to move a lot. Full reporting starts at 100.</p>' : ''}`;
     }
     return `<article class="lp-rec-k" aria-labelledby="${id}" data-rec="${key}" data-n="${n}"><h3 class="lp-rec-h" id="${id}">${name}</h3><p class="lp-rec-what">${line}</p>${body}</article>`;
   }
+  /* U2: "Loading" sits in a small status line; after 12 seconds it turns into a slow state with Try again */
+  const REC_SLOW = 12000;
   async function loadRecord() {
     const box = document.getElementById('lpRecord'); if (!box) return;
+    const run = (L.rec = (L.rec || 0) + 1);
+    box.removeAttribute('data-slow'); box.innerHTML = '<p class="lb lp-rec-wait" role="status">Loading the record…</p>';
+    const slow = setTimeout(() => { if (run !== L.rec) return; box.dataset.slow = '1';
+      box.innerHTML = '<div class="lp-rec-slow"><p role="status">The record is taking longer than usual to load.</p><button type="button" class="bt ghost sm" data-lp="record">Try again</button></div>' }, REC_SLOW);
     let s;
     try { const r = await fetch('/api/grading/status', { credentials: 'same-origin' }); if (!r.ok) throw 0; s = await r.json() } catch { s = null }
+    clearTimeout(slow); if (run !== L.rec) return;
     if (!s) { box.innerHTML = `<p class="lp-rec-empty">The pick record couldn’t be loaded just now. It is public to members in Pick history.</p>`; return }
     const sum = k => (s.matches?.[k] || 0) + (s.props?.[k] || 0);
     const push = sum('push'), voided = sum('void'), waiting = sum('published') + sum('locked') + sum('started') + sum('pending');
@@ -172,7 +181,7 @@
         <section class="lp-hero" aria-labelledby="lpH1">
           <div class="lp-hero-t">
             <h1 id="lpH1">Research every game in one place.</h1>
-            <p class="lp-lead">Compare player lines, explore recent performance, follow injuries and line movement, and track every prediction from publication to final result.</p>
+            <p class="lp-lead">Check any player line against every recent game, compare the books, and follow injuries and line moves. Every prediction is locked before the start and graded in public, misses included.</p>
             <div class="lp-cta"><button type="button" class="bt" data-g="signup" data-lp-where="hero">Try Floodlight free</button><a class="bt ghost" href="#lpHow" data-lp-where="how">See how it works</a></div>
             <p class="lp-fine">Free to start, no card needed. For adults 21 and over.</p>
             <p class="lp-sports">Soccer, NFL, NBA, WNBA, MLB, NHL, college sports, tennis, UFC and boxing</p>
@@ -187,11 +196,11 @@
           <div class="lp-trust-t"><h2 id="lpTrustH">A track record you can check</h2>
             <p>Floodlight publishes its own record. Predictions are locked before the start, graded from official results, and never quietly removed. We only publish a hit rate once enough predictions are graded to mean something.</p>
             <ul class="lp-rules"><li>Under 25 graded: early results only</li><li>25 to 99 graded: shown with a small-sample warning</li><li>100 or more: full reporting by sport, market and confidence</li></ul></div>
-          <div class="lp-rec" id="lpRecord" aria-live="polite"><p class="lb">Loading the record…</p></div>
+          <div class="lp-rec" id="lpRecord" aria-live="polite"><p class="lb lp-rec-wait" role="status">Loading the record…</p></div>
         </section>
         <section class="lp-price" id="lpPrice" aria-labelledby="lpPriceH" tabindex="-1">
           <h2 id="lpPriceH">Plans and pricing</h2>
-          <div id="lpPlans"><p class="lb">Loading plans…</p></div>
+          <div id="lpPlans"><p class="lb" role="status">Loading plans…</p></div>
         </section>
         <section class="lp-faq" aria-labelledby="lpFaqH">
           <h2 id="lpFaqH">Questions</h2>
@@ -257,6 +266,7 @@
       const a = ev.target.closest?.('[data-lp]')?.dataset.lp;
       if (a === 'close') return close();
       if (a === 'help') return help();
+      if (a === 'record') return loadRecord();
       const jump = ev.target.closest?.('a[href^="#lp"]');
       if (jump) { const t = document.querySelector(jump.getAttribute('href')); if (t) { ev.preventDefault(); t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }) } }
     });

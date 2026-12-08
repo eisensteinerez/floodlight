@@ -1183,7 +1183,7 @@ html.own-bar-on body{padding-bottom:76px}
 
 /* small pieces */
 .kit-tag{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:var(--k-r-xs);background:var(--k-neutral-bg);color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font)}
-.kit-tag.is-hit{background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-tag.is-miss{background:var(--k-miss-bg);color:var(--k-miss-ink)}
+.kit-tag:is(.is-hit,.is-hit2){background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-tag:is(.is-miss,.is-miss2){background:var(--k-miss-bg);color:var(--k-miss-ink)}
 .kit-grade{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--k-r-sm);font:var(--k-w-fig) var(--k-fs-md)/1 var(--k-font);background:var(--k-neutral-bg);color:var(--k-ink)}
 .kit-grade.g-A{background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-grade.g-D{background:var(--k-miss-bg);color:var(--k-miss-ink)}
 .kit-fig{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
@@ -1222,3 +1222,29 @@ a.kit-chip{text-decoration:none}
 .kit-bar-v small{display:block;margin:2px 0 0;font-size:var(--k-fs-2xs);text-align:right}
 @container (max-width:520px){.kit-slide{grid-template-columns:1fr auto}.kit-slide input[type=range]{grid-column:1/-1;grid-row:2}}
 .kit-ll,.kit-gl{container-type:inline-size}
+/* ---------- calibration (kit.js flKit.reliability, flKit.calGap): the reliability diagram and the gap ----------
+   Recessive grid and axes, the dashed diagonal as the reference, one accent hue for the dots (a single series, so no
+   legend), a hairline stem from each dot to the diagonal for its gap, hollow dots under 10 picks. */
+.kit-rel{margin:var(--k-2) 0 0;max-width:560px;display:grid;gap:var(--k-2)}
+.kit-rel-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
+.kit-rel-svg .rel-grid{stroke:var(--k-hair);stroke-width:1}
+.kit-rel-svg .rel-diag{stroke:var(--k-ink-3);stroke-width:1.5;stroke-dasharray:4 4}
+.kit-rel-svg .rel-t{fill:var(--k-ink-3);font-size:10px;font-weight:var(--k-w-reg)}
+.kit-rel-svg .rel-ax{fill:var(--k-ink-2);font-size:10px;font-weight:var(--k-w-strong)}
+.kit-rel-svg .rel-n{fill:var(--k-ink);font-size:10px;font-weight:var(--k-w-strong)}
+.kit-rel-svg .rel-stem{stroke:var(--k-ink-3);stroke-width:2;stroke-linecap:round}
+.kit-rel-svg .rel-c{fill:var(--k-accent);stroke:var(--k-surface);stroke-width:2;transition:stroke var(--k-t1) var(--k-ease)}
+.kit-rel-svg .rel-dot.few .rel-c{fill:none;stroke:var(--k-accent);stroke-width:2}
+.kit-rel-svg .rel-hit{fill:transparent}
+.kit-rel-svg .rel-dot{outline:none;cursor:default}
+.kit-rel-svg .rel-dot:focus-visible .rel-c,.kit-rel-svg .rel-dot:hover .rel-c{stroke:var(--k-ink);stroke-width:3}
+.kit-rel-svg .rel-dot:hover .rel-stem,.kit-rel-svg .rel-dot:focus-visible .rel-stem{stroke:var(--k-ink)}
+.kit-rel figcaption{max-width:72ch}
+.kit-cal{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--k-3);margin:var(--k-3) 0 0}
+.kit-cal-t{display:grid;gap:var(--k-1);align-content:start;padding:var(--k-4);border-radius:var(--k-r-md);background:var(--k-sunken);box-shadow:var(--k-e1)}
+.kit-cal-t b{font:var(--k-w-fig) var(--k-fs-2xl)/var(--k-lh-tight) var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-cal-t small{font:var(--k-w-reg) var(--k-fs-sm)/var(--k-lh-snug) var(--k-font);color:var(--k-ink-2)}
+.kit-cal-t.is-over,.kit-cal-t.is-under,.kit-cal-t.is-ok{border-left:3px solid var(--k-ink-3)}
+.kit-cal-t.is-over{border-left-color:var(--k-miss)}.kit-cal-t.is-ok{border-left-color:var(--k-hit)}
+.kit-cal-t.is-over b,.kit-cal-t.is-under b,.kit-cal-t.is-ok b{font-size:var(--k-fs-lg)}
+@media (forced-colors:active){.kit-rel-svg .rel-c{fill:CanvasText;stroke:Canvas}.kit-rel-svg .rel-dot.few .rel-c{fill:none;stroke:CanvasText}.kit-rel-svg .rel-dot:focus-visible .rel-c{stroke:Highlight}.kit-rel-svg .rel-stem{stroke:CanvasText}}

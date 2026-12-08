@@ -9,6 +9,8 @@
      ml          the Kalshi moneyline { home: { p }, draw: { p }, away: { p } } or null
    -> { lh, la, model, market, final, pick, top, conf, score, o25, btts, likely, fh, fa, mu, version }
    sharedTable(tables, homeId, awayId, skip): a cup match's stand-in table, the one league table both teams play in.
+   recentRow(events, teamId, n): a team's own record over its last n finished matches in all competitions (ESPN's team
+     schedule), shaped like a table row, for a match with no usable table. Lower confidence; see the note above it.
    Goals: a Poisson grid 0-8 per side on attack x defence rates shrunk toward the league mean (SHRINK games of
    average), home and away edges, form, then lineups (or a count of absentees), then a 60/40 blend with the market. */
 (function (root) {
@@ -99,7 +101,35 @@
     }
     return null;
   }
-  const api = { VERSION, VERSION2, C, formPts, model, whatIf, dcGrid, tau, sharedTable };
+  /* No usable table at all (it failed to load, a side is missing from it, or a cup whose teams share no loaded table):
+     each side's own last RECENT_N finished matches in all competitions, from ESPN's team schedule, the feed the team
+     page already reads. Goals for and against and the results are counted as they happened; nothing is added or
+     guessed. Under RECENT_MIN matches gives null and the card keeps saying not enough data. These numbers are not
+     adjusted for the level of the opposition, so a prediction built on them is labelled lower confidence (soccer.js).
+     events: ESPN schedule events; teamId: ESPN team id; skipId: the match being predicted (never counted).
+     -> { gp, gf, ga, w, d, l, pts, league, from: 'recent' } or null. Behind fl.flag.modelV2 (soccer.js). */
+  const RECENT_N = 10, RECENT_MIN = 5;
+  const CUPLIKE = /^(uefa|conmebol|concacaf|fifa|caf|afc|club)\.|cup|copa|pokal|coppa|\.fa$|charity|shield|super/;
+  function recentRow(events, teamId, skipId, n = RECENT_N, min = RECENT_MIN) {
+    if (teamId == null) return null;
+    const id = String(teamId), sc = x => +(x && typeof x.score === 'object' ? x.score?.value ?? x.score?.displayValue : x?.score);
+    const done = (events || []).filter(e => String(e?.id) !== String(skipId) && e?.competitions?.[0]?.status?.type?.completed)
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+    const r = { gp: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0, pts: 0, from: 'recent' }, lg = {};
+    for (const e of done) {
+      if (r.gp >= n) break;
+      const cs = e.competitions[0].competitors || [], me = cs.find(c => String(c.team?.id ?? c.id) === id), op = cs.find(c => c !== me);
+      if (!me || !op) continue;
+      const a = sc(me), b = sc(op); if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      r.gp++; r.gf += a; r.ga += b;
+      if (a > b) { r.w++; r.pts += 3 } else if (a < b) r.l++; else { r.d++; r.pts++ }   // a shootout counts as the draw it was
+      const sl = e.league?.slug; if (sl && !CUPLIKE.test(sl)) lg[sl] = (lg[sl] || 0) + 1;
+    }
+    if (r.gp < min) return null;
+    r.league = Object.entries(lg).sort((x, y) => y[1] - x[1])[0]?.[0] || null;
+    return r;
+  }
+  const api = { VERSION, VERSION2, C, formPts, model, whatIf, dcGrid, tau, sharedTable, recentRow, RECENT_N, RECENT_MIN };
   M.soccer = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,6 +2,39 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.14 · 8 December 2026
+
+The signed-out landing page moves to design system v2: the hero example reads like the prop card (hit and miss bars, the line colour, toned Last 5/10/20 tiles) and the headline is shorter.
+The four features sit in a two by two grid; the record's tiers are kit tags and its loading turns into a slow state with Try again after 12 seconds.
+Fixes: the header's "Try it free" fits a 390 px phone, plan prices lose a stray 90 px gap, Home's top plays fit 320 px, and Chrono draws the line in ink.
+
+Pull requests: [#116](https://github.com/eisensteinerez/floodlight/pull/116)
+
+Before: [landing-1280-before.png](docs/releases/v1.14/landing-1280-before.png), [landing-1280-full-before.png](docs/releases/v1.14/landing-1280-full-before.png), [landing-390-before.png](docs/releases/v1.14/landing-390-before.png)
+
+After: [landing-1280-after.png](docs/releases/v1.14/landing-1280-after.png), [landing-1280-full-after.png](docs/releases/v1.14/landing-1280-full-after.png), [landing-390-after.png](docs/releases/v1.14/landing-390-after.png)
+
+## v1.13 · 8 December 2026
+
+A soccer match with no usable league table (Atlético Madrid v Tenerife in the Copa del Rey) can now predict from each side's own last 10 results in all competitions.
+It is labelled "Lower confidence" and says the numbers are not adjusted for the level of opposition.
+With fewer than 5 results a side it still says not enough data. Switched on only with game models v2.
+
+Pull requests: [#114](https://github.com/eisensteinerez/floodlight/pull/114)
+
+After: [r2-lower-confidence-1280-after.png](docs/releases/v1.13/r2-lower-confidence-1280-after.png), [r2-lower-confidence-390-after.png](docs/releases/v1.13/r2-lower-confidence-390-after.png)
+
+## v1.12 · 8 December 2026
+
+The track record's calibration section now shows a reliability diagram with a gap stem from each dot to the diagonal.
+Three tiles above it give the overall calibration gap, the average gap per range, and a verdict decided by the 95% range.
+The pick history's two-records card adds a calibration gap line once 25 picks are graded.
+Both are kit components, shown on the styleguide page.
+
+Pull requests: [#113](https://github.com/eisensteinerez/floodlight/pull/113)
+
+After: [r4-calibration-1440-after.png](docs/releases/v1.12/r4-calibration-1440-after.png), [r4-calibration-390-after.png](docs/releases/v1.12/r4-calibration-390-after.png), [r4-styleguide-calibration-1440-after.png](docs/releases/v1.12/r4-styleguide-calibration-1440-after.png)
+
 ## v1.11 · 8 December 2026
 
 Every new pick, game or player prop, now saves three chances from the moment it is published: the model's own, the
