@@ -30,6 +30,67 @@
     : `<p class="hs-tier small" role="note"><b>Limited sample.</b> ${n} graded picks. ${short ? 'Figures can swing a lot until 100.' : 'These figures can swing a lot until 100 picks are graded; read them as a first look, not a track record.'}</p>`;
   // nothing graded yet, in the words the spec fixes: never a hit rate, never a failure
   const zeroNote = waiting => `<p class="hs-tier early" role="status"><b>No graded picks yet.</b> ${waiting} ${waiting === 1 ? 'prediction is' : 'predictions are'} currently locked. Results will appear after ${waiting === 1 ? 'its game finishes' : 'their games finish'}.</p>`;
+  /* ---------- what each number covers, and how far the actual rate can be from the expected one ----------
+     Wilson 95% interval for k hits in n graded: the range the true hit rate is likely in, given this many picks. */
+  function wilson(k, n, z = 1.96) {
+    if (!n) return null; const p = k / n, z2 = z * z, d = 1 + z2 / n, c = (p + z2 / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / d;
+    return [Math.max(0, c - h), Math.min(1, c + h)];
+  }
+  // the chip: computed from the interval, never written by hand. "near its edge" = inside, within a fifth of the width of a bound
+  function verdict(said, iv) {
+    if (said == null || !iv) return null; const [lo, hi] = iv, w = hi - lo;
+    if (said > hi) return { k: 'below', t: 'Below expectation' };
+    if (said < lo) return { k: 'above', t: 'Above expectation' };
+    return { k: 'within', t: Math.min(said - lo, hi - said) < w / 5 ? 'Within the expected range, near its edge' : 'Within the expected range' };
+  }
+  const nPicks = n => `${n} ${n === 1 ? 'pick' : 'picks'}`;
+  // which picks each headline number covers: the hit rate counts every graded pick, units and ROI only the priced ones
+  function basis(S) {
+    const lines = [S.staked === S.n ? `Hit rate, units and ROI cover all ${nPicks(S.n)} graded.`
+      : S.staked ? `Hit rate covers all ${S.n} graded picks. Units and ROI cover the ${nPicks(S.staked)} that had a saved price.`
+      : `Hit rate covers all ${S.n} graded picks. None had a saved price, so units and ROI are not tracked.`];
+    if (S.staked && S.staked < S.n) lines.push(`Priced picks only: ${S.stakedWon}–${S.staked - S.stakedWon} (${pct(S.stakedWon / S.staked)}%).`);
+    return `<div class="hs-basis">${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
+  }
+  // "We expected 71% … Actual: 63% (84 of 133) … likely between 55% and 71%", with the chip; only from the 25-pick tier
+  function expectation(S) {
+    if (S.n < EARLY || S.said == null) return '';
+    const iv = wilson(S.won, S.n), v = verdict(S.said, iv);
+    return `<div class="hs-exp"><p>We expected <b class="num">${pct(S.said)}%</b> (the average chance we gave these picks). Actual: <b class="num">${pct(S.rate)}%</b> (${S.won} of ${S.n}). With this many picks the actual rate is likely between <span class="num">${pct(iv[0])}%</span> and <span class="num">${pct(iv[1])}%</span>.</p>
+      ${v ? `<span class="hs-chip ${v.k}" data-verdict="${v.k}">${ic(v.k === 'within' ? 'check' : 'help', 14)}${esc(v.t)}</span>` : ''}</div>`;
+  }
+  /* The reliability chart: one dot per probability range, at (the chance we gave on average, the share that won).
+     The diagonal is perfect calibration. Dot area follows the number of picks; under 10 picks a dot is hollow and says
+     "too few". Plain SVG in token colours; every dot takes focus and has its sentence; the table stays under it. */
+  const CAL_MIN = 10;
+  function relChart(bs, id) {
+    const xs = bs.filter(b => b.n), lowest = xs.some(b => b.said < 0.5) ? 0.3 : 0.5;
+    if (!xs.length) return '';
+    const W = 320, H = 248, L = 40, R = 14, T = 30, B = 40, x = v => L + (v - lowest) / (1 - lowest) * (W - L - R), y = v => T + (1 - v) * (H - T - B);
+    const maxN = Math.max(...xs.map(b => b.n)), rad = n => 5 + 9 * Math.sqrt(n / maxN);
+    const ticksX = [], ticksY = [0, 0.25, 0.5, 0.75, 1]; for (let v = lowest; v <= 1.0001; v += 0.1) ticksX.push(+v.toFixed(1));
+    const say = b => `${b.label}: we said ${pct(b.said)}% on average, ${b.n >= CAL_MIN ? `${pct(b.rate)}% won` : `${b.won} of ${b.n} won, too few to rate`}, ${nPicks(b.n)}.`;
+    const ok = xs.filter(b => b.n >= CAL_MIN), big = ok.slice().sort((a, b) => b.n - a.n)[0];
+    const cap = big ? `Our ${big.label.replace('%', '')}% picks won ${pct(big.rate)}% (n = ${big.n}). Dots below the line mean we were too confident; dots above it, too cautious.`
+      : `No range has ${CAL_MIN} graded picks yet, so every dot is hollow. Dots below the line mean we were too confident.`;
+    return `<figure class="rel" aria-labelledby="${id}-cap">
+      <svg class="rel-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Reliability chart: the chance we gave against the share that won">
+        ${ticksY.map(v => `<line class="rel-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="rel-t" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${pct(v)}%</text>`).join('')}
+        ${ticksX.map(v => `<text class="rel-t" x="${x(v)}" y="${H - B + 16}" text-anchor="middle">${pct(v)}%</text>`).join('')}
+        <text class="rel-ax" x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Chance we gave</text>
+        <text class="rel-ax" transform="translate(11 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Share that won</text>
+        <line class="rel-diag" x1="${x(lowest)}" y1="${y(lowest)}" x2="${x(1)}" y2="${y(1)}"/><text class="rel-t rel-dl" x="${x(0.97)}" y="${y(0.97) - 8}" text-anchor="end">Perfect</text>
+        ${xs.map(b => { const cx = x(b.said), cy = y(b.rate), r = rad(b.n), few = b.n < CAL_MIN;
+          return `<g class="rel-dot${few ? ' few' : ''}" tabindex="0" role="img" aria-label="${esc(say(b))}" data-n="${b.n}" data-r="${r.toFixed(1)}"><title>${esc(say(b))}</title><circle class="rel-hit" cx="${cx}" cy="${cy}" r="${Math.max(r, 14)}"/><circle class="rel-c" cx="${cx}" cy="${cy}" r="${r.toFixed(1)}"/>
+            <text class="rel-n" x="${cx}" y="${cy - r - 5}" text-anchor="middle">${few ? 'too few' : `n = ${b.n}`}</text></g>` }).join('')}
+      </svg>
+      <figcaption id="${id}-cap" class="lb">${esc(cap)}</figcaption></figure>`;
+  }
+  const calBuckets = rows => { const g = rows.filter(e => graded(e) && e.ours != null);
+    return CAL.map(([lo, hi, label]) => { const xs = g.filter(e => e.ours * 100 >= lo && e.ours * 100 < hi), n = xs.length, won = xs.filter(e => e.result === 'won').length;
+      return { label, n, won, said: n ? xs.reduce((a, e) => a + e.ours, 0) / n : null, rate: n ? won / n : null } }) };
+  // a units cell: the units, and which picks they cover; never a bare dash when the reason is "no price saved"
+  const unitsCell = r => r.units == null ? '<span class="lb">Not tracked, no price saved</span>' : `${signed(r.units)}${r.staked < r.n ? ` <small class="lb">priced ${r.staked} of ${r.n}</small>` : ''}`;
   const RANGE = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']];
   const KINDS = [['all', 'All picks'], ['match', 'Match forecasts'], ['prop', 'Player props']];
   const CAL = [[0, 50, 'Under 50%'], [50, 60, '50–59%'], [60, 70, '60–69%'], [70, 80, '70–79%'], [80, 90, '80–89%'], [90, 101, '90%+']];
@@ -120,7 +181,7 @@
     const edged = g.filter(e => typeof e.edge === 'number'), over = e => !!e.t && e.t * 1000 <= Date.now(), mv = rows.filter(e => typeof e.move === 'number' && over(e));
     return { n: g.length, won, lost: g.length - won, push: rows.filter(e => e.result === 'push' && over(e)).length, void: rows.filter(e => e.result === 'void' && over(e)).length,
       unknown: rows.filter(e => e.result === 'unknown' && over(e)).length, moveN: mv.length, move: mv.length ? mv.reduce((a, e) => a + e.move, 0) / mv.length : null, rate: g.length ? won / g.length : null, said: g.length ? g.reduce((a, e) => a + (e.ours || 0), 0) / g.length : null,
-      vs, priced: priced.length, clvN: cl.length, clv: cl.length ? beat / cl.length : null, staked: paid.length, units: paid.length ? units : null, roi: paid.length ? units / paid.length : null,
+      vs, priced: priced.length, clvN: cl.length, clv: cl.length ? beat / cl.length : null, staked: paid.length, stakedWon: paid.filter(x => x.e.result === 'won').length, units: paid.length ? units : null, roi: paid.length ? units / paid.length : null,
       edge: edged.length ? edged.reduce((a, e) => a + e.edge, 0) / edged.length : null };
   }
   const group = (rows, keys) => { const m = new Map(); for (const e of rows) for (const k of [].concat(keys(e) ?? [])) { if (k == null || k === '') continue; (m.get(k) || m.set(k, []).get(k)).push(e) } return [...m].map(([k, xs]) => ({ k, ...stats(xs) })).filter(x => x.n || x.clvN) };
@@ -139,6 +200,8 @@
     sedge: ['Supported edge', rows => { const xs = group(rows, e => e.sedge == null ? 'Not recorded' : inBand(EDGES, e.sedge)), at = k => k === 'Not recorded' ? 99 : EDGES.findIndex(x => x[2] === k); return xs.sort((a, b) => at(a.k) - at(b.k)) }],
   };
   const signed = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  // by sport, a sport under 25 graded says "Early results" (the record's own tier rule); other groupings show a rate from 10
+  const groupRate = (r, by) => by === 'sport' && r.n < EARLY ? `<span class="lb" title="${r.won} of ${r.n} graded">Early results</span>` : rateCell(r);
   const rateCell = r => r.n >= 10 && !Hs.early ? `<b>${pct(r.rate)}%</b>` : r.n ? `<span class="lb" title="${r.n} graded: too few to rate">${r.won} of ${r.n}</span>` : '–';
   const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago` };
   const when = t => new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -150,9 +213,7 @@
   const WBY = [['sport', 'Sport'], ['market', 'Market'], ['provider', 'Provider'], ['conf', 'Confidence']];
   const isWaiting = e => !e.result && WAIT.has(e.state);
   function summary(rows) {
-    const S = stats(rows), g = rows.filter(e => graded(e) && e.ours != null);
-    const cal = CAL.map(([lo, hi, label]) => { const xs = g.filter(e => e.ours * 100 >= lo && e.ours * 100 < hi), n = xs.length, won = xs.filter(e => e.result === 'won').length;
-      return { label, n, won, said: n ? xs.reduce((a, e) => a + e.ours, 0) / n : null, rate: n ? won / n : null } }).filter(b => b.n);
+    const S = stats(rows), cal = calBuckets(rows).filter(b => b.n);
     return { ...S, waiting: rows.filter(isWaiting).length, cal };
   }
   const waitingFromStatus = st => !st ? null : ['matches', 'props'].reduce((a, k) => a + [...WAIT].reduce((b, x) => b + ((st[k] || {})[x] || 0), 0), 0);
@@ -177,16 +238,17 @@
     return `<section class="card pd-res-card hw" aria-labelledby="hw-h">${head}${tierNote(S.n, true)}
       <div class="pd-tiles hw-tiles">
         ${cell('Record', `${S.won}–${S.lost}${S.push ? `–${S.push}` : ''}`, `hits–misses${S.push ? '–pushes' : ''}${S.void ? ` · ${S.void} void` : ''}`)}
-        ${cell('Hit rate', rateOk ? pct(S.rate) + '%' : '–', rateOk ? `we said ${pct(S.said)}%` : `${S.n} of ${MIN_RATE} graded needed`)}
-        ${cell('Units', S.units == null ? '–' : signed(S.units), S.units == null ? 'no prices saved' : `ROI ${signed(S.roi * 100)}% over ${S.staked}`)}
+        ${cell('Hit rate', rateOk ? pct(S.rate) + '%' : '–', rateOk ? `we expected ${pct(S.said)}%` : `${S.n} of ${MIN_RATE} graded needed`)}
+        ${cell('Units', S.units == null ? '–' : signed(S.units), S.units == null ? 'not tracked, no price saved' : `ROI ${signed(S.roi * 100)}% over ${S.staked} priced`)}
         ${cell('Closing line', S.move == null ? '–' : signed(S.move) + ' pts', S.move == null ? 'once a line moves' : `average move for our side${S.clvN ? `, beat ${pct(S.clv)}% of ${S.clvN}` : ''}`)}</div>
-      ${S.cal.length ? `<details class="hw-d"><summary data-fk="hw-cal">Calibration by probability range</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">We said</th><th scope="col" class="r">Picks</th><th scope="col" class="r">Average</th><th scope="col" class="r">It hit</th></tr></thead>
+      ${basis(S)}${expectation(S)}
+      ${S.cal.length ? `<h3 class="hw-h3">Calibration by probability range</h3>${relChart(S.cal, 'hw-rel')}<details class="hw-d"><summary data-fk="hw-cal">Show the numbers</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">We said</th><th scope="col" class="r">Picks</th><th scope="col" class="r">Average</th><th scope="col" class="r">It hit</th></tr></thead>
         <tbody>${S.cal.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="r num">${b.n}</td><td class="r num">${pct(b.said)}%</td><td class="r num">${b.n >= 10 ? pct(b.rate) + '%' : `<span class="lb">${b.won} of ${b.n}</span>`}</td></tr>`).join('')}</tbody></table></div>
         <p class="lb">A range shows its hit rate from 10 graded picks.</p></details>` : ''}
       <div class="hw-by"><label class="fl-f hw-sel"><span>Record by</span><select class="inp" data-hwby data-fk="hw-by">${WBY.map(([k, l]) => `<option value="${k}"${k === by ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-        ${groups.length ? `<div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">${esc(BY[by][0])}</th><th scope="col" class="r">Hit–miss</th><th scope="col" class="r">Hit rate</th><th scope="col" class="r">Units</th></tr></thead>
-          <tbody>${groups.map(r => `<tr><th scope="row">${esc(r.k)}</th><td class="r num">${r.won}–${r.lost}</td><td class="r num">${rateCell(r)}</td><td class="r num">${r.units == null ? '–' : signed(r.units)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lb">Nothing graded in this group yet.</p>'}</div>
-      <p class="lb">${S.waiting ? `${S.waiting} ${S.waiting === 1 ? 'pick is' : 'picks are'} waiting for ${S.waiting === 1 ? 'its game' : 'their games'} and not counted. ` : ''}Only finished games are graded.</p>${link}</section>`;
+        ${groups.length ? `<div class="tbx-wrap"><table class="tbx hs-tbl hw-by-t"><thead><tr><th scope="col">${esc(BY[by][0])}</th><th scope="col" class="r">Hit–miss</th><th scope="col" class="r">Expected</th><th scope="col" class="r">Actual</th><th scope="col" class="r">Units</th></tr></thead>
+          <tbody>${groups.map(r => `<tr><th scope="row">${esc(r.k)}</th><td class="r num">${r.won}–${r.lost}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num">${groupRate(r, by)}</td><td class="r num">${unitsCell(r)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lb">Nothing graded in this group yet.</p>'}</div>
+      <p class="lb">${S.waiting ? `${S.waiting} published ${S.waiting === 1 ? 'pick is' : 'picks are'} locked, waiting for ${S.waiting === 1 ? 'its game' : 'their games'} to finish, and not counted yet. ` : ''}Only finished games are graded.</p>${link}</section>`;
   }
   document.addEventListener('change', ev => { const sel = ev.target.closest?.('[data-hwby]'); if (!sel) return; Hs.wBy = sel.value; try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) {} });
   document.addEventListener('click', ev => { if (ev.target.closest?.('[data-hw="reload"]')) load(true) });
@@ -195,23 +257,21 @@
     const [first, fn] = BY[Hs.by], xs = fn(rows);
     const tabs = Object.entries(BY).map(([k, [l]]) => `<button type="button" role="tab" id="hs-tab-${k}" aria-selected="${Hs.by === k}" aria-controls="hs-by" tabindex="${Hs.by === k ? 0 : -1}" class="cx" data-hsby="${k}" data-fk="by-${k}">${esc(l)}</button>`).join('');
     return `<section class="card hs-card" aria-labelledby="hs-by-h"><div class="sec-h"><h2 id="hs-by-h">Record by</h2><div class="cx-row scroll" role="tablist" aria-label="Group the record by">${tabs}</div></div>
-      <div id="hs-by" role="tabpanel" aria-labelledby="hs-tab-${Hs.by}">${xs.length ? `<div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">${esc(first)}</th><th scope="col" class="r">Graded</th><th scope="col" class="r">Hit–miss</th><th scope="col" class="r">Hit rate</th><th scope="col" class="r">Expected</th><th scope="col" class="r">Units</th><th scope="col" class="r">ROI</th><th scope="col" class="r">Beat the close</th></tr></thead>
-        <tbody>${xs.map(r => `<tr><th scope="row">${esc(r.k)}</th><td class="r num">${r.n}</td><td class="r num">${r.won}–${r.lost}</td><td class="r num">${rateCell(r)}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num">${r.units == null ? '<span class="lb">no prices</span>' : signed(r.units)}</td><td class="r num">${r.roi == null ? '–' : signed(r.roi * 100) + '%'}</td><td class="r num">${r.clvN ? `${pct(r.clv)}% <small class="lb">of ${r.clvN}</small>` : '<span class="lb">–</span>'}</td></tr>`).join('')}</tbody></table></div>
-        <p class="lb">A row with fewer than 10 graded picks shows the count, not a percentage.${Hs.by === 'provider' ? ' A prop posted on more than one app is counted under each of them.' : ''}${Hs.by === 'lead' ? ' Time before start is when the pick was first published.' : ''}${Hs.by === 'evidence' ? ' The grade is the one locked in the receipt when the pick was published. Match forecasts and picks published before grades were saved show as Not recorded.' : ''}</p>` : '<p class="lb">Nothing graded in this view yet.</p>'}</div></section>`;
+      <div id="hs-by" role="tabpanel" aria-labelledby="hs-tab-${Hs.by}">${xs.length ? `<div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">${esc(first)}</th><th scope="col" class="r">Graded</th><th scope="col" class="r">Hit–miss</th><th scope="col" class="r">Expected</th><th scope="col" class="r">Actual</th><th scope="col" class="r">Units</th><th scope="col" class="r">ROI</th><th scope="col" class="r">Beat the close</th></tr></thead>
+        <tbody>${xs.map(r => `<tr><th scope="row">${esc(r.k)}</th><td class="r num">${r.n}</td><td class="r num">${r.won}–${r.lost}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num">${groupRate(r, Hs.by)}</td><td class="r num">${unitsCell(r)}</td><td class="r num">${r.roi == null ? '–' : signed(r.roi * 100) + '%'}</td><td class="r num">${r.clvN ? `${pct(r.clv)}% <small class="lb">of ${r.clvN}</small>` : '<span class="lb">–</span>'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="lb">${Hs.by === 'sport' ? `A sport with fewer than ${EARLY} graded picks shows Early results; expected is the average chance we gave its picks.` : 'A row with fewer than 10 graded picks shows the count, not a percentage.'}${Hs.by === 'provider' ? ' A prop posted on more than one app is counted under each of them.' : ''}${Hs.by === 'lead' ? ' Time before start is when the pick was first published.' : ''}${Hs.by === 'evidence' ? ' The grade is the one locked in the receipt when the pick was published. Match forecasts and picks published before grades were saved show as Not recorded.' : ''}</p>` : '<p class="lb">Nothing graded in this view yet.</p>'}</div></section>`;
   }
 
   function calibration(rows) {
-    const g = rows.filter(e => graded(e) && e.ours != null);
-    const bs = CAL.map(([lo, hi, label]) => { const xs = g.filter(e => e.ours * 100 >= lo && e.ours * 100 < hi), n = xs.length, won = xs.filter(e => e.result === 'won').length;
-      return { label, n, won, said: n ? xs.reduce((a, e) => a + e.ours, 0) / n : null, rate: n ? won / n : null } });
-    const shown = bs.filter(b => b.n || b.label !== 'Under 50%'), H = 130, col = v => v == null ? 0 : Math.max(3, Math.round(v * H)), enough = b => b.n >= 10;
+    const g = rows.filter(e => graded(e) && e.ours != null), bs = calBuckets(rows);
+    const shown = bs.filter(b => b.n || b.label !== 'Under 50%'), enough = b => b.n >= CAL_MIN;
     const diff = b => { if (!enough(b)) return b.n ? '<span class="lb">too few</span>' : '–'; const d = (b.rate - b.said) * 100; return `<span class="${Math.abs(d) < 5 ? '' : d > 0 ? 'hs-up' : 'hs-dn'}">${signed(d)} pts</span>` };
     return `<section class="card hs-card" aria-labelledby="hs-cal-h"><div class="sec-h"><h2 id="hs-cal-h">Calibration</h2><span class="lb">When we said 70%, did about 70% hit?</span></div>
-      ${g.length ? `<div class="pd-cal hs-cal" style="grid-template-columns:repeat(${shown.length},minmax(0,1fr))" role="img" aria-label="${esc(shown.filter(enough).map(b => `${b.label}: we said ${pct(b.said)}%, ${pct(b.rate)}% hit, ${b.n} picks`).join('. ') || 'No range has 10 graded picks yet')}">${shown.map(b => `<div class="pd-col${enough(b) ? '' : ' none'}" title="${esc(b.n ? `${b.label}: ${b.n} graded, ${b.won} hit${enough(b) ? `; we said ${pct(b.said)}% on average` : ' (too few to chart)'}` : `${b.label}: none`)}"><div class="pd-pair" style="height:${H + 22}px"><span class="said" style="height:${enough(b) ? col(b.said) : 0}px"><i class="num">${enough(b) ? pct(b.said) : ''}</i></span><span class="hit" style="height:${enough(b) ? col(b.rate) : 0}px"><i class="num">${enough(b) ? pct(b.rate) : ''}</i></span></div><b>${esc(b.label)}</b><small class="num">${b.n ? `${b.n} graded` : 'none'}</small></div>`).join('')}</div>
-      <div class="pd-leg" aria-hidden="true"><span><i class="said"></i>We said</span><span><i class="hit"></i>It hit</span></div>` : ''}
+      ${g.length ? relChart(bs, 'hs-rel') : ''}
+      <details class="hw-d hs-nums"><summary data-fk="hs-nums">Show the numbers</summary>
       <div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">Model range</th><th scope="col" class="r">Picks</th><th scope="col" class="r">We said</th><th scope="col" class="r">Actual hit rate</th><th scope="col" class="r">Difference</th></tr></thead>
-        <tbody>${shown.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="r num">${b.n || '–'}</td><td class="r num">${b.n ? pct(b.said) + '%' : '–'}</td><td class="r num">${enough(b) ? pct(b.rate) + '%' : b.n ? `<span class="lb">${b.won} of ${b.n}</span>` : '–'}</td><td class="r num">${diff(b)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="lb">A range is charted once it has 10 graded picks. A positive difference means we were too cautious in that range; a negative one means we were too sure.${g.length && g.length < SMALL ? ` With ${g.length} graded picks this is a small sample, so expect big swings.` : ''}</p></section>`;
+        <tbody>${shown.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="r num">${b.n || '–'}</td><td class="r num">${b.n ? pct(b.said) + '%' : '–'}</td><td class="r num">${enough(b) ? pct(b.rate) + '%' : b.n ? `<span class="lb">${b.won} of ${b.n}</span>` : '–'}</td><td class="r num">${diff(b)}</td></tr>`).join('')}</tbody></table></div></details>
+      <p class="lb">A range is rated once it has 10 graded picks; until then its dot is hollow. A positive difference means we were too cautious in that range; a negative one means we were too sure.${g.length && g.length < SMALL ? ` With ${g.length} graded picks this is a small sample, so expect big swings.` : ''}</p></section>`;
   }
 
   /* ---------- the receipt: everything about one pick ---------- */
@@ -298,11 +358,12 @@
       ${!rows.length ? `<div class="card emp">${ic('bars', 28) || ic('trophy', 28)}<b>No picks in this period</b><p>A pick lands here the moment it is published: a match forecast when the model first makes it, a player prop the first time the Predictions page shows it. Widen the period or choose another sport.</p></div>` : `
       <div class="hs-tiles">
         <div class="tile inset"><span class="lb">Record</span><b class="fig num">${S.won}–${S.lost}${S.push ? `–${S.push}` : ''}</b><small class="lb">hits–misses${S.push ? '–pushes' : ''}${S.void ? ` · ${S.void} void` : ''}${S.unknown ? ` · ${S.unknown} not graded` : ''}</small></div>
-        <div class="tile inset"><span class="lb">Hit rate</span><b class="fig num">${rateOk ? pct(S.rate) + '%' : '–'}</b><small class="lb">${rateOk ? `expected ${pct(S.said)}%${small ? ' · small sample' : ''}` : S.n ? `${S.n} graded; shown from ${MIN_RATE}` : 'nothing graded yet'}</small></div>
-        ${early ? '' : `<div class="tile inset"><span class="lb">Units</span><b class="fig num">${S.units == null ? '–' : signed(S.units)}</b><small class="lb">${S.units == null ? 'no prices saved with these picks' : `1 unit a pick, ROI ${signed(S.roi * 100)}% over ${S.staked}`}</small></div>
+        <div class="tile inset"><span class="lb">Hit rate</span><b class="fig num">${rateOk ? pct(S.rate) + '%' : '–'}</b><small class="lb">${rateOk ? `we expected ${pct(S.said)}%${small ? ' · small sample' : ''}` : S.n ? `${S.n} graded; shown from ${MIN_RATE}` : 'nothing graded yet'}</small></div>
+        ${early ? '' : `<div class="tile inset"><span class="lb">Units</span><b class="fig num">${S.units == null ? '–' : signed(S.units)}</b><small class="lb">${S.units == null ? 'Units: not tracked, no price saved' : `1 unit a pick, ROI ${signed(S.roi * 100)}% over ${S.staked} priced`}</small></div>
         <div class="tile inset"><span class="lb">Beat the closing line</span><b class="fig num">${S.clvN ? pct(S.clv) + '%' : '–'}</b><small class="lb">${S.clvN ? `of ${S.clvN} where the line or price moved` : 'once a line moves before the start'}</small></div>
         <div class="tile inset"><span class="lb">Average edge</span><b class="fig num">${S.edge == null ? '–' : signed(S.edge)}</b><small class="lb">${S.edge == null ? 'no market price saved' : 'points over the market, graded picks'}</small></div>
         <div class="tile inset"><span class="lb">Against the market</span><b class="fig num">${rateOk ? signed(S.vs) : '–'}</b><small class="lb">${S.vs == null ? 'no prices saved with these picks' : rateOk ? `points of hit rate, ${S.priced} priced` : 'shown with the hit rate'}</small></div>`}</div>
+      ${early ? '' : basis(S) + expectation(S)}
       ${early ? '' : calibration(rows)}
       ${breakdown(rows)}
       ${voided.length || fixed.length ? `<section class="card hs-card" aria-labelledby="hs-vc-h"><div class="sec-h"><h2 id="hs-vc-h">Voided and corrected</h2><span class="lb">${voided.length} void · ${fixed.length} corrected</span></div>

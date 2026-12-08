@@ -208,10 +208,14 @@
     return q;
   }
   const dayStart = (d, add = 0) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + add); return x };
-  function inWhen(p, now) {
+  function inWhen(p, now, when = P.when) {
     const d = MK.dayDiff(+p.start, now, P.tz);
-    return P.when === 'tonight' ? d === 0 : P.when === 'tomorrow' ? d === 1 : d >= 0 && d < 7;
+    return when === 'tonight' ? d === 0 : when === 'tomorrow' ? d === 1 : d >= 0 && d < 7;
   }
+  // the Date filter's first choice says "Today" until 5 pm and "Tonight" after (slate.js has the one rule)
+  const todayWord = (now = Date.now()) => window.flSlate?.dayWord ? window.flSlate.dayWord(now) : 'tonight';
+  const WHEN_WORD = { tomorrow: 'tomorrow', week: 'this week' };
+  const whenWord = (w, now) => w === 'tonight' ? todayWord(now) : WHEN_WORD[w];
   const time = d => d ? MK.when(+d, Date.now(), P.tz) : 'Time to be confirmed';
   // a pick taken off the board is kept here with its state for the rest of the visit (and its result lands in Pick history)
   function retire(p, why, label, text) {
@@ -243,9 +247,14 @@
     for (const x of srv) if (MK.STATUS_STATE[x.status] === 'closed' && !P.gone.has(x.mid) && P.kind !== 'match')
       P.gone.set(x.mid, { k: x.mid, name: x.player, text: rtext(x), sport: x.sport, game: x.opp ? `v ${x.opp}` : '', start: x.start ? Date.parse(x.start) || 0 : 0, label: MK.STATUS_LABEL[x.status] || x.statusLabel, why: x.status, note: x.reason, at: Date.now() });
     P.lastOpen = all.filter(p => p.v.state === 'open');
+    /* One count for every number on the page: the rows the board would show for a sport, a date window and an edge,
+       with every other filter as it is now. The Sport and Date menus, the empty card and the default window read it. */
+    const base = all.filter(p => p.v.state === 'open' && (P.kind === 'all' || p.type === P.kind) && (!P.mine || following(p)) && (!P.clean || !warnsOf(p).length) && pfOk(p));
+    const rowsFor = (sp = P.sport, when = P.when, min = P.min) => { const xs = base.filter(p => (sp === 'all' || p.sport === sp) && inWhen(p, now, when));
+      return MK.arrange(xs.filter(p => p.sedge != null && p.sedge >= min), P.group).length + (min > 0 || P.priced ? 0 : xs.filter(p => p.edge == null).length) };
     const done = (P.record || []).filter(e => ['won', 'lost'].includes(e.result) && e.ko * 1000 > now - 27 * 3600e3 && (P.sport === 'all' || (e.sport === 'soccer' ? 'soccer' : e.lg === 'nfl' ? 'nfl' : 'cfb') === P.sport)).sort((a, b) => b.ko - a.ko);
     const gone = [...P.gone.values()].filter(g => P.sport === 'all' || g.sport === P.sport).sort((a, b) => b.at - a.at);
-    return { all, every: all, open, ranked, groups: MK.arrange(ranked, P.group), bare, incomplete, checking, gone, done, sports: SPORT_ORDER.filter(s => all.some(p => p.sport === s)) };
+    return { all, every: all, open, ranked, groups: MK.arrange(ranked, P.group), bare, incomplete, checking, gone, done, sports: SPORT_ORDER.filter(s => all.some(p => p.sport === s)), rowsFor };
   }
   /* the next moment the board must change by itself: the next start among the picks shown, or local midnight */
   let tickT = 0;
@@ -261,7 +270,7 @@
         <div><dt>Floodlight’s chance</dt><dd>Our projection for this side of the line, from past games with the recent ones counting more. It is the number we stand behind.</dd></div>
         <div><dt>Market’s chance</dt><dd>What the app’s price says, with its margin taken out. Shown only where an app posts both sides.</dd></div>
         <div><dt>Hit rate</dt><dd>What actually happened: how often this side came in over recent games. It feeds our chance but is not the same thing.</dd></div>
-        <div><dt>Raw and supported edge</dt><dd>The raw edge is the gap between our chance and the market’s. The supported edge is that gap cut down by what stands behind it: how many games, how recent, whether the matchup is confirmed, the injury report, role and minutes, how fresh the price is and how many providers post it. The board ranks by supported edge; each pick’s evidence shows both and why they differ.</dd></div>
+        <div><dt>Raw and supported edge</dt><dd><span class="pd-short">In short: the raw edge is the gap between our chance and the market’s. The supported edge is that gap cut down by what stands behind it.</span><details class="pd-how"><summary>How it is calculated</summary>The cut depends on how many games, how recent, whether the matchup is confirmed, the injury report, role and minutes, how fresh the price is and how many providers post it. The board ranks by supported edge; each pick’s evidence shows both and why they differ.</details></dd></div>
         <div><dt>Things to weigh</dt><dd>A card shows the most important one, such as Small sample · 7 games. Open the pick to read every one.</dd></div>
         <div><dt>Only verified games</dt><dd>A pick is on the board only while its game is on the league schedule, has not started, and the provider still offers the line. Lines without a confirmed game are listed under Incomplete markets; lines whose game started or closed move to Taken off the board.</dd></div></dl>`;
   function render(el) {
@@ -283,7 +292,20 @@
     if (k) { const b = [...document.querySelectorAll('#pg-predictions [data-fk]')].find(x => x.dataset.fk === k); b?.focus({ preventScroll: true }) }
   }
   let pubT = 0;
-  function draw() { if (!$('pdBoard')) return; keep(() => { const L = lists(); drawFilters(L); drawFresh(); drawBoard(L); drawSide(L); restoreTried(); arm(L) }); clearTimeout(pubT); pubT = setTimeout(publish, 1500) }
+  function draw() { if (!$('pdBoard')) return; keep(() => { let L = lists(); if (autoWhen(L)) L = lists(); drawFilters(L); drawFresh(); drawBoard(L); drawSide(L); restoreTried(); arm(L) }); clearTimeout(pubT); pubT = setTimeout(publish, 1500) }
+  /* The Date filter: a choice the reader makes is kept for the visit. Until then, when nothing is left today but
+     tomorrow has picks, the board opens on tomorrow and says so (slate.js has the rule Home uses too). */
+  const WHEN_SET = 'fl.pdWhenSet';
+  function chooseWhen(v) { P.autoNote = false; P.autoDone = true; try { sessionStorage.setItem(WHEN_SET, v) } catch (e) {} }
+  function autoWhen(L) {
+    if (P.autoDone || P.loading) return false;
+    let set = null; try { set = sessionStorage.getItem(WHEN_SET) } catch (e) {}
+    if (set) { P.autoDone = true; if (WHEN.some(w => w[0] === set) && P.when !== set) { P.when = set; return true } return false }
+    if (!L.open.length) return false;   // nothing in hand yet: decide once picks arrive
+    P.autoDone = true;
+    if (P.when === 'tonight' && !L.rowsFor(P.sport, 'tonight') && L.rowsFor(P.sport, 'tomorrow')) { P.when = 'tomorrow'; P.autoNote = true; return true }
+    return false;
+  }
   // a line tried on an open evidence chart stays tried through refreshes, filter and sort changes
   function restoreTried() { for (const [k, v] of P.tried) { const box = document.querySelector(`#pg-predictions [data-pdk="${CSS.escape(k)}"] .ev-log`); if (box && window.flEvidence?.setLine) window.flEvidence.setLine(box, v) } }
   document.addEventListener('input', e => { const r = e.target.closest?.('#pg-predictions [data-evline]'); if (!r) return; const k = r.closest('[data-pdk]')?.dataset.pdk; if (k) P.tried.set(k, +r.value) });
@@ -308,13 +330,13 @@
       ${off ? `<p class="lb" id="pdPfPlus">Player-prop filters are part of Plus. <a href="#/pricing">See Plus</a></p>` : pfActive().length ? '<p class="lb">With a player filter on, match results are hidden.</p>' : ''}</fieldset>`;
   }
   function drawFilters(L) {
-    const count = sp => L.open.filter(p => sp === 'all' || p.sport === sp).length;
+    const count = sp => L.rowsFor(sp);
     const sel = (key, label, opts, cur) => `<label class="pd-fs"><span class="pd-fs-l" id="pdF-${key}">${label}</span><select class="inp sm" data-pdsel="${key}" data-fk="sel-${key}" aria-labelledby="pdF-${key}">${opts.map(([k, l]) => `<option value="${k}"${String(cur) === String(k) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
     const sports = [['all', `All${P.loading && !count('all') ? '' : ` (${count('all')})`}`], ...L.sports.map(sp => [sp, `${SPORT_NAME[sp]} (${count(sp)})`])];
     if (P.sport !== 'all' && !L.sports.includes(P.sport)) sports.push([P.sport, `${SPORT_NAME[P.sport] || P.sport} (0)`]);
     const n = moreCount(), chk = (k, l) => `<label class="pd-chk"><input type="checkbox" data-pdchk="${k}" data-fk="chk-${k}"${P[k] ? ' checked' : ''}><span>${esc(l)}</span></label>`;
     $('pdFilters').innerHTML = `<div class="pd-fbar" role="group" aria-label="Filter the picks">
-        ${sel('sport', 'Sport', sports, P.sport)}${sel('when', 'Date', WHEN, P.when)}${sel('min', 'Edge', MIN, P.min)}${sel('sort', 'Sort', SORT, P.sort)}
+        ${sel('sport', 'Sport', sports, P.sport)}${sel('when', 'Date', WHEN.map(([k, l]) => [k, `${k === 'tonight' ? (todayWord() === 'tonight' ? 'Tonight' : 'Today') : l}${P.loading && !L.rowsFor(P.sport, k) ? '' : ` (${L.rowsFor(P.sport, k)})`}`]), P.when)}${sel('min', 'Edge', MIN, P.min)}${sel('sort', 'Sort', SORT, P.sort)}
         <button type="button" class="bt ghost sm pd-morebtn" data-pd="more" data-fk="more" aria-expanded="${P.more}" aria-controls="pdMore">More filters${n ? ` <span class="pd-n num">${n}</span>` : ''}<svg class="pd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <span class="pd-fbar-end" id="pdStat"></span></div>
       <div class="pd-more-f" id="pdMore"${P.more ? '' : ' hidden'}>
@@ -608,17 +630,33 @@
       return `<div class="rw"><span class="rw-t"><b>${esc(pick)}</b><small>${esc(e.home)} ${Array.isArray(e.final) ? `${e.final[0]}–${e.final[1]}` : 'v'} ${esc(e.away)} · we said ${pct(e.top)}%</small></span><span class="pd-resw"><span class="pl pd-res ${hit ? 'hit' : 'miss'}">${ic(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</span>${['server', 'github'].includes(e.by) && e.locked && (e.first?.at || e.made) < e.ko ? lockTag(e) : ''}</span></div>` }).join('')}</div></section>`;
     if (P.loading && waiting.length) h += `<section aria-label="Still loading"><div class="sec-h"><h2 class="pd-wait-h">More on the way</h2><span class="lb">${esc(waiting.map(x => x.name).join(', '))}</span></div><div class="vst pd-list">${skel(L.every.length ? 1 : 3)}</div></section>`;
     if (!shown.length && !L.bare.length && !(P.loading && waiting.length) && !L.checking.length) {
-      const any = L.open.length > 0, filtered = P.sport !== 'all' || P.when !== 'tonight' || P.min > 0;
+      const any = L.open.length > 0;
       const checked = Object.values(P.props?.by || {}).filter(r => !r.error).map(r => SPORT_NAME[r.sport]).filter(Boolean);
       const allDown = !any && down.length && !src.some(x => x.key !== 'rec' && x.state === 'ok');
-      h = allDown ? `<div class="card emp">${ic('help', 28)}<b>The picks did not load</b><p>None of the sources answered, so there is nothing to show yet. This is a connection problem, not an empty board.${P.retryT && P.retries <= 2 ? ' The page is trying again by itself.' : ''}</p><button type="button" class="bt" data-pd="reload" data-fk="reload">Try again</button></div>` + h
-        : `<div class="card emp">${ic('pred', 28)}<b>${any && filtered ? 'No picks match these filters' : 'No picks on the board right now'}</b>
-        <p>${any && filtered ? `Nothing ${P.sport === 'all' ? '' : 'in ' + esc(SPORT_NAME[P.sport]) + ' '}${P.when === 'tonight' ? 'tonight' : P.when === 'tomorrow' ? 'tomorrow' : 'this week'}${P.min ? ` has an edge of ${P.min} or more` : ''}. Widen the filters to see the rest.`
-          : `A pick appears when PrizePicks or Sleeper posts a player line, or when a match you follow gets a forecast. ${checked.length ? `Checked just now: ${esc(checked.join(', '))}.` : ''}`}</p>
-        ${any && filtered ? `<button type="button" class="bt" data-pd="clear" data-fk="clear">Clear the filters</button>` : `<button type="button" class="bt ghost" data-pd="reload" data-fk="reload">Check again</button>`}</div>` + h;
+      // what is true, from the same counts as the menus: a window that is empty while a later one is not, filters that
+      // hide everything, or nothing posted at all
+      const win = Object.fromEntries(WHEN.map(([k]) => [k, L.rowsFor(P.sport, k)]));
+      // the other windows without overlap: today, tomorrow, and the rest of the week
+      const rest = Math.max(0, win.week - win.tonight - win.tomorrow);
+      const others = [['tonight', win.tonight, whenWord('tonight')], ['tomorrow', win.tomorrow, 'tomorrow'], ['rest', rest, 'later this week']].filter(([k, n]) => n && k !== P.when && !(P.when === 'week'));
+      const nOther = others.reduce((a, x) => a + x[1], 0), btns = others.filter(([k]) => k !== 'rest').map(([k]) => k).concat(P.when !== 'week' && win.week ? ['week'] : []).slice(0, 2);
+      const anyAtAll = L.rowsFor('all', 'week', 0) > 0;
+      const named = [P.sport !== 'all' && SPORT_NAME[P.sport], P.min > 0 && `an edge of ${P.min} or more`, P.kind !== 'all' && KIND.find(k => k[0] === P.kind)?.[1], P.priced && 'only priced picks',
+        P.clean && 'no uncertainty warnings', P.mine && 'only picks you follow', pfActive().length && `${pfActive().length} player ${pfActive().length === 1 ? 'filter' : 'filters'}`].filter(Boolean);
+      const nextMin = Math.max(1, Math.ceil(((P.at || Date.now()) + 5 * 60000 - Date.now()) / 60000));
+      h = (allDown ? `<div class="card emp">${ic('help', 28)}<b>The picks did not load</b><p>None of the sources answered, so there is nothing to show yet. This is a connection problem, not an empty board.${P.retryT && P.retries <= 2 ? ' The page is trying again by itself.' : ''}</p><button type="button" class="bt" data-pd="reload" data-fk="reload">Try again</button></div>` + h
+        : !win[P.when] && nOther ? `<div class="card emp pd-emp-win">${ic('pred', 28)}<b>No picks for ${esc(whenWord(P.when))}</b>
+          <p>${nOther} ${nOther === 1 ? 'pick' : 'picks'} ${P.when === 'tonight' ? (nOther === 1 ? 'starts later' : 'start later') : (nOther === 1 ? 'is in another window' : 'are in other windows')}: ${others.map(([, n, w]) => `${esc(w)} (${n})`).join(', ')}.</p>
+          <div class="cx-row">${btns.map((k, i) => `<button type="button" class="bt${i ? ' ghost' : ''}" data-pdwhen="${k}" data-fk="show-${k}">Show ${esc(k === 'week' ? 'this week' : k === 'tonight' ? whenWord('tonight') : k)}</button>`).join('')}</div></div>`
+        : anyAtAll && named.length ? `<div class="card emp">${ic('pred', 28)}<b>No picks match these filters</b>
+          <p>Nothing ${esc(whenWord(P.when))} with ${esc(named.join(', '))}. Widen the filters to see the rest.</p><button type="button" class="bt" data-pd="clear" data-fk="clear">Clear the filters</button></div>`
+        : `<div class="card emp">${ic('pred', 28)}<b>No picks yet today</b>
+          <p>Picks appear when a provider posts a player line or when a match you follow gets a forecast. Next check in ${nextMin} min.${checked.length ? ` Checked: ${esc(checked.join(', '))}.` : ''}</p>
+          <button type="button" class="bt ghost" data-pd="reload" data-fk="reload">Check again</button></div>`) + h;
       if (allDown) alert = '';
     }
-    el.innerHTML = alert + h;
+    const note = P.autoNote && P.when === 'tomorrow' ? `<p class="pd-auto" role="status"><span>Showing tomorrow’s picks because nothing is left today.</span> <button type="button" class="lk" data-pdwhen="tonight" data-fk="auto-today">Switch to ${esc(todayWord() === 'tonight' ? 'Tonight' : 'Today')}</button><button type="button" class="pd-auto-x" data-pd="autowhen-x" data-fk="auto-x" aria-label="Dismiss this note">×</button></p>` : '';
+    el.innerHTML = note + alert + h;
   }
 
   /* ---------- the slip ----------
@@ -782,7 +820,7 @@
     const t = e.target.closest('button, a, article'); if (!t) return;
     const d = t.dataset;
     if (d.pdsport) { P.sport = d.pdsport; P.all = false; if (P.sport !== 'all') window.flRecent?.note({ kind: 'filters', key: 'filters:predictions', label: `Predictions for ${t.firstChild?.textContent?.trim() || P.sport}`, sub: 'The last filter you chose', open: { page: 'predictions', filters: { sport: P.sport } } }); return draw() }
-    if (d.pdwhen) { P.when = d.pdwhen; P.all = false; return draw() }
+    if (d.pdwhen) { P.when = d.pdwhen; P.all = false; chooseWhen(d.pdwhen); return draw() }
     if (d.pdmin != null) { P.min = +d.pdmin; P.all = false; return draw() }
     if (d.pdev) return toggleEvidence(d.pdev);
     if (d.pdgrp) { if (P.grp.has(d.pdgrp)) P.grp.delete(d.pdgrp); else P.grp.add(d.pdgrp); return draw() }
@@ -802,6 +840,7 @@
     if (d.pd === 'sharecard') return shareCard();
     if (d.pd === 'empty') { P.slip = []; store.set('fl.slip', P.slip); P.saved = 0; return draw() }
     if (d.pd === 'all') { P.all = !P.all; return draw() }
+    if (d.pd === 'autowhen-x') { P.autoNote = false; return draw() }
     if (d.pd === 'clear') { Object.assign(P, { sport: 'all', when: 'tonight', min: 0, kind: 'all', group: 'player', priced: false, clean: false, mine: false, all: false, pf: PF0() }); savePf(); return draw() }
     if (d.pd === 'more') { P.more = !P.more; draw(); if (P.more) $('pdMore')?.querySelector('select, input')?.focus({ preventScroll: true }); return }
     if (d.pd === 'src') { P.srcOpen = !P.srcOpen; return draw() }
@@ -812,7 +851,7 @@
   });
   document.addEventListener('change', e => {
     const sel = e.target.closest?.('#pg-predictions [data-pdsel]');
-    if (sel) { const k = sel.dataset.pdsel, v = sel.value; P[k] = k === 'min' ? +v : v; P.all = false;
+    if (sel) { const k = sel.dataset.pdsel, v = sel.value; P[k] = k === 'min' ? +v : v; P.all = false; if (k === 'when') chooseWhen(v);
       if (k === 'sport' && v !== 'all') window.flRecent?.note({ kind: 'filters', key: 'filters:predictions', label: `Predictions for ${SPORT_NAME[v] || v}`, sub: 'The last filter you chose', open: { page: 'predictions', filters: { sport: v } } });
       return draw() }
     const pfs = e.target.closest?.('#pg-predictions select[data-pdpf]'); if (pfs) { try { P.pf[pfs.dataset.pdpf] = JSON.parse(pfs.value) } catch (x) { P.pf[pfs.dataset.pdpf] = pfs.value } P.all = false; savePf(); return draw() }

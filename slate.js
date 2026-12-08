@@ -134,5 +134,16 @@
     b.setAttribute('aria-expanded', open); b.innerHTML = open ? 'Fewer leagues' : `More leagues <b>${chips.querySelectorAll('.chip-x').length}</b>`;
   });
 
-  window.flSlate = { reasons, top, topHTML, cards, group, isBig, repaint, BIG };
+  /* Which window has picks: today, tomorrow or the next seven days, by calendar day in the reader's time zone.
+     Predictions opens on the next window with picks, and Home's "Day over" points at the same one. */
+  const dayDiff = (t, now, tz) => window.flMarket?.dayDiff ? window.flMarket.dayDiff(+t, now, tz) : Math.round((new Date(+t).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
+  function windowCounts(starts, now = Date.now(), tz) {
+    const c = { today: 0, tomorrow: 0, week: 0 };
+    for (const t of starts || []) { if (!t) continue; const d = dayDiff(t, now, tz); if (d === 0) c.today++; if (d === 1) c.tomorrow++; if (d >= 0 && d < 7) c.week++ }
+    return c;
+  }
+  const nextWindowWithPicks = (starts, now = Date.now(), tz) => { const c = windowCounts(starts, now, tz); return c.today ? 'today' : c.tomorrow ? 'tomorrow' : c.week ? 'week' : null };
+  // "tonight" only in the evening: from 5 pm; before that (and after midnight) it is "today"
+  const dayWord = (now = Date.now()) => new Date(now).getHours() >= 17 ? 'tonight' : 'today';
+  window.flSlate = { reasons, top, topHTML, cards, group, isBig, repaint, BIG, windowCounts, nextWindowWithPicks, dayWord, dayDiff };
 })();
