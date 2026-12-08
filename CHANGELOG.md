@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.10 · 8 December 2026
+
+Predictions cards now show the last 5, 10 and 20 hit rates as chips with their counts (7/10), the evidence grade as a badge, and the edge and rank in the interface figures (Stadium Gold keeps its gold display figures); the two chance bars are thinner on one scale.
+In the match centre the section links are quiet, with the gold line only under the one you're on.
+On phones the game's Share, Follow game and Hide score buttons sit on one row (Share as an icon), and the two Follow buttons use the short team names so both fit on one line.
+
+Pull requests: [#111](https://github.com/eisensteinerez/floodlight/pull/111)
+
+Before: [match-1280-before.png](docs/releases/v1.10/match-1280-before.png), [match-390-before.png](docs/releases/v1.10/match-390-before.png), [pred-card-1280-before.png](docs/releases/v1.10/pred-card-1280-before.png)
+
+After: [match-1280-after.png](docs/releases/v1.10/match-1280-after.png), [match-390-after.png](docs/releases/v1.10/match-390-after.png), [pred-card-1280-after.png](docs/releases/v1.10/pred-card-1280-after.png)
+
 ## v1.9 · 8 December 2026
 
 Home "Today" now opens with Top plays: the five best open lines by supported edge (the same ranking as Predictions), each with Floodlight's chance, the edge, the last-10 hit rate with its count, and the evidence grade.
