@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.2 · 8 December 2026
+
+Every prediction now shows the model's own chance, the market's chance and the gap between them, so you can see where
+Floodlight disagrees with the books. The chances themselves are unchanged: the new soccer, basketball and football
+model changes stay off until graded games show they are better.
+
+Pull requests: [#103](https://github.com/eisensteinerez/floodlight/pull/103)
+
+After: [p8-split-nba-1280-after.png](docs/releases/v1.2/p8-split-nba-1280-after.png), [p8-split-nba-390-after.png](docs/releases/v1.2/p8-split-nba-390-after.png), [p8-split-nfl-1280-after.png](docs/releases/v1.2/p8-split-nfl-1280-after.png), [p8-split-nfl-390-after.png](docs/releases/v1.2/p8-split-nfl-390-after.png), [p8-split-soccer-1280-after.png](docs/releases/v1.2/p8-split-soccer-1280-after.png), [p8-split-soccer-390-after.png](docs/releases/v1.2/p8-split-soccer-390-after.png)
+
 ## v1.1 · 8 December 2026
 
 The track record's 71% vs 63% gap is all player props (one evening of 75 props said 71%, won 57%); game picks were on target.

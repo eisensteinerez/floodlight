@@ -71,14 +71,20 @@ setTimeout(fcTick, 5000);
 const fcPickLabel = s => s.pick === 'draw' ? 'Draw' : `${s[s.pick]} win`;
 
 // the latest server forecast replaces the live numbers at the top of the prediction tab
+// the server forecast's own model-alone and market chances for its pick (soccer: {home, draw, away}; football: pH)
+function fcSplit(L, P){
+  const side = (d, k) => !d ? null : typeof d[k] === 'number' ? d[k] : typeof d.pH === 'number' && (k === 'home' || k === 'away') ? (k === 'home' ? d.pH : 1 - d.pH) : null;
+  const m = side(L.model, L.pick), mk = side(L.market, L.pick);
+  return m == null ? P.split : window.flModel?.blend ? flModel.blend.split(m, mk, L.top) : P.split;
+}
 function fcApplySoccer(e, P){
   const L = fcLatest(e); if (!L || !L.final) return P;
   return { ...P, final: L.final, pick: L.pick, top: L.top, conf: L.conf, score: L.score, lh: L.xg?.[0] ?? P.lh, la: L.xg?.[1] ?? P.la,
-    o25: L.o25 ?? P.o25, btts: L.btts ?? P.btts, likely: L.likely || P.likely, fromServer: L };
+    o25: L.o25 ?? P.o25, btts: L.btts ?? P.btts, likely: L.likely || P.likely, fromServer: L, split: fcSplit(L, P) };
 }
 function fcApplyFootball(e, P){
   const L = fcLatest(e); if (!L || !L.final) return P;
-  return { ...P, pH: L.final.home, pick: L.pick, top: L.top, conf: L.conf, score: L.score, effMargin: L.margin, total: L.total, fromServer: L };
+  return { ...P, pH: L.final.home, pick: L.pick, top: L.top, conf: L.conf, score: L.score, effMargin: L.margin, total: L.total, fromServer: L, split: fcSplit(L, P) };
 }
 const fcTag = P => P.fromServer ? ` <small class="fc-tag">${esc(FC_LABEL[P.fromServer.stage] || '')} update${P.fromServer.ai && !P.fromServer.ai.error ? ' · with Claude\'s news check' : ''}</small>` : '';
 

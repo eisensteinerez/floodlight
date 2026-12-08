@@ -10,6 +10,7 @@
   'use strict';
   const M0 = root.flModel || (root.flModel = {});
   const VERSION = 'baseball-page-1';
+  const blend = M0.blend || (typeof require === 'function' ? require('./blend.js') : null);
   const C = { K: 20, SP_W: .58, TEAM_W: .42, HFA: 1.03, HFA_PLAYOFF: 1.02, RUNS_MIN: 1.5, RUNS_MAX: 12, PYTH: 1.83, MARKET_W: .6, MODEL_W: .4, SHARE: .55,
     STRONG: .64, LEAN: .555 };
   function model(x) {
@@ -22,14 +23,16 @@
     const mdl = rH ** C.PYTH / (rH ** C.PYTH + rA ** C.PYTH);
     const ml = x.ml, market = ml?.home && ml?.away ? ml.home.p / (ml.home.p + ml.away.p) : null;
     const books = x.books ?? null, mk = market ?? books;
-    const pH = mk != null ? C.MARKET_W * mk + C.MODEL_W * mdl : mdl;
+    // the combination step (model/blend.js): a fitted stack if one won on held-out games, else 60/40 as before
+    const st = mk != null ? blend.stack('mlb', { model: mdl, market: mk }, () => C.MARKET_W * mk + C.MODEL_W * mdl) : { p: mdl, blend: 'model' }, pH = st.p;
     const pick = pH >= .5 ? 'home' : 'away', top = Math.max(pH, 1 - pH), conf = top >= C.STRONG ? 'Strong' : top >= C.LEAN ? 'Lean' : 'Toss-up';
     const mkT = x.kxT ?? x.booksT ?? null, T = mkT != null ? C.MARKET_W * mkT + C.MODEL_W * (rH + rA) : rH + rA;
     // split the projected total by the win chance, so the projected score always agrees with the pick
     const share = .5 + (pH - .5) * C.SHARE; let hs = Math.round(T * share), as = Math.round(T * (1 - share));
     if (hs === as) pick === 'home' ? hs++ : as++;
     if ((hs > as) !== (pick === 'home')) [hs, as] = [as, hs];
-    return { H, A, lg, rH, rA, spH, spA, model: mdl, market, books, pH, pick, top, conf, total: T, score: [hs, as], hfa, base: H && A ? 'table' : 'none', version: VERSION };
+    const side = v => v == null ? null : pick === 'home' ? v : 1 - v;
+    return { H, A, lg, rH, rA, spH, spA, model: mdl, market, books, blend: st.blend, split: blend.split(side(mdl), side(mk), top), pH, pick, top, conf, total: T, score: [hs, as], hfa, base: H && A ? 'table' : 'none', version: VERSION };
   }
   const api = { VERSION, C, model };
   M0.baseball = api;
