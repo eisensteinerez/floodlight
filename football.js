@@ -436,7 +436,7 @@ function fbTeamHero(v, back){
   const col = hex(t?.color) && lum(hex(t.color)) > .03 ? hex(t.color) : '#3D6FD9';
   v.color = col;
   const favId = `fb-${v.lg}-${v.id}`;
-  return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${t ? `<img class="crest" src="${esc(t.logo || t.logos?.[0]?.href || '')}" alt="">` : ''}<div><h3>${esc(t?.displayName || 'Loading…')}</h3>
+  return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${t ? `<img class="crest" src="${esc(t.logo || t.logos?.[0]?.href || '')}" alt="">` : ''}<div><h3>${window.flSkel ? flSkel.title(t?.displayName) : esc(t?.displayName || '')}</h3>
     <p>${t?.recordSummary ? `<span>${esc(t.recordSummary)}</span>` : row ? `<span>${row.w}-${row.l}${row.t ? '-' + row.t : ''}</span>` : ''}${t?.standingSummary ? `<span>${confImg(row?.groupLogo, 'conf-logo sm')}${esc(t.standingSummary)}</span>` : row?.group ? `<span>${confImg(row.groupLogo, 'conf-logo sm')}${esc(row.group)}</span>` : ''}<span>${esc(l.name)}</span></p>
     ${t ? `<button class="favbtn" data-fbact="fav" aria-pressed="${S.fav.some(f => f.id === favId)}">${S.fav.some(f => f.id === favId) ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
     ${row ? `<div class="tiles"><div class="tile"><b class="num">${row.w}-${row.l}</b><span>Record</span></div><div class="tile"><b class="num">${(row.pf / Math.max(1, row.w + row.l + row.t)).toFixed(1)}</b><span>Points a game</span></div><div class="tile"><b class="num">${(row.pa / Math.max(1, row.w + row.l + row.t)).toFixed(1)}</b><span>Allowed a game</span></div><div class="tile"><b class="num">${esc(row.streak || '–')}</b><span>Streak</span></div></div>` : ''}</div>`;
@@ -585,9 +585,9 @@ function fbRankIn(v, key, val){
   return { rank: better + 1, n: vals.length + 1, pc: Math.round(100 * (worse + ties / 2) / vals.length), perGame: !rate };
 }
 
-function openFbPlayer(id, lgKey){
+function openFbPlayer(id, lgKey, nameHint){
   if (!id) return;
-  if (viewBlocked({ type: 'fbplayer' })) return; pushView({ type: 'fbplayer', id: String(id), lg: lgKey || 'nfl', tab: 'overview' });
+  if (viewBlocked({ type: 'fbplayer' })) return; pushView({ type: 'fbplayer', id: String(id), lg: lgKey || 'nfl', ...(nameHint ? { hint: nameHint } : {}), tab: 'overview' });
   const v = S.stack[S.stack.length - 1], l = FBL[v.lg] || FBL.nfl;
   Promise.allSettled([cj(`${FBW}/${l.path}/athletes/${id}`), cj(`${FBW}/${l.path}/athletes/${id}/overview`), cj(`${FBW}/${l.path}/athletes/${id}/stats`)]).then(([b, o, c]) => {
     v.bio = val(b)?.athlete; v.ov = val(o); v.car = val(c); if (!v.bio) v.err = true;
@@ -934,3 +934,5 @@ setInterval(() => { if (!document.hidden && S.sport === 'football' && S.fb.view 
   const v = S.stack[0]; if (v?.type === 'fbgame' && v.e.state === 'in') fbLoadGame(v) } }, 30000);
 document.documentElement.dataset.sport = S.sport;
 if (S.sport === 'football') setTimeout(render, 0);
+// "Try again" on a player that didn't load opens it again (states.js)
+window.flSkel?.reopen('fbplayer', v => openFbPlayer(v.id, v.lg, v.hint));

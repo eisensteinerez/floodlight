@@ -140,6 +140,10 @@
           avail { text, tone: ok | warn | out }, next { path, teamId }, stats [{ label, value, unit, rank, n, pc } or { label, value, rank: text }],
           caption, extra (html), color, cls, tabs (true: Awards and Transactions are tabs, not cards), sportName, league, leagueKey } */
   function hero(o) {
+    /* while the player is loading: the name from the row or search result that opened it, or a bar the height of the
+       heading; the panel is busy; after 12 s with nothing (or a failed read), say so with Try again and Close */
+    const v = (() => { try { return S.stack[S.stack.length - 1] } catch (e) { return null } })(), K = window.flSkel;
+    if (K && v) { const failed = K.wait(v, !!o.name); if (failed) return `<div class="hero solo pfh">${typeof topBar === 'function' ? topBar(o.back) : ''}${K.failCard('this player')}</div>` }
     const lab = o.lab || (LAB.has(o.heatSport) ? o.heatSport : LAB.has(o.sport) ? o.sport : '');
     who = { sport: o.sport, lab, id: o.id, name: o.name, team: o.teamName || '', photo: o.photo || '', league: o.league || '', sportName: o.sportName || '', at: Date.now() };
     const gs = groups(o.sport, awards(o.sport, o.id)), topA = gs[0], many = gs.filter(g => g !== topA && g.seasons.length >= 2).sort((a, b) => b.seasons.length - a.seasons.length)[0];
@@ -174,7 +178,7 @@
         <span>${esc(p.text)}</span><b class="num">${Math.round(p.ours * 100)}%</b>${p.edge != null ? `<small class="num">${p.edge > 0 ? '+' : ''}${p.edge} edge</small>` : ''}</button></li>`).join('')}</ul>
         ${props.length > 4 ? `<button type="button" class="lk" data-pfact="lab">All ${props.length} lines in the Lab</button>` : ''}</div>` : '';
     const out = `<div class="hero solo pfh ${o.cls || ''}" style="--tc:${esc(o.color || 'var(--accent)')}">${typeof topBar === 'function' ? topBar(o.back) : ''}${o.id && o.name ? crumbs(o) : ''}
-      <div class="pfh-main">${o.face || ''}<div class="pfh-id">${badges ? `<div class="pfh-badges">${badges}</div>` : ''}<h3 class="pfh-name">${esc(o.name || 'Loading…')}</h3>
+      <div class="pfh-main">${o.face || ''}<div class="pfh-id">${badges ? `<div class="pfh-badges">${badges}</div>` : ''}<h3 class="pfh-name${o.name ? '' : ' is-wait'}">${window.flSkel ? window.flSkel.title(o.name || v?.hint, 'Loading the player') : esc(o.name || '')}</h3>
         ${sub ? `<p class="pfh-sub">${sub}</p>` : ''}${now ? `<p class="pfh-now">${now}</p>` : ''}${reg ? `<p class="pfh-roster lb" data-flreg="${esc(reg)}" data-flreg-show="verified" aria-live="off" hidden></p>` : ''}${chipHTML}${o.status || ''}${o.extra || ''}${acts}</div>
         ${tiles}</div>${pr}
       ${o.caption ? `<p class="pfh-cap">${o.caption}</p>` : ''}${marker(o)}</div>${changed(o)}`;
