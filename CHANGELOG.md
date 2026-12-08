@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.3 · 8 December 2026
+
+Player page, redesigned on design system v2: a compact header (name on one line, actions beside it on wide screens) so tonight's line is in the first screen.
+The line card now shows Floodlight's chance, the evidence grade and the supported edge together, then the L5 / L10 / L20 / vs-opponent / Season hit rates and the game log against the line, with a slider to try another line.
+A "Floodlight projection" panel beside it gives the expected figure, the usual range, our chance against the market, and minutes L5 vs L20. When a player has several lines tonight, chips pick which one the card shows.
+
+Pull requests: [#104](https://github.com/eisensteinerez/floodlight/pull/104)
+
+Before: [player-1280-before.png](docs/releases/v1.3/player-1280-before.png), [player-390-before.png](docs/releases/v1.3/player-390-before.png)
+
+After: [player-1280-after.png](docs/releases/v1.3/player-1280-after.png), [player-390-after.png](docs/releases/v1.3/player-390-after.png)
+
 ## v1.2 · 8 December 2026
 
 Every prediction now shows the model's own chance, the market's chance and the gap between them, so you can see where
