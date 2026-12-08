@@ -3833,3 +3833,10 @@ html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var
   .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
   .hm-play-h .kit-hr{width:auto}
 }
+/* the record: game picks and player props apart, one row each */
+.hm-rec-two{display:grid;gap:var(--k-1);margin-bottom:var(--k-3)}
+.hm-rec-k{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:var(--k-3);padding:var(--k-2) 0;border-bottom:1px solid var(--k-hair)}
+.hm-rec-k:last-child{border-bottom:0}
+.hm-rec-n{font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink)}
+.hm-rec-k b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);text-align:right}
+.hm-rec-k small{grid-column:1/-1;font:var(--k-w-reg) var(--k-fs-xs)/1.4 var(--k-font);color:var(--k-ink-3)}

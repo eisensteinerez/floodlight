@@ -35,17 +35,17 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
 
 (async () => {
   const B = await boot();
-  await t('wide: top plays come first, ranked by edge, with chance, edge, L10 and grade; the record says its sample', async () => {
+  await t('wide: top plays come first, ranked by edge, with chance, edge, L10 and grade; the record keeps game picks and props apart and says its sample', async () => {
     const p = await home(B, 1280, { record: graded(26, 14) });
     const r = await p.evaluate(() => { const sec = document.querySelector('.hm-today'), rows = [...document.querySelectorAll('.hm-play')];
       const first = [...sec.parentElement.children].find(x => !x.matches('header, .hm-stamp, script'));
       return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector('.kit-hr')?.getAttribute('aria-label')),
         grades: rows.map(b => b.querySelector('.kit-grade')?.firstChild?.textContent), edges: rows.map(b => b.querySelector('.hm-play-e b').textContent),
-        rec: document.querySelector('.hm-rec')?.textContent.replace(/\s+/g, ' '), edgeCard: !!document.querySelector('.hm-c3 .hm-nums, [aria-label^="Best edge"]'), top: sec.getBoundingClientRect().top } });
+        rec: document.querySelector('.hm-rec')?.innerText.replace(/\s+/g, ' '), edgeCard: !!document.querySelector('.hm-c3 .hm-nums, [aria-label^="Best edge"]'), top: sec.getBoundingClientRect().top } });
     assert.ok(r.first, 'Top plays is the first section'); assert.strictEqual(r.n, 5);
     assert.strictEqual(r.names[0], 'Ja Morant'); assert.deepStrictEqual(r.edges.map(Number), r.edges.map(Number).slice().sort((a, b) => b - a));
     assert.ok(r.l10.every(x => /Last 10: \d+%, \d+ of 10/.test(x)), r.l10.join()); assert.ok(r.grades.every(g => /^[ABCD]$/.test(g)));
-    assert.match(r.rec, /65% of 40 graded picks hit/); assert.match(r.rec, /We expected 60%/); assert.match(r.rec, /Limited sample/);
+    assert.match(r.rec, /Game picks Nothing graded yet/); assert.match(r.rec, /Player props 65% 26–14 of 40 · likely \d+–\d+%/); assert.match(r.rec, /Limited sample/);
     assert.ok(!r.edgeCard, 'the best edge is not repeated in its own card'); assert.ok(r.top < 400, 'top plays start in the first screen: ' + r.top);
     assert.deepStrictEqual(await clipped(p), []);
     await shot(p, 'home-1280');
@@ -61,8 +61,8 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
   });
   await t('a young record shows hits and misses, not a rate; none says so', async () => {
     let p = await home(B, 1280, { record: graded(7, 3) });
-    let rec = (await p.textContent('.hm-rec')).replace(/\s+/g, ' ');
-    assert.match(rec, /7–3/); assert.match(rec, /A hit rate is shown from 25/); assert.doesNotMatch(rec, /%/);
+    let rec = (await p.innerText('.hm-rec')).replace(/\s+/g, ' ');
+    assert.match(rec, /Player props 7–3 hits–misses · a hit rate shows from 25/); assert.doesNotMatch(rec, /%/);
     await p.context().close();
     p = await home(B, 1280, { record: [] });
     assert.match(await p.textContent('.hm-rec'), /No graded picks yet/);

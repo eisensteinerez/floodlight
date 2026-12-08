@@ -443,12 +443,14 @@
     const wrap = (x, busy) => `<aside class="card hm-rec" aria-labelledby="hmRecH"${busy ? ' aria-busy="true"' : ''}>${head}${x}</aside>`;
     if (!Hs.rows && !Hs.status) return Hs.err && !Hs.loading ? wrap(state('', 'The record didn’t load', 'The record itself is safe on the server. Try again in a moment.', '<button type="button" class="bt ghost sm" data-hubretry="record">Try again</button>'))
       : slow(REC_T0) ? wrap(slowState(2, 'The record is taking longer than expected', 'record')) : wrap(loadingRows(2, 'Reading the record…'), true);
-    const rows = Hh.all(Hs.rows, Hs.props, Hs.upcoming), S = Hh.summary(rows), t = Hh.tier(S.n), pc = x => Math.round(x * 100);
-    const rec = `${S.won}–${S.lost}${S.push ? `–${S.push}` : ''}`;
+    // game picks and player props apart, as Pick history shows them (never one blended rate)
+    const rows = Hh.all(Hs.rows, Hs.props, Hs.upcoming), S = Hh.summary(rows), pc = x => Math.round(x * 100), EARLY = Hh.EARLY || 25, FULL = Hh.FULL || 100;
     if (!S.n) return wrap(`<p class="hm-rec-big">No graded picks yet</p><p class="lb">${S.waiting ? `${S.waiting} ${S.waiting === 1 ? 'pick is' : 'picks are'} waiting for ${S.waiting === 1 ? 'its game' : 'their games'}.` : 'Each pick is saved with its numbers when it is published.'}</p>${link}`);
-    if (t === 'early') return wrap(`<p class="hm-rec-big"><b class="num">${rec}</b> <small>hits–misses</small></p><p class="lb">${S.n} graded. A hit rate is shown from ${Hh.EARLY ?? 25}.</p>${link}`);
-    return wrap(`<p class="hm-rec-big"><b class="num">${pc(S.rate)}%</b> <small>of ${S.n} graded picks hit</small></p>
-      <p class="hm-rec-sub">We expected ${pc(S.said)}% · record <span class="num">${rec}</span>${t === 'small' ? ' · <span class="kit-tag">Limited sample</span>' : ''}</p>${link}`);
+    const line = ([k, name]) => { const { S: K, iv } = Hh.kindRecord(rows, k), rec = `${K.won}–${K.lost}`;
+      const fig = K.n >= EARLY ? `<b class="num">${pc(K.rate)}%</b>` : `<b class="num">${rec}</b>`;
+      const sub = !K.n ? 'Nothing graded yet' : K.n < EARLY ? `hits–misses · a hit rate shows from ${EARLY}` : `${rec} of ${K.n}${iv ? ` · likely ${pc(iv[0])}–${pc(iv[1])}%` : ''}${K.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : ''}`;
+      return `<div class="hm-rec-k" data-rec="${k}"><span class="hm-rec-n">${name}</span>${K.n ? fig : ''}<small>${sub}</small></div>` };
+    return wrap(`<div class="hm-rec-two">${[['match', 'Game picks'], ['prop', 'Player props']].map(line).join('')}</div>${link}`);
   }
 
   /* the three cards: best edge, transfer wire, the Lab */
