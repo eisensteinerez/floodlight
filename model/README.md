@@ -69,6 +69,20 @@ market's no-vig chance) with `market_provider` and `market_at`, `blended_prob` (
 `close_market_prob` with `close_at` (the market's last chance before the start). Picks saved before Prompt 6 have no
 `modelInfo`; nothing was backfilled.
 
+**Ledger schema 2 (8 December 2026).** `modelInfo` also keeps the three chances for the graded side as they stood
+when the pick was first published: `published_at`, `published_model_prob`, `published_market_prob`,
+`published_blended_prob`, and `schema: 2`. A prop is published when it is first seen, so its published numbers equal
+its first ones; a game pick's `model_prob` / `market_prob` / `blended_prob` are from the last forecast before kick-off
+and `published_*` from the first. The record is kept as JSON (the cache file, and one row per file in the Neon
+`floodlight_kv` table), so the migration is in code: `gradebook.migrate_model_info` runs when the server loads its
+record and on every copy it merges in (GitHub's included), and `tools/migrate_ledger.py --game record.json --prop
+props.json [--write]` migrates a saved file. It never estimates: a pick from before versioning gets every field
+`None` and `missing: "before versioning"`; a schema-1 prop copies its own first numbers; a schema-1 game pick takes the
+shown and market chances from its first reading when that reading picked the same side, and its model-alone chance at
+publication stays `None` because it was never saved. Receipts are untouched (`tests/test_ledger_schema2.py`). On
+the real ledger: 58 of 58 game picks and 76 of 76 props migrate, all receipts still verify, and all of them are
+"before versioning".
+
 ## Inputs, formulas and every constant
 
 "Source" says where a number comes from. Most were set by hand when the model was written and have no recorded
