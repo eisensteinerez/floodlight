@@ -160,6 +160,12 @@ html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--fo
 .hm-fight .sec-h{margin:0}
 .hm-fight .sec-h .lb{display:inline-flex;align-items:center;gap:8px}
 .hm-fight h3{font-size:22px;line-height:1.1}
+.hm-fwhen{margin:0;font:500 15px/1.4 var(--font-body);color:var(--text-2)}.hm-fwhen b{color:var(--text);font-weight:600}
+.hm-fight > .bt{margin-top:auto;min-height:44px}
+/* "Day over" grows a What's next block: tomorrow's biggest game, its best prediction, and the way there */
+.hm-nx{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.hm-nx-h{margin:0;font:600 15px/1.3 var(--font-body);color:var(--text)}.hm-nx-p{margin:0;max-width:62ch;color:var(--text-2)}
+.hm-nx-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.hm-nx-acts .bt{min-height:44px}
 .hm-fight .bt{align-self:flex-start;margin-top:auto}
 .hm-fight p{margin:0}
 .hm-vs{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:10px}

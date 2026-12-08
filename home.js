@@ -140,22 +140,46 @@
   }
 
   const noLive = () => !!window.flAccess && !window.flAccess.has('live');
+  /* Every scoreboard for one day. A dated scoreboard goes through the one schedule request (schedule.js), so Home counts a
+     league's day exactly as its sport page does: same league id (FBS is group 80, Division I basketball group 50), same
+     local day. Today's read also brings the UFC and boxing nights. The Next block reads later days with the same call. */
+  async function feeds(want, force, today) {
+    const day = ymd(want); let err = 0;
+    const group = f => f[1].includes('college') ? (f[0] === 'basketball' ? 50 : 80) : null;
+    const dated = f => !(f[0] === 'ufc' || (f[0] === 'tennis' && today));
+    const read = f => dated(f) && window.flSched ? window.flSched.day({ path: f[1], group: group(f), day }, force).then(r => r.status === 'error' ? Promise.reject(new Error(r.error)) : r.raw)
+      : j(`${ESPN}${f[1]}/scoreboard${dated(f) ? `?dates=${day}` : ''}${group(f) ? `${dated(f) ? '&' : '?'}groups=${group(f)}` : ''}`);
+    const jobs = FEEDS.filter(f => today || f[0] !== 'ufc').map(f => read(f)
+      .then(d => f[0] === 'ufc' ? ((H.ufc = (d.events || []).map(ufcNorm)), []) : (d.events || []).flatMap(ev => norm(ev, f))).catch(() => { err++; return [] }));
+    if (today) jobs.push(j('/api/box/cards').then(d => { H.box = d.events || []; return [] }).catch(() => []));
+    return { all: (await Promise.all(jobs)).flat(), err };
+  }
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  /* What's next, once today is over: tomorrow's games, or the next day within a week that has any. Read once when the
+     "Day over" state first shows, with the same loader as today's board. */
+  const NX = { key: '', list: null, off: 0, day: null, failed: false, loading: false, t0: 0 };
+  async function loadNext() {
+    const key = ymd(H.day); if (NX.loading || NX.key === key) return;
+    Object.assign(NX, { key, list: null, off: 0, day: null, failed: false, loading: true, t0: Date.now() }); wakeSlow();
+    let fails = 0, list = null;
+    for (let o = 1; o <= 7; o++) {
+      const d = new Date(H.day); d.setDate(d.getDate() + o);
+      const r = await feeds(d, false, false); if (NX.key !== key) return;
+      if (r.err >= Math.ceil((FEEDS.length - 1) / 2)) fails++;
+      const xs = r.all.filter(g => sameDay(g.date, d) && g.state !== 'post');
+      if (xs.length) { list = xs; Object.assign(NX, { off: o, day: d }); break }
+      if (o === 1 && fails) break;   // tomorrow did not load: say so, never "nothing scheduled"
+    }
+    NX.failed = !list && fails > 0; NX.list = list || [];
+    NX.loading = false; if (root.classList.contains('hub-on')) paint();
+  }
   async function load(force) {
     if (noLive()) { H.games = []; H.ufc = []; H.box = []; H.at = Date.now(); H.shown = ymd(H.day); return paint() }   // live scores are switched off for this member
     if (H.loading || (!force && Date.now() - H.at < 25000 && H.shown === ymd(H.day))) return;
     H.loading = true; H.err = 0; if (!H.at) { H.t0 = Date.now(); wakeSlow() }
     const want = H.day, day = ymd(want), today = sameLocalDay(want);
     if (today && !H.at) { kept(day); if (H.at && root.classList.contains('hub-on')) paint() }   // the last scoreboard this device saw today draws at once, marked with its time
-    // a dated scoreboard goes through the one schedule request (schedule.js), so Home counts a league's day exactly as
-    // its sport page does: same league id (FBS is group 80, Division I basketball group 50), same local day
-    const group = f => f[1].includes('college') ? (f[0] === 'basketball' ? 50 : 80) : null;
-    const dated = f => !(f[0] === 'ufc' || (f[0] === 'tennis' && today));
-    const read = f => dated(f) && window.flSched ? window.flSched.day({ path: f[1], group: group(f), day }, force).then(r => r.status === 'error' ? Promise.reject(new Error(r.error)) : r.raw)
-      : j(`${ESPN}${f[1]}/scoreboard${dated(f) ? `?dates=${day}` : ''}${group(f) ? `${dated(f) ? '&' : '?'}groups=${group(f)}` : ''}`);
-    const jobs = FEEDS.map(f => read(f)
-      .then(d => f[0] === 'ufc' ? (today && (H.ufc = (d.events || []).map(ufcNorm)), []) : (d.events || []).flatMap(ev => norm(ev, f))).catch(() => { H.err++; return [] }));
-    if (today) jobs.push(j('/api/box/cards').then(d => { H.box = d.events || []; return [] }).catch(() => []));
-    const all = (await Promise.all(jobs)).flat();
+    const got = await feeds(want, force, today), all = got.all; H.err = got.err;
     H.down = H.err >= Math.ceil(FEEDS.length / 2);   // most scoreboards failed: say so instead of "no games"
     H.loading = false;
     if (+want !== +H.day) return load(true);   // the day was changed while this one loaded
@@ -419,16 +443,31 @@
       ${rec.length ? `<div class="cx-row" aria-label="Recent searches">${rec.map(r => `<button type="button" class="cx sm" data-hublab="${esc(JSON.stringify(r.args || { q: r.q }))}">${esc(r.label || r.q)}</button>`).join('')}</div>` : '<p class="lb">Your last three searches will sit here.</p>'}</section>`;
   }
 
+  // "Sat, Dec 12 · 10:00 PM ET": the reader's own zone, with the US zones said the short way
+  const zoneOf = d => { const z = new Intl.DateTimeFormat([], { timeZoneName: 'short' }).formatToParts(d).find(x => x.type === 'timeZoneName')?.value || '';
+    return z.replace(/^([ECMP])[SD]T$/, '$1T') };
+  const whenTz = d => `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} · ${hm(d)} ${zoneOf(d)}`.trim();
+  const longDay = d => d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   function fightTiles() {
-    const ufc = H.ufc.find(e => e.state !== 'post') || H.ufc[0];
-    const now = Date.now(), bxWhen = e => e.ts ? new Date(e.ts) : new Date(e.date + 'T20:00:00');
-    const box = (H.box || []).filter(e => !e.postponed && (bxWhen(e) > now - 6 * 36e5) && e.status !== 'FT').sort((a, b) => bxWhen(a) - bxWhen(b))[0];
-    const tile = (kind, k, title, a, b, when, place, live, id) => `<article class="card hm-fight"><div class="sec-h"><span class="lb">${ico(kind === 'ufc' ? 'ufc' : 'boxing')} ${k}</span>${live ? '<span class="pl live"><i></i>Live</span>' : ''}</div>
-        <h3>${esc(title)}</h3><div class="hm-vs">${face(a.photo, a.name, 'avx av-lg')}<span><b>${esc(a.name || 'TBA')}</b><small class="lb">${esc(a.rec || '')}</small></span><i>v</i><span><b>${esc(b.name || 'TBA')}</b><small class="lb">${esc(b.rec || '')}</small></span>${face(b.photo, b.name, 'avx av-lg')}</div>
-        ${when ? countdown(when) : ''}${place ? `<p class="lb">${esc(place)}</p>` : ''}<button type="button" class="bt ghost" data-hubgo="${kind}"${id ? ` data-hubid="${esc(id)}"` : ''}>Open ${kind === 'ufc' ? 'the card' : 'fight night'}</button></article>`;
+    const now = Date.now();
+    // UFC: live if a card is on now, else the nearest card still to start; only past cards: say no event is announced
+    const ufcs = H.ufc || [], liveU = ufcs.find(e => e.state === 'in'), nextU = ufcs.filter(e => e.state === 'pre' && +e.date > now - 6 * 36e5).sort((a, b) => a.date - b.date)[0];
+    const lastU = ufcs.filter(e => e.state === 'post').sort((a, b) => b.date - a.date)[0];
+    const bxWhen = e => e.ts ? new Date(e.ts) : new Date(e.date + 'T20:00:00');
+    const boxes = (H.box || []).filter(e => !e.postponed);
+    const liveB = boxes.find(e => /^(live|in)$/i.test(e.status || '')), nextB = boxes.filter(e => bxWhen(e) > now - 6 * 36e5 && e.status !== 'FT' && e !== liveB).sort((a, b) => bxWhen(a) - bxWhen(b))[0];
+    const tile = o => `<article class="card hm-fight"><div class="sec-h"><span class="lb">${ico(o.kind === 'ufc' ? 'ufc' : 'boxing')} ${o.k}</span>${o.live ? '<span class="pl live"><i></i>Live</span>' : ''}</div>
+        <h3>${esc(o.title)}</h3>${o.a ? `<div class="hm-vs">${face(o.a.photo, o.a.name, 'avx av-lg')}<span><b>${esc(o.a.name || 'TBA')}</b><small class="lb">${esc(o.a.rec || '')}</small></span><i>v</i><span><b>${esc(o.b.name || 'TBA')}</b><small class="lb">${esc(o.b.rec || '')}</small></span>${face(o.b.photo, o.b.name, 'avx av-lg')}</div>` : ''}
+        ${o.when ? `<p class="hm-fwhen"><b>${esc(whenTz(o.when))}</b></p>` : ''}${o.note ? `<p class="hm-fwhen">${esc(o.note)}</p>` : ''}${o.cd ? countdown(+o.when) : ''}${o.place ? `<p class="lb">${esc(o.place)}</p>` : ''}
+        <button type="button" class="bt ghost" data-hubgo="${o.kind}"${o.id ? ` data-hubid="${esc(o.id)}"` : ''} aria-label="${esc(o.aria)}">${esc(o.btn)}</button></article>`;
     const out = [];
-    if (ufc) { const m = ufc.live || ufc.main || {}; out.push(tile('ufc', 'Next UFC event', ufc.name, m.a || {}, m.b || {}, ufc.state === 'pre' ? +ufc.date : 0, ufc.place || ufc.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }), ufc.state === 'in')) }
-    if (box) out.push(tile('boxing', 'Next boxing night', box.series || box.name, { name: box.a }, { name: box.b }, +bxWhen(box), [box.venue, box.city].filter(Boolean).join(' · '), false, box.id));
+    if (liveU) { const m = liveU.live || liveU.main || {}; out.push(tile({ kind: 'ufc', k: 'UFC, live now', title: liveU.name, a: m.a || {}, b: m.b || {}, when: liveU.date, place: liveU.place, live: true, id: liveU.id, btn: 'Follow live', aria: `Follow ${liveU.name} live` })) }
+    else if (nextU) { const m = nextU.main || {}; out.push(tile({ kind: 'ufc', k: 'Next UFC event', title: nextU.name, a: m.a || {}, b: m.b || {}, when: nextU.date, cd: +nextU.date > now, place: nextU.place, id: nextU.id, btn: 'Open the card', aria: `Open the ${nextU.name} card, ${longDay(nextU.date)}` })) }
+    else if (lastU) out.push(tile({ kind: 'ufc', k: 'UFC', title: 'No UFC event announced yet', note: `Last event: ${lastU.name} · ${lastU.date.toLocaleDateString([], { month: 'short', day: 'numeric' })}`, id: lastU.id, btn: 'See results', aria: `See the results of ${lastU.name}` }));
+    const bx = liveB || nextB;
+    if (bx) { const w = bxWhen(bx), title = bx.series || bx.name;
+      out.push(tile({ kind: 'boxing', k: liveB ? 'Boxing, live now' : 'Next boxing night', title, a: { name: bx.a }, b: { name: bx.b }, when: w, cd: !liveB && +w > now, place: [bx.venue, bx.city].filter(Boolean).join(' · '), live: !!liveB, id: bx.id,
+        btn: liveB ? 'Follow live' : 'Open fight night', aria: liveB ? `Follow ${title} live` : `Open fight night: ${title}, ${longDay(w)}` })) }
     return out.join('');
   }
   function standouts(list) {
@@ -523,6 +562,25 @@
       sport: `you follow ${sp}`, tv: 'it is on national TV', top: `${lgLabel(g)} is a top league`, rank: 'ranked teams meet', stage: g.stage && g.stage !== 'Playoffs' ? 'it is a knockout round' : 'it is a playoff game',
       close: 'the market has it close', edge: 'it has a strong prediction edge' }[top.k] || '';
   }
+  // the Next block under "Day over": tomorrow's biggest game, its best prediction, and the way there
+  const dayName = d => d.toLocaleDateString([], { weekday: 'short' });
+  function nextBlock(item) {
+    loadNext();
+    const head = `<h3 class="hm-nx-h" id="hmNxH">What’s next</h3>`;
+    if (NX.loading || NX.list == null) return `<div class="hm-nx" aria-labelledby="hmNxH">${head}${slow(NX.t0) ? slowState(2, 'Tomorrow’s games are taking longer than expected', 'next') : loadingRows(2, 'Reading tomorrow’s games…')}</div>`;
+    if (NX.failed) return `<div class="hm-nx" aria-labelledby="hmNxH">${head}${state('clock', 'Tomorrow’s games didn’t load', 'The scoreboards didn’t answer. Nothing is wrong with your account.', retry('next'))}</div>`;
+    const late = new Date().getHours() < 5, back = late ? `<button type="button" class="bt ghost sm" data-hubday="-1">See last night’s results</button>` : '';
+    if (!NX.list.length) return `<div class="hm-nx" aria-labelledby="hmNxH">${head}<p class="hm-nx-p">No games scheduled in the next 7 days.</p>${back ? `<div class="hm-nx-acts">${back}</div>` : ''}</div>`;
+    const g = featured(NX.list, 'top'), b = because(g);
+    if (NX.off > 1) return `<div class="hm-nx" aria-labelledby="hmNxH">${head}<p class="hm-nx-p">Nothing is scheduled tomorrow either. Next game: ${esc(dayName(NX.day))} ${esc(hm(g.date))}, ${esc(`${g.a.name}–${g.b.name}`)}.</p>
+      <div class="hm-nx-acts">${NX.off <= 3 ? `<button type="button" class="bt sm" data-hubday="${NX.off}">See ${esc(NX.day.toLocaleDateString([], { weekday: 'long' }))}</button>` : ''}${back}</div></div>`;
+    const rows = [{ i: 'star', g, k: 'Biggest game tomorrow', t: ['Tomorrow', lgLabel(g), `${g.a.name}–${g.b.name}`, hm(g.date)].map(esc).join(' · '), why: b ? `Chosen because ${b}` : 'The highest-ranked game on the board' }];
+    // the best prediction among tomorrow's open lines, from the same feed and ranking as today's; no line, no row
+    const FD = window.flFeed, tl = (HEAT.picks || []).filter(p => p.start && sameDay(new Date(p.start), NX.day)), top = FD && tl.length ? FD.ranked(tl)[0] : null, ted = top ? FD.edge(top) : 0;
+    if (top && ted > 0) rows.push({ i: 'pred', lab: FD.labArgs(top), k: 'Best prediction tomorrow', t: [top.name, top.text].map(esc).join(' · '), why: `${top.sedge != null ? 'Supported edge' : 'Edge'} +${ted}: Floodlight ${Math.round(top.ours * 100)}%, market ${Math.round(top.market * 100)}%` });
+    return `<div class="hm-nx" aria-labelledby="hmNxH">${head}<ul class="hm-bl hm-brief-l">${rows.map(item).join('')}</ul>
+      <div class="hm-nx-acts"><button type="button" class="bt sm" data-hubday="1">See tomorrow</button>${back}</div></div>`;
+  }
   function brief(list, ftr) {
     if (MY.off.includes('brief')) return '';
     // the personal briefing on top: your teams, your players, injuries and results that are yours (daily.js)
@@ -532,7 +590,8 @@
     const nm = g => `${g.a.name}–${g.b.name}`, gap = g => Math.abs((+g.a.score || 0) - (+g.b.score || 0));
     const live = list.filter(g => g.state === 'in'), pre = list.filter(g => g.state === 'pre'), post = list.filter(g => g.state === 'post');
     const dot = xs => xs.filter(Boolean).map(esc).join(' · ');
-    if (!live.length && !pre.length) core.push({ i: 'clock', k: 'Day over', t: `Everything ${isToday() ? 'today' : 'on this day'} has finished · ${post.length} final${post.length === 1 ? '' : 's'}`, why: 'Pick another day above to see what is coming' });
+    const over = !live.length && !pre.length && H.day <= new Date();
+    if (over) core.push({ i: 'clock', k: 'Day over', t: `Everything ${isToday() ? 'today' : 'on this day'} has finished · ${post.length} final${post.length === 1 ? '' : 's'}` });
     // 1 the biggest game still to be decided
     const big = featured(list, 'top');
     if (big && big.state !== 'post') { const b = because(big);
@@ -569,6 +628,7 @@
     const WORD = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
     return `<section class="card hm-brief" aria-labelledby="${greet ? 'hmGreetH' : 'hmBriefH'}">${greet}${greet ? `<h3 class="hm-brief-h" id="hmBriefH">${head} in 60 seconds</h3>` : `<h2 id="hmBriefH">${head} in 60 seconds</h2>`}
       <ul class="hm-bl hm-brief-l">${shown.map(item).join('')}</ul>
+      ${over ? (isToday() ? nextBlock(item) : `<div class="hm-nx-acts"><button type="button" class="bt sm" data-hubday="0">Back to today</button></div>`) : ''}
       ${more.length ? `<details class="hm-more"${H.moreOpen ? ' open' : ''}><summary>${WORD[more.length] || more.length} more update${more.length === 1 ? '' : 's'}</summary><ul class="hm-bl hm-brief-l">${more.map(item).join('')}</ul></details>` : ''}</section>`;
   }
   const LV = [['fav', 'Favorite', 'First on Home'], ['follow', 'Follow', 'On Home, with alerts'], ['quiet', 'Quiet', 'On Home, no alerts']];
@@ -622,7 +682,7 @@
   function days() {
     const t = new Date(); t.setHours(0, 0, 0, 0);
     return `<div class="hm-days" role="group" aria-label="Choose a day">${[-3, -2, -1, 0, 1, 2, 3].map(o => { const d = new Date(t); d.setDate(t.getDate() + o); const on = +d === +H.day;
-      return `<button type="button" class="hm-day${on ? ' on' : ''}" data-hubday="${o}" aria-pressed="${on}" aria-label="${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o ? '' : ', today'}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span><b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
+      return `<button type="button" class="hm-day${on ? ' on' : ''}" data-hubday="${o}" aria-pressed="${on}" aria-label="${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === 0 ? ', today' : o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span><b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
   }
 
   function paint() {
@@ -732,7 +792,7 @@
     if (up) { MY.up = up.dataset.hubup; store.set('fl.upTab', MY.up); paint(); const sel = sec.querySelector(`.hm-uptabs [data-hubup="${MY.up}"]`);
       if (up.dataset.hubjump) { const h = $('hmUpH'); h?.scrollIntoView({ block: 'start', behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }) } else sel?.focus(); return }
     const rt = ev.target.closest('[data-hubretry]');
-    if (rt) { const k = rt.dataset.hubretry; if (k === 'heat') { HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); load(true) } return paint() }
+    if (rt) { const k = rt.dataset.hubretry; if (k === 'heat') { HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else if (k === 'next') { NX.key = ''; NX.loading = false; loadNext() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); load(true) } return paint() }
     const my = ev.target.closest('[data-hubmy],[data-hubsport],[data-hubfav],[data-hubunfav],[data-hubunwatch],[data-hublv]');
     if (my) { const m = my.dataset;
       if (m.hubmy === 'edit') { MY.edit = true; paint(); return sec.querySelector('#hmEditH')?.focus() }
@@ -805,6 +865,15 @@
     if (typeof render === 'function') render();
     if (kind === 'boxing' && id) setTimeout(() => document.querySelector(`[data-bxfight="${CSS.escape(id)}"]`)?.click(), 600);
   }
+  /* a new day while Home is open: if it was showing today, it moves to the new today and says so once; the day strip
+     keeps Yesterday one tap away. Any other chosen day stays chosen. */
+  document.addEventListener('fl:newday', ev => {
+    const was = ev.detail?.was; if (!was || !sameDay(H.day, was)) { if (root.classList.contains('hub-on')) paint(); return }
+    const d = new Date(); d.setHours(0, 0, 0, 0); H.day = d; H.games = []; H.at = 0; H.ftrKey = ''; NX.key = '';
+    const msg = `New day: ${d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}. Last night’s results are under Yesterday.`;
+    if (root.classList.contains('hub-on')) { paint(); tell(msg); toast(msg) }
+    load(true);
+  });
   function toast(t) { const host = $('toasts'); if (!host) return; const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; host.appendChild(d); setTimeout(() => d.remove(), 4200) }
 
   // countdowns tick every second while the hub is on screen
