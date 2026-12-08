@@ -35,8 +35,8 @@
           <button class="bt" type="submit">Publish the correction</button><p class="lb" role="alert" data-dsmsg></p></form>` });
   const get = u => flCore.fetchJSON(u, { message: s => String(s) });
 
-  // U2: nothing back after 12 seconds (the first read only) shows a slow state with Try again instead of "Checking…" for ever
-  function slowAfter() { clearTimeout(D.st); D.slow = false; if (!D.at) D.st = setTimeout(() => { if (!D.at) { D.slow = true; draw() } }, 12000) }
+  // U2: nothing back after 8 seconds (the first read only) shows a slow state with Try again instead of "Checking…" for ever
+  function slowAfter() { clearTimeout(D.st); D.slow = false; if (!D.at) D.st = setTimeout(() => { if (!D.at) { D.slow = true; draw() } }, 8000) }
   async function load() {
     const [h, c, t, g] = await Promise.allSettled([get('/api/health'), get('/api/corrections'), get('/api/trust'), get('/api/grading/status')]);
     D.grading = g.status === 'fulfilled' ? g.value : D.grading;

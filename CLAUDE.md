@@ -40,7 +40,7 @@ If a skill isn't installed in the session, read its copy in `~/Documents/Floodli
 - One commit per section, with a clear message, so any section can be undone on its own.
 
 **Loading, late and failed data** (from U2, `states.js`).
-- A skeleton may show for 12 seconds at most. After that, show a slow state with a "Try again" button.
+- A skeleton may show for 8 seconds at most (premium brief, Dec 2026). After that, show a slow state with a "Try again" button.
 - Plain "Loading…" text is only allowed in a small `role="status"` line, never in a heading. A heading waiting for its text uses `flSkel.title(name)`.
 - A failed outside feed is recorded once by `flFeedErr` (the fetch watch in `states.js` does it for you). The user sees the header's "Some data delayed" notice and an inline `flFeeds.inline(...)` line where the data would have been. Raw upstream text goes only to the console and to Trust and data.
 - No extra automatic retries: `states.js` already retries a source at most twice (after 2 s, then 6 s), then rests it for 5 minutes.
