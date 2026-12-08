@@ -30,7 +30,7 @@ async function feeds(ctx, list) {
   });
   await ctx.route('**/api/fm/**', r => r.fulfill({ contentType: 'application/json', body: '{}' }));
 }
-const soccer = async (w, clock, list, o = {}) => { const p = await B.page(w, '#/soccer', { sport: 'soccer', tz: TZ, clock, before: ctx => feeds(ctx, list) }); await p.waitForTimeout(2500); return p };
+const soccer = async (w, clock, list, o = {}) => { const p = await B.page(w, '#/soccer', { sport: 'soccer', tz: TZ, clock, before: async ctx => { if (o.theme) await ctx.addInitScript(th => localStorage.setItem('floodlight-theme', th), o.theme); await feeds(ctx, list) } }); await p.waitForTimeout(2500); return p };
 const hero = p => p.evaluate(() => { const b = document.querySelector('#groups .bento'); if (!b) return null;
   return { hero: b.querySelector(':scope > .ftr')?.getAttribute('aria-label') || '', side: [...b.querySelectorAll('.bento-side > *')].map(x => x.getAttribute('aria-label') || x.innerText.replace(/\s+/g, ' ')), why: b.querySelector('.ftr-why')?.textContent || '',
     head: document.querySelector('#groups .spot-h')?.textContent || '' } });
@@ -117,6 +117,15 @@ let B;
       for (const at of [50, 150, 450]) { await new Promise(r => setTimeout(r, Math.max(0, at - (performance.now() - t0)))); out.push(read()) }
       return out });
     assert.ok(sums.every(s => s >= 98 && s <= 102), JSON.stringify(sums)); await p.context().close();
+  });
+
+  /* design v2 re-check: in Stadium Gold the side card's narrow name column broke "Blooming 2" inside the word */
+  for (const w of [1280, 390]) await t(`${w}px Stadium Gold: no team name in the Today cards breaks inside a word`, async () => {
+    const p = await soccer(w, et(12, 8, 23, 30), A, { theme: 'stadium-gold' }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => { const out = []; for (const e of document.querySelectorAll('#groups .bento .mx-n')) { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
+      while ((n = tw.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(n.data))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        if (new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) out.push(m[0]) } } } return { out, n: document.querySelectorAll('#groups .bento .mx-n').length } });
+    assert.ok(r.n >= 4, 'names drawn: ' + r.n); assert.deepStrictEqual(r.out, []); await p.context().close();
   });
 
   await done(B);
