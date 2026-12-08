@@ -63,6 +63,16 @@
     const L = o.flip ? o.away : o.home, R = o.flip ? o.home : o.away, sc = o.score ? (o.flip ? [o.score[1], o.score[0]] : o.score) : null;
     if (!o.pickAttr && o.my === undefined) o.my = mine.get(o.key) || null;
     const post = !!o.final;
+    /* a toss-up says so: "Too close to call", the three chances, and the side we lean to is a "Slight lean", never
+       "Our pick". The stored forecast, the pick and its grading are the same; only the words change. */
+    const toss = o.conf === 'Toss-up', nameOf = k => k === 'draw' ? 'Draw' : (o[k].name || o[k].short);
+    const head = toss ? o.tossHead || 'Too close to call' : o.pickLabel;
+    const sub = toss ? `${sides.map(([k]) => `${nameOf(k)} ${pc(o.probs[k] || 0)}%`).join(' · ')}. Slight lean: ${nameOf(o.pick)}.` : o.line;
+    const tagText = toss ? o.leanTag || 'Slight lean' : 'Our pick';
+    const called = post && o.final.actual === o.pick, outText = toss ? (called ? 'Lean hit' : 'Lean missed') : (called ? 'Called it' : 'Missed');
+    // after the match: a note only when you saved a pick of your own
+    const note = post ? (o.my ? (o.my === o.final.actual ? 'You called it' : `You picked ${nameOf(o.my)} · Not this time`) : '') : o.my ? 'Saved. Tap it again to remove' : o.hint || 'Tap a card to save your own pick and track it in your profile';
+    const FAIR = 'Fair price: the odds that match our chance with no bookmaker margin.';
     const lvl = o.conf === 'Strong' ? 'hi' : o.conf === 'Lean' ? 'mid' : 'lo';
     const crest = t => t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : '';
     const board = sc ? `<div class="pr-card pr-score"><small class="pr-k">${post ? 'We predicted' : 'Predicted score'}</small>
@@ -71,17 +81,17 @@
     const fair = p => p > 0 && p < 1 ? (p >= .5 ? '−' + Math.round(p / (1 - p) * 100) : '+' + Math.round((1 - p) / p * 100)) : '';
     // the verdict is three (or two) tall cards: the chance of each result fills the card from the bottom, and a tap saves it as your pick
     const picks = `<div class="pr-picks${three ? ' three' : ''}">${sides.map(([k, nm, col]) => { const mine = o.my === k, hit = post && o.final.actual === k, ours = o.pick === k, pr = o.probs[k] || 0;
-          const inner = `${ours ? '<em class="pr-tag">Our pick</em>' : ''}${k === 'draw' ? '<u>=</u>' : crest(o[k])}<span title="${esc(k === 'draw' ? nm : o[k].name || nm)}">${esc(k === 'draw' ? nm : o[k].name || nm)}</span><b class="num"><i data-n="${pc(pr)}">${pc(pr)}</i><span class="pct">%</span></b>${fair(pr) ? `<small class="pr-odds num">fair ${fair(pr)}</small>` : ''}<i class="pr-fill" style="height:${Math.max(4, Math.round(pr * 100))}%"></i>${mine ? CHECK : ''}`;
+          const inner = `${ours ? `<em class="pr-tag">${esc(tagText)}</em>` : ''}${k === 'draw' ? '<u>=</u>' : crest(o[k])}<span title="${esc(k === 'draw' ? nm : o[k].name || nm)}">${esc(k === 'draw' ? nm : o[k].name || nm)}</span><b class="num"><i>${pc(pr)}</i><span class="pct">%</span></b>${fair(pr) ? `<small class="pr-odds num" title="${FAIR}">fair ${fair(pr)}<span class="sr-only">. ${FAIR}</span></small>` : ''}<i class="pr-fill" style="height:${Math.max(4, Math.round(pr * 100))}%"></i>${mine ? CHECK : ''}`;
           return post ? `<div class="pr-pick${ours ? ' ours' : ''}${mine ? ' mine' : ''}${hit ? ' hit' : ''}" data-side="${k}" style="--c:${col}">${inner}</div>`
-            : `<button class="pr-pick${ours ? ' ours' : ''}${mine ? ' mine' : ''}" style="--c:${col}" ${o.pickAttr ? o.pickAttr(k) : 'data-own="1"'} data-vote="${esc(o.key || '')}" data-side="${k}" aria-pressed="${mine}" aria-label="${esc(`Pick ${k === 'draw' ? 'a draw' : nm}, ${pc(pr)} percent`)}">${inner}</button>` }).join('')}</div>
-        <p class="pr-note pr-hint">${esc(post ? (o.my ? (o.my === o.final.actual ? 'You called it' : 'Not this time') : 'You did not pick this one') : o.my ? 'Saved. Tap it again to remove' : o.hint || 'Tap a card to save your own pick and track it in your profile')}</p>`;
+            : `<button class="pr-pick${ours ? ' ours' : ''}${mine ? ' mine' : ''}" style="--c:${col}" ${o.pickAttr ? o.pickAttr(k) : 'data-own="1"'} data-vote="${esc(o.key || '')}" data-side="${k}" aria-pressed="${mine}" aria-label="${esc(`Pick ${k === 'draw' ? 'a draw' : nm}, ${pc(pr)} percent${ours ? `, ${tagText.toLowerCase()}` : ''}${fair(pr) ? `, fair price ${fair(pr)}` : ''}`)}" title="${fair(pr) ? FAIR : ''}">${inner}</button>` }).join('')}</div>
+        ${note ? `<p class="pr-note pr-hint">${esc(note)}</p>` : ''}`;
     const crowd = `<div class="pr-card pr-you"><small class="pr-k">How people picked</small><div class="pr-split">${splitHTML(o.key, sides)}</div>
-        <p class="pr-note">${esc(o.conf === 'Strong' ? 'Our pick stands well clear of the other results.' : o.conf === 'Lean' ? 'Our pick has a modest edge.' : 'This one could go any way.')}</p></div>`;
+        <p class="pr-note">${esc(o.conf === 'Strong' ? 'Our pick stands well clear of the other results.' : o.conf === 'Lean' ? 'Our pick has a modest edge.' : 'Too close to call: no result stands clear.')}</p></div>`;
     const factors = o.factors?.length ? `<div class="pr-fh"><h5>Key factors</h5><small>What moved the prediction</small></div>
       <div class="pr-factors">${o.factors.map((f, i) => `<div class="pr-f${f.side ? ' ' + f.side : ''}" style="--i:${i};--c:${f.side === 'home' ? o.home.col : f.side === 'away' ? o.away.col : 'var(--line-2)'}"><span class="pr-fi">${ico(f.ico)}</span><div><b>${esc(f.title)}</b><p>${esc(f.text)}</p></div></div>`).join('')}</div>` : '';
     return `<fl-pred class="pr" data-k="${esc(o.key || '')}" style="--hc:${L.col || 'var(--muted)'};--ac:${R.col || 'var(--muted)'}">
       <div class="pr-card pr-verdict"><div class="pr-vh"><div class="pr-v"><small class="pr-k">${esc(post ? 'Pre-game prediction' : 'Floodlight prediction')}${o.tag || ''}</small>
-          <h4>${esc(o.pickLabel)}</h4>${o.line ? `<p>${esc(o.line)}</p>` : ''}${post ? `<span class="pr-out ${o.final.actual === o.pick ? 'ok' : 'miss'}">${o.final.actual === o.pick ? 'Called it' : 'Missed'}${o.final.text ? ' · ' + esc(o.final.text) : ''}</span>` : ''}</div>
+          <h4>${esc(head)}</h4>${sub ? `<p>${esc(sub)}</p>` : ''}${post ? `<span class="pr-out ${called ? 'ok' : 'miss'}">${outText}${o.final.text ? ' · ' + esc(o.final.text) : ''}</span>` : ''}</div>
         <span class="pr-conf ${lvl}" title="How far our pick stands clear of the other results">${esc(o.conf === 'Toss-up' ? 'Toss-up' : o.conf + ' pick')}</span></div>${picks}</div>
       <div class="pr-row">${board}${crowd}</div>${factors}</fl-pred>`;
   };
@@ -97,10 +107,7 @@
       load(k);
       if (played.has(k) || still()) return; played.add(k);
       this.classList.add('fresh'); setTimeout(() => this.classList.remove('fresh'), 1600);
-      // count the numbers up alongside the bar
-      const els = [...this.querySelectorAll('[data-n]')], t0 = performance.now(), D = 800;
-      const step = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); for (const el of els) el.textContent = Math.round(+el.dataset.n * e); if (p < 1 && this.isConnected) requestAnimationFrame(step); else for (const el of els) el.textContent = el.dataset.n };
-      requestAnimationFrame(step);
+      // the numbers are written final in the HTML; only the bars grow (arena.css .pr.fresh), and not at all with reduced motion
     }
   });
 })();

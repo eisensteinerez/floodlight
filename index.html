@@ -1185,6 +1185,7 @@ document.addEventListener('error', ev => {
 <script src="schedule.js"></script>
 <script src="dates.js"></script>
 <script src="cards.js"></script>
+<script src="soccerrank.js"></script>
 <script src="predict.js"></script>
 <script src="whatif.js"></script>
 <script src="sportfx.js"></script>
@@ -1417,20 +1418,49 @@ function card(e){ return flCard({ ...cardFacts(e), cls: S.sel === e.id ? 'sel' :
 // then whatever is live, then the next to kick off. The first is the main stage; two more stand beside it.
 const matchMinute = e => { const m = String(e.clock || '').match(/(\d+)(?:'?\s*\+\s*(\d+))?/); return /half/i.test(e.detail || '') ? 45 : m ? +m[1] + (+m[2] || 0) : null };
 const kickIn = d => { const m = Math.round((d - Date.now()) / 60000); return m <= 0 || m > 20 * 60 ? '' : m < 60 ? `in ${m}m` : `in ${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` };
-function spotHTML(e, mini){
+function spotHTML(e, mini, because, over){
   if (mini) return flCard({ ...cardFacts(e), cls: S.sel === e.id ? 'sel' : '', lg: e.league.name, extra: oddRow(e) });
   const live = e.state === 'in', ml = !e.completed && S.odds.get(e.id)?.ml, min = live ? matchMinute(e) : null, f = cardFacts(e);
   const under = (t, k) => `${t.form ? `<span class="form" aria-hidden="true">${[...t.form].slice(-5).map(c => `<i class="${esc(c)}">${esc(c)}</i>`).join('')}</span>` : ''}${(g => g.length ? `<span class="ftr-g">${g.slice(0, 4).map(x => `<span>${esc(x.who)} <b>${esc(x.min)}</b>${x.pen ? ' (pen)' : x.og ? ' (og)' : ''}</span>`).join('')}</span>` : '')((e.goals || []).filter(x => x.t === String(t.id)))}`;
   f.a.under = under(e.home); f.b.under = under(e.away);
   const prob = ml && ml.home && ml.away ? `<span class="ftr-prob" aria-label="Win chances"><i style="flex:${ml.home.p};background:var(--hc)"><b>${pct(ml.home.p)}%</b></i>${ml.draw ? `<i class="d" style="flex:${ml.draw.p}"><b>Draw ${pct(ml.draw.p)}%</b></i>` : ''}<i style="flex:${ml.away.p};background:var(--ac)"><b>${pct(ml.away.p)}%</b></i></span>` : '';
   const clock = min != null ? `<span class="ftr-clock" aria-hidden="true"><i style="width:${Math.min(100, min / 90 * 100)}%"></i>${[15, 30, 45, 60, 75].map(t => `<u style="left:${t / 90 * 100}%"></u>`).join('')}${(e.goals || []).map(g => { const gm = parseInt(g.min) || 0; return `<s class="${g.t === String(e.home.id) ? 'h' : 'a'}" style="left:${Math.min(100, gm / 90 * 100)}%"></s>` }).join('')}<em>0'</em><em>HT</em><em>90'</em></span>` : '';
-  return flFeature({ ...f, cls: S.sel === e.id ? 'sel' : '', label: 'Featured match. ' + spoken(e), lg: e.league.name, lgLogo: e.league.logo, venue: e.venue, below: clock + prob, foot: 'Pitch view, live stats, momentum and lineups' });
+  const why = because ? `<span class="ftr-why">Featured because ${esc(because)}</span>` : '';
+  return flFeature({ ...f, cls: S.sel === e.id ? 'sel' : '', label: (over ? 'Top result. ' : 'Featured match. ') + spoken(e) + (because ? ` Featured because ${because}.` : ''), lg: e.league.name, lgLogo: e.league.logo, venue: e.venue, below: why + clock + prob, foot: 'Pitch view, live stats, momentum and lineups' });
 }
+/* The order comes from soccerrank.js (league tiers live there): live, to come, finished; then your teams and leagues,
+   the bigger league, and the minute, the kick-off or the finish. When nothing is live or to come, the hero is the
+   day's top result under "Today's results", and a Next up tile names the best match of the next day. */
+const spotOpts = () => ({ team: e => isFav(e.home.id) || isFav(e.away.id), league: e => S.favLeagues.includes(e.slug), minute: matchMinute });
+const NEXTUP = { day: '', ev: null, loading: false };
+function nextUp(){
+  const d = new Date(S.date); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); const day = ymd(d);
+  if (NEXTUP.day === day) return NEXTUP; Object.assign(NEXTUP, { day, ev: null, loading: true });
+  // the same league scoreboards the day list reads, for the next day, kept apart from the list on screen
+  const list = [...LEAGUES.map(l => l.slug), 'all'].filter(sl => !FM_SOURCE[sl]);
+  Promise.allSettled(list.map(slug => getJSON(`${BASE}/${slug}/scoreboard?dates=${day}`).then(dd => (dd.events || []).map(ev => norm(ev, slug)).filter(Boolean)))).then(rs => {
+    if (NEXTUP.day !== day) return;
+    const seen = new Map(); for (const r of rs) if (r.status === 'fulfilled') for (const e of r.value) if (!seen.has(e.id) || seen.get(e.id).slug === 'all') seen.set(e.id, e);
+    NEXTUP.ev = flSoccerRank.rank([...seen.values()].filter(e => e.state === 'pre'), spotOpts())[0] || null; NEXTUP.loading = false;
+    if (S.sport === 'soccer' && !S.sel) render();
+  });
+  return NEXTUP;
+}
+function nextUpHTML(){
+  const N = nextUp(), e = N.ev;
+  if (N.loading) return `<div class="card spot-next" role="status"><span class="lb">Next up</span><span class="lb">Looking at tomorrow…</span></div>`;
+  if (!e) return '';
+  const lgName = LG[e.slug]?.name || e.league?.name || 'Soccer', t = e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return `<div class="card spot-next"><span class="lb">Next up</span><b>Tomorrow · ${esc(lgName)} · ${esc(t)}</b><span>${esc(e.home.name)} v ${esc(e.away.name)}</span>
+    <button type="button" class="bt sm" data-spotnext="1">See tomorrow</button></div>`;
+}
+document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-spotnext]')) return; const d = new Date(S.date); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); goToDate(d); renderDates() });
 function spotlightHTML(evs){
   if (S.filter !== 'all' || S.q || evs.length < 2) return '';
-  const fav = e => isFav(e.home.id) || isFav(e.away.id), rank = e => (e.state === 'in' ? 0 : e.state === 'pre' ? 2 : 4) + (fav(e) ? 0 : 1);
-  const top = [...evs].sort((a, b) => rank(a) - rank(b) || (a.state === 'post' ? b.date - a.date : a.date - b.date)).slice(0, evs.length >= 5 ? 3 : 1);
-  return `<div class="bento${top.length > 1 ? ' trio' : ''}">${spotHTML(top[0])}${top.length > 1 ? `<div class="bento-side">${top.slice(1).map(e => spotHTML(e, true)).join('')}</div>` : ''}</div>`;
+  const o = spotOpts(), ranked = flSoccerRank.rank(evs, o), top = ranked.slice(0, evs.length >= 5 ? 3 : 1);
+  const over = !evs.some(e => e.state !== 'post'), because = flSoccerRank.why(top[0], evs, o);
+  const side = [...(over ? [nextUpHTML()].filter(Boolean) : []), ...top.slice(1).map(e => spotHTML(e, true))].slice(0, 2);
+  return `${over ? `<h2 class="spot-h">${sameDay(S.date, new Date()) ? 'Today’s results' : 'Results'}</h2>` : ''}<div class="bento${side.length ? ' trio' : ''}">${spotHTML(top[0], false, because, over)}${side.length ? `<div class="bento-side">${side.join('')}</div>` : ''}</div>`;
 }
 // The day at a glance: a few counts, then every match laid along the clock as a bar from kick-off to the final
 // whistle, with a line for right now. Tap a bar to open that match.
