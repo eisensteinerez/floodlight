@@ -351,6 +351,34 @@ def absorb(other):
         return changed
 
 
+def _favourite(mk):
+    """The market's favourite side, or None (no market saved, or a tie). The same as recordmath.js favourite."""
+    sides = _market_sides(mk)
+    if not sides:
+        return None
+    best = sorted(sides.items(), key=lambda kv: -kv[1])
+    return None if len(best) > 1 and best[0][1] == best[1][1] else best[0][0]
+
+
+def baseline():
+    """The game-pick record for the landing page and its baseline: hits and misses, and "always the market favourite"
+    over the same graded games (only games whose market chance was saved). Counts only; recordmath.js favBaseline."""
+    won = lost = n = fav = missing = 0
+    with _lock:
+        for e in RECORD.values():
+            if e.get("test") or e.get("result") not in ("won", "lost"):
+                continue
+            won += e["result"] == "won"
+            lost += e["result"] == "lost"
+            f = _favourite(e.get("market"))
+            if not f or not e.get("actual"):
+                missing += 1
+                continue
+            n += 1
+            fav += f == e.get("actual")
+    return {"won": won, "lost": lost, "fav": {"n": n, "won": fav, "missing": missing}}
+
+
 def summary(sport=None, since=None):
     """W-L, hit rate and current streak over graded picks, newest first."""
     with _lock:

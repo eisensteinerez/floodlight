@@ -1522,6 +1522,17 @@ button.hm-bi:hover{background:var(--surface-2)}button.hm-bi:focus-visible{outlin
 .hs-corr{display:block;margin-top:4px;font:600 12px/1.2 var(--font-body);color:var(--text-2)}
 .hs-st-published,.hs-st-locked,.hs-st-started,.hs-st-pending{color:var(--text-2)}
 @media (max-width:820px){.hs-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.hs-at{margin-left:0;flex-basis:100%}.hs-rc{grid-template-columns:minmax(0,1fr)}}
+/* Prompt 9: game picks and player props apart, each with its baseline and ranges; the model version; the changelog */
+.hs-two-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:12px}
+.hs-two-k{display:grid;gap:8px;align-content:start;padding:16px;border:1px solid var(--border);border-radius:var(--radius-tile);background:var(--surface-2)}
+.hs-two-k h3{margin:0;font:700 17px/1.25 var(--font-body);color:var(--text)}.hs-two-k > p{margin:0}
+.hs-two-k .hs-dl{grid-template-columns:minmax(0,1fr);gap:10px}.hs-two-k .hs-dl dd b{font-size:18px}
+.hs-two-k .hs-dl small{font-weight:500;color:var(--muted)}
+.hs-two > p.lb{margin:0;max-width:86ch}
+.hs-ver{display:grid;gap:4px;font:500 12px/1.2 var(--font-body);color:var(--muted)}.hs-ver select{min-height:44px}
+.hs-list th[scope="row"] small.hs-ver-l{font-size:12px;color:var(--muted)}
+.hs-rc-ver{margin:0}
+.hs-log{margin:0;padding-left:20px;display:grid;gap:14px}.hs-log li{display:grid;gap:4px}.hs-log li p{margin:0}
 
 /* ---------- Parlays: the example on the empty page ---------- */
 .py-ex{display:grid;gap:12px}.py-ex .sec-h{margin:0;align-items:center}.py-ex p{margin:0}
@@ -3159,6 +3170,16 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .lp-recnums div{padding:12px;border-radius:var(--radius-tile);background:var(--surface-2);border:1px solid var(--border)}
 .lp-recnums dt{font-size:13px;color:var(--muted)}.lp-recnums dd{margin:4px 0 0;font:var(--display-weight) 30px/1 var(--font-display);font-variant-numeric:tabular-nums}
 .lp-recmeta{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--muted)}
+/* two records, never one number (Prompt 9): game picks and player props, each with its own tier and baseline */
+.lp-rec-two{display:grid;gap:0}
+.lp-rec-k+.lp-rec-k{margin-top:22px;padding-top:22px;border-top:1px solid var(--border)}
+.lp-rec-k .lp-rec-h{font-size:clamp(22px,2.2vw,28px)}
+.lp-rec p.lp-rec-what{margin:4px 0 0;font-size:15px;color:var(--muted)}
+.lp-rec p.lp-rec-tier{margin:12px 0 0;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.lp-recbase{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px;color:var(--text-2)}
+.lp-recbase li{padding-left:12px;border-left:2px solid var(--border-2)}
+.lp-rec p.lp-rec-note,.lp-rec p.lp-rec-fine{font-size:14px;color:var(--muted)}
+.lp-rec p.lp-rec-fine{margin-top:20px}
 /* plans */
 .lp-price{padding-block:clamp(48px,7vw,88px);border-top:1px solid var(--border)}
 .lp-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:28px}

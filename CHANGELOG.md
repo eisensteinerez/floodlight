@@ -2,6 +2,42 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.6 · 8 December 2026
+
+No more mixed messages: Soccer no longer says "Nothing has loaded yet" above a full list of matches, and the "Some data delayed" badge only shows when the page you're on is actually missing data.
+"Hot right now" and the Lab's "Start with tonight's hottest" never stay grey: after 8 seconds they say "No hot reads yet today" and link to the Lab.
+Prop Explorer puts lines held back by a slow source into one line ("156 lines hidden while schedules reload") that opens on request, and each row opens its player. It no longer brings back an old player search, and every view has its own shareable address.
+Fixed two requests ESPN was rejecting: the NFL schedule and league tables for matches without a league.
+
+Pull requests: [#107](https://github.com/eisensteinerez/floodlight/pull/107)
+
+Before: [soccer-some-late-before-1280.png](docs/releases/v1.6/soccer-some-late-before-1280.png)
+
+After: [explorer-held-after-1280.png](docs/releases/v1.6/explorer-held-after-1280.png), [home-hot-empty-after-1280.png](docs/releases/v1.6/home-hot-empty-after-1280.png), [soccer-some-late-after-1280.png](docs/releases/v1.6/soccer-some-late-after-1280.png)
+
+## v1.5 · 8 December 2026
+
+The track record now shows game picks and player props as two separate records, on the landing page, in Pick history
+and on the share picture, each with a fair comparison: always backing the market favourite for games, the break-even
+rate at the price for props. Hit rates and ROI show a likely range, every pick shows its model version, and a Model
+changelog lists what changed and when.
+
+Pull requests: [#105](https://github.com/eisensteinerez/floodlight/pull/105)
+
+After: [p9-history-record-1440-after.png](docs/releases/v1.5/p9-history-record-1440-after.png), [p9-history-record-390-after.png](docs/releases/v1.5/p9-history-record-390-after.png), [p9-landing-record-1440-after.png](docs/releases/v1.5/p9-landing-record-1440-after.png), [p9-landing-record-390-after.png](docs/releases/v1.5/p9-landing-record-390-after.png)
+
+## v1.4 · 8 December 2026
+
+Prop Explorer, redesigned on design system v2: a denser table in one type family, with each hit rate as a coloured chip that always shows the count (7/10), and the evidence grade as a badge.
+Press the L10, Supported edge, Evidence or Starts heading to sort; one tap on a statistic or provider chip filters the board.
+On phones each line is a compact card (about a third of the old height), with sort, save and filters on one row. If the lines take more than 12 seconds, the skeleton gives way to a "Try again".
+
+Pull requests: [#106](https://github.com/eisensteinerez/floodlight/pull/106)
+
+Before: [board-1280-before.png](docs/releases/v1.4/board-1280-before.png), [board-390-before.png](docs/releases/v1.4/board-390-before.png)
+
+After: [board-1280-after.png](docs/releases/v1.4/board-1280-after.png), [board-390-after.png](docs/releases/v1.4/board-390-after.png)
+
 ## v1.3 · 8 December 2026
 
 Player page, redesigned on design system v2: a compact header (name on one line, actions beside it on wide screens) so tonight's line is in the first screen.

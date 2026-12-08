@@ -131,12 +131,22 @@
       ${list.length ? `<ul>${list.map(r => `<li><p><b>${esc(r.name)}:</b> ${esc(line(r))}</p><button type="button" class="bt ghost sm" data-feedretry="${esc(r.id)}">Try again</button></li>`).join('')}</ul>` : '<p>Everything is answering again.</p>'}
       <p class="lb">Details for each source are on <a class="lk" href="#/status" data-page="status">Trust and data</a>.</p>`;
   }
-  function paint() {
+  /* The header notice is for the page you are looking at: it shows only while this page itself is showing late or
+     missing data (a "delayed" line, a slow state, a "last reading" stamp), not because some source this page does not
+     need failed in the background. Every failure still shows in the panel and on Trust and data. */
+  const STALE = '.fl-inline,.hm-slow,.hm-stamp,[data-fl-stale]';
+  const viewStale = () => [...document.querySelectorAll(STALE)].some(e => e.getClientRects().length && !e.closest('[hidden],#feedPop'));
+  function paint(page) {
     if (!btn) return;
-    const on = bad().length > 0; btn.hidden = !on; document.getElementById('sync')?.classList.toggle('sync-off', on);
-    if (!pop.hidden) { const f = document.activeElement?.dataset?.feedretry; drawPop(); if (f) pop.querySelector(`[data-feedretry="${CSS.escape(f)}"]`)?.focus() }
+    const on = bad().length > 0 && viewStale(); if (btn.hidden === on) btn.hidden = !on; document.getElementById('sync')?.classList.toggle('sync-off', on);
+    if (!pop.hidden && !page) { const f = document.activeElement?.dataset?.feedretry; drawPop(); if (f) pop.querySelector(`[data-feedretry="${CSS.escape(f)}"]`)?.focus() }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+  // what the page shows changes without a feed changing (a page opens, a list draws): check the line and the notice
+  // again, at most once a frame (both return early when nothing changed, and the open panel is not redrawn from here,
+  // so this does not feed itself)
+  let seen = 0; new MutationObserver(() => { if (!btn || seen) return; seen = requestAnimationFrame(() => { seen = 0; paintLine(); paint(true) }) })
+    .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 
   /* the one-line state where the data would have been */
   const inline = (text, attrs = '', retryLabel = 'Try again') => `<div class="fl-inline" role="status"><span class="fl-inline-dot" aria-hidden="true"></span><p>${esc(text)}</p>${attrs ? `<button type="button" class="bt ghost sm" ${attrs}>${esc(retryLabel)}</button>` : ''}</div>`;
@@ -147,13 +157,19 @@
   const wake = () => SRC.forEach(r => { r.until = 0; r.tries = [] });
   /* the line above a sport's games when its scores are late */
   let lineEl;
+  const GAME = '[data-ev],[data-bbgame],[data-fbgame],[data-hkgame],[data-bsgame],[data-tngame]';
+  const gamesShowing = () => [...document.querySelectorAll(GAME)].some(e => e.getClientRects().length && !e.closest('[hidden],#sheet,.flpage,#hub'));
   function paintLine() {
     // the first row of the page grid, across every column (themes.css): placed after the league chips it took the games
     // column's cell, and on a wide screen the games fell into the competitions column under the rail
     if (!lineEl) { const c = document.getElementById('rail'); if (!c) return; lineEl = document.createElement('div'); lineEl.id = 'flDelay'; lineEl.hidden = true; c.before(lineEl);
       lineEl.addEventListener('click', ev => { const b = ev.target.closest('[data-delayretry]'); if (!b) return; b.disabled = true; b.textContent = 'Trying…';
-        Promise.all(delayedFor(window.S?.sport).map(r => retry(r.id))) }) }
-    const root = document.documentElement, list = root.classList.contains('sport-on') ? delayedFor(window.S?.sport) : [];
+        Promise.all(delayedFor(window.S?.sport).map(r => retry(r.id))).then(() => { lineEl.dataset.k = ''; paintLine() }) }) }
+    // games on screen: the list's own "Scores as of 9:38 AM" stamp says how fresh they are, so no line, and never
+    // "Nothing has loaded yet" above 57 matches. With nothing on screen, the line says what is late.
+    const root = document.documentElement, list = root.classList.contains('sport-on') && !gamesShowing() ? delayedFor(window.S?.sport) : [];
+    if (lineEl.hidden === !list.length && (!list.length || lineEl.dataset.k === list.map(r => r.id + r.good).join())) return;
+    lineEl.dataset.k = list.map(r => r.id + r.good).join();
     lineEl.hidden = !list.length; if (!list.length) { lineEl.innerHTML = ''; return }
     const names = [...new Set(list.map(r => r.name.replace(/ scores$/, '')))], good = Math.max(...list.map(r => r.good || 0));
     const who = names.length === 1 && !/^(Soccer league data|Basketball|Football|Hockey|Baseball)/.test(names[0]) ? names[0] : 'this league';
@@ -170,7 +186,18 @@
     title: (name, label = 'Loading') => name ? esc(name) : `<span class="skl fl-skh" aria-hidden="true"></span><span class="sr-only">${esc(label)}</span>`,
     failCard: (what = 'this player') => `<div class="card emp fl-fail" role="alert"><b>We couldn’t load ${esc(what)}.</b><p>The source didn’t answer in time. Nothing on your account changed.</p>
       <div class="cx-row"><button type="button" class="bt sm" data-skretry>Try again</button><button type="button" class="bt ghost sm" data-skclose>Close</button></div></div>`,
+    /* a block's skeleton is allowed for `ms` from the first time it was drawn: flSkel.within('home:heat', redraw) is
+       true until then, and calls redraw once when the time is up, so the block swaps to its empty state by itself
+       instead of staying grey. flSkel.restart(key) when the user asks again. */
+    within(key, redraw, ms = 8000) {
+      let d = WAIT.get(key); if (!d) WAIT.set(key, d = { t0: Date.now(), timer: 0 });
+      const left = ms - (Date.now() - d.t0); if (left <= 0) return false;
+      if (!d.timer) d.timer = setTimeout(() => { d.timer = 0; try { redraw() } catch (e) { flLog('states', e) } }, left + 30);
+      return true;
+    },
+    restart(key) { const d = WAIT.get(key); if (d) clearTimeout(d.timer); WAIT.delete(key) },
   };
+  const WAIT = new Map();
   /* the name of whoever was just clicked, so a panel can show it before its data arrives */
   let hint = null;
   const NAMEISH = /^[\p{L}][\p{L}\p{M} .'’\-]{1,40}$/u;

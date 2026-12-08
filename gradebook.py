@@ -317,7 +317,10 @@ def status(record, propbook, storage_db):
             "errors": STATUS["errors"][:3], "now": int(time.time()),
             # added for the Trust and data page: times only
             "runs": {"server": STATUS["server_at"] or None, "github": STATUS["github_at"] or None},
-            "backup": {"at": STATUS["mirror_at"] or None}}
+            "backup": {"at": STATUS["mirror_at"] or None},
+            # Prompt 9: the two records the landing page shows apart, each with its baseline (counts only)
+            "records": {"games": record.baseline() if hasattr(record, "baseline") else None,
+                        "props": propbook.baseline() if hasattr(propbook, "baseline") else None}}
 
 
 def overdue(record, propbook, now=None):

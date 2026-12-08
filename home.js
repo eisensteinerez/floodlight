@@ -390,7 +390,9 @@
     const hot = has ? F.hot(3, HEAT.picks) : [], cold = has ? F.cold(2, HEAT.picks) : [];
     const head = `<div class="sec-h"><h2>Hot right now</h2><button type="button" class="lk" data-shell="lab">Open Lab</button></div>`;
     // one message for the whole card when there is nothing to split into hot and cold
-    const whole = HEAT.picks == null ? (slow(HEAT.t0) ? slowState(4, 'Player lines are taking longer than expected', 'heat', window.flFeed?.keptAt?.()) : loadingRows(4, 'Reading today’s player lines…'))
+    // no answer within 8 s (or no games to ask about): an empty state with somewhere to go, never a grey card that stays
+    const whole = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? loadingRows(4, 'Reading today’s player lines…')
+        : state('lab', 'No hot reads yet today', 'Check back after lines post. This fills in by itself when they do.', `<button type="button" class="bt ghost sm" data-shell="lab">Open the Lab</button>${retry('heat')}`))
       : HEAT.denied ? state('lab', 'The Lab is switched off for you', 'Ask your admin for Lab access to see who is running hot.')
       : HEAT.failed ? state('', 'Today’s player lines didn’t load', 'The pick’em apps didn’t answer. Nothing is wrong with your account.', retry('heat'))
       : !has ? state('', 'No qualifying markets yet', isToday() ? 'No open, verified player line for a game still to start. The apps usually post lines in the morning, and this fills in by itself.' : 'Lines are posted on the day of the games.')
@@ -411,7 +413,9 @@
     if (MY.off.includes('plays')) return '';
     const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
     const top = HEAT.picks && F ? F.ranked(HEAT.picks).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now())).slice(0, 5) : [];
-    const body = HEAT.picks == null ? (slow(HEAT.t0) ? slowState(5, 'Today’s lines are taking longer than expected', 'heat', F?.keptAt?.()) : loadingRows(5, `Finding the top plays ${now}…`))
+    // the same 8-second allowance as Hot right now (one key: one wait for the same lines), then a state with a way on
+    const body = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? loadingRows(5, `Finding the top plays ${now}…`)
+        : state('pred', 'No top plays yet', 'Check back after lines post. This fills in by itself when they do.', retry('heat')))
       : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
       : HEAT.failed ? state('pred', 'Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
       : linesOver() ? state('pred', 'Today’s plays have started', 'Every priced line is in play. See how they are doing on Predictions, or look at tomorrow.', tomorrow)
@@ -841,7 +845,7 @@
     if (up) { MY.up = up.dataset.hubup; store.set('fl.upTab', MY.up); paint(); const sel = sec.querySelector(`.hm-uptabs [data-hubup="${MY.up}"]`);
       if (up.dataset.hubjump) { const h = $('hmUpH'); h?.scrollIntoView({ block: 'start', behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }) } else sel?.focus(); return }
     const rt = ev.target.closest('[data-hubretry]');
-    if (rt) { const k = rt.dataset.hubretry; if (k === 'record') { REC_T0 = Date.now(); wakeSlow(); window.flHistory?.load(true); return paint() } if (k === 'heat') { HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else if (k === 'next') { NX.key = ''; NX.loading = false; loadNext() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); load(true) } return paint() }
+    if (rt) { const k = rt.dataset.hubretry; if (k === 'record') { REC_T0 = Date.now(); wakeSlow(); window.flHistory?.load(true); return paint() } if (k === 'heat') { window.flSkel?.restart('home:heat'); HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else if (k === 'next') { NX.key = ''; NX.loading = false; loadNext() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); load(true) } return paint() }
     const my = ev.target.closest('[data-hubmy],[data-hubsport],[data-hubfav],[data-hubunfav],[data-hubunwatch],[data-hublv]');
     if (my) { const m = my.dataset;
       if (m.hubmy === 'edit') { MY.edit = true; paint(); return sec.querySelector('#hmEditH')?.focus() }
