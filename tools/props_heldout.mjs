@@ -6,7 +6,7 @@
 
    Data: tools/fetch_props_history.py (ESPN and MLB Stats API box scores, run in GitHub Actions because the cloud proxy
    blocks those hosts). Past posted prop lines are not kept by any source the site reads, so each player-game is judged
-   at a reference line: the player's median over his previous 10 games, rounded to the half below, plus a half
+   at a reference line: the player's median over their previous 10 games, rounded to the half below, plus a half
    (a median of 7 gives 7.5, a median of 6.5 gives 6.5). That line is known before the game and sits where a book would
    start, but it is not a posted line, and the report says so. It tests what the meter is: a chance of clearing a line.
 
@@ -91,8 +91,8 @@ export function markdown(res) {
   return `# Props sharpness: the props meter on real box scores
 
 The meter the site runs today (props-meter-1) replayed walk-forward on real box scores: each player-game is judged
-only from his earlier games. No source the site reads keeps past posted prop lines, so every game is judged at a
-**reference line**: the player's median over his previous 10 games, rounded down to the half and plus a half. It is
+only from the player's earlier games. No source the site reads keeps past posted prop lines, so every game is judged at a
+**reference line**: the player's median over their previous 10 games, rounded down to the half and plus a half. It is
 known before the game and sits where a book would open, but it is **not a posted line**. The side is the one the meter
 prefers. Held out: the newest 40% by date. A calibration map is kept only when the held-out log loss AND Brier are
 lower and the calibration error is no worse. Gap = chance said minus share that won (positive: too confident).
