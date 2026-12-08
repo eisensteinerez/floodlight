@@ -347,11 +347,18 @@
     b.querySelector('.gs-back-go').addEventListener('click', () => { const l = G.last; b.remove(); if (!l) return;
       if (matchMedia('(max-width:820px)').matches) { document.querySelector('.top')?.classList.add('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'true') }
       input.value = l.raw; G.q = l.raw; G.res = l.res; clear.hidden = false; input.focus(); draw(l.res) });
-    b.querySelector('.gs-back-x').addEventListener('click', () => { b.remove(); G.last = null });
-    clearTimeout(G.backT); G.backT = setTimeout(retireBack, 30000); G.backAt = Date.now();
+    b.querySelector('.gs-back-x').addEventListener('click', () => { retireBack(); G.last = null });
+    b.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); retireBack(); G.last = null } });
+    // 8 seconds, paused while the pointer or the keyboard is on the bar (so it never goes from under a reader)
+    const pause = () => clearTimeout(G.backT), resume = () => { clearTimeout(G.backT); G.backT = setTimeout(retireBack, BACK_MS) };
+    b.addEventListener('pointerenter', pause); b.addEventListener('pointerleave', resume);
+    b.addEventListener('focusin', pause); b.addEventListener('focusout', ev => { if (!b.contains(ev.relatedTarget)) resume() });
+    resume(); G.backAt = Date.now();
   }
+  const BACK_MS = 8000;
   /* The bar belongs to one flow, "I opened a search result". Any change of route retires it: a new address (typed, a
-     link, Back or Forward), a page opening or closing, Home coming back, the result closing, or 30 seconds passing.
+     link, Back or Forward), a page opening or closing, Home coming back, the result closing, a click anywhere else on
+     the page (the reader has moved on), or 8 seconds passing. Its × and Esc dismiss it at once.
      Page and Home changes inside the moment the result itself is opening do not count. */
   function retireBack(ev) {
     if (ev && ev.type !== 'popstate' && ev.type !== 'hashchange' && Date.now() - (G.backAt || 0) < 400) return;
@@ -362,6 +369,8 @@
   // moving on somewhere else retires the bar
   document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-shell],[data-page],button[data-sport],.rail button') || box.contains(ev.target)) return;
     document.getElementById('gsBack')?.remove(); if (atGo) { history.replaceState(null, '', location.pathname + location.search); atGo = false } }, true);
+  // any other click outside the bar and the search box: the reader has moved on, so the bar goes (the address stays)
+  document.addEventListener('click', ev => { const bar = document.getElementById('gsBack'); if (!bar || bar.contains(ev.target) || box.contains(ev.target) || label?.contains(ev.target)) return; retireBack({ type: 'click' }) });
   // the address a result gave: Back closes what it opened and returns to where you were; a shared link opens it again
   let atGo = location.hash.startsWith('#/go/');
   addEventListener('popstate', ev => {
