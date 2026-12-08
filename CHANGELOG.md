@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.16 · 8 December 2026
+
+Design v2 re-check of U3, U6, U7 and U8 fixed three clipping bugs.
+At 390 px the Prop explorer's empty state no longer pushes the page off screen, and the player page's action row scrolls with a fade instead of being cut.
+In Stadium Gold, soccer team names shrink before they break mid-word. U6 and U8 now also catch overflow that an ancestor hides.
+
+Pull requests: [#118](https://github.com/eisensteinerez/floodlight/pull/118)
+
+Before: [recheck-lab-empty-390-before.png](docs/releases/v1.16/recheck-lab-empty-390-before.png), [recheck-player-actions-390-before.png](docs/releases/v1.16/recheck-player-actions-390-before.png), [recheck-soccer-names-1280-before.png](docs/releases/v1.16/recheck-soccer-names-1280-before.png)
+
+After: [recheck-lab-empty-390-after.png](docs/releases/v1.16/recheck-lab-empty-390-after.png), [recheck-player-actions-390-after.png](docs/releases/v1.16/recheck-player-actions-390-after.png), [recheck-soccer-names-1280-after.png](docs/releases/v1.16/recheck-soccer-names-1280-after.png)
+
 ## v1.15 · 8 December 2026
 
 Team crests and player pictures now come from Floodlight's own server and are kept for a week; a crest that can't be found shows the team's initials instead of a gap.
