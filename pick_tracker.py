@@ -375,9 +375,12 @@ def outcome_of(snap, c):
     return tuple(snap["legs"]) if c["single"] else snap["result"]
 
 
+_RECAP = {"day": None}      # a set time run late still recaps its own night (see scheduled)
+
+
 def recap_day():
     """The slate a run recaps: at 12:30 AM and 8 AM that is the day before."""
-    return (now_et() - dt.timedelta(hours=9)).date().isoformat()
+    return _RECAP["day"] or (now_et() - dt.timedelta(hours=9)).date().isoformat()
 
 
 def chunks(blocks, size=3900, sep="\n\n"):
@@ -649,33 +652,61 @@ def times():
     return out or [(0, 30), (8, 0)]
 
 
-def due_slots(delay=0, window=120):
+def due_slots(delay=0, window=120, catch_up=False):
     """The set times due now and not done yet: [(index, slot)]. Each runs inside `window` minutes from its time plus
-    `delay`."""
+    `delay`. With `catch_up` a set time that was missed stays due until the next set time (the last one until
+    midnight): GitHub's timer in this repo fires hours late or not at all, so a 35-minute window was almost never hit
+    and the results stopped posting."""
     t = now_et()
+    ts = sorted(times())
     out = []
-    for i, (hh, mm) in enumerate(times()):
+    for i, (hh, mm) in enumerate(ts):
         at = t.replace(hour=hh, minute=mm, second=0, microsecond=0) + dt.timedelta(minutes=delay)
         slot = f"{t.date()} {hh:02d}:{mm:02d}"
-        if at <= t < at + dt.timedelta(minutes=window) and slot not in STATE["posted"]:
+        end = at + dt.timedelta(minutes=window)
+        if catch_up:
+            later = [t.replace(hour=h2, minute=m2, second=0, microsecond=0) for h2, m2 in ts[i + 1:]]
+            end = max(end, later[0] if later else t.replace(hour=23, minute=59, second=59, microsecond=0))
+        if at <= t < end and slot not in STATE["posted"]:
             out.append((i, slot))
     return out
 
 
-def scheduled(delay=0, runner="server", window=120):
-    """Run whatever set time is due. A run that fails (Discord or a data source down) is tried again on the next call."""
+def slot_recap(slot):
+    """The night a set time recaps: the day before its own time minus nine hours (12:30 AM and 8 AM: the day before)."""
+    d, hm = slot.split(" ")
+    at = dt.datetime.fromisoformat(f"{d}T{hm}")
+    return (at - dt.timedelta(hours=9)).date().isoformat()
+
+
+def scheduled(delay=0, runner="server", window=120, catch_up=True):
+    """Run whatever set time is due. A run that fails (Discord or a data source down) is tried again on the next call.
+    A set time run late (GitHub's timer, or a server that couldn't reach Discord) still recaps its own night."""
     reload()
-    for i, slot in due_slots(delay, window):
+    due = due_slots(delay, window, catch_up)
+    if not due:
+        done = sorted(STATE.get("posted") or {})[-2:]
+        print(f"pick tracker: nothing due ({runner}); last set times posted: {', '.join(done) or 'none'}"
+              + (f"; last error: {STATE['postError']}" if STATE.get("postError") else ""))
+    for i, slot in due:
         tried = STATE.setdefault("tries", {}).get(slot, 0)
         if time.time() - tried < 540:
             continue
         STATE["tries"][slot] = time.time()
+        earlier = [f"{slot[:10]} {hh:02d}:{mm:02d}" for hh, mm in sorted(times())[:i]]
+        final = i > 0 and any(s in STATE["posted"] for s in earlier)   # "Updated results" only after the night's post
+        _RECAP["day"] = slot_recap(slot)
         try:
-            run(final=i > 0, fresh=False)
+            run(final=final, fresh=False)
             ok = not STATE.get("postError")
         except Exception as e:
             print(f"pick tracker: run at {slot} failed: {type(e).__name__}: {e}", file=sys.stderr)
             ok = False
+        finally:
+            _RECAP["day"] = None
+        if ok:
+            for s in earlier:                       # a missed 12:30 AM is covered by the 8 AM post
+                STATE["posted"].setdefault(s, int(time.time()))
         if ok:
             STATE["posted"][slot] = int(time.time())
             STATE["ranBy"] = {"who": runner, "at": int(time.time())}
@@ -697,7 +728,7 @@ def _loop():
     time.sleep(60)
     while True:   # the site runs on Render's paid plan, which never sleeps, so the server no longer pings itself awake
         try:
-            if due_slots(SERVER_DELAY):
+            if due_slots(SERVER_DELAY, catch_up=True):
                 scheduled(SERVER_DELAY)
         except Exception as e:
             print(f"pick tracker: {type(e).__name__}: {e}", file=sys.stderr)
@@ -895,7 +926,7 @@ if __name__ == "__main__":
             msgs = run(final=False)
             print(f"posted {len(msgs)} message(s)" + (f" · {STATE['postError']}" if STATE.get("postError") else ""))
         else:
-            scheduled(runner="github", window=SERVER_DELAY - 5)   # after that the server takes the set time
+            scheduled(runner="github", window=SERVER_DELAY - 5)   # GitHub first; from minute 40 the server too, until the next set time
         STATE["ranBy"] = {"who": "github", "at": int(time.time())}
         save()
     elif cmd == "delete":   # take down the bot's own posts in the results channel: delete <message id> ...

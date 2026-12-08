@@ -610,6 +610,25 @@ def test_picks_count_one_by_one():
     assert (T.stats([nba])["won"], T.stats([nba])["lost"]) == (3, 1)        # a push doesn't count either way
 
 
+def test_missed_set_time_stays_due_until_the_next():
+    real = T.now_et
+    try:
+        T.STATE.update(posted={})
+        T.now_et = lambda: dt.datetime(2026, 12, 7, 15, 47, tzinfo=G.ET)     # GitHub's run landed at 3:47 PM ET
+        assert T.due_slots(0, 35) == []                                       # the old 35-minute window: never posted
+        assert T.due_slots(0, 35, catch_up=True) == [(1, "2026-12-07 08:00")]
+        assert T.slot_recap("2026-12-07 08:00") == T.slot_recap("2026-12-07 00:30") == "2026-12-06"
+        T.now_et = lambda: dt.datetime(2026, 12, 7, 4, 10, tzinfo=G.ET)      # between the set times: the 12:30 AM one
+        assert T.due_slots(0, 35, catch_up=True) == [(0, "2026-12-07 00:30")]
+        T.STATE["posted"]["2026-12-07 00:30"] = 1
+        assert T.due_slots(0, 35, catch_up=True) == []
+        T.now_et = lambda: dt.datetime(2026, 12, 7, 0, 10, tzinfo=G.ET)      # before 12:30 AM nothing is due
+        assert T.due_slots(0, 35, catch_up=True) == []
+    finally:
+        T.now_et = real
+        T.STATE.update(posted={})
+
+
 if __name__ == "__main__":
     fails = 0
     for n, f in sorted(globals().items()):
@@ -657,3 +676,20 @@ def test_server_accepts_only_newer_sealed_records(monkeypatch):
     forged = T.seal({"savedAt": 999})
     monkeypatch.setenv("DISCORD_BOT_TOKEN", "other")               # made without the bot token: refused
     assert not T.accept_blob(forged)
+
+
+def test_a_late_run_recaps_its_own_night(monkeypatch):
+    import pick_tracker as T
+    seen = []
+    monkeypatch.setattr(T, "reload", lambda: None)
+    monkeypatch.setattr(T, "save", lambda: None)
+    monkeypatch.setattr(T, "run", lambda final=False, fresh=True, **k: seen.append((T.recap_day(), final)) or [])
+    monkeypatch.setattr(T, "now_et", lambda: dt.datetime(2026, 12, 7, 15, 47, tzinfo=G.ET))
+    T.STATE.update(posted={}, tries={})
+    T.STATE.pop("postError", None)
+    T.scheduled(runner="github", window=35)
+    assert seen == [("2026-12-06", False)]          # Sunday's night, as the nightly post, though it's Monday afternoon
+    assert {"2026-12-07 00:30", "2026-12-07 08:00"} <= set(T.STATE["posted"])
+    T.scheduled(runner="github", window=35)
+    assert len(seen) == 1                           # done: the next run posts nothing
+    T.STATE.update(posted={}, tries={})
