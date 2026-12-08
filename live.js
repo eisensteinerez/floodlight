@@ -10,7 +10,7 @@
   /* The reader's choices are kept in this browser, so leaving Live and coming back finds the page as it was. */
   const KEEP = 'fl.liveF';
   const kept = (() => { try { return JSON.parse(localStorage.getItem(KEEP) || '{}') } catch { return {} } })();
-  const L = { sport: kept.sport || 'all', show: kept.show || 'live', only: kept.only || 'all', watch: kept.watch || 'any', sort: kept.sort || 'big', day: 0, timer: 0, more: new Set(), fold: new Set(kept.fold || []), view: (() => { try { return localStorage.getItem('fl.liveView') === 'compact' ? 'compact' : 'cards' } catch { return 'cards' } })() };
+  const L = { sport: kept.sport || 'all', show: kept.show || 'live', only: kept.only || 'all', watch: kept.watch || 'any', sort: kept.sort || 'big', day: 0, timer: null, more: new Set(), fold: new Set(kept.fold || []), view: (() => { try { return localStorage.getItem('fl.liveView') === 'compact' ? 'compact' : 'cards' } catch { return 'cards' } })() };
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ sport: L.sport, show: L.show, only: L.only, watch: L.watch, sort: L.sort, fold: [...L.fold].slice(-60) })) } catch { /* storage blocked (private browsing): carry on without it */ } };
   const hub = () => window.flHub;
   const hubAttr = g => `data-live="${esc(g.sport)}|${esc(g.lg || '')}|${esc(g.id)}"`;
@@ -190,12 +190,14 @@
     const [sport, lg, id] = g.dataset.live.split('|'); window.flPages.hide(); hub()?.open({ sport, lg, id });
   });
   function setDay(o) { L.day = o; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + o); hub()?.setDay?.(d); redraw() }
-  setInterval(() => { const el = page(); if (!el || el.hidden) return; el.querySelectorAll('[data-lvago]').forEach(t => { const x = ago(+t.dataset.lvago); if (t.textContent !== x) t.textContent = x }) }, 15000);
+  flSchedule.every('live:ago', 15000, () => { const el = page(); if (!el || el.hidden) return; el.querySelectorAll('[data-lvago]').forEach(t => { const x = ago(+t.dataset.lvago); if (t.textContent !== x) t.textContent = x }) });
   window.flPages?.add('live', { title: 'Live', render, fresh: true,
     /* Home's glance numbers open the list they count: "show:live,watch:national". Any other filter is cleared, so the
        list matches the number that was pressed. */
     onShow(el, arg) { const kv = Object.fromEntries(String(arg || '').split(',').map(x => x.split(':')).filter(x => x.length === 2));
       if (kv.show || kv.watch || kv.only) { L.day = 0; L.sport = 'all'; L.only = ONLY.some(x => x[0] === kv.only) ? kv.only : 'all'; L.more.clear(); if (['live', 'next', 'done'].includes(kv.show)) L.show = kv.show; L.watch = WATCH.some(x => x[0] === kv.watch) ? kv.watch : 'any'; keep(); redraw() }
-      if (L.day) setDay(L.day); else hub()?.today(); clearInterval(L.timer); L.timer = setInterval(() => { if (!document.hidden && !L.day && !(window.flSaver?.() && Date.now() - (hub()?.at() || 0) < 12e4)) hub()?.load(true) }, 30000) },
-    onHide() { clearInterval(L.timer); if (L.day) hub()?.today() } });
+      if (L.day) setDay(L.day); else hub()?.today(); L.timer?.stop();
+      // every 30 s while a game is in play, else once a minute; rests while the tab is hidden
+      L.timer = flSchedule.every('live:poll', () => (hub()?.games?.() || []).some(g => g.state === 'in') ? 30000 : 60000, () => { if (!L.day && !(window.flSaver?.() && Date.now() - (hub()?.at() || 0) < 12e4)) return hub()?.load(true) }) },
+    onHide() { L.timer?.stop(); L.timer = null; if (L.day) hub()?.today() } });
 })();

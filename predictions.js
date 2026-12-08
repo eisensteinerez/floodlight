@@ -34,7 +34,7 @@
   const P = { sport: 'all', when: 'tonight', min: 0, sort: 'edge', props: null, matches: null, record: null, loading: false, at: 0, denied: false, all: false,
     open: new Set(), ev: new Map(), pending: new Set(), fcAt: 0, recAt: 0, fcError: '', recError: '', fcStatus: 0, srcOpen: false, retries: 0, retryT: 0,
     kind: 'all', priced: false, clean: false, mine: false, more: false, ctx: new Map(), ctxAsked: new Map(), group: 'player', grp: new Set(), fold: new Set(), gone: new Map(), wasOpen: new Map(), tz: MK.localTz(),
-    slip: store.get('fl.slip', []), follow: store.get('fl.pdFollow', []), seen: store.get('fl.lineSeen', {}), tried: new Map(), slips: store.get('fl.slips', []), confirm: null, saved: 0, timer: 0, pf: null };
+    slip: store.get('fl.slip', []), follow: store.get('fl.pdFollow', []), seen: store.get('fl.lineSeen', {}), tried: new Map(), slips: store.get('fl.slips', []), confirm: null, saved: 0, timer: null, pf: null };
   P.pf = { ...PF0(), ...(store.get('fl.pdPf', {}) || {}) };
 
   /* ---------- data ---------- */
@@ -438,7 +438,7 @@
     }
     if (ch) saveFollow();
   }
-  setInterval(() => { if (!P.follow.length) return; [...new Set(P.follow.map(f => f.sport))].forEach(sp => window.flInjuries?.load(sp)); checkResults() }, 10 * 60000);
+  flSchedule.every('predictions:follow', 10 * 60000, () => { if (!P.follow.length) return; [...new Set(P.follow.map(f => f.sport))].forEach(sp => window.flInjuries?.load(sp)); checkResults() });
   setTimeout(() => { [...new Set(P.follow.map(f => f.sport))].forEach(sp => window.flInjuries?.load(sp)); checkResults() }, 8000);
   /* ---------- the game behind a pick: the verified event, its start, the provider and when its price was verified ---------- */
   const tm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -719,7 +719,7 @@
     return rows.length ? `<ul class="pd-cx">${rows.map(([k, i, h, d]) => `<li class="pd-cx-${k}">${i}<span><b>${h}</b><small>${d}</small></span></li>`).join('')}</ul>` : '';
   }
   // the countdowns tick once a minute while the card is on screen
-  setInterval(() => { const K = window.flLabCore; if (!K) return; document.querySelectorAll('[data-pdcd]').forEach(e => { e.textContent = K.countdown(+e.dataset.pdcd - Date.now()) }) }, 30000);
+  flSchedule.every('predictions:countdown', 30000, () => { const K = window.flLabCore; if (!K) return; document.querySelectorAll('[data-pdcd]').forEach(e => { e.textContent = K.countdown(+e.dataset.pdcd - Date.now()) }) });
   /* Share: the card as a picture, through the phone's share sheet where there is one, else downloaded */
   async function shareCard() {
     const legs = P.slip; if (!legs.length) return;
@@ -858,7 +858,7 @@
     const pfs = e.target.closest?.('#pg-predictions select[data-pdpf]'); if (pfs) { try { P.pf[pfs.dataset.pdpf] = JSON.parse(pfs.value) } catch (x) { P.pf[pfs.dataset.pdpf] = pfs.value } P.all = false; savePf(); return draw() }
     const ck = e.target.closest?.('#pg-predictions [data-pdchk]'); if (ck) { P[ck.dataset.pdchk] = ck.checked; P.all = false; return draw() }
     const al = e.target.dataset?.pdalert; if (al != null) { const f = P.follow.find(x => x.k === al); if (f) { f.alert = e.target.value === '' ? null : +e.target.value; saveFollow(); draw() } } });
-  setInterval(() => { if (window.flPages.current() !== 'predictions' || document.hidden) return; document.querySelectorAll('#pg-predictions [data-pdago]').forEach(t => { const x = ago(+t.dataset.pdago); if (t.textContent !== x) t.textContent = x }) }, 5000);
+  flSchedule.every('predictions:ago', 5000, () => { if (window.flPages.current() !== 'predictions') return; document.querySelectorAll('#pg-predictions [data-pdago]').forEach(t => { const x = ago(+t.dataset.pdago); if (t.textContent !== x) t.textContent = x }) });
   // the tab comes back: check every pick again at once (a game may have started while it was hidden), then reload if old
   document.addEventListener('visibilitychange', () => { if (document.hidden || window.flPages.current() !== 'predictions') return; P.tz = MK.localTz(); draw(); if (Date.now() - P.at > 5 * 60000) load(true) });
   // a folded section stays open or closed through redraws
@@ -871,8 +871,8 @@
     if (merged.length !== P.slips.length) { P.slips = merged; saveSlips(); draw() } });
 
   window.flPages.add('predictions', { title: 'Predictions', render,
-    onShow() { load(); clearInterval(P.timer); P.timer = setInterval(() => { if (window.flPages.current() !== 'predictions') return; if (Date.now() - P.at > 5 * 60000) load(true); else if (!document.activeElement?.closest?.('#pg-predictions select')) draw() }, 60000) },
-    onHide() { clearInterval(P.timer); clearTimeout(P.retryT) } });
+    onShow() { load(); P.timer?.stop(); P.timer = flSchedule.every('predictions:page', 60000, () => { if (window.flPages.current() !== 'predictions') return; if (Date.now() - P.at > 5 * 60000) load(true); else if (!document.activeElement?.closest?.('#pg-predictions select')) draw() }) },
+    onHide() { P.timer?.stop(); P.timer = null; clearTimeout(P.retryT) } });
   window.flPredictions = { combine, state: P, picks: allPicks, sources, load };   // not flPred: that is the match prediction card in predict.js
   // the Lab's research panel adds to the Prediction Card (the slip) and follows picks with the same lists this page keeps
   window.flPredictions.cardCanvas = cardCanvas;

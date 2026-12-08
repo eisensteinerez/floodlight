@@ -1189,8 +1189,9 @@ function prefsPanel(){
 /* ---------- research: search, team pages, player pages ---------- */
 const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/soccer';
 const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer';
-const memo = new Map();
-function cj(url){ if (!memo.has(url)) memo.set(url, getJSON(url).catch(err => { memo.delete(url); throw err })); return memo.get(url) }
+// cj(url): JSON kept for 10 minutes in flData (core.js), then the kept answer is shown while a fresh one loads; one
+// request for any number of callers, and failures are not kept. It used to keep every answer for the whole visit.
+function cj(url){ return flData.get(url, { key: 'cj:' + url, ttl: 10 * 60000, fetcher: u => getJSON(u) }) }
 // A small cache on the device itself (IndexedDB) for things that no longer change: finished games, past seasons, box
 // scores. The second look at a player then needs one small request instead of dozens.
 const disk = (() => {
@@ -2463,7 +2464,7 @@ async function refreshMarket(){
     renderMarket();
   } catch (e) { window.flLog?.('index', e) }
 }
-setInterval(refreshMarket, 120000);
+flSchedule.every('soccer:transfers', 120000, refreshMarket);
 
 function marketFiltered(){
   const m = S.mk, q = normName(m.q);
@@ -2630,7 +2631,8 @@ async function loadFutures(v){
   v.fut = { groups, at: new Date() };
   if (S.stack[0] === v) renderSheet();
 }
-setInterval(() => { const v = S.stack[S.stack.length-1]; if (!document.hidden && v?.type === 'league' && v.tab === 'odds' && v.fut && !v.fut.loading) loadFutures(v) }, 30000);
+// outright odds while that tab is open: once a minute (they are not live prices)
+flSchedule.every('soccer:futures', 60000, () => { const v = S.stack[S.stack.length-1]; if (v?.type === 'league' && v.tab === 'odds' && v.fut && !v.fut.loading) loadFutures(v) });
 
 function fmLeadersPane(v){
   if (S.serverOK === false) return `<div class="note">ESPN has no player stats for this competition and season.</div>`;
@@ -3321,7 +3323,7 @@ async function runCheckpoints(){
     }
   } finally { cpBusy = false }
 }
-setInterval(runCheckpoints, 60000);
+flSchedule.every('soccer:checkpoints', 60000, runCheckpoints);
 setTimeout(runCheckpoints, 8000);
 
 const LINEUP_LABEL = { standard: 'Confirmed lineups', confirmed: 'Confirmed lineups', predicted: 'Predicted lineups', lastStarting11: 'Last starting XI (predictions not out yet)' };
@@ -3818,8 +3820,10 @@ document.addEventListener('pointerover', showTip); document.addEventListener('fo
 
 /* ---------- refresh loop ---------- */
 function liveSlugs(){ return [...new Set([...S.events.values()].filter(e => e.state === 'in' || (e.state==='pre' && Math.abs(e.date - Date.now()) < 15*60e3)).map(e=>e.slug))] }
-setInterval(() => { if (document.hidden) return; const ls = liveSlugs(); if (ls.length && sameDay(S.date, new Date())) loadDay(ls) }, 20000);
-setInterval(() => { if (!document.hidden) loadDay() }, 180000);
+// the leagues with a match in play, every 20 s; every league, every 3 minutes. Both rest while the tab is hidden and
+// catch up once when it is seen again (flSchedule in core.js)
+flSchedule.every('soccer:live', 20000, () => loadDay(liveSlugs()), { when: () => liveSlugs().length > 0 && sameDay(S.date, new Date()) });
+flSchedule.every('soccer:day', 180000, () => loadDay());
 // "Try again" on a league table that failed to load (states.js draws the line), and a source tried again from the header
 document.addEventListener('click', ev => {
   const b = ev.target.closest?.('[data-lgtblretry],[data-mttblretry],[data-tttblretry]'); if (!b) return;
@@ -3829,9 +3833,10 @@ document.addEventListener('click', ev => {
   const v = S.stack[S.stack.length-1]; if (b.hasAttribute('data-tttblretry') && v) return loadTeamTable(v);
 });
 document.addEventListener('fl:feedretry', ev => { if (ev.detail?.ok && S.sport === 'soccer' && !document.hidden) loadDay(); else if (ev.detail?.ok) render() });
-setInterval(() => { const e = S.events.get(S.sel); if (!document.hidden && e && e.state === 'in') loadSummary() }, 25000);
-setInterval(() => { const e = S.events.get(S.sel); if (document.hidden || !e || S.tab !== 'odds' || S.stack[S.stack.length-1]?.type !== 'match') return;
-  loadMatchOdds(e).then(() => { if (S.tab === 'odds' && S.sel === e.id) renderSheet() }).catch(() => {}) }, 20000);
+flSchedule.every('soccer:summary', 25000, () => loadSummary(), { when: () => S.events.get(S.sel)?.state === 'in' });
+// a match's odds while its Odds tab is open: every 20 s while it is in play, else once a minute
+flSchedule.every('soccer:match-odds', () => S.events.get(S.sel)?.state === 'in' ? 20000 : 60000, () => { const e = S.events.get(S.sel); if (!e || S.tab !== 'odds' || S.stack[S.stack.length-1]?.type !== 'match') return;
+  return loadMatchOdds(e).then(() => { if (S.tab === 'odds' && S.sel === e.id) renderSheet() }).catch(() => {}) });
 
 // tell the viewer when a newer version of the app is on the server, instead of silently running the old one
 let appVersion = null;
@@ -3846,7 +3851,8 @@ async function checkVersion(){
     }
   } catch (e) { window.flLog?.('index', e) }
 }
-setInterval(() => { if (!document.hidden) checkVersion() }, 30000);
+// "Floodlight was updated": every 5 minutes, and when the window comes back into focus
+flSchedule.every('version', 5 * 60000, checkVersion, { focus: true });
 (function init(){
   checkVersion();
   applyPrefs(); renderProfileBtn(); loadMe();
