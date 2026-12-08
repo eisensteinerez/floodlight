@@ -8,6 +8,10 @@
      poisPmf(k, l), poisCdf(k, l), poisDist(l, n)   Poisson: P(X = k), P(X <= k) (capped at 1), and [P(0) .. P(n-1)]
      fetchJSON(url, o)           a JSON request; see below
      flLog(scope, err)           a caught error, kept instead of swallowed; see below
+     flData.get(url, o)          one cache for JSON answers: an expiry per URL, the last answer while a new one loads,
+                                 one request for many callers, and route-bound requests cancelled on a page change
+     flSchedule.every(name, ms, fn, o)   the one timer: pauses in a hidden tab, backs off after failures, catches up
+                                 once when the tab is seen again
 
    The numbers here are the ones the pages computed before they shared them (tests/core.test.js pins them). */
 (function (root) {
@@ -31,6 +35,9 @@
      o.retries   extra tries for a GET that got no answer or a 5xx (never for a POST); a short wait between
      o.lenient   a body that isn't JSON reads as {} (the error then says o.fallback(status) or the status)
      o.message   (status, data) -> the error's text; default: data.error, else the status */
+  // the wait before try n+1: grows 1x, 2x, 4x the base with "full jitter" (a random share of it), so many tabs that
+  // failed together don't all ask again at the same moment
+  const backoff = (n, base, cap = 30000) => Math.round(Math.min(cap, base * 2 ** (n - 1)) * (0.5 + Math.random() / 2));
   async function fetchJSON(url, o = {}) {
     const method = o.method || (o.body !== undefined ? 'POST' : 'GET'), tries = method === 'GET' ? 1 + (o.retries || 0) : 1;
     const init = { method, credentials: o.credentials || 'same-origin' };
@@ -39,7 +46,7 @@
     if (o.body !== undefined) { init.headers = { 'Content-Type': 'application/json', ...(init.headers || {}) }; init.body = typeof o.body === 'string' ? o.body : JSON.stringify(o.body) }
     let last;
     for (let i = 0; i < tries; i++) {
-      if (i) await new Promise(r => setTimeout(r, 600 * i));
+      if (i) await new Promise(r => setTimeout(r, backoff(i, 600)));
       const ac = o.timeout || o.signal ? new AbortController() : null, timer = o.timeout ? setTimeout(() => ac.abort('timeout'), o.timeout) : 0;
       if (o.signal) { if (o.signal.aborted) ac.abort(o.signal.reason); else o.signal.addEventListener('abort', () => ac.abort(o.signal.reason), { once: true }) }
       try {
@@ -81,7 +88,86 @@
     if (!timer && typeof setTimeout === 'function') timer = setTimeout(send, Math.max(0, 60000 - (Date.now() - sendAt)));
   }
 
-  const api = { esc, pct, clamp, erf, Phi, poisPmf, poisCdf, poisDist, fetchJSON, flLog, logs: () => LOGS.slice() };
-  root.flCore = api; root.flLog = flLog;
+
+  /* ---------- flData: one cache for JSON answers ----------
+     flData.get(url, o) -> a promise of the answer.
+       o.ttl      ms an answer stays fresh (default 60 s). Within it, no request is made.
+       o.stale    ms past the expiry when the last answer is still returned at once while a new one loads in the
+                  background (stale-while-revalidate; default 10 × ttl; 0 = always wait for the new answer)
+       o.fetcher  (url, { signal }) -> promise; default fetchJSON(url, o.fetch)
+       o.key      the cache key when it isn't the URL
+       o.route    true: cancelled when the page (the address after #) changes, as nobody is waiting for it any more
+     Many callers asking for the same key share one request. A failed request is not kept. At most 400 answers are
+     kept; the oldest go first. flData.age(key) is how old the kept answer is (ms, or null), flData.drop(prefix). */
+  const DATA = new Map(), MAX_DATA = 400;
+  let routeCtl = typeof AbortController === 'function' ? new AbortController() : null;
+  function onRoute() { if (!routeCtl) return; routeCtl.abort('route'); routeCtl = new AbortController() }
+  if (root.addEventListener) { root.addEventListener('hashchange', onRoute); root.addEventListener('popstate', onRoute) }
+  function trim() { while (DATA.size > MAX_DATA) { const k = DATA.keys().next().value; DATA.delete(k) } }
+  function dataGet(url, o = {}) {
+    const key = o.key || url, ttl = o.ttl ?? 60000, stale = o.stale ?? ttl * 10, hit = DATA.get(key);
+    const load = () => {
+      const e = DATA.get(key) || {};
+      if (e.p) return e.p;
+      const signal = o.route && routeCtl ? routeCtl.signal : undefined;
+      const p = (o.fetcher ? o.fetcher(url, { signal }) : fetchJSON(url, { ...(o.fetch || {}), signal }))
+        .then(d => { e.p = null; e.data = d; e.at = Date.now(); e.has = true; DATA.delete(key); DATA.set(key, e); trim(); return d },
+              err => { e.p = null; if (!e.has) DATA.delete(key); throw err });
+      e.p = p; if (!DATA.has(key)) DATA.set(key, e); trim();
+      return p;
+    };
+    if (hit && hit.has) {
+      const age = Date.now() - hit.at;
+      if (age < ttl) return Promise.resolve(hit.data);
+      if (age < ttl + stale) { load().catch(e => flLog('flData', e)); return Promise.resolve(hit.data) }
+    }
+    return load();
+  }
+  const flData = {
+    get: dataGet,
+    age: key => { const e = DATA.get(key); return e && e.has ? Date.now() - e.at : null },
+    drop: prefix => { for (const k of [...DATA.keys()]) if (!prefix || k.startsWith(prefix)) DATA.delete(k) },
+    size: () => DATA.size,
+  };
+
+  /* ---------- flSchedule: the one timer ----------
+     flSchedule.every(name, ms, fn, o) -> { stop(), run() }. fn runs every ms (a number, or a function giving one).
+       o.when      () -> bool: skip this turn unless it is true (a page that isn't open, nothing live)
+       o.hidden    'pause' (default): nothing runs while the tab is hidden; the turn that fell due runs once as soon
+                   as the tab is seen again. 'run': keeps going (only for work that makes no request)
+       o.backoff   after fn throws, rejects or returns false, the next turn waits 2x, 4x... (at most 8x, and 30 min)
+       o.focus     also run when the window gets focus, at most once in o.focusGap ms (default 30 s)
+     flSchedule.list() says what is registered: name, period, failures, runs. */
+  const TASKS = new Map();
+  const doc = () => root.document;
+  const hidden = () => !!doc()?.hidden;
+  function every(name, ms, fn, o = {}) {
+    if (TASKS.has(name)) TASKS.get(name).stop();
+    const t = { name, fails: 0, runs: 0, due: false, last: 0, timer: 0, stopped: false, busy: false };
+    const period = () => (typeof ms === 'function' ? ms() : ms);
+    const wait = () => { const p = period(); return t.fails && o.backoff !== false ? Math.min(p * 2 ** Math.min(t.fails, 3), 30 * 60000) : p };
+    const arm = d => { clearTimeout(t.timer); if (!t.stopped) t.timer = setTimeout(tick, d ?? wait()) };
+    async function run() {
+      if (t.busy || t.stopped || (o.when && !o.when())) return;
+      t.busy = true; t.last = Date.now(); t.runs++;
+      try { const r = await fn(); t.fails = r === false ? t.fails + 1 : 0 } catch (e) { t.fails++; flLog('schedule:' + name, e) } finally { t.busy = false }
+    }
+    async function tick() {
+      if (hidden() && o.hidden !== 'run') { t.due = true; return }   // asleep until the tab is seen again
+      await run(); arm();
+    }
+    t.wake = () => { if (t.due && !t.stopped) { t.due = false; run().then(() => arm()) } };
+    t.focus = () => { if (o.focus && !hidden() && Date.now() - t.last > (o.focusGap ?? 30000)) run() };
+    t.stop = () => { t.stopped = true; clearTimeout(t.timer); if (TASKS.get(name) === t) TASKS.delete(name) };
+    t.info = () => ({ name, ms: period(), fails: t.fails, runs: t.runs, due: t.due });
+    TASKS.set(name, t); arm();
+    return { stop: t.stop, run: () => run(), name };
+  }
+  if (root.document?.addEventListener) root.document.addEventListener('visibilitychange', () => { if (!hidden()) for (const t of [...TASKS.values()]) t.wake() });
+  if (root.addEventListener) root.addEventListener('focus', () => { for (const t of [...TASKS.values()]) t.focus() });
+  const flSchedule = { every, list: () => [...TASKS.values()].map(t => t.info()), stop: name => TASKS.get(name)?.stop() };
+
+  const api = { esc, pct, clamp, erf, Phi, poisPmf, poisCdf, poisDist, fetchJSON, backoff, flLog, logs: () => LOGS.slice(), flData, flSchedule };
+  root.flCore = api; root.flLog = flLog; root.flData = flData; root.flSchedule = flSchedule;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
