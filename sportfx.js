@@ -2,7 +2,7 @@
    basketball shot chart, football drive tracker, hockey shot map, baseball diamond.
    Each takes plain facts and returns markup; given nothing usable it returns '' so the page simply leaves it out. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
   const legend = (items) => `<div class="sfx-legend">${items.map(([c, t, hollow]) => `<span><i style="${hollow ? `box-shadow:inset 0 0 0 1.500px ${c}` : `background:${c}`}"></i>${esc(t)}</span>`).join('')}</div>`;
   const head = (t, s) => `<div class="sfx-h"><h5>${esc(t)}</h5>${s ? `<small>${esc(s)}</small>` : ''}</div>`;

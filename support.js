@@ -7,7 +7,7 @@
    - window.flSupport.report(fields) opens the shared "Report incorrect data" dialog (window.flReport) for a line or pick.
    - Usage statistics can be switched off here (analytics.js). */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const me = () => { try { return S.me } catch { return null } };
   const KINDS = [['question', 'A question'], ['bug', 'Something is broken'], ['data', 'Incorrect data'], ['billing', 'Billing'], ['feature', 'A feature request'], ['account', 'Getting into my account']];

@@ -3,10 +3,10 @@
    built-in test checkout it finishes at once. Signed out, the buttons open the sign-up card and come back here.
    window.flPricing.render(el, {standalone}) draws the page anywhere (the signed-out front page uses it too). */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const money = c => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
   const day = t => new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(t));
-  const track = (n, p) => { try { window.flTrack?.(n, p) } catch {} };
+  const track = (n, p) => { try { window.flTrack?.(n, p) } catch { /* usage statistics must never break the page */ } };
   const P = { cycle: 'month', plans: null, busy: '', err: '', note: '', el: null, standalone: false };
   const me = () => window.S?.me || null;
 
@@ -140,10 +140,10 @@
     return d;
   }
   async function refreshMe() {
-    try { const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }); const d = await r.json(); if (d.user && typeof adoptUser === 'function') adoptUser(d.user); else if (d.user && window.S) S.me = d.user } catch {}
+    try { const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }); const d = await r.json(); if (d.user && typeof adoptUser === 'function') adoptUser(d.user); else if (d.user && window.S) S.me = d.user } catch (e) { flLog('pricing', e) }
   }
   function needAccount() {
-    try { sessionStorage.setItem('fl.after', '#/pricing') } catch {}
+    try { sessionStorage.setItem('fl.after', '#/pricing') } catch { /* storage blocked (private browsing): carry on without it */ }
     if (window.flAuth?.open) return window.flAuth.open('signup');
     location.hash = '#/pricing';
   }
@@ -166,7 +166,7 @@
       P.busy = b.dataset.plan || b.dataset.gift; P.err = ''; P.note = ''; render(P.el, { standalone: P.standalone });
       try {
         const d = a === 'buy' ? await post('/api/billing/checkout', { plan: b.dataset.plan }) : await post('/api/billing/gift', { gift: b.dataset.gift });
-        if (d.url) { try { sessionStorage.setItem('fl.checkout', JSON.stringify({ plan: b.dataset.plan || '', gift: b.dataset.gift || '', trial: !!d.trial })) } catch {} location.href = d.url; return }
+        if (d.url) { try { sessionStorage.setItem('fl.checkout', JSON.stringify({ plan: b.dataset.plan || '', gift: b.dataset.gift || '', trial: !!d.trial })) } catch { /* storage blocked (private browsing): carry on without it */ } location.href = d.url; return }
         P.busy = '';
         if (a === 'buy') {
           track(d.trial ? 'trial_start' : 'subscribe', { plan: b.dataset.plan });

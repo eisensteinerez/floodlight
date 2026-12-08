@@ -7,6 +7,7 @@ let answers = {};
 globalThis.fetch = url => { calls.push(url); const a = answers[url.split('?')[0]]; return a instanceof Error ? Promise.reject(a) : Promise.resolve({ ok: true, json: () => Promise.resolve(a || {}) }) };
 globalThis.document = { addEventListener() {}, dispatchEvent() {}, getElementById: () => null, activeElement: null };
 globalThis.CustomEvent = class { constructor(t, o) { this.type = t; this.detail = o?.detail } };
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'));   // the shared helpers, loaded first as in the page
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'history.js'), 'utf8'));
 const H = window.flHistory, Hs = H.state;
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();

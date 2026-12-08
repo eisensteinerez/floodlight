@@ -141,13 +141,14 @@
      A line is hot when, on its own side and number, the player has at least 8 games in the last 10 and cleared it in 70%
      or more of the decided ones, and 60% or more of the last 5. Pushes don't count either way. Every page (Home, the
      Lab's start screen, Prop Explorer's Hot tag and filter, alerts) calls this on the same games, so they can't disagree. */
-  const HOT = { l10: .7, l5: .6, n: 8 };
+  const HOT = { l10: .7, l5: .6, n: 8 };   // markets.py HOT_L10, HOT_L5, HOT_N hold the same numbers; tests/core.test.js checks both agree on the same games
   function hotRead(games, line, side) {
     const gs = (games || []).filter(g => g && g.v != null && !isNaN(g.v)), over = side !== 'under', L = +line;
     const win = n => { const xs = gs.slice(0, n), push = xs.filter(g => g.v === L).length, dec = xs.length - push, hit = xs.filter(g => over ? g.v > L : g.v < L).length; return { n: xs.length, dec, hit, rate: dec ? hit / dec : null } };
     const l5 = win(5), l10 = win(10);
     return { hot: l10.n >= HOT.n && l10.rate != null && l5.rate != null && l10.rate >= HOT.l10 && l5.rate >= HOT.l5, l5, l10 };
   }
+  // with the games in hand the page works it out itself; without them it takes the server's is_hot, the same rule
   const isHot = p => !!p && (p.games ? hotRead(p.games, p.line, p.side).hot : !!p.hot);
   const ms = v => v == null || v === '' ? null : typeof v === 'number' ? (v > 1e11 ? v : v * 1000) : (Date.parse(v) || null);
   /* gate(): the checks that depend on the clock, run on every market the server marked open, in every page, every time

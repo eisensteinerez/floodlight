@@ -23,7 +23,7 @@
     const seen = new Map(); for (const e of events || []) { const key = iso(new Date(e.date)); seen.set(key, (seen.get(key) || 0) + 1) }
     for (const [key, n] of seen) b.set(key, n);
   }
-  const get = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json() });
+  const get = url => flCore.fetchJSON(url, { message: s => String(s) });
   function ensure(sport, scope, days) {
     const k = sport + '|' + (scope || ''); if (Date.now() - (asked.get(k) || 0) < 600000 || !days.length) return k;
     asked.set(k, Date.now());
@@ -36,7 +36,7 @@
   window.flDays = { mark(sport, scope, date, n) { const k = sport + '|' + (scope || ''); const b = bucket(k), key = iso(date); if ((b.get(key) || 0) < n || !b.has(key)) { b.set(key, n); tell(k) } }, has: (k, key) => (known.get(k)?.get(key) || 0) > 0 };
 
   /* ---------- markup ---------- */
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   window.flDates = function ({ sport, scope = '', sel, days, attr, prev = '', next = '', cal = '', dots = true }) {
     const today = day0(new Date()), s = iso(sel), k = dots ? ensure(sport, scope, days) : '';
     const pills = days.map(d => { const key = iso(d), off = Math.round((day0(d) - today) / 864e5), on = key === s;

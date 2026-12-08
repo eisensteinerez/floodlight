@@ -5,7 +5,7 @@
    every 30 seconds while it is on screen. Clicking a game switches to its sport and opens it there. */
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const root = document.documentElement;
   const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
   // every feed the hub reads: [sport, ESPN path, short name, league key on the sport page, weight for "biggest games"]
@@ -17,7 +17,7 @@
   ];
   const SPORTS = [['all', 'All'], ['soccer', 'Soccer'], ['football', 'Football'], ['basketball', 'Basketball'], ['baseball', 'Baseball'], ['hockey', 'Hockey'], ['tennis', 'Tennis'], ['ufc', 'UFC'], ['boxing', 'Boxing']];
   const H = { games: [], ufc: [], box: [], at: 0, loading: false, filter: 'all', err: 0, day: (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d })(), shown: '', live: 0 };
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
 
   /* ---------- what makes Home yours ----------
      Favorite sports put those sports first. Followed teams and a watchlist of single games fill "Your games". Sections you
@@ -46,7 +46,7 @@
   function saveMine() {
     MY.watch = MY.watch.filter(w => Date.now() - (w.at || 0) < 4 * 864e5).slice(-40);   // a watched game drops off a few days after it was added
     store.set('fl.favSports', MY.sports); store.set('fl.homeOff', MY.off); store.set('fl.homeOrder', MY.order); store.set('fl.watch', MY.watch);
-    try { if (window.S?.me && typeof api === 'function') { clearTimeout(myT); myT = setTimeout(() => api('/api/me/prefs', { favSports: MY.sports, homeOff: MY.off, homeOrder: MY.order, watch: MY.watch }).then(d => { if (d.user) S.me = d.user }).catch(() => {}), 500) } } catch (e) {}
+    try { if (window.S?.me && typeof api === 'function') { clearTimeout(myT); myT = setTimeout(() => api('/api/me/prefs', { favSports: MY.sports, homeOff: MY.off, homeOrder: MY.order, watch: MY.watch }).then(d => { if (d.user) S.me = d.user }).catch(() => {}), 500) } } catch (e) { flLog('home', e) }
   }
   document.addEventListener('fl:me', () => { const p = window.S?.me?.prefs; if (!p) return; let ch = false;
     if (Array.isArray(p.favSports) && p.favSports.length && !MY.sports.length) { MY.sports = p.favSports; ch = true }
@@ -67,7 +67,7 @@
   const isMine = (g, F = favList()) => [g.a, g.b].some(t => F.some(f => { const n = (f.name || '').toLowerCase(); return (n && (n === (t.full || '').toLowerCase() || n === (t.name || '').toLowerCase())) || ((f.sport || 'soccer') === g.sport && [String(f.tid || ''), f.sport ? '' : String(f.id || '')].includes(t.id) && !!t.id) }));
   function follow(g, t) { try { const id = favId(g, t), has = S.fav.some(f => f.id === id || (f.tid && String(f.tid) === t.id && f.sport === g.sport));
       S.fav = has ? S.fav.filter(f => !(f.id === id || (f.tid && String(f.tid) === t.id && f.sport === g.sport))) : [...S.fav, PRE[g.sport] ? { id, tid: t.id, sport: g.sport, lg: g.lg, name: t.full || t.name, logo: t.logo || '' } : { id, name: t.full || t.name, logo: t.logo || '', lg: '' }];
-      typeof savePrefs === 'function' && savePrefs() } catch (e) {} }
+      typeof savePrefs === 'function' && savePrefs() } catch (e) { flLog('home', e) } }
 
   /* ---------- the page itself ---------- */
   const sec = document.createElement('section'); sec.id = 'hub'; sec.className = 'hub'; sec.setAttribute('aria-label', 'Live Hub'); sec.hidden = true;
@@ -81,8 +81,7 @@
   document.addEventListener('fl:recent', () => { if (root.classList.contains('hub-on') && !sec.contains(document.activeElement)) paint() });
 
   const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
-  const j = url => timeout(fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }), 9000);
+  const j = url => flCore.fetchJSON(url, { timeout: 9000, message: s => String(s) });
   const hex = c => c && /^[0-9a-f]{6}$/i.test(c) ? '#' + c : null;
   const ml = o => { const n = parseFloat(o); if (!isFinite(n) || !n) return null; return n < 0 ? -n / (-n + 100) : 100 / (n + 100) };
 
@@ -200,7 +199,7 @@
   /* the day's scoreboard, kept on this device so the next visit paints at once (and a failed load still has scores to
      show, with their time). Only today's board is kept, and only for today. */
   const HUBKEEP = 'fl.hubLast';
-  function keep(day) { try { localStorage.setItem(HUBKEEP, JSON.stringify({ day, at: H.at, games: H.games.slice(0, 220) })) } catch (e) { try { localStorage.removeItem(HUBKEEP) } catch (x) {} } }
+  function keep(day) { try { localStorage.setItem(HUBKEEP, JSON.stringify({ day, at: H.at, games: H.games.slice(0, 220) })) } catch (e) { try { localStorage.removeItem(HUBKEEP) } catch(x) { /* storage blocked (private browsing): carry on without it */ } } }
   function kept(day) {
     const v = store.get(HUBKEEP, null); if (!v || v.day !== day || !Array.isArray(v.games) || !v.games.length) return;
     H.games = v.games.map(g => ({ ...g, date: new Date(g.date) })); H.at = v.at; H.good = v.at; H.shown = day; H.delay = true;
@@ -802,8 +801,8 @@
       if (m.hubsport) { MY.sports = MY.sports.includes(m.hubsport) ? MY.sports.filter(k => k !== m.hubsport) : [...MY.sports, m.hubsport]; saveMine(); return paint() }
       if (m.hubfav != null) { const pool = []; const seenT = new Set(); for (const g of [...H.games].sort((a, b) => likes(b) - likes(a) || b.weight - a.weight)) { if (g.sport === 'tennis' || (MY.sports.length && !likes(g))) continue; for (const t of [g.a, g.b]) { const k = g.sport + t.id; if (!t.id || !t.name || seenT.has(k)) continue; seenT.add(k); pool.push({ g, t }) } }
         const x = pool.find(p => (p.t.full || p.t.name) === my.textContent.trim()) || pool[+m.hubfav]; if (x) follow(x.g, x.t); paint(); return [...sec.querySelectorAll('[data-hubfav]')].find(b => b.textContent.trim() === my.textContent.trim())?.focus() }
-      if (m.hublv) { const i = m.hublv.lastIndexOf('|'), id = m.hublv.slice(0, i), lv = m.hublv.slice(i + 1); try { S.fav = S.fav.map(f => f.id === id ? { ...f, level: lv } : f); typeof savePrefs === 'function' && savePrefs() } catch (e) {} return paint() }
-      if (m.hubunfav) { try { S.fav = S.fav.filter(f => f.id !== m.hubunfav); typeof savePrefs === 'function' && savePrefs() } catch (e) {} return paint() }
+      if (m.hublv) { const i = m.hublv.lastIndexOf('|'), id = m.hublv.slice(0, i), lv = m.hublv.slice(i + 1); try { S.fav = S.fav.map(f => f.id === id ? { ...f, level: lv } : f); typeof savePrefs === 'function' && savePrefs() } catch (e) { flLog('home', e) } return paint() }
+      if (m.hubunfav) { try { S.fav = S.fav.filter(f => f.id !== m.hubunfav); typeof savePrefs === 'function' && savePrefs() } catch (e) { flLog('home', e) } return paint() }
       if (m.hubunwatch) { MY.watch = MY.watch.filter(w => w.key !== m.hubunwatch); saveMine(); return paint() }
     }
     const mv = ev.target.closest('[data-hubmove]');
@@ -821,7 +820,7 @@
       const arg = k === 'live' ? 'show:live' : k === 'watch' ? 'show:next,watch:national' : k === 'games' ? (soon ? 'show:next' : 'show:done') : k === 'mine' ? `show:${mineLive ? 'live' : 'next'},only:mine` : undefined;
       return P?.show('live', arg) || document.querySelector('[data-shell="live"]')?.click() }
     const lab = ev.target.closest('[data-hublab]');
-    if (lab) { let a = {}; try { a = JSON.parse(lab.dataset.hublab) } catch (e) {} return openLab(a) }
+    if (lab) { let a = {}; try { a = JSON.parse(lab.dataset.hublab) } catch(e) { /* not valid JSON: keep the default */ } return openLab(a) }
     const go = ev.target.closest('[data-hubgo]');
     if (go) return openFight(go.dataset.hubgo, go.dataset.hubid);
     const g = ev.target.closest('[data-hub]'); if (!g) return;

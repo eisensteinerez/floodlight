@@ -7,9 +7,9 @@
    Spoiler-free: scores can be hidden for one game or for every game, on the cards and in here, until you reveal them. */
 (() => {
   const root = document.documentElement;
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
   const CAN = new Set(['soccer', 'football', 'basketball', 'hockey', 'baseball']);   // the sports whose feed has a game summary
   const UNIT = { soccer: ['goal', 'goals'], hockey: ['goal', 'goals'], baseball: ['run', 'runs'], football: ['point', 'points'], basketball: ['point', 'points'] };

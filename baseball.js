@@ -342,7 +342,7 @@ async function bsOpenGameById(id){
   if (String(id).startsWith('fs')) return;
   try { const d = await getJSON(`${SA}/schedule?gamePk=${id}&hydrate=linescore,probablePitcher,team,decisions,seriesStatus,broadcasts(all),venue`);
     const g = d.dates?.[0]?.games?.[0]; const l = g && bsLeagueOf(g); if (!l) return;
-    const e = bsSaNorm(g, l); (S.bsb.extra ||= new Map()).set(e.id, e); openBsGame(e.id) } catch {}
+    const e = bsSaNorm(g, l); (S.bsb.extra ||= new Map()).set(e.id, e); openBsGame(e.id) } catch (e) { flLog('baseball', e); toast('That game didn’t load. Try again in a moment.') }
 }
 async function bsLoadGame(v){
   const e = v.e, rr = () => S.stack.includes(v) && renderSheet();
@@ -612,7 +612,7 @@ async function bsRoster(v, kind){
   const order = [v.rosterKind, ...['active', '40Man', 'fullSeason'].filter(t => t !== v.rosterKind)];
   for (const type of order) {
     try { const d = await cj(`${SA}/teams/${v.id}/roster?rosterType=${type}&season=${season}&hydrate=person(stats(type=season,season=${season},sportId=${l.sport},group=[hitting,pitching]))`);
-      if (d.roster?.length) { v.roster = d.roster; v.rosterType = type; break } } catch {}
+      if (d.roster?.length) { v.roster = d.roster; v.rosterType = type; break } } catch (e) { flLog('baseball', e) }
   }
   v.roster ||= []; if (S.stack.includes(v)) renderSheet();
 }

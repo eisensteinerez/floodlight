@@ -193,14 +193,14 @@ async function recShare(){
   } catch (err) { if (err?.name === 'AbortError') return }
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'floodlight-record.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-  try { await navigator.clipboard.writeText(text) } catch {}
+  try { await navigator.clipboard.writeText(text) } catch { /* the browser refused: the button says so */ }
   if (typeof toast === 'function') toast('Record card saved. The summary text is copied too, ready to paste into Discord.');
 }
 
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-rec]'); if (!b) return;
   const R = S.rec, a = b.dataset.rec, to = b.dataset.to;
-  if (a === 'tab') { S.picksTab = to; try { history.replaceState(null, '', to === 'record' ? '#record' : location.pathname + location.search) } catch {} return renderPicks() }
+  if (a === 'tab') { S.picksTab = to; try { history.replaceState(null, '', to === 'record' ? '#record' : location.pathname + location.search) } catch { /* the address can't change here (a sandboxed frame): the page still works */ } return renderPicks() }
   if (a === 'sport') R.sport = to;
   if (a === 'range') R.range = +to;
   if (a === 'filter') R.filter = to;

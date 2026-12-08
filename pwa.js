@@ -9,7 +9,7 @@
   async function install() {
     if (!ask) return false;
     const ev = ask; ask = null; ev.prompt();
-    try { await ev.userChoice } catch (e) {}
+    try { await ev.userChoice } catch (e) { flLog('pwa', e) }
     return true;
   }
   document.addEventListener('click', ev => { if (ev.target.closest?.('[data-install]')) { window.flShell?.closeMenu?.(); install() } });

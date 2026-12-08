@@ -5,9 +5,9 @@
 (() => {
   if (!window.flPages) return;
   const C = window.flParlay;
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const pct = x => Math.round(x * 100);
+  const { pct } = flCore;
   const fmt = v => C ? C.fmt(v) : String(v);
   const r2 = v => Math.round(v * 100) / 100;
   const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(r2(Math.abs(v)));
@@ -138,8 +138,8 @@
       const body = kind === 'set' ? { data: await shrink(file).catch(() => { throw new Error('That picture could not be read. Try a JPEG or PNG.') }) } : { remove: true };
       const r = await fetch('/api/me/photo', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The photo did not save. Try again.');
-      try { S.me = d.user } catch (x) {} P.msg = kind === 'set' ? 'Photo saved.' : 'Photo removed. Your initials show instead.';
-      document.dispatchEvent(new Event('fl:me')); try { typeof renderProfileBtn === 'function' && renderProfileBtn() } catch (x) {}
+      try { S.me = d.user } catch (x) { flLog('me', x) } P.msg = kind === 'set' ? 'Photo saved.' : 'Photo removed. Your initials show instead.';
+      document.dispatchEvent(new Event('fl:me')); try { typeof renderProfileBtn === 'function' && renderProfileBtn() } catch (x) { flLog('me', x) }
       setTimeout(() => document.querySelector(`#pg-profile [data-mephoto="pick"]`)?.focus({ preventScroll: true }), 0);
       clearTimeout(P.t); P.t = setTimeout(() => { P.msg = ''; const m = document.getElementById('mePhotoMsg'); if (m) m.textContent = '' }, 8000);
     } catch (e) { say(e.message || 'The photo did not save. Try again.') }
@@ -153,7 +153,7 @@
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.mefav) { const T = window.flTheme; T.fav(d.mefav, !T.favs().includes(d.mefav)); return }   // fl:theme redraws
     if (d.memode) { M.mode = d.memode; return redraw() }
-    if (d.me && typeof openProfile === 'function') { try { if (d.me === 'login') S.prof.mode = 'login'; if (d.me === 'signup') S.prof.mode = 'signup'; if (d.me === 'edit') S.prof.edit = true } catch (x) {} return openProfile() }
+    if (d.me && typeof openProfile === 'function') { try { if (d.me === 'login') S.prof.mode = 'login'; if (d.me === 'signup') S.prof.mode = 'signup'; if (d.me === 'edit') S.prof.edit = true } catch (x) { flLog('me', x) } return openProfile() }
   });
   // the chart's tooltip: the nearest parlay under the pointer
   document.addEventListener('pointermove', e => {

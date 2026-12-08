@@ -63,7 +63,7 @@ LEAGUE_TZ = "America/New_York"   # the day a market belongs to, for the record (
 SCHED_SPORTS = {"nba", "wnba", "nfl", "nhl", "mlb"}
 BOOK_NAME = {"prizepicks": "PrizePicks", "sleeper": "Sleeper", "underdog": "Underdog"}
 # Hot: the one rule every page uses for "running hot" (Home, the Lab's start screen, Prop Explorer's Hot tag)
-HOT_L10, HOT_L5, HOT_N = .7, .6, 8
+HOT_L10, HOT_L5, HOT_N = .7, .6, 8   # the one Hot rule: the same numbers as market.js HOT; tests/core.test.js fails if they differ
 
 D = {"file": Path(__file__).resolve().parent / ".floodlight-cache" / "markets.json", "now": time.time, "schedule": None, "injuries": None}
 S = {"markets": {}, "seen": {}, "providers": {}, "schedules": {}, "injuries": {}, "posts": {}, "loaded": False, "saved": 0}

@@ -8,9 +8,9 @@
    Honest by construction: a miss stays on the list exactly like a hit, a push or void is never a hit, nothing is
    graded on a later line, test picks never appear, and a hit rate is only shown once there are enough graded picks. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const pct = x => Math.round(x * 100);
+  const { pct } = flCore;
   const LG = { nfl: 'NFL', fbs: 'College football', fcs: 'College football (FCS)', ufl: 'UFL' };
   const PROP_SPORT = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer' };
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
@@ -101,7 +101,7 @@
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
   const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', sport: 'all', kind: 'all', res: 'all', days: 30, shown: 40, by: 'sport', open: new Set() };
-  const get = url => Promise.race([fetch(url, { credentials: 'same-origin' }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || String(r.status)); return d }), new Promise((_, no) => setTimeout(() => no(new Error('It took too long to answer.')), 45000))]);
+  const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
      Both read Hs through load(); a second caller while a read is running gets the same promise. A failed read is tried
@@ -119,7 +119,7 @@
     inflight = once().then(() => Hs.err ? new Promise(ok => setTimeout(ok, 3000)).then(once) : null).then(() => {
       if (!Hs.err) Hs.at = Date.now();
       Hs.loading = false; inflight = null; draw();
-      try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) { globalThis.flLog?.('history', e) }
       return Hs });
     return inflight;
   }
@@ -250,7 +250,7 @@
           <tbody>${groups.map(r => `<tr><th scope="row">${esc(r.k)}</th><td class="r num">${r.won}–${r.lost}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num">${groupRate(r, by)}</td><td class="r num">${unitsCell(r)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lb">Nothing graded in this group yet.</p>'}</div>
       <p class="lb">${S.waiting ? `${S.waiting} published ${S.waiting === 1 ? 'pick is' : 'picks are'} locked, waiting for ${S.waiting === 1 ? 'its game' : 'their games'} to finish, and not counted yet. ` : ''}Only finished games are graded.</p>${link}</section>`;
   }
-  document.addEventListener('change', ev => { const sel = ev.target.closest?.('[data-hwby]'); if (!sel) return; Hs.wBy = sel.value; try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) {} });
+  document.addEventListener('change', ev => { const sel = ev.target.closest?.('[data-hwby]'); if (!sel) return; Hs.wBy = sel.value; try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) { globalThis.flLog?.('history', e) } });
   document.addEventListener('click', ev => { if (ev.target.closest?.('[data-hw="reload"]')) load(true) });
 
   function breakdown(rows) {

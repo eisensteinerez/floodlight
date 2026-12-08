@@ -6,11 +6,11 @@
    Pages register a tool: flAdmin.tool({ id, title: () => text, when: () => bool, html: () => html }).
    The choice is kept in this browser (fl.adminMode). Members never see any of this. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const pen = s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.500 6.500l4 4"/></svg>`;
   const xIc = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
   const get = () => { try { return localStorage.getItem('fl.adminMode') === '1' } catch { return false } };
-  const put = on => { try { localStorage.setItem('fl.adminMode', on ? '1' : '0') } catch {} };
+  const put = on => { try { localStorage.setItem('fl.adminMode', on ? '1' : '0') } catch { /* storage blocked (private browsing): carry on without it */ } };
   const tools = [];
   const A = { on: get(), drawer: null, from: null, focusId: '', sig: '' };
   const owner = () => { const u = window.S?.me; return !!u && (u.role === 'admin' || u.role === 'owner' || u.rank === 'owner' || u.rank === 'admin') };
@@ -105,8 +105,8 @@
   }, true);
   // pencils in the page come and go with the mode: redraw what is showing
   function refreshPage() {
-    try { if (window.S?.stack?.length && typeof renderSheet === 'function') renderSheet() } catch (e) {}
-    try { const p = window.flPages?.current?.(); if (p) window.flPages.redraw?.(p) } catch (e) {}
+    try { if (window.S?.stack?.length && typeof renderSheet === 'function') renderSheet() } catch (e) { flLog('admin', e) }
+    try { const p = window.flPages?.current?.(); if (p) window.flPages.redraw?.(p) } catch (e) { flLog('admin', e) }
   }
   document.addEventListener('fl:admin-refresh', () => { bar(); if (A.drawer) draw() });
   document.addEventListener('fl:me', () => { bar(); if (!owner()) close() });

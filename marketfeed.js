@@ -16,7 +16,7 @@
 (() => {
   const SPORTS = ['nba', 'nfl', 'nhl', 'mlb', 'wnba', 'soccer'];
   const M = () => window.flMarkets, E = () => window.flEdge;
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const key = m => String(m?.mid || m?.id || `${m?.sport}:${m?.name}:${m?.k}`);
   const edge = m => m == null ? null : m.sedge != null ? m.sedge : m.edge != null ? m.edge : null;
   const startOf = m => m?.start ? +new Date(m.start) : 0;
@@ -57,12 +57,12 @@
     out.failed = !out.markets.length && failedAll(out.by);
     out.lastGood = Math.max(0, ...Object.values(out.by).map(x => (x.stale || x.error ? x.at : x.at) || 0));
     sight(out.markets); last = out;
-    try { document.dispatchEvent(new CustomEvent('fl:feed', { detail: { at: out.at } })) } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('fl:feed', { detail: { at: out.at } })) } catch (e) { globalThis.flLog?.('marketfeed', e) }
     return out;
   }
   // what is in hand right now, without a request: this visit's answer, else the reading kept from the last visit
   function now() {
-    if (M()?.open) { try { return ahead(M().open() || []) } catch (e) {} }
+    if (M()?.open) { try { return ahead(M().open() || []) } catch (e) { globalThis.flLog?.('marketfeed', e) } }
     if (last.markets.length) return ahead(last.markets);
     const E1 = E(); if (E1?.have) return ahead(SPORTS.flatMap(s => E1.have(s)?.picks || []));
     return [];
@@ -79,6 +79,6 @@
   // a market is for this player (name match, accents and punctuation ignored)
   const flat = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const forPlayer = (name, list = now()) => { const n = flat(name); return n ? list.filter(m => flat(m.name) === n) : [] };
-  document.addEventListener('fl:markets', () => { try { sight(now()); document.dispatchEvent(new CustomEvent('fl:feed', { detail: { at: Date.now() } })) } catch (e) {} });
+  document.addEventListener('fl:markets', () => { try { sight(now()); document.dispatchEvent(new CustomEvent('fl:feed', { detail: { at: Date.now() } })) } catch (e) { globalThis.flLog?.('marketfeed', e) } });
   window.flFeed = { open, now, hot, cold, ranked, moved, edge, key, labArgs, forPlayer, keptAt, flat, SPORTS, verified: () => !!M()?.list };
 })();

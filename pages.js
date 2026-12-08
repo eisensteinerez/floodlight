@@ -19,8 +19,8 @@
     if (d.guard && d.guard(arg) === false) return false;
     if (cur && cur !== name) leave(cur);
     window.flHub?.on?.() && window.flHub.hide();
-    try { S.stack?.length && typeof closeSheet === 'function' && closeSheet(true) } catch (e) {}
-    try { S.rs?.open && typeof closeResearch === 'function' && closeResearch() } catch (e) {}
+    try { S.stack?.length && typeof closeSheet === 'function' && closeSheet(true) } catch (e) { flLog('pages', e) }
+    try { S.rs?.open && typeof closeResearch === 'function' && closeResearch() } catch (e) { flLog('pages', e) }
     const el = host(name); lastFocus = document.activeElement;
     cur = name; root.classList.add('page-on'); root.dataset.page = name; el.hidden = false;
     if (!el.dataset.ready || d.fresh) { d.render(el, arg); el.dataset.ready = '1' }
@@ -87,7 +87,7 @@
   const HLP = { seen: (() => { try { return JSON.parse(localStorage.getItem('fl.help') || '{}') || {} } catch { return {} } })(), open: new Map() };
   const hKey = k => String(k).replace(/[^a-z0-9-]/gi, '');
   function hOpen(k) {
-    if (!HLP.open.has(k)) { HLP.open.set(k, !HLP.seen[k]); if (!HLP.seen[k]) { HLP.seen[k] = 1; try { localStorage.setItem('fl.help', JSON.stringify(HLP.seen)) } catch {} } }
+    if (!HLP.open.has(k)) { HLP.open.set(k, !HLP.seen[k]); if (!HLP.seen[k]) { HLP.seen[k] = 1; try { localStorage.setItem('fl.help', JSON.stringify(HLP.seen)) } catch { /* storage blocked (private browsing): carry on without it */ } } }
     return HLP.open.get(k);
   }
   function hSet(k, on, focus) {
@@ -109,7 +109,7 @@
     panel(key, title, html) { const k = hKey(key);
       return `<section class="card hlp" id="hlp-${k}" aria-labelledby="hlp-${k}-h"${hOpen(k) ? '' : ' hidden'}><div class="hlp-top"><h2 class="hlp-h" id="hlp-${k}-h" tabindex="-1">${esc0(title)}</h2><button type="button" class="bt ghost sm" data-help-close="${k}">Got it</button></div><div class="hlp-b">${html}</div></section>` },
   };
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   defs.set('noaccess', { title: 'Ask your admin for access', fresh: true, render(el, svc) {
     const A = window.flAccess, name = A?.name(svc) || 'This part of Floodlight', mine = Object.entries(A?.services() || {}).filter(([k, on]) => on && A.name(k)).map(([k]) => A.name(k));
     el.innerHTML = `<div class="card emp na-card">${window.flShell?.ic?.('members', 32) || ''}<h1 class="na-h">Ask your admin for access</h1>

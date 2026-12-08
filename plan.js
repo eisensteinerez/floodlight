@@ -16,7 +16,7 @@
    advanced_alerts, pick_history_full, share_cards, predictions_full, follows_unlimited.
    Fires "fl:plan" on document when the plan changes (after sign-in, checkout, cancel). */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const info = () => (window.S && S.me && S.me.plan) || null;
   const names = () => info()?.names || {};   // feature names come from plans.json through the server
   const enforced = () => !!info()?.enforced;
@@ -36,7 +36,7 @@
   }
   const gated = new Set();   // a Free member ran into a Plus feature: counted once per feature per visit (owner dashboard)
   function upsell(feature, el) {
-    if (enforced() && !info()?.paid && !gated.has(feature)) { gated.add(feature); try { window.flTrack?.('gate', { feature }) } catch {} }
+    if (enforced() && !info()?.paid && !gated.has(feature)) { gated.add(feature); try { window.flTrack?.('gate', { feature }) } catch { /* usage statistics must never break the page */ } }
     const name = names()[feature] || 'This';
     const html = `<div class="plan-up" role="note"><span class="plan-up-tag">Plus</span><p><strong>${esc(name)}</strong> ${feature === 'lab_unlimited' ? "is part of Plus. You've used today's free searches; they reset at midnight." : 'is part of Plus.'}</p>
       <a class="bt sm" href="#/pricing" data-page="pricing">See Plus</a></div>`;

@@ -5,13 +5,13 @@
      and a Try again button, so a card is never left blank. Try again refreshes that part when the page knows how
      (the Live Hub, the match centre) and reloads the page otherwise. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const bar = document.createElement('div'); bar.className = 'fl-netbar'; bar.setAttribute('role', 'status'); bar.hidden = true; document.body.appendChild(bar);
   let kind = '', hideT = 0;
   function show(k, html, ms) { kind = k; clearTimeout(hideT); bar.dataset.kind = k; bar.innerHTML = html; bar.hidden = false; if (ms) hideT = setTimeout(() => { if (kind === k) { bar.hidden = true; kind = '' } }, ms) }
   function off() { if (!navigator.onLine) show('offline', `<b>You are offline.</b> <span>Scores, prices and searches will refresh when the connection is back.</span>`) }
   addEventListener('offline', off);
-  addEventListener('online', () => { if (kind !== 'offline') return; show('online', `<b>Back online.</b> <span>Refreshing the scores…</span>`, 4000); try { window.flHub?.load?.(true) } catch (e) {} });
+  addEventListener('online', () => { if (kind !== 'offline') return; show('online', `<b>Back online.</b> <span>Refreshing the scores…</span>`, 4000); try { window.flHub?.load?.(true) } catch (e) { flLog('status', e) } });
   off();
 
   // a members' request that says the session is gone, after this browser was signed in
@@ -20,7 +20,7 @@
     return f0.apply(this, arguments).then(r => {
       try { const u = typeof input === 'string' ? input : input?.url || '';
         if (r.status === 401 && /^\/api\/|\/\/[^/]*\/api\//.test(u) && !/\/api\/(me|login|logout|signup)/.test(u) && window.S?.me && kind !== 'auth')
-          show('auth', `<b>Your sign-in has expired.</b> <span>Sign in again to keep members’ pages up to date.</span><button type="button" class="bt sm" data-netact="signin">Sign in again</button>`) } catch (e) {}
+          show('auth', `<b>Your sign-in has expired.</b> <span>Sign in again to keep members’ pages up to date.</span><button type="button" class="bt sm" data-netact="signin">Sign in again</button>`) } catch (e) { flLog('status', e) }
       return r;
     });
   };

@@ -4,7 +4,7 @@
    inbox. GET /api/admin/monitor (the verified market feed's data checks) is shown when the server has it.
    Admins who aren't owners see the inbox only. Every chart here has its numbers written beside it. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const me = () => { try { return S.me } catch { return null } };
   const isOwner = () => { const u = me(); return !!u && (u.rank === 'owner') || (!u && window.FL_GATED === false) };
   const isStaff = () => { const u = me(); return isOwner() || (!!u && (u.role === 'admin' || u.rank === 'admin')) };

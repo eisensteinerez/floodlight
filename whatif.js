@@ -16,7 +16,7 @@
    someone a little worse, so a 25-point scorer out costs an NBA team about 5 points, in line with typical on/off numbers.
    The win chance, projected score, spread and total are then recomputed from the adjusted means. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const pc = p => Math.round((p || 0) * 100);
   const REPLACE = .45;
   // how much more the other team scores when a defensive player is out, by sport (rough, from typical on/off numbers)
@@ -26,14 +26,12 @@
     runs: opt([['.14', 'Starting pitcher (+14%)'], ['.05', 'Gold Glove fielder (+5%)'], ['.03', 'Key reliever (+3%)']]) };
   const CFG = new Map();      // key -> latest options (functions cannot live in markup)
   const ST = new Map();       // key -> { out:Set, added:[{side,name,share}], fit:{home,away}, roster, loading, view }
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem('fl.wi.' + k) || 'null') } catch { return null } }, set(k, v) { try { localStorage.setItem('fl.wi.' + k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem('fl.wi.' + k) || 'null') } catch { return null } }, set(k, v) { try { localStorage.setItem('fl.wi.' + k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const st = k => { if (!ST.has(k)) { const s = store.get(k) || {}; ST.set(k, { out: new Set(s.out || []), added: s.added || [], fit: s.fit || { home: 100, away: 100 }, view: 'sum' }) } return ST.get(k) };
   const save = k => { const s = ST.get(k); store.set(k, { out: [...s.out], added: s.added, fit: s.fit }) };
 
   /* ---------- the maths ---------- */
-  const erf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y };
-  const phi = z => .5 * (1 + erf(z / Math.SQRT2));
-  const pois = (k, l) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p };
+  const { Phi: phi, poisPmf: pois } = flCore;   // the normal CDF and the Poisson chance (core.js)
   function outcome(m, mean) {
     if (m.kind === 'poisson') {
       let h = 0, d = 0, a = 0; const grid = [];

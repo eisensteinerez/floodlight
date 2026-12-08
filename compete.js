@@ -3,9 +3,9 @@
    its game starts, grades it from the final or the box score, and keeps the weekly and season leaderboards.
    Routes: #/groups (your groups), #/groups/<id> (one group), #/groups/join/<CODE> (an invite link). */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s = 18) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const C = { list: null, cur: null, tab: 'pick', err: '', busy: false, join: null, confirm: '', msg: '' };
   const TABS = [['pick', 'Make picks'], ['week', 'This week'], ['season', 'Season'], ['picks', 'Locked picks'], ['members', 'Members']];
   const LG_OK = { nfl: 'NFL', fbs: 'College football', nba: 'NBA', cbb: 'College basketball', wnba: 'WNBA', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer' };
@@ -134,7 +134,7 @@
     if (d.cmpopen) { C.route = 'group'; C.cur = null; C.tab = 'pick'; history.pushState(null, '', '#/groups/' + d.cmpopen); draw(); return loadGroup(d.cmpopen) }
     if (d.cmptab) { C.tab = d.cmptab; draw(); return document.getElementById('cmpTab-' + C.tab)?.focus() }
     if (d.cmpjoin) return act('/api/groups/join', { code: d.cmpjoin }, 'You joined the group.');
-    if (d.cmpw || d.cmpp) { let p = {}; try { p = JSON.parse(d.cmpw || d.cmpp) } catch (e) {} if (d.cmpw) p.kind = 'winner'; return act('/api/groups/pick', { id: C.cur.id, pick: p }, `Picked: ${pickText(p)}.`) }
+    if (d.cmpw || d.cmpp) { let p = {}; try { p = JSON.parse(d.cmpw || d.cmpp) } catch(e) { /* not valid JSON: keep the default */ } if (d.cmpw) p.kind = 'winner'; return act('/api/groups/pick', { id: C.cur.id, pick: p }, `Picked: ${pickText(p)}.`) }
     if (d.cmpun) return act('/api/groups/unpick', { id: C.cur.id, pid: d.cmpun }, 'Pick removed.');
     if (d.cmpcopy) { const v = document.getElementById('cmpLink')?.value; try { await navigator.clipboard.writeText(v); say('Invite link copied.'); t.textContent = 'Copied' } catch (e) { document.getElementById('cmpLink')?.select() } return }
     if (d.cmpask) { C.confirm = d.cmpask; draw(); return el()?.querySelector('.bt.danger')?.focus() }

@@ -9,9 +9,9 @@
      flDaily.summary()       the text of the daily summary alert; flDaily.weekly() the weekly one
      flDaily.log(kind, x)    another page can add to the activity log (research, follow, moved) */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s = 18) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const flat = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const day0 = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return +d };
   const dkey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
@@ -35,7 +35,7 @@
   const RESEARCH = new Set(['player', 'team', 'compare', 'trend', 'props', 'pred']);
   function hookRecent() {
     const R = window.flRecent; if (!R || R._daily) return; const note = R.note;
-    R.note = item => { try { if (item && RESEARCH.has(item.kind)) log('research', { name: item.open?.lab?.name || (item.kind === 'player' ? item.label : ''), sport: item.open?.lab?.sport || item.open?.filters?.sport || '' }) } catch (e) {} return note(item) };
+    R.note = item => { try { if (item && RESEARCH.has(item.kind)) log('research', { name: item.open?.lab?.name || (item.kind === 'player' ? item.label : ''), sport: item.open?.lab?.sport || item.open?.filters?.sport || '' }) } catch (e) { flLog('daily', e) } return note(item) };
     R._daily = true;
   }
   hookRecent(); document.addEventListener('DOMContentLoaded', hookRecent);
@@ -43,7 +43,7 @@
   const ticked = new Set(store.get('fl.rsTick', { d: '', n: [] }).d === dkey() ? store.get('fl.rsTick', {}).n : []);
   function seenOnServer(x) {
     if (!x.name || !x.sport || ticked.has(x.sport + ':' + x.name)) return; ticked.add(x.sport + ':' + x.name); store.set('fl.rsTick', { d: dkey(), n: [...ticked].slice(-200) });
-    try { fetch('/api/daily/seen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: x.name, sport: x.sport }) }).catch(() => {}) } catch (e) {}
+    try { fetch('/api/daily/seen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: x.name, sport: x.sport }) }).catch(() => {}) } catch (e) { flLog('daily', e) }
   }
 
   /* ---------- what you follow ---------- */
@@ -230,7 +230,7 @@
     }, 120);
   }
   document.addEventListener('click', ev => {
-    const l = ev.target.closest?.('[data-dlylab]'); if (l) { let a = {}; try { a = JSON.parse(l.dataset.dlylab) } catch (e) {} window.flPages?.hide?.(); return window.flLab?.open ? window.flLab.open(a) : document.querySelector('[data-shell="lab"]')?.click() }
+    const l = ev.target.closest?.('[data-dlylab]'); if (l) { let a = {}; try { a = JSON.parse(l.dataset.dlylab) } catch(e) { /* not valid JSON: keep the default */ } window.flPages?.hide?.(); return window.flLab?.open ? window.flLab.open(a) : document.querySelector('[data-shell="lab"]')?.click() }
     const g = ev.target.closest?.('#pg-today [data-hub]'); if (g) { const [sport, lg, id] = g.dataset.hub.split('|'); window.flPages?.hide?.(); window.flHub?.show?.(); const b = document.createElement('button'); b.hidden = true; b.dataset.hub = `${sport}|${lg}|${id}`; document.getElementById('hub')?.appendChild(b); b.click(); b.remove() }
   });
   ['fl:injuries', 'fl:feed'].forEach(e => document.addEventListener(e, () => { if (['today', 'recap'].includes(window.flPages?.current?.())) changed(); else document.dispatchEvent(new CustomEvent('fl:daily')) }));
@@ -303,9 +303,9 @@
     window.flShare.share({ kicker: 'My week on Floodlight', title: W.researched ? `${plural(W.researched, 'player')} researched this week` : `${plural(W.followed, 'prediction')} followed this week`, file: 'my-week',
       stats: [['Players researched', W.researched], ['Predictions followed', W.followed], ['Graded hits', W.graded ? `${W.t.w} of ${W.graded}` : '–'], ['Most researched', sport]],
       foot: 'Research, not a guarantee. Past results don’t promise future ones.' }, b);
-    try { window.flTrack?.('share', { kind: 'recap' }) } catch (e) {}
+    try { window.flTrack?.('share', { kind: 'recap' }) } catch(e) { /* usage statistics must never break the page */ }
   });
-  document.addEventListener('click', ev => { const b = ev.target.closest?.('[data-rcpcopy]'); if (!b) return; const t = `My Floodlight week: ${weekly()}`; try { navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copied' }, () => {}) } catch (e) {} });
+  document.addEventListener('click', ev => { const b = ev.target.closest?.('[data-rcpcopy]'); if (!b) return; const t = `My Floodlight week: ${weekly()}`; try { navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copied' }, () => {}) } catch(e) { /* the browser refused: the button says so */ } });
 
   /* ---------- milestones: few, plain, and never in the way ---------- */
   const ACH = [
@@ -319,14 +319,14 @@
   let GOT = store.get('fl.ach', {});
   function checkAch() {
     let ch = false;
-    for (const [k, name, , , test] of ACH) { if (GOT[k]) continue; let ok = false; try { ok = test() } catch (e) {} if (ok) { GOT[k] = Date.now(); ch = true; window.flNotify?.('achievement', `Milestone: ${name}`, 'See all your milestones on Your week.', { link: { page: 'recap' }, quiet: true }) } }
+    for (const [k, name, , , test] of ACH) { if (GOT[k]) continue; let ok = false; try { ok = test() } catch (e) { flLog('daily', e) } if (ok) { GOT[k] = Date.now(); ch = true; window.flNotify?.('achievement', `Milestone: ${name}`, 'See all your milestones on Your week.', { link: { page: 'recap' }, quiet: true }) } }
     if (ch) store.set('fl.ach', GOT);
   }
   const achievements = () => { checkAch(); return ACH.map(([k, name, how, icon]) => ({ k, name, how, icon, at: GOT[k] || 0 })) };
   // a perfect tracked parlay counts once its record says every leg hit
   async function checkCards() {
     if (GOT.card || !window.S?.me) return;
-    try { const d = await fetch('/api/parlays', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null); if ((d?.parlays || []).some(p => p.legs?.length >= 2 && p.legs.every(l => l.res === 'won' || l.result === 'won'))) { store.set('fl.achCard', Date.now()); checkAch() } } catch (e) {}
+    try { const d = await fetch('/api/parlays', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null); if ((d?.parlays || []).some(p => p.legs?.length >= 2 && p.legs.every(l => l.res === 'won' || l.result === 'won'))) { store.set('fl.achCard', Date.now()); checkAch() } } catch(e) { /* storage blocked (private browsing): carry on without it */ }
   }
   setTimeout(() => { checkAch(); checkCards() }, 15000);
 

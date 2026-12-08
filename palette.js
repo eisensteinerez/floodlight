@@ -3,7 +3,7 @@
    fighters, and looking a name up in the Lab. Arrow keys move, Enter opens, Esc closes.
    Also here: live toasts when a followed team scores or a game ends. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (k, s = 18) => window.flShell?.ic ? window.flShell.ic(k, s) : '';
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
   const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.dataset.motion === 'reduce';

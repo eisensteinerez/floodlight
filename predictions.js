@@ -11,10 +11,10 @@
 (() => {
   const root = document.documentElement;
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
-  const pct = x => Math.round(x * 100);
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
+  const { pct } = flCore;
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
   const SPORT_NAME = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer', cfb: 'College football' };
@@ -38,8 +38,7 @@
   P.pf = { ...PF0(), ...(store.get('fl.pdPf', {}) || {}) };
 
   /* ---------- data ---------- */
-  const get = (url, ms = 20000) => Promise.race([fetch(url, { credentials: 'same-origin' }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || String(r.status)); e.status = r.status; throw e } return d }),
-    new Promise((_, no) => setTimeout(() => no(new Error('It took too long to answer.')), ms))]);
+  const get = (url, ms = 20000) => flCore.fetchJSON(url, { lenient: true, timeout: ms, timeoutMessage: 'It took too long to answer.' });
   function matchPick(m) {
     const sport = m.sport === 'soccer' ? 'soccer' : m.lg === 'nfl' ? 'nfl' : 'cfb', draw = m.pick === 'draw', team = draw ? '' : m[m.pick] || '';
     const ours = m.probs?.[m.pick] ?? m.top, market = m.market?.[m.pick] ?? null, why = [];
@@ -296,12 +295,12 @@
   /* The Date filter: a choice the reader makes is kept for the visit. Until then, when nothing is left today but
      tomorrow has picks, the board opens on tomorrow and says so (slate.js has the rule Home uses too). */
   const WHEN_SET = 'fl.pdWhenSet';
-  function chooseWhen(v) { P.autoNote = false; P.autoDone = true; try { sessionStorage.setItem(WHEN_SET, v) } catch (e) {} }
+  function chooseWhen(v) { P.autoNote = false; P.autoDone = true; try { sessionStorage.setItem(WHEN_SET, v) } catch(e) { /* storage blocked (private browsing): carry on without it */ } }
   // a new day: the smart default may choose again (unless the reader already chose), and every window is recounted
-  document.addEventListener('fl:newday', () => { let set = null; try { set = sessionStorage.getItem(WHEN_SET) } catch (e) {} if (!set) { P.autoDone = false; P.autoNote = false; if (P.when === 'tomorrow') P.when = 'tonight' } draw() });
+  document.addEventListener('fl:newday', () => { let set = null; try { set = sessionStorage.getItem(WHEN_SET) } catch(e) { /* storage blocked (private browsing): carry on without it */ } if (!set) { P.autoDone = false; P.autoNote = false; if (P.when === 'tomorrow') P.when = 'tonight' } draw() });
   function autoWhen(L) {
     if (P.autoDone || P.loading) return false;
-    let set = null; try { set = sessionStorage.getItem(WHEN_SET) } catch (e) {}
+    let set = null; try { set = sessionStorage.getItem(WHEN_SET) } catch(e) { /* storage blocked (private browsing): carry on without it */ }
     if (set) { P.autoDone = true; if (WHEN.some(w => w[0] === set) && P.when !== set) { P.when = set; return true } return false }
     if (!L.open.length) return false;   // nothing in hand yet: decide once picks arrive
     P.autoDone = true;
@@ -383,7 +382,7 @@
     if (f.sport) P.sport = f.sport; if (f.sort && SORT.some(x => x[0] === f.sort)) P.sort = f.sort; if (f.pf) P.pf = { ...PF0(), ...f.pf }; if (pfActive().length) P.more = true; P.all = false; draw() });
   function follow(p) {
     if (following(p)) P.follow = P.follow.filter(f => f.k !== keyOf(p));
-    else { P.follow.push({ k: keyOf(p), id: p.id, name: p.name, text: p.text, sport: p.sport, game: p.game || '', start: p.start ? +p.start : 0, edge: p.edge, at: Date.now(), alert: null }); try { window.flTrack?.('prediction_follow', { sport: p.sport }) } catch (e) {} }
+    else { P.follow.push({ k: keyOf(p), id: p.id, name: p.name, text: p.text, sport: p.sport, game: p.game || '', start: p.start ? +p.start : 0, edge: p.edge, at: Date.now(), alert: null }); try { window.flTrack?.('prediction_follow', { sport: p.sport }) } catch(e) { /* usage statistics must never break the page */ } }
     saveFollow(); draw();
   }
   function checkAlerts() {
@@ -400,7 +399,7 @@
   }
   function say(title, body, p, kind = 'edge') {
     if (window.flAlerts?.quiet?.()) return toastOnly(title, body);
-    try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification(title, { body, tag: `fl-${kind}-` + (p.id || p.name), icon: '/icons/icon-192.png' }); n.onclick = () => { window.focus(); window.flPages?.show?.('predictions'); n.close() }; return } } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification(title, { body, tag: `fl-${kind}-` + (p.id || p.name), icon: '/icons/icon-192.png' }); n.onclick = () => { window.focus(); window.flPages?.show?.('predictions'); n.close() }; return } } catch(e) { /* this element can't take that here: nothing to do */ }
     toastOnly(title, body);
   }
   function toastOnly(title, body) {
@@ -690,7 +689,7 @@
   }
   function saveSlips() {
     store.set('fl.slips', P.slips);
-    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { slips: P.slips.slice(0, 30) }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) {}
+    try { if (window.S?.me && typeof api === 'function') api('/api/me/prefs', { slips: P.slips.slice(0, 30) }).then(d => { if (d.user) S.me = d.user }).catch(() => {}) } catch (e) { flLog('predictions', e) }
   }
   function saveSlip() {
     if (!P.slip.length) return;
@@ -731,7 +730,7 @@
     const ours = combine(legs, 'ours'), big = !ours ? '–' : ours.kind === 'limits' ? `${pct(ours.lo)}–${pct(ours.hi)}%` : range(ours), c = window.flLabCore?.card(legs);
     const cv = cardCanvas({ kicker: 'Floodlight · Prediction Card', title: `${legs.length} ${legs.length === 1 ? 'pick' : 'picks'} · chance all hit ${big}`, rows: legs.map(l => [l.short, `${pct(l.ours)}%`, l.game || '']),
       foot: [shut.length ? `No longer open: ${shut.map(x => `${x.market?.name || 'a pick'} (${x.message || 'Market closed'})`).join(', ')}` : '', c?.avgGrade ? `Average evidence quality ${c.avgGrade}` : '', 'Chances are estimates, not a promise of what happens next.'].filter(Boolean) });
-    try { window.flTrack?.('card_create', { n: legs.length }) } catch (e) {}
+    try { window.flTrack?.('card_create', { n: legs.length }) } catch(e) { /* usage statistics must never break the page */ }
     cv.toBlob(async b => { if (!b) return announce('The picture could not be made in this browser.'); const file = new File([b], 'prediction-card.png', { type: 'image/png' });
       try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'My Prediction Card' }); return } } catch (e) { if (e?.name === 'AbortError') return }
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'prediction-card.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); announce('Saved the card as a picture.') }, 'image/png');
@@ -814,7 +813,7 @@
   }
   function oldPicks(tab) {   // the match-by-match soccer picks and the full record still live on the soccer page
     window.flPages.hide();
-    const go = () => { try { S.picksTab = tab; openPicks() } catch (e) {} };
+    const go = () => { try { S.picksTab = tab; openPicks() } catch (e) { flLog('predictions', e) } };
     if (window.S?.sport !== 'soccer') { document.querySelector('.tbs[data-sport="soccer"], .fsn[data-sport="soccer"]')?.click(); setTimeout(go, 250) } else go();
   }
   document.addEventListener('click', e => {
@@ -832,7 +831,7 @@
     if (d.pdadd) return toggle(d.pdadd);
     if (d.pdfollow) { const p = allPicks().find(x => keyOf(x) === d.pdfollow); if (p) return follow(p); P.follow = P.follow.filter(f => f.k !== d.pdfollow); saveFollow(); return draw() }
     if (d.pdopen) return openPick(d.pdopen);
-    if (d.pdlab) { try { window.flLab?.open(JSON.parse(d.pdlab)) } catch (x) {} return }
+    if (d.pdlab) { try { window.flLab?.open(JSON.parse(d.pdlab)) } catch(x) { /* not valid JSON: keep the default */ } return }
     if (d.pdload) { const s = P.slips.find(x => x.id === d.pdload); if (s) { P.slip = s.legs.map(l => ({ ...l })); syncSlip(); P.saved = 0; draw() } return }
     if (d.pddel) { P.confirm = d.pddel; return draw() }
     if (d.pdyes) { P.slips = P.slips.filter(x => x.id !== d.pdyes); P.confirm = null; saveSlips(); return draw() }

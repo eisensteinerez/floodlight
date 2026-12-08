@@ -6,7 +6,7 @@
 (() => {
   if (!window.flPages) return;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const M = { d: null, err: '', loading: false, q: '', filter: 'all', sort: 'name', dir: 1, sel: null, picked: new Set(), menu: null, invite: null, ask: null,
     note: '', temp: null, logAll: false, busy: false, pend: null };   // pend: { key, off } a member's service changes, previewed before saving
   const RANK = { owner: 'Owner', admin: 'Admin', member: 'Member' }, RANK_N = { owner: 0, admin: 1, member: 2 };
@@ -118,7 +118,7 @@
       ${logCard()}${feedbackCard()}
       ${policyCard()}`;
     const back = keepSel || (M.refocus && !M.ask ? `[data-k="${CSS.escape(M.refocus)}"]` : null); if (back && !M.ask) M.refocus = null;
-    if (back) { const t = host.querySelector(back); if (t) { t.focus({ preventScroll: true }); if (t.id === 'mbQ' && caret != null) try { t.setSelectionRange(caret, caret) } catch (e) {} } }
+    if (back) { const t = host.querySelector(back); if (t) { t.focus({ preventScroll: true }); if (t.id === 'mbQ' && caret != null) try { t.setSelectionRange(caret, caret) } catch(e) { /* this element can't take that here: nothing to do */ } } }
     drawMenu(); drawAsk();
   }
 

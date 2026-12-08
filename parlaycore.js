@@ -15,8 +15,8 @@
    A leg that can't be matched to a game or a player is left waiting. It is never guessed. */
 (() => {
   const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
+  const { clamp } = flCore;
   const norm = s => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/gi, ' ').replace(/\b(jr|sr|ii|iii|iv)\b/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   const num = x => { if (x == null || x === '' || x === '--' || x === '-') return null; const n = parseFloat(String(x).replace(/,/g, '')); return isNaN(n) ? null : n };
   const fmt = v => v == null ? '–' : Number.isInteger(v) ? String(v) : (+(+v).toFixed(1)).toString();
@@ -42,8 +42,7 @@
     h: 'hits', tb: 'total_bases', hrr: 'hrr', rbi: 'rbi', r: 'runs', hr: 'home_runs', pk: 'strikeouts', shots: 'shots', sot: 'sot', assists: 'assists', passes: 'passes', tackles: 'tackles' };
 
   /* ---------- sums ---------- */
-  const erf = x => { const s = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + .3275911 * x); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x)) };
-  const Phi = z => .5 * (1 + erf(z / Math.SQRT2));
+  const { Phi } = flCore;   // the standard normal CDF (core.js)
   // the inverse of Phi (Acklam's approximation), for turning a chance to win into an expected margin
   function PhiInv(p) {
     p = clamp(p, 1e-6, 1 - 1e-6);
@@ -54,7 +53,7 @@
     const q = p - .5, r = q * q;
     return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
   }
-  const pois = (lam, n = 16) => { const out = []; let t = Math.exp(-lam); for (let i = 0; i < n; i++) { out.push(t); t *= lam / (i + 1) } return out };
+  const pois = flCore.poisDist;
   // the chance a count that is at `cur` finishes above `line`, with `lam` more expected
   const poisOver = (cur, lam, line) => { const need = Math.floor(line - cur) + 1; if (need <= 0) return 1; let s = 0, t = Math.exp(-lam); for (let i = 0; i < need; i++) { s += t; t *= lam / (i + 1) } return clamp(1 - s, 0, 1) };
   // low-scoring games: every way the rest of the game can go, given each side's expected goals from here
@@ -74,10 +73,8 @@
 
   /* ---------- scoreboards ---------- */
   const etDay = d => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).replace(/-/g, '') } catch { return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}` } };
-  const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
-  const getJ = (url, ms = 10000) => timeout(fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }), ms);
-  const api = (url, body) => fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' })
-    .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || `Request failed (${r.status})`); e.status = r.status; throw e } return d });
+  const getJ = (url, ms = 10000) => flCore.fetchJSON(url, { timeout: ms, message: s => String(s) });
+  const api = (url, body) => flCore.fetchJSON(url, body ? { body, lenient: true, message: (s, d) => d.error || `Request failed (${s})` } : { cache: 'no-store', lenient: true, message: (s, d) => d.error || `Request failed (${s})` });
   const mlP = o => { const n = parseFloat(o); if (!isFinite(n) || !n) return null; return n < 0 ? -n / (-n + 100) : 100 / (n + 100) };
   const hex = c => c && /^[0-9a-f]{6}$/i.test(c) ? '#' + c : '';
 
@@ -672,7 +669,7 @@
   // parlays made before signing in move to the account while none of their games has started
   async function pushLocal() {
     for (const p of P.list.filter(x => x.local && x.status === 'open' && x.legs.every(l => l.start > Date.now()))) {
-      try { const d = await api('/api/parlays', { op: 'add', name: p.name, legs: p.legs, odds: p.odds, stake: p.stake, ours0: p.ours0, market0: p.market0, lo0: p.lo0, hi0: p.hi0, warn: p.warn, edited: p.edited }); P.list = [...d.parlays, ...P.list.filter(x => x.local && x.id !== p.id)]; changed() } catch {}
+      try { const d = await api('/api/parlays', { op: 'add', name: p.name, legs: p.legs, odds: p.odds, stake: p.stake, ours0: p.ours0, market0: p.market0, lo0: p.lo0, hi0: p.hi0, warn: p.warn, edited: p.edited }); P.list = [...d.parlays, ...P.list.filter(x => x.local && x.id !== p.id)]; changed() } catch (e) { globalThis.flLog?.('parlaycore', e) }
     }
   }
   async function add(draft) {

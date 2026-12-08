@@ -14,10 +14,10 @@
 (() => {
   const K = window.flLabCore, MK = window.flMarket; if (!K || !MK) return;
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
-  const pct = x => x == null ? '–' : Math.round(x * 100) + '%', fmt = v => v == null ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
+  const pct = x => flCore.pct(x, { label: true }), fmt = v => v == null ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" width="44" height="44" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
   const SPORT = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer', cfb: 'College football' };
@@ -25,8 +25,8 @@
   const book = b => BOOK[b] || b;
   const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago` };
   const can = f => { try { return window.flPlan?.can?.(f) ?? true } catch (e) { return true } };
-  const upsell = (f, what) => { try { if (window.flPlan?.upsell) return window.flPlan.upsell(f) } catch (e) {} return `<p class="px-plus" data-pxplus="${esc(f)}">${ic('lock', 14)}<span>${esc(what)} <a href="#/pricing">See Plus</a></span></p>` };
-  const track = (ev, o) => { try { window.flTrack?.(ev, o) } catch (e) {} };
+  const upsell = (f, what) => { try { if (window.flPlan?.upsell) return window.flPlan.upsell(f) } catch (e) { flLog('propx', e) } return `<p class="px-plus" data-pxplus="${esc(f)}">${ic('lock', 14)}<span>${esc(what)} <a href="#/pricing">See Plus</a></span></p>` };
+  const track = (ev, o) => { try { window.flTrack?.(ev, o) } catch(e) { /* usage statistics must never break the page */ } };
   const tz = () => MK.localTz();
   const keyOf = p => `${p.sport}|${p.name}|${p.k}`;
   const guest = () => { let g = store.get('fl.guest', ''); if (!g) { g = Math.random().toString(36).slice(2, 12); store.set('fl.guest', g) } return g };
@@ -73,7 +73,7 @@
   }
   let noteT = 0;
   const save = () => { store.set('fl.px', X.f); store.set('fl.pxSort', X.sort);
-    clearTimeout(noteT); noteT = setTimeout(() => { if (active().filter(k => k !== 'sport').length) try { window.flRecent?.note({ ...viewItem(), key: 'props:last' }) } catch (e) {} }, 800) };
+    clearTimeout(noteT); noteT = setTimeout(() => { if (active().filter(k => k !== 'sport').length) try { window.flRecent?.note({ ...viewItem(), key: 'props:last' }) } catch (e) { flLog('propx', e) } }, 800) };
   const ADV = ['league', 'game', 'team', 'provider', 'l5', 'l10', 'l20', 'edge', 'grade', 'when', 'injury', 'lineup', 'moved', 'games', 'mins'];
   const isAdv = k => ADV.includes(k);
   function active() {
@@ -259,7 +259,7 @@
     const n = flatN(q), words = n.split(' '), named = s => { const h = flatN(s).split(' '); return words.every(w => h.some(x => x.startsWith(w))) };
     // the players with open lines first, then the same index Ctrl+K searches (search.js flSearch.query)
     const open = [...new Map((X.rows || []).map(r => [flatN(r.p.name) + r.p.sport, { name: r.p.name, sport: r.p.sport, sub: r.p.teamName || r.p.team || '' }])).values()];
-    let res = null; try { res = await window.flSearch?.query?.(q) } catch (e) {}
+    let res = null; try { res = await window.flSearch?.query?.(q) } catch (e) { flLog('propx', e) }
     const found = (res?.players || []).filter(it => it.kind === 'player' && LABSP(it)).map(it => ({ name: it.title, sport: LABSP(it), sub: it.team || it.lg || '' }));
     const all = [...new Map([...open, ...found].map(s => [flatN(s.name) + s.sport, s])).values()];
     if (flatN($('pxQ')?.value) !== n) return;   // typed on since
@@ -325,7 +325,7 @@
     if (R.key !== keyOf(p) || R.p?.line !== p.line) R.lens = null;
     R.p = p; R.from = from || document.activeElement; R.moves = null; R.prior = null; R.key = keyOf(p);
     track('player_open', { sport: p.sport, player: p.name }); count(p, 'research');
-    try { window.flRecent?.note({ kind: 'player', key: `player:${p.sport}:${p.name}:${p.k}`, label: p.name, sub: p.text, photo: p.photo || '', open: { lab: { sport: p.sport, name: p.name, kind: 'player', stat: p.k, line: p.line, side: p.side } } }) } catch (e) {}
+    try { window.flRecent?.note({ kind: 'player', key: `player:${p.sport}:${p.name}:${p.k}`, label: p.name, sub: p.text, photo: p.photo || '', open: { lab: { sport: p.sport, name: p.name, kind: 'player', stat: p.k, line: p.line, side: p.side } } }) } catch (e) { flLog('propx', e) }
     if (!X.panel) { X.panel = document.createElement('div'); X.panel.className = 'rp'; X.panel.id = 'flRP'; document.body.appendChild(X.panel) }
     redrawPanel(true);
     window.flOverlay?.open(X.panel, { from: R.from });
@@ -340,7 +340,7 @@
   function loadMoves(p) {
     if (!can('line_history')) return;
     const q = new URLSearchParams({ sport: p.sport, player: p.name, k: p.k, start: p.start ? Math.round(+p.start / 1000) : '' }), q2 = new URLSearchParams({ sport: p.sport, player: p.name, k: p.k });
-    const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))));
+    const get = u => flCore.fetchJSON(u, { message: s => String(s) });
     get('/api/props/moves?' + q).then(d => { R.moves = d.props || [] }, () => { R.moves = [] }).finally(() => R.p === p && redrawPanel());
     get('/api/props/moves?' + q2).then(d => { R.prior = (d.props || []).filter(x => !p.start || Math.abs(x.start * 1000 - +p.start) > 6 * 3600e3) }, () => { R.prior = [] }).finally(() => R.p === p && redrawPanel());
   }

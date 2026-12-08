@@ -3,7 +3,7 @@
    (data-sport, data-f, data-act, data-page), so the existing code does the work and this file only draws and tracks state. */
 (() => {
   const el = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const P = {
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     live: '<circle cx="12" cy="12" r="2"/><path d="M7.800 16.200a6 6 0 0 1 0-8.400M16.200 7.800a6 6 0 0 1 0 8.400M4.900 19.100a10 10 0 0 1 0-14.200M19.100 4.900a10 10 0 0 1 0 14.200"/>',
@@ -59,7 +59,7 @@
   const CHIPS = [['soccer', 'Soccer', 'soccer'], ['football', 'Football', 'football', 'nfl'], ['basketball', 'Basketball', 'basketball', 'nba'], ['baseball', 'Baseball', 'baseball'], ['hockey', 'Hockey', 'hockey'],
     ['tennis', 'Tennis', 'tennis'], ['ufc', 'UFC', 'ufc'], ['boxing', 'Boxing', 'boxing'], ['cfb', 'College football', 'football', 'fbs'], ['cbb', 'College basketball', 'basketball', 'cbb']];
   const SPORTS = CHIPS.slice(0, 8).map(c => [c[0], c[1]]);
-  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const root = document.documentElement;
   root.dataset.sport = S.sport || 'soccer';
   const pages = () => window.flPages;
@@ -104,7 +104,7 @@
   document.addEventListener('click', ev => {
     const t = ev.target.closest?.('button[data-sport][data-lg]'); if (!t) return;
     const sp = t.dataset.sport, lg = t.dataset.lg;
-    try { if (sp === 'football' && S.fb) { S.fb.lg = lg; S.fb.view = 'games'; store.set('fl.fbLg', lg) } if (sp === 'basketball' && S.bb) { S.bb.lg = lg; S.bb.view = 'games'; store.set('fl.bbLg', lg) } } catch (e) {}
+    try { if (sp === 'football' && S.fb) { S.fb.lg = lg; S.fb.view = 'games'; store.set('fl.fbLg', lg) } if (sp === 'basketball' && S.bb) { S.bb.lg = lg; S.bb.view = 'games'; store.set('fl.bbLg', lg) } } catch(e) { /* storage blocked (private browsing): carry on without it */ }
   }, true);
 
   /* ---------- the competitions list stays where the page put it: the first column of a sport page ---------- */
@@ -214,7 +214,7 @@
 
   /* ---------- keep the highlight on what is showing ---------- */
   const PAGE_KEY = { lab: 'lab', predictions: 'pred', transfers: 'transfers', live: 'live', members: 'members', parlays: 'parlays' };
-  function chipKey() { try { if (S.sport === 'football' && S.fb?.lg === 'fbs') return 'cfb'; if (S.sport === 'basketball' && S.bb?.lg === 'cbb') return 'cbb' } catch (e) {} return S.sport || 'soccer' }
+  function chipKey() { try { if (S.sport === 'football' && S.fb?.lg === 'fbs') return 'cfb'; if (S.sport === 'basketball' && S.bb?.lg === 'cbb') return 'cbb' } catch (e) { flLog('shell', e) } return S.sport || 'soccer' }
   function current() {
     const pg = pages()?.current(); if (pg) return PAGE_KEY[pg] || pg;
     if (root.classList.contains('hub-on')) return 'home';

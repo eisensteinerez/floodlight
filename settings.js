@@ -3,8 +3,8 @@
    This file is the picker and the other appearance controls. A change applies at once and is saved; nothing reloads. */
 (() => {
   const root = document.documentElement, T = window.FL_THEMES || {};
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+  const { esc } = flCore;
+  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const look = () => { try { return JSON.parse(ls.get('fl.look', '{}')) || {} } catch { return {} } };
   const setLook = patch => ls.set('fl.look', JSON.stringify({ ...look(), ...patch }));
   const THEMES = [
@@ -47,7 +47,7 @@
 
   /* ---------- text size and motion reuse the page's own preferences (S.prefs, saved as fl.prefs) ---------- */
   const prefs = () => (typeof S !== 'undefined' && S.prefs) || {};
-  function setPref(k, v) { if (typeof S === 'undefined') return; S.prefs[k] = v; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch {} typeof applyPrefs === 'function' && applyPrefs(); sync() }
+  function setPref(k, v) { if (typeof S === 'undefined') return; S.prefs[k] = v; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch { /* storage blocked (private browsing): carry on without it */ } typeof applyPrefs === 'function' && applyPrefs(); sync() }
   const sizeIndex = () => { const z = +prefs().size || 1; let best = 1; SIZES.forEach(([v], i) => { if (Math.abs(v - z) < Math.abs(SIZES[best][0] - z)) best = i }); return best };
 
   /* ---------- a small picture of each theme, drawn from that theme's own tokens ---------- */
@@ -160,7 +160,7 @@
       P.box.dataset.device = PV.device; P.box.style.width = Math.round(w * k) + 2 * b + 'px'; P.box.style.height = Math.round(h * k) + 2 * b + 'px';
     }
   }
-  const pvSay = P => { try { P.f.contentWindow?.postMessage({ flPreview: { theme: P.theme, page: PV.page, scores: PV.scores } }, location.origin) } catch (e) {} };
+  const pvSay = P => { try { P.f.contentWindow?.postMessage({ flPreview: { theme: P.theme, page: PV.page, scores: PV.scores } }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ } };
   function pvStart() {
     const stage = document.getElementById('stPvStage'); if (!stage || PV.panes.length) return;
     stage.innerHTML = ''; pvSync();
@@ -212,9 +212,9 @@
 
   /* inside a preview frame: follow the messages, ignore the pointer and keyboard, save nothing, and say when it is drawn */
   if (window.FL_PREVIEW) {
-    const go = page => { try { if (page === 'home') window.flHub?.show(); else window.flPages?.show(page, undefined, { fromHash: true }) } catch (e) {} };
+    const go = page => { try { if (page === 'home') window.flHub?.show(); else window.flPages?.show(page, undefined, { fromHash: true }) } catch (e) { flLog('settings', e) } };
     const first = (/[?&]flpage=([a-z]+)/.exec(location.search) || [])[1] || 'home'; let at = first;
-    const drawn = () => { try { parent.postMessage({ flPreviewReady: true }, location.origin) } catch (e) {} };
+    const drawn = () => { try { parent.postMessage({ flPreviewReady: true }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ } };
     addEventListener('load', () => setTimeout(() => {
       go(first);
       if (window.flHub?.games?.()?.length) setTimeout(drawn, 120); else { document.addEventListener('fl:hub', () => setTimeout(drawn, 120), { once: true }); setTimeout(drawn, 5000) }
@@ -289,7 +289,7 @@
   function goTab(k, focus) {
     if (!TABS.some(t => t[0] === k) || k === ST.tab) return; ST.tab = k; RESET.confirm = false;
     const el = document.getElementById('pg-settings'); if (!el) return; render(el);
-    try { history.replaceState(history.state, '', '#/settings/' + k) } catch (e) {}
+    try { history.replaceState(history.state, '', '#/settings/' + k) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ }
     if (focus) el.querySelector(`#stTab-${k}`)?.focus();
     if (k === 'appearance') watchPv(el);
   }
@@ -315,15 +315,15 @@
     ev.preventDefault(); all[j].focus(); all[j].click();
   });
   document.addEventListener('input', ev => { if (ev.target.id !== 'stSize') return; const i = +ev.target.value; ev.target.setAttribute('aria-valuetext', sizeTxt(i)); document.getElementById('stSizeV').textContent = sizeTxt(i);
-    if (typeof S !== 'undefined') { S.prefs.size = SIZES[i][0]; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch {} typeof applyPrefs === 'function' && applyPrefs() } saved() });
+    if (typeof S !== 'undefined') { S.prefs.size = SIZES[i][0]; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch { /* storage blocked (private browsing): carry on without it */ } typeof applyPrefs === 'function' && applyPrefs() } saved() });
   document.addEventListener('change', ev => { if (/^pref(Motion|Contrast|Alerts)$/.test(ev.target.id) && ev.target.closest('#pg-settings')) saved();
     if (ev.target.id === 'stSaver') { setLook({ saver: ev.target.checked }); saved() } });
   /* resets: one section, or every setting on the page (asked once, in place) */
-  function resetLook() { if (typeof S !== 'undefined') { S.prefs.size = 1; S.prefs.motion = false; S.prefs.contrast = false; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch {} typeof applyPrefs === 'function' && applyPrefs() } ls.set('fl.alerts', 'true'); setBright('') }
+  function resetLook() { if (typeof S !== 'undefined') { S.prefs.size = 1; S.prefs.motion = false; S.prefs.contrast = false; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch { /* storage blocked (private browsing): carry on without it */ } typeof applyPrefs === 'function' && applyPrefs() } ls.set('fl.alerts', 'true'); setBright('') }
   document.addEventListener('click', ev => {
     const r = ev.target.closest?.('[data-streset]'); if (!r) return; const k = r.dataset.streset, el = document.getElementById('pg-settings');
-    if (k === 'look') { if (typeof S !== 'undefined') { S.prefs.size = 1; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch {} typeof applyPrefs === 'function' && applyPrefs() } setBright(''); saved(); return el?.querySelector('[data-streset="look"]')?.focus() }
-    if (k === 'access') { if (typeof S !== 'undefined') { S.prefs.motion = false; S.prefs.contrast = false; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch {} typeof applyPrefs === 'function' && applyPrefs() } ls.set('fl.alerts', 'true'); sync(); saved(); return el?.querySelector('[data-streset="access"]')?.focus() }
+    if (k === 'look') { if (typeof S !== 'undefined') { S.prefs.size = 1; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch { /* storage blocked (private browsing): carry on without it */ } typeof applyPrefs === 'function' && applyPrefs() } setBright(''); saved(); return el?.querySelector('[data-streset="look"]')?.focus() }
+    if (k === 'access') { if (typeof S !== 'undefined') { S.prefs.motion = false; S.prefs.contrast = false; try { localStorage.setItem('fl.prefs', JSON.stringify(S.prefs)) } catch { /* storage blocked (private browsing): carry on without it */ } typeof applyPrefs === 'function' && applyPrefs() } ls.set('fl.alerts', 'true'); sync(); saved(); return el?.querySelector('[data-streset="access"]')?.focus() }
     if (k === 'alerts') { window.flAlerts?.reset?.(); saved(); return el?.querySelector('[data-streset="alerts"]')?.focus() }
     if (k === 'all') { RESET.confirm = true; sync(); return el?.querySelector('[data-streset="all-yes"]')?.focus() }
     if (k === 'all-no') { RESET.confirm = false; sync(); return el?.querySelector('[data-streset="all"]')?.focus() }

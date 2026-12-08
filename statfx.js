@@ -8,7 +8,7 @@
    - a Share button on any card marked data-share, which turns it into a PNG to post or save
    Each builder takes plain facts and returns '' when there is nothing worth drawing. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const num = v => { const m = String(v ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? +m[0] : null };
   const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.dataset.motion === 'reduce';
   const SHARE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>';
@@ -147,7 +147,7 @@
     await document.fonts?.ready;
     const grad = g.createRadialGradient(W / 2, -200, 50, W / 2, -200, 1200); grad.addColorStop(0, '#24242e'); grad.addColorStop(1, bg); g.fillStyle = grad; g.fillRect(0, 0, W, Hh);
     g.fillStyle = acc; g.font = '700 30px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; g.fillText('FLOODLIGHT', 70, 100);
-    let data = null; try { data = JSON.parse(card.dataset.share || 'null') } catch {}
+    let data = null; try { data = JSON.parse(card.dataset.share || 'null') } catch { /* not valid JSON: keep the default */ }
     if (data?.kind === 'story') {
       g.fillStyle = fg; g.font = '700 300px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; g.fillText(data.value, 70, 520);
       const w = g.measureText(data.value).width; g.fillStyle = acc; g.font = '700 80px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; g.fillText(data.unit, 90 + w, 520);
@@ -184,7 +184,7 @@
       const blob = await toPng(card); const file = new File([blob], 'floodlight-stat.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Floodlight' });
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'floodlight-stat.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
-    } catch {} finally { b.disabled = false }
+    } catch { /* the browser refused: the button says so */ } finally { b.disabled = false }
   }, true);
 
 

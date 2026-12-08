@@ -12,7 +12,7 @@
    The correction log (GET /api/corrections, corrections.py) lists every fix to something the site showed. */
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const STATE = { live: 'Live', delayed: 'Delayed', partial: 'Partial', unavailable: 'Unavailable', unknown: 'Not checked yet' };
   const NOTE = { live: 'Fresh, and answering on time.', delayed: 'Answering, but later than its normal refresh.', partial: 'Some sports or sources answered and some didn’t.',
@@ -33,7 +33,7 @@
           <label class="fl-f">Shown<input class="inp" name="before" maxlength="80" autocomplete="off"></label><label class="fl-f">Correct<input class="inp" name="after" maxlength="80" autocomplete="off"></label>
           <label class="fl-f">Affected<input class="inp" name="affected" maxlength="200" autocomplete="off" placeholder="For example: 4 predictions"></label>
           <button class="bt" type="submit">Publish the correction</button><p class="lb" role="alert" data-dsmsg></p></form>` });
-  const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))));
+  const get = u => flCore.fetchJSON(u, { message: s => String(s) });
 
   async function load() {
     const [h, c, t] = await Promise.allSettled([get('/api/health'), get('/api/corrections'), get('/api/trust')]);
@@ -166,7 +166,7 @@
   }
   /* the server's own reads per provider over 24 hours (upstream.py), and the owner's probe */
   const owner = () => typeof S !== 'undefined' && S.me && S.me.rank === 'owner';
-  const pct = r => r == null ? '–' : `${Math.round(r * 1000) / 10}%`;
+  const pct = r => flCore.pct(r, { label: true, dp: 1 });
   function upstreamBlock(up) {
     const probe = owner() ? `<div class="ds-probe"><button type="button" class="bt sm ghost" data-dsprobe${D.probing ? ' disabled' : ''}>${D.probing ? 'Probing…' : 'Run the provider probe'}</button>
       <span class="lb">One small read per provider from this server, without retries. Up to 6 an hour.</span></div>${probeOut()}` : '';
@@ -261,7 +261,7 @@
     if (ev.target.closest('[data-dsre]')) return load();
     if (ev.target.closest('[data-dsprobe]')) return D.probing ? null : runProbe();
     const rb = ev.target.closest('[data-report]');
-    if (rb) { let f = {}; try { f = JSON.parse(rb.dataset.report) } catch { } return reportDialog(f) }
+    if (rb) { let f = {}; try { f = JSON.parse(rb.dataset.report) } catch { /* not valid JSON: keep the default */ } return reportDialog(f) }
     const rs = ev.target.closest('[data-dsres]');
     if (rs) return fetch('/api/admin/corrections', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'resolve', id: rs.dataset.dsres, outcome: rs.dataset.out }) })
       .then(r => { window.flAdmin?.say?.(r.ok ? 'Report closed.' : 'It wasn’t saved. Try again.'); load() });

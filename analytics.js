@@ -6,7 +6,7 @@
    Also here: window.flRef, the member's invite code. A visit to ?ref=CODE remembers the code for 30 days; once that
    visitor has an account (created in the last two days) the code is sent to /api/referrals/claim, once. */
 (() => {
-  const ls = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} }, del(k) { try { localStorage.removeItem(k) } catch {} } };
+  const ls = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch { /* storage blocked (private browsing): carry on without it */ } }, del(k) { try { localStorage.removeItem(k) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const asked = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
   const enabled = () => !asked() && ls.get('fl.analytics') !== 'off' && !/[?&](flpreview|embed)=/.test(location.search);
   function vid() {
@@ -23,7 +23,7 @@
     try {
       if (beacon && navigator.sendBeacon && navigator.sendBeacon('/api/t', new Blob([body], { type: 'application/json' }))) return;
       fetch('/api/t', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body, keepalive: true }).catch(() => {});
-    } catch {}
+    } catch { /* usage statistics must never break the page */ }
     if (Q.length) timer = setTimeout(flush, 1500);
   }
   const once = new Set();
@@ -51,11 +51,11 @@
     let worst = 0;
     new PerformanceObserver(list => { for (const e of list.getEntries()) worst = Math.max(worst, e.startTime) }).observe({ type: 'largest-contentful-paint', buffered: true });
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && worst > 2500) { track('slow_page', { name: (document.documentElement.dataset.page || (document.getElementById('flGate') ? 'landing' : 'home')), ms: Math.round(worst), device: device() }); worst = 0; flush(true) } }, { capture: true });
-  } catch {}
+  } catch { /* this browser can't measure paint times: nothing to report */ }
 
   /* ---------- the invite code ---------- */
   const m = /[?&]ref=([A-Za-z0-9]{5,12})\b/.exec(location.search);
-  if (m) { ls.set('fl.ref', JSON.stringify({ code: m[1].toUpperCase(), at: Date.now() })); try { const u = new URL(location.href); u.searchParams.delete('ref'); history.replaceState(history.state, '', u.pathname + u.search + u.hash) } catch {} }
+  if (m) { ls.set('fl.ref', JSON.stringify({ code: m[1].toUpperCase(), at: Date.now() })); try { const u = new URL(location.href); u.searchParams.delete('ref'); history.replaceState(history.state, '', u.pathname + u.search + u.hash) } catch { /* the address can't change here (a sandboxed frame): the page still works */ } }
   const pending = () => { try { const r = JSON.parse(ls.get('fl.ref') || 'null'); return r && Date.now() - r.at < 30 * 864e5 ? r.code : '' } catch { return '' } };
   let mine = '';
   window.flRef = {
@@ -73,6 +73,6 @@
     try {
       const r = await fetch('/api/referrals/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ code, vid: track.vid() }) });
       if (r.ok || r.status === 400) ls.del('fl.ref');
-    } catch {}
+    } catch { /* storage blocked (private browsing): carry on without it */ }
   });
 })();

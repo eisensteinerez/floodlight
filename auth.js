@@ -9,8 +9,8 @@
    Also: the "accept the new terms" dialog when the terms changed since a member last accepted them.
    Without an email provider on your own computer, the server returns the link (devLink) and the card shows it. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const track = (n, p) => { try { window.flTrack?.(n, p) } catch {} };
+  const { esc } = flCore;
+  const track = (n, p) => { try { window.flTrack?.(n, p) } catch { /* usage statistics must never break the page */ } };
   const A = { mode: 'login', err: '', msg: '', ticket: '', token: '', busy: false, terms: '', invite: null, host: null, gated: false };
   async function call(path, body) {
     const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' });
@@ -77,8 +77,8 @@
   function set(mode, extra = {}) { Object.assign(A, { mode, err: '', msg: '', busy: false }, extra); redraw(true) }
 
   async function signedIn(d, how) {
-    if (how === 'signup') { try { sessionStorage.setItem('fl.newAccount', '1') } catch {} }   // the server counts the signup (analytics.py)
-    let next = ''; try { next = sessionStorage.getItem('fl.after') || ''; sessionStorage.removeItem('fl.after') } catch {}
+    if (how === 'signup') { try { sessionStorage.setItem('fl.newAccount', '1') } catch { /* storage blocked (private browsing): carry on without it */ } }   // the server counts the signup (analytics.py)
+    let next = ''; try { next = sessionStorage.getItem('fl.after') || ''; sessionStorage.removeItem('fl.after') } catch { /* storage blocked (private browsing): carry on without it */ }
     if (A.gated || !window.flPages) { location.hash = next; location.reload(); return }
     if (typeof adoptUser === 'function') adoptUser(d.user);
     if (next) location.hash = next; else window.flPages.hide();
@@ -96,7 +96,7 @@
       let d;
       if (m === 'login') { d = await call('/api/auth/login', { username: v.login, password: v.password }); if (d.need2fa) return set('twofa', { ticket: d.ticket }); return signedIn(d, 'login') }
       if (m === 'signup') {
-        let ref = ''; try { ref = localStorage.getItem('fl.ref') || '' } catch {}
+        let ref = ''; try { ref = localStorage.getItem('fl.ref') || '' } catch { /* storage blocked (private browsing): carry on without it */ }
         d = await call('/api/auth/signup', { username: v.username, email: v.email, password: v.password, display: v.username, adult: true, terms: A.terms || (await terms()), ref, ...(A.invite?.token ? { invite: A.invite.token } : {}),
           prefs: window.S ? { favTeams: S.fav || [], favPlayers: S.favPlayers || [], favLeagues: S.favLeagues || [] } : undefined });
         if (A.invite) history.replaceState(null, '', location.pathname);
@@ -114,7 +114,7 @@
 
   async function terms() {
     if (A.terms) return A.terms;
-    try { A.terms = (await call('/api/me')).terms || '' } catch {}
+    try { A.terms = (await call('/api/me')).terms || '' } catch (e) { flLog('auth', e) }
     return A.terms;
   }
 

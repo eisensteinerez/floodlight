@@ -15,8 +15,8 @@
    reading is kept and later ones beside it), and "What changed since we first published" reads off those readings.
    The injury section reads the league report through injuries.js. */
 (() => {
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const pct = x => Math.round(x * 100), fmt = v => Number.isInteger(v) ? String(v) : (+v).toFixed(1);
+  const { esc } = flCore;
+  const { pct } = flCore, fmt = v => Number.isInteger(v) ? String(v) : (+v).toFixed(1);
   const avg = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
   const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago` };
