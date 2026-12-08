@@ -48,5 +48,23 @@ const CARDS = () => {
     assert.ok(out.every(c => /Model vs market|In line with the market/.test(c.text)), JSON.stringify(out.map(c => c.text)));
     assert.deepStrictEqual(out.map(c => c.version), ['soccer-page-2', 'basketball-page-2', 'football-page-2']);
   });
+  await t('soccer cup with no table, no form, no market: not enough data with v2 off; the shared league table with v2 on', async () => {
+    const p = await B.page(1280, '#/', { clock: NOW, sport: 'soccer' });
+    const run = flag => p.evaluate(flag => {
+      if (flag) localStorage.setItem('fl.flag.modelV2', '1'); else localStorage.removeItem('fl.flag.modelV2');
+      const e = { id: 'p8cup', slug: 'eng.fa', src: 'espn', home: { id: '359', name: 'Arsenal', form: '' }, away: { id: '337', name: 'Brentford', form: '' }, news: null, fm: null };
+      S.standCache['eng.fa'] = {}; delete S.standFail?.['eng.fa'];
+      S.standCache['eng.1'] = { 359: { gp: 15, w: 10, d: 3, l: 2, gf: 31, ga: 14, pts: 33, rank: 1 }, 337: { gp: 15, w: 5, d: 4, l: 6, gf: 19, ga: 22, pts: 19, rank: 12 }, 1: { gp: 15, w: 4, d: 4, l: 7, gf: 17, ga: 24, pts: 16, rank: 15 } };
+      S.odds.delete('p8cup');
+      const P = predict(e);
+      return { ready: P.ready, reason: P.reason, from: P.tableFrom, name: P.tableName, pick: P.pick, why: P.ready ? reasons(e, P)[0] : '' };
+    }, flag);
+    const off = await run(false), on = await run(true);
+    assert.deepStrictEqual([off.ready, off.reason, off.from], [false, 'no-inputs', null]);
+    assert.deepStrictEqual([on.ready, on.reason, on.from, on.pick], [true, null, 'eng.1', 'home']);
+    assert.match(on.why, /no table, so the model uses the .+ table, where both teams play/);
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
   await done(B);
 })();
