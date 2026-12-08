@@ -174,14 +174,15 @@ let B;
         return { mk: c.querySelector('.lnc-mk')?.textContent, want: m.text, pr: c.querySelector('.lnc-pr')?.textContent.replace(/\s+/g, ' '), ch: c.querySelector('.lnc-ch b')?.textContent, ours: Math.round(m.ours * 100) + '%',
           hr: c.querySelector('.lnc-tiers li')?.textContent.replace(/\s+/g, ' '), hrWant: `Hit rate, ${m.smp.label}${m.smp.hits} of ${m.smp.n}`, g: c.querySelector('.lnc-g span')?.textContent, gWant: PD.gradeOf(m)?.word,
           w: c.querySelector('.lnc-w b')?.textContent || '', wWant: PD.warnsOf(m)[0]?.[0] || '', acts: [...c.querySelectorAll('.lnc-acts button')].map(b => b.textContent.trim()),
-          tilesTop: document.querySelector('.pfh-stats')?.getBoundingClientRect().top ?? null, cardH: c.getBoundingClientRect().height } });
+          tilesTop: document.querySelector('.pfh-stats')?.getBoundingClientRect().top ?? null, stripTop: c.querySelector('.kit-strip')?.getBoundingClientRect().top ?? null, cardH: c.getBoundingClientRect().height } });
       console.log('   ', w, JSON.stringify(r));
       await shot(p, `u8-player-line-${w}`);
       assert.ok(r, 'no line card');
       assert.strictEqual(r.mk, r.want); assert.match(r.pr, /^Over 45% · Under 55%/); assert.strictEqual(r.ch, r.ours);
       assert.strictEqual(r.hr, r.hrWant); assert.strictEqual(r.g, r.gWant); assert.strictEqual(r.w, r.wWant);
       assert.deepStrictEqual(r.acts, ['Open the research', 'Add to board', 'Compare']);
-      if (w === 390) assert.ok(r.tilesTop != null && r.tilesTop < 844, `stat tiles start at ${r.tilesTop}px`);
+      // design v2: with a line, the first phone screen is for the bet (the hit-rate strip); the season tiles follow the card
+      if (w === 390) assert.ok(r.stripTop != null && r.stripTop < 844, `the hit-rate strip starts at ${r.stripTop}px`);
       assert.ok(await noOverflow(p)); await p.context().close();
     }
   });

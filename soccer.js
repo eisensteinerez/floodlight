@@ -3412,7 +3412,7 @@ function predict(e){
   const outH = (e.news?.home?.players || []).filter(p => p.status).length, outA = (e.news?.away?.players || []).filter(p => p.status).length;
   const sH = lineupStrength(e, 'home'), sA = lineupStrength(e, 'away');
   // the math is in model/soccer.js; this reads the page and passes the inputs
-  const M = flModel.soccer.model({ H, A, rows, formH: e.home.form, formA: e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml });
+  const M = flModel.soccer.model({ H, A, rows, formH: e.home.form, formA: e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml, v2: flModel.blend.flagV2() });
   const lineup = sH && sA ? { type: e.fm?.type, rH: sH.r, rA: sA.r, missH: sH.missing, missA: sA.missing } : e.fm?.type ? { type: e.fm.type } : null;
   return { ready: !reason, reason, H, A, ...M, outH, outA, lineup };
 }
@@ -3464,6 +3464,7 @@ function reasons(e, P){
     const gap = ['home', 'draw', 'away'].map(k => [k, P.model[k] - P.market[k]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
     out.push(`Kalshi traders ${fav === 'draw' ? 'see a draw as the most likely result' : `make ${e[fav].name} the favourite`} at ${pct(P.market[fav])}%.${Math.abs(gap[1]) >= .05 ? ` The model is ${gap[1] > 0 ? 'more' : 'less'} confident than the market on ${gap[0] === 'draw' ? 'a draw' : e[gap[0]].name + ' winning'} (${pct(P.model[gap[0]])}% vs ${pct(P.market[gap[0]])}%).` : ' The model broadly agrees.'}`);
   }
+  if (P.v2) out.push('Low scores use the Dixon-Coles correction (0-0 and 1-1 a little likelier than two independent scorers), as the scheduled forecasts do.');
   return out;
 }
 const RG = `<p class="rg">Predictions are estimates for analysis and fun, not financial advice, and no result is ever certain. If you bet, only stake what you can afford to lose. If gambling stops being fun, help is available, for example at 1-800-GAMBLER in the US.</p>`;
@@ -3588,7 +3589,7 @@ function insightPane(e, lite){
   let body = '';
   if (pv === 'sum' || lite) {
     const vdHTML = flPred({ key: 'soccer:' + e.id, home: { name: e.home.name, short: e.home.abbr || e.home.name, logo: e.home.logo, col: e.hc }, away: { name: e.away.name, short: e.away.abbr || e.away.name, logo: e.away.logo, col: e.ac },
-      probs: P.final, pick: P.pick, pickLabel: pickLabel(e, P.pick), line, conf: P.conf, tag: fcTag(P), score: P.score, scoreNote: 'The single likeliest final score.',
+      probs: P.final, pick: P.pick, pickLabel: pickLabel(e, P.pick), line, conf: P.conf, tag: fcTag(P), split: P.split, splitKey: 'soccer', score: P.score, scoreNote: 'The single likeliest final score.',
       extra: [{ v: `${P.lh.toFixed(1)}–${P.la.toFixed(1)}`, l: 'Expected goals' }, { v: pct(P.o25) + '%', l: 'Over 2.5 goals' }, { v: pct(P.btts) + '%', l: 'Both score' }],
       factors: lite ? null : keyFactors(e, P), my: myPick?.pick, final: post ? { actual, text: `finished ${e.home.score}–${e.away.score}` } : null, pickAttr: k => `data-act="mypick" data-to="${k}"` });
     const pgHTML = '';

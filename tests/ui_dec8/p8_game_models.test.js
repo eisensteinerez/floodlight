@@ -1,0 +1,52 @@
+// Prompt 8 in the real page: every prediction card shows the picked side's Model / Market / Gap apart, with no
+// "Model vs market" tag until a threshold is fitted, and the v2 flag switches the page models' versions.
+// Run: node tests/ui_dec8/p8_game_models.test.js [--shots]   (screenshots go to docs/releases/next/)
+const path = require('path'), fs = require('fs'), assert = require('assert');
+const { boot, t, done, ROOT } = require('./harness');
+const SHOTS = process.argv.includes('--shots'), DIR = path.join(ROOT, 'docs', 'releases', 'next');
+const NOW = Date.UTC(2026, 11, 8, 19, 41);
+
+// three cards built from the real models (soccer with Kalshi, NBA with the books, NFL with a book and ESPN's FPI)
+const CARDS = () => {
+  const host = document.getElementById('p8host') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'p8host', style: 'max-width:760px;margin:16px auto;padding:0 12px' }));
+  const so = flModel.soccer.model({ H: { gp: 15, gf: 31, ga: 14 }, A: { gp: 15, gf: 19, ga: 22 }, rows: [{ gp: 15, gf: 31 }, { gp: 15, gf: 19 }, { gp: 15, gf: 22 }],
+    ml: { home: { p: .52 }, draw: { p: .27 }, away: { p: .24 } }, v2: flModel.blend.flagV2() });
+  const bb = flModel.basketball.model({ H: { gp: 22, ppg: 118.2, oppg: 110.4 }, A: { gp: 21, ppg: 113.0, oppg: 114.9 }, M: { pH: .61, spread: -4.5, total: 229.5 }, l: { key: 'nba', hca: 2.4, sd: 12.5 }, rows: [], v2: flModel.blend.flagV2() });
+  const fb = flModel.football.model({ H: { w: 9, l: 4, t: 0, pf: 340, pa: 260 }, A: { w: 7, l: 6, t: 0, pf: 290, pa: 300 }, l: { key: 'nfl', hfa: 1.8, sd: 13.5 }, ml: { home: { p: .66 }, away: { p: .34 } },
+    sum: { predictor: { homeTeam: { gameProjection: '63.0' } } }, v2: flModel.blend.flagV2() });
+  const team = (n, s, c) => ({ name: n, short: s, col: c });
+  const cards = [
+    ['soccer', flPred({ key: 'p8:s', home: team('Arsenal', 'ARS', '#c8102e'), away: team('Brentford', 'BRE', '#e30613'), probs: so.final, pick: so.pick, pickLabel: 'Arsenal win', line: 'Arsenal are favourites.', conf: so.conf, split: so.split, splitKey: 'soccer', score: so.score }), so],
+    ['nba', flPredDeep({ key: 'p8:b', flip: true, model: { kind: 'normal', mean: bb.score, sd: 12.5, unit: 'points' }, home: team('Boston Celtics', 'BOS', '#007a33'), away: team('New York Knicks', 'NYK', '#006bb6'),
+      probs: { home: bb.pH, away: 1 - bb.pH }, pick: bb.pick, pickLabel: (bb.pick === 'home' ? 'Boston Celtics' : 'New York Knicks') + ' win', conf: bb.conf, split: bb.split, splitKey: 'nba', score: bb.score, markets: [] }), bb],
+    ['nfl', flPredDeep({ key: 'p8:f', flip: true, model: { kind: 'normal', mean: fb.score, sd: 13.5, unit: 'points' }, home: team('Kansas City Chiefs', 'KC', '#e31837'), away: team('Denver Broncos', 'DEN', '#fb4f14'),
+      probs: { home: fb.pH, away: 1 - fb.pH }, pick: fb.pick, pickLabel: (fb.pick === 'home' ? 'Kansas City Chiefs' : 'Denver Broncos') + ' win', conf: fb.conf, split: fb.split, splitKey: 'nfl', score: fb.score, markets: [] }), fb]];
+  host.innerHTML = cards.map(([k, html]) => `<section data-p8="${k}" style="margin-bottom:24px">${html}</section>`).join('');
+  return cards.map(([k, , P]) => ({ k, text: host.querySelector(`[data-p8="${k}"] .pr-split`)?.textContent || null, split: P.split, version: P.version, blend: P.blend }));
+};
+
+(async () => {
+  const B = await boot();
+  for (const w of [1280, 390]) {
+    await t(`cards show Model / Market / Gap apart, no tag without a fitted threshold (${w})`, async () => {
+      const p = await B.page(w, '#/', { clock: NOW });
+      const out = await p.evaluate(CARDS);
+      for (const c of out) {
+        const pc = x => Math.round(x * 100), g = c.split.gap, sg = g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
+        assert.strictEqual(c.text, `Model ${pc(c.split.model)}% · Market ${pc(c.split.market)}% · Gap ${sg}`, c.k);
+        assert.strictEqual(c.blend, 'default', `${c.k}: the hand-set weights still decide the shown chance`);
+        assert.ok(!/Model vs market|In line with the market/.test(c.text));
+      }
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');
+      if (SHOTS) { fs.mkdirSync(DIR, { recursive: true }); for (const k of ['soccer', 'nba', 'nfl']) { const el = p.locator(`[data-p8="${k}"] .pr-verdict`).first(); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(DIR, `p8-split-${k}-${w}-after.png`) }) } }
+      assert.deepStrictEqual(p.errors, []);
+    });
+  }
+  await t('a fitted threshold adds the tag; the v2 flag switches the page models to their v2 versions', async () => {
+    const p = await B.page(1280, '#/', { clock: NOW, before: ctx => ctx.addInitScript(() => localStorage.setItem('fl.flag.modelV2', '1')) });
+    await p.evaluate(() => flModel.blend.setParams({ stacks: {}, gap: { all: 3 } })); const out = await p.evaluate(CARDS);
+    assert.ok(out.every(c => /Model vs market|In line with the market/.test(c.text)), JSON.stringify(out.map(c => c.text)));
+    assert.deepStrictEqual(out.map(c => c.version), ['soccer-page-2', 'basketball-page-2', 'football-page-2']);
+  });
+  await done(B);
+})();

@@ -241,7 +241,8 @@ function fbPredict(e){
   const l = FBL[e.lg], H = fbTeamRow(e.lg, e.home.id), A = fbTeamRow(e.lg, e.away.id);
   // the math is in model/football.js; this reads the page and passes the inputs
   const P = flModel.football.model({ H, A, recH: e.home.record, recA: e.away.record, l, rankH: e.home.rank, rankA: e.away.rank,
-    injH: e.inj?.home, injA: e.inj?.away, neutral: e.neutral, ml: S.odds.get(e.id)?.ml, sum: e.sum });
+    injH: e.inj?.home, injA: e.inj?.away, neutral: e.neutral, ml: S.odds.get(e.id)?.ml, sum: e.sum,
+    v2: flModel.blend.flagV2(), rows: (S.fb.stand[e.lg] || []).flatMap(g => g.entries || []), homeId: e.home.id, awayId: e.away.id });
   // honest "not ready": with no table, no records and nothing from the market or ESPN, the model would only be the
   // league average. Kept on purpose: 'record' (win-loss records from the scoreboard) still predicts, as before.
   const reason = P.base === 'none' && (P.market ?? P.book) == null && P.fpi == null ? (S.fb.stand[e.lg]?.failed ? 'standings-failed' : 'no-inputs') : null;
@@ -258,7 +259,11 @@ function fbReasons(e, P){
   else out.push(`There's little data for these teams, so the model leans on home field${P.market != null ? ' and the market' : ''}.`);
   if (e.home.rank || e.away.rank) out.push(`AP rankings: ${[e.home.rank && `${hn} #${e.home.rank}`, e.away.rank && `${an} #${e.away.rank}`].filter(Boolean).join(', ')}.`);
   out.push(e.neutral ? 'Neutral site: no home-field edge.' : `Home field is worth about ${P.hfa} points to ${hn}.`);
-  if (P.oH || P.oA) out.push(`Players listed out or doubtful: ${hn} ${P.oH}, ${an} ${P.oA}.`);
+  if (P.injCost) {   // v2: weighed by position, the starting quarterback by league (the server's rules)
+    const q = P.injCost.qbOut || {}, qb = ['home', 'away'].filter(k => q[k]).map(k => `${e[k].name} quarterback ${q[k].name} (${String(q[k].status).toLowerCase()})`);
+    if (P.injCost.home || P.injCost.away) out.push(`Injury cost by position: ${hn} ${P.injCost.home.toFixed(1)} points, ${an} ${P.injCost.away.toFixed(1)}${qb.length ? `; ${qb.join(', ')}` : ''}.`);
+  } else if (P.oH || P.oA) out.push(`Players listed out or doubtful: ${hn} ${P.oH}, ${an} ${P.oA}.`);
+  if (P.v2 && P.leagueAvg) out.push(`League average this season: ${P.leagueAvg.toFixed(1)} points a team a game.`);
   out.push(`Model line: ${P.margin >= 0 ? hn : an} by ${Math.abs(P.margin).toFixed(1)}; projected total ${P.total.toFixed(1)} points.`);
   if (P.fpi != null) out.push(`ESPN's matchup predictor gives ${hn} ${pct(P.fpi)}%.`);
   if (P.book != null && P.market == null) out.push(`The sportsbook moneyline makes ${P.book >= .5 ? hn : an} a ${pct(Math.max(P.book, 1 - P.book))}% favourite (margin removed).`);
@@ -284,7 +289,7 @@ async function fbLoadGame(v){
   try {
     const d = await getJSON(`${FBB}/${e.path}/summary?event=${e.id}`);
     v.sum = d; e.sum = d;
-    e.inj = {}; for (const t of d.injuries || []) { const side = t.team?.id === e.home.id ? 'home' : 'away'; e.inj[side] = (t.injuries || []).map(x => ({ name: x.athlete?.displayName, id: x.athlete?.id, pos: x.athlete?.position?.abbreviation, status: x.status, detail: x.details?.type || x.details?.detail || '', headshot: fbShot(x.athlete, e.lg) })) }
+    e.inj = {}; for (const t of d.injuries || []) { const side = t.team?.id === e.home.id ? 'home' : 'away'; e.inj[side] = (t.injuries || []).map(x => ({ name: x.athlete?.displayName, id: x.athlete?.id, pos: x.athlete?.position?.abbreviation, status: x.status, date: (x.date || '').slice(0, 10), detail: x.details?.type || x.details?.detail || '', headshot: fbShot(x.athlete, e.lg) })) }
   } catch { v.sum = { error: true } }
   if (S.stack.includes(v)) renderSheet();
 }
@@ -392,7 +397,7 @@ function fbPredPane(e){
   return flPredDeep({ key: 'fb:' + e.id, flip: true, model: { kind: 'normal', mean: [+P.score[0], +P.score[1]], sd: FBL[e.lg].sd || 13.5, unit: 'points', step: 7, replace: .62 },
       roster: !FBL[e.lg].tsdb ? () => flRoster.football(`football/${FBL[e.lg].path}`, { home: e.home.id, away: e.away.id }) : null,
       markets: [{ label: `${e.home.name} win chance`, model: P.pH, market: P.market ?? null, fmt: x => x == null ? '–' : Math.round(x * 100) + '%' }, { label: 'Total points', model: P.total, market: mainTotal?.line ?? null, edge: 3 }],
-      methodWhy: 'Team strength from points scored and allowed, adjusted for home field, blended with the market and ESPN\'s forecast where available.', home: { name: e.home.name, short: e.home.abbr || e.home.name, logo: e.home.logo, col: e.hc }, away: { name: e.away.name, short: e.away.abbr || e.away.name, logo: e.away.logo, col: e.ac }, probs: { home: P.pH, away: 1 - P.pH }, pick: P.pick, pickLabel: pickTeam.name + ' win', conf: P.conf, tag: fcTag(P),
+      methodWhy: 'Team strength from points scored and allowed, adjusted for home field, blended with the market and ESPN\'s forecast where available.', home: { name: e.home.name, short: e.home.abbr || e.home.name, logo: e.home.logo, col: e.hc }, away: { name: e.away.name, short: e.away.abbr || e.away.name, logo: e.away.logo, col: e.ac }, probs: { home: P.pH, away: 1 - P.pH }, pick: P.pick, pickLabel: pickTeam.name + ' win', conf: P.conf, tag: fcTag(P), split: P.split, splitKey: e.lg,
       line: bbLine(e, P), score: P.score, scoreNote: 'Projected final score.', factors: flPred.fromReasons(fbReasons(e, P), { home: e.home.name, away: e.away.name }),
       final: post ? { actual: win, text: `final ${e.away.score}–${e.home.score}` } : null }) + `
     <div class="tiles pred-tiles"><div class="tile"><b class="num">${P.effMargin >= 0 ? esc(e.home.abbr) : esc(e.away.abbr)} −${Math.abs(P.effMargin).toFixed(1)}</b><span>Projected spread</span></div>

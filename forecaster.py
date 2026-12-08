@@ -26,6 +26,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
+import blend as stacker
 import calibration
 import storage
 
@@ -661,6 +662,44 @@ def gather_soccer(m):
     return d
 
 
+DC_RHO = -0.08
+
+
+def dc_tau(i, j, lh, la, rho):
+    """Dixon and Coles (1997): the low-score factors; the same as model/soccer.js tau (tests/test_game_models.py)."""
+    if i == 0 and j == 0:
+        return 1 - lh * la * rho
+    if i == 0 and j == 1:
+        return 1 + lh * rho
+    if i == 1 and j == 0:
+        return 1 + la * rho
+    if i == 1 and j == 1:
+        return 1 - rho
+    return 1
+
+
+def dc_grid(lh, la, rho=DC_RHO, n=8):
+    """Poisson goals 0..n a side with the Dixon-Coles correction. Returns the unnormalised home, draw, away, over 2.5
+    and both-score sums and every (i, j, p); divide by home + draw + away for chances."""
+    ph = pd = pa = o25 = btts = 0.0
+    scores = []
+    for i in range(n + 1):
+        for j in range(n + 1):
+            p = pois(i, lh) * pois(j, la) * dc_tau(i, j, lh, la, rho)
+            if i > j:
+                ph += p
+            elif i == j:
+                pd += p
+            else:
+                pa += p
+            if i + j > 2:
+                o25 += p
+            if i and j:
+                btts += p
+            scores.append((i, j, p))
+    return ph, pd, pa, o25, btts, scores
+
+
 def model_soccer(d):
     similar = D["similar"]
     rows = [r for r in (d.get("table") or {}).values() if r.get("gp")]
@@ -722,37 +761,22 @@ def model_soccer(d):
         la *= 1 - .04 * tilt
     lh, la = max(.2, min(lh, 4.2)), max(.15, min(la, 4.0))
     # Poisson goals with the Dixon-Coles correction, which fixes the plain model's shortage of 0-0 and 1-1 draws
-    rho = -0.08
-    ph = pd = pa = o25 = btts = 0.0
-    scores = []
-    for i in range(9):
-        for j in range(9):
-            p = pois(i, lh) * pois(j, la)
-            if i == 0 and j == 0:
-                p *= 1 - lh * la * rho
-            elif i == 0 and j == 1:
-                p *= 1 + lh * rho
-            elif i == 1 and j == 0:
-                p *= 1 + la * rho
-            elif i == 1 and j == 1:
-                p *= 1 - rho
-            if i > j:
-                ph += p
-            elif i == j:
-                pd += p
-            else:
-                pa += p
-            if i + j > 2:
-                o25 += p
-            if i and j:
-                btts += p
-            scores.append((i, j, p))
+    ph, pd, pa, o25, btts, scores = dc_grid(lh, la)
     t = ph + pd + pa
     model = {"home": ph / t, "draw": pd / t, "away": pa / t}
     scores.sort(key=lambda x: -x[2])
     mk = d.get("market")
-    blend = {k: .6 * mk[k] + .4 * model[k] for k in model} if mk else dict(model)
-    return {"model": model, "blend": blend, "xg": [round(lh, 2), round(la, 2)], "o25": o25 / t, "btts": btts / t,
+    # the combination step (blend.py, the same stacks as model/blend.js): fitted per outcome when every outcome has a
+    # stack that beat the hand-set weights on held-out games, otherwise 60% market / 40% model, unchanged
+    blend, how = dict(model), "model"
+    if mk:
+        st = {k: stacker.stack("soccer:" + k, {"model": model[k], "market": mk[k]}, lambda k=k: .6 * mk[k] + .4 * model[k]) for k in model}
+        if all(v[1] == "fitted" for v in st.values()):
+            t = sum(v[0] for v in st.values())
+            blend, how = {k: v[0] / t for k, v in st.items()}, "fitted"
+        else:
+            blend, how = {k: .6 * mk[k] + .4 * model[k] for k in model}, "default"
+    return {"model": model, "blend": blend, "how": how, "xg": [round(lh, 2), round(la, 2)], "o25": o25 / t, "btts": btts / t,
             "likely": [[i, j, round(p / t, 3)] for i, j, p in scores[:4]], "scores": scores, "mu": mu, "form": [fh, fa],
             "lineup": lineup, "split": split_used, "notes": notes}
 
@@ -891,22 +915,11 @@ def _recent(date_s, days=21):
         return True
 
 
-def model_football(d):
-    L = FB[d["lg"]]
-    H, A = d["home"].get("row") or {}, d["away"].get("row") or {}
-    K = 2.0
-    net = lambda r: ((r.get("gf") or 0) - (r.get("ga") or 0)) / ((r.get("gp") or 0) + K)
-    off = lambda r: ((r.get("gf") or 0) + L["ppg"] * K) / ((r.get("gp") or 0) + K)
-    dfn = lambda r: ((r.get("ga") or 0) + L["ppg"] * K) / ((r.get("gp") or 0) + K)
-    hfa = 0 if d.get("neutral") else L["hfa"]
-    margin = .6 * (net(H) - net(A)) + hfa
-    f5 = d.get("form") or {}
-    avgm = lambda g: sum(x["gf"] - x["ga"] for x in g[:5]) / len(g[:5]) if g else 0
-    margin += .12 * (avgm(f5.get(d["home"]["id"]) or []) - avgm(f5.get(d["away"]["id"]) or []))
-    if L["path"] == "college-football" and min(H.get("gp") or 0, A.get("gp") or 0) < 3:
-        rk = lambda r: (26 - r) * .3 if r and r <= 25 else 0
-        margin += rk(d["home"].get("rank")) - rk(d["away"].get("rank"))
-    # injuries: the quarterback matters most; others by position, counting news from the last three weeks
+def injury_cost(d, L):
+    """Points each side loses to its injury report: the starting quarterback (the side's passing leader) by league,
+    others by position (POS_PTS), a missing scorer in basketball. Out / injured reserve / suspension count fully,
+    doubtful 0.75, questionable 0.15; injured reserve only from news in the last three weeks; capped at QB + 4 (at
+    least 8). model/football.js injuryPoints follows the same rules (tests/test_game_models.py)."""
     hits, qb_out = {"home": 0.0, "away": 0.0}, {}
     for side in ("home", "away"):
         qb = (d.get("qb") or {}).get(side) or {}
@@ -926,6 +939,26 @@ def model_football(d):
             elif x.get("pos") != "QB":
                 hits[side] += POS_PTS.get(x.get("pos") or "", .3) * w
         hits[side] = min(hits[side], max(L["qb"] + 4, 8))
+    return hits, qb_out
+
+
+def model_football(d):
+    L = FB[d["lg"]]
+    H, A = d["home"].get("row") or {}, d["away"].get("row") or {}
+    K = 2.0
+    net = lambda r: ((r.get("gf") or 0) - (r.get("ga") or 0)) / ((r.get("gp") or 0) + K)
+    off = lambda r: ((r.get("gf") or 0) + L["ppg"] * K) / ((r.get("gp") or 0) + K)
+    dfn = lambda r: ((r.get("ga") or 0) + L["ppg"] * K) / ((r.get("gp") or 0) + K)
+    hfa = 0 if d.get("neutral") else L["hfa"]
+    margin = .6 * (net(H) - net(A)) + hfa
+    f5 = d.get("form") or {}
+    avgm = lambda g: sum(x["gf"] - x["ga"] for x in g[:5]) / len(g[:5]) if g else 0
+    margin += .12 * (avgm(f5.get(d["home"]["id"]) or []) - avgm(f5.get(d["away"]["id"]) or []))
+    if L["path"] == "college-football" and min(H.get("gp") or 0, A.get("gp") or 0) < 3:
+        rk = lambda r: (26 - r) * .3 if r and r <= 25 else 0
+        margin += rk(d["home"].get("rank")) - rk(d["away"].get("rank"))
+    # injuries: the quarterback matters most; others by position, counting news from the last three weeks
+    hits, qb_out = injury_cost(d, L)
     margin += -hits["home"] + hits["away"]
     total = (off(H) + dfn(A)) / 2 + (off(A) + dfn(H)) / 2
     model = {"margin": margin, "pH": phi(margin / L["sd"]), "total": total}
@@ -939,9 +972,12 @@ def model_football(d):
     parts.append((.20 if parts else 1.0, margin, model["pH"]))
     wsum = sum(w for w, _, _ in parts)
     bm = sum(w * m_ for w, m_, _ in parts) / wsum
-    bp = sum(w * p for w, _, p in parts) / wsum
+    bp, how = stacker.stack(d["lg"], {"model": model["pH"], "market": parts[0][2] if len(parts) > 1 and parts[0][0] == .55 else None, "espn": fpi},
+                            lambda: sum(w * p for w, _, p in parts) / wsum)
+    if len(parts) == 1:
+        how = "model"
     bt = .6 * mk["total"] + .4 * total if mk.get("total") else total
-    return {"model": model, "blend": {"home": bp, "away": 1 - bp}, "margin": bm, "total": bt, "hits": hits, "qbOut": qb_out,
+    return {"model": model, "blend": {"home": bp, "away": 1 - bp}, "how": how, "margin": bm, "total": bt, "hits": hits, "qbOut": qb_out,
             "hfa": hfa, "weights": [round(w / wsum, 2) for w, _, _ in parts]}
 
 
@@ -1162,7 +1198,7 @@ def compute(m, stage, prev=None, allow_ai=True):
     final, raw, cal = calibrate_final(final, pick, "game:" + ("soccer" if m["sport"] == "soccer" else m.get("lg") or fam))
     top = final[pick]
     version = MODEL_VERSION.get(fam) + (calibration.version_tag() if cal else "")
-    snap = {"stage": stage, "at": time.time(), "final": final, "pick": pick, "top": top, "blend": M["blend"], "version": version,
+    snap = {"stage": stage, "at": time.time(), "final": final, "pick": pick, "top": top, "blend": M["blend"], "blendHow": M.get("how"), "version": version,
             "raw": raw, "calibration": cal,
             "model": M["model"], "market": d.get("market"), "league": d.get("league"), "kickoff": d.get("kickoff"),
             "home": d["home"]["name"], "away": d["away"]["name"], "ai": ai,

@@ -9,6 +9,7 @@
 (function (root) {
   'use strict';
   const M0 = root.flModel || (root.flModel = {});
+  const blend = M0.blend || (typeof require === 'function' ? require('./blend.js') : null);
   const VERSION = 'tennis-page-1';
   const C = { RATING_BASE: 2000, RATING_PER_LN: 110, ELO_SCALE: 400, UNKNOWN_X: 1.6, MODEL_W: .35, MARKET_W: .65, P_MIN: .015, P_MAX: .985,
     DEFAULT_RANK: { slam: 120, atp: 110, wta: 110, chm: 260, chw: 260, itfm: 900, itfw: 800, other: 150, junior: 900 } };
@@ -24,7 +25,9 @@
     if (pModel == null && !M) return null;
     // the ranking curve is for best of three; stretch it for best of five
     if (pModel != null && bo === 5) pModel = bo5(setP(pModel, 3));
-    let pH = M ? (pModel != null ? C.MODEL_W * pModel + C.MARKET_W * M.p : M.p) : pModel;
+    // the combination step (model/blend.js): a fitted stack if one won on held-out matches, else 35/65 as before
+    const st = M && pModel != null ? blend.stack('tennis', { model: pModel, market: M.p }, () => C.MODEL_W * pModel + C.MARKET_W * M.p) : { blend: M ? 'market' : 'model' };
+    let pH = M ? (pModel != null ? st.p : M.p) : pModel;
     pH = Math.min(C.P_MAX, Math.max(C.P_MIN, pH));
     const s = setP(pH, bo);
     let pNow = pH;
@@ -35,7 +38,8 @@
     scores.sort((p, q) => q.p - p.p);
     const pick = pNow >= .5 ? 'home' : 'away', top = Math.max(pNow, 1 - pNow);
     const pDecider = scores.filter(v => Math.min(v.a, v.b) === need - 1).reduce((a, v) => a + v.p, 0);
-    return { pH: pNow, pPre: pH, pModel, market: M?.p ?? null, bo, s, scores, pick, top, pDecider, doubles,
+    const side = v => v == null ? null : pick === 'home' ? v : 1 - v;
+    return { pH: pNow, pPre: pH, pModel, market: M?.p ?? null, blend: st.blend, split: blend.split(side(pModel), side(M?.p ?? null), side(pH)), bo, s, scores, pick, top, pDecider, doubles,
       straight: { home: scores.filter(v => v.w === 'home' && v.b === 0)[0]?.p || 0, away: scores.filter(v => v.w === 'away' && v.a === 0)[0]?.p || 0 }, version: VERSION };
   }
   const api = { VERSION, C, rating, bo3, bo5, setP, fromSets, model };
