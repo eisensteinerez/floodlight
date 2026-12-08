@@ -1,9 +1,10 @@
 /* Floodlight · honest states across the site.
    - Offline: a bar says so while the connection is down and refreshes the scores when it comes back.
    - Sign-in expired: a members' request answered 401 after you were signed in opens a bar with "Sign in again".
-   - Slow loading: a placeholder (skeleton) still showing after ten seconds gets "This is taking longer than expected"
-     and a Try again button, so a card is never left blank. Try again refreshes that part when the page knows how
-     (the Live Hub, the match centre) and reloads the page otherwise. */
+   - Slow loading: a placeholder (a skeleton, a spinner, anything marked aria-busy) still showing after eight seconds
+     gets "This is taking longer than expected" and a Try again button, so no block is left spinning. Try again
+     refreshes that part when the page knows how (the Live Hub, the match centre), asks the sources that failed again
+     (states.js) when some did, and reloads the page only when nothing else can. */
 (() => {
   const { esc } = flCore;
   const bar = document.createElement('div'); bar.className = 'fl-netbar'; bar.setAttribute('role', 'status'); bar.hidden = true; document.body.appendChild(bar);
@@ -31,21 +32,24 @@
   function retry(host) {
     if (host.closest('#flMC')) { const b = document.querySelector('#flMC [data-gx="retry"]'); if (b) return b.click(); const g = window.flMC?.state?.g; return g && window.flMC.open(g, document.body) }
     if (host.closest('#pg-live,#hub')) return window.flHub?.load?.(true);
+    const late = window.flFeeds?.bad?.() || [];
+    if (late.length) { window.flFeeds.wake?.(); return late.forEach(r => window.flFeeds.retry(r.id)) }
     location.reload();
   }
+  const WAITING = '.skl, .skel, .kit-skel, .pd-spin, .rs-skel, .px-skl, .lab-skl, .gs-skl, [aria-busy="true"]', SLOW_MS = 8000;
   setInterval(() => {
     const now = Date.now();
-    for (const s of document.querySelectorAll('.skl, .skel, [aria-busy="true"]')) {
+    for (const s of document.querySelectorAll(WAITING)) {
       if (!s.getClientRects().length) continue;
       const host = s.closest('.card, section, .gx-body, .flpage, #view') || s.parentElement; if (!host) continue;
       if (!seen.has(host)) { seen.set(host, now); continue }
-      if (now - seen.get(host) < 10000 || host.querySelector(':scope > .fl-slow')) continue;
+      if (now - seen.get(host) < SLOW_MS || host.querySelector(':scope > .fl-slow')) continue;
       const n = document.createElement('div'); n.className = 'fl-slow'; n.setAttribute('role', 'status');
       n.innerHTML = `<p><b>This is taking longer than expected.</b> ${navigator.onLine ? 'The source may be busy.' : 'You are offline.'}</p><button type="button" class="bt sm ghost">Try again</button>`;
       n.querySelector('button').addEventListener('click', () => { n.remove(); seen.set(host, Date.now()); retry(host) });
       host.prepend(n);
     }
     // a note whose skeleton has gone goes too
-    for (const n of document.querySelectorAll('.fl-slow')) { const h = n.parentElement; if (!h || !h.querySelector('.skl, .skel, [aria-busy="true"]')) { n.remove(); if (h) seen.delete(h) } }
+    for (const n of document.querySelectorAll('.fl-slow')) { const h = n.parentElement; if (!h || !h.querySelector(WAITING)) { n.remove(); if (h) seen.delete(h) } }
   }, 2000);
 })();

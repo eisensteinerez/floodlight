@@ -35,6 +35,7 @@
     if (/^\/api\/(bb|fb|hk|bs|tn|box|ufc)\/(day|cards|week)/.test(p)) { const k = p.split('/')[2]; return { id: 'api:' + k, sport: { bb: 'basketball', fb: 'football', hk: 'hockey', bs: 'baseball', tn: 'tennis', box: 'boxing', ufc: 'ufc' }[k], name: { bb: 'Basketball scores', fb: 'Football scores', hk: 'Hockey scores', bs: 'Baseball scores', tn: 'Tennis results', box: 'Boxing cards', ufc: 'UFC cards' }[k], kind: 'scoreboard' } }
     if (/^\/api\/(lab\/board|markets|props\/)/.test(p)) return { id: 'api:lines', name: 'Player lines', kind: 'lines' };
     if (/^\/api\/(transfers|tm)\//.test(p)) return { id: 'api:moves', name: 'Transfers and moves', kind: 'moves' };
+    if (p.startsWith('/api/kalshi/')) return { id: 'api:kalshi', name: 'Prediction market prices', kind: 'markets' };
     return null;
   }
 
@@ -48,7 +49,14 @@
     if (Date.now() - r.said > DEDUP) { r.said = Date.now(); console.warn(`[feeds] ${r.name}: ${info.slow ? 'no answer yet' : info.status ? 'HTTP ' + info.status : info.error || 'failed'}${info.detail ? ' (' + info.detail + ')' : ''} · ${r.url || ''}`) }
     changed();
   }
-  function flFeedOk(s, url) { const r = rec(s); const was = r.bad; Object.assign(r, { bad: false, slow: false, good: Date.now(), until: 0, url: url || r.url }); r.tries = []; if (was) changed() }
+  // the server answered with its last good copy because the source failed (relay.py sends X-FL-Stale): data is on
+  // screen, so no retry and no rest, but the panel says how old it is
+  function flFeedStale(s, url, savedAt) {
+    const r = rec(s), was = r.bad && r.stale && r.good === savedAt;
+    Object.assign(r, { bad: true, stale: true, slow: false, status: null, err: '', detail: '', url, at: Date.now(), good: savedAt, until: 0 }); r.tries = [];
+    if (!was) { if (Date.now() - r.said > DEDUP) { r.said = Date.now(); console.warn(`[feeds] ${r.name}: serving the last good copy from ${new Date(savedAt).toISOString()} · ${url}`) } changed() }
+  }
+  function flFeedOk(s, url) { const r = rec(s); const was = r.bad; Object.assign(r, { bad: false, slow: false, stale: false, good: Date.now(), until: 0, url: url || r.url }); r.tries = []; if (was) changed() }
 
   /* the watch at fetch(): the many loaders keep their own code; this only notices, retries a little, and rests */
   const _fetch = window.fetch.bind(window);
@@ -77,6 +85,8 @@
     };
     return _fetch(input, init).then(res => {
       settle();
+      const old = res.ok && +res.headers.get('x-fl-stale');
+      if (old) { flFeedStale(s, url, old * 1000); return res }
       if (res.ok || res.status === 304) { flFeedOk(s, url); return res }
       // our own sign-in and limits are not a feed being late, nor is a missing player or game page
       if ((!s.espn && (res.status === 401 || res.status === 403 || res.status === 404)) || (s.espn && res.status === 404 && !/scoreboard|standings/.test(s.kind))) return res;
@@ -97,7 +107,7 @@
 
   /* the words for one source, never the upstream's own text */
   const line = r => {
-    const why = r.slow ? 'our source is taking longer than usual to answer' : r.status ? `our source returned an error (HTTP ${r.status})` : 'our source didn’t answer';
+    const why = r.slow ? 'our source is taking longer than usual to answer' : r.stale ? 'our source isn’t answering right now' : r.status ? `our source returned an error (HTTP ${r.status})` : 'our source didn’t answer';
     return `${why}. ${r.good ? `Showing the last good data from ${hm(r.good)}.` : 'Nothing from it has loaded yet.'}`;
   };
   const bad = () => [...SRC.values()].filter(r => r.bad);

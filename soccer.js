@@ -914,11 +914,22 @@ document.addEventListener('error', ev => {
   if (shot && athleteNames.has(shot[1]) && !img.dataset.tried) { img.dataset.tried = 1; img.dataset.sil = 1; img.src = imgPlayer(...athleteNames.get(shot[1])); return }
   // the server answers 503 while Transfermarkt is rate-limiting us: show the silhouette, then try again later
   const api = img.src.match(/^(.*\/api\/img\/[^#]*?)(?:&r=\d+)?$/);
+  // a crest shows the team's initials at once; one quiet look later puts the crest back if the server finds it
+  if (api && /\/api\/img\/team/.test(api[1])) { const badge = crestInitials(img); if (badge && !img.dataset.retry) { img.dataset.retry = 1;
+    setTimeout(() => { if (!badge.isConnected) return; const probe = new Image(); probe.onload = () => { if (badge.isConnected) { img.src = probe.src; badge.replaceWith(img) } }; probe.src = `${api[1]}&r=1` }, 25000) } return }
   if (api && (+img.dataset.retry || 0) < 3) { const n = (+img.dataset.retry || 0) + 1; img.dataset.retry = n; img.src = SIL;
     setTimeout(() => { if (img.isConnected) img.src = `${api[1]}&r=${n}` }, 25000 * n); return }
   if (img.dataset.sil) { delete img.dataset.sil; img.src = SIL; return }
-  if (/\/api\/img\/team/.test(img.src) || team) img.style.visibility = 'hidden';
+  if (/\/api\/img\/team/.test(img.src) || team) crestInitials(img, team);
 }, true);
+// a crest that never loads becomes the team's initials in the same space, never a hole in the row
+function crestInitials(img, team){
+  let name = ''; try { name = new URL(img.src, location.href).searchParams.get('name') || '' } catch (e) { window.flLog?.('soccer', e) }
+  name = name || (team && teamNames.get(team[1])) || img.alt || '';
+  if (!name) { img.style.visibility = 'hidden'; return null }
+  const b = document.createElement('span'); b.className = `${img.className} crest-ini`.trim(); b.setAttribute('aria-hidden', 'true');
+  b.textContent = initials(name); img.replaceWith(b); return b;
+}
 
 /* dark-only logos (black league and club marks vanish on dark backgrounds): measure each logo once, and give the dark ones a light chip */
 const logoDark = new Map();   // src -> true / false / null (couldn't be read)
@@ -2788,7 +2799,7 @@ function adoptUser(user){
   renderProfileBtn(); render(); if (!$('profile').hidden) renderProfile();
   document.dispatchEvent(new CustomEvent('fl:me'));
 }
-async function loadMe(){ try { const d = await api('/api/me'); if (d.user) adoptUser(d.user) } catch (e) { window.flLog?.('index', e) } }
+async function loadMe(){ try { const d = await api('/api/me'); S.meChecked = true; if (d.user) adoptUser(d.user); else document.dispatchEvent(new CustomEvent('fl:mechecked')) } catch (e) { window.flLog?.('index', e) } }
 let saveT;
 function savePrefs(){
   store.set('fl.fav', S.fav); store.set('fl.favPlayers', S.favPlayers); store.set('fl.favLeagues', S.favLeagues);
@@ -3026,7 +3037,7 @@ function fmTableHTML(L, hl = []){
       <td class="t"><img src="${esc(r.logo)}" alt="" loading="lazy"><button class="linkbtn" data-team="fm${esc(r.id)}">${esc(r.name)}</button></td>
       <td>${esc(r.played)}</td><td>${esc(r.wins)}</td><td>${esc(r.draws)}</td><td>${esc(r.losses)}</td><td>${esc(r.goals)}</td><td>${r.gd > 0 ? '+' : ''}${esc(r.gd)}</td><td class="pts">${esc(r.pts)}</td></tr>`).join('')}</tbody></table></div>
     ${L.legend?.length ? `<div class="notes">${L.legend.map(x => `<span><i style="background:${esc(x.color)}"></i>${esc(x.title)}</span>`).join('')}</div>` : ''}
-    <p class="srcnote">${esc(L.season || '')} table from <a href="https://www.fotmob.com/leagues/${esc(L.id)}" target="_blank" rel="noopener">FotMob</a>.</p>`;
+    <p class="srcnote"${L.stale ? ' data-fl-stale' : ''}>${L.stale ? `FotMob isn’t answering right now, so this is the table from ${esc(new Date(L.stale * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}. ` : ''}${esc(L.season || '')} table from <a href="https://www.fotmob.com/leagues/${esc(L.id)}" target="_blank" rel="noopener">FotMob</a>.</p>`;
 }
 function fmFixtureRow(f, teamFm){
   const done = f.finished, mine = teamFm && String(f.away.id) === String(teamFm) ? 'away' : 'home';
