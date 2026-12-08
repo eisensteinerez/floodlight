@@ -1,9 +1,9 @@
 {
- "build": "3dafb50dd3",
+ "build": "ee1650896e",
  "sources": {
-  "index.html": "1432471b233260d0",
+  "index.html": "c69ab531ccc106cc",
   "sw.js": "5fc71574bdbaf41c",
-  "tools/build.mjs": "2cd91052782eaa8d",
+  "tools/build.mjs": "d98b6df26a676825",
   "core.js": "63810592c42ab29e",
   "states.js": "39470a6a26aa0aef",
   "auth.js": "34d18a8dd3a9301e",
@@ -53,6 +53,7 @@
   "record.js": "5c7507da4470e620",
   "fx.js": "3003082d4fd2b43e",
   "heat.js": "40a36911c9137992",
+  "kit.js": "b722e43c467089ec",
   "profile.js": "ea7cb59d3f68dc20",
   "linecard.js": "d3107b48c10463c8",
   "fighter.js": "a6441fae609a9617",
@@ -99,13 +100,14 @@
   "status.js": "49319898656c9301",
   "daily.js": "d752cfce2e7173dd",
   "compete.js": "b394bbdde58562be",
-  "pwa.js": "fc598980fc78512b",
+  "pwa.js": "9a6d34789a2637ac",
+  "styleguide.js": "2748b684a3ede823",
   "theme.css": "6be14171a9cf191a",
   "arena.css": "35c33d7ac9564336",
-  "tokens.css": "792d444078af5c28",
+  "tokens.css": "e95527d5cab268e0",
   "heat.css": "1fc652ef3d1aad1a",
-  "themes.css": "06c20b651885d70e",
-  "pages.css": "4dac3b44716e6c6c",
+  "themes.css": "c5fb118b1dc095f5",
+  "pages.css": "b9b4ac123c392df0",
   "base.css": "005e603bca6fc6b0"
  },
  "files": [
@@ -133,8 +135,8 @@
   "fight.e41f94bc9c.js.map",
   "research.5a4f9da34c.js",
   "research.5a4f9da34c.js.map",
-  "look.8ce074b32d.js",
-  "look.8ce074b32d.js.map",
+  "look.64c1cb447a.js",
+  "look.64c1cb447a.js.map",
   "lab.e02f332c80.js",
   "lab.e02f332c80.js.map",
   "pages.f89cdd484d.js",
@@ -145,14 +147,14 @@
   "picks.ddfb8f5b2e.js.map",
   "transfers.4be51bbf60.js",
   "transfers.4be51bbf60.js.map",
-  "members.b73b19f4fb.js",
-  "members.b73b19f4fb.js.map",
-  "public.c43b0ac040.js",
-  "public.c43b0ac040.js.map",
-  "base.4f4429c630.css",
-  "base.4f4429c630.css.map",
-  "skin.f2e2b8a4d1.css",
-  "skin.f2e2b8a4d1.css.map"
+  "members.a45668e309.js",
+  "members.a45668e309.js.map",
+  "public.308e5c7c8b.js",
+  "public.308e5c7c8b.js.map",
+  "base.32e32cd4e9.css",
+  "base.32e32cd4e9.css.map",
+  "skin.7013d7742d.css",
+  "skin.7013d7742d.css.map"
  ],
  "brotli": [
   "boot.deccb0c229.js.br",
@@ -167,16 +169,16 @@
   "tennis.741483973e.js.br",
   "fight.e41f94bc9c.js.br",
   "research.5a4f9da34c.js.br",
-  "look.8ce074b32d.js.br",
+  "look.64c1cb447a.js.br",
   "lab.e02f332c80.js.br",
   "pages.f89cdd484d.js.br",
   "labpage.55857e75c1.js.br",
   "picks.ddfb8f5b2e.js.br",
   "transfers.4be51bbf60.js.br",
-  "members.b73b19f4fb.js.br",
-  "public.c43b0ac040.js.br",
-  "base.4f4429c630.css.br",
-  "skin.f2e2b8a4d1.css.br"
+  "members.a45668e309.js.br",
+  "public.308e5c7c8b.js.br",
+  "base.32e32cd4e9.css.br",
+  "skin.7013d7742d.css.br"
  ],
  "sw": "sw.js",
  "pages": [
@@ -196,42 +198,42 @@
   "tennis": "tennis.741483973e.js",
   "fight": "fight.e41f94bc9c.js",
   "research": "research.5a4f9da34c.js",
-  "look": "look.8ce074b32d.js",
+  "look": "look.64c1cb447a.js",
   "lab": "lab.e02f332c80.js",
   "pages": "pages.f89cdd484d.js",
   "labpage": "labpage.55857e75c1.js",
   "picks": "picks.ddfb8f5b2e.js",
   "transfers": "transfers.4be51bbf60.js",
-  "members": "members.b73b19f4fb.js",
-  "public": "public.c43b0ac040.js"
+  "members": "members.a45668e309.js",
+  "public": "public.308e5c7c8b.js"
  },
  "css": {
-  "base": "base.4f4429c630.css",
-  "skin": "skin.f2e2b8a4d1.css"
+  "base": "base.32e32cd4e9.css",
+  "skin": "skin.7013d7742d.css"
  },
  "landing": [
   "boot.deccb0c229.js",
-  "public.c43b0ac040.js",
-  "base.4f4429c630.css",
-  "skin.f2e2b8a4d1.css"
+  "public.308e5c7c8b.js",
+  "base.32e32cd4e9.css",
+  "skin.7013d7742d.css"
  ],
  "sizes": {
   "landing": {
-   "jsRaw": 107058,
-   "jsGz": 38856,
-   "jsBr": 33801,
+   "jsRaw": 107345,
+   "jsGz": 38962,
+   "jsBr": 33897,
    "files": 2
   },
   "app": {
-   "jsRaw": 2461339,
-   "jsGz": 839499,
-   "jsBr": 716074,
+   "jsRaw": 2485002,
+   "jsGz": 847952,
+   "jsBr": 723285,
    "files": 19
   },
   "css": {
-   "raw": 737978,
-   "gz": 133500,
-   "br": 108241,
+   "raw": 756990,
+   "gz": 137344,
+   "br": 111175,
    "files": 2
   }
  },

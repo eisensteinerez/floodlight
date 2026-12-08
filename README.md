@@ -29,6 +29,42 @@ The live site runs on Render's paid Starter plan, which stays awake, so nothing 
 wiped on every redeploy: without `DATABASE_URL`, members and forecasts reset then. (On Render's free plan the service
 sleeps after 15 minutes without visitors and takes about a minute to wake up.)
 
+## Versions and going back
+
+Every merge to `main` becomes a version, `v1.<n>`, by itself (`.github/workflows/release.yml` runs `tools/release.py`):
+a git tag, an entry at the top of [CHANGELOG.md](CHANGELOG.md), a [GitHub Release](https://github.com/eisensteinerez/floodlight/releases)
+listing the pull requests, and `version.json`, which the site shows in its footer and at `/healthz`
+("FloodLight v1.12 · Dec 8"). `v1.0` is the known-good baseline: `main` on 8 December 2026 before versioning.
+
+**Describing a change.** A pull request adds `changes/<short-name>.md`: first line `PR: <number>`, then 2 to 4 lines on
+what people will see differently, in plain words. Before and after screenshots go in `docs/releases/next/`, with
+`before` or `after` in the file name; the release moves them to `docs/releases/v1.<n>/` and links them in the changelog.
+Without a note, the changelog uses the pull request's title. `python3 tools/release.py --dry-run` shows the next entry.
+
+**Going back to a version.**
+
+```
+scripts/rollback.sh v1.<n>            # e.g. scripts/rollback.sh v1.0
+scripts/rollback.sh v1.<n> --no-merge # open the pull request, merge it yourself
+scripts/rollback.sh v1.<n> --dry-run  # make the commit locally and show it, push nothing
+```
+
+It makes the branch `rollback/v1.<n>` from the latest `main` with one new commit that puts every file back exactly as it
+was at that tag (files added since are removed; `CHANGELOG.md`, `docs/releases/` and `changes/` keep today's history),
+opens a pull request, waits for the checks (`.github/workflows/ci.yml`) and merges it. `main`'s history is never
+rewritten and nothing is force-pushed. Render then deploys it, and it becomes the next version, whose changelog entry
+says what it rolled back to. Needs `git` and the GitHub CLI (`gh auth login`).
+
+**Instant rollback of a bad deploy.** Render dashboard › the floodlight service › Deploys › a recent good deploy ›
+**Rollback** › **Rollback to this deploy**. Render redeploys that build as it was, with no new build, but `main` is
+unchanged. A dashboard rollback also turns off automatic deploys, so merges stop going live until you turn them back on
+under the service's Settings. Follow it with `scripts/rollback.sh` so `main` matches, then turn automatic deploys back
+on. Render keeps only a limited number of recent builds (it depends on the plan), so older versions need the script.
+
+**Preview deploys.** Render can give every pull request its own preview address (service › Previews › Pull Request
+Previews › Manual, then put `[render preview]` in a PR's title). Each preview is billed at the service's own rate while
+it runs, and it would start with the same secrets as the live site (database, Stripe, Discord), so it is left off.
+
 ## Accounts, plans and payments
 
 Members sign up with a username, an email address they confirm, and a password (hashed with scrypt; older PBKDF2 hashes

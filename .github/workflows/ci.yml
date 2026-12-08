@@ -1,0 +1,31 @@
+# Checks for every pull request (and scripts/rollback.sh waits for them before it merges): the Python tests, the
+# JavaScript unit tests and that dist/ matches the source. The browser suites run locally (tests/ui_dec8/*).
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements.txt pytest
+      - run: npm ci
+      - name: dist/ is built from this source
+        run: node tools/build.mjs --check
+      - name: Python tests
+        run: python3 -m pytest -q tests
+      - name: JavaScript unit tests
+        run: |
+          for f in tests/sw_update.test.js tests/props_v2.test.js tests/backtest_gate.test.js tests/data_client.test.js tests/core.test.js \
+                   tests/correlation.test.js tests/labcore.test.js tests/market.test.js tests/markets_feed.test.js tests/parlay_relate.test.js \
+                   tests/record_widget.test.js tests/soccer_rank.test.js; do echo "== $f"; node "$f"; done

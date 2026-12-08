@@ -38,7 +38,7 @@ const CARDS = () => {
         assert.ok(!/Model vs market|In line with the market/.test(c.text));
       }
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');
-      if (SHOTS) { fs.mkdirSync(DIR, { recursive: true }); for (const k of ['soccer', 'nba', 'nfl']) { const el = p.locator(`[data-p8="${k}"] .pr-verdict`).first(); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(DIR, `p8-split-${k}-${w}.png`) }) } }
+      if (SHOTS) { fs.mkdirSync(DIR, { recursive: true }); for (const k of ['soccer', 'nba', 'nfl']) { const el = p.locator(`[data-p8="${k}"] .pr-verdict`).first(); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(DIR, `p8-split-${k}-${w}-after.png`) }) } }
       assert.deepStrictEqual(p.errors, []);
     });
   }
