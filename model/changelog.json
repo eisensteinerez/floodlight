@@ -2,6 +2,15 @@
   "about": "Every model version a pick can carry (modelInfo.model_version), newest first. Backtest numbers are real ledger numbers where they exist; null where nothing could be measured yet. Picks saved before 8 December 2026 carry no version and show as 'before versioning'. Shown in Pick history under Model changelog.",
   "entries": [
     {
+      "version": "props-meter-1+cal-1 (MLB strikeouts, soccer shots and shots on target)",
+      "date": "2026-12-08",
+      "pr": 123,
+      "live": true,
+      "what": "The props meter was replayed walk-forward on two seasons of real box scores and its chances were checked against what happened. Isotonic calibration maps are now on for MLB pitcher strikeouts and soccer shots and shots on target, the three sets where held-out log loss AND Brier both improved. NBA points stays as it was: it was already within 0.2 points, and no map beat it. Lines in the test are reference lines (the player's median over the previous 10 games), not posted lines, which no source the site reads keeps.",
+      "backtest": "Held out (newest 40%): MLB strikeouts 2564 starts, log loss 0.6530 to 0.6512, Brier 0.2305 to 0.2296; soccer shots 28102, log loss 0.6008 to 0.5948, Brier 0.2096 to 0.2081; soccer shots on target 28102, log loss 0.4836 to 0.4815, Brier 0.1574 to 0.1572; NBA points 9147, 0.6744 and 0.2408, unchanged. Full table: reports/props-heldout-2026-12-08.md.",
+      "metrics": { "mlbPkHeldOut": 2564, "mlbPkLogLoss": [0.6530, 0.6512], "mlbPkBrier": [0.2305, 0.2296], "soccerShotsHeldOut": 28102, "soccerShotsLogLoss": [0.6008, 0.5948], "soccerShotsBrier": [0.2096, 0.2081], "soccerSotLogLoss": [0.4836, 0.4815], "soccerSotBrier": [0.1574, 0.1572], "nbaPtsHeldOut": 9147, "nbaPtsLogLoss": [0.6744, 0.6744], "nbaPtsBrier": [0.2408, 0.2408] }
+    },
+    {
       "version": "soccer-page-2 (low-score correction), basketball-page-2 (college poll prior), blend-1 (NBA and college stacks)",
       "date": "2026-12-08",
       "pr": 115,
