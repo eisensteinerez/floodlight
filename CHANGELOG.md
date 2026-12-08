@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.27 · 8 December 2026
+
+When FotMob turns our requests away, the Israeli league table and fixtures now say so where they would have been and give the time we will check again. Before, the page showed a skeleton that never finished and kept asking. The server waits 30 minutes before asking FotMob again and tells the page how long that is. Nothing keeps retrying in the meantime.
+
+Pull requests: [#128](https://github.com/eisensteinerez/floodlight/pull/128)
+
 ## v1.26 · 8 December 2026
 
 The "Back to results for …" bar no longer stays on screen. It goes after 8 seconds (it waits while your pointer or keyboard is on it), or as soon as you click anywhere else or move to another page. Its × or Esc closes it right away, and both of its buttons are now 44 px tall.
