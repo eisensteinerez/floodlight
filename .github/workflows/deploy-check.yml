@@ -1,0 +1,37 @@
+# After Render says a deploy of main finished, ask the live site which commit it is running (/healthz "commit", from
+# Render's RENDER_GIT_COMMIT) and fail loudly if it isn't the one just deployed. Read-only: one GET, no secrets.
+# The site's address comes from the FLOODLIGHT_URL repository variable, with the Render address as the default.
+name: Deploy check
+on:
+  deployment_status:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Live /healthz reports the deployed commit
+        env:
+          URL: ${{ vars.FLOODLIGHT_URL || 'https://floodlight-x9sl.onrender.com' }}
+          WANT: ${{ github.event.deployment.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          want=${WANT:0:7}
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            got=$(curl -fsS -m 20 "${URL%/}/healthz" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("commit") or "", d.get("version") or "", d.get("build") or "")' || true)
+            echo "try $i: live reports commit/version/build: ${got:-nothing}"
+            live=${got%% *}
+            case "$got" in "$want "*) echo "Live is on $want"; exit 0;; esac
+            # a newer deploy (often the release commit right after a merge) may already have replaced this one:
+            # fine as long as the live commit contains this one
+            if [ -n "$live" ]; then
+              st=$(gh api "repos/$REPO/compare/$want...$live" --jq .status 2>/dev/null || true)
+              if [ "$st" = "ahead" ]; then echo "Live is on $live, which includes $want"; exit 0; fi
+            fi
+            sleep 30
+          done
+          echo "::error::Live /healthz does not report $want after 5 minutes (it reports: ${got:-nothing})"
+          exit 1
