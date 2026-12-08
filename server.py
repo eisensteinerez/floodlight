@@ -51,6 +51,7 @@ import linehist
 import labshare
 import ufcdata
 import storage
+import relay
 import bundles
 import discord_bot
 import lab
@@ -133,6 +134,9 @@ def app_version():
     return _VERSION["v"]
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 KALSHI = "https://api.elections.kalshi.com/trade-api/v2/"
+# Kalshi: one copy per query for 90 s, everyone asking at once shares one request, an older copy is served while a new
+# one loads, and a Retry-After from Kalshi is respected (relay.py)
+KALSHI_SHELF = relay.Shelf("Kalshi", 90, 6 * 3600, lambda q: _fetch(KALSHI + q, 0, as_json=True))
 TM = "https://www.transfermarkt.com"
 TMAPI = "https://tmapi-alpha.transfermarkt.technology"
 
@@ -727,8 +731,13 @@ def fm_league_fixtures(lid, season=""):
     return {"id": lid, "season": season, "fixtures": [fm_fixture(x) for x in fx], "fetched": int(time.time())}
 
 
+# FotMob tables: kept a minute, served from the last good copy (up to 12 hours) when FotMob fails (relay.py)
+FM_LEAGUES_SHELF = relay.Shelf("FotMob", 60, 12 * 3600, lambda lid: _fetch(f"{FM}/api/data/leagues?id={lid}", 0, as_json=True))
+
+
 def fm_league(lid):
-    d = fetch(f"{FM}/api/data/leagues?id={lid}", 60, as_json=True) or {}
+    d, at, stale = FM_LEAGUES_SHELF.get(f"league:{lid}", lid)
+    d = d or {}
     tbl = ((d.get("table") or [{}])[0].get("data") or {})
     rows = ((tbl.get("table") or {}).get("all")) or []
     legend = tbl.get("legend") or []
@@ -739,7 +748,8 @@ def fm_league(lid):
                        "goals": r.get("scoresStr"), "gd": r.get("goalConDiff"), "pts": r.get("pts"), "color": r.get("qualColor"),
                        "logo": f"{FM_IMG}/logo/teamlogo/{r.get('id')}.png"} for r in rows],
             "legend": [{"title": x.get("title"), "color": x.get("color")} for x in legend],
-            "fixtures": [fm_fixture(x) for x in (d.get("fixtures") or {}).get("allMatches") or []], "fetched": int(time.time())}
+            "fixtures": [fm_fixture(x) for x in (d.get("fixtures") or {}).get("allMatches") or []], "fetched": int(at),
+            **({"stale": int(at)} if stale else {})}
 
 
 def fm_match(mid):
@@ -2380,11 +2390,13 @@ class Handler(SimpleHTTPRequestHandler):
     def wants_gzip(self):
         return "gzip" in (self.headers.get("Accept-Encoding") or "")
 
-    def send_json(self, obj, status=200, max_age=0):
+    def send_json(self, obj, status=200, max_age=0, headers=None):
         body = json.dumps(obj, separators=(",", ":")).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", f"max-age={max_age}")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         if len(body) > 1024 and self.wants_gzip():   # data travels four to eight times smaller
             body = gzip.compress(body, 1)   # the quickest setting: nearly the same size for a third of the work
             self.send_header("Content-Encoding", "gzip")
@@ -2404,6 +2416,24 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "max-age=86400")
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+    def send_picture(self, url):
+        """A picture's bytes with a week's cache life; 404 (kept a day) when there is none, 503 when its host failed."""
+        if not url:
+            return self.redirect("")
+        try:
+            kind, b = relay.image(url)
+        except ValueError:
+            return self.redirect("") if not relay.allowed(url) else self.temporary_miss()
+        except (OSError, urllib.error.URLError):
+            return self.temporary_miss()
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
 
     def temporary_miss(self):
         self.send_response(503)
@@ -2802,7 +2832,8 @@ class Handler(SimpleHTTPRequestHandler):
                 path = u.path[len("/api/kalshi/"):]
                 if not re.fullmatch(r"(events|markets|series)(/[A-Za-z0-9._-]+)?", path):
                     return self.send_json({"error": "not allowed"}, 400)
-                return self.send_json(fetch(KALSHI + path + ("?" + u.query if u.query else ""), 15, as_json=True))
+                data, at, stale = KALSHI_SHELF.get(path + ("?" + u.query if u.query else ""))
+                return self.send_json(data, max_age=30, headers={"X-FL-Stale": str(int(at))} if stale else None)
             if u.path.startswith("/api/bsb/"):   # baseball outside MLB StatsAPI (baseball.py)
                 try:
                     status, obj, age = baseball.handle(u.path[len("/api/bsb/"):], q)
@@ -2989,16 +3020,12 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/tm/search":
                 clubs, players = tm_search(q.get("q", ""))
                 return self.send_json({"clubs": clubs[:10], "players": players[:12]}, max_age=3600)
-            if u.path == "/api/img/player":
+            if u.path in ("/api/img/player", "/api/img/team"):   # the picture itself, from here (relay.py), not a redirect
                 try:
-                    return self.redirect(tm_photo(q.get("name", ""), q.get("club", "")))
+                    src = tm_photo(q.get("name", ""), q.get("club", "")) if u.path == "/api/img/player" else tm_crest(q.get("name", ""))
                 except (Cooling, urllib.error.HTTPError, urllib.error.URLError):
                     return self.temporary_miss()
-            if u.path == "/api/img/team":
-                try:
-                    return self.redirect(tm_crest(q.get("name", "")))
-                except (Cooling, urllib.error.HTTPError, urllib.error.URLError):
-                    return self.temporary_miss()
+                return self.send_picture(src)
             if u.path == "/api/tm/squad":
                 return self.send_json(tm_squad(q.get("team", "")), max_age=600)
             if u.path == "/api/tm/player":
@@ -3028,7 +3055,8 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/fm/league":
                 if not re.fullmatch(r"\d{1,7}", q.get("id", "")):
                     return self.send_json({"error": "id must be a FotMob league id"}, 400)
-                return self.send_json(fm_league(int(q["id"])))
+                lg = fm_league(int(q["id"]))
+                return self.send_json(lg, headers={"X-FL-Stale": str(lg["stale"])} if lg.get("stale") else None)
             if u.path == "/api/fm/leaguefixtures":
                 if not re.fullmatch(r"\d{1,7}", q.get("id", "")) or not re.fullmatch(r"(\d{4}(/\d{4})?)?", q.get("season", "")):
                     return self.send_json({"error": "need a FotMob league id and a season like 2024/2025"}, 400)
@@ -3058,7 +3086,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not re.fullmatch(r"\d{8}", q.get("date", "")):
                     return self.send_json({"error": "date must be YYYYMMDD"}, 400)
                 return self.send_json(fm_lineup(q["date"], q.get("home", ""), q.get("away", "")), max_age=300)
-        except Cooling as e:
+        except (Cooling, relay.Stale) as e:
             return self.send_json({"error": "busy", "detail": str(e)}, 503)
         except urllib.error.HTTPError as e:
             return self.send_json({"error": f"upstream {e.code}"}, 502)
@@ -3272,6 +3300,7 @@ def _memory_guard():
 
 if __name__ == "__main__":
     import atexit
+    relay.setup(cache_dir=CACHE_DIR, ua=UA)
     upstream.install()   # every read from ESPN, Sleeper, PrizePicks and the rest: logged, classified, retried (upstream.py)
     atexit.register(save_photos)
     linehist.setup(CACHE_DIR, al=odds._al, similar=similar)
