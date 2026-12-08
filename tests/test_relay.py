@@ -117,3 +117,45 @@ def test_pictures_only_from_allowed_hosts_and_never_svg(monkeypatch):
 def teardown_module(_):
     relay.setup(now=time.time)
     relay.D["spawn"] = None
+
+
+def test_a_provider_that_refuses_us_is_not_asked_again_for_half_an_hour():
+    """Live review 12:50 ET item 5: /api/fm/league kept answering 502 "upstream 401", one request after another.
+    A 401 or 403 is not a blip: the shelf rests, says why and for how long, and asks again only after that."""
+    calls = []
+
+    def fetch(u):
+        calls.append(u)
+        raise urllib.error.HTTPError("https://www.fotmob.com/api/data/leagues?id=127", 401, "Unauthorized", {}, io.BytesIO(b""))
+    sh = relay.Shelf("FotMob", ttl=60, keep=12 * 3600, fetch=fetch)
+    for _ in range(5):
+        try:
+            sh.get("league:127", 127)
+            assert False, "a refused request was served"
+        except relay.Refused as e:
+            assert 0 < e.wait <= relay.REFUSED_REST and "HTTP 401" in str(e)   # how long until we ask again
+        CLOCK["t"] += 60
+    assert len(calls) == 1                       # five callers over five minutes: one request to FotMob
+    CLOCK["t"] += relay.REFUSED_REST             # the rest is over: one more try
+    try:
+        sh.get("league:127", 127)
+    except relay.Refused:
+        pass
+    assert len(calls) == 2
+
+
+def test_a_refusal_after_a_good_copy_keeps_serving_that_copy_marked_stale():
+    state = {"ok": True}
+
+    def fetch(u):
+        if not state["ok"]:
+            raise urllib.error.HTTPError("https://www.fotmob.com/api/data/leagues?id=127", 403, "Forbidden", {}, io.BytesIO(b""))
+        return {"rows": 14}
+    sh = relay.Shelf("FotMob", ttl=60, keep=12 * 3600, fetch=fetch)
+    sh.get("league:127", 127)
+    state["ok"] = False
+    CLOCK["t"] += 120                            # the refresh behind the copy is refused
+    sh.get("league:127", 127)
+    CLOCK["t"] += 60
+    data, at, stale = sh.get("league:127", 127)
+    assert data == {"rows": 14} and stale

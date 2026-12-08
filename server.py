@@ -3087,6 +3087,9 @@ class Handler(SimpleHTTPRequestHandler):
                 if not re.fullmatch(r"\d{8}", q.get("date", "")):
                     return self.send_json({"error": "date must be YYYYMMDD"}, 400)
                 return self.send_json(fm_lineup(q["date"], q.get("home", ""), q.get("away", "")), max_age=300)
+        except relay.Refused as e:
+            # the source turned us away (an expired or missing key on its side): say so plainly, and when to ask again
+            return self.send_json({"error": "unavailable", "detail": str(e), "retryAfter": e.wait}, 503, headers={"Retry-After": str(e.wait)})
         except (Cooling, relay.Stale) as e:
             return self.send_json({"error": "busy", "detail": str(e)}, 503)
         except urllib.error.HTTPError as e:
