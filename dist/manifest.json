@@ -1,9 +1,5 @@
 {
-<<<<<<< HEAD
- "build": "c04a4f824b",
-=======
- "build": "9189eab434",
->>>>>>> origin/main
+ "build": "bcd147114b",
  "sources": {
   "index.html": "ccdcf25e2349dd71",
   "sw.js": "5fc71574bdbaf41c",
@@ -42,11 +38,7 @@
   "model/fight.js": "10fab3fc9367dd1b",
   "model/props.js": "fb9088181bd3c45a",
   "model/calibrate.js": "03b790b16ca07194",
-<<<<<<< HEAD
-  "soccer.js": "732f3ec2dcb8ccc0",
-=======
-  "soccer.js": "efdfe8bb72ffb2dc",
->>>>>>> origin/main
+  "soccer.js": "fd8981288f39f840",
   "predfilter.js": "c1936e29bb96ef0c",
   "slate.js": "3533853c74047c0c",
   "football.js": "dbea26d8573f1384",
@@ -124,17 +116,10 @@
   "boot.2ed89b88de.js.map",
   "core.ebba39a472.js",
   "core.ebba39a472.js.map",
-<<<<<<< HEAD
   "model.cd32789052.js",
   "model.cd32789052.js.map",
-  "soccer.f10f789704.js",
-  "soccer.f10f789704.js.map",
-=======
-  "model.99a39938d8.js",
-  "model.99a39938d8.js.map",
-  "soccer.a94633ca09.js",
-  "soccer.a94633ca09.js.map",
->>>>>>> origin/main
+  "soccer.16dd7dc8fe.js",
+  "soccer.16dd7dc8fe.js.map",
   "slate.89cd160ae9.js",
   "slate.89cd160ae9.js.map",
   "football.757dc15bc0.js",
@@ -175,13 +160,8 @@
  "brotli": [
   "boot.2ed89b88de.js.br",
   "core.ebba39a472.js.br",
-<<<<<<< HEAD
   "model.cd32789052.js.br",
-  "soccer.f10f789704.js.br",
-=======
-  "model.99a39938d8.js.br",
-  "soccer.a94633ca09.js.br",
->>>>>>> origin/main
+  "soccer.16dd7dc8fe.js.br",
   "slate.89cd160ae9.js.br",
   "football.757dc15bc0.js.br",
   "basketball.f1502b425c.js.br",
@@ -209,13 +189,8 @@
  "js": {
   "boot": "boot.2ed89b88de.js",
   "core": "core.ebba39a472.js",
-<<<<<<< HEAD
   "model": "model.cd32789052.js",
-  "soccer": "soccer.f10f789704.js",
-=======
-  "model": "model.99a39938d8.js",
-  "soccer": "soccer.a94633ca09.js",
->>>>>>> origin/main
+  "soccer": "soccer.16dd7dc8fe.js",
   "slate": "slate.89cd160ae9.js",
   "football": "football.757dc15bc0.js",
   "basketball": "basketball.f1502b425c.js",
@@ -251,15 +226,9 @@
    "files": 2
   },
   "app": {
-<<<<<<< HEAD
-   "jsRaw": 2501777,
-   "jsGz": 854046,
-   "jsBr": 728511,
-=======
-   "jsRaw": 2504573,
-   "jsGz": 855065,
-   "jsBr": 729449,
->>>>>>> origin/main
+   "jsRaw": 2505435,
+   "jsGz": 855392,
+   "jsBr": 729830,
    "files": 19
   },
   "css": {
