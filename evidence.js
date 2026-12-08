@@ -24,7 +24,8 @@
   const sec = (title, body, note = '') => body ? `<section class="ev-sec"><h4>${title}</h4>${note ? `<p class="lb">${note}</p>` : ''}${body}</section>` : '';
 
   /* one standard error either side of a hit chance, from the effective number of games behind it */
-  function propRange(p) { const n = Math.max(1, p.neff || p.n || 1), se = Math.sqrt(p.ours * (1 - p.ours) / n); return { lo: Math.max(.02, p.ours - se), hi: Math.min(.98, p.ours + se), n: p.n || 0 } }
+  function propRange(p) { if (Array.isArray(p.range) && p.range.length === 2) return { lo: p.range[0], hi: p.range[1], n: p.n || 0 };   // props model v2: its own interval
+    const n = Math.max(1, p.neff || p.n || 1), se = Math.sqrt(p.ours * (1 - p.ours) / n); return { lo: Math.max(.02, p.ours - se), hi: Math.min(.98, p.ours + se), n: p.n || 0 } }
   /* a match forecast blends our model with the market: the range is the span between the two */
   function matchRange(p, snap) { const k = p.m.pick, mine = snap?.model?.pH != null && k !== 'draw' ? (k === 'home' ? snap.model.pH : 1 - snap.model.pH) : null, xs = [p.ours, p.market, mine].filter(v => v != null); return xs.length > 1 ? { lo: Math.min(...xs), hi: Math.max(...xs), model: mine } : null }
 
