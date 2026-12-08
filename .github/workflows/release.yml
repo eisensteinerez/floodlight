@@ -1,0 +1,59 @@
+# Every merge to main becomes a version: tag v1.<n>, a CHANGELOG.md entry, version.json (the footer badge and /healthz)
+# and a GitHub Release listing the pull requests. The work is in tools/release.py; going back is scripts/rollback.sh.
+# The first run also tags the baseline v1.0 (main before versioning, .github/release-baseline).
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main          # the newest main, so a run that waited its turn releases everything merged since
+          fetch-depth: 0
+      - name: Make the release commit and tag
+        id: rel
+        run: |
+          git fetch -q --tags --force
+          out=$(python3 tools/release.py)
+          echo "$out"
+          v=$(echo "$out" | tail -1)
+          if [[ "$v" =~ ^v1\.[0-9]+$ ]]; then echo "version=$v" >> "$GITHUB_OUTPUT"; fi
+      - name: Push the tag (and the baseline v1.0)
+        run: |
+          git push origin "refs/tags/v1.0" 2>/dev/null || true
+          if [ -n "${{ steps.rel.outputs.version }}" ]; then
+            # main moved on while this ran: the next run (started by that merge) releases both
+            git push --atomic origin HEAD:main "refs/tags/${{ steps.rel.outputs.version }}" || { echo "::warning::main moved on; the next run releases this too"; exit 0; }
+            echo "pushed=1" >> "$GITHUB_ENV"
+          fi
+      - name: GitHub Release
+        if: env.pushed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.rel.outputs.version }}"
+          gh release create "$v" --title "Floodlight $v" --notes-file .git/RELEASE_NOTES.md --verify-tag
+      - name: Baseline release v1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0 >/dev/null 2>&1 || gh release create v1.0 --title "Floodlight v1.0 (baseline)" --verify-tag \
+            --notes "The known-good baseline: main as it was on 8 December 2026 before versioning started (PRs up to #96). Go back to it with scripts/rollback.sh v1.0."
+      - name: Keep the pick record safe through the release deploy
+        if: env.pushed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # the release commit starts one more Render deploy; pushes made with this token start no workflows, so the
+        # record hand-off (grade-site.yml) is started here
+        run: gh workflow run grade-site.yml --ref main || echo "::warning::could not start Grade site picks"
