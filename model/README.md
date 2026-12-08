@@ -48,11 +48,12 @@ Every model has a `VERSION`, saved with each locked pick (`modelInfo.model_versi
 | File | Version | Server equivalent |
 |---|---|---|
 | `base.js` | `base-1` | |
+| `blend.js` | `blend-1` (the combination step; each result carries `blend: 'fitted'` or `'default'`) | `blend.py` |
 | `calibrate.js` | `cal-1` (added to a pick's version as `+cal-1` when a fitted map moved its chance) | `calibration.py` |
 | `props.js` | `props-meter-1` (`judge`); `props-meter-2` (`judge2`, behind `fl.flag.propsV2`) | |
-| `soccer.js` | `soccer-page-1` | `soccer-server-1` (`forecaster.MODEL_VERSION`) |
-| `football.js` | `football-page-1` | `football-server-1` |
-| `basketball.js` | `basketball-page-1` | `basketball-server-1` (Discord requests only) |
+| `soccer.js` | `soccer-page-1`; `soccer-page-2` behind `fl.flag.modelV2` | `soccer-server-1` (`forecaster.MODEL_VERSION`) |
+| `football.js` | `football-page-1`; `football-page-2` behind `fl.flag.modelV2` | `football-server-1` |
+| `basketball.js` | `basketball-page-1`; `basketball-page-2` behind `fl.flag.modelV2` | `basketball-server-1` (Discord requests only) |
 | `baseball.js` | `baseball-page-1` | |
 | `hockey.js` | `hockey-page-1` | |
 | `tennis.js` | `tennis-page-1` | |
@@ -248,6 +249,31 @@ Kalshi, the books' chance and total.
 
 Confidence words outside the model files (for example tennis uses `PFX.confOf` in `predfilter.js`) are labels, not
 model inputs.
+
+## Game models v2 and the combination step (Prompt 8)
+
+**Combination step (`blend.js`, `blend.py`).** Every game model ends by combining its own chance with the market's
+(and ESPN's where the page has it). The old hand-set weights stay the default. A fitted logistic stack on
+`logit(model)`, `logit(market)`, `logit(espn)` replaces them for a league and input set only when it beat the hand-set
+weights on the newer 40% of graded games (lower log loss, Brier no worse), from at least 150 training games.
+
+| | |
+|---|---|
+| Fitting | `node tools/fit_stack.mjs --record record.json [--write]` (`--synthetic` to exercise the code) |
+| Saved in | `model/params/stack.json`: shipped empty, so every pick uses the hand-set weights (`blend: 'default'`) |
+| Why empty | `record.json` holds 58 graded game picks and none saved the model-alone chance and the market separately before Prompt 6, so there is nothing to fit or test yet (`reports/game-models-v2.md`) |
+| Gap tag | the verdict card shows `Model X% · Market Y% · Gap ±Z`; a "Model vs market" or "In line with the market" tag appears only when a gap threshold was confirmed on held-out picks (`stack.json gap`), so none shows today |
+
+**Sport changes, all behind `fl.flag.modelV2`** (`localStorage['fl.flag.modelV2'] = '1'` or `?modelV2=1`). With the
+flag off every published number is unchanged (`tests/ui_dec8/p6_model`, `p3_parity`).
+
+| Sport | v2 change | Why it waits |
+|---|---|---|
+| Soccer | Dixon-Coles low-score correction (rho −0.08) in the page model, as the server already does | needs graded page picks with the model-alone chance |
+| Basketball | poll prior shrinks with games played, `k / (k + gp)`, k = 8 | same |
+| Football | injuries by position and status (QB 6 NFL, 6.5 college, 5.5 UFL; out 1, doubtful .75, questionable .15; injured reserve only from news in the last 21 days; capped at QB + 4, at least 8), the league's own scoring average from the table | same |
+
+Each v2 change is switched on for everyone only after the backtest shows it beats v1 on held-out games.
 
 ## Calibration layer (`calibrate.js`, `calibration.py`)
 

@@ -14,7 +14,8 @@
   'use strict';
   const M = root.flModel || (root.flModel = {});
   const base = M.base || (typeof require === 'function' ? require('./base.js') : null);
-  const VERSION = 'soccer-page-1';
+  const blend = M.blend || (typeof require === 'function' ? require('./blend.js') : null);
+  const VERSION = 'soccer-page-1', VERSION2 = 'soccer-page-2';
   const C = {
     SHRINK: 4,            // games of "league average" mixed into each team's numbers
     HOME_EDGE: 1.10, AWAY_EDGE: 0.92,
@@ -27,6 +28,14 @@
     STRONG: .6, LEAN: .45,
     DC_RHO: -0.08         // the prediction panel's scoreline grid and What if: low scores a little more linked than plain Poisson (Dixon-Coles)
   };
+  // Dixon and Coles (1997): low scores are a little more linked than two independent Poissons; rho < 0 adds 0-0 and 1-1
+  // and takes from 1-0 and 0-1. The same factors as forecaster.py dc_grid (tests/test_game_models.py checks they agree).
+  const tau = (i, j, lh, la, rho) => !i && !j ? 1 - lh * la * rho : !i && j === 1 ? 1 + lh * rho : i === 1 && !j ? 1 + la * rho : i === 1 && j === 1 ? 1 - rho : 1;
+  function dcGrid(lh, la, rho = C.DC_RHO, n = C.GRID) {
+    const pois = base.poisPmf; let h = 0, d = 0, a = 0, o25 = 0, btts = 0; const cells = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const p = pois(i, lh) * pois(j, la) * tau(i, j, lh, la, rho); cells.push([i, j, p]); if (i > j) h += p; else if (i === j) d += p; else a += p; if (i + j > 2) o25 += p; if (i && j) btts += p }
+    const t = h + d + a; return { home: h / t, draw: d / t, away: a / t, o25: o25 / t, btts: btts / t, cells: cells.map(([i, j, p]) => [i, j, p / t]) };
+  }
   const formPts = f => { const r = (f || '').slice(-5).split('').filter(c => 'WDL'.includes(c)); return r.length ? r.reduce((a, c) => a + (c === 'W' ? 3 : c === 'D' ? 1 : 0), 0) / (r.length * 3) : null };
   function model(x) {
     const { H, A, rows = [], sH, sA } = x, pois = base.poisPmf;
@@ -43,19 +52,27 @@
     } else { lh *= 1 - Math.min(outH, C.OUT_MAX) * C.OUT_EACH; la *= 1 - Math.min(outA, C.OUT_MAX) * C.OUT_EACH }
     lh = Math.max(C.GOALS_MIN, Math.min(lh, C.GOALS_MAX)); la = Math.max(C.GOALS_MIN, Math.min(la, C.GOALS_MAX));
     let ph = 0, pd = 0, pa = 0, o25 = 0, btts = 0; const scores = [];
-    for (let i = 0; i <= C.GRID; i++) for (let j = 0; j <= C.GRID; j++) { const p = pois(i, lh) * pois(j, la); if (i > j) ph += p; else if (i === j) pd += p; else pa += p; if (i + j > 2) o25 += p; if (i && j) btts += p; scores.push([i, j, p]) }
+    // v2 (fl.flag.modelV2): the Dixon-Coles low-score correction in the main grid, the same rho as the server's
+    // forecaster.py (which the graded forecasts use), so page and server agree on draws and 0-0s
+    const rho = x.v2 ? C.DC_RHO : 0;
+    for (let i = 0; i <= C.GRID; i++) for (let j = 0; j <= C.GRID; j++) { const p = pois(i, lh) * pois(j, la) * (rho ? tau(i, j, lh, la, rho) : 1); if (i > j) ph += p; else if (i === j) pd += p; else pa += p; if (i + j > 2) o25 += p; if (i && j) btts += p; scores.push([i, j, p]) }
     const tot = ph + pd + pa; ph /= tot; pd /= tot; pa /= tot;
     scores.sort((a, b) => b[2] - a[2]);
     const mdl = { home: ph, draw: pd, away: pa };
     const ml = x.ml;
     let market = null;
     if (ml?.home && ml?.away) { const d = ml.draw?.p ?? Math.max(0, 1 - ml.home.p - ml.away.p); const s = ml.home.p + d + ml.away.p; market = { home: ml.home.p / s, draw: d / s, away: ml.away.p / s } }
-    const w = C.MARKET_W, v = C.MODEL_W, final = market ? { home: w * market.home + v * ph, draw: w * market.draw + v * pd, away: w * market.away + v * pa } : mdl;
+    const w = C.MARKET_W, v = C.MODEL_W, hand = market ? { home: w * market.home + v * ph, draw: w * market.draw + v * pd, away: w * market.away + v * pa } : null;
+    // the combination step (model/blend.js): a stack fitted per outcome when one beat these weights on held-out picks,
+    // otherwise the hand-set 60/40 above, unchanged
+    let final = mdl, how = 'model';
+    if (market) { const st = ['home', 'draw', 'away'].map(o => blend.stack('soccer:' + o, { model: mdl[o], market: market[o] }, () => hand[o]));
+      if (st.every(s => s.blend === 'fitted')) { const t = st.reduce((a, s) => a + s.p, 0); final = { home: st[0].p / t, draw: st[1].p / t, away: st[2].p / t }; how = 'fitted' } else { final = hand; how = 'default' } }
     const pick = ['home', 'draw', 'away'].reduce((a, b) => final[b] > final[a] ? b : a);
     const top = final[pick], conf = top >= C.STRONG ? 'Strong' : top >= C.LEAN ? 'Lean' : 'Toss-up';
     // most likely score that agrees with the pick
     const score = scores.find(([i, j]) => pick === 'home' ? i > j : pick === 'away' ? j > i : i === j) || scores[0];
-    return { lh, la, model: mdl, market, final, pick, top, conf, score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, mu, version: VERSION };
+    return { lh, la, model: mdl, market, final, pick, top, conf, blend: how, v2: !!x.v2, split: blend.split(mdl[pick], market ? market[pick] : null, top), score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, mu, version: x.v2 ? VERSION2 : VERSION };
   }
   // What if: slide either attack up or down and the chances, the likely score and the goal markets follow
   function whatIf(lh, la){
@@ -66,7 +83,7 @@
       if (i > j) h += p; else if (i === j) d += p; else a += p; if (i + j > 2) o25 += p; if (i && j) btts += p; if (p > best[2]) best = [i, j, p] }
     const t = h + d + a; return { home: h / t, draw: d / t, away: a / t, o25: o25 / t, btts: btts / t, score: best };
   }
-  const api = { VERSION, C, formPts, model, whatIf };
+  const api = { VERSION, VERSION2, C, formPts, model, whatIf, dcGrid, tau };
   M.soccer = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

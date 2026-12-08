@@ -9,6 +9,7 @@
   'use strict';
   const M0 = root.flModel || (root.flModel = {});
   const base = M0.base || (typeof require === 'function' ? require('./base.js') : null);
+  const blend = M0.blend || (typeof require === 'function' ? require('./blend.js') : null);
   const VERSION = 'hockey-page-1';
   const C = { K: 10, MU_MIN_GP: 20, GOALS_MIN: .8, GOALS_MAX: 6, GRID: 11, OT_HOME: .52, MARKET_W: .65, MODEL_W: .35, TOTAL_MARKET_W: .6, TOTAL_MODEL_W: .4,
     STRONG: .65, LEAN: .565 };
@@ -29,7 +30,8 @@
     let lh = mu * att(H) * def(A) * hia, la = mu * att(A) * def(H) / hia;
     lh = Math.max(C.GOALS_MIN, Math.min(lh, C.GOALS_MAX)); la = Math.max(C.GOALS_MIN, Math.min(la, C.GOALS_MAX));
     const G0 = grid(lh, la), pModel = G0.pH, tModel = lh + la;
-    const pH = M.pH != null ? C.MARKET_W * M.pH + C.MODEL_W * pModel : pModel;
+    // the combination step (model/blend.js): a fitted stack if one won on held-out games, else 65/35 as before
+    const st = M.pH != null ? blend.stack(l.key || 'hockey', { model: pModel, market: M.pH }, () => C.MARKET_W * M.pH + C.MODEL_W * pModel) : { p: pModel, blend: 'model' }, pH = st.p;
     const total = M.total != null ? C.TOTAL_MARKET_W * M.total + C.TOTAL_MODEL_W * tModel : tModel;
     // bend the goal expectations until the grid agrees with the blended chance and total
     let lo = .3, hi = 3; for (let i = 0; i < 30; i++) { const k = (lo + hi) / 2, s = total / (lh * k + la / k); if (grid(lh * k * s, la / k * s).pH < pH) lo = k; else hi = k }
@@ -38,7 +40,8 @@
     const win = G.scores.find(([i, j]) => pick === 'home' ? i > j : j > i) || G.scores[0];
     const line = Math.round(total * 2) / 2 % 1 ? Math.round(total * 2) / 2 : Math.floor(total) + .5;
     const over = Object.entries(G.tot).reduce((s, [g, p]) => s + (+g > line ? p : 0), 0);
-    return { pH, pModel, market: M.pH, lh: fh, la: fa, total, tModel, reg: G.reg, ot: G.reg.draw, pl: { home: G.plH, away: G.plA }, ou: { line, over }, pick, top, conf,
+    const side = v => v == null ? null : pick === 'home' ? v : 1 - v;
+    return { pH, pModel, market: M.pH, blend: st.blend, split: blend.split(side(pModel), side(M.pH), top), lh: fh, la: fa, total, tModel, reg: G.reg, ot: G.reg.draw, pl: { home: G.plH, away: G.plA }, ou: { line, over }, pick, top, conf,
       score: [win[0], win[1]], likely: G.scores.slice(0, 4), mu, hia, version: VERSION };
   }
   const api = { VERSION, C, grid, model };

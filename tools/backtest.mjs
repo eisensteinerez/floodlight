@@ -91,7 +91,7 @@ export function propsRun({ props, logs, sport = 'nba', market = 'points', from =
 }
 
 /* ---------- game winner (basketball page model) ---------- */
-export function gamesRun({ games, sport = 'nba', from = null }) {
+export function gamesRun({ games, sport = 'nba', from = null, keep = false, model = null }) {
   const LG = bbLeagues(), l = LG[sport];
   if (!l) throw new Error(`no league numbers for ${sport} in basketball.js`);
   const list = entries(games).filter(g => (g.lg || sport) === sport && g.hs != null && g.as != null && g.hs !== g.as).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -108,7 +108,7 @@ export function gamesRun({ games, sport = 'nba', from = null }) {
       const H = row(g.home), A = row(g.away);
       if (!H || !A) { skipped.noHistory++; continue }
       const rows_ = Object.values(T).filter(t => t.gp).map(t => ({ gp: t.gp, ppg: t.pf / t.gp, oppg: t.pa / t.gp }));
-      const P = BB.model({ H, A, M: { pH: null, spread: null, total: null }, l, neutral: !!g.neutral, rows: rows_, espnP: null });
+      const P = (model || BB.model)({ H, A, M: { pH: null, spread: null, total: null }, l, neutral: !!g.neutral, rows: rows_, espnP: null, rankH: g.rankH, rankA: g.rankA, restH: g.restH, restA: g.restA });
       const y = g.hs > g.as ? 1 : 0, mkt = typeof g.market === 'number' ? g.market : null;
       // the model's side: bet home when it says over 50%, else away (priced at the stored price for that side)
       const pick = P.pModel >= .5 ? 'home' : 'away', dec = decOf(pick === 'home' ? g.priceHome : g.priceAway);
@@ -117,8 +117,10 @@ export function gamesRun({ games, sport = 'nba', from = null }) {
     }
     for (const g of todays) { add(g.home, g.hs, g.as); add(g.away, g.as, g.hs); home.add(g.hs > g.as ? 1 : 0); if (typeof g.market === 'number') fav.add(g.market >= .5 ? (g.hs > g.as ? 1 : 0) : (g.hs > g.as ? 0 : 1)) }
   }
-  return finish(rows, { kind: 'games', sport, market: 'moneyline', from, picks: list.length, skipped, model: BB.VERSION, side: true,
+  const out = finish(rows, { kind: 'games', sport, market: 'moneyline', from, picks: list.length, skipped, model: BB.VERSION, side: true,
     data: 'game results (date, teams, score) with the opening and closing no-vig home chance and the stored prices' });
+  if (keep) Object.defineProperty(out, 'rows', { value: rows.map((r, i) => ({ ...r, i })), enumerable: false });
+  return out;
 }
 
 /* ---------- stored chances (the ledgers as graded) ---------- */
