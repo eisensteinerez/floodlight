@@ -141,7 +141,8 @@
     const hot = L.picks ? (cmp ? window.flEdge.players(L.picks).sort((a, b) => Math.abs(b.heat - 50) - Math.abs(a.heat - 50)).slice(0, 9) : hotList(6)) : null;
     box.innerHTML = `<div class="sec-h"><h2>${cmp ? 'Add a player to Compare' : 'Start with tonight’s hottest'}</h2>${hot?.length ? `<span class="lb">${cmp ? 'Drag a card onto a slot, or select it to fill the next empty one' : 'Players with a line posted today'}</span>` : ''}</div>` +
       (hot == null ? (window.flSkel?.within('lab:start', drawStart) ? `<div class="g3" role="status"><span class="sr-only">Reading today’s player lines</span>${'<div class="skl lab-card-skl" aria-hidden="true"></div>'.repeat(6)}</div>`
-          : `<div class="card emp">${ic('lab', 28)}<b>No hot reads yet today</b><p>Check back after lines post. Until then, search any player above, or open Prop Explorer for every line it has.</p><button type="button" class="bt" data-labtool="props">Open Prop Explorer</button></div>`)
+          // the lines haven't answered (not "none today"): say so, with Try again, never an empty day that isn't one
+          : `<div class="card emp" role="status">${ic('lab', 28)}<b>Today’s lines are taking longer than expected</b><p>The source may be busy. You can still search any player above, or open Prop Explorer.</p><div class="cx-row"><button type="button" class="bt" data-labretry>Try again</button><button type="button" class="bt ghost" data-labtool="props">Open Prop Explorer</button></div></div>`)
         : hot.length ? `<div class="g3">${hot.map(p => `<button type="button" class="card hit lab-starter" data-labopen="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" draggable="true" data-cmpdrag="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${face(p.photo, p.name, 'avx av-lg')}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(SPORT_NAME[p.sport] || '')].filter(Boolean).join(' · ')}</small><small>${esc(p.text)}</small></span>${window.flHeat.badge(p.heat)}</button>`).join('')}</div>`
         : `<div class="card emp">${ic('lab', 28)}<b>${L.denied ? 'The Lab is switched off for your account' : 'No open line reads hot right now'}</b><p>${L.denied ? 'Ask your admin to switch it on.' : `A line is hot when the player cleared it 7 of the last 10 and 3 of the last 5 times, with 8 or more games. ${L.picks.length ? `None of the ${L.picks.length} open lines meets that yet. Prop Explorer lists them all with the same hit rates and a Hot filter.` : 'No player lines are open yet.'}`}</p>${!L.denied && L.picks.length ? '<button type="button" class="bt" data-labtool="props">Open Prop Explorer</button>' : ''}</div>`);
   }
@@ -415,6 +416,7 @@
   document.addEventListener('click', ev => {
     const pg = $('pg-lab'); if (!pg || pg.hidden) return;
     const t = ev.target;
+    if (t.closest('[data-labretry]')) { window.flSkel?.restart('lab:start'); L.loadingPicks = false; loadPicks(); return drawStart() }
     if (L.hits && !t.closest('.lab-bar')) closeHits();
     if (!pg.contains(t)) return;
     const hit = t.closest('[data-labhit]'); if (hit) return choose(flat()[+hit.dataset.labhit]);

@@ -202,7 +202,7 @@
     const items = (hit, chance, grade, who) => `<ol class="obd-explain">
         <li><b>Hit rate</b><span>${hit} Check last 5, 20 and the season too; one hot week is not a trend.</span></li>
         <li><b>Floodlight chance and supported edge</b><span>${chance} Supported edge starts from the raw gap, then takes off points for a small sample, injuries, lineup doubts and missing data. Open “See the evidence” on any card for the steps.</span></li>
-        <li><b>Evidence grade</b><span>${grade} A to D: how much solid data sits behind the number. A strong edge on D evidence is a guess.</span></li>
+        <li><b>Evidence quality</b><span>${grade} A to D: how much solid data sits behind the number. A strong edge on D evidence is a guess.</span></li>
         <li><b>Follow</b><span>The ☆ on ${who} puts new lines on Home and in your alerts.</span></li>
         <li><b>Save to a board</b><span>Boards keep lines you're researching, like “Tonight's NBA”. They tell you when a line moves or a game starts.</span></li>
         <li><b>Add to a Prediction Card</b><span>Group picks, see the combined chance, and get a warning when two picks depend on each other.</span></li></ol>`;

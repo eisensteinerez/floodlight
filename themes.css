@@ -1248,3 +1248,12 @@ a.kit-chip{text-decoration:none}
 .kit-cal-t.is-over{border-left-color:var(--k-miss)}.kit-cal-t.is-ok{border-left-color:var(--k-hit)}
 .kit-cal-t.is-over b,.kit-cal-t.is-under b,.kit-cal-t.is-ok b{font-size:var(--k-fs-lg)}
 @media (forced-colors:active){.kit-rel-svg .rel-c{fill:CanvasText;stroke:Canvas}.kit-rel-svg .rel-dot.few .rel-c{fill:none;stroke:CanvasText}.kit-rel-svg .rel-dot:focus-visible .rel-c{stroke:Highlight}.kit-rel-svg .rel-stem{stroke:CanvasText}}
+
+/* Touch targets (Prompt 12). On a touch screen, or any screen 820 px wide or less, every chip, tab, small button,
+   small select and sort header is at least 44 px tall. The look is unchanged above that width with a mouse. */
+@media (pointer:coarse),(max-width:820px){
+  html:root .kit-chip,html:root .cx.sm,html:root .tbs,html:root .hub-chip,html:root .dtoggle,html:root .datebar .dtoggle,html:root .bt.sm,
+  html:root select.inp.sm,html:root .pd-evbar .lk,html:root[data-theme] .px-t.kit-table thead th button,html:root .kit-table th button{min-height:44px}
+  html:root .tbs,html:root .hub-chip,html:root .dtoggle{height:auto}
+  html:root[data-theme] .px-t.kit-table thead th button{min-width:44px}html:root[data-theme] .px-t.kit-table thead th.r button{justify-content:flex-end}
+}

@@ -2,6 +2,32 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.22 · 8 December 2026
+
+Screen readers now hear where they land after every page change, and focus starts at the new page's heading. Day pills,
+game cards and the search box have names that match what is on screen; chips and small buttons are 44 px on phones;
+the sports row and day strip work with the arrow keys; phone panels close when pulled down by their header.
+Trust and data and the Lab no longer wait for ever when a source is silent: after 12 seconds they say so, with Try again.
+
+Pull requests: [#120](https://github.com/eisensteinerez/floodlight/pull/120)
+
+Before: [a11y-lab-trends-slow-1280-before.png](docs/releases/v1.22/a11y-lab-trends-slow-1280-before.png), [a11y-prop-explorer-390-before.png](docs/releases/v1.22/a11y-prop-explorer-390-before.png), [a11y-research-panel-390-before.png](docs/releases/v1.22/a11y-research-panel-390-before.png), [a11y-route-focus-1280-before.png](docs/releases/v1.22/a11y-route-focus-1280-before.png), [a11y-trust-slow-1280-before.png](docs/releases/v1.22/a11y-trust-slow-1280-before.png)
+
+After: [a11y-lab-trends-slow-1280-after.png](docs/releases/v1.22/a11y-lab-trends-slow-1280-after.png), [a11y-prop-explorer-390-after.png](docs/releases/v1.22/a11y-prop-explorer-390-after.png), [a11y-research-panel-390-after.png](docs/releases/v1.22/a11y-research-panel-390-after.png), [a11y-route-focus-1280-after.png](docs/releases/v1.22/a11y-route-focus-1280-after.png), [a11y-trust-slow-1280-after.png](docs/releases/v1.22/a11y-trust-slow-1280-after.png)
+
+## v1.21 · 8 December 2026
+
+Two pinned browser tests (p3_parity, p6_model) now pin the game models with the v2 switch-on and the fitted blends turned off inside the test.
+They went red after PR 115 switched on the soccer low-score correction; the switch-on itself is checked by its own tests.
+
+Pull requests: [#124](https://github.com/eisensteinerez/floodlight/pull/124)
+
+## v1.20 · 8 December 2026
+
+After a player page, the sports row (Soccer, Football, Basketball and the rest) is back and clickable. Before, a player left open behind Home kept the row hidden until you reloaded.
+
+Pull requests: [#122](https://github.com/eisensteinerez/floodlight/pull/122)
+
 ## v1.19 · 8 December 2026
 
 The first visit no longer opens on a blank screen. The Floodlight logo, a skeleton header and skeleton cards appear right away (about 0.2 s on a slow phone connection, down from 2.5 s), and the app replaces them once it is ready. If that takes longer than 12 seconds, the screen says so and offers Try again.
