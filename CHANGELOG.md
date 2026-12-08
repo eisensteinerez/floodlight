@@ -2,6 +2,33 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.1 · 8 December 2026
+
+The track record's 71% vs 63% gap is all player props (one evening of 75 props said 71%, won 57%); game picks were on target.
+A calibration layer is ready but stays off: on the real picks, nothing it tried beat the raw chances.
+NFL and college game picks now save the market's chance, so they will count in units and ROI.
+
+Design system v2: one set of tokens (type scale, 4 px spacing, nested corners, depth, motion, tabular figures, hit and miss colours checked for colour blindness and contrast in all six themes).
+One kit for every research screen: card, chip, hit-rate chip and strip, stat bar, game-log chart with a line slider and a table view, table, skeleton, and one empty / slow / failed state.
+New admin-only #/styleguide shows every token and component in any theme. No page changes yet; the hero screens adopt the kit in the next PRs.
+
+On wide screens, the Soccer page no longer collapses when one league's scores are late: the games stay in their own
+column and the "scores delayed" line sits across the top.
+
+The site now always opens on the newest version, even when the server is slow to wake up. If an update lands while
+it is open, a small "New version ready" notice offers a Refresh.
+
+Every update now has a version number, shown at the bottom of the page (for example "FloodLight v1.1 · Dec 8"), and
+any earlier version can be brought back with one command. The page footer with the plans and policy links shows again.
+
+Also: Design Step 0: benchmark and gap list.
+
+Pull requests: [#97](https://github.com/eisensteinerez/floodlight/pull/97), [#98](https://github.com/eisensteinerez/floodlight/pull/98), [#100](https://github.com/eisensteinerez/floodlight/pull/100), [#99](https://github.com/eisensteinerez/floodlight/pull/99), [#101](https://github.com/eisensteinerez/floodlight/pull/101), [#102](https://github.com/eisensteinerez/floodlight/pull/102)
+
+Before: [soccer-wide-before-1512.png](docs/releases/v1.1/soccer-wide-before-1512.png)
+
+After: [soccer-wide-after-1512.png](docs/releases/v1.1/soccer-wide-after-1512.png), [soccer-wide-after-390.png](docs/releases/v1.1/soccer-wide-after-390.png), [styleguide-after-1280.png](docs/releases/v1.1/styleguide-after-1280.png), [styleguide-after-390.png](docs/releases/v1.1/styleguide-after-390.png)
+
 ## v1.0 · 8 December 2026
 
 The known-good baseline: the site as it was on the morning of 8 December 2026, before versioning started (pull
