@@ -3445,7 +3445,7 @@ function predict(e){
   const sH = lineupStrength(e, 'home'), sA = lineupStrength(e, 'away');
   // the math is in model/soccer.js; this reads the page and passes the inputs
   // recent results already hold the last five, so form isn't counted a second time on top of them
-  const M = flModel.soccer.model({ H, A, rows, formH: strength ? null : e.home.form, formA: strength ? null : e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml, v2: flModel.blend.flagV2() });
+  const M = flModel.soccer.model({ H, A, rows, formH: strength ? null : e.home.form, formA: strength ? null : e.away.form, outH, outA, sH, sA, ml: S.odds.get(e.id)?.ml, v2: flModel.blend.flagV2('soccerDC') });
   const lineup = sH && sA ? { type: e.fm?.type, rH: sH.r, rA: sA.r, missH: sH.missing, missA: sA.missing } : e.fm?.type ? { type: e.fm.type } : null;
   return { ready: !reason, reason, H, A, ...M, outH, outA, lineup, tableFrom, tableName: tableFrom ? LG[tableFrom]?.name || tableFrom : null, strength, lowConf: !!strength };
 }
