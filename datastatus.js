@@ -33,7 +33,7 @@
           <label class="fl-f">Shown<input class="inp" name="before" maxlength="80" autocomplete="off"></label><label class="fl-f">Correct<input class="inp" name="after" maxlength="80" autocomplete="off"></label>
           <label class="fl-f">Affected<input class="inp" name="affected" maxlength="200" autocomplete="off" placeholder="For example: 4 predictions"></label>
           <button class="bt" type="submit">Publish the correction</button><p class="lb" role="alert" data-dsmsg></p></form>` });
-  const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))));
+  const get = u => flCore.fetchJSON(u, { message: s => String(s) });
 
   async function load() {
     const [h, c, t] = await Promise.allSettled([get('/api/health'), get('/api/corrections'), get('/api/trust')]);

@@ -22,7 +22,7 @@
   const SPORTS = [['nba', 'NBA', 'basketball'], ['wnba', 'WNBA', 'basketball'], ['nfl', 'NFL', 'football'], ['nhl', 'NHL', 'hockey'], ['mlb', 'MLB', 'baseball'], ['soccer', 'Soccer', 'soccer']];
   const NAME = Object.fromEntries(SPORTS.map(s => [s[0], s[1]]));
   const WINDOWS = [[5, 'Last 5'], [10, 'Last 10'], [20, 'Last 20'], [0, 'This season']];
-  const get = url => fetch(url, { credentials: 'same-origin' }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'It did not load.'); return d });
+  const get = url => flCore.fetchJSON(url, { lenient: true, message: (s, d) => d.error || 'It did not load.' });
   const median = xs => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 };
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   const p2 = n => String(n).padStart(2, '0');

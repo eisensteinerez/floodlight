@@ -81,8 +81,7 @@
   document.addEventListener('fl:recent', () => { if (root.classList.contains('hub-on') && !sec.contains(document.activeElement)) paint() });
 
   const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
-  const j = url => timeout(fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }), 9000);
+  const j = url => flCore.fetchJSON(url, { timeout: 9000, message: s => String(s) });
   const hex = c => c && /^[0-9a-f]{6}$/i.test(c) ? '#' + c : null;
   const ml = o => { const n = parseFloat(o); if (!isFinite(n) || !n) return null; return n < 0 ? -n / (-n + 100) : 100 / (n + 100) };
 

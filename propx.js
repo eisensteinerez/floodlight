@@ -340,7 +340,7 @@
   function loadMoves(p) {
     if (!can('line_history')) return;
     const q = new URLSearchParams({ sport: p.sport, player: p.name, k: p.k, start: p.start ? Math.round(+p.start / 1000) : '' }), q2 = new URLSearchParams({ sport: p.sport, player: p.name, k: p.k });
-    const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))));
+    const get = u => flCore.fetchJSON(u, { message: s => String(s) });
     get('/api/props/moves?' + q).then(d => { R.moves = d.props || [] }, () => { R.moves = [] }).finally(() => R.p === p && redrawPanel());
     get('/api/props/moves?' + q2).then(d => { R.prior = (d.props || []).filter(x => !p.start || Math.abs(x.start * 1000 - +p.start) > 6 * 3600e3) }, () => { R.prior = [] }).finally(() => R.p === p && redrawPanel());
   }

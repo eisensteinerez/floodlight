@@ -23,7 +23,7 @@
     const seen = new Map(); for (const e of events || []) { const key = iso(new Date(e.date)); seen.set(key, (seen.get(key) || 0) + 1) }
     for (const [key, n] of seen) b.set(key, n);
   }
-  const get = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json() });
+  const get = url => flCore.fetchJSON(url, { message: s => String(s) });
   function ensure(sport, scope, days) {
     const k = sport + '|' + (scope || ''); if (Date.now() - (asked.get(k) || 0) < 600000 || !days.length) return k;
     asked.set(k, Date.now());

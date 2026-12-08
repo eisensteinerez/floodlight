@@ -73,10 +73,8 @@
 
   /* ---------- scoreboards ---------- */
   const etDay = d => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).replace(/-/g, '') } catch { return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}` } };
-  const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
-  const getJ = (url, ms = 10000) => timeout(fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }), ms);
-  const api = (url, body) => fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' })
-    .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || `Request failed (${r.status})`); e.status = r.status; throw e } return d });
+  const getJ = (url, ms = 10000) => flCore.fetchJSON(url, { timeout: ms, message: s => String(s) });
+  const api = (url, body) => flCore.fetchJSON(url, body ? { body, lenient: true, message: (s, d) => d.error || `Request failed (${s})` } : { cache: 'no-store', lenient: true, message: (s, d) => d.error || `Request failed (${s})` });
   const mlP = o => { const n = parseFloat(o); if (!isFinite(n) || !n) return null; return n < 0 ? -n / (-n + 100) : 100 / (n + 100) };
   const hex = c => c && /^[0-9a-f]{6}$/i.test(c) ? '#' + c : '';
 

@@ -10,8 +10,7 @@
   const cache = new Map();   // sport -> { at, promise, data }
   const TTL = 5 * 60000;
   // flBoardFetch: a page that reaches the server another way (the Lab opened inside Discord sends its pass) reads through it
-  const get = (url, ms = 25000) => window.flBoardFetch ? window.flBoardFetch(url, ms) : Promise.race([fetch(url, { credentials: 'same-origin' }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || String(r.status)); e.status = r.status; throw e } return d }),
-    new Promise((_, no) => setTimeout(() => no(new Error('It took too long to answer.')), ms))]);
+  const get = (url, ms = 25000) => window.flBoardFetch ? window.flBoardFetch(url, ms) : flCore.fetchJSON(url, { lenient: true, timeout: ms, timeoutMessage: 'It took too long to answer.' });
   const fmt = v => Number.isInteger(v) ? String(v) : (+v).toFixed(1);
 
   function propPick(r, sport) {

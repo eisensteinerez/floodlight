@@ -38,8 +38,7 @@
   P.pf = { ...PF0(), ...(store.get('fl.pdPf', {}) || {}) };
 
   /* ---------- data ---------- */
-  const get = (url, ms = 20000) => Promise.race([fetch(url, { credentials: 'same-origin' }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || String(r.status)); e.status = r.status; throw e } return d }),
-    new Promise((_, no) => setTimeout(() => no(new Error('It took too long to answer.')), ms))]);
+  const get = (url, ms = 20000) => flCore.fetchJSON(url, { lenient: true, timeout: ms, timeoutMessage: 'It took too long to answer.' });
   function matchPick(m) {
     const sport = m.sport === 'soccer' ? 'soccer' : m.lg === 'nfl' ? 'nfl' : 'cfb', draw = m.pick === 'draw', team = draw ? '' : m[m.pick] || '';
     const ours = m.probs?.[m.pick] ?? m.top, market = m.market?.[m.pick] ?? null, why = [];
