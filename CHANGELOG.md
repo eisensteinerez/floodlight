@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.5 · 8 December 2026
+
+The track record now shows game picks and player props as two separate records, on the landing page, in Pick history
+and on the share picture, each with a fair comparison: always backing the market favourite for games, the break-even
+rate at the price for props. Hit rates and ROI show a likely range, every pick shows its model version, and a Model
+changelog lists what changed and when.
+
+Pull requests: [#105](https://github.com/eisensteinerez/floodlight/pull/105)
+
+After: [p9-history-record-1440-after.png](docs/releases/v1.5/p9-history-record-1440-after.png), [p9-history-record-390-after.png](docs/releases/v1.5/p9-history-record-390-after.png), [p9-landing-record-1440-after.png](docs/releases/v1.5/p9-landing-record-1440-after.png), [p9-landing-record-390-after.png](docs/releases/v1.5/p9-landing-record-390-after.png)
+
 ## v1.4 · 8 December 2026
 
 Prop Explorer, redesigned on design system v2: a denser table in one type family, with each hit rate as a coloured chip that always shows the count (7/10), and the evidence grade as a badge.
