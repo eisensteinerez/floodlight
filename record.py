@@ -114,7 +114,8 @@ def model_info(s):
     pick, mk = s.get("pick"), s.get("market") or {}
     return gradebook.model_info(model_version=s.get("version"), model_prob=_side_prob(s.get("model"), pick), market_prob=_side_prob(mk, pick),
                                 market_provider=(mk.get("book") if isinstance(mk, dict) else None), market_at=s.get("at"),
-                                blended_prob=_side_prob(s.get("final"), pick), close_market_prob=_side_prob(mk, pick), close_at=s.get("at"))
+                                blended_prob=_side_prob(s.get("final"), pick), close_market_prob=_side_prob(mk, pick), close_at=s.get("at"),
+                                raw_prob=_side_prob(s.get("raw"), pick) if s.get("raw") else None)
 
 
 def make_receipt(e, backfilled=False):
@@ -260,7 +261,7 @@ def _loop():
 
 PUBLIC = ("key", "sport", "lg", "id", "ko", "home", "away", "pick", "top", "conf", "stage", "score", "probs", "market",
           "research", "result", "final", "actual", "exact")
-RECEIPT = ("made", "first", "readings", "locked", "graded", "by", "source", "calc", "why", "corrections", "why_pick")
+RECEIPT = ("made", "first", "readings", "locked", "graded", "by", "source", "calc", "why", "corrections", "why_pick", "modelInfo")
 
 
 def entries(limit=1500, receipts=False, tests=False, now=None):

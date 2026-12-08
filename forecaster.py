@@ -26,6 +26,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
+import calibration
 import storage
 
 ESPN = "https://site.api.espn.com/apis/site/v2/sports"
@@ -1114,6 +1115,23 @@ def _count_use():
 
 # ---------- one forecast ----------
 
+def calibrate_final(final, pick, key):
+    """The calibration layer (calibration.py, the same maps as model/calibrate.js): the picked side's chance goes through
+    the fitted map for this league, the other outcomes keep their proportions. With no fitted map (the shipped
+    model/params/calibration.json is empty) nothing changes. Returns (final, the chances before, {method, group} or None)."""
+    p = final[pick]
+    q, method, key_used = calibration.pick_side(key, p)
+    if not method or abs(q - p) < 1e-9:
+        return final, None, None
+    rest = 1 - p
+    out = {k: (q if k == pick else (v * (1 - q) / rest if rest > 0 else (1 - q) / (len(final) - 1))) for k, v in final.items()}
+    # never let another outcome overtake the pick: the side stays the model's
+    other = max((v for k, v in out.items() if k != pick), default=0)
+    if other > out[pick] + 1e-9:
+        return final, None, None
+    return out, dict(final), {"method": method, "group": key_used}
+
+
 def compute(m, stage, prev=None, allow_ai=True):
     """One forecast for a match: gathers the latest data, runs the model and (if allowed and set up) Claude's research.
     None when the game has already started."""
@@ -1140,9 +1158,12 @@ def compute(m, stage, prev=None, allow_ai=True):
         s = sum(final.values())
         final = {k: v / s for k, v in final.items()}
     pick = max(final, key=final.get)
-    top = final[pick]
     fam = "basketball" if m["sport"] != "soccer" and FB.get(m.get("lg"), {}).get("fam") == "basketball" else m["sport"]
-    snap = {"stage": stage, "at": time.time(), "final": final, "pick": pick, "top": top, "blend": M["blend"], "version": MODEL_VERSION.get(fam),
+    final, raw, cal = calibrate_final(final, pick, "game:" + ("soccer" if m["sport"] == "soccer" else m.get("lg") or fam))
+    top = final[pick]
+    version = MODEL_VERSION.get(fam) + (calibration.version_tag() if cal else "")
+    snap = {"stage": stage, "at": time.time(), "final": final, "pick": pick, "top": top, "blend": M["blend"], "version": version,
+            "raw": raw, "calibration": cal,
             "model": M["model"], "market": d.get("market"), "league": d.get("league"), "kickoff": d.get("kickoff"),
             "home": d["home"]["name"], "away": d["away"]["name"], "ai": ai,
             "value": D["odds"].value_picks(board) if board else [], "books": [b_["name"] for b_ in (board or {}).get("books") or []]}
