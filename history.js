@@ -32,10 +32,8 @@
   const zeroNote = waiting => `<p class="hs-tier early" role="status"><b>No graded picks yet.</b> ${waiting} ${waiting === 1 ? 'prediction is' : 'predictions are'} currently locked. Results will appear after ${waiting === 1 ? 'its game finishes' : 'their games finish'}.</p>`;
   /* ---------- what each number covers, and how far the actual rate can be from the expected one ----------
      Wilson 95% interval for k hits in n graded: the range the true hit rate is likely in, given this many picks. */
-  function wilson(k, n, z = 1.96) {
-    if (!n) return null; const p = k / n, z2 = z * z, d = 1 + z2 / n, c = (p + z2 / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / d;
-    return [Math.max(0, c - h), Math.min(1, c + h)];
-  }
+  const RM = window.flRecordMath;   // recordmath.js: the interval, prices, baselines, versions, overdue picks
+  const wilson = (k, n, z) => RM.wilson(k, n, z);
   // the chip: computed from the interval, never written by hand. "near its edge" = inside, within a fifth of the width of a bound
   function verdict(said, iv) {
     if (said == null || !iv) return null; const [lo, hi] = iv, w = hi - lo;
@@ -100,7 +98,7 @@
     ['started', 'Game started', 'Being played'], ['pending', 'Pending result', 'Over, waiting for the box score or final'], ['won', 'Hit', ''], ['lost', 'Miss', ''],
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
-  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', sport: 'all', kind: 'all', res: 'all', days: 30, shown: 40, by: 'sport', open: new Set() };
+  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 40, by: 'sport', open: new Set() };
   const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
@@ -126,7 +124,7 @@
 
   /* ---------- one shape for both records ---------- */
   // decimal odds a pick was priced at: the book's own price when one was saved, else the market's no-vig chance
-  const dec = (price, mkt) => typeof price === 'number' ? (price > 0 ? 1 + price / 100 : 1 + 100 / -price) : mkt > 0.02 && mkt < 0.98 ? 1 / mkt : null;
+  const dec = (price, mkt) => RM.dec(price, mkt);
   // the league a match was in: the soccer competition's name, or the football league
   const leagueOf = e => e.sport === 'soccer' ? SOCCER_LG[e.lg] || (e.lg ? String(e.lg).toUpperCase() : 'Soccer') : LG[e.lg] || 'Football';
   function fromMatch(e) {
@@ -300,7 +298,8 @@
       ['Source', esc(r.source || '–')], ['Graded', r.graded ? esc(when(r.graded)) : '–'], ['Graded by', r.by === 'github' ? 'Floodlight grader on GitHub' : r.by === 'server' ? 'Floodlight server' : String(r.by || '').startsWith('admin') ? 'Corrected by an administrator' : '–']])
       : `<p class="lb">${esc(STATES.find(s => s[0] === e.state)?.[2] || 'Waiting for the result.')}</p>`;
     const cor = (r.corrections || []).length ? `<ul class="hs-cor">${r.corrections.map(c => `<li><b>${esc(STATE_NAME[c.from] || c.from)} → ${esc(STATE_NAME[c.to] || c.to)}</b> on ${esc(when(c.at))}${c.fromActual || c.toActual ? ` (${esc(c.fromActual || '–')} → ${esc(c.toActual || '–')})` : ''}${c.why ? `: ${esc(c.why)}` : ''}</li>`).join('')}</ul>` : '<p class="lb">No corrections.</p>';
-    return `<div class="hs-rc"><section><h3>Original prediction</h3>${orig}${reads}</section><section><h3>Result</h3>${res}<h3>Correction history</h3>${cor}${fixForm(e)}</section></div>`;
+    const ver = `<p class="lb hs-rc-ver">Model version: ${esc(RM.versionOf(e) || 'before versioning (saved before 8 December 2026, when versions started)')}</p>`;
+    return `<div class="hs-rc"><section><h3>Original prediction</h3>${orig}${ver}${reads}</section><section><h3>Result</h3>${res}<h3>Correction history</h3>${cor}${fixForm(e)}</section></div>`;
   }
   /* Admin mode only: correct a wrong grade. The receipt is never touched; the change goes into the pick's correction
      history and the public correction log, and automatic re-grading leaves the pick alone from then on. */
@@ -314,11 +313,66 @@
       <div class="hs-fix-row"><button type="submit" class="bt sm">Save correction</button><span class="lb" role="status" aria-live="polite" data-hsfixmsg></span></div></form>`;
   }
 
+  /* ---------- Prompt 9: two records, baselines and ranges; picks waiting too long; the model changelog ---------- */
+  const TWO = [['match', 'Game picks', 'Who wins a match, from our game model, locked at kick-off.'], ['prop', 'Player props', 'Over or under a player’s line, graded on the line it was published at.']];
+  const pc = v => pct(v) + '%';
+  function kindRecord(rows, kind) {
+    const xs = rows.filter(e => e.kind === kind), S = stats(xs), g = xs.filter(graded);
+    const paid = g.map(e => ({ e, d: dec(e.price, e.mkt) })).filter(x => x.d);
+    return { S, iv: S.n >= EARLY ? RM.wilson(S.won, S.n) : null, roiIv: paid.length >= EARLY ? RM.roiInterval(paid.map(x => x.e.result === 'won' ? x.d - 1 : -1)) : null,
+      fav: kind === 'match' ? RM.favBaseline(g.map(e => e.raw)) : null, be: kind === 'prop' ? RM.breakEven(paid.map(x => x.d)) : null, beN: paid.length, roll: RM.rolling(xs) };
+  }
+  function twoRecords(rows) {
+    const kinds = TWO.filter(([k]) => Hs.kind === 'all' || Hs.kind === k);
+    const card = ([k, name, line]) => {
+      const { S, iv, roiIv, fav, be, beN, roll } = kindRecord(rows, k), id = `hs-two-${k}`, rated = S.n >= EARLY;
+      const pairs = [['Record', S.n ? `${S.won}–${S.lost} <small class="lb">${nPicks(S.n)} graded</small>` : '<span class="lb">Nothing graded yet</span>'],
+        ['Hit rate', rated ? `<b>${pc(S.rate)}</b> <small class="lb">likely ${pc(iv[0])} to ${pc(iv[1])}</small>` : `<span class="lb">Early results: shown from ${EARLY} graded</span>`]];
+      if (k === 'match') pairs.push(['Always the market favourite', !fav.n ? '<span class="lb">– no market price was saved for these games</span>'
+        : fav.n < EARLY ? `<span class="lb">${fav.won} of ${fav.n} won: too few games with a saved market price to rate (${EARLY})</span>` : `${pc(fav.rate)} <small class="lb">over the ${fav.n} of these games with a market price</small>`]);
+      else pairs.push(['Break-even at the saved prices', be == null ? '<span class="lb">– no price was saved for these props</span>' : `${(be * 100).toFixed(1)}% <small class="lb">the hit rate that pays back, over ${beN} priced</small>`]);
+      pairs.push(['Units', S.units == null ? '<span class="lb">Not tracked, no price saved</span>' : `${signed(S.units)} <small class="lb">ROI ${signed(S.roi * 100)}%${roiIv && roiIv[1] > roiIv[0] ? `, likely ${signed(roiIv[0] * 100)}% to ${signed(roiIv[1] * 100)}%` : roiIv ? '; no range, every priced pick had the same result' : S.staked < EARLY ? `; a range from ${EARLY} priced` : ''} over ${S.staked} priced</small>`]);
+      pairs.push(['Last 30 days', roll.n ? `${roll.won}–${roll.lost} <small class="lb">${nPicks(roll.n)} graded${roll.n >= EARLY ? `, ${pc(roll.rate)}` : ''}</small>` : '<span class="lb">Nothing graded in the last 30 days</span>']);
+      return `<article class="hs-two-k" aria-labelledby="${id}" data-two="${k}"><h3 id="${id}">${name}</h3><p class="lb">${line}</p>
+        <dl class="hs-dl">${pairs.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd class="num">${b}</dd></div>`).join('')}</dl></article>`;
+    };
+    return `<section class="card hs-card hs-two" aria-labelledby="hs-two-h"><div class="sec-h"><h2 id="hs-two-h">Game picks and player props</h2>${window.flShare ? `<button type="button" class="bt ghost sm" data-hs="share" data-fk="two-share">${window.flShare.ICON || ''}Share picture</button>` : ''}</div>
+      <p class="lb">Two kinds of pick, two records: their hit rates are never added together. Ranges are 95% ranges for this many picks (Wilson for the hit rate, a bootstrap of the priced picks for ROI) and show from ${EARLY}.</p>
+      <div class="hs-two-g">${kinds.map(card).join('')}</div></section>`;
+  }
+  function shareRecord(btn) {
+    const every = all(Hs.rows, Hs.props, Hs.upcoming), m = kindRecord(every, 'match'), p = kindRecord(every, 'prop');
+    const val = r => r.S.n >= EARLY ? pc(r.S.rate) : r.S.n ? 'Early' : '–';
+    window.flShare?.share({ file: 'floodlight-record', kicker: 'Floodlight pick record', title: 'Game picks and player props, graded in public',
+      sub: `Two separate records. Game picks ${m.S.won}–${m.S.lost}, player props ${p.S.won}–${p.S.lost}.`,
+      stats: [[`Game picks · ${m.S.won}–${m.S.lost}`, val(m), 'accent'], ['Market favourite, same games', m.fav && m.fav.n >= EARLY ? pc(m.fav.rate) : '–'],
+        [`Player props · ${p.S.won}–${p.S.lost}`, val(p), 'accent'], ['Break-even at the price', p.be == null ? '–' : (p.be * 100).toFixed(1) + '%']],
+      foot: 'Every pick locked before the start and graded from the official result. Research, not a guarantee.' }, btn);
+  }
+  function overdueList(rows) {
+    const xs = RM.overdue(rows); if (!xs.length) return '';
+    const reason = e => e.result === 'unknown' ? (e.why || 'The result could not be found for certain.') : e.why || (e.state === 'started' ? 'Still shown as being played.' : 'The final score or box score has not been found yet.');
+    return `<section class="card hs-card hs-late" aria-labelledby="hs-late-h"><div class="sec-h"><h2 id="hs-late-h">Waiting too long for a grade</h2><span class="lb">${nPicks(xs.length)}</span></div>
+      <p class="lb">Picks whose game started more than ${RM.OVERDUE_H} hours ago and still have no result. They are not counted until they are graded.</p>
+      <ul class="hs-vlist">${xs.slice(0, 30).map(e => `<li><b>${esc(e.title)}</b> <span class="lb">${esc([e.sub, e.sport, `started ${when(e.t)}`].filter(Boolean).join(' · '))}</span><small>${esc(reason(e))}</small></li>`).join('')}</ul></section>`;
+  }
+  let logReq = null;
+  function loadLog() { if (logReq) return; logReq = get('/model/changelog.json').then(d => { Hs.log = Array.isArray(d && d.entries) ? d.entries : [] }, () => { Hs.log = false }).then(draw) }
+  function changelog() {
+    loadLog();
+    const L = Hs.log;
+    const body = L === null ? '<p class="lb" role="status">Loading the changelog…</p>' : L === false ? '<p class="lb">The changelog did not load. It is kept in the repository as model/changelog.json.</p>'
+      : !L.length ? '<p class="lb">No model changes recorded yet.</p>'
+      : `<ol class="hs-log">${L.map(x => `<li><p><b>${esc(x.version)}</b> <span class="lb">${esc(x.date)}${x.pr ? ` · change ${esc(x.pr)}` : ''} · ${x.live ? 'in use' : 'built, switched off'}</span></p><p>${esc(x.what)}</p>${x.backtest ? `<p class="lb">Measured: ${esc(x.backtest)}</p>` : ''}</li>`).join('')}</ol>
+        <p class="lb">Picks saved before versions started show as Before versioning. Use the Model version filter to see one version’s record.</p>`;
+    return `<details class="card hs-how hs-logbox"><summary data-fk="hs-log">Model changelog</summary>${body}</details>`;
+  }
+
   function statusLine() {
     const s = Hs.status; if (!s) return '';
     const run = s.lastRun?.at || s.lastGraded, gh = s.github?.at, stale = run && Date.now() / 1000 - run > 3 * 3600 && s.pending;
     const where = s.storage === 'database' ? 'Kept in the database' : s.storage === 'github' ? `Backed up on GitHub ${ago(gh)}` : 'Kept on the server only, so a deploy can wipe it until the GitHub backup runs';
-    return `<p class="hs-status${stale || s.storage === 'disk' ? ' warn' : ''}" role="status">${ic(stale || s.storage === 'disk' ? 'help' : 'check', 16)}<span>${run ? `${s.lastRun?.at ? 'Grader last ran' : 'Last pick graded'} ${ago(run)}${s.lastRun?.by === 'github' ? ' on GitHub' : ''}` : 'The grader has not graded anything yet'}${s.pending ? ` · ${s.pending} waiting for a result` : ''} · ${esc(where)}</span></p>`;
+    return `<p class="hs-status${stale || s.storage === 'disk' ? ' warn' : ''}" role="status">${ic(stale || s.storage === 'disk' ? 'help' : 'check', 16)}<span>${s.lastGraded ? `Last graded ${ago(s.lastGraded)} (${esc(when(s.lastGraded))})` : 'Nothing graded yet'}${s.lastRun?.at ? ` · grader last ran ${ago(s.lastRun.at)}${s.lastRun.by === 'github' ? ' on GitHub' : ''}` : ''}${s.pending ? ` · ${s.pending} waiting for a result` : ''} · ${esc(where)}</span></p>`;
   }
 
   function render(el) {
@@ -332,7 +386,7 @@
       : `<div class="hs-tiles" aria-hidden="true">${'<i class="skl" style="height:96px;display:block"></i>'.repeat(4)}</div><div class="skl" style="height:260px"></div><div class="skl" style="height:320px"></div>`; return }
     const act = document.activeElement?.closest?.('#pg-history [data-fk]')?.dataset.fk;
     const every = all(Hs.rows, Hs.props, Hs.upcoming), since = Hs.days ? Date.now() / 1000 - Hs.days * 86400 : 0, sports = [...new Set(every.map(e => e.sport))];
-    const rows = every.filter(e => (e.t >= since || !e.result) && (Hs.kind === 'all' || e.kind === Hs.kind) && (Hs.sport === 'all' || e.sport === Hs.sport)), S = stats(rows);
+    const vers = RM.versions(every), rows = RM.byVersion(every.filter(e => (e.t >= since || !e.result) && (Hs.kind === 'all' || e.kind === Hs.kind) && (Hs.sport === 'all' || e.sport === Hs.sport)), Hs.ver), S = stats(rows);
     const byState = Object.fromEntries(STATES.map(([k]) => [k, rows.filter(e => e.state === k).length]));
     const list = rows.filter(e => Hs.res === 'all' || e.state === Hs.res);
     const seg = (name, label, opts, cur) => `<div class="seg" role="radiogroup" aria-label="${label}">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${cur === k}" class="${cur === k ? 'on' : ''}" tabindex="${cur === k ? 0 : -1}" data-hs${name}="${k}" data-fk="${name}-${k}">${esc(l)}</button>`).join('')}</div>`;
@@ -345,7 +399,7 @@
       return `<span class="pl hs-st-${st}">${esc(STATE_NAME[st] || 'Waiting')}</span>` };
     const row = e => { const open = Hs.open.has(e.key), id = `hs-rc-${esc(e.key).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
       return `<tr><td class="num hs-when">${esc(new Date(e.t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))}</td>
-      <th scope="row"><b>${esc(e.title)}</b><small>${esc([e.sub, e.sport, e.kind === 'prop' ? e.providers.join(', ') : ''].filter(Boolean).join(' · '))}</small>${e.why && e.result && e.result !== 'won' ? `<small class="hs-why">${esc(e.why)}</small>` : ''}</th>
+      <th scope="row"><b>${esc(e.title)}</b><small>${esc([e.sub, e.sport, e.kind === 'prop' ? e.providers.join(', ') : ''].filter(Boolean).join(' · '))}</small><small class="hs-ver-l">${esc(RM.versionOf(e) ? `Model ${RM.versionOf(e)}` : 'Before versioning')}</small>${e.why && e.result && e.result !== 'won' ? `<small class="hs-why">${esc(e.why)}</small>` : ''}</th>
       <td class="r num">${e.ours == null ? '–' : pct(e.ours) + '%'}</td><td class="r num">${e.mkt == null ? '<span class="lb">–</span>' : pct(e.mkt) + '%'}</td>
       <td class="hs-clv">${e.clv ? `<span class="${e.clv.beat ? 'hs-up' : 'hs-dn'}">${e.clv.beat ? 'Beat it' : 'Lost it'}</span><small>${esc(e.clvNote)}</small>` : '<span class="lb">–</span>'}</td><td class="hs-res">${resPill(e)}${lockBadge(e)}</td>
       <td><button type="button" class="bt ghost sm" aria-expanded="${open}" aria-controls="${id}" data-hsrc="${esc(e.key)}" data-fk="rc-${esc(e.key)}">${open ? 'Hide receipt' : 'Receipt'}</button></td></tr>
@@ -353,7 +407,7 @@
     const small = S.n < SMALL, rateOk = S.n >= MIN_RATE, early = tier(S.n) === 'early'; Hs.early = early;
     const voided = rows.filter(e => e.result === 'void'), fixed = rows.filter(e => (e.raw?.corrections || []).length);
     el.innerHTML = `${statusLine()}<div class="pd-filters"><div class="cx-row scroll" role="radiogroup" aria-label="Sport">${[['all', 'All sports'], ...sports.map(s => [s, s])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.sport === k}" tabindex="${Hs.sport === k ? 0 : -1}" data-hssport="${esc(k)}" data-fk="sp-${esc(k)}">${esc(l)}</button>`).join('')}</div>
-        <div class="pd-ctl">${seg('kind', 'Kind of pick', KINDS, Hs.kind)}${seg('days', 'Period', RANGE, Hs.days)}<span class="lb hs-at">${Hs.loading ? 'Checking…' : `Record read ${new Date(Hs.at || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}${Hs.err ? ' · the last check failed, showing the earlier reading' : ''}${Hs.propErr ? ' · the props record did not load' : ''}</span><button type="button" class="bt ghost sm" data-hs="reload" data-fk="reload"${Hs.loading ? ' disabled' : ''}>Refresh</button></div></div>
+        <div class="pd-ctl">${seg('kind', 'Kind of pick', KINDS, Hs.kind)}${seg('days', 'Period', RANGE, Hs.days)}<label class="fl-f hs-ver"><span>Model version</span><select class="inp" data-hsver data-fk="ver"><option value="all">All versions</option>${vers.map(([v, n]) => `<option value="${esc(v)}"${Hs.ver === v ? ' selected' : ''}>${esc(v === RM.BEFORE ? 'Before versioning' : v)} (${n})</option>`).join('')}</select></label><span class="lb hs-at">${Hs.loading ? 'Checking…' : `Record read ${new Date(Hs.at || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}${Hs.err ? ' · the last check failed, showing the earlier reading' : ''}${Hs.propErr ? ' · the props record did not load' : ''}</span><button type="button" class="bt ghost sm" data-hs="reload" data-fk="reload"${Hs.loading ? ' disabled' : ''}>Refresh</button></div></div>
       ${rows.length ? (S.n ? tierNote(S.n) : zeroNote(rows.filter(isWaiting).length)) : ''}
       ${!rows.length ? `<div class="card emp">${ic('bars', 28) || ic('trophy', 28)}<b>No picks in this period</b><p>A pick lands here the moment it is published: a match forecast when the model first makes it, a player prop the first time the Predictions page shows it. Widen the period or choose another sport.</p></div>` : `
       <div class="hs-tiles">
@@ -364,6 +418,8 @@
         <div class="tile inset"><span class="lb">Average edge</span><b class="fig num">${S.edge == null ? '–' : signed(S.edge)}</b><small class="lb">${S.edge == null ? 'no market price saved' : 'points over the market, graded picks'}</small></div>
         <div class="tile inset"><span class="lb">Against the market</span><b class="fig num">${rateOk ? signed(S.vs) : '–'}</b><small class="lb">${S.vs == null ? 'no prices saved with these picks' : rateOk ? `points of hit rate, ${S.priced} priced` : 'shown with the hit rate'}</small></div>`}</div>
       ${early ? '' : basis(S) + expectation(S)}
+      ${twoRecords(rows)}
+      ${overdueList(rows)}
       ${early ? '' : calibration(rows)}
       ${breakdown(rows)}
       ${voided.length || fixed.length ? `<section class="card hs-card" aria-labelledby="hs-vc-h"><div class="sec-h"><h2 id="hs-vc-h">Voided and corrected</h2><span class="lb">${voided.length} void · ${fixed.length} corrected</span></div>
@@ -374,6 +430,7 @@
         <div class="cx-row scroll" role="radiogroup" aria-label="Show picks that are">${[['all', `All ${rows.length}`], ...STATES.filter(([k]) => byState[k]).map(([k, l]) => [k, `${l} ${byState[k]}`])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.res === k}" tabindex="${Hs.res === k ? 0 : -1}" data-hsres="${k}" data-fk="res-${k}">${esc(l)}</button>`).join('')}</div>
         ${list.length ? `<div class="tbx-wrap"><table class="tbx hs-list"><thead><tr><th scope="col">Start</th><th scope="col">Pick</th><th scope="col" class="r">We said</th><th scope="col" class="r">Market</th><th scope="col">Closing line</th><th scope="col">State</th><th scope="col"><span class="sr-only">Receipt</span></th></tr></thead><tbody>${list.slice(0, Hs.shown).map(row).join('')}</tbody></table></div>
           ${list.length > Hs.shown ? `<button type="button" class="bt ghost wide" data-hs="more" data-fk="more">Show ${Math.min(40, list.length - Hs.shown)} more of ${list.length}</button>` : ''}` : '<p class="lb">Nothing in this view.</p>'}</section>`}
+      ${changelog()}
       <details class="card hs-how"><summary>How the record is kept</summary>
         <p>A pick is saved the moment it is published, with the player, team, opponent, market, line, side, our chance, the market’s chance, any book price, the edge, the time and where the line came from. Those numbers are never replaced. Later readings are saved beside them, and they stop five minutes before the start, when the pick is locked.</p>
         <p>After the game, the grader reads the final score or the player’s game log (ESPN; MLB’s own log for baseball) and grades the pick on its original line. It runs on the Floodlight server and every hour on GitHub, which also keeps a copy so a site update can’t lose a pick. A day later it checks the result once more in case a stat was corrected; any change is listed in the pick’s correction history.</p>
@@ -385,7 +442,7 @@
     if (d.hssport) { Hs.sport = d.hssport; Hs.shown = 40 } else if (d.hsdays != null) { Hs.days = +d.hsdays; Hs.shown = 40 } else if (d.hsres) { Hs.res = d.hsres; Hs.shown = 40 }
     else if (d.hskind) { Hs.kind = d.hskind; Hs.shown = 40 } else if (d.hsby) Hs.by = d.hsby
     else if (d.hsrc) { Hs.open.has(d.hsrc) ? Hs.open.delete(d.hsrc) : Hs.open.add(d.hsrc) }
-    else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') return load(true);
+    else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') return load(true); else if (d.hs === 'share') return shareRecord(t);
     draw();
   });
   // the "Record by" tabs move with the arrow keys
@@ -394,6 +451,7 @@
     const ks = Object.keys(BY), i = ks.indexOf(Hs.by), n = ev.key === 'Home' ? 0 : ev.key === 'End' ? ks.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + ks.length) % ks.length;
     ev.preventDefault(); Hs.by = ks[n]; draw(); document.querySelector(`#pg-history [data-hsby="${ks[n]}"]`)?.focus();
   });
+  document.addEventListener('change', ev => { const sel = ev.target.closest?.('#pg-history [data-hsver]'); if (!sel) return; Hs.ver = sel.value; Hs.shown = 40; draw() });
   document.addEventListener('submit', ev => {
     const f = ev.target.closest?.('[data-hsfix]'); if (!f) return; ev.preventDefault();
     const msg = f.querySelector('[data-hsfixmsg]'), body = { kind: f.dataset.kind, key: f.dataset.hsfix, result: f.result.value, actual: f.actual.value.trim(), why: f.why.value.trim() };
@@ -404,5 +462,5 @@
       .catch(() => { msg.textContent = 'It wasn’t saved. Check the connection and try again.' });
   });
   window.flPages?.add('history', { title: 'Pick history', render, onShow() { load() } });
-  window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget };
+  window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, overdueList, changelog, statusLine };
 })();
