@@ -17,7 +17,9 @@ function sample(n, seed = 3, stretch = 1.6) {
     for (const p of [.3, .5, .61, .9]) { const r = CAL.apply({ groups: {} }, 'game:nfl', p); assert.strictEqual(r.p, p); assert.strictEqual(r.method, null) }
     assert.strictEqual(CAL.apply(null, 'prop:nba:pts', .7).p, .7);
     const shipped = require(path.join(ROOT, 'model', 'params', 'calibration.json'));
-    assert.deepStrictEqual(shipped.groups, {}, 'the shipped file has no fitted maps until real held-out picks justify one');
+    // a shipped map must carry the held-out check that justified it: lower log loss AND Brier, no worse calibration error
+    for (const [k, g] of Object.entries(shipped.groups)) { const h = g.heldOut; assert.ok(h && h.before && h.after, `${k} carries its held-out check`);
+      assert.ok(h.after.logLoss < h.before.logLoss && h.after.brier < h.before.brier && h.after.ece <= h.before.ece, k) }
   });
   await t('every map is monotone (the order of picks never changes)', () => {
     const maps = [{ method: 'temperature', T: .7 }, { method: 'platt', a: .8, b: -.1 }, { method: 'shrink', r: .6, w: .5 }, { method: 'shrink', r: .6, k: 10, w: .5 },

@@ -309,13 +309,23 @@ picks that won. It applies to graded picks: the server's match forecasts (`forec
 | Methods | temperature (`s(T·logit p)`), Platt (`s(a·logit p + b)`, a light pull toward a = 1, b = 0), shrink toward the base rate (`r + (p − r)·w`, with `w = n / (n + k)` when picks carry the games behind them, so thin evidence is pulled further), isotonic (pool adjacent violators; only from 200 training picks) |
 | Fitting | `node tools/fit_calibration.mjs --record record.json --props props.json [--write]`: the older 60% of each group trains, the newer 40% is held out |
 | Kept only when | the held-out picks have a lower log loss AND a lower or equal Brier score AND no worse calibration error (10 buckets) than the raw chances; at least 60 training and 30 held-out picks |
-| Saved in | `model/params/calibration.json` (shipped empty: nothing changes until real held-out picks justify a map) |
+| Saved in | `model/params/calibration.json`. Shipped maps: `prop:mlb:pk`, `prop:soccer:shots`, `prop:soccer:sot` (isotonic, from `tools/props_heldout.mjs`, see below). No game group has a map |
 | Side | never changes: every map is monotone, and a two-way pick at 50%+ stays at 50% or more |
 | Ledger | the shown chance is `blended_prob`; `raw_prob` keeps the chance before the map; the version gets `+cal-1` when a map applied. A refit reads `raw_prob`, so maps never stack |
 | Parity | `tests/test_calibration.py` checks `calibration.py` against `calibrate.js` on every method |
 
 Calibration does not change which picks are made, so the hit rate, units, ROI and closing-line value stay the same;
 only the stated chance (and the Brier score, log loss and calibration error that depend on it) moves.
+
+### Props backtest (`tools/props_heldout.mjs`)
+
+Replays the props meter (props-meter-1) walk-forward on two seasons of real box scores fetched by
+`.github/workflows/props-history.yml` (`tools/fetch_props_history.py`: ESPN for NBA and five soccer leagues, the MLB
+Stats API for pitchers). No source the site reads keeps past posted prop lines, so each player-game is judged at a
+reference line: the player's median over the previous 10 games, rounded down to the half, plus a half. The report
+gives the bias by line bucket, by role (NBA minutes, MLB batters faced, soccer regular starter or rotation) and by
+side, and `CAL.fit` decides each map under the rule above. `--write` merges the kept maps into `calibration.json`.
+Latest run: `reports/props-heldout-2026-12-08.md` (NBA points: no map; the other three: isotonic).
 
 ## Backtest
 
