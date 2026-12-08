@@ -54,12 +54,26 @@ def _save():
 
 # ---------- logging at kick-off ----------
 
+def _market_sides(mk):
+    """The market's no-vig chances as {home, draw?, away}. Soccer forecasts save them that way; football and basketball
+    forecasts save the home side's chance as pH (gather_football), which used to be dropped, so no graded game pick had
+    a market chance (and none counted in units or ROI). Both shapes are read now."""
+    if not isinstance(mk, dict):
+        return None
+    if all(isinstance(mk.get(k), (int, float)) for k in ("home", "away")):
+        return {k: round(mk[k], 3) for k in ("home", "draw", "away") if isinstance(mk.get(k), (int, float))}
+    ph = mk.get("pH")
+    if isinstance(ph, (int, float)) and not isinstance(ph, bool) and 0 < ph < 1:
+        return {"home": round(ph, 3), "away": round(1 - ph, 3)}
+    return None
+
+
 def _reading(s):
     """One forecast as it was made: what we picked, our chance, the market's chance and what the update was."""
     mk = s.get("market") if isinstance(s.get("market"), dict) else {}
     return {"at": int(s.get("at") or 0), "stage": s.get("stage"), "pick": s.get("pick"), "top": round(s.get("top") or 0, 3),
             "probs": {k: round(v, 3) for k, v in (s.get("final") or {}).items() if isinstance(v, (int, float))},
-            "market": {k: round(mk[k], 3) for k in ("home", "draw", "away") if isinstance(mk.get(k), (int, float))} or None,
+            "market": _market_sides(mk),
             "conf": s.get("conf"), "score": s.get("score")}
 
 
@@ -86,9 +100,7 @@ def log_kickoffs(now=None):
              "score": s.get("score"), "made": s.get("at"), "probs": {k: round(v, 3) for k, v in (s.get("final") or {}).items()},
              "market": None, "research": bool(s.get("ai") and not (s.get("ai") or {}).get("error")),
              "first": reads[0], "readings": reads, "locked": int(ko), "why_pick": [str(r)[:160] for r in (s.get("reasons") or [])[:6]]}
-        mk = s.get("market")
-        if isinstance(mk, dict) and all(isinstance(mk.get(k), (int, float)) for k in ("home", "away")):
-            e["market"] = {k: round(mk[k], 3) for k in ("home", "draw", "away") if isinstance(mk.get(k), (int, float))}
+        e["market"] = _market_sides(s.get("market"))
         e["receipt"] = make_receipt(e)
         e["modelInfo"] = model_info(s)
         with _lock:
@@ -114,7 +126,8 @@ def model_info(s):
     pick, mk = s.get("pick"), s.get("market") or {}
     return gradebook.model_info(model_version=s.get("version"), model_prob=_side_prob(s.get("model"), pick), market_prob=_side_prob(mk, pick),
                                 market_provider=(mk.get("book") if isinstance(mk, dict) else None), market_at=s.get("at"),
-                                blended_prob=_side_prob(s.get("final"), pick), close_market_prob=_side_prob(mk, pick), close_at=s.get("at"))
+                                blended_prob=_side_prob(s.get("final"), pick), close_market_prob=_side_prob(mk, pick), close_at=s.get("at"),
+                                raw_prob=_side_prob(s.get("raw"), pick) if s.get("raw") else None)
 
 
 def make_receipt(e, backfilled=False):
@@ -260,7 +273,7 @@ def _loop():
 
 PUBLIC = ("key", "sport", "lg", "id", "ko", "home", "away", "pick", "top", "conf", "stage", "score", "probs", "market",
           "research", "result", "final", "actual", "exact")
-RECEIPT = ("made", "first", "readings", "locked", "graded", "by", "source", "calc", "why", "corrections", "why_pick")
+RECEIPT = ("made", "first", "readings", "locked", "graded", "by", "source", "calc", "why", "corrections", "why_pick", "modelInfo")
 
 
 def entries(limit=1500, receipts=False, tests=False, now=None):
@@ -298,7 +311,7 @@ def upcoming(now=None):
         mk = s.get("market") if isinstance(s.get("market"), dict) else {}
         out.append({"key": key, "sport": m.get("sport"), "lg": m.get("lg"), "ko": ko, "home": s.get("home") or m.get("home"),
                     "away": s.get("away") or m.get("away"), "pick": s["pick"], "top": round(s.get("top") or 0, 3), "conf": s.get("conf"),
-                    "market": {k: round(mk[k], 3) for k in ("home", "draw", "away") if isinstance(mk.get(k), (int, float))} or None,
+                    "market": _market_sides(mk),
                     "made": first.get("at"), "updates": len(snaps), "state": gradebook.state(ko, None, GRADE_AFTER, None, now)})
     return sorted(out, key=lambda e: e["ko"])[:200]
 

@@ -35,7 +35,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const GROUPS = [
   ['boot', ['core.js', 'states.js', 'auth.js', 'analytics.js', 'landing.js', 'access.js', 'plan.js', 'routes.js']],
   ['core', ['overlay.js', 'players.js', 'schedule.js', 'dates.js', 'cards.js', 'soccerrank.js', 'predict.js', 'whatif.js', 'sportfx.js', 'fmt.js', 'admin.js', 'statfx.js', 'morph.js', 'broadcast.js']],
-  ['model', ['model/base.js', 'model/soccer.js', 'model/basketball.js', 'model/football.js', 'model/baseball.js', 'model/hockey.js', 'model/tennis.js', 'model/fight.js', 'model/props.js']],
+  ['model', ['model/base.js', 'model/soccer.js', 'model/basketball.js', 'model/football.js', 'model/baseball.js', 'model/hockey.js', 'model/tennis.js', 'model/fight.js', 'model/props.js', 'model/calibrate.js']],
   ['soccer', ['soccer.js']],
   ['slate', ['predfilter.js', 'slate.js']],
   ['football', ['football.js']],
@@ -45,13 +45,13 @@ const GROUPS = [
   ['tennis', ['tennis.js']],
   ['fight', ['boxing.js', 'ufc.js']],
   ['research', ['forecast.js', 'books.js', 'research.js', 'record.js']],
-  ['look', ['fx.js', 'heat.js', 'profile.js', 'linecard.js', 'fighter.js']],
+  ['look', ['fx.js', 'heat.js', 'kit.js', 'profile.js', 'linecard.js', 'fighter.js']],
   ['lab', ['meter.js', 'market.js', 'labcore.js', 'edge.js', 'markets.js', 'marketfeed.js']],
   ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js', 'home.js', 'live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js']],
   ['labpage', ['labpage.js', 'labtools.js', 'propx.js']],
   ['picks', ['injuries.js', 'evidence.js', 'predictions.js', 'history.js', 'parlaycore.js', 'parlays.js']],
   ['transfers', ['transfers.js']],
-  ['members', ['members.js', 'palette.js', 'settings.js', 'onboard.js', 'me.js', 'guide.js', 'search.js', 'datastatus.js', 'support.js', 'referrals.js', 'owner.js', 'status.js', 'daily.js', 'compete.js', 'pwa.js']],
+  ['members', ['members.js', 'palette.js', 'settings.js', 'onboard.js', 'me.js', 'guide.js', 'search.js', 'datastatus.js', 'support.js', 'referrals.js', 'owner.js', 'status.js', 'daily.js', 'compete.js', 'pwa.js', 'styleguide.js']],
 ];
 /* A signed-out visitor on the members-only site needs only these: the boot bundle (sign-in, the landing page, the
    address table) plus Plans and the policies, which it can open while signed out, and the installable-app script. */
