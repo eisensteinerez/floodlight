@@ -79,12 +79,11 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await p.context().close();
   });
   await t('numbers count up once: a redraw leaves them alone; reduced motion never counts', async () => {
-    let p = await home(B, 1280, { record: graded(26, 14) });
+    const p = await home(B, 1280, { record: graded(26, 14) });
     assert.strictEqual(await p.locator('#hub [data-n]').count(), 0, 'the first count has finished');
     assert.strictEqual(await p.locator('.hm-bp-rate b').first().textContent(), '70%');
     const again = await p.evaluate(async () => { window.flHub.show(); await new Promise(r => setTimeout(r, 50)); return document.querySelectorAll('#hub [data-n]').length });
     assert.strictEqual(again, 0, 'a redraw counted again');
-    await p.context().close();
     await p.emulateMedia({ reducedMotion: 'reduce' });
     const still = await p.evaluate(() => { const el = document.querySelector('.hm-bp-rate b'); window.flMotion.count(el); return { ok: window.flMotion.ok(), n: el.dataset.n ?? null, text: el.textContent } });
     assert.deepStrictEqual(still, { ok: false, n: null, text: '70%' });

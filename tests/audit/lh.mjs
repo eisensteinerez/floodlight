@@ -1,7 +1,7 @@
 // Prompt 12: Lighthouse (performance and accessibility) per theme, on the local server (open, as on your own
 // computer). Outside feeds are not reachable from the test machine, so the pages show their delayed-data states; the
 // numbers compare themes and screens, not the live site's network.
-// Run: node tests/audit/lh.mjs OUT.json [--routes /,#/predictions] [--themes a,b]
+// Run: node tests/audit/lh.mjs OUT.json [--routes /,#/predictions] [--themes a,b] [--gated]
 import lighthouse from 'lighthouse';
 import * as chromeLauncher from 'chrome-launcher';
 import { spawn } from 'node:child_process';
@@ -14,7 +14,9 @@ const ROUTES = arg('--routes') || ['#/', '#/basketball', '#/lab/props', '#/predi
 const OUT = process.argv[2] || '/tmp/fl-lh.json';
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
 const port = await freePort(), base = `http://127.0.0.1:${port}/`, data = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-lh-'));
-const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, env: { ...process.env, FLOODLIGHT_OPEN: '1', FLOODLIGHT_DATA_DIR: data }, stdio: 'ignore' });
+// --gated: the members-only site, signed out, so '/' is the landing page
+const GATED = process.argv.includes('--gated');
+const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, env: { ...process.env, FLOODLIGHT_OPEN: GATED ? '' : '1', FLOODLIGHT_DATA_DIR: data, ...(GATED ? { DATABASE_URL: '' } : {}) }, stdio: 'ignore' });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(base)).ok) break } catch {} await new Promise(r => setTimeout(r, 250)) }
 const chromePath = require('playwright').chromium.executablePath();
 const out = [];
