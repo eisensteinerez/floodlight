@@ -40,10 +40,13 @@ def test_python_and_js_maps_agree(js):
                 assert abs(CB.map_p(g, p, ev) - want) < 1e-9, (g["method"], p, ev)
 
 
-def test_shipped_file_changes_nothing():
+def test_shipped_file_changes_no_game_pick():
+    # the shipped maps are props-only (tools/props_heldout.mjs); each carries the held-out check that justified it
     shipped = json.load(open(os.path.join(ROOT, "model", "params", "calibration.json")))
-    assert shipped["groups"] == {}
-    assert CB.load() is None
+    assert all(k.startswith("prop:") for k in shipped["groups"])
+    for k, g in shipped["groups"].items():
+        h = g["heldOut"]
+        assert h["after"]["logLoss"] < h["before"]["logLoss"] and h["after"]["brier"] < h["before"]["brier"], k
     for p in PS:
         assert CB.apply("game:nfl", p) == (p, None, None)
     final = {"home": .62, "draw": .21, "away": .17}
