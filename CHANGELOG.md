@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.20 · 8 December 2026
+
+After a player page, the sports row (Soccer, Football, Basketball and the rest) is back and clickable. Before, a player left open behind Home kept the row hidden until you reloaded.
+
+Pull requests: [#122](https://github.com/eisensteinerez/floodlight/pull/122)
+
 ## v1.19 · 8 December 2026
 
 The first visit no longer opens on a blank screen. The Floodlight logo, a skeleton header and skeleton cards appear right away (about 0.2 s on a slow phone connection, down from 2.5 s), and the app replaces them once it is ready. If that takes longer than 12 seconds, the screen says so and offers Try again.
