@@ -8,6 +8,7 @@ globalThis.fetch = url => { calls.push(url); const a = answers[url.split('?')[0]
 globalThis.document = { addEventListener() {}, dispatchEvent() {}, getElementById: () => null, activeElement: null };
 globalThis.CustomEvent = class { constructor(t, o) { this.type = t; this.detail = o?.detail } };
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'));   // the shared helpers, loaded first as in the page
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'recordmath.js'), 'utf8'));
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'history.js'), 'utf8'));
 const H = window.flHistory, Hs = H.state;
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();

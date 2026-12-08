@@ -1,0 +1,41 @@
+{
+  "about": "Every model version a pick can carry (modelInfo.model_version), newest first. Backtest numbers are real ledger numbers where they exist; null where nothing could be measured yet. Picks saved before 8 December 2026 carry no version and show as 'before versioning'. Shown in Pick history under Model changelog.",
+  "entries": [
+    {
+      "version": "blend-1, soccer-page-2, basketball-page-2, football-page-2",
+      "date": "2026-12-08",
+      "pr": 103,
+      "live": false,
+      "what": "A fitted combination of the model and the market for every sport, used only for a league where it beats the hand-set weights on held-out games. Page model changes for soccer, college basketball and football, switched off. Each prediction card now shows the model's chance, the market's chance and the gap.",
+      "backtest": "Not measurable on the real record yet: none of the 58 graded game picks saved the model's own chance or the market's chance. Nothing that moves a published chance was switched on.",
+      "metrics": null
+    },
+    {
+      "version": "+cal-1",
+      "date": "2026-12-08",
+      "pr": 99,
+      "live": false,
+      "what": "A calibration step that can adjust a chance toward how often such picks actually won. A map is used only when it improves held-out picks; none qualified, so no chance changed. A pick it adjusts gets +cal-1 on its version.",
+      "backtest": "All 133 graded picks, newest 54 held out: every method made the held-out log loss worse (0.534 raw against 0.584 to 0.587), so none was switched on.",
+      "metrics": { "picks": 133, "heldOut": 54, "logLossRaw": 0.534, "logLossBestMap": 0.584 }
+    },
+    {
+      "version": "props-meter-1 (side fix); props-meter-2 behind a flag",
+      "date": "2026-12-08",
+      "pr": 96,
+      "live": true,
+      "what": "A prop's side is now the one our model prefers on its own, not whichever side beats the market. The props model v2 is built but switched off until real graded props show it is better.",
+      "backtest": "On the 75 real graded props, our chance had log loss 0.694 and Brier 0.248; the market's no-vig chance had 0.669 and 0.237 on the same props.",
+      "metrics": { "picks": 75, "logLoss": 0.694, "brier": 0.248, "marketLogLoss": 0.669, "marketBrier": 0.237 }
+    },
+    {
+      "version": "soccer-server-1, football-server-1, basketball-server-1, *-page-1, props-meter-1",
+      "date": "2026-12-08",
+      "pr": 95,
+      "live": true,
+      "what": "Versioning starts. Every new pick saves its model version, the model's own chance, the market's chance, the chance shown and the closing chance, beside its receipt. No published number changed.",
+      "backtest": "The record it starts from: 58 game picks (log loss 0.566, Brier 0.194, 41 of 58 won against 72% stated) and 75 props (log loss 0.694, Brier 0.248, 43 of 75 won against 71% stated).",
+      "metrics": { "gamePicks": 58, "gameLogLoss": 0.566, "gameBrier": 0.194, "props": 75, "propLogLoss": 0.694, "propBrier": 0.248 }
+    }
+  ]
+}
