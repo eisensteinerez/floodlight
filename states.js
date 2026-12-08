@@ -60,7 +60,7 @@
 
   /* the watch at fetch(): the many loaders keep their own code; this only notices, retries a little, and rests */
   const _fetch = window.fetch.bind(window);
-  const paused = r => new Response(JSON.stringify({ error: 'paused' }), { status: r.status && r.status >= 400 ? r.status : 503, headers: { 'content-type': 'application/json', 'x-fl-paused': '1' } });
+  const paused = r => new Response(JSON.stringify({ error: 'paused' }), { status: r.status && r.status >= 400 ? r.status : 503, headers: { 'content-type': 'application/json', 'x-fl-paused': '1', 'retry-after': String(Math.max(1, Math.ceil((r.until - Date.now()) / 1000))) } });
   const retryable = st => !st || st >= 500 || st === 429;
   let manual = '';
   window.fetch = function (input, init) {
@@ -91,6 +91,9 @@
       // our own sign-in and limits are not a feed being late, nor is a missing player or game page
       if ((!s.espn && (res.status === 401 || res.status === 403 || res.status === 404)) || (s.espn && res.status === 404 && !/scoreboard|standings/.test(s.kind))) return res;
       res.clone().text().then(t => flFeedErr(s, { url, status: res.status, detail: t.slice(0, 120) })).catch(() => flFeedErr(s, { url, status: res.status }));
+      // our server said when to ask again (a source that turned us away, relay.py): rest until then, no quick retries
+      const ra = +res.headers.get('retry-after') || 0;
+      if (ra > 60) { r.until = Date.now() + ra * 1000; return res }
       r.until = Date.now() + REST; later(res.status); return res;
     }, err => {
       settle(); if (signal?.aborted || err?.name === 'AbortError') throw err;
