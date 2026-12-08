@@ -29,7 +29,7 @@ _dirty = {"n": 0, "saved": 0.0}
 # events the browser may send, and the journey step each one marks the first time it happens
 EVENTS = {"landing_view", "landing_cta", "page", "search", "player_open", "prediction_follow", "board_save", "alert_create",
           "card_create", "onboarding_done", "onboarding_skip", "gate", "signup_start", "upgrade_view", "trial_start", "subscribe", "renew", "cancel", "share",
-          "invite_copy", "help_search", "ticket_create", "slow_page", "signup", "session"}
+          "invite_copy", "help_search", "ticket_create", "slow_page", "signup", "session", "client_error"}
 STEP_OF = {"landing_view": "landing", "signup_start": "signup_start", "signup": "signup", "onboarding_done": "onboarding", "search": "first_search",
            "player_open": "player_open", "prediction_follow": "prediction_follow", "board_save": "board_save",
            "upgrade_view": "upgrade_view", "trial_start": "trial_start", "subscribe": "subscribe", "renew": "renew", "cancel": "cancel"}
@@ -163,6 +163,11 @@ def _record(name, props, user=None, aid="", ts=None):
         pg = _clean(props.get("name"), 24).lower()
         if re.fullmatch(r"[a-z-]{1,24}", pg or ""):
             _bump(d["pages"], pg, cap=80)
+    if name == "client_error":   # a caught page error (core.js flLog): the scope name only, never the message
+        sc = _clean(props.get("scope"), 30).lower()
+        if re.fullmatch(r"[a-z0-9_.-]{1,30}", sc or ""):
+            n = props.get("n")
+            _bump(d.setdefault("errors", {}), sc, n=max(1, min(50, n if isinstance(n, int) else 1)), cap=40)
     if name == "slow_page":
         pg = _clean(props.get("name") or "home", 24).lower()
         dev = props.get("device") if props.get("device") in DEVICES else "desktop"

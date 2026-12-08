@@ -124,5 +124,39 @@ t('the maths helpers give today’s numbers', () => {
   }
 });
 
+// ---------- fetchJSON: one JSON request for every page ----------
+const C = require(path.join(ROOT, 'core.js'));
+const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => { if (body === undefined) throw new SyntaxError('Unexpected end of JSON input'); return body } });
+async function fetchCases() {
+  const calls = []; global.fetch = async (url, init) => { calls.push([url, init]); return fake.shift() }; let fake;
+  fake = [res(200, { a: 1 })];
+  assert.deepStrictEqual(await C.fetchJSON('/x'), { a: 1 }); assert.strictEqual(calls[0][1].credentials, 'same-origin');
+  fake = [res(403, { error: 'Only admins can see this.' })];
+  await assert.rejects(C.fetchJSON('/x'), e => e.status === 403 && e.message === 'Only admins can see this.');
+  fake = [res(502)];
+  await assert.rejects(C.fetchJSON('/x'), e => e.status === 502 && e.message === '502');
+  fake = [res(500, {}), res(200, { ok: 1 })];
+  assert.deepStrictEqual(await C.fetchJSON('/x', { retries: 1 }), { ok: 1 });                     // a 5xx GET is tried again
+  calls.length = 0; fake = [res(500, {}), res(200, { ok: 1 })];
+  await assert.rejects(C.fetchJSON('/x', { body: { a: 1 }, retries: 3 }), e => e.status === 500);  // a POST never is
+  assert.strictEqual(calls.length, 1); assert.strictEqual(calls[0][1].method, 'POST'); assert.strictEqual(calls[0][1].body, '{"a":1}');
+  fake = [res(200)];
+  assert.deepStrictEqual(await C.fetchJSON('/x', { lenient: true }), {});                       // not JSON: {} when lenient
+  fake = [res(404, {})];
+  await assert.rejects(C.fetchJSON('/x', { message: s => `Request failed (${s})` }), e => e.message === 'Request failed (404)');
+  global.fetch = (url, init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(new Error('aborted'))));
+  await assert.rejects(C.fetchJSON('/x', { timeout: 20, timeoutMessage: 'It took too long to answer.' }), e => e.status === 0 && e.timeout && e.message === 'It took too long to answer.');
+  delete global.fetch;
+}
+fetchCases().then(() => { n++; console.log('ok fetchJSON: status on every error, retries for GET only, lenient bodies, timeouts'); finish() }, e => { console.error(e); process.exit(1) });
+t('esc and pct', () => {
+  assert.strictEqual(C.esc(`<a href="x">Tom & Jerry's</a>`), '&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;');
+  assert.strictEqual(C.esc(null), ''); assert.strictEqual(C.esc(0), '0');
+  assert.strictEqual(C.pct(.634), 63); assert.strictEqual(C.pct(null, { label: true }), '–'); assert.strictEqual(C.pct(.634, { label: true }), '63%');
+  assert.strictEqual(C.pct(.73149, { label: true, dp: 1 }), '73.1%');
+});
+
+function finish() {
 if (PIN) { fs.writeFileSync(PINS, JSON.stringify(pins, null, 1) + '\n'); console.log('pinned', Object.keys(pins).length, 'values') }
 console.log(`${n} tests passed`);
+}
