@@ -291,6 +291,8 @@ def play_name(c):
         return re.sub(r"\b(\w)", lambda m: m[1].upper(), p[4:]).replace("-Leg", "-leg")
     if p.startswith("single:"):
         return "Single"
+    if p == "picks":
+        return f"{(c.get('sport') or '').upper()} PICKS".strip()
     return {"main": "", "best": "Best bet", "ladder": "Ladder", "longshot": "Longshot"}.get(p, "")
 
 
@@ -400,11 +402,12 @@ def channel_report(ch, new, fixed, everything, update=False, late=()):
     also by sport). A list of embeds: long nights are split so nothing is cut off."""
     name, icon = STATE["channels"].get(ch, ch), STATE.get("icons", {}).get(ch, "🎯")
     soccer = is_soccer(ch)
+    picks = not soccer and any(c["single"] for c in list(new) + list(late) + [c for c, _ in fixed])   # NFL / NBA PICKS
     today, alltime = stats(new + list(late) + [c for c, _ in fixed]), stats(everything)
     blocks = [card_block(c) for c in new] + [card_block(c, late=True) for c in late] + [card_block(c, was) for c, was in fixed]
     parts = chunks(blocks) or ["–"]
     color = B.GREY if not today["n"] else B.GREEN if today["won"] >= today["lost"] else B.RED
-    unit = "picks" if soccer else "cards"
+    unit = "picks" if soccer or picks else "cards"
     fields = [{"name": "Today", "value": f"**{wl(today)}** {unit}", "inline": True},
               {"name": "All-time", "value": f"**{wl(alltime)}** · {pct(alltime['pct'])}", "inline": True},
               {"name": "Streak", "value": f"**{alltime['streak']}**", "inline": True}]
@@ -421,6 +424,7 @@ def channel_report(ch, new, fixed, everything, update=False, late=()):
         if i == len(parts) - 1:
             e["fields"] = fields
             e["footer"] = {"text": "Every pick counts on its own" if soccer else
+                           "NFL / NBA PICKS: every pick counts on its own · a push or a player who didn't play doesn't count" if picks else
                            "A card is one play: all picks hit = win, one miss = loss · pushes and DNPs don't break it · "
                            "extras and add-ons are shown, not counted"}
         out.append(e)
@@ -443,7 +447,7 @@ def board_block(by_ch):
         sub = lambda subs, k: wl(subs[k]) if k in subs else "–"
         lines = [f"{'CHANNEL'.ljust(w)}  {'ALL':>6} {'WIN%':>4}  {'NBA':>5}  {'NFL':>5}"]
         lines += [f"{n.ljust(w)}  {wl(s):>6} {pct(s['pct']):>4}  {sub(subs, 'NBA'):>5}  {sub(subs, 'NFL'):>5}" for n, s, subs in props]
-        out.append("**Props** (each card is one play)\n```\n" + "\n".join(lines) + "\n```")
+        out.append("**Props** (each card is one play; NFL / NBA PICKS count every pick)\n```\n" + "\n".join(lines) + "\n```")
     if soccer:
         w = max(len(n) for n, _, _ in soccer)
         lines = [f"{'CHANNEL'.ljust(w)}  {'ALL':>6} {'WIN%':>4}"]
