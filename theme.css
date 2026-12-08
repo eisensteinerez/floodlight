@@ -1,32 +1,7 @@
 /* Floodlight design system: the shared pieces (cards, tables, charts, panels) built from the theme tokens.
-   The tokens themselves live in the first block of arena.css, which loads last and has the final word. The values
-   here are the same ones, kept as a fallback for the moment before arena.css arrives.
+   The tokens themselves live in tokens.css (the copies this sheet and arena.css used to carry were moved there or
+   removed in Prompt 4).
    Type: Sofia Sans in three widths. Extra Condensed for headlines and scores, Condensed for tight rows, regular for reading. */
-:root{
-  --bg:#F2F3F5; --surface:#FFFFFF; --surface-2:#E8EAEE; --line:rgba(20,23,28,.13); --fg:#14171C; --muted:#566070;
-  --accent:#8A5700; --accent-2:#8A5700; --accent-fill:#FFC53D; --accent-ink:#14171C; --live:#D4213D; --win:#0E7A4F; --draw:#6B7380; --loss:#C2334F;
-  --pitch:#2F7A4C; --pitch-2:#2B7146; --chalk:rgba(255,255,255,.85);
-  --beam:transparent; --beam-2:transparent; --dots:transparent; --hair:transparent; --glass:var(--surface);
-  --shadow:none; --shadow-lg:0 14px 36px -18px rgba(20,23,28,.4); --glow:0 0 0 1px rgba(20,23,28,.28);
-  --f-display:"Sofia Sans Extra Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
-  --f-body:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:var(--f-body);
-  --ease:cubic-bezier(.2,.8,.2,1); --spring:var(--ease);
-  --r-card:4px; --r-ctl:3px; --r-pill:3px;
-  color-scheme:light;
-}
-@media (prefers-color-scheme: dark){:root:not([data-scheme="light"]){
-  --bg:#14171C; --surface:#1B1F26; --surface-2:#262B34; --line:rgba(236,238,241,.12); --fg:#ECEEF1; --muted:#A0A8B4;
-  --accent:#FFC53D; --accent-2:#FFC53D; --accent-fill:#FFC53D; --accent-ink:#14171C; --live:#FF4D5E; --win:#37C97A; --draw:#8E96A3; --loss:#FF6B84;
-  --pitch:#0F4A33; --pitch-2:#0D422D; --chalk:rgba(255,255,255,.7);
-  --shadow-lg:0 14px 36px -18px rgba(0,0,0,.8); --glow:0 0 0 1px rgba(236,238,241,.26);
-  color-scheme:dark}}
-:root[data-scheme="dark"]{
-  --bg:#14171C; --surface:#1B1F26; --surface-2:#262B34; --line:rgba(236,238,241,.12); --fg:#ECEEF1; --muted:#A0A8B4;
-  --accent:#FFC53D; --accent-2:#FFC53D; --accent-fill:#FFC53D; --accent-ink:#14171C; --live:#FF4D5E; --win:#37C97A; --draw:#8E96A3; --loss:#FF6B84;
-  --pitch:#0F4A33; --pitch-2:#0D422D; --chalk:rgba(255,255,255,.7);
-  --shadow-lg:0 14px 36px -18px rgba(0,0,0,.8); --glow:0 0 0 1px rgba(236,238,241,.26);
-  color-scheme:dark}
 
 /* ---------- page ---------- */
 html{background:var(--bg)}
@@ -1021,14 +996,6 @@ body.fl-pointer #flLight{opacity:1}
    PRO LAYER · one card recipe, one control recipe, used by every page.
    Shared tokens (the Lab and Research pages read the same ones).
    ═══════════════════════════════════════════════════════════════════════ */
-:root{
-  --card-bg:linear-gradient(180deg,color-mix(in oklab,var(--fg) 4.5%,var(--surface)),var(--surface) 70%);
-  --card-bd:color-mix(in oklab,var(--fg) 10%,transparent);
-  --card-sh:inset 0 1px 0 color-mix(in oklab,var(--fg) 8%,transparent),0 20px 44px -26px rgba(0,0,0,.55);
-  --card-r:20px;
-  --label:600 12.5px/1.2 var(--f-body);
-  --pill:linear-gradient(180deg,var(--accent),var(--accent-2));
-}
 
 /* ── sheet shell ── */
 .sheet{border-radius:var(--r-card);border-color:var(--card-bd);background:var(--surface);box-shadow:var(--shadow-lg),0 0 0 1px rgba(0,0,0,.25),inset 0 1px 0 color-mix(in oklab,var(--fg) 9%,transparent)}

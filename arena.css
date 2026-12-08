@@ -2,55 +2,7 @@
    Scores and kick-off times come first, one match leads, everything else is a list or a table.
    Ink on cool paper (or graphite at night), lamp amber for the place you are and our pick, red only for LIVE.
    The current look. This sheet loads last (fx.js moves it to the end of <head>), so it has the final word.
-   Change the theme here: every colour, font, radius and timing is a token in the first block. */
-
-/* ---------- tokens ---------- */
-:root{
-  /* light mode */
-  --bg:#F2F3F5; --surface:#FFFFFF; --surface-2:#E8EAEE; --line:rgba(20,23,28,.13); --line-2:rgba(20,23,28,.28); --rule:#14171C;
-  --fg:#14171C; --muted:#566070; --faint:#5E6878;
-  --accent:#8A5700; --accent-2:#8A5700; --accent-fill:#FFC53D; --accent-ink:#14171C;
-  --live:#D4213D; --win:#0E7A4F; --draw:#6B7380; --loss:#C2334F; --gold:#8A5700;
-  --pitch:#2F7A4C; --pitch-2:#2B7146; --chalk:rgba(255,255,255,.85);
-  --strip-bg:#14171C; --strip-fg:#ECEEF1; --strip-mute:#A0A8B4; --strip-line:#2B313A;
-  --shadow-lg:0 14px 36px -18px rgba(20,23,28,.4);
-  --tint:var(--accent); --live-fill:#D4213D;                             /* one accent for every sport: colour marks meaning, not the section */
-  --beam:transparent; --beam-2:transparent; --dots:transparent; --hair:transparent; --glass:var(--surface);
-  --shadow:none; --card-sh:none; --glow:0 0 0 1px var(--line-2);   /* structure comes from rules and spacing; --shadow-lg is for menus and dialogs only */
-  /* type: one family in three widths. Extra Condensed for headlines and scores, Condensed for dense rows, regular for reading */
-  --f-display:"Sofia Sans Extra Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
-  --f-cond:"Sofia Sans Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
-  --f-body:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:var(--f-body); --f-num:var(--f-body); --f-board:var(--f-display);   /* every figure is tabular (set on body); no monospace, no dot matrix */
-  --fs-title:clamp(44px,5.6vw,80px); --fs-head:28px; --fs-sub:20px; --fs-body:16px; --fs-small:14px; --fs-micro:12.5px;
-  --ease:cubic-bezier(.2,.8,.2,1); --spring:var(--ease);            /* one curve, no bounce */
-  --r-card:4px; --r-ctl:3px; --r-pill:3px; --card-r:4px; --panel-r:4px;
-  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
-  --card-bg:var(--surface); --card-bd:var(--line); --pill:var(--accent-fill);
-  --board-fg:var(--fg); --board-bg:transparent; --lamp:var(--accent-fill);
-  --sbw:232px;                                      /* sidebar width */
-  color-scheme:light;
-}
-:root[data-scheme="dark"]{
-  --bg:#14171C; --surface:#1B1F26; --surface-2:#262B34; --line:rgba(236,238,241,.12); --line-2:rgba(236,238,241,.26); --rule:#ECEEF1;
-  --fg:#ECEEF1; --muted:#A0A8B4; --faint:#8A93A1;
-  --accent:#FFC53D; --accent-2:#FFC53D; --accent-fill:#FFC53D; --accent-ink:#14171C;
-  --live:#FF4D5E; --win:#37C97A; --draw:#8E96A3; --loss:#FF6B84; --gold:#E8B84A;
-  --pitch:#0F4A33; --pitch-2:#0D422D; --chalk:rgba(255,255,255,.7);
-  --strip-bg:#0B0D11; --strip-fg:#ECEEF1; --strip-mute:#A0A8B4; --strip-line:#2B313A;
-  --shadow-lg:0 14px 36px -18px rgba(0,0,0,.8);
-  color-scheme:dark;
-}
-@media (prefers-color-scheme:dark){:root:not([data-scheme="light"]){
-  --bg:#14171C; --surface:#1B1F26; --surface-2:#262B34; --line:rgba(236,238,241,.12); --line-2:rgba(236,238,241,.26); --rule:#ECEEF1;
-  --fg:#ECEEF1; --muted:#A0A8B4; --faint:#8A93A1;
-  --accent:#FFC53D; --accent-2:#FFC53D; --accent-fill:#FFC53D; --accent-ink:#14171C;
-  --live:#FF4D5E; --win:#37C97A; --draw:#8E96A3; --loss:#FF6B84; --gold:#E8B84A;
-  --pitch:#0F4A33; --pitch-2:#0D422D; --chalk:rgba(255,255,255,.7);
-  --strip-bg:#0B0D11; --strip-fg:#ECEEF1; --strip-mute:#A0A8B4; --strip-line:#2B313A;
-  --shadow-lg:0 14px 36px -18px rgba(0,0,0,.8);
-  color-scheme:dark;
-}}
+   Colours, fonts, radii and timing are tokens, set in tokens.css (Prompt 4 moved the last ones there). */
 
 /* ---------- page ---------- */
 html{background:var(--bg)}
@@ -550,7 +502,6 @@ button.bx-hero:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }
 
 /* ── profile pages (team, player, league, and the other sports): one calm header ── */
-:root{--t-fg:var(--fg);--t-muted:var(--muted);--t-line:var(--line);--t-surface:var(--surface);--t-surface-2:var(--surface-2)}
 .hero.solo{--fg:var(--t-fg);--muted:var(--t-muted);--line:var(--t-line);--surface:var(--t-surface);--surface-2:var(--t-surface-2);color:var(--fg);padding:14px 20px 0;background:var(--t-surface)}
 .hero.solo::before,.hero.solo[data-ghost]::after,.shell.stage .hero.solo::before,.shell.stage .hero.solo[data-ghost]::after{display:none}
 .hero.solo .hero-top .icon-btn,.hero.solo .back{background:var(--surface-2);border-color:var(--line);color:var(--fg)}

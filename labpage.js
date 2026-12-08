@@ -357,7 +357,9 @@
   const gone = () => store.get('fl.labBoardsGone', []).filter(g => Date.now() - g.at < 60 * 864e5);
   document.addEventListener('fl:me', () => { try { const mine = S.me?.prefs?.boards; if (Array.isArray(mine) && mine.length) { const by = new Map(), dead = new Set(gone().map(g => g.id)); for (const b of [...mine, ...L.boards]) { const o = by.get(b.id); if (!o || (b.at || 0) > (o.at || 0)) by.set(b.id, b) }
     const merged = [...by.values()].filter(b => b && b.id && Array.isArray(b.items) && !dead.has(b.id)), differs = JSON.stringify(merged) !== JSON.stringify(mine);
-    L.boards = merged; store.set('fl.labBoards', L.boards); if (differs) saveBoards() } else if (S.me && L.boards.length) saveBoards() } catch(e) { /* storage blocked (private browsing): carry on without it */ } drawBoards(); drawBoardsPage(); if (L.loaded && window.flPages.current() === 'lab') window.flPages.redraw('lab') });
+    L.boards = merged; store.set('fl.labBoards', L.boards); if (differs) saveBoards() } else if (S.me && L.boards.length) saveBoards() } catch(e) { /* storage blocked (private browsing): carry on without it */ } drawBoards(); drawBoardsPage();
+    // redrawn for the member's boards; a tool that was open (say #/lab/props, opened before the account answered) opens again
+    if (L.loaded && window.flPages.current() === 'lab') { const k = L.tool; window.flPages.redraw('lab'); if (k && TOOLS.some(t => t[0] === k)) runTool(k) } });
 
   /* ---------- what the workspace says back ---------- */
   addEventListener('message', ev => {

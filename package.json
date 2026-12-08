@@ -1,0 +1,16 @@
+{
+  "name": "floodlight",
+  "private": true,
+  "description": "Build and test tools only. The site itself is served by server.py (Python) from the files in this folder and dist/.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:check": "node tools/build.mjs --check",
+    "visual": "node tests/visual/compare.js"
+  },
+  "devDependencies": {
+    "acorn": "^8.15.0",
+    "esbuild": "0.28.2",
+    "pixelmatch": "^5.3.0",
+    "pngjs": "^7.0.0"
+  }
+}

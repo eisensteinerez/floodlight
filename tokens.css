@@ -4,6 +4,20 @@
    data-scheme says whether that theme is light or dark. Components read these tokens and nothing else.
    This file is shared with the Lab page (lab.html), so it holds tokens only. The skin is in themes.css. */
 
+/* ---------- the shared base (Prompt 4) ----------
+   The root tokens that base.css, theme.css and arena.css used to set and that no theme below sets: the pitch drawing,
+   type sizes, spacing steps, the sidebar width and two small aliases. The rest of those blocks repeated values the six
+   themes always override, so they were removed (checked: every root token computes the same in all six themes,
+   light and dark system setting, with and without high contrast). */
+:root{ /* was in theme.css */
+  --label:600 12.5px/1.2 var(--f-body)}
+:root{ /* was in arena.css */
+  --pitch:#2F7A4C; --pitch-2:#2B7146; --chalk:rgba(255,255,255,.85); --beam:transparent; --beam-2:transparent; --dots:transparent; --hair:transparent; --fs-title:clamp(44px,5.6vw,80px); --fs-head:28px; --fs-sub:20px; --fs-body:16px; --fs-small:14px; --fs-micro:12.5px; --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sbw:232px}
+:root[data-scheme="dark"]{ /* was in arena.css */
+  --pitch:#0F4A33; --pitch-2:#0D422D; --chalk:rgba(255,255,255,.7)}
+:root{ /* was in arena.css */
+  --t-fg:var(--fg); --t-muted:var(--muted); --t-line:var(--line); --t-surface:var(--surface); --t-surface-2:var(--surface-2)}
+
 /* ---------- Night Match: stadium at night, dark with gold light ---------- */
 :root[data-theme="night-match"],[data-theme-preview="night-match"]{
   --bg:#0A0D12; --surface:#121821; --surface-2:rgba(255,255,255,.05); --border:rgba(255,255,255,.10); --border-2:rgba(255,255,255,.2);

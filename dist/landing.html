@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-build="46133ab1fc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Floodlight</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Floodlight">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A0D12">
+<script id="flBoot">
+/* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Night Match. */
+(function(){var T={'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#07080A','Barlow+Condensed:ital,wght@1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Syne:wght@800','Stadium Gold']};
+var r=document.documentElement,t=null,p={};try{t=localStorage.getItem('floodlight-theme');p=JSON.parse(localStorage.getItem('fl.look')||'{}')||{}}catch(e) { /* storage blocked (private browsing): carry on without it */ }
+var pv=/[?&]flpreview=([a-z-]+)/.exec(location.search);if(pv&&window.parent!==window){t=pv[1];window.FL_PREVIEW=true;r.classList.add('fl-preview')}   /* the theme preview in Settings: this theme, nothing saved */
+if(!Object.prototype.hasOwnProperty.call(T,t))t='night-match';
+window.FL_THEMES=T;window.flApplyTheme=function(id){if(!Object.prototype.hasOwnProperty.call(T,id))id='night-match';r.dataset.theme=id;r.dataset.scheme=T[id][0];
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=T[id][1];
+var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap',l=document.getElementById('flFonts');
+if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='flFonts';document.head.appendChild(l)}if(l.getAttribute('href')!==href)l.setAttribute('href',href);return id};
+window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright
+/* nothing shows until access.js has asked who is signed in (it removes fl-gating); set here because the scripts load with defer */
+r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g)})();
+</script>
+<link rel="preconnect" href="https://site.api.espn.com" crossorigin>
+<link rel="preconnect" href="https://site.web.api.espn.com" crossorigin>
+<link rel="preconnect" href="https://a.espncdn.com">
+<link rel="preconnect" href="https://images.fotmob.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/dist/base.4f4429c630.css">
+<link rel="stylesheet" href="/dist/skin.f21b4ad66c.css" id="flTheme">
+<script defer src="/dist/boot.00ca782087.js"></script>
+<script defer src="/dist/public.2420edbfd4.js"></script>
+</head>
+<body>
+<a class="skip" href="#groups">Skip to matches</a>
+<script>
+document.addEventListener('error', ev => {
+  const img = ev.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.fallback) return;
+  img.dataset.fallback = '1';
+  if (img.closest('.lg')) img.outerHTML = '<span class="dot"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>';
+  else if (img.closest('.chip, .qf, .lg-order')) img.remove();
+}, true);
+</script>
+<header class="top"><div class="top-in">
+  <button class="avatar-btn" id="profileBtn" aria-haspopup="dialog" aria-controls="profile" aria-label="Log in or create a profile"></button>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="12" width="3" height="18" rx="1" fill="currentColor"/><rect x="5" y="3" width="22" height="10" rx="2" fill="currentColor"/><g fill="var(--accent)"><circle cx="9.5" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>
+    Floodlight<small>Match centre</small>
+  </div>
+  <div class="seg sport-sw" role="tablist" aria-label="Sport"><button role="tab" data-sport="soccer" class="sp-soccer">Soccer</button><button role="tab" data-sport="football" class="sp-football">Football</button><button role="tab" data-sport="basketball" class="sp-basketball">Basketball</button></div>
+  <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search any team, player or league" autocomplete="off" aria-label="Search any team, player or league" aria-controls="sres" aria-expanded="false"><div class="sresults" id="sres" hidden role="listbox" aria-label="Search results"></div></label>
+  <div class="sync" id="sync"><i></i><span id="syncTxt">Connecting</span></div>
+</div>
+  <nav class="ticker" id="ticker" aria-label="Live and upcoming matches"></nav>
+</header>
+<div class="sr-only" id="announce" aria-live="assertive" role="status"></div>
+
+<main class="shell">
+  <nav class="rail" id="rail" aria-label="Competitions"></nav>
+  <div class="chips" id="chips"></div>
+  <section id="list" aria-label="Fixtures">
+    <div class="datebar" id="fldHost"></div>
+    <div class="quick" id="quick" role="toolbar" aria-label="Quick filters"></div>
+    <div class="livebar"><h2 id="listTitle">Today</h2><span class="count" id="listCount"></span></div>
+    <div id="groups"><div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+  </section>
+  <section id="market" hidden aria-label="Transfer market"></section>
+  <section id="picks" hidden aria-label="Predictions"></section>
+  <section id="fb" hidden aria-label="American football"></section>
+  <section id="bb" hidden aria-label="Basketball"></section>
+  <aside class="sheet" id="sheet" aria-label="Match details">
+    <div class="sheet-empty">
+      <svg viewBox="0 0 105 68"><rect width="105" height="68" rx="3" fill="var(--pitch)"/><g fill="none" stroke="var(--chalk)" stroke-width=".6"><rect x="2" y="2" width="101" height="64"/><path d="M52.5 2v64"/><circle cx="52.5" cy="34" r="9"/><rect x="2" y="15" width="16" height="38"/><rect x="87" y="15" width="16" height="38"/></g></svg>
+      <strong>Pick a match</strong>Tap any fixture to open its pitch view, live stats, momentum and lineups.
+    </div>
+  </aside>
+</main>
+<footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><nav class="fl-foot-links" aria-label="Plans and policies"><a href="#/pricing" data-page="pricing">Plans</a><a href="#/legal/terms" data-page="legal" data-arg="terms">Terms</a><a href="#/legal/privacy" data-page="legal" data-arg="privacy">Privacy</a><a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refunds</a><a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Disclaimer</a><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a><a href="#/legal" data-page="legal">All policies</a></nav></footer>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="drawer-scrim" id="profileScrim" hidden></div>
+<aside class="drawer" id="profile" role="dialog" aria-modal="true" aria-labelledby="profileTitle" tabindex="-1" hidden></aside>
+<nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
+
+<script type="module">
+// Predicted lineups: Claude researches recent team news with web search, using the viewer's own API key.
+// The SDK is only downloaded the first time someone asks for a predicted lineup.
+window.claudePredict = async ({ apiKey, prompt }) => {
+  const { default: Anthropic } = await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@0.131.0/+esm');
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+  const messages = [{ role: 'user', content: prompt }];
+  const sources = [];
+  let msg;
+  try {
+    for (let i = 0; i < 4; i++) {
+      msg = await client.beta.messages.create({
+        model: 'claude-opus-5-5',
+        max_tokens: 16000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'medium' },
+        tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: 8 }],
+        messages,
+      });
+      for (const b of msg.content) if (b.type === 'web_search_tool_result' && Array.isArray(b.content))
+        for (const r of b.content) if (r.url && !sources.some(s => s.url === r.url)) sources.push({ title: r.title, url: r.url, date: r.page_age || '' });
+      if (msg.stop_reason !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: msg.content });
+    }
+  } catch (err) {
+    if (err instanceof Anthropic.AuthenticationError) err.friendly = 'Anthropic rejected that API key. Remove it and paste a valid key from console.anthropic.com.';
+    else if (err instanceof Anthropic.PermissionDeniedError) err.friendly = "This API key can't use web search. Enable it for your organization in the Anthropic Console.";
+    else if (err instanceof Anthropic.RateLimitError) err.friendly = 'Rate limited by the Anthropic API. Wait a minute and try again.';
+    else if (err instanceof Anthropic.APIConnectionError) err.friendly = "Couldn't reach the Anthropic API. Check your connection.";
+    else if (err instanceof Anthropic.APIError) err.friendly = `Anthropic API error (${err.status ?? 'unknown'}): ${err.message}`;
+    throw err;
+  }
+  if (msg.stop_reason === 'refusal') { const e = new Error('Claude declined this request. Try again later.'); throw e }
+  if (msg.stop_reason === 'max_tokens') throw new Error('The answer was cut off. Try again.');
+  const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  return { text, sources };
+};
+</script>
+</body>
+</html>
