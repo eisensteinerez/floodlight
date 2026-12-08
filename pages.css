@@ -3916,14 +3916,17 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 }
 .px-t .px-hr .kit-hr small.kit-hr-f{grid-column:auto;display:block}
 
-/* ---------- Home "Today" v2 (design system v2): top plays and the record, first ---------- */
+/* ---------- Home "Today" v3 (premium pass): today's best plays as cards, the record as a strip of figures,
+   trending props under them. The number is the loudest thing on each card; colour is spent on hit and miss. ---------- */
 .hm-today{display:grid;gap:var(--k-4);grid-template-columns:minmax(0,1fr)}
-@media (min-width:1000px){.hm-today{grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);align-items:start}}
-.hm-pl .sec-h,.hm-rec .sec-h{margin-bottom:var(--k-2)}
-.hm-plays{list-style:none;margin:0;padding:0;display:grid}
-.hm-plays li + li{border-top:1px solid var(--k-hair)}
-.hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:60px;padding:var(--k-2) var(--k-2);border-radius:var(--k-r-md);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:background-color var(--k-t1) var(--k-ease)}
-.hm-play:hover{background:color-mix(in oklab,var(--text) 4%,transparent)}
+.hm-pl .sec-h{margin-bottom:var(--k-3)}
+.hm-pl:not(.card) .sec-h h2{font-size:clamp(20px,2vw,24px)}
+.hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}
+.hm-plays .hm-play-li{grid-column:1/-1}
+.hm-plays .hm-play-li + .hm-play-li{margin-top:calc(var(--k-4) * -1 + 8px)}
+.hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
+.hm-play:hover{border-color:var(--border-2);transform:translateY(-1px);background:color-mix(in oklab,var(--surface) 70%,var(--surface-2))}
+.hm-play:active{transform:none}
 .hm-play:focus-visible{box-shadow:var(--k-focus)}
 .hm-play .avx{width:40px;height:40px}
 .hm-play-n{font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font);color:var(--k-ink-3);text-align:center}
@@ -3932,42 +3935,86 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-play-f{display:grid;justify-items:end;gap:2px}
 .hm-play-f small{font-size:var(--k-fs-2xs);color:var(--k-ink-3)}
 .hm-play-f b{font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font);font-feature-settings:var(--k-num)}
-.hm-play-h .kit-hr{width:100%;box-sizing:border-box}
+.hm-play-li .hm-play-h .kit-hr{width:100%;box-sizing:border-box}
 .hm-play-g{justify-self:end}
-.hm-pl-foot{margin:var(--k-2) 0 0}
+.hm-pl-foot{margin:var(--k-3) 0 0}
+/* a best-play card */
+.hm-play.hm-bp{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:stretch;gap:var(--k-4);height:100%;padding:20px;border-radius:var(--radius-card,16px)}
+.hm-bp-li{min-width:0}
+.hm-bp-top{display:grid;grid-template-columns:auto 48px minmax(0,1fr) auto;align-items:center;gap:var(--k-3)}
+.hm-bp .hm-play-n{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--surface-2);color:var(--k-ink-2);font-size:var(--k-fs-xs)}
+.hm-bp .avx.hm-bp-face{width:48px;height:48px}
+.hm-bp .hm-play-who b{font-size:16px;letter-spacing:-.01em}
+.hm-bp-mid{display:grid;grid-template-columns:minmax(0,auto) minmax(84px,1fr);align-items:end;gap:var(--k-4)}
+.hm-bp-rate{display:grid;gap:6px;min-width:0}
+.hm-bp-rate b{justify-self:start;font:700 clamp(44px,4.4vw,60px)/.9 var(--font-display,var(--k-font));letter-spacing:-.045em;font-feature-settings:var(--k-num);color:var(--k-ink)}
+.hm-bp-rate small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font);color:var(--k-ink-3)}
+.hm-bp-rate small .num{color:var(--k-ink-2);font-weight:var(--k-w-strong)}
+.hm-bp-rate:is(.is-hit,.is-hit2) b{color:var(--k-hit-ink)}.hm-bp-rate:is(.is-miss,.is-miss2) b{color:var(--k-miss-ink)}
+.hm-bp-stats{display:flex;align-items:center;gap:var(--k-4);padding-top:var(--k-3);border-top:1px solid var(--border)}
+.hm-bp-stats .hm-play-f{justify-items:start}
+.hm-bp-stats .hm-play-f small{position:static;width:auto;height:auto;clip:auto;overflow:visible;white-space:nowrap;font:650 10.5px/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase}
+.hm-bp-stats .hm-play-h{display:flex;gap:6px;margin-left:auto}
+/* the games behind the number: solid cleared the line, outlined fell short, the line across */
+.hm-mb{position:relative;display:flex;align-items:flex-end;gap:3px;height:64px;min-width:0;border-bottom:1px solid var(--border-2)}
+.hm-mb i{flex:1 1 0;min-width:0;max-width:14px;height:var(--h);border-radius:3px 3px 0 0;border:1.5px solid var(--k-under);border-bottom:0;background:var(--k-miss-bg);transform-origin:bottom}
+.hm-mb i.ov{background:var(--k-over);border-color:transparent}.hm-mb i.pu{background:var(--k-push,var(--muted));border-color:transparent}
+.hm-mb em{position:absolute;left:0;right:0;bottom:var(--at);border-top:1.5px dashed var(--k-line)}
+@media (prefers-reduced-motion:no-preference){.hm-plays.is-new .hm-mb i{animation:lpRise .5s var(--k-ease,ease) both;animation-delay:var(--d)}
+  .hm-plays.is-new > li{animation:hmIn .5s cubic-bezier(.2,.8,.2,1) both}.hm-plays.is-new > li:nth-child(2){animation-delay:60ms}.hm-plays.is-new > li:nth-child(3){animation-delay:120ms}.hm-plays.is-new > li:nth-child(n+4){animation-delay:180ms}}
+@keyframes hmIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
+.hm-bp-load{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{height:236px;border-radius:var(--radius-card,16px)}
 .hm-rec-big{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--k-2)}
 .hm-rec-big b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hm-rec-big small{font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink-2)}
 p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font)}
 .hm-rec-sub{margin:var(--k-2) 0 var(--k-3);font:var(--k-w-reg) var(--k-fs-sm)/1.4 var(--k-font);color:var(--k-ink-2)}
 .hm-rec .kit-tag{vertical-align:1px}
-/* the best-edge card's figures (when Top plays is switched off): interface figures, so 63% never clips */
+/* the best-edge card's figures (when the best plays are switched off): interface figures, so 63% never clips */
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
-/* wide: the figure labels sit once, over the columns, instead of on every row (still read out with each row) */
-.hm-plays-h{display:none}
-@media (min-width:621px){
-  .hm-plays-h{display:grid;grid-template-columns:minmax(0,1fr) 72px 56px 76px 28px;gap:var(--k-3);padding:0 var(--k-2) var(--k-1) calc(20px + 40px + var(--k-3) * 2 + var(--k-2));font:var(--k-w-strong) var(--k-fs-2xs)/1.2 var(--k-font);color:var(--k-ink-3);text-align:right}
-  .hm-plays-h span:nth-child(4){text-align:left}
-  .hm-play-f small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-}
-/* phones: rank, face, who and grade on top; chance, edge and the L10 chip underneath */
+/* rows four and five: labels are read out with each row but not drawn; the chip names its own window */
+@media (min-width:621px){.hm-play-li .hm-play-f small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays .hm-bp-li:nth-child(3){grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
+/* phones: the cards in one column; in a row, rank, face, who and grade on top; chance, edge and the L10 chip underneath */
 @media (max-width:620px){
-  .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3";gap:var(--k-2) var(--k-4);padding:var(--k-3) var(--k-1)}
-  .hm-play .avx{width:36px;height:36px}
-  .hm-play-n{grid-area:n}.hm-play > .avx{grid-area:f}.hm-play-who{grid-area:who}.hm-play-g{grid-area:g}
-  .hm-play-c{grid-area:c1}.hm-play-e{grid-area:c2}.hm-play-h{grid-area:c3;justify-self:start}
+  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
+  .hm-plays .hm-play-li + .hm-play-li{margin-top:0}
+  .hm-play-li .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3";gap:var(--k-2) var(--k-4);padding:var(--k-3)}
+  .hm-play-li .hm-play .avx{width:36px;height:36px}
+  .hm-play-li .hm-play-n{grid-area:n}.hm-play-li .hm-play > .avx{grid-area:f}.hm-play-li .hm-play-who{grid-area:who}.hm-play-li .hm-play-g{grid-area:g}
+  .hm-play-li .hm-play-c{grid-area:c1}.hm-play-li .hm-play-e{grid-area:c2}.hm-play-li .hm-play-h{grid-area:c3;justify-self:start}
   .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
-  .hm-play-h .kit-hr{width:auto}
+  .hm-play-li .hm-play-h .kit-hr{width:auto}
+  .hm-play.hm-bp{padding:16px;gap:var(--k-3)}.hm-bp-stats{gap:var(--k-3)}
 }
 /* the narrowest phones: the three figures start under the face and sit closer, so the L10 chip never runs off */
-@media (max-width:360px){.hm-play{grid-template-areas:"n f who who who g" ". c1 c1 c2 c3 c3";column-gap:var(--k-2)}}
-/* the record: game picks and player props apart, one row each */
-.hm-rec-two{display:grid;gap:var(--k-1);margin-bottom:var(--k-3)}
-.hm-rec-k{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:var(--k-3);padding:var(--k-2) 0;border-bottom:1px solid var(--k-hair)}
-.hm-rec-k:last-child{border-bottom:0}
-.hm-rec-n{font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink)}
-.hm-rec-k b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);text-align:right}
-.hm-rec-k small{grid-column:1/-1;font:var(--k-w-reg) var(--k-fs-xs)/1.4 var(--k-font);color:var(--k-ink-3)}
+@media (max-width:360px){.hm-play-li .hm-play{grid-template-areas:"n f who who who g" ". c1 c1 c2 c3 c3";column-gap:var(--k-2)}.hm-bp-stats .hm-play-h .kit-hr:nth-child(2){display:none}}
+/* the record: a strip of figures. Game picks and player props apart; units and the closing line when the ledger has them */
+html:root[data-theme] .card.hm-rec{padding:0;overflow:hidden}
+.hm-tick-h{display:flex;align-items:center;justify-content:space-between;gap:var(--k-3);min-height:52px;padding:4px 12px 4px 24px;border-bottom:1px solid var(--border)}
+.hm-tick-h h2{margin:0;font:650 11px/1.2 var(--font-body);letter-spacing:.08em!important;text-transform:uppercase;color:var(--muted)}
+.hm-rec > :not(.hm-tick-h,.hm-rec-two){margin-inline:24px}.hm-rec > .hm-rec-big{margin-top:20px}.hm-rec > :last-child:not(.hm-rec-two){margin-bottom:22px}
+.hm-rec > :is(.hm-load,.hm-slow,.hm-state){margin-block:16px}
+.hm-rec-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;margin:0;overflow:hidden}
+.hm-rec-k{display:grid;align-content:start;gap:10px;padding:20px 24px 22px;box-shadow:-1px 0 0 var(--border),0 -1px 0 var(--border);min-width:0}
+.hm-rec-n{font:650 11px/1.2 var(--font-body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.hm-rec-k dd{margin:0;display:grid;gap:8px}
+.hm-rec-k b{justify-self:start;font:700 clamp(30px,3vw,40px)/1 var(--font-display,var(--k-font));letter-spacing:-.035em;font-feature-settings:var(--k-num);color:var(--k-ink)}
+.hm-rec-k small{font:var(--k-w-reg) var(--k-fs-sm)/1.45 var(--k-font);color:var(--k-ink-2)}
+.hm-rec-k b:not([data-count]):only-child,.hm-rec-k[data-rec] b.dim{color:var(--k-ink-3)}
+@media (max-width:620px){.hm-tick-h{padding-left:18px}.hm-rec-two{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-rec-k{padding:16px 18px 18px}.hm-rec > :not(.hm-tick-h,.hm-rec-two){margin-inline:18px}}
+/* trending props: running hot beside ice cold, each player with the games behind the reading */
+.hm-heat{margin-top:var(--k-4)}
+.hm-trend{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--k-5,24px)}
+.hm-trend-c{min-width:0}
+html:root .hm-trend .hm-ice{margin:0;padding:0 0 0 var(--k-5,24px);border-top:0;border-left:1px solid var(--border)}
+.hm-trend h3.ovl{margin:0 0 var(--k-2)}
+.hm-trend .hm-trend-c:first-child .hm-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--k-5,24px)}
+.hm-trend .hm-rows:has(> .hm-none){display:block}
+@media (min-width:901px){.hm-trend .hm-trend-c:first-child .hm-rows .rw:nth-child(2){border-top:0}}
+.hm-bp .hm-mb i{max-width:none}
+@media (max-width:900px){.hm-trend{grid-template-columns:minmax(0,1fr);gap:var(--k-4)}html:root .hm-trend .hm-ice{padding:var(--k-4) 0 0;border-left:0;border-top:1px solid var(--border)}.hm-trend .hm-trend-c:first-child .hm-rows{grid-template-columns:minmax(0,1fr)}}
+@media (forced-colors:active){.hm-mb i{border-color:CanvasText}.hm-mb i.ov{background:CanvasText}.hm-mb em{border-top-color:CanvasText}}
 
 /* ---------- Predictions card v2 (design system v2) ---------- */
 /* figures in the interface face (Stadium Gold keeps its gradient display figures) */
