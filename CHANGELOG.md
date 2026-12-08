@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.24 · 8 December 2026
+
+Pick history now says how sure its figures are.
+Under 100 graded picks the card and tables say "Limited sample"; under 25 no calibration gap or chart is drawn.
+The calibration gap and each table row carry a likely range (95%, Wilson).
+
+Pull requests: [#126](https://github.com/eisensteinerez/floodlight/pull/126)
+
+After: [r5-record-limited-1440-after.png](docs/releases/v1.24/r5-record-limited-1440-after.png), [r5-record-limited-390-after.png](docs/releases/v1.24/r5-record-limited-390-after.png)
+
 ## v1.23 · 8 December 2026
 
 Prop Explorer is now a page of its own, at #/lab/explorer. Before, it opened under the Lab with the Lab's sections above it, so you scrolled through two pages at once. "Back to the Lab" and the browser's Back both return to the Lab, and a shared link opens Prop Explorer directly.
