@@ -140,8 +140,8 @@
     }
     return `<article class="lp-rec-k" aria-labelledby="${id}" data-rec="${key}" data-n="${n}"><h3 class="lp-rec-h" id="${id}">${name}</h3><p class="lp-rec-what">${line}</p>${body}</article>`;
   }
-  /* U2: "Loading" sits in a small status line; after 12 seconds it turns into a slow state with Try again */
-  const REC_SLOW = 12000;
+  /* U2: "Loading" sits in a small status line; after 8 seconds it turns into a slow state with Try again */
+  const REC_SLOW = 8000;
   async function loadRecord() {
     const box = document.getElementById('lpRecord'); if (!box) return;
     const run = (L.rec = (L.rec || 0) + 1);

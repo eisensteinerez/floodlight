@@ -603,10 +603,10 @@
     const sportsOn = [...new Set(pool.map(p => GROUP[p.sport]).filter(Boolean))], lgs = [...new Set(inSport.map(p => p.sport))];
     const statsOn = [...new Set(inLg.map(p => p.label).filter(Boolean))].sort(), booksOn = [...new Set(inLg.flatMap(p => p.books || []))].sort(), timesOn = TIMES.filter(t => inLg.some(p => tbucket(p) === t[0]));
     const L = lists(pool, f), loading = window.flEdge && !picks.length && !T.tried;
-    // U2: still reading after 12 s turns into a slow state with Try again (one request, only when pressed)
-    if (loading && !T.t0) { T.t0 = Date.now(); clearTimeout(T.slowT); T.slowT = setTimeout(() => { if (document.contains(host) && !host.hidden) trends(host, o, api) }, 12100) }
+    // U2: still reading after 8 s turns into a slow state with Try again (one request, only when pressed)
+    if (loading && !T.t0) { T.t0 = Date.now(); clearTimeout(T.slowT); T.slowT = setTimeout(() => { if (document.contains(host) && !host.hidden) trends(host, o, api) }, 8100) }
     if (!loading) T.t0 = 0;
-    const slow = loading && Date.now() - T.t0 >= 12000;
+    const slow = loading && Date.now() - T.t0 >= 8000;
     const act = active(f), focus = (() => { const a = document.activeElement; if (!a || !host.contains(a)) return ''; if (a.id) return '#' + CSS.escape(a.id); const n = a.getAttributeNames().find(x => x.startsWith('data-tr')); return n ? `[${n}="${CSS.escape(a.getAttribute(n))}"]` : '' })();
     // nothing left: the filter that, loosened, brings back the most runs
     const loosen = () => { let best = null; for (const k of act) { const n = lists(pool, f, k).runs.length; if (n && (!best || n > best.n)) best = { k, n } } return best };

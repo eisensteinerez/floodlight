@@ -1111,7 +1111,7 @@ function slipHTML(slip){
     ${n > 1 ? `<p class="slip-n">Picks are multiplied together as if they were unrelated. Picks from the same match are linked, so treat a combined number as a rough guide.</p>` : ''}` : ''}</div>`;
 }
 function serverNote(what){
-  return `<div class="note">${what === 'odds' ? 'Odds' : 'Market values, photos and injuries'} need the Floodlight server. Start the app with <code>python3 server.py</code> instead of a plain file server, then reload.</div>`;
+  return `<div class="note">${what === 'odds' ? 'Odds' : 'Market values, photos and injuries'} are delayed. Try again in a minute.</div>`;
 }
 
 /* Transfermarkt squads */
@@ -2807,7 +2807,7 @@ function savePrefs(){
   if (!S.me) return;
   clearTimeout(saveT);
   saveT = setTimeout(() => api('/api/me/prefs', { favTeams: S.fav, favPlayers: S.favPlayers, favLeagues: S.favLeagues })
-    .then(d => { S.me = d.user }).catch(() => toast("Couldn't save to your profile. Check the Floodlight server is running.")), 400);
+    .then(d => { S.me = d.user }).catch(() => toast("Couldn't save to your profile. Try again in a minute.")), 400);
 }
 function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<span>${esc(msg)}</span>`; $('toasts').appendChild(t); setTimeout(() => t.remove(), 5000) }
 const unionBy = (a, b) => { const m = new Map(); [...a, ...b].forEach(x => x?.id && m.set(String(x.id), x)); return [...m.values()] };
@@ -2897,7 +2897,7 @@ function renderProfile(){
           <button class="btn" type="submit" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Creating…' : 'Create account'}</button>
           ${S.fav.length + S.favPlayers.length ? `<p class="pf-hint">Your ${S.fav.length + S.favPlayers.length} guest favourites will move into the new account.</p>` : ''}</form>`}
       <div class="pf-err" role="alert">${esc(P.err)}</div>
-      <p class="pf-hint">Your profile and favourites are kept on the Floodlight server, so they follow you to any device.</p>`;
+      <p class="pf-hint">Your profile and favourites are saved to your account, so they follow you to any device.</p>`;
   } else {
     const since = new Date(me.created * 1000).toLocaleDateString([], { month: 'long', year: 'numeric' });
     body = `<div class="pf-card">${avatarHTML('lg')}<div><strong id="pfDisplay">${esc(me.display)}</strong><span>@${esc(me.username)}</span><small>Member since ${esc(since)}</small></div></div>
