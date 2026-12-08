@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 import gradebook
+import upstream
 import storage
 
 try:
@@ -262,18 +263,27 @@ def grade_one(e, now=None, by="server", give_up=True):
         return True
     slate = dt.date.fromisoformat(game_day(e["start"]))
     g = {"t": "prop", "sport": e["sport"], "player": e["player"], "stat": e["k"], "line": e["line"], "side": e["side"], "slate": slate.isoformat()}
+    m = upstream.mark()
     try:
         res, shown = (D["mlb"] if e["sport"] == "mlb" else D["grade"])(g, slate)
     except Exception as ex:
         print("propbook grade:", e["key"], type(ex).__name__, ex)
         gradebook.note_error("propbook", ex)
         res, shown = None, ""
+    bad = upstream.failed_since(m, this_thread=True)
+    if res in ("unknown", "void") and bad and not g.get("retry"):   # the provider failed while this was worked out
+        g["retry"] = f"{bad['provider']} didn't answer ({bad['label']}); pending, will retry"
+        res, shown = None, ""
     failed = res == "unknown" and any(w in str(shown).lower() for w in RETRY)
     src = SOURCE.get(e["sport"], "ESPN game log and box score")
     if res and not failed:
+        e.pop("retry", None)
         return gradebook.set_result(e, res, shown if res != "unknown" else "", (g.get("why") or (shown if res == "unknown" else ""))[:300],
                                     by=by, source=src, calc=_calc(e, res, shown), now=now, closing=e.get("close"))
-    if give_up and now - e["start"] > GIVE_UP and not e.get("result"):
+    if g.get("retry"):   # an outage, not a missing result: never "not graded" for it; the next run tries again
+        e["retry"] = g["retry"]
+    elif give_up and now - e["start"] > GIVE_UP and not e.get("result"):
+        e.pop("retry", None)
         return gradebook.set_result(e, "unknown", "", f"No result found within five days{f' ({shown})' if shown else ''}", by=by, now=now)
     e["tried"] = now
     return False
