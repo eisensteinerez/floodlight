@@ -18,7 +18,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), requ
 const B = require(path.join(ROOT, 'model', 'base.js')), BL = require(path.join(ROOT, 'model', 'blend.js')), CAL = require(path.join(ROOT, 'model', 'calibrate.js'));
 
 // the hand-set market share each sport uses today when only the model and the market are present
-export const HAND = { nba: .7, wnba: .7, mcbb: .7, wcbb: .7, basketball: .7, nfl: .55 / .75, fbs: .55 / .75, fcs: .55 / .75, ufl: .55 / .75, nhl: .65, hockey: .65, mlb: .6, tennis: .65 };
+export const HAND = { nba: .7, wnba: .7, cbb: .7, mcbb: .7, wcbb: .7, basketball: .7, nfl: .55 / .75, fbs: .55 / .75, fcs: .55 / .75, ufl: .55 / .75, nhl: .65, hockey: .65, mlb: .6, tennis: .65 };
 const MIN_TRAIN = 150, MIN_GAP = 30;
 const list = d => !d ? [] : Array.isArray(d) ? d : Array.isArray(d.entries) ? d.entries : [];
 
