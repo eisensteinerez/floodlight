@@ -1,0 +1,358 @@
+{
+ "tables": [
+  {
+   "name": "Soccer low-score correction (model alone)",
+   "set": "held out",
+   "before": {
+    "n": 1606,
+    "logLoss": 1.0186976753030266,
+    "brier": 0.6099212976077322
+   },
+   "after": {
+    "n": 1606,
+    "logLoss": 1.0179338523765304,
+    "brier": 0.6092062877699248
+   },
+   "verdict": "better on both"
+  },
+  {
+   "name": "Soccer low-score correction (shown chance, priced games)",
+   "set": "held out",
+   "before": {
+    "n": 674,
+    "logLoss": 0.9812626214029628,
+    "brier": 0.5832613697522403
+   },
+   "after": {
+    "n": 674,
+    "logLoss": 0.9813064741115639,
+    "brier": 0.5832405404448775
+   },
+   "verdict": "not better on both"
+  },
+  {
+   "name": "Soccer low-score correction (model alone)",
+   "set": "all games",
+   "before": {
+    "n": 4013,
+    "logLoss": 1.0132020879170363,
+    "brier": 0.6065224554774405
+   },
+   "after": {
+    "n": 4013,
+    "logLoss": 1.0132244202807197,
+    "brier": 0.6063856608733662
+   },
+   "verdict": "for reference"
+  },
+  {
+   "name": "College basketball poll prior",
+   "set": "held out",
+   "before": {
+    "n": 2962,
+    "logLoss": 0.5710978429514367,
+    "brier": 0.19435559600508262
+   },
+   "after": {
+    "n": 2962,
+    "logLoss": 0.5708878386762093,
+    "brier": 0.19428977651904514
+   },
+   "verdict": "better on both"
+  },
+  {
+   "name": "College basketball poll prior",
+   "set": "held out, a ranked side",
+   "before": {
+    "n": 460,
+    "logLoss": 0.46428933290368657,
+    "brier": 0.15166243979990088
+   },
+   "after": {
+    "n": 460,
+    "logLoss": 0.46293708798363403,
+    "brier": 0.15123861954415535
+   },
+   "verdict": "for reference"
+  },
+  {
+   "name": "College basketball poll prior",
+   "set": "all, ranked side, under 10 games",
+   "before": {
+    "n": 431,
+    "logLoss": 0.3761266162225003,
+    "brier": 0.1159173054304453
+   },
+   "after": {
+    "n": 431,
+    "logLoss": 0.3771390881347372,
+    "brier": 0.11629460977266166
+   },
+   "verdict": "for reference"
+  }
+ ],
+ "flags": {
+  "soccerDC": true,
+  "cbbPrior": true,
+  "injuryPositions": false
+ },
+ "counts": {
+  "soccer": {
+   "games": 4159,
+   "predicted": 4013,
+   "held": 1606,
+   "priced": 1683
+  },
+  "cbb": {
+   "games": 8311,
+   "predicted": 7403,
+   "held": 2962,
+   "priced": 6278,
+   "fromSpread": 238,
+   "ranked": 994
+  },
+  "nba": {
+   "games": 1575,
+   "predicted": 1540,
+   "priced": 1303,
+   "fromSpread": 5
+  }
+ },
+ "blend": [
+  {
+   "key": "nba",
+   "n": 1303,
+   "train": 781,
+   "test": 522,
+   "hand": 0.7,
+   "kept": true,
+   "market": {
+    "n": 522,
+    "logLoss": 0.5434025200359134,
+    "brier": 0.18409424336768979,
+    "ece": 0.03846197853102595,
+    "said": 0.5445654957697907,
+    "won": 0.5421455938697318
+   },
+   "model": {
+    "n": 522,
+    "logLoss": 0.5915054849272934,
+    "brier": 0.20242354816069696,
+    "ece": 0.050985766479533914,
+    "said": 0.56709560780549,
+    "won": 0.5421455938697318
+   },
+   "handScore": {
+    "n": 522,
+    "logLoss": 0.5507178861434469,
+    "brier": 0.18611985280791132,
+    "ece": 0.03324183049569303,
+    "said": 0.5513245293805,
+    "won": 0.5421455938697318
+   },
+   "fit": [
+    1.8919122630738585e-18,
+    -0.031950361061250404,
+    0.9834124966291405
+   ],
+   "stackScore": {
+    "n": 522,
+    "logLoss": 0.5447541445414315,
+    "brier": 0.18444227452615233,
+    "ece": 0.03206314941910539,
+    "said": 0.5422952550319512,
+    "won": 0.5421455938697318
+   },
+   "reason": "the stack beat the hand-set weights on the held-out games",
+   "gap": null
+  },
+  {
+   "key": "cbb",
+   "n": 6278,
+   "train": 3766,
+   "test": 2512,
+   "hand": 0.7,
+   "kept": true,
+   "market": {
+    "n": 2512,
+    "logLoss": 0.508246604419365,
+    "brier": 0.17354920491088952,
+    "ece": 0.021961655340938236,
+    "said": 0.6627597421209578,
+    "won": 0.6616242038216561
+   },
+   "model": {
+    "n": 2512,
+    "logLoss": 0.583104703638527,
+    "brier": 0.19903680993918538,
+    "ece": 0.04386646920430352,
+    "said": 0.6253431215266582,
+    "won": 0.6616242038216561
+   },
+   "handScore": {
+    "n": 2512,
+    "logLoss": 0.5182270054166763,
+    "brier": 0.17551332435774067,
+    "ece": 0.029441980097529685,
+    "said": 0.651534755942667,
+    "won": 0.6616242038216561
+   },
+   "fit": [
+    -1.1689490512047988e-18,
+    -0.022177815640363037,
+    1.1097905395165624
+   ],
+   "stackScore": {
+    "n": 2512,
+    "logLoss": 0.5080925811241523,
+    "brier": 0.17386778676929948,
+    "ece": 0.02743140928195987,
+    "said": 0.6694549872501931,
+    "won": 0.6616242038216561
+   },
+   "reason": "the stack beat the hand-set weights on the held-out games",
+   "gap": null
+  },
+  {
+   "key": "soccer:home",
+   "n": 1683,
+   "train": 1009,
+   "test": 674,
+   "hand": 0.6,
+   "kept": false,
+   "market": {
+    "n": 674,
+    "logLoss": 0.5984047571438317,
+    "brier": 0.2066547852598734,
+    "ece": 0.03441553233029226,
+    "said": 0.43229449918716467,
+    "won": 0.4332344213649852
+   },
+   "model": {
+    "n": 674,
+    "logLoss": 0.6420430339381361,
+    "brier": 0.2251830967980972,
+    "ece": 0.038001659623286776,
+    "said": 0.4197980260455935,
+    "won": 0.4332344213649852
+   },
+   "handScore": {
+    "n": 674,
+    "logLoss": 0.6070648551692169,
+    "brier": 0.21010862874621597,
+    "ece": 0.02927472581458091,
+    "said": 0.42729590993053596,
+    "won": 0.4332344213649852
+   },
+   "fit": [
+    -4.621843847000359e-18,
+    -0.11378783632447106,
+    1.2167115402556359
+   ],
+   "stackScore": {
+    "n": 674,
+    "logLoss": 0.5979236109300661,
+    "brier": 0.2066913271710784,
+    "ece": 0.03473781432226673,
+    "said": 0.42923978213788183,
+    "won": 0.4332344213649852
+   },
+   "reason": "the stack did not beat the hand-set weights on the held-out games",
+   "gap": null
+  },
+  {
+   "key": "soccer:draw",
+   "n": 1683,
+   "train": 1009,
+   "test": 674,
+   "hand": 0.6,
+   "kept": false,
+   "market": {
+    "n": 674,
+    "logLoss": 0.5365071790769469,
+    "brier": 0.1771772456585932,
+    "ece": 0.006108423287717518,
+    "said": 0.2437077104942178,
+    "won": 0.23887240356083086
+   },
+   "model": {
+    "n": 674,
+    "logLoss": 0.5435620944036003,
+    "brier": 0.17947430592932154,
+    "ece": 0.015721568764543756,
+    "said": 0.24443629760438326,
+    "won": 0.23887240356083086
+   },
+   "handScore": {
+    "n": 674,
+    "logLoss": 0.5379176915813797,
+    "brier": 0.17762898435635227,
+    "ece": 0.011919053777660494,
+    "said": 0.24399914533828354,
+    "won": 0.23887240356083086
+   },
+   "fit": [
+    5.139427360687613e-18,
+    -0.06267493238304618,
+    1.0091411848864966
+   ],
+   "stackScore": {
+    "n": 674,
+    "logLoss": 0.5374071232766923,
+    "brier": 0.17744096602054657,
+    "ece": 0.0375362928998371,
+    "said": 0.2548486237434982,
+    "won": 0.23887240356083086
+   },
+   "reason": "the stack did not beat the hand-set weights on the held-out games",
+   "gap": null
+  },
+  {
+   "key": "soccer:away",
+   "n": 1683,
+   "train": 1009,
+   "test": 674,
+   "hand": 0.6,
+   "kept": false,
+   "market": {
+    "n": 674,
+    "logLoss": 0.5619896310237656,
+    "brier": 0.18964693175008912,
+    "ece": 0.03486529319753913,
+    "said": 0.3239977903186183,
+    "won": 0.327893175074184
+   },
+   "model": {
+    "n": 674,
+    "logLoss": 0.5912563232089593,
+    "brier": 0.20239513473104193,
+    "ece": 0.03036748048840109,
+    "said": 0.3357656763500236,
+    "won": 0.327893175074184
+   },
+   "handScore": {
+    "n": 674,
+    "logLoss": 0.5654275971258017,
+    "brier": 0.19124464172722885,
+    "ece": 0.036657418793661876,
+    "said": 0.32870494473118,
+    "won": 0.327893175074184
+   },
+   "fit": [
+    -1.5827903821956919e-19,
+    -0.09217355079848591,
+    1.171093403113375
+   ],
+   "stackScore": {
+    "n": 674,
+    "logLoss": 0.5635175953035764,
+    "brier": 0.19000777302886337,
+    "ece": 0.026355524969584463,
+    "said": 0.3145981809517787,
+    "won": 0.327893175074184
+   },
+   "reason": "kept only with all three soccer outcomes; not every outcome passed",
+   "gap": null
+  }
+ ]
+}

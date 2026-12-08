@@ -1,0 +1,35 @@
+# Past results for the held-out backtest (tools/heldout_v2.mjs): fetches ESPN's scoreboards (the site's own source)
+# and keeps them as a build artifact named "history". It runs here because the cloud sessions' proxy blocks ESPN.
+# Runs by hand (Actions > History > Run workflow, or the workflow_dispatch API); about 15 minutes.
+name: History
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: history-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tools/fetch_history.py --out history
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history
+          path: history/
+          retention-days: 30
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # the held-out report, printed to the log (the session reads the log; the raw files stay in the artifact)
+      - name: Held-out backtest
+        run: |
+          node tools/heldout_v2.mjs --dir history --out reports --write > /dev/null
+          echo "=====REPORT====="; cat reports/heldout-v2.md; echo "=====JSON====="; cat reports/heldout-v2.json; echo "=====END====="
+          echo "=====FLAGS====="; cat model/params/flags.json; echo "=====STACK====="; cat model/params/stack.json; echo "=====END2====="

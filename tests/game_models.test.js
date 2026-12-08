@@ -10,9 +10,10 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('ok', name) } catch (e) { fail++; console.log('FAIL', name, '\n  ', e.message) } };
 const close = (a, b, eps = 1e-12) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 
-t('the shipped stack file is empty, so every sport keeps its hand-set weights exactly', () => {
+t('the shipped stacks are only ones that beat the hand-set weights held out; every other sport keeps its weights exactly', () => {
   const P = require(path.join(ROOT, 'model', 'params', 'stack.json'));
-  assert.deepStrictEqual(P.stacks, {}); assert.deepStrictEqual(P.gap, {});
+  assert.deepStrictEqual(Object.keys(P.stacks).sort(), ['cbb', 'nba']); assert.deepStrictEqual(P.gap, {});
+  for (const [k, v] of Object.entries(P.stacks)) { const h = v['model+market'].heldOut; assert.ok(h.after.logLoss < h.before.logLoss && h.after.brier < h.before.brier, k) }
   BL.setParams(null);
   const l = { key: 'nba', hca: 2.4, sd: 12.5 }, H = { gp: 20, ppg: 118, oppg: 110 }, A = { gp: 20, ppg: 112, oppg: 114 };
   const b = BB.model({ H, A, M: { pH: .58 }, l, rows: [H, A], espnP: .61 });

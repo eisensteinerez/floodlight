@@ -283,7 +283,7 @@ function bbPredict(e){
   if ((!H || !A) && M.pH == null) return flCore.notReady(!S.bb.stand[e.lg] ? 'loading' : S.bb.stand[e.lg]?.failed ? 'standings-failed' : H || A ? 'team-missing' : 'no-inputs');
   // the math is in model/basketball.js; this reads the page and passes the inputs
   const rows = (S.bb.stand[e.lg]?.groups || []).flatMap(g => g.rows).filter(r => r.gp);
-  const P = flModel.basketball.model({ H, A, M, l, neutral: e.neutral, rankH: e.home.rank, rankA: e.away.rank, rows, espnP: S.bb.espnPred?.get(e.id) ?? null, v2: flModel.blend.flagV2() });
+  const P = flModel.basketball.model({ H, A, M, l, neutral: e.neutral, rankH: e.home.rank, rankA: e.away.rank, rows, espnP: S.bb.espnPred?.get(e.id) ?? null, v2: flModel.blend.flagV2(l.college ? 'cbbPrior' : null) });
   return { ready: true, ...P, H, A, M };
 }
 function bbReasons(e, P){

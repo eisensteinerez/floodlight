@@ -242,7 +242,7 @@ function fbPredict(e){
   // the math is in model/football.js; this reads the page and passes the inputs
   const P = flModel.football.model({ H, A, recH: e.home.record, recA: e.away.record, l, rankH: e.home.rank, rankA: e.away.rank,
     injH: e.inj?.home, injA: e.inj?.away, neutral: e.neutral, ml: S.odds.get(e.id)?.ml, sum: e.sum,
-    v2: flModel.blend.flagV2(), rows: (S.fb.stand[e.lg] || []).flatMap(g => g.entries || []), homeId: e.home.id, awayId: e.away.id });
+    v2: flModel.blend.flagV2('injuryPositions'), rows: (S.fb.stand[e.lg] || []).flatMap(g => g.entries || []), homeId: e.home.id, awayId: e.away.id });
   // honest "not ready": with no table, no records and nothing from the market or ESPN, the model would only be the
   // league average. Kept on purpose: 'record' (win-loss records from the scoreboard) still predicts, as before.
   const reason = P.base === 'none' && (P.market ?? P.book) == null && P.fpi == null ? (S.fb.stand[e.lg]?.failed ? 'standings-failed' : 'no-inputs') : null;
