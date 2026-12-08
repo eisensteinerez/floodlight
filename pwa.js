@@ -14,6 +14,24 @@
   }
   document.addEventListener('click', ev => { if (ev.target.closest?.('[data-install]')) { window.flShell?.closeMenu?.(); install() } });
   window.flApp = { canInstall: () => !!ask, install, standalone: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !navigator.webdriver)
-    addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 1500));
+  /* a deploy: the new service worker takes over and says so; the page offers a refresh instead of running old code.
+     Coming back to the tab asks the server whether there is a newer build (the browser compares sw.js). */
+  function updated() {
+    if (document.getElementById('updToast')) return;
+    const box = document.getElementById('toasts') || document.body, t = document.createElement('div');
+    t.className = 'toast'; t.id = 'updToast'; t.setAttribute('role', 'status');
+    t.innerHTML = '<span>New version ready.</span><button type="button" class="btn" style="padding:6px 12px;font-size:12px">Refresh</button>';
+    t.querySelector('button').addEventListener('click', () => location.reload());
+    box.appendChild(t);
+  }
+  window.flApp.updated = updated;
+  const sw = navigator.serviceWorker;
+  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated() });
+  const register = () => sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) });
+    return reg;
+  }).catch(() => {});
+  window.flApp.register = register;   // the tests register it themselves (automated browsers skip it below)
+  if (sw && /^https?:$/.test(location.protocol) && !navigator.webdriver)
+    addEventListener('load', () => setTimeout(register, 1500));
 })();

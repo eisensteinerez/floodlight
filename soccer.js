@@ -3825,7 +3825,8 @@ async function checkVersion(){
     if (appVersion == null) { appVersion = v; return }
     if (v !== appVersion && !$('updToast')) {
       const t = document.createElement('div'); t.className = 'toast'; t.id = 'updToast';
-      t.innerHTML = `<span>Floodlight was updated.</span><button class="btn" style="padding:6px 12px;font-size:12px" data-act="reload">Reload</button>`;
+      t.setAttribute('role', 'status');   // the same notice the service worker raises after a deploy (pwa.js)
+      t.innerHTML = `<span>New version ready.</span><button type="button" class="btn" style="padding:6px 12px;font-size:12px" data-act="reload">Refresh</button>`;
       $('toasts').appendChild(t);
     }
   } catch (e) { window.flLog?.('index', e) }

@@ -81,6 +81,7 @@ let B;
     assert.ok(tasks.find(x => x.name === 'version' && x.ms === 5 * 60000), 'version task every 5 minutes');
     // hidden: nothing at all
     await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')) });
+    await p.waitForTimeout(300);   // the one usage beacon sent at the moment of hiding (analytics.js) is not polling
     seen.length = 0;
     await p.clock.runFor(10 * 60000); await p.waitForTimeout(300);
     console.log('   hidden 10 min:', seen.length, 'requests', seen.slice(0, 3).map(x => x.u).join(' '));
