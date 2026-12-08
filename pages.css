@@ -1490,7 +1490,7 @@ button.hm-bi:hover{background:var(--surface-2)}button.hm-bi:focus-visible{outlin
 /* ---------- Pick history (history.js) ---------- */
 .hs-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .hs-tiles .tile{padding:18px;display:grid;gap:6px;align-content:start}.hs-tiles .fig{font-size:clamp(28px,3vw,44px)}
-.hs-card{display:grid;gap:14px}.hs-card .sec-h{margin:0;flex-wrap:wrap;align-items:center}.hs-card p{margin:0}
+.hs-card{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.hs-card .sec-h{margin:0;flex-wrap:wrap;align-items:center}.hs-card p{margin:0}
 .hs-cal{max-width:720px}
 .hs-tbl th,.hs-tbl td,.hs-list th,.hs-list td{text-align:left}.hs-tbl .r,.hs-list .r{text-align:right}
 .hs-tbl th[scope="row"],.hs-list th[scope="row"]{color:var(--text);font-weight:600;border-bottom:1px solid var(--border);padding:12px}
@@ -2550,6 +2550,21 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .hw-d summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:600 14px/1.3 var(--font-body);color:var(--text)}
 .hw-d summary:focus-visible,.hw-sel select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hw-d[open]{display:grid;gap:8px}
+/* what each record number covers, the expected-vs-actual sentence and its computed chip */
+.hs-basis,.hs-exp{display:grid;gap:6px;margin:12px 0 0;font:500 14px/1.5 var(--font-body);color:var(--text-2)}
+.hs-basis p,.hs-exp p{margin:0;max-width:72ch}.hs-exp b{color:var(--text);font-weight:700}
+.hs-chip{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font:600 13px/1.3 var(--font-body);color:var(--text)}
+.hs-chip > svg{flex:none}.hs-chip.below > svg{color:var(--bad,var(--text-2))}.hs-chip.above > svg,.hs-chip.within > svg{color:var(--good,var(--text-2))}
+.hw-h3{margin:14px 0 2px;font:600 15px/1.3 var(--font-body);color:var(--text)}
+/* the reliability chart: recessive grid, the diagonal as the reference, one accent hue for the dots */
+.rel{margin:8px 0 0;max-width:560px}.rel-svg{display:block;width:100%;height:auto;overflow:visible}
+.rel-grid{stroke:var(--border);stroke-width:1}.rel-diag{stroke:var(--text-2);stroke-width:1.5;stroke-dasharray:4 4}
+.rel-t{fill:var(--text-2);font:500 10px var(--font-body)}.rel-ax{fill:var(--text-2);font:600 10px var(--font-body)}.rel-n{fill:var(--text);font:600 10px var(--font-num,var(--font-body))}
+.rel-c{fill:var(--accent);fill-opacity:.85;stroke:var(--surface,var(--bg));stroke-width:2}.rel-dot.few .rel-c{fill:none;stroke:var(--accent);stroke-width:2}
+.rel-hit{fill:transparent}.rel-dot{outline:none;cursor:default}.rel-dot:focus-visible .rel-c,.rel-dot:hover .rel-c{stroke:var(--text);stroke-width:3}
+.rel figcaption{margin-top:6px;max-width:72ch}
+.hw-by-t small{display:block;font-size:12px}
+@media (forced-colors:active){.rel-c{fill:CanvasText;stroke:Canvas}.rel-dot.few .rel-c{fill:none;stroke:CanvasText}.rel-dot:focus-visible .rel-c{stroke:Highlight}}
 .hw-by{display:grid;gap:8px}.hw-sel{max-width:220px}.hw-sel select{min-height:44px}
 .hw .tbx th[scope="row"]{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1100px){.hw{order:4}}
