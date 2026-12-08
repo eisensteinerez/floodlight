@@ -1,6 +1,7 @@
 # Grades the pick channels and posts the results in #verified-records at 12:30 AM and 8:00 AM Eastern.
 # It runs here first because Discord often blocks requests from Render's shared address (Cloudflare "error 1015").
-# GitHub's timer is best-effort, so if a set time isn't posted within 35 minutes the server posts it (from minute 40).
+# GitHub's timer is best-effort (here it often fires hours late), so a missed set time stays due until the next one:
+# whichever runs first after it, GitHub or the server (from minute 40), posts it and recaps that night.
 # Both share one record (pick-data branch here, /api/picks/state on the server, encrypted with a key made from the bot
 # token; the newest wins), so nothing is posted twice. Runs with nothing due exit in seconds.
 # Needs one repository secret (Settings > Secrets and variables > Actions): DISCORD_BOT_TOKEN, the same value as on Render.
@@ -10,6 +11,8 @@ on:
     - cron: "30,40,50 4,5 * * *"       # 12:30 AM Eastern (summer and winter time)
     - cron: "0,10,20,30 12,13 * * *"   # 8:00 AM Eastern
     - cron: "45 6,7,14,15 * * *"       # copies a record the server posted into the pick-data branch
+    - cron: "17 * * * *"               # extra chances: GitHub's timer here fires hours late or skips, and a missed set time
+                                       # stays due until the next one (pick_tracker.due_slots catch_up)
   workflow_dispatch:
     inputs:
       now:
