@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.17 · 8 December 2026
+
+Prop Explorer's research panel adds the model's spread of outcomes with the over, under and push shares and the last games, plus matchup, role and minutes, and a price strip with line moves.
+Our range and the factors that moved the number show when props model v2 is on. Opponent defence and games without a teammate are left out with the reason, because no source for them is read.
+The new code loads only when a panel first opens.
+
+Pull requests: [#119](https://github.com/eisensteinerez/floodlight/pull/119)
+
+Before: [research-panel-1440-before.png](docs/releases/v1.17/research-panel-1440-before.png), [research-panel-390-before.png](docs/releases/v1.17/research-panel-390-before.png)
+
+After: [research-deep-1440-after.png](docs/releases/v1.17/research-deep-1440-after.png), [research-deep-390-after.png](docs/releases/v1.17/research-deep-390-after.png), [research-deep-v2-1440-after.png](docs/releases/v1.17/research-deep-v2-1440-after.png)
+
 ## v1.16 · 8 December 2026
 
 Design v2 re-check of U3, U6, U7 and U8 fixed three clipping bugs.
