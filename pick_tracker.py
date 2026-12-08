@@ -10,6 +10,8 @@ How plays are counted:
   - props channels: a card is one play, like a parlay. Every pick hits = a win, one miss = a loss; a push or a player
     who didn't play doesn't break it.
   - soccer channels: every pick is its own play (4 picks that all hit = 4-0).
+  - NFL PICKS / NBA PICKS posts (the props channels' format from 2026-12-08): five single bets in any market, so every
+    pick is its own play too.
   - a later card for the same day and play replaces the earlier one (the 6 PM update replaces the 11:30 card), while
     separate plays (Play #1 and Play #2, a best bet and a ladder) count separately. Practice posts are ignored.
   - a pick that can't be verified for certain (a name that matches two games, a game that can't be found) is shown
@@ -140,7 +142,7 @@ def add_posts(ch, posts):
                 if old and old.get("reported"):
                     continue
                 STATE["cards"][cid] = {"id": cid, "ch": ch, "post": p["id"], "at": p["at"].isoformat(), "slate": c["slate"].isoformat(),
-                                       "sport": c["sport"], "play": c["play"], "single": soccer, "legs": c["legs"],
+                                       "sport": c["sport"], "play": c["play"], "single": soccer or bool(c.get("single")), "legs": c["legs"],
                                        "extras": c.get("extras") or [], "title": c.get("title") or "",
                                        "result": None, "superseded": False, "reported": None}
 

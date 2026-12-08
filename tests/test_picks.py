@@ -548,6 +548,68 @@ def test_the_same_night_is_never_posted_twice(monkeypatch):
     assert len(sent) == 3 and "_kind" not in sent[1]["embeds"][0]
 
 
+# ---------- Dec 8: NFL PICKS / NBA PICKS (singles in any market) and late set times ----------
+PICKS_POST = """@everyone
+# 🏈 NFL PICKS — Mon, Dec 7
+💵 **1u each** • 📚 Best odds: **DraftKings** • 📊 Last card: 3-2 (+0.9u)
+
+**1️⃣ Cowboys @ Seahawks: Cowboys +6.5** — **-110** • DraftKings 💎
+Spread • 📈 L10: DAL 7-3 ATS • 🆚 vs SEA: 2-1 ATS
+• Model line SEA -4, so 2.5 points of value
+• Lamb over 5.5 catches in 9 of 10
+
+**2️⃣ Cowboys @ Seahawks: Over 51.5** — **-108** • FanDuel
+Game total • 📈 L10: Over in 7 of DAL's last 10
+
+**3️⃣ Dak Prescott O264.5 Pass Yds** — **-115** • DraftKings 🔒
+🏟️ Cowboys @ Seahawks • Player prop • 📈 L10: 7/10
+
+**4️⃣ Jaxon Smith-Njigba O79.5 Rec Yds** — **+105** • FanDuel
+🏟️ Cowboys @ Seahawks • Player prop • 📈 L10: 6/10
+
+**5️⃣ Javonte Williams O64.5 Rush Yds** — **-120** • Fanatics
+🏟️ Cowboys @ Seahawks • Player prop • 📈 L10: 7/10
+# 🏀 NBA PICKS — Mon, Dec 7
+💵 **1u each** • 📚 Best odds: **DraftKings**
+
+**1️⃣ Pacers @ Clippers: Clippers ML** — **-135** • DraftKings 🔒
+Moneyline • 📈 L10: LAC 8-2
+**2️⃣ Warriors @ Pelicans: Pelicans +3.5** — **-110** • FanDuel
+Spread
+**3️⃣ Nets @ Bulls: Under 229.5** — **-105** • Kalshi
+Game total
+**4️⃣ Ivica Zubac O11.5 Reb** — **-125** • DraftKings 💎
+🏟️ Pacers @ Clippers • Player prop
+**5️⃣ Scottie Barnes O7.5 Ast** — **+120** • FanDuel
+🏟️ Hornets @ Raptors • Player prop
+"""
+DEC7 = dt.date(2026, 12, 7)
+
+
+def test_picks_post_is_ten_singles_in_any_market():
+    cs = P.cards_in({"text": P.text_of({"content": PICKS_POST})}, "props", DEC7)
+    assert [(c["sport"], c["play"], c["single"], c["slate"]) for c in cs] == [("nfl", "picks", True, DEC7), ("nba", "picks", True, DEC7)]
+    assert [(g["t"], g["label"]) for g in cs[0]["legs"]] == [
+        ("spread", "Cowboys +6.5"), ("total", "Cowboys v Seahawks over 51.5"), ("prop", "Dak Prescott O264.5 Passing yards"),
+        ("prop", "Jaxon Smith-Njigba O79.5 Receiving yards"), ("prop", "Javonte Williams O64.5 Rushing yards")]
+    assert [g["t"] for g in cs[1]["legs"]] == ["ml", "spread", "total", "prop", "prop"]
+    assert cs[1]["legs"][0]["teams"] == ("Pacers", "Clippers") and cs[0]["legs"][1]["teams"] == ("Cowboys", "Seahawks")
+
+
+def test_picks_count_one_by_one():
+    T.STATE.update(cards={}, channels={"c": "claude-props"})
+    T.add_posts("c", [{"id": "5", "bot": True, "at": dt.datetime(2026, 12, 7, 19, tzinfo=dt.timezone.utc),
+                       "text": P.text_of({"content": PICKS_POST})}])
+    nfl, nba = sorted(T.live_cards(), key=lambda c: c["sport"], reverse=True)
+    assert nfl["single"] and nba["single"]
+    for g, r in zip(nfl["legs"], ["won", "won", "lost", "won", "lost"]):
+        g["result"] = r
+    for g, r in zip(nba["legs"], ["won", "void", "won", "lost", "won"]):
+        g["result"] = r
+    assert (T.stats([nfl])["won"], T.stats([nfl])["lost"]) == (3, 2)        # five bets, not one parlay
+    assert (T.stats([nba])["won"], T.stats([nba])["lost"]) == (3, 1)        # a push doesn't count either way
+
+
 if __name__ == "__main__":
     fails = 0
     for n, f in sorted(globals().items()):
