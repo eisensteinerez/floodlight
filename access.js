@@ -65,7 +65,8 @@ html.fl-noresearch .rs-open{display:none!important}
   function open(user) {
     window.FL_ROLE = user?.role || null;
     current = user || null; mark();
-    styled(() => { root.classList.remove('fl-gating'); document.getElementById('flGate')?.remove() });
+    // the shell stays until every script has run, so the first screen is the finished one, never a half-built header
+    ready(() => styled(() => { root.classList.remove('fl-gating'); document.getElementById('flGate')?.remove() }));
   }
 
   /* ---------- the front page and login ---------- */
