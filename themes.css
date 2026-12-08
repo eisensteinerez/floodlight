@@ -1032,3 +1032,174 @@ html.own-bar-on body{padding-bottom:76px}
 @media (min-width:821px) and (max-width:960px){.tb-brand b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}:root[data-theme] .tb-search{flex:none}}
 .flm-narrow{display:none!important}
 .as-of{white-space:nowrap}
+
+/* ======================================================================================================
+   The kit (design system v2): one card, one chip, one hit-rate chip, one stat bar, one game-log chart, one table and
+   one skeleton. Values come only from the --k-* tokens in tokens.css, so every theme draws them in its own colours.
+   kit.js renders them; #/styleguide shows every one in every state. New screens use these instead of their own.
+   ====================================================================================================== */
+.kit{font-family:var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-num,.kit .num{font-feature-settings:var(--k-num);font-variant-numeric:tabular-nums lining-nums}
+
+/* card: a surface step and a hairline; raised for things that float over content */
+.kit-card{background:var(--k-surface);border-radius:var(--k-r-lg);box-shadow:var(--k-e1);padding:var(--k-5);min-width:0}
+.kit-card.is-raised{background:var(--k-raised);box-shadow:var(--k-e2)}
+.kit-card.is-sunken{background:var(--k-sunken);box-shadow:none}
+.kit-card.is-flush{padding:0;overflow:hidden}
+.kit-card-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3);flex-wrap:wrap;margin:0 0 var(--k-4)}
+.kit-card-h h2,.kit-card-h h3{margin:0;font:var(--k-w-strong) var(--k-fs-base)/var(--k-lh-snug) var(--k-font);letter-spacing:0;text-transform:none;color:var(--k-ink)}
+.kit-card-h p,.kit-meta{margin:0;font:var(--k-w-reg) var(--k-fs-sm)/var(--k-lh-snug) var(--k-font);color:var(--k-ink-3)}
+.kit-card>*:last-child{margin-bottom:0}
+
+/* chip: a filter or a choice. 36 px tall, 44 px to touch. Pressed reads as the ink colour, not the accent */
+.kit-chips{display:flex;gap:var(--k-2);flex-wrap:wrap;align-items:center}
+.kit-chips.is-scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:4px 2px;margin:-4px -2px;
+  -webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.kit-chips.is-scroll::-webkit-scrollbar{display:none}
+.kit-chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 var(--k-3);border:0;border-radius:var(--k-r-pill);
+  background:var(--k-neutral-bg);color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font);white-space:nowrap;cursor:pointer;scroll-snap-align:start;
+  transition:background-color var(--k-t1) var(--k-ease),color var(--k-t1) var(--k-ease);touch-action:manipulation}
+.kit-chip::after{content:"";position:absolute;inset:-4px 0}   /* 44 px to touch */
+.kit-chip:hover{background:color-mix(in oklab,var(--text) 14%,transparent);color:var(--k-ink)}
+.kit-chip[aria-pressed="true"],.kit-chip[aria-checked="true"],.kit-chip[aria-selected="true"]{background:var(--k-ink);color:var(--k-bg)}
+.kit-chip:focus-visible{outline:0;box-shadow:var(--k-focus)}
+.kit-chip:disabled{opacity:.45;cursor:default}
+.kit-chip-n{font-weight:var(--k-w-reg);opacity:.72;font-feature-settings:var(--k-num)}
+
+/* hit-rate chip: a window (L10), the rate, and the games behind it. Tone follows the rate; the number is always there */
+.kit-hr{display:inline-grid;grid-template-columns:auto auto;align-items:baseline;column-gap:6px;padding:4px 8px;border-radius:var(--k-r-sm);
+  background:var(--k-neutral-bg);color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);font-feature-settings:var(--k-num);white-space:nowrap}
+.kit-hr b{font:var(--k-w-fig) var(--k-fs-md)/1.1 var(--k-font);color:var(--k-ink)}
+.kit-hr small{grid-column:1/-1;font-size:var(--k-fs-2xs);color:var(--k-ink-3)}
+.kit-hr.is-hit,.kit-hr.is-hit2{background:var(--k-hit-bg)}
+.kit-hr.is-hit b,.kit-hr.is-hit2 b{color:var(--k-hit-ink)}
+.kit-hr.is-hit2{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-hit) 55%,transparent)}
+.kit-hr.is-miss,.kit-hr.is-miss2{background:var(--k-miss-bg)}
+.kit-hr.is-miss b,.kit-hr.is-miss2 b{color:var(--k-miss-ink)}
+.kit-hr.is-miss2{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-miss) 55%,transparent)}
+.kit-hr.is-none b{color:var(--k-ink-3)}
+.kit-hr.is-plain{background:none;padding:0}
+
+/* hit-rate strip: the five windows side by side, the first thing on a player's line */
+.kit-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:var(--k-2);margin:0;padding:0;list-style:none}
+.kit-strip li{display:grid;gap:6px;padding:var(--k-3);border-radius:var(--k-r-md);background:var(--k-sunken);min-width:0}
+.kit-strip .kit-st-l{font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font);color:var(--k-ink-3)}
+.kit-strip .kit-st-v{font:var(--k-w-fig) var(--k-fs-xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-strip .kit-st-f{font:var(--k-w-reg) var(--k-fs-xs)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink-3)}
+.kit-strip .is-hit .kit-st-v,.kit-strip .is-hit2 .kit-st-v{color:var(--k-hit-ink)}
+.kit-strip .is-miss .kit-st-v,.kit-strip .is-miss2 .kit-st-v{color:var(--k-miss-ink)}
+.kit-strip .is-none .kit-st-v{color:var(--k-ink-3)}
+
+/* stat bar: label, a track with the fill, an optional mark drawn as the line, and the value */
+.kit-bar{display:grid;grid-template-columns:minmax(64px,auto) minmax(60px,1fr) auto;align-items:center;column-gap:var(--k-3);min-height:28px;font:var(--k-w-reg) var(--k-fs-sm)/1.2 var(--k-font)}
+.kit-bar-l{color:var(--k-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kit-bar-t{position:relative;height:8px;border-radius:4px;background:var(--k-neutral-bg)}
+.kit-bar-f{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--k-ink-3);max-width:100%}
+.is-hit>.kit-bar-t .kit-bar-f,.is-hit2>.kit-bar-t .kit-bar-f{background:var(--k-hit)}
+.is-miss>.kit-bar-t .kit-bar-f,.is-miss2>.kit-bar-t .kit-bar-f{background:var(--k-miss)}
+.kit-bar-m{position:absolute;top:-4px;bottom:-4px;width:var(--k-line-w);margin-left:-1px;background:var(--k-line);border-radius:1px}
+.kit-bar-v{font-weight:var(--k-w-fig);font-feature-settings:var(--k-num);text-align:right;min-width:3.5ch;color:var(--k-ink)}
+.kit-bar-v small{font-weight:var(--k-w-reg);color:var(--k-ink-3);margin-left:6px}
+.kit-bars{display:grid;gap:var(--k-2)}
+
+/* the game-log chart: a bar per game, the line drawn across in the accent, over and under in hit and miss */
+.kit-gl{display:grid;gap:var(--k-3)}
+.kit-gl-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
+.kit-gl-svg .grid{stroke:var(--k-hair);stroke-width:1}
+.kit-gl-svg .ax{fill:var(--k-ink-3);font-size:11px}
+.kit-gl-svg .bar{transition:fill var(--k-t1) var(--k-ease)}
+.kit-gl-svg .bar.o{fill:var(--k-over)}
+.kit-gl-svg .bar.u{fill:var(--k-under)}
+.kit-gl-svg .bar.p{fill:var(--k-push)}
+.kit-gl-svg .hit:hover .bar,.kit-gl-svg .hit:focus .bar{filter:brightness(1.18)}
+.kit-gl-svg .hit{outline:none;cursor:default}
+.kit-gl-svg .hit:focus-visible .hb{stroke:var(--accent);stroke-width:2}
+.kit-gl-svg .hb{fill:transparent}
+.kit-gl-svg .ln{stroke:var(--k-line);stroke-width:var(--k-line-w)}
+.kit-gl-svg .lnl{fill:var(--k-line);font-size:11px;font-weight:700}
+.kit-gl-svg .lnbg{fill:var(--k-surface)}
+.kit-gl-svg .vl{fill:var(--k-ink-2);font-size:11px;font-weight:650}
+.kit-gl-svg .avg{stroke:var(--k-ink-3);stroke-width:1.5;stroke-dasharray:none;opacity:.7}
+.kit-gl-key{display:flex;gap:var(--k-4);flex-wrap:wrap;align-items:center;font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);margin:0;padding:0;list-style:none}
+.kit-gl-key li{display:inline-flex;align-items:center;gap:6px}
+.kit-gl-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.kit-gl-key .o{background:var(--k-over)} .kit-gl-key .u{background:var(--k-under)} .kit-gl-key .l{height:2px;width:14px;border-radius:1px;background:var(--k-line)}
+.kit-gl-tip{position:absolute;pointer-events:none;z-index:5;padding:6px 10px;border-radius:var(--k-r-sm);background:var(--k-raised);box-shadow:var(--k-e2);
+  font:var(--k-w-reg) var(--k-fs-xs)/1.35 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);white-space:nowrap;transform:translate(-50%,calc(-100% - 8px))}
+.kit-gl-tip b{font-weight:var(--k-w-fig)}
+.kit-gl-wrap{position:relative}
+/* the line slider: move the line, the bars and the hit rates follow */
+.kit-slide{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--k-3);font:var(--k-w-reg) var(--k-fs-sm)/1.2 var(--k-font);color:var(--k-ink-2)}
+.kit-slide output{font:var(--k-w-fig) var(--k-fs-base)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);min-width:5ch;text-align:right}
+.kit-slide input[type=range]{width:100%;height:44px;margin:0;background:none;accent-color:var(--k-line);cursor:pointer;touch-action:pan-y}
+.kit-slide input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--k-r-sm)}
+.kit-slide .kit-step{min-width:36px;min-height:36px;border-radius:var(--k-r-sm);border:0;background:var(--k-neutral-bg);color:var(--k-ink);font:var(--k-w-strong) var(--k-fs-base)/1 var(--k-font);cursor:pointer}
+.kit-slide .kit-step:focus-visible{outline:0;box-shadow:var(--k-focus)}
+.kit-slide-r{display:flex;align-items:center;gap:var(--k-2)}
+.kit-reset{border:0;background:none;color:var(--k-ink-3);font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px;padding:0 4px}
+
+/* table: dense rows, numbers right-aligned in tabular figures, a sticky head with sort buttons */
+.kit-tw{overflow-x:auto;border-radius:var(--k-r-lg);box-shadow:var(--k-e1);background:var(--k-surface)}
+.kit-table{width:100%;border-collapse:separate;border-spacing:0;font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-table th{position:sticky;top:0;z-index:1;background:var(--k-surface);text-align:left;font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);padding:var(--k-3) var(--k-3);border-bottom:1px solid var(--k-hair);white-space:nowrap}
+.kit-table td{padding:10px var(--k-3);border-bottom:1px solid var(--k-hair);vertical-align:middle}
+.kit-table tr:last-child td{border-bottom:0}
+.kit-table tbody tr{transition:background-color var(--k-t1) var(--k-ease)}
+.kit-table tbody tr:hover{background:color-mix(in oklab,var(--text) 4%,transparent)}
+.kit-table .n{text-align:right;font-variant-numeric:tabular-nums}
+.kit-table th.n{text-align:right}
+.kit-table th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:28px;border-radius:4px}
+.kit-table th button:focus-visible{box-shadow:var(--k-focus)}
+.kit-table th[aria-sort] button{color:var(--k-ink)}
+.kit-table th[aria-sort="ascending"] button::after{content:"↑"}
+.kit-table th[aria-sort="descending"] button::after{content:"↓"}
+.kit-table .kit-who{display:flex;align-items:center;gap:var(--k-3);min-width:0}
+.kit-table .kit-who b{display:block;font-weight:var(--k-w-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kit-table .kit-who small{display:block;color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+
+/* skeleton: the same size as what will arrive, a quiet sweep that stops for reduced motion */
+.kit-skel{display:block;border-radius:var(--k-r-sm);background:linear-gradient(90deg,var(--k-skel) 0%,var(--k-skel-hi) 50%,var(--k-skel) 100%) 0 0/200% 100%;animation:kitSweep 1.4s linear infinite;min-height:12px}
+.kit-skel.is-line{height:12px;border-radius:6px}
+.kit-skel.is-fig{height:28px;width:72px}
+.kit-skel.is-chip{height:36px;width:80px;border-radius:var(--k-r-pill)}
+.kit-skel.is-bar{height:160px;border-radius:var(--k-r-md)}
+@keyframes kitSweep{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.kit-skel{animation:none}.kit-chip,.kit-table tbody tr,.kit-gl-svg .bar{transition:none}}
+
+/* small pieces */
+.kit-tag{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 8px;border-radius:var(--k-r-xs);background:var(--k-neutral-bg);color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font)}
+.kit-tag.is-hit{background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-tag.is-miss{background:var(--k-miss-bg);color:var(--k-miss-ink)}
+.kit-grade{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--k-r-sm);font:var(--k-w-fig) var(--k-fs-md)/1 var(--k-font);background:var(--k-neutral-bg);color:var(--k-ink)}
+.kit-grade.g-A{background:var(--k-hit-bg);color:var(--k-hit-ink)} .kit-grade.g-D{background:var(--k-miss-bg);color:var(--k-miss-ink)}
+.kit-fig{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-fig small{font-size:.5em;font-weight:var(--k-w-strong);color:var(--k-ink-3);margin-left:2px}
+.kit-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (forced-colors:active){.kit-bar-f,.kit-gl-svg .bar{forced-color-adjust:none}.kit-hr,.kit-chip{border:1px solid CanvasText}}
+/* the kit sets its own headings and tables: the older sheets' display headings, right-aligned cells and tracked
+   uppercase table heads stop at a .kit boundary */
+:root[data-theme] .kit :is(h1,h2,h3,h4){font-family:var(--k-font);font-weight:var(--k-w-fig);letter-spacing:0!important;text-transform:none}
+.kit-table th,.kit-table td{text-align:left;letter-spacing:0;text-transform:none}
+.kit-table th{font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font)}
+.kit-table td{font-size:var(--k-fs-md)}
+.kit-table :is(th,td).n{text-align:right}
+a.kit-chip{text-decoration:none}
+
+/* states: empty, slow and failed, one component each. A state takes the place of the content it describes, never
+   sits above content that did load, and a view shows one at most (the header's "Some data delayed" covers the rest). */
+.kit-state{display:grid;grid-template-columns:auto 1fr;column-gap:var(--k-3);row-gap:var(--k-1);align-items:start;padding:var(--k-5);border-radius:var(--k-r-lg);
+  background:var(--k-sunken);color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-md)/var(--k-lh-body) var(--k-font)}
+.kit-state-i{grid-row:span 3;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--k-r-sm);background:var(--k-neutral-bg);color:var(--k-ink-3)}
+.kit-state-i svg{width:18px;height:18px}
+.kit-state b{display:block;font:var(--k-w-strong) var(--k-fs-base)/var(--k-lh-snug) var(--k-font);color:var(--k-ink)}
+.kit-state p{margin:0;max-width:62ch}
+.kit-state-a{display:flex;gap:var(--k-2);flex-wrap:wrap;margin-top:var(--k-2)}
+.kit-state.is-error .kit-state-i{background:var(--k-miss-bg);color:var(--k-miss-ink)}
+.kit-state.is-slow .kit-state-i{background:color-mix(in oklab,var(--warning) 18%,transparent);color:var(--warning)}
+.kit-state.is-inline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-2) var(--k-3);padding:var(--k-3) var(--k-4);border-radius:var(--k-r-md)}
+.kit-state.is-inline .kit-state-i{width:24px;height:24px;grid-row:auto}
+.kit-state.is-inline b{display:inline;font-size:var(--k-fs-md)}
+.kit-state.is-inline .kit-state-a{margin:0 0 0 auto}
+.kit-state.is-center{grid-template-columns:1fr;justify-items:center;text-align:center;padding:var(--k-7) var(--k-5)}
+.kit-state.is-center .kit-state-i{grid-row:auto;margin-bottom:var(--k-2)}
+.kit-state.is-center .kit-state-a{justify-content:center}
+@media (max-width:480px){.kit-strip{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.kit-strip li{padding:var(--k-2) 6px;gap:4px}.kit-strip .kit-st-v{font-size:var(--k-fs-lg)}.kit-strip .kit-st-l,.kit-strip .kit-st-f{font-size:var(--k-fs-2xs)}}
