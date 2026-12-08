@@ -1,5 +1,5 @@
 {
- "build": "e54209a333",
+ "build": "b22b97271f",
  "sources": {
   "index.html": "82e26e31eaf33875",
   "sw.js": "5fc71574bdbaf41c",
@@ -23,7 +23,7 @@
   "whatif.js": "5d2f26055c130080",
   "sportfx.js": "816e1ccd597a56cf",
   "fmt.js": "2eae0525e74a7416",
-  "admin.js": "7c7dba75a8bca1ef",
+  "admin.js": "6accc1a924eaadea",
   "statfx.js": "72a56cf94974f638",
   "morph.js": "afe8900ff9e492fb",
   "broadcast.js": "2c71d0e1e647772c",
@@ -114,8 +114,8 @@
  "files": [
   "boot.9dcd336d02.js",
   "boot.9dcd336d02.js.map",
-  "core.cd25dda699.js",
-  "core.cd25dda699.js.map",
+  "core.e3306e002d.js",
+  "core.e3306e002d.js.map",
   "model.ac73347f45.js",
   "model.ac73347f45.js.map",
   "soccer.3ca0d78159.js",
@@ -159,7 +159,7 @@
  ],
  "brotli": [
   "boot.9dcd336d02.js.br",
-  "core.cd25dda699.js.br",
+  "core.e3306e002d.js.br",
   "model.ac73347f45.js.br",
   "soccer.3ca0d78159.js.br",
   "slate.89cd160ae9.js.br",
@@ -188,7 +188,7 @@
  ],
  "js": {
   "boot": "boot.9dcd336d02.js",
-  "core": "core.cd25dda699.js",
+  "core": "core.e3306e002d.js",
   "model": "model.ac73347f45.js",
   "soccer": "soccer.3ca0d78159.js",
   "slate": "slate.89cd160ae9.js",
@@ -229,15 +229,15 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 2535820,
-   "jsGz": 865085,
-   "jsBr": 738069,
+   "jsRaw": 2536486,
+   "jsGz": 865328,
+   "jsBr": 738266,
    "files": 19
   },
   "appFirst": {
-   "jsRaw": 2356759,
-   "jsGz": 805309,
-   "jsBr": 687124,
+   "jsRaw": 2357425,
+   "jsGz": 805552,
+   "jsBr": 687321,
    "files": 18
   },
   "lazy": {
