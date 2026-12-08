@@ -96,7 +96,7 @@ async function loadDay(slugs){
   setSync(true);
   const list = (slugs || [...LEAGUES.map(l=>l.slug), 'all']).filter(s => !FM_SOURCE[s]);
   const fmList = Object.keys(FM_SOURCE).filter(s => !slugs || slugs.includes(s));
-  const fmDone = Promise.allSettled(fmList.map(s => cjT(`/api/fm/league?id=${FM_SOURCE[s]}`, 55000)));
+  const fmDone = Promise.allSettled(fmList.map(s => fmLeague(s)));
   const results = await Promise.allSettled(list.map(slug => getJSON(`${BASE}/${slug}/scoreboard?dates=${day}`).then(d=>({slug,d}))));
   if (seq !== loadSeq) return;
   if (!slugs) { S.events = new EvMap(); S.byLeague = {}; }
@@ -2722,7 +2722,8 @@ function leaguePane(v){
   leagueData(v);
   if (FM_SOURCE[v.id] && (v.tab === 'table' || v.tab === 'fixtures')) {
     const L = S.fmLeague?.[v.id];
-    if (!L) { loadFMDay(v.id).then(() => S.stack[0] === v && renderSheet()).catch(() => {}); return `<div class="skel" style="height:320px"></div>` }
+    if (!L && fmDown()) return fmDownLine(v.tab === 'table' ? 'league table' : 'fixture list');
+    if (!L) { loadFMDay(v.id).catch(() => {}).finally(() => S.stack[0] === v && renderSheet()); return `<div class="skel" style="height:320px"></div>` }
     if (v.tab === 'table') return fmTableHTML(L);
     const rounds = new Map(); for (const f of L.fixtures) { const k = f.round || '–'; if (!rounds.has(k)) rounds.set(k, []); rounds.get(k).push(f) }
     const nextRound = (L.fixtures.find(f => !f.finished && !f.cancelled) || {}).round;
@@ -3013,8 +3014,36 @@ function normFM(f, slug){
 }
 // matches opened from a fixture list for another day live here, so they never appear in today's list
 S.extra = new Map();
+/* The league tables and fixtures from FotMob (/api/fm/league). When FotMob turns us away (the server answers 503 with
+   Retry-After, see relay.py Refused) or the request fails, nothing asks again until that time has passed (five minutes
+   for an ordinary failure): the table and fixtures say so where they would have been, and no loop of requests runs. */
+const FM_WAIT = 5 * 60000;
+const fmDown = () => S.fmDown && Date.now() < S.fmDown.until ? S.fmDown : null;
+async function fmLeague(slug){
+  if (fmDown()) throw new Error('FotMob is resting');
+  const url = `/api/fm/league?id=${FM_SOURCE[slug]}`, hit = timed.get(url);
+  if (hit && Date.now() - hit.t < 55000) return hit.p;
+  const p = fetch(url).then(async r => {
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) {
+      const ra = +r.headers.get('retry-after') || 0;
+      S.fmDown = { until: Date.now() + (ra ? ra * 1000 : FM_WAIT), refused: d.error === 'unavailable', at: Date.now() };
+      throw new Error(d.error || String(r.status));
+    }
+    S.fmDown = null; return d;
+  }, e => { S.fmDown = { until: Date.now() + FM_WAIT, refused: false, at: Date.now() }; throw e });   // no answer at all: same wait
+  timed.set(url, { t: Date.now(), p }); p.catch(() => timed.delete(url));
+  return p;
+}
+// where the table or fixtures would have been, while FotMob is not answering
+function fmDownLine(what){
+  const d = fmDown(), when = d ? new Date(d.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  const text = d?.refused ? `The ${what} isn’t available right now: FotMob, our source for this league, is turning requests away. We’ll check again at ${when}.`
+    : `The ${what} didn’t load. We’ll check again at ${when}.`;
+  return window.flFeeds?.inline ? flFeeds.inline(text) : `<div class="note" role="status">${esc(text)}</div>`;
+}
 async function loadFMDay(slug){
-  const L = await cjT(`/api/fm/league?id=${FM_SOURCE[slug]}`, 55000); S.serverOK = true;
+  const L = await fmLeague(slug); S.serverOK = true;
   S.fmLeague ??= {}; S.fmLeague[slug] = L;
   for (const f of L.fixtures || []) { if (!f.utc || f.tbd) continue; const d = new Date(f.utc); if (sameDay(d, S.date)) S.events.set('fm' + f.id, normFM(f, slug)) }
 }
@@ -3098,7 +3127,8 @@ function fmMatchPane(e){
   }
   if (S.tab === 'table') {
     const L = S.fmLeague?.[e.slug];
-    if (!L) { loadFMDay(e.slug).then(() => S.tab === 'table' && renderSheet()).catch(() => {}); return `<div class="skel" style="height:300px"></div>` }
+    if (!L && fmDown()) return fmDownLine('league table');
+    if (!L) { loadFMDay(e.slug).catch(() => {}).finally(() => S.tab === 'table' && renderSheet()); return `<div class="skel" style="height:300px"></div>` }
     return fmTableHTML(L, [e.home.fmId, e.away.fmId]);
   }
   return '';
@@ -3141,7 +3171,7 @@ function fmTeamPane(v){
     return `<h5>Upcoming</h5>${up.slice(0, 10).map(f => fmFixtureRow(f, t.id)).join('') || '<div class="note">No fixtures scheduled.</div>'}
       <div class="sub-h"><h5>Results</h5><small>All competitions this season</small></div>${done.map(f => fmFixtureRow(f, t.id)).join('') || '<div class="note">No results yet.</div>'}`;
   }
-  if (v.tab === 'table') return fmTableHTML(S.fmLeague?.['isr.1'], [t.id]);
+  if (v.tab === 'table') return !S.fmLeague?.['isr.1'] && fmDown() ? fmDownLine('league table') : fmTableHTML(S.fmLeague?.['isr.1'], [t.id]);
   if (v.tab === 'transfers') return clubTransfersPane(v);
   return '';
 }

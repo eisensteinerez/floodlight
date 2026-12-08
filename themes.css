@@ -953,8 +953,8 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 .gs-none b{display:block;color:var(--text);font-weight:600;margin-bottom:4px}
 .gs-none p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
 .gs-back{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:var(--bottom-ui,24px);display:flex;align-items:center;gap:2px;padding:4px;border-radius:var(--radius-pill);background:var(--raised);border:1px solid var(--border-2);box-shadow:var(--shadow-pop);max-width:calc(100vw - 24px)}
-.gs-back button{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:var(--radius-pill);font:600 13px/1.2 var(--font-body);color:var(--text);background:transparent;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gs-back .gs-back-x{padding:0;width:40px;justify-content:center;color:var(--muted)}
+.gs-back button{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:var(--radius-pill);font:600 13px/1.2 var(--font-body);color:var(--text);background:transparent;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-back .gs-back-x{padding:0;width:44px;justify-content:center;color:var(--muted)}
 .gs-back button:hover,.gs-back button:focus-visible{background:var(--surface-2)}
 .gs-back .gs-back-go{min-width:0;flex:1 1 auto}.gs-back .gs-back-go svg,.gs-back .gs-back-x{flex:none}
 .gs-back .gs-back-q{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

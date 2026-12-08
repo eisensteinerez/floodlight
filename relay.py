@@ -50,6 +50,17 @@ class Stale(Exception):
     pass
 
 
+class Refused(Stale):
+    """The provider turned us away (401 or 403: a key it wants and we don't have, or one that expired). Asking again
+    soon won't change that, so the shelf rests for REFUSED_REST and callers get this at once, with no request."""
+    def __init__(self, msg, wait):
+        super().__init__(msg)
+        self.wait = max(1, int(wait))
+
+
+REFUSED_REST = 1800   # 30 minutes
+
+
 class Shelf:
     def __init__(self, name, ttl, keep, fetch, limit=500):
         self.name, self.ttl, self.keep, self.fetch, self.limit = name, ttl, keep, fetch, limit
@@ -57,6 +68,7 @@ class Shelf:
         self.flight = {}       # key -> threading.Event while one request is out
         self.errors = {}       # key -> the last error, for the callers that waited on it
         self.rest_until = 0    # Retry-After from the provider
+        self.refused = None    # (status, at) while the provider is turning us away
         self.lock = threading.Lock()
         self.stats = {"hit": 0, "stale": 0, "fetch": 0, "joined": 0, "failed": 0, "rested": 0}
 
@@ -74,9 +86,17 @@ class Shelf:
             data = self.fetch(arg)
             self._store(key, data)
             self.errors.pop(key, None)
+            self.refused = None
             return data
         except Exception as e:
             self.stats["failed"] += 1
+            if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
+                now = _now()
+                self.refused = (e.code, now)
+                self.rest_until = max(self.rest_until, now + REFUSED_REST)
+                self.errors[key] = e
+                print(f"relay: {self.name} refused us (HTTP {e.code}); not asking again for {REFUSED_REST // 60} minutes", flush=True)
+                raise Refused(f"{self.name} refused our requests (HTTP {e.code})", self.rest_until - now) from e
             ra = _retry_after(e) if isinstance(e, urllib.error.HTTPError) and e.code in (429, 503) else None
             if ra:
                 self.rest_until = max(self.rest_until, _now() + ra)
@@ -121,6 +141,8 @@ class Shelf:
             return hit[1], hit[0], now - hit[0] >= 3 * self.ttl
         if resting:
             self.stats["rested"] += 1
+            if self.refused:
+                raise Refused(f"{self.name} refused our requests (HTTP {self.refused[0]})", self.rest_until - now)
             raise Stale(f"{self.name} asked us to wait")
         with self.lock:
             ev = self.flight.get(key)
@@ -136,6 +158,8 @@ class Shelf:
             got = self.copies.get(key)
         if got and _now() - got[0] < self.keep:
             return got[1], got[0], False
+        if self.refused:
+            raise Refused(f"{self.name} refused our requests (HTTP {self.refused[0]})", self.rest_until - _now())
         raise self.errors.get(key) or Stale(f"{self.name} did not answer")
 
 

@@ -2,6 +2,46 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.27 · 8 December 2026
+
+When FotMob turns our requests away, the Israeli league table and fixtures now say so where they would have been and give the time we will check again. Before, the page showed a skeleton that never finished and kept asking. The server waits 30 minutes before asking FotMob again and tells the page how long that is. Nothing keeps retrying in the meantime.
+
+Pull requests: [#128](https://github.com/eisensteinerez/floodlight/pull/128)
+
+## v1.26 · 8 December 2026
+
+The "Back to results for …" bar no longer stays on screen. It goes after 8 seconds (it waits while your pointer or keyboard is on it), or as soon as you click anywhere else or move to another page. Its × or Esc closes it right away, and both of its buttons are now 44 px tall.
+
+Pull requests: [#127](https://github.com/eisensteinerez/floodlight/pull/127)
+
+## v1.25 · 8 December 2026
+
+The props meter was tested on two seasons of real box scores (NBA points, MLB strikeouts, soccer shots and shots on target).
+Calibration maps are on for MLB strikeouts and soccer shots and shots on target, where held-out log loss and Brier both improved.
+NBA points is unchanged: no map beat it.
+
+Pull requests: [#123](https://github.com/eisensteinerez/floodlight/pull/123)
+
+## v1.24 · 8 December 2026
+
+Pick history now says how sure its figures are.
+Under 100 graded picks the card and tables say "Limited sample"; under 25 no calibration gap or chart is drawn.
+The calibration gap and each table row carry a likely range (95%, Wilson).
+
+Pull requests: [#126](https://github.com/eisensteinerez/floodlight/pull/126)
+
+After: [r5-record-limited-1440-after.png](docs/releases/v1.24/r5-record-limited-1440-after.png), [r5-record-limited-390-after.png](docs/releases/v1.24/r5-record-limited-390-after.png)
+
+## v1.23 · 8 December 2026
+
+Prop Explorer is now a page of its own, at #/lab/explorer. Before, it opened under the Lab with the Lab's sections above it, so you scrolled through two pages at once. "Back to the Lab" and the browser's Back both return to the Lab, and a shared link opens Prop Explorer directly.
+
+Pull requests: [#125](https://github.com/eisensteinerez/floodlight/pull/125)
+
+Before: [prop-explorer-1280-before.png](docs/releases/v1.23/prop-explorer-1280-before.png), [prop-explorer-390-before.png](docs/releases/v1.23/prop-explorer-390-before.png)
+
+After: [prop-explorer-1280-after.png](docs/releases/v1.23/prop-explorer-1280-after.png), [prop-explorer-390-after.png](docs/releases/v1.23/prop-explorer-390-after.png)
+
 ## v1.22 · 8 December 2026
 
 Screen readers now hear where they land after every page change, and focus starts at the new page's heading. Day pills,

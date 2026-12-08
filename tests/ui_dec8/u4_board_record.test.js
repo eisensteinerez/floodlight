@@ -165,12 +165,12 @@ let B;
   for (const w of [1280, 390]) await t(`${w}px record by sport: expected and actual columns, the units basis, rows sum to the headline`, async () => {
     const p = await recPage(w, record());
     const tb = await p.evaluate(() => { const t = document.querySelector('#hs-by table'); return { head: [...t.querySelectorAll('thead th')].map(x => x.textContent), rows: [...t.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.innerText.trim())) } });
-    assert.deepStrictEqual(tb.head.slice(0, 6), ['Sport', 'Graded', 'Hit–miss', 'Expected', 'Actual', 'Units']);
+    assert.deepStrictEqual(tb.head.slice(0, 7), ['Sport', 'Graded', 'Hit–miss', 'Expected', 'Actual', 'Likely range', 'Units']);
     const won = tb.rows.reduce((a, r) => a + +r[2].split('–')[0], 0), lost = tb.rows.reduce((a, r) => a + +r[2].split('–')[1], 0);
     assert.deepStrictEqual([won, lost], [84, 49]);
     assert.deepStrictEqual(tb.rows.map(r => +r[1]), [38, 37, 31, 27], 'sorted by graded');
-    const cf = tb.rows.find(r => r[0] === 'College football'); assert.match(cf[5], /Not tracked, no price saved/);
-    const nfl = tb.rows.find(r => r[0] === 'NFL'); assert.match(nfl[5], /priced 7 of 37/);
+    const cf = tb.rows.find(r => r[0].startsWith('College football')); assert.match(cf[6], /Not tracked, no price saved/);
+    const nfl = tb.rows.find(r => r[0].startsWith('NFL')); assert.match(nfl[6], /priced 7 of 37/); assert.match(nfl[0], /limited sample/); assert.match(nfl[5], /^\d+–\d+%/);
     await shot(p, `u4-record-bysport-${w}`, '#hsBody .hs-card:has(#hs-by)');
     assert.ok(await noOverflow(p)); await p.context().close();
   });

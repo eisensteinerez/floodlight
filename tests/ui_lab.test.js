@@ -48,12 +48,12 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     const roles = await p.$$eval('.lab-tool', bs => bs.map(b => [b.getAttribute('role'), b.getAttribute('aria-selected'), b.hasAttribute('aria-pressed')]));
     assert.deepStrictEqual(roles, Array(4).fill(['tab', 'false', false]));
     assert.strictEqual(await p.getAttribute('.lab-tools', 'role'), 'tablist');
-    await explorer(p);
-    assert.strictEqual(await p.getAttribute('#labTab-props', 'aria-selected'), 'true');
-    assert.deepStrictEqual(await p.evaluate(() => [document.getElementById('labWs').getAttribute('role'), document.getElementById('labWs').getAttribute('aria-labelledby')]), ['tabpanel', 'labTab-props']);
+    // arrow keys move along the tabs and open each tool in the workspace below them (a click on Prop Explorer opens
+    // its own page instead, see tests/ui_dec8/q2_explorer_page.test.js)
     await p.focus('#labTab-props'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300);
     assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'labTab-compare');
     assert.strictEqual(await p.getAttribute('#labTab-compare', 'aria-selected'), 'true');
+    assert.deepStrictEqual(await p.evaluate(() => [document.getElementById('labWs').getAttribute('role'), document.getElementById('labWs').getAttribute('aria-labelledby')]), ['tabpanel', 'labTab-compare']);
     assert.deepStrictEqual(p.errors, []);
   });
 
