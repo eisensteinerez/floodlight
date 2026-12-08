@@ -154,6 +154,7 @@ async function minify(name, ext, src) {
   const code = r.outputFiles.find(o => o.path.endsWith('.' + ext)).text, map = JSON.parse(r.outputFiles.find(o => o.path.endsWith('.map')).text);
   const hash = sha(code).slice(0, 10), file = `${name}.${hash}.${ext}`;
   map.file = file;
+  delete map.sourcesContent;   // the original files are served next to the bundles, so the map only points at them
   map.sources = map.sources.map(s => '/' + path.relative(ROOT, path.resolve(DIST, s)).split(path.sep).join('/'));
   const body = code + (ext === 'js' ? `//# sourceMappingURL=${file}.map\n` : `/*# sourceMappingURL=${file}.map */\n`);
   fs.writeFileSync(path.join(DIST, file), body);

@@ -3,7 +3,7 @@
  "sources": {
   "index.html": "79248b20eaff44a1",
   "sw.js": "ce7bbdb877012a6c",
-  "tools/build.mjs": "74334440e038fb1f",
+  "tools/build.mjs": "a4d46d04f68fcfe3",
   "core.js": "7e463e9bc545db23",
   "states.js": "8d55e187732dc2cc",
   "auth.js": "34d18a8dd3a9301e",
