@@ -446,8 +446,12 @@
     nav.querySelectorAll('[data-gxgo]').forEach(a => { const on = cur && a.dataset.gxgo === cur.id.slice(4); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current') });
     const on = nav.querySelector('[aria-current]'), ul = nav.querySelector('ul');
     if (on && ul && (on.offsetLeft < ul.scrollLeft || on.offsetLeft + on.offsetWidth > ul.scrollLeft + ul.clientWidth)) ul.scrollLeft = on.offsetLeft - 16;
+    edges(nav);
   }
+  // which side of the section bar has more sections out of view (for its edge fade)
+  function edges(nav) { const ul = nav?.querySelector('ul'); if (!ul) return; nav.classList.toggle('more-l', ul.scrollLeft > 2); nav.classList.toggle('more-r', ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 2) }
   let spyF = 0;
+  sheet.addEventListener('scroll', ev => { if (ev.target.parentElement?.classList?.contains('gx-nav')) edges(ev.target.parentElement) }, true);
   sheet.addEventListener('scroll', ev => { if (!ev.target.classList?.contains('gx-body') || spyF) return; spyF = requestAnimationFrame(() => { spyF = 0; spy() }) }, true);
   // a section link scrolls the body to that section and moves focus to its heading, so the keyboard and the reader follow
   sheet.addEventListener('click', ev => {

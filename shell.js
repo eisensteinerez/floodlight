@@ -96,7 +96,7 @@
   spPop.addEventListener('focusout', ev => { if (!spPop.hidden && !ev.relatedTarget?.closest?.('.tb-sp-w')) spOpen(false) });
   // the bar stays at the top while scrolling (wide screens); pages that keep something sticky below it read --top-h
   const topH = () => root.style.setProperty('--top-h', (matchMedia('(min-width:821px)').matches ? top.offsetHeight : 0) + 'px');
-  new ResizeObserver(topH).observe(top); addEventListener('resize', topH); topH();
+  new ResizeObserver(topH).observe(top, { box: 'border-box' }); addEventListener('resize', topH); topH();   // border-box: a theme's padding counts too
   let stuckT = 0; addEventListener('scroll', () => { if (stuckT) return; stuckT = requestAnimationFrame(() => { stuckT = 0; top.classList.toggle('stuck', scrollY > 4) }) }, { passive: true });
   el('tbSearch').addEventListener('click', () => { const on = !top.classList.contains('search-open'); top.classList.toggle('search-open', on); el('tbSearch').setAttribute('aria-expanded', on); if (on) search?.querySelector('input')?.focus() });
 
