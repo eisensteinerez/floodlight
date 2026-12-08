@@ -101,7 +101,7 @@
     await E()?.props(sports, !!o.force, r => rebuild('refresh', r.sport)).catch(() => null);
     rebuild('load');
     const want = sports || null, by = {};
-    for (const sp of want || SPORTS()) { const r = E()?.have(sp); if (r) by[sp] = { at: r.at, verified: !!r.verified, error: r.error || '', providers: r.providers || {}, schedule: r.schedule || null, counts: r.counts || {} } }
+    for (const sp of want || SPORTS()) { const r = E()?.have(sp); if (r) by[sp] = { at: r.at, verified: !!r.verified, error: r.error || '', providers: r.providers || {}, schedule: r.schedule || null, counts: r.counts || {}, ttl: r.ttl || 0, posts: r.posts || {} } }
     return { markets: open(want), removed: removed(want), at: F.at, by };
   }
 

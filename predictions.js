@@ -879,4 +879,6 @@
   window.flPredictions.cardCanvas = cardCanvas;
   window.flPredictions.slip = { has: inSlip, toggle(p) { if (inSlip(p.id) || allPicks().some(x => x.id === p.id)) return toggle(p.id); if (P.slip.length >= 12) return window.toast?.('A Prediction Card holds up to 12 picks'); P.slip.push(leg(p)); store.set('fl.slip', P.slip); P.saved = 0; draw() } };
   window.flPredictions.follow = { has: p => !!following(p), toggle: follow };
+  // the card's own words for one pick, for the player page's line card (linecard.js): the top thing to weigh and the evidence grade
+  window.flPredictions.warnsOf = warnsOf; window.flPredictions.gradeOf = gradeOf;
 })();

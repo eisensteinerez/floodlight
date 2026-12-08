@@ -290,7 +290,8 @@ def board(sport, count=24, tz=None):
     rows = board_rows(sport, b)
     v = markets.refresh(sport, rows, fetched=b.get("fetched") or b.get("at"), errors=b.get("errors"), tz=tz or markets.LEAGUE_TZ)
     return {"sport": sport, "rows": v["rows"], "removed": v["removed"], "counts": v["counts"], "providers": v["providers"], "schedule": v["schedule"],
-            "injuries": v["injuries"], "checked": b["lines"], "errors": b["errors"], "at": b.get("at"), "fetched": b.get("fetched"), "ttl": 900, "verified": True}
+            "injuries": v["injuries"], "checked": b["lines"], "errors": b["errors"], "at": b.get("at"), "fetched": b.get("fetched"), "ttl": 900, "verified": True,
+            "posts": v.get("posts") or {}}
 
 
 def board_rows(sport, b):

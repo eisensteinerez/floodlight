@@ -18,7 +18,7 @@
   const KEY = 'fl.notify';
   const DEF = { on: false, start: true, score: true, final: true, lineup: true, quiet: false, qFrom: 23, qTo: 8, pkInjury: true, pkLine: true, pkResult: true, pkRemoved: true, pkReopen: true,
     plInjury: true, plLine: true, injSev: 'doubtful', edgeOn: false, edgeMin: 10, edgeMine: true, daily: false, dailyAt: 9, weekly: false, weeklyDay: 1, weeklyAt: 9,
-    teams: {}, picks: {}, players: {}, rules: [] };
+    teams: {}, picks: {}, players: {}, rules: [], posts: [] };
   const read = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { ...DEF } } };
   const quietNow = () => { if (!A.quiet) return false; const h = new Date().getHours(); return A.qFrom > A.qTo ? h >= A.qFrom || h < A.qTo : h >= A.qFrom && h < A.qTo };
   const hr = h => new Date(2026, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
@@ -26,6 +26,7 @@
   // saving also counts, without any detail, an alert switched on or a line alert added (owner dashboard: alerts created)
   let was = { on: !!A.on, rules: (A.rules || []).length };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)) } catch {}
+    try { document.dispatchEvent(new CustomEvent('fl:alerts')) } catch (e) {}
     const now = { on: !!A.on, rules: (A.rules || []).length };
     try { if (now.on && !was.on) window.flTrack?.('alert_create', { kind: 'on' }); if (now.rules > was.rules) window.flTrack?.('alert_create', { kind: 'line' }) } catch (e) {}
     was = now };
@@ -157,6 +158,17 @@
         const line = lineOn(m, r.provider); if (line == null) continue;
         const hit = r.cond === 'move' ? +line !== +r.from : r.cond === 'above' ? +line >= +r.value : +line <= +r.value;
         if (hit) { r.fired = Date.now(); r.got = line; save(); send('line', `${r.player}: ${r.label || r.k} line ${fmtL(r.from)} → ${fmtL(line)}`, `${r.provider && r.provider !== 'any' ? `On ${r.provider}. ` : ''}${condText(r)}.`, { link: linkLab(m), tag: 'rule-' + r.id }) }
+      }
+      // "Tell me when lines post": the first open line in a sport, or a player's first line, rings once and the watch ends
+      for (const w of A.posts || []) {
+        if (!w.on || w.fired) continue;
+        const SP = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'soccer' };
+        const hits = list.filter(m => (!w.sport || w.sport === 'all' || m.sport === w.sport) && (!w.player || flat(m.name) === flat(w.player)) && stillOpen(m));
+        if (!hits.length) continue;
+        const m = hits[0]; w.fired = Date.now(); w.on = false; save();
+        send('line', w.player ? `${m.name}: first line posted` : `Lines are up${w.sport && w.sport !== 'all' ? ` for ${SP[w.sport] || w.sport}` : ''}`,
+          w.player ? `${m.text || m.label}${m.opp ? ` against ${m.opp}` : ''}. You asked to be told.` : `${hits.length} open ${hits.length === 1 ? 'line' : 'lines'}, starting with ${m.name}: ${m.text || m.label}. You asked to be told.`,
+          { link: w.player ? linkLab(m) : { lab: { tool: 'props', sport: w.sport && w.sport !== 'all' ? w.sport : '' } }, tag: 'post-' + w.id });
       }
       // new markets that reach your supported edge
       if (A.edgeOn && advanced()) {
@@ -333,5 +345,12 @@
   function watchLine(m, o = {}) { if (!m || m.line == null) return false; A.rules = [...A.rules, { id: Date.now().toString(36), sport: m.sport, player: m.name, k: m.k, label: m.label || m.k, cond: o.cond || 'move', value: o.value ?? null, from: m.line, provider: o.provider || 'any', on: true, at: Date.now() }].slice(-40); save(); return true }
   /* Predictions asks flAlerts.pick(kind) before sending its own pick alerts. This file now sends every pick alert (with
      per-pick choices and the inbox), so the answer is no, and Predictions' own copies stay quiet. */
-  window.flAlerts = { on: () => A.on, card, reset, set, pick: () => false, quiet: quietNow, watchLine, settings: () => ({ ...A }), check: checkMarkets };
+  /* "Tell me when lines post" (the Lab's empty states and a player page with no line): one watch per sport or player,
+     checked with the other market alerts, told once through the inbox (and the browser, outside quiet hours), then ended */
+  const postKey = o => `${o.sport || 'all'}|${flat(o.player || '')}`;
+  const postsFor = o => (A.posts || []).find(w => w.on && !w.fired && postKey(w) === postKey(o)) || null;
+  function watchPosts(o = {}) { const have = postsFor(o); if (have) return have; const w = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sport: o.sport || 'all', player: o.player || '', on: true, at: Date.now() };
+    A.posts = [...(A.posts || []).filter(x => x.on && !x.fired), w].slice(-40); save(); try { window.flTrack?.('alert_create', { kind: 'post' }) } catch (e) {} setTimeout(checkMarkets, 50); return w }
+  function unwatchPosts(o) { const w = typeof o === 'string' ? (A.posts || []).find(x => x.id === o) : postsFor(o || {}); if (!w) return false; A.posts = (A.posts || []).filter(x => x !== w); save(); return true }
+  window.flAlerts = { on: () => A.on, card, reset, set, pick: () => false, quiet: quietNow, watchLine, settings: () => ({ ...A }), check: checkMarkets, watchPosts, unwatchPosts, postsFor };
 })();

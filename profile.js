@@ -139,6 +139,7 @@
      o: { back, sport, lab, id, name, face (html), photo, team (html), teamName, number, position, chips [text], status (html),
           avail { text, tone: ok | warn | out }, next { path, teamId }, stats [{ label, value, unit, rank, n, pc } or { label, value, rank: text }],
           caption, extra (html), color, cls, tabs (true: Awards and Transactions are tabs, not cards), sportName, league, leagueKey } */
+  const fmtOne = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, '');
   function hero(o) {
     /* while the player is loading: the name from the row or search result that opened it, or a bar the height of the
        heading; the panel is busy; after 12 s with nothing (or a failed read), say so with Try again and Close */
@@ -172,6 +173,17 @@
     // the headline numbers: each one once, with its rank and percentile
     const tiles = stats.length ? `<div class="pfh-stats">${stats.map(s => { const rl = s.n != null ? F().rankLine(s.rank, s.n, s.pc) : (s.rank || '');
       return `<div class="tile"><span class="lb">${esc(s.label)}</span><b class="num">${esc(s.value)}</b>${s.unit ? `<small class="pfh-u">${esc(s.unit)}</small>` : ''}${rl ? `<em>${esc(rl)}</em>` : ''}</div>` }).join('')}</div>` : '';
+    // the line card (linecard.js): the next game's line from the verified feed, or form only when none is posted
+    const ctx = [avail ? { label: 'Availability', value: `${avail.text}${avail.what ? `: ${avail.what}` : ''}`, source: o.avail ? 'ESPN player record' : 'League injury report', at: o.avail ? 0 : window.flInjuries?.ready?.(lab)?.at || 0 } : null,
+      ...(o.context || [])];
+    const rest = ng && !ng.live && o.form?.dates?.[0] ? (() => { const a = new Date(o.form.dates[0]); a.setHours(0, 0, 0, 0); const b = new Date(ng.at); b.setHours(0, 0, 0, 0); const d = Math.round((b - a) / 864e5);
+      return d === 1 ? 'Second game in two nights' : d > 1 ? `${d - 1} ${d - 1 === 1 ? 'day' : 'days'} of rest before it` : '' })() : '';
+    if (rest) ctx.push({ label: 'Schedule', value: rest, source: 'Team schedule and game log' });
+    const ha = o.form?.home?.length ? (() => { const g = o.form.games.slice(0, 20), h = o.form.home.slice(0, 20), avg = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+      const hm = avg(g.filter((_, i) => h[i] === true)), aw = avg(g.filter((_, i) => h[i] === false)); return hm != null && aw != null ? `${fmtOne(hm)} at home, ${fmtOne(aw)} away (${o.form.stat}, last ${g.length})${ng ? `. ${ng.home ? 'Home' : 'Away'} next` : ''}` : '' })() : '';
+    if (ha) ctx.push({ label: 'Home and away', value: ha, source: 'Game log' });
+    const lc = lab && o.name && window.flLineCard ? window.flLineCard.card({ lab, name: o.name, next: ng && !ng.live ? { at: ng.at, text: `${ng.home ? 'vs' : 'at'} ${ng.opp} · ${dayWord(ng.at)}` } : null, form: o.form, context: ctx,
+      wide: (document.querySelector('.sheet.open')?.clientWidth || 0) >= 640, again: rerender }) : '';   // Details open where there is room; a narrow panel and phones keep it short
     // today's lines
     const props = propsFor(lab, o.name);
     const pr = props?.length ? `<div class="pf-props"><span class="lb">${props.length === 1 ? 'Line posted today' : `${props.length} lines posted today`}</span><ul>${props.slice(0, 4).map((p, i) => `<li><button type="button" class="pf-prop" data-pfprop="${i}">
@@ -180,7 +192,7 @@
     const out = `<div class="hero solo pfh ${o.cls || ''}" style="--tc:${esc(o.color || 'var(--accent)')}">${typeof topBar === 'function' ? topBar(o.back) : ''}${o.id && o.name ? crumbs(o) : ''}
       <div class="pfh-main">${o.face || ''}<div class="pfh-id">${badges ? `<div class="pfh-badges">${badges}</div>` : ''}<h3 class="pfh-name${o.name ? '' : ' is-wait'}">${window.flSkel ? window.flSkel.title(o.name || v?.hint, 'Loading the player') : esc(o.name || '')}</h3>
         ${sub ? `<p class="pfh-sub">${sub}</p>` : ''}${now ? `<p class="pfh-now">${now}</p>` : ''}${reg ? `<p class="pfh-roster lb" data-flreg="${esc(reg)}" data-flreg-show="verified" aria-live="off" hidden></p>` : ''}${chipHTML}${o.status || ''}${o.extra || ''}${acts}</div>
-        ${tiles}</div>${pr}
+        ${lc}${tiles}</div>${pr}
       ${o.caption ? `<p class="pfh-cap">${o.caption}</p>` : ''}${marker(o)}</div>${changed(o)}`;
     return o.tabs ? out : out + shelf(o) + (window.flTransfers?.movesCard(o.sport, o.name, o.id) || '');
   }
@@ -320,6 +332,14 @@
       <p class="lb">${few ? `Only ${cur.games.length} ${cur.games.length === 1 ? 'game' : 'games'} so far, so there is no average line yet. ` : ''}${o.span ? esc(o.span) + ' high' : 'High'}: <b class="num">${esc(window.flEdge?.fmt ? window.flEdge.fmt(hi) : hi)}</b> ${esc(cur.unit || cur.label.toLowerCase())}.</p></section>`;
   }
   /* an ESPN game log -> series. want: [[column label, name, unit]] */
+  /* form for the line card when no line is posted: an ESPN game log's stat (newest first), minutes, dates and home or
+     away, with the season average the page already shows. Each sport picks its own column and word. */
+  function formFrom(log, col, stat, season, minCol = 'MIN') {
+    const [s, m] = espnSeries(log, [[col, stat, stat], [minCol, 'Minutes', 'minutes']], 20);
+    if (!s || s.k !== col || s.games.length < 3) return null;
+    const g = s.games.slice().reverse(), mm = m && m.k === minCol ? m.games.slice().reverse().map(x => x.v) : [];
+    return { stat, season: isFinite(+season) ? +season : null, games: g.map(x => x.v), minutes: mm, dates: g.map(x => Date.parse(x.date) || null), home: g.map(x => x.home) };
+  }
   function espnSeries(log, want, n = 10) {
     const lab = log?.labels || [], evs = (log?.seasonTypes || []).flatMap(st => (st.categories || []).filter(c => !c.type || c.type === 'event').flatMap(c => c.events || [])).slice(0, n).reverse();
     return want.map(([col, label, unit]) => { const i = lab.indexOf(col); if (i < 0) return null;
@@ -414,5 +434,5 @@
     e.preventDefault(); n.click();
   });
 
-  window.flProfile = { hero, shelf, awards, groups, statTiles, recent, espnSeries, careerTable, career, heatBadge, CATALOGUE, ord, mode, modeBar, trends, tabs, extra, changed, nextGame, who: () => who };
+  window.flProfile = { formFrom, hero, shelf, awards, groups, statTiles, recent, espnSeries, careerTable, career, heatBadge, CATALOGUE, ord, mode, modeBar, trends, tabs, extra, changed, nextGame, who: () => who };
 })();

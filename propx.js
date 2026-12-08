@@ -32,7 +32,7 @@
   const guest = () => { let g = store.get('fl.guest', ''); if (!g) { g = Math.random().toString(36).slice(2, 12); store.set('fl.guest', g) } return g };
 
   const X = { host: null, api: null, f: { ...K.defaults(), ...store.get('fl.px', {}) }, sort: store.get('fl.pxSort', 'edge'), rows: null, removed: [], at: 0, err: '', loading: false,
-    panelOpen: false, shown: 40, pop: null, popAt: 0, grades: new Map(), panel: null };
+    panelOpen: false, shown: 40, pop: null, popAt: 0, grades: new Map(), panel: null, say: '', sug: null, notify: null, again: 0 };
   if (!K.SORTS.some(s => s[0] === X.sort)) X.sort = 'edge';
 
   /* ---------- the feed ---------- */
@@ -143,11 +143,12 @@
     $('pxHead').innerHTML = `<div class="px-top">
         <div class="cx-row scroll px-sports" role="group" aria-label="Sport">${sports.map(([k, l, c]) => `<button type="button" class="cx sm" data-pxsport="${k}" aria-pressed="${X.f.sport === k}">${esc(l)} <span class="num px-c">${c}</span></button>`).join('')}</div>
         <div class="px-bar">
-          <label class="px-q" for="pxQ"><span class="sr-only">Find a player</span>${ic('search', 18)}<input id="pxQ" class="inp" type="search" name="player" placeholder="Find a player…" autocomplete="off" spellcheck="false" value="${esc(X.f.q)}"></label>
+          <form class="px-q" role="search" aria-label="Find a player in the open lines" data-pxform><label class="sr-only" for="pxQ">Find a player</label>${ic('search', 18)}<input id="pxQ" class="inp" type="search" name="player" placeholder="Find a player…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="pxSay"${X.sug ? ' aria-controls="pxSug" aria-expanded="true"' : ''} value="${esc(X.f.q)}">
+            ${X.sug ? `<ul class="px-sug" id="pxSug" role="listbox" aria-label="Players named ${esc(X.f.q)}">${X.sug.map((s, i) => `<li role="none"><button type="button" role="option" aria-selected="false" class="px-sug-i" data-pxsug="${i}"><b>${esc(s.name)}</b><small>${esc([SPORT[s.sport] || s.sport, s.sub].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>` : ''}</form>
           <label class="px-sort" for="pxSort"><span>Sort</span><select class="inp" id="pxSort" name="sort">${K.SORTS.map(([k, l]) => `<option value="${k}"${X.sort === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
           ${window.flBoards ? `<button type="button" class="bt ghost px-sv" data-px="saveview">${ic('save', 18)}Save view</button>` : ''}
           <button type="button" class="bt ghost px-fb" data-px="filters" aria-expanded="${X.panelOpen}" aria-controls="pxPanel">${ic('filter', 18)}Filters${act.filter(k => k !== 'q').length ? ` <span class="pl solid px-n">${act.filter(k => k !== 'q').length}</span>` : ''}</button>
-        </div></div>
+        </div><p class="px-say lb" id="pxSay" role="status" aria-live="polite">${esc(X.say)}</p></div>
       ${panel}
       ${act.length ? `<div class="cx-row px-chips" role="group" aria-label="Filters in use">${act.map(k => `<button type="button" class="cx sm" data-pxdrop="${k}" aria-label="Remove the filter ${esc(chipName(k))}">${esc(chipName(k))}${ic('x', 14)}</button>`).join('')}<button type="button" class="lk" data-px="clear">Clear all</button></div>` : ''}`;
   }
@@ -179,21 +180,98 @@
     const shown = list.slice(0, X.shown), sports = new Set(list.map(p => p.sport)).size;
     const status = X.err ? `<p class="px-err" role="alert">${ic('help', 16)}The lines did not refresh: ${esc(X.err)} <button type="button" class="bt ghost sm" data-px="reload">Try again</button></p>` : '';
     const note = '';
-    const sum = `<p class="px-sum" role="status"><b class="num">${list.length}</b> ${list.length === 1 ? 'open line' : 'open lines'}${X.f.sport === 'all' && sports > 1 ? ` across ${sports} sports` : ''}${X.at ? ` · checked <time datetime="${new Date(X.at).toISOString()}">${ago(X.at)}</time>` : ''}${X.loading ? ' · checking…' : ''}${list.length !== all.length ? ` <span class="lb">(${all.length - list.length} hidden by filters)</span>` : ''}</p>`;
-    const table = !all.length ? `<div class="card emp">${ic('bars', 28)}<b>No open lines right now</b><p>${X.err ? 'The providers did not answer. Try again in a minute.' : 'Every listed game has started or no provider has posted player lines yet. New lines appear here as soon as they are verified.'}</p></div>`
-      : !list.length ? `<div class="card emp">${ic('filter', 28)}<b>No lines match these filters</b><p>${all.length} open ${all.length === 1 ? 'line is' : 'lines are'} hidden by them.</p><button type="button" class="bt" data-px="clear">Clear filters</button></div>`
+    const sum = `<p class="px-sum" role="status"><b class="num">${list.length}</b> ${list.length === 1 ? 'open line' : 'open lines'}${active().length ? ' for your filters' : ''}${X.f.sport === 'all' && sports > 1 ? ` across ${sports} sports` : ''}${X.at ? ` · checked <time datetime="${new Date(X.at).toISOString()}">${clockOf(X.at)}</time>` : ''}${X.loading ? ' · checking…' : ''}${list.length !== all.length ? ` <span class="lb">(${all.length - list.length} hidden by filters)</span>` : ''}</p>`;
+    const pool = X.f.sport === 'all' ? all : all.filter(p => p.sport === X.f.sport), sportName = X.f.sport === 'all' ? 'All sports' : SPORT[X.f.sport] || X.f.sport;
+    X.notify = !pool.length ? { sport: X.f.sport, player: '' } : !list.length && X.f.q ? { sport: X.f.sport, player: X.f.q } : null;
+    clearTimeout(X.again); const ttl = ttlOf();
+    if (!pool.length && ttl) X.again = setTimeout(() => { if (X.host?.isConnected) load(true) }, ttl * 1000);   // "We check every N minutes" holds while this is open
+    const table = !pool.length ? emptyCard(ttl)
+      : !list.length ? `<div class="card emp px-none">${ic('filter', 28)}<b>${X.f.q ? `0 lines for “${esc(X.f.q)}” in ${esc(sportName)}` : 'No lines match these filters'}</b>
+          <p>${pool.length} open ${pool.length === 1 ? 'line is' : 'lines are'} hidden by ${X.f.q && active().filter(k => k !== 'q').length === 0 ? 'the name' : 'your filters'}.</p>
+          <div class="px-emp-acts">${X.f.q ? '<button type="button" class="bt ghost" data-px="clearq">Clear the name</button>' : ''}<button type="button" class="bt${X.f.q ? ' ghost' : ''}" data-px="clear">Show all ${pool.length} open ${pool.length === 1 ? 'line' : 'lines'}</button></div>
+          ${X.f.q ? tellBlock(X.notify) : ''}</div>`
       : `<div class="px-tw"><table class="px-t"><caption class="sr-only">Open player lines, ${esc(K.SORTS.find(s => s[0] === X.sort)[1].toLowerCase())} first. Select a player for the research panel.</caption>
           <thead><tr><th scope="col">Player</th><th scope="col">Line</th><th scope="col">Starts</th><th scope="col" class="r"><abbr title="Hit rate over the last 5 games">L5</abbr></th><th scope="col" class="r"><abbr title="Hit rate over the last 10 games">L10</abbr></th><th scope="col" class="r"><abbr title="Hit rate over the last 20 games">L20</abbr></th><th scope="col" class="r">Supported edge</th><th scope="col">Evidence</th><th scope="col">Provider</th></tr></thead>
           <tbody>${shown.map(p => row(byId.get(p.id))).join('')}</tbody></table></div>
         ${list.length > shown.length ? `<button type="button" class="bt ghost wide" data-px="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>` : ''}`;
     const gone = X.removed.filter(p => X.f.sport === 'all' || p.sport === X.f.sport);
-    const removed = gone.length ? `<details class="card drw px-gone"><summary>Taken off the board <span class="lb">${gone.length} ${gone.length === 1 ? 'line' : 'lines'}, each with the reason</span></summary><div class="drw-b"><ul class="px-gl">${gone.slice(0, 60).map(p => `<li><span class="rw-t"><b>${esc(p.name)} · ${esc(p.text || p.label || '')}</b><small>${esc(p.message || MK.removalMessage(p.status, p.removalReason || p.reason) || p.statusLabel || p.v?.label || 'Removed')}${p.removalReason || p.v?.text ? ': ' + esc(p.removalReason || p.v?.text) : ''}</small></span></li>`).join('')}</ul></div></details>` : '';
+    const why = p => p.message || MK.removalMessage(p.status, p.removalReason || p.reason) || p.statusLabel || p.v?.label || 'Removed';
+    const groups = [...gone.reduce((m, p) => m.set(why(p), (m.get(why(p)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
+    const goneSum = !pool.length && gone.length ? `<p class="px-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${groups.map(([w, n]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${n})`).join(', ')}.</p>` : '';
+    const removed = gone.length ? `${goneSum}<details class="card drw px-gone"${!pool.length ? ' open' : ''}><summary>Taken off the board <span class="lb">${gone.length} ${gone.length === 1 ? 'line' : 'lines'}, each with the reason</span></summary><div class="drw-b"><ul class="px-gl">${gone.slice(0, 60).map(p => `<li><span class="rw-t"><b>${esc(p.name)} · ${esc(p.text || p.label || '')}</b><small>${esc(p.message || MK.removalMessage(p.status, p.removalReason || p.reason) || p.statusLabel || p.v?.label || 'Removed')}${p.removalReason || p.v?.text ? ': ' + esc(p.removalReason || p.v?.text) : ''}</small></span></li>`).join('')}</ul></div></details>` : '';
     el.innerHTML = status + sum + note + table + removed + `<p class="lb px-foot">Hit rates describe past games, not the next one. Supported edge and evidence are explained in each player’s research panel.</p>`;
   }
   function draw() { if (!X.host?.isConnected) return; const a = document.activeElement, id = a?.id, fk = a?.dataset?.pxsport || a?.dataset?.px || a?.dataset?.pxdrop;
     head(); body();
     // keep the keyboard's place across a redraw
     const back = id ? $(id) : fk ? X.host.querySelector(`[data-pxsport="${fk}"],[data-px="${fk}"],[data-pxdrop="${fk}"]`) : null; if (back && back !== a) { back.focus({ preventScroll: true }); if (id === 'pxQ') { const v = back.value; back.setSelectionRange?.(v.length, v.length) } } }
+
+  /* ---------- the empty states: why there are no lines, when to look again, and a way to be told ---------- */
+  const clockOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const sportsIn = () => X.f.sport === 'all' ? Object.keys(X.by || {}) : [X.f.sport];
+  const ttlOf = () => Math.max(0, ...sportsIn().map(s => +(X.by?.[s]?.ttl) || 0));
+  // the providers that did not answer, named from each sport's source health (markets.py providers)
+  function failed() {
+    const out = new Set();
+    for (const s of sportsIn()) { const b = X.by?.[s]; if (!b) continue; if (b.error) out.add('The line service'); for (const [k, v] of Object.entries(b.providers || {})) if (v && v.ok === false) out.add(book(k)) }
+    if (X.err) out.add('The line service');
+    return [...out];
+  }
+  // "Lines usually post by …": the median first sighting over the last 14 days (markets.py post_times); nothing without history
+  function postedBy() {
+    let best = null;
+    for (const s of sportsIn()) for (const [b, v] of Object.entries(X.by?.[s]?.posts || {})) if (v && v.days >= 3 && (!best || v.median < best.median)) best = { ...v, book: book(b) };
+    if (!best) return '';
+    const sec = Math.ceil(best.median / 900) * 900, day = Math.floor(sec / 86400), t = ((sec % 86400) + 86400) % 86400;
+    const clock = new Date(Date.UTC(2026, 0, 1, Math.floor(t / 3600), Math.floor(t % 3600 / 60))).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+    return `${best.book} lines usually post by ${clock} ET ${day < 0 ? 'the day before the game' : 'on game day'}, based on the last ${best.days} game days.`;
+  }
+  function tellBlock(o) {
+    const A = window.flAlerts; if (!A?.watchPosts || !o) return '';
+    const what = o.player ? `${o.player}’s first line posts` : `${o.sport && o.sport !== 'all' ? (SPORT[o.sport] || o.sport) + ' ' : ''}lines post`;
+    return A.postsFor(o) ? `<p class="px-told" role="status">${ic('check', 16)}<span>You’ll be told when ${esc(what)}.</span> <button type="button" class="lk" data-px="untell">Turn off<span class="sr-only"> the alert for when ${esc(what)}</span></button></p>`
+      : `<button type="button" class="bt px-tell" data-px="tell">${ic('bell', 18)}Tell me when ${esc(what)}</button>`;
+  }
+  function emptyCard(ttl) {
+    const bad = failed();
+    if (bad.length) return `<div class="card emp px-none">${ic('help', 28)}<b>${esc(bad.length > 1 ? bad.slice(0, -1).join(', ') + ' and ' + bad[bad.length - 1] : bad[0])} didn’t answer</b>
+      <p>So we can’t tell whether lines are posted. The reason is on Trust and data.</p><div class="px-emp-acts"><button type="button" class="bt" data-px="reload">Try again</button></div></div>`;
+    const by = postedBy();
+    return `<div class="card emp px-none">${ic('bars', 28)}<b>No lines posted yet for today’s games</b>
+      <p>${ttl ? `We check every ${Math.round(ttl / 60)} minutes.` : 'New lines appear here as soon as they are verified.'}${by ? ` ${esc(by)}` : ''}</p>${tellBlock(X.notify)}</div>`;
+  }
+  /* ---------- Enter in the player box: one player opens, several list, none filters and says so ---------- */
+  const flatN = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  const LABSP = it => it.sp === 'basketball' ? ({ nba: 'nba', wnba: 'wnba' }[it.lgKey] || null) : it.sp === 'football' ? (it.lgKey === 'nfl' ? 'nfl' : null) : it.sp === 'hockey' ? (it.lgKey === 'nhl' ? 'nhl' : null)
+    : it.sp === 'baseball' ? 'mlb' : it.sp === 'soccer' ? 'soccer' : null;
+  function openPerson(s) { const args = { sport: s.sport, name: s.name, kind: 'player' }; track('lab_enter', { sport: s.sport }); return X.api?.openPlayer ? X.api.openPlayer(args) : window.flLab?.open(args) }
+  async function seek(raw) {
+    const q = String(raw || '').trim(); X.f.q = q; X.shown = 40; X.sug = null; X.say = ''; save(); draw(); if (!q) return;
+    const n = flatN(q), words = n.split(' '), named = s => { const h = flatN(s).split(' '); return words.every(w => h.some(x => x.startsWith(w))) };
+    // the players with open lines first, then the same index Ctrl+K searches (search.js flSearch.query)
+    const open = [...new Map((X.rows || []).map(r => [flatN(r.p.name) + r.p.sport, { name: r.p.name, sport: r.p.sport, sub: r.p.teamName || r.p.team || '' }])).values()];
+    let res = null; try { res = await window.flSearch?.query?.(q) } catch (e) {}
+    const found = (res?.players || []).filter(it => it.kind === 'player' && LABSP(it)).map(it => ({ name: it.title, sport: LABSP(it), sub: it.team || it.lg || '' }));
+    const all = [...new Map([...open, ...found].map(s => [flatN(s.name) + s.sport, s])).values()];
+    if (flatN($('pxQ')?.value) !== n) return;   // typed on since
+    const exact = all.filter(s => flatN(s.name) === n), near = all.filter(s => named(s.name));
+    const hits = exact.length ? exact : near;
+    if (hits.length === 1) { X.say = `Opening ${hits[0].name}.`; draw(); return openPerson(hits[0]) }
+    if (hits.length > 1) { X.sug = hits.slice(0, 8); X.say = `${hits.length > 8 ? 'More than 8' : hits.length} players match “${q}”. Use the arrow keys to choose one.`; return draw() }
+    X.say = `No player named “${q}”. Showing lines that contain those letters.`; draw();
+  }
+  document.addEventListener('submit', ev => { if (!ev.target.matches?.('[data-pxform]')) return; ev.preventDefault(); clearTimeout(qT); seek($('pxQ')?.value) });
+  document.addEventListener('keydown', ev => {
+    const t = ev.target; if (!X.host?.contains(t)) return;
+    if (t.id === 'pxQ' && ev.key === 'Escape' && (t.value || X.sug || X.say)) { ev.preventDefault(); ev.stopPropagation(); t.value = ''; X.f.q = ''; X.sug = null; X.say = ''; save(); draw(); return $('pxQ')?.focus() }
+    const opts = [...X.host.querySelectorAll('[data-pxsug]')]; if (!opts.length) return;
+    const i = opts.indexOf(t);
+    if (ev.key === 'ArrowDown' && (t.id === 'pxQ' || i >= 0)) { ev.preventDefault(); const nx = opts[Math.min(opts.length - 1, i + 1)]; opts.forEach(o => o.setAttribute('aria-selected', String(o === nx))); nx.focus() }
+    else if (ev.key === 'ArrowUp' && i >= 0) { ev.preventDefault(); const nx = i ? opts[i - 1] : $('pxQ'); opts.forEach(o => o.setAttribute('aria-selected', String(o === nx))); nx.focus() }
+    else if (ev.key === 'Escape' && i >= 0) { ev.preventDefault(); X.sug = null; X.say = ''; draw(); $('pxQ')?.focus() }
+  });
+  // a new alert or a turned-off one elsewhere redraws the button here
+  document.addEventListener('fl:alerts', () => { if (X.host?.isConnected) body() });
 
   /* ---------- explorer events ---------- */
   let qT = 0;
@@ -210,11 +288,15 @@
     const sp = t.closest('[data-pxsport]'); if (sp) { X.f.sport = sp.dataset.pxsport; X.shown = 40; save(); return draw() }
     const dr = t.closest('[data-pxdrop]'); if (dr) { X.f[dr.dataset.pxdrop] = K.defaults()[dr.dataset.pxdrop]; save(); draw(); return (X.host.querySelector('[data-pxdrop]') || $('pxQ'))?.focus() }
     const op = t.closest('[data-pxopen]'); if (op) return openPanel(op.dataset.pxopen, op);
+    const sg = t.closest('[data-pxsug]'); if (sg) { const s = X.sug?.[+sg.dataset.pxsug]; X.sug = null; draw(); if (s) openPerson(s); return }
     const tr = t.closest('tr[data-pxrow]'); if (tr && !t.closest('a,button,select,input')) return openPanel(tr.dataset.pxrow, tr.querySelector('[data-pxopen]'));
     const a = t.closest('[data-px]')?.dataset.px; if (!a) return;
     if (a === 'filters') { X.panelOpen = !X.panelOpen; draw(); return X.panelOpen && $('pxPanel')?.querySelector('select:not([disabled])')?.focus() }
     if (a === 'closef') { X.panelOpen = false; draw(); return X.host.querySelector('[data-px="filters"]')?.focus() }
-    if (a === 'clear') { const sport = X.f.sport; X.f = { ...K.defaults(), sport }; save(); draw(); return $('pxQ')?.focus() }
+    if (a === 'clear') { const sport = X.f.sport; X.f = { ...K.defaults(), sport }; X.say = ''; X.sug = null; save(); draw(); return $('pxQ')?.focus() }
+    if (a === 'clearq') { X.f.q = ''; X.say = ''; X.sug = null; save(); draw(); return $('pxQ')?.focus() }
+    if (a === 'tell' && X.notify) { window.flAlerts?.watchPosts(X.notify); draw(); return X.host.querySelector('[data-px="untell"]')?.focus() }
+    if (a === 'untell' && X.notify) { window.flAlerts?.unwatchPosts(X.notify); draw(); return X.host.querySelector('[data-px="tell"]')?.focus() }
     if (a === 'more') { X.shown += 40; return body() }
     if (a === 'reload') return load(true);
     if (a === 'saveview') return window.flBoards?.offer(viewItem(), t.closest('button'));

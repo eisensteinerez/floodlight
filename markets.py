@@ -66,7 +66,9 @@ BOOK_NAME = {"prizepicks": "PrizePicks", "sleeper": "Sleeper", "underdog": "Unde
 HOT_L10, HOT_L5, HOT_N = .7, .6, 8
 
 D = {"file": Path(__file__).resolve().parent / ".floodlight-cache" / "markets.json", "now": time.time, "schedule": None, "injuries": None}
-S = {"markets": {}, "seen": {}, "providers": {}, "schedules": {}, "injuries": {}, "loaded": False, "saved": 0}
+S = {"markets": {}, "seen": {}, "providers": {}, "schedules": {}, "injuries": {}, "posts": {}, "loaded": False, "saved": 0}
+POSTS_DAYS = 14          # how far back "when lines usually post" looks
+POSTS_MIN = 3            # fewer game days than this and the page says nothing about it
 _lock = threading.RLock()
 
 
@@ -339,6 +341,7 @@ def _load():
         saved = storage.load(D["file"], {}) or {}
         S["markets"] = saved.get("markets") or {}
         S["seen"] = saved.get("seen") or {}
+        S["posts"] = saved.get("posts") or {}
         S["loaded"] = True
 
 
@@ -352,7 +355,10 @@ def save(force=False):
             S["markets"].pop(k, None)
         for k in [k for k, x in S["seen"].items() if (x.get("last") or 0) < cut]:
             S["seen"].pop(k, None)
-        data = {"markets": S["markets"], "seen": S["seen"]}
+        pcut = day_key(now - POSTS_DAYS * 86400)
+        for k in [k for k in S["posts"] if k.rsplit("|", 1)[-1] < pcut]:
+            S["posts"].pop(k, None)
+        data = {"markets": S["markets"], "seen": S["seen"], "posts": S["posts"]}
         S["saved"] = now
     try:
         storage.save(D["file"], data)
@@ -463,7 +469,34 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
     return {"rows": out, "removed": removed, "counts": counts,
             "providers": {b: {"ok": p["ok"], "at": int(p["at"]) if p.get("at") else None, "error": p.get("error") or ""} for b, p in provs.items()},
             "schedule": None if sched is None else {"ok": bool(sched.get("ok")), "at": int(sched["at"]) if sched.get("at") else None, "error": sched.get("error") or "", "games": len(sched.get("events") or [])},
-            "injuries": None if inj is None else {"ok": bool(inj.get("ok")), "at": int(inj["at"]) if inj.get("at") else None}}
+            "injuries": None if inj is None else {"ok": bool(inj.get("ok")), "at": int(inj["at"]) if inj.get("at") else None},
+            "posts": post_times(sport, now)}
+
+
+def post_times(sport, now=None):
+    """When each provider's first line for a game day usually appears, from the last POSTS_DAYS days of first sightings:
+    {book: {"days": n, "median": seconds from that day's midnight in LEAGUE_TZ (negative: the day before)}}. A provider
+    with fewer than POSTS_MIN game days on record is left out, so the page never guesses."""
+    _load()
+    now = now if now is not None else D["now"]()
+    cut, out, by = day_key(now - POSTS_DAYS * 86400), {}, {}
+    for k, first in list(S["posts"].items()):
+        sp, book, day = k.split("|")
+        if sp != sport or day < cut:
+            continue
+        try:
+            from zoneinfo import ZoneInfo
+            midnight = dt.datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=ZoneInfo(LEAGUE_TZ)).timestamp()
+        except Exception:
+            continue
+        by.setdefault(book, []).append(first - midnight)
+    for book, xs in by.items():
+        if len(xs) < POSTS_MIN:
+            continue
+        xs.sort()
+        mid = len(xs) // 2
+        out[book] = {"days": len(xs), "median": int(xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2)}
+    return out
 
 
 def _close(m, status, reason, now):
@@ -494,6 +527,10 @@ def _keep(mid, sport, r, o, v, ev, me, op, now, tz):
              eventStatus=(ev or {}).get("status") or m.get("eventStatus") or "", availability=_availability(r, v), impliedProb=implied(o, r.get("side")))
     if m.get("start"):
         m["eventDay"] = day_key(m["start"])
+        if first:   # the first time any line for this provider's game day was seen: "when lines usually post"
+            pk = f'{sport}|{m["provider"]}|{m["eventDay"]}'
+            if not S["posts"].get(pk) or S["posts"][pk] > int(now):
+                S["posts"][pk] = int(now)
         m["startLabel"] = _clock(m["start"])   # the league's own time (ET); every page shows the viewer's time from start
     if v["status"] == "open":
         m["verifiedAt"] = int(v.get("verifiedAt") or now)

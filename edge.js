@@ -64,7 +64,8 @@
   // at: a pick's price time is its provider's real read (verifiedAt), never the time this page asked
   const shape = (d, sport, got) => { const at = d.at ? d.at * 1000 : got, all = (d.rows || []).map(r => propPick(r, sport)).filter(Boolean).map(p => ({ ...p, at: p.verifiedAt || at }));
     return { sport, picks: all.filter(p => !p.hold), held: all.filter(p => p.hold), checked: d.checked || 0, note: d.note || '', errors: d.errors || {}, at, got,
-      verified: !!d.verified, removed: d.removed || [], counts: d.counts || {}, providers: d.providers || {}, schedule: d.schedule || null, injuries: d.injuries || null } };
+      verified: !!d.verified, removed: d.removed || [], counts: d.counts || {}, providers: d.providers || {}, schedule: d.schedule || null, injuries: d.injuries || null,
+      ttl: d.ttl || 0, posts: d.posts || {} } };
   function kept(sport) { const v = disk.get(sport); if (!v) return null; try { return { ...shape(v.d, sport, v.got), kept: true } } catch { return null } }
   function board(sport, force) {
     const c = cache.get(sport);
