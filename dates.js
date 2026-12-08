@@ -37,10 +37,12 @@
 
   /* ---------- markup ---------- */
   const { esc } = flCore;
+  // the name a day pill says out loud starts with the words it shows ("Mon 8"), so voice control finds it by what is on screen
+  const wd = d => d.toLocaleDateString([], { weekday: 'short' });
   window.flDates = function ({ sport, scope = '', sel, days, attr, prev = '', next = '', cal = '', dots = true }) {
     const today = day0(new Date()), s = iso(sel), k = dots ? ensure(sport, scope, days) : '';
     const pills = days.map(d => { const key = iso(d), off = Math.round((day0(d) - today) / 864e5), on = key === s;
-      return `<button class="fld-d${on ? ' on' : ''}${off === 0 ? ' today' : ''}${k && flDays.has(k, key) ? ' has' : ''}" data-iso="${key}" ${attr(d, off)} aria-pressed="${on}" aria-label="${esc((off === 0 ? 'Today, ' : '') + d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}">${off === 0 ? '<em>Today</em>' : ''}<small>${esc(d.toLocaleDateString([], { weekday: 'short' }))}</small><b>${d.getDate()}</b><u></u></button>` }).join('');
+      return `<button class="fld-d${on ? ' on' : ''}${off === 0 ? ' today' : ''}${k && flDays.has(k, key) ? ' has' : ''}" data-iso="${key}" ${attr(d, off)} aria-pressed="${on}" aria-label="${esc(`${off === 0 ? 'Today ' : ''}${wd(d)} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}`)}">${off === 0 ? '<em>Today</em> ' : ''}<small>${esc(wd(d))}</small> <b>${d.getDate()}</b><u></u></button>` }).join('');
     return `<fl-dates class="fld" data-key="${esc(sport)}" data-days="${esc(k)}" data-sel="${s}"><button class="fld-nav" ${prev} aria-label="Previous day">${svg(CHEV.l)}</button>
       <div class="fld-scroll"><div class="fld-track" role="group" aria-label="Choose a day"><i class="fld-ind"></i>${pills}</div></div>
       <button class="fld-nav" ${next} aria-label="Next day">${svg(CHEV.r)}</button>${cal}</fl-dates>`;

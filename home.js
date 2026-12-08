@@ -716,7 +716,7 @@
     const day0 = new Date(); day0.setHours(0, 0, 0, 0);
     const fol = (store.get('fl.pdFollow', []) || []).filter(f => f && f.start && f.start >= +day0 && f.start < +day0 + 864e5).length;
     const mineN = list.filter(g => isMine(g) || watching(g.key)).length, D = window.flDaily?.counts?.(list) || {};
-    const it = (k, n, l, cls = '', say = '') => `<button type="button" class="hm-cmd-i${cls}" data-hubcmd="${k}" title="${esc(say)}" aria-label="${esc(`${n} ${l}. ${say}`)}"><b class="num">${n}</b><span>${l}</span></button>`;
+    const it = (k, n, l, cls = '', say = '') => `<button type="button" class="hm-cmd-i${cls}" data-hubcmd="${k}" title="${esc(say)}" aria-label="${esc(`${n} ${l}. ${say}`)}"><b class="num">${n}</b> <span>${l}</span></button>`;
     return `<nav class="hm-cmd" aria-label="${isNight() ? 'Tonight' : 'Today'} at a glance">${[
       live ? it('live', live, 'live', ' is-live', 'Games in play now. Opens Live, filtered to them') : '',
       soon ? it('games', soon, 'still to start', '', 'Today’s games that have not started. Opens Live, filtered to them') : it('games', list.length, `game${list.length === 1 ? '' : 's'} today`, '', 'Every game today has started. Opens today’s results'),
@@ -732,7 +732,7 @@
   function days() {
     const t = new Date(); t.setHours(0, 0, 0, 0);
     return `<div class="hm-days" role="group" aria-label="Choose a day">${[-3, -2, -1, 0, 1, 2, 3].map(o => { const d = new Date(t); d.setDate(t.getDate() + o); const on = +d === +H.day;
-      return `<button type="button" class="hm-day${on ? ' on' : ''}" data-hubday="${o}" aria-pressed="${on}" aria-label="${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === 0 ? ', today' : o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span><b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
+      return `<button type="button" class="hm-day${on ? ' on' : ''}" data-hubday="${o}" aria-pressed="${on}" aria-label="${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span> <b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
   }
 
   function paint() {

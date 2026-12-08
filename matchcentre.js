@@ -280,9 +280,11 @@
     const more = d.sport === 'basketball' ? `<button type="button" class="lk gx-more" data-gx="every" aria-pressed="${M.every}">${M.every ? 'Show key moments only' : `Show every scoring play (${d.plays.filter(p => p.kind === 'score').length})`}</button>` : '';
     return `${more}<ol class="gx-tl" reversed>${list.map(p => { const t = sideOf(d, p.team), sc = p.changed || p.kind === 'score';
       const pick = sc && d.scoreOk, tag = pick ? 'button' : 'div';
-      return `<li class="gx-ev k-${p.kind}${M.sel === p.id ? ' on' : ''}" data-key="${esc(p.id)}"${t ? ` data-side="${t === d.a ? 'a' : 'b'}"` : ''}><${tag} ${pick ? `type="button" data-gxplay="${esc(p.id)}" aria-label="${esc(`${when(d, p)} ${p.text || p.type || ''}${t ? `, ${t.name}` : ''}, ${p.a}–${p.b}. Show on the graph`)}"` : ''} class="gx-evb">
+      const words = p.text || (p.kind === 'card' ? `${p.card === 'red' ? 'Red' : p.card === 'yellow' ? 'Yellow' : 'Penalty'} card` : p.kind === 'sub' ? 'Substitution' : p.type || '');
+      // the spoken name repeats what the row shows, in its order (time, play, tag, score), then adds the team and the action
+      return `<li class="gx-ev k-${p.kind}${M.sel === p.id ? ' on' : ''}" data-key="${esc(p.id)}"${t ? ` data-side="${t === d.a ? 'a' : 'b'}"` : ''}><${tag} ${pick ? `type="button" data-gxplay="${esc(p.id)}" aria-label="${esc(`${when(d, p)} ${words}${p.tag ? ` ${p.tag}` : ''} ${p.a}–${p.b}${t ? `, ${t.name}` : ''}. Show on the graph`)}"` : ''} class="gx-evb">
         <span class="gx-evt num">${esc(when(d, p))}</span>${kindIcon(p)}${t ? crest(t, 'gx-crest sm') : '<span class="gx-crest sm"></span>'}
-        <span class="gx-evx"><span>${esc(p.text || (p.kind === 'card' ? `${p.card === 'red' ? 'Red' : p.card === 'yellow' ? 'Yellow' : 'Penalty'} card` : p.kind === 'sub' ? 'Substitution' : p.type || ''))}</span>${p.tag ? `<em class="pl gx-tag">${esc(p.tag)}</em>` : ''}</span>
+        <span class="gx-evx"><span>${esc(words)}</span> ${p.tag ? `<em class="pl gx-tag">${esc(p.tag)}</em>` : ''}</span>
         ${pick ? `<b class="gx-evs num">${p.a}–${p.b}</b>` : ''}</${tag}></li>` }).join('')}</ol>`;
   }
 

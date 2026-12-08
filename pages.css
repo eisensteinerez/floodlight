@@ -2741,6 +2741,7 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .rp-nums>div{padding:12px;border-radius:var(--radius-tile);border:1px solid var(--border);background:var(--surface-2);min-width:0}
 .rp-nums dt{font:600 12px/1.2 var(--font-body);color:var(--muted)}
 .rp-nums dd{margin:6px 0 2px;font-size:28px}
+.rp-nums dd.dd-n,.rp-mini dd.dd-n{margin:0;font-size:inherit;line-height:1.3}
 .rp-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rp-acts .lk{margin:0 0 0 auto}
 .rp-sec{display:grid;gap:10px}

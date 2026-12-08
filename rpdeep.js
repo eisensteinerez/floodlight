@@ -131,7 +131,7 @@
     let mu;
     if (!can('splits_full')) mu = up('splits_full', 'Opponent splits are part of Plus.');
     else { const m = matchup(p, gs, o.opp);
-      mu = m.ok ? `<dl class="rp-mini dp-mu"><div><dt>Against ${esc(o.opp)}</dt><dd class="num">${fmt(m.avg)}</dd><small class="lb">${m.n} ${m.n === 1 ? 'game' : 'games'}</small></div>
+      mu = m.ok ? `<dl class="rp-mini dp-mu"><div><dt>Against ${esc(o.opp)}</dt><dd class="num">${fmt(m.avg)}</dd><dd class="dd-n"><small class="lb">${m.n} ${m.n === 1 ? 'game' : 'games'}</small></dd></div>
           <div><dt>All games</dt><dd class="num">${fmt(m.all)}</dd></div><div><dt>Difference</dt><dd class="num">${m.diff == null ? '–' : `${m.diff > 0 ? '+' : m.diff < 0 ? '−' : ''}${Math.abs(Math.round(m.diff * 100))}%`}</dd></div>
           <div><dt>${p.side === 'under' ? 'Under' : 'Over'} ${esc(fmt(p.line))}</dt><dd class="num">${m.dec ? `${m.hit} of ${m.dec}` : '–'}</dd></div></dl>
           ${m.small ? `<p class="dp-warn">${m.n === 1 ? 'One game' : `${m.n} games`}: too few to lean on.</p>` : ''}` : `<p class="lb">${esc(m.why)}</p>`; }
@@ -139,8 +139,8 @@
     // role and minutes
     const r = role(gs);
     const rm = r.ok ? `<dl class="rp-mini dp-role"><div><dt>Minutes, last ${r.n10}</dt><dd class="num">${fmt(Math.round(r.l10 * 10) / 10)}</dd></div>
-        <div><dt>Likely range</dt><dd class="num">${fmt(Math.round(r.range[0]))} to ${fmt(Math.round(r.range[1]))}</dd><small class="lb">the middle half of the last ${r.n10}</small></div>
-        <div><dt>Last 3</dt><dd class="num">${fmt(Math.round(r.last3 * 10) / 10)}</dd>${r.prior10 ? `<small class="lb">against ${fmt(Math.round(r.prior10 * 10) / 10)} in the ${r.priorN} before</small>` : ''}</div></dl>
+        <div><dt>Likely range</dt><dd class="num">${fmt(Math.round(r.range[0]))} to ${fmt(Math.round(r.range[1]))}</dd><dd class="dd-n"><small class="lb">the middle half of the last ${r.n10}</small></dd></div>
+        <div><dt>Last 3</dt><dd class="num">${fmt(Math.round(r.last3 * 10) / 10)}</dd>${r.prior10 ? `<dd class="dd-n"><small class="lb">against ${fmt(Math.round(r.prior10 * 10) / 10)} in the ${r.priorN} before</small></dd>` : ''}</div></dl>
         ${r.changed ? `<p class="dp-flag"><span class="kit-tag ${r.change > 0 ? 'is-hit' : 'is-miss'}">Role changed</span> ${r.change > 0 ? 'Playing more' : 'Playing less'} over the last 3 games: ${Math.abs(Math.round(r.change * 100))}% ${r.change > 0 ? 'up' : 'down'} on the 10 before.</p>` : ''}`
       : `<p class="lb">${esc(r.why)}</p>`;
     const wo = '<p class="lb">Games without a teammate are not shown: Floodlight does not read who sat out each past game.</p>';
