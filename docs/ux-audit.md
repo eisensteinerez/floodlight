@@ -119,3 +119,26 @@ scores are noisy: the same route moves 30 points between themes that share all o
 One commit per family, in this order: A1 to A6 (names and structure), K1 (route focus and announcement), K2 (arrow
 keys), T1 (touch targets), L1 to L4 (loading states), D1 (pull down to close), C1 (wording). Each with its checks in
 `tests/design/d8_a11y.test.js`.
+
+## After the fixes
+
+Run again on the same local server and stand-in data, on all 25 screens in Night Match, Stadium Gold and Aurora Glass
+at 1440 and 390 px (150 screens):
+
+- **axe: 0 violations on all 150 screens** (before: 258 of 450 screens had at least one).
+- **Touch targets at 390: none under 44 px** except the tennis "All" chip, which measures 43.9 px (rounding).
+- Nothing past the screen edge.
+- Route changes: focus lands on the new heading and "<screen> page" is announced; Tab then starts in the new content
+  (`tests/design/d8_a11y.test.js`).
+- With the feeds silent: Trust and data, Lab Trends and the Lab start list show a slow state with Try again at 12 s.
+
+Before and after screenshots: `docs/releases/next/a11y-*-before.png` and `a11y-*-after.png`.
+
+One more, seen while reviewing the screenshots (not in the crawl, which only measures the screen edge):
+
+| # | Sev | What | File | Done |
+|---|---|---|---|---|
+| V1 | Minor | Prop Explorer at 390: in the hit-rate pills, "12/15" ran past the pill's edge. | `pages.css` (`.px-t .px-hr .kit-hr`) | The count drops under the rate when the cell is too narrow |
+
+Still open (follow-ups): L5 skeleton tiles under the slow banner, P1 layout shift (reserve the sport row's height,
+then three Lighthouse runs per route), the More sheet's pull-down, a real VoiceOver/NVDA pass and 200 % zoom.
