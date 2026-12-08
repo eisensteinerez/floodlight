@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.21 · 8 December 2026
+
+Two pinned browser tests (p3_parity, p6_model) now pin the game models with the v2 switch-on and the fitted blends turned off inside the test.
+They went red after PR 115 switched on the soccer low-score correction; the switch-on itself is checked by its own tests.
+
+Pull requests: [#124](https://github.com/eisensteinerez/floodlight/pull/124)
+
 ## v1.20 · 8 December 2026
 
 After a player page, the sports row (Soccer, Football, Basketball and the rest) is back and clickable. Before, a player left open behind Home kept the row hidden until you reloaded.
