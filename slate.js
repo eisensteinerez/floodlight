@@ -145,5 +145,17 @@
   const nextWindowWithPicks = (starts, now = Date.now(), tz) => { const c = windowCounts(starts, now, tz); return c.today ? 'today' : c.tomorrow ? 'tomorrow' : c.week ? 'week' : null };
   // "tonight" only in the evening: from 5 pm; before that (and after midnight) it is "today"
   const dayWord = (now = Date.now()) => new Date(now).getHours() >= 17 ? 'tonight' : 'today';
-  window.flSlate = { reasons, top, topHTML, cards, group, isBig, repaint, BIG, windowCounts, nextWindowWithPicks, dayWord, dayDiff };
+  /* One midnight watch for the whole page: a timer for the next local midnight, re-checked when the tab wakes (a sleeping
+     tab's timer can fire late or not at all). Home, the Soccer date strip and Predictions listen for fl:newday. */
+  let dayKey = new Date().toDateString(), dayT = 0;
+  const startOf = s => { const d = new Date(s); d.setHours(0, 0, 0, 0); return d };
+  function checkDay() {
+    const k = new Date().toDateString();
+    if (k !== dayKey) { const was = startOf(dayKey); dayKey = k; try { document.dispatchEvent(new CustomEvent('fl:newday', { detail: { was, now: startOf(k) } })) } catch (e) {} }
+    armDay();
+  }
+  function armDay() { clearTimeout(dayT); const n = new Date(), m = new Date(n); m.setHours(24, 0, 1, 0); dayT = setTimeout(checkDay, Math.max(1000, m - n)) }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay() });
+  armDay();
+  window.flSlate = { reasons, top, topHTML, cards, group, isBig, repaint, BIG, windowCounts, nextWindowWithPicks, dayWord, dayDiff, checkDay };
 })();

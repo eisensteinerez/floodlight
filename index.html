@@ -3390,6 +3390,9 @@ function seasonSelect(id, cur, slug, label = 'Season'){
   return `<label class="season"><span>${label}</span><select id="${id}" aria-label="${label}">${opts}</select></label>`;
 }
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+// a new day while the page is open (slate.js): the Soccer list that showed "Today" moves to the new today; any other
+// day stays chosen, and the strip's Today marker moves
+document.addEventListener('fl:newday', ev => { const was = ev.detail?.was; if (was && S.date && S.date.toDateString() === was.toDateString()) { const d = new Date(); d.setHours(0, 0, 0, 0); goToDate(d) } else if ($('fldHost')) renderDates() });
 function goToDate(d){
   if (scopeLeague()) S.lgMode = 'day';   // picking a day means "show me that day"
   S.date = d; S.loading = true; prevScores.clear();
