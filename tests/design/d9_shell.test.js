@@ -48,8 +48,12 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
     await p.context().close();
   });
   await t('1440 a logo that will not load becomes a monogram in a circle', async () => {
-    const p = await B.page(1440, '#/basketball', { before: async ctx => { await fresh(ctx); await ctx.route(/teamlogos|\/logos?\//i, r => r.fulfill({ status: 404, body: '' })) } });
-    await p.waitForSelector('.ticker .tk', { timeout: 10000 }); await p.waitForTimeout(800);
+    // a score chip built the way the sport pages build it, with two logos that answer 404 (the stand-in feeds' own
+    // times drift with the clock, so the live strip is not always there to test on)
+    const p = await B.page(1440, '#/basketball', { before: async ctx => { await fresh(ctx); await ctx.route(/\/d9-missing\//, r => r.fulfill({ status: 404, body: '' })) } });
+    await p.evaluate(() => { const t = document.getElementById('ticker'); t.hidden = false;
+      t.innerHTML = '<span class="lab">1 live</span><button class="tk"><span class="mn">Q4</span><img src="/d9-missing/bos.png" alt="">BOS<span class="s num">90–88</span>LAL<img src="/d9-missing/lal.png" alt=""></button>' });
+    await p.waitForTimeout(800);
     const r = await p.evaluate(() => ({ broken: [...document.querySelectorAll('.ticker img')].filter(i => i.complete && !i.naturalWidth && i.getBoundingClientRect().width).length,
       mono: [...document.querySelectorAll('.ticker .fl-mono')].map(m => ({ t: m.textContent, w: m.getBoundingClientRect().width, h: m.getBoundingClientRect().height, r: getComputedStyle(m).borderRadius, hidden: m.getAttribute('aria-hidden') })) }));
     assert.strictEqual(r.broken, 0, 'a broken picture is showing'); assert.ok(r.mono.length >= 2, JSON.stringify(r));
