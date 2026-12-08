@@ -93,5 +93,17 @@ let B;
     await p.context().close();
   });
 
+  await t('the score list says when its scores are from, at 1280 and 390, with no overflow', async () => {
+    for (const w of [1280, 390]) {
+      const p = await B.page(w, '#/', { clock: NOW, sport: 'soccer' });
+      await p.waitForFunction(() => /Scores as of/.test(document.getElementById('listCount')?.textContent || ''), null, { timeout: 20000 });
+      const r = await p.evaluate(() => ({ t: document.querySelector('#listCount .as-of time')?.getAttribute('datetime'), over: document.documentElement.scrollWidth - innerWidth }));
+      assert.ok(r.t && !isNaN(Date.parse(r.t)), 'a <time> with a date');
+      assert.ok(r.over <= 0, `overflow ${r.over}px at ${w}`);
+      assert.deepStrictEqual(p.errors, []);
+      await p.context().close();
+    }
+  });
+
   await done(B);
 })();

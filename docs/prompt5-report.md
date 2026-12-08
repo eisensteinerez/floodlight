@@ -58,9 +58,10 @@ still worth doing once.
 
 - New: `tests/data_client.test.js` (11: cache expiry, stale-while-revalidate, shared requests, LRU, abort on route
   change, scheduler pause, catch-up and backoff), `tests/test_grading_ops.py` (3: status fields, 3-hour rule, restart
-  grace), `tests/ui_dec8/p5_data.test.js` (2: every ready:false path of the five predictors and the kept fallbacks;
-  idle and hidden tab requests).
-- Existing: every suite passes (results in the PR).
+  grace), `tests/ui_dec8/p5_data.test.js` (3: every ready:false path of the five predictors and the kept fallbacks;
+  idle and hidden tab requests; the score list's "as of" at 1280 and 390 with no overflow).
+- Existing: every suite passes: pytest 298, 9 Node suites, and the browser suites p4 9, p3 4, p2 8, a11y 16, lab 16,
+  daily 9, growth 15, u1 20, u2 13, u3 11, u4 17, u5 13, u6 9, u7 12, u8 11.
 - The Prompt 3 prediction pins are unchanged.
 
 ## Open
