@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.32 · 8 December 2026
+
+New /api/record/stats gives the track record in a shape pages can chart: hit rate by confidence tag, sport and prop type, a reliability table and units over time.
+Every figure carries its sample size; groups under 25 graded picks show counts only.
+Shape documented in docs/api-record-stats.md.
+
+Pull requests: [#133](https://github.com/eisensteinerez/floodlight/pull/133)
+
 ## v1.31 · 8 December 2026
 
 Soccer keeps every league's matches when some scoreboards are late. Before, one refresh where most leagues didn't answer (often right after closing a match) emptied the list to "Nothing has loaded yet", and the live count fell from 16 to 3 or 4. A late league now keeps its last good matches for the same day, and the list's "Scores as of" time moves only when a scoreboard actually answers.
