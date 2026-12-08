@@ -312,5 +312,14 @@
       const name = document.title.replace(/\s*·\s*Floodlight$/, '').trim() || 'Home'; say.textContent = ''; setTimeout(() => { say.textContent = `${name} page` }, 40) };
     const moved = () => { if (location.hash === was) return; was = location.hash; if (/^#\/(go|join|match)\//.test(was)) return; clearTimeout(t); t = setTimeout(settle, 300) };
     addEventListener('hashchange', moved); addEventListener('popstate', moved); document.addEventListener('fl:page', moved) }
+  /* Rows of buttons marked as a toolbar, and the day strip: the arrow keys (and Home, End) move along the row. Tab
+     still reaches each button too. A row with its own arrow handling (the date pages, tabs) is left to it. */
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(ev.key)) return;
+    const row = ev.target.closest?.('[role="toolbar"], .fld-track'); if (!row || ev.target.matches('input,select,textarea')) return;
+    const bs = [...row.querySelectorAll('button:not([disabled])')].filter(b => b.offsetParent), i = bs.indexOf(ev.target); if (i < 0) return;
+    const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : Math.max(0, Math.min(bs.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));
+    ev.preventDefault(); bs[j].focus(); bs[j].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  });
   window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu };
 })();
