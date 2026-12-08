@@ -1120,6 +1120,7 @@ img.lg-dark{background:#fff;border-radius:var(--r-ctl);padding:2px;box-sizing:bo
 }
 @media (max-width:360px){ .top-in > .brand{font-size:0} }
 </style>
+<script src="states.js"></script>
 <script src="auth.js"></script>
 <script src="analytics.js"></script>
 <script src="landing.js"></script>
@@ -1983,17 +1984,17 @@ async function loadTable(e){
   const slug = e.summarySlug || e.slug;
   const target = () => document.getElementById('tbl');
   const season = S.tblSeason ?? seasonOf(e.date, slug), key = slug + '|' + season;
-  if (target()) target().insertAdjacentHTML('beforebegin', `<div class="tc-bar">${seasonSelect('mtSeason', season, slug)}</div>`);
-  let data = S.standings[key];
+  if (target() && !$('mtSeason')) target().insertAdjacentHTML('beforebegin', `<div class="tc-bar">${seasonSelect('mtSeason', season, slug)}</div>`);
+  let data = S.standings[key], failed = false;
   if (!data) {
-    try { data = await getJSON(`${BASE2}/${slug}/standings?season=${season}`); S.standings[key] = data } catch { data = null }
+    try { data = await getJSON(`${BASE2}/${slug}/standings?season=${season}`); S.standings[key] = data } catch { data = null; failed = true }
   }
   const el = target(); if (!el || S.tab !== 'table') return;
   const groups = data ? (data.children?.length ? data.children : data.standings ? [data] : []) : [];
   const ok = groups.filter(g => g.standings?.entries?.length);
   if (!ok.length) {
     const lite = S.summary?.standings?.groups?.filter(g=>g.standings?.entries?.length) || [];
-    if (!lite.length) { el.innerHTML = `<div class="note">No league table for this competition.</div>`; return }
+    if (!lite.length) { el.innerHTML = failed && window.flFeeds ? window.flFeeds.inline('League table unavailable right now.', 'data-mttblretry') : `<div class="note">No league table for this competition.</div>`; return }
     el.innerHTML = lite.map(g => tableHTML(e, g.header || '', g.standings.entries, true)).join(''); return;
   }
   // show groups containing either team first when there are many groups
@@ -2417,6 +2418,7 @@ const viewService = t => t === 'tc' ? 'transfers' : /player$|fighter$|^hknhlp$/.
 function viewBlocked(v){ const svc = viewService(v?.type); if (!window.flAccess || flAccess.has(svc)) return false; flAccess.block(svc); return true }
 function pushView(v){
   if (viewBlocked(v)) return;
+  { const h = window.flSkel?.takeHint?.(); if (h) { if (v.hint == null && h.name) v.hint = h.name; if (!v.opener) v.opener = h.data } }   // the name to show while it loads (states.js)
   if (!S.stack.length && S.sel) S.stack = [{type:'match', id:S.sel}];
   const top = S.stack[S.stack.length-1];
   if (top && top.type === v.type && top.id === v.id) return renderSheet();
@@ -2518,7 +2520,7 @@ function teamHero(v, back){
   const crest = (!espnLogo || /default-team-logo/.test(espnLogo)) && altCrest ? altCrest : logoOf(t);
   const form = (v.data?.results||[]).slice(0,5).map(e => resultFor(e, v.id)?.r).filter(Boolean);
   return `<div class="hero solo" style="--tc:${v.color}">${topBar(back)}
-    <div class="thead">${t ? `<img class="crest" src="${esc(crest)}" alt="" ${tmCrest ? `onerror="this.onerror=null;this.src='${esc(tmCrest)}'"` : ''}>` : ''}<div><h3>${esc(t?.displayName || 'Loading…')}</h3>
+    <div class="thead">${t ? `<img class="crest" src="${esc(crest)}" alt="" ${tmCrest ? `onerror="this.onerror=null;this.src='${esc(tmCrest)}'"` : ''}>` : ''}<div><h3>${window.flSkel ? flSkel.title(t?.displayName) : esc(t?.displayName || '')}</h3>
       <p>${t?.standingSummary ? `<span>${esc(t.standingSummary)}</span>` : ''}${v.data?.roster?.coach?.[0] ? `<span>Manager: ${esc(v.data.roster.coach[0].firstName+' '+v.data.roster.coach[0].lastName)}</span>` : v.fmTeam?.coach ? `<span>Manager: ${esc(v.fmTeam.coach)}</span>` : ''}</p>
       ${form.length ? `<div class="form" style="margin-top:8px" aria-label="Last ${form.length} results">${form.map(x=>`<i class="${x}">${x}</i>`).join('')}</div>` : ''}
       ${t ? `<button class="favbtn" data-act="fav" aria-pressed="${isFav(v.id)}">${isFav(v.id) ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
@@ -2647,10 +2649,10 @@ function newsList(arts){
 async function loadTeamTable(v){
   const season = v.tblSeason ?? seasonOf(new Date(), v.data.lg);
   if ($('ttbl') && !$('ttSeason')) $('ttbl').insertAdjacentHTML('beforebegin', `<div class="tc-bar">${seasonSelect('ttSeason', season, v.data.lg)}</div>`);
-  let data; try { data = await cj(`${BASE2}/${v.data.lg}/standings?season=${season}`) } catch {}
+  let data, failed = false; try { data = await cj(`${BASE2}/${v.data.lg}/standings?season=${season}`) } catch { failed = true }
   const el = $('ttbl'); if (!el || S.stack[S.stack.length-1] !== v) return;
   const groups = (data?.children?.length ? data.children : data?.standings ? [data] : []).filter(g => g.standings?.entries?.length);
-  if (!groups.length) { el.innerHTML = `<div class="note">No league table for this team's competition.</div>`; return }
+  if (!groups.length) { el.innerHTML = failed && window.flFeeds ? window.flFeeds.inline('League table unavailable right now.', 'data-tttblretry') : `<div class="note">No league table for this team's competition.</div>`; return }
   const has = g => g.standings.entries.some(x => x.team?.id === v.id);
   const show = groups.length > 2 ? groups.filter(has) : groups;
   const fake = { home: { id: v.id }, away: { id: null } };
@@ -3867,7 +3869,8 @@ function leaguePane(v){
   if (v.tab === 'table') {
     const d = v.table; if (!d) return `<div class="skel" style="height:320px"></div>`;
     const groups = (d.children?.length ? d.children : d.standings ? [d] : []).filter(g => g.standings?.entries?.length);
-    if (d.error || !groups.length) return `<div class="note">No table for ${esc(seasonName(v.season, v.id))}. Cup competitions don't have one.</div>`;
+    if (d.error) return window.flFeeds?.inline('League table unavailable right now.', 'data-lgtblretry') || '<div class="note">League table unavailable right now.</div>';
+    if (!groups.length) return `<div class="note">No table for ${esc(seasonName(v.season, v.id))}. Cup competitions don't have one.</div>`;
     const fav = { home: { id: S.fav[0]?.id }, away: { id: S.fav[1]?.id } };
     return leagueTableRich(v, groups) + `<p class="srcnote">Tap a team for its page, or a column heading to re-order the table. Your followed teams are highlighted.</p>`;
   }
@@ -4259,7 +4262,7 @@ function fmTeamHero(v, back){
   const form = (t?.fixtures || []).filter(f => f.finished && f.score).slice(-5).map(f => { const i = String(f.home.id) === String(t.id) ? 0 : 1; return f.score[i] > f.score[1 - i] ? 'W' : f.score[0] === f.score[1] ? 'D' : 'L' });
   const ages = sq.map(p => p.age).filter(Boolean), value = sq.reduce((a, p) => a + (p.value || 0), 0);
   return `<div class="hero solo" style="--tc:${v.color}">${topBar(back)}
-    <div class="thead">${t ? `<img class="crest" src="${esc(t.crest)}" alt="">` : ''}<div><h3>${esc(t?.name || 'Loading…')}</h3>
+    <div class="thead">${t ? `<img class="crest" src="${esc(t.crest)}" alt="">` : ''}<div><h3>${window.flSkel ? flSkel.title(t?.name) : esc(t?.name || '')}</h3>
       <p>${row ? `<span>${esc(row.rank)}${['th','st','nd','rd'][(row.rank % 10 > 3 || [11,12,13].includes(row.rank % 100)) ? 0 : row.rank % 10]} in ${esc(LG['isr.1'].name)} · ${esc(row.pts)} pts</span>` : ''}${t?.coach ? `<span>Manager: ${esc(t.coach)}</span>` : ''}</p>
       ${form.length ? `<div class="form" style="margin-top:8px" aria-label="Last ${form.length} results">${form.map(x => `<i class="${x}">${x}</i>`).join('')}</div>` : ''}
       ${t ? `<button class="favbtn" data-act="fmfav" aria-pressed="${isFav('fm' + t.id)}">${isFav('fm' + t.id) ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
@@ -4972,6 +4975,15 @@ document.addEventListener('pointerover', showTip); document.addEventListener('fo
 function liveSlugs(){ return [...new Set([...S.events.values()].filter(e => e.state === 'in' || (e.state==='pre' && Math.abs(e.date - Date.now()) < 15*60e3)).map(e=>e.slug))] }
 setInterval(() => { if (document.hidden) return; const ls = liveSlugs(); if (ls.length && sameDay(S.date, new Date())) loadDay(ls) }, 20000);
 setInterval(() => { if (!document.hidden) loadDay() }, 180000);
+// "Try again" on a league table that failed to load (states.js draws the line), and a source tried again from the header
+document.addEventListener('click', ev => {
+  const b = ev.target.closest?.('[data-lgtblretry],[data-mttblretry],[data-tttblretry]'); if (!b) return;
+  window.flFeeds?.wake(); b.disabled = true; b.textContent = 'Trying…';
+  if (b.hasAttribute('data-lgtblretry') && S.stack[0]?.type === 'league') { S.stack[0].key = null; return renderSheet() }
+  if (b.hasAttribute('data-mttblretry')) { const e = S.events.get(S.sel); if (e) return loadTable(e) }
+  const v = S.stack[S.stack.length-1]; if (b.hasAttribute('data-tttblretry') && v) return loadTeamTable(v);
+});
+document.addEventListener('fl:feedretry', ev => { if (ev.detail?.ok && S.sport === 'soccer' && !document.hidden) loadDay(); else if (ev.detail?.ok) render() });
 setInterval(() => { const e = S.events.get(S.sel); if (!document.hidden && e && e.state === 'in') loadSummary() }, 25000);
 setInterval(() => { const e = S.events.get(S.sel); if (document.hidden || !e || S.tab !== 'odds' || S.stack[S.stack.length-1]?.type !== 'match') return;
   loadMatchOdds(e).then(() => { if (S.tab === 'odds' && S.sel === e.id) renderSheet() }).catch(() => {}) }, 20000);
