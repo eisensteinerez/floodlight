@@ -272,12 +272,17 @@ button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{ou
 @media (max-width:560px){.h2h-r{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.h2h-r time{grid-column:1/-1;display:flex;gap:8px}.h2h-n b{font-size:40px}}
 
 /* ── prediction panel (predict.js) ── */
-.pr{display:grid;gap:12px;max-width:980px;margin:0 auto}
+.pr{display:grid;gap:12px;max-width:980px;margin:0 auto;container:pr / inline-size}
 .pr-card{position:relative;border:1px solid var(--card-bd);background:var(--card-bg);border-radius:var(--r-card);padding:18px}
 .pr-k{display:flex;align-items:center;gap:8px;font:600 12px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .pr-note{margin:10px 0 0;font:500 12px/1.4 var(--f-body);color:var(--muted)}
-.pr-verdict{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 20px;align-items:center;overflow:hidden;background:var(--card-bg)}
-.pr-v h4{margin:10px 0 6px;font:700 clamp(30px,4.4vw,46px)/.95 var(--f-display);text-transform:uppercase;letter-spacing:.01em}
+.pr-verdict{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,1.15fr);gap:16px 20px;align-items:center;overflow:hidden;background:var(--card-bg)}
+/* the headline is sized by the card, not the window, so a narrow card (the match centre) never pushes it under the tiles */
+.pr-v h4{margin:10px 0 6px;font:700 clamp(24px,7cqi,44px)/.95 var(--f-display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance;overflow-wrap:anywhere}
+.pr-vh{min-width:0;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px}.pr-vh .pr-v{flex:1 1 240px;min-width:0}
+.pr-v .pr-out{margin-right:8px}
+/* below 640px of card: headline and its line on top, the three tiles under it in a row */
+@container pr (max-width:640px){.pr-verdict{grid-template-columns:minmax(0,1fr)}.pr-picks{margin-top:0}}
 .pr-v p{margin:0;font:400 14px/1.45 var(--f-body);color:var(--muted);max-width:52ch}
 .pr-out{display:inline-block;margin-top:10px;padding:5px 10px;border-radius:var(--r-pill);font:600 12px/1 var(--f-body);background:var(--surface-2);color:var(--muted)}
 .pr-out.ok{background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent)}
@@ -317,6 +322,9 @@ button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{ou
 .pr-picks.three{grid-template-columns:1fr .8fr 1fr}
 .pr-pick{all:unset;box-sizing:border-box;position:relative;display:grid;justify-items:center;align-content:center;gap:8px;min-height:92px;padding:12px 8px;border-radius:var(--r-card);border:1px solid var(--line);background:var(--bg);text-align:center;transition:transform .16s ease,border-color .2s,background .2s}
 button.pr-pick{cursor:pointer}
+/* the chance on a tile: upright, never struck through (it used to be <i>40</i><s>%</s>) */
+.pr-pick .num,.pr-pick .num *{font-style:normal;text-decoration:none}
+.pr-pick .num .pct{font-size:.62em;margin-left:1px;color:var(--muted)}
 button.pr-pick:hover{transform:translateY(-2px);border-color:var(--line-2)}
 button.pr-pick:active{transform:scale(.96)}
 button.pr-pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -353,7 +361,7 @@ button.pr-pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes prArc{from{stroke-dasharray:0 999}}
 @keyframes prPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes prCheck{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
-@media (max-width:560px){.pr-verdict{grid-template-columns:minmax(0,1fr) auto;padding:16px}.pr-ring{width:84px}.pr-ring svg,.pr-ring > b{width:auto;height:72px}.pr-ring svg{width:72px}.pr-ring > b{font-size:24px}.pr-ring > span{font-size:12px}.pr-sb b{font-size:52px}.pr-prob-l b{font-size:22px}}
+@media (max-width:560px){.pr-verdict{padding:16px}.pr-ring{width:84px}.pr-ring svg,.pr-ring > b{width:auto;height:72px}.pr-ring svg{width:72px}.pr-ring > b{font-size:24px}.pr-ring > span{font-size:12px}.pr-sb b{font-size:52px}.pr-prob-l b{font-size:22px}}
 @media (prefers-reduced-motion:reduce){.pr.fresh *,.pr-pick.now,.pr-pick.now .pr-ck{animation:none!important}}
 
 /* the small view switch inside a prediction (Verdict, Why, What if …) */
