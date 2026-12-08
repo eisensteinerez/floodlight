@@ -51,6 +51,7 @@ import linehist
 import labshare
 import ufcdata
 import storage
+import bundles
 import discord_bot
 import lab
 import record
@@ -2343,8 +2344,13 @@ class Handler(SimpleHTTPRequestHandler):
             sys.stderr.write("%s\n" % (fmt % args))
 
     def end_headers(self):
-        if not self.path.startswith("/api/"):
+        sent = b"".join(getattr(self, "_headers_buffer", []))
+        if not self.path.startswith("/api/") and b"Cache-Control" not in sent:   # send_static sets its own (a year for dist/ files)
             self.send_header("Cache-Control", "no-cache")  # always pick up a new version of the app
+        if b"X-Content-Type-Options" not in sent:
+            self.send_header("X-Content-Type-Options", "nosniff")
+        if b"Referrer-Policy" not in sent:
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         super().end_headers()
 
     def wants_gzip(self):
@@ -2442,6 +2448,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_HEAD(self):
         rel = urllib.parse.unquote(urllib.parse.urlparse(self.path).path).lstrip("/") or "index.html"
+        if rel.startswith("dist/") and bundles.asset(rel[5:]):
+            self.send_response(200)
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            return self.end_headers()
         if rel not in PUBLIC_FILES and not re.fullmatch(r"icons/[A-Za-z0-9_-]+\.png", rel):
             return self.send_error(404)
         return super().do_HEAD()
@@ -2663,6 +2673,9 @@ class Handler(SimpleHTTPRequestHandler):
     def _do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        if u.path == "/api/test/slow" and os.environ.get("FLOODLIGHT_TEST_SLOW") == "1":   # tests only: a data request that holds an API thread
+            time.sleep(min(float(q.get("s") or 5), 60))
+            return self.send_json({"ok": True})
         if u.path == "/api/picks/state":
             import pick_tracker
             data = pick_tracker.state_blob()
@@ -2800,7 +2813,9 @@ class Handler(SimpleHTTPRequestHandler):
                     status, obj, age = 502, {"error": "source unavailable"}, 0
                 return self.send_json(obj, status, max_age=age)
             if u.path == "/api/version":   # lets an open page notice that the app was updated
-                return self.send_json({"v": int((ROOT / "index.html").stat().st_mtime)})
+                # the page or a new build (dist/manifest.json): either one means an open page is out of date
+                stamps = [(ROOT / "index.html").stat().st_mtime] + [(bundles.DIST / "manifest.json").stat().st_mtime] * bool(bundles.manifest())
+                return self.send_json({"v": int(max(stamps))})
             if u.path == "/api/me":
                 _, user = session_user(self.headers.get("Cookie"))
                 return self.send_auth(200, {"user": public_user(user) if user else None, "gated": GATED, "terms": accounts.TERMS_VERSION})
@@ -3025,17 +3040,27 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path.startswith("/api/"):
             return self.send_json({"error": "unknown endpoint"}, 404)
         rel = urllib.parse.unquote(u.path).lstrip("/") or "index.html"
+        if rel.startswith("dist/"):   # the built bundles (tools/build.mjs): only the files of the current build
+            path = bundles.asset(rel[5:])
+            return self.send_static(rel, path) if path else self.send_error(404)
         if rel not in PUBLIC_FILES and not re.fullmatch(r"icons/[A-Za-z0-9_-]+\.png", rel):
             self.send_error(404)
             return
+        if rel == "sw.js" and bundles.service_worker():
+            return self.send_static("dist:sw.js", bundles.service_worker())
+        if rel == "index.html":
+            # a signed-out visitor on the members-only site gets the landing page's scripts only (dist/landing.html)
+            path = bundles.page_for(GATED and not session_user(self.headers.get("Cookie"))[1])
+            if path:
+                return self.send_static("dist/" + path.name, path, vary="Accept-Encoding, Cookie")
         if rel.endswith((".html", ".js", ".css", ".webmanifest")):
             return self.send_static(rel)
         return super().do_GET()
 
-    def send_static(self, rel):
+    def send_static(self, rel, path=None, vary="Accept-Encoding"):
         """The app's own files, compressed once and kept in memory. A browser that already has the current
-        version gets a short "not modified" answer instead of the file."""
-        path = ROOT / rel
+        version gets a short "not modified" answer instead of the file. path: where the file is, when not ROOT/rel."""
+        path = path or ROOT / rel
         try:
             st = path.stat()
         except OSError:
@@ -3046,22 +3071,29 @@ class Handler(SimpleHTTPRequestHandler):
             if not hit or hit[3] != stamp:
                 raw = path.read_bytes()
                 # the tag follows the file's contents, so a new deploy only re-sends the files that really changed
-                hit = _static[rel] = ('"' + hashlib.sha1(raw).hexdigest()[:16] + '"', raw, gzip.compress(raw, 9), stamp)
+                # dist/ files come with a brotli copy made by the build (Python has no brotli of its own)
+                br = Path(str(path) + ".br")
+                hit = _static[rel] = ('"' + hashlib.sha1(raw).hexdigest()[:16] + '"', raw, gzip.compress(raw, 9), stamp,
+                                      br.read_bytes() if rel.startswith("dist/") and br.is_file() else None)
         tag = hit[0]
+        # a built file's name carries its contents' hash, so browsers and Cloudflare may keep it for a year
+        cache = "public, max-age=31536000, immutable" if rel.startswith("dist/") and not rel.endswith(".html") else "no-cache"
         if self.headers.get("If-None-Match") == tag:
             self.send_response(304)
             self.send_header("ETag", tag)
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", cache)
             return self.end_headers()
-        zipped = self.wants_gzip()
-        body = hit[2] if zipped else hit[1]
+        brotli = hit[4] is not None and "br" in (self.headers.get("Accept-Encoding") or "")
+        zipped = not brotli and self.wants_gzip()
+        body = hit[4] if brotli else hit[2] if zipped else hit[1]
         self.send_response(200)
-        self.send_header("Content-Type", self.guess_type(str(path)) + ("; charset=utf-8" if not rel.endswith(".webmanifest") else ""))
+        ctype = "application/json" if rel.endswith(".map") else self.guess_type(str(path))
+        self.send_header("Content-Type", ctype + ("; charset=utf-8" if not rel.endswith(".webmanifest") else ""))
         self.send_header("ETag", tag)
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("Vary", "Accept-Encoding")
-        if zipped:
-            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Cache-Control", cache)
+        self.send_header("Vary", vary)
+        if zipped or brotli:
+            self.send_header("Content-Encoding", "br" if brotli else "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

@@ -34,6 +34,9 @@ If a skill isn't installed in the session, read its copy in `~/Documents/Floodli
 - No purple anywhere.
 - Theme tokens (colours, fonts, radii, spacing, timing) live in `tokens.css`, one block per theme. Shared components are in `themes.css`, page styles in `pages.css`.
 - New public files must be added to `PUBLIC_FILES` in `server.py`, or the server won't serve them.
+- After changing any script, stylesheet, `index.html` or `sw.js`, run `node tools/build.mjs` (once: `npm install`) and commit
+  `dist/`. Until then the server serves the plain files (slower, still correct) and `tests/test_bundles.py` fails.
+  New page scripts go in a bundle in `GROUPS` in `tools/build.mjs`, in page order.
 - One commit per section, with a clear message, so any section can be undone on its own.
 
 **Loading, late and failed data** (from U2, `states.js`).

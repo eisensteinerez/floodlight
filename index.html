@@ -22,7 +22,9 @@ window.FL_THEMES=T;window.flApplyTheme=function(id){if(!Object.prototype.hasOwnP
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=T[id][1];
 var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap',l=document.getElementById('flFonts');
 if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='flFonts';document.head.appendChild(l)}if(l.getAttribute('href')!==href)l.setAttribute('href',href);return id};
-window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright})();
+window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright
+/* nothing shows until access.js has asked who is signed in (it removes fl-gating); set here because the scripts load with defer */
+r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g)})();
 </script>
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
 <link rel="preconnect" href="https://site.web.api.espn.com" crossorigin>
