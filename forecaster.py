@@ -33,6 +33,9 @@ ESPN2 = "https://site.api.espn.com/apis/v2/sports"
 FM = "https://www.fotmob.com"
 MODEL = "claude-opus-5-5"
 
+# The graded match forecasts come from here (record.py locks the last one before kick-off), so this file is the source
+# of truth for every graded match pick. The version is saved with each forecast and each locked pick (model/README.md).
+MODEL_VERSION = {"soccer": "soccer-server-1", "football": "football-server-1", "basketball": "basketball-server-1"}
 MORNING_HOUR = {"soccer": 7, "football": 9}
 STAGE_LABEL = {"week": "A week before", "days3": "3 days before", "morning": "Morning", "hour": "1 hour before", "final": "30 min before", "now": "On request"}
 # football leagues: ESPN path, standings group, home-field points, spread of results, league points per team
@@ -1138,7 +1141,8 @@ def compute(m, stage, prev=None, allow_ai=True):
         final = {k: v / s for k, v in final.items()}
     pick = max(final, key=final.get)
     top = final[pick]
-    snap = {"stage": stage, "at": time.time(), "final": final, "pick": pick, "top": top, "blend": M["blend"],
+    fam = "basketball" if m["sport"] != "soccer" and FB.get(m.get("lg"), {}).get("fam") == "basketball" else m["sport"]
+    snap = {"stage": stage, "at": time.time(), "final": final, "pick": pick, "top": top, "blend": M["blend"], "version": MODEL_VERSION.get(fam),
             "model": M["model"], "market": d.get("market"), "league": d.get("league"), "kickoff": d.get("kickoff"),
             "home": d["home"]["name"], "away": d["away"]["name"], "ai": ai,
             "value": D["odds"].value_picks(board) if board else [], "books": [b_["name"] for b_ in (board or {}).get("books") or []]}
