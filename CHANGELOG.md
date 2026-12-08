@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.9 · 8 December 2026
+
+Home "Today" now opens with Top plays: the five best open lines by supported edge (the same ranking as Predictions), each with Floodlight's chance, the edge, the last-10 hit rate with its count, and the evidence grade.
+Beside them, Our record from Pick history, with game picks and player props apart: each hit rate with its likely range, the hits and misses, and "Limited sample" under 100 graded; under 25 only hits and misses.
+The separate Best edge card is no longer repeated while Top plays is on (it comes back if Top plays is switched off in Edit your Home), and its figures no longer clip.
+
+Pull requests: [#110](https://github.com/eisensteinerez/floodlight/pull/110)
+
+Before: [home-1280-before.png](docs/releases/v1.9/home-1280-before.png), [home-390-before.png](docs/releases/v1.9/home-390-before.png)
+
+After: [home-1280-after.png](docs/releases/v1.9/home-1280-after.png), [home-390-after.png](docs/releases/v1.9/home-390-after.png)
+
 ## v1.8 · 8 December 2026
 
 The greeting uses your display name (or your first name, or no name), never a username. Admin mode lives only in the account menu, so no "Admin" pill floats over the page.
