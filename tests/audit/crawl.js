@@ -25,7 +25,7 @@ const ROUTES = [
   ['today', ''], ['home', '#/'], ['soccer', '#/soccer'], ['football', '#/football'], ['basketball', '#/basketball'], ['baseball', '#/baseball'], ['hockey', '#/hockey'], ['tennis', '#/tennis'], ['ufc', '#/ufc'],
   ['match-centre', '#/basketball', async p => { await p.evaluate(() => window.flMC?.open({ sport: 'basketball', id: '401001' }, document.querySelector('button'))); await p.waitForSelector('#gxTitle', { timeout: 10000 }) }],
   ['lab-props', '#/lab/props', async p => { await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 }) }], ['lab-compare', '#/lab/compare'], ['lab-matchup', '#/lab/matchup'], ['lab-trends', '#/lab/trends'],
-  ['research-panel', '#/lab/props', async p => { await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 }); const r = p.locator('#pbB tr.pb-r').first(); if ((p.viewportSize()?.width || 1280) >= 1100) await r.hover(); else await r.click(); await p.waitForTimeout(300); await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(800) }],
+  ['research-panel', '#/lab/props', async p => { await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 }); const r = p.locator('#pbB tr.pb-r').first(); if ((p.viewportSize()?.width || 1280) >= 1100) await r.locator('td.pb-c-pr').click(); else await r.click(); await p.waitForTimeout(300); await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(800) }],
   ['predictions', '#/predictions'], ['history', '#/history'], ['parlays', '#/parlays'], ['transfers', '#/transfers'], ['settings', '#/settings'], ['account', '#/account'], ['inbox', '#/inbox'],
   ['help', '#/help'], ['status', '#/status'], ['pricing', '#/pricing'],
 ];

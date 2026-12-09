@@ -115,4 +115,10 @@ t('the spark draws one bar per game against the line and says it in words', () =
   assert.ok(s.includes('aria-label="Last 3: 25, 18, 20.5 against a 20.5 line; 1 over"'));
   assert.equal(B.spark([], 20.5, 'over'), '');
 });
+t('one rule for an open line: a player market with a number; tally counts markets or rows the same way, per sport', () => {
+  const ms = [mk(), mk({ id: 'm2', sport: 'nhl' }), mk({ id: 'm3', type: 'match' }), mk({ id: 'm4', line: null }), mk({ id: 'm5', line: 'x' })];
+  assert.deepEqual(ms.map(B.isLine), [true, true, false, false, false]);
+  assert.deepEqual(B.tally(ms), { total: 2, by: { nba: 1, nhl: 1 } });
+  assert.deepEqual(B.tally(B.rows(ms)), B.tally(ms), 'rows and markets agree');
+});
 console.log(`\n${n} passed`);

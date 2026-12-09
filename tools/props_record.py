@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import propprior  # noqa: E402
 import recordstats as RS  # noqa: E402
+from recordstats import UNRANKED  # noqa: E402
 
 HELD = .4
 
@@ -144,6 +145,45 @@ def test_filters(rs):
             "badTypes": sorted(bad), "rules": res, "chosen": chosen["rule"], "helpsHeldOut": bool(helps), "after": after}
 
 
+TOP = 10
+SCORES = {
+    # what the board ranked by before msg-18: the supported edge (market.js supported(), confidence cuts only)
+    "before: supported edge": lambda r: r["sedge"],
+    # since msg-18: the same edge, never more than the player's own record beats the price, and unranked types at 0
+    "after: agreed edge": lambda r: 0 if r["type"] in UNRANKED else r["agreed"],
+}
+
+
+def top_daily(rs, n=TOP, since=None):
+    """Each game day's top n plays by each score (positive scores only, ties by start time), then their hit rate and
+    units. Days are split like the picks: the older 60% of days and the newer 40%; since (epoch) adds the days from
+    that time on, which no rule here has seen."""
+    days = {}
+    for r in rs:
+        days.setdefault(RS._day(r["t"]), []).append(r)
+    order = sorted(days)
+    cut = int(round(len(order) * (1 - HELD)))
+    parts = {"all days": order, "older days": order[:cut], "newer days (held out)": order[cut:]}
+    if since:
+        sd = RS._day(since)
+        parts["from %s on (after the change)" % sd] = [d for d in order if d >= sd]
+    out = {"n": n, "days": {d: len(days[d]) for d in order}, "parts": []}
+    for name, ds in parts.items():
+        row = {"part": name, "days": len(ds), "pool": sum(len(days[d]) for d in ds)}
+        picks = {}
+        for sc, f in SCORES.items():
+            got = []
+            for d in ds:
+                xs = sorted((r for r in days[d] if (f(r) or 0) > 0), key=lambda r: (-f(r), r["t"]))
+                got += xs[:n]
+            row[sc] = units(got)
+            picks[sc] = {r["key"] for r in got}
+        a, b = picks.values()
+        row["same"] = len(a & b)
+        out["parts"].append(row)
+    return out
+
+
 def fmt_u(x):
     return "–" if x is None else f"{x:+.2f}u"
 
@@ -173,13 +213,41 @@ def markdown(R):
         L += ["", "Written after the first run was read (so the newer picks were already seen; a guide, not a clean test):", "",
               "| Rule | Older: kept | units | ROI | Newer: kept | units | ROI | All: kept | units |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         L += [f"| {x['rule']} | {x['old']['n']} | {fmt_u(x['old']['units'])} | {pc(x['old']['roi'])} | {x['new']['n']} | {fmt_u(x['new']['units'])} | {pc(x['new']['roi'])} | {x['all']['n']} | {fmt_u(x['all']['units'])} |" for x in F["after"]]
+    C = R.get("calibration")
+    if C:
+        L += ["", "## Said against won: NHL at a 0.5 line and the rest", "",
+              "| Group | Range | n | Said | Won |", "|---|---|---:|---:|---:|"]
+        for name, c in C.items():
+            u = c["units"]
+            L.append(f"| {name} (all) | | {u['n']} | {pc(u['said'])} | {pc(u['won'] / u['n'] if u['n'] else None)} |")
+            L += [f"| {name} | {b['label']} | {b['n']} | {pc(b['said'])} | {pc(b['won'] / b['n']) if b['n'] >= RS.CAL_MIN else 'under 10 picks'} |" for b in c["buckets"] if b["n"]]
+    T = R.get("top")
+    if T:
+        L += ["", f"## Top {T['n']} daily plays: the edge score before and after", "",
+              "Each game day's top plays among the graded props, ranked by each score (positive scores only). "
+              "Graded props per day: " + ", ".join(f"{d} {k}" for d, k in T["days"].items()) + ".", "",
+              "| Part | Days | Before: picks | won | hit rate | units | After: picks | won | hit rate | units | In both |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        for x in T["parts"]:
+            b, a = x["before: supported edge"], x["after: agreed edge"]
+            hr = lambda u: pc(u["won"] / u["n"]) if u["n"] else "–"
+            L.append(f"| {x['part']} | {x['days']} | {b['n']} | {b['won']} | {hr(b)} | {fmt_u(b['units'])} | {a['n']} | {a['won']} | {hr(a)} | {fmt_u(a['units'])} | {x['same']} |")
     return "\n".join(L) + "\n"
 
 
-def run(E, now=None):
+def calib(rs, now):
+    """Said against won (the Track record's reliability buckets) for NHL props at a 0.5 line and every other prop: the
+    evidence behind market.js HALF_LINE_MIN."""
+    half = lambda r: r["sp"] == "nhl" and r["line"] == .5
+    return {name: {"units": units(g), "buckets": RS.reliability(g, now)}
+            for name, g in (("NHL, line 0.5", [r for r in rs if half(r)]), ("every other prop", [r for r in rs if not half(r)]))}
+
+
+def run(E, now=None, since=None):
     now = now or time.time()
     rs = rows(E, now)
-    return {"now": int(now), "overall": units(rs), "tables": table(rs), "filters": test_filters(rs)}
+    return {"now": int(now), "overall": units(rs), "tables": table(rs), "filters": test_filters(rs), "top": top_daily(rs, TOP, since),
+            "calibration": calib(rs, now)}
 
 
 if __name__ == "__main__":
@@ -187,8 +255,9 @@ if __name__ == "__main__":
     a.add_argument("--props", required=True)
     a.add_argument("--out")
     a.add_argument("--now", type=float)
+    a.add_argument("--since", type=float, help="epoch: also report the days from then on (the edge score's release)")
     x = a.parse_args()
-    R = run(entries(x.props), x.now)
+    R = run(entries(x.props), x.now, x.since)
     md = markdown(R)
     if x.out:
         os.makedirs(x.out, exist_ok=True)
