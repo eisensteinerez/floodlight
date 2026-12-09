@@ -2,6 +2,33 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.57 · 9 December 2026
+
+The Lab opens on the sport with the most open lines, remembers the one you pick, and says so when it switches ("No NBA lines yet, showing NHL"). Every Lab page shares one header and one width.
+The Lab home shows a tile for every tool and "Tonight at a glance", with the last numbers seen painted at once instead of grey boxes.
+The Prop Board shows full player names, adds quick filters (Overs only, L10 70%+, 10+ games), a column chooser and a side preview with a Full page link.
+
+The owner now gets an alert if props stop being recorded for 30 hours (they silently stopped from Nov 24 to Dec 8).
+
+Pull requests: [#158](https://github.com/eisensteinerez/floodlight/pull/158), [#162](https://github.com/eisensteinerez/floodlight/pull/162)
+
+Before: [lab-core-lab-home-1440-before.png](docs/releases/v1.57/lab-core-lab-home-1440-before.png), [lab-core-lab-home-390-before.png](docs/releases/v1.57/lab-core-lab-home-390-before.png), [lab-core-prop-board-1440-before.png](docs/releases/v1.57/lab-core-prop-board-1440-before.png), [lab-core-prop-board-390-before.png](docs/releases/v1.57/lab-core-prop-board-390-before.png)
+
+After: [lab-core-lab-home-1440-after.png](docs/releases/v1.57/lab-core-lab-home-1440-after.png), [lab-core-lab-home-390-after.png](docs/releases/v1.57/lab-core-lab-home-390-after.png), [lab-core-prop-board-1440-after.png](docs/releases/v1.57/lab-core-prop-board-1440-after.png), [lab-core-prop-board-390-after.png](docs/releases/v1.57/lab-core-prop-board-390-after.png)
+
+## v1.56 · 9 December 2026
+
+Shared empty state (Erez's list, item 6): flKit.empty draws every empty list with a picture, a one-line reason and the
+next useful action (See today's games by default). 30 empty states in the sport lists, the UFC hub, the record
+list and the filtered views moved onto it; failed loads show the error state with Try again. kit.js now loads first.
+Test: tests/design/d15_empty_state.test.js (5 checks).
+
+Pull requests: [#156](https://github.com/eisensteinerez/floodlight/pull/156)
+
+Before: [empty-state-1440-before.png](docs/releases/v1.56/empty-state-1440-before.png), [empty-state-390-before.png](docs/releases/v1.56/empty-state-390-before.png)
+
+After: [empty-state-1440-after.png](docs/releases/v1.56/empty-state-1440-after.png), [empty-state-390-after.png](docs/releases/v1.56/empty-state-390-after.png)
+
 ## v1.55 · 9 December 2026
 
 A release that changes only the page now also shows "New version ready" in open tabs, and no one is left on an old copy.

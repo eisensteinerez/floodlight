@@ -9,7 +9,7 @@
      wide screens; a sheet on phones, opened by tapping a row.
    Spec: docs/lab-spec.md, section 4. */
 (() => {
-  const B = window.flBoardCore, H = () => window.flLabHub; if (!B) return;
+  const B = window.flBoardCore, H = () => window.flLabHub, UI = () => window.flLabUI; if (!B) return;
   const $ = id => document.getElementById(id);
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
@@ -48,10 +48,17 @@
     if (X.loading) return; X.loading = true; X.err = ''; if (!X.all) { X.t0 = X.t0 || Date.now(); draw() }
     try {
       if (!window.flMarkets?.list) throw new Error('The verified lines did not load. Reload the page to try again.');
-      const r = await window.flMarkets.list({ force }); X.at = r.at || Date.now(); X.denied = !!r.denied; X.by = r.by || {}; X.removed = r.removed || []; setAll(r.markets || []); keepSlate(r.markets || []);
+      const r = await window.flMarkets.list({ force }); X.at = r.at || Date.now(); X.denied = !!r.denied; X.by = r.by || {}; X.removed = r.removed || []; setAll(r.markets || []); (H()?.keep || keepSlate)(r.markets || []);
     } catch (e) { X.err = e.message || 'The lines did not load.'; X.all = X.all || null }
-    finally { X.loading = false; if (X.el?.isConnected) { syncBar(); apply(true) } }
+    finally { X.loading = false; if (X.el?.isConnected) { autoSport(); syncBar(); apply(true) } }
     for (const sp of new Set((X.all || []).map(r => r.sport))) window.flMatchups?.load?.(sp)?.then?.(() => { if (X.el?.isConnected && X.all) { setAll(window.flMarkets.open()); apply() } }).catch?.(() => {});
+  }
+  // the shared Lab sport has no open lines here: show the sport with the most, and say so (the choice itself is kept)
+  function autoSport() {
+    if (X.sportFrom !== 'lab' || !X.all?.length || X.past) return;
+    const c = {}; for (const r of X.all) c[r.sport] = (c[r.sport] || 0) + 1;
+    const P = UI()?.sport.pick({ counts: c }); if (!P) return;
+    X.f.sport = P.sport; UI().note(X.el, P.note); X.sportFrom = 'auto';   // once per visit: later reads keep what is shown
   }
   document.addEventListener('fl:hub', () => { if (here() && X.all && !X.all.length) draw() });   // the games ahead arrive after the board
   const setAll = ms => { X.all = B.rows(ms); X.past = null;
@@ -78,10 +85,13 @@
   function render(el, qs, api) {
     X.api = api; const f = B.decode(qs);
     if (X.el === el && el.isConnected && $('pbT')) { X.f = f; syncBar(); apply(); return }
+    // no sport in the address: the shared Lab sport (switched after the lines load if it has none)
+    X.sportFrom = new URLSearchParams(qs || '').has('sport') ? 'url' : 'lab';
+    if (X.sportFrom === 'lab') { const P = UI()?.sport.pick(); if (P && P.asked) f.sport = P.asked }
     X.el = el; X.f = f; X.sel = 0; X.selId = null;
     el.innerHTML = `<div class="pb">
-      <header class="pb-head"><div><h1 class="pg-title" id="pbH" tabindex="-1">Prop Board</h1><p class="pb-sub" id="pbSub" role="status"></p></div>
-        <div class="pb-acts"><button type="button" class="bt ghost sm" data-pb="copy">${ic('share', 16)}Copy link</button><button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}Save view</button>${window.flBoards?.offer ? `<button type="button" class="bt ghost sm" data-pb="board">${ic('star', 16)}Save to a board</button>` : ''}</div></header>
+      ${UI() ? UI().head({ title: 'Prop Board', id: 'pbH', sub: 'Every open player line tonight, with the games behind each number.', extra: `<button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}Save view</button>${window.flBoards?.offer ? `<button type="button" class="bt ghost sm" data-pb="board">${ic('star', 16)}Save to a board</button>` : ''}` }) : `<header class="pb-head"><div><h1 class="pg-title" id="pbH" tabindex="-1">Prop Board</h1></div></header>`}
+      <p class="pb-sub" id="pbSub" role="status"></p>
       <form class="pb-savef" id="pbSaveF" hidden><label class="fl-f" for="pbSaveN">Name this view</label><div class="pb-savef-r"><input class="inp" id="pbSaveN" name="view-name" maxlength="32" autocomplete="off" placeholder="For example: NBA overs, 70%+…" required><button class="bt sm" type="submit">Save view</button><button class="bt ghost sm" type="button" data-pb="cancelsave">Cancel</button></div></form>
       <div class="pb-slate" id="pbSlate" role="status" hidden></div>
       <p class="pb-note" id="pbNote" role="status" hidden></p>
@@ -114,10 +124,10 @@
     const bar = $('pbBar'); if (!bar) return;
     const o = opts(), f = X.f, preset = B.presetOf(f), nF = activeCount();
     const sports = [['all', { n: (X.all || []).length, name: 'All sports' }], ...o.sports];
-    const keepOpen = bar.querySelector('details')?.open;
+    const keepOpen = bar.querySelector('.pb-more')?.open, keepCols = bar.querySelector('.pb-colsd')?.open;
     bar.innerHTML = `<div class="pb-row">
         <div class="kit-chips is-scroll pb-chips" role="group" aria-label="Sport">${sports.map(([k, x]) => `<button type="button" class="kit-chip" data-pbsport="${esc(k)}" aria-pressed="${f.sport === k}">${esc(x.name)}<span class="kit-chip-n">${x.n}</span></button>`).join('')}</div>
-        <div class="kit-chips is-scroll pb-chips pb-presets" role="group" aria-label="Presets and saved views">${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}
+        <div class="kit-chips is-scroll pb-chips pb-presets" role="group" aria-label="Quick filters, presets and saved views">${QUICK.map(([k, name, what, v]) => `<button type="button" class="kit-chip pb-qk" data-pbquick="${k}" aria-pressed="${String(f[k]) === String(v)}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}<span class="pb-vsep" aria-hidden="true"></span>${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}
           ${X.views.length ? `<span class="pb-vsep" aria-hidden="true"></span>${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === B.encode(f)}">${ic('save', 14)}${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}` : ''}</div>
         <form class="pb-qf" role="search" onsubmit="return false"><label class="pb-q">${ic('search', 18)}<span class="sr-only">Find a player or team</span><input class="inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form></div>
       <details class="pb-more"${wide() || keepOpen || nF ? ' open' : ''}><summary class="bt ghost sm">${ic('grid', 16)}Filters${nF ? ` <span class="kit-chip-n">${nF}</span>` : ''}</summary>
@@ -128,7 +138,24 @@
           ${sel('pbFGames', 'Games played', GAMES, f.games)}
           <div class="pb-f" role="group" aria-labelledby="pbSideL"><span id="pbSideL">Over or under</span><div class="pb-seg">${[['all', 'Both'], ['over', 'Over'], ['under', 'Under']].map(([k, l]) => `<button type="button" data-pbside="${k}" aria-pressed="${f.side === k}">${l}</button>`).join('')}</div></div>
           ${sel('pbFConf', 'Confidence', CONFS, f.conf)}
-          <button type="button" class="bt ghost sm pb-clear" data-pb="clear"${nF || f.q ? '' : ' disabled'}>Clear filters</button></div></details>`;
+          <button type="button" class="bt ghost sm pb-clear" data-pb="clear"${nF || f.q ? '' : ' disabled'}>Clear filters</button>${colsHtml()}</div></details>`;
+    if (keepCols) bar.querySelector('.pb-colsd').open = true;
+  }
+  // one-tap filters: [filter key, label, what it does, value]. Pressed again, the filter goes back to its default.
+  const QUICK = [['side', 'Overs only', 'Only lines where we lean over', 'over'], ['min', 'L10 70%+', 'Lines that hit 70% or more of the last 10 games', 70], ['games', '10+ games', 'Only players with 10 or more games behind the numbers', 10]];
+
+  /* the column chooser: Player, Prop and L10 always show; the rest can be hidden, kept in this browser */
+  const FIXED = new Set(['player', 'prop', 'l10']);
+  const hiddenCols = () => { const h = store.get('fl.pbCols', []); return Array.isArray(h) ? h.filter(k => COLS.some(c => c[0] === k) && !FIXED.has(k)) : [] };
+  function colStyle() {
+    let st = $('pbColSt'); if (!st) { if (!X.el) return; st = document.createElement('style'); st.id = 'pbColSt'; X.el.appendChild(st) }
+    st.textContent = hiddenCols().map(k => { const i = COLS.findIndex(c => c[0] === k) + 1; return `#pbT tr > :nth-child(${i}){display:none}` }).join('\n');
+  }
+  function colsHtml() {
+    const h = new Set(hiddenCols());
+    return `<details class="pb-colsd"><summary class="bt ghost sm">${ic('grid', 16)}Columns${h.size ? ` <span class="kit-chip-n">${COLS.length - h.size}</span>` : ''}</summary>
+      <fieldset class="pb-colsp"><legend>Show these columns</legend>${COLS.map(([k, label]) => `<label class="pb-colc"><input type="checkbox" data-pbcol="${k}"${h.has(k) ? '' : ' checked'}${FIXED.has(k) ? ' disabled' : ''}> ${esc(label)}</label>`).join('')}
+      <button type="button" class="lk" data-pb="allcols"${h.size ? '' : ' hidden'}>Show every column</button></fieldset></details>`;
   }
   function activeCount() { const d = B.DEFAULTS; return ['stat', 'game', 'min', 'games', 'side', 'conf', 'streak', 'soft'].filter(k => String(X.f[k]) !== String(d[k])).length }
 
@@ -178,7 +205,7 @@
         : { kind: 'empty', title: 'No line matches these filters', body: why, actions: [{ label: 'Clear filters', attrs: 'data-pb="clear"' }] });
       $('pbI').innerHTML = ''; return;
     }
-    E.hidden = true; paint(true); inspect();
+    E.hidden = true; colStyle(); paint(true); inspect();
   }
   // which filter emptied the board: the one whose removal brings the most lines back
   function emptyWhy() {
@@ -276,7 +303,7 @@
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
     return `<tr id="pbr-${i}" class="pb-r${on ? ' is-sel' : ''}${r.past ? ' is-past' : ''}" aria-rowindex="${i + 2}" aria-selected="${on}" data-pbi="${i}">
-      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm') || ''}<span class="pb-nm"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
+      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm') || ''}<span class="pb-nm" title="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
       <td class="pb-c-pr"><span class="pb-pr"><b>${esc(side(r))} ${r.yes ? '' : fmt(r.line)}</b><small>${esc(r.label)}${mv ? ` <span class="pb-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : ''}</small></span></td>
       <td class="n">${hr(r.w.l5, 'Last 5', r)}</td><td class="n">${hr(r.w.l10, 'Last 10', r)}</td><td class="n">${hr(r.w.l20, 'Last 20', r)}</td><td class="n">${hr(r.w.season, 'This season', r)}</td>
       <td class="n">${hr(r.w.h2h, `Against ${r.opp || 'this opponent'}`, r)}</td>
@@ -291,6 +318,14 @@
 
   /* ---------- the inspector ---------- */
   function shareUrl(r) { const q = B.encode({ ...B.DEFAULTS, sport: r.sport, stat: r.k, q: r.name }); return `${location.origin}${location.pathname}#/lab/explorer${q ? '?' + q : ''}` }
+  // the hit-rate summary in words: each window with its count, the average against the line. A window under 5 games is left out.
+  function sumLine(r) {
+    const verb = r.yes ? 'Hit' : r.side === 'under' ? 'Stayed under' : 'Cleared the line', parts = [];
+    for (const [k, l] of [['l10', 'of the last 10'], ['l20', 'of the last 20'], ['season', 'this season']]) { const w = r.w[k]; if (w && w.dec >= B.MIN_N) parts.push(`${w.hit} ${k === 'season' ? `of ${w.dec} ${l}` : l.replace(/\d+$/, w.dec)}`) }
+    if (!parts.length) return '';
+    const avg = r.avg10 != null && r.diff != null ? ` Averages ${fmt(r.avg10)} over the last 10, ${fmt(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the line.` : '';
+    return `<p class="pb-isum">${esc(`${verb} in ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]}.${avg}`)}</p>`;
+  }
   function inspect() {
     const box = $('pbI'); if (!box) return;
     const r = X.rows[X.sel]; if (!r) { box.innerHTML = ''; return }
@@ -301,10 +336,11 @@
         ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
       <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', 'H2H', `Against ${r.opp || 'this opponent'}`]].map(([k, s, l]) => `<span class="pb-is"><small>${s}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>
+      ${sumLine(r)}
       <div class="pb-ic">${chart}</div>
       <h3 class="pb-wh">Why this lean</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
-      <div class="pb-ia"><button type="button" class="bt sm" data-pb="open">${ic('lab', 16)}Open player page<span class="sr-only">: ${esc(r.name)}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
+      <div class="pb-ia"><button type="button" class="bt sm" data-pb="open">${ic('ext', 16)}Full page<span class="sr-only">: ${esc(r.name)}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
   }
   function select(i, o = {}) {
@@ -342,7 +378,9 @@
     if (!here() || !X.el.contains(ev.target)) return;
     const t = ev.target;
     const s = t.closest('[data-pbsort]'); if (s) { const k = s.dataset.pbsort; setF(X.f.sort === k ? { dir: X.f.dir === 'asc' ? 'desc' : 'asc' } : { sort: k, dir: ['player', 'prop', 'line', 'rank', 'start'].includes(k) ? 'asc' : 'desc' }); return $('pbT')?.querySelector(`[data-pbsort="${k}"]`)?.focus() }
-    const sp = t.closest('[data-pbsport]'); if (sp) return setF({ sport: sp.dataset.pbsport, stat: 'all', game: 'all' });
+    const sp = t.closest('[data-pbsport]'); if (sp) { X.sportFrom = 'url'; UI()?.note(X.el, ''); UI()?.sport.set(sp.dataset.pbsport); return setF({ sport: sp.dataset.pbsport, stat: 'all', game: 'all' }) }
+    const qk = t.closest('[data-pbquick]'); if (qk) { const [k, , , v] = QUICK.find(x => x[0] === qk.dataset.pbquick); return setF({ [k]: String(X.f[k]) === String(v) ? B.DEFAULTS[k] : v }) }
+    if (t.closest('[data-pb="allcols"]')) { store.set('fl.pbCols', []); colStyle(); syncBar(); X.el.querySelector('.pb-colsd summary')?.focus(); return }
     const pr = t.closest('[data-pbpreset]'); if (pr) { const p = B.PRESETS.find(x => x[0] === pr.dataset.pbpreset); const on = B.presetOf(X.f) === p[0];
       const reset = { side: 'all', min: 0, games: 0, streak: 0, soft: false, sort: 'l10', dir: 'desc' }; track('board_preset', { preset: p[0] }); return setF(on ? reset : { ...reset, ...p[3] }) }
     const sd = t.closest('[data-pbside]'); if (sd) return setF({ side: sd.dataset.pbside });
@@ -375,7 +413,10 @@
     syncBar(); say(`Saved the view ${name}. It is in the presets row.`); track('board_view_save');
   });
   document.addEventListener('change', ev => {
-    if (!here()) return; const k = ev.target.dataset?.pbf; if (!k) return;
+    if (!here()) return;
+    const col = ev.target.dataset?.pbcol; if (col) { const h = new Set(hiddenCols()); if (ev.target.checked) h.delete(col); else h.add(col); store.set('fl.pbCols', [...h]); colStyle();
+      const sum = X.el.querySelector('.pb-colsd summary .kit-chip-n'), n = COLS.length - h.size; if (sum) sum.textContent = n; X.el.querySelector('[data-pb="allcols"]')?.toggleAttribute('hidden', !h.size); track('board_cols', { hidden: h.size }); return }
+    const k = ev.target.dataset?.pbf; if (!k) return;
     const map = { fstat: 'stat', fgame: 'game', fmin: 'min', fgames: 'games', fconf: 'conf' }, key = map[k]; if (!key) return;
     const v = ev.target.value; setF({ [key]: ['min', 'games'].includes(key) ? +v : v }); $(ev.target.id)?.focus();
   });
