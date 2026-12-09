@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.121 · 9 December 2026
+
+More Sleeper prop lines now reach the board and the Lab: NBA points + rebounds, points + assists and rebounds + assists, NFL anytime touchdowns, passing + rushing yards and field goals were being skipped because Sleeper names them differently.
+New: /api/stats/props gives each prop type's graded record (picks, hit rate, units, the market's chance, over and under apart) so pages can show how a prop type has done.
+
+Pull requests: [#224](https://github.com/eisensteinerez/floodlight/pull/224)
+
 ## v1.120 · 9 December 2026
 
 The Lab and Home now count open lines one way, so the overview, the Prop Board and Home agree. The Prop Board keeps Sport, Prop and Sort in view and puts the other filters in a Filters popover with a count and Reset.
