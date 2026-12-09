@@ -51,3 +51,21 @@ the three lines stay after a forced re-read and on the next visit).
 | `u2_states` "Some data delayed" case failed on main: the notice is now page-scoped | Stale test | 🟢 Runs on `#/basketball` |
 | `u4_board_record` failed 3 cases on main | Stale test (Predictions) | 🟠 Fixed on the Predictions branch (19/0 there) |
 | `u7_mobile` bottom-bar size failed 1 case on main | UI | 🟠 To check with the owner of the bottom bar |
+
+## Dec 9, 2026, morning (main at v1.86 to v1.92, Erez's 4:10 and 5:40 AM ET reviews)
+
+Local sweep: 52 page loads at two widths. Nothing stuck on a skeleton, nothing wider than the screen, no lost pages. The
+only failed requests are the outside feeds the test machine can't reach (502 from `/api/tn/day`, `/api/bb/day` and others).
+
+Live, as the owner in the built-in browser (v1.92): Home, Lab (overview, Prop Board, Compare, Matchup, Trends),
+Predictions, Basketball, Football, Hockey, Soccer, Members, Track record, Parlays, Trust and data, and Transfer window
+all drew within 8 s, with no stuck skeleton and no sideways overflow. Top plays showed lines.
+
+| Found | Kind | Where | Status |
+|---|---|---|---|
+| PrizePicks refused every sport (429 on most, 403 on NBA) and was asked again on every read | Data | `dfs.py` | 🟢 PR 194: rests 10 to 60 min after a refusal; last good lines meanwhile |
+| 50 Sleeper NFL lines for Sunday dropped on a Wednesday (no start time, game more than 36 h away) | Data | `markets.py` | 🟢 PR 197: bound by the week in Sleeper's game id |
+| Lab overview "Today" says lines are "still being read" when the boards answered with 0 lines and PrizePicks is resting | UI copy | Lab Core (`#labToday`) | 🟠 Filed with Lab Core |
+| `#/members` grey box with no exit | UI | `members.js` | 🟢 PR 181: 8 s slow state with Try again |
+| Two browser tests failing on main because they were out of date: `u7_mobile` (phone bar labels are 12 px now) and `s2_matchup_slow` at 1280 (local connection limit) | Tests | | 🟢 PR 195 |
+| `r5_search_profile` at 390: opened search from the old header button; phones use the bottom bar's Search tab now | Test | | 🟢 This PR |
