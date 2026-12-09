@@ -2566,6 +2566,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", f"max-age={max_age}")
+        self.server_timing()
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         if len(body) > 1024 and self.wants_gzip():   # data travels four to eight times smaller
@@ -2623,6 +2624,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
+        self.server_timing()
         if token or cookie:
             self.send_header("Set-Cookie", cookie or self.session_cookie(token))
         self.send_header("Content-Length", str(len(body)))
@@ -2890,13 +2892,24 @@ class Handler(SimpleHTTPRequestHandler):
     # The forecast list and a match's saved readings are memory reads too: Predictions' Games tab showed its skeleton for
     # 10-15 s while /api/forecast/list queued behind six sports' player lines (live review of v1.122, Dec 9).
     QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/grading/status",
-             "/api/forecast/list", "/api/forecast/get")
+             "/api/forecast/list", "/api/forecast/get", "/api/parlays", "/api/referrals")
 
     def do_GET(self):
+        # Server-Timing on every data answer: how long it waited for an API thread (gate) and how long it took (app), so
+        # the slow endpoints can be read off the live site's network panel (perf sweep, msg-21)
+        self._t0, self._gate = time.perf_counter(), 0.0
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
             with _api_gate:
+                self._gate = time.perf_counter() - self._t0
                 return self._do_GET()
         return self._do_GET()
+
+    def server_timing(self):
+        t0 = getattr(self, "_t0", None)
+        if t0 is None or self.command != "GET" or not self.path.startswith("/api/"):
+            return
+        app = (time.perf_counter() - t0 - self._gate) * 1000
+        self.send_header("Server-Timing", f"gate;dur={self._gate * 1000:.0f}, app;dur={app:.0f}")
 
     def _do_GET(self):
         u = urllib.parse.urlparse(self.path)
@@ -3551,6 +3564,8 @@ if __name__ == "__main__":
     import labtrends
     labtrends.POOL_FILE = CACHE_DIR / "lab-pools.json"   # the Lab's research pool, cached-first across a deploy (labtrends.read)
     labtrends.load()
+    tennis.RANK_FILE = CACHE_DIR / "tn-ranks.json"   # tennis rankings, cached-first across a deploy (tennis.ranks)
+    tennis.load_ranks()
     if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":
         threading.Thread(target=labtrends.warm, daemon=True, name="lab-pool-warm").start()
     grading_handoff()   # before the port opens, so the public address still reaches the server being replaced
