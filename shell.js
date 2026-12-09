@@ -209,6 +209,16 @@
     if (a === 'live') { if (pages()?.show('live')) return; if (soccer) clickAttr('data-f', 'live'); else firstRail(); return scrollTo({ top: 0 }) }
     if (a === 'fav') { if (soccer) clickAttr('data-f', 'fav'); else typeof openProfile === 'function' && openProfile(); return }
     if (a === 'sports') return openSheetUI();
+    /* the phone tab bar (mobile pass): Props is the prop board, Games is the sport you last had open (the same press as
+       its chip in the sports row), Search opens the search the top bar has, and a second press closes it */
+    if (a === 'props') { if (pages()?.current() === 'lab' && /^#\/lab\/props/.test(location.hash)) return scrollTo({ top: 0 }); location.hash = '#/lab/props'; return }
+    if (a === 'games') { if (root.classList.contains('sport-on')) return scrollTo({ top: 0 }); const chip = el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) || el('tbSports').querySelector('.tbs'); return chip?.click() }
+    if (a === 'search') { if (top.classList.contains('search-open') || searchWas) { searchWas = false; top.classList.remove('search-open'); el('tbSearch').setAttribute('aria-expanded', 'false'); document.getElementById('q')?.blur();
+        if (searchFromHome && !pages()?.current() && !root.classList.contains('hub-on')) window.flHub?.show?.();   // back to Home, where the search was opened
+        searchFromHome = false; return sync() }
+      searchFromHome = root.classList.contains('hub-on') || homeWas;
+      if (window.flSearch?.open) window.flSearch.open(); else el('tbSearch').click(); return sync() }
+    if (a === 'signup') { try { S.prof.mode = 'signup' } catch (e) { flLog('shell', e) } return typeof openProfile === 'function' && openProfile() }
   });
   // run one of the page's own filter clicks without drawing a second button for it
   function clickAttr(attr, v) { const b = document.createElement('button'); b.setAttribute(attr, v); b.setAttribute('data-global', ''); b.hidden = true; document.body.appendChild(b); b.click(); b.remove() }
@@ -217,22 +227,37 @@
   /* ---------- bottom bar and the More sheet (phones) ---------- */
   const bar = document.createElement('nav'); bar.id = 'flBar'; bar.className = 'flbar'; bar.setAttribute('aria-label', 'Sections');
   const tab = (k, icon, label, attrs, extra = '') => `<button class="flb" data-k="${k}" ${attrs}>${ic(icon, 22)}<span>${label}</span>${extra}</button>`;
-  bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('live', 'live', 'Live', 'data-shell="live"', '<b class="num" id="flBarLive" hidden></b>')}${tab('lab', 'lab', 'Lab', 'data-shell="lab"')}${tab('pred', 'pred', 'Predictions', 'data-shell="pred"')}${tab('more', 'more', 'More', 'data-shell="sports" aria-haspopup="dialog"')}`;
+  /* Five tabs, the way a phone app has them: Home, Props, Games, Search, Account. Games wears the icon of the sport it
+     opens and the count of live games; Account opens the sheet with the member's own pages, the rest of the app and
+     the sports. */
+  bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('props', 'bars', 'Props', 'data-shell="props"')}${tab('games', 'soccer', 'Games', 'data-shell="games"', '<b class="num" id="flBarLive" hidden></b>')}${tab('search', 'search', 'Search', 'data-shell="search" aria-expanded="false"')}${tab('account', 'profile', 'Account', 'data-shell="sports" aria-haspopup="dialog" aria-expanded="false"')}`;
   document.body.appendChild(bar);
+  // was the search open when the Search tab was touched? (a press outside the search closes it before the click arrives)
+  let searchWas = false, searchFromHome = false, homeWas = false;
+  bar.addEventListener('pointerdown', ev => { const s = !!ev.target.closest('.flb[data-k="search"]'); searchWas = s && top.classList.contains('search-open'); homeWas = s && root.classList.contains('hub-on') }, true);
   /* More: Parlays and Members first (Members only for owners and admins, who are the only ones it serves), then the
      record, the rest of the app, and the member's own pages. Order only: what each opens is unchanged. */
-  const MORE = [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['trophy', 'Track record', 'data-page="history"'],
+  const MORE = [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['pred', 'Predictions', 'data-shell="pred"', 'pred'], ['live', 'Live', 'data-shell="live"', 'live'], ['trophy', 'Track record', 'data-page="history"'],
     ['transfers', 'Transfers', 'data-shell="transfers"'], ['bell', 'Alerts', 'data-page="inbox"'], ['gear', 'Settings', 'data-page="settings"'], ['book', 'How to use', 'data-page="guide"'],
     ['profile', 'My profile', 'data-page="profile"'], ['sun', 'Your day', 'data-page="today"'], ['trophy', 'Competitions', 'data-page="groups"'], ['week', 'Your week', 'data-page="recap"'],
-    ['fav', 'Favorites', 'data-shell="fav"'], ['clock', 'Trust and data', 'data-page="status"']];
+    ['fav', 'Favorites', 'data-shell="fav"'], ['help', 'Help center', 'data-page="help"'], ['clock', 'Trust and data', 'data-page="status"']];
   const sheet = document.createElement('div'); sheet.id = 'flSheet'; sheet.className = 'flsheet-bg'; sheet.hidden = true;
-  sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-label="More"><h4>Sports</h4>
-    <div class="flsheet-grid">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k)}<span>${l}</span></button>`).join('')}</div>
-    <h4>More</h4><div class="flsheet-grid" id="flSheetMore">${MORE.map(([icon, label, attrs, k]) => `<button class="flsheet-i" ${attrs}${k ? ` data-more="${k}"` : ''}>${ic(icon)}<span>${label}</span>${k === 'parlays' ? '<b class="flsheet-n num" hidden></b>' : ''}</button>`).join('')}</div></div>`;
+  sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-label="Account and more"><div class="flsheet-me" id="flSheetMe"></div>
+    <h4>More</h4><div class="flsheet-grid" id="flSheetMore">${MORE.map(([icon, label, attrs, k]) => `<button class="flsheet-i" ${attrs}${k ? ` data-more="${k}"` : ''}>${ic(icon)}<span>${label}</span>${k === 'parlays' || k === 'live' ? '<b class="flsheet-n num" hidden></b>' : ''}</button>`).join('')}</div>
+    <h4>Sports</h4><div class="flsheet-grid">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k)}<span>${l}</span></button>`).join('')}</div></div>`;
   document.body.appendChild(sheet);
-  function openSheetUI() { sheet.hidden = false; sheet.querySelector('.flsheet-i')?.focus({ preventScroll: true }); sync() }
+  /* the sheet's first row is the member: who is signed in and the way to their profile, or the two ways in */
+  function drawSheetMe() {
+    const u = me(), box = el('flSheetMe'); if (!box) return;
+    box.innerHTML = u ? `<button class="flsheet-who" data-page="profile"><span class="flm-av${u.prefs?.photo ? ' has-pic' : ''}" style="--av:${esc(u.prefs?.color || 'var(--accent-fill)')}">${initials(u.display)}${u.prefs?.photo ? `<img class="av-pic" src="/api/avatar?u=${encodeURIComponent(u.username)}&amp;v=${+u.prefs.photo}" alt="" decoding="async" onerror="this.remove()">` : ''}</span><span class="flsheet-id"><b>${esc(u.display)}</b><small>${accessLine(u)}</small></span>${ic('right', 18)}</button>
+        <div class="flsheet-acts"><button class="flsheet-i" data-page="account">${ic('ticket')}<span>Account and plan</span></button><button class="flsheet-i danger" data-act="logout">${ic('out')}<span>Sign out</span></button></div>`
+      : `<div class="flsheet-guest"><b>You're browsing as a guest</b><small>Log in to keep your picks, parlays and favorites on every device.</small></div>
+        <div class="flsheet-acts"><button class="flsheet-i primary" data-shell="profile">${ic('profile')}<span>Log in</span></button><button class="flsheet-i" data-shell="signup">${ic('plus')}<span>Create account</span></button></div>`;
+  }
+  document.addEventListener('fl:me', () => { if (!sheet.hidden) drawSheetMe() });
+  function openSheetUI() { drawSheetMe(); sheet.hidden = false; sheet.querySelector('.flsheet-who,.flsheet-i')?.focus({ preventScroll: true }); sync() }
   function closeSheetUI() { if (!sheet.hidden) { sheet.hidden = true; sync() } }
-  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('.flsheet-i')) setTimeout(closeSheetUI, 0) });
+  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('.flsheet-i,.flsheet-who')) setTimeout(closeSheetUI, 0) });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheetUI() });
 
   /* ---------- keep the highlight on what is showing ---------- */
@@ -267,9 +292,15 @@
     const chip = onSport ? el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) : null; mark([...el('tbSports').querySelectorAll('.tbs')], chip);
     el('tbMembers').classList.toggle('on', k === 'members');
     const lv = el('tbLive'); lv.hidden = !n; lv.textContent = n; lv.setAttribute('aria-label', `${n} live`);
-    const which = !sheet.hidden ? 'more' : ['home', 'live', 'lab', 'pred'].includes(k) ? k : 'more';
+    // the tab that is lit: the sheet and the search while they are open, then Home, Props for the Lab, Games for a
+    // sport, a match or Live, and Account for every other page (they are all reached from its sheet)
+    const searching = top.classList.contains('search-open');
+    const which = !sheet.hidden ? 'account' : searching ? 'search' : k === 'home' ? 'home' : k === 'lab' ? 'props' : onSport || k === 'live' ? 'games' : 'account';
     mark([...bar.querySelectorAll('.flb')], bar.querySelector(`.flb[data-k="${which}"]`));
-    const bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n;
+    bar.querySelector('.flb[data-k="search"]').setAttribute('aria-expanded', searching); bar.querySelector('.flb[data-k="account"]').setAttribute('aria-expanded', !sheet.hidden);
+    const gb = bar.querySelector('.flb[data-k="games"]'), sk = chipKey(); if (gb.dataset.sp !== sk) { gb.dataset.sp = sk; gb.querySelector('svg').outerHTML = ic(sk, 22) }
+    const bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n; gb.setAttribute('aria-label', n ? `Games, ${n} live` : 'Games');
+    const sl = sheet.querySelector('[data-more="live"] .flsheet-n'); if (sl) { sl.hidden = !n; sl.textContent = n || ''; sl.setAttribute('aria-label', `${n} live`) }
     moreMarks();
     sheet.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('on', onSport && b.dataset.k === chipKey()));
     document.dispatchEvent(new CustomEvent('fl:shell', { detail: { view: k, live: n } }));
@@ -281,10 +312,10 @@
     const legs = (() => { try { return window.flParlays?.state?.draft?.legs?.length || 0 } catch (e) { return 0 } })(), unread = (() => { try { return window.flInbox?.unread?.() || 0 } catch (e) { return 0 } })();
     const pn = sheet.querySelector('[data-more="parlays"] .flsheet-n'); if (pn) { pn.hidden = !legs; pn.textContent = legs || ''; pn.setAttribute('aria-label', `${legs} in your slip`) }
     const mem = sheet.querySelector('[data-more="members"]'); if (mem) mem.hidden = (() => { try { return S.me?.role !== 'admin' } catch (e) { return true } })();
-    const mb = bar.querySelector('.flb[data-k="more"]'); if (!mb) return;
+    const mb = bar.querySelector('.flb[data-k="account"]'); if (!mb) return;
     let tag = mb.querySelector('.flb-mark'); if (!tag) { tag = document.createElement('i'); tag.className = 'flb-mark'; mb.appendChild(tag) }
     tag.hidden = !legs && !unread; tag.textContent = legs || ''; tag.classList.toggle('dot', !legs && !!unread);
-    mb.setAttribute('aria-label', `More${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
+    mb.setAttribute('aria-label', `Account${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
   }
   /* The bar steps out of the way while you scroll down and comes back when you scroll up. Never while the More sheet,
      a text field or the keyboard is in use, and not at all with reduced motion. */
@@ -316,6 +347,7 @@
   document.addEventListener('fl:me', () => { if (!menu.hidden) drawMenu() });
   if (rail) new MutationObserver(() => { tidyRail(); queueMicrotask(sync) }).observe(rail, { childList: true });
   { const sh = document.getElementById('sheet'); if (sh) new MutationObserver(() => queueMicrotask(sync)).observe(sh, { attributes: true, attributeFilter: ['class'] }) }
+  new MutationObserver(() => queueMicrotask(sync)).observe(top, { attributes: true, attributeFilter: ['class'] });   // the search opening or closing lights or dims its tab
   addEventListener('resize', sync);
   sync();
   /* Drawn icons are decoration: an <svg> with no role, label or <title> is hidden from screen readers, so a reader never
