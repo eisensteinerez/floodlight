@@ -87,7 +87,7 @@
     ['started', 'Game started', 'Being played'], ['pending', 'Pending result', 'Over, waiting for the box score or final'], ['won', 'Hit', ''], ['lost', 'Miss', ''],
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
-  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 20, by: 'sport', open: new Set(), more: false };
+  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 20, by: 'sport', open: new Set(), more: false, pos: false, cal: null, calKind: '', calKey: '' };
   const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
@@ -433,6 +433,56 @@
         <b class="trks-v num ${n == null ? '' : n > 0 ? 'is-up' : n < 0 ? 'is-dn' : ''}">${n == null ? '<span class="lb">no price</span>' : fmt(n)}</b></li>` };
     return `<div class="trks"><h3 class="trks-h">By sport <span class="lb">${U ? 'units at the saved price, 1 a pick' : 'wins minus losses'}</span></h3><ul class="trks-l" role="list">${xs.map(row).join('')}</ul></div>`;
   }
+  /* ---------- player props with a positive edge (Erez, msg-19): a view apart, never a change to what the record counts.
+     A prop is in it when the supported edge saved at publish was above 0; one saved before that edge was recorded is
+     left out here and counted, like every graded prop, in the record above. ---------- */
+  function posEdge(rows) {
+    const ps = rows.filter(e => e.kind === 'prop'); if (!ps.some(graded)) return '';
+    const sw = `<button type="button" class="hs-pe-sw" role="switch" aria-checked="${Hs.pos}" data-hs="pos" data-fk="pos"><span class="hs-pe-k" aria-hidden="true"></span>Positive edge only</button>`;
+    const head = body => `<section class="card hs-card hs-pe" aria-labelledby="hs-pe-h"><div class="sec-h"><h2 id="hs-pe-h">Player props with a positive edge</h2>${sw}</div>${body}</section>`;
+    if (!Hs.pos) return head(`<p class="lb hs-pe-off">Turn on <b>Positive edge only</b> to see, apart from the record above, just the props published with a supported edge above 0. The record above always counts every graded prop.</p>`);
+    const g = ps.filter(graded), pos = ps.filter(e => typeof e.sedge === 'number' && e.sedge > 0);
+    const low = g.filter(e => typeof e.sedge === 'number' && e.sedge <= 0).length, none = g.filter(e => typeof e.sedge !== 'number').length;
+    const A = kindRecord(ps, 'prop').S, P = kindRecord(pos, 'prop');
+    const col = (S, iv, name, cls) => { const rated = S.n >= EARLY;
+      return `<div class="hs-pe-c${cls}"><h3>${name}</h3><dl>
+        <div><dt>Record</dt><dd class="num">${S.n ? `${S.won}–${S.lost}` : '–'} <small class="lb">${nPicks(S.n)} graded</small></dd></div>
+        <div><dt>Hit rate</dt><dd class="num">${rated ? `${pc(S.rate)} <small class="lb">likely ${pc(iv[0])}–${pc(iv[1])}</small>` : `<span class="lb">${S.n ? `shown from ${EARLY} graded` : 'nothing graded'}</span>`}</dd></div>
+        <div><dt>Units</dt><dd class="num ${rated && S.units != null ? (S.units >= 0 ? 'is-up' : 'is-dn') : ''}">${!rated || S.units == null ? `<span class="lb">${S.units == null ? 'no price saved' : `shown from ${EARLY} graded`}</span>` : `${signed(S.units)}u <small class="lb">ROI ${signed(S.roi * 100)}% · ${S.staked} priced</small>`}</dd></div></dl></div>` };
+    const allIv = A.n >= EARLY ? RM.wilson(A.won, A.n) : null;
+    return head(`<p class="hs-pe-lead">A separate view: these picks are also in the record above, which counts every graded prop.</p>
+      <div class="hs-pe-g">${col(P.S, P.iv, 'Positive edge only', ' is-on')}${col(A, allIv, 'Every graded prop', '')}</div>
+      <p class="lb">Positive edge: the supported edge saved when the prop was published was above 0. Left out of this view: ${low} graded ${low === 1 ? 'prop' : 'props'} with a supported edge of 0 or below${none ? ` and ${none} saved before the supported edge was recorded` : ''}.${P.S.n && P.S.n < FULL ? ` ${P.S.n} graded is a small sample; read it as a first look.` : ''}</p>`);
+  }
+  /* ---------- calibration by sport and market (Erez, msg-19), from the Model thread's live buckets
+     (/api/stats/calibration, live.bySportMarket: game picks and props never mixed), on the shared reliability chart.
+     It follows the period buttons; a range under the API's minimum is drawn hollow with its count. ---------- */
+  function loadCal() {
+    const d = Hs.days; if (Hs.cal && Hs.cal.days === d) return;
+    Hs.cal = { days: d, wait: true };
+    get('/api/stats/calibration?days=' + d).then(x => { if (Hs.cal?.days === d) Hs.cal = { days: d, data: x || {} } }, e => { if (Hs.cal?.days === d) Hs.cal = { days: d, err: e?.message || 'It did not answer.' } }).then(() => draw());
+  }
+  function calSport() {
+    loadCal(); const C = Hs.cal;
+    const head = (body, tabs = '') => `<section class="card hs-card hs-cs" aria-labelledby="hs-cs-h"><div class="sec-h"><h2 id="hs-cs-h">Calibration by sport</h2>${tabs}</div><p class="lb hs-cs-q">When we said 70%, did about 70% win? Each range of chances against the share that won.</p>${body}</section>`;
+    if (C.wait) return head('<p class="lb" role="status">Loading the calibration…</p>');
+    if (C.err) return head(`<p class="lb">The calibration didn’t load. <button type="button" class="lk" data-hs="calretry" data-fk="calretry">Try again</button></p>`);
+    const gs0 = (C.data.live?.bySportMarket || []).filter(g => g && g.n && Array.isArray(g.reliability));
+    const kinds = TWO.filter(([k]) => (Hs.kind === 'all' || Hs.kind === k) && gs0.some(g => String(g.key).startsWith(k + ':')));
+    if (!kinds.length) return head('<p class="lb">Nothing graded in this period yet, so there is nothing to compare.</p>');
+    if (!kinds.some(([k]) => k === Hs.calKind)) Hs.calKind = kinds[0][0];
+    const gs = gs0.filter(g => String(g.key).startsWith(Hs.calKind + ':'));
+    if (!gs.some(g => g.key === Hs.calKey)) Hs.calKey = gs[0].key;
+    const G = gs.find(g => g.key === Hs.calKey), MIN = C.data.tiers?.reliabilityMin || CAL_MIN;
+    const tabs = kinds.length > 1 ? `<div class="seg" role="radiogroup" aria-label="Which record">${kinds.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === Hs.calKind}" class="${k === Hs.calKind ? 'on' : ''}" tabindex="${k === Hs.calKind ? 0 : -1}" data-hscalk="${k}" data-fk="calk-${k}">${esc(l)}</button>`).join('')}</div>` : '';
+    const chips = `<div class="cx-row scroll hs-cs-g" role="radiogroup" aria-label="Sport and market">${gs.map(g => `<button type="button" class="cx" role="radio" aria-checked="${g.key === G.key}" tabindex="${g.key === G.key ? 0 : -1}" data-hscal="${esc(g.key)}" data-fk="cal-${esc(g.key)}">${esc(g.label)}<span class="gb-n num">${g.n}</span></button>`).join('')}</div>`;
+    const bs = G.reliability.map(b => ({ label: b.label, n: b.n || 0, won: b.won || 0, said: b.said, rate: b.n ? (b.won || 0) / b.n : null }));
+    const gap = typeof G.gap === 'number' ? Math.round(G.gap) : null;
+    const sum = G.tier === 'early' || G.rate == null ? `<p class="hs-cs-s"><b>Early results.</b> ${nPicks(G.n)} graded for ${esc(G.label)}. Hit rates appear at ${EARLY}; a range with fewer than ${MIN} picks is drawn hollow, with its count.</p>`
+      : `<p class="hs-cs-s">${esc(G.label)}: we said <b class="num">${pc(G.said)}</b> on average and <b class="num">${pc(G.rate)}</b> won${G.ci ? ` (likely ${pc(G.ci[0])}–${pc(G.ci[1])})` : ''}, across ${nPicks(G.n)}${gap == null ? '' : `: ${gap < 0 ? `${-gap} points too confident` : gap > 0 ? `${gap} points too cautious` : 'level'}`}.${G.n < FULL ? ' A first look until 100 are graded.' : ''}</p>`;
+    const vm = G.vsMarket && G.vsMarket.n ? `<p class="lb">Against the market, on the ${G.vsMarket.n} of these with a saved market chance: Brier score ${(+G.vsMarket.modelBrier).toFixed(3)} ours, ${(+G.vsMarket.marketBrier).toFixed(3)} the market’s (lower is better).</p>` : '';
+    return head(`${chips}<div class="hs-cs-b">${relChart(bs, 'hs-cs-rel', { min: MIN })}<div class="hs-cs-t">${sum}${vm}<p class="lb">Graded picks only, for the period chosen above. Game picks and player props are kept apart.</p></div></div>`, tabs);
+  }
   // the crosshair: the pointer or the arrow keys pick a day; the tip gives that day's record and the running total
   function tuRead(fig, i) {
     const D = JSON.parse(fig.dataset.trku), plot = fig.querySelector('.trku-plot'), tip = fig.querySelector('.trku-tip'), xl = fig.querySelector('.trku-x'), dot = fig.querySelector('.trku-dot');
@@ -456,6 +506,10 @@
     const fig = plot.closest('.trku-fig'), D = JSON.parse(fig.dataset.trku), i = fig.dataset.trkui == null ? D.p.length : +fig.dataset.trkui;
     tuRead(fig, ev.key === 'Home' ? 0 : ev.key === 'End' ? D.p.length - 1 : i + (ev.key === 'ArrowRight' ? 1 : -1)) });
   document.addEventListener('focusout', ev => { const plot = ev.target.closest?.('.trku-plot'); if (plot) tuHide(plot) });
+  // the calibration's kind switch and its sport-and-market chips move with the arrow keys too
+  document.addEventListener('keydown', ev => { const b = ev.target.closest?.('#pg-history [data-hscalk],#pg-history [data-hscal]'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return; ev.preventDefault();
+    const at = b.dataset.hscalk ? 'hscalk' : 'hscal', bs = [...b.parentElement.querySelectorAll(`[data-${at}]`)], i = bs.indexOf(b), n = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+    const v = bs[n].dataset[at]; bs[n].click(); document.querySelector(`#pg-history [data-${at}="${CSS.escape(v)}"]`)?.focus() });
   // the Game picks / Player props switch moves with the arrow keys, like every radio group
   document.addEventListener('keydown', ev => { const b = ev.target.closest?.('#pg-history [data-hstu]'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return; ev.preventDefault();
     const bs = [...b.parentElement.querySelectorAll('[data-hstu]')], i = bs.indexOf(b), n = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
@@ -542,6 +596,8 @@
       ${!rows.length ? `<div class="card emp">${ic('bars', 28) || ic('trophy', 28)}<b>No picks in this period</b><p>A pick lands here the moment it is published: a match forecast when the model first makes it, a player prop the first time the Predictions page shows it. Widen the period or choose another sport.</p></div>` : `
       ${ticker(rows)}
       ${unitsChart(rows)}
+      ${posEdge(rows)}
+      ${calSport()}
       ${overdueList(rows)}
       <details class="hs-more" data-hsmore${Hs.more ? ' open' : ''}><summary data-fk="more-sec"><span>${Hs.more ? 'Show less' : 'Show more'}</span><small>How we expected to do, each kind’s record in detail, calibration and the breakdowns</small></summary>
       ${early ? '' : basis(S) + expectation(S)}
@@ -565,11 +621,12 @@
     if (act) [...document.querySelectorAll('#pg-history [data-fk]')].find(x => x.dataset.fk === act)?.focus({ preventScroll: true });
   }
   document.addEventListener('click', ev => {
-    const t = ev.target.closest?.('#pg-history [data-hs],#pg-history [data-hssport],#pg-history [data-hsdays],#pg-history [data-hsres],#pg-history [data-hskind],#pg-history [data-hsby],#pg-history [data-hsrc],#pg-history [data-hstu]'); if (!t) return; const d = t.dataset;
+    const t = ev.target.closest?.('#pg-history [data-hs],#pg-history [data-hssport],#pg-history [data-hsdays],#pg-history [data-hsres],#pg-history [data-hskind],#pg-history [data-hsby],#pg-history [data-hsrc],#pg-history [data-hstu],#pg-history [data-hscalk],#pg-history [data-hscal]'); if (!t) return; const d = t.dataset;
     if (d.hssport) { Hs.sport = d.hssport; Hs.shown = 20 } else if (d.hsdays != null) { Hs.days = +d.hsdays; Hs.shown = 20 } else if (d.hsres) { Hs.res = d.hsres; Hs.shown = 20 }
     else if (d.hskind) { Hs.kind = d.hskind; Hs.shown = 20 } else if (d.hsby) Hs.by = d.hsby; else if (d.hstu) Hs.tuKind = d.hstu
+    else if (d.hscalk) Hs.calKind = d.hscalk; else if (d.hscal) Hs.calKey = d.hscal; else if (d.hs === 'pos') Hs.pos = !Hs.pos; else if (d.hs === 'calretry') Hs.cal = null
     else if (d.hsrc) { Hs.open.has(d.hsrc) ? Hs.open.delete(d.hsrc) : Hs.open.add(d.hsrc) }
-    else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') return load(true); else if (d.hs === 'share') return shareRecord(t);
+    else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') { Hs.cal = null; return load(true) } else if (d.hs === 'share') return shareRecord(t);
     draw();
   });
   // the "Show more" fold keeps its state across redraws; the summary bar's buttons scroll to their section
