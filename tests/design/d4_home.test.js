@@ -25,7 +25,7 @@ async function home(B, w, o = {}) {
   const p = await B.page(w, '#/', { tz: TZ, clock: NOW, before: async ctx => {
     if (SHOTS) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.continue());
     await ctx.addInitScript(([t, off]) => { localStorage.setItem('floodlight-theme', t); if (off) localStorage.setItem('fl.homeOff', JSON.stringify(off)) }, [o.theme || 'night-match', o.off || null]);
-    await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(sp === 'nba' && !o.none ? ROWS : [])) }) });
+    await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(sp === 'nba' && !o.none ? o.rows || ROWS : [])) }) });
     await ctx.route(/\/api\/record\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entries: [], upcoming: [] }) }));
     await ctx.route(/\/api\/props\/record\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entries: o.record || [] }) }));
   } });
@@ -158,5 +158,51 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.ok(hues.length >= 2, 'no tile colours to check'); assert.deepStrictEqual(hues.filter(([, h]) => h >= 250 && h <= 335), [], 'a purple tile colour');
     await p.context().close();
   });
+  await t('top plays: one per player, zero-heavy "under 0.5" lines give way to lines with real bars, and stats are mixed', async () => {
+    const z = (player, vals) => ({ ...row({ player, k: 'goals', label: 'Goals', line: 0.5, pOver: .62, vals }), side: 'under' });
+    const rows = [z('Naz Reid', [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]), z('Mike Conley', [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), z('Jaden McDaniels', [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]),
+      ...ROWS, row({ player: 'Anthony Edwards', k: 'reb', label: 'Rebounds', line: 4.5, pOver: .4, vals: [6, 7, 5, 8, 4, 6, 7, 5, 6, 9, 5, 6] })];
+    const p = await home(B, 1440, { rows });
+    const r = await p.evaluate(() => ({ names: [...document.querySelectorAll('.hm-play .hm-play-who b')].map(e => e.textContent), picks: [...document.querySelectorAll('.hm-play .hm-play-who small')].map(e => e.textContent),
+      zeroCards: [...document.querySelectorAll('.hm-bp')].filter(c => c.querySelectorAll('.bar.z').length > 5).length, foot: document.querySelector('.hm-pl-foot').textContent }));
+    assert.equal(r.names.length, 5); assert.equal(new Set(r.names).size, 5, 'one play per player: ' + r.names);
+    assert.ok(!r.picks.some(x => /0\.5 goals/.test(x)), 'zero-log lines stay out while five readable plays exist: ' + r.picks);
+    assert.equal(r.zeroCards, 0); assert.ok(new Set(r.picks.map(x => x.split(' · ')[0].replace(/^\S+ [\d.]+ /, ''))).size >= 3, 'stats are mixed: ' + r.picks);
+    assert.match(r.foot, /One play per player, ranked by supported edge/);
+    await p.context().close();
+    // with nothing else open, the zero-log lines still show: real plays are never hidden to make room for nothing
+    const q = await home(B, 1440, { rows: rows.slice(0, 3) });
+    assert.equal(await q.locator('.hm-play').count(), 3);
+    await q.context().close();
+  });
+
+  await t('cards say who each game was against and when, under the bars; rows four and five get a readable chart; captions are 12px or more', async () => {
+    const p = await home(B, 1440);
+    const r = await p.evaluate(() => { const px = e => parseFloat(getComputedStyle(e).fontSize), box = e => e.getBoundingClientRect();
+      return { ax: [...document.querySelector('.hm-bp .kit-bars-svg').querySelectorAll('text.ax')].map(e => e.textContent),
+        row: (b => [Math.round(b.width), Math.round(b.height)])(box(document.querySelector('.hm-play-li .hm-play-mb svg'))), rowLine: !!document.querySelector('.hm-play-li .hm-play-mb .lnl'),
+        chip: document.querySelector('.hm-play-li .hm-play-h').textContent,
+        small: [...document.querySelectorAll('.hm-plays small, .hm-plays .kit-hr-f, .hm-pl-foot')].filter(e => e.offsetWidth > 1).map(px) } });
+    assert.ok(r.ax.some(x => /^(vs |@)?[A-Z]{2,4}$/.test(x)), 'opponent: ' + r.ax); assert.ok(r.ax.some(x => /^\d{1,2}\/\d{1,2}$/.test(x)), 'date: ' + r.ax);
+    assert.ok(r.row[0] >= 140 && r.row[1] >= 40, 'row chart size ' + r.row); assert.ok(r.rowLine, 'the row chart names its line');
+    assert.match(r.chip, /L10\s*\d+%\s*\d+\/\d+/); assert.ok(Math.min(...r.small) >= 12, 'smallest caption ' + Math.min(...r.small));
+    assert.deepEqual(await clipped(p), []);
+    await p.context().close();
+  });
+
+  await t('a return visit draws the top plays from the kept reading at once, says when it was read, and refreshes behind it', async () => {
+    const p = await home(B, 1440);
+    assert.equal(await p.locator('.hm-bp').count(), 3);
+    let held; const hold = new Promise(r => { held = r });
+    await p.route(/\/api\/lab\/board\?sport=/, async r => { await hold; r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(new URL(r.request().url()).searchParams.get('sport') === 'nba' ? ROWS.slice(0, 4) : [])) }) });
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.flHub?.show); await p.evaluate(() => { window.flPages?.hide?.(); window.flHub.show() });
+    await p.waitForSelector('.hm-bp', { timeout: 3000 });
+    const r = await p.evaluate(() => ({ skl: document.querySelectorAll('.hm-bp-skl').length, n: document.querySelectorAll('.hm-play').length, stamp: document.querySelector('.hm-pl .hm-stamp')?.textContent || '' }));
+    assert.equal(r.skl, 0); assert.equal(r.n, 5); assert.match(r.stamp, /Last updated .*Checking for newer lines/); assert.doesNotMatch(r.stamp, /slow/);
+    held(); await p.waitForFunction(() => document.querySelectorAll('.hm-play').length === 4, null, { timeout: 8000 });
+    assert.equal(await p.locator('.hm-pl .hm-stamp').count(), 0, 'the note goes once the fresh reading is in');
+    await p.context().close();
+  });
+
   await done(B);
 })();
