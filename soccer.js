@@ -898,7 +898,7 @@ function statsPane(e, s, lite){
   const H = get('home'), A = get('away');
   if (!Object.keys(H).length || (e.state==='pre')) return `<div class="note">${e.state==='pre' ? 'Live team stats appear here from kick-off.' : 'No team stats published for this match.'}</div>${e.state==='pre'?preview(e,s):''}`;
   const ph = parseFloat(H.possessionPct)||0, pa = parseFloat(A.possessionPct)||0;
-  const crest = k => e[k].logo ? `<img src="${esc(e[k].logo)}" alt="" loading="lazy">` : '';
+  const crest = k => e[k].logo ? `<img src="${esc(e[k].logo)}" alt="" data-name="${esc(e[k].name || '')}" loading="lazy">` : '';   // the name, so a crest that will not load shows the team's initials, not the first digit of its share
   const C = 2 * Math.PI * 52, arc = ph / Math.max(1, ph + pa) * C;
   let html = `<div class="sx">`;
   if (ph || pa) html += `<div class="sx-poss${pa > ph ? ' lead-a' : ''}" role="img" aria-label="${esc(`Possession: ${e.home.name} ${ph} percent, ${e.away.name} ${pa} percent`)}">
@@ -941,16 +941,16 @@ function flowPane(e, s){
   const max = Math.max(1, ...hs.map(x=>x[1]), ...as.map(x=>x[1]));
   const sy = v => v / max * (mid - 14);
   const path = (arr, dir) => `M0 ${mid} ` + arr.map(([m,v]) => `L${sx(m).toFixed(1)} ${(mid - dir*sy(v)).toFixed(1)}`).join(' ') + ` L${Wd} ${mid}Z`;
-  let ticks = ''; for (let m=0; m<=maxM; m+=15) ticks += `<line x1="${sx(m)}" x2="${sx(m)}" y1="6" y2="${Hh-6}" stroke="var(--line)" stroke-width="1"/><text x="${sx(m)}" y="${Hh+14}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${m}'</text>`;
+  let ticks = ''; for (let m=0; m<=maxM; m+=15) ticks += `<line x1="${sx(m)}" x2="${sx(m)}" y1="6" y2="${Hh-6}" stroke="var(--line)" stroke-width="1"/><text x="${sx(m)}" y="${Hh+14}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${m}'</text>`;
   const goals = (s.keyEvents||[]).filter(k=>k.scoringPlay).map(k => { const side = teamSide(k.team); const x = sx((k.clock?.value||0)/60); const y = side==='home' ? 10 : Hh-10;
     return `<g><line x1="${x}" x2="${x}" y1="${mid}" y2="${y}" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 2"/><circle cx="${x}" cy="${y}" r="7" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="var(--fg)"/></g>` }).join('');
-  const now = e.state === 'in' ? (()=>{ const m = parseInt(e.clock)||0; const x = sx(m); return `<line x1="${x}" x2="${x}" y1="0" y2="${Hh}" stroke="var(--live)" stroke-width="1.5"/><text x="${x+4}" y="12" font-size="10" fill="var(--live)" font-family="Sofia Sans,sans-serif">NOW</text>` })() : '';
+  const now = e.state === 'in' ? (()=>{ const m = parseInt(e.clock)||0; const x = sx(m); return `<line x1="${x}" x2="${x}" y1="0" y2="${Hh}" stroke="var(--live)" stroke-width="1.5"/><text x="${x+4}" y="12" font-size="12" fill="var(--live)" font-family="Sofia Sans,sans-serif">NOW</text>` })() : '';
   const ht = `<line x1="${sx(45)}" x2="${sx(45)}" y1="0" y2="${Hh}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>`;
   return `<div class="flow"><h5>Attacking pressure · shots, corners and goals</h5>
     <svg viewBox="0 -4 ${Wd} ${Hh+24}" role="img" aria-label="Momentum chart">${ticks}${ht}
       <path d="${path(hs,1)}" style="fill:var(--cmp-h,${e.hc})" fill-opacity=".75"/><path d="${path(as,-1)}" style="fill:var(--cmp-a,${e.ac})" fill-opacity=".75"/>
       <line x1="0" x2="${Wd}" y1="${mid}" y2="${mid}" stroke="var(--fg)" stroke-opacity=".4"/>
-      <text x="6" y="22" font-size="11" font-weight="600" fill="var(--fg)">${esc(e.home.name)}</text><text x="6" y="${Hh-10}" font-size="11" font-weight="600" fill="var(--fg)">${esc(e.away.name)}</text>
+      <text x="6" y="22" font-size="12" font-weight="600" fill="var(--fg)">${esc(e.home.name)}</text><text x="6" y="${Hh-10}" font-size="12" font-weight="600" fill="var(--fg)">${esc(e.away.name)}</text>
       ${goals}${now}</svg></div>` + keyEventsList(e, s);
 }
 function icon(t){
@@ -1432,15 +1432,15 @@ function valueChart(hist, col){
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
   const area = `${line} L${x(t1)} ${H - pb} L${x(t0)} ${H - pb}Z`;
   const step = vmax > 1e8 ? 5e7 : vmax > 4e7 ? 2e7 : vmax > 1e7 ? 5e6 : vmax > 2e6 ? 1e6 : 2.5e5;
-  let grid = ''; for (let v = 0; v <= vmax; v += step) grid += `<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+3.5}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${eur(v)}</text>`;
+  let grid = ''; for (let v = 0; v <= vmax; v += step) grid += `<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+3.5}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${eur(v)}</text>`;
   const y0 = new Date(t0).getFullYear(), y1 = new Date(t1).getFullYear(); let years = '';
-  for (let yr = y0 + 1; yr <= y1; yr++) { const tx = x(+new Date(yr, 0, 1)); years += `<text x="${tx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${yr}</text>` }
+  for (let yr = y0 + 1; yr <= y1; yr++) { const tx = x(+new Date(yr, 0, 1)); years += `<text x="${tx}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${yr}</text>` }
   const peak = pts.reduce((a, b) => b.v > a.v ? b : a), last = pts[pts.length - 1];
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Market value history, from ${eur(pts[0].v)} to ${eur(last.v)}, peak ${eur(peak.v)}">${grid}${years}
     <path d="${area}" fill="${col}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
     ${pts.map(p => `<circle cx="${x(p.t)}" cy="${y(p.v)}" r="2.6" fill="var(--surface)" stroke="${col}" stroke-width="1.6"><title>${new Date(p.t).toLocaleDateString([], {month:'short', year:'numeric'})}: ${eur(p.v)}</title></circle>`).join('')}
     <circle cx="${x(last.t)}" cy="${y(last.v)}" r="5" fill="${col}" stroke="var(--surface)" stroke-width="2"/>
-    <text x="${Math.min(x(peak.t), W - 60)}" y="${y(peak.v) - 7}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--fg)">Peak ${eur(peak.v)}</text></svg>`;
+    <text x="${Math.min(x(peak.t), W - 60)}" y="${y(peak.v) - 7}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">Peak ${eur(peak.v)}</text></svg>`;
 }
 
 /* following + display settings */

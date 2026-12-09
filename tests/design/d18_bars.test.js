@@ -103,18 +103,18 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
   });
   // the 6:55 AM queue (Dec 9): zero games are a grey stub with a "0" by default, one compact size, tooltips never stay
   // behind, and the cached-first loader draws the kept copy at once
-  await t('zeros: every 0 is a grey 4 px stub at every size, with a "0" over it on full and card charts (not on row-size ones); the compact chart is 140 x 40 with no pill or labels', async () => {
+  await t('zeros: every 0 is a 4 px stub in the pick\'s colour at every size (msg-20; zeros: grey keeps grey), with a "0" over it on full and card charts (not on row-size ones); the compact chart is 140 x 40 with no pill or labels', async () => {
     const p = await open(B, 1440); await p.waitForTimeout(1200);
     const r = await p.evaluate(G0 => { const out = {}; for (const [k, html] of Object.entries({
       full: flKit.bars({ games: G0, line: .5, side: 'under', stat: 'Goals', size: 'full', switch: false, w: 600 }),
       card: flKit.spark({ games: G0, line: .5, side: 'under' }), compact: flKit.compact({ games: G0, line: .5, side: 'over' }),
-      result: flKit.bars({ games: G0, line: .5, side: 'under', size: 'card', zeros: 'result' }) })) {
+      grey: flKit.bars({ games: G0, line: .5, side: 'under', size: 'card', zeros: 'grey' }) })) {
       const el = document.createElement('div'); el.innerHTML = html; document.body.appendChild(el); const s = el.querySelector('svg');
       const z = [...s.querySelectorAll('.bar.z')]; out[k] = { z: z.length, grey: z.filter(b => !b.getAttribute('fill')).length, h: z.map(b => Math.round(b.getBBox().height)), labels: [...s.querySelectorAll('text.z0, text.vl')].filter(x => x.textContent === '0').length,
         w: s.getAttribute('width'), hgt: s.getAttribute('height'), pill: !!s.querySelector('.lnbg'), vals: s.querySelectorAll('text.vl:not(.z0)').length, ln: !!s.querySelector('.ln') }; el.remove() } return out }, G([0, 1, 0, 0, 2, 0, 0, 1, 0, 0]));
-    for (const k of ['full', 'card', 'compact']) { assert.strictEqual(r[k].z, 7, k); assert.strictEqual(r[k].grey, 7, k + ' stubs are grey'); assert.ok(r[k].h.every(h => h === 4), k + ' 4 px: ' + r[k].h) }
+    for (const k of ['full', 'card', 'compact']) { assert.strictEqual(r[k].z, 7, k); assert.strictEqual(r[k].grey, 0, k + ' stubs wear the result colour'); assert.ok(r[k].h.every(h => h === 4), k + ' 4 px: ' + r[k].h) }
     assert.strictEqual(r.full.labels, 7, 'a "0" over each at full size'); assert.strictEqual(r.card.labels, 0, 'row size: no labels'); assert.strictEqual(r.compact.labels, 0, 'compact: no labels')
-    assert.strictEqual(r.result.grey, 0, "zeros: 'result' colours the stubs");
+    assert.strictEqual(r.grey.grey, 7, "zeros: 'grey' keeps grey stubs");
     assert.deepStrictEqual([r.compact.w, r.compact.hgt, r.compact.pill, r.compact.vals, r.compact.ln], ['140', '40', false, 0, true]);
     await p.context().close();
   });

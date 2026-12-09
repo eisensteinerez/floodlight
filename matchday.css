@@ -19,7 +19,7 @@
 .gc-live{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 9px;border-radius:999px;background:color-mix(in oklab,var(--live) 18%,transparent);color:#FF8A7E;font:700 12px/1 var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap}
 .gc-live i{width:7px;height:7px;border-radius:50%;background:var(--live);box-shadow:0 0 0 0 color-mix(in oklab,var(--live) 70%,transparent);animation:gc-pulse 1.6s ease-out infinite}
 @keyframes gc-pulse{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--live) 70%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
-.gc-st{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:color-mix(in oklab,var(--text) 8%,transparent);color:var(--text-2);font:650 11px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.gc-st{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:color-mix(in oklab,var(--text) 8%,transparent);color:var(--text-2);font:650 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .gc-lg{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gc-lg img,.gc-lg .fl-mono{width:16px;height:16px;object-fit:contain;flex:none}
 .gc-tv{margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-width:0;color:var(--muted);white-space:nowrap}
@@ -56,14 +56,14 @@ a.gc-pick:hover{background:var(--surface-2)}
 a.gc-pick:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:-3px;border-radius:0 0 19px 19px}
 .gc-pk{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 150px}
 .gc-pk b{font:650 14px/1.2 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gc-tag,.md-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font:700 11px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none}
+.gc-tag,.md-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font:700 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none}
 :is(.gc-tag,.md-tag).hi{background:var(--accent);color:var(--on-accent,#0A0B0D)}
 :is(.gc-tag,.md-tag).mid{background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 45%,transparent)}
 :is(.gc-tag,.md-tag).lo{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--border-2)}
 :is(.gc-tag,.md-tag).hit{background:var(--k-hit-bg);color:var(--k-hit-ink)}
 :is(.gc-tag,.md-tag).miss{background:var(--k-miss-bg);color:var(--k-miss-ink)}
 .gc-mm,.md-mm{display:grid;gap:5px;flex:1 1 190px;min-width:0}
-.gc-bar,.md-bar{display:grid;grid-template-columns:50px minmax(0,1fr) 38px;align-items:center;gap:8px;font:600 11px/1 var(--font-body);color:var(--muted)}
+.gc-bar,.md-bar{display:grid;grid-template-columns:50px minmax(0,1fr) 38px;align-items:center;gap:8px;font:600 12px/1 var(--font-body);color:var(--muted)}
 :is(.gc-bar,.md-bar) em{font-style:normal;letter-spacing:.06em;text-transform:uppercase}
 /* Floodlight against the market uses the shared chart tokens, the ones flKit.mvm draws with (themes.css .kit-mvm):
    the accent fill for Floodlight, neutral grey for the market, on the sunken track. Never a team colour. */
@@ -92,7 +92,7 @@ a.gc-pick:focus-visible{outline:2px solid var(--focus,var(--accent));outline-off
 .shell.md-soccer #list > .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px 0 0;padding:2px 0}
 .shell.md-soccer #list > .chips::-webkit-scrollbar{display:none}
 .shell.md-soccer #list > .chips.mk-hide{display:none}
-html:root[data-theme] .shell.md-soccer .chips .chip{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:40px;padding:0 14px 0 10px;border-radius:999px;font:600 13.5px/1 var(--font-body);white-space:nowrap}
+html:root[data-theme] .shell.md-soccer .chips .chip{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:40px;padding:0 14px 0 10px;border-radius:999px;font:600 14px/1 var(--font-body);white-space:nowrap}
 html:root[data-theme] .shell.md-soccer .chips .chip:first-child{padding-left:14px}
 html:root[data-theme] .shell.md-soccer .chips .chip.chip-x{display:none}
 html:root[data-theme] .shell.md-soccer .chips.show-more .chip.chip-x{display:inline-flex}
@@ -133,7 +133,7 @@ html:root[data-theme] .card.md-lg{padding:0;overflow:hidden;margin-top:16px}
 .md-row:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:-2px}
 .md-when{display:grid;justify-items:start;gap:4px;font-variant-numeric:tabular-nums}
 .md-when b{font:700 15px/1 var(--font-body)}
-.md-when small{font:600 11px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.md-when small{font:600 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .md-when .md-min{color:#FF8A7E}
 .md-row.is-live .md-when small{color:#FF8A7E}
 .md-when .md-ft{color:var(--muted);font-weight:650;font-size:13px}
@@ -163,8 +163,8 @@ html:root[data-theme="floodlight"] .shell.md-soccer .ftr{border-radius:20px;back
 
 /* ---------- win, draw, loss chips ---------- */
 .md-wdl{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:center}
-.md-wdl i,.md-fm i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font:700 11px/1 var(--font-body);font-style:normal;background:color-mix(in oklab,var(--text) 10%,transparent);color:var(--text-2)}
-.md-wdl.sm i{width:18px;height:18px;border-radius:5px;font-size:10px}
+.md-wdl i,.md-fm i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font:700 12px/1 var(--font-body);font-style:normal;background:color-mix(in oklab,var(--text) 10%,transparent);color:var(--text-2)}
+.md-wdl.sm i{width:18px;height:18px;border-radius:5px;font-size:12px}
 :is(.md-wdl,.md-fm) i.r-W{background:var(--k-hit-bg);color:var(--k-hit-ink)}
 :is(.md-wdl,.md-fm) i.r-L{background:var(--k-miss-bg);color:var(--k-miss-ink)}
 
@@ -288,12 +288,12 @@ html:root[data-theme] #sheet .mc-go:hover{color:var(--text);background:var(--sur
 .md-fm li{display:grid;justify-items:center;gap:4px;min-width:0}
 .md-fm i{width:100%;max-width:44px;height:24px}
 .md-fm b{font:650 12px/1 var(--font-body);color:var(--text);font-variant-numeric:tabular-nums}
-.md-fm small{font:500 11px/1 var(--font-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.md-fm small{font:500 12px/1 var(--font-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media (max-width:520px){.md-fm-r{grid-template-columns:minmax(0,1fr)}}
 /* the table snippet */
 .md-tw{overflow-x:auto}
 .md-tb{width:100%;border-collapse:collapse;font:500 14px/1.2 var(--font-body);color:var(--text)}
-html:root[data-theme] .md-tb thead th{padding:0 8px 10px;text-align:left;font:650 11px/1 var(--font-body)!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--muted);border:0;background:transparent}
+html:root[data-theme] .md-tb thead th{padding:0 8px 10px;text-align:left;font:650 12px/1 var(--font-body)!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--muted);border:0;background:transparent}
 .md-tb :is(td,th).n{text-align:right;width:36px}.md-tb thead th.n{text-align:right}
 .md-tb tbody :is(td,th){padding:9px 8px;border-top:1px solid var(--border);font-weight:500;text-align:left;background:transparent}
 .md-tb tbody th{display:flex;align-items:center;gap:10px;min-width:0}
@@ -312,18 +312,18 @@ html:root .toasts{top:calc(var(--top-h,70px) + 12px);z-index:60}
 /* a crest or a face that will not load: initials in the same space (soccer.js swaps them in) */
 .md-sb-crest.crest-ini{inline-size:96px;block-size:96px;border:0;display:grid;place-items:center;border-radius:50%;background:color-mix(in oklab,var(--text) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--text) 16%,transparent);font:800 30px/1 var(--font-body);color:var(--text);filter:none}
 :is(.md-km-i,.md-pf) .ini{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:color-mix(in oklab,var(--text) 10%,transparent);font:700 12px/1 var(--font-body);color:var(--text-2)}
-:is(.md-crest,.md-mini-t img).crest-ini,.md-tb .crest-ini,.md-lg-h .crest-ini,.chips .crest-ini{display:inline-grid;place-items:center;inline-size:22px;block-size:22px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);font:700 9px/1 var(--font-body);color:var(--text-2);flex:none}
+:is(.md-crest,.md-mini-t img).crest-ini,.md-tb .crest-ini,.md-lg-h .crest-ini,.chips .crest-ini{display:inline-grid;place-items:center;inline-size:22px;block-size:22px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);font:700 12px/1 var(--font-body);color:var(--text-2);flex:none}
 @media (max-width:820px){
   .md-nf{display:none}.md-ns{display:inline}
   .md-sb-crest.crest-ini{font-size:20px;inline-size:64px;block-size:64px}
-  #sheet .md-hero .md-wdl{flex-wrap:nowrap;gap:3px}#sheet .md-hero .md-wdl i{width:18px;height:18px;border-radius:5px;font-size:10px}
+  #sheet .md-hero .md-wdl{flex-wrap:nowrap;gap:3px}#sheet .md-hero .md-wdl i{width:18px;height:18px;border-radius:5px;font-size:12px}
 }
 html:root[data-theme] #sheet .mc-c :is(.sx-poss,.sx-key){background:var(--surface-2);border:1px solid var(--border);box-shadow:none}
 html:root[data-theme] #sheet .mc-c .h2h-list .h2h-r:last-child{border-bottom:0}
 .md-sb-t .fl-mono{width:96px!important;height:96px!important;font-size:30px!important;background:color-mix(in oklab,var(--text) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--text) 16%,transparent);color:var(--text)}
 @media (max-width:820px){.md-sb-t .fl-mono{width:64px!important;height:64px!important;font-size:20px!important}}
 html:root[data-theme] #sheet .mc-c .sx-kn b{font-size:clamp(22px,6.4vw,34px)}
-html:root[data-theme] #sheet .mc-c .sx-poss :is(.crest-ini,.fl-mono){inline-size:28px;block-size:28px;width:28px;height:28px;font-size:10px;overflow:hidden}
+html:root[data-theme] #sheet .mc-c .sx-poss :is(.crest-ini,.fl-mono){inline-size:28px;block-size:28px;width:28px;height:28px;font-size:12px;overflow:hidden}
 /* the day's lead match: one wide card above the feed */
 .md-lead{display:grid;gap:10px;margin:0 0 28px}
 .md-lead .md-why{margin:0;font:500 13px/1.4 var(--font-body);color:var(--muted)}
@@ -337,7 +337,7 @@ html:root[data-theme] #sheet .mc-c .sx-poss :is(.crest-ini,.fl-mono){inline-size
 :is(.fl-mono,.crest-ini).gc-logo{width:60px;height:60px;inline-size:60px;block-size:60px;border:0;font-weight:800;font-size:22px;background:color-mix(in oklab,var(--text) 10%,transparent);color:var(--text)}
 @media (min-width:821px){.gc.gc-lead :is(.fl-mono,.crest-ini).gc-logo{width:96px;height:96px;inline-size:96px;block-size:96px;font-size:30px}}
 @media (max-width:820px){:is(.fl-mono,.crest-ini).gc-logo{width:48px;height:48px;inline-size:48px;block-size:48px;font-size:18px}}
-html:root[data-theme] .shell.md-soccer .chips .chip b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;font:700 11px/1 var(--font-body);font-variant-numeric:tabular-nums}
+html:root[data-theme] .shell.md-soccer .chips .chip b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;font:700 12px/1 var(--font-body);font-variant-numeric:tabular-nums}
 .gc-sc.long{font-size:44px;gap:6px;letter-spacing:-.05em}
 @media (max-width:820px){.gc-sc.long{font-size:32px;gap:4px}.gc-main:has(.gc-sc.long){gap:6px}.gc-main:has(.gc-sc.long) .gc-n{font-size:13.5px}}
 /* a grid of game cards: two wide columns rather than three or four narrow ones */
@@ -363,7 +363,7 @@ html:root[data-theme] .gx-head .gx-lines{margin-inline:auto}
 html:root[data-theme] .gx-head .gc-pick{border:1px solid var(--border);border-radius:14px;background:color-mix(in oklab,var(--surface) 70%,transparent);max-width:720px;width:100%;margin-inline:auto;box-sizing:border-box}
 html:root[data-theme] .gx-sheet .gx-nav a{transition:color var(--t-fast,.15s),border-color var(--t-fast,.15s)}
 html:root[data-theme] .gx-tight .gx-head .gx-crest:not(.sm){width:32px;height:32px}
-html:root[data-theme] .gx-tight .gx-head .gx-crest .fl-mono{font-size:11px!important}
+html:root[data-theme] .gx-tight .gx-head .gx-crest .fl-mono{font-size:12px!important}
 html:root[data-theme] .gx-tight .gx-head .gx-team{flex-direction:row;font-size:16px;gap:10px}
 html:root[data-theme] .gx-tight .gx-head .gx-team:last-child{flex-direction:row-reverse}
 html:root[data-theme] .gx-tight .gx-head :is(.gx-sc,.gx-vs){font-size:clamp(26px,3.4vw,36px)}
@@ -376,8 +376,8 @@ html:root[data-theme] .gx-tight .gx-head :is(.gc-pick,.gx-now){display:none}
   html:root[data-theme] .gx-head .gx-title{gap:8px}
 }
 @media (prefers-reduced-motion:reduce){html:root[data-theme] .gx-head .gx-mid > small.on::before{animation:none}}
-.gx-crest.sm .fl-mono{width:100%;height:100%;font-size:9px}
-html:root[data-theme] .gc .gc-st{text-transform:uppercase!important;letter-spacing:.06em!important;font-size:11px}
+.gx-crest.sm .fl-mono{width:100%;height:100%;font-size:12px}
+html:root[data-theme] .gc .gc-st{text-transform:uppercase!important;letter-spacing:.06em!important;font-size:12px}
 .gx-crest .fl-mono[data-ini]::before{content:attr(data-ini)}
 
 /* ---------- a game page in football, basketball, hockey and baseball (the sport's own sheet) ----------
@@ -447,13 +447,14 @@ html:root[data-theme="stadium-gold"] .gc .gc-sliver .b{background:color-mix(in o
 }
 /* form: goals a game on the shared bar chart (flKit.bars), under the W/D/L run */
 .md-fm-g{grid-column:1/-1;display:grid;gap:6px;justify-items:start;margin-top:2px}
-.md-fm-g small{font:600 11.5px/1 var(--font-body);color:var(--muted)}
+.md-fm-g small{font:600 12px/1 var(--font-body);color:var(--muted)}
 .pm-chart{margin:0 0 18px}
 /* ---------- Stadium Gold: one dark card for every game (live review, Dec 9) ----------
    A different team-colour wash on every tile read as a patchwork. Here each card is the same dark panel; the two
-   teams' colours are a thin rule down their own edge, and the crest (or its monogram) carries the rest. The small
+   teams' colours are a short thin tick at the top of their own edge (2 x 22 px; it was a full-height bar, which read as
+   red and blue borders), and the crest (or its monogram) carries the rest. The small
    print (record, countdown, the line under the score) is 12 px or more in the theme's second ink. */
-html:root[data-theme="stadium-gold"] :is(.gc,.gc.is-final){background:linear-gradient(var(--gc-a),var(--gc-a)) left/3px 100% no-repeat,linear-gradient(var(--gc-b),var(--gc-b)) right/3px 100% no-repeat,var(--panel,var(--surface))}
+html:root[data-theme="stadium-gold"] :is(.gc,.gc.is-final){background:linear-gradient(var(--gc-a),var(--gc-a)) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--gc-b),var(--gc-b)) right 0 top 18px/2px 22px no-repeat,var(--panel,var(--surface))}
 html:root[data-theme="stadium-gold"] .gc :is(.gc-rec,.gc-mid small,.gc-top){font-size:13px;color:var(--text-2)}
 html:root[data-theme="stadium-gold"] .gc .gc-mid.pre small.num{color:var(--accent)}
 html:root[data-theme="stadium-gold"] .gc .gc-x{font-size:13px;color:var(--text-2)}
@@ -470,7 +471,7 @@ html:root[data-theme="stadium-gold"] .gc :is(.fl-mono,.crest-ini).gc-logo{backgr
 html:root[data-theme="stadium-gold"] #sheet .hero.md-hero,
 html:root[data-theme="stadium-gold"] #sheet .hero:has(> .board):not(.md-hero),
 html:root[data-theme="stadium-gold"] .gx-head{
-  background:linear-gradient(var(--sg-a),var(--sg-a)) left/3px 100% no-repeat,linear-gradient(var(--sg-b),var(--sg-b)) right/3px 100% no-repeat,var(--panel,var(--surface));
+  background:linear-gradient(var(--sg-a),var(--sg-a)) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--sg-b),var(--sg-b)) right 0 top 18px/2px 22px no-repeat,var(--panel,var(--surface));
   box-shadow:inset 0 1px 0 rgba(255,236,190,.07),inset 0 -1px 0 var(--border)}
 html:root[data-theme="stadium-gold"] #sheet .hero.md-hero{--sg-a:var(--gc-a);--sg-b:var(--gc-b)}
 html:root[data-theme="stadium-gold"] #sheet .hero:has(> .board):not(.md-hero){--sg-a:var(--ha,var(--border-2));--sg-b:var(--hb,var(--border-2))}
