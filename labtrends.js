@@ -42,6 +42,13 @@
   const V = { sport: store.get('fl.ltSport', 'nba'), host: null, page: null, api: null, t0: 0, slowT: 0 };
   // the pages' own row of links, only while the Lab's own navigation (labpage.js) isn't on this build
   const ltNav = (page, sp) => `<nav class="lt-nav" aria-label="Lab research pages">${PAGES.map(([k, l, i]) => `<a class="lt-navi" href="#/lab/${k}${k === page ? '' : `?sport=${sp}`}"${k === page ? ' aria-current="page"' : ''}>${ic(i, 16)}${l}</a>`).join('')}</nav>`;
+  /* a sport with no open lines today: its chip stays (its last slate can still be studied) but is greyed and says why.
+     Only once the market feed has answered, so nothing greys while it loads. */
+  function zeroes(html, attr) { const c = openCounts(); if (!Object.keys(c).length) return html;
+    return SPORTS.reduce((h, [k]) => c[k] ? h : h.replace(`data-${attr}="${k}"`, `data-${attr}="${k}" data-zero="" title="No ${esc(SPN(k))} lines logged yet today"`), html) }
+  // the one line a page shows when its sport has nothing to count today, with the busiest sport one tap away
+  function noLines(what) { const c = openCounts(), best = Object.entries(c).filter(([k, n]) => n && k !== V.sport && SPORT_OK.has(k)).sort((a, b) => b[1] - a[1])[0];
+    return `<div class="kit-state is-empty lt-none lt-nolines" role="status"><p><b>No ${esc(SPN(V.sport))} lines logged yet today.</b> ${what}${best ? '' : ' No other sport has lines logged yet either. Lines usually appear the morning of game day.'}</p>${best ? `<button type="button" class="bt sm" data-ltsport="${best[0]}">Show ${esc(SPN(best[0]))} · ${best[1]} ${best[1] === 1 ? 'line' : 'lines'}</button>` : ''}</div>` }
   // the header and the sport pills: Lab Core's shared ones (flLabUI, labhub.js) when they are on the page, else this page's own
   const UI = () => window.flLabUI;
   function frame(page, inner, m) {
@@ -50,8 +57,8 @@
       : `<header class="pg-head lt-head"><div><p class="lb lt-eyebrow">The Lab</p><div class="lt-h1"><h1 class="pg-title" id="ltH" tabindex="-1">${esc(title)}</h1>${w.btn}${w.panel}</div>
         <p class="pg-sub">${SUBS[page]}</p></div>
         <div class="pg-acts"><button type="button" class="bt ghost sm" data-lt="copy">${ic('share', 16)}Copy link</button></div></header>`;
-    const pills = UI()?.sport?.html ? `<div class="lt-sports">${UI().sport.html({ value: sp, sports: SPORTS.map(s => s[0]), label: 'Sport' })}</div>`
-      : `<div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>`;
+    const pills = UI()?.sport?.html ? `<div class="lt-sports">${zeroes(UI().sport.html({ value: sp, sports: SPORTS.map(s => s[0]), label: 'Sport' }), 'labsport')}</div>`
+      : zeroes(`<div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>`, 'ltsport');
     return `${head}
       ${window.flLabSub?.standIn ? ltNav(page, sp) : ''}
       ${pills}
@@ -65,8 +72,11 @@
   const SPN = k => SPORTS.find(s => s[0] === k)?.[1] || String(k || '').toUpperCase();
   const openCounts = () => { const c = {}; for (const m of window.flMarkets?.open?.() || []) if (SPORT_OK.has(m.sport)) c[m.sport] = (c[m.sport] || 0) + 1; return c };
   function chooseSport() {
+    // the counts come from the verified market feed: until it has answered once, ask for it, then choose again (or just redraw the counts)
+    if (UI()?.sport?.pick && !Object.keys(openCounts()).length && !V.askedMk && window.flMarkets?.list) { V.askedMk = true; window.flMarkets.list({}).then(() => { if (!V.explicit && chooseSport()) redraw(false); else if (V.host?.isConnected) redraw() }, () => {}) }
     if (V.explicit) return false;
-    if (UI()?.sport?.pick) { const r = UI().sport.pick({ single: true, sports: SPORTS.map(s => s[0]) }) || {}; V.auto = r.switched && r.note ? { note: r.note } : null;
+    if (UI()?.sport?.pick) {
+      const r = UI().sport.pick({ single: true, sports: SPORTS.map(s => s[0]) }) || {}; V.auto = r.switched && r.note ? { note: r.note } : null;
       if (!r.sport || !SPORT_OK.has(r.sport) || r.sport === V.sport) return false; V.sport = r.sport; V.t0 = 0; return true }
     const c = openCounts(), hub = store.get('fl.labSport', 'all'), prefs = [hub !== 'all' ? hub : null, store.get('fl.ltSport', null)].filter(s => s && SPORT_OK.has(s));
     if (!Object.keys(c).length) { if (prefs[0] && prefs[0] !== V.sport) { V.sport = prefs[0]; return true } if (!V.askedMk && window.flMarkets?.list) { V.askedMk = true; window.flMarkets.list({}).then(() => { if (chooseSport()) redraw(false) }, () => {}) } return false }
@@ -160,7 +170,7 @@
     const startHtml = starters.length ? `<section class="lt-start" aria-labelledby="ltSh"><h2 class="lb" id="ltSh">Starter trends</h2><div class="lt-chips">${starters.map(([l, sq], i) => `<button type="button" class="cx sm" data-ltstart="${i}">${esc(l)}</button>`).join('')}</div></section>` : '';
     let res = '';
     if (!m) res = waiting(st, 'today’s trends');
-    else if (!stats.length) res = empty('No lines posted for this sport right now', 'Trends need a line to measure against. Lines usually appear the morning of game day.');
+    else if (!stats.length) res = noLines('Trends are measured against a posted line, so there is nothing to show here yet.');
     else {
       const out = T().sortRows(T().find(m, q), q.sort || 'rate'), shown = out.slice(0, TR.shown), sname = statName(m, q.stat);
       const sorts = [['rate', 'Hit rate'], ['n', 'Sample'], ['edge', 'Edge']], by = q.sort || 'rate';
@@ -199,7 +209,7 @@
       ${groups.length > 1 ? sel('who', 'Position', [['all', 'Every position'], ...groups.map(g => [g[0], g[1]])], SK.who).replace('data-tq', 'data-skq') : ''}</div></section>`;
     let res = '';
     if (!m) res = waiting(st, 'today’s streaks');
-    else if (!stats.length) res = empty('No lines posted for this sport right now', 'A streak is counted against tonight’s line, so it needs one. Lines usually appear the morning of game day.');
+    else if (!stats.length) res = noLines('A streak is counted against tonight’s line, so there is nothing to count yet.');
     else {
       const out = T().streaks(m, SK), shown = out.slice(0, SK.shown);
       res = `<div class="lt-rh"><h2 class="lt-count" id="ltRc">${out.length ? `${out.length} active ${out.length === 1 ? 'streak' : 'streaks'}` : 'No streaks that long'}</h2><p class="kit-meta">of ${SK.min}+ games in a row against the line ${esc(night(m))} · longest first · bars show the last 12 games, the run in full colour</p></div>`
@@ -247,7 +257,8 @@
     </div></section>`;
     let res = '';
     if (!m) res = waiting(st, 'the matchups');
-    else if (!cols.length || !m.players.length) res = empty(`No ${SPN(V.sport)} game logs to rank yet`, 'Matchups are counted from the recent games of players with lines today, and none are posted for this sport yet. Pick another sport above, or check back once lines are up.');
+    else if (!m.players.length) res = noLines('Matchups are counted from the recent games of players with lines today, so there is nothing to rank yet.');
+    else if (!cols.length) res = empty(`No ${SPN(V.sport)} game logs to rank yet`, 'Pick another sport above, or check back once lines are up.');
     else {
       const last = MU.win === 'season' ? 0 : 10, d = window.flMatchups.table(V.sport, MU.stat, { last }), name = statName(m, MU.stat), lower = name.toLowerCase();
       const label = k => k === '*' ? 'All positions' : gl.find(g => g[0] === k)?.[1] || k;
@@ -380,7 +391,7 @@
       <p class="kit-meta" id="ltSlSrc">${SL.line !== '' ? `Your line. <button type="button" class="lk" data-lt="sl-line">Back to ${ol ? 'the posted line' : 'the default'}</button>` : `Line: ${esc(lineSrc)}.`}</p></section>`;
     let res = '';
     if (!m) res = waiting(st, 'the splits');
-    else if (!p) res = empty('No players to split yet', 'Splits cover the players with lines today, or the last slate. None are on record for this sport yet.');
+    else if (!p) res = noLines('Splits cover the players with lines today or the last slate, and none are on record for this sport yet.');
     else if (!gs.length) res = empty(`No ${statName(m, SL.stat).toLowerCase()} on record for ${p.name}`, 'Pick another stat.');
     else {
       const name = statName(m, SL.stat), word = SL.side === 'under' ? 'Under' : 'Over', l10 = T().record(gs.slice(0, 10), line, SL.side);

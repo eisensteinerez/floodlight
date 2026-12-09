@@ -5698,3 +5698,8 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
   .ld-pch .ld-key{margin-top:3px}
   .ld-pca{flex-wrap:wrap;row-gap:4px}
 }
+
+/* Lab Trends v5: a sport with no lines today stays pickable (its last slate) but reads as empty */
+.lt-sports [data-zero]:not([aria-checked="true"]){background:transparent;border-style:dashed;color:var(--k-ink-2)}
+.lt-sports [data-zero]:not([aria-checked="true"]) svg{opacity:.7}
+.lt-nolines .bt{justify-self:start}
