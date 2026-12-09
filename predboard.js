@@ -142,7 +142,7 @@
   function html() {
     const p = P(), xs = all(), wait = !p.matches && (p.loading || p.pending?.has?.('fc'));
     if (!p.matches || (!xs.length && wait)) {
-      if ((wait || !p.at) && window.flSkel?.within?.('pred:games', draw) !== false) return `<div class="gb-skel" aria-busy="true"><p class="sr-only" role="status">Loading today’s games…</p>${'<i class="skl gb-skr"></i>'.repeat(5)}</div>`;
+      if ((wait || !p.at) && window.flSkel?.within?.('pred:games', draw) !== false) return `<div class="gb-skel" aria-busy="true"><p class="sr-only" role="status">Loading today’s games…</p><i class="skl gb-sk-bar"></i><i class="skl gb-sk-sp"></i><i class="skl gb-sk-sum"></i><i class="skl gb-sk-h"></i>${'<i class="skl gb-skr"></i>'.repeat(6)}</div>`;   // the board's own shape, so nothing jumps when it fills (CLS)
       if (p.fcError) return window.flKit?.state ? flKit.state({ kind: 'error', title: 'The forecasts didn’t load', body: 'Our server didn’t answer in time. Nothing is lost: every forecast is kept on the server.', action: { label: 'Try again', attrs: 'data-pd="reload"' } }) : '';
       return window.flKit?.state ? flKit.state({ kind: 'slow', title: 'The forecasts are taking longer than usual', body: 'You can keep waiting or ask again.', action: { label: 'Try again', attrs: 'data-pd="reload"' } }) : '';
     }
@@ -156,7 +156,7 @@
       : G.map(g => `<section class="gb-grp" aria-labelledby="gb-g-${g.sp}"><h2 class="gb-gh" id="gb-g-${g.sp}">${ic(SPORT_IC[g.sp], 18)}${esc(g.name)}<span class="gb-gn num">${g.n}</span></h2>
           <div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Floodlight v market</span><span>Edge</span><span>Confidence</span><span></span></div>${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h3 class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h3>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
     return `${toolbar(xs)}${note}${L.length ? summary(L) : ''}<div class="gb-groups">${body}</div>
-      <p class="gb-foot lb">Model is our chance for the pick; market is the book’s chance with its margin taken out. Edge is the gap in percentage points. Finished games are graded in the <button type="button" class="lk" data-page="history">track record</button>.</p>`;
+      <p class="gb-foot lb">Floodlight is our chance for the pick, the number we publish and grade; market is the book’s chance with its margin taken out. Edge is the gap in percentage points. Finished games are graded in the <button type="button" class="lk" data-page="history">track record</button>.</p>`;
   }
   function draw() {
     const el = document.getElementById('gbBoard'); if (!el) return;

@@ -4181,8 +4181,11 @@ html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-col
 .gb-row:hover .gb-c-go{color:var(--k-ink)}
 .gb-row.is-post .gb-bf{opacity:.6}
 .gb-foot{margin:0;max-width:72ch}
-.gb-skel{display:flex;flex-direction:column;gap:10px}
-.gb-skr{display:block;height:68px;border-radius:var(--k-r-md)}
+.gb-skel{display:flex;flex-direction:column;gap:20px}
+.gb-skel > i{display:block;border-radius:var(--k-r-md)}
+.gb-sk-bar{height:46px;width:min(100%,720px)}.gb-sk-sp{height:42px;width:min(100%,560px)}.gb-sk-sum{height:84px}.gb-sk-h{height:57px;width:30%}
+.gb-skr{height:78px;margin-top:-12px}
+@media (max-width:760px){.gb-sk-bar{height:146px}.gb-sk-sp{height:50px}.gb-sk-sum{height:180px}.gb-sk-h{height:26px}.gb-skr{height:202px}}
 @media (max-width:1180px){
   .gb-head,.gb-row{grid-template-columns:76px minmax(150px,1fr) minmax(96px,.6fr) minmax(170px,1fr) 60px 92px;column-gap:12px}
   .gb-c-go,.gb-head span:nth-child(7){display:none}
@@ -5386,3 +5389,6 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 .lt-tod-f{display:grid;gap:var(--k-1);align-self:end}
 @media (max-width:900px){.lt-histw{grid-template-columns:1fr;gap:var(--k-3)}.lt-pct{grid-template-columns:auto 1fr;align-items:baseline;column-gap:var(--k-3)}.lt-pct > small{grid-column:1/-1}}
 @media (max-width:640px){.lt-hm .lt-hm-k{width:96px}.lt-tool{padding-top:var(--k-5);margin-top:var(--k-5)}.lt-hm{border-spacing:2px}.lt-hm-c b{font-size:var(--k-fs-sm)}.lt-jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--k-3) * -1);padding-inline:var(--k-3)}.lt-jump .cx{flex:none}.lt-sech .kit-meta{margin-left:0;flex-basis:100%}}
+/* the record card's place is kept from the first paint, so the tabs and the board don't move when it fills (CLS) */
+.pd-rec-slot{min-height:146px;min-width:162px;display:flex;align-items:center}
+.pd-rec-slot:empty{border-radius:var(--k-r-lg);background:var(--k-raised)}
