@@ -67,7 +67,7 @@
   const nameCls = t => { if (!abOf(t)) return ''; const L = Math.max(0, ...String(t.name ?? '').split(/\s+/).map(w => w.length)); return ` has-ab nm-${Math.min(14, Math.max(3, L))}` };
   /* the longest word in a team name, so a theme can size names to fit their column (Stadium Gold does) */
   const nl = n => Math.max(4, ...String(n || '').split(/\s+/).map(w => w.length));
-  const side = (t, extra = '') => `<span class="mx-t${t.lose ? ' lose' : ''}${t.win ? ' win' : ''}">${logo(t, 'mx-logo')}<span class="mx-n${nameCls(t)}" style="--nl:${nl(t.name)}">${t.rank ? `<em class="mx-rk" title="Ranked ${esc(String(t.rank).replace(/^#/, ''))}"><span class="sr-only">ranked </span>#${esc(String(t.rank).replace(/^#/, ''))}</em>` : ''}${nameHtml(t)}</span>${t.record ? `<small class="mx-rec" title="Season record"><span class="sr-only">record </span>${esc(t.record)}</small>` : ''}${extra}</span>`;
+  const side = (t, extra = '') => `<span class="mx-t${t.lose ? ' lose' : ''}${t.win ? ' win' : ''}">${logo({ ...t, onerr: `data-name="${esc(t.name)}"` }, 'mx-logo')}<span class="mx-n${nameCls(t)}" style="--nl:${nl(t.name)}">${t.rank ? `<em class="mx-rk" title="Ranked ${esc(String(t.rank).replace(/^#/, ''))}"><span class="sr-only">ranked </span>#${esc(String(t.rank).replace(/^#/, ''))}</em>` : ''}${nameHtml(t)}</span>${t.record ? `<small class="mx-rec" title="Season record"><span class="sr-only">record </span>${esc(t.record)}</small>` : ''}${extra}</span>`;
 
   /* the standard card: crest and name either side, score or start time in the middle */
   window.flCard = function (o) {
@@ -145,7 +145,7 @@
     m.textContent = w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase();
     img.replaceWith(m);
   };
-  const big = img => img instanceof HTMLImageElement && img.matches('.gc-logo, .md-sb-crest, #sheet .hero > .board .side > img');
+  const big = img => img instanceof HTMLImageElement && img.matches('.gc-logo, .mx-logo, .md-sb-crest, #sheet .hero > .board .side > img');
   document.addEventListener('load', ev => { const img = ev.target; if (big(img) && /^data:image\/svg/.test(img.getAttribute('src') || '')) mono(img) }, true);
   document.addEventListener('error', ev => {
     const img = ev.target; if (!big(img)) return; const src = img.getAttribute('src');
