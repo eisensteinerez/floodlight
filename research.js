@@ -200,7 +200,7 @@ const RS_ALIAS = {
     passesattempted: 'passes', passes: 'passes', shotsassisted: 'chances', keypasses: 'chances', tackles: 'tackles', clearances: 'clear', interceptions: 'int',
     foulscommitted: 'fouls', fouls: 'fouls', crosses: 'crosses', attempteddribbles: 'dribblesA', dribbles: 'dribblesA', goaliesaves: 'saves', saves: 'saves', goalsallowed: 'conceded', offsides: 'offsides' },
   nba: { points: 'pts', pts: 'pts', rebounds: 'reb', reb: 'reb', assists: 'ast', ast: 'ast', ptsrebsasts: 'pra', ptsrebast: 'pra', pra: 'pra', pointsreboundsassists: 'pra',
-    ptsrebs: 'pr', ptsreb: 'pr', pr: 'pr', pointsrebounds: 'pr', ptsasts: 'pa', ptsast: 'pa', pa: 'pa', pointsassists: 'pa', rebsasts: 'ra', rebast: 'ra', ra: 'ra', reboundsassists: 'ra', pointsandrebounds: 'pr', pointsandassists: 'pa', reboundsandassists: 'ra', pointsreboundsandassists: 'pra',
+    ptsrebs: 'pr', ptsreb: 'pr', pr: 'pr', pointsrebounds: 'pr', ptsasts: 'pa', ptsast: 'pa', pa: 'pa', pointsassists: 'pa', rebsasts: 'ra', rebast: 'ra', ra: 'ra', reboundsassists: 'ra', pointsandrebounds: 'pr', pointsandassists: 'pa', reboundsandassists: 'ra', pointsreboundsandassists: 'pra', blocksandsteals: 'stocks',
     fantasyscore: 'fs', '3ptmade': '3pm', threesmade: '3pm', threes: '3pm', '3pointersmade': '3pm', threepointersmade: '3pm', '3ptattempted': '3pa', threepointersattempted: '3pa', threesattempted: '3pa',
     twopointersmade: '2pm', twopointersattempted: '2pa', fgmade: 'fgm', fieldgoalsmade: 'fgm', fgattempted: 'fga', fieldgoalsattempted: 'fga', freethrowsmade: 'ftm', freethrowsattempted: 'fta',
     steals: 'stl', blockedshots: 'blk', blocks: 'blk', blksstls: 'stocks', blkstl: 'stocks', blockssteals: 'stocks', stealsblocks: 'stocks', turnovers: 'to',

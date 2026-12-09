@@ -252,7 +252,7 @@ ALIAS = {
             "steals": "stl", "stl": "stl", "blockedshots": "blk", "blocks": "blk", "blk": "blk", "blksstls": "stocks", "blkstl": "stocks", "blockssteals": "stocks",
             "stealsblocks": "stocks", "stocks": "stocks", "turnovers": "to", "to": "to", "doubledouble": "dd", "personalfouls": "pf", "minutes": "min",
             # Sleeper's names for the combos (points_and_rebounds, ...)
-            "pointsandrebounds": "pr", "pointsandassists": "pa", "reboundsandassists": "ra", "pointsreboundsandassists": "pra"},
+            "pointsandrebounds": "pr", "pointsandassists": "pa", "reboundsandassists": "ra", "pointsreboundsandassists": "pra", "blocksandsteals": "stocks"},
     "nfl": {"passyards": "pyd", "passingyards": "pyd", "passyds": "pyd", "passtds": "ptd", "passingtds": "ptd", "passingtouchdowns": "ptd", "passcompletions": "pcmp",
             "completions": "pcmp", "passattempts": "patt", "passingattempts": "patt", "int": "pint", "intsthrown": "pint", "interceptionsthrown": "pint", "interceptions": "pint",
             "rushyards": "ryd", "rushingyards": "ryd", "rushattempts": "ratt", "rushingattempts": "ratt", "longestrush": "rlng", "receptions": "rec", "receivingyards": "reyd",

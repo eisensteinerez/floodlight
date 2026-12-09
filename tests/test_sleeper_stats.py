@@ -11,7 +11,7 @@ sys.path.insert(0, ROOT)
 
 import discord_bot as bot  # noqa: E402
 
-MAPPED = {"nba": {"points_and_rebounds": "pr", "points_and_assists": "pa", "rebounds_and_assists": "ra", "points": "pts", "rebounds": "reb"},
+MAPPED = {"nba": {"points_and_rebounds": "pr", "points_and_assists": "pa", "rebounds_and_assists": "ra", "blocks_and_steals": "stocks", "points": "pts", "rebounds": "reb"},
           "nfl": {"anytime_touchdowns": "td", "passing_and_rushing_yards": "pryd", "field_goal_made": "fgm", "receiving_yards": "reyd"}}
 UNMAPPED = {"nba": ["first_qtr_rebounds", "first_qtr_points", "fantasy_points"],
             "nfl": ["fantasy_points", "longest_passing_completion", "extra_point_made", "first_touchdown"]}
