@@ -579,7 +579,10 @@ function openFbPlayer(id, lgKey, nameHint){
   Promise.allSettled([cj(`${FBW}/${l.path}/athletes/${id}`), cj(`${FBW}/${l.path}/athletes/${id}/overview`), cj(`${FBW}/${l.path}/athletes/${id}/stats`)]).then(([b, o, c]) => {
     v.bio = val(b)?.athlete; v.ov = val(o); v.car = val(c); if (!v.bio) v.err = true;
     else { v.gk = fbGroupOf(v.bio.position?.abbreviation); v.seasons = fbCareerYears(v); const now = fbSeasonNow();
-      if (!v.seasons.includes(now) && (!v.seasons.length || v.seasons[0] >= now - 1)) { v.seasons.unshift(now); v.autoSeason = true }   // career tables can lag the current season
+      // career tables can lag the current season, so it is added, but only when ESPN's own summary of the player names
+      // it: a player with no stats this season (a backup, say) made ESPN answer 404, logged as a console error (live review of v1.110)
+      const names = x => new RegExp('\\b' + now + '\\b').test(String(x || ''));
+      if (!v.seasons.includes(now) && (!v.seasons.length || names(v.bio.statsSummary?.displayName) || names(v.ov?.statistics?.displayName))) { v.seasons.unshift(now); v.autoSeason = true }
       fbSeasonLoad(v, v.seasons[0]) }
     if (S.stack.includes(v)) renderSheet() });
 }
