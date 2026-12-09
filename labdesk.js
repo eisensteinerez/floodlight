@@ -219,13 +219,12 @@
       return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(String(x.label || x.k).toLowerCase())} plays</b>
         <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>Best last-10 hit rates on ${esc(String(x.label || x.k).toLowerCase())} lines, 8+ games each</small></button>` }).join('')}</div></div>`;
   }
+  /* One empty state for Compare, the Watchlist and the Slip (Erez's v1.110 review, item 8): an icon, one line and one
+     primary action, the same card on all three. Anything that helps start (tonight's top pairs, hot lines to star)
+     sits under it as a plain list, never inside it. */
+  const emptyCard = (icon, line) => `<div class="card emp ld-emp">${ic(icon, 28)}<b>${line}</b><button type="button" class="bt" data-ldc="board">Browse the Prop Board</button></div>`;
   function emptyCompare(sport, pool) {
-    const hot = (MK()?.hot?.(6, { sport }) || []).filter((p, i, xs) => xs.findIndex(x => norm(x.name) === norm(p.name)) === i).slice(0, 4);
-    return `<div class="card emp ld-emp">${ic('compare', 28)}<b>Line up 2 to 4 players on one stat</b>
-      <p>Their hit rates, averages, splits and game logs sit side by side, against each player’s own line tonight. Add players with the box above, or with Compare on any line in the Lab.</p>
-      ${startersHtml(sport)}${recentHtml(sport)}
-      ${hot.length ? `<div class="ld-sugg"><span class="lb">Open ${esc(SPORT[sport] || '')} lines with a hot run tonight</span><div class="ld-sg">${hot.map(p => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(p.name)}" data-k="${esc(p.k)}">${face(p.photo, p.name, 'avx av-xs')}${esc(p.name)}<small>${esc(p.text)}</small></button>`).join('')}</div></div>` : pool.length ? '' : (() => { const alt = SPORTS.find(([k]) => k !== sport && linesIn(k)); return `<p class="lb">No open ${esc(SPORT[sport] || '')} lines right now. You can still type any player’s name.</p>${alt ? `<button type="button" class="bt ghost sm" data-ldc="sport" data-v="${alt[0]}">Switch to ${esc(alt[1])}, ${linesIn(alt[0])} open lines</button>` : ''}` })()}
-      <button type="button" class="bt ghost" data-ldc="board">Browse the Prop Board</button></div>`;
+    return `${emptyCard('compare', 'Add 2 to 4 players to compare them side by side.')}${startersHtml(sport)}${recentHtml(sport)}`;
   }
   /* tonight's matchup, in numbers we keep: where the game is, the player's games against this opponent (n always shown),
      and the opponent's defense-vs-position rank from the research pool when the cell has 5 games or more */
@@ -517,11 +516,8 @@
   }
   function emptyWatch() {
     const hot = (MK()?.hot?.(5) || []);
-    return `<div class="card emp ld-emp">${ic('star', 28)}<b>Your watchlist is empty</b>
-      <p>Star a player or a line with Watch anywhere in the Lab. Each visit, this page lists their lines tonight and what changed since you last looked: new lines, line moves and injury news.</p>
-      <p class="lb">Saved views: set the filters you check every night on the Prop Board and choose Save view. They are listed here under My views.</p>
-      <button type="button" class="bt" data-ldc="board">Browse the Prop Board</button>
-      ${hot.length ? `<div class="ld-sugg"><span class="lb">Or star one of the hot lines open now</span><ul class="ld-wlines">${hot.map(p => `<li data-la-host><span class="ld-wlt"><b>${esc(p.name)}</b><small>${esc(p.text)}</small></span>${A().html(p, { only: ['watch'], size: 'sm' })}</li>`).join('')}</ul></div>` : ''}</div>`;
+    return `${emptyCard('star', 'Star a player or a line to follow it here.')}
+      ${hot.length ? `<div class="ld-sugg ld-after"><span class="lb">Or star one of the hot lines open now</span><ul class="ld-wlines">${hot.map(p => `<li data-la-host><span class="ld-wlt"><b>${esc(p.name)}</b><small>${esc(p.text)}</small></span>${A().html(p, { only: ['watch'], size: 'sm' })}</li>`).join('')}</ul></div>` : ''}`;
   }
 
   /* =====================================================================================================
@@ -750,10 +746,7 @@
     A().notice('Slip image saved');
   }
   function emptySlip() {
-    return `<div class="card emp ld-emp">${ic('ticket', 28)}<b>Your slip is empty</b>
-      <p>Add lines with Add to slip from any board in the Lab. Each leg shows its hit rates. Legs from the same player, teammates or the same game are flagged, and their record together is counted from the games they shared.</p>
-      <p class="lb">Research only: Floodlight doesn’t place bets or show payouts.</p>
-      <button type="button" class="bt" data-ldc="board">Browse the Prop Board</button></div>`;
+    return emptyCard('ticket', 'Add lines from any Lab board to build a research slip.');
   }
 
   /* =====================================================================================================

@@ -134,7 +134,7 @@ async function open(B, w, hash, o = {}) {
     assert.ok(await p.$('#ldHrEx .kit-bars-svg'), 'drawn at once from the kept example, before the board answers');
     assert.match(await p.textContent('#ldHrEx .ld-foot'), /From the board you last loaded/);
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-emp'), /Saved views/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
+    assert.match(await p.textContent('.ld-emp'), /^Star a player or a line to follow it here\.\s*Browse the Prop Board$/, 'one empty state: icon, one line, one action (v1.110 review)'); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
     const leg = F.ROWS.nba.find(r => r.k === 'pts');
     await p.evaluate(r => { const d = document.createElement('div'); d.id = 'plusHost'; d.innerHTML = window.flLabActs.plus({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }); document.querySelector('.ld-page').prepend(d) }, leg);
     await p.click('#plusHost [data-laplus]'); await p.waitForSelector('.la-pm [role="menuitem"]');
