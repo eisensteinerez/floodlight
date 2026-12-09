@@ -183,7 +183,8 @@
       res = head + (out.length ? `<ol class="lt-list">${shown.map((r, i) => trendRow(r, i, m)).join('')}</ol>${out.length > shown.length ? `<button type="button" class="bt ghost sm lt-more" data-lt="more">Show ${Math.min(30, out.length - shown.length)} more</button>` : ''}`
         : empty('Nothing clears that bar', `Try fewer games (for example ${Math.max(1, q.need - 2)} of ${q.of}), drop a filter, or pick another stat. Players need at least 5 matching games to be rated.`, { label: 'Loosen to 6 of 10', attrs: 'data-lt="loosen"' }));
     }
-    el.innerHTML = frame('trends', `${builder}${startHtml}<section class="lt-res" aria-labelledby="${m ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
+    const none = m && !stats.length; // no lines for this sport: the one line is the whole page, no filters over nothing
+    el.innerHTML = frame('trends', `${none ? '' : builder + startHtml}<section class="lt-res" aria-labelledby="${m && !none ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
   }
   function trendRow(r, i, m) {
     const p = r.p, key = `${p.name}|${r.k}`, open = TR.open.has(key), start = r.lineInfo?.start || p.start, id = 'ltx' + i;
@@ -221,7 +222,8 @@
         + (out.length ? `<ol class="lt-list is-streaks">${shown.map((r, i) => streakRow(r, i, m)).join('')}</ol>${out.length > shown.length ? `<button type="button" class="bt ghost sm lt-more" data-lt="more">Show ${Math.min(30, out.length - shown.length)} more</button>` : ''}`
         : empty('No run that long right now', `Lower the minimum to ${Math.max(3, SK.min - 2)} games, or choose both sides.`, { label: 'Show runs of 3 or more', attrs: 'data-sk="min" data-v="3"' }));
     }
-    el.innerHTML = frame('streaks', `${bar}<section class="lt-res" aria-labelledby="${m ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
+    const none = m && !stats.length;
+    el.innerHTML = frame('streaks', `${none ? '' : bar}<section class="lt-res" aria-labelledby="${m && !none ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
   }
   // a streak's why line: the run, the games on record, and the season split that backs it (5+ games, as Trend Finder)
   function streakWhy(r, m) { const word = r.side === 'under' ? 'Under' : 'Over', w = T().why({ ...r, hit: r.l10.hit, dec: r.l10.dec, rate: r.l10.rate }, statName(m, r.k), {}, m);

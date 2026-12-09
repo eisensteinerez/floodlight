@@ -399,7 +399,9 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       await q.waitForSelector('.lt-nolines', { timeout: 8000 });
       assert.match(await q.$eval('.lt-nolines', x => x.textContent), /^No NBA lines logged yet today\./, h);
       assert.strictEqual(await q.$('.lt-res table, .lt-list'), null, h + ': no empty table');
+      assert.strictEqual(await q.$('.lt-q, .lt-start'), null, h + ': no filters over nothing');
       assert.match(await q.$eval('.lt-nolines button', b => b.textContent), /^Show NHL · 12 lines$/);
+      if (h === '#/lab/trends?sport=nba') await shot(q, 'lab-trends-no-lines-after', true);
       if (h.includes('streaks')) { await q.click('.lt-nolines button'); await q.waitForTimeout(300); assert.match(await q.evaluate(() => location.hash), /sport=nhl/) }
       await q.close();
     }
