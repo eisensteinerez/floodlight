@@ -2,6 +2,29 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.53 · 9 December 2026
+
+The Lab's Splits page gains five player tools, each with a "?" and the sample size on every number: a hit-rate heatmap (stat by last 5/10/15/20/season), where tonight's line sits in the player's history, rest and travel splits, performance when a teammate sat, and the last 10 against soft or tough defenses.
+Trend Finder can filter to soft or tough defenses, and the Lab home can show "Trend of the day" cards.
+The Lab's trend pages now open on a sport with lines today, drop their second tab row, fix the empty "Stat allowed" pill on Matchups, and show saved research at once instead of grey rows.
+
+Pull requests: [#157](https://github.com/eisensteinerez/floodlight/pull/157)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.53/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.53/lab-matchups-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.53/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.53/lab-splits-390-after.png), [lab-splits-tools-1440-after.png](docs/releases/v1.53/lab-splits-tools-1440-after.png), [lab-streaks-1440-after.png](docs/releases/v1.53/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.53/lab-streaks-390-after.png), [lab-trend-of-the-day-1440-after.png](docs/releases/v1.53/lab-trend-of-the-day-1440-after.png), [lab-trends-1440-after.png](docs/releases/v1.53/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.53/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.53/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.53/lab-trends-splits-1440-after.png)
+
+## v1.52 · 9 December 2026
+
+Footer (Erez's list, item 5): muted links in the second ink that underline on hover, instead of amber underlined defaults.
+Three labelled columns (Research, Account, Policies) beside the brand, the disclaimer (text unchanged) and the version.
+The footer is held to the bottom of the window on short pages and now carries the room for the phone tab bar itself.
+Test: tests/design/d14_footer.test.js (7 checks).
+
+Pull requests: [#155](https://github.com/eisensteinerez/floodlight/pull/155)
+
+Before: [footer-1440-before.png](docs/releases/v1.52/footer-1440-before.png), [footer-390-before.png](docs/releases/v1.52/footer-390-before.png)
+
+After: [footer-1440-after.png](docs/releases/v1.52/footer-1440-after.png), [footer-390-after.png](docs/releases/v1.52/footer-390-after.png)
+
 ## v1.51 · 9 December 2026
 
 The market boards answer in about 2 seconds again when ESPN's schedule is unreachable (they took about 8). The Lab home no longer
