@@ -168,7 +168,7 @@ async function open(B, w, hash, o = {}) {
     assert.ok(!/odds|payout|\$/i.test(await p.textContent('.ld-page')), 'no odds or payouts');
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
     const td = await p.$$eval('.ld-today', s => s.map(x => x.textContent));
-    assert.ok(td.some(x => /On tonight’s board v /.test(x)), 'the watched player is on tonight’s board');
+    assert.ok(td.some(x => /on tonight’s board v /i.test(x)), 'the watched player is on tonight’s board');
     assert.ok(td.some(x => /No line posted yet today/.test(x)), 'the other is not');
     const href = await p.getAttribute('.ld-today a', 'href');
     assert.ok(href.startsWith('#/lab/explorer?') && /q=/.test(href), 'a link to the Prop Board row');
@@ -214,6 +214,35 @@ async function open(B, w, hash, o = {}) {
     await q.click('[data-latour="next"]'); assert.strictEqual(await q.textContent('#laTourT'), 'Slip');
     await q.click('[data-latour="next"]'); assert.strictEqual(await q.$('.la-tour'), null);
     assert.strictEqual(await q.evaluate(() => localStorage.getItem('fl.labTour')), '"done"', 'gone for good');
+    assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
+  });
+
+  await t('Round 8: Share slip opens a card preview; the Watchlist gives a next game; Compare charts share one line; stat labels explain themselves', async () => {
+    const pts = F.ROWS.nba.filter(r => r.k === 'pts'), a = pts[0], b = pts.find(r => r.player !== a.player);
+    const watch = [{ key: 'q:nba:nobody tonight:pts', kind: 'prop', sport: 'nba', name: 'Nobody Tonight', team: 'DEN', k: 'pts', label: 'Points', line: 20.5, side: 'over', at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } }];
+    const p = await open(B, 1440, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: 'pts', players: [{ name: a.player }, { name: b.player }] }, watch,
+      before: async q => q.route(/\/api\/lab\/team\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Denver Nuggets', next: { date: new Date(F.NOW + 26 * 36e5).toISOString(), opp: 'Phoenix Suns', home: true }, games: [] }) })) });
+    await p.waitForSelector('.ld-smp .kit-gl-svg', { timeout: 8000 });
+    assert.strictEqual(await p.getAttribute('[data-ldc="one"][data-v="1"]', 'aria-checked'), 'true', 'one line by default');
+    assert.strictEqual(+(await p.inputValue('#ldOneLine')), a.line, 'it starts at the first player’s line');
+    const caps = await p.$$eval('.ld-smp figcaption small', s => s.map(x => x.textContent)); assert.ok(caps.every(x => x.includes(` ${a.line} in`)), 'every chart against that line: ' + caps.join(' / '));
+    await p.fill('#ldOneLine', String(a.line + 3)); await p.press('#ldOneLine', 'Enter'); await p.dispatchEvent('#ldOneLine', 'change'); await p.waitForTimeout(200);
+    assert.ok((await p.$$eval('.ld-smp figcaption small', s => s.map(x => x.textContent))).every(x => x.includes(` ${a.line + 3} in`)), 'the line can be changed');
+
+    await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), a);
+    await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), b);
+    await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-legl .kit-hr', { timeout: 8000 });
+    assert.match(await p.textContent('[data-lds="image"]'), /Share slip/);
+    await p.click('[data-lds="image"]'); await p.waitForSelector('.ld-shr [role="dialog"], .ld-shr', { timeout: 8000 }); await p.waitForSelector('.ld-shr-i');
+    assert.ok(await p.$eval('.ld-shr-i', i => i.complete && i.naturalWidth === 1080), 'a 1080 px card');
+    assert.ok(await p.$('.ld-shr [data-ldshr="save"]'), 'Download PNG'); assert.ok(!/odds|payout/i.test((await p.textContent('.ld-shr .ld-shr-a'))));
+    await p.keyboard.press('Escape'); assert.strictEqual(await p.$('.ld-shr'), null, 'Esc closes it');
+    await p.waitForSelector('.ld-leg-h .kit-hr small[data-slt]', { timeout: 4000 });
+    await p.hover('.ld-leg-h .kit-hr small[data-slt="l10"]'); await p.waitForSelector('#laStb:not([hidden])', { timeout: 2000 });
+    assert.match(await p.textContent('#laStb'), /L5, L10, L20/);
+
+    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
+    await p.waitForFunction(() => /Next game: v Phoenix Suns/.test(document.querySelector('.ld-today')?.textContent || ''), null, { timeout: 8000 });
     assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
   });
 
