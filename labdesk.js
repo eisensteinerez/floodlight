@@ -92,6 +92,8 @@
     catch (e) { flCore.flLog('labdesk', e); return `${back}<h1 class="pg-title" id="ldH" tabindex="-1">${esc(title)}</h1>` }
   }
   const linesIn = sp => openNow(sp).length;
+  // a mini L10 bar chart against the line: the shared one (kit.js flKit.bars, card size, no labels at this height)
+  const miniBars = (games, line, side, stat) => { try { return Kit()?.bars ? `<span class="ld-mb">${Kit().bars({ games, line, side, stat, n: 10, w: 112, h: 36, still: true })}</span>` : '' } catch (e) { flCore.flLog('labdesk', e); return '' } };
   const countsNow = () => Object.fromEntries(SPORTS.map(([k]) => [k, linesIn(k)]));
   // the sport picker is Lab Core's shared one (labhub.js flLabUI.sport): chips with tonight's open lines; a tap fires 'fl:labsport'
   const UIS = () => window.flLabUI?.sport;
@@ -428,6 +430,7 @@
         const mv = LC()?.movement?.(p), st = sinceStar(w, p);
         return `<li data-la-host><span class="ld-wlt"><b>${esc(p.text)}</b><small>${esc(p.opp ? `v ${p.opp}` : '')}${mv?.d ? ` · <span class="${mv.easier > 0 ? 'ld-up' : 'ld-dn'}">opened ${fmt(mv.from)}</span>` : ''}</small>
           ${st ? `<small class="ld-ss ${st.easier ? 'ld-up' : 'ld-dn'}">${ic(st.d > 0 ? 'up' : 'down', 14)}${st.d > 0 ? 'Up' : 'Down'} ${fmt(Math.abs(st.d))} since you starred ${esc(st.when)} (was ${fmt(st.from)})</small>` : ''}</span>
+          ${miniBars(p.games || [], p.line, p.side, p.label)}
           ${g.length ? `<span class="kit-hr ${Kit()?.tone?.(h / g.length) || ''}" role="img" aria-label="Last 10: ${pc(h / g.length)}, ${h} of ${g.length}"><small aria-hidden="true">L10</small><b aria-hidden="true">${pc(h / g.length)}</b><span class="kit-hr-f" aria-hidden="true">${h}/${g.length}</span></span>` : ''}
           ${A().html(p, { only: ['compare', 'slip', 'link'], size: 'sm' })}</li>` }).join('')}</ul>`
       : `<div class="ld-wnone"><p class="lb">${w.kind === 'prop' ? `No open ${esc(String(w.label || 'line').toLowerCase())} line tonight` : 'No open line tonight'}</p>${tellBtn(w)}</div>`;
@@ -527,7 +530,7 @@
         <span class="ld-leg-t"><b>${esc(l.name)}</b><small>${esc([l.team, l.opp ? `v ${l.opp}` : '', l.start ? new Date(l.start).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' · '))}</small>
           ${l.moved != null ? `<small class="ld-dn">${ic('trend', 14)}Line is ${fmt(l.moved)} now (you added ${fmt(l.line)}) <button type="button" class="lk" data-lds="useline" data-key="${esc(l.key)}" data-line="${l.moved}" data-fk="ul${i}">Use ${fmt(l.moved)}</button></small>` : l.closed ? `<small class="ld-dn">This line is no longer open</small>` : ''}</span>
         <span class="ld-leg-m"><b>${esc(String(l.label || ''))} ${fmt(l.line)}</b><span class="ld-seg ld-seg-sm" role="radiogroup" aria-label="Side for ${esc(l.name)}">${['over', 'under'].map(s => `<button type="button" role="radio" aria-checked="${l.side === s}" data-lds="side" data-key="${esc(l.key)}" data-side="${s}" data-fk="sd${i}${s}">${l.yes ? (s === 'over' ? 'Yes' : 'No') : s === 'over' ? 'Over' : 'Under'}</button>`).join('')}</span></span>
-        <span class="ld-leg-h">${l.st.state === 'loading' && !l.games.length ? '<span class="ld-skel-c" aria-hidden="true"></span>' : `${Kit()?.hr ? Kit().hr(w10, 'L10') + Kit().hr(ws, 'Season') : ''}`}${legChips(l, i)}</span>
+        <span class="ld-leg-h">${l.st.state === 'loading' && !l.games.length ? '<span class="ld-skel-c" aria-hidden="true"></span>' : `${miniBars(l.games, l.line, l.side, l.label)}${Kit()?.hr ? Kit().hr(w10, 'L10') + Kit().hr(ws, 'Season') : ''}`}${legChips(l, i)}</span>
         <button type="button" class="ib ld-x" data-lds="remove" data-key="${esc(l.key)}" aria-label="Remove ${esc(l.name)}, ${esc(l.label || '')} from the slip">${ic('x', 16)}</button></li>`;
     };
     const multi = gs.filter(g => g.length > 1), solo = gs.filter(g => g.length === 1);

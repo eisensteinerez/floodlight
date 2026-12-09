@@ -48,9 +48,9 @@
 
   /* ---------- matchups for other pages ---------- */
   const DV = new Map();
-  function table(sport, stat) {
+  function table(sport, stat, o = {}) {   // o.last: each defense's last N games only (the Matchups page's "Last 10")
     const m = get(sport); if (!m) return null;
-    const key = sport + '|' + stat + '|' + (m.at || 0); if (!DV.has(key)) DV.set(key, T().dvp(m, stat));
+    const key = sport + '|' + stat + '|' + (m.at || 0) + '|' + (+o.last || 0); if (!DV.has(key)) DV.set(key, T().dvp(m, stat, { last: +o.last || 0 }));
     return DV.get(key);
   }
   function rank(sport, stat, opp, pos) {
