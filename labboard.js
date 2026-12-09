@@ -297,8 +297,8 @@
     return `<span class="pb-hr ${tone(w)}" data-tip="${esc(tip)}"><b>${w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`}</b>${w.shown ? `<small>${w.hit}/${w.dec}</small>` : '<small>few</small>'}</span>`;
   }
   const ordinal = B.ord;
-  // Design's shared sparkline (kit.js flKit.spark) where it is loaded; boardcore's otherwise
-  const spark = (r, o = {}) => (window.flKit?.spark ? flKit.spark({ games: r.p.games, line: r.line, side: r.side, n: 10, w: o.w || 84, h: o.h || 24 }) : '') || B.spark(r.last10, r.line, r.side, o);
+  // Design's one bar chart (kit.js flKit.spark, drawn by flKit.bars; under 5 games it says so itself); boardcore's only if kit.js is missing
+  const spark = (r, o = {}) => window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: o.w || 84, h: o.h || 24 }) : B.spark(r.last10, r.line, r.side, o);
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
@@ -330,7 +330,8 @@
     const box = $('pbI'); if (!box) return;
     const r = X.rows[X.sel]; if (!r) { box.innerHTML = ''; return }
     const chips = B.why(r), A = window.flLabActs || window.flLabActions;
-    const games = (r.p.games || []).slice(0, 10);
+    // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
+    const games = r.p.games || [];
     const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300 }) : spark(r, { w: 300, h: 72 });
     box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md') || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
         ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
