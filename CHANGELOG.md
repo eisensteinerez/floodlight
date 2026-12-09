@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.90 · 9 December 2026
+
+More lines in the Lab: PrizePicks is no longer asked again right after it refuses us (its last good lines show meanwhile),
+and NFL lines posted early in the week for Sunday now show once they are confirmed to be for the next game.
+
+Pull requests: [#194](https://github.com/eisensteinerez/floodlight/pull/194)
+
 ## v1.89 · 9 December 2026
 
 Phones get a faster first screen: the Lab's code no longer runs while Home draws (it runs at your first tap), the page
