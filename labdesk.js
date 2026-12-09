@@ -610,20 +610,60 @@
     ['Our read', ['lean', 'chance', 'mkt', 'edge', 'sedge', 'conf']],
     ['On the slip', ['joint', 'corr']],
   ];
-  const Gv = { el: null, q: '' };
+  const Gv = { el: null, q: '', ex: null, exErr: false };
+  /* "How to read a chart": a live example of the shared bar chart (kit.js flKit.bars) for one open line tonight, from
+     the player's real game log. No open line, or no log: the card says so and shows no chart. Nothing is made up. */
+  const HR_TERMS = ['hit', 'edge', 'n', 'dvp', 'streak'];
+  function exPick() {
+    // a line tonight with a long log and both hits and misses, so every colour has something to show
+    const all = SPORTS.flatMap(([k]) => openNow(k)).filter(p => p.type !== 'match' && p.line != null && (p.games || []).filter(g => g.v != null).length >= 10);
+    const score = p => { const g = p.games.filter(x => x.v != null).slice(0, 20), h = g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length;
+      return (g.some(x => x.v === p.line) ? 2 : 0) + (h && h < g.length ? 1 : 0) + Math.min(g.length, 20) / 100 };
+    return all.sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  function loadExample(force) {
+    if (Gv.ex && !force) return; Gv.ex = { state: 'loading' }; Gv.exErr = false; slowGuard.slow.gx = false;
+    (MK()?.list ? MK().list({}) : Promise.resolve()).then(() => {
+      const p = exPick(); if (!p) { Gv.ex = { state: 'none' }; return drawExample() }
+      return playerLog(p.sport, p.name).then(d => { const g = statGames(d, p.k); Gv.ex = { state: 'ok', p, games: g.length >= 10 ? g : p.games.filter(x => x.v != null) }; drawExample() },
+        () => { Gv.ex = { state: 'ok', p, games: p.games.filter(x => x.v != null) }; drawExample() });
+    }).catch(e => { flCore.flLog('labdesk', e); Gv.ex = { state: 'err' }; drawExample() });
+  }
+  function drawExample() {
+    const box = Gv.el?.querySelector('#ldHrEx'); if (!box) return; const X = Gv.ex || { state: 'loading' };
+    if (X.state === 'loading') { box.innerHTML = slowGuard.slow.gx ? slowState('The example chart is taking longer than usual', 'data-ldg="retry"') : skel(4); if (!slowGuard.slow.gx) slowGuard('gx', Gv.el, drawExample); return }
+    if (X.state === 'err') { box.innerHTML = `<p class="lb">The example chart did not load. <button type="button" class="lk" data-ldg="retry">Try again</button></p>`; return }
+    if (X.state === 'none') { box.innerHTML = `<p class="lb">No line is open right now, so there is no live example to show. It appears here when tonight’s lines post.</p>`; return }
+    const { p, games } = X, side = p.side === 'under' ? 'under' : 'over', label = String(p.label || p.k || '');
+    const g20 = games.slice(0, 20), push = g20.filter(x => x.v === p.line).length;
+    let chart = ''; try { chart = Kit()?.bars ? Kit().bars({ games, line: p.line, side, stat: label, size: 'full', n: 10 }) : '' } catch (e) { flCore.flLog('labdesk', e) }
+    box.innerHTML = `<p class="ld-hr-who"><b>${esc(p.name)}</b> · ${esc(side === 'under' ? 'Under' : 'Over')} ${fmt(p.line)} ${esc(label.toLowerCase())} tonight${p.opp ? ` v ${esc(p.opp)}` : ''} <span class="lb">· ${games.length} ${games.length === 1 ? 'game' : 'games'} on record</span></p>
+      <div class="ld-hr-c">${chart}</div>
+      <ul class="ld-hr-key">
+        <li><span class="ld-sw ld-sw-hit" aria-hidden="true"></span><span><b>Green bar</b>: a game on the ${side} side of the line, a hit.</span></li>
+        <li><span class="ld-sw ld-sw-miss" aria-hidden="true"></span><span><b>Red bar</b>: a game on the other side, a miss.</span></li>
+        <li><span class="ld-sw ld-sw-push" aria-hidden="true"></span><span><b>Grey bar</b>: a push, exactly on the line. ${push ? `${push} in the last ${g20.length} here.` : Number.isInteger(+p.line) ? 'None in this example.' : `None here: a ${fmt(p.line)} line can’t be hit exactly.`}</span></li>
+        <li><span class="ld-sw ld-sw-line" aria-hidden="true"></span><span><b>Gold line and pill</b>: tonight’s line, ${fmt(p.line)}. Bars above it went over.</span></li>
+        <li><span class="ld-sw ld-sw-win" aria-hidden="true">L10</span><span><b>L5, L10, L20, Season</b>: how many games the chart shows, newest on the right. Hover or tap a bar for the date, opponent and value.</span></li>
+      </ul>
+      <p class="ld-foot lb">Live from tonight’s board and this player’s game log. It changes as lines move.</p>`;
+  }
   function glossRender(el, qs, api) {
     Gv.el = el; const t = new URLSearchParams(qs || '').get('t') || '';
     const T = A().TERMS, seen = new Set(GL_GROUPS.flatMap(g => g[1])), rest = Object.keys(T).filter(k => !seen.has(k));
     const groups = rest.length ? [...GL_GROUPS, ['More', rest]] : GL_GROUPS;
     el.querySelector('.ld-body').innerHTML = `<div class="ld-gl">
       <div class="ld-ctl card ld-gl-f"><label class="ld-f"><span class="lb">Find a term</span><input id="ldGlQ" type="search" placeholder="L10, edge, push…" autocomplete="off" spellcheck="false" value="${esc(Gv.q)}"></label>
-        <nav class="ld-gl-ix" aria-label="Glossary sections">${groups.map(([g], i) => `<a href="#ldgl-${i}" data-ldglj="${i}">${esc(g)}</a>`).join('')}</nav></div>
+        <nav class="ld-gl-ix" aria-label="Glossary sections"><a href="#ldHr" data-ldglj="hr">How to read a chart</a>${groups.map(([g], i) => `<a href="#ldgl-${i}" data-ldglj="${i}">${esc(g)}</a>`).join('')}</nav></div>
+      <section class="card ld-hr" id="ldHr" aria-labelledby="ldHrH"><div class="ld-hr-h"><h2 id="ldHrH">How to read a chart</h2><p class="lb">Every bar chart in Floodlight works the same way. This one is live.</p></div>
+        <div id="ldHrEx">${skel(4)}</div>
+        <dl class="ld-hr-d">${HR_TERMS.filter(k => T[k]).map(k => `<div><dt><a href="#ldterm-${k}" data-ldglt="${k}">${esc(T[k].name)}</a></dt><dd>${esc(T[k].short)}</dd></div>`).join('')}</dl></section>
       ${groups.map(([g, ks], i) => `<section class="ld-gl-s" id="ldgl-${i}" aria-labelledby="ldglh-${i}"><h2 id="ldglh-${i}">${esc(g)}</h2><dl class="ld-gl-l">${ks.filter(k => T[k]).map(k => { const x = T[k];
         return `<div class="ld-gl-i card${k === t ? ' on' : ''}" id="ldterm-${k}" data-gq="${esc(norm(x.name + ' ' + x.short + ' ' + x.long + ' ' + k))}" tabindex="-1"><dt>${esc(x.name)}</dt><dd><b>${esc(x.short)}</b> ${esc(x.long)}</dd></div>` }).join('')}</dl></section>`).join('')}
       <p class="ld-gl-none card" id="ldGlNone" role="status" hidden>No term matches “<span></span>”. Try “hit”, “line” or “edge”.</p>
       <section class="card ld-gl-more"><h2>Getting around</h2><p class="lb">Press <kbd>?</kbd> on any Lab page for keyboard shortcuts, or take the short tour again.</p>
         <span class="ld-ctl-x"><button type="button" class="bt ghost sm" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="bt ghost sm" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></span></section></div>`;
-    filterGloss();
+    filterGloss(); loadExample(); drawExample();
     const on = t && el.querySelector('#ldterm-' + CSS.escape(t));
     if (on) setTimeout(() => { on.scrollIntoView({ block: 'center' }); on.focus({ preventScroll: true }) }, 0); else el.querySelector('.ld-t,.lab-ph h1')?.focus({ preventScroll: true });
   }
@@ -635,7 +675,11 @@
   }
   document.addEventListener('input', ev => { if (ev.target.id === 'ldGlQ') { Gv.q = ev.target.value; filterGloss() } });
   document.addEventListener('click', ev => {
-    const j = ev.target.closest?.('[data-ldglj]'); if (j) { ev.preventDefault(); const sct = Gv.el?.querySelector('#ldgl-' + j.dataset.ldglj); sct?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); sct?.querySelector('h2')?.setAttribute('tabindex', '-1'); sct?.querySelector('h2')?.focus({ preventScroll: true }); return }
+    if (ev.target.closest?.('[data-ldg="retry"]')) { Gv.ex = null; loadExample(true); return drawExample() }
+    const tl = ev.target.closest?.('[data-ldglt]'); if (tl) { ev.preventDefault(); if (Gv.q) { Gv.q = ''; const q = Gv.el.querySelector('#ldGlQ'); if (q) q.value = ''; filterGloss() }
+      const it = Gv.el?.querySelector('#ldterm-' + CSS.escape(tl.dataset.ldglt)); Gv.el.querySelectorAll('.ld-gl-i.on').forEach(x => x.classList.remove('on')); it?.classList.add('on');
+      it?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); it?.focus({ preventScroll: true }); return }
+    const j = ev.target.closest?.('[data-ldglj]'); if (j) { ev.preventDefault(); const sct = Gv.el?.querySelector(j.dataset.ldglj === 'hr' ? '#ldHr' : '#ldgl-' + j.dataset.ldglj); sct?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); sct?.querySelector('h2')?.setAttribute('tabindex', '-1'); sct?.querySelector('h2')?.focus({ preventScroll: true }); return }
   });
 
   /* ---------- clicks, changes and submits on the three pages ---------- */
