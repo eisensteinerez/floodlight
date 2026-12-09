@@ -12,7 +12,7 @@ named per row. Method and evidence: `reports/sharpness-2026-12-09.md`.
 | `market` | picks | the market's no-vig chance for the same side and line (books averaged) | 0–1, or null when no book prices both sides |
 | `edge` | picks | `ours − market`, points, rounded | null without `market` |
 | `sedge` | picks (`market.js supported()`) | **the edge score, the number to sort by**: `edge`, capped at the player's own record against the price (`edgeMkt`, when known and smaller), × the confidence below. A play whose own last 10 games barely beat the price scores about 0 | points |
-| `confidence` | picks | **the confidence, the second sort**: what stands behind the pick, 0–1: sample size `√(games/15)` capped at 1, gaps, minutes, injury report, providers, data checks, line moves (not the agreement cap) | 0–1 |
+| `confidence` | picks | **the confidence, the second sort**: what stands behind the pick, 0–1: sample size `games/20` capped at 1 (5 games 0.25, 10 games 0.5; was `√(games/15)` before msg-20), back from an absence of 14+ days (21 in weekly leagues) within the last 5 games ×0.75, days since the last appearance, injury report status, gaps, minutes, injury report, providers, data checks, line moves (not the agreement cap) | 0–1 |
 | `strength` | picks | `confidence` in words: strong (0.75+), moderate (0.45+), limited | text |
 | `agree` | picks | the agreement cap as a factor: `max(0, edgeMkt) / edge` when the record is below the meter, else null | 0–1 or null |
 | `support`, `cut` | picks | all cuts multiplied (confidence × agreement), so `edge × support` rounds to `sedge`; and the reasons | 0–1, list |
@@ -26,6 +26,7 @@ named per row. Method and evidence: `reports/sharpness-2026-12-09.md`.
 
 - The edge score (`sedge`) is capped by agreement: the meter's edge counts only as far as the player's own record
   beats the price. Rantanen Over 0.5 points (meter +9, own record +0.1) now scores 0 and says why.
+- **Minimum edge per market** (`market.js MIN_EDGE`, msg-21; replaces the NHL 0.5-line rule of msg-20). A market is sport, stat and line bucket (0.5, 1.5, 2.5–4.5, 5.5–9.5, 10–19.5, 20+). `tools/prop_min_edge.py` reads the graded record's calibration buckets: where we said more than happened, that gap in points is the minimum raw edge. It is taken from the most specific level with 30+ graded picks (`nhl:goals:0.5`, then `nhl:0.5`, then `nhl`, then `all`), saved in `model/params/prop_min_edge.json` and copied into market.js (a test keeps them equal). Dec 9: NHL 0.5 lines 21, other NHL lines 20, NBA 7, everything else 0 (under 30 picks). Below the minimum a prop still shows in the Lab, scores 0 with the reason, is not a Top play, and is saved in the record with `rec: false`.
 - NHL goal props are not ranked (`market.js UNRANKED`): they lost on the graded record (14 picks, −5.6 units), and the
   held-out rule in `tools/props_record.py` picked them. They stay on the boards and are still recorded.
 - Evidence: `reports/props-record-2026-12-09.md`.

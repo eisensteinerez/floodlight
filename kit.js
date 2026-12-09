@@ -93,21 +93,23 @@
   let KB = 0;
   const md = d => { const t = d ? new Date(d) : null; return t && !isNaN(t) ? `${t.getMonth() + 1}/${t.getDate()}` : '' };
   function bars(o = {}) {
-    const full = o.size === 'full', over = o.side !== 'under', zc = o.zeros === 'result', line = +o.line, hasLine = o.line != null && isFinite(line);
+    const full = o.size === 'full', over = o.side !== 'under', zc = o.zeros !== 'grey', line = +o.line, hasLine = o.line != null && isFinite(line);
     const all = (o.games || []).filter(g => g && g.v != null && isFinite(g.v));
     const asked = Math.max(1, +o.n || 10), snap = o.size === 'full' && o.switch !== false && o.n !== 'season' && ![5, 10, 20].includes(asked);   // a full chart with the switch shows one of its windows
-    const N = o.n === 'season' ? all.length : snap ? (asked <= 7 ? 5 : asked <= 15 ? 10 : 20) : asked, gs = all.slice(0, N).reverse();   // oldest on the left
+    const N = o.n === 'season' ? all.length : snap ? (asked <= 7 ? 5 : asked <= 15 ? 10 : 20) : asked; let gs = all.slice(0, N).reverse();   // oldest on the left
     const stat = o.stat || 'value', MIN = 5;
     if (gs.length < MIN) return full   // too few to read a pattern from: say so instead of drawing it
       ? `<p class="kit-bars-few">${gs.length ? `Only ${gs.length} game${gs.length === 1 ? '' : 's'} on record so far` : 'No games on record yet'}. The chart shows from ${MIN} games.</p>`
       : `<span class="kit-bars-few is-card">${gs.length ? `${gs.length} game${gs.length === 1 ? '' : 's'} so far` : 'No games yet'}</span>`;
     const id = 'kb' + (++KB), W = Math.max(full ? 220 : 60, Math.round(o.w || (full ? 640 : 240)));   // drawn at the width it shows at (see fit below), so its text stays at its real size
     const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
-    const zl = o.zeros === 'label' || (!small && o.zeros !== false && o.zeros !== 'stub');   // the "0" over a stub: full and card charts; row-size charts (under 48 px: compact, table cells) keep no labels at all unless asked (zeros: 'label')
+    const zl = o.zeros === 'label' || (!small && o.nums !== false && o.zeros !== false && o.zeros !== 'stub');   // the "0" over a stub: full and card charts; row-size charts (under 48 px: compact, table cells) keep no labels at all unless asked (zeros: 'label')
     const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
-    const lt = fmt(line), pw = Math.max(28, Math.ceil(String(lt).length * 7.8 + 14));   // the value pill is as wide as its number, so "29.5" never loses a digit
-    const pill = hasLine && !small, padR = pill ? pw + 6 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : 18, padB = axis ? 38 : 1;
+    const lt = fmt(line), pw = Math.max(28, Math.ceil(String(lt).length * 8.2 + 14));   // the value pill is as wide as its number, so "29.5" never loses a digit
+    const pill = hasLine && !small, padR = pill ? pw + 10 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : o.nums === false ? 6 : 18, padB = axis ? 38 : 1;   // a 10 px gutter between the last bar and the pill (msg-20), so the pill never touches a bar
     const iw = W - padL - padR, ih = H - padT - padB;
+    // a card chart with its axis (the Home top plays) too narrow for every number at 12 px shows fewer games (the newest, never under five) instead of smaller text (msg-20)
+    if (!full && !small && o.axis && o.nums !== false) { const need = Math.max(...gs.map(g => fmt(g.v).length)) * 7.6 + 8, fitN = Math.max(MIN, Math.floor(iw / need)); if (fitN < gs.length) gs = gs.slice(gs.length - fitN) }
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
     const kind = g => !hasLine ? 'n' : g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u';
@@ -119,7 +121,7 @@
     // fit: every other bar keeps both; tighter than that, the date goes and the opponent stays, on as many bars as fit.
     const wOpp = axis ? Math.max(...gs.map(g => opp(g).length)) * 7.4 + 10 : 0, wBoth = axis ? Math.max(wOpp, Math.max(...gs.map(g => md(g.date).length)) * 7.4 + 10) : 0;
     const dates = axis && Math.ceil(wBoth / slot) <= 2, axW = dates ? wBoth : wOpp, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;
-    const showV = !small && bw >= (full ? 13 : 10);
+    const showV = !small && o.nums !== false && bw >= (full ? 13 : 10);   // nums: false draws no number over the bars (the Prop Board's row chart keeps only its pill, msg-20)
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
     // which bars get a label: every "every"-th from the newest, starting from whichever of the first few bars gives the most
     // labels once a label pushed in from the edge is kept off its neighbour (newest first on a tie)
@@ -131,7 +133,7 @@
       const d = zero ? `M${x},${zb}V${zb - zh + zr}Q${x},${zb - zh} ${x + zr},${zb - zh}H${x + bw - zr}Q${x + bw},${zb - zh} ${x + bw},${zb - zh + zr}V${zb}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
       const ax = axOn.has(i);
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
-        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && !(zc && k !== 'n') ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a grey stub (zeros: 'result' colours it by the pick)
+        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && !(zc && k !== 'n') ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a 4 px stub in the pick's colour: red when it misses, green when it hits (msg-20); zeros: 'grey' keeps the old grey stub
         + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && zl ? `<text class="vl z0" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // the "0" over its stub where zl says so (above)
         + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${dates ? H - 21 : H - 13}" text-anchor="middle">${esc(opp(g))}</text>${dates ? `<text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : ''}` : '')
         + '</g>';
@@ -147,7 +149,7 @@
       : (hasLine ? `${stat}, last ${gs.length} games, against a line of ${lt}: ${over ? 'over' : 'under'} in ${hits} of ${gs.length - pushes}${pushes ? `, ${pushes} on the line` : ''}.` : `${stat}, last ${gs.length} games.`) + (o.values ? ` Oldest first: ${gs.map(g => fmt(g.v)).join(', ')}.` : ''));
     const data = esc(JSON.stringify(gs.map(g => [g.v, opp(g), kind(g), md(g.date), g.min ?? null])));
     const svg = `<svg class="kit-bars-svg${full ? ' is-full kit-gl-svg' : ' is-card kit-spark'}${o.still ? ' still' : ''}" viewBox="0 0 ${W} ${H}"${full ? '' : ` width="${W}" height="${H}"`} role="img" aria-label="${esc(sum)}${full ? ' Use the arrow keys to read each game.' : ''}"${full ? ' tabindex="0" focusable="true"' : ''} data-games="${data}" data-stat="${esc(stat)}" data-line="${hasLine ? line : ''}"><title>${esc(sum)}</title><defs>${defs}</defs>${grid}${body}${lineEl}</svg>`;
-    const fit = small || o.fit === false ? '' : ` data-kfit="${esc(JSON.stringify({ games: all.slice(0, N).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, n: N, h: o.h, top: o.top, zeros: o.zeros, axis: o.axis, hi: o.hi, values: o.values, size: o.size }))}"`;   // a card that can be redrawn at the width it shows at
+    const fit = small || o.fit === false ? '' : ` data-kfit="${esc(JSON.stringify({ games: all.slice(0, N).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, n: N, h: o.h, top: o.top, zeros: o.zeros, axis: o.axis, hi: o.hi, values: o.values, nums: o.nums, size: o.size }))}"`;   // a card that can be redrawn at the width it shows at
     if (!full) return `<span class="kit-bars is-card"${fit}>${svg}<span class="kit-gl-tip" hidden role="status" aria-live="polite"></span></span>`;
     const win = o.switch === false ? '' : (() => {
       // A window shows only when it adds games the smaller one doesn't (no L20 or Season button that draws the same bars as L10)
@@ -179,13 +181,14 @@
   function fitOne(box) {
     if (!box.isConnected || box.closest('[data-kit-ll]')) return;
     const svg = box.querySelector('svg.kit-bars-svg'); if (!svg) return;
-    const W = svg.viewBox.baseVal?.width, rw = Math.round(svg.getBoundingClientRect().width);
-    const full = box.classList.contains('is-full'), min = full ? 220 : 60;
-    if (!W || rw < 40 || Math.abs(Math.max(rw, min) - W) / W < .02) return;
+    // whole pixels, rounded down: a chart a fraction wider than its box is scaled down and its 12 px labels drawn at 11.9
+    const W = svg.viewBox.baseVal?.width, rw = Math.floor(svg.getBoundingClientRect().width + .01);
+    const full = box.classList.contains('is-full'), min = full ? 220 : 60, want = Math.max(rw, min);
+    if (!W || rw < 40 || want === W || (want > W && (want - W) / W < .02)) return;   // a little room to spare is fine; any less is not
     let o; try { o = JSON.parse(full ? box.dataset.kb : box.dataset.kfit) } catch { return }
     const on = full && box.querySelector('.kit-bars-w.on')?.dataset.kbN, n = on ? (on === 'season' ? 'season' : +on) : o.n;
     const still = svg.classList.contains('still') || performance.now() - (fitBorn.get(box) || 0) > 120;   // drawn again just as it landed: let it grow in once
-    const t = document.createElement('div'); t.innerHTML = bars({ ...o, n, w: Math.max(rw, min), still });
+    const t = document.createElement('div'); t.innerHTML = bars({ ...o, n, w: want, still });
     const next = t.querySelector('svg.kit-bars-svg'); if (next) svg.replaceWith(next);
   }
   if (window.ResizeObserver && window.MutationObserver) {

@@ -17,6 +17,7 @@ header a browser page can't send, so the server reads them (the feed format and 
 
 ESPN's ATP and WTA rankings (points, movement, photos) are public, and the page reads them directly.
 """
+import json
 import re
 import threading
 import time
@@ -220,13 +221,13 @@ def h2h(text):
 _rank_cache, _rank_lock = {}, threading.Lock()
 
 
-def profile(pid):
-    """The short participant record: 'id|Sinner J.|Italy|photo|2|98|/player/sinner-jannik/id|men|Jannik Sinner|ATP: 2.|997920000|…'"""
-    now = time.time()
-    with _rank_lock:
-        hit = _rank_cache.get(pid)
-        if hit and now - hit[0] < 6 * 3600:
-            return hit[1]
+RANK_FRESH, RANK_KEEP = 6 * 3600, 7 * 86400
+RANK_FILE = None   # set by server.py: the rankings read so far, kept across a deploy
+_rank_busy, _rank_saved = set(), [0.0]
+SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="tn-ranks").start()
+
+
+def _profile_read(pid):
     out = {}
     try:
         m = re.search(r"PR÷([^¬]*)", fs.feed(f"pl_0_{pid}_1", 6 * 3600))
@@ -238,15 +239,78 @@ def profile(pid):
     except Exception:
         out = {}
     with _rank_lock:
-        _rank_cache[pid] = (now, out)
+        _rank_cache[pid] = (time.time(), out)
     return out
 
 
+def profile(pid, stale_ok=False):
+    """The short participant record: 'id|Sinner J.|Italy|photo|2|98|/player/sinner-jannik/id|men|Jannik Sinner|ATP: 2.|997920000|…'
+    stale_ok: a record past RANK_FRESH (but inside RANK_KEEP) is answered at once and read again behind the answer."""
+    now = time.time()
+    with _rank_lock:
+        hit = _rank_cache.get(pid)
+    if hit and now - hit[0] < RANK_FRESH:
+        return hit[1]
+    if hit and stale_ok and now - hit[0] < RANK_KEEP:
+        return hit[1]
+    return _profile_read(pid)
+
+
+def _ranks_again(ids):
+    try:
+        for pid in ids:
+            _profile_read(pid)
+        save_ranks()
+    finally:
+        with _rank_lock:
+            _rank_busy.difference_update(ids)
+
+
 def ranks(spec):
+    """Cached first (perf sweep, msg-21: up to 7.5 s on Home): rankings already read are answered at once, old ones
+    are read again behind the answer; only players never read before wait for their read."""
     ids = [x for x in (spec or "").split(",") if re.fullmatch(r"[A-Za-z0-9]{6,12}", x)][:120]
+    now = time.time()
+    with _rank_lock:
+        old = [i for i in ids if i in _rank_cache and now - _rank_cache[i][0] >= RANK_FRESH and i not in _rank_busy]
+        _rank_busy.update(old)
     with ThreadPoolExecutor(8) as ex:
-        res = list(ex.map(profile, ids))
+        res = list(ex.map(lambda i: profile(i, stale_ok=True), ids))
+    if old:   # after the answer is put together, so it is the reading already kept
+        SPAWN(lambda: _ranks_again(old))
+    if any(r for r in res):
+        save_ranks(soon=True)
     return {i: {"rank": r.get("rank"), "tour": r.get("tour"), "photo": r.get("photo")} for i, r in zip(ids, res) if r}
+
+
+def save_ranks(soon=False):
+    if not RANK_FILE or (soon and time.time() - _rank_saved[0] < 60):
+        return
+    _rank_saved[0] = time.time()
+    try:
+        with _rank_lock:
+            d = {k: v for k, v in _rank_cache.items() if time.time() - v[0] < RANK_KEEP and v[1]}
+        tmp = RANK_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, separators=(",", ":")))
+        tmp.replace(RANK_FILE)
+    except Exception as e:
+        print(f"tennis: couldn't save the rankings ({type(e).__name__}: {e})", flush=True)
+
+
+def load_ranks():
+    if not RANK_FILE:
+        return
+    try:
+        d = json.loads(RANK_FILE.read_text())
+        now = time.time()
+        with _rank_lock:
+            for k, (at, rec) in d.items():
+                if now - at < RANK_KEEP and k not in _rank_cache:
+                    _rank_cache[k] = (float(at), rec)
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print(f"tennis: rankings file unreadable ({type(e).__name__}); starting empty", flush=True)
 
 
 def _box(eid):

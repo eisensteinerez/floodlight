@@ -2,6 +2,107 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.134 · 9 December 2026
+
+Each prop market (sport, stat and line, e.g. NHL shots on goal 0.5) now has its own graded record with hit rate, units and sample size, flagged "small sample" under 30 picks. A prop whose edge is below its market's minimum, set from how far our chances ran above results, still shows in the Lab but is no longer a Top play or a recommended pick. Players back from a two-week absence get less confidence.
+
+Pull requests: [#238](https://github.com/eisensteinerez/floodlight/pull/238)
+
+## v1.133 · 9 December 2026
+
+Pages wait less for their data: fight nights and tennis rankings answer at once from what was read, the Lab board is worked out once for everyone instead of for each request, and your parlays and invites no longer queue. A new check stops CSS font sizes under 11 px.
+
+Pull requests: [#239](https://github.com/eisensteinerez/floodlight/pull/239)
+
+## v1.132 · 9 December 2026
+
+Home top plays: all five cards share one layout and a 140 px chart; a chart too narrow for its 12 px numbers shows fewer games; the line pill has a 10 px gutter; a game of 0 is a red stub when it misses.
+Prop Board: the Last 10 chart keeps its pill and drops the per-bar numbers, with more space between columns.
+Predictions: the Floodlight v market bars use the chart gold at full strength and a brighter neutral grey.
+
+Pull requests: [#237](https://github.com/eisensteinerez/floodlight/pull/237)
+
+Before: [m20-board-1440-before.png](docs/releases/v1.132/m20-board-1440-before.png), [m20-home-1440-before.png](docs/releases/v1.132/m20-home-1440-before.png)
+
+After: [m20-board-1440-after.png](docs/releases/v1.132/m20-board-1440-after.png), [m20-games-vs-market-after.png](docs/releases/v1.132/m20-games-vs-market-after.png), [m20-home-1440-after.png](docs/releases/v1.132/m20-home-1440-after.png)
+
+## v1.131 · 9 December 2026
+
+Text: nothing on the site is under 12 px and tabs are 13 px; team crests are 24 px so their initials stay readable.
+Titles: one page title (the gold TODAY, one size on every page) and one section title style everywhere.
+Stadium Gold: possession is gold against grey, team colours are a short thin tick on a card edge, and W/D/L form uses one shared look.
+Settings: Appearance is one tidy column with a preview as wide as the card.
+- Sweep: a chosen Lab filter chip now wears the same gold as every other chosen filter, and soccer league chips use 14 px instead of 13.5 px.
+
+Pull requests: [#229](https://github.com/eisensteinerez/floodlight/pull/229)
+
+Before: [m18-settings-1440-before.png](docs/releases/v1.131/m18-settings-1440-before.png), [m18-soccer-1440-before.png](docs/releases/v1.131/m18-soccer-1440-before.png)
+
+After: [m18-hd-home-1440-after.png](docs/releases/v1.131/m18-hd-home-1440-after.png), [m18-hd-home-400-after.png](docs/releases/v1.131/m18-hd-home-400-after.png), [m18-hd-lab-1440-after.png](docs/releases/v1.131/m18-hd-lab-1440-after.png), [m18-hd-lab-400-after.png](docs/releases/v1.131/m18-hd-lab-400-after.png), [m18-hd-predictions-1440-after.png](docs/releases/v1.131/m18-hd-predictions-1440-after.png), [m18-hd-predictions-400-after.png](docs/releases/v1.131/m18-hd-predictions-400-after.png), [m18-match-stats-1440-after.png](docs/releases/v1.131/m18-match-stats-1440-after.png), [m18-settings-1440-after.png](docs/releases/v1.131/m18-settings-1440-after.png), [m18-settings-400-after.png](docs/releases/v1.131/m18-settings-400-after.png), [m18-soccer-1440-after.png](docs/releases/v1.131/m18-soccer-1440-after.png), [m18-sweep-lab-chips.png](docs/releases/v1.131/m18-sweep-lab-chips.png), [m18-sweep-soccer-chips.png](docs/releases/v1.131/m18-sweep-soccer-chips.png)
+
+## v1.130 · 9 December 2026
+
+On a phone, a Prop Board line opens as a bottom sheet with the chart first; swipe down to close it.
+The research panel no longer scrolls sideways, and the Watchlist fits a 360px screen.
+All 48 phone screens re-checked at 390, 375 and 360px with fixture data.
+
+Pull requests: [#233](https://github.com/eisensteinerez/floodlight/pull/233)
+
+Before: [mobile-home-1440-before.png](docs/releases/v1.130/mobile-home-1440-before.png), [mobile-sheet-390-before.png](docs/releases/v1.130/mobile-sheet-390-before.png)
+
+After: [mobile-home-1440-after.png](docs/releases/v1.130/mobile-home-1440-after.png), [mobile-research-panel-360-after.png](docs/releases/v1.130/mobile-research-panel-360-after.png), [mobile-sheet-360-after.png](docs/releases/v1.130/mobile-sheet-360-after.png), [mobile-sheet-390-after.png](docs/releases/v1.130/mobile-sheet-390-after.png), [mobile-watchlist-360-after.png](docs/releases/v1.130/mobile-watchlist-360-after.png)
+
+## v1.129 · 9 December 2026
+
+Predictions' Games tab opens at once: the forecasts no longer wait behind the player lines, and the last list shows while
+a new one loads. When Transfermarkt blocks us, Home and Soccer show the last transfer list with its age instead of an
+error on every page. Phones download a smaller stadium backdrop (87 KB instead of 244 KB).
+
+Pull requests: [#236](https://github.com/eisensteinerez/floodlight/pull/236)
+
+## v1.128 · 9 December 2026
+
+Every bit of text is at least 12 px, including the game-flow graph labels on a phone (they were 6 px), the landing
+table headings and the "Ctrl K" hint. A new check stops text under 12 px or any purple from coming back.
+
+Pull requests: [#234](https://github.com/eisensteinerez/floodlight/pull/234)
+
+## v1.127 · 9 December 2026
+
+Soccer and the match page on Stadium Gold (live review of v1.110). When FotMob turns us away, a league we only get from it
+no longer leaves a pill with nothing behind it, and a league pill's live count is a quiet dot with "1 live" in words, not a
+filled red badge that read as an error. Comparisons are gold against neutral grey: the possession ring (the side with
+more is gold), the chance split under cards and the scoreboard, momentum and the FotMob stats. A team's colour is only a
+short tick at its edge of a card or the scoreboard, and a thin rule on its goals in Key moments. Form chips use the
+theme's win, draw and loss tokens. The live strip holds six matches at most (extra live ones are counted, "+2 more
+live"), with more room between them and a scroll that settles on a match. Match sections use the shared card, and the
+overview's four stats and the FotMob stats tab use the shared comparison bars.
+
+Pull requests: [#235](https://github.com/eisensteinerez/floodlight/pull/235)
+
+Before: [msg18-soccer-hub-1440-before.png](docs/releases/v1.127/msg18-soccer-hub-1440-before.png), [msg18-soccer-hub-390-before.png](docs/releases/v1.127/msg18-soccer-hub-390-before.png), [msg18-soccer-match-live-1440-before.png](docs/releases/v1.127/msg18-soccer-match-live-1440-before.png), [msg18-soccer-match-live-390-before.png](docs/releases/v1.127/msg18-soccer-match-live-390-before.png), [msg18-soccer-match-live-y560-1440-before.png](docs/releases/v1.127/msg18-soccer-match-live-y560-1440-before.png)
+
+After: [match-gold-1280-after.png](docs/releases/v1.127/match-gold-1280-after.png), [match-gold-390-after.png](docs/releases/v1.127/match-gold-390-after.png), [msg18-soccer-hub-1440-after.png](docs/releases/v1.127/msg18-soccer-hub-1440-after.png), [msg18-soccer-hub-390-after.png](docs/releases/v1.127/msg18-soccer-hub-390-after.png), [msg18-soccer-match-live-1440-after.png](docs/releases/v1.127/msg18-soccer-match-live-1440-after.png), [msg18-soccer-match-live-390-after.png](docs/releases/v1.127/msg18-soccer-match-live-390-after.png), [soccer-hub-1280-after.png](docs/releases/v1.127/soccer-hub-1280-after.png), [soccer-hub-390-after.png](docs/releases/v1.127/soccer-hub-390-after.png)
+
+## v1.126 · 9 December 2026
+
+The chart's "Show as a table" toggle is easier to tap on a touch screen. The rest is test upkeep: every browser suite
+passes on main again.
+
+Pull requests: [#232](https://github.com/eisensteinerez/floodlight/pull/232)
+
+## v1.125 · 9 December 2026
+
+NHL player props at a 0.5 line now rank only when the edge is 20 points or more, because our chance ran about 20 points high on them in the graded record. Players with few games on record get less confidence: full weight now needs 20 games.
+
+Pull requests: [#230](https://github.com/eisensteinerez/floodlight/pull/230)
+
+## v1.124 · 9 December 2026
+
+On priced soccer games, and NBA games without ESPN's own number, the published and graded chance is now the market's, the same number the match pages lead with. The Floodlight model's own number stays on its own labelled line.
+
+Pull requests: [#226](https://github.com/eisensteinerez/floodlight/pull/226)
+
 ## v1.123 · 9 December 2026
 
 Share slip makes a clean card of your slip in Stadium Gold with the Floodlight mark: each leg's last 10 games against its line, L10 and season, and the combined L10. Share, download or copy it. No odds or payouts.

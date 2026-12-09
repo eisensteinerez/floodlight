@@ -435,8 +435,11 @@ function renderTicker(){
   const el = $('ticker');
   if (!sameDay(S.date, new Date()) || (!live.length && !next.length)) { el.hidden = true; return }
   el.hidden = false;
-  el.innerHTML = (live.length ? `<span class="lab">${live.length} live</span>` + live.map(chip).join('') : '') +
-    (next.length ? `<span class="lab next">Next up</span>` + next.slice(0, live.length ? 4 : 8).map(chip).join('') : '');
+  /* A calmer strip (live review, v1.110): at most six matches. Live ones lead, up to four, and the rest are counted
+     in words, never dropped silently; what is left of the six goes to the next kick-offs. */
+  const TK_MAX = 6, shown = live.slice(0, 4), more = live.length - shown.length, soon = next.slice(0, Math.min(4, Math.max(2, TK_MAX - shown.length - (more ? 1 : 0))));
+  el.innerHTML = (live.length ? `<span class="lab">${live.length} live</span>` + shown.map(chip).join('') + (more ? `<span class="md-tk-more">+${more} more live</span>` : '') : '') +
+    (soon.length ? `<span class="lab next">Next up</span>` + soon.map(chip).join('') : '');
 }
 function renderQuick(){
   const inScope = [...S.events.values()].filter(e => !S.scope || !LG[S.scope] || e.slug === LG[S.scope].slug);
@@ -492,11 +495,13 @@ function renderRail(){
     html += `<button class="lg${S.scope===l.key&&S.page!=='transfers'?' on':''}${k?'':' empty'}" data-f="${l.key}">${lgIcon(l)}<span>${esc(l.name)}</span>${k?badge(k.n,k.live):''}</button>`;
   }
   $('rail').innerHTML = html;
-  const active = [...favLeagueList(), ...[...hubLeagues(), OTHER].filter(l => !S.favLeagues.includes(l.slug))].filter(l => c[l.slug] || HUB_TOP.includes(l.slug));
+  // a league we only get from FotMob has nothing to open while FotMob turns us away and no copy is kept: its pill waits
+  const fmGone = l => FM_SOURCE[l.slug] && !c[l.slug] && fmDown() && !S.fmLeague?.[l.slug] && !fmKept(l.slug) && S.scope !== l.key;
+  const active = [...favLeagueList(), ...[...hubLeagues(), OTHER].filter(l => !S.favLeagues.includes(l.slug))].filter(l => (c[l.slug] || HUB_TOP.includes(l.slug)) && !fmGone(l));
   $('chips').setAttribute('role', 'group'); $('chips').setAttribute('aria-label', 'Leagues');
   $('chips').innerHTML = `<button class="chip${!S.scope?' on':''}" data-f="all" data-global aria-pressed="${!S.scope}">All leagues</button>` +
     active.map(l=>{ const sh = lgShort(l), k = c[l.slug], lv = k?.live || 0;
-      return `<button class="chip${S.scope===l.key?' on':''}${k?'':' empty'}" data-f="${l.key}" aria-pressed="${S.scope===l.key}" aria-label="${esc(l.name)}${lv?`, ${lv} live`:k?`, ${k.n} match${k.n>1?'es':''} today`:', no matches today'}"${sh!==l.name?` title="${esc(l.name)}"`:''}>${l.logo?`<img src="${esc(l.logo)}" alt="" data-name="${esc(l.name)}">`:'<span class="md-lgdot" aria-hidden="true"></span>'}${sh!==l.name?`<span class="lg-full">${esc(l.name)}</span><span class="lg-short" aria-hidden="true">${esc(sh)}</span>`:esc(l.name)}${lv?` <b>${lv}</b>`:''}</button>` }).join('');
+      return `<button class="chip${S.scope===l.key?' on':''}${k?'':' empty'}" data-f="${l.key}" aria-pressed="${S.scope===l.key}" aria-label="${esc(l.name)}${lv?`, ${lv} live`:k?`, ${k.n} match${k.n>1?'es':''} today`:', no matches today'}"${sh!==l.name?` title="${esc(l.name)}"`:''}>${l.logo?`<img src="${esc(l.logo)}" alt="" data-name="${esc(l.name)}">`:'<span class="md-lgdot" aria-hidden="true"></span>'}${sh!==l.name?`<span class="lg-full">${esc(l.name)}</span><span class="lg-short" aria-hidden="true">${esc(sh)}</span>`:esc(l.name)}${lv?` <b class="md-lv"><i aria-hidden="true"></i>${lv} live</b>`:''}</button>` }).join('');
 }
 
 /* ---------- match sheet ---------- */
@@ -718,7 +723,7 @@ function h2hPane(e, s){
 /* match centre: the whole match on one screen */
 function centrePane(e){
   const s = S.summary, go = (tab, label) => `<button class="mc-go" data-tab="${tab}">${label} <span aria-hidden="true">→</span></button>`;
-  const card = (cls, title, tab, label, body) => body ? `<section class="mc-c mc-${cls}"><header><h5>${title}</h5>${tab ? go(tab, label) : ''}</header><div class="mc-b">${body}</div></section>` : '';
+  const card = (cls, title, tab, label, body) => body ? `<section class="mc-c mc-${cls} kit-card"><header class="kit-card-h"><h5>${title}</h5>${tab ? go(tab, label) : ''}</header><div class="mc-b">${body}</div></section>` : '';
   const pred = card('pred', 'Our prediction', 'insight', 'Why, what if and markets', mdPredCard(e));
   if (e.src === 'fm') return `<div class="mc">${pred}</div>`;
   const wait = `<div class="skel" style="height:220px"></div>`, ok = s && !s.error, pre = e.state === 'pre';
@@ -861,7 +866,7 @@ function pitchPane(e, s){
       return `<g class="shot" data-tip="${tip}" style="cursor:pointer">${line}${mark}</g>`;
     }).join('');
     const cnt = side => { const a = sh.filter(x=>x.side===side); return `${a.length} shots · ${a.filter(x=>x.kind==='on'||x.kind==='goal').length} on target` };
-    legend = sh.length ? `<div class="legend"><span><i style="background:${e.hc}"></i>${esc(e.home.name)} → ${cnt('home')}</span><span><i style="background:${e.ac}"></i>← ${esc(e.away.name)} · ${cnt('away')}</span></div>
+    legend = sh.length ? `<div class="legend"><span><i style="background:var(--cmp-h,${e.hc})"></i>${esc(e.home.name)} → ${cnt('home')}</span><span><i style="background:var(--cmp-a,${e.ac})"></i>← ${esc(e.away.name)} · ${cnt('away')}</span></div>
       <div class="legend"><span>● Goal (ringed) &nbsp;● On target &nbsp;○ Off target &nbsp;× Blocked</span></div>`
       : `<div class="note">${e.state==='pre' ? 'The shot map fills in once the match kicks off.' : 'No shot locations published for this match.'}</div>`;
   }
@@ -893,12 +898,12 @@ function statsPane(e, s, lite){
   const H = get('home'), A = get('away');
   if (!Object.keys(H).length || (e.state==='pre')) return `<div class="note">${e.state==='pre' ? 'Live team stats appear here from kick-off.' : 'No team stats published for this match.'}</div>${e.state==='pre'?preview(e,s):''}`;
   const ph = parseFloat(H.possessionPct)||0, pa = parseFloat(A.possessionPct)||0;
-  const crest = k => e[k].logo ? `<img src="${esc(e[k].logo)}" alt="" loading="lazy">` : '';
+  const crest = k => e[k].logo ? `<img src="${esc(e[k].logo)}" alt="" data-name="${esc(e[k].name || '')}" loading="lazy">` : '';   // the name, so a crest that will not load shows the team's initials, not the first digit of its share
   const C = 2 * Math.PI * 52, arc = ph / Math.max(1, ph + pa) * C;
   let html = `<div class="sx">`;
-  if (ph || pa) html += `<div class="sx-poss" role="img" aria-label="${esc(`Possession: ${e.home.name} ${ph} percent, ${e.away.name} ${pa} percent`)}">
+  if (ph || pa) html += `<div class="sx-poss${pa > ph ? ' lead-a' : ''}" role="img" aria-label="${esc(`Possession: ${e.home.name} ${ph} percent, ${e.away.name} ${pa} percent`)}">
       <div class="sx-side h${ph >= pa ? ' lead' : ''}">${crest('home')}<b class="num">${ph}<i>%</i></b><span>${esc(e.home.name)}</span></div>
-      <svg class="sx-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="${e.ac}" stroke-width="11"/><circle class="sx-arc" cx="60" cy="60" r="52" fill="none" stroke="${e.hc}" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${arc.toFixed(1)} ${C.toFixed(1)}" style="--len:${arc.toFixed(1)}" transform="rotate(-90 60 60) scale(1 -1) translate(0 -120)"/>
+      <svg class="sx-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" style="stroke:var(--cmp-a,${e.ac})" stroke-width="11"/><circle class="sx-arc" cx="60" cy="60" r="52" fill="none" style="stroke:var(--cmp-h,${e.hc})" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${arc.toFixed(1)} ${C.toFixed(1)}" style="--len:${arc.toFixed(1)}" transform="rotate(-90 60 60) scale(1 -1) translate(0 -120)"/>
         <circle cx="60" cy="8" r="2.4" fill="var(--surface)"/><text x="60" y="56" text-anchor="middle">BALL</text><text x="60" y="72" text-anchor="middle">POSSESSION</text></svg>
       <div class="sx-side a${pa > ph ? ' lead' : ''}">${crest('away')}<b class="num">${pa}<i>%</i></b><span>${esc(e.away.name)}</span></div></div>`;
   /* Team comparison, FotMob-style: one row a stat, each side's value at its own end and a bar from the middle on the
@@ -936,16 +941,16 @@ function flowPane(e, s){
   const max = Math.max(1, ...hs.map(x=>x[1]), ...as.map(x=>x[1]));
   const sy = v => v / max * (mid - 14);
   const path = (arr, dir) => `M0 ${mid} ` + arr.map(([m,v]) => `L${sx(m).toFixed(1)} ${(mid - dir*sy(v)).toFixed(1)}`).join(' ') + ` L${Wd} ${mid}Z`;
-  let ticks = ''; for (let m=0; m<=maxM; m+=15) ticks += `<line x1="${sx(m)}" x2="${sx(m)}" y1="6" y2="${Hh-6}" stroke="var(--line)" stroke-width="1"/><text x="${sx(m)}" y="${Hh+14}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${m}'</text>`;
+  let ticks = ''; for (let m=0; m<=maxM; m+=15) ticks += `<line x1="${sx(m)}" x2="${sx(m)}" y1="6" y2="${Hh-6}" stroke="var(--line)" stroke-width="1"/><text x="${sx(m)}" y="${Hh+14}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${m}'</text>`;
   const goals = (s.keyEvents||[]).filter(k=>k.scoringPlay).map(k => { const side = teamSide(k.team); const x = sx((k.clock?.value||0)/60); const y = side==='home' ? 10 : Hh-10;
     return `<g><line x1="${x}" x2="${x}" y1="${mid}" y2="${y}" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 2"/><circle cx="${x}" cy="${y}" r="7" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="var(--fg)"/></g>` }).join('');
-  const now = e.state === 'in' ? (()=>{ const m = parseInt(e.clock)||0; const x = sx(m); return `<line x1="${x}" x2="${x}" y1="0" y2="${Hh}" stroke="var(--live)" stroke-width="1.5"/><text x="${x+4}" y="12" font-size="10" fill="var(--live)" font-family="Sofia Sans,sans-serif">NOW</text>` })() : '';
+  const now = e.state === 'in' ? (()=>{ const m = parseInt(e.clock)||0; const x = sx(m); return `<line x1="${x}" x2="${x}" y1="0" y2="${Hh}" stroke="var(--live)" stroke-width="1.5"/><text x="${x+4}" y="12" font-size="12" fill="var(--live)" font-family="Sofia Sans,sans-serif">NOW</text>` })() : '';
   const ht = `<line x1="${sx(45)}" x2="${sx(45)}" y1="0" y2="${Hh}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>`;
   return `<div class="flow"><h5>Attacking pressure · shots, corners and goals</h5>
     <svg viewBox="0 -4 ${Wd} ${Hh+24}" role="img" aria-label="Momentum chart">${ticks}${ht}
-      <path d="${path(hs,1)}" fill="${e.hc}" fill-opacity=".75"/><path d="${path(as,-1)}" fill="${e.ac}" fill-opacity=".75"/>
+      <path d="${path(hs,1)}" style="fill:var(--cmp-h,${e.hc})" fill-opacity=".75"/><path d="${path(as,-1)}" style="fill:var(--cmp-a,${e.ac})" fill-opacity=".75"/>
       <line x1="0" x2="${Wd}" y1="${mid}" y2="${mid}" stroke="var(--fg)" stroke-opacity=".4"/>
-      <text x="6" y="22" font-size="11" font-weight="600" fill="var(--fg)">${esc(e.home.name)}</text><text x="6" y="${Hh-10}" font-size="11" font-weight="600" fill="var(--fg)">${esc(e.away.name)}</text>
+      <text x="6" y="22" font-size="12" font-weight="600" fill="var(--fg)">${esc(e.home.name)}</text><text x="6" y="${Hh-10}" font-size="12" font-weight="600" fill="var(--fg)">${esc(e.away.name)}</text>
       ${goals}${now}</svg></div>` + keyEventsList(e, s);
 }
 function icon(t){
@@ -1427,15 +1432,15 @@ function valueChart(hist, col){
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
   const area = `${line} L${x(t1)} ${H - pb} L${x(t0)} ${H - pb}Z`;
   const step = vmax > 1e8 ? 5e7 : vmax > 4e7 ? 2e7 : vmax > 1e7 ? 5e6 : vmax > 2e6 ? 1e6 : 2.5e5;
-  let grid = ''; for (let v = 0; v <= vmax; v += step) grid += `<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+3.5}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${eur(v)}</text>`;
+  let grid = ''; for (let v = 0; v <= vmax; v += step) grid += `<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+3.5}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${eur(v)}</text>`;
   const y0 = new Date(t0).getFullYear(), y1 = new Date(t1).getFullYear(); let years = '';
-  for (let yr = y0 + 1; yr <= y1; yr++) { const tx = x(+new Date(yr, 0, 1)); years += `<text x="${tx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${yr}</text>` }
+  for (let yr = y0 + 1; yr <= y1; yr++) { const tx = x(+new Date(yr, 0, 1)); years += `<text x="${tx}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="Sofia Sans,sans-serif">${yr}</text>` }
   const peak = pts.reduce((a, b) => b.v > a.v ? b : a), last = pts[pts.length - 1];
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Market value history, from ${eur(pts[0].v)} to ${eur(last.v)}, peak ${eur(peak.v)}">${grid}${years}
     <path d="${area}" fill="${col}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
     ${pts.map(p => `<circle cx="${x(p.t)}" cy="${y(p.v)}" r="2.6" fill="var(--surface)" stroke="${col}" stroke-width="1.6"><title>${new Date(p.t).toLocaleDateString([], {month:'short', year:'numeric'})}: ${eur(p.v)}</title></circle>`).join('')}
     <circle cx="${x(last.t)}" cy="${y(last.v)}" r="5" fill="${col}" stroke="var(--surface)" stroke-width="2"/>
-    <text x="${Math.min(x(peak.t), W - 60)}" y="${y(peak.v) - 7}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--fg)">Peak ${eur(peak.v)}</text></svg>`;
+    <text x="${Math.min(x(peak.t), W - 60)}" y="${y(peak.v) - 7}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">Peak ${eur(peak.v)}</text></svg>`;
 }
 
 /* following + display settings */
@@ -3436,13 +3441,12 @@ function fmMatchPane(e){
   if (S.tab === 'stats') {
     if (!d.stats.length) return `<div class="note">${e.state === 'pre' ? 'Team stats appear here from kick-off.' : 'No stats published for this match.'}</div>`;
     const num = v => parseFloat(String(v ?? '').replace(/[^\d.]/g, '')) || 0;
-    return d.stats.map(g => `<div class="sub-h"><h5>${esc(g.title)}</h5></div>` + g.rows.map(r => {
-      const h = num(r.home), a = num(r.away), max = Math.max(h, a, 1), poss = /possession/i.test(r.title);
-      if (poss) return `<div class="poss"><div class="poss-n num"><span style="color:${e.hc}">${esc(r.home)}%</span><small>Possession</small><span style="color:${e.ac}">${esc(r.away)}%</span></div>
-        <div class="poss-bar"><div style="flex-grow:${h};background:${e.hc}"></div><div style="flex-grow:${a};background:${e.ac}"></div></div></div>`;
-      return `<div class="stat"><span class="v num ${h >= a && h > 0 ? 'lead' : ''}">${esc(r.home)}</span><div><div class="lbl">${esc(r.title)}</div>
-        <div class="bars"><span><i style="width:${h / max * 100}%;background:${e.hc}"></i></span><span><i style="width:${a / max * 100}%;background:${e.ac}"></i></span></div></div>
-        <span class="v num ${a >= h && a > 0 ? 'lead' : ''}">${esc(r.away)}</span></div>` }).join('')).join('')
+    /* the same comparison rows as the ESPN stats pane (statsPane): the shared bar track, the side with more in gold */
+    const bar = (v, max, cls, on) => `<span class="kit-bar-t md-cmp-t ${cls}${on ? ' lead' : ''}" aria-hidden="true"><span class="kit-bar-f" style="width:${(Math.max(0, v) / max * 100).toFixed(1)}%"></span></span>`;
+    return d.stats.map(g => `<div class="sub-h"><h5>${esc(g.title)}</h5></div><div class="md-cmp">` + g.rows.map((r, i) => {
+      const h = num(r.home), a = num(r.away), poss = /possession/i.test(r.title), max = poss ? 100 : Math.max(h, a, 1), lead = h === a ? '' : h > a ? 'h' : 'a', pc = poss ? '%' : '';
+      return `<div class="md-cmp-r" style="--i:${i}" role="img" aria-label="${esc(`${r.title}: ${e.home.name} ${r.home}${pc}, ${e.away.name} ${r.away}${pc}`)}">
+        <b class="num${lead === 'h' ? ' lead' : ''}" aria-hidden="true">${esc(r.home)}${pc}</b>${bar(h, max, 'l', lead === 'h')}<em aria-hidden="true">${esc(r.title)}</em>${bar(a, max, 'r', lead === 'a')}<b class="num${lead === 'a' ? ' lead' : ''}" aria-hidden="true">${esc(r.away)}${pc}</b></div>` }).join('') + `</div>`).join('')
       + `<p class="srcnote">Stats from <a href="${esc(d.url)}" target="_blank" rel="noopener">FotMob</a>${d.referee ? ` · Referee ${esc(d.referee)}` : ''}.</p>`;
   }
   if (S.tab === 'events') {
@@ -3893,7 +3897,7 @@ function reasons(e, P){
 const RG = `<p class="rg">Predictions are estimates for analysis and fun, not financial advice, and no result is ever certain. If you bet, only stake what you can afford to lose. If gambling stops being fun, help is available, for example at 1-800-GAMBLER in the US.</p>`;
 function probBar(e, f){
   return `<div class="pbar" role="img" aria-label="${esc(`${e.home.name} ${pct(f.home)} percent, draw ${pct(f.draw)} percent, ${e.away.name} ${pct(f.away)} percent`)}">
-    <i style="flex-grow:${f.home};background:${e.hc}"><span>${pct(f.home)}%</span></i><i style="flex-grow:${f.draw};background:var(--draw)"><span>${pct(f.draw)}%</span></i><i style="flex-grow:${f.away};background:${e.ac}"><span>${pct(f.away)}%</span></i></div>`;
+    <i style="flex-grow:${f.home};background:var(--cmp-h,${e.hc})"><span>${pct(f.home)}%</span></i><i style="flex-grow:${f.draw};background:var(--draw)"><span>${pct(f.draw)}%</span></i><i style="flex-grow:${f.away};background:var(--cmp-a,${e.ac})"><span>${pct(f.away)}%</span></i></div>`;
 }
 /* the full picture behind a soccer prediction: every scoreline, and every market that falls out of it */
 const DC_RHO = flModel.soccer.C.DC_RHO;   // low scores are a little more linked than plain Poisson says (Dixon-Coles)
@@ -3926,7 +3930,7 @@ function predDepth(e, P, part){
       <span class="sg-x">${esc(an)} goals</span><span class="sg-y">${esc(hn)} goals</span>
       <div class="sg-g"><u></u>${[0, 1, 2, 3, 4, 5].map(j => `<u class="num">${j}</u>`).join('')}
         ${[0, 1, 2, 3, 4, 5].map(i => `<u class="num">${i}</u>` + [0, 1, 2, 3, 4, 5].map(j => cell(i, j)).join('')).join('')}</div>
-      <p class="sg-k"><span><i style="background:${e.hc}"></i>${H} win</span><span><i style="background:var(--draw)"></i>Draw</span><span><i style="background:${e.ac}"></i>${A} win</span><span class="sg-n">Numbers are % chance. Hover a square for the fair price.</span></p></div>`;
+      <p class="sg-k"><span><i style="background:var(--cmp-h,${e.hc})"></i>${H} win</span><span><i style="background:var(--draw)"></i>Draw</span><span><i style="background:var(--cmp-a,${e.ac})"></i>${A} win</span><span class="sg-n">Numbers are % chance. Hover a square for the fair price.</span></p></div>`;
   const tmax = Math.max(...D.tot), totals = `<div class="gd" role="img" aria-label="Chance of each total number of goals">${D.tot.map((p, n) =>
       `<div class="gd-c${p === tmax ? ' on' : ''}" data-tip="${n === 5 ? '5 or more' : n} goal${n === 1 ? '' : 's'} · ${(p * 100).toFixed(1)}%"><b class="num">${pct(p)}%</b><i style="height:${Math.max(4, p / tmax * 100).toFixed(1)}%"></i><span class="num">${n === 5 ? '5+' : n}</span></div>`).join('')}</div>`;
   const mmax = Math.max(...D.margin.map(x => x[1])), margins = `<div class="gd mg" role="img" aria-label="Chance of each winning margin" style="--hc:${e.hc};--ac:${e.ac}">${D.margin.map(([m, p]) =>
@@ -3961,7 +3965,7 @@ function whatIfHTML(e, P){
   return `<div class="wi" id="wi" data-id="${esc(e.id)}" data-lh="${P.lh}" data-la="${P.la}" data-f="${P.final.home},${P.final.draw},${P.final.away}" style="--hc:${e.hc};--ac:${e.ac}">
     <div class="wi-h"><h5>What if</h5><small>Slide an attack up or down and watch the match tilt</small><button class="linkbtn" data-act="wireset">Reset</button></div>
     ${sl('h', e.home.abbr || e.home.name, e.hc)}${sl('a', e.away.abbr || e.away.name, e.ac)}
-    <div class="pbar wi-bar" aria-hidden="true"><i data-wib="home" style="background:${e.hc}"><span></span></i><i data-wib="draw" style="background:var(--draw)"><span></span></i><i data-wib="away" style="background:${e.ac}"><span></span></i></div>
+    <div class="pbar wi-bar" aria-hidden="true"><i data-wib="home" style="background:var(--cmp-h,${e.hc})"><span></span></i><i data-wib="draw" style="background:var(--draw)"><span></span></i><i data-wib="away" style="background:var(--cmp-a,${e.ac})"><span></span></i></div>
     <div class="wi-out" aria-live="polite"><div><b class="num" data-wio="xg"></b><span>Expected goals</span></div><div><b class="num" data-wio="score"></b><span>Likeliest score</span></div><div><b class="num" data-wio="o25"></b><span>Over 2.5</span></div><div><b class="num" data-wio="btts"></b><span>Both score</span></div></div></div>`;
 }
 function wiPaint(){

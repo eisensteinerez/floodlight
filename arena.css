@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{ou
     left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));
     border-radius:var(--r-card);border:1px solid var(--line-2);background:var(--glass);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
   .flbar-ind{position:absolute;top:6px;left:0;height:42px;border-radius:var(--r-card);background:color-mix(in oklab,var(--accent) 16%,transparent);transition:transform .32s var(--ease),width .32s var(--ease);pointer-events:none}
-  .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;font:500 11px/1 var(--f-body);color:var(--muted);transition:transform .15s var(--ease),color .2s}
+  .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;font:500 12px/1 var(--f-body);color:var(--muted);transition:transform .15s var(--ease),color .2s}
   .flb:active{transform:scale(.92)} .flb.on{color:var(--accent)}
   .flb b{position:absolute;top:8px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--r-pill);background:var(--live-fill,var(--live));color:#fff;font:700 12px/1 var(--f-body);text-align:center}
   body{padding-bottom:var(--bottom-ui)}

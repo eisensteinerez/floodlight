@@ -11,8 +11,8 @@ Graded props (hits and misses), 98 picks, 54 won, -11.21u on 98 staked (ROI -11.
 | NHL · Goals | 14 | 6 | 75.8% | 68.3% | -5.64u | -40.2% |
 | NHL · Assists | 17 | 9 | 71.9% | 62.9% | -3.36u | -19.8% |
 | NBA · Assists | 5 | 1 | 58.7% | 54.3% | -3.32u | -66.3% |
-| NHL · Saves | 1 | 0 | 63.9% | 50.6% | -1.00u | -100.0% |
 | NFL · Longest rush | 1 | 0 | 59.5% | 51.1% | -1.00u | -100.0% |
+| NHL · Saves | 1 | 0 | 63.9% | 50.6% | -1.00u | -100.0% |
 | NHL · Power-play points | 15 | 10 | 79.5% | 72.2% | -0.87u | -5.8% |
 | NBA · Steals | 7 | 4 | 67.6% | 63.7% | -0.65u | -9.2% |
 | NFL · Receptions | 2 | 1 | 70.8% | 56.1% | -0.31u | -15.4% |
@@ -98,6 +98,42 @@ Written after the first run was read (so the newer picks were already seen; a gu
 | agreed edge > 0 (the ranking edge since this change) | 40 | -1.90u | -4.7% | 34 | -4.12u | -12.1% | 74 | -6.01u |
 | agreed edge > 0, and NHL goals not ranked | 31 | +0.10u | 0.3% | 31 | -2.48u | -8.0% | 62 | -2.38u |
 
+## Last 30 days: old rules against new (msg-21)
+
+98 graded props in the window. Minimum edge per market: all 0, nba 7, nhl 20, nhl:0.5 21.
+
+| Rule | Picks | Won | Hit rate | Units | ROI |
+|---|---:|---:|---:|---:|---:|
+| every graded prop (what the record counts) | 98 | 54 | 55.1% | -11.21u | -11.4% |
+| old: recommended as published (supported edge > 0) | 94 | 54 | 57.4% | -7.21u | -7.7% |
+| new: also NHL goals unranked, agreed edge > 0, raw edge at or above the market's minimum | 20 | 12 | 60.0% | +0.78u | 3.9% |
+
+Held out: minimums fitted on the older 58 picks only (all 0, nhl 22, nhl:0.5 24), then applied to the newer 40:
+
+| Rule | Picks | Won | Hit rate | Units | ROI |
+|---|---:|---:|---:|---:|---:|
+| every graded prop | 40 | 20 | 50.0% | -7.39u | -18.5% |
+| old | 37 | 20 | 54.1% | -4.39u | -11.9% |
+| new, minimums from the older picks only | 11 | 4 | 36.4% | -3.81u | -34.7% |
+
+## Said against won: NHL at a 0.5 line and the rest
+
+| Group | Range | n | Said | Won |
+|---|---|---:|---:|---:|
+| NHL, line 0.5 (all) | | 54 | 74.6% | 53.7% |
+| NHL, line 0.5 | Under 50% | 1 | 33.1% | under 10 picks |
+| NHL, line 0.5 | 50–59% | 2 | 55.5% | under 10 picks |
+| NHL, line 0.5 | 60–69% | 9 | 66.4% | under 10 picks |
+| NHL, line 0.5 | 70–79% | 26 | 75.4% | 53.8% |
+| NHL, line 0.5 | 80–89% | 16 | 82.9% | 62.5% |
+| every other prop (all) | | 44 | 66.1% | 56.8% |
+| every other prop | Under 50% | 3 | 47.2% | under 10 picks |
+| every other prop | 50–59% | 9 | 57.5% | under 10 picks |
+| every other prop | 60–69% | 21 | 66.1% | 52.4% |
+| every other prop | 70–79% | 8 | 76.0% | under 10 picks |
+| every other prop | 80–89% | 2 | 80.7% | under 10 picks |
+| every other prop | 90%+ | 1 | 92.0% | under 10 picks |
+
 ## Top 10 daily plays: the edge score before and after
 
 Each game day's top plays among the graded props, ranked by each score (positive scores only). Graded props per day: 2026-11-23 75, 2026-12-08 23.
@@ -112,5 +148,9 @@ Each game day's top plays among the graded props, ranked by each score (positive
 What this says, honestly: two game days and 10 plays a day, so 20 picks a side. The two scores share 15 of the 20.
 On the older day the old score's top 10 did better (+2.14u against +0.62u); on the newer day they did the same
 (-1.29u each). 20 picks cannot tell the two scores apart, and the agreed score was written after these picks had been
-read. The row "from 2026-12-09 on" is the clean test: it fills as props graded after Release v1.117 come in, and
-`.github/workflows/props-record.yml` reprints it on demand.
+read. The row "from 2026-12-09 on" is the clean test: it fills as props graded after Release v1.117 come in.
+
+Minimum edge per market (msg-21): on the same 98 picks the new rules keep 20 (12 won, +0.78u) against 94 kept by the
+old (-7.21u), but the minimums were read off those picks. Fitted on the older 58 only and applied to the newer 40,
+the new rules kept 11 picks (4 won, -3.81u) against the old rules' 37 (-4.39u): fewer units lost, a worse hit rate,
+and far too few picks to say the rule works. Props graded from Dec 9 on are its real test.

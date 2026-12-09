@@ -216,6 +216,17 @@
   const INJ = { questionable: [.6, 'Questionable on the injury report'], doubtful: [.3, 'Doubtful on the injury report'], dtd: [.8, 'Day to day on the injury report'], probable: [.92, 'Probable on the injury report'] };
   /* p: a pick with edge. x: { verdict, injury, moved: { from, to } | null, now }.
      -> { raw, edge (supported, whole points), factor (0-1), reasons: [text], strength: 'strong' | 'moderate' | 'limited', inputs } */
+  const SAMPLE_FULL = 20;
+  /* Minimum edge per market (msg-21), from the graded record's calibration buckets (tools/prop_min_edge.py ->
+     model/params/prop_min_edge.json; tests/test_prop_min_edge.py keeps this copy equal to it). A market is sport, stat and
+     line bucket; where we said more than happened, an edge smaller than that gap is the gap, not an edge. Looked up from
+     the most specific level with 30+ graded picks: 'nhl:goals:0.5', then 'nhl:0.5', then 'nhl', then 'all'. Below its
+     minimum a prop still shows, scores 0 (so it is not a Top play) and says why. Dec 9: NHL 0.5 lines said 75%, won
+     54% (54 picks); other NHL lines 20; NBA said 65%, won 58% (31); NFL and the rest have under 30 picks, so no minimum. */
+  const MIN_EDGE = { 'all': 0, 'nba': 7, 'nhl': 20, 'nhl:0.5': 21 };
+  const lineBucket = l => l == null || !isFinite(+l) ? null : +l <= .5 ? '0.5' : +l <= 1.5 ? '1.5' : +l <= 4.5 ? '2.5–4.5' : +l <= 9.5 ? '5.5–9.5' : +l < 20 ? '10–19.5' : '20+';
+  const minLabel = key => { const [sp, a, b] = String(key).split(':'); return key === 'all' ? 'these props' : b ? `${sp.toUpperCase()} ${a} at ${b}` : a ? `${sp.toUpperCase()} ${a} lines` : `${sp.toUpperCase()} props` };
+  const minEdge = p => { const b = lineBucket(p.line); for (const k of [`${p.sport}:${p.k}:${b}`, `${p.sport}:${b}`, p.sport, 'all']) if (MIN_EDGE[k] != null) return { key: k, min: MIN_EDGE[k] }; return { key: null, min: 0 } };
   const UNRANKED = { 'nhl:goals': 'NHL goal props lost money on our graded record (14 picks, 6 won, −5.6 units), so they are not ranked' };
   function supported(p, x = {}) {
     const now = x.now ?? Date.now(), raw = p.edge, cut = [];
@@ -226,13 +237,16 @@
       if (p.market == null) add(.9, 'No market price to check it against');
     } else {
       const gs = (p.games || []).filter(g => g.v != null), n = gs.length;
-      // sample size: full weight from 15 games
-      add(n ? Math.min(1, Math.sqrt(n / 15)) : .2, n ? `Only ${n} available ${n === 1 ? 'game' : 'games'}` : 'No games on record');
+      // sample size: full weight from 20 games, in proportion below that (msg-20: shrink small samples harder than the
+      // old √(n/15), which still gave 7 games 68% weight; now 35%)
+      add(n ? Math.min(1, n / SAMPLE_FULL) : .2, n ? `Only ${n} available ${n === 1 ? 'game' : 'games'}` : 'No games on record');
       // days since the last appearance, and a long break inside the recent log
       const ds = gs.map(g => g.date).filter(Boolean), last = ds[0], gapDays = last ? Math.floor((now - last) / DAY) : null, long = DAILY.has(p.sport) ? 14 : 21;
       if (gapDays != null && gapDays >= 60) add(.5, `${gapDays}-day gap since the last appearance`);
       else if (gapDays != null && gapDays >= long) add(.8, `${gapDays} days since the last appearance`);
-      else for (let i = 0; i + 1 < Math.min(ds.length, 6); i++) { const g = Math.round((ds[i] - ds[i + 1]) / DAY); if (g >= Math.max(long, 30)) { add(.75, `${g}-day gap in appearances`); break } }
+      // back from a long absence (injury or otherwise) within the last 5 games: the same gap that flags "days since the last
+      // appearance" (14 days in daily leagues, 21 in weekly ones), not only 30+ (msg-21: a 3-week injury in the NBA was missed)
+      else for (let i = 0; i + 1 < Math.min(ds.length, 6); i++) { const g = Math.round((ds[i] - ds[i + 1]) / DAY); if (g >= long) { add(.75, `Back from a ${g}-day absence ${i === 0 ? 'last game' : `${i + 1} games ago`}`); break } }
       // recency: how much of the log is from the last 60 days
       if (ds.length >= 5 && ds.filter(d => now - d < 60 * DAY).length < Math.min(5, ds.length) / 2) add(.85, 'Most games are more than two months old');
       // minutes and role
@@ -259,6 +273,10 @@
     // picks, 8 or more of them) picked these, and they lost on the newer picks too. They stay on the boards with this
     // reason, and are still recorded, so the record can show when they earn a place back.
     if (p.type === 'prop' && UNRANKED[`${p.sport}:${p.k}`]) add(0, UNRANKED[`${p.sport}:${p.k}`]);
+    else if (p.type === 'prop' && raw != null) {
+      const me = minEdge(p);
+      if (me.min > 0 && raw < me.min) add(0, `Below the minimum edge of ${me.min} points for ${minLabel(me.key)}: our chance ran about that much above what happened on the graded record`);
+    }
     if (p.type === 'prop' && raw != null && raw > 0 && typeof p.edgeMkt === 'number' && isFinite(p.edgeMkt) && p.edgeMkt < raw) {
       agree = Math.max(0, p.edgeMkt) / raw;
       const c = [agree, p.edgeMkt <= 0 ? 'The player’s own last 10 games don’t beat the market’s price' : `The player’s own last 10 games beat the price by only ${Math.round(p.edgeMkt * 10) / 10} points`];
@@ -322,7 +340,7 @@
     return { avail, report, start, tag, lv: lv || 'ok' };
   }
 
-  const api = { UNRANKED, STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
+  const api = { UNRANKED, MIN_EDGE, minEdge, lineBucket, SAMPLE_FULL, STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flMarket = api;
 })(typeof window !== 'undefined' ? window : globalThis);

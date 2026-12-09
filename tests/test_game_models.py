@@ -74,16 +74,22 @@ def test_stack_agrees(js):
 
 def test_no_fitted_stack_keeps_the_hand_set_weights():
     # the shipped stacks: only leagues whose blend beat what was shown on held-out games (log loss AND Brier).
-    # The soccer ones are plain mixes ({mix}) tested on the page model (tools/market_blend.mjs); the server's own soccer
-    # forecaster was not part of that test, so blend.py reads only fitted {b} stacks and keeps its hand-set weights
+    # The soccer and NBA ones are plain mixes ({mix}, tools/market_blend.mjs) that blend.py reads like model/blend.js
     stacks = json.load(open(os.path.join(ROOT, "model", "params", "stack.json")))["stacks"]
     assert set(stacks) <= {"nba", "cbb", "soccer:home", "soccer:draw", "soccer:away"}
     assert all("b" not in v["model+market"] for k, v in stacks.items() if k.startswith("soccer:"))
     for k, v in stacks.items():
         h = v["model+market"]["heldOut"]
         assert h["after"]["logLoss"] < h["before"]["logLoss"] and h["after"]["brier"] < h["before"]["brier"], k
+    # mix 0: the market's chance alone, for soccer and for NBA when ESPN's number is missing (as on the page)
     p, how = BLD.stack("soccer:home", {"model": .5, "market": .4}, lambda: .6 * .4 + .4 * .5)
-    assert how == "default" and abs(p - .44) < 1e-12
+    assert how == "fitted" and abs(p - .4) < 1e-12
+    p, how = BLD.stack("nba", {"model": .5, "market": .7}, lambda: -1)
+    assert how == "fitted" and abs(p - .7) < 1e-12
+    p, how = BLD.stack("nba", {"model": .5, "market": .7, "espn": .6}, lambda: -1)
+    assert how == "default" and p == -1
+    p, how = BLD.stack("x", {"model": .5, "market": .4}, lambda: .44, {"stacks": {"x": {"model+market": {"mix": .25}}}})
+    assert how == "fitted" and abs(p - (.25 * .5 + .75 * .4)) < 1e-12
     d = {"lg": "nfl", "home": {"row": {"gp": 10, "gf": 260, "ga": 200}, "id": "1"}, "away": {"row": {"gp": 10, "gf": 210, "ga": 230}, "id": "2"},
          "market": {"pH": .64, "margin": 3.5, "total": 44.5}, "fpi": .6, "form": {}, "qb": {}, "injuries": {}}
     M = F.model_football(d)

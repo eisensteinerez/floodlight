@@ -45,28 +45,65 @@ def _ttl(iso, today):
     return 600 if d == today else 6 * 3600 if d < today else 2 * 3600
 
 
-def cards():
-    today = datetime.datetime.utcnow().date()
-    wanted = sorted((today + datetime.timedelta(days=i) for i in range(-BACK, AHEAD + 1)), key=lambda d: abs((d - today).days))
-    now, left, missing = time.time(), BATCH, 0
-    for d in wanted:
-        iso = d.isoformat()
-        with _lock:
-            hit = _days.get(iso)
-        if hit and now - hit[0] < _ttl(iso, today):
-            continue
-        if left <= 0:
-            missing += 1
-            continue
-        left -= 1
-        try:
-            data = fs._get(f"{TSDB}/eventsday.php?d={iso}&l={LEAGUE}", 300, {"Referer": "https://www.thesportsdb.com/"}, as_json=True) or {}
-            evs = [_event(x) for x in (data.get("events") or []) if str(x.get("idLeague") or LEAGUE) == str(LEAGUE)]
+_busy = threading.Lock()   # one refresh at a time
+
+
+def _refresh():
+    """Read the days that are missing or past their time, BATCH at most per call (the free tier's rate limit)."""
+    if not _busy.acquire(blocking=False):
+        return 0
+    try:
+        today = datetime.datetime.utcnow().date()
+        wanted = sorted((today + datetime.timedelta(days=i) for i in range(-BACK, AHEAD + 1)), key=lambda d: abs((d - today).days))
+        now, left, missing = time.time(), BATCH, 0
+        for d in wanted:
+            iso = d.isoformat()
             with _lock:
-                _days[iso] = (now, evs)
-        except (OSError, ValueError):
-            left = 0          # most likely the rate limit: stop here and let the next call carry on
-            missing += 1
+                hit = _days.get(iso)
+            if hit and now - hit[0] < _ttl(iso, today):
+                continue
+            if left <= 0:
+                missing += 1
+                continue
+            left -= 1
+            try:
+                data = fs._get(f"{TSDB}/eventsday.php?d={iso}&l={LEAGUE}", 300, {"Referer": "https://www.thesportsdb.com/"}, as_json=True) or {}
+                evs = [_event(x) for x in (data.get("events") or []) if str(x.get("idLeague") or LEAGUE) == str(LEAGUE)]
+                with _lock:
+                    _days[iso] = (now, evs)
+            except (OSError, ValueError):
+                left = 0          # most likely the rate limit: stop here and let the next call carry on
+                missing += 1
+        return missing
+    finally:
+        _busy.release()
+
+
+def _stale():
+    today = datetime.datetime.utcnow().date()
+    now = time.time()
+    with _lock:
+        have = dict(_days)
+    days = [(today + datetime.timedelta(days=i)).isoformat() for i in range(-BACK, AHEAD + 1)]
+    return sum(1 for iso in days if iso not in have), any(iso in have and now - have[iso][0] >= _ttl(iso, today) for iso in days)
+
+
+SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="box-cards").start()
+
+
+def cards():
+    """Cached first (perf sweep, msg-21): the fight nights already read are answered at once, and the days that are
+    missing or old are read behind the answer, so a page no longer waits up to 9 s for fourteen day requests. Only the
+    very first call, with nothing read yet, waits for its read."""
+    with _lock:
+        empty = not _days
+    if empty:
+        _refresh()
+    else:
+        missing, old = _stale()
+        if missing or old:
+            SPAWN(_refresh)
+    missing, _ = _stale()
     seen, out = set(), []
     with _lock:
         for iso, (_, evs) in _days.items():
