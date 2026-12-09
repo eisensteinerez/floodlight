@@ -147,18 +147,25 @@
   /* Every scoreboard for one day. A dated scoreboard goes through the one schedule request (schedule.js), so Home counts a
      league's day exactly as its sport page does: same league id (FBS is group 80, Division I basketball group 50), same
      local day. Today's read also brings the UFC and boxing nights. The Next block reads later days with the same call. */
-  const FEED_MS = 20000;
-  async function feeds(want, force, today) {
+  const FEED_MS = 20000; const SCHED_MS = 8000;
+  async function feeds(want, force, today, onPart) {
     const day = ymd(want); let err = 0;
     const group = f => f[1].includes('college') ? (f[0] === 'basketball' ? 50 : 80) : null;
     const dated = f => !(f[0] === 'ufc' || (f[0] === 'tennis' && today));
-    const read = f => dated(f) && window.flSched ? window.flSched.day({ path: f[1], group: group(f), day }, force).then(r => r.status === 'error' ? Promise.reject(new Error(r.error)) : r.raw)
-      : j(`${ESPN}${f[1]}/scoreboard${dated(f) ? `?dates=${day}` : ''}${group(f) ? `${dated(f) ? '&' : '?'}groups=${group(f)}` : ''}`);
+    const direct = f => j(`${ESPN}${f[1]}/scoreboard${dated(f) ? `?dates=${day}` : ''}${group(f) ? `${dated(f) ? '&' : '?'}groups=${group(f)}` : ''}`);
+    /* The shared schedule reader has no timeout and hands every caller the same request while it is in flight, so one
+       connection that never answers (a sleeping laptop, a changed network) held that scoreboard for minutes: every poll
+       waited on it and gave up. After 8 seconds, or on an error, Home asks the scoreboard itself, with its own 9 s limit. */
+    const read = f => dated(f) && window.flSched ? Promise.race([window.flSched.day({ path: f[1], group: group(f), day }, force).then(r => r.status === 'error' ? Promise.reject(new Error(r.error)) : r.raw),
+        new Promise((_, no) => setTimeout(() => no(new Error('slow')), SCHED_MS))]).catch(() => direct(f))
+      : direct(f);
     // each scoreboard gets 20 seconds: one that never answers can't hold the whole board on "Getting the latest…"
     // (live review 3:50, Dec 8: "Scores as of 2:27 PM. Getting the latest…" was still up at 3:52)
     const capped = f => Promise.race([read(f), new Promise((_, no) => setTimeout(() => no(new Error('slow')), FEED_MS))]);
     const jobs = FEEDS.filter(f => today || f[0] !== 'ufc').map(f => capped(f)
-      .then(d => f[0] === 'ufc' ? ((H.ufc = (d.events || []).map(ufcNorm)), []) : (d.events || []).flatMap(ev => norm(ev, f))).catch(() => { err++; return [] }));
+      .then(d => { if (f[0] === 'ufc') { H.ufc = (d.events || []).map(ufcNorm); return [] }
+        const gs = (d.events || []).flatMap(ev => norm(ev, f)); for (const g of gs) g.fk = f[1];
+        try { onPart?.(f[1], gs) } catch (e) { globalThis.flLog?.('home', e) } return gs }).catch(() => { err++; return [] }));
     if (today) jobs.push(j('/api/box/cards').then(d => { H.box = d.events || []; return [] }).catch(() => []));
     return { all: (await Promise.all(jobs)).flat(), err };
   }
@@ -187,17 +194,30 @@
     H.loading = true; H.err = 0; if (!H.at) { H.t0 = Date.now(); wakeSlow() }
     const want = H.day, day = ymd(want), today = sameLocalDay(want);
     if (today && !H.at) { kept(day); if (H.at && root.classList.contains('hub-on')) paint() }   // the last scoreboard this device saw today draws at once, marked with its time
-    const got = await feeds(want, force, today), all = got.all; H.err = got.err;
+    /* A kept board on screen is refreshed feed by feed: each scoreboard's games replace its kept ones the moment it
+       answers, so the scores are current after the fastest feed, not after the slowest (which can take the full
+       20 seconds when the server is waking). Live review of v1.100: a 3-hour-old board sat under "Getting the latest…". */
+    const todayPick = (all, now = Date.now()) => all.filter(g => g.state === 'in' || Math.abs(+g.date - now) < 20 * 36e5 && sameLocalDay(g.date) || (g.state === 'post' && now - g.date < 12 * 36e5));
+    const fresh = new Map(); let partT = 0;
+    const onPart = today && H.delay && H.games.length ? (fk, gs) => {
+      if (+want !== +H.day) return; fresh.set(fk, gs);
+      const got = [...fresh.values()].flat(), keys = new Set(got.map(g => g.key));
+      H.games = [...todayPick(got), ...H.games.filter(g => !fresh.has(g.fk) && !keys.has(g.key))];
+      clearTimeout(partT); partT = setTimeout(() => { if (H.loading && root.classList.contains('hub-on')) paint() }, 250);
+    } : null;
+    let got; try { got = await feeds(want, force, today, onPart) } catch (e) { globalThis.flLog?.('home', e); got = { all: [], err: FEEDS.length } }   // a thrown read must not leave "loading" on for good
+    finally { clearTimeout(partT) }
+    const all = got.all; H.err = got.err;
     H.down = H.err >= Math.ceil(FEEDS.length / 2);   // most scoreboards failed: say so instead of "no games"
     H.loading = false;
     if (+want !== +H.day) return load(true);   // the day was changed while this one loaded
     // today: what is live, what starts today, and what finished in the last 12 hours. Another day: that day's games.
     const now = Date.now();
     if (H.down && !all.length && today && H.games.length && H.shown === day) {   // the scoreboards are down: keep the last reading up
-      H.delay = true; H.loading = false; if (root.classList.contains('hub-on')) paint(); return;
+      H.delay = true; H.missed = true; H.loading = false; if (root.classList.contains('hub-on')) paint(); return;
     }
-    H.delay = false;
-    H.games = today ? all.filter(g => g.state === 'in' || Math.abs(+g.date - now) < 20 * 36e5 && sameLocalDay(g.date) || (g.state === 'post' && now - g.date < 12 * 36e5))
+    H.delay = false; H.missed = false;
+    H.games = today ? todayPick(all, now)
       : all.filter(g => g.date.getFullYear() === want.getFullYear() && g.date.getMonth() === want.getMonth() && g.date.getDate() === want.getDate());
     H.at = Date.now(); H.shown = day; H.good = H.at;
     if (today && !H.down) keep(day);
@@ -232,6 +252,13 @@
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${ini(name)}</span></span>`;
   const hm = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   // how old the scores on screen are, once that is more than 5 minutes: " (1 h 25 min ago)"
+  /* The kept board's note. The boxed "Scores as of…" banner is only for scores more than 10 minutes old whose refresh
+     has failed, and it carries the retry. While the first refresh of an old board is still running there is one quiet
+     line; a board under 10 minutes old says nothing (the poll brings it up to date). */
+  const STALE_MS = 10 * 60000;
+  const staleNote = ready => { if (!(H.delay && ready && H.good) || Date.now() - H.good <= STALE_MS) return '';
+    return H.missed ? `<p class="hm-stamp hm-stamp-top lb" role="status">${ico('clock', 16)}<span>Scores as of ${esc(hm(new Date(H.good)))}${staleAge(H.good)}. The scoreboards did not answer, so these may be behind.</span><button type="button" class="bt ghost sm" data-hubretry="games">Retry</button></p>`
+      : H.loading ? '<p class="hm-stamp hm-upd lb" role="status">Updating scores…</p>' : '' };
   const staleAge = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 5 ? '' : ` (${m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`} ago)` };
   const isToday = () => sameLocalDay(H.day);
   const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago` };
@@ -487,6 +514,11 @@
     const edge = `<span class="hm-play-f hm-play-e"><small>Edge</small><b class="num">${ed > 0 ? '+' : ''}${ed}</b></span>`;
     const grade = `<span class="hm-play-g">${g ? `<span class="kit-grade g-${esc(g.grade)}" title="${esc(g.word || '')}">${esc(g.grade)}<span class="sr-only">, ${esc(g.word || 'evidence grade')}</span></span>` : ''}</span>`;
     const args = esc(JSON.stringify(F.labArgs(p)));
+    /* the board's edge against the market (propprior.py, PR 198): the last-10 hit rate, shrunk toward the stat's own
+       prior so 10 of 10 is not read as certain, minus the market's chance for this side, in points. Only when a
+       book prices both sides; otherwise there is no chip. */
+    const em = p.edgeMkt != null && isFinite(p.edgeMkt) ? +p.edgeMkt : null, emT = em == null ? '' : `${em > 0 ? '+' : em < 0 ? '−' : ''}${Math.abs(em).toFixed(1).replace(/\.0$/, '')}`;
+    const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="Last-10 hit rate, adjusted for the small sample, minus the market’s chance"><small>Edge vs market</small><b class="num">${emT}</b><span class="sr-only"> points</span></span>`;
     if (i > 2) return `<li class="hm-play-li"><button type="button" class="hm-play" data-hublab="${args}">
       <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}${who}${rowBars(p)}${chance}${edge}
       <span class="hm-play-h">${l10 ? KT.hr(l10, 'L10') : ''}</span>${grade}</button></li>`;
@@ -494,8 +526,8 @@
     return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
       <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
-          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${miniBars(p)}</span>
-      <span class="hm-bp-stats">${has ? chance : ''}${edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
+          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p)}</span>
+      <span class="hm-bp-stats">${has ? chance : ''}${mkt ? edge.replace('<small>Edge</small>', '<small>Model edge</small>') : edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
   }
   let REC_T0 = 0;
   /* The record, as Pick history keeps it, as a strip of figures: a hit rate only from 25 graded picks of that kind,
@@ -844,7 +876,7 @@
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
     sec.innerHTML = `
       <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="pg-sub hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })} · ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p></div><div class="hm-hr">${days()}${ready ? cmdRow(list) : ''}</div></header>
-      ${H.delay && ready && H.good ? `<p class="hm-stamp hm-stamp-top lb" role="status">${ico('clock', 16)}<span>Scores as of ${esc(hm(new Date(H.good)))}${staleAge(H.good)}. ${H.loading ? 'Getting the latest…' : 'The scoreboards are slow to answer, so these may be behind.'}</span>${H.loading ? '' : retry('games')}</p>` : ''}
+      ${staleNote(ready)}
       ${ord.map(k => part[k]()).join('\n')}`;
     if (keepAsk != null) { const a = $('hmAsk'); if (a) { a.value = keepAsk; a.focus() } } else if (keep) sec.querySelector(keep)?.focus({ preventScroll: true });
     { const dy = sec.querySelector('.hm-days'), on = dy?.querySelector('.on'); if (dy && on) dy.scrollLeft = on.offsetLeft - dy.offsetLeft - (dy.clientWidth - on.offsetWidth) / 2 }
@@ -918,7 +950,7 @@
     if (up) { MY.up = up.dataset.hubup; store.set('fl.upTab', MY.up); paint(); const sel = sec.querySelector(`.hm-uptabs [data-hubup="${MY.up}"]`);
       if (up.dataset.hubjump) { const h = $('hmUpH'); h?.scrollIntoView({ block: 'start', behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }) } else sel?.focus(); return }
     const rt = ev.target.closest('[data-hubretry]');
-    if (rt) { const k = rt.dataset.hubretry; if (k === 'record') { REC_T0 = Date.now(); wakeSlow(); window.flHistory?.load(true); return paint() } if (k === 'heat') { window.flSkel?.restart('home:heat'); HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else if (k === 'next') { NX.key = ''; NX.loading = false; loadNext() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); load(true) } return paint() }
+    if (rt) { const k = rt.dataset.hubretry; if (k === 'record') { REC_T0 = Date.now(); wakeSlow(); window.flHistory?.load(true); return paint() } if (k === 'heat') { window.flSkel?.restart('home:heat'); HEAT.at = 0; HEAT.picks = null; HEAT.failed = false; HEAT.loading = false; loadHeat() } else if (k === 'wire') { WIRE.at = 0; WIRE.rows = null; WIRE.failed = false; WIRE.loading = false; loadWire() } else if (k === 'next') { NX.key = ''; NX.loading = false; loadNext() } else { H.err = 0; H.loading = false; H.t0 = Date.now(); wakeSlow(); window.flFeeds?.wake?.(); load(true) } return paint() }   // a pressed Retry asks even a resting source again (states.js)
     const my = ev.target.closest('[data-hubmy],[data-hubsport],[data-hubfav],[data-hubunfav],[data-hubunwatch],[data-hublv]');
     if (my) { const m = my.dataset;
       if (m.hubmy === 'edit') { MY.edit = true; paint(); return sec.querySelector('#hmEditH')?.focus() }

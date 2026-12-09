@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.106 · 9 December 2026
+
+Home's kept scores now update as each scoreboard answers, and a scoreboard request that never answers no longer blocks the refresh.
+The "Scores as of…" banner shows only when scores are over 10 minutes old and the refresh failed, with a Retry button that asks again at once.
+Top plays cards show the edge against the market beside the hit rate when a book prices both sides.
+
+Pull requests: [#209](https://github.com/eisensteinerez/floodlight/pull/209)
+
+Before: [edge-chip-1440-before.png](docs/releases/v1.106/edge-chip-1440-before.png), [edge-chip-390-before.png](docs/releases/v1.106/edge-chip-390-before.png)
+
+After: [edge-chip-1440-after.png](docs/releases/v1.106/edge-chip-1440-after.png), [edge-chip-390-after.png](docs/releases/v1.106/edge-chip-390-after.png)
+
 ## v1.105 · 9 December 2026
 
 The match Stats tab compares the two teams on horizontal bars, with the side that has more in gold. The H2H tab shows the last five meetings as result chips with a summary line.
