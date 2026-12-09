@@ -14,9 +14,9 @@ const ROUTES = arg('--routes') || ['#/', '#/basketball', '#/lab/props', '#/predi
 const OUT = process.argv[2] || '/tmp/fl-lh.json';
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
 const port = await freePort(), base = `http://127.0.0.1:${port}/`, data = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-lh-'));
-// --gated: the members-only site, signed out, so '/' is the landing page
+// --gated: the hosted members-only site, signed out, so '/' is the landing page with only its own scripts
 const GATED = process.argv.includes('--gated');
-const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, env: { ...process.env, FLOODLIGHT_OPEN: GATED ? '' : '1', FLOODLIGHT_DATA_DIR: data, ...(GATED ? { DATABASE_URL: '' } : {}) }, stdio: 'ignore' });
+const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, env: { ...process.env, FLOODLIGHT_OPEN: GATED ? '' : '1', FLOODLIGHT_DATA_DIR: data, ...(GATED ? { DATABASE_URL: '', RENDER: '1' } : {}) }, stdio: 'ignore' });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(base)).ok) break } catch {} await new Promise(r => setTimeout(r, 250)) }
 const chromePath = require('playwright').chromium.executablePath();
 const out = [];
