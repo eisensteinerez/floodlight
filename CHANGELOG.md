@@ -2,6 +2,36 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.123 · 9 December 2026
+
+Share slip makes a clean card of your slip in Stadium Gold with the Floodlight mark: each leg's last 10 games against its line, L10 and season, and the combined L10. Share, download or copy it. No odds or payouts.
+The Watchlist gives every watched player's next game (from tonight's board, or the team's schedule when no line is posted) and, for a starred line with none tonight, the last 10 against the line you starred.
+Compare draws the players' last 10 games side by side on one shared line, the first player's by default and editable, or on each player's own line.
+Stat labels across the Lab (L10, Edge, Hit rate, Streak, DvP and more) show the glossary's meaning on hover or focus.
+
+Pull requests: [#228](https://github.com/eisensteinerez/floodlight/pull/228)
+
+After: [lab-tools-8-card-after.png](docs/releases/v1.123/lab-tools-8-card-after.png), [lab-tools-8-compare-1440-after.png](docs/releases/v1.123/lab-tools-8-compare-1440-after.png), [lab-tools-8-tip-slip-after.png](docs/releases/v1.123/lab-tools-8-tip-slip-after.png), [lab-tools-8-watch-1440-after.png](docs/releases/v1.123/lab-tools-8-watch-1440-after.png)
+
+## v1.122 · 9 December 2026
+
+Charts: the prop line is a solid 2 px gold line and its value pill fits its number inside the chart.
+Opponent and date labels under the bars stay at 12 px in narrow cards (charts redraw at the width they show at); crowded axes keep every other label, then just the opponent.
+Home top plays: all five are the same card; plays four and five are its compact size, with the same padding, figures and labelled chart.
+
+Pull requests: [#218](https://github.com/eisensteinerez/floodlight/pull/218)
+
+Before: [m18-devito-1440-before.png](docs/releases/v1.122/m18-devito-1440-before.png), [m18-devito-400-before.png](docs/releases/v1.122/m18-devito-400-before.png), [m18-home-1440-before.png](docs/releases/v1.122/m18-home-1440-before.png), [m18-home-400-before.png](docs/releases/v1.122/m18-home-400-before.png), [m18-units-game-1440-before.png](docs/releases/v1.122/m18-units-game-1440-before.png), [m18-units-game-390-before.png](docs/releases/v1.122/m18-units-game-390-before.png), [m18-units-prop-1440-before.png](docs/releases/v1.122/m18-units-prop-1440-before.png), [m18-units-prop-390-before.png](docs/releases/v1.122/m18-units-prop-390-before.png)
+
+After: [m18-devito-1440-after.png](docs/releases/v1.122/m18-devito-1440-after.png), [m18-devito-400-after.png](docs/releases/v1.122/m18-devito-400-after.png), [m18-home-1440-after.png](docs/releases/v1.122/m18-home-1440-after.png), [m18-home-400-after.png](docs/releases/v1.122/m18-home-400-after.png), [m18-home5-1024-after.png](docs/releases/v1.122/m18-home5-1024-after.png), [m18-home5-1440-after.png](docs/releases/v1.122/m18-home5-1440-after.png), [m18-home5-400-after.png](docs/releases/v1.122/m18-home5-400-after.png), [m18-units-game-1440-after.png](docs/releases/v1.122/m18-units-game-1440-after.png), [m18-units-game-390-after.png](docs/releases/v1.122/m18-units-game-390-after.png), [m18-units-prop-1440-after.png](docs/releases/v1.122/m18-units-prop-1440-after.png), [m18-units-prop-390-after.png](docs/releases/v1.122/m18-units-prop-390-after.png)
+
+## v1.121 · 9 December 2026
+
+More Sleeper prop lines now reach the board and the Lab: NBA points + rebounds, points + assists and rebounds + assists, NFL anytime touchdowns, passing + rushing yards and field goals were being skipped because Sleeper names them differently.
+New: /api/stats/props gives each prop type's graded record (picks, hit rate, units, the market's chance, over and under apart) so pages can show how a prop type has done.
+
+Pull requests: [#224](https://github.com/eisensteinerez/floodlight/pull/224)
+
 ## v1.120 · 9 December 2026
 
 The Lab and Home now count open lines one way, so the overview, the Prop Board and Home agree. The Prop Board keeps Sport, Prop and Sort in view and puts the other filters in a Filters popover with a count and Reset.

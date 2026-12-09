@@ -3878,10 +3878,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-pl .sec-h{margin-bottom:var(--k-3)}
 .hm-pl:not(.card) .sec-h h2{font-size:clamp(20px,2vw,24px)}
 .hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}
-/* five cards of one kind: three across, then two */
-.hm-plays .hm-bp-li{grid-column:span 2}.hm-plays .hm-bp-li:nth-child(n+4){grid-column:span 3}.hm-plays .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}
-.hm-plays .hm-play-li{grid-column:1/-1}
-.hm-plays .hm-play-li + .hm-play-li{margin-top:calc(var(--k-4) * -1 + 8px)}
+.hm-plays > .hm-bp-li{grid-column:span 2}.hm-plays > .hm-bp-li.is-sm{grid-column:span 3}.hm-plays > .hm-bp-li.is-sm:nth-child(4):last-child{grid-column:1/-1}   /* three cards, then the two compact ones side by side (one alone takes the row) */
 .hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 176px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
 .hm-play:hover{border-color:var(--border-2);transform:translateY(-1px);background:color-mix(in oklab,var(--surface) 70%,var(--surface-2))}
 .hm-play:active{transform:none}
@@ -3893,9 +3890,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-play-f{display:grid;justify-items:end;gap:2px}
 .hm-play-f small{font-size:var(--k-fs-2xs);color:var(--k-ink-2)}
 .hm-play-f b{font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font);font-feature-settings:var(--k-num)}
-.hm-play-li .hm-play-h .kit-hr{width:100%;box-sizing:border-box}
 .hm-play-g{justify-self:end}
-.hm-play-mb{display:block;min-width:0;line-height:0}.hm-play-mb .kit-bars,.hm-play-mb svg{display:block;width:100%;height:auto}.hm-play-mb .kit-bars-few{font:var(--k-w-reg) var(--k-fs-2xs)/1.2 var(--k-font);color:var(--k-ink-3)}
 .hm-pl-foot{margin:var(--k-3) 0 0}
 /* a best-play card */
 .hm-play.hm-bp{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:stretch;gap:var(--k-4);height:100%;padding:20px;border-radius:var(--radius-card,16px)}
@@ -3936,23 +3931,25 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 .hm-rec .kit-tag{vertical-align:1px}
 /* the best-edge card's figures (when the best plays are switched off): interface figures, so 63% never clips */
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
-/* rows four and five: labels are read out with each row but not drawn; the chip names its own window */
-@media (min-width:621px){.hm-play-li .hm-play-f small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-@media (max-width:1100px){.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4){grid-column:span 3}.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
-/* phones: the cards in one column; in a row, rank, face, who and grade on top; chance, edge and the L10 chip underneath */
+/* the compact card (plays four and five): the same card, padding, figures and chart, shorter. The hit rate and the market
+   chip sit beside the chart instead of over it, and the big number is one step smaller. */
+.hm-bp.is-sm{grid-template-rows:auto auto auto}
+.hm-bp.is-sm .hm-bp-mid,.hm-bp.is-sm .hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(150px,auto) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:var(--k-5,20px);align-items:start}
+.hm-bp.is-sm .hm-bp-mid > .hm-bp-rate{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start}
+.hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:1;grid-row:2;justify-self:start;justify-items:start;align-self:start}
+.hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:2;grid-row:1/3;align-self:end}
+.hm-bp.is-sm .hm-bp-rate b{font-size:clamp(36px,3vw,44px)}
+@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}
+  .hm-bp.is-sm .hm-bp-mid,.hm-bp.is-sm .hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}
+  .hm-bp.is-sm .hm-bp-mid > .hm-bp-rate{flex-direction:row;align-items:baseline}.hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:2;grid-row:1;justify-self:end;justify-items:end;align-self:center}.hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:1/-1;grid-row:auto}}
+/* phones: every card in one column */
 @media (max-width:620px){
-  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4),.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
-  .hm-plays .hm-play-li + .hm-play-li{margin-top:0}
-  .hm-play-li .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3" ". . mb mb mb mb";gap:var(--k-2) var(--k-4);padding:var(--k-3)}
-  .hm-play-li .hm-play .avx{width:36px;height:36px}
-  .hm-play-li .hm-play-n{grid-area:n}.hm-play-li .hm-play > .avx{grid-area:f}.hm-play-li .hm-play-who{grid-area:who}.hm-play-li .hm-play-g{grid-area:g}
-  .hm-play-li .hm-play-mb{grid-area:mb;max-width:260px}.hm-play-li .hm-play-c{grid-area:c1}.hm-play-li .hm-play-e{grid-area:c2}.hm-play-li .hm-play-h{grid-area:c3;justify-self:start}
+  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
   .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
-  .hm-play-li .hm-play-h .kit-hr{width:auto}
   .hm-play.hm-bp{padding:16px;gap:var(--k-3)}.hm-bp-stats{gap:var(--k-3)}
 }
-/* the narrowest phones: the three figures start under the face and sit closer, so the L10 chip never runs off */
-@media (max-width:360px){.hm-play-li .hm-play{grid-template-areas:"n f who who who g" ". c1 c1 c2 c3 c3";column-gap:var(--k-2)}.hm-bp-stats .hm-play-h .kit-hr:nth-child(2){display:none}}
+/* the narrowest phones: one hit-rate chip, so the row never runs off */
+@media (max-width:360px){.hm-bp-stats .hm-play-h .kit-hr:nth-child(2){display:none}}
 /* the record: a strip of figures. Game picks and player props apart; units and the closing line when the ledger has them */
 html:root[data-theme] .card.hm-rec{padding:0;overflow:hidden}
 .hm-tick-h{display:flex;align-items:center;justify-content:space-between;gap:var(--k-3);min-height:52px;padding:4px 12px 4px 24px;border-bottom:1px solid var(--border)}
@@ -4343,9 +4340,9 @@ html.gb-on{overflow:hidden}
 .trku-plot:focus-visible{box-shadow:var(--k-focus)}
 .trku-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .trku-g{stroke:var(--k-hair);stroke-width:1;vector-effect:non-scaling-stroke}
-.trku-0{stroke:var(--k-ink-3);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
-.trku-up{fill:var(--k-hit);opacity:.2}.trku-dn{fill:var(--k-miss);opacity:.3}
-.trku-ln{fill:none;stroke:var(--k-line,#E9B84B);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.trku-0{stroke:var(--k-ink-2);stroke-width:1.5;vector-effect:non-scaling-stroke}   /* the zero line: solid, the one line to read the rest against */
+.trku-ln{fill:none;stroke:var(--k-line,#E9B84B);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.trku-ln.is-dn{stroke:var(--k-miss-ink,var(--k-miss))}   /* below zero: the same line in the loss colour, never a filled block */
 .trku-x{stroke:var(--k-ink-2);stroke-width:1;stroke-dasharray:3 3;opacity:.7;vector-effect:non-scaling-stroke}
 .trku-dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k-line,#E9B84B);box-shadow:0 0 0 2px var(--k-surface);pointer-events:none}
 .trku-ax span{position:absolute;left:-40px;transform:translateY(-50%);width:32px;text-align:right;color:var(--k-ink-3);font:11px/1 var(--k-font);font-feature-settings:var(--k-num)}
@@ -4358,7 +4355,7 @@ html.gb-on{overflow:hidden}
 .trku-tip p:first-child{margin-bottom:6px;color:var(--k-ink-3)}
 .trku-tip b{color:var(--k-ink)}
 @media (max-width:640px){.trku-plot{height:200px}}
-@media (forced-colors:active){.trku-ln{stroke:CanvasText}.trku-up,.trku-dn{opacity:.15;fill:CanvasText}.trku-dot{background:CanvasText}}
+@media (forced-colors:active){.trku-ln,.trku-ln.is-dn{stroke:CanvasText}.trku-ln.is-dn{stroke-dasharray:6 3}.trku-dot{background:CanvasText}}
 .hs-act{white-space:nowrap}
 .hs-rb{position:relative;display:inline-block;width:64px;height:6px;margin-right:10px;vertical-align:middle;border-radius:var(--k-r-pill);background:var(--k-neutral-bg)}
 .hs-rb-f{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:color-mix(in oklab,var(--k-ink) 55%,transparent)}
@@ -6080,5 +6077,24 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .hs-cs .kit-rel{max-width:420px}
 .hs-cs-b{display:grid;gap:12px}
 @media (min-width:900px){.hs-cs-b{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;align-items:start}.hs-cs-t{padding-top:12px}}
+
+/* ---------- Lab Tools round 8: Share slip preview ---------- */
+.ld-shr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:var(--k-4);background:rgba(0,0,0,.62);overscroll-behavior:contain}
+.ld-shr-b{display:grid;gap:var(--k-3);width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:var(--k-5);box-shadow:var(--k-e3,0 30px 80px rgba(0,0,0,.75)),inset 0 0 0 1px var(--k-hair-2)}
+.ld-shr-h{display:flex;align-items:center;justify-content:space-between;gap:var(--k-2)}
+.ld-shr-h h2{margin:0;font:var(--k-w-strong) var(--k-fs-lg)/1.2 var(--k-font)}
+.ld-shr-i{display:block;width:100%;height:auto;border-radius:var(--k-r-md,12px);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.ld-shr-b .lb{margin:0}
+.ld-shr-a{display:flex;flex-wrap:wrap;gap:var(--k-2)}
+.ld-shr-a .bt{min-height:44px}
+/* Compare: one line for every chart */
+.ld-oneline{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--k-3);margin:0 0 var(--k-3)}
+.ld-ol{display:grid;gap:4px}
+.ld-ol .inp{width:96px;min-height:36px}
+/* every stat label in the Lab: a dotted underline says "hover or focus me for the meaning" (labacts.js labelTerms) */
+.la-st{cursor:help;text-decoration:underline dotted color-mix(in oklab,currentColor 55%,transparent);text-decoration-thickness:1px;text-underline-offset:3px}
+.la-st:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px;border-radius:4px}
+.kit-hr .la-st,.pb-is .la-st{text-decoration:none}
+.la-bub-g{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
 /* the Lab tour card sits bottom right, where the open detail drawer's buttons are: it steps aside while the drawer is open */
 @media (min-width:1100px){html.pb-drawer-on .la-tour{visibility:hidden}}
