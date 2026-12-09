@@ -141,27 +141,37 @@
     <div class="kit-chips is-scroll">${list.map(([v, l, n]) => `<button type="button" class="kit-chip" data-pbset="${key}" data-v="${esc(String(v))}" aria-pressed="${String(cur) === String(v)}">${esc(l)}${n != null ? `<span class="kit-chip-n">${n}</span>` : ''}</button>`).join('')}</div></div>`;
   const GAMES = [[0, 'Any'], [5, '5+'], [10, '10+'], [20, '20+']];
   const CONFS = [['all', 'Any'], ['High', 'High'], ['Medium', 'Medium or better'], ['Low', 'Low']];
+  /* the bar: Sport and the search on top; Prop, Sort and one "Filters" button under them. Everything else (presets,
+     team, side, L10, games played, confidence, saved views) lives in the Filters popover, whose badge counts what is
+     set there, with a Reset (live review, msg-18: the row was too dense) */
+  const POP = ['game', 'team', 'min', 'games', 'side', 'conf', 'streak', 'soft'];
+  const popCount = () => POP.filter(k => String(X.f[k]) !== String(B.DEFAULTS[k])).length;
   function syncBar() {
     const bar = $('pbBar'); if (!bar) return;
-    const o = opts(), f = X.f, preset = B.presetOf(f), nF = activeCount();
+    const o = opts(), f = X.f, preset = B.presetOf(f), nP = popCount();
     const sports = [['all', { n: (X.all || []).length, name: 'All sports' }], ...o.sports];
     const keepOpen = bar.querySelector('.pb-more')?.open, keepCols = bar.querySelector('.pb-colsd')?.open;
+    const props = [['all', 'Every prop'], ...o.stats.map(([k, x]) => [k, x.name, x.n])];
     bar.innerHTML = `<div class="pb-row">
         <div class="kit-chips is-scroll pb-chips" role="group" aria-label="Sport">${sports.map(([k, x]) => `<button type="button" class="kit-chip" data-pbsport="${esc(k)}" aria-pressed="${f.sport === k}">${esc(x.name)}${X.all ? `<span class="kit-chip-n">${x.n}</span>` : ''}</button>`).join('')}</div>
-        <div class="kit-chips is-scroll pb-chips pb-presets" role="group" aria-label="Quick filters, presets and saved views"><span class="pb-vsep" aria-hidden="true"></span>${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}
-          ${X.views.length ? `<span class="pb-vsep" aria-hidden="true"></span>${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === B.encode(f)}">${ic('save', 14)}${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}` : ''}</div>
         <form class="pb-qf" role="search" onsubmit="return false"><label class="pb-q">${ic('search', 18)}<span class="sr-only">Find a player or team</span><input class="inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form></div>
-      <details class="pb-more"${wide() || keepOpen || nF ? ' open' : ''}><summary class="bt ghost sm">${ic('grid', 16)}Filters${nF ? ` <span class="kit-chip-n">${nF}</span>` : ''}</summary>
-        <div class="pb-fs">
-          ${chipRow('Prop', 'stat', [['all', 'Every prop'], ...o.stats.map(([k, x]) => [k, x.name, x.n])], f.stat)}
-          ${o.teams.length > 1 ? chipRow('Team', 'team', [['all', 'Every team'], ...o.teams.map(([k, x]) => [k, x.name, x.n])], f.team) : ''}
-          ${chipRow('Side', 'side', [['all', 'Both'], ['over', 'Over'], ['under', 'Under']], f.side)}
-          ${chipRow('L10 hit rate', 'min', RATES, f.min)}
-          ${chipRow('Games played', 'games', GAMES, f.games)}
-          ${chipRow('Confidence', 'conf', CONFS, f.conf)}
-          ${chipRow('Sort by', 'sort', SORTS, SORTS.some(x => x[0] === f.sort) ? f.sort : '')}
-        </div></details>
-      <div class="pb-res"><p class="pb-count" id="pbCount" aria-hidden="true">${esc(X.countText || '')}</p><div class="pb-fa"><button type="button" class="bt ghost sm pb-clear" data-pb="clear"${nF || f.q ? '' : ' disabled'}>Clear filters</button>${colsHtml()}</div></div>`;
+      <div class="pb-row2">
+        ${chipRow('Prop', 'stat', props, f.stat)}
+        ${chipRow('Sort', 'sort', SORTS, SORTS.some(x => x[0] === f.sort) ? f.sort : '')}
+        <div class="pb-fa">
+          <details class="pb-more"${keepOpen ? ' open' : ''}><summary class="bt ghost sm" aria-label="Filters${nP ? `, ${nP} set` : ''}">${ic('grid', 16)}Filters${nP ? ` <span class="kit-chip-n pb-fn">${nP}</span>` : ''}</summary>
+            <div class="pb-pop" role="group" aria-label="More filters">
+              <div class="pb-cg is-wide" role="group" aria-label="Quick sets"><span class="pb-cgl" aria-hidden="true">Quick sets</span><div class="kit-chips is-scroll pb-presets">${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}</div></div>
+              ${o.teams.length > 1 ? chipRow('Team', 'team', [['all', 'Every team'], ...o.teams.map(([k, x]) => [k, x.name, x.n])], f.team) : ''}
+              ${chipRow('Side', 'side', [['all', 'Both'], ['over', 'Over'], ['under', 'Under']], f.side)}
+              ${chipRow('L10 hit rate', 'min', RATES, f.min)}
+              ${chipRow('Games played', 'games', GAMES, f.games)}
+              ${chipRow('Confidence', 'conf', CONFS, f.conf)}
+              ${X.views.length ? `<div class="pb-cg is-wide" role="group" aria-label="Saved views"><span class="pb-cgl" aria-hidden="true">Saved views</span><div class="kit-chips is-scroll pb-presets">${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === B.encode(f)}">${ic('save', 14)}${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}</div></div>` : ''}
+              <div class="pb-pop-f"><button type="button" class="bt ghost sm" data-pb="reset"${nP ? '' : ' disabled'}>Reset${nP ? ` ${nP} ${nP === 1 ? 'filter' : 'filters'}` : ''}</button><button type="button" class="bt sm" data-pb="done">Show ${X.rows.length} ${X.rows.length === 1 ? 'line' : 'lines'}</button></div>
+            </div></details>
+          ${colsHtml()}</div></div>
+      <div class="pb-res"><p class="pb-count" id="pbCount" aria-hidden="true">${esc(X.countText || '')}</p></div>`;
     if (keepCols) bar.querySelector('.pb-colsd').open = true;
   }
   // one-tap filters: [filter key, label, what it does, value]. Pressed again, the filter goes back to its default.
@@ -229,6 +239,7 @@
     const cnt = $('pbCount'), SN = { mix: X.f.q ? 'hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'edge against the market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
     X.countText = `${narrowed ? `${n} of ${pool}` : n} ${spW}${lw(pool)}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
     if (cnt) cnt.textContent = X.countText;
+    const dn = $('pbBar')?.querySelector('[data-pb="done"]'); if (dn) dn.textContent = `Show ${n} ${n === 1 ? 'line' : 'lines'}`;
     const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
     notes();
     if (!n) {
@@ -454,7 +465,11 @@
 
   /* ---------- events ---------- */
   const here = () => X.el?.isConnected && window.flLabSub?.current?.() === 'explorer';
-  const setF = (o, quiet) => { X.f = { ...X.f, ...o }; syncBar(); apply(quiet) };
+  // the bar is drawn again on every change: the control that had focus gets it back (same filter and value)
+  const focusKey = () => { const a = document.activeElement; if (!a || !$('pbBar')?.contains(a)) return null; for (const k of ['pbset', 'pbsport', 'pbpreset', 'pbview', 'pb']) if (a.dataset?.[k] != null) return `[data-${k === 'pb' ? 'pb' : k}="${CSS.escape(a.dataset[k])}"]${a.dataset.v != null ? `[data-v="${CSS.escape(a.dataset.v)}"]` : ''}`; return a.matches('.pb-more > summary') ? '.pb-more > summary' : null };
+  const setF = (o, quiet) => { const fk = focusKey(); X.f = { ...X.f, ...o }; apply(quiet); syncBar(); if (fk) { const n = $('pbBar')?.querySelector(fk); (n && !n.disabled ? n : $('pbBar')?.querySelector('.pb-more[open] [data-pb="done"]'))?.focus({ preventScroll: true }) } };
+  const closePop = focus => { const d = X.el?.querySelector('.pb-more[open]'); if (!d) return false; d.open = false; if (focus) d.querySelector('summary')?.focus(); return true };
+  document.addEventListener('pointerdown', ev => { if (!here()) return; const d = X.el.querySelector('.pb-more[open]'); if (d && !d.contains(ev.target)) d.open = false }, true);
   document.addEventListener('click', ev => {
     if (!here() || !X.el.contains(ev.target)) return;
     const t = ev.target;
@@ -478,6 +493,8 @@
     const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
     if (a === 'retry') { window.flSkel?.restart('lab:board'); window.flSkel?.restart('lab:board:again'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
     if (a === 'clear') return setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir });
+    if (a === 'reset') { track('board_filter', { key: 'reset' }); return setF(Object.fromEntries(POP.map(k => [k, B.DEFAULTS[k]]))) }
+    if (a === 'done') return closePop(true);
     if (a === 'open') return openRow(X.sel);
     if (a === 'panel') { const r = X.rows[X.sel]; if (r) { closeSheet(true); window.flPropX?.open(r.p, t.closest('[data-pb]')) } return }
     if (a === 'clearq') { const q = $('pbQ'); if (q) q.value = ''; return setF({ ...X.f, q: '' }) }
@@ -508,10 +525,11 @@
     const v = ev.target.value; setF({ [key]: ['min', 'games'].includes(key) ? +v : v }); $(ev.target.id)?.focus();
   });
   let qT = 0;
-  document.addEventListener('input', ev => { if (!here() || ev.target.id !== 'pbQ') return; X.f.q = ev.target.value.slice(0, 60); clearTimeout(qT); qT = setTimeout(() => { const b = X.el.querySelector('[data-pb="clear"]'); if (b) b.disabled = !(activeCount() || X.f.q); apply() }, 60) });
+  document.addEventListener('input', ev => { if (!here() || ev.target.id !== 'pbQ') return; X.f.q = ev.target.value.slice(0, 60); clearTimeout(qT); qT = setTimeout(() => apply(), 60) });
   document.addEventListener('keydown', ev => {
     if (!here() || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const t = ev.target, typing = t.matches?.('input,select,textarea,[contenteditable="true"]');
+    if (ev.key === 'Escape' && t.closest?.('.pb-more[open]')) { ev.preventDefault(); return closePop(true) }
     if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (t.closest?.('.pb-insp')) { ev.preventDefault(); return $('pbT')?.focus({ preventScroll: true }) } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
     if (typing) { if (t.id === 'pbQ' && ev.key === 'ArrowDown' && X.rows.length) { ev.preventDefault(); $('pbT').focus(); select(X.sel, { force: true, scroll: true }) } else if (t.id === 'pbQ' && ev.key === 'Enter') { ev.preventDefault(); clearTimeout(qT); X.f.q = t.value.slice(0, 60); apply(true); const who = new Set(X.rows.map(r => `${r.sport}:${r.name}`)); if (t.value.trim() && who.size === 1) { const r = X.rows[0]; return X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side }) } if (X.rows.length) { $('pbT').focus(); select(0, { force: true, scroll: true }) } } return }   // Enter: one player opens; several, the list takes the keys
     if (ev.key === '/') { ev.preventDefault(); return $('pbQ')?.focus() }

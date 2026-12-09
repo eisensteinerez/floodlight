@@ -5887,3 +5887,31 @@ html:root .ld-today .ld-td-a{font-size:14px}
 }
 /* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
 .pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}
+
+/* ---------- Lab Core round 7 (live review, msg-18) ---------- */
+/* the Prop Board bar: Sport and search; then Prop, Sort and one Filters button whose popover holds the rest */
+.pb-row2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--k-2,8px) var(--k-4,16px);min-width:0}
+.pb-row2 > .pb-cg{grid-template-columns:auto minmax(0,1fr);gap:var(--k-2,8px)}
+.pb-row2 > .pb-cg .pb-cgl{min-width:0}
+.pb-row2 .pb-fa{gap:var(--k-2,8px)}
+.pb-more{position:relative}
+.pb-more > summary{display:inline-flex;list-style:none;cursor:pointer}
+.pb-more[open] > summary{margin-bottom:0;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-line)}
+.pb-fn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--k-accent);color:var(--k-on-accent,var(--k-bg));opacity:1;font-weight:var(--k-w-strong,650);font-size:12px}
+.pb-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:grid;gap:var(--k-3,12px);width:min(640px,calc(100vw - 32px));max-height:min(72vh,560px);overflow:auto;overscroll-behavior:contain;padding:var(--k-4,16px);border-radius:var(--k-r-lg,16px);background:var(--k-raised);box-shadow:var(--k-e2,0 12px 32px rgba(0,0,0,.45)),inset 0 0 0 1px var(--k-hair-2)}
+.pb-pop .pb-cg{grid-template-columns:112px minmax(0,1fr)}
+.pb-pop-f{display:flex;justify-content:space-between;align-items:center;gap:var(--k-2,8px);padding-top:var(--k-3,12px);border-top:1px solid var(--k-hair)}
+.pb-res{min-height:0}
+@media (max-width:1099px){.pb-row2{grid-template-columns:minmax(0,1fr) auto}.pb-row2 > .pb-cg:first-child{grid-column:1/-1}}
+@media (max-width:640px){
+  .pb-row2{grid-template-columns:minmax(0,1fr)}
+  .pb-row2 > .pb-cg{grid-template-columns:minmax(0,1fr);gap:4px}
+  .pb-row2 .pb-fa{justify-content:flex-start;flex-wrap:wrap}
+  .pb-more{position:static;flex:1 1 100%}
+  .pb-more[open]{order:3}
+  .pb-pop{position:static;width:auto;max-height:none;margin-top:8px;box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+  .pb-pop .pb-cg{grid-template-columns:minmax(0,1fr);gap:4px}
+  .pb-pop-f .bt{min-height:44px;flex:1 1 0}
+}
+.pb-row .pb-q{margin-left:auto}
+.pb-row2 > .pb-cg + .pb-cg .kit-chips{overflow:visible;-webkit-mask:none;mask:none}
