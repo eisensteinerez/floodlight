@@ -309,7 +309,7 @@ picks that won. It applies to graded picks: the server's match forecasts (`forec
 | Methods | temperature (`s(T·logit p)`), Platt (`s(a·logit p + b)`, a light pull toward a = 1, b = 0), shrink toward the base rate (`r + (p − r)·w`, with `w = n / (n + k)` when picks carry the games behind them, so thin evidence is pulled further), isotonic (pool adjacent violators; only from 200 training picks) |
 | Fitting | `node tools/fit_calibration.mjs --record record.json --props props.json [--write]`: the older 60% of each group trains, the newer 40% is held out |
 | Kept only when | the held-out picks have a lower log loss AND a lower or equal Brier score AND no worse calibration error (10 buckets) than the raw chances; at least 60 training and 30 held-out picks |
-| Saved in | `model/params/calibration.json`. Shipped maps: `prop:mlb:pk`, `prop:soccer:shots`, `prop:soccer:sot` (isotonic, from `tools/props_heldout.mjs`, see below). No game group has a map |
+| Saved in | `model/params/calibration.json`. Shipped maps: props for MLB strikeouts, soccer shots and shots on target, NBA rebounds, assists, threes, steals and blocks, NHL goals, assists, points and shots on goal (`tools/props_heldout.mjs`, see below); the page models' own chances `model:soccer:home`, `model:soccer:away`, `model:cbb` (`tools/game_calibration.mjs`, below). No `game:<league>` group, so graded server picks are not remapped |
 | Side | never changes: every map is monotone, and a two-way pick at 50%+ stays at 50% or more |
 | Ledger | the shown chance is `blended_prob`; `raw_prob` keeps the chance before the map; the version gets `+cal-1` when a map applied. A refit reads `raw_prob`, so maps never stack |
 | Parity | `tests/test_calibration.py` checks `calibration.py` against `calibrate.js` on every method |
@@ -325,7 +325,28 @@ Stats API for pitchers). No source the site reads keeps past posted prop lines, 
 reference line: the player's median over the previous 10 games, rounded down to the half, plus a half. The report
 gives the bias by line bucket, by role (NBA minutes, MLB batters faced, soccer regular starter or rotation) and by
 side, and `CAL.fit` decides each map under the rule above. `--write` merges the kept maps into `calibration.json`.
-Latest run: `reports/props-heldout-2026-12-08.md` (NBA points: no map; the other three: isotonic).
+Latest run: `reports/props-heldout-2026-12-09.md` (NBA points: no map; 12 sets with a map). NHL comes from ESPN
+hockey box scores (players averaging 10+ minutes of ice time), and NBA rebounds, assists, threes, steals and blocks
+from the same NBA box scores as points.
+
+### Shrunk hit rates (`propprior.py`, `model/params/props_prior.json`)
+
+A last-10 record of 10 of 10 is not a 100% chance. For each stat and side the backtest fits a Beta prior: `m` is the
+side's base rate on the older 60% of player-games and `k` (games) is the strength from a grid of 0 to 100 that predicts
+the next game best on the same part. The shrunk rate is `(hits + k·m) / (games + k)`, pushes left out. A prior ships
+only when the shrunk rate beats the raw rate on the held-out 40% (it did for all 13 sets). A stat with no fitted prior
+gets `m = 50%` and the median `k`, marked `neutral`. Board rows (`lab.py`) carry `adj` (L5, L10, L20 shrunk), `pMkt`
+(the market's no-vig chance at that line and side) and `edgeMkt` (shrunk L10 minus `pMkt`, points); `edge.js` picks
+carry `adj` and `edgeMkt`. Why, with the numbers: `reports/sharpness-2026-12-09.md`.
+
+### Game recalibration (`tools/game_calibration.mjs`)
+
+On the held-out games of `tools/heldout_v2.mjs`: reliability (ten ranges with n) and log loss and Brier for the model,
+the model recalibrated, the no-vig closing line and what the site shows when the game is priced, per sport. A map is
+fitted on the older 60% under the rule above; `--write` saves `model:<sport>` groups and switches on `gameCal` only if
+at least one map wins. The maps apply only where the model's own chance is what is shown (no market and no ESPN chance):
+`basketball.js` after the stack, `soccer.js` per outcome then renormalised. Latest: `reports/game-calibration-2026-12-09.md`
+(soccer home and away and college basketball: on; NBA: no map beat the raw chances).
 
 ### Model against market (`tools/model_vs_market.mjs`)
 

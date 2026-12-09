@@ -68,14 +68,19 @@
     const w = C.MARKET_W, v = C.MODEL_W, hand = market ? { home: w * market.home + v * ph, draw: w * market.draw + v * pd, away: w * market.away + v * pa } : null;
     // the combination step (model/blend.js): a stack fitted per outcome when one beat these weights on held-out picks,
     // otherwise the hand-set 60/40 above, unchanged
-    let final = mdl, how = 'model';
+    let final = mdl, how = 'model', cal = null;
+    // no market: the model's own chance is what is shown, through the three outcome maps (model:soccer:<outcome>,
+    // tools/game_calibration.mjs) renormalised, when gameCal is switched on
+    if (!market && blend.flagV2 && blend.flagV2('gameCal') && M.calibrate) { const CAL = M.calibrate, P = CAL.params(), q = {};
+      for (const o of ['home', 'draw', 'away']) { const r = CAL.apply(P, `model:soccer:${o}`, mdl[o]); q[o] = r.p; if (r.method) cal = r.method }
+      if (cal) { const t = q.home + q.draw + q.away; final = { home: q.home / t, draw: q.draw / t, away: q.away / t } } }
     if (market) { const st = ['home', 'draw', 'away'].map(o => blend.stack('soccer:' + o, { model: mdl[o], market: market[o] }, () => hand[o]));
       if (st.every(s => s.blend === 'fitted')) { const t = st.reduce((a, s) => a + s.p, 0); final = { home: st[0].p / t, draw: st[1].p / t, away: st[2].p / t }; how = 'fitted' } else { final = hand; how = 'default' } }
     const pick = ['home', 'draw', 'away'].reduce((a, b) => final[b] > final[a] ? b : a);
     const top = final[pick], conf = top >= C.STRONG ? 'Strong' : top >= C.LEAN ? 'Lean' : 'Toss-up';
     // most likely score that agrees with the pick
     const score = scores.find(([i, j]) => pick === 'home' ? i > j : pick === 'away' ? j > i : i === j) || scores[0];
-    return { lh, la, model: mdl, market, final, pick, top, conf, blend: how, v2: !!x.v2, split: blend.split(mdl[pick], market ? market[pick] : null, top), score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, mu, version: x.v2 ? VERSION2 : VERSION };
+    return { lh, la, model: mdl, market, final, pick, top, conf, blend: how, calibrated: cal, v2: !!x.v2, split: blend.split(mdl[pick], market ? market[pick] : null, top), score: [score[0], score[1]], o25, btts, likely: scores.slice(0, 3), fh, fa, mu, version: x.v2 ? VERSION2 : VERSION };
   }
   // What if: slide either attack up or down and the chances, the likely score and the goal markets follow
   function whatIf(lh, la){

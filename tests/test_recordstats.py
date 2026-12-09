@@ -119,3 +119,31 @@ def test_endpoint_reads_both_records(monkeypatch):
     server._RSTATS.clear()
     o = server.record_stats(0, "all")
     assert o["version"] == RS.VERSION and o["totals"]["n"] == 5 and json.dumps(o)
+
+
+def test_calibration_groups_carry_reliability_and_market_scores():
+    ms = [match(i, "won" if i % 3 else "lost", top=0.62 + (i % 4) / 20) for i in range(30)]
+    ps = [prop(i, "won" if i % 2 else "lost", sport=["nba", "nhl"][i % 2], ours=0.7, market=0.6) for i in range(30)]
+    c = RS.calibration(ms, ps, NOW)
+    assert c["all"]["n"] == 60 and len(c["all"]["reliability"]) == 6
+    assert sum(b["n"] for b in c["all"]["reliability"]) == 60
+    assert {g["key"] for g in c["byKind"]} == {"match", "prop"}
+    props = next(g for g in c["byKind"] if g["key"] == "prop")
+    assert props["vsMarket"]["n"] == 30 and props["vsMarket"]["marketBrier"] is not None
+    assert all(g["rate"] is None for g in c["byPropType"])   # 15 each: under 25, counts only
+
+
+def test_stats_endpoint_live_and_backtest(monkeypatch):
+    _argv, sys.argv = sys.argv, [sys.argv[0]]
+    import server
+    sys.argv = _argv
+    import record
+    import propbook
+    import time
+    t = time.time() - DAY
+    monkeypatch.setattr(record, "entries", lambda **kw: [match(i, "won", ko=t - i) for i in range(3)])
+    monkeypatch.setattr(propbook, "entries", lambda **kw: [prop(i, "lost", start=t - i) for i in range(2)])
+    server._CALSTATS.clear()
+    o = server.calibration_stats(0)
+    assert o["version"] == "calibration-stats-1" and o["live"]["all"]["n"] == 5
+    assert set(o["backtest"]) == {"games", "props"} and json.dumps(o)

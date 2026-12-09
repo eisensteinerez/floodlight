@@ -85,9 +85,18 @@ t('the address carries only what differs from the defaults and reads back the sa
   assert.equal(qs, 'sport=nba&stat=pts&min=70&side=over&soft=1&q=ant&sort=streak&dir=asc');
   assert.deepEqual(B.decode(qs), f);
   assert.equal(B.encode(B.DEFAULTS), '');
-  assert.equal(B.decode('sort=evil&dir=sideways').sort, 'l10');
+  assert.equal(B.decode('sort=evil&dir=sideways').sort, 'mix');
   assert.equal(B.decode('preset=hot').side, 'over');
   assert.equal(B.presetOf(B.decode('preset=fade&sport=nba')), 'fade');
+});
+t('Best mix (the default): best last-10 rates first, at most 2 lines a player, and one prop never runs while another waits', () => {
+  const g = (id, name, k, v) => mk({ id, name, k, label: k, line: 0.5, vals: Array(10).fill(v) });
+  const rs = B.rows([g('a1', 'A', 'goals', 0), g('a2', 'A', 'shots', 3), g('a3', 'A', 'assists', 1), g('b1', 'B', 'goals', 0), g('c1', 'C', 'goals', 0), g('d1', 'D', 'shots', 3)]);
+  const m = B.sort(rs, 'mix');
+  assert.equal(B.DEFAULTS.sort, 'mix');
+  assert.equal(m.filter(r => r.name === 'A').length, 2, 'two lines a player at most');
+  for (let i = 1; i < m.length; i++) if (m[i].k === m[i - 1].k && m[i].side === m[i - 1].side) assert.ok(!m.slice(i + 1).some(r => r.k !== m[i].k || r.side !== m[i].side), `a run of ${m[i].k} while another waited: ${m.map(r => r.id)}`);
+  assert.equal(B.sort(rs, 'l10').length, rs.length, 'Hit rate shows every line');
 });
 t('tonight’s hottest: best last-10 rates on 8+ games, one card per player', () => {
   const rs = B.rows([mk({ id: 'a', name: 'A' }), mk({ id: 'a2', name: 'A', k: 'reb', label: 'Rebounds', line: 5.5, vals: Array(12).fill(9) }), mk({ id: 'b', name: 'B', vals: [25, 25, 25, 25, 25, 25] })]);

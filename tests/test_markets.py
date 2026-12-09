@@ -165,6 +165,45 @@ def test_a_read_after_a_long_silence_starts_watching_again():
     assert M.S["watch"]["nfl"]["to"] == NOW + 600   # every provider failed: not watching
 
 
+def _wk(id_, start, home, away, week, year=2026, stype=2, state="pre"):
+    e = ev(id_, start, home, away, state)
+    e.update(week={"number": week}, season={"year": year, "type": stype})
+    return e
+
+
+def _sl(game, mid="", player="Joe Milton"):
+    r = row(player=player, team_="DAL", opp="", books=(("sleeper", mid or "x"),))
+    for o in r["offers"]:
+        o["game"], o["mid"] = game, mid
+    return r
+
+
+def test_a_sleeper_nfl_line_for_this_weeks_game_binds_by_its_game_id():
+    """Live, Dec 9: Sleeper's NFL lines carry no start time and no line id, but their game id names the week
+    (202611403: season 2026, regular season, week 14). A line for the week of the team's next game binds to it."""
+    fresh()
+    s = sched(_wk("400", NOW - 30 * H, DAL, WSH, 13, state="post"), _wk("402", NOW + 4 * 24 * H, DAL, NYG, 14))
+    v = run([_sl("202611403")], schedule=s)
+    assert len(v["rows"]) == 1 and v["rows"][0]["eventId"] == "402" and v["rows"][0]["opp"] == "NYG"
+
+
+def test_a_sleeper_line_for_another_week_or_without_a_game_id_stays_off():
+    for game in ("202611303", "", "abc", "202511403", "202631403"):
+        fresh()
+        s = sched(_wk("400", NOW - 30 * H, DAL, WSH, 13, state="post"), _wk("402", NOW + 4 * 24 * H, DAL, NYG, 14))
+        v = run([_sl(game)], schedule=s)
+        assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup", game
+
+
+def test_the_week_rule_is_nfl_regular_season_only_and_within_eight_days():
+    fresh()
+    s = sched(_wk("402", NOW + 4 * 24 * H, DAL, NYG, 14, stype=3))
+    assert not run([_sl("202611403")], schedule=s)["rows"]
+    fresh()
+    s = sched(_wk("402", NOW + 9 * 24 * H, DAL, NYG, 14))
+    assert not run([_sl("202611403")], schedule=s)["rows"]
+
+
 def test_a_provider_line_first_seen_before_the_teams_last_game_belongs_to_that_game():
     fresh()
     sunday = NOW - 24 * H

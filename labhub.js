@@ -26,7 +26,7 @@
     ['explorer', 'bars', 'Prop Board', 'Every line tonight with its hit rates, sortable', c => ({ n: c.rows.length, label: c.rows.length === 1 ? 'line open' : 'lines open' }), '#/lab/explorer'],
     ['trends', 'trend', 'Trend Finder', 'Players who keep clearing the same line', c => { const n = c.rows.filter(r => r.w.l10 && r.w.l10.dec >= 8 && r.w.l10.rate >= .7).length; return { n, label: n === 1 ? 'line at 70%+ of last 10' : 'lines at 70%+ of last 10' } }, '#/lab/trends'],
     ['streaks', 'bolt', 'Streaks', 'Runs on the lean side, longest first', c => { const n = c.rows.filter(r => r.streak >= 5).length; return { n, label: n === 1 ? 'run of 5 or more' : 'runs of 5 or more' } }, '#/lab/explorer?preset=streaks'],
-    ['matchups', 'versus', 'Matchups', 'Which opponents give up the most on a stat', c => { const n = new Set(c.rows.map(r => r.game)).size; return { n, label: n === 1 ? 'game with lines' : 'games with lines' } }, '#/lab/matchup'],
+    ['matchups', 'versus', 'Matchups', 'Which opponents give up the most on a stat', c => { const n = new Set(c.rows.filter(r => r.opp).map(r => `${r.sport}|${r.opp}`)).size; return { n, label: n === 1 ? 'opponent tonight' : 'opponents tonight' } }, '#/lab/matchup'],
     ['splits', 'grid', 'Splits', 'Home, away, rest and opponent for one player', c => { const n = new Set(c.rows.map(r => `${r.sport}|${r.name}`)).size; return { n, label: n === 1 ? 'player with a line' : 'players with a line' } }, '#/lab'],
     ['compare', 'compare', 'Compare', 'Players side by side on one stat', c => { const n = new Set(c.rows.map(r => `${r.sport}|${r.name}`)).size; return { n, label: n === 1 ? 'player with a line' : 'players with a line' } }, '#/lab/compare'],
     ['watchlist', 'star', 'Watchlist', 'The players and lines you follow, and what changed', () => { const n = (window.flBoards?.list?.() || []).reduce((a, b) => a + (b.items || []).length, 0); return { n, label: n === 1 ? 'saved item' : 'saved items' } }, '#/boards'],
@@ -44,7 +44,7 @@
 
   /* the last-known open lines, kept in this browser after every read (trimmed), so the Lab home paints its numbers at
      once and refreshes when the feed answers; and, with nothing open, the last slate (dated) */
-  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey', 'stale', 'verifiedAt'];
+  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'espnId', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey', 'stale', 'verifiedAt'];
   function keep(ms) {
     if (!ms?.length) return;
     const markets = ms.slice(0, 300).map(p => { const o = {}; for (const k of KEEP) if (p[k] != null) o[k] = p[k]; o.start = p.start ? +new Date(p.start) : null; o.games = (p.games || []).slice(0, 30).map(g => ({ v: g.v, home: g.home, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })); return o });
@@ -66,7 +66,9 @@
     const ctx = { markets: markets || [], rows: rows || [], sport: sp };
     const tiles = TILES.map(([k, icon, name, line, count, fall]) => {
       const s = sub(k), href = s ? `#/lab/${k}` : fall, t = s?.tile || {};
-      let c = null; if (rows) { try { c = (s?.count ? s.count(ctx) : null) ?? count(ctx) } catch (e) { try { c = count(ctx) } catch (e2) { c = null } } }   // a page's own count first; ours while it has none
+      let c = null; if (rows) { let own = null; try { own = count(ctx) } catch (e) { own = null }
+        try { c = (s?.count ? s.count(ctx) : null) ?? own } catch (e) { c = own }
+        if (c && c.n === 0 && own?.n > 0) c = own }   // a page's own count first; ours while it has none, or when it reads 0 while tonight's board has lines (its data still loading)
       const num = !rows ? `<span class="lh-n">${window.flKit?.skel ? flKit.skel('line', 1, '7em') : ''}<span class="sr-only">Counting</span></span>`
         : c && c.n != null ? `<span class="lh-n"><b>${c.n}</b> ${esc(c.label || '')}</span>` : `<span class="lh-n lh-n0">Open</span>`;
       return `<a class="lh-tile" href="${href}${k === 'explorer' && sp !== 'all' ? '?sport=' + sp : ''}" data-lhtile="${k}"><span class="lh-ti" aria-hidden="true">${ic(icon, 20)}</span>

@@ -2,13 +2,116 @@
   "about": "Every model version a pick can carry (modelInfo.model_version), newest first. Backtest numbers are real ledger numbers where they exist; null where nothing could be measured yet. Picks saved before 8 December 2026 carry no version and show as 'before versioning'. Shown in Pick history under Model changelog.",
   "entries": [
     {
+      "version": "props-meter-1+cal-1 (NBA rebounds, assists, threes, steals, blocks; NHL goals, assists, points, shots on goal); props-prior-1",
+      "date": "2026-12-09",
+      "pr": 198,
+      "live": true,
+      "what": "The props meter was replayed on real NBA and NHL box scores for nine more stats, and a calibration map is now on for each one where held-out log loss AND Brier both improved. Last-10 hit rates on the board are also shown shrunk toward the stat's own base rate (10 of 10 is not 100%), with the market's chance and the gap between the two. Lines in the test are reference lines, not posted lines.",
+      "backtest": "Held out (newest 40%): NHL goals 20538 player-games, log loss 0.4112 to 0.4075, Brier 0.1261 to 0.1248; NBA threes 9147, 0.5949 to 0.5931; NBA blocks 9147, 0.5548 to 0.5534; NHL shots on goal 20538, 0.6343 to 0.6336. Shrunk against raw last-10 rate, log loss: NHL goals 0.6719 to 0.4164, soccer shots on target 0.7288 to 0.5023, NBA points 0.6931 to 0.6786. Graded ledger, 75 props with a market chance: raw last-10 0.8813, shrunk 0.7142, meter 0.6943, market 0.6687. Full tables: reports/props-heldout-2026-12-09.md, reports/sharpness-2026-12-09.md.",
+      "metrics": {
+        "nhlGoalsHeldOut": 20538,
+        "nhlGoalsLogLoss": [
+          0.4112,
+          0.4075
+        ],
+        "nhlGoalsBrier": [
+          0.1261,
+          0.1248
+        ],
+        "nbaBlkLogLoss": [
+          0.5548,
+          0.5534
+        ],
+        "nba3pmLogLoss": [
+          0.5949,
+          0.5931
+        ],
+        "ledgerProps": 75,
+        "ledgerLogLoss": {
+          "rawL10": 0.8813,
+          "shrunkL10": 0.7142,
+          "meter": 0.6943,
+          "market": 0.6687
+        }
+      }
+    },
+    {
+      "version": "soccer-page-2, basketball-page-2 +cal-1 (model-only chances, gameCal)",
+      "date": "2026-12-09",
+      "pr": 198,
+      "live": true,
+      "what": "Where a game has no market and no ESPN chance, the chance shown is the model's own; it now goes through a recalibration map for soccer (home and away) and men's college basketball, fitted on older games and kept because it beat the raw model on newer ones. The NBA has no map: none beat the raw chances. Priced games are unchanged.",
+      "backtest": "Held out: soccer 1606 games, log loss 1.0179 to 1.0141, Brier 0.6092 to 0.6068 (closing market 0.9799 / 0.5834); college basketball 2962, 0.5709 to 0.5642, Brier 0.1943 to 0.1918 (close 0.5162 / 0.1764); NBA 616, 0.5837 / 0.1987, no map (close 0.5336 / 0.1794). Full table: reports/game-calibration-2026-12-09.md.",
+      "metrics": {
+        "soccerHeldOut": 1606,
+        "soccerLogLoss": [
+          1.0179,
+          1.0141
+        ],
+        "soccerBrier": [
+          0.6092,
+          0.6068
+        ],
+        "cbbHeldOut": 2962,
+        "cbbLogLoss": [
+          0.5709,
+          0.5642
+        ],
+        "cbbBrier": [
+          0.1943,
+          0.1918
+        ],
+        "nbaHeldOut": 616,
+        "nbaLogLoss": [
+          0.5837,
+          0.5837
+        ]
+      }
+    },
+    {
       "version": "props-meter-1+cal-1 (MLB strikeouts, soccer shots and shots on target)",
       "date": "2026-12-08",
       "pr": 123,
       "live": true,
       "what": "The props meter was replayed walk-forward on two seasons of real box scores and its chances were checked against what happened. Isotonic calibration maps are now on for MLB pitcher strikeouts and soccer shots and shots on target, the three sets where held-out log loss AND Brier both improved. NBA points stays as it was: it was already within 0.2 points, and no map beat it. Lines in the test are reference lines (the player's median over the previous 10 games), not posted lines, which no source the site reads keeps.",
       "backtest": "Held out (newest 40%): MLB strikeouts 2564 starts, log loss 0.6530 to 0.6512, Brier 0.2305 to 0.2296; soccer shots 28102, log loss 0.6008 to 0.5948, Brier 0.2096 to 0.2081; soccer shots on target 28102, log loss 0.4836 to 0.4815, Brier 0.1574 to 0.1572; NBA points 9147, 0.6744 and 0.2408, unchanged. Full table: reports/props-heldout-2026-12-08.md.",
-      "metrics": { "mlbPkHeldOut": 2564, "mlbPkLogLoss": [0.6530, 0.6512], "mlbPkBrier": [0.2305, 0.2296], "soccerShotsHeldOut": 28102, "soccerShotsLogLoss": [0.6008, 0.5948], "soccerShotsBrier": [0.2096, 0.2081], "soccerSotLogLoss": [0.4836, 0.4815], "soccerSotBrier": [0.1574, 0.1572], "nbaPtsHeldOut": 9147, "nbaPtsLogLoss": [0.6744, 0.6744], "nbaPtsBrier": [0.2408, 0.2408] }
+      "metrics": {
+        "mlbPkHeldOut": 2564,
+        "mlbPkLogLoss": [
+          0.653,
+          0.6512
+        ],
+        "mlbPkBrier": [
+          0.2305,
+          0.2296
+        ],
+        "soccerShotsHeldOut": 28102,
+        "soccerShotsLogLoss": [
+          0.6008,
+          0.5948
+        ],
+        "soccerShotsBrier": [
+          0.2096,
+          0.2081
+        ],
+        "soccerSotLogLoss": [
+          0.4836,
+          0.4815
+        ],
+        "soccerSotBrier": [
+          0.1574,
+          0.1572
+        ],
+        "nbaPtsHeldOut": 9147,
+        "nbaPtsLogLoss": [
+          0.6744,
+          0.6744
+        ],
+        "nbaPtsBrier": [
+          0.2408,
+          0.2408
+        ]
+      }
     },
     {
       "version": "soccer-page-2 (low-score correction), basketball-page-2 (college poll prior), blend-1 (NBA and college stacks)",
@@ -80,7 +183,12 @@
       "live": false,
       "what": "A calibration step that can adjust a chance toward how often such picks actually won. A map is used only when it improves held-out picks; none qualified, so no chance changed. A pick it adjusts gets +cal-1 on its version.",
       "backtest": "All 133 graded picks, newest 54 held out: every method made the held-out log loss worse (0.534 raw against 0.584 to 0.587), so none was switched on.",
-      "metrics": { "picks": 133, "heldOut": 54, "logLossRaw": 0.534, "logLossBestMap": 0.584 }
+      "metrics": {
+        "picks": 133,
+        "heldOut": 54,
+        "logLossRaw": 0.534,
+        "logLossBestMap": 0.584
+      }
     },
     {
       "version": "props-meter-1 (side fix); props-meter-2 behind a flag",
@@ -89,7 +197,13 @@
       "live": true,
       "what": "A prop's side is now the one our model prefers on its own, not whichever side beats the market. The props model v2 is built but switched off until real graded props show it is better.",
       "backtest": "On the 75 real graded props, our chance had log loss 0.694 and Brier 0.248; the market's no-vig chance had 0.669 and 0.237 on the same props.",
-      "metrics": { "picks": 75, "logLoss": 0.694, "brier": 0.248, "marketLogLoss": 0.669, "marketBrier": 0.237 }
+      "metrics": {
+        "picks": 75,
+        "logLoss": 0.694,
+        "brier": 0.248,
+        "marketLogLoss": 0.669,
+        "marketBrier": 0.237
+      }
     },
     {
       "version": "soccer-server-1, football-server-1, basketball-server-1, *-page-1, props-meter-1",
@@ -98,7 +212,14 @@
       "live": true,
       "what": "Versioning starts. Every new pick saves its model version, the model's own chance, the market's chance, the chance shown and the closing chance, beside its receipt. No published number changed.",
       "backtest": "The record it starts from: 58 game picks (log loss 0.566, Brier 0.194, 41 of 58 won against 72% stated) and 75 props (log loss 0.694, Brier 0.248, 43 of 75 won against 71% stated).",
-      "metrics": { "gamePicks": 58, "gameLogLoss": 0.566, "gameBrier": 0.194, "props": 75, "propLogLoss": 0.694, "propBrier": 0.248 }
+      "metrics": {
+        "gamePicks": 58,
+        "gameLogLoss": 0.566,
+        "gameBrier": 0.194,
+        "props": 75,
+        "propLogLoss": 0.694,
+        "propBrier": 0.248
+      }
     }
   ]
 }

@@ -208,3 +208,31 @@ def build(matches, props, now, days=0, kind="all"):
         "reliability": reliability(rows, now),
         "unitsOverTime": units_series(rows, now),
     }
+
+
+def _rel_group(rs, now, key, label):
+    g = [r for r in rs if _graded(r, now) and r["ours"] is not None]
+    s = stats(rs, now)
+    return {"key": key, "label": label, "n": s["n"], "tier": s["tier"], "said": s["said"], "rate": s["rate"], "ci": s["ci"], "gap": s["gap"],
+            "reliability": reliability(rs, now), "vsMarket": s["vsMarket"], "clv": s["clv"], "rated": len(g)}
+
+
+def calibration(matches, props, now, days=0):
+    """/api/stats/calibration's live half: reliability (said against happened, six ranges with n) and the Brier and
+    log loss of our chance and the market's, for all picks, each kind, each sport and each prop type."""
+    rows = [from_match(e) for e in matches or [] if not e.get("test")] + [from_prop(e) for e in props or [] if not e.get("test")]
+    since = now - days * 86400 if days else None
+    rows = [r for r in rows if r["t"] is not None and (since is None or r["t"] >= since)]
+
+    def by(keyf, labelf, xs):
+        m = {}
+        for r in xs:
+            k = keyf(r)
+            if k:
+                m.setdefault(k, []).append(r)
+        out = [_rel_group(v, now, k, labelf(v[0])) for k, v in m.items()]
+        return sorted([x for x in out if x["n"]], key=lambda x: -x["n"])
+    return {"all": _rel_group(rows, now, "all", "All picks"),
+            "byKind": by(lambda r: r["kind"], lambda r: "Match forecasts" if r["kind"] == "match" else "Player props", rows),
+            "bySport": by(lambda r: r["sport"], lambda r: r["sport"], rows),
+            "byPropType": by(lambda r: r["type"], lambda r: r["typeLabel"], [r for r in rows if r["kind"] == "prop"])}

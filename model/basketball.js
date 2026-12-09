@@ -43,10 +43,14 @@
     // otherwise 70/30 market/model then ESPN 20%, exactly as before
     const hand = x.espnP != null ? pH * C.REST_W + x.espnP * C.ESPN_W : pH;
     const st = blend.stack(l.key || 'basketball', { model: pModel, market: M.pH ?? undefined, espn: x.espnP ?? undefined }, () => hand); pH = st.p;
+    // no market and no ESPN chance: the model's own chance is what is shown, through its recalibration map
+    // (model:<league> in model/params/calibration.json, tools/game_calibration.mjs) when gameCal is switched on
+    let cal = null;
+    if (M.pH == null && x.espnP == null && blend.flagV2 && blend.flagV2('gameCal')) { const CAL = M0.calibrate; const r = CAL ? CAL.apply(CAL.params(), `model:${l.key || 'basketball'}`, pH) : null; if (r && r.method) { pH = r.p; cal = r.method } }
     const top = Math.max(pH, 1 - pH);
     const sH = Math.round(total / 2 + margin / 2), sA = Math.round(total / 2 - margin / 2);
     const pick = pH >= .5 ? 'home' : 'away', side = v => v == null ? null : pick === 'home' ? v : 1 - v;
-    return { pH, pModel, market: M.pH, blend: M.pH != null || x.espnP != null ? st.blend : 'model', split: blend.split(side(pModel), side(M.pH), top), margin, total, score: [sH, sA], pick, top, conf: top >= C.STRONG ? 'Strong' : top >= C.LEAN ? 'Lean' : 'Toss-up', src, hca, v2: !!x.v2, version: x.v2 ? VERSION2 : VERSION };
+    return { pH, pModel, market: M.pH, blend: M.pH != null || x.espnP != null ? st.blend : 'model', calibrated: cal, split: blend.split(side(pModel), side(M.pH), top), margin, total, score: [sH, sA], pick, top, conf: top >= C.STRONG ? 'Strong' : top >= C.LEAN ? 'Lean' : 'Toss-up', src, hca, v2: !!x.v2, version: x.v2 ? VERSION2 : VERSION };
   }
   const api = { VERSION, VERSION2, C, model, phi };
   M0.basketball = api;
