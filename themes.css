@@ -1574,3 +1574,18 @@ a.kit-chip{text-decoration:none}
 .kit-bars .kit-gl-key .u{background:color-mix(in oklab,var(--k-miss) 72%,var(--k-surface,#111))}
 @media (forced-colors:active){.kit-bars-svg .bar{fill:CanvasText}.kit-bars-svg .bar.u{fill:GrayText}.kit-bars-svg .ln{stroke:Highlight}.kit-bars-svg .lnbg{fill:Highlight}}
 .kit-bars .kit-gl-tip[hidden]{display:none}
+/* ---------- Full pages: a player or a game takes the whole width ----------
+   Players and games (every sport) open as pages of their own at 821 px and up, with their own address. The
+   competitions rail steps aside so the data has the room; the sport row above stays, and Back or × returns to the
+   list where it was. */
+@media (min-width:821px){
+  :root[data-theme] .shell.stage-auto{grid-template-columns:minmax(0,1fr)!important}
+  :root[data-theme] .shell.stage-auto > .rail{display:none}
+}
+/* the match centre (a game opened from Home or Live) is a full page too, not a sheet over the scoreboard: the whole
+   window, its content kept to the reading width */
+@media (min-width:861px){
+  :root[data-theme] .gx{align-items:stretch}
+  :root[data-theme] .gx-sheet{width:100vw;height:100dvh;border-radius:0;border:0;animation:none}
+  :root[data-theme] :is(.gx-head,.gx-body){padding-inline:max(28px,calc((100vw - 1240px) / 2))}
+}
