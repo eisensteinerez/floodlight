@@ -63,7 +63,7 @@ const LANDING = ['boot', 'public'];
    browser is idle after the first screen. */
 const LAZY = ['labpage', 'predpage'];
 const PUBLIC = ['pricing.js', 'legal.js', 'pwa.js'];
-const CSS = [['base', ['heat.css', 'pages.css', 'matchday.css', 'base.css']], ['skin', ['theme.css', 'arena.css', 'tokens.css', 'themes.css']]];
+const CSS = [['base', ['heat.css', 'pages.css', 'matchday.css', 'base.css']], ['skin', ['theme.css', 'arena.css', 'tokens.css', 'themes.css', 'mobile.css']]];
 /* After the boot bundle: the theme sheet has the last word, as fx.js arranges on the full app. Here it matters for
    the signed-out page, which doesn't load fx.js. */
 const SKIN_LAST = "(function(){var n=document.getElementById('flTheme');if(n)document.head.appendChild(n)})();";

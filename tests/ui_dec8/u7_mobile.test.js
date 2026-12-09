@@ -46,7 +46,7 @@ let B;
     console.log('   bar', JSON.stringify(r));
     await shot(p, 'u7-home-390');
     assert.ok(r.h <= 56, `bar is ${r.h}px tall`); assert.ok(r.share <= 0.08, `bar takes ${(r.share * 100).toFixed(1)}%`);
-    assert.deepStrictEqual(r.items, ['Home', 'Live', 'Lab', 'Predictions', 'More']); assert.strictEqual(r.small, 0); assert.strictEqual(r.label, '11px');
+    assert.deepStrictEqual(r.items, ['Home', 'Props', 'Games', 'Search', 'Account']); assert.strictEqual(r.small, 0); assert.strictEqual(r.label, '11px');
     assert.deepStrictEqual(r.clipped, [], 'a label is cut: ' + r.clipped);
     assert.ok(await noOverflow(p)); await p.context().close();
   });
@@ -96,14 +96,14 @@ let B;
 
   await t('390 member: Parlays is two taps from Home and first in More; Members is not offered', async () => {
     const p = await B.page(390, '', { role: 'member' });
-    await p.locator('.flb[data-k="more"]').tap(); await p.waitForTimeout(400);
-    const r = await p.evaluate(() => { const g = document.querySelectorAll('#flSheet .flsheet-grid')[1]; const items = [...g.querySelectorAll('.flsheet-i')].filter(i => !i.hidden && i.offsetParent).map(i => i.textContent.trim());
+    await p.locator('.flb[data-k="account"]').tap(); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => { const g = document.querySelector('#flSheetMore'); const items = [...g.querySelectorAll('.flsheet-i')].filter(i => !i.hidden && i.offsetParent).map(i => i.querySelector('span').textContent.trim());
       const pa = [...g.querySelectorAll('.flsheet-i')].find(i => /Parlays/.test(i.textContent)).getBoundingClientRect(), bar = document.querySelector('.flbar').getBoundingClientRect();
       return { items, parlaysInView: pa.top >= 0 && pa.bottom <= Math.min(innerHeight, bar.top) } });
     console.log('   more', JSON.stringify(r));
     await shot(p, 'u7-more-390');
     assert.strictEqual(r.items[0], 'Parlays'); assert.ok(!r.items.includes('Members'), 'Members shown to a member');
-    assert.deepStrictEqual(r.items.slice(0, 7), ['Parlays', 'Track record', 'Transfers', 'Alerts', 'Settings', 'How to use', 'My profile']);
+    assert.deepStrictEqual(r.items.slice(0, 7), ['Parlays', 'Predictions', 'Live', 'Track record', 'Transfers', 'Alerts', 'Settings']);
     assert.ok(r.parlaysInView, 'Parlays needs a scroll');
     await p.locator('#flSheet .flsheet-i', { hasText: 'Parlays' }).tap(); await p.waitForTimeout(800);
     assert.strictEqual(await p.evaluate(() => window.flPages?.current?.()), 'parlays');
@@ -112,21 +112,21 @@ let B;
 
   await t('390 admin: Members is second in More, two taps from Home', async () => {
     const p = await B.page(390, '', { role: 'admin' });
-    await p.locator('.flb[data-k="more"]').tap(); await p.waitForTimeout(400);
-    const items = await p.evaluate(() => [...document.querySelectorAll('#flSheet .flsheet-grid')[1].querySelectorAll('.flsheet-i')].filter(i => !i.hidden && i.offsetParent).map(i => i.textContent.trim()));
-    assert.deepStrictEqual(items.slice(0, 3), ['Parlays', 'Members', 'Track record']);
+    await p.locator('.flb[data-k="account"]').tap(); await p.waitForTimeout(400);
+    const items = await p.evaluate(() => [...document.querySelector('#flSheetMore').querySelectorAll('.flsheet-i')].filter(i => !i.hidden && i.offsetParent).map(i => i.textContent.trim()));
+    assert.deepStrictEqual(items.slice(0, 3), ['Parlays', 'Members', 'Predictions']);
     await p.context().close();
   });
 
   await t('390: More carries the slip count and an unread-alert dot', async () => {
     const p = await B.page(390, '');
-    const r0 = await p.evaluate(() => { const m = document.querySelector('.flb[data-k="more"] .flb-mark'); return !m || m.hidden });
+    const r0 = await p.evaluate(() => { const m = document.querySelector('.flb[data-k="account"] .flb-mark'); return !m || m.hidden });
     await p.evaluate(() => { const V = window.flParlays.state; V.draft.legs.push({ id: 'x1', text: 'Leg one' }, { id: 'x2', text: 'Leg two' }); document.dispatchEvent(new CustomEvent('fl:slip')) });
-    const r1 = await p.evaluate(() => { const m = document.querySelector('.flb[data-k="more"] .flb-mark'), b = document.querySelector('.flb[data-k="more"]'), n = document.querySelector('#flSheet [data-more="parlays"] .flsheet-n');
+    const r1 = await p.evaluate(() => { const m = document.querySelector('.flb[data-k="account"] .flb-mark'), b = document.querySelector('.flb[data-k="account"]'), n = document.querySelector('#flSheet [data-more="parlays"] .flsheet-n');
       return { shown: !!m && !m.hidden, text: m?.textContent, label: b.getAttribute('aria-label'), sheetN: n && !n.hidden ? n.textContent : '' } });
     await p.evaluate(() => { const V = window.flParlays.state; V.draft.legs.length = 0; window.flInbox.add('games', 'Kick-off', 'Test'); document.dispatchEvent(new CustomEvent('fl:slip')) });
     await p.waitForTimeout(200);
-    const r2 = await p.evaluate(() => { const m = document.querySelector('.flb[data-k="more"] .flb-mark'); return { shown: !!m && !m.hidden, dot: !!m?.classList.contains('dot'), unread: window.flInbox.unread(), label: document.querySelector('.flb[data-k="more"]').getAttribute('aria-label') } });
+    const r2 = await p.evaluate(() => { const m = document.querySelector('.flb[data-k="account"] .flb-mark'); return { shown: !!m && !m.hidden, dot: !!m?.classList.contains('dot'), unread: window.flInbox.unread(), label: document.querySelector('.flb[data-k="account"]').getAttribute('aria-label') } });
     console.log('   marks', JSON.stringify({ r0, r1, r2 }));
     assert.ok(r0, 'a mark with nothing to show'); assert.ok(r1.shown); assert.strictEqual(r1.text, '2'); assert.strictEqual(r1.sheetN, '2'); assert.match(r1.label, /2 in your parlay slip/);
     assert.ok(r2.unread > 0); assert.ok(r2.shown && r2.dot, 'no unread dot'); assert.match(r2.label, /unread alert/);
@@ -173,7 +173,7 @@ let B;
 
   await t('390: no sideways scroll on Home, Soccer, Lab, Predictions, Parlays and More', async () => {
     for (const h of ['', '#/lab', '#/predictions', '#/parlays']) { const p = await B.page(390, h); assert.ok(await noOverflow(p), 'overflow on ' + (h || 'Home')); if (h === '#/lab') await shot(p, 'u7-lab-390'); await p.context().close() }
-    const p = await B.page(390, ''); await p.locator('.flb[data-k="more"]').tap(); await p.waitForTimeout(300); assert.ok(await noOverflow(p), 'overflow with More open'); await p.context().close();
+    const p = await B.page(390, ''); await p.locator('.flb[data-k="account"]').tap(); await p.waitForTimeout(300); assert.ok(await noOverflow(p), 'overflow with More open'); await p.context().close();
   });
 
   await done(B);
