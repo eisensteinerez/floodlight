@@ -159,7 +159,7 @@
         ${chipRow('Prop', 'stat', props, f.stat)}
         ${chipRow('Sort', 'sort', SORTS, SORTS.some(x => x[0] === f.sort) ? f.sort : '')}
         <div class="pb-fa">
-          <details class="pb-more"${keepOpen ? ' open' : ''}><summary class="bt ghost sm" aria-label="Filters${nP ? `, ${nP} set` : ''}">${ic('grid', 16)}Filters${nP ? ` <span class="kit-chip-n pb-fn">${nP}</span>` : ''}</summary>
+          <details class="pb-more"${keepOpen ? ' open' : ''}><summary class="bt ghost sm" aria-label="Filters${nP ? `, ${nP} set` : ''}">${ic('filter', 16)}Filters${nP ? ` <span class="kit-chip-n pb-fn">${nP}</span>` : ''}</summary>
             <div class="pb-pop" role="group" aria-label="More filters">
               <div class="pb-cg is-wide" role="group" aria-label="Quick sets"><span class="pb-cgl" aria-hidden="true">Quick sets</span><div class="kit-chips is-scroll pb-presets">${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}</div></div>
               ${o.teams.length > 1 ? chipRow('Team', 'team', [['all', 'Every team'], ...o.teams.map(([k, x]) => [k, x.name, x.n])], f.team) : ''}
