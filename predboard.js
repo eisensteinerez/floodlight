@@ -53,9 +53,20 @@
     return r.ko >= t0 && r.ko < t0 + 7 * 864e5 || r.st === 'in';
   }
   function all() { const now = Date.now(); return (P().matches || []).map(p => p.m).filter(Boolean).map(m => row(m, now)) }
+  const passes = (r, o = B) => (o.sport === 'all' || r.sport === o.sport) && (o.conf === 'all' || r.conf === o.conf) && (o.edge <= -99 || (r.edge != null && r.edge >= (o.edge === 0 ? 1 : o.edge)));
   function filtered(xs, o = B) {
     const now = Date.now();
-    return xs.filter(r => inDay(r, o.day, now) && (o.sport === 'all' || r.sport === o.sport) && (o.conf === 'all' || r.conf === o.conf) && (o.edge <= -99 || (r.edge != null && r.edge >= (o.edge === 0 ? 1 : o.edge))));
+    return xs.filter(r => inDay(r, o.day, now) && passes(r, o));
+  }
+  /* Fewer than four games today (supervisor review, Dec 9): the next two days join the Today board, grouped by date.
+     Returns those extra rows before any filter; empty when today is full enough or another day is picked. */
+  const AHEAD_MIN = 4;
+  function ahead(xs) {
+    if (B.day !== 'today') return [];
+    const now = Date.now(), today = xs.filter(r => inDay(r, 'today', now));
+    if (today.length >= AHEAD_MIN) return [];
+    const t1 = dayStart() + 864e5, keys = new Set(today.map(r => r.key));
+    return xs.filter(r => r.ko >= t1 && r.ko < t1 + 2 * 864e5 && !keys.has(r.key));
   }
   const order = (a, b) => B.sort === 'edge' ? (b.edge ?? -99) - (a.edge ?? -99) || a.ko - b.ko : B.sort === 'ours' ? b.ours - a.ours || a.ko - b.ko : a.ko - b.ko;
   function grouped(xs) {
@@ -83,16 +94,20 @@
       const b = r.result === 'won' ? `<span class="gb-res is-hit">${ic('check', 12)}Hit</span>` : r.result === 'lost' ? `<span class="gb-res is-miss">${ic('x', 12) || '×'}Miss</span>` : r.result === 'push' ? '<span class="gb-res">Push</span>' : r.result === 'void' ? '<span class="gb-res">Void</span>' : '<span class="gb-res is-wait">Grading</span>';
       return `<span class="gb-st is-final">Final${b}</span>`;
     }
-    return `<span class="gb-st"><b class="num">${esc(time(r.ko))}</b><small>${esc(B.day === 'today' ? until(r.ko) : dayName(r.ko))}</small></span>`;
+    return `<span class="gb-st"><b class="num">${esc(time(r.ko))}</b><small>${esc(B.day === 'today' && r.ko < dayStart() + 864e5 ? until(r.ko) : dayName(r.ko))}</small></span>`;
   }
   /* The picked side, Floodlight against the market, from the shared kit (flKit.mvm), and the team model on its own as
      one ingredient of that number: the same set of numbers as the row, the match page and the record (Dec 2026). */
   function pickMvm(r, snap, mk) {
     const side = (d, k) => !d ? null : typeof d[k] === 'number' ? d[k] : typeof d.pH === 'number' && k !== 'draw' ? (k === 'home' ? d.pH : 1 - d.pH) : null;
     const m = snap?.model, alone = side(m?.probabilities || m, r.pick), fpi = r.sport !== 'soccer' && typeof snap?.fpi === 'number' ? (r.pick === 'home' ? snap.fpi : 1 - snap.fpi) : null;
-    const bar = window.flKit?.mvm ? flKit.mvm({ ours: r.ours, market: r.mkt }) : '';
-    const parts = [alone == null ? '' : `our team model on its own ${pct(alone)}%`, r.mkt == null ? '' : `the market ${pct(r.mkt)}%`, fpi == null ? '' : `ESPN’s forecast ${pct(fpi)}%`].filter(Boolean);
-    const built = alone != null && parts.length > 1 ? `<p class="gb-built">Built from ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')} for ${esc(r.pickName)}.</p>` : '';
+    // the market's own chance published (supervisor review, Dec 9): the bars set the Floodlight model against the market,
+    // and the words say the shown number is the market's
+    const mktLed = alone != null && r.mkt != null && pct(r.ours) === pct(r.mkt) && pct(alone) !== pct(r.ours);
+    const bar = window.flKit?.mvm ? flKit.mvm(mktLed ? { ours: alone, market: r.mkt, label: 'Floodlight model' } : { ours: r.ours, market: r.mkt }) : '';
+    const parts = [alone == null ? '' : `the Floodlight model on its own ${pct(alone)}%`, r.mkt == null ? '' : `the market ${pct(r.mkt)}%`, fpi == null ? '' : `ESPN’s forecast ${pct(fpi)}%`].filter(Boolean);
+    const built = mktLed ? `<p class="gb-built">This is the market’s chance for ${esc(r.pickName)}. <b>Floodlight model ${pct(alone)}%</b>, ${Math.abs(pct(alone) - pct(r.mkt))} ${Math.abs(pct(alone) - pct(r.mkt)) === 1 ? 'pt' : 'pts'} ${pct(alone) > pct(r.mkt) ? 'above' : 'below'} the market.</p>`
+      : alone != null && parts.length > 1 ? `<p class="gb-built">Built from ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')} for ${esc(r.pickName)}.</p>` : '';
     return bar || built ? `<div class="gb-mvm"><p class="gb-mvm-h">${esc(r.pickName)}${r.pick === 'draw' ? '' : ' to win'}</p>${bar}${built}</div>` : '';
   }
   /* Model % against Market % as two bars on one 0–100 scale; the edge is the gap between their ends */
@@ -126,9 +141,10 @@
   /* ---------- the board ---------- */
   const seg = (k, label, opts, cur) => `<div class="seg gb-seg" role="radiogroup" aria-label="${esc(label)}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(cur) === String(v)}" tabindex="${String(cur) === String(v) ? 0 : -1}" data-gbf="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
   const sel = (k, label, opts, cur) => `<label class="gb-sel"><span>${esc(label)}</span><select class="inp" data-gbsel="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  function toolbar(xs) {
-    const base = xs.filter(r => inDay(r, B.day, Date.now())), n = sp => base.filter(r => sp === 'all' || r.sport === sp).length;
-    const sports = [['all', 'All sports'], ...SPORTS.filter(([k]) => xs.some(r => r.sport === k))];
+  function toolbar(xs, extra = []) {
+    const base = [...xs.filter(r => inDay(r, B.day, Date.now())), ...extra], n = sp => base.filter(r => sp === 'all' || r.sport === sp).length;
+    // a sport with no games on this board has no pill (supervisor review, Dec 9: "NFL 0" read as broken); the one picked stays so it can be left
+    const sports = [['all', 'All sports'], ...SPORTS.filter(([k]) => n(k) || B.sport === k)];
     return `<div class="gb-bar-top">
       ${seg('day', 'Day', DAYS.map(([k, l]) => [k, `${l} ${xs.filter(r => inDay(r, k, Date.now())).length}`]), B.day)}
       <div class="gb-ctl">${sel('conf', 'Confidence', CONF, B.conf)}${sel('edge', 'Edge', EDGE, B.edge)}${sel('sort', 'Sort', SORT, B.sort)}</div></div>
@@ -169,17 +185,28 @@
     }
     // nothing left today: show tomorrow, once, and say so
     if (!B.picked && B.day === 'today' && !filtered(xs, { ...B, sport: 'all', conf: 'all', edge: -99 }).length && filtered(xs, { ...B, day: 'tomorrow', sport: 'all', conf: 'all', edge: -99 }).length) { B.day = 'tomorrow'; B.auto = true }
-    const L = filtered(xs), G = grouped(L);
+    const L0 = filtered(xs), X = ahead(xs), XL = X.filter(r => passes(r)), L = [...L0, ...XL];
     const note = B.auto ? `<p class="gb-auto" role="status">No games left today, so this is tomorrow’s board. <button type="button" class="lk" data-gbf="day" data-v="today">Back to today</button></p>` : '';
     const anyFilter = B.sport !== 'all' || B.conf !== 'all' || B.edge > -99;
+    const head = `<div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Floodlight v market</span><span>Edge</span><span>Confidence</span><span></span></div>`;
+    // sport sections (and leagues inside them); on a board split by date they sit one heading level down
+    const sports = (rows, pre, lv) => grouped(rows).map(g => `<section class="gb-grp" aria-labelledby="gb-g-${pre}${g.sp}"><h${lv} class="gb-gh" id="gb-g-${pre}${g.sp}">${ic(SPORT_IC[g.sp], 18)}${esc(g.name)}<span class="gb-gn num">${g.n}</span></h${lv}>
+          ${head}${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h${lv + 1} class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h${lv + 1}>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
+    const games = n => `${n} ${n === 1 ? 'game' : 'games'}`;
+    const days = () => {
+      const t0 = dayStart(), d = [{ t: t0, rows: L0 }, { t: t0 + 864e5 }, { t: t0 + 2 * 864e5 }];
+      d[1].rows = XL.filter(r => r.ko < d[2].t); d[2].rows = XL.filter(r => r.ko >= d[2].t);
+      const date = t => new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+      return d.map((x, i) => !x.rows.length && i ? '' : `<section class="gb-day" aria-labelledby="gb-d-${i}"><h2 class="gb-dh" id="gb-d-${i}">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : esc(new Date(x.t).toLocaleDateString([], { weekday: 'long' }))}<span class="gb-dd">${esc(date(x.t))} · ${games(x.rows.length)}</span></h2>
+        ${x.rows.length ? sports(x.rows, `d${i}-`, 3) : `<p class="gb-none lb">${anyFilter ? 'No games today match these filters.' : 'No more games today.'}</p>`}</section>`).join('');
+    };
     const body = !xs.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: 'No game forecasts yet', body: 'A game lands here once our model has made its forecast, usually a day before kickoff. Player props are on the Edge board.', action: { label: 'Open the Edge board', attrs: 'data-pdtab="edges"' } }) : '')
       : !L.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: anyFilter ? 'No games match these filters' : `No forecasts for ${B.day === 'week' ? 'the next 7 days' : B.day}`, body: anyFilter ? 'Widen the confidence or edge, or pick another sport.' : 'Try another day.', action: anyFilter ? { label: 'Clear filters', attrs: 'data-gbf="clear" data-v="1"' } : { label: 'Show the next 7 days', attrs: 'data-gbf="day" data-v="week"' } }) : '')
-      : G.map(g => `<section class="gb-grp" aria-labelledby="gb-g-${g.sp}"><h2 class="gb-gh" id="gb-g-${g.sp}">${ic(SPORT_IC[g.sp], 18)}${esc(g.name)}<span class="gb-gn num">${g.n}</span></h2>
-          <div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Floodlight v market</span><span>Edge</span><span>Confidence</span><span></span></div>${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h3 class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h3>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
-    const thin = L.length < 4 && !anyFilter;   // a thin board gets the recent results and what comes next
-    // one game (or none) needs no "in numbers" row; on a thin day Next up runs full width straight under the board,
-    // so the page shows what's coming above the fold, and Recent results follows
-    return `${toolbar(xs)}${note}${L.length > 1 ? summary(L) : ''}<div class="gb-groups">${body}</div>${thin ? `<div class="gb-thin">${nextUp(xs, L)}${recent()}</div>` : ''}
+      : XL.length ? `<p class="gb-ahead lb" role="note">${L0.length ? `Only ${games(L0.length)} today, so` : 'Nothing more today, so'} the next two days are here too.</p>${days()}`
+      : sports(L0, '', 2);
+    const thin = (X.length || L0.length < AHEAD_MIN) && !anyFilter;   // a thin day gets the recent results, and what comes after the board
+    // one game (or none) needs no "in numbers" row; Next up lists games past the board only while the board is still short
+    return `${toolbar(xs, X)}${note}${L.length > 1 && !XL.length ? summary(L) : ''}<div class="gb-groups">${body}</div>${thin ? `<div class="gb-thin">${L.length < AHEAD_MIN ? nextUp(xs, L) : ''}${recent()}</div>` : ''}
       <p class="gb-foot lb">Floodlight is our chance for the pick, the number we publish and grade; market is the book’s chance with its margin taken out. Edge is the gap in percentage points. Finished games are graded in the <button type="button" class="lk" data-page="history">track record</button>.</p>`;
   }
   function draw() {

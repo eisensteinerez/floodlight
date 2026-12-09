@@ -200,7 +200,7 @@ let B;
     assert.deepStrictEqual([won, lost], [84, 49]);
     assert.deepStrictEqual(tb.rows.map(r => +r[1]), [38, 37, 31, 27], 'sorted by graded');
     const cf = tb.rows.find(r => r[0].startsWith('College football')); assert.match(cf[6], /Not tracked, no price saved/);
-    const nfl = tb.rows.find(r => r[0].startsWith('NFL')); assert.match(nfl[6], /priced 7 of 37/); assert.match(nfl[0], /limited sample/); assert.match(nfl[5], /^\d+–\d+%/);
+    const nfl = tb.rows.find(r => r[0].startsWith('NFL')); assert.match(nfl[6], /priced 7 of 37/); assert.doesNotMatch(nfl[0], /limited sample/i, 'the sample note is said once, at the top'); assert.match(await p.locator('#hs-by').innerText(), /a row under 100 graded can still swing a lot/); assert.match(nfl[5], /^\d+–\d+%/);
     await shot(p, `u4-record-bysport-${w}`, '#hsBody .hs-card:has(#hs-by)');
     assert.ok(await noOverflow(p)); await p.context().close();
   });
