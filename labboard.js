@@ -467,7 +467,7 @@
      table back its focus. Full height, so the chart and why it ranks are in view at 1280 x 800 (live review, msg-18). */
   addEventListener('hashchange', () => setTimeout(() => { if (X.drawer && !here()) { X.drawer = false; $('pbI')?.classList.remove('is-drawer'); document.documentElement.classList.remove('pb-drawer-on') } }, 0));
   function openDrawer(i) {
-    hideTip(); select(i, { now: true, force: true }); X.drawer = true; inspect();
+    hideTip(); select(i, { now: true, force: true }); clearTimeout(X.it); X.drawer = true; inspect();   // drawn now, so the heading it focuses is the one that stays
     const I = $('pbI'); if (!I) return; I.classList.add('is-drawer'); I.setAttribute('role', 'region'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-drawer-on');
     const h = $('pbIT'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
     track('board_detail', { sport: X.rows[i]?.sport });
