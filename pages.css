@@ -3997,6 +3997,10 @@ html:root[data-theme] .card.hm-rec{padding:0;overflow:hidden}
 .hm-rec-k small{font:var(--k-w-reg) var(--k-fs-sm)/1.45 var(--k-font);color:var(--k-ink-2)}
 .hm-rec-k b:not([data-count]):only-child,.hm-rec-k[data-rec] b.dim{color:var(--k-ink-3)}
 @media (max-width:620px){.hm-tick-h{padding-left:18px}.hm-rec-two{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-rec-k{padding:16px 18px 18px}.hm-rec > :not(.hm-tick-h,.hm-rec-two){margin-inline:18px}}
+/* Stadium Gold, Home's game tiles: the same dark panel for every game, each side's colour a thin rule on its own edge
+   (not a glow from each corner), and no print under 12 px */
+html:root[data-theme="stadium-gold"] .hm-cards .m.mx{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+html:root[data-theme="stadium-gold"] .hm-cards .m.mx :is(.mx-badge,.mx-lg,.mx-tv,.mx-mid small,.hm-why1,.mx-until){font-size:max(12px,1em)}
 /* no plays: one panel that says what is missing and when lines go up, with the ways into the Lab */
 .hm-noplays{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--k-3) var(--k-4)}
 .hm-noplays > svg{color:var(--k-ink-3)}

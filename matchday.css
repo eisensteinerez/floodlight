@@ -425,3 +425,14 @@ html:root[data-theme] #sheet .sheet-body > .tabs > .tab:last-child{margin-right:
   html:root[data-theme] .shell.stage-game > .rail{display:none}
 }
 .gc.is-live:hover{border-color:color-mix(in oklab,var(--live) 70%,var(--border-2))}
+
+/* ---------- Stadium Gold: one dark card for every game (live review, Dec 9) ----------
+   A different team-colour wash on every tile read as a patchwork. Here each card is the same dark panel; the two
+   teams' colours are a thin rule down their own edge, and the crest (or its monogram) carries the rest. The small
+   print (record, countdown, the line under the score) is 12 px or more in the theme's second ink. */
+html:root[data-theme="stadium-gold"] :is(.gc,.gc.is-final){background:linear-gradient(var(--gc-a),var(--gc-a)) left/3px 100% no-repeat,linear-gradient(var(--gc-b),var(--gc-b)) right/3px 100% no-repeat,var(--panel,var(--surface))}
+html:root[data-theme="stadium-gold"] .gc :is(.gc-rec,.gc-mid small,.gc-top){font-size:13px;color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .gc .gc-mid.pre small.num{color:var(--accent)}
+html:root[data-theme="stadium-gold"] .gc .gc-x{font-size:13px;color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .gc .gc-st{font-size:12px}
+html:root[data-theme="stadium-gold"] .gc :is(.fl-mono,.crest-ini).gc-logo{background:var(--surface-2,rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px var(--border-2,var(--border));color:var(--text)}
