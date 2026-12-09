@@ -82,7 +82,7 @@ const open = (B, w) => B.page(w, '#/styleguide', { role: 'admin', before: async 
     assert.ok(r.sk); assert.ok(r.slow); assert.strictEqual(r.busy, 'false'); assert.strictEqual(r.tried, 1);
     const d = await p.evaluate(() => { const el = document.createElement('div'); const done = flKit.wait(el, {}); done(); return el.getAttribute('aria-busy') });
     assert.strictEqual(d, 'false');
-    assert.match(await p.evaluate(() => flKit.wait.toString()), /8000/);
+    assert.match(await p.evaluate(() => flKit.wait.toString()), /8000|8e3/, "the default should be 8 seconds");
   });
 
   await t('an empty state can carry its own picture and a link as its action', async () => {
