@@ -4513,7 +4513,8 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .ld-addr{display:flex;gap:var(--k-2)}
 .ld-addr input{flex:1;min-width:0}
 .ld-addr .bt{display:inline-flex;align-items:center;gap:6px;height:40px}
-.ld-ctl-x{display:flex;gap:var(--k-4);margin-left:auto;align-self:center}
+.ld-ctl-x{display:flex;flex-wrap:wrap;gap:var(--k-1) var(--k-4);margin-left:auto;align-self:center;min-width:0}
+@media (max-width:520px){.ld-sec-h .ld-ctl-x{margin-left:0;gap:var(--k-1) var(--k-3)}}
 .ld-ctl-x .lk,.ld-sec-h .lk{display:inline-flex;align-items:center;gap:6px}
 .ld-seg{display:inline-flex;padding:3px;gap:2px;border-radius:var(--k-r-sm);background:var(--k-sunken);border:1px solid var(--k-hair)}
 .ld-seg button{height:32px;min-width:44px;padding:0 10px;border:0;border-radius:var(--k-r-xs);background:transparent;color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-sm)/1 var(--k-font);cursor:pointer}
@@ -5568,3 +5569,63 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 @media (min-width:1300px){.lh-hot{grid-template-columns:repeat(5,minmax(0,1fr))}.lh-pct{font-size:var(--k-fs-3xl,36px)}}
 /* phones: three example searches are enough to show what the box takes */
 @media (max-width:640px){.lab-try .cx:nth-of-type(n+4){display:none}}
+
+/* ---------- Lab Tools: Glossary "How to read a chart" (labdesk.js) ---------- */
+.ld-hr{display:grid;gap:var(--k-4);padding:var(--k-5);scroll-margin-top:96px}
+.ld-hr-h h2{margin:0 0 4px;font:var(--k-w-strong) var(--k-fs-lg)/1.25 var(--k-font)}
+.ld-hr-h .lb{margin:0}
+#ldHrEx{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:var(--k-3) var(--k-6);align-items:start}
+.ld-hr-who{grid-column:1/-1;margin:0;font-size:var(--k-fs-sm);color:var(--k-ink)}
+.ld-hr-c{min-width:0}
+#ldHrEx > .ld-foot,#ldHrEx > p.lb,#ldHrEx > [data-ld-skel]{grid-column:1/-1;margin:0}
+.ld-hr-key{display:grid;gap:var(--k-3);margin:0;padding:0;list-style:none;font-size:var(--k-fs-sm);line-height:1.45;color:var(--k-ink-2)}
+.ld-hr-key li{display:grid;grid-template-columns:28px 1fr;gap:var(--k-2);align-items:start}
+.ld-hr-key b{color:var(--k-ink);font-weight:var(--k-w-strong)}
+.ld-sw{display:block;width:14px;height:20px;margin:1px auto 0;border-radius:4px 4px 1px 1px}
+.ld-sw-hit{background:var(--k-hit)}
+.ld-sw-miss{background:color-mix(in oklab,var(--k-miss) 72%,var(--k-surface,#111))}
+.ld-sw-push{background:var(--k-ink-3)}
+.ld-sw-line{width:24px;height:2px;margin-top:9px;border-radius:1px;background:var(--accent)}
+.ld-sw-win{width:auto;height:auto;padding:1px 3px;border-radius:var(--k-r-xs);border:1px solid var(--k-hair-2);font:var(--k-w-strong) 12px/1.2 var(--k-font);color:var(--k-ink-2);text-align:center}
+.ld-hr-d{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--k-3);margin:0;padding-top:var(--k-4);border-top:1px solid var(--k-hair)}
+.ld-hr-d div{display:grid;gap:2px}
+.ld-hr-d dt a{font-weight:var(--k-w-strong);color:var(--k-ink);text-decoration:underline;text-decoration-color:var(--k-hair-2);text-underline-offset:3px}
+.ld-hr-d dt a:hover{text-decoration-color:currentColor}
+.ld-hr-d dd{margin:0;font-size:var(--k-fs-sm);color:var(--k-ink-2)}
+@media (max-width:820px){#ldHrEx{grid-template-columns:minmax(0,1fr)}.ld-hr{padding:var(--k-4)}}
+
+/* ---------- Lab Tools: Watchlist "My views" (labdesk.js; the views are saved on the Prop Board) ---------- */
+.ld-views{display:grid;gap:var(--k-2);margin:var(--k-5) 0 var(--k-3)}
+.ld-vh-r{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--k-1) var(--k-3)}
+.ld-vh{margin:0;font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink)}
+.ld-views .lb{font-size:var(--k-fs-xs)}
+.ld-views.is-empty{padding:var(--k-1) var(--k-1) 0}
+.ld-views.is-empty p{margin:0;max-width:72ch}
+.ld-vl{display:flex;gap:var(--k-3);margin:0;padding:2px 2px var(--k-2);list-style:none;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.ld-vl li{flex:0 0 min(280px,82%);scroll-snap-align:start}
+.ld-v{display:grid;gap:4px;height:100%;padding:var(--k-3) var(--k-4);color:var(--k-ink);text-decoration:none;transition:border-color var(--k-t-fast,.15s)}
+.ld-v:hover{border-color:var(--accent)}
+.ld-v:focus-visible{outline:0;box-shadow:var(--k-focus)}
+.ld-v > b{font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font)}
+.ld-v small{font-size:var(--k-fs-xs);line-height:1.4;color:var(--k-ink-2)}
+.ld-v-n{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:var(--k-fs-sm);color:var(--k-ink-2)}
+.ld-v-n b{color:var(--accent)}
+.ld-v-n svg{margin-inline-start:auto;color:var(--accent)}
+
+/* Compare on a phone (about 400px): two players fit beside the row names without scrolling; three or four scroll
+   sideways with the row names pinned. Row names wrap inside their own column instead of running under the numbers. */
+@media (max-width:480px){
+  .ld-ct{min-width:calc(88px + var(--cols) * 112px)}
+  .ld-ct tbody th,.ld-ct .ld-c0{width:88px;padding-inline:var(--k-2) 6px;font-size:var(--k-fs-xs);overflow-wrap:anywhere;hyphens:auto}
+  .ld-ct th,.ld-ct td{padding-inline:var(--k-2)}
+  .ld-ct td{font-size:var(--k-fs-sm)}
+  .ld-ct tbody th .la-tip{display:inline;white-space:normal}
+  .ld-ct thead .la{flex:0 1 auto;max-width:100%;flex-wrap:wrap;gap:0;justify-content:flex-start}
+  .ld-ct thead th.ld-pc{position:relative}
+  .ld-pch{padding-top:36px;align-items:flex-start}
+  .ld-pch .ld-x,.ld-pch .ib{position:absolute;top:6px;right:4px;width:32px;height:32px;min-width:32px}
+  .ld-pcn b,.ld-pcn small{white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
+  .ld-pcn b{font-size:var(--k-fs-sm)}
+  .ld-pch .ld-key{margin-top:3px}
+  .ld-pca{flex-wrap:wrap;row-gap:4px}
+}

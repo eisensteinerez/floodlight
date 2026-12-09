@@ -124,4 +124,19 @@ t('watchlist sort: best edge or best L10 hit rate first, rows with no open line 
   assert.deepStrictEqual(D.sortWatch(rows, 'hit').map(r => r.w.name), ['A', 'D', 'B', 'C']);
   assert.deepStrictEqual(D.sortWatch(rows, 'new').map(r => r.w.name), ['D', 'C', 'B', 'A']);
 });
+t('my views: a saved Prop Board filter set reads in words, and a broken store reads as no views', () => {
+  const f = { sport: 'nba', stat: 'pts', side: 'over', min: 70, games: 10, streak: 0, conf: 'all', q: '' };
+  assert.deepStrictEqual(D.viewWords(f, [{ k: 'pts', label: 'Points' }]), ['NBA', 'Points', 'overs', 'L10 70%+', '10+ games']);
+  assert.deepStrictEqual(D.viewWords({ sport: 'all', stat: 'all', side: 'all', min: 0 }, []), ['All sports', 'every stat']);
+  mem['fl.pbViews'] = '{not json'; assert.deepStrictEqual(D.savedViews(), []);
+  mem['fl.pbViews'] = JSON.stringify([{ id: 'v1', name: 'Hot', qs: 'side=over' }, { name: '' }, null]); assert.strictEqual(D.savedViews().length, 1);
+});
+t('slip image rows: side, line, L10 and season with their games, low n flagged, and no price anywhere', () => {
+  const w = (hit, dec) => ({ hit, dec, rate: hit / dec });
+  const leg = { name: 'Anthony Edwards', team: 'MIN', opp: 'MEM', side: 'over', line: 25.5, label: 'Points', price: -110, odds: 1.9, games: [], ws: [null, w(8, 10), null, null, w(3, 4)] };
+  const { rows, shared } = D.slipRows([leg], [[0]]);
+  assert.deepStrictEqual(rows[0], { i: 1, name: 'Anthony Edwards', what: 'Over 25.5 points', ctx: 'MIN v MEM', l10: { pc: '80%', frac: '8/10', low: false, r: 0.8 }, season: { pc: '75%', frac: '3/4', low: true, r: 0.75 } });
+  assert.deepStrictEqual(shared, []);
+  assert.ok(!/-110|1\.9|odds|price|payout/i.test(JSON.stringify(rows)));
+});
 console.log(`\n${n} passed`);
