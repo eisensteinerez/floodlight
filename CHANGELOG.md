@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.86 · 9 December 2026
+
+The d12 check "a game's header fits the screen" opened the first live NBA game, so it failed whenever the live schedule had no NBA game or the feed couldn't be reached.
+It now runs on a fixed slate: one Lakers v Celtics game tonight, served by `_player_stub.js` only when a test asks for `slate: true`.
+Tests only. The app is unchanged.
+
+Pull requests: [#191](https://github.com/eisensteinerez/floodlight/pull/191)
+
 ## v1.85 · 9 December 2026
 
 Lab Trends, Streaks, Matchups and Splits open on a sport that has lines today. Sports with none are greyed, and picking
