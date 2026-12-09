@@ -47,7 +47,11 @@ const GROUPS = [
   ['research', ['forecast.js', 'books.js', 'research.js', 'record.js']],
   ['look', ['fx.js', 'heat.js', 'profile.js', 'linecard.js', 'fighter.js']],
   ['lab', ['meter.js', 'market.js', 'labcore.js', 'boardcore.js', 'edge.js', 'markets.js', 'marketfeed.js', 'trendcore.js', 'splits.js']],
-  ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js', 'home.js', 'live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js', 'labacts.js']],
+  // three files, not one: a bundle is evaluated in one go, and as one file these 14 scripts held a phone's main thread
+  // for about 140 ms at the start of every load (Home speed work, Dec 9). Same scripts, same order.
+  ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js']],
+  ['home', ['home.js']],
+  ['pages2', ['live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js', 'labacts.js']],
   ['labpage', ['labpage.js', 'labtools.js', 'propx.js', 'labhub.js', 'labboard.js', 'labdesk.js', 'labtrends.js']],
   ['picks', ['injuries.js']],
   ['predpage', ['evidence.js', 'predictions.js', 'predboard.js', 'predrecord.js']],
