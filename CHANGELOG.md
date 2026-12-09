@@ -2,6 +2,30 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.127 · 9 December 2026
+
+Soccer and the match page on Stadium Gold (live review of v1.110). When FotMob turns us away, a league we only get from it
+no longer leaves a pill with nothing behind it, and a league pill's live count is a quiet dot with "1 live" in words, not a
+filled red badge that read as an error. Comparisons are gold against neutral grey: the possession ring (the side with
+more is gold), the chance split under cards and the scoreboard, momentum and the FotMob stats. A team's colour is only a
+short tick at its edge of a card or the scoreboard, and a thin rule on its goals in Key moments. Form chips use the
+theme's win, draw and loss tokens. The live strip holds six matches at most (extra live ones are counted, "+2 more
+live"), with more room between them and a scroll that settles on a match. Match sections use the shared card, and the
+overview's four stats and the FotMob stats tab use the shared comparison bars.
+
+Pull requests: [#235](https://github.com/eisensteinerez/floodlight/pull/235)
+
+Before: [msg18-soccer-hub-1440-before.png](docs/releases/v1.127/msg18-soccer-hub-1440-before.png), [msg18-soccer-hub-390-before.png](docs/releases/v1.127/msg18-soccer-hub-390-before.png), [msg18-soccer-match-live-1440-before.png](docs/releases/v1.127/msg18-soccer-match-live-1440-before.png), [msg18-soccer-match-live-390-before.png](docs/releases/v1.127/msg18-soccer-match-live-390-before.png), [msg18-soccer-match-live-y560-1440-before.png](docs/releases/v1.127/msg18-soccer-match-live-y560-1440-before.png)
+
+After: [match-gold-1280-after.png](docs/releases/v1.127/match-gold-1280-after.png), [match-gold-390-after.png](docs/releases/v1.127/match-gold-390-after.png), [msg18-soccer-hub-1440-after.png](docs/releases/v1.127/msg18-soccer-hub-1440-after.png), [msg18-soccer-hub-390-after.png](docs/releases/v1.127/msg18-soccer-hub-390-after.png), [msg18-soccer-match-live-1440-after.png](docs/releases/v1.127/msg18-soccer-match-live-1440-after.png), [msg18-soccer-match-live-390-after.png](docs/releases/v1.127/msg18-soccer-match-live-390-after.png), [soccer-hub-1280-after.png](docs/releases/v1.127/soccer-hub-1280-after.png), [soccer-hub-390-after.png](docs/releases/v1.127/soccer-hub-390-after.png)
+
+## v1.126 · 9 December 2026
+
+The chart's "Show as a table" toggle is easier to tap on a touch screen. The rest is test upkeep: every browser suite
+passes on main again.
+
+Pull requests: [#232](https://github.com/eisensteinerez/floodlight/pull/232)
+
 ## v1.125 · 9 December 2026
 
 NHL player props at a 0.5 line now rank only when the edge is 20 points or more, because our chance ran about 20 points high on them in the graded record. Players with few games on record get less confidence: full weight now needs 20 games.
