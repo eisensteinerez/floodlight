@@ -435,6 +435,8 @@
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
       ${top.length ? '<p class="lb hm-pl-foot">Ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
   }
+  // the same chart at row size for plays four and five: ten bars against the line, no labels (the L10 chip says the count)
+  const rowBars = p => p.line == null || !window.flKit?.bars ? '<span class="hm-play-mb"></span>' : `<span class="hm-play-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n: 10, size: 'card', w: 132, h: 40 })}</span>`;
   function playRow(p, i) {
     const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p), ed = F.edge(p);
     const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], [l5, l10, l20] = ws;
@@ -444,7 +446,7 @@
     const grade = `<span class="hm-play-g">${g ? `<span class="kit-grade g-${esc(g.grade)}" title="${esc(g.word || '')}">${esc(g.grade)}<span class="sr-only">, ${esc(g.word || 'evidence grade')}</span></span>` : ''}</span>`;
     const args = esc(JSON.stringify(F.labArgs(p)));
     if (i > 2) return `<li class="hm-play-li"><button type="button" class="hm-play" data-hublab="${args}">
-      <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}${who}${chance}${edge}
+      <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}${who}${rowBars(p)}${chance}${edge}
       <span class="hm-play-h">${l10 ? KT.hr(l10, 'L10') : ''}</span>${grade}</button></li>`;
     const has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
     return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
