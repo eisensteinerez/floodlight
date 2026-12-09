@@ -103,7 +103,7 @@
   }
   function gameRow(r) {
     const name = `${r.home} v ${r.away}`;
-    return `<li class="gb-li"><button type="button" class="gb-row${r.st === 'post' ? ' is-post' : ''}" data-pb="${esc(r.key)}" aria-haspopup="dialog" aria-label="${esc(`${name}. Our pick: ${r.pickName}${r.pick === 'draw' ? '' : ' to win'}, ${pct(r.ours)}%. Open the details`)}">
+    return `<li class="gb-li"><button type="button" class="gb-row${r.st === 'post' ? ' is-post' : ''}" data-gb="${esc(r.key)}" aria-haspopup="dialog" aria-label="${esc(`${name}. Our pick: ${r.pickName}${r.pick === 'draw' ? '' : ' to win'}, ${pct(r.ours)}%. Open the details`)}">
       <span class="gb-c-st">${status(r)}</span>
       <span class="gb-c-tm">${team(r, 'home')}${team(r, 'away')}</span>
       <span class="gb-c-pk"><small>Our pick</small><b>${esc(r.pickName)}</b><small>${r.pick === 'draw' ? 'no winner' : 'to win'}</small></span>
@@ -114,15 +114,15 @@
   }
 
   /* ---------- the board ---------- */
-  const seg = (k, label, opts, cur) => `<div class="seg gb-seg" role="radiogroup" aria-label="${esc(label)}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(cur) === String(v)}" tabindex="${String(cur) === String(v) ? 0 : -1}" data-pbf="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
-  const sel = (k, label, opts, cur) => `<label class="gb-sel"><span>${esc(label)}</span><select class="inp" data-pbsel="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  const seg = (k, label, opts, cur) => `<div class="seg gb-seg" role="radiogroup" aria-label="${esc(label)}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(cur) === String(v)}" tabindex="${String(cur) === String(v) ? 0 : -1}" data-gbf="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
+  const sel = (k, label, opts, cur) => `<label class="gb-sel"><span>${esc(label)}</span><select class="inp" data-gbsel="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   function toolbar(xs) {
     const base = xs.filter(r => inDay(r, B.day, Date.now())), n = sp => base.filter(r => sp === 'all' || r.sport === sp).length;
     const sports = [['all', 'All sports'], ...SPORTS.filter(([k]) => xs.some(r => r.sport === k))];
     return `<div class="gb-bar-top">
       ${seg('day', 'Day', DAYS.map(([k, l]) => [k, `${l} ${xs.filter(r => inDay(r, k, Date.now())).length}`]), B.day)}
       <div class="gb-ctl">${sel('conf', 'Confidence', CONF, B.conf)}${sel('edge', 'Edge', EDGE, B.edge)}${sel('sort', 'Sort', SORT, B.sort)}</div></div>
-      <div class="cx-row scroll gb-sports" role="radiogroup" aria-label="Sport">${sports.map(([k, l]) => `<button type="button" class="cx sm${n(k) ? '' : ' is-zero'}" role="radio" aria-checked="${B.sport === k}" tabindex="${B.sport === k ? 0 : -1}" data-pbf="sport" data-v="${k}">${k === 'all' ? '' : ic(SPORT_IC[k], 16)}${esc(l)}<span class="gb-n num">${n(k)}</span></button>`).join('')}</div>`;
+      <div class="cx-row scroll gb-sports" role="radiogroup" aria-label="Sport">${sports.map(([k, l]) => `<button type="button" class="cx sm${n(k) ? '' : ' is-zero'}" role="radio" aria-checked="${B.sport === k}" tabindex="${B.sport === k ? 0 : -1}" data-gbf="sport" data-v="${k}">${k === 'all' ? '' : ic(SPORT_IC[k], 16)}${esc(l)}<span class="gb-n num">${n(k)}</span></button>`).join('')}</div>`;
   }
   function summary(xs) {
     const priced = xs.filter(r => r.edge != null), pos = priced.filter(r => r.edge > 0), live = xs.filter(r => r.st === 'in').length, fin = xs.filter(r => r.result === 'won' || r.result === 'lost'), hit = fin.filter(r => r.result === 'won').length;
@@ -139,21 +139,21 @@
     // nothing left today: show tomorrow, once, and say so
     if (!B.picked && B.day === 'today' && !filtered(xs, { ...B, sport: 'all', conf: 'all', edge: -99 }).length && filtered(xs, { ...B, day: 'tomorrow', sport: 'all', conf: 'all', edge: -99 }).length) { B.day = 'tomorrow'; B.auto = true }
     const L = filtered(xs), G = grouped(L);
-    const note = B.auto ? `<p class="gb-auto" role="status">No games left today, so this is tomorrow’s board. <button type="button" class="lk" data-pbf="day" data-v="today">Back to today</button></p>` : '';
+    const note = B.auto ? `<p class="gb-auto" role="status">No games left today, so this is tomorrow’s board. <button type="button" class="lk" data-gbf="day" data-v="today">Back to today</button></p>` : '';
     const anyFilter = B.sport !== 'all' || B.conf !== 'all' || B.edge > -99;
     const body = !xs.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: 'No game forecasts yet', body: 'A game lands here once our model has made its forecast, usually a day before kickoff. Player props are on the Edge board.', action: { label: 'Open the Edge board', attrs: 'data-pdtab="edges"' } }) : '')
-      : !L.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: anyFilter ? 'No games match these filters' : `No forecasts for ${B.day === 'week' ? 'the next 7 days' : B.day}`, body: anyFilter ? 'Widen the confidence or edge, or pick another sport.' : 'Try another day.', action: anyFilter ? { label: 'Clear filters', attrs: 'data-pbf="clear" data-v="1"' } : { label: 'Show the next 7 days', attrs: 'data-pbf="day" data-v="week"' } }) : '')
+      : !L.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: anyFilter ? 'No games match these filters' : `No forecasts for ${B.day === 'week' ? 'the next 7 days' : B.day}`, body: anyFilter ? 'Widen the confidence or edge, or pick another sport.' : 'Try another day.', action: anyFilter ? { label: 'Clear filters', attrs: 'data-gbf="clear" data-v="1"' } : { label: 'Show the next 7 days', attrs: 'data-gbf="day" data-v="week"' } }) : '')
       : G.map(g => `<section class="gb-grp" aria-labelledby="gb-g-${g.sp}"><h2 class="gb-gh" id="gb-g-${g.sp}">${ic(SPORT_IC[g.sp], 18)}${esc(g.name)}<span class="gb-gn num">${g.n}</span></h2>
           <div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Model vs market</span><span>Edge</span><span>Confidence</span><span></span></div>${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h3 class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h3>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
     return `${toolbar(xs)}${note}${L.length ? summary(L) : ''}<div class="gb-groups">${body}</div>
       <p class="gb-foot lb">Model is our chance for the pick; market is the book’s chance with its margin taken out. Edge is the gap in percentage points. Finished games are graded in the <button type="button" class="lk" data-page="history">track record</button>.</p>`;
   }
   function draw() {
-    const el = document.getElementById('pbBoard'); if (!el) return;
-    const act = document.activeElement, k = act?.dataset?.pb || (act?.dataset?.pbf ? `f:${act.dataset.pbf}:${act.dataset.v}` : act?.dataset?.pbsel ? `s:${act.dataset.pbsel}` : null);
+    const el = document.getElementById('gbBoard'); if (!el) return;
+    const act = document.activeElement, k = act?.dataset?.gb || (act?.dataset?.gbf ? `f:${act.dataset.gbf}:${act.dataset.v}` : act?.dataset?.gbsel ? `s:${act.dataset.gbsel}` : null);
     el.innerHTML = html();
     if (k && el.contains(act) === false) {
-      const t = k.startsWith('f:') ? el.querySelector(`[data-pbf="${k.split(':')[1]}"][data-v="${CSS.escape(k.split(':').slice(2).join(':'))}"]`) : k.startsWith('s:') ? el.querySelector(`[data-pbsel="${k.slice(2)}"]`) : el.querySelector(`[data-pb="${CSS.escape(k)}"]`);
+      const t = k.startsWith('f:') ? el.querySelector(`[data-gbf="${k.split(':')[1]}"][data-v="${CSS.escape(k.split(':').slice(2).join(':'))}"]`) : k.startsWith('s:') ? el.querySelector(`[data-gbsel="${k.slice(2)}"]`) : el.querySelector(`[data-gb="${CSS.escape(k)}"]`);
       t?.focus({ preventScroll: true });
     }
     if (B.open) paintDrawer();
@@ -189,7 +189,7 @@
     const cls = k => k === r.pick ? 'is-pick' : k === 'draw' ? 'is-draw' : 'is-other';
     const parts = src => keys.map(k => ({ name: nm(k), v: src?.[k] == null ? 0 : Math.round(src[k] * 100), cls: cls(k) }));
     const mk = snap?.market && typeof snap.market.home === 'number' ? snap.market : r.m.market;
-    return `<section class="gb-sec" aria-labelledby="pbd-split"><h3 id="pbd-split">Win chances</h3>
+    return `<section class="gb-sec" aria-labelledby="gbd-split"><h3 id="gbd-split">Win chances</h3>
       <div class="gb-split"><span class="gb-split-l">Model</span>${segBar(parts(r.m.probs), 'Model')}</div>
       <div class="gb-split"><span class="gb-split-l">Market</span>${mk ? segBar(parts(mk), 'Market') : '<span class="lb">No book posts both sides of this game yet.</span>'}</div>
       <ul class="gb-legend">${keys.map(k => `<li><i class="gb-key ${cls(k)}" aria-hidden="true"></i>${esc(nm(k))}<span class="num">${Math.round((r.m.probs?.[k] ?? 0) * 100)}%${mk?.[k] != null ? ` <small>v ${Math.round(mk[k] * 100)}%</small>` : ''}</span></li>`).join('')}</ul></section>`;
@@ -213,7 +213,7 @@
     const ticks = [lo, (lo + hi) / 2, hi];
     const say = `Our chance for ${r.pickName} went from ${pct(first.o)}% to ${pct(last.o)}%${first.k != null && last.k != null ? `; the market’s from ${pct(first.k)}% to ${pct(last.k)}%` : ''}, over ${pts.length} readings.`;
     const when = t => new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-    return `<section class="gb-sec" aria-labelledby="pbd-mv"><h3 id="pbd-mv">How the number moved</h3>
+    return `<section class="gb-sec" aria-labelledby="gbd-mv"><h3 id="gbd-mv">How the number moved</h3>
       <figure class="gb-mv"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}">${ticks.map(v => `<line class="gb-gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="gb-tk" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${pct(v)}%</text>`).join('')}
         ${line('k', 'is-mkt')}${line('o', 'is-ours')}${end(last.o, 'is-ours', 'Model')}${Math.abs((last.k ?? 9) - last.o) > .04 ? end(last.k, 'is-mkt', 'Market') : ''}
         <text class="gb-tk" x="${L}" y="${H - 6}">${esc(when(t0))}</text><text class="gb-tk" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(when(t1))}</text></svg>
@@ -256,7 +256,7 @@
     const xg = Array.isArray(s.xg) ? s.xg : r.m.xg;
     if (Array.isArray(xg) && xg[0] != null) bars.push(pair('Expected goals in this game', +xg[0], +xg[1], '', r, 2));
     if (!rows.length && !bars.length) return '';
-    return `<section class="gb-sec" aria-labelledby="pbd-tm"><h3 id="pbd-tm">The two teams</h3>
+    return `<section class="gb-sec" aria-labelledby="gbd-tm"><h3 id="gbd-tm">The two teams</h3>
       <div class="gb-tr is-head"><span></span><span>${crest(r.logo.home, r.home)}${esc(r.home)}</span><span>${crest(r.logo.away, r.away)}${esc(r.away)}</span></div>${rows.join('')}
       ${bars.length ? `<div class="gb-pairs"><ul class="gb-legend"><li><i class="gb-key is-h" aria-hidden="true"></i>${esc(r.home)}</li><li><i class="gb-key is-a" aria-hidden="true"></i>${esc(r.away)}</li></ul>${bars.join('')}</div>` : ''}</section>`;
   }
@@ -269,69 +269,69 @@
   function drawer(r) {
     const ev = B.ev.get(r.key) || {}, snaps = ev.snaps || [], snap = snaps.filter(s => s.pick && s.final).slice(-1)[0] || null, f = parse(snap?.reasons, r);
     const head = `<header class="gb-dh"><div><p class="gb-dk">${esc([SPORT_NAME[r.sport], r.sport === 'soccer' || r.sport === 'cfb' ? r.league : ''].filter(Boolean).join(' · '))} · ${esc(r.st === 'pre' ? `${dayName(r.ko)}, ${time(r.ko)}` : r.st === 'in' ? 'Live now' : 'Final')}</p>
-        <h2 id="pbd-h" tabindex="-1">${esc(r.home)} <span class="gb-v">v</span> ${esc(r.away)}</h2></div>
-        <button type="button" class="gb-x" data-pbx aria-label="Close">${ic('x', 20) || '×'}</button></header>`;
+        <h2 id="gbd-h" tabindex="-1">${esc(r.home)} <span class="gb-v">v</span> ${esc(r.away)}</h2></div>
+        <button type="button" class="gb-x" data-gbx aria-label="Close">${ic('x', 20) || '×'}</button></header>`;
     const hero = `<div class="gb-hero"><div class="gb-hero-pk"><span class="lb">Our pick</span><b>${esc(r.pickName)}${r.pick === 'draw' ? '' : ' to win'}</b>${confTag(r.conf)}</div>
         <div class="gb-hero-n"><b class="num">${pct(r.ours)}%</b><span class="lb">our chance</span></div>
         <div class="gb-hero-n"><b class="num">${r.mkt == null ? '–' : pct(r.mkt) + '%'}</b><span class="lb">market</span></div>
         <div class="gb-hero-n${r.edge > 0 ? ' is-pos' : ''}"><b class="num">${r.edge == null ? '–' : signed(r.edge)}</b><span class="lb">edge, pts</span></div></div>`;
-    const wait = ev.wait ? `<p class="lb gb-wait" role="status">Loading the details…</p>` : ev.error ? `<p class="gb-err" role="status">The details didn’t load. ${esc(ev.error)} <button type="button" class="lk" data-pbretry="${esc(r.key)}">Try again</button></p>` : '';
+    const wait = ev.wait ? `<p class="lb gb-wait" role="status">Loading the details…</p>` : ev.error ? `<p class="gb-err" role="status">The details didn’t load. ${esc(ev.error)} <button type="button" class="lk" data-gbretry="${esc(r.key)}">Try again</button></p>` : '';
     const why = (snap?.reasons || []).length ? `<details class="gb-sec gb-why"><summary>Every fact the forecast used</summary><ul>${snap.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '';
     const ver = snap?.version ? `Model ${esc(snap.version)}` : '', at = snap?.at || r.m.at;
     const foot = `<footer class="gb-df"><p class="lb">${[ver, at ? `updated ${esc(new Date(at * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}` : '', r.m.market ? 'market from book prices with the margin removed' : ''].filter(Boolean).join(' · ')}</p>
-        <div class="cx-row">${r.hub && window.flHub?.open ? `<button type="button" class="bt sm" data-pbgame="${esc(r.key)}">Open the match centre</button>` : ''}<button type="button" class="bt ghost sm" data-page="history">See our track record</button></div></footer>`;
+        <div class="cx-row">${r.hub && window.flHub?.open ? `<button type="button" class="bt sm" data-gbgame="${esc(r.key)}">Open the match centre</button>` : ''}<button type="button" class="bt ghost sm" data-page="history">See our track record</button></div></footer>`;
     return `${head}<div class="gb-db">${hero}${resultSec(r)}${splits(r, snap)}${wait}${facts(r, snap, f)}${teamsSec(r, snap, f)}${moved(r, snaps)}${why}
       <p class="lb gb-note">Estimates from past games and posted prices, not guarantees.</p></div>${foot}`;
   }
   function host() {
-    let el = document.getElementById('pbDrawer'); if (el) return el;
-    el = document.createElement('div'); el.id = 'pbDrawer'; el.className = 'gb-drw'; el.hidden = true;
-    el.innerHTML = '<div class="gb-scrim" data-pbx></div><div class="gb-panel" role="dialog" aria-modal="true" aria-labelledby="pbd-h"></div>';
+    let el = document.getElementById('gbDrawer'); if (el) return el;
+    el = document.createElement('div'); el.id = 'gbDrawer'; el.className = 'gb-drw'; el.hidden = true;
+    el.innerHTML = '<div class="gb-scrim" data-gbx></div><div class="gb-panel" role="dialog" aria-modal="true" aria-labelledby="gbd-h"></div>';
     document.body.appendChild(el); return el;
   }
   function paintDrawer() {
     const r = all().find(x => x.key === B.open), el = host(), panel = el.querySelector('.gb-panel'); if (!r) return close();
-    const y = panel.querySelector('.gb-db')?.scrollTop || 0, a = document.activeElement, had = !!a?.closest?.('#pbDrawer');
+    const y = panel.querySelector('.gb-db')?.scrollTop || 0, a = document.activeElement, had = !!a?.closest?.('#gbDrawer');
     // the drawer is drawn again when its details arrive: the keyboard stays where it was
-    const sel = !had ? null : a.id ? '#' + CSS.escape(a.id) : a.dataset.pbx != null ? '.gb-x' : a.dataset.pbretry ? '[data-pbretry]' : a.dataset.pbgame ? '[data-pbgame]' : a.matches('summary') ? '.gb-why summary' : '#pbd-h';
+    const sel = !had ? null : a.id ? '#' + CSS.escape(a.id) : a.dataset.gbx != null ? '.gb-x' : a.dataset.gbretry ? '[data-gbretry]' : a.dataset.gbgame ? '[data-gbgame]' : a.matches('summary') ? '.gb-why summary' : '#gbd-h';
     panel.innerHTML = drawer(r);
     const db = panel.querySelector('.gb-db'); if (db) db.scrollTop = y;
-    if (sel) (panel.querySelector(sel) || panel.querySelector('#pbd-h'))?.focus({ preventScroll: true });
+    if (sel) (panel.querySelector(sel) || panel.querySelector('#gbd-h'))?.focus({ preventScroll: true });
     window.flOverlay?.guard?.(el);
   }
   function open(key, from) {
     B.open = key; B.from = from || document.activeElement; loadSnaps(key);
     const el = host(); el.hidden = false; document.documentElement.classList.add('gb-on'); paintDrawer();
     window.flOverlay?.open(el, { from: B.from });
-    const head = () => el.querySelector('#pbd-h')?.focus({ preventScroll: true }); head();
+    const head = () => el.querySelector('#gbd-h')?.focus({ preventScroll: true }); head();
     requestAnimationFrame(() => { el.classList.add('is-in'); if (!el.contains(document.activeElement)) head() });
   }
   function close() {
-    const el = document.getElementById('pbDrawer'); if (!el || el.hidden) return; B.open = null;
+    const el = document.getElementById('gbDrawer'); if (!el || el.hidden) return; B.open = null;
     el.classList.remove('is-in'); el.hidden = true; document.documentElement.classList.remove('gb-on');
     if (window.flOverlay) window.flOverlay.close(el); else B.from?.focus?.({ preventScroll: true });
   }
 
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
-    const t = e.target.closest?.('[data-pb],[data-pbf],[data-pbx],[data-pbretry],[data-pbgame]'); if (!t) return;
+    const t = e.target.closest?.('[data-gb],[data-gbf],[data-gbx],[data-gbretry],[data-gbgame]'); if (!t || !t.closest('#gbBoard,#gbDrawer')) return;
     const d = t.dataset;
-    if (d.pbx != null) return close();
-    if (d.pbretry) { loadSnaps(d.pbretry, true); return paintDrawer() }
-    if (d.pbgame) { const r = all().find(x => x.key === d.pbgame); close(); if (r?.hub) window.flHub.open(r.hub); return }
-    if (d.pb) return open(d.pb, t);
-    if (d.pbf === 'clear') { Object.assign(B, { sport: 'all', conf: 'all', edge: -99 }); save(); return draw() }
-    if (d.pbf === 'day') { B.day = d.v; B.picked = true; B.auto = false; return draw() }
-    if (d.pbf) { B[d.pbf] = d.v; save(); return draw() }
+    if (d.gbx != null) return close();
+    if (d.gbretry) { loadSnaps(d.gbretry, true); return paintDrawer() }
+    if (d.gbgame) { const r = all().find(x => x.key === d.gbgame); close(); if (r?.hub) window.flHub.open(r.hub); return }
+    if (d.gb) return open(d.gb, t);
+    if (d.gbf === 'clear') { Object.assign(B, { sport: 'all', conf: 'all', edge: -99 }); save(); return draw() }
+    if (d.gbf === 'day') { B.day = d.v; B.picked = true; B.auto = false; return draw() }
+    if (d.gbf) { B[d.gbf] = d.v; save(); return draw() }
   });
-  document.addEventListener('change', e => { const s = e.target.closest?.('[data-pbsel]'); if (!s) return; const k = s.dataset.pbsel; B[k] = k === 'edge' ? +s.value : s.value; save(); draw() });
+  document.addEventListener('change', e => { const s = e.target.closest?.('#gbBoard [data-gbsel]'); if (!s) return; const k = s.dataset.gbsel; B[k] = k === 'edge' ? +s.value : s.value; save(); draw() });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && B.open) { e.preventDefault(); return close() }
     // the radio rows move with the arrow keys
-    const t = e.target.closest?.('#pbBoard [role="radio"]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const t = e.target.closest?.('#gbBoard [role="radio"]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
     const xs = [...t.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]')], i = xs.indexOf(t);
     const n = e.key === 'Home' ? 0 : e.key === 'End' ? xs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + xs.length) % xs.length;
-    e.preventDefault(); xs[n].click(); document.querySelector(`#pbBoard [data-pbf="${xs[n].dataset.pbf}"][data-v="${CSS.escape(xs[n].dataset.v)}"]`)?.focus();
+    e.preventDefault(); xs[n].click(); document.querySelector(`#gbBoard [data-gbf="${xs[n].dataset.gbf}"][data-v="${CSS.escape(xs[n].dataset.v)}"]`)?.focus();
   });
   document.addEventListener('fl:record', () => { if (window.flPages?.current?.() === 'predictions') draw() });
   document.addEventListener('fl:page', () => { if (B.open && window.flPages?.current?.() !== 'predictions') close() });

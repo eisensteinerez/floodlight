@@ -13,22 +13,22 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
   const B = await boot();
   const open = (w, page = 'predictions', arg, o = {}) => B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F, o); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')) } })
     .then(async p => { await p.evaluate(([n, a]) => window.flPages.show(n, a), [page, arg]); await p.waitForTimeout(1800); return p });
-  const rows = p => p.$$eval('#pbBoard .gb-row', xs => xs.map(x => x.dataset.pb));
+  const rows = p => p.$$eval('#gbBoard .gb-row', xs => xs.map(x => x.dataset.gb));
 
   for (const w of [1440, 390]) await t(`${w}px Games is the default view: sports and leagues in order, bars, edge, states`, async () => {
     const p = await open(w);
     assert.strictEqual(await p.getAttribute('#pdTab-games', 'aria-selected'), 'true');
     assert.ok(await p.locator('#pdPanel-edges').isHidden(), 'the Edge board waits behind its tab');
-    const heads = await p.$$eval('#pbBoard .gb-gh', hs => hs.map(h => h.firstChild ? h.textContent.replace(/\d+$/, '').trim() : ''));
+    const heads = await p.$$eval('#gbBoard .gb-gh', hs => hs.map(h => h.firstChild ? h.textContent.replace(/\d+$/, '').trim() : ''));
     assert.deepStrictEqual(heads, ['Soccer', 'NFL', 'NBA']);
-    const lgs = await p.$$eval('#pbBoard section[aria-labelledby="gb-g-soccer"] .gb-lh', hs => hs.map(h => h.firstChild.textContent));
+    const lgs = await p.$$eval('#gbBoard section[aria-labelledby="gb-g-soccer"] .gb-lh', hs => hs.map(h => h.firstChild.textContent));
     assert.deepStrictEqual(lgs, ['Premier League', 'LaLiga', 'Serie A', 'MLS', 'Israeli Premier League'], 'bigger leagues first');
-    const ars = await p.locator('[data-pb="soccer:7001"]').innerText();
+    const ars = await p.locator('[data-gb="soccer:7001"]').innerText();
     assert.match(ars, /Arsenal[\s\S]*52%[\s\S]*47%[\s\S]*\+5/);
-    assert.match(await p.locator('[data-pb="soccer:7001"] .gb-duel').getAttribute('aria-label'), /Our chance 52%, market 47%: 5 points above the market/);
-    assert.match(await p.locator('[data-pb="soccer:7003"]').innerText(), /no price/, 'a game with no market price has no edge');
-    assert.match(await p.locator('[data-pb="soccer:7005"]').innerText(), /Live/);
-    assert.match(await p.locator('[data-pb="soccer:7004"]').innerText(), /Final[\s\S]*Hit/);
+    assert.match(await p.locator('[data-gb="soccer:7001"] .gb-duel').getAttribute('aria-label'), /Our chance 52%, market 47%: 5 points above the market/);
+    assert.match(await p.locator('[data-gb="soccer:7003"]').innerText(), /no price/, 'a game with no market price has no edge');
+    assert.match(await p.locator('[data-gb="soccer:7005"]').innerText(), /Live/);
+    assert.match(await p.locator('[data-gb="soccer:7004"]').innerText(), /Final[\s\S]*Hit/);
     assert.ok(!(await rows(p)).includes('football:9001'), 'tomorrow’s game is not on today’s board');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
     assert.deepStrictEqual(p.errors, []);
@@ -38,16 +38,16 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
 
   await t('filters: confidence, edge and sport narrow the board, are remembered, and Clear brings it back', async () => {
     const p = await open(1440);
-    await p.selectOption('[data-pbsel="conf"]', 'Strong'); await p.waitForTimeout(150);
+    await p.selectOption('[data-gbsel="conf"]', 'Strong'); await p.waitForTimeout(150);
     assert.deepStrictEqual((await rows(p)).sort(), ['football:402001', 'soccer:7002']);
-    await p.selectOption('[data-pbsel="conf"]', 'all'); await p.selectOption('[data-pbsel="edge"]', '5'); await p.waitForTimeout(150);
+    await p.selectOption('[data-gbsel="conf"]', 'all'); await p.selectOption('[data-gbsel="edge"]', '5'); await p.waitForTimeout(150);
     const r5 = await rows(p); assert.ok(r5.length && !r5.includes('soccer:7005') && !r5.includes('soccer:7003'), 'only edges of 5 or more');
     assert.deepStrictEqual(JSON.parse(await p.evaluate(() => localStorage.getItem('fl.pbF'))).edge, 5);
-    await p.click('#pbBoard [data-pbf="sport"][data-v="nba"]'); await p.waitForTimeout(150);
-    assert.match(await p.locator('#pbBoard').innerText(), /No games match these filters/);
-    await p.click('#pbBoard [data-pbf="clear"]'); await p.waitForTimeout(150);
+    await p.click('#gbBoard [data-gbf="sport"][data-v="nba"]'); await p.waitForTimeout(150);
+    assert.match(await p.locator('#gbBoard').innerText(), /No games match these filters/);
+    await p.click('#gbBoard [data-gbf="clear"]'); await p.waitForTimeout(150);
     assert.strictEqual((await rows(p)).length, 9);
-    await p.click('#pbBoard [data-pbf="day"][data-v="tomorrow"]'); await p.waitForTimeout(150);
+    await p.click('#gbBoard [data-gbf="day"][data-v="tomorrow"]'); await p.waitForTimeout(150);
     assert.deepStrictEqual(await rows(p), ['football:9001']);
     await p.context().close();
   });
@@ -56,7 +56,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     const p = await open(1440);
     await p.click('#pdTab-edges'); await p.waitForTimeout(200);
     assert.strictEqual(await p.evaluate(() => location.hash), '#/predictions/edges');
-    assert.ok(await p.locator('#pdBoard').isVisible()); assert.ok(await p.locator('#pbBoard').isHidden());
+    assert.ok(await p.locator('#pdBoard').isVisible()); assert.ok(await p.locator('#gbBoard').isHidden());
     await p.focus('#pdTab-edges'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
     assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pdTab-games'); assert.strictEqual(await p.evaluate(() => location.hash), '#/predictions');
     await p.click('#pg-predictions .pd-head .hlp-q'); await p.waitForTimeout(300);
@@ -69,29 +69,29 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
 
   for (const w of [1440, 390]) await t(`${w}px the drawer: facts behind the number, keyboard and focus`, async () => {
     const p = await open(w);
-    await p.focus('[data-pb="soccer:7001"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
-    const dlg = p.locator('#pbDrawer [role="dialog"]');
-    assert.ok(await dlg.isVisible()); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pbd-h');
+    await p.focus('[data-gb="soccer:7001"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    const dlg = p.locator('#gbDrawer [role="dialog"]');
+    assert.ok(await dlg.isVisible()); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'gbd-h');
     const txt = await dlg.innerText();
     for (const re of [/Our pick\s*Arsenal to win/, /Win chances/, /Predicted score\s*2–1/, /Over 2.5 goals\s*55%/, /Last five/, /94%/, /Bukayo Saka/, /How the number moved/, /Model soccer-2\.3/])
       assert.match(txt, re);
-    assert.deepStrictEqual(await p.$$eval('#pbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
-    assert.match(await p.locator('#pbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
+    assert.deepStrictEqual(await p.$$eval('#gbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
+    assert.match(await p.locator('#gbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
     await shot(p, `pred-drawer-${w}-after`);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    assert.ok(await p.locator('#pbDrawer').isHidden());
-    assert.strictEqual(await p.evaluate(() => document.activeElement?.dataset?.pb), 'soccer:7001', 'focus goes back to the row');
+    assert.ok(await p.locator('#gbDrawer').isHidden());
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.dataset?.gb), 'soccer:7001', 'focus goes back to the row');
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   });
 
   await t('the drawer of a finished game says how it was graded; football shows margin, total and home/road', async () => {
     const p = await open(1440);
-    await p.click('[data-pb="soccer:7004"]'); await p.waitForTimeout(800);
-    assert.match(await p.locator('#pbDrawer').innerText(), /Hit\s*Final 2–1[\s\S]*Graded on the forecast locked at kickoff: LAFC 55%/);
-    await p.click('#pbDrawer .gb-x'); await p.waitForTimeout(200);
-    await p.click('[data-pb="football:402001"]'); await p.waitForTimeout(800);
-    const tx = await p.locator('#pbDrawer').innerText();
+    await p.click('[data-gb="soccer:7004"]'); await p.waitForTimeout(800);
+    assert.match(await p.locator('#gbDrawer').innerText(), /Hit\s*Final 2–1[\s\S]*Graded on the forecast locked at kickoff: LAFC 55%/);
+    await p.click('#gbDrawer .gb-x'); await p.waitForTimeout(200);
+    await p.click('[data-gb="football:402001"]'); await p.waitForTimeout(800);
+    const tx = await p.locator('#gbDrawer').innerText();
     assert.match(tx, /Margin\s*Philadelphia Eagles by 7\.5/); assert.match(tx, /Total points\s*44\.5/); assert.match(tx, /on the road\s*1-5/); assert.doesNotMatch(tx, /Draw/);
     await p.context().close();
   });
@@ -100,17 +100,17 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     let n = 0;
     const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F); await ctx.route('**/api/forecast/get*', r => { n++; return r.fulfill({ status: 500, body: '{}' }) }) } });
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(1500);
-    await p.click('[data-pb="soccer:7001"]'); await p.waitForTimeout(800);
-    const tx = await p.locator('#pbDrawer').innerText();
+    await p.click('[data-gb="soccer:7001"]'); await p.waitForTimeout(800);
+    const tx = await p.locator('#gbDrawer').innerText();
     assert.match(tx, /The details didn’t load/); assert.match(tx, /Win chances/, 'the list’s own numbers still show');
-    const before = n; await p.click('#pbDrawer [data-pbretry]'); await p.waitForTimeout(600); assert.strictEqual(n, before + 1);
+    const before = n; await p.click('#gbDrawer [data-gbretry]'); await p.waitForTimeout(600); assert.strictEqual(n, before + 1);
     await p.context().close();
   });
 
   await t('no forecasts at all: an empty state that points to the Edge board', async () => {
     const p = await open(1440, 'predictions', undefined, { noMatches: true });
-    assert.match(await p.locator('#pbBoard').innerText(), /No game forecasts yet/);
-    await p.click('#pbBoard [data-pdtab="edges"]'); await p.waitForTimeout(200);
+    assert.match(await p.locator('#gbBoard').innerText(), /No game forecasts yet/);
+    await p.click('#gbBoard [data-pdtab="edges"]'); await p.waitForTimeout(200);
     assert.strictEqual(await p.getAttribute('#pdTab-edges', 'aria-selected'), 'true');
     await p.context().close();
   });
