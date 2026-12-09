@@ -46,7 +46,9 @@
 
   /* ---------- the feed ---------- */
   async function load(force) {
-    if (X.loading) return; X.loading = true; X.err = ''; if (!X.all) { X.t0 = X.t0 || Date.now(); draw() }
+    if (X.loading) return; X.loading = true; X.err = '';
+    if (!X.all) { const c = H()?.cached?.(); if (c) { X.all = B.rows(c.markets); X.cachedAt = c.at; X.past = null; if (X.el?.isConnected) { autoSport(); syncBar(); apply(true) } } }   // the last kept board, painted at once and marked with its time; the read below replaces it
+    if (!X.all) { X.t0 = X.t0 || Date.now(); draw() }
     try {
       if (!window.flMarkets?.list) throw new Error('The verified lines did not load. Reload the page to try again.');
       const r = await window.flMarkets.list({ force }); X.at = r.at || Date.now(); X.denied = !!r.denied; X.by = r.by || {}; X.removed = r.removed || []; setAll(r.markets || []); (H()?.keep || keepSlate)(r.markets || []);
@@ -66,7 +68,7 @@
     X.f.sport = P.sport; UI().note(X.el, P.note); X.sportFrom = 'auto';   // once per visit: later reads keep what is shown
   }
   document.addEventListener('fl:hub', () => { if (here() && X.all && !X.all.length) draw() });   // the games ahead arrive after the board
-  const setAll = ms => { X.all = B.rows(ms); X.past = null;
+  const setAll = ms => { X.all = B.rows(ms); X.past = null; X.cachedAt = null;
     if (!X.all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { X.all = B.rows(sl.markets).map(r => ({ ...r, past: true })); X.past = sl.at } } };
   /* the last slate with open lines, kept in this browser (trimmed), so a board with nothing open shows it, dated,
      instead of an empty page. Real lines from the verified feed, marked as closed. */
@@ -78,12 +80,12 @@
   }
   // while the first read is still out, each sport is drawn as soon as it answers, once it has a line for the sport shown
   function partial() {
-    if (X.all || !X.loading || !X.el?.isConnected || !window.flMarkets?.open) return false;
+    if ((X.all && !X.cachedAt) || !X.loading || !X.el?.isConnected || !window.flMarkets?.open) return false;
     const ms = window.flMarkets.open(); if (!ms.length || (X.f.sport !== 'all' && !ms.some(m => m.sport === X.f.sport))) return false;
     setAll(ms); syncBar(); apply(true); return true;
   }
   document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !window.flMarkets?.open || !X.el?.isConnected) return;
-    if (!X.all) { partial(); return }
+    if (!X.all || X.cachedAt) { partial(); return }
     setAll(window.flMarkets.open()); apply(true) });
 
   /* ---------- options for the selects, from what is open ---------- */
@@ -131,7 +133,7 @@
 
   /* ---------- the filter bar ---------- */
   const RATES = [[0, 'Any'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
-  const SORTS = [['l10', 'Hit rate'], ['edge', 'Edge'], ['games', 'Sample']];
+  const SORTS = [['mix', 'Best mix'], ['l10', 'Hit rate'], ['edge', 'Edge'], ['games', 'Sample']];
   // one row of pill chips per filter: [value, label, count?]; pressing one sets that filter (data-pbset)
   const chipRow = (label, key, list, cur) => `<div class="pb-cg${list.length > 6 ? ' is-wide' : ''}" role="group" aria-label="${esc(label)}"><span class="pb-cgl" aria-hidden="true">${esc(label)}</span>
     <div class="kit-chips is-scroll">${list.map(([v, l, n]) => `<button type="button" class="kit-chip" data-pbset="${key}" data-v="${esc(String(v))}" aria-pressed="${String(cur) === String(v)}">${esc(l)}${n != null ? `<span class="kit-chip-n">${n}</span>` : ''}</button>`).join('')}</div></div>`;
@@ -143,7 +145,7 @@
     const sports = [['all', { n: (X.all || []).length, name: 'All sports' }], ...o.sports];
     const keepOpen = bar.querySelector('.pb-more')?.open, keepCols = bar.querySelector('.pb-colsd')?.open;
     bar.innerHTML = `<div class="pb-row">
-        <div class="kit-chips is-scroll pb-chips" role="group" aria-label="Sport">${sports.map(([k, x]) => `<button type="button" class="kit-chip" data-pbsport="${esc(k)}" aria-pressed="${f.sport === k}">${esc(x.name)}<span class="kit-chip-n">${x.n}</span></button>`).join('')}</div>
+        <div class="kit-chips is-scroll pb-chips" role="group" aria-label="Sport">${sports.map(([k, x]) => `<button type="button" class="kit-chip" data-pbsport="${esc(k)}" aria-pressed="${f.sport === k}">${esc(x.name)}${X.all ? `<span class="kit-chip-n">${x.n}</span>` : ''}</button>`).join('')}</div>
         <div class="kit-chips is-scroll pb-chips pb-presets" role="group" aria-label="Quick filters, presets and saved views"><span class="pb-vsep" aria-hidden="true"></span>${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}
           ${X.views.length ? `<span class="pb-vsep" aria-hidden="true"></span>${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === B.encode(f)}">${ic('save', 14)}${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}` : ''}</div>
         <form class="pb-qf" role="search" onsubmit="return false"><label class="pb-q">${ic('search', 18)}<span class="sr-only">Find a player or team</span><input class="inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form></div>
@@ -183,7 +185,7 @@
     if (!X.el?.isConnected) return;
     const f = X.f;   // confidence "Medium" means Medium or better
     const base = X.all ? B.filter(X.all, { ...f, conf: f.conf === 'Medium' ? 'all' : f.conf }).filter(r => f.conf !== 'Medium' || r.lean.conf === 'High' || r.lean.conf === 'Medium') : [];
-    X.rows = B.sort(base, f.sort, f.dir);
+    X.rows = B.sort(base, f.sort === 'mix' && f.q ? 'l10' : f.sort, f.dir);   // a search shows every line of the player it finds
     const i = X.selId ? X.rows.findIndex(r => r.id === X.selId) : -1; X.sel = i >= 0 ? i : Math.min(X.sel, Math.max(0, X.rows.length - 1)); X.selId = X.rows[X.sel]?.id || null;
     X.api?.address(B.encode(f));
     if (!quiet) { const tw = $('pbTw'); if (tw && i < 0) tw.scrollTop = 0 }
@@ -213,9 +215,11 @@
     }
     T.classList.remove('is-wait');
     const n = X.rows.length, at = X.at ? new Date(X.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines for your filters`}${at ? ` · checked ${at}` : ''}`;
+    const ago = X.cachedAt ? Math.max(1, Math.round((Date.now() - X.cachedAt) / 60000)) : 0;
+    if (X.cachedAt) sub.textContent = `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines${activeCount() || X.f.q ? ' for your filters' : ''}`} · updated ${ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
+    else sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines${activeCount() || X.f.q ? ' for your filters' : ''}`}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
-    const cnt = $('pbCount'), SN = { l10: 'hit rate', edge: 'edge', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
+    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'edge', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
     X.countText = `${n !== total ? `${n} of ${total}` : n} ${total === 1 ? 'line' : 'lines'}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
     if (cnt) cnt.textContent = X.countText;
     const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
@@ -326,12 +330,12 @@
   }
   const ordinal = B.ord;
   // Design's one bar chart (kit.js flKit.spark, drawn by flKit.bars; under 5 games it says so itself); boardcore's only if kit.js is missing
-  const spark = (r, o = {}) => window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: o.w || (phone() ? 330 : 128), h: o.h || (phone() ? 48 : 32) }) : B.spark(r.last10, r.line, r.side, o);
+  const spark = (r, o = {}) => window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, zero: 'stub', w: o.w || (phone() ? 330 : 140), h: o.h || (phone() ? 48 : 40) }) : B.spark(r.last10, r.line, r.side, o);
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
     return `<tr id="pbr-${i}" class="pb-r${on ? ' is-sel' : ''}${r.past ? ' is-past' : ''}" aria-rowindex="${i + 2}" aria-selected="${on}" data-pbi="${i}">
-      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm', r) || ''}<span class="pb-nm" data-full="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
+      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm', r) || ''}<span class="pb-nm" data-full="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}">${playerAddr(r) ? `<a class="pb-nml" href="${esc(playerAddr(r))}" tabindex="-1" data-pbnm><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`}<small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span>${window.flLabActs?.plus ? `<span class="pb-plus">${window.flLabActs.plus(r.p || { sport: r.sport, name: r.name, team: r.team, opp: r.opp, k: r.k, label: r.label, line: r.line, side: r.side, start: r.start }, { size: 'sm' }) || ''}</span>` : ''}</span></td>
       <td class="pb-c-pr"><span class="pb-pr"><b>${esc(side(r))} ${r.yes ? '' : fmt(r.line)}</b><small>${esc(r.label)}${mv ? ` <span class="pb-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : ''}</small></span></td>
       <td class="n" data-l="L5">${hr(r.w.l5, 'Last 5', r)}</td><td class="n" data-l="L10">${hr(r.w.l10, 'Last 10', r)}</td><td class="n" data-l="L20">${hr(r.w.l20, 'Last 20', r)}</td><td class="n" data-l="Season">${hr(r.w.season, 'This season', r)}</td>
       <td class="n" data-l="H2H">${hr(r.w.h2h, `Against ${r.opp || 'this opponent'}`, r)}</td>
@@ -375,7 +379,7 @@
     const chips = B.why(r), A = window.flLabActs || window.flLabActions;
     // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
     const games = r.p.games || [];
-    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300 }) : spark(r, { w: 300, h: 72 });
+    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300, zero: 'stub' }) : spark(r, { w: 300, h: 72 });
     box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
         ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
@@ -436,11 +440,13 @@
     const qk = t.closest('[data-pbquick]'); if (qk) { const [k, , , v] = QUICK.find(x => x[0] === qk.dataset.pbquick); return setF({ [k]: String(X.f[k]) === String(v) ? B.DEFAULTS[k] : v }) }
     if (t.closest('[data-pb="allcols"]')) { store.set('fl.pbCols', []); colStyle(); syncBar(); X.el.querySelector('.pb-colsd summary')?.focus(); return }
     const pr = t.closest('[data-pbpreset]'); if (pr) { const p = B.PRESETS.find(x => x[0] === pr.dataset.pbpreset); const on = B.presetOf(X.f) === p[0];
-      const reset = { side: 'all', min: 0, games: 0, streak: 0, soft: false, sort: 'l10', dir: 'desc' }; track('board_preset', { preset: p[0] }); return setF(on ? reset : { ...reset, ...p[3] }) }
+      const reset = { side: 'all', min: 0, games: 0, streak: 0, soft: false, sort: B.DEFAULTS.sort, dir: 'desc' }; track('board_preset', { preset: p[0] }); return setF(on ? reset : { ...reset, ...p[3] }) }
     const sd = t.closest('[data-pbside]'); if (sd) return setF({ side: sd.dataset.pbside });
     const vw = t.closest('[data-pbview]'); if (vw) { const v = X.views.find(x => x.id === vw.dataset.pbview); if (v) { X.f = B.decode(v.qs); syncBar(); apply() } return }
     const ux = t.closest('[data-pbunview]'); if (ux) { const v = X.views.find(x => x.id === ux.dataset.pbunview); X.views = X.views.filter(x => x.id !== ux.dataset.pbunview); store.set('fl.pbViews', X.views); syncBar(); say(v ? `Deleted the saved view ${v.name}.` : ''); return $('pbQ')?.focus() }
-    const tr = t.closest('tr[data-pbi]'); if (tr && !t.closest('a,button,select,input')) { const i = +tr.dataset.pbi; return wide() ? (select(i, { now: true }), openRow(i)) : openSheet(i) }
+    const nm = t.closest('[data-pbnm]'); if (nm && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button)) return;   // the name is a real link: Cmd, Ctrl or Shift opens the player's page in a new tab
+    if (nm) ev.preventDefault();   // a plain click on the name does what a click on the row does
+    const tr = t.closest('tr[data-pbi]'); if (tr && (nm || !t.closest('a,button,select,input'))) { const i = +tr.dataset.pbi; return wide() ? (select(i, { now: true }), openRow(i)) : openSheet(i) }
     const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
     if (t.closest('[data-pbrow="open"]')) { track('board_row', { sport: X.rows[X.sel]?.sport, stat: X.rows[X.sel]?.k }); closeSheet(true); return }
     const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
