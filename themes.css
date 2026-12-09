@@ -1096,9 +1096,6 @@ html.own-bar-on body{padding-bottom:76px}
 .kit-hr.is-plain{background:none;padding:0}
 
 /* hit-rate strip: the five windows side by side, the first thing on a player's line */
-.kit-mb{display:block;overflow:visible}
-.kit-mb-b{fill:var(--k-ink-3)}.kit-mb-b.o{fill:var(--k-hit)}.kit-mb-b.u{fill:var(--k-miss)}.kit-mb-b.dim{opacity:.35}
-.kit-mb-l{stroke:var(--k-line);stroke-width:1.5;stroke-dasharray:3 2}
 .kit-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:var(--k-2);margin:0;padding:0;list-style:none}
 .kit-strip li{display:grid;gap:6px;padding:var(--k-3);border-radius:var(--k-r-md);background:var(--k-sunken);min-width:0}
 .kit-strip .kit-st-l{font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font);color:var(--k-ink-3)}
