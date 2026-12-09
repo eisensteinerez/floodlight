@@ -5,6 +5,7 @@
      flMatchups.rank(sport, stat, opp, pos?) -> { rank, of, n, diff, avg, grp } or null (pos null: all positions;
                                     null when the cell has fewer than 5 games or the pool isn't loaded)
      flSplits.html(games, o)       -> the tabbed splits module's markup (o: { line, side, stat, opp, mate, tab, id })
+     flSplits.table(games, o)      -> every split in one compact table (a heading row per group), for a page with room
      flSplits.mount(el, o)         -> draws it into el and wires the tabs. o: { sport, name, stat, line, side, opp,
                                     games? } With no games given it uses the pool (no Lab search is spent); a teammate
                                     picker lists the player's teammates in the pool.
@@ -101,5 +102,13 @@
     rec.draw = draw;
     if (!o.games && !get(o.sport) && o.sport) { const p = load(o.sport); draw(); p.then(draw, () => draw()) } else draw();
   }
-  window.flSplits = { html, mount };
+  // every split at once, one compact table with a heading row per group (the Lab's Splits page): o as html()
+  function allTable(games, o = {}) {
+    const tabs = T().split(games, +o.line, o.side, { opp: o.opp, mate: o.mate, mateNote: o.mateNote }), word = o.side === 'under' ? 'Under' : 'Over';
+    const group = t => `<tbody class="sp-g"><tr class="sp-gh"><th scope="colgroup" colspan="5">${esc(t.label)}</th></tr>${t.rows.length ? t.rows.map(r => rowHtml(r, o)).join('') : `<tr class="sp-r is-few"><td colspan="5"><span class="sp-few">${esc(t.none || 'Nothing to show.')}</span></td></tr>`}</tbody>`;
+    return `<table class="kit-table sp-t sp-all"><caption class="sr-only">${esc(o.stat || 'Stat')} against ${fmt(o.line)}, every split</caption>
+      <thead><tr><th scope="col">Split</th><th scope="col" class="n" title="Games in this split">Games</th><th scope="col" title="${word} ${fmt(o.line)}: games that cleared it, out of the games that didn’t land on the line">${word} ${fmt(o.line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n" title="Average against the line, in the ${word.toLowerCase()}’s favour">vs line</th></tr></thead>
+      ${tabs.map(group).join('')}</table>`;
+  }
+  window.flSplits = { html, table: allTable, mount };
 })();
