@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.68 · 9 December 2026
+
+Stadium Gold is now the one look for everyone, including anyone who had picked another theme. Settings shows it
+with text size and brightness. The theme switch is gone from the menu and the profile. Win and loss in game logs
+are easier to read.
+
+Pull requests: [#171](https://github.com/eisensteinerez/floodlight/pull/171)
+
+Before: [onetheme-home-1440-before.png](docs/releases/v1.68/onetheme-home-1440-before.png), [onetheme-home-390-before.png](docs/releases/v1.68/onetheme-home-390-before.png), [onetheme-settings-1440-before.png](docs/releases/v1.68/onetheme-settings-1440-before.png), [onetheme-settings-390-before.png](docs/releases/v1.68/onetheme-settings-390-before.png)
+
+After: [onetheme-home-1440-after.png](docs/releases/v1.68/onetheme-home-1440-after.png), [onetheme-home-390-after.png](docs/releases/v1.68/onetheme-home-390-after.png), [onetheme-settings-1440-after.png](docs/releases/v1.68/onetheme-settings-1440-after.png), [onetheme-settings-390-after.png](docs/releases/v1.68/onetheme-settings-390-after.png)
+
 ## v1.67 · 9 December 2026
 
 When there are no plays yet, Home shows one panel that says when lines usually go up, instead of three empty cards.
