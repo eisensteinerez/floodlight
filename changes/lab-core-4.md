@@ -1,0 +1,2 @@
+PR: 183
+On phones the Prop Board shows each line as a card with the last 10 games as bars, and the Lab tabs scroll with a fade. Filters are one-tap chips (prop, team, side, hit rate, games, confidence, sort by hit rate, edge or sample) with a count of what is shown. The detail adds Matchup, Home and away and Last 5 against the season, each with its games. The Lab overview tiles open the board already filtered, and j, k, Enter, / and Esc work on the board.

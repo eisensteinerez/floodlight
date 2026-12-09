@@ -5571,6 +5571,73 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 @media (min-width:1300px){.lh-hot{grid-template-columns:repeat(5,minmax(0,1fr))}.lh-pct{font-size:var(--k-fs-3xl,36px)}}
 /* phones: three example searches are enough to show what the box takes */
 @media (max-width:640px){.lab-try .cx:nth-of-type(n+4){display:none}}
+/* ---- phones (live review, 4:10 AM): each Prop Board line is a card, not a clipped table row.
+   Name and game, then the prop and line, then the last 10 against the line, then the five hit rates as labelled chips.
+   Cards are a fixed 176px plus an 8px gap (labboard.js CARD_H) so the virtual list stays exact. Sorting moves to the Sort chips. ---- */
+@media (max-width:640px){
+  .pb-t,.pb-t tbody{display:block;width:100%}
+  .pb-t thead{display:none}
+  .pb-tw{box-shadow:none;background:none}
+  .pb-t tr.pb-r{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"pl pl pl pr pr" "sp sp sp sp sp" "c3 c4 c5 c6 c7";
+    grid-template-rows:auto 48px auto;align-items:center;gap:8px 6px;height:176px;margin:0 0 8px;padding:12px;overflow:hidden;box-sizing:border-box;
+    border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+  .pb-t tr.pb-r > td{display:block;padding:0;border:0;min-width:0;background:none!important;height:auto}
+  .pb-t tr.pb-r > td:nth-child(n+8):not(.pb-c-sp){display:none}
+  .pb-t tr.pb-r > .pb-c-pl{grid-area:pl;position:static;min-width:0;max-width:none;padding:0;box-shadow:none}
+  .pb-t tr.pb-r > .pb-c-pl .pb-nm{max-width:none}
+  .pb-t tr.pb-r > .pb-c-pr{grid-area:pr;max-width:none;text-align:right;justify-self:end}
+  .pb-t tr.pb-r > .pb-c-pr .pb-pr{justify-items:end}
+  .pb-t tr.pb-r > .pb-c-sp{grid-area:sp;min-width:0;width:auto}
+  .pb-t tr.pb-r > .pb-c-sp svg{display:block;width:100%;height:auto;max-height:48px}
+  .pb-t tr.pb-r > td[data-l]{display:grid;justify-items:center;gap:2px;text-align:center}
+  .pb-t tr.pb-r > td[data-l]::before{content:attr(data-l);font-size:var(--k-fs-xs,12px);color:var(--k-ink-3)}
+  .pb-t tr.pb-r > td[data-l] .pb-hr{justify-items:center;min-width:0;width:100%;box-sizing:border-box}
+  .pb-t tr.pb-r > td:nth-child(3){grid-area:c3}.pb-t tr.pb-r > td:nth-child(4){grid-area:c4}.pb-t tr.pb-r > td:nth-child(5){grid-area:c5}
+  .pb-t tr.pb-r > td:nth-child(6){grid-area:c6}.pb-t tr.pb-r > td:nth-child(7){grid-area:c7}
+  .pb-r.is-sel{box-shadow:inset 0 0 0 2px var(--k-ink)!important}
+  .pb-r.is-sel .pb-c-pl{box-shadow:none}
+  .pb-t tr.pb-sk{display:block;height:176px;margin:0 0 8px;border-radius:var(--k-r-md,12px);background:var(--k-surface)}
+  .pb-t tr.pb-sk td{display:none}
+  .pb-t tr.pb-pad{display:block}
+  .pb-t tr.pb-pad td{display:none}
+}
+/* the Lab tab strip scrolls sideways on narrow screens: the edges fade where more tabs wait, and the open tab is
+   scrolled into view (labpage.js drawNav) */
+.lab-nav{position:relative}
+.lab-nav ul{scroll-behavior:smooth;overscroll-behavior-x:contain}
+.lab-nav.more-r ul{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+.lab-nav.more-l ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+.lab-nav.more-l.more-r ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+@media (prefers-reduced-motion:reduce){.lab-nav ul{scroll-behavior:auto}}
+/* phones: the Lab header's actions fold to one row of icon buttons; their words stay for screen readers and as tips */
+@media (max-width:640px){
+  .lab-ph-a{flex-wrap:nowrap;gap:6px}
+  .lab-ph-a .bt{min-width:44px;min-height:44px;padding:0 10px;justify-content:center}
+  .lab-ph-a .lab-ph-tx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+/* Prop Board filters as rows of pill chips: a label, then the choices, each row scrolling sideways on its own */
+.pb-fs{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--k-2,8px);align-items:stretch}
+.pb-cg{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:var(--k-3,12px);min-width:0}
+.pb-cgl{font-size:var(--k-fs-xs,12px);font-weight:var(--k-w-strong,650);color:var(--k-ink-3)}
+.pb-cg .kit-chips{min-width:0}
+.pb-fa{display:flex;gap:var(--k-2,8px);justify-content:flex-end;align-items:center}
+.pb-count{margin:0;font-size:var(--k-fs-sm,13px);color:var(--k-ink-3)}
+.pb-count b{color:var(--k-ink);font-feature-settings:var(--k-num)}
+@media (max-width:640px){.pb-cg{grid-template-columns:minmax(0,1fr);gap:4px}.pb-fa{justify-content:flex-start}}
+/* the chip rows pair up on wide screens, and the bar scrolls with the page (it is too tall to stay pinned) */
+.pb-bar{position:static}
+@media (min-width:1100px){.pb-fs{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--k-6,24px)}.pb-fs .pb-cg:first-child,.pb-fs .pb-cg.is-wide{grid-column:1/-1}}
+.pb-res{display:flex;align-items:center;justify-content:space-between;gap:var(--k-3,12px);flex-wrap:wrap}
+.pb-count{font-feature-settings:var(--k-num)}
+/* the detail pane's mini cards: matchup, home and away, last 5 against the season; every number with its n */
+.pb-minis{list-style:none;margin:0;padding:0;display:grid;gap:var(--k-2,8px)}
+.pb-mini{display:grid;gap:2px;padding:var(--k-3,12px);border-radius:var(--k-r-md,12px);background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.pb-mk{font-size:var(--k-fs-xs,12px);font-weight:var(--k-w-strong,650);color:var(--k-ink-3)}
+.pb-mini b{font:var(--k-w-fig,750) var(--k-fs-lg,18px)/1.15 var(--k-font,inherit);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.pb-mini small{font-size:var(--k-fs-xs,12px);line-height:1.35;color:var(--k-ink-3);font-feature-settings:var(--k-num)}
+.pb-m2{display:grid;grid-template-columns:1fr 1fr;gap:var(--k-3,12px)}
+.pb-m2 > span{display:grid;gap:1px}
+.pb-m2 i{font-style:normal;font-size:var(--k-fs-xs,12px);color:var(--k-ink-2)}
 
 /* ---------- Lab Tools: Glossary "How to read a chart" (labdesk.js) ---------- */
 .ld-hr{display:grid;gap:var(--k-4);padding:var(--k-5);scroll-margin-top:96px}

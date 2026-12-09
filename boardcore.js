@@ -108,7 +108,7 @@
   }
 
   /* ---------- filters, sorts, presets, the address ---------- */
-  const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'l10', dir: 'desc' };
+  const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'l10', dir: 'desc' };
   const PRESETS = [
     ['hot', 'Hot overs', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
     ['fade', 'Fade candidates', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
@@ -117,7 +117,7 @@
   ];
   function filter(rs, f) {
     f = { ...DEFAULTS, ...f }; const q = tm(f.q), min = (+f.min || 0) / 100;
-    return rs.filter(r => (f.sport === 'all' || r.sport === f.sport) && (f.stat === 'all' || r.k === f.stat) && (f.game === 'all' || r.game === f.game)
+    return rs.filter(r => (f.sport === 'all' || r.sport === f.sport) && (f.stat === 'all' || r.k === f.stat) && (f.game === 'all' || r.game === f.game) && (f.team === 'all' || r.team === f.team)
       && (f.side === 'all' || r.side === f.side) && (f.conf === 'all' || r.lean.conf === f.conf) && r.n >= (+f.games || 0)
       && (!min || (r.w.l10 && r.w.l10.dec >= MIN_N && r.w.l10.rate >= min - 1e-9)) && r.streak >= (+f.streak || 0)
       && (!f.soft || third(r.rank) === 'soft') && (!q || tm(`${r.name} ${r.team} ${r.opp} ${r.label}`).includes(q)));
@@ -126,7 +126,7 @@
   const CONF_N = { High: 3, Medium: 2, Low: 1 };
   const KEY = { player: r => r.name.toLowerCase(), prop: r => `${r.label} ${r.line}`.toLowerCase(), line: r => r.line, l5: r => rate(r.w.l5), l10: r => rate(r.w.l10), l20: r => rate(r.w.l20),
     season: r => rate(r.w.season), h2h: r => rate(r.w.h2h), avg: r => r.diff == null ? null : r.side === 'under' ? -r.diff : r.diff, streak: r => r.streak, rank: r => r.rank?.fav ?? null,
-    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n };
+    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.lean.edge ?? null };
   const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc' };
   function sort(rs, key = 'l10', dir) {
     const get = KEY[key] || KEY.l10, d = (dir || (SORT_DIR[key] || 'desc')) === 'asc' ? 1 : -1;
