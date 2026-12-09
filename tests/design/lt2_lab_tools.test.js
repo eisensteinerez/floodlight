@@ -19,6 +19,7 @@ async function open(B, w, hash, o = {}) {
     await ctx.addInitScript(([tour, cmp, watch, views]) => { if (views) localStorage.setItem('fl.pbViews', JSON.stringify(views)); localStorage.setItem('floodlight-theme', 'floodlight'); if (tour) localStorage.setItem('fl.labTour', tour); else localStorage.removeItem('fl.labTour');
       if (cmp) localStorage.setItem('fl.labCompare', JSON.stringify(cmp)); if (watch) localStorage.setItem('fl.labWatch', JSON.stringify(watch)) }, [o.tour === undefined ? '"done"' : o.tour, o.cmp || null, o.watch || null, o.views || null]);
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(F.board(sp)) }) });
+    if (o.before) await o.before(ctx);
     await ctx.route(/\/api\/lab\/player\?/, r => { const u = new URL(r.request().url()); const d = playerOf(u.searchParams.get('sport'), u.searchParams.get('name')); r.fulfill({ status: d.error ? 404 : 200, contentType: 'application/json', body: JSON.stringify(d) }) });
   } });
   await p.waitForSelector(o.wait || '#labNav a', { timeout: 20000 }); await p.waitForTimeout(o.settle ?? 400); return p;
@@ -140,6 +141,36 @@ async function open(B, w, hash, o = {}) {
     await p.click('#plusHost [data-laplus]'); await p.click('.la-pm [data-lapm="slip"]');
     assert.strictEqual(await p.evaluate(() => window.flLabActs.slip.list().length), 1);
     assert.match(await p.textContent('#toasts'), /Added to slip/);
+    assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
+  });
+
+  await t('Round 6: Compare shows the model\'s edge vs the market with its games; the Slip shows each leg\'s edge or why there is none; the Watchlist says whether a player is on tonight\'s board, with a link to the row', async () => {
+    const pts = F.ROWS.nba.filter(r => r.k === 'pts'), a = pts[0], b = pts.find(r => r.player !== a.player);
+    const cmp = { sport: 'nba', k: 'pts', players: [{ name: a.player }, { name: b.player }] };
+    const watch = [{ key: `q:nba:${a.player.toLowerCase()}:pts`, kind: 'prop', sport: 'nba', name: a.player, team: a.team, k: 'pts', label: 'Points', line: a.line, side: 'over', at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } },
+      { key: 'p:nba:nobody tonight', kind: 'player', sport: 'nba', name: 'Nobody Tonight', team: 'MIN', at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } }];
+    const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp, watch, before: async q => q.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); const bd = F.board(sp);
+      bd.rows = bd.rows.map(x => x.player === a.player && x.k === 'pts' ? { ...x, edgeMkt: 12.3, pMkt: 0.5, adj: { l10: { rate: 0.62, hit: 6, n: 10, k: 5, m: 0.5, prior: 0.5 } } } : x);
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(bd) }) }) });
+    await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 });
+    const em = await p.$$eval('.ld-ct tbody tr', trs => { const tr = trs.find(x => x.querySelector('th').textContent.replace('?', '').trim() === 'Edge vs market'); return tr ? [...tr.querySelectorAll('td')].map(td => td.textContent) : null });
+    assert.ok(em, 'an Edge vs market row');
+    assert.match(em[0], /\+12\.3/); assert.match(em[0], /6\/10 games/, 'the edge carries its games');
+    assert.match(em[1], /no two-sided price|only for tonight/, 'no edge is said in words, never made up');
+    await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), a);
+    await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line + 5, side: 'over' }), b);
+    await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-ledge', { timeout: 8000 });
+    const le = await p.$$eval('.ld-ledge', s => s.map(x => x.textContent));
+    assert.match(le[0], /\+12\.3/); assert.match(le[0], /n 10/); assert.match(le[1], /other line or side/);
+    assert.ok(!/odds|payout|\$/i.test(await p.textContent('.ld-page')), 'no odds or payouts');
+    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
+    const td = await p.$$eval('.ld-today', s => s.map(x => x.textContent));
+    assert.ok(td.some(x => /On tonight’s board v /.test(x)), 'the watched player is on tonight’s board');
+    assert.ok(td.some(x => /No line posted yet today/.test(x)), 'the other is not');
+    const href = await p.getAttribute('.ld-today a', 'href');
+    assert.ok(href.startsWith('#/lab/explorer?') && /q=/.test(href), 'a link to the Prop Board row');
+    const over = await p.evaluate(() => [...document.querySelectorAll('.ld-page *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && !e.closest('.ld-vl,.lab-sports,.kit-chips,.sr-only')).length);
+    assert.strictEqual(over, 0, 'nothing runs off a 400px screen');
     assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
   });
 
