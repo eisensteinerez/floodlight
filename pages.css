@@ -4187,3 +4187,4 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
   .ld-bt{top:6px;right:6px}
   .ld-ctl{padding:var(--k-4)}
 }
+@media (max-width:640px){.ld-addr{flex-wrap:wrap}.ld-addr input{flex:1 1 100%}.ld-addr select{flex:1}}
