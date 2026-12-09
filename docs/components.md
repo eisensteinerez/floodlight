@@ -67,7 +67,8 @@ page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars b
 - **Bars**: rounded tops (up to 4 px), a gap about a third of a bar, filling the chart's height. Colour says the result:
   green when the side picked hit (over or under), muted red when it missed, grey for a push (exactly on the line), each
   with a soft top-to-bottom shade. A game with 0 is a 4 px rounded stub (3 px on cards) in its result's colour, grey
-  when there is no line, so a chart of a 0.5 line never looks empty.
+  when there is no line, so a chart of a 0.5 line never looks empty. `zeros: 'label'` also prints "0" over each stub,
+  even on a card.
 - **Key** (full size): "Hit", "Miss", "Push" (only when there is one) and "Line 0.5". The words never say over or
   under, so the key means the same thing on an Under pick. No purple, pink or rainbow: gold is only the line.
 - **Line**: a solid 1.5 px gold line with its value in a gold pill at the right end.

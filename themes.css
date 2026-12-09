@@ -1667,15 +1667,19 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 .kit-vs{gap:var(--k-2)}
 @media (prefers-reduced-motion:no-preference){.kit-bar.is-lg .kit-bar-f{transition:width .3s var(--ease,ease)}}
 
-/* sideways scrollers say there is more: a 28 px fade on the side that scrolls (kit.js fadeEdge sets the attributes) */
-:is(.fl-fadex,.lab-nav ul)[data-fl-r]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
-:is(.fl-fadex,.lab-nav ul)[data-fl-l]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
-:is(.fl-fadex,.lab-nav ul)[data-fl-l][data-fl-r]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
-/* the Prop Board table on a phone: a soft fade over its right edge while more columns sit off to the right (an
-   overlay on the frame, not a mask on the scroller, so the sticky player column and taps are untouched) */
-@media (max-width:1099px){.pb-main{position:relative}
-  .pb-main[data-fl-r]::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:40px;pointer-events:none;border-radius:0 var(--k-r-md,12px) var(--k-r-md,12px) 0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--k-surface) 92%,transparent))}}
+/* sideways scrollers say there is more, in CSS only: on a phone the Lab tabs fade at the right edge with a small
+   chevron, since ten tabs never fit a phone */
+@media (max-width:820px){
+  .lab-nav{position:relative}
+  .lab-nav ul,.fl-fadex{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+  .lab-nav::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:24px;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+}
+/* the Prop Board table on a phone is always wider than the screen: a soft fade over its right edge says more columns
+   sit that way (CSS only: the virtual list and its taps are left alone) */
+@media (max-width:820px){.pb-main{position:relative}
+  .pb-main::after{content:"";position:absolute;top:1px;right:1px;height:calc(100% - 2px);width:36px;pointer-events:none;border-radius:0 var(--k-r-md,12px) var(--k-r-md,12px) 0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--k-surface) 92%,transparent))}}
 /* the Lab tabs on a phone: when more tabs sit off to the right, a small chevron says so */
 .lab-nav{position:relative}
 .lab-nav:has(ul[data-fl-r])::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:28px;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2);background:linear-gradient(90deg,transparent,var(--bg) 60%)}
 .lab-nav:has(ul[data-fl-l])::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:28px;z-index:1;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2);background:linear-gradient(270deg,transparent,var(--bg) 60%)}
+.kit-bars-svg .vl.z0{font-size:10px;fill:var(--k-ink-2)}.kit-bars-svg.is-full .vl.z0{font-size:12px}

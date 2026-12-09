@@ -101,7 +101,7 @@
     const id = 'kb' + (++KB), W = Math.max(full ? 300 : 60, Math.round(o.w || (full ? 640 : 240)));
     const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
     const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
-    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? 2 : 18, padB = axis ? 38 : 1;
+    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? (o.zeros === 'label' ? 11 : 2) : 18, padB = axis ? 38 : 1;
     const iw = W - padL - padR, ih = H - padT - padB;
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
@@ -119,7 +119,7 @@
       const ax = axis && (gs.length - 1 - i) % every === 0;
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
         + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && k === 'n' ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a stub in the result's colour (grey with no line)
-        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')
+        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && o.zeros === 'label' ? `<text class="vl z0" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // zeros: 'label' prints the 0 over its stub, even on a card
         + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
         + '</g>';
     }).join('');
@@ -434,22 +434,6 @@
       requestAnimationFrame(step);
     });
   }
-  /* a strip or table that scrolls sideways shows a soft fade on the side that has more (data-fl-l / data-fl-r), so a
-     tab strip cut at "Wat..." reads as "there is more this way". Any .fl-fadex, plus the Lab tabs and the Prop Board table. */
-  const FADE = '.fl-fadex, .lab-nav ul, .pb-tw';
-  function fadeEdge(el) {
-    if (!el || !el.isConnected) return; const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft);
-    const on = el.matches('.pb-tw') ? el.parentElement : el, l = max > 2 && x > 2, r = max > 2 && x < max - 2;   // the Prop Board marks its frame, never the virtual list itself
-    if (on.hasAttribute('data-fl-l') !== l) on.toggleAttribute('data-fl-l', l); if (on.hasAttribute('data-fl-r') !== r) on.toggleAttribute('data-fl-r', r);
-  }
-  const fadeAll = () => document.querySelectorAll(FADE).forEach(fadeEdge);
-  if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('scroll', e => { if (e.target?.matches?.(FADE)) fadeEdge(e.target) }, { capture: true, passive: true });
-    addEventListener('resize', () => requestAnimationFrame(fadeAll), { passive: true });
-    let q = 0; const later = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; fadeAll() }) };
-    const start = () => { fadeAll(); new MutationObserver(later).observe(document.body, { childList: true, subtree: true }) };
-    if (document.body) start(); else addEventListener('DOMContentLoaded', start, { once: true });
-  }
-  window.flKit = { tone, hr, windows, strip, bar, versus, fadeEdge, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
+  window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
 })();
