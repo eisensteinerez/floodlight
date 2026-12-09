@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.111 · 9 December 2026
+
+Lab Matchups, Trends and the splits module open on the last research read at once, even right after an update, while
+a fresh read runs behind it, so "Today's update didn't load" no longer shows after a deploy. Lab boards answer faster:
+the league schedule and injury report are no longer read again while a page waits.
+
+Pull requests: [#214](https://github.com/eisensteinerez/floodlight/pull/214)
+
 ## v1.110 · 9 December 2026
 
 The Prop Board now ranks lines by Edge: our last-10 hit rate, adjusted so a short hot streak isn't taken at face value, against the market's chance, shown in green or red with the games behind it. Hit rate is still one tap away. Each line's detail says why it ranks where it does, the board has a key for its bar charts with a link to How to read a chart, and the Lab overview's Trend of the day shows its last cards at once while it refreshes.
