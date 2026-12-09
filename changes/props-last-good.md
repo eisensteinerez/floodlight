@@ -1,0 +1,2 @@
+PR: 0
+Prop Explorer and Home are no longer empty when a source fails. ESPN started refusing date-range schedule requests (HTTP 400), so every NBA, NFL, NHL and MLB line was held as "waiting for the schedule"; the schedule is now read one day at a time and its last good copy is kept for 12 hours, across restarts. When PrizePicks or Sleeper doesn't answer, their last good lines stay up for up to 6 hours (never past the start), marked stale with the time they were read, and the page says they may have moved.
