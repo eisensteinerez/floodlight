@@ -84,7 +84,7 @@
 /* the Home hero: TODAY, the date in one small line under it, the day strip beside. About a quarter shorter than the
    other front-door titles, so the briefing and the top of the featured game fit on the first screen */
 html:root[data-theme] .hm-head{align-items:center;padding-top:0!important;margin-top:-6px;row-gap:12px}
-html:root[data-theme] .hm-head .pg-title{font-size:calc(var(--title-size) * .66)!important}
+/* Home's title is the same size as every page's (themes.css, "Titles") */
 .hm-date{margin:6px 0 0;font:500 15px/1.3 var(--font-body);color:var(--text-2)}
 .hm-hr{display:grid;justify-items:end;gap:10px;min-width:0;max-width:100%}
 /* Tonight at a glance: five numbers in one row, each a door into the page that lists them */
@@ -1052,7 +1052,7 @@ html:root[data-theme="stadium-gold"] .lab-tool-i svg{width:28px;height:28px}
 html:root[data-theme="stadium-gold"] .lab-tool b{font:italic 800 clamp(28px,2.7vw,38px)/.95 var(--font-poster);text-transform:uppercase!important;letter-spacing:.005em!important;background-image:var(--ivory-grad);padding-right:.1em}
 html:root[data-theme="stadium-gold"] .lab-tool > span:last-child{max-width:min(13.5em,56%);font:italic 500 16px/1.35 var(--font-body);color:var(--text)}
 /* tonight's hottest: a leaning card with the player's picture standing on its bottom edge */
-html:root[data-theme="stadium-gold"] .lab-start > .sec-h h2{font:italic 800 clamp(28px,3vw,40px)/1 var(--font-poster);text-transform:uppercase!important;letter-spacing:.005em!important}
+/* the Lab start's section titles use the one section-title style (themes.css, "Titles") */
 html:root[data-theme="stadium-gold"] .lab-starter{isolation:isolate;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;align-items:center;gap:4px 14px;min-height:136px;padding:10px 26px 10px 26px;background:none;border-color:transparent;box-shadow:none}
 html:root[data-theme="stadium-gold"] .lab-starter .rw-t{display:contents}
 html:root[data-theme="stadium-gold"] .lab-starter .rw-t b{grid-column:2/-1}

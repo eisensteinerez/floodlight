@@ -200,7 +200,7 @@
    running to the edge ("WATCHLIST") or pushing the page wider. */
 @media (max-width:480px){
   .lab-ph-t{grid-template-columns:minmax(0,1fr)}
-  html:root[data-theme] .lab-ph .pg-title{--title-size:min(64px,14.6vw)}   /* the theme's title rule reads this token */
+  /* the Lab's title is the same size as every page's (themes.css, "Titles") */
 }
 /* Player page: the sport chip in the header is a 44 px target on touch screens. */
 @media (max-width:820px) and (hover:none) and (pointer:coarse){

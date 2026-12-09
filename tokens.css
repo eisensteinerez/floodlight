@@ -219,7 +219,7 @@
 :root{--bottom-ui:24px}
 @media (max-width:820px){:root{--bottom-ui:calc(70px + env(safe-area-inset-bottom,0px))}}   /* the 56 px bar, its 6 px gap, 8 px air */
 /* Stadium Gold's condensed poster face needs a little more size to carry a working page's title */
-:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-dense:clamp(42px,5.4vw,64px)}
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-size:clamp(48px,6vw,88px); --title-dense:var(--title-size); --t-sec:clamp(22px,2.1vw,28px)}   /* one page title (Home's gold TODAY, every page the same size) and one section title (Erez's v1.110 review, item 5) */
 /* Floodlight sets working-page titles at product size: a page title never outshouts the numbers under it */
 :root[data-theme="floodlight"],[data-theme-preview="floodlight"]{--title-dense:clamp(28px,2.8vw,36px); --r-ctl:10px}
 html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15s}   /* every hover and lift takes 150 ms (themes.css sets .18 s for the others) */

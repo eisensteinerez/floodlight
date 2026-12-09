@@ -1735,3 +1735,11 @@ html:root .gc-lg .fl-mono,html:root .gx-crest.sm .fl-mono{font-size:0!important;
 :where(small){font-size:max(12px,.833em)}   /* the browser's own "smaller" never drops a caption under 12 px */
 @media (max-width:640px){html:root .sx-ring{width:120px;height:120px}}   /* the possession ring is drawn 120 wide: shown at 120 its 12 px words stay 12 px */
 
+/* ---------- Titles (Erez's v1.110 review, item 5) ----------
+   Two heading styles, used everywhere. The page title is Home's gold TODAY: the theme's poster face, italic, upper case,
+   one size on every page (--title-size; Home, every Lab tab, Predictions, Track record, Soccer and Settings). The section
+   title is the display face, italic 800, sentence case, one size (--t-sec), with no rule line after it on some sections
+   and not others. Card titles, card labels ("Our record") and list sub-heads keep their own smaller styles. */
+html:root[data-theme] :is(.pg-title,.livebar h2),html:root[data-theme] .flpage:not(#pg-lab) .pg-title{font-size:var(--title-size)!important}
+html:root[data-theme] :is(.sec-h > h2,.st-h h2,h2.gb-gh){font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)!important;text-transform:none!important;letter-spacing:-.015em!important}
+html:root[data-theme] .sec-h > h2::after{content:none!important}
