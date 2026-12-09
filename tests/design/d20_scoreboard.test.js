@@ -51,7 +51,8 @@ const { boot, t, done } = require('../ui_dec8/harness');
     const rows = await p.evaluate(async () => { const out = [];
       for (const e of document.querySelectorAll('.tb-sports,.quick,.chips')) { if (!e.offsetWidth || e.scrollWidth <= e.clientWidth + 2) continue;
         const start = { ovx: getComputedStyle(e).overflowX, fadeR: e.classList.contains('more-r') };
-        e.scrollLeft = 99999; await new Promise(r => setTimeout(r, 400)); const last = [...e.children].filter(c => c.offsetWidth).pop(), lr = last.getBoundingClientRect(), er = e.getBoundingClientRect();
+        e.scrollLeft = 99999; await new Promise(r => setTimeout(r, 400)); e.scrollLeft = 99999; await new Promise(r => setTimeout(r, 400));   // twice: since v1.9x the sport row is put back to its start once, shortly after load
+        const last = [...e.children].filter(c => c.offsetWidth).pop(), lr = last.getBoundingClientRect(), er = e.getBoundingClientRect();
         out.push({ cls: e.className.split(' ')[0], ...start, fadeREnd: e.classList.contains('more-r'), gap: Math.round(er.right - lr.right), cut: last.scrollWidth > last.clientWidth + 1 }) }
       return out });
     assert.ok(rows.length >= 2, 'rows that overflow: ' + JSON.stringify(rows));
