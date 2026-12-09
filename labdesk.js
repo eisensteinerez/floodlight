@@ -603,7 +603,7 @@
       return `<section class="card ld-jg ld-ind"><h3>All ${legs.length} legs together</h3><p class="lb">No past game had all ${legs.length} legs playing, so there is no all-legs record to count. ${multi.length ? 'The legs that do share games are counted above; the rest have only their own record.' : 'No two legs share a game (different teams, different games). Each leg’s own record is on the left.'}</p></section>`;
     };
     el.querySelector('.ld-body').innerHTML = `<div class="ld-slip">
-      <section class="card ld-legs" aria-labelledby="ldLegsH"><div class="ld-sec-h"><h2 id="ldLegsH">${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}</h2><span class="ld-ctl-x"><button type="button" class="lk" data-lds="copy">${ic('share', 16)}Copy as text</button><button type="button" class="lk" data-lds="clear">${ic('trash', 16)}Clear slip</button></span></div>
+      <section class="card ld-legs" aria-labelledby="ldLegsH"><div class="ld-sec-h"><h2 id="ldLegsH">${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}</h2><span class="ld-ctl-x"><button type="button" class="lk" data-lds="image">${ic('save', 16)}Save as image</button><button type="button" class="lk" data-lds="copy">${ic('share', 16)}Copy as text</button><button type="button" class="lk" data-lds="clear">${ic('trash', 16)}Clear slip</button></span></div>
         <ol class="ld-legl">${legs.map(legRow).join('')}</ol>
         <p class="ld-foot lb">Hit rates are counted against the line you added, on the side you chose. Pushes are left out.</p></section>
       <div class="ld-joint" aria-label="How the legs have done together">
@@ -611,6 +611,75 @@
         ${links()}${multi.map(groupCard).join('')}${allLegs()}
       </div></div>`;
     if (fid) el.querySelector(`[data-fk="${CSS.escape(fid)}"]`)?.focus({ preventScroll: true });
+  }
+  /* the slip as an image card to share: Stadium Gold colours read from the page's own tokens, each leg with its side and
+     line, L10 and season hit rates with their games, and the shared-games record where legs have one. Never odds, prices
+     or payouts. Shared with the system share sheet where the browser can, else saved as a PNG. */
+  const cssVar = (k, d) => (getComputedStyle(document.documentElement).getPropertyValue(k) || '').trim() || d;
+  function slipRows(legs, gs) {
+    const rate = w => w && w.dec ? { pc: pc(w.rate), frac: `${w.hit}/${w.dec}`, low: w.dec < MIN_N, r: w.rate } : null;
+    const rows = legs.map((l, i) => ({ i: i + 1, name: l.name, what: `${l.yes ? (l.side === 'under' ? 'No' : 'Yes') : l.side === 'under' ? 'Under' : 'Over'} ${fmt(l.line)} ${String(l.label || '').toLowerCase()}`.trim(),
+      ctx: [l.team, l.opp ? `v ${l.opp}` : ''].filter(Boolean).join(' '), l10: rate(l.ws[1]), season: rate(l.ws[4]) }));
+    const shared = gs.filter(g => g.length > 1 && g.every(i => legs[i].games.length)).map(g => { const J = joint(g.map(i => legs[i]));
+      return { legs: g.map(i => i + 1), n: J.n, both: J.both, rate: J.n >= MIN_N ? pc(J.rate) : null } });
+    return { rows, shared };
+  }
+  async function slipImage() {
+    const { legs, gs } = slipState(); if (!legs.length) return null;
+    const { rows, shared } = slipRows(legs, gs);
+    const C = { bg: cssVar('--bg', '#07080A'), sf: cssVar('--surface', '#101216'), tx: cssVar('--text', '#F4EEDF'), t2: cssVar('--text-2', '#D9D1BE'), mu: cssVar('--muted', '#BDB5A1'),
+      ac: cssVar('--accent', '#EDBE55'), on: cssVar('--on-accent', '#150F02'), hit: cssVar('--k-hit', '#2FB592'), miss: cssVar('--k-miss', '#D2604F') };
+    const FD = cssVar('--font-display', 'sans-serif'), FB = cssVar('--font-body', 'system-ui, sans-serif');
+    try { await Promise.all([document.fonts?.load(`italic 800 64px ${FD}`), document.fonts?.load(`600 28px ${FB}`), document.fonts?.load(`400 24px ${FB}`)]) } catch (e) { /* draw with what is loaded */ }
+    const W = 1080, P = 64, ROW = 132, head = 260, sh = shared.length ? 56 + shared.length * 44 : 0, foot = 150, H = head + rows.length * ROW + sh + foot;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.sf); g.addColorStop(1, C.bg); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath() };
+    x.strokeStyle = C.ac; x.globalAlpha = .55; x.lineWidth = 2; rr(16, 16, W - 32, H - 32, 28); x.stroke(); x.globalAlpha = 1;
+    const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…' };
+    // header
+    x.fillStyle = C.ac; x.beginPath(); x.arc(P + 7, P + 12, 7, 0, 7); x.fill();
+    x.font = `600 24px ${FB}`; x.textBaseline = 'middle'; x.fillText('FLOODLIGHT', P + 26, P + 13);
+    x.fillStyle = C.tx; x.font = `italic 800 76px ${FD}`; x.textBaseline = 'alphabetic'; x.fillText('RESEARCH SLIP', P - 2, P + 108);
+    x.fillStyle = C.mu; x.font = `400 24px ${FB}`;
+    x.fillText(`${rows.length} ${rows.length === 1 ? 'leg' : 'legs'} · ${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · hit rates against each line`, P, P + 156);
+    // legs
+    let y = head;
+    const pill = (X, w, label, v) => {
+      const tone = !v ? null : v.r >= .6 ? C.hit : v.r <= .4 ? C.miss : null;
+      x.fillStyle = tone || C.tx; x.globalAlpha = tone ? .16 : .06; rr(X, y + 26, w, 80, 16); x.fill(); x.globalAlpha = 1;
+      x.fillStyle = C.mu; x.font = `600 20px ${FB}`; x.fillText(label, X + 18, y + 54);
+      x.fillStyle = C.tx; x.font = `700 32px ${FB}`; const t = v ? v.pc : '–'; x.fillText(t, X + 18, y + 92);
+      if (v) { const tw = x.measureText(t).width; x.fillStyle = C.t2; x.font = `400 22px ${FB}`; x.fillText(`${v.frac}${v.low ? ' · low n' : ''}`, X + 26 + tw, y + 92) }
+    };
+    for (const r of rows) {
+      x.strokeStyle = C.tx; x.globalAlpha = .1; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + 0.5); x.lineTo(W - P, y + 0.5); x.stroke(); x.globalAlpha = 1;
+      x.fillStyle = C.ac; x.font = `700 26px ${FB}`; x.fillText(String(r.i), P, y + 58);
+      x.fillStyle = C.tx; x.font = `700 32px ${FB}`; x.fillText(fit(r.name, 440), P + 44, y + 58);
+      x.fillStyle = C.t2; x.font = `400 24px ${FB}`; x.fillText(fit([r.what, r.ctx].filter(Boolean).join(' · '), 440), P + 44, y + 96);
+      pill(W - P - 400, 190, 'L10', r.l10); pill(W - P - 196, 196, 'Season', r.season);
+      y += ROW;
+    }
+    // shared games, only where the legs played the same games
+    if (shared.length) {
+      x.strokeStyle = C.tx; x.globalAlpha = .1; x.beginPath(); x.moveTo(P, y + 0.5); x.lineTo(W - P, y + 0.5); x.stroke(); x.globalAlpha = 1;
+      x.fillStyle = C.mu; x.font = `600 20px ${FB}`; x.fillText('TOGETHER, IN GAMES THEY SHARED', P, y + 44); y += 56;
+      for (const s of shared) { x.fillStyle = C.tx; x.font = `400 24px ${FB}`;
+        x.fillText(`Legs ${s.legs.join(' + ')}: ${s.rate ? `all hit in ${s.both} of ${s.n} games (${s.rate})` : `only ${s.n} shared ${s.n === 1 ? 'game' : 'games'}, too few to rate`}`, P, y + 28); y += 44 }
+    }
+    // footer
+    y = H - foot + 24; x.strokeStyle = C.ac; x.globalAlpha = .4; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); x.globalAlpha = 1;
+    x.fillStyle = C.t2; x.font = `400 22px ${FB}`; x.fillText('Research only, not a bet. Counted from past games, which don’t guarantee the next one.', P, y + 44);
+    x.fillStyle = C.mu; x.fillText('Pushes left out. n = games behind each rate. No odds or payouts.', P, y + 78);
+    return new Promise(res => cv.toBlob(b => res(b), 'image/png'));
+  }
+  async function shareSlipImage() {
+    let blob; try { blob = await slipImage() } catch (e) { flCore.flLog('labdesk', e) }
+    if (!blob) return A().notice('The slip image could not be made in this browser.');
+    const name = `floodlight-slip-${new Date().toISOString().slice(0, 10)}.png`, file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+    if (file && navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [file], title: 'Floodlight research slip' }); return } catch (e) { if (e?.name === 'AbortError') return } }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    A().notice('Slip image saved');
   }
   function emptySlip() {
     return `<div class="card emp ld-emp">${ic('ticket', 28)}<b>Your slip is empty</b>
@@ -732,6 +801,7 @@
     if (s === 'useline') { const l = A().slip.list().find(x => A().slip.key(x) === t.dataset.key); if (l) { A().slip.remove(l.key || A().slip.key(l)); A().slip.toggle({ ...l, line: +t.dataset.line }) } return drawSlip() }
     if (s === 'remove') { const was = A().slip.remove(t.dataset.key); drawSlip(); return A().notice(`Removed ${was?.name || 'the leg'} from the slip`, { label: 'Undo', run: () => { A().slip.restore([...A().slip.list(), was]); drawSlip() } }) }
     if (s === 'clear') { const was = A().slip.clear(); drawSlip(); return A().notice(`Cleared ${was.length} ${was.length === 1 ? 'leg' : 'legs'}`, { label: 'Undo', run: () => { A().slip.restore(was); loadSlip(); drawSlip() } }) }
+    if (s === 'image') { t.disabled = true; shareSlipImage().finally(() => { t.disabled = false }); return }
     if (s === 'copy') { const txt = ['Floodlight research slip (not a bet)', ...A().slip.list().map((l, i) => `${i + 1}. ${l.name}: ${l.text}`)].join('\n');
       navigator.clipboard?.writeText(txt).then(() => A().notice('Slip copied as text'), () => A().notice('Copying was blocked by the browser')); return }
   });
@@ -796,5 +866,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage };
 })();
