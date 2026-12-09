@@ -33,22 +33,60 @@
   /* ---------- the shared frame of the three pages ---------- */
   const SUBS = { trends: 'Find players on a run, in plain words. Every result shows the games it rests on.', streaks: 'Hit and miss streaks against tonight’s lines, longest first.',
     matchups: 'Defense vs position: how much each team allows to each position, ranked. Soft spots tonight first.', splits: 'One player, one stat: home and away, rest, the opponent and the last 5, 10 and 20 games, against the line.' };
+  const HOW = {
+    trends: 'Build a sentence and the Lab counts it in every player’s recent games: a hit is a game that cleared the line on your side, a game on the line sits out. The filters narrow which games count (home or away, the opponent, rest, the result before, minutes, a teammate, soft or tough defenses). Ranked by hit rate, then by sample. Nobody is rated on fewer than 5 games, and every row shows its n.',
+    streaks: 'A streak is the run of games in a row on the same side of tonight’s line, counted back from the latest game. A game on the line ends it. Hit streaks went over, miss streaks stayed under. Each row also shows the last 10 games and how many games the player has on record.',
+    matchups: 'For one stat, every game this season by the players in today’s pool, grouped by the team they faced and their position. Each cell is how far that group finished above or below their own season average against that team, ranked 1 = allows the most. Cells on fewer than 5 games are not ranked; hover or focus a cell for its n.',
+    splits: 'One player and one stat against a line: a heatmap of every line by window, where the line sits in the player’s history, the usual splits, rest and travel, games with a teammate out, and games against soft and tough defenses. All counted from stored game logs; every number shows its n and nothing is rated under 5 games.' };
   const V = { sport: store.get('fl.ltSport', 'nba'), host: null, page: null, api: null, t0: 0, slowT: 0 };
+  // the pages' own row of links, only while the Lab's own navigation (labpage.js) isn't on this build
+  const ltNav = (page, sp) => `<nav class="lt-nav" aria-label="Lab research pages">${PAGES.map(([k, l, i]) => `<a class="lt-navi" href="#/lab/${k}${k === page ? '' : `?sport=${sp}`}"${k === page ? ' aria-current="page"' : ''}>${ic(i, 16)}${l}</a>`).join('')}</nav>`;
+  // the header and the sport pills: Lab Core's shared ones (flLabUI, labhub.js) when they are on the page, else this page's own
+  const UI = () => window.flLabUI;
   function frame(page, inner, m) {
-    const sp = V.sport;
-    return `<header class="pg-head lt-head"><div><p class="lb lt-eyebrow">The Lab</p><h1 class="pg-title" id="ltH" tabindex="-1">${esc(PAGES.find(p => p[0] === page)[1])}</h1>
+    const sp = V.sport, title = PAGES.find(p => p[0] === page)[1], w = whyParts(title, HOW[page]);
+    const head = UI()?.head ? UI().head({ title, sub: SUBS[page], id: 'ltH', extra: w.btn }) + w.panel
+      : `<header class="pg-head lt-head"><div><p class="lb lt-eyebrow">The Lab</p><div class="lt-h1"><h1 class="pg-title" id="ltH" tabindex="-1">${esc(title)}</h1>${w.btn}${w.panel}</div>
         <p class="pg-sub">${SUBS[page]}</p></div>
-        <div class="pg-acts"><button type="button" class="bt ghost sm" data-lt="copy">${ic('share', 16)}Copy link</button></div></header>
-      <nav class="lt-nav" aria-label="Lab research pages">${PAGES.map(([k, l, i]) => `<a class="lt-navi" href="#/lab/${k}${k === page ? '' : `?sport=${sp}`}"${k === page ? ' aria-current="page"' : ''}>${ic(i, 16)}${l}</a>`).join('')}</nav>
-      <div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>
-      ${slateNote(m)}${inner}
+        <div class="pg-acts"><button type="button" class="bt ghost sm" data-lt="copy">${ic('share', 16)}Copy link</button></div></header>`;
+    const pills = UI()?.sport?.html ? `<div class="lt-sports">${UI().sport.html({ value: sp, sports: SPORTS.map(s => s[0]), label: 'Sport' })}</div>`
+      : `<div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>`;
+    return `${head}
+      ${window.flLabSub?.standIn ? ltNav(page, sp) : ''}
+      ${pills}
+      ${autoNote()}${cachedNote(m)}${slateNote(m)}${inner}
       <p class="lb lt-foot">Counted from each player’s recent games against the line posted today. Hit rates describe the past, not the next game. Bet only what you can afford to lose.</p>
       <p class="sr-only" role="status" aria-live="polite" id="ltSay"></p>`;
   }
+  /* which sport to open on: an address that names one wins; then the sport picked on the Lab home (fl.labSport, the
+     shared pick) or here (fl.ltSport) if it has open lines; else the sport with the most open lines tonight. A switch the
+     reader didn't ask for is said in a note. */
+  const SPN = k => SPORTS.find(s => s[0] === k)?.[1] || String(k || '').toUpperCase();
+  const openCounts = () => { const c = {}; for (const m of window.flMarkets?.open?.() || []) if (SPORT_OK.has(m.sport)) c[m.sport] = (c[m.sport] || 0) + 1; return c };
+  function chooseSport() {
+    if (V.explicit) return false;
+    if (UI()?.sport?.pick) { const r = UI().sport.pick({ single: true, sports: SPORTS.map(s => s[0]) }) || {}; V.auto = r.switched && r.note ? { note: r.note } : null;
+      if (!r.sport || !SPORT_OK.has(r.sport) || r.sport === V.sport) return false; V.sport = r.sport; V.t0 = 0; return true }
+    const c = openCounts(), hub = store.get('fl.labSport', 'all'), prefs = [hub !== 'all' ? hub : null, store.get('fl.ltSport', null)].filter(s => s && SPORT_OK.has(s));
+    if (!Object.keys(c).length) { if (prefs[0] && prefs[0] !== V.sport) { V.sport = prefs[0]; return true } if (!V.askedMk && window.flMarkets?.list) { V.askedMk = true; window.flMarkets.list({}).then(() => { if (chooseSport()) redraw(false) }, () => {}) } return false }
+    const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0], pick = prefs.find(s => c[s]) || best;
+    V.auto = prefs[0] && !c[prefs[0]] && pick !== prefs[0] ? { from: prefs[0], to: pick, why: 'lines' } : V.auto?.to === pick ? V.auto : null;
+    if (pick === V.sport) return false; V.sport = pick; V.t0 = 0; return true;
+  }
+  function setSport(sp, why) { V.sport = sp; V.explicit = why === 'user'; V.auto = null; store.set('fl.ltSport', sp); if (why === 'user') { store.set('fl.labSport', sp); try { document.dispatchEvent(new CustomEvent('fl:labsport', { detail: { sport: sp, from: 'labtrends' } })) } catch { /* old browser: the pick is still saved */ } } V.t0 = 0 }
+  const autoNote = () => V.auto?.note ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p>${esc(V.auto.note)}</p></div>` : V.auto ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p><b>No ${esc(SPN(V.auto.from))} ${V.auto.why === 'empty' ? 'research' : 'lines'} today</b>, so this shows ${esc(SPN(V.auto.to))}, the sport with the most lines tonight. Pick another sport below.</p></div>` : '';
+  const cachedNote = m => { if (!m?.cached) return ''; const st = window.flPool.status?.(V.sport), t = new Date(m.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `<p class="kit-meta lt-cached" role="status">${st?.failed ? `Today’s update didn’t load, so this is what was saved at ${esc(t)}. <button type="button" class="lk" data-lt="retry">Try again</button>` : `Showing what was saved at ${esc(t)} while today’s update loads…`}</p>` };
   const say = t => { const s = document.getElementById('ltSay'); if (s) { s.textContent = ''; setTimeout(() => { s.textContent = t }, 30) } };
   // the pool's state for the page: null while it loads (skeleton for 8 s, then a slow state), an error, or the model
-  function pool(redraw) {
-    const m = window.flPool.get(V.sport); if (m) { V.t0 = 0; return { m } }
+  function pool() {   // every later draw goes through redraw(), which keeps focus on the control the reader is on
+    const m = window.flPool.get(V.sport);
+    if (m && !m.cached && !m.players.length && !V.explicit) {   // nothing for this sport today: move to the busiest sport not tried yet
+      const c = openCounts(); V.tried = V.tried || new Set(); V.tried.add(V.sport);
+      const next = Object.entries(c).filter(([k, n]) => n && !V.tried.has(k)).sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (next) { const from = V.auto?.from || V.sport; V.sport = next; V.auto = { from, to: next, why: 'empty' }; V.t0 = 0; return pool() }
+    }
+    if (m) { V.t0 = 0; return { m } }
     if (V.err?.sport === V.sport) return { err: V.err.msg };
     if (!V.t0) { V.t0 = Date.now(); clearTimeout(V.slowT); V.slowT = setTimeout(() => { if (V.host?.isConnected) redraw() }, 8100) }
     window.flPool.load(V.sport).then(() => { V.err = null; if (V.host?.isConnected) redraw() }, e => { V.err = { sport: V.sport, msg: e.message || 'The research pool did not load.' }; if (V.host?.isConnected) redraw() });
@@ -70,12 +108,12 @@
   const address = qs => { if (V.api?.address) return V.api.address(qs); try { history.replaceState(history.state, '', `#/lab/${V.page}${qs ? '?' + qs : ''}`) } catch { /* sandboxed frame: the page still works */ } };
 
   /* ---------- Trend Finder ---------- */
-  const Q0 = { stat: '', side: 'over', need: 8, of: 10, line: 'posted', who: 'all', venue: '', vs: '', rest: '', after: '', min: '', mate: '', mateMode: 'without', minN: '' };
+  const Q0 = { stat: '', side: 'over', need: 8, of: 10, line: 'posted', who: 'all', venue: '', vs: '', rest: '', after: '', min: '', mate: '', mateMode: 'without', minN: '', def: '' };
   const TR = { q: { ...Q0 }, open: new Set(), shown: 30 };
   function statsWithLines(m) { const c = new Map(); for (const p of m.players) for (const l of p.lines) if (l.open) c.set(l.k, (c.get(l.k) || 0) + 1); return m.cols.filter(k => c.has(k)).map(k => [k, statName(m, k), c.get(k)]) }
   function sel(name, label, opts, val, cls = '') { return `<label class="lt-sel ${cls}"><span class="sr-only">${esc(label)}</span><select class="inp" data-tq="${name}" aria-label="${esc(label)}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val ?? '') ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` }
   function trendsPage(el) {
-    const st = pool(() => trendsPage(el)), m = st.m;
+    const st = pool(), m = st.m;
     const q = TR.q, stats = m ? statsWithLines(m) : [];
     if (m && !stats.some(s => s[0] === q.stat)) q.stat = stats.sort((a, b) => b[2] - a[2])[0]?.[0] || '';
     const custom = q.line !== 'posted';
@@ -97,6 +135,7 @@
         ${T().hasResults(m) ? sel('after', 'After a win or loss', [['', 'After any result'], ['L', 'After a loss'], ['W', 'After a win']], q.after) : ''}
         ${T().hasMinutes(m) ? `<label class="lt-num lt-mins"><span>Minutes at least</span><input class="inp" type="number" inputmode="numeric" min="0" max="60" step="1" name="minutes" autocomplete="off" data-tq="min" value="${esc(q.min)}" placeholder="any"></label>` : ''}
         ${mates.length ? `${sel('mateMode', 'With or without', [['without', 'Without'], ['with', 'With']], q.mateMode)}${sel('mate', 'Teammate', [['', 'any teammate'], ...mates.map(n => [n, n])], q.mate, 'is-mate')}` : ''}
+        ${sel('def', 'Defense faced', [['', 'Any defense'], ['soft', 'Soft defenses (allow the most)'], ['tough', 'Tough defenses (allow the least)']], q.def || '')}
         ${sel('minN', 'Minimum games', [['', 'At least 5 games'], ['8', 'At least 8 games'], ['10', 'At least 10 games'], ['15', 'At least 15 games'], ['20', 'At least 20 games']], q.minN || '')}
         <button type="button" class="lk lt-reset" data-lt="reset">Reset</button></fieldset>
       ${q.mate ? `<p class="kit-meta lt-note">With or without ${esc(q.mate)} counts only ${esc(q.mate)}’s teammates, and only games inside ${esc(q.mate)}’s own record.</p>` : ''}</section>`;
@@ -111,7 +150,7 @@
       res = head + (out.length ? `<ol class="lt-list">${shown.map((r, i) => trendRow(r, i, m)).join('')}</ol>${out.length > shown.length ? `<button type="button" class="bt ghost sm lt-more" data-lt="more">Show ${Math.min(30, out.length - shown.length)} more</button>` : ''}`
         : empty('Nothing clears that bar', `Try fewer games (for example ${Math.max(1, q.need - 2)} of ${q.of}), drop a filter, or pick another stat. Players need at least 5 matching games to be rated.`, { label: 'Loosen to 6 of 10', attrs: 'data-lt="loosen"' }));
     }
-    el.innerHTML = frame('trends', `${builder}${startHtml}<section class="lt-res" aria-labelledby="${m ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err}">${res}</section>`, m);
+    el.innerHTML = frame('trends', `${builder}${startHtml}<section class="lt-res" aria-labelledby="${m ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
   }
   function trendRow(r, i, m) {
     const p = r.p, key = `${p.name}|${r.k}`, open = TR.open.has(key), start = r.lineInfo?.start || p.start, id = 'ltx' + i;
@@ -130,7 +169,7 @@
   /* ---------- Streaks ---------- */
   const SK = { stat: 'all', side: 'all', min: 4, who: 'all', shown: 30 };
   function streaksPage(el) {
-    const st = pool(() => streaksPage(el)), m = st.m;
+    const st = pool(), m = st.m;
     const stats = m ? statsWithLines(m) : [], groups = T().groups(V.sport).filter(g => g[0] !== 'ALL');
     if (m && SK.stat !== 'all' && !stats.some(s => s[0] === SK.stat)) SK.stat = 'all';
     const seg = (name, label, opts, val) => `<div class="lt-seg" role="radiogroup" aria-label="${esc(label)}"><span class="lb" aria-hidden="true">${esc(label)}</span>${opts.map(([v, l]) => `<button type="button" class="cx sm" role="radio" aria-checked="${String(v) === String(val)}" data-sk="${name}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
@@ -148,7 +187,7 @@
         + (out.length ? `<ol class="lt-list is-streaks">${shown.map((r, i) => streakRow(r, i, m)).join('')}</ol>${out.length > shown.length ? `<button type="button" class="bt ghost sm lt-more" data-lt="more">Show ${Math.min(30, out.length - shown.length)} more</button>` : ''}`
         : empty('No run that long right now', `Lower the minimum to ${Math.max(3, SK.min - 2)} games, or choose both sides.`, { label: 'Show runs of 3 or more', attrs: 'data-sk="min" data-v="3"' }));
     }
-    el.innerHTML = frame('streaks', `${bar}<section class="lt-res" aria-labelledby="${m ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err}">${res}</section>`, m);
+    el.innerHTML = frame('streaks', `${bar}<section class="lt-res" aria-labelledby="${m ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
   }
   function streakRow(r, i, m) {
     const p = r.p, word = r.side === 'under' ? 'Under' : 'Over', start = r.lineInfo?.start || p.start, key = `${p.name}|${r.k}`;
@@ -170,12 +209,12 @@
     return a < 4 ? '' : `--lt-heat:color-mix(in oklab,var(${soft ? '--k-hit' : '--k-miss'}) ${a}%,transparent)`;
   }
   function matchupsPage(el) {
-    const st = pool(() => matchupsPage(el)), m = st.m;
+    const st = pool(), m = st.m;
     const cols = m ? m.cols.filter(k => m.players.some(p => p.all.some(g => g.v[k] != null))) : [];
     if (m && !cols.includes(MU.stat)) MU.stat = (DVP_PREF[V.sport] || []).find(k => cols.includes(k)) || cols[0] || '';
     const tonightOpp = m ? new Set(m.players.map(p => p.opp).filter(Boolean)) : new Set();
-    const bar = !m ? '' : `<section class="card lt-q lt-sq" aria-label="Choose a stat"><div class="lt-filt is-row">
-      <label class="lt-sel is-stat"><span class="lb">Stat allowed</span><select class="inp" data-muq="stat">${cols.map(k => `<option value="${esc(k)}"${k === MU.stat ? ' selected' : ''}>${esc(statName(m, k))}</option>`).join('')}</select></label>
+    const bar = !m || !cols.length ? '' : `<section class="card lt-q lt-sq" aria-label="Choose a stat"><div class="lt-filt is-row">
+      <label class="lt-sel lt-mustat"><span class="lb">Stat allowed</span><select class="inp" data-muq="stat">${cols.map(k => `<option value="${esc(k)}"${k === MU.stat ? ' selected' : ''}>${esc(statName(m, k))}</option>`).join('')}</select></label>
       <label class="lt-check"><input type="checkbox" data-muq="tonight"${MU.tonight ? ' checked' : ''}${tonightOpp.size ? '' : ' disabled'}><span>${m?.slate ? `Opponents ${esc(night(m))} only` : 'Tonight’s opponents only'}${tonightOpp.size ? ` (${tonightOpp.size})` : ''}</span></label></div></section>`;
     let res = '';
     if (!m) res = waiting(st, 'the matchups');
@@ -213,13 +252,66 @@
             : `<p class="kit-meta">No ${esc(label(ck).toLowerCase())} with a ${esc(lower)} line face ${esc(ct)} ${esc(night(m))}.</p>`}</section>` })() : '';
       res = softHtml + detail + table;
     }
-    el.innerHTML = frame('matchups', `${bar}<section class="lt-res" aria-labelledby="ltH" aria-busy="${!m && !st.err}">${res}</section>`, m);
+    el.innerHTML = frame('matchups', `${bar}<section class="lt-res" aria-labelledby="ltH" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
+  }
+
+  /* ---------- the player tools on the Splits page: each one a section with a "?" that says how it is counted ---------- */
+  let whyN = 0;
+  // the "?" explainer: a button that opens a short note in place (a disclosure, so it works with a keyboard and a reader)
+  const whyParts = (topic, text) => { const id = 'ltw' + (++whyN); return { btn: `<button type="button" class="lt-whyb" aria-expanded="false" aria-controls="${id}" data-ltwhy="${id}" title="How this works"><span aria-hidden="true">?</span><span class="sr-only">How ${esc(topic)} works</span></button>`, panel: `<div class="lt-whyp" id="${id}" hidden role="note"><p>${text}</p></div>` } };
+  const why = (topic, text) => { const w = whyParts(topic, text); return w.btn + w.panel };
+  const secHead = (title, id, text, meta = '') => `<div class="lt-sech"><h3 class="lt-sect" id="lt-${id}-h">${esc(title)}</h3>${why(title.toLowerCase(), text)}${meta ? `<p class="kit-meta">${meta}</p>` : ''}</div>`;
+  // the colour behind a rate: the hit colour above 50%, the miss colour below, stronger the further from 50 (never alone: the number is printed)
+  const rateHeat = r => { if (r == null) return ''; const a = Math.round(Math.min(1, Math.abs(r - .5) * 2) * 46); return a < 5 ? '' : `--lt-heat:color-mix(in oklab,var(${r >= .5 ? '--k-hit' : '--k-miss'}) ${a}%,transparent)` };
+  const rateCell = (r, label) => r.hidden ? `<td class="lt-hm-c is-few"><span data-lttip="${esc(`${label}: n = ${r.n}${r.dec !== r.n ? ` (${r.dec} decided)` : ''}, too few to rate (5 needed)`)}" tabindex="0">n${r.n}</span></td>`
+    : `<td class="lt-hm-c" style="${rateHeat(r.rate)}"><span data-lttip="${esc(`${label}: ${r.hit} of ${r.dec}${r.push ? `, ${r.push} on the line` : ''} · average ${fmt(r.avg)} · n = ${r.n}`)}" tabindex="0"><b>${pc(r.rate)}</b><small>${r.hit}/${r.dec}</small></span></td>`;
+  const recRow = (label, r, extra = '') => `<tr class="sp-r${r.hidden ? ' is-few' : ''}"><th scope="row">${esc(label)}${extra}</th><td class="n">${r.n}</td>${r.hidden ? `<td colspan="3"><span class="sp-few">Too few games to rate</span></td>`
+    : `<td><span class="kit-hr ${tone(r.rate)}"><b>${pc(r.rate)}</b><span class="kit-hr-f">${r.hit}/${r.dec}</span></span></td><td class="n">${fmt(r.avg)}</td><td class="n sp-d ${r.diff > 0 ? 'is-up' : r.diff < 0 ? 'is-dn' : ''}">${sgn(r.diff)}</td>`}</tr>`;
+  const recTable = (cap, rows, side, line) => `<div class="lt-slw"><table class="kit-table sp-t lt-tt"><caption class="sr-only">${esc(cap)}</caption><thead><tr><th scope="col">Games</th><th scope="col" class="n">n</th><th scope="col">${side === 'under' ? 'Under' : 'Over'} ${fmt(line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n">vs line</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  function histogram(d, side, stat) {
+    const W = 560, H = 150, pl = 8, pr = 8, pt = 14, pb = 26, iw = W - pl - pr, ih = H - pt - pb, top = Math.max(...d.bins.map(b => b.c)) || 1, bw = iw / d.bins.length;
+    const x = v => pl + (v - d.bins[0].lo) / (d.bins.at(-1).hi - d.bins[0].lo) * iw, over = side !== 'under';
+    const cls = b => b.hi <= d.line ? (over ? 'is-u' : 'is-o') : b.lo >= d.line ? (over ? 'is-o' : 'is-u') : 'is-m';
+    const bars = d.bins.map((b, i) => { const h = b.c ? Math.max(3, b.c / top * ih) : 0; return `<rect class="lt-hb ${cls(b)}" x="${(pl + i * bw + 1).toFixed(1)}" y="${(pt + ih - h).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" data-lttip="${esc(`${fmt(b.lo)} to under ${fmt(b.hi)} ${stat.toLowerCase()}: ${b.c} ${b.c === 1 ? 'game' : 'games'}`)}"/>${b.c === top ? `<text class="lt-hv" x="${(pl + i * bw + bw / 2).toFixed(1)}" y="${(pt + ih - h - 4).toFixed(1)}" text-anchor="middle">${b.c}</text>` : ''}` }).join('');
+    const every = Math.ceil(d.bins.length / 7), ticks = d.bins.map((b, i) => i % every ? '' : `<text class="lt-hx" x="${(pl + i * bw).toFixed(1)}" y="${H - 8}">${fmt(b.lo)}</text>`).join('');
+    const lx = x(d.line).toFixed(1);
+    const say = `${stat}, ${d.n} games: ${d.below} under ${fmt(d.line)}, ${d.at} on it, ${d.above} over. The line sits at the ${Math.round(d.pct * 100)}th percentile. Median ${fmt(d.median)}.`;
+    return `<svg class="lt-hist" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}"><line class="lt-hbase" x1="${pl}" x2="${W - pr}" y1="${pt + ih}" y2="${pt + ih}"/>${bars}${ticks}<line class="lt-hl" x1="${lx}" x2="${lx}" y1="${pt - 6}" y2="${pt + ih + 4}"/><text class="lt-hll" x="${lx}" y="${pt - 8 < 6 ? 6 : pt - 6}" text-anchor="middle">${fmt(d.line)}</text></svg>`;
+  }
+  function playerTools(m, p, k, line, side, stat) {
+    const gs = T().games(p, k), word = side === 'under' ? 'under' : 'over', out = {};
+    // 1. hit-rate heatmap: every stat with a line, by window
+    const hm = T().heatmap(p, side, { any: !!m.slate });
+    out.heat = `<section class="lt-tool" id="lt-heat" tabindex="-1" aria-labelledby="lt-heat-h">${secHead('Hit-rate heatmap', 'heat', `Every stat with a line ${esc(night(m))}, against that line, over the last 5, 10, 15 and 20 games and this season. A cell is the share of decided games that went ${word}; green above 50%, red below, stronger the further from 50. A window the player hasn’t filled yet, or under 5 decided games, shows its n and no rate.`, `${word === 'over' ? 'Over' : 'Under'} each line · pick a row to study that stat`)}
+      ${hm.length ? `<div class="lt-slw"><table class="kit-table lt-hm"><caption class="sr-only">${esc(p.name)}: hit rate ${word} each line, by window</caption><colgroup><col class="lt-hm-k">${T().WINDOWS.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col">Stat</th>${T().WINDOWS.map(w => `<th scope="col" class="n">${w[1]}</th>`).join('')}</tr></thead>
+        <tbody>${hm.map(r => `<tr${r.k === k ? ' class="on"' : ''}><th scope="row"><button type="button" class="lt-hm-s" data-slstat="${esc(r.k)}"${r.k === k ? ' aria-current="true"' : ''}><b>${esc(statName(m, r.k))}</b><small>${word} ${fmt(r.line)}</small></button></th>${r.cells.map(c => rateCell(c, `${statName(m, r.k)} ${c.label}`)).join('')}</tr>`).join('')}</tbody></table></div>`
+        : `<p class="kit-meta">No line is posted for ${esc(p.name)} ${esc(night(m))}, so there is nothing to measure against.</p>`}</section>`;
+    // 2. line vs history
+    const d = T().distribution(gs, line);
+    out.history = `<section class="lt-tool" id="lt-history" tabindex="-1" aria-labelledby="lt-history-h">${secHead('Line vs history', 'history', `Where ${fmt(line)} sits among ${esc(p.name)}’s own ${esc(stat.toLowerCase())} this season (the last 20 games when the season is shorter). The percentile is the share of games below the line, a game on it counting half: at the 80th percentile, 8 in 10 games finished under it. The bars count games in each range.`)}
+      ${d.hidden ? `<p class="kit-meta">Only ${gamesWord(d.n)} on record: too few to place the line (5 needed).</p>` : `<div class="lt-histw"><div class="lt-pct"><b class="num">${Math.round(d.pct * 100)}<small>th</small></b><span>percentile of ${fmt(line)}</span><small>${d.below} under · ${d.at} on · ${d.above} over</small><small>n = ${d.n} games · median ${fmt(d.median)}</small><small>Range ${fmt(d.min)} to ${fmt(d.max)}</small></div>${histogram(d, side, stat)}</div>`}</section>`;
+    // 3. rest and travel
+    const rt = T().restTravel(gs, line, side);
+    out.rest = `<section class="lt-tool" id="lt-rest" tabindex="-1" aria-labelledby="lt-rest-h">${secHead('Rest and travel', 'rest', `From each game’s date and whether it was at home or away. A back-to-back is a game the day after the last one. A road trip counts away games in a row (no more than 6 days apart); “first game home” is the first home game after 2 or more on the road. Under 5 games a row shows its n but no rate.`, `${gamesWord(gs.length)} on record`)}
+      ${recTable(`${p.name}: rest and travel`, rt.map(r => recRow(r.label, r)).join(''), side, line)}</section>`;
+    // 4. teammate out
+    const mo = T().mateOut(m, p, k, line, side);
+    out.mates = `<section class="lt-tool" id="lt-mates" tabindex="-1" aria-labelledby="lt-mates-h">${secHead('Teammate out', 'mates', `For each teammate in today’s research pool, the games ${esc(p.name)} played that the teammate didn’t, counted only inside the teammate’s own stored game log (a game is “with” them when they played the same opponent the same day). Shown only with 5 or more games out.`)}
+      ${!mo.length ? `<p class="kit-meta">No teammate of ${esc(p.name)} is in today’s pool, so there is no game log to compare with.</p>`
+        : recTable(`${p.name} with a teammate out`, mo.map(r => r.hidden ? `<tr class="sp-r is-few"><th scope="row">${esc(r.name)} out</th><td class="n">${r.unmatched ? '–' : r.out.n}</td><td colspan="3"><span class="sp-few">${r.unmatched ? 'Their game log doesn’t line up with this player’s, so nothing is counted' : r.out.n ? 'Too few games without them' : 'Never missed a game on record'}</span></td></tr>`
+          : recRow(`${r.name} out`, r.out, `<small class="lt-rsub">With them: ${r.in.dec >= T().MIN_N ? `${pc(r.in.rate)}, ${r.in.hit}/${r.in.dec}` : `n${r.in.n}`}</small>`)).join(''), side, line)}</section>`;
+    // 5. opponent-adjusted
+    const vd = T().vsDefense(m, p, k, line, side), gl = T().groups(m.sport).find(g => g[0] === vd?.grp)?.[1]?.toLowerCase() || 'all positions';
+    out.defense = `<section class="lt-tool" id="lt-defense" tabindex="-1" aria-labelledby="lt-defense-h">${secHead('Against soft and tough defenses', 'defense', `Teams ranked by how much ${esc(stat.toLowerCase())} they allow to ${esc(gl)} above those players’ own averages (the Matchups page, from stored game logs). Soft is the ${vd ? (vd.of >= 20 ? 'bottom 10' : `bottom ${vd.cut} of ${vd.of}`) : 'bottom'} (they allow the most), tough the ${vd ? (vd.of >= 20 ? 'top 10' : `top ${vd.cut} of ${vd.of}`) : 'top'}. Each row is the player’s last 10 games against those teams.`, vd ? `${vd.of} teams ranked` : '')}
+      ${!vd ? `<p class="kit-meta">Too few teams have 5 or more games against ${esc(gl)} to rank them yet.</p>`
+        : recTable(`${p.name} against soft and tough defenses`, [recRow('Last 10, any opponent', vd.all), recRow(`Last 10 vs soft defenses`, vd.soft), recRow(`Last 10 vs tough defenses`, vd.tough)].join(''), side, line)}</section>`;
+    return out;
   }
 
   /* ---------- Splits: one player, one stat, every split ---------- */
   const SL = { who: '', stat: '', line: '', side: 'over', mate: '' };
   function splitsPage(el) {
-    const st = pool(() => splitsPage(el)), m = st.m;
+    const st = pool(), m = st.m;
     const ps = m ? m.players.slice().sort((a, b) => b.lines.filter(l => l.open).length - a.lines.filter(l => l.open).length || a.name.localeCompare(b.name)) : [];
     const p = m ? m.players.find(x => T().nm(x.name) === T().nm(SL.who)) || ps[0] : null;
     if (p) SL.who = p.name;
@@ -229,14 +321,13 @@
     const avg = gs.length ? gs.slice(0, 10).reduce((s, g) => s + g.v, 0) / Math.min(10, gs.length) : 0;
     const line = SL.line !== '' && isFinite(+SL.line) ? +SL.line : ol ? +ol.line : Math.max(.5, Math.floor(avg) + .5);
     const lineSrc = SL.line !== '' ? 'your line' : ol ? (m.slate ? `the line ${night(m)}` : 'tonight’s line') : 'no line posted: the nearest half point to the last 10 average';
-    const mates = p ? m.players.filter(x => x.team && x.team === p.team && x !== p) : [], mate = mates.find(x => x.name === SL.mate);
     const pick = (name, label, opts, val, cls = '') => sel(name, label, opts, val, cls).replace('data-tq', 'data-slq');
     const bar = !m || !p ? '' : `<section class="card lt-q lt-sq" aria-label="Choose a player and stat"><div class="lt-filt is-row lt-slq">
       <label class="lt-sel is-wide"><span class="lb">Player</span><select class="inp" data-slq="who">${ps.map(x => `<option value="${esc(x.name)}"${x === p ? ' selected' : ''}>${esc(x.name)}${x.team ? ` · ${esc(x.team)}` : ''}</option>`).join('')}</select></label>
       <label class="lt-sel"><span class="lb">Stat</span><select class="inp" data-slq="stat">${[...lined.filter(k => has.includes(k)), ...has.filter(k => !lined.includes(k))].map(k => `<option value="${esc(k)}"${k === SL.stat ? ' selected' : ''}>${esc(statName(m, k))}${lined.includes(k) ? '' : ' (no line)'}</option>`).join('')}</select></label>
       <label class="lt-num"><span class="lb">Line</span><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" name="splitline" autocomplete="off" data-slq="line" value="${esc(fmt(line))}" aria-describedby="ltSlSrc"></label>
       <div class="lt-seg" role="radiogroup" aria-label="Over or under"><span class="lb" aria-hidden="true">Side</span>${[['over', 'Over'], ['under', 'Under']].map(([v, t]) => `<button type="button" class="cx sm" role="radio" aria-checked="${SL.side === v}" data-sl="side" data-v="${v}">${t}</button>`).join('')}</div>
-      ${mates.length ? `<label class="lt-sel"><span class="lb">Teammate</span><select class="inp" data-slq="mate"><option value="">No teammate</option>${mates.map(x => `<option${x === mate ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div>
+</div>
       <p class="kit-meta" id="ltSlSrc">${SL.line !== '' ? `Your line. <button type="button" class="lk" data-lt="sl-line">Back to ${ol ? 'the posted line' : 'the default'}</button>` : `Line: ${esc(lineSrc)}.`}</p></section>`;
     let res = '';
     if (!m) res = waiting(st, 'the splits');
@@ -244,17 +335,21 @@
     else if (!gs.length) res = empty(`No ${statName(m, SL.stat).toLowerCase()} on record for ${p.name}`, 'Pick another stat.');
     else {
       const name = statName(m, SL.stat), word = SL.side === 'under' ? 'Under' : 'Over', l10 = T().record(gs.slice(0, 10), line, SL.side);
-      const o = { stat: name, line, side: SL.side, opp: p.opp, mate: mate ? { name: mate.name, games: mate.all } : null, mateNote: mates.length ? 'Choose a teammate above to compare the games they played with the games they missed.' : 'No teammate of this player has lines in the pool, so there is no log to compare with.' };
+      const o = { stat: name, line, side: SL.side, opp: p.opp, noMate: true };
       const w = Math.min(760, Math.max(320, (el.clientWidth || 900) - 40));
+      const tools = playerTools(m, p, SL.stat, line, SL.side, name);
       res = `<section class="card lt-sl" aria-labelledby="ltSlH">
         <div class="lt-slh">${face(p.photo, p.name)}<div><h2 id="ltSlH">${esc(p.name)}</h2><p class="kit-meta">${esc([p.team && p.opp ? `${p.team} vs ${p.opp} ${night(m)}` : p.team, p.pos, gamesWord(gs.length) + ' on record'].filter(Boolean).join(' · '))}</p></div>
           <span class="lt-prop"><small>${SL.line !== '' ? 'Your line' : ol ? lineLbl(m) : 'Line'}</small><b>${word} ${fmt(line)}</b><small>${esc(name)}</small></span>
           ${l10.dec >= T().MIN_N ? hitBig(l10, SL.side, line, ' Last 10 games.') : ''}
           <button type="button" class="bt ghost sm" data-ltopen="${esc(p.name + '|' + SL.stat)}" data-line="${line}" data-side="${SL.side}">Open player page</button></div>
-        <div class="lt-slg"><div class="lt-slt"><h3 class="lb">Every split</h3><div class="lt-slw">${window.flSplits.table(gs, o)}</div><p class="kit-meta">Rates hidden under 5 games. Every row shows how many games it rests on.</p></div>
-          <div class="lt-slc"><h3 class="lb">Last ${Math.min(20, gs.length)} games</h3>${K().chart({ games: gs, line, side: SL.side, stat: name, n: 20, w })}</div></div></section>`;
+        <nav class="lt-jump" aria-label="Jump to a tool">${[['heat', 'Hit-rate heatmap'], ['history', 'Line vs history'], ['splits', 'Splits'], ['rest', 'Rest and travel'], ['mates', 'Teammate out'], ['defense', 'Vs defenses']].map(([id, t]) => `<a class="cx sm" href="#lt-${id}" data-ltjump="${id}">${t}</a>`).join('')}</nav>
+        ${tools.heat}
+        <div class="lt-slg"><div class="lt-slt" id="lt-splits" tabindex="-1">${secHead('Every split', 'splits', `Each row counts ${esc(p.name)}’s games in that split against ${fmt(line)}: how many cleared it on the ${SL.side} side, out of the games that didn’t land on the line. Under 5 games a row shows its n but no rate.`)}<div class="lt-slw">${window.flSplits.table(gs, o)}</div></div>
+          <div class="lt-slc"><h3 class="lb">Last ${Math.min(20, gs.length)} games</h3>${K().chart({ games: gs, line, side: SL.side, stat: name, n: 20, w })}</div></div>
+        ${tools.history}${tools.rest}${tools.mates}${tools.defense}</section>`;
     }
-    el.innerHTML = frame('splits', `${bar}<section class="lt-res" aria-labelledby="${p ? 'ltSlH' : 'ltH'}" aria-busy="${!m && !st.err}">${res}</section>`, m);
+    el.innerHTML = frame('splits', `${bar}<section class="lt-res" aria-labelledby="${p ? 'ltSlH' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
   }
 
   /* ---------- addresses ---------- */
@@ -278,10 +373,12 @@
   const DRAW = { trends: trendsPage, streaks: streaksPage, matchups: matchupsPage, splits: splitsPage };
   function redraw(keepFocus) {
     if (!V.host?.isConnected) return;
-    const a = document.activeElement, sig = a && V.host.contains(a) ? [a.dataset.tq || a.dataset.skq || a.dataset.muq || a.dataset.slq || '', a.dataset.ltsport || '', a.dataset.sk ? a.dataset.sk + a.dataset.v : a.dataset.sl ? 'sl' + a.dataset.sl + a.dataset.v : '', a.dataset.mucell || '', a.dataset.ltexp || '', a.dataset.lt || ''] : null;
+    const a = document.activeElement, sig = a && V.host.contains(a) ? [a.dataset.tq || a.dataset.skq || a.dataset.muq || a.dataset.slq || '', a.dataset.ltsport || a.dataset.labsport || '', a.dataset.sk ? a.dataset.sk + a.dataset.v : a.dataset.sl ? 'sl' + a.dataset.sl + a.dataset.v : '', a.dataset.mucell || '', a.dataset.ltexp || '', a.dataset.lt || ''] : null;
     DRAW[V.page](V.host); address(qsOf(V.page)); mountSplits();
-    if (keepFocus !== false && sig) { const s = sig[0] ? `[data-tq="${sig[0]}"],[data-skq="${sig[0]}"],[data-muq="${sig[0]}"],[data-slq="${sig[0]}"]` : sig[1] ? `[data-ltsport="${sig[1]}"]` : sig[3] ? `[data-mucell="${CSS.escape(sig[3])}"]` : sig[4] ? `[data-ltexp="${CSS.escape(sig[4])}"]` : sig[5] ? `[data-lt="${sig[5]}"]` : '';
+    if (keepFocus !== false && sig) { const s = sig[0] ? `[data-tq="${sig[0]}"],[data-skq="${sig[0]}"],[data-muq="${sig[0]}"],[data-slq="${sig[0]}"]` : sig[1] ? `[data-ltsport="${sig[1]}"],[data-labsport="${sig[1]}"]` : sig[3] ? `[data-mucell="${CSS.escape(sig[3])}"]` : sig[4] ? `[data-ltexp="${CSS.escape(sig[4])}"]` : sig[5] ? `[data-lt="${sig[5]}"]` : '';
       const b = sig[2] ? [...V.host.querySelectorAll('[data-sk],[data-sl]')].find(x => (x.dataset.sl ? 'sl' + x.dataset.sl : x.dataset.sk) + x.dataset.v === sig[2]) : s ? V.host.querySelector(s) : null; b?.focus({ preventScroll: true }) }
+    // a sport chosen on Lab Core's shared picker: the page may be drawn more than once as the address settles, so the chip keeps focus through all of them
+    if (V.refocus && Date.now() - V.refocus.at < 2000 && (!document.activeElement || document.activeElement === document.body)) V.host.querySelector(`[data-labsport="${CSS.escape(V.refocus.k)}"]`)?.focus({ preventScroll: true });
   }
   function mountSplits() {
     const m = window.flPool.get(V.sport); if (!m || !window.flSplits) return;
@@ -292,12 +389,15 @@
   /* ---------- events (one set for the three pages) ---------- */
   function onClick(e) {
     const t = e.target;
-    const sp = t.closest('[data-ltsport]'); if (sp) { if (sp.dataset.ltsport === V.sport && !sp.closest('.kit-state')) return; V.sport = sp.dataset.ltsport; store.set('fl.ltSport', V.sport); V.t0 = 0; TR.open.clear(); MU.cell = ''; TR.shown = SK.shown = 30; redraw(); return say(`${SPORTS.find(s => s[0] === V.sport)[1]} selected`) }
+    const sp = t.closest('[data-ltsport]'); if (sp) { if (sp.dataset.ltsport === V.sport && !sp.closest('.kit-state')) return; setSport(sp.dataset.ltsport, 'user'); TR.open.clear(); MU.cell = ''; TR.shown = SK.shown = 30; redraw(); return say(`${SPN(V.sport)} selected`) }
     const st = t.closest('[data-ltstart]'); if (st) { const m = window.flPool.get(V.sport), s = T().starters(m)[+st.dataset.ltstart]; if (!s) return; TR.q = { ...Q0, ...s[1] }; TR.shown = 30; redraw(false); V.host.querySelector('#ltRc')?.scrollIntoView({ block: 'nearest' }); return say(`${s[0]}: ${V.host.querySelector('#ltRc')?.textContent || ''}`) }
     const op = t.closest('[data-ltopen]'); if (op) { const [name, k] = op.dataset.ltopen.split('|'), p = window.flPool.get(V.sport)?.players.find(x => x.name === name); return p && openProp(p, k, +op.dataset.line, op.dataset.side) }
     const ex = t.closest('[data-ltexp]'); if (ex) { const k = ex.dataset.ltexp; TR.open.has(k) ? TR.open.delete(k) : TR.open.add(k); return redraw() }
     const sk = t.closest('[data-sk]'); if (sk) { SK[sk.dataset.sk] = sk.dataset.sk === 'min' ? +sk.dataset.v : sk.dataset.v; SK.shown = 30; redraw(); return say(V.host.querySelector('#ltRc')?.textContent || '') }
     const sl = t.closest('[data-sl]'); if (sl) { SL[sl.dataset.sl] = sl.dataset.v; return redraw() }
+    const wy = t.closest('[data-ltwhy]'); if (wy) { const pn = document.getElementById(wy.dataset.ltwhy), open = wy.getAttribute('aria-expanded') !== 'true'; wy.setAttribute('aria-expanded', open); if (pn) pn.hidden = !open; return }
+    const hs = t.closest('[data-slstat]'); if (hs) { SL.stat = hs.dataset.slstat; SL.line = ''; redraw(false); V.host.querySelector(`[data-slstat="${CSS.escape(SL.stat)}"]`)?.focus({ preventScroll: true }); return say(`${statName(window.flPool.get(V.sport), SL.stat)} selected`) }
+    const jp = t.closest('[data-ltjump]'); if (jp) { e.preventDefault(); const s = document.getElementById('lt-' + jp.dataset.ltjump); s?.scrollIntoView({ block: 'start', behavior: K().reduced() ? 'auto' : 'smooth' }); s?.focus({ preventScroll: true }); return }
     const mc = t.closest('[data-mucell]'); if (mc) { MU.cell = MU.cell === mc.dataset.mucell ? '' : mc.dataset.mucell; redraw(false); if (MU.cell) { const d = document.getElementById('ltDet'); d?.focus({ preventScroll: true }); d?.scrollIntoView({ block: 'nearest', behavior: K().reduced() ? 'auto' : 'smooth' }) } return }
     const a = t.closest('[data-lt]')?.dataset.lt; if (!a) return;
     if (a === 'retry') { V.err = null; V.t0 = 0; window.flPool.load(V.sport, { force: true }).catch(() => {}); return redraw() }
@@ -335,12 +435,13 @@
   }
   function render(page) {
     return (el, qs, api) => {
-      V.page = page; V.api = api || null; readQs(page, qs);
+      const again = V.host === el;   // the same page drawn again (its address changed): keep focus on the control the reader is on
+      V.page = page; V.api = api || null; V.explicit = /(^|&)sport=/.test(String(qs || '')); V.tried = null; readQs(page, qs); chooseSport();
       if (V.host !== el) { V.host = el; el.classList.add('lt-page'); el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', onKey)
         el.addEventListener('pointerover', e => { const c = e.target.closest?.('[data-lttip]'); if (c) showTip(c) }); el.addEventListener('pointerout', e => { const c = e.target.closest?.('[data-lttip]'); if (c && !c.contains(e.relatedTarget)) hideTip() });
         el.addEventListener('focusin', e => { const c = e.target.closest?.('[data-lttip]'); if (c && c.matches(':focus-visible')) showTip(c); else hideTip() }); el.addEventListener('focusout', hideTip) }
-      redraw(false);
-      setTimeout(() => el.querySelector('#ltH')?.focus({ preventScroll: true }), 60);
+      redraw(again ? undefined : false);
+      setTimeout(() => { const a = document.activeElement; if (!a || a === document.body || !el.contains(a)) el.querySelector('#ltH')?.focus({ preventScroll: true }) }, 60);   // never pull focus off a control the reader is on
     };
   }
   // the heat table's tooltip: one floating box, so the table's scroller never clips it (the cell's own label carries the same words)
@@ -353,6 +454,8 @@
   }
   function hideTip() { const tip = document.getElementById('ltTip'); if (tip) tip.hidden = true }
   addEventListener('scroll', hideTip, { passive: true, capture: true });
+  document.addEventListener('fl:labsport', e => { const s = e.detail?.sport; if (e.detail?.from === 'labtrends' || !s || !SPORT_OK.has(s) || !V.host?.isConnected || V.host.closest('[hidden]')) return; V.sport = s; V.explicit = true; V.auto = null; V.t0 = 0; TR.open.clear(); MU.cell = ''; TR.shown = SK.shown = 30; V.refocus = { k: s, at: Date.now() }; redraw(false); V.host.querySelector(`[data-labsport="${CSS.escape(s)}"]`)?.focus({ preventScroll: true }) });
+  document.addEventListener('fl:markets', () => { if (V.host?.isConnected && !V.host.closest('[hidden]') && !V.explicit && chooseSport()) redraw(false) });
   document.addEventListener('fl:pool', e => { if (V.host?.isConnected && e.detail?.sport === V.sport && !V.host.closest('[hidden]')) redraw() });
 
   /* ---------- live counts for the Lab hub's tiles ---------- */
@@ -390,6 +493,34 @@
     window.flLabSub.sync = () => { const m = /^#\/lab\/(.+)$/.exec(location.hash); if (m && window.flPages?.current?.() === 'lab') sync({ name: 'lab', arg: decodeURIComponent(m[1]) }) };
   }
   for (const [k, d] of Object.entries(DEFS)) window.flLabSub.add(k, d);
+  // registered after the Lab already opened one of these addresses (the scripts arrived late): open it again so the page shows
+  setTimeout(() => { const m = /^#\/lab\/([a-z]+)(?:\?(.*))?$/.exec(location.hash); if (!m || !DEFS[m[1]] || window.flLabSub.standIn || window.flLabSub.current?.() === m[1] || window.flPages?.current?.() !== 'lab') return;
+    try { window.flPages.show('lab', m[1] + (m[2] ? '?' + m[2] : ''), { fromHash: true }) } catch (e) { window.flLog?.('labtrends', e) } }, 0);
   if (window.flLabSub.sync) { window.flLabSub.sync(); document.addEventListener('DOMContentLoaded', () => setTimeout(window.flLabSub.sync, 0)) }
-  window.flLabTrends = { DEFS, bars, state: { V, TR, SK, MU } };
+  /* ---------- trend of the day, for the Lab hub (docs/lab-trends.md "Trend of the day") ----------
+     flLabTrends.ofTheDay(sport, { n = 3 }) -> Promise<[card]>   the cards as data (flTrend.ofTheDay over the pool)
+     flLabTrends.renderToday(el, { sport, n = 3, title })        draws them into el, with the skeleton (8 s at most), slow
+                                                                 and failed states and Try again; returns a Promise */
+  const ofTheDay = (sport, o = {}) => window.flPool.load(sport).then(m => T().ofTheDay(m, o));
+  const KIND = { trend: 'Trend', streak: 'Streak', matchup: 'Matchup', history: 'Line vs history' };
+  function todayCard(c) {
+    const when = c.slate ? `Slate of ${new Date(c.slate + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' })}` : c.opp ? `${c.team ? c.team + ' vs ' : 'vs '}${c.opp}` : c.team;
+    return `<li><a class="card lt-tod-c" href="${esc(c.href)}">
+      <span class="lt-tod-k">${esc(KIND[c.kind] || c.kind)}</span>
+      <span class="lt-tod-p">${face(c.photo, c.name)}<span><b>${esc(c.name)}</b><small>${esc([when, c.pos].filter(Boolean).join(' · '))}</small></span></span>
+      <span class="lt-tod-t">${esc(c.title)}</span>
+      <span class="lt-tod-f">${bars(c.values.slice().reverse().map(v => ({ v })), c.line, c.side, { n: 10, w: 110 })}<small>${esc(c.sub)} · n = ${c.n}</small></span></a></li>`;
+  }
+  function renderToday(el, o = {}) {
+    if (!el) return Promise.resolve([]);
+    const sport = o.sport || V.sport, n = o.n || 3, head = o.title === false ? '' : `<h2 class="lt-tod-h">${esc(o.title || 'Trend of the day')}</h2>`;
+    el.classList.add('lt-tod');
+    el.innerHTML = `${head}<div aria-busy="true"><p class="sr-only" role="status">Finding today’s trends…</p><div class="lt-tod-g lt-tod-sk">${K().skel('bar', n)}</div></div>`;
+    const slow = setTimeout(() => { if (el.querySelector('[aria-busy="true"]')) el.innerHTML = head + K().state({ kind: 'slow', inline: true, title: 'This is taking longer than usual', body: 'Today’s lines and game logs are still being read.', action: { label: 'Try again', attrs: 'data-lttod="retry"' } }) }, 8000);
+    if (!el.dataset.lttod) { el.dataset.lttod = '1'; el.addEventListener('click', e => { if (e.target.closest('[data-lttod="retry"]')) { window.flPool.load(sport, { force: true }).catch(() => {}); renderToday(el, o) } }) }
+    return ofTheDay(sport, { n }).then(cards => { clearTimeout(slow);
+      el.innerHTML = head + (cards.length ? `<ol class="lt-tod-g">${cards.map(todayCard).join('')}</ol>` : K().state({ kind: 'empty', inline: true, title: 'No standout trend right now', body: 'Cards appear when a line has a clear run behind it: 8 of the last 10, a 5-game streak, a soft matchup or a line far from the player’s usual numbers.' }));
+      return cards }, e => { clearTimeout(slow); el.innerHTML = head + K().state({ kind: 'error', inline: true, title: 'Today’s trends didn’t load', body: e.message || 'The research pool did not load.', action: { label: 'Try again', attrs: 'data-lttod="retry"' } }); return [] });
+  }
+  window.flLabTrends = { DEFS, bars, ofTheDay, renderToday, state: { V, TR, SK, MU, SL } };
 })();

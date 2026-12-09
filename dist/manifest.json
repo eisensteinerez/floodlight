@@ -1,7 +1,7 @@
 {
- "build": "7eac9cb3e0",
+ "build": "73eea14bc9",
  "sources": {
-  "index.html": "6a12211d64de2e51",
+  "index.html": "0b7a1ce6d7f6ff8b",
   "sw.js": "5fc71574bdbaf41c",
   "tools/build.mjs": "10fdab06f226f398",
   "core.js": "63810592c42ab29e",
@@ -66,8 +66,8 @@
   "edge.js": "044b5a02f6e0f4fe",
   "markets.js": "44b93c284eff9888",
   "marketfeed.js": "4f32e0e0ea16f5df",
-  "trendcore.js": "be438ca15e8a9ab0",
-  "splits.js": "8918e4e5a89a649e",
+  "trendcore.js": "79b0d753bfb939b6",
+  "splits.js": "2bc4e0d7c28561b5",
   "pages.js": "728de3397a245912",
   "pricing.js": "0ce9a2e63c35ed06",
   "account.js": "b0f658c03d3ae28a",
@@ -89,7 +89,7 @@
   "labhub.js": "75b7736c0eee98fb",
   "labboard.js": "b4a17e6153c491cc",
   "labdesk.js": "50e93d9fb9369d35",
-  "labtrends.js": "fd9df0d4c23a318d",
+  "labtrends.js": "c4290e1a43b64d32",
   "injuries.js": "c80f0eb291145d52",
   "evidence.js": "bd9b720910ad1853",
   "predictions.js": "8dc283bfe428b7fa",
@@ -118,8 +118,8 @@
   "arena.css": "5eef23987e1462ee",
   "tokens.css": "bebacbc4b23b7a71",
   "heat.css": "1fc652ef3d1aad1a",
-  "themes.css": "f29c5e9fa7da38a3",
-  "pages.css": "257ec617c32707f3",
+  "themes.css": "c718de9052017a5d",
+  "pages.css": "88108df94b1f914c",
   "base.css": "681aa95956ef3dd9"
  },
  "files": [
@@ -149,12 +149,12 @@
   "research.5a4f9da34c.js.map",
   "look.2c9d55b25d.js",
   "look.2c9d55b25d.js.map",
-  "lab.0688467d8a.js",
-  "lab.0688467d8a.js.map",
+  "lab.d8a01350cc.js",
+  "lab.d8a01350cc.js.map",
   "pages.52be77d4e1.js",
   "pages.52be77d4e1.js.map",
-  "labpage.366c03d388.js",
-  "labpage.366c03d388.js.map",
+  "labpage.8bfd0b5e8a.js",
+  "labpage.8bfd0b5e8a.js.map",
   "picks.1df8e7f8da.js",
   "picks.1df8e7f8da.js.map",
   "transfers.4be51bbf60.js",
@@ -163,10 +163,10 @@
   "members.d3bb1f18d2.js.map",
   "public.7da0e58741.js",
   "public.7da0e58741.js.map",
-  "base.40feee3cde.css",
-  "base.40feee3cde.css.map",
-  "skin.32de62cd69.css",
-  "skin.32de62cd69.css.map"
+  "base.601906455e.css",
+  "base.601906455e.css.map",
+  "skin.b717c65598.css",
+  "skin.b717c65598.css.map"
  ],
  "brotli": [
   "boot.6895f5f2b6.js.br",
@@ -182,15 +182,15 @@
   "fight.42c7d5ad13.js.br",
   "research.5a4f9da34c.js.br",
   "look.2c9d55b25d.js.br",
-  "lab.0688467d8a.js.br",
+  "lab.d8a01350cc.js.br",
   "pages.52be77d4e1.js.br",
-  "labpage.366c03d388.js.br",
+  "labpage.8bfd0b5e8a.js.br",
   "picks.1df8e7f8da.js.br",
   "transfers.4be51bbf60.js.br",
   "members.d3bb1f18d2.js.br",
   "public.7da0e58741.js.br",
-  "base.40feee3cde.css.br",
-  "skin.32de62cd69.css.br"
+  "base.601906455e.css.br",
+  "skin.b717c65598.css.br"
  ],
  "sw": "sw.js",
  "pages": [
@@ -211,26 +211,26 @@
   "fight": "fight.42c7d5ad13.js",
   "research": "research.5a4f9da34c.js",
   "look": "look.2c9d55b25d.js",
-  "lab": "lab.0688467d8a.js",
+  "lab": "lab.d8a01350cc.js",
   "pages": "pages.52be77d4e1.js",
-  "labpage": "labpage.366c03d388.js",
+  "labpage": "labpage.8bfd0b5e8a.js",
   "picks": "picks.1df8e7f8da.js",
   "transfers": "transfers.4be51bbf60.js",
   "members": "members.d3bb1f18d2.js",
   "public": "public.7da0e58741.js"
  },
  "css": {
-  "base": "base.40feee3cde.css",
-  "skin": "skin.32de62cd69.css"
+  "base": "base.601906455e.css",
+  "skin": "skin.b717c65598.css"
  },
  "landing": [
   "boot.6895f5f2b6.js",
   "public.7da0e58741.js",
-  "base.40feee3cde.css",
-  "skin.32de62cd69.css"
+  "base.601906455e.css",
+  "skin.b717c65598.css"
  ],
  "lazy": [
-  "labpage.366c03d388.js"
+  "labpage.8bfd0b5e8a.js"
  ],
  "sizes": {
   "landing": {
@@ -240,27 +240,27 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 2835241,
-   "jsGz": 968226,
-   "jsBr": 821978,
+   "jsRaw": 2858595,
+   "jsGz": 976556,
+   "jsBr": 828771,
    "files": 19
   },
   "appFirst": {
-   "jsRaw": 2484405,
-   "jsGz": 849821,
-   "jsBr": 724314,
+   "jsRaw": 2491557,
+   "jsGz": 852544,
+   "jsBr": 726763,
    "files": 18
   },
   "lazy": {
-   "jsRaw": 350836,
-   "jsGz": 118405,
-   "jsBr": 97664,
+   "jsRaw": 367038,
+   "jsGz": 124012,
+   "jsBr": 102008,
    "files": 1
   },
   "css": {
-   "raw": 923345,
-   "gz": 165799,
-   "br": 133410,
+   "raw": 931610,
+   "gz": 167271,
+   "br": 134403,
    "files": 2
   }
  },

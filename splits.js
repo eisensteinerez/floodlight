@@ -1,11 +1,13 @@
 /* Floodlight · the Lab's research pool in the browser, and two shared pieces built on it.
-     flPool.load(sport)            -> Promise<model>   /api/lab/pool once per sport, kept 10 minutes (trendcore.js parse)
+     flPool.load(sport)            -> Promise<model>   /api/lab/pool once per sport, kept 10 minutes (trendcore.js parse);
+                                    the last answer is kept on the device 6 hours and drawn at once (model.cached)
      flPool.get(sport)             -> the model if loaded, else null
      flMatchups.load(sport)        -> Promise<void>    the pool, then defense vs position is ready for rank()
      flMatchups.rank(sport, stat, opp, pos?) -> { rank, of, n, diff, avg, grp } or null (pos null: all positions;
                                     null when the cell has fewer than 5 games or the pool isn't loaded)
      flSplits.html(games, o)       -> the tabbed splits module's markup (o: { line, side, stat, opp, mate, tab, id })
-     flSplits.table(games, o)      -> every split in one compact table (a heading row per group), for a page with room
+     flSplits.table(games, o)      -> every split in one compact table (a heading row per group), for a page with room;
+                                    o.noMate leaves out the teammate group (a page with its own teammate tool)
      flSplits.mount(el, o)         -> draws it into el and wires the tabs. o: { sport, name, stat, line, side, opp,
                                     games? } With no games given it uses the pool (no Lab search is spent); a teammate
                                     picker lists the player's teammates in the pool.
@@ -17,19 +19,32 @@
   const pc = r => r == null ? '–' : Math.round(r * 100) + '%';
   const sgn = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v));
 
-  /* ---------- the pool ---------- */
-  const P = new Map(), KEEP = 10 * 6e4;
+  /* ---------- the pool ----------
+     Kept 10 minutes in memory. The last answer per sport is also kept on this device (localStorage, 6 hours), so a
+     page can draw at once while today's read is on its way: that model says cached: true, and every line whose game
+     has started since is marked closed (a cached line is never shown as open after its start). */
+  const P = new Map(), KEEP = 10 * 6e4, DISK = 6 * 36e5, dkey = sport => 'fl.labPool.' + sport;
+  function fromDisk(sport) {
+    try { const raw = localStorage.getItem(dkey(sport)); if (!raw) return null; const d = JSON.parse(raw); if (!d?.pool || Date.now() - d.saved > DISK) return null;
+      const now = Date.now(), m = T().parse(d.pool); m.cached = true; m.savedAt = d.saved;
+      for (const p of m.players) for (const l of p.lines) if (l.open && l.start && l.start <= now) { l.open = false; l.why = 'Started since this was saved' }
+      return m } catch { return null }
+  }
+  function toDisk(sport, pool) { try { const s = JSON.stringify({ saved: Date.now(), pool }); if (s.length < 2.5e6) localStorage.setItem(dkey(sport), s) } catch { /* storage full or blocked: the page still works */ } }
   function load(sport, o = {}) {
     const have = P.get(sport);
-    if (have && !o.force && (have.pending || Date.now() - have.at < KEEP)) return have.pending || Promise.resolve(have.model);
+    if (have && !o.force && (have.pending || (!have.model?.cached && Date.now() - have.at < KEEP))) return have.pending || Promise.resolve(have.model);
+    const disk = !have?.model && !o.force ? fromDisk(sport) : null;
     const pending = flCore.fetchJSON(`/api/lab/pool?sport=${encodeURIComponent(sport)}`, { timeout: 45000, message: (s, d) => d?.error || (s === 403 ? 'Your account doesn’t include the Lab.' : 'The research pool did not load.') })
-      .then(d => { const model = T().parse(d); P.set(sport, { at: Date.now(), model }); document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport } })); return model })
-      .catch(e => { if (P.get(sport)?.pending === pending) P.delete(sport); throw e });
-    P.set(sport, { at: Date.now(), model: have?.model || null, pending });
+      .then(d => { const model = T().parse(d); P.set(sport, { at: Date.now(), model }); toDisk(sport, d); document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport } })); return model })
+      .catch(e => { const cur = P.get(sport); if (cur?.pending === pending) { if (cur.model) P.set(sport, { at: cur.at, model: cur.model, failed: e.message }); else P.delete(sport) } throw e });
+    P.set(sport, { at: Date.now(), model: have?.model || disk || null, pending });
+    if (disk) setTimeout(() => document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport, cached: true } })), 0);
     return pending;
   }
   const get = sport => P.get(sport)?.model || null;
-  window.flPool = { load, get };
+  const status = sport => { const h = P.get(sport); return h ? { pending: !!h.pending, failed: h.failed || '', cached: !!h.model?.cached } : null };
+  window.flPool = { load, get, status };
 
   /* ---------- matchups for other pages ---------- */
   const DV = new Map();
@@ -108,7 +123,7 @@
     const group = t => `<tbody class="sp-g"><tr class="sp-gh"><th scope="colgroup" colspan="5">${esc(t.label)}</th></tr>${t.rows.length ? t.rows.map(r => rowHtml(r, o)).join('') : `<tr class="sp-r is-few"><td colspan="5"><span class="sp-few">${esc(t.none || 'Nothing to show.')}</span></td></tr>`}</tbody>`;
     return `<table class="kit-table sp-t sp-all"><caption class="sr-only">${esc(o.stat || 'Stat')} against ${fmt(o.line)}, every split</caption>
       <thead><tr><th scope="col">Split</th><th scope="col" class="n" title="Games in this split">Games</th><th scope="col" title="${word} ${fmt(o.line)}: games that cleared it, out of the games that didn’t land on the line">${word} ${fmt(o.line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n" title="Average against the line, in the ${word.toLowerCase()}’s favour">vs line</th></tr></thead>
-      ${tabs.map(group).join('')}</table>`;
+      ${tabs.filter(t => !(o.noMate && t.tab === 'mate')).map(group).join('')}</table>`;
   }
   window.flSplits = { html, table: allTable, mount };
 })();

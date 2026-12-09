@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="7eac9cb3e0">
+<html lang="en" data-build="73eea14bc9">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -66,15 +66,15 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/dist/base.40feee3cde.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.32de62cd69.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.40feee3cde.css"><link rel="stylesheet" href="/dist/skin.32de62cd69.css"></noscript>
+<link rel="stylesheet" href="/dist/base.601906455e.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.b717c65598.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.601906455e.css"><link rel="stylesheet" href="/dist/skin.b717c65598.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script>window.FL_LAZY={"labpage":"/dist/labpage.366c03d388.js"}</script>
+<script>window.FL_LAZY={"labpage":"/dist/labpage.8bfd0b5e8a.js"}</script>
 <script defer src="/dist/boot.6895f5f2b6.js"></script>
 <script defer src="/dist/core.e02c1424f4.js"></script>
 <script defer src="/dist/model.ac73347f45.js"></script>
@@ -88,7 +88,7 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 <script defer src="/dist/fight.42c7d5ad13.js"></script>
 <script defer src="/dist/research.5a4f9da34c.js"></script>
 <script defer src="/dist/look.2c9d55b25d.js"></script>
-<script defer src="/dist/lab.0688467d8a.js"></script>
+<script defer src="/dist/lab.d8a01350cc.js"></script>
 <script defer src="/dist/pages.52be77d4e1.js"></script>
 <script defer src="/dist/picks.1df8e7f8da.js"></script>
 <script defer src="/dist/transfers.4be51bbf60.js"></script>
@@ -151,7 +151,15 @@ document.addEventListener('error', ev => {
     </div>
   </aside>
 </main>
-<footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span><nav class="fl-foot-links" aria-label="Plans and policies"><a href="#/pricing" data-page="pricing">Plans</a><a href="#/legal/terms" data-page="legal" data-arg="terms">Terms</a><a href="#/legal/privacy" data-page="legal" data-arg="privacy">Privacy</a><a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refunds</a><a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Disclaimer</a><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a><a href="#/legal" data-page="legal">All policies</a></nav></footer>
+<footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span>
+<div class="fl-foot-in">
+  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span></div>
+  <nav class="fl-foot-links" aria-label="Site and policies">
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Research</h2><ul><li><a href="#/predictions" data-page="predictions">Predictions</a></li><li><a href="#/lab" data-page="lab">Lab</a></li><li><a href="#/history" data-page="history">Pick history</a></li></ul></div>
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Account</h2><ul><li><a href="#/pricing" data-page="pricing">Plans</a></li><li><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a></li></ul></div>
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Policies</h2><ul><li><a href="#/legal/terms" data-page="legal" data-arg="terms">Terms</a></li><li><a href="#/legal/privacy" data-page="legal" data-arg="privacy">Privacy</a></li><li><a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refunds</a></li><li><a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Disclaimer</a></li><li><a href="#/legal" data-page="legal">All policies</a></li></ul></div>
+  </nav>
+</div></footer>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <div class="drawer-scrim" id="profileScrim" hidden></div>
 <aside class="drawer" id="profile" role="dialog" aria-modal="true" aria-labelledby="profileTitle" tabindex="-1" hidden></aside>
