@@ -95,8 +95,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await p.getAttribute('th[data-col="streak"]', 'aria-sort'), 'ascending');
     assert.match(await hashQ(p), /sort=streak&dir=asc|dir=asc.*sort=streak|sort=streak.*dir=asc/);
     // scrolling the table draws the rows further down
-    await p.$eval('#pbTw', e => { e.scrollTop = e.scrollHeight }); await p.waitForTimeout(200);
-    assert.ok(await p.$(`#pbr-${total - 1}`), 'the last row is drawn after scrolling');
+    await p.$eval('#pbTw', e => { e.scrollTop = e.scrollHeight });
+    assert.ok(await p.waitForSelector(`#pbr-${total - 1}`, { state: 'attached', timeout: 3000 }).catch(() => null), 'the last row is drawn after scrolling');
     for (const k of ['player', 'prop', 'line', 'edge', 'l5', 'l10', 'l20', 'season', 'h2h', 'avg', 'rank', 'lean', 'best']) { await p.click(`[data-pbsort="${k}"]`); await p.waitForTimeout(40) }
     assert.deepStrictEqual(p.errors, []);
   });
