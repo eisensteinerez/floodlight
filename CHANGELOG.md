@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.133 · 9 December 2026
+
+Pages wait less for their data: fight nights and tennis rankings answer at once from what was read, the Lab board is worked out once for everyone instead of for each request, and your parlays and invites no longer queue. A new check stops CSS font sizes under 11 px.
+
+Pull requests: [#239](https://github.com/eisensteinerez/floodlight/pull/239)
+
 ## v1.132 · 9 December 2026
 
 Home top plays: all five cards share one layout and a 140 px chart; a chart too narrow for its 12 px numbers shows fewer games; the line pill has a 10 px gutter; a game of 0 is a red stub when it misses.
