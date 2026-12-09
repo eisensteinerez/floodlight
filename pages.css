@@ -5544,3 +5544,5 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 .lh-spark{align-self:stretch}
 .lh-spark svg{display:block;width:100%;height:auto;max-height:64px}
 @media (min-width:1300px){.lh-hot{grid-template-columns:repeat(5,minmax(0,1fr))}.lh-pct{font-size:var(--k-fs-3xl,36px)}}
+/* phones: three example searches are enough to show what the box takes */
+@media (max-width:640px){.lab-try .cx:nth-of-type(n+4){display:none}}
