@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.62 · 9 December 2026
+
+Search puts a team first when you type its nickname whole ("Lakers"), on every page. Switching to Soccer with its chip now
+loads the Israeli league straight away.
+
+Pull requests: [#167](https://github.com/eisensteinerez/floodlight/pull/167)
+
 ## v1.61 · 9 December 2026
 
 Every prediction card now shows one set of numbers: Floodlight's chance (the one we publish and grade) against the market and the gap between them. The team model on its own sits on a quieter line below it as one ingredient of that chance. The Vikings at Patriots card showed "65%" over "Model 49%": both were real, but they read as a contradiction.
