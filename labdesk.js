@@ -342,7 +342,7 @@
   }
   function loadWatch(force) {
     const list = A().watch.list(), sports = [...new Set(list.map(w => w.sport).filter(Boolean))];
-    if (!sports.length) { if (MK()?.list) MK().list({}).then(() => drawWatch()).catch(e => flCore.flLog('labdesk', e)); sports.push('nba') }
+    if (!sports.length || savedViews().length) { if (MK()?.list) MK().list({}).then(() => drawWatch()).catch(e => flCore.flLog('labdesk', e)); if (!sports.length) sports.push('nba') }
     sports.forEach(s => window.flInjuries?.load?.(s));
     marketsFor(sports).then(mk => { Wv.mk = mk; Wv.at = Date.now(); Wv.err = ''; drawWatch(); snapshot() }, e => { Wv.err = e.message || 'The lines did not load.'; drawWatch() });
     if (force) MK()?.list?.({ sports, force: true });
@@ -407,7 +407,7 @@
         <button type="button" class="lk ld-wclear" data-ldw="clear">${ic('trash', 16)}Remove all ${list.length}</button></div>`;
       body = sum + tools + `<ul class="ld-wl" aria-label="Your watchlist">${rows.map(watchRow).join('')}</ul>`;
     }
-    el.querySelector('.ld-body').innerHTML = add + body;
+    el.querySelector('.ld-body').innerHTML = add + myViews() + body;
     if (fid && el.querySelector('#' + CSS.escape(fid))) el.querySelector('#' + CSS.escape(fid)).focus({ preventScroll: true });
   }
   /* the line now against the line when it was starred (labacts.js keeps both); easier means the move helps the side shown */
@@ -439,6 +439,25 @@
         <span class="ld-wa"><button type="button" class="lk" data-ldw="open" data-key="${esc(w.key)}">Player page</button><button type="button" class="ib ld-x" data-ldw="remove" data-key="${esc(w.key)}" aria-label="Stop watching ${esc(w.name)}${w.kind === 'prop' ? ', ' + esc(w.label || '') : ''}">${ic('x', 16)}</button></span></div>
       ${ch.length ? `<ul class="ld-ch" aria-label="Changed since your last visit">${ch.map(c => `<li class="ld-ch-${c.kind}">${ic(c.kind === 'move' ? (c.up ? 'up' : 'down') : c.kind === 'new' ? 'plus' : c.kind === 'gone' ? 'minus' : 'help', 14)}${esc(c.text)}</li>`).join('')}</ul>` : ''}
       ${lines}</li>`;
+  }
+  /* My views: the filter sets saved on the Prop Board (labboard.js keeps them in fl.pbViews; this page only reads
+     them). Each says what it filters in words and how many lines match tonight, and opens the board with one tap. */
+  const BC = () => window.flBoardCore;
+  const savedViews = () => { try { const v = JSON.parse(localStorage.getItem('fl.pbViews') || '[]'); return Array.isArray(v) ? v.filter(x => x && x.name && typeof x.qs === 'string') : [] } catch (e) { return [] } };
+  function viewWords(f, rows) {
+    const D = BC()?.DEFAULTS || {}, stat = f.stat && f.stat !== 'all' ? (rows.find(r => r.k === f.stat)?.label || f.stat) : '';
+    return [f.sport && f.sport !== 'all' ? SPORT[f.sport] || f.sport.toUpperCase() : 'All sports', stat || 'every stat',
+      f.side === 'over' ? 'overs' : f.side === 'under' ? 'unders' : '', +f.min ? `L10 ${f.min}%+` : '', +f.games ? `${f.games}+ games` : '',
+      +f.streak ? `${f.streak}+ in a row` : '', f.conf && f.conf !== (D.conf || 'all') ? `${f.conf} confidence` : '', f.q ? `“${f.q}”` : ''].filter(Boolean);
+  }
+  function myViews() {
+    const vs = savedViews(), B = BC();
+    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">My views</h2><p class="lb">No saved views yet. On the Prop Board, set the filters you check every night and choose Save view. It is listed here to reopen in one tap.</p></section>`;
+    const ms = SPORTS.flatMap(([k]) => openNow(k)), have = ms.length > 0, rows = B && have ? B.rows(ms) : [];
+    return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">My views</h2><span class="lb">Saved on the Prop Board · rename or delete them there</span></div>
+      <ul class="ld-vl">${vs.map(v => { const f = B ? B.decode(v.qs) : {}, n = B && have ? B.filter(rows, f).length : null;
+        return `<li><a class="card ld-v" href="#/lab/explorer${v.qs ? '?' + esc(v.qs) : ''}"><b>${esc(v.name)}</b><small>${esc(viewWords(f, rows).join(' · '))}</small>
+          <span class="ld-v-n">${n == null ? '<span class="lb" role="status">Counting tonight’s lines…</span>' : `<b class="num">${n}</b> ${n === 1 ? 'line matches' : 'lines match'} tonight`}${ic('right', 16)}</span></a></li>` }).join('')}</ul></section>`;
   }
   function emptyWatch() {
     const hot = (MK()?.hot?.(5) || []);
@@ -584,7 +603,7 @@
       return `<section class="card ld-jg ld-ind"><h3>All ${legs.length} legs together</h3><p class="lb">No past game had all ${legs.length} legs playing, so there is no all-legs record to count. ${multi.length ? 'The legs that do share games are counted above; the rest have only their own record.' : 'No two legs share a game (different teams, different games). Each leg’s own record is on the left.'}</p></section>`;
     };
     el.querySelector('.ld-body').innerHTML = `<div class="ld-slip">
-      <section class="card ld-legs" aria-labelledby="ldLegsH"><div class="ld-sec-h"><h2 id="ldLegsH">${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}</h2><span class="ld-ctl-x"><button type="button" class="lk" data-lds="copy">${ic('share', 16)}Copy as text</button><button type="button" class="lk" data-lds="clear">${ic('trash', 16)}Clear slip</button></span></div>
+      <section class="card ld-legs" aria-labelledby="ldLegsH"><div class="ld-sec-h"><h2 id="ldLegsH">${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}</h2><span class="ld-ctl-x"><button type="button" class="lk" data-lds="image">${ic('save', 16)}Save as image</button><button type="button" class="lk" data-lds="copy">${ic('share', 16)}Copy as text</button><button type="button" class="lk" data-lds="clear">${ic('trash', 16)}Clear slip</button></span></div>
         <ol class="ld-legl">${legs.map(legRow).join('')}</ol>
         <p class="ld-foot lb">Hit rates are counted against the line you added, on the side you chose. Pushes are left out.</p></section>
       <div class="ld-joint" aria-label="How the legs have done together">
@@ -592,6 +611,75 @@
         ${links()}${multi.map(groupCard).join('')}${allLegs()}
       </div></div>`;
     if (fid) el.querySelector(`[data-fk="${CSS.escape(fid)}"]`)?.focus({ preventScroll: true });
+  }
+  /* the slip as an image card to share: Stadium Gold colours read from the page's own tokens, each leg with its side and
+     line, L10 and season hit rates with their games, and the shared-games record where legs have one. Never odds, prices
+     or payouts. Shared with the system share sheet where the browser can, else saved as a PNG. */
+  const cssVar = (k, d) => (getComputedStyle(document.documentElement).getPropertyValue(k) || '').trim() || d;
+  function slipRows(legs, gs) {
+    const rate = w => w && w.dec ? { pc: pc(w.rate), frac: `${w.hit}/${w.dec}`, low: w.dec < MIN_N, r: w.rate } : null;
+    const rows = legs.map((l, i) => ({ i: i + 1, name: l.name, what: `${l.yes ? (l.side === 'under' ? 'No' : 'Yes') : l.side === 'under' ? 'Under' : 'Over'} ${fmt(l.line)} ${String(l.label || '').toLowerCase()}`.trim(),
+      ctx: [l.team, l.opp ? `v ${l.opp}` : ''].filter(Boolean).join(' '), l10: rate(l.ws[1]), season: rate(l.ws[4]) }));
+    const shared = gs.filter(g => g.length > 1 && g.every(i => legs[i].games.length)).map(g => { const J = joint(g.map(i => legs[i]));
+      return { legs: g.map(i => i + 1), n: J.n, both: J.both, rate: J.n >= MIN_N ? pc(J.rate) : null } });
+    return { rows, shared };
+  }
+  async function slipImage() {
+    const { legs, gs } = slipState(); if (!legs.length) return null;
+    const { rows, shared } = slipRows(legs, gs);
+    const C = { bg: cssVar('--bg', '#07080A'), sf: cssVar('--surface', '#101216'), tx: cssVar('--text', '#F4EEDF'), t2: cssVar('--text-2', '#D9D1BE'), mu: cssVar('--muted', '#BDB5A1'),
+      ac: cssVar('--accent', '#EDBE55'), on: cssVar('--on-accent', '#150F02'), hit: cssVar('--k-hit', '#2FB592'), miss: cssVar('--k-miss', '#D2604F') };
+    const FD = cssVar('--font-display', 'sans-serif'), FB = cssVar('--font-body', 'system-ui, sans-serif');
+    try { await Promise.all([document.fonts?.load(`italic 800 64px ${FD}`), document.fonts?.load(`600 28px ${FB}`), document.fonts?.load(`400 24px ${FB}`)]) } catch (e) { /* draw with what is loaded */ }
+    const W = 1080, P = 64, ROW = 132, head = 260, sh = shared.length ? 56 + shared.length * 44 : 0, foot = 150, H = head + rows.length * ROW + sh + foot;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.sf); g.addColorStop(1, C.bg); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath() };
+    x.strokeStyle = C.ac; x.globalAlpha = .55; x.lineWidth = 2; rr(16, 16, W - 32, H - 32, 28); x.stroke(); x.globalAlpha = 1;
+    const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…' };
+    // header
+    x.fillStyle = C.ac; x.beginPath(); x.arc(P + 7, P + 12, 7, 0, 7); x.fill();
+    x.font = `600 24px ${FB}`; x.textBaseline = 'middle'; x.fillText('FLOODLIGHT', P + 26, P + 13);
+    x.fillStyle = C.tx; x.font = `italic 800 76px ${FD}`; x.textBaseline = 'alphabetic'; x.fillText('RESEARCH SLIP', P - 2, P + 108);
+    x.fillStyle = C.mu; x.font = `400 24px ${FB}`;
+    x.fillText(`${rows.length} ${rows.length === 1 ? 'leg' : 'legs'} · ${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · hit rates against each line`, P, P + 156);
+    // legs
+    let y = head;
+    const pill = (X, w, label, v) => {
+      const tone = !v ? null : v.r >= .6 ? C.hit : v.r <= .4 ? C.miss : null;
+      x.fillStyle = tone || C.tx; x.globalAlpha = tone ? .16 : .06; rr(X, y + 26, w, 80, 16); x.fill(); x.globalAlpha = 1;
+      x.fillStyle = C.mu; x.font = `600 20px ${FB}`; x.fillText(label, X + 18, y + 54);
+      x.fillStyle = C.tx; x.font = `700 32px ${FB}`; const t = v ? v.pc : '–'; x.fillText(t, X + 18, y + 92);
+      if (v) { const tw = x.measureText(t).width; x.fillStyle = C.t2; x.font = `400 22px ${FB}`; x.fillText(`${v.frac}${v.low ? ' · low n' : ''}`, X + 26 + tw, y + 92) }
+    };
+    for (const r of rows) {
+      x.strokeStyle = C.tx; x.globalAlpha = .1; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + 0.5); x.lineTo(W - P, y + 0.5); x.stroke(); x.globalAlpha = 1;
+      x.fillStyle = C.ac; x.font = `700 26px ${FB}`; x.fillText(String(r.i), P, y + 58);
+      x.fillStyle = C.tx; x.font = `700 32px ${FB}`; x.fillText(fit(r.name, 440), P + 44, y + 58);
+      x.fillStyle = C.t2; x.font = `400 24px ${FB}`; x.fillText(fit([r.what, r.ctx].filter(Boolean).join(' · '), 440), P + 44, y + 96);
+      pill(W - P - 400, 190, 'L10', r.l10); pill(W - P - 196, 196, 'Season', r.season);
+      y += ROW;
+    }
+    // shared games, only where the legs played the same games
+    if (shared.length) {
+      x.strokeStyle = C.tx; x.globalAlpha = .1; x.beginPath(); x.moveTo(P, y + 0.5); x.lineTo(W - P, y + 0.5); x.stroke(); x.globalAlpha = 1;
+      x.fillStyle = C.mu; x.font = `600 20px ${FB}`; x.fillText('TOGETHER, IN GAMES THEY SHARED', P, y + 44); y += 56;
+      for (const s of shared) { x.fillStyle = C.tx; x.font = `400 24px ${FB}`;
+        x.fillText(`Legs ${s.legs.join(' + ')}: ${s.rate ? `all hit in ${s.both} of ${s.n} games (${s.rate})` : `only ${s.n} shared ${s.n === 1 ? 'game' : 'games'}, too few to rate`}`, P, y + 28); y += 44 }
+    }
+    // footer
+    y = H - foot + 24; x.strokeStyle = C.ac; x.globalAlpha = .4; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); x.globalAlpha = 1;
+    x.fillStyle = C.t2; x.font = `400 22px ${FB}`; x.fillText('Research only, not a bet. Counted from past games, which don’t guarantee the next one.', P, y + 44);
+    x.fillStyle = C.mu; x.fillText('Pushes left out. n = games behind each rate. No odds or payouts.', P, y + 78);
+    return new Promise(res => cv.toBlob(b => res(b), 'image/png'));
+  }
+  async function shareSlipImage() {
+    let blob; try { blob = await slipImage() } catch (e) { flCore.flLog('labdesk', e) }
+    if (!blob) return A().notice('The slip image could not be made in this browser.');
+    const name = `floodlight-slip-${new Date().toISOString().slice(0, 10)}.png`, file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+    if (file && navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [file], title: 'Floodlight research slip' }); return } catch (e) { if (e?.name === 'AbortError') return } }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    A().notice('Slip image saved');
   }
   function emptySlip() {
     return `<div class="card emp ld-emp">${ic('ticket', 28)}<b>Your slip is empty</b>
@@ -610,20 +698,60 @@
     ['Our read', ['lean', 'chance', 'mkt', 'edge', 'sedge', 'conf']],
     ['On the slip', ['joint', 'corr']],
   ];
-  const Gv = { el: null, q: '' };
+  const Gv = { el: null, q: '', ex: null, exErr: false };
+  /* "How to read a chart": a live example of the shared bar chart (kit.js flKit.bars) for one open line tonight, from
+     the player's real game log. No open line, or no log: the card says so and shows no chart. Nothing is made up. */
+  const HR_TERMS = ['hit', 'edge', 'n', 'dvp', 'streak'];
+  function exPick() {
+    // a line tonight with a long log and both hits and misses, so every colour has something to show
+    const all = SPORTS.flatMap(([k]) => openNow(k)).filter(p => p.type !== 'match' && p.line != null && (p.games || []).filter(g => g.v != null).length >= 10);
+    const score = p => { const g = p.games.filter(x => x.v != null).slice(0, 20), h = g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length;
+      return (g.some(x => x.v === p.line) ? 2 : 0) + (h && h < g.length ? 1 : 0) + Math.min(g.length, 20) / 100 };
+    return all.sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  function loadExample(force) {
+    if (Gv.ex && !force) return; Gv.ex = { state: 'loading' }; Gv.exErr = false; slowGuard.slow.gx = false;
+    (MK()?.list ? MK().list({}) : Promise.resolve()).then(() => {
+      const p = exPick(); if (!p) { Gv.ex = { state: 'none' }; return drawExample() }
+      return playerLog(p.sport, p.name).then(d => { const g = statGames(d, p.k); Gv.ex = { state: 'ok', p, games: g.length >= 10 ? g : p.games.filter(x => x.v != null) }; drawExample() },
+        () => { Gv.ex = { state: 'ok', p, games: p.games.filter(x => x.v != null) }; drawExample() });
+    }).catch(e => { flCore.flLog('labdesk', e); Gv.ex = { state: 'err' }; drawExample() });
+  }
+  function drawExample() {
+    const box = Gv.el?.querySelector('#ldHrEx'); if (!box) return; const X = Gv.ex || { state: 'loading' };
+    if (X.state === 'loading') { box.innerHTML = slowGuard.slow.gx ? slowState('The example chart is taking longer than usual', 'data-ldg="retry"') : skel(4); if (!slowGuard.slow.gx) slowGuard('gx', Gv.el, drawExample); return }
+    if (X.state === 'err') { box.innerHTML = `<p class="lb">The example chart did not load. <button type="button" class="lk" data-ldg="retry">Try again</button></p>`; return }
+    if (X.state === 'none') { box.innerHTML = `<p class="lb">No line is open right now, so there is no live example to show. It appears here when tonight’s lines post.</p>`; return }
+    const { p, games } = X, side = p.side === 'under' ? 'under' : 'over', label = String(p.label || p.k || '');
+    const g20 = games.slice(0, 20), push = g20.filter(x => x.v === p.line).length;
+    let chart = ''; try { const bw = box.clientWidth || 640, w = Math.max(280, bw < 760 ? bw : Math.round(bw * .6)); chart = Kit()?.bars ? Kit().bars({ games, line: p.line, side, stat: label, size: 'full', n: 10, w }) : '' } catch (e) { flCore.flLog('labdesk', e) }
+    box.innerHTML = `<p class="ld-hr-who"><b>${esc(p.name)}</b> · ${esc(side === 'under' ? 'Under' : 'Over')} ${fmt(p.line)} ${esc(label.toLowerCase())} tonight${p.opp ? ` v ${esc(p.opp)}` : ''} <span class="lb">· ${games.length} ${games.length === 1 ? 'game' : 'games'} on record</span></p>
+      <div class="ld-hr-c">${chart}</div>
+      <ul class="ld-hr-key">
+        <li><span class="ld-sw ld-sw-hit" aria-hidden="true"></span><span><b>Green bar</b>: a game on the ${side} side of the line, a hit.</span></li>
+        <li><span class="ld-sw ld-sw-miss" aria-hidden="true"></span><span><b>Red bar</b>: a game on the other side, a miss.</span></li>
+        <li><span class="ld-sw ld-sw-push" aria-hidden="true"></span><span><b>Grey bar</b>: a push, exactly on the line. ${push ? `${push} in the last ${g20.length} here.` : Number.isInteger(+p.line) ? 'None in this example.' : `None here: a ${fmt(p.line)} line can’t be hit exactly.`}</span></li>
+        <li><span class="ld-sw ld-sw-line" aria-hidden="true"></span><span><b>Gold line and pill</b>: tonight’s line, ${fmt(p.line)}. Bars above it went over.</span></li>
+        <li><span class="ld-sw ld-sw-win" aria-hidden="true">L10</span><span><b>L5, L10, L20, Season</b>: how many games the chart shows, newest on the right. Hover or tap a bar for the date, opponent and value.</span></li>
+      </ul>
+      <p class="ld-foot lb">Live from tonight’s board and this player’s game log. It changes as lines move.</p>`;
+  }
   function glossRender(el, qs, api) {
     Gv.el = el; const t = new URLSearchParams(qs || '').get('t') || '';
     const T = A().TERMS, seen = new Set(GL_GROUPS.flatMap(g => g[1])), rest = Object.keys(T).filter(k => !seen.has(k));
     const groups = rest.length ? [...GL_GROUPS, ['More', rest]] : GL_GROUPS;
     el.querySelector('.ld-body').innerHTML = `<div class="ld-gl">
       <div class="ld-ctl card ld-gl-f"><label class="ld-f"><span class="lb">Find a term</span><input id="ldGlQ" type="search" placeholder="L10, edge, push…" autocomplete="off" spellcheck="false" value="${esc(Gv.q)}"></label>
-        <nav class="ld-gl-ix" aria-label="Glossary sections">${groups.map(([g], i) => `<a href="#ldgl-${i}" data-ldglj="${i}">${esc(g)}</a>`).join('')}</nav></div>
+        <nav class="ld-gl-ix" aria-label="Glossary sections"><a href="#ldHr" data-ldglj="hr">How to read a chart</a>${groups.map(([g], i) => `<a href="#ldgl-${i}" data-ldglj="${i}">${esc(g)}</a>`).join('')}</nav></div>
+      <section class="card ld-hr" id="ldHr" aria-labelledby="ldHrH"><div class="ld-hr-h"><h2 id="ldHrH">How to read a chart</h2><p class="lb">Every bar chart in Floodlight works the same way. This one is live.</p></div>
+        <div id="ldHrEx">${skel(4)}</div>
+        <dl class="ld-hr-d">${HR_TERMS.filter(k => T[k]).map(k => `<div><dt><a href="#ldterm-${k}" data-ldglt="${k}">${esc(T[k].name)}</a></dt><dd>${esc(T[k].short)}</dd></div>`).join('')}</dl></section>
       ${groups.map(([g, ks], i) => `<section class="ld-gl-s" id="ldgl-${i}" aria-labelledby="ldglh-${i}"><h2 id="ldglh-${i}">${esc(g)}</h2><dl class="ld-gl-l">${ks.filter(k => T[k]).map(k => { const x = T[k];
         return `<div class="ld-gl-i card${k === t ? ' on' : ''}" id="ldterm-${k}" data-gq="${esc(norm(x.name + ' ' + x.short + ' ' + x.long + ' ' + k))}" tabindex="-1"><dt>${esc(x.name)}</dt><dd><b>${esc(x.short)}</b> ${esc(x.long)}</dd></div>` }).join('')}</dl></section>`).join('')}
       <p class="ld-gl-none card" id="ldGlNone" role="status" hidden>No term matches “<span></span>”. Try “hit”, “line” or “edge”.</p>
       <section class="card ld-gl-more"><h2>Getting around</h2><p class="lb">Press <kbd>?</kbd> on any Lab page for keyboard shortcuts, or take the short tour again.</p>
         <span class="ld-ctl-x"><button type="button" class="bt ghost sm" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="bt ghost sm" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></span></section></div>`;
-    filterGloss();
+    filterGloss(); loadExample(); drawExample();
     const on = t && el.querySelector('#ldterm-' + CSS.escape(t));
     if (on) setTimeout(() => { on.scrollIntoView({ block: 'center' }); on.focus({ preventScroll: true }) }, 0); else el.querySelector('.ld-t,.lab-ph h1')?.focus({ preventScroll: true });
   }
@@ -635,7 +763,11 @@
   }
   document.addEventListener('input', ev => { if (ev.target.id === 'ldGlQ') { Gv.q = ev.target.value; filterGloss() } });
   document.addEventListener('click', ev => {
-    const j = ev.target.closest?.('[data-ldglj]'); if (j) { ev.preventDefault(); const sct = Gv.el?.querySelector('#ldgl-' + j.dataset.ldglj); sct?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); sct?.querySelector('h2')?.setAttribute('tabindex', '-1'); sct?.querySelector('h2')?.focus({ preventScroll: true }); return }
+    if (ev.target.closest?.('[data-ldg="retry"]')) { Gv.ex = null; loadExample(true); return drawExample() }
+    const tl = ev.target.closest?.('[data-ldglt]'); if (tl) { ev.preventDefault(); if (Gv.q) { Gv.q = ''; const q = Gv.el.querySelector('#ldGlQ'); if (q) q.value = ''; filterGloss() }
+      const it = Gv.el?.querySelector('#ldterm-' + CSS.escape(tl.dataset.ldglt)); Gv.el.querySelectorAll('.ld-gl-i.on').forEach(x => x.classList.remove('on')); it?.classList.add('on');
+      it?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); it?.focus({ preventScroll: true }); return }
+    const j = ev.target.closest?.('[data-ldglj]'); if (j) { ev.preventDefault(); const sct = Gv.el?.querySelector(j.dataset.ldglj === 'hr' ? '#ldHr' : '#ldgl-' + j.dataset.ldglj); sct?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); sct?.querySelector('h2')?.setAttribute('tabindex', '-1'); sct?.querySelector('h2')?.focus({ preventScroll: true }); return }
   });
 
   /* ---------- clicks, changes and submits on the three pages ---------- */
@@ -669,6 +801,7 @@
     if (s === 'useline') { const l = A().slip.list().find(x => A().slip.key(x) === t.dataset.key); if (l) { A().slip.remove(l.key || A().slip.key(l)); A().slip.toggle({ ...l, line: +t.dataset.line }) } return drawSlip() }
     if (s === 'remove') { const was = A().slip.remove(t.dataset.key); drawSlip(); return A().notice(`Removed ${was?.name || 'the leg'} from the slip`, { label: 'Undo', run: () => { A().slip.restore([...A().slip.list(), was]); drawSlip() } }) }
     if (s === 'clear') { const was = A().slip.clear(); drawSlip(); return A().notice(`Cleared ${was.length} ${was.length === 1 ? 'leg' : 'legs'}`, { label: 'Undo', run: () => { A().slip.restore(was); loadSlip(); drawSlip() } }) }
+    if (s === 'image') { t.disabled = true; shareSlipImage().finally(() => { t.disabled = false }); return }
     if (s === 'copy') { const txt = ['Floodlight research slip (not a bet)', ...A().slip.list().map((l, i) => `${i + 1}. ${l.name}: ${l.text}`)].join('\n');
       navigator.clipboard?.writeText(txt).then(() => A().notice('Slip copied as text'), () => A().notice('Copying was blocked by the browser')); return }
   });
@@ -733,5 +866,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage };
 })();

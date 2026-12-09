@@ -21,10 +21,20 @@
     if (!r.ok) throw new Error(d.error || (r.status === 403 ? 'Only owners and admins can manage members.' : 'The member list did not load. Try again.'));
     return d;
   }
+  /* the skeleton shows for 8 seconds at most, then a slow state with Try again (live review, Dec 9: #/members stayed an
+     empty grey box while the list was slow). A later answer still draws; Try again asks once more and the older
+     answer is ignored. */
+  let seq = 0;
   async function load() {
-    M.loading = true; if (!M.d) draw();
-    try { M.d = await req(); M.err = '' } catch (e) { M.err = e.message }
-    M.loading = false; draw();
+    const my = ++seq;
+    M.loading = true; M.slow = false; if (!M.d) { M.err = ''; draw() }
+    clearTimeout(M.slowT); M.slowT = setTimeout(() => { if (my === seq && M.loading && !M.d) { M.slow = true; draw() } }, 8000);
+    let d = null, err = '';
+    try { d = await req() } catch (e) { err = e.message }
+    if (my !== seq) return;
+    clearTimeout(M.slowT); M.loading = false; M.slow = false;
+    if (d) { M.d = d; M.err = '' } else M.err = err;
+    draw();
   }
   /* run one change, then redraw with what the server now says. ok: the line to announce when it worked */
   async function act(body, ok) {
@@ -77,6 +87,7 @@
     if (!M.d) {
       host.innerHTML = `<header class="pg-head"><div><h1 class="pg-title">Members</h1><p class="pg-sub">Who can use Floodlight, and what each person can open.</p></div></header>
         ${M.err ? `<div class="card emp">${ic('members', 30)}<b>The member list did not load</b><p>${esc(M.err)}</p><button type="button" class="bt" data-mb="retry">Try again</button></div>`
+          : M.slow ? `<div class="card emp" role="status">${ic('members', 30)}<b>The member list is taking longer than expected</b><p>The server may be busy. Your members are unchanged.</p><button type="button" class="bt" data-mb="retry">Try again</button></div>`
           : '<div class="skl mb-skl"></div>'}`;
       return;
     }

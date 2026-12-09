@@ -81,7 +81,7 @@
   function chart(o = {}) { return bars({ ...o, size: 'full', n: o.n || 10, switch: o.switch ?? !(o.top > 0) }) }
   /* ---------- the bar chart: one component for every game-log-against-the-line chart (Home cards, the Prop Board,
      the player page, the Lab). bars(o) -> SVG, crisp at any size.
-     o: { games (newest first: { v, opp, oppAbbr, date, home, min }), line, side: 'over'|'under', stat, n = 10,
+     o: { games (newest first: { v, opp, oppAbbr, date, home, min }), line, side: 'over'|'under', stat, n = 10, axis (card size: opponent and date under the bars),
           size: 'card' | 'full', w, h, top, hi (dim all but the newest hi), switch: true for L5/L10/L20/Season (full) }
      Chunky rounded bars, coloured by result (hit green, miss muted red, push grey) with a soft top-to-bottom
      gradient; the line is a solid gold 1.5 px rule with its value in a pill at the right; values on the bars; on the
@@ -100,7 +100,8 @@
       : `<span class="kit-bars-few is-card">${gs.length ? `${gs.length} game${gs.length === 1 ? '' : 's'} so far` : 'No games yet'}</span>`;
     const id = 'kb' + (++KB), W = Math.max(full ? 300 : 60, Math.round(o.w || (full ? 640 : 240)));
     const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
-    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? 2 : 18, padB = full ? 38 : 1;
+    const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
+    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? 2 : 18, padB = axis ? 38 : 1;
     const iw = W - padL - padR, ih = H - padT - padB;
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
@@ -109,13 +110,13 @@
     const opp = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase());
     const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0;
     const len = gs.map(g => fmt(g.v).length), room = i => ((len[i] + Math.max(len[i - 1] || 0, len[i + 1] || 0)) / 2) * 7.6 + 4 <= slot;   // a value label needs its own room: never two numbers touching
-    const showV = !small && bw >= (full ? 13 : 10), axW = full ? Math.max(...gs.map(g => Math.max(opp(g).length, md(g.date).length))) * 7.4 + 10 : 0, every = full ? Math.max(1, Math.ceil(axW / slot)) : 0;   // room for the widest "vs LAL" / "12/6" in any theme's face
+    const showV = !small && bw >= (full ? 13 : 10), axW = axis ? Math.max(...gs.map(g => Math.max(opp(g).length, md(g.date).length))) * 7.4 + 10 : 0, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;   // room for the widest "vs LAL" / "12/6" in any theme's face
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
     const body = gs.map((g, i) => {
       const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - (small ? 3 : 4) : y(g.v), h = padT + ih - yy;
       const zr = Math.min(2, bw / 2), zb = padT + ih, zh = small ? 3 : 4;   // a game of 0: a grey stub 3-4 px tall with rounded ends, so a row of zeros still reads as games
       const d = zero ? `M${x},${zb}V${zb - zh + zr}Q${x},${zb - zh} ${x + zr},${zb - zh}H${x + bw - zr}Q${x + bw},${zb - zh} ${x + bw},${zb - zh + zr}V${zb}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
-      const ax = full && (gs.length - 1 - i) % every === 0;
+      const ax = axis && (gs.length - 1 - i) % every === 0;
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
         + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && k === 'n' ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a stub in the result's colour (grey with no line)
         + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')

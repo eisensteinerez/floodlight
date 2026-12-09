@@ -16,8 +16,8 @@ function playerOf(sport, name) {
 }
 async function open(B, w, hash, o = {}) {
   const p = await B.page(w, hash, { tz: TZ, clock: F.NOW, before: async ctx => {
-    await ctx.addInitScript(([tour, cmp, watch]) => { localStorage.setItem('floodlight-theme', 'floodlight'); if (tour) localStorage.setItem('fl.labTour', tour); else localStorage.removeItem('fl.labTour');
-      if (cmp) localStorage.setItem('fl.labCompare', JSON.stringify(cmp)); if (watch) localStorage.setItem('fl.labWatch', JSON.stringify(watch)) }, [o.tour === undefined ? '"done"' : o.tour, o.cmp || null, o.watch || null]);
+    await ctx.addInitScript(([tour, cmp, watch, views]) => { if (views) localStorage.setItem('fl.pbViews', JSON.stringify(views)); localStorage.setItem('floodlight-theme', 'floodlight'); if (tour) localStorage.setItem('fl.labTour', tour); else localStorage.removeItem('fl.labTour');
+      if (cmp) localStorage.setItem('fl.labCompare', JSON.stringify(cmp)); if (watch) localStorage.setItem('fl.labWatch', JSON.stringify(watch)) }, [o.tour === undefined ? '"done"' : o.tour, o.cmp || null, o.watch || null, o.views || null]);
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(F.board(sp)) }) });
     await ctx.route(/\/api\/lab\/player\?/, r => { const u = new URL(r.request().url()); const d = playerOf(u.searchParams.get('sport'), u.searchParams.get('name')); r.fulfill({ status: d.error ? 404 : 200, contentType: 'application/json', body: JSON.stringify(d) }) });
   } });
@@ -94,6 +94,26 @@ async function open(B, w, hash, o = {}) {
     assert.match(await p.textContent('.la-bub'), /Supported edge/);
     await p.keyboard.press('Escape'); assert.ok(await p.$eval('.la-bub', b => b.hidden));
     await p.click('[data-ldview="lines"]'); await p.waitForSelector('.ld-svg');
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Round 4: the Glossary chart card draws the shared bar chart from a real line; My views reads and reopens a saved Prop Board view; the slip saves as an image', async () => {
+    const p = await open(B, 400, '#/lab/glossary', { wait: '.ld-gl', views: [{ id: 'v1', name: 'Hot overs', qs: 'side=over&min=70', at: 1 }] });
+    await p.waitForSelector('#ldHrEx .kit-bars-svg', { timeout: 8000 });
+    assert.match(await p.textContent('.ld-hr-who'), /tonight/);
+    assert.deepStrictEqual(await p.$$eval('.ld-hr-d dt', d => d.map(x => x.textContent)), ['Hit rate', 'Edge', 'Sample size (n)', 'DvP', 'Streak']);
+    await p.click('.ld-hr-d [data-ldglt="dvp"]'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'ldterm-dvp');
+    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-v', { timeout: 8000 });
+    assert.match(await p.textContent('.ld-v small'), /overs · L10 70%\+/);
+    await p.waitForFunction(() => /match/.test(document.querySelector('.ld-v-n')?.textContent || ''), null, { timeout: 8000 });
+    assert.strictEqual(await p.getAttribute('.ld-v', 'href'), '#/lab/explorer?side=over&min=70');
+    const leg = F.ROWS.nba.find(r => r.k === 'pts');
+    await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), leg);
+    await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('[data-lds="image"]', { timeout: 8000 });
+    const sz = await p.evaluate(async () => { const b = await window.flLabDesk.slipImage(); return b && b.type === 'image/png' ? b.size : 0 });
+    assert.ok(sz > 5000, 'a PNG card');
+    const over = await p.evaluate(() => [...document.querySelectorAll('.ld-page *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && !e.closest('.ld-vl,.lab-sports,.kit-chips,.sr-only')).length);
+    assert.strictEqual(over, 0, 'nothing runs off a 400px screen');
     assert.deepStrictEqual(p.errors, []);
   });
 

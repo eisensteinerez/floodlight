@@ -375,12 +375,13 @@
     F.open(sports.length ? sports : ['nba', 'nfl']).then(r => {
       HEAT.denied = !!r.denied; HEAT.at = Date.now();
       if (r.failed && HEAT.picks?.length) { HEAT.delay = true; HEAT.failed = false }   // keep the last reading up, with its time
-      else { HEAT.picks = r.markets; HEAT.failed = r.failed; HEAT.delay = !!r.stale; HEAT.good = r.stale ? r.lastGood : Date.now() }
+      else { HEAT.picks = r.markets; HEAT.failed = r.failed; HEAT.delay = !!r.stale; HEAT.good = r.stale ? r.lastGood : Date.now(); if (!r.stale && !r.failed) keepPlays() }
     }).catch(() => { HEAT.at = Date.now(); if (HEAT.picks?.length) HEAT.delay = true; else { HEAT.picks = []; HEAT.failed = true } })
       .finally(() => { HEAT.loading = false; if (root.classList.contains('hub-on')) paint() });
   }
   // "Last updated 9:42 AM": shown under a market card while it is showing an earlier reading
-  const stamp = what => HEAT.delay && HEAT.picks?.length ? `<p class="hm-stamp lb" role="status">${HEAT.good ? `Last updated ${esc(hm(new Date(HEAT.good)))}. ` : ''}The provider is slow to answer, so this is the last reading. ${retry(what)}</p>` : '';
+  const stamp = what => HEAT.delay && HEAT.picks?.length && !HEAT.at ? `<p class="hm-stamp lb" role="status">${HEAT.good ? `Last updated ${esc(hm(new Date(HEAT.good)))}. ` : ''}Checking for newer lines…</p>`
+    : HEAT.delay && HEAT.picks?.length ? `<p class="hm-stamp lb" role="status">${HEAT.good ? `Last updated ${esc(hm(new Date(HEAT.good)))}. ` : ''}The provider is slow to answer, so this is the last reading. ${retry(what)}</p>` : '';
   // the states every Home module goes through: loading (with words, not only grey bars), failed (with a retry),
   // finished (today's games are over: point at tomorrow), and empty (nothing to show, said plainly)
   /* A skeleton is only for the first 8 seconds. A block still empty after SLOW_MS says so and offers a retry, in a box
@@ -402,7 +403,7 @@
   // the last 10 games against tonight's line: the shared bar chart, card size (kit.js bars; docs/components.md)
   function miniBars(p, n = 10) {
     if (p.line == null || !window.flKit?.bars) return '';
-    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', w: 360, h: 104 })}</span>`;
+    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', axis: true, w: 360, h: 140 })}</span>`;
   }
 
   const heatRow = p => `<button type="button" class="rw hm-tr" data-hublab="${esc(JSON.stringify(window.flFeed.labArgs(p)))}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(p.label || '')].filter(Boolean).join(' · ')}</small></span>${window.flHeat.badge(p.heat)}</button>`;
@@ -418,11 +419,38 @@
      and the ways into the Lab. Nothing here is new data: the lines are the feed every page reads, the record is the
      graded ledger. */
   let PLAYS_NEW = true;
+  /* Which five. The order is still the feed's supported edge, with three rules on top so the block reads well:
+     one play per player; no more than two of one stat, and no more than three from one sport when several are open;
+     and a line whose last ten games draw as real bars comes before one whose log is mostly zeros (an "under 0.5"
+     on a player who rarely scores draws an empty chart). Those zero-log lines still fill in when nothing else
+     qualifies. Nothing is re-scored: this only chooses among the feed's own ranked plays. */
+  const logOf = p => (p.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, 10);
+  const readable = p => { const gs = logOf(p); return gs.length >= 5 && gs.filter(g => g.v > 0).length * 2 > gs.length };
+  const statOf = p => String(p.k || p.label || p.stat || '').toLowerCase();
+  function topPlays(list = HEAT.picks, n = 5) {
+    const F = window.flFeed; if (!F || !list) return [];
+    const pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now()));
+    const out = [], who = new Set(), stat = {}, sport = {}, many = new Set(pool.map(p => p.sport)).size > 1;
+    const take = ok => { for (const p of pool) { if (out.length >= n) return; const w = F.flat(p.name) || F.key(p), s = statOf(p); if (who.has(w) || !ok(p, s)) continue;
+      who.add(w); stat[s] = (stat[s] || 0) + 1; sport[p.sport] = (sport[p.sport] || 0) + 1; out.push(p) } };
+    take((p, s) => readable(p) && (stat[s] || 0) < 2 && (!many || (sport[p.sport] || 0) < 3));
+    take(p => readable(p));
+    const shown = out.length; take(() => true);
+    return [...out.slice(0, shown).sort((a, b) => pool.indexOf(a) - pool.indexOf(b)), ...out.slice(shown)];
+  }
+  // the reading kept from the last visit, in hand before the scoreboard or the feed has answered: no skeleton when it has plays
+  function seedHeat() { const F = window.flFeed; if (HEAT.picks != null || !F) return; let k = []; try { k = F.now() } catch (e) { globalThis.flLog?.('home', e) }
+    if (k.length && topPlays(k).length) { HEAT.picks = k; HEAT.delay = true; HEAT.good = F.keptAt() || 0; return }
+    // the verified market service keeps nothing between visits, so Home keeps its own five (today's only, real lines as read)
+    try { const c = JSON.parse(localStorage.getItem(KEPT) || 'null'); if (c?.at && sameLocalDay(new Date(c.at)) && topPlays(c.picks || []).length) { HEAT.picks = c.picks; HEAT.delay = true; HEAT.good = c.at } } catch { /* nothing kept, or storage blocked */ } }
+  const KEPT = 'fl.homePlays';
+  const keepPlays = () => { try { const five = topPlays(); if (five.length) localStorage.setItem(KEPT, JSON.stringify({ at: HEAT.good || Date.now(), picks: five.map(p => ({ ...p, games: (p.games || []).slice(0, 20) })) })) } catch { /* storage full or blocked: the next visit shows the skeleton instead */ } };
   const POSTS = 'Lines usually go up in the morning of game day. This fills in by itself when they do.';
   function plays() {
     if (isOff('plays')) return '';
     const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
-    const top = HEAT.picks && F ? F.ranked(HEAT.picks).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now())).slice(0, 5) : [];
+    seedHeat();
+    const top = topPlays();
     const lab = '<button type="button" class="bt sm" data-shell="lab">Open the Lab</button><button type="button" class="bt ghost sm" data-shell="pred">Predictions</button>';
     const none = (t, d, btn = '') => `<div class="hm-noplays">${ico('pred', 22)}<p><b>${t}</b><span>${d}</span></p><div class="hm-noplays-a">${lab}${btn}</div></div>`;
     // 8 seconds of skeleton at most, then the one panel
@@ -436,10 +464,10 @@
     if (top.length) setTimeout(() => { PLAYS_NEW = false }, 1200);
     const empty = !top.length;
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
-      ${top.length ? '<p class="lb hm-pl-foot">Ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
+      ${top.length ? '<p class="lb hm-pl-foot">One play per player, ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
   }
-  // the same chart at row size for plays four and five: ten bars against the line, no labels (the L10 chip says the count)
-  const rowBars = p => p.line == null || !window.flKit?.bars ? '<span class="hm-play-mb"></span>' : `<span class="hm-play-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n: 10, size: 'card', w: 132, h: 40 })}</span>`;
+  // the same chart at row size for plays four and five: ten bars against the line with its value, the hit rate and n in the L10 chip
+  const rowBars = p => p.line == null || !window.flKit?.bars ? '<span class="hm-play-mb"></span>' : `<span class="hm-play-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n: 10, size: 'card', w: 176, h: 56 })}</span>`;
   function playRow(p, i) {
     const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p), ed = F.edge(p);
     const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], [l5, l10, l20] = ws;
@@ -670,7 +698,7 @@
     if (big && big.state !== 'post') { const b = because(big);
       core.push({ i: 'star', g: big, k: 'Biggest game', t: dot([nm(big), big.state === 'in' ? 'On now' : hm(big.date), big.tvNat && tvName(big.tvNat)]), why: b ? `Chosen because ${b}` : 'The highest-ranked game on the board' }) }
     // 2 the best prediction on today's open lines
-    const FD = window.flFeed, top = HEAT.picks && FD ? FD.ranked(HEAT.picks)[0] : null, ted = top ? FD.edge(top) : 0;
+    const FD = window.flFeed, top = HEAT.picks && FD ? topPlays()[0] || null : null, ted = top ? FD.edge(top) : 0;
     if (top && ted > 0) core.push({ i: 'pred', lab: FD.labArgs(top), k: 'Best prediction', t: dot([top.name, top.text]), why: `${top.sedge != null ? 'Supported edge' : 'Edge'} +${ted}: Floodlight ${Math.round(top.ours * 100)}%, market ${Math.round(top.market * 100)}%` });
     // 3 an injury in the biggest game: a player ruled out (or doubtful), first one with a line posted today
     const ig = [big, ...pre].find(g => g && g.state === 'pre' && ['basketball', 'football', 'hockey', 'baseball'].includes(g.sport) && g.lg !== 'cbb');
@@ -735,7 +763,7 @@
     // "On national TV": games still to start on a national network in the US listing (the same count Today in 60 seconds
     // gives). Local channels and team apps are left out, so it is the games most people can turn on, not every listing.
     const watchable = list.filter(g => g.state === 'pre' && g.tvNat).length;
-    const F = window.flFeed, top = HEAT.picks && F ? F.ranked(HEAT.picks)[0] : null, ted = top ? F.edge(top) : 0;
+    const F = window.flFeed, top = HEAT.picks && F ? topPlays()[0] || null : null, ted = top ? F.edge(top) : 0;
     const day0 = new Date(); day0.setHours(0, 0, 0, 0);
     const fol = (store.get('fl.pdFollow', []) || []).filter(f => f && f.start && f.start >= +day0 && f.start < +day0 + 864e5).length;
     const mineN = list.filter(g => isMine(g) || watching(g.key)).length, D = window.flDaily?.counts?.(list) || {};

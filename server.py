@@ -211,11 +211,16 @@ def _fetch(url, ttl, as_json=False):
                     _tm_state["cool_until"] = time.time() + 180
                 raise
     else:
+        fm = url.startswith("https://www.fotmob.com/")
+        if fm:
+            _fm_guard()   # while FotMob is turning us away, no FotMob address is asked (match, player, lineup, table)
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 body = _read(r)
         except Exception as e:
             health.saw(url, False, f"{type(e).__name__}: {e}")   # the Data status panel (health.py)
+            if fm and isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
+                _fm_refused(e.code)
             raise
     try:
         data = json.loads(body) if as_json else body
@@ -591,6 +596,23 @@ def fm_lineup(date, home, away):
     return {**d, "stale": int(at)} if stale and not d.get("error") else d
 
 
+def _fm_guard():
+    """The FotMob circuit breaker for every FotMob read, not only the shelves: after a 401 or 403 nothing goes out until
+    the 30-minute rest ends (live review of v1.75, Dec 9)."""
+    now = relay._now()
+    for s in (FM_LEAGUES_SHELF, FM_LINEUP_SHELF):
+        if s.refused and s.rest_until > now:
+            raise relay.Refused(f"FotMob refused our requests (HTTP {s.refused[0]})", s.rest_until - now)
+
+
+def _fm_refused(code):
+    now = relay._now()
+    for s in (FM_LEAGUES_SHELF, FM_LINEUP_SHELF):
+        s.refused = (code, now)
+        s.rest_until = max(s.rest_until, now + relay.REFUSED_REST)
+        s.save(force=True)
+
+
 def fm_rest_together():
     """FotMob turns away our whole address, not one page: a rest one shelf was given holds for the other too."""
     shelves = (FM_LEAGUES_SHELF, FM_LINEUP_SHELF)
@@ -765,8 +787,10 @@ def fm_league_fixtures(lid, season=""):
 # The last good table and fixture list are kept for a week (marked stale, with their time) and a lineup for two days:
 # when FotMob turns us away the page shows the last reading instead of nothing (live review, 2:50 AM ET Dec 9).
 FM_KEEP, LINEUP_KEEP = 7 * 86400, 2 * 86400
-FM_LEAGUES_SHELF = relay.Shelf("FotMob", 60, FM_KEEP, lambda lid: _fetch(f"{FM}/api/data/leagues?id={lid}", 0, as_json=True))
-FM_LINEUP_SHELF = relay.Shelf("FotMob", 300, LINEUP_KEEP, lambda key: _fm_lineup(key), limit=300)
+# Both shelves are kept on disk, so a deploy keeps the last good copies and the 30-minute rest after a 401 (live review
+# of v1.75: the first Home load after each deploy got a 503 with nothing to show).
+FM_LEAGUES_SHELF = relay.Shelf("FotMob", 60, FM_KEEP, lambda lid: _fetch(f"{FM}/api/data/leagues?id={lid}", 0, as_json=True), file=CACHE_DIR / "fm-leagues.json")
+FM_LINEUP_SHELF = relay.Shelf("FotMob", 300, LINEUP_KEEP, lambda key: _fm_lineup(key), limit=300, file=CACHE_DIR / "fm-lineups.json")
 
 
 def fm_league(lid):
