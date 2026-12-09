@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.113 · 9 December 2026
+
+PrizePicks refuses our server, so player lines come from Sleeper. The Lab and Predictions no longer warn that
+PrizePicks "didn't answer" on every visit; Trust and data still shows the refusal.
+
+Pull requests: [#219](https://github.com/eisensteinerez/floodlight/pull/219)
+
 ## v1.112 · 9 December 2026
 
 An NFL player with no stats yet this season (a backup quarterback, say) opens on last season without an error behind
