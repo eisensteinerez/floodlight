@@ -4635,7 +4635,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .ld-wlt b{font:var(--k-w-reg) var(--k-fs-sm)/1.3 var(--k-font);color:var(--k-ink)}
 .ld-wlt small{font:var(--k-w-reg) var(--k-fs-2xs)/1.3 var(--k-font);color:var(--k-ink-3)}
 .ld-wnone{margin:var(--k-3) 0 0;font-size:var(--k-fs-xs)}
-@media (max-width:640px){.ld-wi{padding:var(--k-3) var(--k-4)}.ld-wlines li{flex-wrap:wrap;row-gap:6px}.ld-wlt{flex:1 1 100%}.ld-wlines .kit-hr{margin-inline-end:auto}html:root .ld-wa .lk{font-size:14px}.ld-wn b{overflow-wrap:anywhere}}
+@media (max-width:640px){.ld-wi{padding:var(--k-3) var(--k-4)}.ld-wlines li{flex-wrap:wrap;row-gap:6px}.ld-wlt{flex:1 1 100%}.ld-wlines li > :last-child{margin-inline-start:auto}html:root .ld-wa .lk{font-size:14px}.ld-wn b{overflow-wrap:anywhere}}
 
 /* Slip Builder: the legs on the left; how they have done together on the right, the one big number per group */
 .ld-slip{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--k-4);align-items:start}
@@ -4652,7 +4652,8 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .ld-leg-t small.ld-dn{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;color:var(--k-miss-ink)}
 .ld-leg-m{display:grid;gap:6px;justify-items:start}
 .ld-leg-m > b{font:var(--k-w-reg) var(--k-fs-sm)/1.2 var(--k-font);white-space:nowrap}
-.ld-leg-h{display:flex;flex-wrap:wrap;gap:6px}
+.ld-leg-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ld-mb{display:inline-flex;align-items:center;flex:none;line-height:0}
 @media (max-width:640px),(min-width:981px) and (max-width:1180px){.ld-leg-r{grid-template-columns:auto minmax(0,1fr) 32px;grid-template-areas:"f t x" "m m m" "h h h"}.ld-leg-n{display:none}
   .ld-leg-r .avx{grid-area:f}.ld-leg-t{grid-area:t}.ld-leg-m{grid-area:m;grid-auto-flow:column;align-items:center;justify-content:space-between;width:100%}.ld-leg-h{grid-area:h}.ld-leg-r .ld-x{grid-area:x}}
 .ld-joint{display:grid;gap:var(--k-4)}
