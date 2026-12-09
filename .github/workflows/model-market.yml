@@ -9,6 +9,7 @@ on:
     paths:
       - tools/model_vs_market.mjs
       - tools/game_calibration.mjs
+      - tools/market_blend.mjs
       - tools/fetch_history.py
       - .github/workflows/model-market.yml
 permissions:
@@ -42,3 +43,7 @@ jobs:
         run: |
           node tools/game_calibration.mjs --dir history --out reports --write > /dev/null
           echo "=====GAMECAL====="; cat reports/game-calibration.md; echo "=====GAMECALJSON====="; cat reports/game-calibration.json; echo "=====CAL====="; cat model/params/calibration.json; echo "=====FLAGS====="; cat model/params/flags.json; echo "=====END2====="
+      - name: Market blend
+        run: |
+          node tools/market_blend.mjs --dir history --out reports --write > /dev/null
+          echo "=====BLEND====="; cat reports/market-blend.md; echo "=====BLENDJSON====="; cat reports/market-blend.json; echo "=====STACK====="; cat model/params/stack.json; echo "=====END3====="

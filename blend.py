@@ -4,7 +4,8 @@ stack(key, inputs, fallback) -> (chance, 'fitted' | 'default'). A stack fitted b
 s(b0 + b1 logit(model) + b2 logit(market) + b3 logit(espn)) for one key ('nfl', 'soccer:home', ...) and one set of inputs
 present ('model+market', 'model+market+espn'); it is saved in model/params/stack.json only when held-out graded games
 showed it beat the hand-set weights. With no saved stack (the shipped file is empty) the fallback, the forecaster's own
-hand-set weights, runs unchanged.
+hand-set weights, runs unchanged. A plain mix saved as {"mix": w} (tools/market_blend.mjs) was tested on the page
+models only, so the server does not read it: the forecaster's own soccer and football weights stay as they are.
 """
 import json
 import math

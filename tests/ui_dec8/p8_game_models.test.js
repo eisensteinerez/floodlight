@@ -36,8 +36,9 @@ const CARDS = () => {
         const pc = x => Math.round(x * 100), g = pc(c.split.shown) - pc(c.split.market), sg = g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
         assert.strictEqual(c.text, `Floodlight ${pc(c.split.shown)}% · Market ${pc(c.split.market)}% · Gap ${sg}`, c.k);
         if (pc(c.split.model) !== pc(c.split.shown)) assert.match(c.alone, new RegExp(`Our team model on its own: ${pc(c.split.model)}%`), c.k);
-        // the NBA uses the stack that beat the hand-set weights held out (model/params/stack.json, PR 115); the rest keep theirs
-        assert.strictEqual(c.blend, c.k === 'nba' ? 'fitted' : 'default', `${c.k}: the shown chance's combination step`);
+        // soccer and the NBA use the blend that beat what was shown on held-out games (model/params/stack.json,
+        // tools/market_blend.mjs: the market alone on a priced game); the NFL keeps its hand-set weights
+        assert.strictEqual(c.blend, c.k === 'nfl' ? 'default' : 'fitted', `${c.k}: the shown chance's combination step`);
         assert.ok(!/Model vs market|In line with the market/.test(c.text + c.alone));
       }
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');

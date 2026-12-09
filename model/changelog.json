@@ -2,6 +2,48 @@
   "about": "Every model version a pick can carry (modelInfo.model_version), newest first. Backtest numbers are real ledger numbers where they exist; null where nothing could be measured yet. Picks saved before 8 December 2026 carry no version and show as 'before versioning'. Shown in Pick history under Model changelog.",
   "entries": [
     {
+      "version": "blend-1 (market blend: soccer and NBA market alone on priced games, college refitted stack)",
+      "date": "2026-12-09",
+      "pr": 205,
+      "live": true,
+      "what": "On a priced soccer or NBA game the chance shown is now the market's no-vig chance, because no mix of the game model and the market beat the market alone on held-out games. The model's own chance still shows on its own line. College basketball keeps a fitted stack, refitted. Unpriced games and the server's graded forecasts are unchanged.",
+      "backtest": "Held out, priced games, log loss / Brier: soccer 674, today 0.9813 / 0.5832, market alone 0.9748 / 0.5791 (90% range of the change −0.0138 to +0.0010); NBA 522, today 0.5448 / 0.1844, market alone 0.5434 / 0.1841 (−0.0026 to −0.0001); college 2512, today 0.5081 / 0.1739, refitted stack 0.5079 / 0.1738 (−0.0005 to +0.0002). Full table: reports/market-blend-2026-12-09.md.",
+      "metrics": {
+        "soccerHeld": 674,
+        "soccerLogLoss": [
+          0.9813,
+          0.9748
+        ],
+        "soccerBrier": [
+          0.5832,
+          0.5791
+        ],
+        "nbaHeld": 522,
+        "nbaLogLoss": [
+          0.5448,
+          0.5434
+        ],
+        "nbaBrier": [
+          0.1844,
+          0.1841
+        ],
+        "cbbHeld": 2512,
+        "cbbLogLoss": [
+          0.5081,
+          0.5079
+        ],
+        "cbbBrier": [
+          0.1739,
+          0.1738
+        ],
+        "modelShare": {
+          "soccer": 0,
+          "nba": 0,
+          "cbb": 0
+        }
+      }
+    },
+    {
       "version": "props-meter-1+cal-1 (NBA rebounds, assists, threes, steals, blocks; NHL goals, assists, points, shots on goal); props-prior-1",
       "date": "2026-12-09",
       "pr": 198,
