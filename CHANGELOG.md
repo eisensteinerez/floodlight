@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.44 · 9 December 2026
+
+The Lab's research pages now use the shared design components: sparklines, streak badges and player faces come from the kit, so they match the Prop Board and player pages.
+
+Pull requests: [#148](https://github.com/eisensteinerez/floodlight/pull/148)
+
+After: [lab-streaks-1440-after.png](docs/releases/v1.44/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.44/lab-streaks-390-after.png), [lab-trends-1440-after.png](docs/releases/v1.44/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.44/lab-trends-390-after.png)
+
 ## v1.43 · 9 December 2026
 
 A player opens as a full page with a clean address, #/player/<league>/<name>-<id> (for example #/player/nba/lebron-james-1966), instead of a side drawer behind a long #/go/ address.
