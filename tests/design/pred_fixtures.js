@@ -29,7 +29,9 @@ function fixtures(nowMs = Date.now()) {
     const s1 = { stage: 'now', at: x.at, pick: x.pick, top: x.top, final: x.probs, market: x.market ? { book: 'DraftKings', ...x.market } : null, home: x.home, away: x.away, conf: x.conf, version: soccer ? 'soccer-2.3' : 'football-1.6',
       reasons: r, xg: x.xg, o25: x.o25, btts: x.btts, score: x.score, margin: x.margin, total: x.total,
       lineup: soccer ? { type: 'expected', home: { strength: .94, missing: [{ name: 'Bukayo Saka', why: 'Hamstring' }] }, away: { strength: .88, missing: [{ name: 'Reece James', why: 'Knee' }, { name: 'Wesley Fofana', why: 'Suspended' }] } } : undefined,
-      h2h: soccer ? [3, 1, 1] : undefined, weather: soccer ? undefined : { temp: 41, wind: 12, text: 'Cloudy' } };
+      h2h: soccer ? [3, 1, 1] : undefined, weather: soccer ? undefined : { temp: 41, wind: 12, text: 'Cloudy' },
+      // the team model on its own (the server's snap.model) and, in football, ESPN's forecast: ingredients of the shown chance
+      model: soccer ? { home: x.probs.home - .04, draw: x.probs.draw + .02, away: x.probs.away + .02 } : { pH: x.probs.home - .06, margin: x.margin, total: x.total }, fpi: soccer ? undefined : x.probs.home + .02 };
     snaps[x.key] = { tracked: true, snaps: [s0, s1] };
   }
   // graded record: 60 days of match forecasts and player props (with and without saved prices)
@@ -65,7 +67,12 @@ async function routeAll(ctx, F, o = {}) {
     let u = 0; const pts = g.filter(x => x.d).map(x => ({ cumUnits: +(u += x.r === 'won' ? x.d - 1 : -1).toFixed(3) }));
     const tier = n < 25 ? 'early' : n < 100 ? 'small' : 'full';
     return { version: 'record-stats-1', totals: { n, won, lost: n - won, tier, rate: tier === 'early' ? null : won / n, units: tier === 'early' ? null : u, roi: tier === 'early' || !pts.length ? null : u / pts.length, staked: pts.length }, unitsOverTime: pts } };
-  await ctx.route('**/api/record/stats*', r => J(statsOf(new URL(r.request().url()).searchParams.get('kind')))(r));
+  // the real recordstats.py on the same stand-in picks (o.simpleStats keeps the old hand-made totals)
+  const real = {}, realStats = (kind, days) => real[kind + days] ??= JSON.parse(require('child_process').execFileSync('python3', ['-c',
+    'import json,sys; sys.path.insert(0, "."); import recordstats as R; d = json.load(sys.stdin); print(json.dumps(R.build(d["m"], d["p"], d["now"], d["days"], d["kind"])))'],
+    { cwd: require('path').join(__dirname, '..', '..'), input: JSON.stringify({ m: o.noRecord ? [] : F.rec, p: o.noRecord ? [] : F.props, now: F.NOW, days, kind }) }).toString());
+  await ctx.route('**/api/record/stats*', r => { const q = new URL(r.request().url()).searchParams;
+    return J(o.simpleStats ? statsOf(q.get('kind')) : realStats(q.get('kind') || 'all', +(q.get('days') || 0)))(r) });
   await ctx.route('**/api/record?*', J({ entries: o.noRecord ? [] : F.rec, upcoming: [], now: F.NOW }));
   await ctx.route('**/api/record', J({ entries: o.noRecord ? [] : F.rec, upcoming: [], now: F.NOW }));
   await ctx.route('**/api/props/record*', J({ entries: o.noRecord ? [] : F.props, now: F.NOW }));
