@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.48 · 9 December 2026
+
+The player game log's columns line up with their headings again, and every stat table has a heading row that stays put, row dividers and a faint zebra.
+With a line open tonight, the game log highlights each game that cleared it and says the count ("cleared in 8 of 15 games").
+
+Pull requests: [#152](https://github.com/eisensteinerez/floodlight/pull/152)
+
+Before: [stat-gamelog-1440-before.png](docs/releases/v1.48/stat-gamelog-1440-before.png), [stat-gamelog-390-before.png](docs/releases/v1.48/stat-gamelog-390-before.png)
+
+After: [stat-gamelog-1440-after.png](docs/releases/v1.48/stat-gamelog-1440-after.png), [stat-gamelog-390-after.png](docs/releases/v1.48/stat-gamelog-390-after.png)
+
 ## v1.47 · 9 December 2026
 
 Tab bars centre the chosen tab so the edge fade never covers it.
