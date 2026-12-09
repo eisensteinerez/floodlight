@@ -167,8 +167,20 @@
     const label = stats.find(s => s.k === k)?.l || C.mk.find(p => p.k === k)?.label || k || 'Stat';
     return { S: { ...S, k }, rows, stats, label };
   }
+  /* a first visit opens on an example pair from tonight's board (the top two edges on one stat, or the top two last-10
+     records), marked as an example with a Clear button. Once cleared, the page offers the pairs as one-tap cards. */
+  const EX = 'fl.labCmpEx', exState = () => { try { return JSON.parse(localStorage.getItem(EX) || '""') } catch (e) { return '' } };
+  const exSet = v => { try { localStorage.setItem(EX, JSON.stringify(v)) } catch (e) { /* storage blocked: the example may show again */ } };
+  const isEx = S => { const x = exState(); return !!(x && x.names && S.k === x.k && S.sport === x.sport && S.players.length === x.names.length && S.players.every(p => x.names.some(n => norm(n) === norm(p.name)))) };
+  function prefill(sport) {
+    const B = window.flBoardCore; if (exState() || !B?.rows) return false;
+    const x = starters(B.rows(openNow(sport)), 1)[0]; if (!x) return false;
+    exSet({ sport, k: x.k, by: x.by, label: x.label, names: x.rows.map(r => r.name) });
+    A().compare.set({ sport, k: x.k, players: x.rows.map(r => ({ name: r.name, at: Date.now() })) }); loadCompare(); return true;
+  }
   function drawCompare() {
     const el = C.el; if (!el?.isConnected) return;
+    { const S0 = A().compare.get(); if (!S0.players.length && prefill(S0.sport || labSport('nba')?.sport || 'nba')) return drawCompare() }
     const { S, rows, stats, label } = compareState();
     const a = document.activeElement, fid = a?.id;
     const n = rows.length, need = 4 - n;
@@ -182,7 +194,7 @@
       ${n ? `<div class="ld-ctl-x"><button type="button" class="lk" data-ldc="share">${ic('share', 16)}Copy link</button><button type="button" class="lk" data-ldc="clear">${ic('trash', 16)}Clear</button></div>` : ''}</div>`;
     let body;
     if (!n) body = emptyCompare(S.sport || 'nba', pool);
-    else body = `${n === 1 ? `<p class="ld-note card">${ic('plus', 16)}Add one more player to line them up. Players with an open ${esc(label.toLowerCase())} line tonight are listed in the box.</p>` : ''}${n === 1 ? recentHtml(S.sport, S.players.map(p => p.name)) : ''}
+    else body = `${isEx(S) ? exNote(S) : ''}${n === 1 ? `<p class="ld-note card">${ic('plus', 16)}Add one more player to line them up. Players with an open ${esc(label.toLowerCase())} line tonight are listed in the box.</p>` : ''}${n === 1 ? recentHtml(S.sport, S.players.map(p => p.name)) : ''}
       ${cmpTable(rows, label, S)}${C.view === 'lines' ? cmpChart(rows, label) : cmpBars(rows, label)}`;
     el.querySelector('.ld-body').innerHTML = bar + body;
     if (rows.some(r => r.st.state === 'loading')) slowGuard('cmp', el, drawCompare);
@@ -194,16 +206,19 @@
   function starters(rows, max = 3) {
     const byK = new Map();
     for (const r of rows || []) { if (!r?.k || !r.w?.l10 || r.w.l10.dec < 8) continue; (byK.get(r.k) || byK.set(r.k, []).get(r.k)).push(r) }
+    const byL10 = (x, y) => y.w.l10.rate - x.w.l10.rate || y.w.l10.dec - x.w.l10.dec || x.name.localeCompare(y.name);
     return [...byK.values()].sort((a, b) => b.length - a.length).map(rs => {
-      const seen = new Set(), top = rs.slice().sort((x, y) => y.w.l10.rate - x.w.l10.rate || y.w.l10.dec - x.w.l10.dec || x.name.localeCompare(y.name)).filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).slice(0, 2);
-      return top.length === 2 ? { k: top[0].k, label: top[0].label, sport: top[0].sport, rows: top } : null;
+      // the board's Edge column (edgeM, the model's edge vs the market) when two players or more have one, else last-10 hit rate
+      const ed = rs.filter(r => typeof r.edgeM === 'number' && isFinite(r.edgeM)), by = new Set(ed.map(r => norm(r.name))).size >= 2 ? 'edge' : 'l10';
+      const seen = new Set(), top = (by === 'edge' ? ed : rs).slice().sort(by === 'edge' ? (x, y) => y.edgeM - x.edgeM || byL10(x, y) : byL10).filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).slice(0, 2);
+      return top.length === 2 ? { k: top[0].k, label: top[0].label, sport: top[0].sport, by, rows: top } : null;
     }).filter(Boolean).slice(0, max);
   }
   // players compared recently, newest first, kept in this browser (fl.labCmpRecent)
   const RECENT = 'fl.labCmpRecent';
   const recentList = () => { try { const v = JSON.parse(localStorage.getItem(RECENT) || '[]'); return Array.isArray(v) ? v.filter(x => x && x.name && x.sport) : [] } catch (e) { return [] } };
   function noteRecent() {
-    const S = A().compare.get(); if (!S.players?.length) return;
+    const S = A().compare.get(); if (!S.players?.length || isEx(S)) return;
     const now = Date.now(), add = S.players.map(p => ({ sport: S.sport, name: p.name, k: S.k || p.k || '', at: now }));
     const out = [...add, ...recentList().filter(x => !add.some(y => y.sport === x.sport && norm(y.name) === norm(x.name)))].slice(0, 12);
     try { localStorage.setItem(RECENT, JSON.stringify(out)) } catch (e) { /* storage blocked: no recent list this visit */ }
@@ -215,10 +230,13 @@
     const B = window.flBoardCore; if (!B?.rows) return '';
     const st = starters(B.rows(openNow(sport)));
     if (!st.length) return '';
-    return `<div class="ld-starts"><span class="lb">Start with tonight’s best runs</span><div class="ld-st-l">${st.map(x => { const [a, b] = x.rows, fr = r => `${r.w.l10.hit}/${r.w.l10.dec}`;
-      return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(String(x.label || x.k).toLowerCase())} plays</b>
-        <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>Best last-10 hit rates on ${esc(String(x.label || x.k).toLowerCase())} lines, 8+ games each</small></button>` }).join('')}</div></div>`;
+    return `<div class="ld-starts"><span class="lb">Or start with one of tonight’s pairs</span><div class="ld-st-l">${st.map(x => { const [a, b] = x.rows, st = String(x.label || x.k).toLowerCase(), fr = r => x.by === 'edge' ? `${sg(Math.round(r.edgeM * 10) / 10)} · ${r.w.l10.hit}/${r.w.l10.dec}` : `${r.w.l10.hit}/${r.w.l10.dec}`;
+      return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(st)} ${x.by === 'edge' ? 'edges' : 'plays'}</b>
+        <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>${x.by === 'edge' ? `Biggest edges vs the market on ${esc(st)} lines, with last-10 records (8+ games each)` : `Best last-10 hit rates on ${esc(st)} lines, 8+ games each`}</small></button>` }).join('')}</div></div>`;
   }
+  const exNote = S => { const x = exState(), st = String(x.label || label0(S)).toLowerCase();
+    return `<p class="ld-note ld-exn card">${ic('spark', 16)}<span><b>An example from tonight’s board.</b> ${x.by === 'edge' ? `The two biggest edges vs the market on ${esc(st)} lines.` : `The two best last-10 records on ${esc(st)} lines.`} Clear it to pick your own players.</span><button type="button" class="bt ghost sm" data-ldc="clear">Clear</button></p>` };
+  const label0 = S => C.mk.find(p => p.k === S.k)?.label || S.k || 'stat';
   function emptyCompare(sport, pool) {
     const hot = (MK()?.hot?.(6, { sport }) || []).filter((p, i, xs) => xs.findIndex(x => norm(x.name) === norm(p.name)) === i).slice(0, 4);
     return `<div class="card emp ld-emp">${ic('compare', 28)}<b>Line up 2 to 4 players on one stat</b>
@@ -869,7 +887,7 @@
     const c = t.dataset.ldc, w = t.dataset.ldw, s = t.dataset.lds;
     if (c === 'board') { location.hash = '#/lab/explorer'; return }
     if (c === 'remove') { const name = t.dataset.name; A().compare.remove(name); delete C.lines[cmpKey(S.sport, name)]; say(`Removed ${name} from Compare.`); drawCompare(); return C.el.querySelector('#ldCmpQ')?.focus() }
-    if (c === 'clear') { const was = A().compare.get(); A().compare.clear(); drawCompare(); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
+    if (c === 'clear') { const was = A().compare.get(); if (isEx(was) || exState()?.names) exSet('cleared'); A().compare.clear(); drawCompare(); C.el.querySelector('.ld-st, #ldCmpQ')?.focus({ preventScroll: true }); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
     if (c === 'starter') { A().compare.set({ sport: S.sport || 'nba', k: t.dataset.k, players: [t.dataset.a, t.dataset.b].map(name => ({ name, at: Date.now() })) }); loadCompare(); drawCompare(); return C.el.querySelector('.ld-ct, .ld-body')?.scrollIntoView?.({ block: 'nearest' }) }
     if (c === 'pick') { A().compare.add({ sport: S.sport || 'nba', name: t.dataset.name, k: t.dataset.k }); loadCompare(); return drawCompare() }
     if (c === 'retry') { slowGuard.slow.cmp = false; loadCompare(true); return drawCompare() }

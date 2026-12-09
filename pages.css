@@ -5887,3 +5887,9 @@ html:root .ld-today .ld-td-a{font-size:14px}
 }
 /* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
 .pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}
+
+/* ---------- Lab Tools round 7: Compare's example note, the shared empty state with suggestions, the slip summary ---------- */
+.ld-exn{flex-wrap:wrap;margin-bottom:var(--k-3);box-shadow:inset 3px 0 0 var(--k-accent),inset 0 0 0 1px var(--k-hair)}
+.ld-exn > span{flex:1 1 260px;min-width:0}
+.ld-exn b{color:var(--k-ink)}
+.ld-exn svg{color:var(--k-accent)}
