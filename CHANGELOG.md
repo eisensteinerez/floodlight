@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.138 · 9 December 2026
+
+Home opens faster on a phone: the day's title is in the first paint, the page no longer redraws itself whole each time a score or line arrives, and nothing below jumps while Top plays and the figures row load.
+The pulsing live dot no longer keeps the browser busy on every screen that shows it.
+On phones the sport row fades clearly at the edge where there is more to scroll to, and the figures row under the date is one line that scrolls.
+Home's five Top plays use the one shared card.
+
+Pull requests: [#243](https://github.com/eisensteinerez/floodlight/pull/243)
+
+Before: [home-speed-1440-before.png](docs/releases/v1.138/home-speed-1440-before.png), [home-speed-390-before.png](docs/releases/v1.138/home-speed-390-before.png)
+
+After: [home-speed-1440-after.png](docs/releases/v1.138/home-speed-1440-after.png), [home-speed-390-after.png](docs/releases/v1.138/home-speed-390-after.png)
+
 ## v1.137 · 9 December 2026
 
 Match page polish on Stadium Gold (msg-21). The scoreboard's crests are full size again, and under it sits a labelled
