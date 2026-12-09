@@ -2,6 +2,28 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.105 · 9 December 2026
+
+The match Stats tab compares the two teams on horizontal bars, with the side that has more in gold. The H2H tab shows the last five meetings as result chips with a summary line.
+On Soccer, every upcoming card we predict shows an "Our prediction" chip, and a "Best edges today" strip lists the matches where our model is furthest above the market price.
+
+Pull requests: [#208](https://github.com/eisensteinerez/floodlight/pull/208)
+
+Before: [match-h2h-1440-before.png](docs/releases/v1.105/match-h2h-1440-before.png), [match-h2h-390-before.png](docs/releases/v1.105/match-h2h-390-before.png), [match-stats-1440-before.png](docs/releases/v1.105/match-stats-1440-before.png), [match-stats-390-before.png](docs/releases/v1.105/match-stats-390-before.png), [soccer-hub-edges-1440-before.png](docs/releases/v1.105/soccer-hub-edges-1440-before.png), [soccer-hub-edges-390-before.png](docs/releases/v1.105/soccer-hub-edges-390-before.png)
+
+After: [match-h2h-1440-after.png](docs/releases/v1.105/match-h2h-1440-after.png), [match-h2h-390-after.png](docs/releases/v1.105/match-h2h-390-after.png), [match-stats-1440-after.png](docs/releases/v1.105/match-stats-1440-after.png), [match-stats-390-after.png](docs/releases/v1.105/match-stats-390-after.png), [soccer-hub-edges-1440-after.png](docs/releases/v1.105/soccer-hub-edges-1440-after.png), [soccer-hub-edges-390-after.png](docs/releases/v1.105/soccer-hub-edges-390-after.png)
+
+## v1.104 · 9 December 2026
+
+Trend Finder now ranks by edge by default: the hit rate shrunk toward how often that stat usually clears, minus the
+market's chance, with at most 2 rows per player. Every trend and streak row shows an Edge chip with its sample size,
+and Streaks can sort by it. Matchups link each team playing tonight to the Prop Board, filtered to the players facing
+it, and every Split card opens with one plain line such as "More goals at home: 0.9 vs 0.4 goals, n = 12/11".
+
+Pull requests: [#207](https://github.com/eisensteinerez/floodlight/pull/207)
+
+After: [lab-matchups-stadium-gold-1440-after.png](docs/releases/v1.104/lab-matchups-stadium-gold-1440-after.png), [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.104/lab-matchups-stadium-gold-390-after.png), [lab-splits-takeaways-1440-after.png](docs/releases/v1.104/lab-splits-takeaways-1440-after.png), [lab-trends-stadium-gold-1440-after.png](docs/releases/v1.104/lab-trends-stadium-gold-1440-after.png), [lab-trends-stadium-gold-390-after.png](docs/releases/v1.104/lab-trends-stadium-gold-390-after.png)
+
 ## v1.103 · 9 December 2026
 
 Compare has an "Edge vs market" row: the model's adjusted last-10 hit rate minus the market's chance, with the games it counts, and the best in gold.
