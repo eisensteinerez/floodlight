@@ -83,8 +83,16 @@
       try { if (typeof setSport === 'function' && S.sport !== 'soccer') setSport('soccer'); if (typeof select === 'function') select(id) } catch (e) { console.warn('route', e) }
       title('Match'); return true;
     }
-    // the match centre opens a game from Home's list of today's games: wait for it (up to 10 s)
-    const t0 = Date.now(), go = () => { if (window.flMC?.open?.({ sport, id })) return; if (Date.now() - t0 < 10000) setTimeout(go, 400) }; go();
+    /* a game in another sport: its own page first (the sport's game sheet, a full page with every tab), once that
+       sport's scoreboard has it; if the sport's page does not have the game by then (up to 6 s), the match centre opens
+       it from Home's list of today's games (up to 10 s in all). */
+    const OWN = { football: () => openFbGame(id), basketball: () => openBbGame(id), hockey: () => openHkGame(id), baseball: () => openBsGame(id) };
+    const shown = () => { try { return typeof S !== 'undefined' && String(S.stack?.[0]?.id) === String(id) && /game$/.test(S.stack[0].type) } catch (e) { return false } };
+    try { if (OWN[sport] && typeof setSport === 'function' && S.sport !== sport) setSport(sport) } catch (e) { flLog('routes', e) }
+    const t0 = Date.now(), go = () => {
+      if (shown()) return;
+      if (OWN[sport] && Date.now() - t0 < 6000) { try { OWN[sport]() } catch (e) { /* that sport's file has not loaded yet */ } if (shown()) return; return void setTimeout(go, 300) }
+      if (window.flMC?.open?.({ sport, id })) return; if (Date.now() - t0 < 10000) setTimeout(go, 400) }; go();
     title('Match'); return true;
   }
 
