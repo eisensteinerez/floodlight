@@ -4229,6 +4229,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .ld-sub{margin:var(--k-2) 0 0;max-width:68ch;font:var(--k-w-reg) var(--k-fs-md)/var(--k-lh-body) var(--k-font);color:var(--k-ink-2);text-wrap:pretty}
 .ld-ha{display:flex;align-items:center;gap:var(--k-2)}
 .ld-ha .bt{display:inline-flex;align-items:center;gap:6px}
+.pg-head > .pg-acts .bt.ld-kb{flex:0 0 auto;justify-content:center;padding:0}
 .ld-kb{width:36px;height:36px;font:var(--k-w-strong) var(--k-fs-md)/1 var(--k-font);color:var(--k-ink-2)}
 @media (pointer:coarse){.ld-kb{width:44px;height:44px}}
 .ld-ctl{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--k-3) var(--k-5);padding:var(--k-4) var(--k-5)}
