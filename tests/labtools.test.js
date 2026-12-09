@@ -139,4 +139,10 @@ t('slip image rows: side, line, L10 and season with their games, low n flagged, 
   assert.deepStrictEqual(shared, []);
   assert.ok(!/-110|1\.9|odds|price|payout/i.test(JSON.stringify(rows)));
 });
+t('compare starters: per stat, the two best last-10 hit rates on 8+ games, one row per player, the busiest stats first', () => {
+  const R = (name, k, hit, dec) => ({ sport: 'nba', name, k, label: k === 'pts' ? 'Points' : 'Assists', w: { l10: { hit, dec, rate: hit / dec } } });
+  const st = D.starters([R('A', 'pts', 8, 10), R('B', 'pts', 9, 10), R('B', 'pts', 7, 10), R('C', 'pts', 6, 7), R('D', 'pts', 5, 10), R('E', 'ast', 7, 10), R('F', 'ast', 6, 10), R('G', 'reb', 9, 10)]);
+  assert.deepStrictEqual(st.map(x => [x.k, x.rows.map(r => r.name)]), [['pts', ['B', 'A']], ['ast', ['E', 'F']]], 'C has only 7 games; one rebounds player is not a pair');
+  assert.deepStrictEqual(D.starters([]), []);
+});
 console.log(`\n${n} passed`);

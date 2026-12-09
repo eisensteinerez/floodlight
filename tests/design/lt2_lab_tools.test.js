@@ -117,5 +117,31 @@ async function open(B, w, hash, o = {}) {
     assert.deepStrictEqual(p.errors, []);
   });
 
+  await t('Round 5: Compare offers tonight’s top-2 starters and recent players; the Glossary chart draws at once from the kept example; an empty Watchlist explains saved views; the "+" adds to the slip', async () => {
+    const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: '', players: [] } });
+    await p.waitForSelector('.ld-st', { timeout: 8000 });
+    assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ plays/);
+    await p.click('.ld-st'); await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 });
+    assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 2);
+    assert.ok((await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labCmpRecent') || '[]').length)) >= 2, 'the pair is remembered');
+    await p.evaluate(() => { location.hash = '#/lab/glossary' }); await p.waitForSelector('#ldHrEx .kit-bars-svg', { timeout: 8000 });
+    assert.ok(await p.evaluate(() => !!localStorage.getItem('fl.labHrEx')), 'the example is kept');
+    await p.route(/\/api\/lab\/board\?sport=/, r => setTimeout(() => r.continue().catch(() => {}), 6000));
+    await p.reload(); await p.waitForSelector('.ld-gl', { timeout: 8000 });
+    assert.ok(await p.$('#ldHrEx .kit-bars-svg'), 'drawn at once from the kept example, before the board answers');
+    assert.match(await p.textContent('#ldHrEx .ld-foot'), /From the board you last loaded/);
+    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp', { timeout: 8000 });
+    assert.match(await p.textContent('.ld-emp'), /Saved views/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
+    const leg = F.ROWS.nba.find(r => r.k === 'pts');
+    await p.evaluate(r => { const d = document.createElement('div'); d.id = 'plusHost'; d.innerHTML = window.flLabActs.plus({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }); document.querySelector('.ld-page').prepend(d) }, leg);
+    await p.click('#plusHost [data-laplus]'); await p.waitForSelector('.la-pm [role="menuitem"]');
+    assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.lapm), 'slip', 'the menu opens on its first item');
+    await p.keyboard.press('Escape'); assert.strictEqual(await p.$('.la-pm'), null); assert.ok(await p.evaluate(() => document.activeElement.matches('[data-laplus]')));
+    await p.click('#plusHost [data-laplus]'); await p.click('.la-pm [data-lapm="slip"]');
+    assert.strictEqual(await p.evaluate(() => window.flLabActs.slip.list().length), 1);
+    assert.match(await p.textContent('#toasts'), /Added to slip/);
+    assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
+  });
+
   await done(B);
 })();
