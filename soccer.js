@@ -3062,7 +3062,9 @@ function fmWanted(){
   return h === 'soccer' || (!h && (S.sport || store.get('fl.sport', 'soccer')) === 'soccer');   // S.sport is set later on a cold load
 }
 // arriving on Soccer later reads the league then, once
-addEventListener('hashchange', () => setTimeout(() => { if (fmWanted() && !fmDown() && Object.keys(FM_SOURCE).some(s => !S.fmLeague?.[s])) loadDay(Object.keys(FM_SOURCE)) }, 0));
+// (a typed or linked address fires hashchange; the sport chips, Back and Forward change it with history, fl:address and popstate)
+const fmArrive = () => setTimeout(() => { if (fmWanted() && !fmDown() && Object.keys(FM_SOURCE).some(s => !S.fmLeague?.[s])) loadDay(Object.keys(FM_SOURCE)) }, 0);
+addEventListener('hashchange', fmArrive); addEventListener('popstate', fmArrive); document.addEventListener('fl:address', fmArrive);
 async function fmLeague(slug){
   if (fmDown()) throw new Error('FotMob is resting');
   const url = `/api/fm/league?id=${FM_SOURCE[slug]}`, hit = timed.get(url);
