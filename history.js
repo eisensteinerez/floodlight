@@ -77,7 +77,7 @@
     ['started', 'Game started', 'Being played'], ['pending', 'Pending result', 'Over, waiting for the box score or final'], ['won', 'Hit', ''], ['lost', 'Miss', ''],
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
-  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 40, by: 'sport', open: new Set() };
+  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 20, by: 'sport', open: new Set(), more: false };
   const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
@@ -361,34 +361,39 @@
     for (const e of xs) { const d = dayKey(e.t), o = by.get(d) || { t: d, w: 0, l: 0, p: 0, u: 0, priced: 0 }; by.set(d, o);
       if (e.result === 'push') { o.p++; continue }
       e.result === 'won' ? o.w++ : o.l++; const dd = dec(e.price, e.mkt); if (dd) { o.priced++; o.u += e.result === 'won' ? dd - 1 : -1 } }
-    let cum = 0, staked = 0; const days = [...by.values()].map(o => { cum += o.u; staked += o.priced; return { ...o, u: +o.u.toFixed(3), cum: +cum.toFixed(3), staked } });
-    return { k, n: xs.filter(graded).length, days, staked, units: days.length ? days[days.length - 1].cum : 0 };
+    let cum = 0, staked = 0, net = 0, W = 0, Lo = 0;
+    const days = [...by.values()].map(o => { cum += o.u; staked += o.priced; net += o.w - o.l; W += o.w; Lo += o.l; return { ...o, u: +o.u.toFixed(3), cum: +cum.toFixed(3), staked, net, W, L: Lo } });
+    // units need a saved price on at least two days; without that the line is the record itself: wins minus losses
+    const priced = days.filter(d => d.staked).length >= 2;
+    return { k, n: xs.filter(graded).length, days, staked, units: days.length ? days[days.length - 1].cum : 0, priced, W, L: Lo };
   }
   function unitsChart(rows) {
     const kinds = TWO.filter(([k]) => (Hs.kind === 'all' || Hs.kind === k) && rows.some(e => e.kind === k)); if (!kinds.length) return '';
     const sets = Object.fromEntries(kinds.map(([k]) => [k, unitDays(rows, k)]));
-    if (!kinds.some(([k]) => Hs.tuKind === k)) Hs.tuKind = (kinds.find(([k]) => sets[k].n >= TU_MIN) || kinds[0])[0];
-    const K = Hs.tuKind, name = kinds.find(([k]) => k === K)[1], S = sets[K];
+    // open on a kind with a line to draw: one with prices first, else the one with the most settled picks
+    if (!kinds.some(([k]) => Hs.tuKind === k)) { const ok = kinds.filter(([k]) => sets[k].n >= TU_MIN); Hs.tuKind = ((ok.find(([k]) => sets[k].priced)) || ok.sort((a, b) => sets[b[0]].n - sets[a[0]].n)[0] || kinds[0])[0] }
+    const K = Hs.tuKind, name = kinds.find(([k]) => k === K)[1], S = sets[K], U = S.priced;   // U: units; else wins minus losses
     const tabs = kinds.length > 1 ? `<div class="seg trku-kind" role="radiogroup" aria-label="Which record">${kinds.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === K}" class="${k === K ? 'on' : ''}" tabindex="${k === K ? 0 : -1}" data-hstu="${k}" data-fk="tu-${k}">${esc(l)} <small class="num">${sets[k].n}</small></button>`).join('')}</div>` : '';
-    const head = body => `<section class="card hs-card tu" aria-labelledby="trku-h"><div class="sec-h"><h2 id="trku-h">Units over time</h2>${tabs}</div>${body}</section>`;
-    const pts = S.days.filter(d => d.staked);
-    if (S.n < TU_MIN || pts.length < 2) return head(`<p class="trku-wait">${S.n < TU_MIN
-      ? `${esc(name)}: ${S.n} settled ${S.n === 1 ? 'pick' : 'picks'} so far. The chart starts at ${TU_MIN}, so a couple of early results don’t read as a trend.`
-      : `${esc(name)}: ${S.n} settled picks, but fewer than two days with a saved price, so there is no line to draw yet.`}</p>`);
-    // the line starts at zero the day before the first priced day, so it never opens with a jump at the left edge
-    const P = [{ t: pts[0].t - 86400, cum: 0, start: true }, ...pts], W = 720, H = 240, L = 4, R = 6, T = 14, B = 10;
-    const t0 = P[0].t, t1 = P[P.length - 1].t, lo = Math.min(0, ...P.map(p => p.cum)), hi = Math.max(0, ...P.map(p => p.cum)), span = hi - lo || 1;
-    const step = [.5, 1, 2, 5, 10, 20, 25, 50, 100].find(s => span / s <= 5) || 200, y0 = Math.floor(lo / step) * step, y1 = Math.max(Math.ceil(hi / step) * step, y0 + step);
+    const head = body => `<section class="card hs-card tu" aria-labelledby="trku-h"><div class="sec-h"><h2 id="trku-h">${U ? 'Units over time' : 'Record over time'}</h2>${tabs}</div>${body}</section>`;
+    if (S.n < TU_MIN) return head(`<p class="trku-wait">${esc(name)}: ${S.n} settled ${S.n === 1 ? 'pick' : 'picks'} so far. The chart starts at ${TU_MIN}, so a couple of early results don’t read as a trend.</p>`);
+    const val = d => U ? d.cum : d.net, fmtV = v => U ? signed(v) : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const pts = U ? S.days.filter(d => d.staked) : S.days;
+    // the line starts at zero the day before the first day, so it never opens with a jump at the left edge
+    const P = [{ t: pts[0].t - 86400, cum: 0, net: 0, start: true }, ...pts], W = 720, H = 240, L = 4, R = 6, T = 14, B = 10;
+    const t0 = P[0].t, t1 = P[P.length - 1].t, lo = Math.min(0, ...P.map(val)), hi = Math.max(0, ...P.map(val)), span = hi - lo || 1;
+    const step = (U ? [.5, 1, 2, 5, 10, 20, 25, 50, 100] : [1, 2, 5, 10, 20, 25, 50, 100]).find(s => span / s <= 5) || 200, y0 = Math.floor(lo / step) * step, y1 = Math.max(Math.ceil(hi / step) * step, y0 + step);
     const x = t => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
     const ticks = []; for (let v = y0; v <= y1 + 1e-9; v += step) ticks.push(+v.toFixed(2));
     const nD = Math.min(5, P.length), dIdx = [...new Set(Array.from({ length: nD }, (_, i) => Math.round(i * (P.length - 1) / ((nD - 1) || 1))))];
     const short = t => new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
-    const ln = P.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.cum).toFixed(1)}`).join(' ');
+    const ln = P.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(val(p)).toFixed(1)}`).join(' ');
     const area = `${ln} L${x(t1).toFixed(1)} ${y(0).toFixed(1)} L${x(t0).toFixed(1)} ${y(0).toFixed(1)} Z`, id = 'tu' + K;
-    const last = P[P.length - 1], up = last.cum >= 0, roi = S.staked ? last.cum / S.staked : null;
-    const say = `${name}: ${signed(last.cum)} units after ${S.staked} priced picks over ${pts.length} days`;
-    const data = esc(JSON.stringify({ L, R, W, t0, t1, n: name, p: P.filter(p => !p.start).map(p => [p.t, p.w, p.l, p.p, p.u, p.cum, p.priced, +(y(p.cum) / H * 100).toFixed(2)]) }));
-    return head(`<div class="trku-hero"><b class="num ${up ? 'is-up' : 'is-dn'}">${signed(last.cum)}u</b><span>${esc(name)} · ${S.staked} priced ${S.staked === 1 ? 'pick' : 'picks'}${roi == null ? '' : ` · ROI ${signed(roi * 100)}%`} · 1 unit each at the saved price</span></div>
+    const last = P[P.length - 1], lv = val(last), up = lv >= 0, roi = U && S.staked ? last.cum / S.staked : null;
+    const say = U ? `${name}: ${signed(last.cum)} units after ${S.staked} priced picks over ${pts.length} days` : `${name}: ${S.W}–${S.L}, ${fmtV(lv)} wins over losses after ${S.n} settled picks over ${pts.length} days`;
+    const data = esc(JSON.stringify({ L, R, W, t0, t1, n: name, u: U ? 1 : 0, p: P.filter(p => !p.start).map(p => [p.t, p.w, p.l, p.p, p.u, U ? p.cum : p.net, p.priced, +(y(val(p)) / H * 100).toFixed(2)]) }));
+    const hero = U ? `<b class="num ${up ? 'is-up' : 'is-dn'}">${signed(last.cum)}u</b><span>${esc(name)} · ${S.staked} priced ${S.staked === 1 ? 'pick' : 'picks'}${roi == null ? '' : ` · ROI ${signed(roi * 100)}%`} · 1 unit each at the saved price</span>`
+      : `<b class="num ${up ? 'is-up' : 'is-dn'}">${S.W}–${S.L}</b><span>${esc(name)} · ${S.n} settled · the line is wins minus losses (${fmtV(lv)}). Units appear once prices are saved on two days or more.</span>`;
+    return head(`<div class="trku-hero">${hero}</div>
       <figure class="trku-fig" data-trku="${data}"><div class="trku-plot" tabindex="0" role="img" aria-label="${esc(say)}. Use the arrow keys to read it day by day."><div class="trku-in">
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs>
           <clipPath id="${id}-a"><rect x="0" y="0" width="${W}" height="${y(0).toFixed(1)}"/></clipPath><clipPath id="${id}-b"><rect x="0" y="${y(0).toFixed(1)}" width="${W}" height="${(H - y(0)).toFixed(1)}"/></clipPath></defs>
@@ -398,11 +403,11 @@
           <path class="trku-ln" d="${ln}"/>
           <line class="trku-x" x1="0" x2="0" y1="${T}" y2="${H - B}" hidden/></svg>
         <span class="trku-dot" aria-hidden="true" hidden></span>
-        <div class="trku-ax" aria-hidden="true">${ticks.map(v => `<span${v === 0 ? ' class="is-0"' : ''} style="top:${(y(v) / H * 100).toFixed(2)}%">${v === 0 ? '0' : signed(v, step < 1 ? 1 : 0)}</span>`).join('')}</div>
+        <div class="trku-ax" aria-hidden="true">${ticks.map(v => `<span${v === 0 ? ' class="is-0"' : ''} style="top:${(y(v) / H * 100).toFixed(2)}%">${v === 0 ? '0' : U ? signed(v, step < 1 ? 1 : 0) : fmtV(v)}</span>`).join('')}</div>
         <div class="trku-tip" hidden></div></div></div>
         <div class="trku-dates" aria-hidden="true">${dIdx.map(i => `<span style="left:${(x(P[i].t) / W * 100).toFixed(2)}%">${esc(short(P[i].t))}</span>`).join('')}</div></figure>
-      <details class="hw-d"><summary data-fk="trku-tbl">Show as a table</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">Day</th><th scope="col" class="r">Record that day</th><th scope="col" class="r">Units that day</th><th scope="col" class="r">Running total</th></tr></thead>
-        <tbody>${[...S.days].reverse().slice(0, 90).map(d => `<tr><th scope="row" class="num">${esc(short(d.t))}</th><td class="r num">${d.w}–${d.l}${d.p ? ` <small class="lb">${d.p} push</small>` : ''}</td><td class="r num">${d.priced ? signed(d.u) : '–'}</td><td class="r num">${signed(d.cum)}</td></tr>`).join('')}</tbody></table></div></details>`);
+      <details class="hw-d"><summary data-fk="trku-tbl">Show as a table</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">Day</th><th scope="col" class="r">Record that day</th>${U ? '<th scope="col" class="r">Units that day</th><th scope="col" class="r">Running total</th>' : '<th scope="col" class="r">Record to date</th><th scope="col" class="r">Wins minus losses</th>'}</tr></thead>
+        <tbody>${[...S.days].reverse().slice(0, 90).map(d => `<tr><th scope="row" class="num">${esc(short(d.t))}</th><td class="r num">${d.w}–${d.l}${d.p ? ` <small class="lb">${d.p} push</small>` : ''}</td>${U ? `<td class="r num">${d.priced ? signed(d.u) : '–'}</td><td class="r num">${signed(d.cum)}</td>` : `<td class="r num">${d.W}–${d.L}</td><td class="r num">${fmtV(d.net)}</td>`}</tr>`).join('')}</tbody></table></div></details>`);
   }
   // the crosshair: the pointer or the arrow keys pick a day; the tip gives that day's record and the running total
   function tuRead(fig, i) {
@@ -413,8 +418,10 @@
     dot.hidden = false; dot.style.left = `${fx.toFixed(2)}%`; dot.style.top = `${yp}%`;
     tip.hidden = false; tip.style.left = `${Math.max(14, Math.min(86, fx)).toFixed(2)}%`;
     const date = new Date(t * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }), rec = `${w}–${l}${ps ? `, ${ps} push` : ''}`;
-    tip.innerHTML = `<p>${esc(date)}</p><p><span>Record that day</span><b class="num">${rec}</b></p><p><span>Units that day</span><b class="num">${priced ? signed(u) : '–'}</b></p><p><span>Running total</span><b class="num">${signed(cum)}u</b></p>`;
-    plot.setAttribute('aria-label', `${date}: ${D.n} ${rec} that day, ${priced ? signed(u) + ' units' : 'no priced pick'}; running total ${signed(cum)} units`);
+    const nv = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    tip.innerHTML = D.u ? `<p>${esc(date)}</p><p><span>Record that day</span><b class="num">${rec}</b></p><p><span>Units that day</span><b class="num">${priced ? signed(u) : '–'}</b></p><p><span>Running total</span><b class="num">${signed(cum)}u</b></p>`
+      : `<p>${esc(date)}</p><p><span>Record that day</span><b class="num">${rec}</b></p><p><span>Wins minus losses</span><b class="num">${nv(cum)}</b></p>`;
+    plot.setAttribute('aria-label', D.u ? `${date}: ${D.n} ${rec} that day, ${priced ? signed(u) + ' units' : 'no priced pick'}; running total ${signed(cum)} units` : `${date}: ${D.n} ${rec} that day; wins minus losses ${nv(cum)}`);
   }
   const tuHide = plot => { for (const s of ['.trku-tip', '.trku-x', '.trku-dot']) { const e = plot.querySelector(s); if (e) e.hidden = true } };
   document.addEventListener('pointermove', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot) return; const fig = plot.closest('.trku-fig'), r = (plot.querySelector('.trku-in') || plot).getBoundingClientRect(), D = JSON.parse(fig.dataset.trku);
@@ -469,6 +476,15 @@
       <button type="button" class="bt ghost" data-page="predictions">${ic('pred', 18)}Back to Predictions</button></header><div id="hsBody" class="vst" aria-live="polite"></div></div>`;
     draw();
   }
+  /* the summary that stays on screen while the long page scrolls: each kind's record on its own (never added together),
+     units only where priced and rated, and quick ways to the chart and the list (Dec 9 review) */
+  function stickyBar(rows) {
+    const kinds = TWO.filter(([k]) => (Hs.kind === 'all' || Hs.kind === k) && rows.some(e => e.kind === k)); if (!kinds.length) return '';
+    const one = ([k, name]) => { const { S } = kindRecord(rows, k), rated = S.n >= EARLY;
+      return `<span class="hs-sb-k"><span class="hs-sb-n">${esc(name)}</span><b class="num">${S.n ? `${S.won}–${S.lost}` : '–'}</b>${rated && S.units != null ? `<span class="num ${S.units >= 0 ? 'is-up' : 'is-dn'}">${signed(S.units)}u</span>` : ''}<small class="num">${S.n} settled</small></span>` };
+    const jump = (id, label) => `<button type="button" class="hs-sb-j" data-hsjump="${id}" data-fk="j-${id}">${label}</button>`;
+    return `<div class="hs-sb" role="group" aria-label="Record summary">${kinds.map(one).join('')}<span class="hs-sb-js">${jump('trku-h', 'Chart')}${jump('hs-every-h', 'Every pick')}</span></div>`;
+  }
   function draw() {
     const el = document.getElementById('hsBody'); if (!el) return;
     if (!Hs.rows) { el.innerHTML = Hs.err ? `<div class="card emp">${ic('help', 28)}<b>The record did not load</b><p>${esc(Hs.err)} This is a connection problem; the record itself is kept on the server and on GitHub.</p><button type="button" class="bt" data-hs="reload">Try again</button></div>`
@@ -497,19 +513,22 @@
     const voided = rows.filter(e => e.result === 'void'), fixed = rows.filter(e => (e.raw?.corrections || []).length);
     el.innerHTML = `${statusLine()}<div class="pd-filters"><div class="cx-row scroll" role="radiogroup" aria-label="Sport">${[['all', 'All sports'], ...sports.map(s => [s, s])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.sport === k}" tabindex="${Hs.sport === k ? 0 : -1}" data-hssport="${esc(k)}" data-fk="sp-${esc(k)}">${esc(l)}</button>`).join('')}</div>
         <div class="pd-ctl">${seg('kind', 'Kind of pick', KINDS, Hs.kind)}${seg('days', 'Period', RANGE, Hs.days)}<label class="fl-f hs-ver"><span>Model version</span><select class="inp" data-hsver data-fk="ver"><option value="all">All versions</option>${vers.map(([v, n]) => `<option value="${esc(v)}"${Hs.ver === v ? ' selected' : ''}>${esc(v === RM.BEFORE ? 'Before versioning' : v)} (${n})</option>`).join('')}</select></label><span class="lb hs-at">${Hs.loading ? 'Checking…' : `Record read ${new Date(Hs.at || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}${Hs.err ? ' · the last check failed, showing the earlier reading' : ''}${Hs.propErr ? ' · the props record did not load' : ''}</span><button type="button" class="bt ghost sm" data-hs="reload" data-fk="reload"${Hs.loading ? ' disabled' : ''}>Refresh</button></div></div>
+      ${rows.length ? stickyBar(rows) : ''}
       ${rows.length ? (S.n ? tierNote(S.n) : zeroNote(rows.filter(isWaiting).length)) : ''}
       ${!rows.length ? `<div class="card emp">${ic('bars', 28) || ic('trophy', 28)}<b>No picks in this period</b><p>A pick lands here the moment it is published: a match forecast when the model first makes it, a player prop the first time the Predictions page shows it. Widen the period or choose another sport.</p></div>` : `
       ${ticker(rows)}
       ${unitsChart(rows)}
+      ${overdueList(rows)}
+      <details class="hs-more" data-hsmore${Hs.more ? ' open' : ''}><summary data-fk="more-sec"><span>${Hs.more ? 'Show less' : 'Show more'}</span><small>How we expected to do, each kind’s record in detail, calibration and the breakdowns</small></summary>
       ${early ? '' : basis(S) + expectation(S)}
       ${twoRecords(rows)}
-      ${overdueList(rows)}
       ${early ? '' : calibration(rows)}
       ${breakdown(rows)}
       ${voided.length || fixed.length ? `<section class="card hs-card" aria-labelledby="hs-vc-h"><div class="sec-h"><h2 id="hs-vc-h">Voided and corrected</h2><span class="lb">${voided.length} void · ${fixed.length} corrected</span></div>
         ${voided.length ? `<h3 class="hs-h3">Voided selections</h3><p class="lb">Listed, never counted as hits or misses.</p><ul class="hs-vlist">${voided.slice(0, 30).map(e => `<li><b>${esc(e.title)}</b> <span class="lb">${esc([e.sub, e.sport, new Date(e.t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })].filter(Boolean).join(' · '))}</span>${e.why ? `<small>${esc(e.why)}</small>` : ''}</li>`).join('')}</ul>` : ''}
         ${fixed.length ? `<h3 class="hs-h3">Corrections</h3><p class="lb">A grade changed after it was first given. The original stays in the pick’s receipt, and every change is also in the <button type="button" class="lk" data-page="status" data-arg="corrections" data-fk="hs-trust">public correction log</button>.</p><ul class="hs-vlist">${fixed.slice(0, 30).map(e => { const c = e.raw.corrections[e.raw.corrections.length - 1];
           return `<li><b>${esc(e.title)}</b> <span class="lb">${esc(STATE_NAME[c.from] || c.from || 'Not graded')} → ${esc(STATE_NAME[c.to] || c.to)}${c.fromActual || c.toActual ? ` (${esc(c.fromActual || '–')} → ${esc(c.toActual || '–')})` : ''} · ${esc(when(c.at))}${c.admin ? ' · by an administrator' : ' · automatic re-check'}</span>${c.why ? `<small>${esc(c.why)}</small>` : ''}</li>` }).join('')}</ul>` : ''}</section>` : ''}
+      </details>
       <section class="card hs-card" aria-labelledby="hs-every-h"><div class="sec-h"><h2 id="hs-every-h">Every pick</h2></div>
         <div class="cx-row scroll" role="radiogroup" aria-label="Show picks that are">${[['all', `All ${rows.length}`], ...STATES.filter(([k]) => byState[k]).map(([k, l]) => [k, `${l} ${byState[k]}`])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.res === k}" tabindex="${Hs.res === k ? 0 : -1}" data-hsres="${k}" data-fk="res-${k}">${esc(l)}</button>`).join('')}</div>
         ${list.length ? `<div class="tbx-wrap"><table class="tbx hs-list"><thead><tr><th scope="col">Start</th><th scope="col">Pick</th><th scope="col" class="r">We said</th><th scope="col" class="r">Market</th><th scope="col">Closing line</th><th scope="col">State</th><th scope="col"><span class="sr-only">Receipt</span></th></tr></thead><tbody>${list.slice(0, Hs.shown).map(row).join('')}</tbody></table></div>
@@ -523,19 +542,23 @@
   }
   document.addEventListener('click', ev => {
     const t = ev.target.closest?.('#pg-history [data-hs],#pg-history [data-hssport],#pg-history [data-hsdays],#pg-history [data-hsres],#pg-history [data-hskind],#pg-history [data-hsby],#pg-history [data-hsrc],#pg-history [data-hstu]'); if (!t) return; const d = t.dataset;
-    if (d.hssport) { Hs.sport = d.hssport; Hs.shown = 40 } else if (d.hsdays != null) { Hs.days = +d.hsdays; Hs.shown = 40 } else if (d.hsres) { Hs.res = d.hsres; Hs.shown = 40 }
-    else if (d.hskind) { Hs.kind = d.hskind; Hs.shown = 40 } else if (d.hsby) Hs.by = d.hsby; else if (d.hstu) Hs.tuKind = d.hstu
+    if (d.hssport) { Hs.sport = d.hssport; Hs.shown = 20 } else if (d.hsdays != null) { Hs.days = +d.hsdays; Hs.shown = 20 } else if (d.hsres) { Hs.res = d.hsres; Hs.shown = 20 }
+    else if (d.hskind) { Hs.kind = d.hskind; Hs.shown = 20 } else if (d.hsby) Hs.by = d.hsby; else if (d.hstu) Hs.tuKind = d.hstu
     else if (d.hsrc) { Hs.open.has(d.hsrc) ? Hs.open.delete(d.hsrc) : Hs.open.add(d.hsrc) }
     else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') return load(true); else if (d.hs === 'share') return shareRecord(t);
     draw();
   });
+  // the "Show more" fold keeps its state across redraws; the summary bar's buttons scroll to their section
+  document.addEventListener('toggle', ev => { const d = ev.target; if (!d.matches?.('#pg-history [data-hsmore]')) return; Hs.more = d.open; const s = d.querySelector('summary > span'); if (s) s.textContent = d.open ? 'Show less' : 'Show more' }, true);
+  document.addEventListener('click', ev => { const b = ev.target.closest?.('#pg-history [data-hsjump]'); if (!b) return; const h = document.getElementById(b.dataset.hsjump); if (!h) return;
+    h.closest('section')?.scrollIntoView({ behavior: window.flKit?.reduced?.() ? 'auto' : 'smooth', block: 'start' }); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }) });
   // the "Record by" tabs move with the arrow keys
   document.addEventListener('keydown', ev => {
     const t = ev.target.closest?.('#pg-history [data-hsby]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
     const ks = Object.keys(BY), i = ks.indexOf(Hs.by), n = ev.key === 'Home' ? 0 : ev.key === 'End' ? ks.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + ks.length) % ks.length;
     ev.preventDefault(); Hs.by = ks[n]; draw(); document.querySelector(`#pg-history [data-hsby="${ks[n]}"]`)?.focus();
   });
-  document.addEventListener('change', ev => { const sel = ev.target.closest?.('#pg-history [data-hsver]'); if (!sel) return; Hs.ver = sel.value; Hs.shown = 40; draw() });
+  document.addEventListener('change', ev => { const sel = ev.target.closest?.('#pg-history [data-hsver]'); if (!sel) return; Hs.ver = sel.value; Hs.shown = 20; draw() });
   document.addEventListener('submit', ev => {
     const f = ev.target.closest?.('[data-hsfix]'); if (!f) return; ev.preventDefault();
     const msg = f.querySelector('[data-hsfixmsg]'), body = { kind: f.dataset.kind, key: f.dataset.hsfix, result: f.result.value, actual: f.actual.value.trim(), why: f.why.value.trim() };
