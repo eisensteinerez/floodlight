@@ -203,13 +203,19 @@ let B;
     assert.ok(await noOverflow(p)); await p.context().close();
   });
 
-  await t('Predictions "How we have done": the basis line, the expectation, the chart, and Expected/Actual by sport', async () => {
-    const p = await recPage(1280, record(), 'predictions');
-    const hw = await text(p, '#pg-predictions .hw');
-    assert.match(hw, /Units and ROI cover the 76 picks that had a saved price/); assert.match(hw, /We expected 71%/);
-    assert.strictEqual(await p.locator('#pg-predictions .hw .rel-dot').count(), 4);
+  await t('Predictions "How we have done": one kind at a time (never added together), the basis line, the expectation, the chart, Expected/Actual by sport', async () => {
+    const p = await recPage(1280, record(), 'predictions'); await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(800);
+    let hw = await text(p, '#pg-predictions .hw');
+    // game picks first: 64 graded, 7 with a saved price
+    assert.strictEqual(await p.getAttribute('#pg-predictions [data-hwkind="match"]', 'aria-checked'), 'true');
+    assert.match(hw, /64 graded picks/); assert.match(hw, /Record\s*44–20/); assert.match(hw, /Units and ROI cover the 7 picks that had a saved price/); assert.match(hw, /We expected 78%/);
+    assert.ok(await p.locator('#pg-predictions .hw .rel-dot').count() >= 1);
     const head = await p.evaluate(() => [...document.querySelectorAll('#pg-predictions .hw-by-t thead th')].map(x => x.textContent));
     assert.deepStrictEqual(head, ['Sport', 'Hit–miss', 'Expected', 'Actual', 'Units']);
+    // player props on their own: 69 graded, every one priced; the two are never summed (76 priced in all)
+    await p.click('#pg-predictions [data-hwkind="prop"]'); await p.waitForTimeout(400);
+    hw = await text(p, '#pg-predictions .hw');
+    assert.match(hw, /69 graded picks/); assert.doesNotMatch(hw, /\b76\b|\b133\b/);
     await p.context().close();
   });
 
