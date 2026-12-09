@@ -330,6 +330,11 @@
 :root[data-theme] .spark .sb i{border-radius:3px 3px 1px 1px;background:var(--lab-u);border:0}
 :root[data-theme] .spark .sb i.hit{background:var(--lab-o)}:root[data-theme] .spark .sb i.push{background:var(--k-ink-3)}
 :root[data-theme] .spark .sb u{border-top:var(--k-line-w,2px) solid var(--k-line)}
+/* a game of 0: the shared chart's grey 4 px stub with its "0" over it, so a row of zeros still reads as games */
+:root[data-theme] .spark .sb i.z{position:relative;flex:1;height:4px;min-height:4px;border-radius:2px 2px 0 0;background:var(--k-ink-3);opacity:.9;overflow:visible}
+:root[data-theme] .spark .sb i.z::after{content:"0";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:700 12px/1 var(--font-body);color:var(--k-ink-2)}
+:root[data-theme] .spark .sb{padding-top:14px}
+:root[data-theme] .b.z i,:root[data-theme] .b.z.hit i{height:4px!important;border-radius:2px 2px 0 0;background:var(--k-ink-3);opacity:.9}
 /* on a phone the line's pill needs its own gutter, or it sits on the newest bar's value */
 @media (max-width:640px){:root[data-theme] .bars{padding-right:88px}:root[data-theme] .roll{width:calc(100% - 110px)}}
 :root[data-theme] .key i.ln-k{width:14px;height:2px;border-radius:1px;background:var(--k-line)}

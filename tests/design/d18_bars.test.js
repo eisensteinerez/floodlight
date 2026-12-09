@@ -101,5 +101,52 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
     assert.match(r.s, /kit-bars-svg is-card/); assert.match(r.c, /kit-bars-svg is-full/); assert.match(r.c, /kit-bars-win/);
     await p.context().close();
   });
+  // the 6:55 AM queue (Dec 9): zero games are a grey stub with a "0" by default, one compact size, tooltips never stay
+  // behind, and the cached-first loader draws the kept copy at once
+  await t('zeros: every 0 is a grey 4 px stub with a "0" at full, card and compact size; the compact chart is 140 x 40 with no pill or values', async () => {
+    const p = await open(B, 1440); await p.waitForTimeout(1200);
+    const r = await p.evaluate(G0 => { const out = {}; for (const [k, html] of Object.entries({
+      full: flKit.bars({ games: G0, line: .5, side: 'under', stat: 'Goals', size: 'full', switch: false, w: 600 }),
+      card: flKit.spark({ games: G0, line: .5, side: 'under' }), compact: flKit.compact({ games: G0, line: .5, side: 'over' }),
+      result: flKit.bars({ games: G0, line: .5, side: 'under', size: 'card', zeros: 'result' }) })) {
+      const el = document.createElement('div'); el.innerHTML = html; document.body.appendChild(el); const s = el.querySelector('svg');
+      const z = [...s.querySelectorAll('.bar.z')]; out[k] = { z: z.length, grey: z.filter(b => !b.getAttribute('fill')).length, h: z.map(b => Math.round(b.getBBox().height)), labels: [...s.querySelectorAll('text.z0, text.vl')].filter(x => x.textContent === '0').length,
+        w: s.getAttribute('width'), hgt: s.getAttribute('height'), pill: !!s.querySelector('.lnbg'), vals: s.querySelectorAll('text.vl:not(.z0)').length, ln: !!s.querySelector('.ln') }; el.remove() } return out }, G([0, 1, 0, 0, 2, 0, 0, 1, 0, 0]));
+    for (const k of ['full', 'card', 'compact']) { assert.strictEqual(r[k].z, 7, k); assert.strictEqual(r[k].grey, 7, k + ' stubs are grey'); assert.ok(r[k].h.every(h => h === 4), k + ' 4 px: ' + r[k].h); assert.strictEqual(r[k].labels, 7, k + ' a "0" over each') }
+    assert.strictEqual(r.result.grey, 0, "zeros: 'result' colours the stubs");
+    assert.deepStrictEqual([r.compact.w, r.compact.hgt, r.compact.pill, r.compact.vals, r.compact.ln], ['140', '40', false, 0, true]);
+    await p.context().close();
+  });
+  await t('tooltips close when the pointer leaves, on scroll and on a tap outside; a tap keeps one open', async () => {
+    const p = await open(B, 1440, { touch: true }); await p.waitForTimeout(1200);
+    await mount(p, { games: G(VALS), line: 26.5, side: 'over', stat: 'Points', size: 'full', w: 600 });
+    const shown = () => p.evaluate(() => !document.querySelector('#kbT .kit-gl-tip').hidden);
+    const b = await (await p.$('#kbT .hit:nth-of-type(4) .bar')).boundingBox(), at = [b.x + b.width / 2, b.y + b.height - 4];
+    await p.mouse.move(...at); assert.ok(await shown(), 'hover shows it');
+    await p.evaluate(() => document.dispatchEvent(new Event('scroll'))); assert.ok(!(await shown()), 'scroll closes it');
+    const b2 = await (await p.$('#kbT .hit:nth-of-type(6) .bar')).boundingBox(); await p.mouse.move(b2.x + b2.width / 2, b2.y + b2.height - 4); assert.ok(await shown(), 'the next bar shows it again');
+    await p.evaluate(() => document.documentElement.dispatchEvent(new MouseEvent('mouseleave'))); assert.ok(!(await shown()), 'leaving the window closes it');
+    await p.touchscreen.tap(...at); await p.waitForTimeout(100); assert.ok(await shown(), 'a tap shows it and keeps it');
+    await p.touchscreen.tap(1300, 700); await p.waitForTimeout(100); assert.ok(!(await shown()), 'a tap outside closes it');
+    await p.context().close();
+  });
+  await t('cached first: the kept copy draws at once with "Updated x min ago", then the fresh answer replaces it; a failed refresh keeps the copy', async () => {
+    const p = await open(B, 1440); await p.waitForTimeout(800);
+    const r = await p.evaluate(async () => {
+      localStorage.setItem('fl.cf.t1', JSON.stringify({ at: Date.now() - 5 * 6e4, data: { n: 1 } }));
+      const seen = []; let skel = 0;
+      const d = await flKit.cacheFirst({ key: 't1', load: () => new Promise(res => setTimeout(() => res({ n: 2 }), 50)), skeleton: () => skel++, render: (x, m) => seen.push([x.n, m.cached, m.tag.replace(/<[^>]+>/g, '')]) });
+      const kept = JSON.parse(localStorage.getItem('fl.cf.t1'));
+      const seen2 = []; const d2 = await flKit.cacheFirst({ key: 't2', load: () => Promise.resolve({ n: 3 }), skeleton: () => skel++, render: x => seen2.push(x.n) });
+      localStorage.setItem('fl.cf.t3', JSON.stringify({ at: Date.now() - 9 * 6e4, data: { n: 4 } }));
+      const d3 = await flKit.cacheFirst({ key: 't3', load: () => Promise.reject(new Error('down')), render: () => {} });
+      const none = await flKit.cacheFirst({ key: 't4', load: () => Promise.reject(new Error('down')), render: () => {} }).then(() => 'resolved', () => 'rejected');
+      flKit.cacheFirst.clear('t'); return { seen, d, kept: kept.data.n, seen2, d2, d3, skel, none, left: Object.keys(localStorage).filter(k => k.startsWith('fl.cf.t')).length };
+    });
+    assert.deepStrictEqual(r.seen, [[1, true, 'Updated 5 min ago · refreshing'], [2, false, 'Updated just now']]);
+    assert.strictEqual(r.d.n, 2); assert.strictEqual(r.kept, 2); assert.deepStrictEqual(r.seen2, [3]); assert.strictEqual(r.skel, 1, 'a skeleton only when nothing is kept');
+    assert.strictEqual(r.d3.n, 4, 'a failed refresh keeps the copy'); assert.strictEqual(r.none, 'rejected'); assert.strictEqual(r.left, 0);
+    await p.context().close();
+  });
   done(B);
 })();

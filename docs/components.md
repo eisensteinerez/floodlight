@@ -66,15 +66,18 @@ page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars b
 
 - **Bars**: rounded tops (up to 4 px), a gap about a third of a bar, filling the chart's height. Colour says the result:
   green when the side picked hit (over or under), muted red when it missed, grey for a push (exactly on the line), each
-  with a soft top-to-bottom shade. A game with 0 is a 4 px rounded stub (3 px on cards) in its result's colour, grey
-  when there is no line, so a chart of a 0.5 line never looks empty. `zeros: 'label'` also prints "0" over each stub,
-  even on a card.
+  with a soft top-to-bottom shade.
+- **Zero games** (built in, the default): a game of 0 is a short grey rounded stub (4 px) with a "0" over it, at every
+  size, so every game slot shows and a chart of an Under 0.5 never looks empty. The result is still in the tooltip,
+  the table and the label. `zeros: 'result'` colours the stub by the pick instead; `zeros: 'stub'` drops the "0".
 - **Key** (full size): "Hit", "Miss", "Push" (only when there is one) and "Line 0.5". The words never say over or
   under, so the key means the same thing on an Under pick. No purple, pink or rainbow: gold is only the line.
 - **Line**: a solid 1.5 px gold line with its value in a gold pill at the right end.
 - **Labels**: the value on top of each bar when it fits. Full size adds the opponent and date under the bars
   (`@DAL 12/6`, thinned when crowded). Four faint gridlines; no border, boxes or axis numbers.
 - **Tooltip** on hover, tap and arrow keys: date, opponent, value, minutes when known, and the result against the line.
+  It closes when the pointer leaves the chart or the window, on any scroll, on a tap or click outside the chart, on
+  Escape and when the tab loses focus. A tap keeps it open until the next tap.
 - **Motion**: bars rise from 0 over 300 ms, staggered, only when the reader allows motion. `still: true` skips it
   (for redraws such as moving the line).
 - **Too few games**: under 5 it draws nothing and says so ("Only 3 games on record so far. The chart shows from 5 games.";
@@ -94,9 +97,19 @@ page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars b
 | `hi` | none | The newest `hi` games stay at full strength and the rest dim, to show a streak's run. |
 | `values` | `false` | Adds every game's number to the text alternative, oldest first. |
 | `still` | `false` | No grow-in. |
+| `zeros` | grey stub with "0" | `'result'` colours a 0 by the pick; `'stub'` leaves the "0" off. |
 
 `flKit.spark(o)` is `bars` at card size (90×30 by default) and `flKit.chart(o)` is `bars` at full size with the
 switch, so existing callers already get the new look. Defaults: L10 on cards, L10 with the switch on full views.
+
+**Compact: `flKit.compact(o)`** is the one size for table rows and cards: 140×40, bars coloured hit and miss for the
+pick, the gold line with no pill, no value labels, zero stubs with their "0". Same options as `bars`. Use it in place
+of any hand-drawn sparkline (the 60×14 strips with a dashed floor): Prop Board rows, Trends and Streaks rows, Home
+rows, the player page strip and the Lab strip.
+
+```js
+flKit.compact({ games: p.games, line: p.line, side: p.side, stat: p.label })
+```
 
 Accessibility: the SVG is `role="img"` with a sentence label ("Points, last 10 games, against a line of 24.5: over in 7
 of 10."). Full charts take focus and read each game with the arrow keys; "Show as a table" lists every game.
@@ -139,7 +152,9 @@ flKit.mvm({ ours: 0.58, market: null })            // no gap, says why
 ## Stat bar: `flKit.bar(o)`
 
 `{ label, value, max = 1, mark, tone, text, sub, aria }`: a filled track with an optional mark on the same scale.
-Add `is-lg` to `tone` for the thick bar (13 px, rounded); `is-ours` fills it gold, `is-mkt` grey.
+Add `is-lg` to `tone` for the thick horizontal bar (12 px, rounded); `is-ours` fills it gold, `is-mkt` grey. This is
+the bar for Floodlight against the market and for any two-sided comparison (Predictions edge bars, a match's goals
+and form bars). Don't draw thin custom bars.
 
 ## Floodlight against the market: `flKit.versus(o)`
 
@@ -243,6 +258,37 @@ reason in one line and the next useful thing to do.
 
 One notice per view: the header's "Some data delayed" stands for every failed feed, and the page adds one inline
 line where the missing data would be. No banner above data that did load.
+
+## Cached first: `flKit.cacheFirst(o)` and `flKit.updated(at)`
+
+For a section that is slow on a cold load (Home "Top plays today", the Prop Board): draw the last good answer at once,
+say how old it is, and refresh behind it. The skeleton only shows when nothing is kept yet.
+
+`cacheFirst({ key, load, render, skeleton, maxAge = 6 h, fresh = 2 min })`
+
+- `key`: where the copy is kept (localStorage `fl.cf.<key>`). Put in it everything that changes what this reader may
+  see, such as sport, day, user and plan, so a copy never shows across accounts or plans.
+- `load()`: the normal fetch, returning a promise. states.js still watches it, so a failed feed is recorded once and
+  the header says "Some data delayed". Nothing here retries.
+- `render(data, { cached, at, tag })`: draws the section. It runs once with the kept copy (`cached: true`) and again
+  with the fresh answer. Put `tag` beside the section title: "Updated 4 min ago", with a pulsing gold dot and
+  "· refreshing" while the refresh is out.
+- `skeleton()`: draws the skeleton when there is no kept copy.
+- A copy older than `maxAge` is not shown. A copy younger than `fresh` is not fetched again.
+- If the refresh fails, the kept copy stays on screen, the tag stops saying "refreshing" and keeps counting. With no
+  copy, the promise rejects so the section shows its inline failed line.
+- `cacheFirst.clear(prefix)` drops kept copies (call it on sign out).
+
+```js
+flKit.cacheFirst({
+  key: `home.top.${sport}.${day}.${user?.id || 'anon'}.${plan}`,
+  load: () => fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.status)),
+  skeleton: () => { el.innerHTML = flKit.skel('card', 3) },
+  render: (d, m) => { el.innerHTML = draw(d); head.querySelector('.when').innerHTML = m.tag },
+}).catch(() => { el.innerHTML = flFeeds.inline('Top plays') });
+```
+
+`flKit.updated(at, { cached })` gives the "Updated x min ago" line on its own. Every one on the page keeps counting.
 
 ## Count-up numbers: `flKit.countUp(root)`
 

@@ -9,6 +9,7 @@
      flKit.bar(o)                     -> a stat bar: { label, value, max, mark, tone, text, sub }
      flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n, w, top }
      flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h, hi, values }
+     flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill (same options as spark)
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
      flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
@@ -21,6 +22,8 @@
    Full reference with examples: docs/components.md. The styleguide (#/styleguide) shows each one live.
      flKit.lineLab(el, o)             -> strip + chart + a line slider, wired: move the line and both follow
      flKit.skel(kind, n)              -> skeleton blocks the size of what will arrive
+     flKit.cacheFirst(o)              -> the last good answer at once from localStorage, with "Updated x min ago", refreshed behind it
+     flKit.updated(at, o)             -> the "Updated 4 min ago" status line on its own
      flKit.state(o)                   -> empty, slow or failed: { kind, title, body, action: { label, attrs }, inline, center }
      flKit.empty(o)                   -> the empty state for a list or a section, never hollow: a picture (o.icon), the
                                          reason in one line, and the next useful thing to do (o.actions; Today otherwise)
@@ -90,7 +93,7 @@
   let KB = 0;
   const md = d => { const t = d ? new Date(d) : null; return t && !isNaN(t) ? `${t.getMonth() + 1}/${t.getDate()}` : '' };
   function bars(o = {}) {
-    const full = o.size === 'full', over = o.side !== 'under', line = +o.line, hasLine = o.line != null && isFinite(line);
+    const full = o.size === 'full', over = o.side !== 'under', zl = o.zeros !== false && o.zeros !== 'stub', zc = o.zeros === 'result', line = +o.line, hasLine = o.line != null && isFinite(line);
     const all = (o.games || []).filter(g => g && g.v != null && isFinite(g.v));
     const asked = Math.max(1, +o.n || 10), snap = o.size === 'full' && o.switch !== false && o.n !== 'season' && ![5, 10, 20].includes(asked);   // a full chart with the switch shows one of its windows
     const N = o.n === 'season' ? all.length : snap ? (asked <= 7 ? 5 : asked <= 15 ? 10 : 20) : asked, gs = all.slice(0, N).reverse();   // oldest on the left
@@ -101,7 +104,7 @@
     const id = 'kb' + (++KB), W = Math.max(full ? 300 : 60, Math.round(o.w || (full ? 640 : 240)));
     const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
     const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
-    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? (o.zeros === 'label' ? 11 : 2) : 18, padB = axis ? 38 : 1;
+    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : 18, padB = axis ? 38 : 1;
     const iw = W - padL - padR, ih = H - padT - padB;
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
@@ -113,13 +116,13 @@
     const showV = !small && bw >= (full ? 13 : 10), axW = axis ? Math.max(...gs.map(g => Math.max(opp(g).length, md(g.date).length))) * 7.4 + 10 : 0, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;   // room for the widest "vs LAL" / "12/6" in any theme's face
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
     const body = gs.map((g, i) => {
-      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - (small ? 3 : 4) : y(g.v), h = padT + ih - yy;
-      const zr = Math.min(2, bw / 2), zb = padT + ih, zh = small ? 3 : 4;   // a game of 0: a grey stub 3-4 px tall with rounded ends, so a row of zeros still reads as games
+      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 4 : y(g.v), h = padT + ih - yy;
+      const zr = Math.min(2, bw / 2), zb = padT + ih, zh = 4;   // a game of 0: a grey stub 4 px tall with rounded ends and a "0" over it, so a row of zeros still reads as games
       const d = zero ? `M${x},${zb}V${zb - zh + zr}Q${x},${zb - zh} ${x + zr},${zb - zh}H${x + bw - zr}Q${x + bw},${zb - zh} ${x + bw},${zb - zh + zr}V${zb}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
       const ax = axis && (gs.length - 1 - i) % every === 0;
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
-        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && k === 'n' ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a stub in the result's colour (grey with no line)
-        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && o.zeros === 'label' ? `<text class="vl z0" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // zeros: 'label' prints the 0 over its stub, even on a card
+        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && !(zc && k !== 'n') ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a grey stub (zeros: 'result' colours it by the pick)
+        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && zl ? `<text class="vl z0" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // every 0 gets its "0" over the stub, even on a card (zeros: 'stub' leaves it off, zeros: false too)
         + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
         + '</g>';
     }).join('');
@@ -174,7 +177,13 @@
     svg.dataset.at = i;
   }
   document.addEventListener('pointerover', e => { const h = e.target.closest?.(':is(.kit-gl-svg,.kit-bars-svg) .hit'); if (h) tip(h.ownerSVGElement, +h.dataset.i) });
-  document.addEventListener('pointerout', e => { const s = e.target.closest?.('.kit-gl-svg,.kit-bars-svg'); if (s && !s.contains(e.relatedTarget)) tip(s, null) });
+  document.addEventListener('pointerout', e => { if (e.pointerType === 'touch') return; const s = e.target.closest?.('.kit-gl-svg,.kit-bars-svg'); if (s && !s.contains(e.relatedTarget)) tip(s, null) });   // a tap keeps its tooltip until the next tap
+  // a tooltip never stays behind: it closes when the pointer leaves the window, on any scroll, on a tap or click outside its chart, and when the tab loses focus
+  const tipsOff = keep => document.querySelectorAll('.kit-gl-tip:not([hidden])').forEach(t => { const s = t.parentElement.querySelector('.kit-gl-svg,.kit-bars-svg'); if (s && s !== keep) tip(s, null) });
+  document.addEventListener('pointerdown', e => tipsOff(e.target.closest?.('.kit-gl-svg,.kit-bars-svg')), true);
+  document.addEventListener('scroll', () => tipsOff(), { passive: true, capture: true });
+  document.documentElement.addEventListener('mouseleave', () => tipsOff());
+  addEventListener('blur', () => tipsOff());
   document.addEventListener('keydown', e => {
     const s = e.target.closest?.('.kit-gl-svg,.kit-bars-svg'); if (!s) return;
     const n = s.querySelectorAll('.hit').length, at = s.dataset.at == null ? n : +s.dataset.at;
@@ -256,6 +265,40 @@
     return Array.from({ length: n }, (_, i) => `<span class="kit-skel is-${kind}" aria-hidden="true"${w ? ` style="width:${Array.isArray(w) ? w[i % w.length] : w}"` : ''}></span>`).join('');
   }
 
+  /* ---------- cached first: show the last good answer at once, refresh behind it (docs/components.md) ----------
+     cacheFirst({ key, load, render, maxAge = 6 h, fresh = 2 min, skeleton })
+       key     where the last good answer is kept (localStorage 'fl.cf.' + key). Put in it everything that changes what
+               this reader may see: sport, day, signed-in user, plan.
+       load()  -> a promise of the data (the normal fetch; states.js still watches it, so a failure is recorded once)
+       render(data, { cached, at, tag })  draws it. cached: true while it is the kept copy; tag: the "Updated 4 min ago"
+               line (a small role="status" span) to put where the section says when it was checked.
+       skeleton()  drawn only when nothing is kept yet (a skeleton never covers data we already have).
+     Returns a promise of the fresh data, or of the kept copy when the refresh failed (render is then not called again,
+     and the tag keeps counting). A copy older than maxAge is not shown. Nothing here retries: states.js does that. */
+  const CF = 'fl.cf.';
+  function ago(at) { const m = Math.max(0, Math.round((Date.now() - at) / 6e4)); return m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : m < 1440 ? `Updated ${Math.round(m / 60)} h ago` : `Updated ${Math.round(m / 1440)} d ago` }
+  function updated(at, o = {}) { return `<span class="kit-upd${o.cached ? ' is-cached' : ''}" role="status" data-at="${+at}">${ago(at)}${o.cached ? '<span class="kit-upd-r"> · refreshing</span>' : ''}</span>` }
+  function cacheFirst(o = {}) {
+    const k = CF + o.key, maxAge = o.maxAge ?? 6 * 36e5, fresh = o.fresh ?? 12e4;
+    let kept = null; try { kept = JSON.parse(localStorage.getItem(k) || 'null') } catch { kept = null }   // a broken copy is the same as none
+    if (kept && !(kept.at > 0 && Date.now() - kept.at < maxAge)) kept = null;
+    if (kept) o.render?.(kept.data, { cached: true, at: kept.at, tag: updated(kept.at, { cached: Date.now() - kept.at > fresh }) });
+    else o.skeleton?.();
+    if (kept && Date.now() - kept.at <= fresh && o.refresh !== true) return Promise.resolve(kept.data);   // checked a moment ago: no second fetch
+    return Promise.resolve().then(() => o.load()).then(data => {
+      const at = Date.now();
+      try { const txt = JSON.stringify({ at, data }); if (txt.length < 4e5) localStorage.setItem(k, txt) } catch { /* storage full or off: the page still works, just without the kept copy */ }
+      o.render?.(data, { cached: false, at, tag: updated(at) }); return data;
+    }, err => {
+      if (!kept) throw err;   // nothing to fall back on: the caller shows its failed state (flFeeds.inline)
+      document.querySelectorAll(`.kit-upd[data-at="${kept.at}"] .kit-upd-r`).forEach(r => r.remove());   // stop saying "refreshing"; the header's "Some data delayed" says the rest
+      return kept.data;
+    });
+  }
+  cacheFirst.clear = (prefix = '') => { try { Object.keys(localStorage).filter(x => x.startsWith(CF + prefix)).forEach(x => localStorage.removeItem(x)) } catch { /* storage off: nothing kept to clear */ } };
+  // every "Updated x min ago" on the page keeps counting, once a minute
+  setInterval(() => document.querySelectorAll('.kit-upd[data-at]').forEach(t => { const n = t.firstChild; if (n && n.nodeType === 3) n.textContent = ago(+t.dataset.at) }), 6e4);
+
   /* ---------- calibration: the reliability diagram and the calibration gap (Pick history, Predictions) ----------
      buckets: [{ label, n, won, said, rate }] (said: the average chance we gave in the range; rate: the share that won).
      One dot per range at (said, rate); the dashed diagonal is perfect calibration; a stem joins each dot to the
@@ -315,6 +358,9 @@
        number to the label, oldest first ("…: 18, 22, 31"), for a list where the numbers matter */
   // the card-size chart (kept as spark() for every card and table cell that already calls it)
   function spark(o = {}) { return bars({ ...o, size: 'card', n: o.n || 10, w: o.w || 90, h: o.h || 30 }) }
+  // the compact chart: one size for every table row and card, 140 x 40. Bars by result for the pick (hit green, miss red),
+  // the gold line with no pill, no value labels; a game of 0 is the grey stub with its "0" like every other size
+  function compact(o = {}) { return bars({ ...o, size: 'card', axis: false, n: o.n || 10, w: o.w || 140, h: Math.min(47, o.h || 40) }) }
   /* ---------- v3 shared pieces (Design owns them; every thread composes from these, see docs/components.md) ---------- */
   const initials = s => { const w = String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '?' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[w.length - 1][0]).toUpperCase() };
   /* a headshot or a team logo in a circle, with the initials underneath: if the picture is missing or fails to load,
@@ -440,6 +486,6 @@
       requestAnimationFrame(step);
     });
   }
-  window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
+  window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, compact, lineLab, skel, cacheFirst, updated, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
 })();

@@ -166,6 +166,7 @@
   --text:#F4EEDF; --text-2:#D9D1BE; --muted:#BDB5A1;
   --accent:#EDBE55; --accent-fill:#E9B84B; --on-accent:#150F02; --live:#FF7A66; --live-fill:#F4604C; --on-live:#1A0805; --win:#EDBE55; --loss:#ADA591;
   --radius-card:16px; --radius-tile:12px; --radius-pill:999px;   /* one card radius everywhere */
+   --card-pad:24px; --card-pad-sm:16px;   /* one card padding everywhere: 24 px, 16 px at phone width (Home, Lab, Predictions, Match, Soccer) */
   --font-display:"Montserrat",sans-serif; --display-weight:800; --font-body:"Barlow",system-ui,sans-serif; --display-track:-.02em; --score-weight:900;
   --sc-em:.58; --sc-pad:0px;   /* score width per character, and the score pill padding: small cards shrink a wide score to fit */
   --lm-1:#C08A1E; --lm-2:#3590D0; --lm-3:#D9603D; --lm-4:#1E9A7A;   /* line movement chart, one colour per book in a fixed order (checked for colour-blind separation on this surface) */

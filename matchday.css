@@ -229,7 +229,7 @@ html:root[data-theme] #sheet .md-stick .tab:focus-visible{outline:2px solid var(
 
 /* ---------- the overview's cards ---------- */
 html:root[data-theme] #sheet .mc{display:block;columns:2;column-gap:16px}
-html:root[data-theme] #sheet .mc > .mc-c{margin:0 0 16px;break-inside:avoid;padding:20px;border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);box-shadow:none;min-width:0}
+html:root[data-theme] #sheet .mc > .mc-c{margin:0 0 16px;break-inside:avoid;padding:var(--card-pad,20px);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);box-shadow:none;min-width:0}
 html:root[data-theme] #sheet .mc > :is(.mc-flow,.mc-wide,.mc-pitch){column-span:all}
 html:root[data-theme] #sheet .mc-form .mc-b{columns:auto}
 html:root[data-theme] #sheet .mc-c > header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:0;border:0}
@@ -237,7 +237,7 @@ html:root[data-theme] #sheet .mc-c > header h5{margin:0;padding:0;font:700 12px/
 html:root[data-theme] #sheet .mc-c > header h5::before{display:none}
 html:root[data-theme] #sheet .mc-go{min-height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:600 13px/1 var(--font-body);color:var(--muted)}
 html:root[data-theme] #sheet .mc-go:hover{color:var(--text);background:var(--surface-2)}
-@media (max-width:900px){html:root[data-theme] #sheet .mc{columns:1}html:root[data-theme] #sheet .mc > .mc-c{padding:16px}}
+@media (max-width:900px){html:root[data-theme] #sheet .mc{columns:1}html:root[data-theme] #sheet .mc > .mc-c{padding:var(--card-pad-sm,16px)}}
 /* our prediction */
 .md-pv-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .md-pv-pick{font:800 22px/1.15 var(--font-body);letter-spacing:-.02em;color:var(--text);flex:1 1 auto}
