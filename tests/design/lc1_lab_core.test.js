@@ -9,7 +9,7 @@ const shot = async (p, name) => { if (!SHOTS) return; const d = path.join(ROOT, 
 const TZ = 'America/New_York';
 async function open(B, w, hash, o = {}) {
   const p = await B.page(w, hash, { tz: TZ, clock: F.NOW, before: async ctx => {
-    await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight'));
+    await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'floodlight'); localStorage.setItem('fl.labTour', '"done"') });
     if (o.views) await ctx.addInitScript(v => localStorage.setItem('fl.pbViews', JSON.stringify(v)), o.views);
     if (o.slate) await ctx.addInitScript(v => localStorage.setItem('fl.pbSlate', JSON.stringify(v)), o.slate);
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); const b = F.board(sp);
