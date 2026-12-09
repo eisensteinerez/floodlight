@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.119 · 9 December 2026
+
+The Games list now carries the Floodlight model's own chance for each match next to the published one, so the board can show both, labelled.
+
+Pull requests: [#225](https://github.com/eisensteinerez/floodlight/pull/225)
+
 ## v1.118 · 9 December 2026
 
 Predictions: the record strip sits under the page title instead of floating beside it. On a day with fewer than four games, the Games tab also shows tomorrow and the day after, each under its date, and a sport with no games has no pill. Edge and kickoff small print is 13 px.
