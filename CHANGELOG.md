@@ -2,6 +2,29 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.35 · 9 December 2026
+
+The Lab has three new pages. Compare lines up 2 to 4 players on one stat with their game logs on one chart. Watchlist shows tonight's lines for the players you starred and what changed since your last visit. Slip Builder (research only) shows how your legs have done alone and, when they share games, together.
+Every line can be compared, watched, added to the slip or shared from its quick actions, and a glossary, keyboard shortcuts ("?") and a short first-visit tour explain the Lab's numbers.
+
+Pull requests: [#136](https://github.com/eisensteinerez/floodlight/pull/136)
+
+After: [lab-compare-1440-after.png](docs/releases/v1.35/lab-compare-1440-after.png), [lab-glossary-1440-after.png](docs/releases/v1.35/lab-glossary-1440-after.png), [lab-slip-1440-after.png](docs/releases/v1.35/lab-slip-1440-after.png), [lab-slip-390-after.png](docs/releases/v1.35/lab-slip-390-after.png), [lab-watchlist-1440-after.png](docs/releases/v1.35/lab-watchlist-1440-after.png)
+
+## v1.34 · 9 December 2026
+
+Home's grey loading bars now give way within 8 seconds. Before, "Our record" beside Top plays stayed grey for more than 13 seconds when its source was slow. After 8 seconds, each block says what's late and offers Try again, in a box the same height so nothing below jumps.
+
+Pull requests: [#135](https://github.com/eisensteinerez/floodlight/pull/135)
+
+## v1.33 · 9 December 2026
+
+New report: our model against the closing market on held-out soccer, NBA and college basketball games, and on our own published picks.
+The market scores better everywhere; the model's soccer and college leans are priced in by the close more often than not (56% and 53%).
+Nothing was switched on.
+
+Pull requests: [#134](https://github.com/eisensteinerez/floodlight/pull/134)
+
 ## v1.32 · 8 December 2026
 
 New /api/record/stats gives the track record in a shape pages can chart: hit rate by confidence tag, sport and prop type, a reliability table and units over time.

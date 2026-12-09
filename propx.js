@@ -625,7 +625,8 @@
         <button type="button" class="bt ghost" data-rp="follow" aria-pressed="${followed(p)}">${ic('star', 18)}${followed(p) ? 'Following' : 'Follow'}</button>
         <button type="button" class="bt ghost" data-rp="board">${ic('save', 18)}Save to board</button>
         <button type="button" class="bt ghost" data-rp="share">${ic('share', 18)}Share</button>
-        <button type="button" class="bt ghost" data-rp="compare">${ic('compare', 18)}Compare</button>
+        <button type="button" class="bt ghost" data-rp="compare">${ic('compare', 18)}Compare lines</button>
+        ${window.flLabActs ? window.flLabActs.html(p, { only: ['compare', 'watch', 'slip'] }) : ''}
         <button type="button" class="lk" data-rp="lab">Full player page${ic('arrow', 16)}</button></div>
       <p class="sr-only" role="status" id="rpSay"></p>
       <section class="rp-sec"><h3>Every game against this line</h3><p class="rp-sum">${esc(s.summary)}</p>
