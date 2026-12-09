@@ -4636,7 +4636,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .ld-wlt b{font:var(--k-w-reg) var(--k-fs-sm)/1.3 var(--k-font);color:var(--k-ink)}
 .ld-wlt small{font:var(--k-w-reg) var(--k-fs-2xs)/1.3 var(--k-font);color:var(--k-ink-3)}
 .ld-wnone{margin:var(--k-3) 0 0;font-size:var(--k-fs-xs)}
-@media (max-width:640px){.ld-wi{padding:var(--k-3) var(--k-4)}.ld-wlines .kit-hr{display:none}}
+@media (max-width:640px){.ld-wi{padding:var(--k-3) var(--k-4)}.ld-wlines li{flex-wrap:wrap;row-gap:6px}.ld-wlt{flex:1 1 100%}.ld-wlines .kit-hr{margin-inline-end:auto}html:root .ld-wa .lk{font-size:14px}.ld-wn b{overflow-wrap:anywhere}}
 
 /* Slip Builder: the legs on the left; how they have done together on the right, the one big number per group */
 .ld-slip{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--k-4);align-items:start}
@@ -4733,8 +4733,9 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 .ld-lk p{margin:6px 0 0;color:var(--k-ink-2);font-size:var(--k-fs-xs);line-height:1.45}
 .ld-cc-x{background:var(--k-miss-bg);color:var(--k-miss-ink);outline:1px solid color-mix(in oklab,var(--k-miss) 40%,transparent)}
 .ld-links .ld-foot{margin-top:var(--k-3)}
-.ld-wtools{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--k-3);margin:0 0 var(--k-3)}
-.ld-wclear{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.ld-wtools{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--k-3);margin:var(--k-2) 0 var(--k-3);padding-top:var(--k-3);border-top:1px solid var(--k-hair)}
+form.ld-add > .ld-f{flex:0 1 560px}
+.ld-wclear{display:inline-flex;align-items:center;gap:6px;min-height:46px}
 .ld-wcs{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}
 .ld-wc{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:var(--k-r-pill);font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);background:var(--k-neutral-bg);color:var(--k-ink)}
 .ld-wc-n{background:var(--k-miss-bg);color:var(--k-miss-ink)}
