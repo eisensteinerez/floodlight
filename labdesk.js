@@ -669,6 +669,21 @@
   const legEdge = l => { const x = legEdgeOf(l); if (!x) return '';
     if (x.why) return `<span class="kit-hr ld-ledge is-na" role="img" aria-label="Edge vs market: none, ${esc(x.why)}"><small aria-hidden="true">Edge</small><b aria-hidden="true">–</b><span class="kit-hr-f" aria-hidden="true">${esc(x.why)}</span></span>`;
     return `<span class="kit-hr ld-ledge ${x.e >= 5 ? 'is-hit' : x.e <= 0 ? 'is-miss' : ''}" title="Percentage points our adjusted last-10 rate sits above the market's chance" role="img" aria-label="Edge vs market ${sg(x.e)} points${x.n ? `, adjusted last 10 from ${x.hit} of ${x.n} games` : ''}${x.mkt != null ? `, market ${pc(x.mkt)}` : ''}"><small aria-hidden="true">Edge</small><b aria-hidden="true">${sg(x.e)}</b><span class="kit-hr-f" aria-hidden="true">${x.n ? `n ${x.n}` : ''}</span></span>` };
+  /* the model's chance against the market's for the whole slip, from each leg's posted line only (edge.js: ours is the
+     model's chance for the lean side, market the chance a two-sided price implies, margin out). A leg on the other side
+     takes 1 minus each; a leg on another line, or with no two-sided price, has none, and then there is no slip number.
+     The slip numbers multiply the legs, which is right only if the legs are unrelated: same-game legs are flagged. */
+  function slipOdds(legs) {
+    const one = l => { const mk = l.mk; if (!mk || mk.ours == null) return { why: mk ? 'no model chance' : 'no open line' };
+      if (mk.line !== l.line) return { why: 'another line tonight' };
+      const same = (l.side === 'under' ? 'under' : 'over') === (mk.side === 'under' ? 'under' : 'over'), model = same ? mk.ours : 1 - mk.ours;
+      const market = mk.market == null ? null : same ? mk.market : 1 - mk.market;
+      return market == null ? { model, why: 'no two-sided price' } : { model, market } };
+    const each = legs.map(one), ok = each.length > 0 && each.every(x => x.model != null && x.market != null);
+    const prod = k => each.reduce((a, x) => a * x[k], 1);
+    return { each, have: each.filter(x => x.model != null && x.market != null).length, model: ok ? prod('model') : null, market: ok ? prod('market') : null,
+      push: legs.some(l => Number.isInteger(+l.line)) };
+  }
   /* the slip in numbers, from each leg's own last 10 decided games only (no model, no prices): the legs' L10 records
      pooled, the weakest leg, and the all-legs record when every leg played the same games (one player or teammates).
      Legs that never played the same games have no all-legs record, and the summary says so instead of multiplying. */
@@ -761,6 +776,27 @@
       if (gs.length === 1) return '';   // one group: its card above is the all-legs record
       return `<section class="card ld-jg ld-ind"><h3>All ${legs.length} legs together</h3><p class="lb">No past game had all ${legs.length} legs playing, so there is no all-legs record to count. ${multi.length ? 'The legs that do share games are counted above; the rest have only their own record.' : 'No two legs share a game (different teams, different games). Each leg’s own record is on the left.'}</p></section>`;
     };
+    // a correlation warning above the legs when two or more come from the same game
+    const sameGameNote = () => {
+      const by = new Map(); legs.forEach((l, i) => { const k = [l.team, l.opp].filter(Boolean).map(String).sort().join(' v '); if (!k.includes(' v ')) return; (by.get(k) || by.set(k, []).get(k)).push(i + 1) });
+      const gsx = [...by.entries()].filter(([, ix]) => ix.length > 1); if (!gsx.length) return '';
+      return `<p class="ld-sgw" role="note">${ic('help', 16)}<span><b>Same game:</b> ${gsx.map(([k, ix]) => `legs ${listOf(ix.map(String))} (${esc(k)})`).join('; ')}. Their results can move together, so the slip is riskier than each leg alone suggests.</span></p>`;
+    };
+    /* model chance vs market for the slip, leg by leg and together */
+    const oddsCard = () => {
+      if (legs.length < 2) return '';
+      const O = slipOdds(legs), sameGame = warns.some(w => w.same.length), d = O.model != null ? Math.round((O.model - O.market) * 1000) / 10 : null;
+      const legLi = (l, i) => { const x = O.each[i];
+        return `<li><span class="ld-mo-n num">${i + 1}</span><span class="ld-mo-w">${esc(l.name.split(' ').slice(-1)[0])} <small>${esc(l.side === 'under' ? 'Under' : 'Over')} ${fmt(l.line)}</small></span>${x.model != null ? `<span class="num">${pc(x.model)}</span>` : '<span class="ld-na">–</span>'}${x.market != null ? `<span class="num">${pc(x.market)}</span>` : `<span class="lb">${esc(x.why || '–')}</span>`}</li>` };
+      return `<section class="card ld-sum ld-mo" aria-labelledby="ldMoH"><div class="ld-sum-h"><h3 id="ldMoH">Model chance vs market</h3><small>${O.have} of ${legs.length} legs have both · research, not a bet</small></div>
+        <div class="ld-sm-s ld-sm-2" role="group" aria-label="The slip's chances">
+          <div class="ld-sm-c"><small>${A()?.tip ? A().tip('chance', 'Model chance') : 'Model chance'}</small><b class="num">${O.model != null ? pc(O.model) : '–'}</b><span>all ${legs.length} legs hit</span></div>
+          <div class="ld-sm-c"><small>${A()?.tip ? A().tip('mkt', 'Market chance') : 'Market chance'}</small><b class="num">${O.market != null ? pc(O.market) : '–'}</b><span>${d != null ? `model ${sg(d)} pts` : O.have < legs.length ? 'needs every leg priced' : ''}</span></div>
+        </div>
+        <ul class="ld-mo-l" aria-label="Each leg: model chance, then market chance"><li class="ld-mo-hd" aria-hidden="true"><span></span><span>Leg</span><span>Model</span><span>Market</span></li>${legs.map(legLi).join('')}</ul>
+        ${sameGame ? `<p class="ld-mo-w2" role="note">${ic('help', 16)}<span><b>Correlation warning.</b> Some legs come from the same game, so they can move together. These slip numbers multiply the legs as if they were unrelated, so read them as rough.</span></p>` : ''}
+        <p class="lb ld-foot">Multiplied leg by leg, as if the legs were unrelated${O.push ? '; whole-number lines leave the push chance out' : ''}. Only tonight’s posted line counts for a leg.</p></section>`;
+    };
     /* the summary card, laid out like the Prop Board's detail panel: a strip of numbers, then short notes */
     const summary = () => {
       if (legs.length < 2) return '';
@@ -784,11 +820,11 @@
     };
     el.querySelector('.ld-body').innerHTML = `<div class="ld-slip">
       <section class="card ld-legs" aria-labelledby="ldLegsH"><div class="ld-sec-h"><h2 id="ldLegsH">${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}</h2><span class="ld-ctl-x"><button type="button" class="lk" data-lds="image">${ic('share', 16)}Share slip</button><button type="button" class="lk" data-lds="copy">${ic('share', 16)}Copy as text</button><button type="button" class="lk" data-lds="clear">${ic('trash', 16)}Clear slip</button></span></div>
-        <ol class="ld-legl">${legs.map(legRow).join('')}</ol>
+        ${sameGameNote()}<ol class="ld-legl">${legs.map(legRow).join('')}</ol>
         <p class="ld-foot lb">Hit rates are counted against the line you added, on the side you chose. Pushes are left out.</p></section>
       <div class="ld-joint" aria-label="How the legs have done together">
         ${legs.length === 1 ? `<section class="card ld-jg"><h3>Add another leg</h3><p class="lb">With two or more legs, this side shows how often they have hit together. Legs from the same player or team share past games, so their joint record can be counted.</p></section>` : ''}
-        ${summary()}${links()}${multi.map(groupCard).join('')}${allLegs()}
+        ${summary()}${oddsCard()}${links()}${multi.map(groupCard).join('')}${allLegs()}
       </div></div>`;
     if (fid) el.querySelector(`[data-fk="${CSS.escape(fid)}"]`)?.focus({ preventScroll: true });
   }
@@ -1131,5 +1167,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf, todayOf, slipSummary, suggestRows };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf, todayOf, slipSummary, suggestRows, slipOdds };
 })();

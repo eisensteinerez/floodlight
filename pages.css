@@ -6070,3 +6070,18 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .la-bub-g{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
 /* the Lab tour card sits bottom right, where the open detail drawer's buttons are: it steps aside while the drawer is open */
 @media (min-width:1100px){html.pb-drawer-on .la-tour{visibility:hidden}}
+
+/* ---------- Lab Tools round 9: the slip's model chance vs market, the same-game warning ---------- */
+.ld-sm-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ld-mo-l{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:var(--k-fs-sm)}
+.ld-mo-l li{display:grid;grid-template-columns:24px minmax(0,1fr) 64px minmax(64px,auto);align-items:center;gap:var(--k-2);padding:6px 4px;border-bottom:1px solid var(--k-hair)}
+.ld-mo-l li:last-child{border-bottom:0}
+.ld-mo-l .ld-mo-hd{font-size:var(--k-fs-xs);color:var(--k-ink-3);padding-top:0}
+.ld-mo-l .num{text-align:right;color:var(--k-ink)}
+.ld-mo-l .lb{text-align:right;font-size:var(--k-fs-xs)}
+.ld-mo-n{color:var(--k-accent);font-weight:var(--k-w-strong)}
+.ld-mo-w small{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+.ld-mo-w2,.ld-sgw{display:flex;align-items:flex-start;gap:var(--k-2);margin:0;padding:var(--k-3);border-radius:var(--k-r-sm,8px);background:var(--k-sunken);box-shadow:inset 3px 0 0 var(--k-miss),inset 0 0 0 1px var(--k-hair);font-size:var(--k-fs-sm);line-height:1.45;color:var(--k-ink-2)}
+.ld-mo-w2 svg,.ld-sgw svg{flex:none;margin-top:2px;color:var(--k-miss)}
+.ld-mo-w2 b,.ld-sgw b{color:var(--k-ink)}
+.ld-sgw{margin:0 0 var(--k-3)}
