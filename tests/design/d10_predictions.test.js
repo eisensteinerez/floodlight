@@ -1,0 +1,153 @@
+// Predictions premium redesign: the Games board (predboard.js), its drawer, the Track record ticker and units chart
+// (history.js) and the "Our record" card (recordcard.js). Stand-in data in tests/design/pred_fixtures.js.
+// Run: node tests/design/d10_predictions.test.js [--shots]   (--shots writes before/after pictures to docs/releases/next)
+const path = require('path'), fs = require('fs'), assert = require('assert');
+const { boot, t, done, ROOT } = require('../ui_dec8/harness');
+const { fixtures, routeAll } = require('./pred_fixtures');
+const SHOTS = process.argv.includes('--shots'), DIR = path.join(ROOT, 'docs', 'releases', 'next');
+const T0 = (() => { const d = new Date(); d.setHours(13, 0, 0, 0); return +d })();
+const F = fixtures(T0);
+const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, { recursive: true }); await p.screenshot({ path: path.join(DIR, name + '.png'), fullPage: !!o.full }) };
+
+(async () => {
+  const B = await boot();
+  const open = (w, page = 'predictions', arg, o = {}) => B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F, o); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')) } })
+    .then(async p => { await p.evaluate(([n, a]) => window.flPages.show(n, a), [page, arg]); await p.waitForTimeout(1800); return p });
+  const rows = p => p.$$eval('#gbBoard .gb-row', xs => xs.map(x => x.dataset.gb));
+
+  for (const w of [1440, 390]) await t(`${w}px Games is the default view: sports and leagues in order, bars, edge, states`, async () => {
+    const p = await open(w);
+    assert.strictEqual(await p.getAttribute('#pdTab-games', 'aria-selected'), 'true');
+    assert.ok(await p.locator('#pdPanel-edges').isHidden(), 'the Edge board waits behind its tab');
+    const heads = await p.$$eval('#gbBoard .gb-gh', hs => hs.map(h => h.firstChild ? h.textContent.replace(/\d+$/, '').trim() : ''));
+    assert.deepStrictEqual(heads, ['Soccer', 'NFL', 'NBA']);
+    const lgs = await p.$$eval('#gbBoard section[aria-labelledby="gb-g-soccer"] .gb-lh', hs => hs.map(h => h.firstChild.textContent));
+    assert.deepStrictEqual(lgs, ['Premier League', 'LaLiga', 'Serie A', 'MLS', 'Israeli Premier League'], 'bigger leagues first');
+    const ars = await p.locator('[data-gb="soccer:7001"]').innerText();
+    assert.match(ars, /Arsenal[\s\S]*52%[\s\S]*47%[\s\S]*\+5/);
+    assert.match(await p.locator('[data-gb="soccer:7001"] .gb-duel').getAttribute('aria-label'), /Our chance 52%, market 47%: 5 points above the market/);
+    assert.match(await p.locator('[data-gb="soccer:7003"]').innerText(), /no price/, 'a game with no market price has no edge');
+    assert.match(await p.locator('[data-gb="soccer:7005"]').innerText(), /Live/);
+    assert.match(await p.locator('[data-gb="soccer:7004"]').innerText(), /Final[\s\S]*Hit/);
+    assert.ok(!(await rows(p)).includes('football:9001'), 'tomorrow’s game is not on today’s board');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+    assert.deepStrictEqual(p.errors, []);
+    await shot(p, `pred-games-${w}-after`, { full: w < 900 ? false : true });
+    await p.context().close();
+  });
+
+  await t('filters: confidence, edge and sport narrow the board, are remembered, and Clear brings it back', async () => {
+    const p = await open(1440);
+    await p.selectOption('[data-gbsel="conf"]', 'Strong'); await p.waitForTimeout(150);
+    assert.deepStrictEqual((await rows(p)).sort(), ['football:402001', 'soccer:7002']);
+    await p.selectOption('[data-gbsel="conf"]', 'all'); await p.selectOption('[data-gbsel="edge"]', '5'); await p.waitForTimeout(150);
+    const r5 = await rows(p); assert.ok(r5.length && !r5.includes('soccer:7005') && !r5.includes('soccer:7003'), 'only edges of 5 or more');
+    assert.deepStrictEqual(JSON.parse(await p.evaluate(() => localStorage.getItem('fl.pbF'))).edge, 5);
+    await p.click('#gbBoard [data-gbf="sport"][data-v="nba"]'); await p.waitForTimeout(150);
+    assert.match(await p.locator('#gbBoard').innerText(), /No games match these filters/);
+    await p.click('#gbBoard [data-gbf="clear"]'); await p.waitForTimeout(150);
+    assert.strictEqual((await rows(p)).length, 9);
+    await p.click('#gbBoard [data-gbf="day"][data-v="tomorrow"]'); await p.waitForTimeout(150);
+    assert.deepStrictEqual(await rows(p), ['football:9001']);
+    await p.context().close();
+  });
+
+  await t('tabs: the Edge board has its own address and the arrow keys move between the two', async () => {
+    const p = await open(1440);
+    await p.click('#pdTab-edges'); await p.waitForTimeout(200);
+    assert.strictEqual(await p.evaluate(() => location.hash), '#/predictions/edges');
+    assert.ok(await p.locator('#pdBoard').isVisible()); assert.ok(await p.locator('#gbBoard').isHidden());
+    await p.focus('#pdTab-edges'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pdTab-games'); assert.strictEqual(await p.evaluate(() => location.hash), '#/predictions');
+    await p.click('#pg-predictions .pd-head .hlp-q'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.getAttribute('#pdTab-edges', 'aria-selected'), 'true', 'the ? explains the Edge board, so it opens there');
+    assert.ok(await p.locator('#pdPanel-edges .hlp').isVisible());
+    await p.context().close();
+    const q = await open(1440, 'predictions', 'edges');
+    assert.strictEqual(await q.getAttribute('#pdTab-edges', 'aria-selected'), 'true'); await q.context().close();
+  });
+
+  for (const w of [1440, 390]) await t(`${w}px the drawer: facts behind the number, keyboard and focus`, async () => {
+    const p = await open(w);
+    await p.focus('[data-gb="soccer:7001"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    const dlg = p.locator('#gbDrawer [role="dialog"]');
+    assert.ok(await dlg.isVisible()); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'gbd-h');
+    const txt = await dlg.innerText();
+    for (const re of [/Our pick\s*Arsenal to win/, /Win chances/, /Predicted score\s*2–1/, /Over 2.5 goals\s*55%/, /Last five/, /94%/, /Bukayo Saka/, /How the number moved/, /Model soccer-2\.3/])
+      assert.match(txt, re);
+    assert.deepStrictEqual(await p.$$eval('#gbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
+    assert.match(await p.locator('#gbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
+    await shot(p, `pred-drawer-${w}-after`);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    assert.ok(await p.locator('#gbDrawer').isHidden());
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.dataset?.gb), 'soccer:7001', 'focus goes back to the row');
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
+
+  await t('the drawer of a finished game says how it was graded; football shows margin, total and home/road', async () => {
+    const p = await open(1440);
+    await p.click('[data-gb="soccer:7004"]'); await p.waitForTimeout(800);
+    assert.match(await p.locator('#gbDrawer').innerText(), /Hit\s*Final 2–1[\s\S]*Graded on the forecast locked at kickoff: LAFC 55%/);
+    await p.click('#gbDrawer .gb-x'); await p.waitForTimeout(200);
+    await p.click('[data-gb="football:402001"]'); await p.waitForTimeout(800);
+    const tx = await p.locator('#gbDrawer').innerText();
+    assert.match(tx, /Margin\s*Philadelphia Eagles by 7\.5/); assert.match(tx, /Total points\s*44\.5/); assert.match(tx, /on the road\s*1-5/); assert.doesNotMatch(tx, /Draw/);
+    await p.context().close();
+  });
+
+  await t('the drawer says so when the details do not load, and Try again asks once more', async () => {
+    let n = 0;
+    const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F); await ctx.route('**/api/forecast/get*', r => { n++; return r.fulfill({ status: 500, body: '{}' }) }) } });
+    await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(1500);
+    await p.click('[data-gb="soccer:7001"]'); await p.waitForTimeout(800);
+    const tx = await p.locator('#gbDrawer').innerText();
+    assert.match(tx, /The details didn’t load/); assert.match(tx, /Win chances/, 'the list’s own numbers still show');
+    const before = n; await p.click('#gbDrawer [data-gbretry]'); await p.waitForTimeout(600); assert.strictEqual(n, before + 1);
+    await p.context().close();
+  });
+
+  await t('no forecasts at all: an empty state that points to the Edge board', async () => {
+    const p = await open(1440, 'predictions', undefined, { noMatches: true });
+    assert.match(await p.locator('#gbBoard').innerText(), /No game forecasts yet/);
+    await p.click('#gbBoard [data-pdtab="edges"]'); await p.waitForTimeout(200);
+    assert.strictEqual(await p.getAttribute('#pdTab-edges', 'aria-selected'), 'true');
+    await p.context().close();
+  });
+
+  for (const w of [1440, 390]) await t(`${w}px Track record: a ticker per kind, units over time with a readable crosshair`, async () => {
+    const p = await open(w, 'history');
+    await p.click('[data-hsdays="0"]'); await p.waitForTimeout(400);
+    assert.strictEqual(await p.locator('#pg-history .pg-title').innerText(), 'Track record');
+    const tk = await p.$$eval('#hsBody .trk-row', rs => rs.map(r => r.dataset.trk)); assert.deepStrictEqual(tk, ['match', 'prop'], 'two records, never added together');
+    assert.match(await p.locator('#hsBody .trk-row[data-trk="prop"]').innerText(), /Hit rate\s*\d+%\s*likely \d+%–\d+%/);
+    assert.strictEqual(await p.locator('#hsBody .trku-fig').count(), 1);
+    await p.focus('#hsBody .trku-plot'); await p.keyboard.press('End'); await p.waitForTimeout(100);
+    assert.match(await p.locator('#hsBody .trku-plot').getAttribute('aria-label'), /Game picks [+−]\d+\.\d units, Player props [+−]\d+\.\d units/);
+    assert.ok(await p.locator('#hsBody .trku-tip').isVisible());
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepStrictEqual(p.errors, []);
+    await shot(p, `record-${w}-after`);
+    await p.context().close();
+  });
+
+  await t('Track record under 25 graded: counts only, no units chart', async () => {
+    const small = { ...F, rec: F.rec.slice(0, 6), props: F.props.slice(0, 8) };
+    const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => routeAll(ctx, small) });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(1500); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.locator('#hsBody .trku-fig').count(), 0);
+    const tk = await p.locator('#hsBody .trk').innerText(); assert.match(tk, /Early results/); assert.doesNotMatch(tk, /\d+%/);
+    await p.context().close();
+  });
+
+  await t('the record card: two kinds, early tiers never print a rate', async () => {
+    const p = await open(1440);
+    const c = await p.locator('#pdRecord').innerText(); assert.match(c, /Game picks[\s\S]*\d+%[\s\S]*Player props[\s\S]*\d+%/);
+    const early = await p.evaluate(() => flRecordCard.html({ games: { won: 7, lost: 5 }, props: { won: 30, lost: 20, units: 3.2, roi: .064, staked: 50, spark: [1, 0, 1, 2, 3, 3.2] } }, { id: 't' }));
+    assert.match(early, /Early results/); assert.match(early, /7–5/); assert.doesNotMatch(early.split('data-rc="props"')[0], /\d+%/);
+    assert.match(early, /Limited sample/); assert.match(early, /60%/); assert.match(early, /\+3\.2u/); assert.match(early, /<svg class="rc-spark"/);
+    await p.context().close();
+  });
+
+  await done(B);
+})();

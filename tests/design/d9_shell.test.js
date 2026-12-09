@@ -70,7 +70,7 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
   });
   await t('1440 a game card is flat, lifts 1 px with a brighter hairline, in 150 ms', async () => {
     const p = await B.page(1440, '#/basketball', { before: fresh });
-    const c = p.locator('.m.mx').first(); await c.waitFor({ timeout: 10000 });
+    const c = p.locator('.m.mx:not(.is-live)').first(); await c.waitFor({ timeout: 10000 });   // a live card keeps its live border on hover (the stand-in games follow the clock)
     const rest = await c.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundImage, dur: s.transitionDuration, bc: s.borderTopColor, radius: s.borderTopLeftRadius } });
     assert.strictEqual(rest.bg, 'none', 'no team-colour gradients'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, '16px');
     await c.hover(); await p.waitForTimeout(400);

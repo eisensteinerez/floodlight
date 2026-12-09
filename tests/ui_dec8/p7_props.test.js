@@ -26,14 +26,14 @@ let B;
   B = await boot();
   for (const w of [1280, 390]) {
     await t(`${w}: with the flag off Predictions runs props-meter-1 and nothing new shows`, async () => {
-      const p = await B.page(w, '', { clock: NOW, before: withBoard }); await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(3000);
+      const p = await B.page(w, '', { clock: NOW, before: withBoard }); await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3000);
       assert.deepStrictEqual(await p.evaluate(() => [window.flMeter.VERSION, window.flMeter.v2]), ['props-meter-1', false]);
       const s = await sides(p); assert.ok(s.length > 0, 'the stand-in board has props to check'); for (const x of s) assert.strictEqual(x.side, x.want);
       assert.ok(await noOverflow(p), 'no sideways scroll'); assert.deepStrictEqual(p.errors, []);
       await p.context().close();
     });
     await t(`${w}: with fl.flag.propsV2 the fitted parameters load and Predictions renders with v2`, async () => {
-      const p = await B.page(w, '', { clock: NOW, before: on }); await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(3000);
+      const p = await B.page(w, '', { clock: NOW, before: on }); await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3000);
       await p.waitForFunction(() => window.flMeter.params, null, { timeout: 8000 });
       assert.deepStrictEqual(await p.evaluate(() => [window.flMeter.VERSION, window.flMeter.v2, window.flModel.props.paramsFor({ sport: 'nba', stat: 'pts' }).halfLife > 0]), ['props-meter-2', true, true]);
       const s = await sides(p); assert.ok(s.length > 0, 'the stand-in board has props to check'); for (const x of s) { assert.strictEqual(x.side, x.want); assert.strictEqual(x.model, 'props-meter-2') }
