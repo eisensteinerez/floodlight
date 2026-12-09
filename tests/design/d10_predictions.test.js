@@ -77,7 +77,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
       assert.match(txt, re);
     // one set of numbers: Floodlight v the market from the shared kit, and the team model alone named as an ingredient
     assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight 52%?, market 47%?, gap \+5\.0 points$/);
-    assert.match(txt, /Built from our team model on its own 48%( and|,) the market 47% for Arsenal/);
+    assert.match(txt, /Built from the Floodlight model on its own 48%( and|,) the market 47% for Arsenal/);
     assert.deepStrictEqual(await p.$$eval('#gbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
     assert.match(await p.locator('#gbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
     // the team comparison bars match the shared thick bar: 12 px, rounded, gold for home, grey for away
@@ -198,6 +198,19 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     for (const sel of ['.trku-ax span', '.trks-rec small', '.trks-h .lb']) { const fs = await p.$eval(`#hsBody ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 12, `${sel} ${fs}px`) }
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepStrictEqual(p.errors, []);
     await shot(p, `record-neg-${w}-after`);
+    await p.context().close();
+  });
+
+  await t('the drawer when the market’s chance is the one shown: "Market" and "Floodlight model" kept apart', async () => {
+    // Arsenal v Chelsea published at the market's own chance (47%); the Floodlight model alone says 48%
+    const mk = { ...F, matches: F.matches.map(m => m.key === 'soccer:7001' ? { ...m, probs: { ...m.market }, top: m.market.home } : m) };
+    const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, mk); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2000);
+    await p.click('[data-gb="soccer:7001"]'); await p.waitForTimeout(900);
+    assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight model 48%?, market 47%?/);
+    const txt = await p.locator('#gbDrawer .gb-mvm').innerText();
+    assert.match(txt, /This is the market’s chance for Arsenal\. Floodlight model 48%, 1 pt above the market\./);
+    assert.doesNotMatch(txt, /Built from/); assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   });
 

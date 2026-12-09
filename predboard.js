@@ -101,9 +101,13 @@
   function pickMvm(r, snap, mk) {
     const side = (d, k) => !d ? null : typeof d[k] === 'number' ? d[k] : typeof d.pH === 'number' && k !== 'draw' ? (k === 'home' ? d.pH : 1 - d.pH) : null;
     const m = snap?.model, alone = side(m?.probabilities || m, r.pick), fpi = r.sport !== 'soccer' && typeof snap?.fpi === 'number' ? (r.pick === 'home' ? snap.fpi : 1 - snap.fpi) : null;
-    const bar = window.flKit?.mvm ? flKit.mvm({ ours: r.ours, market: r.mkt }) : '';
-    const parts = [alone == null ? '' : `our team model on its own ${pct(alone)}%`, r.mkt == null ? '' : `the market ${pct(r.mkt)}%`, fpi == null ? '' : `ESPN’s forecast ${pct(fpi)}%`].filter(Boolean);
-    const built = alone != null && parts.length > 1 ? `<p class="gb-built">Built from ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')} for ${esc(r.pickName)}.</p>` : '';
+    // the market's own chance published (supervisor review, Dec 9): the bars set the Floodlight model against the market,
+    // and the words say the shown number is the market's
+    const mktLed = alone != null && r.mkt != null && pct(r.ours) === pct(r.mkt) && pct(alone) !== pct(r.ours);
+    const bar = window.flKit?.mvm ? flKit.mvm(mktLed ? { ours: alone, market: r.mkt, label: 'Floodlight model' } : { ours: r.ours, market: r.mkt }) : '';
+    const parts = [alone == null ? '' : `the Floodlight model on its own ${pct(alone)}%`, r.mkt == null ? '' : `the market ${pct(r.mkt)}%`, fpi == null ? '' : `ESPN’s forecast ${pct(fpi)}%`].filter(Boolean);
+    const built = mktLed ? `<p class="gb-built">This is the market’s chance for ${esc(r.pickName)}. <b>Floodlight model ${pct(alone)}%</b>, ${Math.abs(pct(alone) - pct(r.mkt))} ${Math.abs(pct(alone) - pct(r.mkt)) === 1 ? 'pt' : 'pts'} ${pct(alone) > pct(r.mkt) ? 'above' : 'below'} the market.</p>`
+      : alone != null && parts.length > 1 ? `<p class="gb-built">Built from ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')} for ${esc(r.pickName)}.</p>` : '';
     return bar || built ? `<div class="gb-mvm"><p class="gb-mvm-h">${esc(r.pickName)}${r.pick === 'draw' ? '' : ' to win'}</p>${bar}${built}</div>` : '';
   }
   /* Model % against Market % as two bars on one 0–100 scale; the edge is the gap between their ends */
