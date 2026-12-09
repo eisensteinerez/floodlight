@@ -221,7 +221,7 @@
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-dense:clamp(42px,5.4vw,64px)}
 /* Floodlight sets working-page titles at product size: a page title never outshouts the numbers under it */
 :root[data-theme="floodlight"],[data-theme-preview="floodlight"]{--title-dense:clamp(28px,2.8vw,36px); --r-ctl:10px}
-html:root[data-theme="floodlight"]{--t-fast:.15s}   /* every hover and lift takes 150 ms (themes.css sets .18 s for the others) */
+html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15s}   /* every hover and lift takes 150 ms (themes.css sets .18 s for the others) */
 /* ...but not so much that one long word ("COMPETITIONS", "DASHBOARD") runs off a 320px phone */
 @media (max-width:400px){:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-dense:34px}}
 /* warning reads as amber: bright on the dark themes, deep enough on the light ones to pass as text */

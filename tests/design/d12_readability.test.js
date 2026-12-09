@@ -10,7 +10,10 @@ const STUB = require('./_player_stub');
 const AUDIT = () => {
   const parse = c => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 1] };
   const lum = ([r, g, b]) => [r, g, b].map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
-  const bgOf = el => { let n = el; const stack = []; while (n && n.nodeType === 1) { const s = getComputedStyle(n); if (s.backgroundImage !== 'none' && !/gradient/.test(s.backgroundImage)) return null; const c = parse(s.backgroundColor); if (c[3] === undefined) c[3] = 1; if (c[3] > 0) { stack.push(c); if (c[3] >= .99) break } n = n.parentElement }
+  const bgOf = el => { let n = el; const stack = []; while (n && n.nodeType === 1) { const s = getComputedStyle(n); if (s.backgroundImage !== 'none' && !/gradient/.test(s.backgroundImage)) return null;
+    const stops = /gradient/.test(s.backgroundImage) ? (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(parse).filter(x => (x[3] ?? 1) >= .99) : [];   // an opaque gradient fill (a gold pill): its average colour
+    if (stops.length) { stack.push([0, 1, 2].map(i => stops.reduce((t, x) => t + x[i], 0) / stops.length).concat(1)); break }
+    const c = parse(s.backgroundColor); if (c[3] === undefined) c[3] = 1; if (c[3] > 0) { stack.push(c); if (c[3] >= .99) break } n = n.parentElement }
     let base = [10, 11, 13]; for (const c of stack.reverse()) base = base.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); return base };
   const bad = [];
   for (const el of document.querySelectorAll('body *')) {
@@ -19,7 +22,9 @@ const AUDIT = () => {
     const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') continue;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) continue;
     let op = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity; if (op < .2) continue;   // fading in or out
-    const fs = parseFloat(s.fontSize), fg = parse(s.color), a = (fg[3] ?? 1) * op, bg = bgOf(el);
+    const clip = /text/.test(s.backgroundClip || s.webkitBackgroundClip || '') && /gradient/.test(s.backgroundImage);   // metal display type: the gradient is the ink
+    const stops = clip ? (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(parse) : [];
+    const fs = parseFloat(s.fontSize), fg = stops.length ? [0, 1, 2].map(i => stops.reduce((t, x) => t + x[i], 0) / stops.length).concat(1) : parse(s.color), a = (fg[3] ?? 1) * op, bg = clip ? bgOf(el.parentElement) : bgOf(el);
     const where = `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} in .${(el.parentElement?.className || '').toString().split(' ')[0]}`;
     if (fs < 11.95) bad.push(`${where}: ${fs}px "${txt.slice(0, 30)}"`);
     else if (el.tagName === 'P' && fs < 12.95 && !el.closest('.kit-fbar,.kit-state,.la-tour,.flb,.fl-foot')) bad.push(`${where}: paragraph at ${fs}px "${txt.slice(0, 30)}"`);

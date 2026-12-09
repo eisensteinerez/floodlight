@@ -5,7 +5,7 @@
   const esc = s => flCore.esc(s);
   const K = () => window.flKit;
   const admin = () => window.S?.me ? !!window.flAdmin?.owner?.() : window.FL_GATED === false;   // signed in: owners and admins; a local open build with nobody signed in: yes
-  const THEMES = () => Object.entries(window.FL_THEMES || {}).map(([id, t]) => [id, t[3] || id, t[0]]);
+  const THEMES = () => Object.entries(window.FL_THEMES_ALL || window.FL_THEMES || {}).map(([id, t]) => [id, t[3] || id, t[0]]);
   // sample games, newest first: a points log that sits around a 24.5 line, clearly labelled as sample data on the page
   const D = 864e5, now = Date.now();
   const opps = ['BOS', 'MIA', 'NYK', 'PHI', 'MIL', 'CHI', 'ATL', 'TOR', 'BKN', 'WAS', 'BOS', 'ORL', 'DET', 'CLE', 'IND'];
@@ -107,7 +107,7 @@
   }
   // preview another theme on this page only (nothing saved): the tokens scope to the attribute, fonts load for it
   function preview(el, id) {
-    const T = window.FL_THEMES?.[id], root = el.querySelector('#sgRoot'); if (!T || !root) return;
+    const T = (window.FL_THEMES_ALL || window.FL_THEMES)?.[id], root = el.querySelector('#sgRoot'); if (!T || !root) return;
     if (id === document.documentElement.dataset.theme) { root.removeAttribute('data-theme-preview'); root.removeAttribute('data-scheme'); root.classList.remove('tok-scope'); return }
     root.setAttribute('data-theme-preview', id); root.setAttribute('data-scheme', T[0]); root.classList.add('tok-scope');
     if (!T[2]) return;   // a self-hosted face (Floodlight): nothing to fetch
