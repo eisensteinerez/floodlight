@@ -28,4 +28,4 @@ jobs:
         run: |
           for f in tests/sw_update.test.js tests/props_v2.test.js tests/backtest_gate.test.js tests/data_client.test.js tests/core.test.js \
                    tests/correlation.test.js tests/labcore.test.js tests/market.test.js tests/markets_feed.test.js tests/parlay_relate.test.js \
-                   tests/record_widget.test.js tests/soccer_rank.test.js tests/calibration.test.js tests/game_models.test.js tests/record_math.test.js tests/heldout_v2.test.js tests/props_heldout.test.js tests/model_vs_market.test.js; do echo "== $f"; node "$f"; done
+                   tests/record_widget.test.js tests/soccer_rank.test.js tests/calibration.test.js tests/game_models.test.js tests/record_math.test.js tests/heldout_v2.test.js tests/props_heldout.test.js tests/model_vs_market.test.js tests/labtools.test.js; do echo "== $f"; node "$f"; done
