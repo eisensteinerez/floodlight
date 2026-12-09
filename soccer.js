@@ -95,7 +95,8 @@ async function loadDay(slugs){
   const seq = ++loadSeq; const day = ymd(S.date);
   setSync(true);
   const list = (slugs || [...LEAGUES.map(l=>l.slug), 'all']).filter(s => !FM_SOURCE[s]);
-  const fmList = Object.keys(FM_SOURCE).filter(s => !slugs || slugs.includes(s));
+  // FotMob (the Israeli league) only where it shows: the Soccer page (live review 5:40, Dec 8: every page load asked)
+  const fmList = Object.keys(FM_SOURCE).filter(s => (!slugs || slugs.includes(s)) && fmWanted());
   const fmDone = Promise.allSettled(fmList.map(s => fmLeague(s)));
   const results = await Promise.allSettled(list.map(slug => getJSON(`${BASE}/${slug}/scoreboard?dates=${day}`).then(d=>({slug,d}))));
   if (seq !== loadSeq) return;
@@ -3032,7 +3033,20 @@ S.extra = new Map();
    Retry-After, see relay.py Refused) or the request fails, nothing asks again until that time has passed (five minutes
    for an ordinary failure): the table and fixtures say so where they would have been, and no loop of requests runs. */
 const FM_WAIT = 5 * 60000;
-const fmDown = () => S.fmDown && Date.now() < S.fmDown.until ? S.fmDown : null;
+// the rest the server asked for is kept in this browser, so a reload or another tab does not ask again until then
+const fmDown = () => {
+  if (!S.fmDown) try { const v = JSON.parse(localStorage.getItem('fl.fmDown') || 'null'); if (v && v.until > Date.now()) S.fmDown = v } catch { /* storage blocked */ }
+  return S.fmDown && Date.now() < S.fmDown.until ? S.fmDown : null;
+};
+const fmRest = v => { S.fmDown = v; try { v ? localStorage.setItem('fl.fmDown', JSON.stringify(v)) : localStorage.removeItem('fl.fmDown') } catch { /* storage blocked */ } };
+// the Soccer list is what is on screen: not another sport, a page (Home, the Lab, a profile) or a profile address
+function fmWanted(){
+  const h = (location.hash.match(/^#\/([a-z-]+)/) || [])[1] || '';
+  if (window.flPages?.current?.()) return false;
+  return h === 'soccer' || (!h && (S.sport || store.get('fl.sport', 'soccer')) === 'soccer');   // S.sport is set later on a cold load
+}
+// arriving on Soccer later reads the league then, once
+addEventListener('hashchange', () => setTimeout(() => { if (fmWanted() && !fmDown() && Object.keys(FM_SOURCE).some(s => !S.fmLeague?.[s])) loadDay(Object.keys(FM_SOURCE)) }, 0));
 async function fmLeague(slug){
   if (fmDown()) throw new Error('FotMob is resting');
   const url = `/api/fm/league?id=${FM_SOURCE[slug]}`, hit = timed.get(url);
@@ -3041,11 +3055,11 @@ async function fmLeague(slug){
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.error) {
       const ra = +r.headers.get('retry-after') || 0;
-      S.fmDown = { until: Date.now() + (ra ? ra * 1000 : FM_WAIT), refused: d.error === 'unavailable', at: Date.now() };
+      fmRest({ until: Date.now() + (ra ? ra * 1000 : FM_WAIT), refused: d.error === 'unavailable', at: Date.now() });
       throw new Error(d.error || String(r.status));
     }
-    S.fmDown = null; return d;
-  }, e => { S.fmDown = { until: Date.now() + FM_WAIT, refused: false, at: Date.now() }; throw e });   // no answer at all: same wait
+    if (S.fmDown) fmRest(null); return d;
+  }, e => { fmRest({ until: Date.now() + FM_WAIT, refused: false, at: Date.now() }); throw e });   // no answer at all: same wait
   timed.set(url, { t: Date.now(), p }); p.catch(() => timed.delete(url));
   return p;
 }
@@ -3874,7 +3888,9 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'pfAddP') profileSearch('player', ev.target.value);
 });
 let mkT; document.addEventListener('input', ev => { if (ev.target.id !== 'mkQ') return; clearTimeout(mkT); mkT = setTimeout(() => { S.mk.q = ev.target.value; S.mk.show = 150; renderMarket() }, 200) });
-let qT; $('q').addEventListener('input', ev => { clearTimeout(qT); qT = setTimeout(()=>{ S.q = ev.target.value; render(); searchAll(ev.target.value) }, 220) });
+// the header box is the global search on every page (search.js): it never filters the Soccer list (live review 5:40,
+// Dec 8: typing on #/soccer left "No matches" under the box)
+let qT; $('q').addEventListener('input', ev => { clearTimeout(qT); qT = setTimeout(() => searchAll(ev.target.value), 220) });
 $('q').addEventListener('focus', ev => { if (ev.target.value.trim().length > 1) searchAll(ev.target.value) });
 $('q').addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { hideResults(); return }
