@@ -108,7 +108,7 @@
   }
 
   /* ---------- filters, sorts, presets, the address ---------- */
-  const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'l10', dir: 'desc' };
+  const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'mix', dir: 'desc' };
   const PRESETS = [
     ['hot', 'Hot overs', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
     ['fade', 'Fade candidates', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
@@ -126,9 +126,24 @@
   const CONF_N = { High: 3, Medium: 2, Low: 1 };
   const KEY = { player: r => r.name.toLowerCase(), prop: r => `${r.label} ${r.line}`.toLowerCase(), line: r => r.line, l5: r => rate(r.w.l5), l10: r => rate(r.w.l10), l20: r => rate(r.w.l20),
     season: r => rate(r.w.season), h2h: r => rate(r.w.h2h), avg: r => r.diff == null ? null : r.side === 'under' ? -r.diff : r.diff, streak: r => r.streak, rank: r => r.rank?.fav ?? null,
-    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.lean.edge ?? null };
+    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.lean.edge ?? null, mix: r => rate(r.w.l10) };
   const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc' };
+  /* the default order, "Best mix": the best last-10 hit rates, at most 2 lines a player, and the same prop (say Under 0.5
+     goals) never twice in a row while another is within the next 8. Hit rate, or any column, shows every line. */
+  const PER = 2;
+  function mix(rs) {
+    const seen = new Map(), pool = [], kind = r => `${r.sport}|${r.k}|${r.side}`;
+    for (const r of sort(rs, 'l10', 'desc')) { const k = `${r.sport}|${r.name}`, c = seen.get(k) || 0; if (c >= PER) continue; seen.set(k, c + 1); pool.push(r) }
+    const out = [];
+    while (pool.length) {
+      const last = out.length ? kind(out[out.length - 1]) : null; let j = 0;
+      if (last && kind(pool[0]) === last) { const x = pool.slice(0, 8).findIndex(r => kind(r) !== last); if (x > 0) j = x }
+      out.push(pool.splice(j, 1)[0]);
+    }
+    return out;
+  }
   function sort(rs, key = 'l10', dir) {
+    if (key === 'mix') return mix(rs);
     const get = KEY[key] || KEY.l10, d = (dir || (SORT_DIR[key] || 'desc')) === 'asc' ? 1 : -1;
     return rs.map((r, i) => [r, get(r), i]).sort((a, b) => {
       if (a[1] == null && b[1] == null) return a[2] - b[2]; if (a[1] == null) return 1; if (b[1] == null) return -1;   // empty values last, either way
@@ -173,7 +188,7 @@
     return `<svg class="fl-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label.replace(/"/g, '&quot;')}">${bars}<line class="sp-l" x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
   }
 
-  const api = { MIN_N, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
+  const api = { MIN_N, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, mix, PER, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flBoardCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
