@@ -56,6 +56,7 @@ import bundles
 import discord_bot
 import lab
 import record
+import recordstats
 import propbook
 import players as roster
 import health
@@ -1342,13 +1343,27 @@ def can_research(u):
     return has(u, "lab")
 
 
+_RSTATS = {}
+
+
+def record_stats(days=0, kind="all"):
+    """/api/record/stats, kept for a minute per window: both records with receipts, shaped by recordstats.build."""
+    now = time.time()
+    hit = _RSTATS.get((days, kind))
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    out = recordstats.build(record.entries(receipts=True), propbook.entries(since=now - 120 * 86400, receipts=True), now, days, kind)
+    _RSTATS[(days, kind)] = (now, out)
+    return out
+
+
 def service_for(path):
     """Which service an API path belongs to, for the paths this server answers itself."""
     if path in ("/api/awards", "/api/tm/player", "/api/fm/player", "/api/fm/playerstats", "/api/box/fighter"):
         return "profiles"
     if path.startswith(("/api/tm/transfers/", "/api/transfers/")):
         return "transfers"
-    if path in ("/api/forecast/list", "/api/record", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
+    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
         return "predictions"
     if path.startswith(("/api/dfs/", "/api/forecast/")):
         return "lab"
@@ -2720,7 +2735,7 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/props/record", "/api/grading/status")
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/props/record", "/api/grading/status")
 
     def do_GET(self):
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
@@ -2976,6 +2991,11 @@ class Handler(SimpleHTTPRequestHandler):
                 rc = q.get("receipts") == "1"
                 return self.send_json({"entries": record.entries(receipts=rc), "summary": record.summary(), "upcoming": record.upcoming() if rc else [],
                                        "now": int(time.time())}, max_age=60)
+            if u.path == "/api/record/stats":   # the record in chart-ready shape (recordstats.py): by confidence, sport and prop type, units over time
+                days = q.get("days", "0")
+                days = int(days) if days in ("0", "7", "30", "90", "365") else 0
+                kind = q.get("kind") if q.get("kind") in ("all", "match", "prop") else "all"
+                return self.send_json(record_stats(days, kind), max_age=60)
             if u.path == "/api/props/record":   # every prop the Predictions page showed, locked before the start and graded (propbook.py)
                 return self.send_json({"entries": propbook.entries(since=time.time() - 120 * 86400, receipts=q.get("receipts") == "1"), "now": int(time.time())}, max_age=60)
             if u.path == "/api/props/moves":   # every kept reading of one player's prop: its line-movement history

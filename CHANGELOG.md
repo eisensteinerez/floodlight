@@ -2,6 +2,34 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.33 · 9 December 2026
+
+New report: our model against the closing market on held-out soccer, NBA and college basketball games, and on our own published picks.
+The market scores better everywhere; the model's soccer and college leans are priced in by the close more often than not (56% and 53%).
+Nothing was switched on.
+
+Pull requests: [#134](https://github.com/eisensteinerez/floodlight/pull/134)
+
+## v1.32 · 8 December 2026
+
+New /api/record/stats gives the track record in a shape pages can chart: hit rate by confidence tag, sport and prop type, a reliability table and units over time.
+Every figure carries its sample size; groups under 25 graded picks show counts only.
+Shape documented in docs/api-record-stats.md.
+
+Pull requests: [#133](https://github.com/eisensteinerez/floodlight/pull/133)
+
+## v1.31 · 8 December 2026
+
+Soccer keeps every league's matches when some scoreboards are late. Before, one refresh where most leagues didn't answer (often right after closing a match) emptied the list to "Nothing has loaded yet", and the live count fell from 16 to 3 or 4. A late league now keeps its last good matches for the same day, and the list's "Scores as of" time moves only when a scoreboard actually answers.
+
+Pull requests: [#132](https://github.com/eisensteinerez/floodlight/pull/132)
+
+## v1.30 · 8 December 2026
+
+"Admin mode" now shows only while the server confirms you're signed in as an admin. If you sign out in another tab, or your session ends while the page is open, Admin mode leaves as soon as you come back to the tab (or within 5 minutes), and the page shows you as signed out.
+
+Pull requests: [#131](https://github.com/eisensteinerez/floodlight/pull/131)
+
 ## v1.29 · 8 December 2026
 
 Floodlight is the new default theme: near-black layered surfaces, one amber accent, self-hosted Inter with tabular figures.
