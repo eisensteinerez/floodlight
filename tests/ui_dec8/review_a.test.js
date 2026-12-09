@@ -54,13 +54,14 @@ let B;
   });
 
   /* 2. Home "Hot right now" and the Lab's "Start with tonight's hottest": an empty state with a way on after 8 s */
-  await t('1280 Home Hot right now with the lines never answering: no skeleton after 8 s, an empty state with a link', async () => {
+  await t('1280 Home with the lines never answering: no skeleton after 8 s, one panel with a way into the Lab and Try again', async () => {
     const p = await B.page(1280, '', { role: 'admin', clock: Date.now(), before: ctx => ctx.route(/\/api\/(markets|lab\/board|dfs|props)/, never) });
     await p.evaluate(() => window.flHub.show()); await p.waitForTimeout(300);
-    assert.ok(await p.evaluate(() => document.querySelectorAll('.hm-heat .skl').length > 0), 'expected the skeleton first');
+    assert.ok(await p.evaluate(() => document.querySelectorAll('.hm-pl .skl').length > 0), 'expected the skeleton first');
     await p.clock.fastForward(8500); await p.waitForTimeout(600);
-    const r = await p.evaluate(() => { const h = document.querySelector('.hm-heat'); return { skl: h.querySelectorAll('.skl').length, txt: h.innerText, link: !!h.querySelector('[data-shell="lab"].bt') } });
-    assert.strictEqual(r.skl, 0, 'still grey: ' + r.txt); assert.match(r.txt, /No hot reads yet today/); assert.match(r.txt, /Check back after lines post/); assert.ok(r.link, 'no link to the Lab');
+    const r = await p.evaluate(() => { const h = document.querySelector('.hm-pl'); return { skl: h.querySelectorAll('.skl').length, txt: h.innerText, link: !!h.querySelector('[data-shell="lab"].bt'), retry: !!h.querySelector('[data-hubretry="heat"]'), hot: document.getElementById('hub').innerText } });
+    assert.strictEqual(r.skl, 0, 'still grey: ' + r.txt); assert.match(r.txt, /No top plays yet/); assert.match(r.txt, /Lines usually go up in the morning/); assert.ok(r.link, 'no link to the Lab'); assert.ok(r.retry, 'no Try again');
+    assert.doesNotMatch(r.hot, /No hot reads/, 'a second empty card for the same missing lines');
     await shot(p, 'review-a-home-hot-empty-1280'); assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
   for (const w of [1280, 390]) await t(`${w} Lab "Start with tonight's hottest" with the lines never answering: a slow state with Try again after 8 s (audit L3: not "No hot reads", which reads as an empty day)`, async () => {
