@@ -49,7 +49,7 @@ S.fc=new Map,S.fcSettings=null;const isFbEv=e=>e?.src==="fb"||e?.src==="tsdb",fc
     <div><span>Last 5 avg</span><b class="num">${k(P)}</b><small class="${_>.03?"up":_<-.03?"down":""}">${_>.03?"▲":_<-.03?"▼":"●"} ${Math.abs(Math.round(_*100))}% vs season</small></div>
     <div><span>Best of last 20</span><b class="num">${k(Math.max(...R.slice(0,20)))}</b><small>low ${k(Math.min(...R.slice(0,20)))}</small></div>
     <div><span>Current run</span><b class="num">${j}</b><small class="${q==="hit"?"up":q==="miss"?"down":""}">${q==="hit"?"straight hits":q==="miss"?"straight misses":"pushes"}</small></div>
-    <div class="rs-spark"><span>Last ${U.length}</span><span class="rs-sp-b" aria-hidden="true">${U.map(w=>`<i class="${rsHitCls(w,e.line,e.side)}" style="height:${Math.max(8,w/J*100)}%"></i>`).join("")}<u style="bottom:${e.line/J*100}%"></u></span></div></div></div>`;return s+=n(X)+`<div class="rs-stats" role="group" aria-label="Stat">${i.map(w=>`<button class="qf" data-rs="stat" data-to="${w.k}" aria-pressed="${w.k===l.k}">${esc(w.l)}</button>`).join("")}</div>
+    <div class="rs-spark"><span>Last ${U.length}</span>${window.flKit?.compact?`<span class="rs-sp-k" aria-hidden="true">${flKit.compact({games:R.slice(0,12).map(w=>({v:w})),line:e.line,side:e.side,n:12})}</span>`:`<span class="rs-sp-b" aria-hidden="true">${U.map(w=>`<i class="${rsHitCls(w,e.line,e.side)}" style="height:${Math.max(8,w/J*100)}%"></i>`).join("")}<u style="bottom:${e.line/J*100}%"></u></span>`}</div></div></div>`;return s+=n(X)+`<div class="rs-stats" role="group" aria-label="Stat">${i.map(w=>`<button class="qf" data-rs="stat" data-to="${w.k}" aria-pressed="${w.k===l.k}">${esc(w.l)}</button>`).join("")}</div>
     ${rsComboHTML(d,l)}
     <div class="rs-line">${c.yes?"":`<div class="rs-lc"><span>Line</span><button class="icon-btn" data-rs="line" data-to="${-p}" aria-label="Lower the line">−</button><input id="rsLine" type="number" inputmode="decimal" step="${p}" value="${rsLineTxt(e.line)}" aria-label="Line"><button class="icon-btn" data-rs="line" data-to="${p}" aria-label="Raise the line">+</button></div>`}
       <div class="seg rs-ou" role="group" aria-label="Over or under"><button data-rs="side" data-to="over" aria-pressed="${e.side==="over"}" class="${e.side==="over"?"on":""}">${c.yes?"Yes":"Over"}</button><button data-rs="side" data-to="under" aria-pressed="${e.side==="under"}" class="${e.side==="under"?"on":""}">${c.yes?"No":"Under"}</button></div>
@@ -303,4 +303,4 @@ button.rs-lchip:hover{border-color:var(--fg)}
 @media (max-width:520px){ .rc-hero{padding:16px}.rc-big b{font-size:52px}.rc-ring{width:92px;height:92px}.rc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rc-item{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.rc-call{grid-column:1;grid-row:2}.rc-res{grid-row:1/3;grid-column:2}.rc-tabs{max-width:none} }
 </style>`);
-//# sourceMappingURL=research.f5d0594e72.js.map
+//# sourceMappingURL=research.3e5879142c.js.map
