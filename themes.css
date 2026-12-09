@@ -1120,21 +1120,6 @@ html.own-bar-on body{padding-bottom:76px}
 /* the game-log chart: a bar per game, the line drawn across in the accent, over and under in hit and miss */
 .kit-gl{display:grid;gap:var(--k-3)}
 .kit-gl-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
-.kit-gl-svg .grid{stroke:var(--k-hair);stroke-width:1}
-.kit-gl-svg .ax{fill:var(--k-ink-3);font-size:12px}
-.kit-gl-svg .bar{transition:fill var(--k-t1) var(--k-ease)}
-.kit-gl-svg .bar.o{fill:var(--k-over)}
-.kit-gl-svg .bar.u{fill:var(--k-under)}
-.kit-gl-svg .bar.p{fill:var(--k-push)}
-.kit-gl-svg .hit:hover .bar,.kit-gl-svg .hit:focus .bar{filter:brightness(1.18)}
-.kit-gl-svg .hit{outline:none;cursor:default}
-.kit-gl-svg .hit:focus-visible .hb{stroke:var(--accent);stroke-width:2}
-.kit-gl-svg .hb{fill:transparent}
-.kit-gl-svg .ln{stroke:var(--k-line);stroke-width:var(--k-line-w)}
-.kit-gl-svg .lnl{fill:var(--k-line);font-size:12px;font-weight:700}
-.kit-gl-svg .lnbg{fill:var(--k-surface)}
-.kit-gl-svg .vl{fill:var(--k-ink-2);font-size:12px;font-weight:650}
-.kit-gl-svg .avg{stroke:var(--k-ink-3);stroke-width:1.5;stroke-dasharray:none;opacity:.7}
 .kit-gl-key{display:flex;gap:var(--k-4);flex-wrap:wrap;align-items:center;font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);margin:0;padding:0;list-style:none}
 .kit-gl-key li{display:inline-flex;align-items:center;gap:6px}
 .kit-gl-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -1349,10 +1334,6 @@ a.kit-chip{text-decoration:none}
 
 /* the sparkline (flKit.spark): bars against a dashed line, green over, red under, grey push */
 .kit-spark{display:block;overflow:visible}
-.kit-spark rect.hit{fill:var(--k-hit)}.kit-spark rect.miss{fill:var(--k-miss)}.kit-spark rect.push{fill:var(--k-ink-3)}
-.kit-spark line{stroke:var(--k-ink);stroke-width:1.25;stroke-dasharray:3 2;opacity:.8}
-.kit-spark rect.dim{opacity:.38}
-@media (forced-colors:active){.kit-spark rect{fill:CanvasText}.kit-spark rect.miss{fill:GrayText}.kit-spark line{stroke:CanvasText}}
 
 /* ================= Shared components v3 (kit.js; docs/components.md). Every theme reads them from the --k-* tokens. ================= */
 /* headshot or logo with a monogram underneath (flKit.face) */
@@ -1363,7 +1344,7 @@ a.kit-chip{text-decoration:none}
 .kit-face:has(img)::before{opacity:0}
 
 /* streak badge (flKit.streak): a run of 3 or more on the line */
-.kit-streak{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font:650 11px/1 var(--k-font);font-feature-settings:var(--k-num);text-transform:uppercase!important;letter-spacing:.05em!important;white-space:nowrap}
+.kit-streak{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font:650 var(--k-fs-xs,12px)/1 var(--k-font);font-feature-settings:var(--k-num);text-transform:uppercase!important;letter-spacing:.05em!important;white-space:nowrap}
 .kit-streak svg{fill:currentColor;flex:none}
 .kit-streak.is-hit{color:var(--k-hit-ink);background:color-mix(in oklab,var(--k-hit) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-hit) 34%,transparent)}
 .kit-streak.is-miss{color:var(--k-miss-ink);background:color-mix(in oklab,var(--k-miss) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-miss) 34%,transparent)}
@@ -1546,6 +1527,53 @@ a.kit-chip{text-decoration:none}
 :root[data-theme] .kit-state.is-center{padding:40px 20px}
 :root[data-theme] .kit-state.is-center p{max-width:56ch}
 
+/* ---------- The bar chart (flKit.bars, also behind flKit.chart and flKit.spark) ----------
+   Chunky rounded bars coloured by result with a soft gradient (lighter at the top), a solid gold line with its value
+   in a pill, faint gridlines, values on the bars, a glow on hover only, and a short grow-in. Every theme, from tokens. */
+.kit-bars{position:relative;display:block;min-width:0}
+.kit-bars.is-card{display:inline-block;line-height:0;max-width:100%}
+.kit-bars.is-full{display:grid;gap:var(--k-3);container-type:inline-size}
+.kit-bars-svg{display:block;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num);--kb-o:var(--k-hit);--kb-u:color-mix(in oklab,var(--k-miss) 72%,var(--k-surface,#111));--kb-p:var(--k-ink-3);--kb-n:var(--k-ink-3)}
+.kit-bars-svg.is-full{width:100%;height:auto}
+.kit-bars-svg.is-card{max-width:100%;height:auto}
+.kit-bars-svg .g-o.t{stop-color:color-mix(in oklab,var(--kb-o) 78%,#fff)}.kit-bars-svg .g-o.b{stop-color:color-mix(in oklab,var(--kb-o) 82%,#000)}
+.kit-bars-svg .g-u.t{stop-color:color-mix(in oklab,var(--kb-u) 85%,#fff)}.kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--kb-u) 82%,#000)}
+.kit-bars-svg .g-p.t,.kit-bars-svg .g-n.t{stop-color:color-mix(in oklab,var(--kb-p) 85%,#fff)}.kit-bars-svg .g-p.b,.kit-bars-svg .g-n.b{stop-color:color-mix(in oklab,var(--kb-p) 70%,#000)}
+.kit-bars-svg .bar.z{fill:var(--k-ink-3);opacity:.55}
+.kit-bars-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
+.kit-bars-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
+.kit-bars-svg .ln{stroke:var(--k-line);stroke-width:1.5}
+.kit-bars-svg .lnbg{fill:var(--k-line)}
+.kit-bars-svg .lnl{fill:var(--k-bg,#0A0B0D);font-size:12px;font-weight:800}
+.kit-bars-svg .vl{fill:var(--k-ink);font-size:12px;font-weight:750}
+.kit-bars-svg .ax{fill:var(--k-ink-2);font-size:12px;font-weight:600}.kit-bars-svg .ax.d{fill:var(--k-ink-3);font-weight:500}
+.kit-bars-svg .hb{fill:transparent}
+.kit-bars-svg .hit{outline:none}
+.kit-bars-svg .hit.dim .bar{opacity:.4}
+.kit-bars-svg .hit:is(:hover,.on) .bar.o{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--kb-o) 70%,transparent))}
+.kit-bars-svg .hit:is(:hover,.on) .bar.u{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--kb-u) 70%,transparent))}
+.kit-bars-svg .hit:is(:hover,.on) .bar:is(.p,.n,.z){filter:drop-shadow(0 0 5px color-mix(in oklab,var(--k-ink) 35%,transparent))}
+.kit-bars-svg.is-full:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+@media (prefers-reduced-motion:no-preference){
+  .kit-bars-svg:not(.still) .bar{transform-box:fill-box;transform-origin:50% 100%;animation:kbGrow .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 22ms)}
+  .kit-bars-svg:not(.still) .vl{animation:kbFade .3s ease both;animation-delay:calc(var(--i,0) * 22ms + 180ms)}
+}
+@keyframes kbGrow{from{transform:scaleY(0)}}
+@keyframes kbFade{from{opacity:0}}
+.kit-bars .kit-gl-tip{display:grid;gap:2px;min-width:120px;transform:translate(-50%,calc(-100% - 10px));line-height:1.35;white-space:nowrap}
+.kit-bars .kit-gl-tip .t-d{color:var(--k-ink-3);font-size:12px}
+.kit-bars .kit-gl-tip .t-m{color:var(--k-ink-2);font-size:12px}
+.kit-bars .kit-gl-tip .t-r{font-size:12px;font-weight:700}.kit-bars .kit-gl-tip .t-r.is-o{color:var(--k-hit-ink)}.kit-bars .kit-gl-tip .t-r.is-u{color:var(--k-miss-ink)}.kit-bars .kit-gl-tip .t-r.is-p{color:var(--k-ink-2)}
+.kit-bars-win{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);justify-self:start}
+.kit-bars-w{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--k-ink-2);font:650 13px/1 var(--k-font);font-feature-settings:var(--k-num);cursor:pointer}
+.kit-bars-w:hover{color:var(--k-ink)}
+.kit-bars-w.on{background:var(--k-line);color:var(--k-bg,#0A0B0D)}
+@media (pointer:coarse){.kit-bars-w{min-height:44px}}
+.kit-bars-few{margin:0;font:500 13px/1.4 var(--k-font);color:var(--k-ink-2)}
+.kit-bars-few.is-card{display:inline-block;font-size:12px;color:var(--k-ink-2);white-space:nowrap}
+.kit-bars .kit-gl-key .u{background:color-mix(in oklab,var(--k-miss) 72%,var(--k-surface,#111))}
+@media (forced-colors:active){.kit-bars-svg .bar{fill:CanvasText}.kit-bars-svg .bar.u{fill:GrayText}.kit-bars-svg .ln{stroke:Highlight}.kit-bars-svg .lnbg{fill:Highlight}}
+.kit-bars .kit-gl-tip[hidden]{display:none}
 /* ---------- Full pages: a player or a game takes the whole width ----------
    Players and games (every sport) open as pages of their own at 821 px and up, with their own address. The
    competitions rail steps aside so the data has the room; the sport row above stays, and Back or × returns to the
