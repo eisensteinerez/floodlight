@@ -204,13 +204,16 @@
     const MK = window.flMarket, gone = (X.removed || []).filter(p => inSp(p.sport));
     if (!gone.length) { box.innerHTML = ''; return }
     const why = p => p.message || MK?.removalMessage?.(p.status, p.removalReason || p.reason) || p.statusLabel || 'Removed';
-    const temp = p => ['provider_unavailable', 'awaiting_verification'].includes(p.status) || /temporar|did not load|not checked/i.test(`${why(p)} ${p.removalReason || ''}`);
-    const waiting = gone.filter(temp).length, off = gone.length - waiting;
-    const say = [waiting ? `${waiting} ${waiting === 1 ? 'line' : 'lines'} hidden until the source answers again` : '', off ? `${off} taken off the board, each with the reason` : ''].filter(Boolean).join(' · ');
-    const groups = [...gone.reduce((m, p) => m.set(why(p), [...(m.get(why(p)) || []), p]), new Map())].sort((a, b) => b[1].length - a[1].length);
+    const detail = p => p.removalReason || p.v?.text || '';
+    const temp = p => ['provider_unavailable', 'awaiting_verification'].includes(p.status) || /temporar|did not load|not checked/i.test(`${why(p)} ${detail(p)}`);
+    const held = gone.filter(temp), waiting = held.length, off = gone.length - waiting, what = held.some(p => /schedule/i.test(detail(p))) ? 'schedules reload' : 'the line source answers again';
+    const say = [waiting ? `${waiting} ${waiting === 1 ? 'line' : 'lines'} hidden while ${what}` : '', off ? `${off} taken off the board, each with the reason` : ''].filter(Boolean).join(' · ');
+    // one heading per reason (with its detail), never the same reason on every line
+    const key = p => why(p) + (detail(p) && detail(p) !== why(p) ? ': ' + detail(p) : '');
+    const groups = [...gone.reduce((m, p) => m.set(key(p), [...(m.get(key(p)) || []), p]), new Map())].sort((a, b) => b[1].length - a[1].length);
     // with nothing open and the lines really gone, that is the news, so the list starts open
     const lead = !X.all?.length && !waiting;
-    const sum = lead ? `<p class="pb-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${groups.map(([w, ps]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${ps.length})`).join(', ')}.</p>` : '';
+    const sum = lead ? `<p class="pb-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${[...gone.reduce((m, p) => m.set(why(p), (m.get(why(p)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${n})`).join(', ')}.</p>` : '';
     box.innerHTML = sum + `<details class="card pb-gone"${lead ? ' open' : ''}><summary><span>${esc(say)}</span> <span class="lb">Show them</span></summary><div class="pb-gone-b">${groups.map(([w, ps]) => `<p class="lb">${esc(w)} (${ps.length})</p><ul>${ps.slice(0, 60).map(p => `<li><button type="button" class="lk" data-pbgone="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${esc(p.name)}</button> <small>${esc([p.label || p.k, p.line != null ? fmt(p.line) : ''].filter(Boolean).join(' '))}</small></li>`).join('')}</ul>`).join('')}</div></details>`;
   }
 
@@ -235,12 +238,13 @@
     return A.postsFor?.(o) ? `<p class="lb pb-told" role="status">You’ll be told when ${esc(what)}. <button type="button" class="lk" data-pb="untell" data-pbwho="${who}">Turn off<span class="sr-only"> the alert for when ${esc(what)}</span></button></p>`
       : `<button type="button" class="bt sm" data-pb="tell" data-pbwho="${who}">${ic('bell', 16)}Tell me when ${esc(what)}</button>`;
   }
+  const lastGood = () => Math.max(0, ...Object.values(X.by || {}).flatMap(v => Object.values(v?.providers || {}).filter(x => x && x.ok === false && x.at).map(x => x.at * 1000)));
   function aheadHtml() {
     const bad = failedSources(), A = window.flAlerts, o = { sport: X.f.sport, player: '' };
     const tell = tellFor(o);
     const games = (window.flHub?.games?.() || []).filter(g => g.state === 'pre' && g.date && +g.date > Date.now()).sort((a, b) => +a.date - +b.date).slice(0, 12);
     const ttl = Math.max(0, ...Object.values(X.by || {}).map(v => +v?.ttl || 0));
-    const head = window.flKit.state(bad.length ? { kind: 'error', title: `${bad.join(' and ')} didn’t answer`, body: 'So we can’t tell whether lines are posted. The reason is on Trust and data.', action: { label: 'Try again', attrs: 'data-pb="retry"' } }
+    const head = window.flKit.state(bad.length ? { kind: 'error', title: `${bad.join(' and ')} didn’t answer`, body: `So we can’t tell whether lines are posted.${lastGood() ? ` The last good reading was at ${clockOf(lastGood())}.` : ''} The reason is on Trust and data.`, action: { label: 'Try again', attrs: 'data-pb="retry"' } }
       : { kind: 'empty', title: X.denied ? 'The Lab is switched off for your account' : 'No lines are posted yet', body: X.denied ? 'Ask your admin to switch it on.' : [postedBy() || 'Providers post most player lines on the morning of the game.', ttl ? `We check every ${Math.round(ttl / 60)} minutes.` : ''].filter(Boolean).join(' ') });
     return `<div class="lb-ahead">${head}${!X.denied && !bad.length ? tell : ''}${games.length ? `<h2 class="pb-wh">Games ahead</h2><ul class="lb-games">${games.map(g => `<li><span>${esc(g.a?.name || '')} v ${esc(g.b?.name || '')}</span><small>${esc(String(g.lg || g.sport || '').toUpperCase())} · ${esc(H()?.when(+g.date) || clockOf(g.date))}</small></li>`).join('')}</ul>` : ''}</div>`;
   }

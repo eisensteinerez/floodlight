@@ -93,7 +93,12 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.keyboard.type('jokic'); await p.waitForTimeout(200);
     assert.ok((await p.$$eval('#pbB tr.pb-r .pb-nm b', bs => bs.map(b => b.textContent))).every(x => x === 'Nikola Jokic'));
     await p.fill('#pbQ', 'nobody at all'); await p.waitForTimeout(200);
-    assert.match(await p.$eval('#pbE', e => e.textContent), /No line matches these filters/);
+    // only the name emptied it: the count, both ways back and an alert for that player
+    assert.match(await p.$eval('#pbE', e => e.textContent), /0 lines for “nobody at all” in All sports/);
+    assert.match(await p.$eval('#pbE', e => e.textContent), new RegExp(`Show all ${total} open lines`));
+    // with another filter on too, it names the filter whose removal brings the most lines back
+    await p.click('[data-pbpreset="hot"]'); await p.waitForTimeout(200);
+    assert.match(await p.$eval('#pbE', e => e.textContent), /No line matches these filters[\s\S]*Removing the search “nobody at all” would show \d+ lines?\./);
     await p.click('#pbE [data-pb="clear"]'); await p.waitForTimeout(150);
     assert.strictEqual(await p.$eval('#pbQ', e => e.value), '');
     assert.ok(await p.$$eval('#pbB tr.pb-r', r => r.length) > 5);
@@ -175,7 +180,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('One Lab navigation on every Lab page: real links, the current page marked, and an unknown Lab address lands on the Lab index', async () => {
     const p = await open(B, 1440, '#/lab');
     const nav = await p.$$eval('#labNav a', as => as.map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]));
-    assert.deepStrictEqual(nav.map(x => x[0]), ['Overview', 'Prop Board', 'Trends', 'Streaks', 'Matchups', 'Compare', 'Watchlist', 'Slip', 'Glossary']);
+    assert.deepStrictEqual(nav.map(x => x[0]), ['Overview', 'Prop Board', 'Trends', 'Streaks', 'Matchups', 'Splits', 'Compare', 'Watchlist', 'Slip', 'Glossary']);
     assert.ok(nav.every(x => x[1].startsWith('#/lab')));
     assert.strictEqual(nav[0][2], 'page');
     await p.click('#labNav a[href="#/lab/explorer"]'); await p.waitForSelector('#pbB tr.pb-r');

@@ -35,7 +35,7 @@
     const was = SUB.key;
     if (was && was !== key) { try { SUBS.get(was)?.onLeave?.() } catch (e) { flLog('labpage', e) } }
     pg.classList.toggle('lab-sub-on', !!key); box.hidden = !key; SUB.key = key || null; drawNav();
-    if (!key) { if (was) box.innerHTML = ''; return }
+    if (!key) { if (was) { box.innerHTML = ''; drawHub() } return }
     const d = SUBS.get(key);
     const fresh = was !== key || !$('labSubB');
     if (fresh || SUB.qs !== (qs || '')) {
@@ -100,6 +100,7 @@
   /* ---------- the page ---------- */
   function render(el) {
     if (denied()) { el.innerHTML = `<header class="pg-head"><div><h1 class="pg-title">The Lab</h1></div></header><div class="card emp">${ic('lab', 30)}<b>The Lab is switched off for your account</b><p>Your admin chooses which services each member can use. Ask them to switch the Lab on for you.</p></div>`; return }
+    const keep = SUB.key && $('labSubB') ? $('labSub') : null;   // an open Lab page keeps its own DOM (and its data) across a redraw
     el.innerHTML = `<nav class="lab-nav" id="labNav" aria-label="The Lab"></nav><p class="lab-unk" id="labUnk" role="status" hidden></p>
       <section class="lab-sub" id="labSub" aria-label="Lab page" hidden></section>
       <header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>
@@ -131,7 +132,9 @@
     L.loaded = true; L.ready = false; L.engine = null;
     const back = $('labBack'); if (back) back.hidden = !solo();
     drawTry(); drawNav(); drawHub(); drawStart(); drawBoards(); loadPicks();
-    if (SUB.key) { const k = SUB.key, q = SUB.qs; SUB.key = null; setSub(k, q) }   // drawn again (a sign-in): the open Lab page stays open
+    // drawn again (a sign-in, say): the open Lab page stays open, as it was
+    if (SUB.key && keep) { $('labSub').replaceWith(keep); $('pg-lab')?.classList.add('lab-sub-on'); drawNav() }
+    else if (SUB.key) { const k = SUB.key, q = SUB.qs; SUB.key = null; setSub(k, q) }
   }
   /* the Lab's own navigation, on every Lab page: real links, so each can be shared, bookmarked and opened in a new tab */
   const NAV = [['', 'Overview'], ['explorer', 'Prop Board'], ['trends', 'Trends'], ['streaks', 'Streaks'], ['matchups', 'Matchups'], ['splits', 'Splits', true], ['compare', 'Compare'], ['watchlist', 'Watchlist'], ['slip', 'Slip'], ['glossary', 'Glossary']];
@@ -141,7 +144,8 @@
     const on = SUB.key || (L.tool === 'compare' ? 'compare' : L.tool === 'trends' ? 'trends' : L.tool === 'matchup' ? 'matchups' : '');
     nav.innerHTML = `<ul>${NAV.filter(([k, , opt]) => !opt || SUBS.has(k)).map(([k, l]) => `<li><a href="#/lab${k ? '/' + k : ''}" data-labnav="${k}"${k === on ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul>`;
   }
-  function drawHub() { if (window.flLabHub) window.flLabHub.draw($('labHub'), L.picks) }
+  // the hub is drawn only while it shows: its tile counts can ask other pages for data (a sport's research pool, say)
+  function drawHub() { if (window.flLabHub && !SUB.key) window.flLabHub.draw($('labHub'), L.picks) }
   document.addEventListener('fl:labsport', () => { if (L.loaded && window.flPages.current() === 'lab') { drawHub(); drawStart() } });
 
   /* ---------- tonight's players: the example chips and the starters ---------- */

@@ -142,7 +142,8 @@
   }
   function decode(qs) {
     const q = new URLSearchParams(qs || ''), f = { ...DEFAULTS };
-    for (const [k, d] of Object.entries(DEFAULTS)) { if (!q.has(k)) continue; const v = q.get(k);
+    // older Prop explorer links quoted their strings (stat="pts"): the quotes are dropped
+    for (const [k, d] of Object.entries(DEFAULTS)) { if (!q.has(k)) continue; const v = q.get(k).replace(/^"(.*)"$/, '$1');
       f[k] = typeof d === 'number' ? (isFinite(+v) ? +v : d) : typeof d === 'boolean' ? v === '1' || v === 'true' : v.slice(0, 60) }
     if (!(f.sort in KEY)) f.sort = DEFAULTS.sort; if (f.dir !== 'asc' && f.dir !== 'desc') f.dir = DEFAULTS.dir;
     if (q.has('preset')) { const p = PRESETS.find(x => x[0] === q.get('preset')); if (p) Object.assign(f, p[3]) }

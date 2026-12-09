@@ -4605,7 +4605,7 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
    Built on the kit tokens (--k-*). Colour lives in the data: hit-rate chips, the spark bars and the line (--k-line).
    A Lab page registered with flLabSub opens in #labSub; the Lab's own sections step aside. */
 #pg-lab.lab-sub-on > :not(.lab-sub):not(.lab-nav){display:none!important}
-.lab-sub{display:grid;gap:var(--k-3,12px)}
+.lab-sub{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--k-3,12px)}
 .lab-sub .lab-back{justify-self:start;min-height:36px;padding-inline:10px 14px}
 /* the hub: sport pills, then six ways in */
 .lab-hub{display:grid;gap:var(--k-4,16px);margin:0 0 var(--k-6,32px)}
@@ -4666,7 +4666,7 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 }
 
 /* the Prop Board */
-.pb{display:grid;gap:var(--k-3,12px);min-width:0}
+.pb{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--k-3,12px);min-width:0}
 .pb-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--k-3,12px);flex-wrap:wrap}
 .pb-head .pg-title{margin:0}
 .pb-sub{margin:4px 0 0;font-size:var(--k-fs-sm,13px);color:var(--k-ink-3);font-feature-settings:var(--k-num);min-height:1.4em}
@@ -4674,7 +4674,7 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 .pb-savef{display:grid;gap:6px;max-width:520px}
 .pb-savef-r{display:flex;gap:8px;flex-wrap:wrap}
 .pb-savef-r .inp{flex:1 1 220px}
-.pb-bar{position:sticky;top:var(--pb-top,64px);z-index:6;display:grid;gap:var(--k-2,8px);padding:var(--k-3,12px) 0;background:var(--k-bg);border-bottom:1px solid var(--k-hair)}
+.pb-bar{position:sticky;top:var(--pb-top,64px);z-index:6;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--k-2,8px);padding:var(--k-3,12px) 0;background:var(--k-bg);border-bottom:1px solid var(--k-hair)}
 .pb-row{display:flex;align-items:center;gap:var(--k-3,12px);min-width:0}
 .pb-row{flex-wrap:wrap}
 .pb-row > .pb-chips{flex:none;min-width:0;max-width:100%}
@@ -4851,3 +4851,5 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 .pb-gone-b small{color:var(--k-ink-3)}
 .pb-qf{display:contents}
 .pb-gsum{margin:12px 0 0;color:var(--k-ink-2);font-size:var(--k-fs-sm)}
+/* phones and touch: the sort headings are 44 px targets */
+@media (max-width:820px),(pointer:coarse){.pb-t th{height:48px}.pb-t th button,.pb-t th > span{height:44px}}
