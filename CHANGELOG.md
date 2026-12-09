@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.102 · 9 December 2026
+
+The Trends rows, the Watchlist and the Slip now draw their small last-10 charts with the site's one compact chart: green hits, red misses, the gold line.
+
+Pull requests: [#203](https://github.com/eisensteinerez/floodlight/pull/203)
+
 ## v1.101 · 9 December 2026
 
 ### Predictions: every pair bar at 12 px
