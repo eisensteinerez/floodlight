@@ -52,7 +52,9 @@
 
   /* ---------- filters ---------- */
   /* f: { venue: 'home'|'away', vs: team or 'tonight', rest: '0'|'1'|'2+', after: 'W'|'L', min: minutes, mate: name, mateMode: 'with'|'without' }
-     ctx: { tonight: the player's opponent tonight, mateGames: the teammate's games (for with/without) } */
+     ctx: { tonight: the player's opponent tonight, mateGames: the teammate's games (for with/without), defs: the set of teams f.def keeps }
+     f.def: 'soft' | 'tough' keeps the games against the defenses that allow the most (soft) or the least (tough) of the stat
+     to the player's position (defTeams) */
   function mateOk(g, mg) {
     if (!mg) return null;
     const oldest = mg.length ? mg[mg.length - 1].t : Infinity;
@@ -68,6 +70,7 @@
       if (f.after) { if (!g.prev || !g.prev.res || (g.rest != null && g.rest > 30)) return false; if (g.prev.res !== f.after) return false }
       if (f.min) { if (g.min == null || g.min < +f.min) return false }
       if (f.mate && ctx.mateGames) { const ok = mateOk(g, ctx.mateGames); if (ok == null) return false; if ((f.mateMode === 'without') === ok) return false }
+      if (f.def && ctx.defs) { if (!ctx.defs.has(g.opp)) return false }
       return true;
     });
   }
@@ -97,7 +100,8 @@
       considered++;
       let mateGames = null;
       if (q.mate) { const m = model.players.find(x => nm(x.name) === nm(q.mate)); if (!m || m.team !== p.team || nm(m.name) === nm(p.name)) continue; mateGames = m.all }
-      const pass = narrow(all, q, { tonight: p.opp, mateGames }), win = pass.slice(0, of), rec = record(win, line, side);
+      const defs = q.def ? defTeams(model, k, p.grp, q.def) : null; if (q.def && !defs) continue;
+      const pass = narrow(all, q, { tonight: p.opp, mateGames, defs }), win = pass.slice(0, of), rec = record(win, line, side);
       if (rec.n < minN || rec.rate == null || rec.rate < need / of - 1e-9) continue;
       out.push({ p, k, line, side, posted: !!ln && !custom, lineInfo: ln, ...rec, short: rec.n < of, games: win, l10: all.slice(0, 10) });
     }
@@ -111,7 +115,7 @@
     const word = r.side === 'under' ? 'Under' : 'Over', fl = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
     const bits = [q.venue === 'home' ? 'home' : q.venue === 'away' ? 'road' : ''].filter(Boolean).join(' ');
     const tail = [q.vs === 'tonight' ? `against ${r.p?.opp || 'tonight’s opponent'}` : q.vs ? `against ${q.vs}` : '', q.rest === '0' ? 'on a back-to-back' : q.rest === '1' ? 'on 1 day of rest' : q.rest === '2+' ? 'on 2+ days of rest' : '',
-      q.after === 'L' ? 'after a loss' : q.after === 'W' ? 'after a win' : '', q.min ? `with ${q.min}+ minutes` : '', q.mate ? `${q.mateMode === 'with' ? 'with' : 'without'} ${q.mate}` : ''].filter(Boolean).join(', ');
+      q.after === 'L' ? 'after a loss' : q.after === 'W' ? 'after a win' : '', q.min ? `with ${q.min}+ minutes` : '', q.mate ? `${q.mateMode === 'with' ? 'with' : 'without'} ${q.mate}` : '', q.def === 'soft' ? 'against soft defenses' : q.def === 'tough' ? 'against tough defenses' : ''].filter(Boolean).join(', ');
     return `${word} ${fl(r.line)} ${String(label || '').toLowerCase()} in ${r.hit} of the last ${r.dec}${bits ? ' ' + bits : ''} ${r.dec === 1 ? 'game' : 'games'}${tail ? ' ' + tail : ''}`;
   }
 
@@ -193,8 +197,103 @@
     return tabs;
   }
 
+  /* ---------- the player tools (Splits page) and the Lab hub's trend of the day ---------- */
+  // the defenses at either end of the DvP ranking for stat k and a position group: soft = allow the most, tough = the least.
+  // Top and bottom 10 when 20 or more teams are ranked, else the top and bottom third. -> Set of teams, or null (too few ranked)
+  function defCut(of) { return of >= 20 ? 10 : Math.max(1, Math.floor(of / 3)) }
+  function defTeams(model, k, grp, which) {
+    model._dvp = model._dvp || {}; const d = model._dvp[k] || (model._dvp[k] = dvp(model, k));
+    const key = grp && d.groups.some(g => g.key === grp) ? grp : '*';
+    const ranked = d.teams.map(t => t.cells[key]).filter(c => c && c.rank); if (ranked.length < 6) return null;
+    const of = ranked[0].of, cut = defCut(of), out = new Set();
+    for (const t of d.teams) { const c = t.cells[key]; if (!c?.rank) continue; if (which === 'soft' ? c.rank <= cut : c.rank > of - cut) out.add(t.team) }
+    out.cut = cut; out.of = of; out.grp = key; return out;
+  }
+  // last 10 against soft and against tough defenses (opponent-adjusted). -> { soft: rec + games, tough: rec + games, cut, of } | null
+  function vsDefense(model, p, k, line, side = 'over') {
+    const soft = defTeams(model, k, p.grp, 'soft'), tough = defTeams(model, k, p.grp, 'tough'); if (!soft || !tough) return null;
+    const gs = games(p, k), pick = set => { const xs = gs.filter(g => set.has(g.opp)).slice(0, 10); return { ...record(xs, line, side), games: xs, hidden: xs.length < MIN_N } };
+    return { soft: pick(soft), tough: pick(tough), all: { ...record(gs.slice(0, 10), line, side), hidden: Math.min(10, gs.length) < MIN_N }, cut: soft.cut, of: soft.of, grp: soft.grp };
+  }
+  // hit-rate heatmap: each stat with a line, against windows of the last N games. -> [{ k, line, cells: [{ w, label, ...rec, hidden }] }]
+  const WINDOWS = [[5, 'L5'], [10, 'L10'], [15, 'L15'], [20, 'L20'], ['season', 'Season']];
+  function heatmap(p, side = 'over', o = {}) {
+    const lines = (p.lines || []).filter(l => l.open || o.any);
+    return lines.map(l => { const gs = games(p, l.k); if (!gs.length) return null; const line = +l.line;
+      return { k: l.k, line, cells: WINDOWS.map(([w, label]) => { const xs = w === 'season' ? season(gs) : gs.slice(0, w); const r = record(xs, line, side); return { w, label, ...r, hidden: r.dec < MIN_N || (w !== 'season' && xs.length < w) } }) } }).filter(Boolean);
+  }
+  // where a line sits in the player's games: percentile (games under it, a game on it counts half) and a histogram
+  // gs newest first; o.n: how many recent games (default this season, at least 20 when the season is shorter)
+  function distribution(gs, line, o = {}) {
+    let xs = season(gs); if (xs.length < 20) xs = gs.slice(0, 20); if (o.n) xs = gs.slice(0, o.n);
+    const vs = xs.map(g => g.v).filter(v => v != null && isFinite(v)), n = vs.length; if (!n) return { n: 0, hidden: true };
+    const below = vs.filter(v => v < line).length, at = vs.filter(v => v === line).length, above = n - below - at;
+    const sorted = [...vs].sort((a, b) => a - b), med = n % 2 ? sorted[n >> 1] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+    const lo = Math.min(sorted[0], line), hi = Math.max(sorted[n - 1], line), span = hi - lo || 1;
+    const nice = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100], step = nice.find(x => span / x <= 12) || Math.ceil(span / 12);
+    const start = Math.floor(lo / step) * step, nb = Math.max(1, Math.floor((hi - start) / step) + 1);
+    const bins = Array.from({ length: nb }, (_, i) => ({ lo: r1(start + i * step), hi: r1(start + (i + 1) * step), c: 0 }));
+    for (const v of vs) bins[Math.min(nb - 1, Math.floor((v - start) / step))].c++;
+    return { n, below, at, above, pct: (below + at / 2) / n, median: r1(med), min: sorted[0], max: sorted[n - 1], step, bins, line, hidden: n < MIN_N };
+  }
+  // performance with a teammate out: for every pooled teammate, the games inside their record that they didn't play.
+  // Rows under MIN_N games out are hidden (with their n), never rated. -> [{ name, out: rec, in: rec, hidden }]
+  function mateOut(model, p, k, line, side = 'over') {
+    const gs = games(p, k);
+    return model.players.filter(m => m !== p && m.team && m.team === p.team).map(m => {
+      const known = gs.map(g => [g, mateOk(g, m.all)]).filter(x => x[1] != null);
+      const out = record(known.filter(x => !x[1]).map(x => x[0]), line, side), inn = record(known.filter(x => x[1]).map(x => x[0]), line, side);
+      // a teammate who never shows up in this player's games isn't "out" every night: the two logs don't line up, so say nothing
+      return { name: m.name, pos: m.pos, out, in: inn, hidden: out.n < MIN_N || inn.n === 0, unmatched: inn.n === 0 && out.n > 0 };
+    }).sort((a, b) => (a.hidden - b.hidden) || b.out.n - a.out.n);
+  }
+  // rest and travel, from the dates and home or away: back-to-backs at home and on the road, long rest, deep in a road
+  // trip, and the first game home after one. Rows under MIN_N games are hidden.
+  function restTravel(gs, line, side = 'over') {
+    gs = (gs || []).filter(g => g && g.v != null && isFinite(g.v)).map(g => ({ ...g, t: g.t ?? Date.parse(g.date) })).sort((a, b) => b.t - a.t);
+    gs.forEach((g, i) => { const p = gs[i + 1]; if (g.rest == null) g.rest = p ? Math.max(0, Math.round((g.t - p.t) / DAY) - 1) : null;
+      let k = 0; for (let j = i; j < gs.length && gs[j].home === false; j++) { if (j > i && gs[j - 1].t - gs[j].t > 6 * DAY) break; k++ } g.trip = k;   // away games in a row, this one included
+      g.backHome = g.home === true && !!p && p.home === false && gs[i + 2]?.home === false && (g.t - p.t) <= 6 * DAY });
+    const ok = g => g.rest != null && g.rest <= 30;
+    const row = (key, label, xs) => { const r = record(xs, line, side); return { key, label, ...r, hidden: r.n < MIN_N } };
+    return [row('b2bh', 'Back-to-back at home', gs.filter(g => ok(g) && g.rest === 0 && g.home === true)), row('b2ba', 'Back-to-back on the road', gs.filter(g => ok(g) && g.rest === 0 && g.home === false)),
+      row('r3', '3 or more days of rest', gs.filter(g => ok(g) && g.rest >= 3)), row('trip3', 'Road trip, game 3 or later', gs.filter(g => g.trip >= 3)),
+      row('home1', 'First game home after a road trip', gs.filter(g => g.backHome))];
+  }
+  // trend of the day: up to n cards, one per player, from open lines only. Plain history, chosen by fixed rules:
+  // the best last-10 hit rate (8+ of 10), the longest active streak (5+), a soft matchup (a top-3 DvP cell), and a line
+  // far out in the player's own distribution (20th percentile or below, 80th or above, 20+ games). Every card has its n.
+  function ofTheDay(model, o = {}) {
+    const n = o.n || 3, cands = [], label = k => model.labels?.[k] || k, fl = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+    const vals = gs => gs.slice(0, 10).reverse().map(g => g.v);
+    for (const p of model.players) for (const l of p.lines || []) {
+      if (!l.open) continue; const gs = games(p, l.k), line = +l.line; if (gs.length < 10) continue;
+      const base = { sport: model.sport, name: p.name, team: p.team, opp: p.opp, pos: p.pos, photo: p.photo, k: l.k, stat: label(l.k), line, start: l.start || p.start, values: vals(gs), slate: model.slate || null };
+      for (const side of ['over', 'under']) {
+        const r = record(gs.slice(0, 10), line, side); if (r.dec >= 8 && r.rate >= .8)
+          cands.push({ ...base, kind: 'trend', side, n: r.n, hit: r.hit, dec: r.dec, rate: r.rate, score: 2 + r.rate + r.dec / 100,
+            title: `${side === 'under' ? 'Under' : 'Over'} ${fl(line)} ${label(l.k).toLowerCase()} in ${r.hit} of the last ${r.dec}`, sub: `Average ${fl(r.avg)} in those games`, href: `#/lab/splits?sport=${model.sport}&player=${encodeURIComponent(p.name)}&stat=${l.k}${side === 'under' ? '&side=under' : ''}` });
+      }
+      const s = streak(gs, line); if (s && s.n >= 5) { const r = record(gs.slice(0, 10), line, s.side);
+        cands.push({ ...base, kind: 'streak', side: s.side, n: gs.length, run: s.n, hit: r.hit, dec: r.dec, rate: r.rate, score: 2 + s.n / 10,
+          title: `${s.side === 'under' ? 'Under' : 'Over'} ${fl(line)} ${label(l.k).toLowerCase()} in ${s.n} straight games`, sub: `${r.hit} of ${r.dec} in the last 10`, href: `#/lab/streaks?sport=${model.sport}&stat=${l.k}` }) }
+      const d = distribution(gs, line); if (!d.hidden && d.n >= 20 && (d.pct <= .2 || d.pct >= .8)) { const side = d.pct <= .2 ? 'over' : 'under', r = record(gs.slice(0, d.n), line, side);
+        cands.push({ ...base, kind: 'history', side, n: d.n, hit: r.hit, dec: r.dec, rate: r.rate, pct: d.pct, score: 1.5 + Math.abs(d.pct - .5),
+          title: `Tonight’s ${fl(line)} is ${d.pct <= .2 ? 'low' : 'high'} for ${p.name.split(' ').slice(-1)[0]}: ${Math.round(d.pct * 100)}th percentile`, sub: `${side === 'over' ? 'Over' : 'Under'} it in ${r.hit} of ${r.dec} games this season`, href: `#/lab/splits?sport=${model.sport}&player=${encodeURIComponent(p.name)}&stat=${l.k}#history` }) }
+      if (p.opp && p.grp) { model._dvp = model._dvp || {}; const dv = model._dvp[l.k] || (model._dvp[l.k] = dvp(model, l.k)), c = dv.teams.find(t => t.team === p.opp)?.cells[p.grp];
+        if (c?.rank && c.rank <= 3 && c.of >= 6) { const r = record(gs.slice(0, 10), line, 'over');
+          cands.push({ ...base, kind: 'matchup', side: 'over', n: c.n, hit: r.hit, dec: r.dec, rate: r.rate, rank: c.rank, of: c.of, score: 1.6 + (4 - c.rank) / 10 + (r.rate || 0) / 10,
+            title: `${p.opp} allows the ${c.rank === 1 ? 'most' : ord(c.rank) + '-most'} ${label(l.k).toLowerCase()} to ${(groups(model.sport).find(g => g[0] === p.grp)?.[1] || 'that position').toLowerCase()}`, sub: `${p.name}: over ${fl(line)} in ${r.hit} of the last ${r.dec} · DvP from ${c.n} games`, href: `#/lab/matchups?sport=${model.sport}&stat=${l.k}&cell=${encodeURIComponent(p.opp + '|' + p.grp)}` }) } }
+    }
+    cands.sort((a, b) => b.score - a.score || b.n - a.n || a.name.localeCompare(b.name));
+    // one card per player, and a mix of kinds before repeating one
+    const out = [], seen = new Set(), kinds = new Set();
+    for (const pass of [0, 1]) for (const c of cands) { if (out.length >= n) break; if (seen.has(c.name) || (!pass && kinds.has(c.kind))) continue; seen.add(c.name); kinds.add(c.kind); out.push(c) }
+    return out.map(({ score, ...c }) => ({ ...c, id: `${c.kind}:${c.name}:${c.k}:${c.side}` }));
+  }
+
   /* ---------- addresses: a query <-> ?sport=nba&stat=pts&side=over&need=8&of=10… ---------- */
-  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN'];
+  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN', 'def'];
   function toQuery(q, sport) {
     const u = new URLSearchParams(); if (sport) u.set('sport', sport);
     for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate)) u.set(k, String(v)) }
@@ -207,6 +306,7 @@
     if (q.min) q.min = Math.max(0, Math.min(60, +q.min || 0)) || '';
     if (q.minN) q.minN = Math.max(5, Math.min(20, parseInt(q.minN) || 5));
     if (q.side && !['over', 'under'].includes(q.side)) delete q.side;
+    if (q.def && !['soft', 'tough'].includes(q.def)) delete q.def;
     if (q.line && q.line !== 'posted' && !isFinite(+q.line)) delete q.line;
     return { sport: (u.get('sport') || '').slice(0, 10), q };
   }
@@ -243,7 +343,7 @@
   // only the starters whose stat the pool has lines for (a starter that can never match is not offered)
   const starters = model => (STARTERS[model.sport] || []).filter(([, q]) => model.players.some(p => p.lines.some(l => l.k === q.stat && l.open)) && (!q.who || model.players.some(p => p.grp === q.who)));
 
-  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, streak, streaks, sentence, dvp, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
+  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);

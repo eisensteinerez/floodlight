@@ -21,13 +21,21 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const w = o.w || 1440, ctx = await browser.newContext({ viewport: { width: w, height: 900 }, hasTouch: w < 600, isMobile: w < 600 }); await stub(ctx);
     let asked = 0;
     await ctx.route(/\/api\/lab\/pool\?/, async r => { asked++; if (o.hang) return; if (o.fail) return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"A data source didn\'t answer. Try again in a minute."}' });
-      const P = pool(); if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
+      const P = pool(Date.now(), { shared: !!o.shared }); if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(P) }) });
-    await ctx.route(/\/api\/(lab\/board|markets)\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
-    await ctx.addInitScript(() => { localStorage.setItem('fl.onboarded', '1'); localStorage.removeItem('fl.ltSport') });
-    const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.asked = () => asked;
+    await ctx.route(/\/api\/(lab\/board|markets)\?/, r => o.boardsHang ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
+    await ctx.addInitScript(s => { localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.labTour', '1'); localStorage.removeItem('fl.ltSport'); if (s) localStorage.setItem('fl.labSport', JSON.stringify(s)) }, o.labSport || '');
+    if (o.ui) await ctx.addInitScript(() => { // a stand-in for Lab Core's shared header and sport picker, shaped like its documented API
+      window.flLabUI = { calls: [],
+        head: a => (window.flLabUI.calls.push(['head', a]), `<header class="lab-ph"><p class="lb">${a.eyebrow || 'The Lab'}</p><h1 id="${a.id || 'labPhT'}" tabindex="-1">${a.title}</h1>${a.extra || ''}<p>${a.sub}</p></header>`),
+        sport: { pick: a => (window.flLabUI.calls.push(['pick', a]), { sport: 'nhl', asked: 'nba', switched: true, note: 'No NBA lines yet today, so this shows NHL.' }),
+          html: a => `<div role="radiogroup" aria-label="${a.label}">${a.sports.map(k => `<button type="button" role="radio" data-labsport="${k}" aria-checked="${k === a.value}">${k}</button>`).join('')}</div>`,
+          set: k => document.dispatchEvent(new CustomEvent('fl:labsport', { detail: { sport: k } })) } } });
+    let seen = []; ctx.on('request', r => { if (/\/api\/lab\/pool\?/.test(r.url())) seen.push(new URL(r.url()).searchParams.get('sport')) });
+    const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.asked = () => asked; p.ctx = ctx; p.seen = () => seen;
     await p.goto(base + hash, { waitUntil: 'domcontentloaded' });
     if (!o.hang && !o.fail) await p.waitForSelector('.lt-page .lt-res:not([aria-busy="true"])', { timeout: 15000 });
+    if (!o.hang && !o.fail) await p.waitForTimeout(400);   // the shell moves focus to the new screen's heading 300 ms after it lands: a reader can't act sooner
     return p;
   };
   const shot = async (p, name, full) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }) };
@@ -127,7 +135,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Splits page: one player, every split in one table with n, plus the game-log chart; the address holds the choice', async () => {
     const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts');
     assert.strictEqual(await p.$eval('#ltSlH', h => h.textContent), 'Anthony Edwards');
-    assert.deepStrictEqual(await p.$$eval('.sp-all .sp-gh th', t => t.map(x => x.textContent)), ['Recent', 'Home and away', 'vs MEM', 'By rest', 'Teammate']);
+    assert.deepStrictEqual(await p.$$eval('.sp-all .sp-gh th', t => t.map(x => x.textContent)), ['Recent', 'Home and away', 'vs MEM', 'By rest']);
     const rows = await p.$$eval('.sp-all .sp-r', rs => rs.map(r => r.textContent.replace(/\s+/g, ' ').trim()));
     assert.ok(rows.some(r => /^Last 10 ?10 /.test(r)), rows.join(' | '));
     assert.ok(await p.$('.lt-slc .kit-gl-svg'), 'the game-log chart is drawn');
@@ -187,6 +195,91 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await ctx.close();
   });
 
+  await t('Player tools: heatmap, line vs history, rest and travel, teammate out and soft or tough defenses, each with n and a "?"', async () => {
+    const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts', { shared: true });
+    // the heatmap: one row per open line, five windows, every cell a rate with hits/decided or its n
+    const rows = await p.$$eval('.lt-hm tbody tr', rs => rs.map(r => [r.querySelector('.lt-hm-s b').textContent, [...r.querySelectorAll('.lt-hm-c')].map(c => c.textContent.trim())]));
+    assert.deepStrictEqual(rows.map(r => r[0]), ['Points', '3-pointers made']);
+    assert.ok(rows.every(r => r[1].length === 5 && r[1].every(x => /^\d+%\d+\/\d+$|^n\d+$/.test(x))), JSON.stringify(rows));
+    // picking a row studies that stat
+    await p.click('[data-slstat="3pm"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /stat=3pm/);
+    await p.click('[data-slstat="pts"]'); await p.waitForTimeout(150);
+    // line vs history: a percentile with n, and a histogram whose bars add up to n
+    const pct = await p.$eval('.lt-pct', e => e.textContent);
+    assert.match(pct, /percentile of 25\.5/); const n = +pct.match(/n = (\d+) games/)[1];
+    const bins = await p.$$eval('.lt-hist .lt-hb', bs => bs.map(b => +b.dataset.lttip.match(/: (\d+) game/)[1]));
+    assert.strictEqual(bins.reduce((a, b) => a + b, 0), n);
+    // rest and travel, teammate out, defenses: rows say n; under 5 they say so instead of a rate
+    for (const id of ['lt-rest', 'lt-mates', 'lt-defense']) {
+      const got = await p.$$eval(`#${id} tbody tr`, rs => rs.map(r => r.textContent.replace(/\s+/g, ' ').trim()));
+      assert.ok(got.length && got.every(x => /\d+%|Too few|Never missed|doesn’t line up/.test(x)), id + ': ' + got.join(' | '));
+    }
+    assert.match(await p.$eval('#lt-mates tbody', b => b.textContent), /Rudy Gobert out[\s\S]*With them: \d+%/);
+    // every tool has a "?" that opens its note in place and closes again
+    const qs = await p.$$('#lt-heat .lt-whyb, #lt-history .lt-whyb, #lt-rest .lt-whyb, #lt-mates .lt-whyb, #lt-defense .lt-whyb, #lt-splits .lt-whyb, .lt-h1 .lt-whyb');
+    assert.strictEqual(qs.length, 7);
+    const b = await p.$('#lt-history .lt-whyb'); await b.click(); const id = await b.getAttribute('aria-controls');
+    assert.strictEqual(await b.getAttribute('aria-expanded'), 'true'); assert.strictEqual(await p.$eval('#' + id, e => e.hidden), false);
+    assert.match(await p.$eval('#' + id, e => e.textContent), /percentile/);
+    await b.click(); assert.strictEqual(await p.$eval('#' + id, e => e.hidden), true);
+    await shot(p, 'lab-splits-tools-1440-after', true);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Trend Finder: soft or tough defenses narrow the games, and the sentence says so', async () => {
+    const p = await page('#/lab/trends?sport=nba&stat=pts&side=over&need=6&of=10&def=soft');
+    assert.strictEqual(await p.$eval('[data-tq="def"]', s => s.value), 'soft');
+    const said = await p.$$eval('.lt-say', s => s.map(x => x.textContent));
+    assert.ok(said.length && said.every(x => / against soft defenses$/.test(x)), said.join(' | '));
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Trend of the day: the hub API returns cards with n and a link, and draws them', async () => {
+    const p = await page('#/lab/trends');
+    const cards = await p.evaluate(() => window.flLabTrends.ofTheDay('nba', { n: 3 }));
+    assert.ok(cards.length >= 1 && cards.length <= 3);
+    assert.ok(cards.every(c => c.n >= 5 && /^#\/lab\//.test(c.href) && c.title && c.values.length === 10), JSON.stringify(cards[0]));
+    assert.strictEqual(new Set(cards.map(c => c.name)).size, cards.length, 'one card per player');
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'todT'; document.querySelector('.lt-page').prepend(d); return window.flLabTrends.renderToday(d, { sport: 'nba', n: 3 }) });
+    assert.strictEqual(await p.$$eval('#todT .lt-tod-c', a => a.length), cards.length);
+    assert.match(await p.$eval('#todT .lt-tod-c', a => a.textContent), /n = \d+/);
+    if (SHOTS) { await p.$eval('#todT', x => x.scrollIntoView()); await p.locator('#todT').screenshot({ path: path.join(SHOTS, 'lab-trend-of-the-day-1440-after.png') }) }
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Sport: the Lab home\'s pick is followed; saved research draws at once while today\'s update loads', async () => {
+    const p = await page('#/lab/streaks', { labSport: 'nhl' });
+    assert.deepStrictEqual(p.seen(), ['nhl']);
+    assert.strictEqual(await p.getAttribute('[data-ltsport="nhl"]', 'aria-checked'), 'true');
+    // a second visit while the pool hangs: the saved copy is drawn, with a note saying so
+    await p.ctx.unroute(/\/api\/lab\/pool\?/); await p.ctx.route(/\/api\/lab\/pool\?/, () => {});
+    const q = await p.ctx.newPage(); await q.goto(base + '#/lab/streaks?sport=nhl', { waitUntil: 'domcontentloaded' });
+    await q.waitForSelector('.lt-cached', { timeout: 8000 });
+    assert.match(await q.$eval('.lt-cached', e => e.textContent), /Showing what was saved at .+ while today’s update loads/);
+    assert.match(await q.$eval('#ltRc', e => e.textContent), /active streak/);
+  });
+
+  await t('Matchups: no stat pill without stats, and the Lab\'s own navigation replaces the page\'s tab row', async () => {
+    const p = await page('#/lab/matchups');
+    assert.strictEqual(await p.$('.lt-nav'), null, 'the Lab navigation covers it');
+    assert.ok((await p.$$eval('[data-muq="stat"] option', o => o.length)) > 0);
+  });
+
+
+  await t('Lab Core\'s shared header and sport picker are used when the page has them', async () => {
+    const p = await page('#/lab/streaks', { ui: true });
+    assert.ok(await p.$('header.lab-ph #ltH'), 'the shared header, with this page\'s heading id');
+    assert.ok(await p.$('header.lab-ph .lt-whyb'), 'the "?" rides in the header');
+    assert.strictEqual(await p.$('.lt-head'), null, 'no second header');
+    assert.match(await p.$eval('.lt-page', x => x.textContent), /No NBA lines yet today, so this shows NHL/);
+    assert.deepStrictEqual(p.seen().filter(Boolean)[0], 'nhl');
+    await p.click('[data-labsport="mlb"]'); await p.evaluate(() => window.flLabUI.sport.set('mlb')); await p.waitForTimeout(300);
+    assert.strictEqual(await p.getAttribute('[data-labsport="mlb"]', 'aria-checked'), 'true');
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.dataset.labsport), 'mlb', 'focus stays on the chosen chip');
+    assert.deepStrictEqual(p.errors, []);
+  });
+
   await t('Phones: no sideways scroll on any of the four pages, and the sport row is a radio group', async () => {
     for (const h of ['#/lab/trends', '#/lab/streaks', '#/lab/matchups', '#/lab/splits']) {
       const p = await page(h, { w: 390 });
@@ -204,6 +297,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.waitForSelector('.lt-skel', { timeout: 8000 });
     await p.waitForSelector('.kit-state.is-slow [data-lt="retry"]', { timeout: 12000 });
     assert.ok(!(await p.$('.lt-skel')), 'the skeleton is gone');
+    assert.strictEqual(await p.$('.lt-res[aria-busy="true"]'), null, 'the results box stops saying busy at 8 seconds');
+    const b = await page('#/lab/trends', { hang: true, boardsHang: true });
+    await b.waitForSelector('.kit-state.is-slow [data-lt="retry"]', { timeout: 12000 });
+    assert.strictEqual(await b.$('.lt-res[aria-busy="true"]'), null, 'slow market boards do not keep it busy either');
     const f = await page('#/lab/matchups', { fail: true });
     await f.waitForSelector('.kit-state.is-error', { timeout: 8000 });
     assert.match(await f.$eval('.kit-state.is-error', x => x.textContent), /couldn’t load the matchups/);

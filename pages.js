@@ -13,17 +13,17 @@
   }
   // a page that belongs to a service a member does not have opens the "Ask your admin" page in its place
   const NEEDS = { lab: 'lab', predictions: 'predictions', transfers: 'transfers', live: 'live', parlays: 'predictions', history: 'predictions', injuries: 'predictions', boards: 'lab' };
-  /* Pages whose code is loaded on first use (tools/build.mjs LAZY): the Lab, Prop Explorer, the Lab tools and boards.
+  /* Pages whose code is loaded on first use (tools/build.mjs LAZY): the Lab, Prop Explorer, the Lab tools and boards, Predictions.
      The built page lists their bundle in window.FL_LAZY instead of loading it up front; it is fetched when one of these
      pages is opened, or once the browser is idle after the first screen. Unbundled, everything is already loaded. */
-  const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage' };
+  const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage', predictions: 'predpage' };
   const lazyState = new Map();
   function flLazy(group) {
     const src = window.FL_LAZY?.[group];
     if (!src) return Promise.resolve();
     if (!lazyState.has(group)) lazyState.set(group, new Promise(res => {
       const sc = document.createElement('script'); sc.src = src; sc.async = false;
-      sc.onload = () => res(true); sc.onerror = () => { lazyState.delete(group); res(false) };
+      sc.onload = () => { res(true); document.dispatchEvent(new CustomEvent('fl:lazy', { detail: { group } })) }; sc.onerror = () => { lazyState.delete(group); res(false) };
       document.head.appendChild(sc);
     }));
     return lazyState.get(group);

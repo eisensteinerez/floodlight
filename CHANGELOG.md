@@ -2,6 +2,29 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.55 · 9 December 2026
+
+A release that changes only the page now also shows "New version ready" in open tabs, and no one is left on an old copy.
+
+Pull requests: [#160](https://github.com/eisensteinerez/floodlight/pull/160)
+
+## v1.54 · 9 December 2026
+
+The app loads about 50 KB less before the first screen: the Predictions page now loads when you open it, or quietly
+once the first screen is up, like the Lab. Home scores 98 for speed on a phone.
+
+Pull requests: [#159](https://github.com/eisensteinerez/floodlight/pull/159)
+
+## v1.53 · 9 December 2026
+
+The Lab's Splits page gains five player tools, each with a "?" and the sample size on every number: a hit-rate heatmap (stat by last 5/10/15/20/season), where tonight's line sits in the player's history, rest and travel splits, performance when a teammate sat, and the last 10 against soft or tough defenses.
+Trend Finder can filter to soft or tough defenses, and the Lab home can show "Trend of the day" cards.
+The Lab's trend pages now open on a sport with lines today, drop their second tab row, fix the empty "Stat allowed" pill on Matchups, and show saved research at once instead of grey rows.
+
+Pull requests: [#157](https://github.com/eisensteinerez/floodlight/pull/157)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.53/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.53/lab-matchups-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.53/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.53/lab-splits-390-after.png), [lab-splits-tools-1440-after.png](docs/releases/v1.53/lab-splits-tools-1440-after.png), [lab-streaks-1440-after.png](docs/releases/v1.53/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.53/lab-streaks-390-after.png), [lab-trend-of-the-day-1440-after.png](docs/releases/v1.53/lab-trend-of-the-day-1440-after.png), [lab-trends-1440-after.png](docs/releases/v1.53/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.53/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.53/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.53/lab-trends-splits-1440-after.png)
+
 ## v1.52 · 9 December 2026
 
 Footer (Erez's list, item 5): muted links in the second ink that underline on hover, instead of amber underlined defaults.
