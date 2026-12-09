@@ -1552,11 +1552,11 @@ a.kit-chip{text-decoration:none}
 .kit-bars-svg .bar.z:not([fill]){fill:var(--k-ink-3);opacity:.9}
 .kit-bars-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
 .kit-bars-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
-.kit-bars-svg .ln{stroke:var(--k-line);stroke-width:1.5}
+.kit-bars-svg .ln{stroke:var(--k-line);stroke-width:var(--k-line-w,2px);stroke-opacity:1;opacity:1;vector-effect:non-scaling-stroke}   /* the line: solid, full strength, 2 px at any size (msg-18) */
 .kit-bars-svg .lnbg{fill:var(--k-line)}
 .kit-bars-svg .lnl{fill:var(--k-bg,#0A0B0D);font-size:12px;font-weight:800}
 .kit-bars-svg .vl{fill:var(--k-ink);font-size:12px;font-weight:750}
-.kit-bars-svg .ax{fill:var(--k-ink-2);font-size:12px;font-weight:600}.kit-bars-svg .ax.d{fill:var(--k-ink-3);font-weight:500}
+.kit-bars-svg .ax{fill:var(--k-ink-2);font-size:12px;font-weight:600}.kit-bars-svg .ax.d{fill:var(--k-ink-3);font-weight:500}   /* 12 px, drawn at the size it shows (kit.js fit), never under 11 px */
 .kit-bars-svg .hb{fill:transparent}
 .kit-bars-svg .hit{outline:none}
 .kit-bars-svg .hit.dim .bar{opacity:.4}
