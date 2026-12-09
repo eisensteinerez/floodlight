@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.77 · 9 December 2026
+
+Glossary has a "How to read a chart" card: a live bar chart for one of tonight's lines with a colour key, plus short definitions of hit rate, edge, sample size, DvP and streak.
+Watchlist lists the views you saved on the Prop Board under "My views", each in words with tonight's matching lines, one tap to reopen.
+Slip has Save as image: a Stadium Gold card with each leg's L10 and season hit rates and games. No odds or payouts.
+Compare, Watchlist, Slip and Glossary fit a 400px phone screen.
+
+Pull requests: [#180](https://github.com/eisensteinerez/floodlight/pull/180)
+
+After: [lab-tools-4-after-compare-400.png](docs/releases/v1.77/lab-tools-4-after-compare-400.png), [lab-tools-4-after-glossary-chart-1440.png](docs/releases/v1.77/lab-tools-4-after-glossary-chart-1440.png), [lab-tools-4-after-glossary-chart-400.png](docs/releases/v1.77/lab-tools-4-after-glossary-chart-400.png), [lab-tools-4-after-slip-400.png](docs/releases/v1.77/lab-tools-4-after-slip-400.png), [lab-tools-4-after-slip-image-card.png](docs/releases/v1.77/lab-tools-4-after-slip-image-card.png), [lab-tools-4-after-watchlist-views-1440.png](docs/releases/v1.77/lab-tools-4-after-watchlist-views-1440.png), [lab-tools-4-after-watchlist-views-390.png](docs/releases/v1.77/lab-tools-4-after-watchlist-views-390.png)
+
 ## v1.76 · 9 December 2026
 
 ### Predictions: the prop game log uses the shared bar chart
