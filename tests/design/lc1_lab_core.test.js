@@ -19,6 +19,7 @@ async function open(B, w, hash, o = {}) {
   await p.waitForTimeout(300); return p;
 }
 const hashQ = p => p.evaluate(() => location.hash);
+const F_NOW = F.NOW;
 const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
 (async () => {
@@ -69,6 +70,9 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('Prop Board: every open line, sortable on each column, and virtualised (only rows near the screen are drawn)', async () => {
     const p = await open(B, 1440, '#/lab/explorer');
     assert.strictEqual(await p.title(), 'Prop Board · Floodlight');
+    // the default, Best mix, keeps 2 lines a player; Hit rate shows every line
+    assert.match(await p.textContent('#pbCount'), /best mix, up to 2 lines a player$/);
+    await p.click('[data-pbset="sort"][data-v="l10"]'); await p.waitForTimeout(150);
     assert.match(await p.$eval('#pbSub', e => e.textContent), new RegExp(`^${total} open lines`));
     const drawn = await p.$$eval('#pbB tr.pb-r', rs => rs.length);
     assert.ok(drawn > 5 && drawn < total, `drew ${drawn} of ${total}`);
@@ -124,7 +128,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   });
 
   await t('Keyboard: j and k move the selection, the inspector follows with Why this lean, Enter moves into the detail, Esc comes back, / searches', async () => {
-    const p = await open(B, 1440, '#/lab/explorer');
+    const p = await open(B, 1440, '#/lab/explorer?sort=l10');
     await p.focus('#pbT'); await p.keyboard.press('j'); await p.keyboard.press('j'); await p.keyboard.press('k'); await p.waitForTimeout(120);
     assert.strictEqual(await p.getAttribute('#pbT', 'aria-activedescendant'), 'pbr-1');
     const row = await p.$eval('#pbr-1 .pb-nm b', b => b.textContent);
@@ -415,6 +419,102 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(m.every(x => /n = \d+|No games|Not enough games/.test(x.t)), JSON.stringify(m));
     assert.ok(await p.$eval('#pbI', I => { const c = I.querySelector('.pb-ic'), l = I.querySelector('.pb-minis'); return !!c && !!l && (c.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'the mini cards sit under the chart');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('Best mix, the default order: no player more than twice, no long run of one prop; Hit rate shows every line', async () => {
+    const p = await open(B, 1440, '#/lab/explorer');
+    assert.strictEqual(await p.getAttribute('[data-pbset="sort"][data-v="mix"]', 'aria-pressed'), 'true');
+    await p.$eval('#pbTw', e => { e.style.height = '6000px' }).catch(() => {}); await p.evaluate(() => dispatchEvent(new Event('resize'))); await p.waitForTimeout(250);
+    const rows = await p.evaluate(() => { const n = document.querySelectorAll('#pbB tr.pb-r').length; return [...document.querySelectorAll('#pbB tr.pb-r')].map(tr => [tr.querySelector('.pb-nm b').textContent, tr.querySelector('.pb-c-pr').textContent.replace(/[▲▼][\d.]+/, '').trim()]) });
+    const per = {}; for (const [n] of rows) per[n] = (per[n] || 0) + 1;
+    assert.ok(Object.values(per).every(c => c <= 2), JSON.stringify(per));
+    assert.ok(rows.length < total);
+    await p.click('[data-pbset="sort"][data-v="l10"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute('#pbT', 'aria-rowcount'), String(total + 1), 'Hit rate shows every line');
+    const q = await open(B, 1440, '#/lab/explorer?q=davis', { labSport: 'nba' });
+    assert.match(await q.textContent('#pbCount'), /sorted by hit rate$/, 'a search shows every line of the player it finds');
+    assert.deepStrictEqual(p.errors, []); await p.context().close(); await q.context().close();
+  });
+
+  await t('First paint: the last kept board shows at once, marked "updated N min ago, refreshing", while the read is out; no sport says 0', async () => {
+    const a = await open(B, 1440, '#/lab/explorer');
+    const kept = await a.evaluate(() => JSON.parse(localStorage.getItem('fl.pbSlate'))); await a.context().close();
+    kept.at = F_NOW - 5 * 60000;
+    const p = await open(B, 1440, '#/lab/explorer', { hang: true, slate: kept });
+    await p.waitForSelector('#pbB tr.pb-r', { timeout: 3000 });
+    assert.match(await p.textContent('#pbSub'), /updated 5 min ago, refreshing$/);
+    assert.ok(!(await p.$('#pbB tr.pb-sk')), 'no skeleton rows over the kept board');
+    const chips = await p.$$eval('[data-pbsport]', bs => bs.map(b => b.textContent));
+    assert.ok(chips.every(c => !/\b0$/.test(c)), JSON.stringify(chips));
+    const cold = await open(B, 1440, '#/lab/explorer', { hang: true });
+    const c2 = await cold.$$eval('[data-pbsport]', bs => bs.map(b => b.textContent));
+    assert.ok(c2.every(c => !/\d/.test(c)), `while nothing is read the sport chips carry no count: ${c2}`);
+    assert.deepStrictEqual(p.errors, []); await p.context().close(); await cold.context().close();
+  });
+
+  await t('A game of 0 is a stub on the row chart and a stub labelled 0 on the detail chart; row charts are 140x40 with no labels', async () => {
+    const zeros = b => { const r = b.rows.find(x => x.player === 'Artemi Panarin'); if (r) { r.side = 'under'; r.line = 0.5; r.games = r.games.map((g, i) => [i === 3 ? 1 : 0, ...g.slice(1)]) } };
+    const p = await open(B, 1440, '#/lab/explorer?sport=nhl&sort=l10', { mod: (b, sp) => sp === 'nhl' && zeros(b) });
+    const i = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Artemi Panarin/.test(r.textContent) && /Under 0\.5/.test(r.textContent)));
+    assert.ok(i >= 0, 'the zero line is on the board');
+    const r = await p.evaluate(n => { const tr = document.querySelectorAll('#pbB tr.pb-r')[n], svg = tr.querySelector('.pb-c-sp svg'), b = svg.getBoundingClientRect();
+      return { w: Math.round(b.width), h: Math.round(b.height), z: [...svg.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), labels: svg.querySelectorAll('text.vl').length, bars: svg.querySelectorAll('g.hit').length } }, i);
+    assert.ok(r.w >= 140 && r.h >= 40, JSON.stringify(r)); assert.strictEqual(r.labels, 0); assert.strictEqual(r.bars, 10);
+    assert.ok(r.z.length >= 8 && r.z.every(h => h >= 3), JSON.stringify(r.z));
+    await p.hover(`#pbr-${i}`); await p.waitForTimeout(300);
+    const d = await p.$eval('#pbI .kit-gl-svg', s => ({ z: [...s.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), zl: [...s.querySelectorAll('text.vl')].map(t => t.textContent).filter(t => t === '0') }));
+    assert.ok(d.z.length >= 8 && d.z.every(h => h >= 4), JSON.stringify(d)); assert.strictEqual(d.zl.length, d.z.length, `every 0 is labelled: ${JSON.stringify(d)}`);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('The chart tooltip goes away when the pointer leaves, on a scroll and on a tap elsewhere', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
+    await p.hover('#pbr-0'); await p.waitForTimeout(250);
+    const tipShown = () => p.$eval('#pbI .kit-gl-tip', t => !t.hidden);
+    await p.hover('#pbI .kit-gl-svg g.hit >> nth=1'); await p.waitForTimeout(400);   // the pointer crossed other rows on its way: let the pane settle
+    await p.hover('#pbI .kit-gl-svg g.hit >> nth=2'); await p.waitForTimeout(80); assert.ok(await tipShown(), 'the tip shows on hover');
+    await p.hover('#pbI h2'); await p.waitForTimeout(80); assert.ok(!(await tipShown()), 'pointer left the chart');
+    await p.hover('#pbI .kit-gl-svg g.hit >> nth=4'); await p.waitForTimeout(80); assert.ok(await tipShown());
+    await p.evaluate(() => { const s = document.querySelector('#pbI .kit-gl-svg'); s.closest('.pb-insp')?.dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')) }); await p.waitForTimeout(80);
+    assert.ok(!(await tipShown()), 'a scroll hides it');
+    await p.hover('#pbI .kit-gl-svg g.hit >> nth=1'); await p.waitForTimeout(80); assert.ok(await tipShown());
+    await p.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(80);
+    assert.ok(!(await tipShown()), 'a tap elsewhere hides it');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('A row name is a real link to the player\'s page, so a new tab opens it; a plain click still does what the row does', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba', mod: davis });
+    const j = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Anthony Davis/.test(r.textContent)));
+    assert.strictEqual(await p.getAttribute(`#pbB tr.pb-r >> nth=${j} >> a.pb-nml`, 'href'), '#/player/nba/anthony-davis-6583');
+    assert.strictEqual(await p.getAttribute(`#pbB tr.pb-r >> nth=${j} >> a.pb-nml`, 'tabindex'), '-1', 'the row keeps one tab stop');
+    await p.click(`#pbB tr.pb-r >> nth=${j} >> a.pb-nml`); await p.waitForTimeout(400);
+    assert.match(await hashQ(p), /^#\/player\/nba\/[a-z-]+-6583$/);
+    await p.context().close();
+  });
+
+  await t('Small captions on the board: 12px or more, in the second ink', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
+    const r = await p.$$eval('#pbB .pb-hr small, #pbB .pb-ln small, #pbB .pb-pr small', ss => ss.map(s => parseFloat(getComputedStyle(s).fontSize)));
+    assert.ok(r.length && r.every(x => x >= 12), JSON.stringify(r.slice(0, 8)));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('Lab overview: the Matchups card counts tonight\'s opponents from the board', async () => {
+    const p = await open(B, 1440, '#/lab');
+    const m = await p.textContent('[data-lhtile="matchups"] .lh-n');
+    assert.match(m, /^[1-9]\d* opponents? tonight$/, m);
+    await p.context().close();
+  });
+
+  await t('Trend of the day, from the board\'s own answer: no lines anywhere says so and names a provider that refused, instead of a slow state', async () => {
+    const p = await open(B, 1440, '#/lab', { none: true, mod: b => { b.providers = { ...(b.providers || {}), prizepicks: { ok: false, at: Math.floor(F_NOW / 1000) - 600, error: 'Resting: 403' } } } });
+    await p.waitForFunction(() => /No player lines are posted yet today/.test(document.getElementById('labToday')?.textContent || ''), null, { timeout: 8000 });
+    const t = await p.textContent('#labToday');
+    assert.match(t, /PrizePicks did not answer our last check/); assert.match(t, /Trend Finder lists every run now/);
+    assert.ok(!/taking longer|still being read/.test(t), t);
+    assert.strictEqual(await p.isVisible('#labToday'), true);
+    await p.context().close();
   });
 
   await done(B);
