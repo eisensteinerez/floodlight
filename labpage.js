@@ -104,6 +104,7 @@
     el.innerHTML = `<nav class="lab-nav" id="labNav" aria-label="The Lab"></nav><p class="lab-unk" id="labUnk" role="status" hidden></p>
       <section class="lab-sub" id="labSub" aria-label="Lab page" hidden></section>
       ${window.flLabUI ? window.flLabUI.head({ eyebrow: 'The Lab', title: 'Overview', id: 'labPhT', sub: 'Tonight’s player lines, with the games behind every number.' }) : `<header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>`}
+      <section class="lab-how" id="labHow" aria-labelledby="labHowH" hidden></section>
       <section class="lab-bar lab-hero" aria-labelledby="labHeroH">
         <div class="lab-hero-s is-top" id="labGlance"></div>
         <h2 class="lab-hero-h" id="labHeroH">Look up any player, team or prop on tonight’s board</h2>
@@ -130,9 +131,10 @@
       <section class="lab-boards" id="labBoards" aria-label="Saved boards"></section>
       <details class="card lab-more"><summary><span class="lab-more-t"><b>More tools</b><span class="lb">Tennis, college and minor leagues, two-player combos, team props</span></span></summary>
         <div class="cx-row">${[['tennis', 'Tennis players'], ['combo', 'Combo of two players'], ['teamprops', 'Team props for today'], ['browse', 'Browse teams by league'], ['classic', 'College and minor leagues']].map(([k, l]) => `<button type="button" class="cx" data-labmore="${k}">${l}</button>`).join('')}</div></details>
-      <p class="lb lab-note">Hit rates describe the past, not the next game. Bet only what you can afford to lose.</p>`;
+      <p class="lb lab-note">Hit rates describe the past, not the next game. Bet only what you can afford to lose.<span class="lab-how-again" id="labHowAgain" hidden> <button type="button" class="lk" data-labhow="show">How to use the Lab</button></span></p>`;
     L.loaded = true; L.ready = false; L.engine = null;
     const back = $('labBack'); if (back) back.hidden = !solo();
+    window.flLabHub?.how?.($('labHow'), $('labHowAgain'));
     drawTry(); drawNav(); drawHub(); drawStart(); drawBoards(); loadPicks();
     // drawn again (a sign-in, say): the open Lab page stays open, as it was
     if (SUB.key && keep) { $('labSub').replaceWith(keep); $('pg-lab')?.classList.add('lab-sub-on'); drawNav() }
