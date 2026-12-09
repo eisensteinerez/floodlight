@@ -374,15 +374,23 @@
     const sports = today.length ? today : H.at ? [] : ['nba', 'nfl', 'nhl'];
     HEAT.loading = true; HEAT.t0 = Date.now(); wakeSlow();
     if (HEAT.picks == null) { const k = F.now(); if (k.length) { HEAT.picks = k; HEAT.delay = true; HEAT.good = F.keptAt() || 0 } }
-    F.open(sports.length ? sports : ['nba', 'nfl']).then(r => {
-      HEAT.denied = !!r.denied; HEAT.at = Date.now();
+    // cached first (kit.js flKit.cacheFirst): today's five kept for this reader and plan draw at once with their time,
+    // and the read replaces them; only a full, fresh read is kept
+    let res = null;
+    const read = () => F.open(sports.length ? sports : ['nba', 'nfl']).then(r => { res = r; if (r.denied || r.failed || r.stale || !topPlays(r.markets || []).length) throw r; return keptOf(r.markets) });
+    const CF = window.flKit?.cacheFirst;
+    const job = CF ? CF({ key: playsKey(), maxAge: Date.now() - new Date().setHours(0, 0, 0, 0), fresh: 0, load: read,
+      render: (picks, m) => { if (m.cached && HEAT.picks == null && topPlays(picks).length) { HEAT.picks = picks; HEAT.delay = true; HEAT.good = m.at; if (root.classList.contains('hub-on')) paint() } } }) : read();
+    const apply = r => { HEAT.at = Date.now();
+      if (!r) { if (HEAT.picks?.length) HEAT.delay = true; else { HEAT.picks = []; HEAT.failed = true } return }
+      HEAT.denied = !!r.denied;
       if (r.failed && HEAT.picks?.length) { HEAT.delay = true; HEAT.failed = false }   // keep the last reading up, with its time
-      else { HEAT.picks = r.markets; HEAT.failed = r.failed; HEAT.delay = !!r.stale; HEAT.good = r.stale ? r.lastGood : Date.now(); if (!r.stale && !r.failed) keepPlays() }
-    }).catch(() => { HEAT.at = Date.now(); if (HEAT.picks?.length) HEAT.delay = true; else { HEAT.picks = []; HEAT.failed = true } })
+      else { HEAT.picks = r.markets; HEAT.failed = r.failed; HEAT.delay = !!r.stale; HEAT.good = r.stale ? r.lastGood : Date.now() } };
+    job.then(() => apply(res), () => apply(res))
       .finally(() => { HEAT.loading = false; if (root.classList.contains('hub-on')) paint() });
   }
   // "Last updated 9:42 AM": shown under a market card while it is showing an earlier reading
-  const stamp = what => HEAT.delay && HEAT.picks?.length && !HEAT.at ? `<p class="hm-stamp lb" role="status">${HEAT.good ? `Last updated ${esc(hm(new Date(HEAT.good)))}. ` : ''}Checking for newer lines…</p>`
+  const stamp = what => HEAT.delay && HEAT.picks?.length && !HEAT.at ? `<p class="hm-stamp lb" role="status">${HEAT.good ? `Updated ${ago(HEAT.good)}. ` : ''}Checking for newer lines…</p>`
     : HEAT.delay && HEAT.picks?.length ? `<p class="hm-stamp lb" role="status">${HEAT.good ? `Last updated ${esc(hm(new Date(HEAT.good)))}. ` : ''}The provider is slow to answer, so this is the last reading. ${retry(what)}</p>` : '';
   // the states every Home module goes through: loading (with words, not only grey bars), failed (with a retry),
   // finished (today's games are over: point at tomorrow), and empty (nothing to show, said plainly)
@@ -444,9 +452,10 @@
   function seedHeat() { const F = window.flFeed; if (HEAT.picks != null || !F) return; let k = []; try { k = F.now() } catch (e) { globalThis.flLog?.('home', e) }
     if (k.length && topPlays(k).length) { HEAT.picks = k; HEAT.delay = true; HEAT.good = F.keptAt() || 0; return }
     // the verified market service keeps nothing between visits, so Home keeps its own five (today's only, real lines as read)
-    try { const c = JSON.parse(localStorage.getItem(KEPT) || 'null'); if (c?.at && sameLocalDay(new Date(c.at)) && topPlays(c.picks || []).length) { HEAT.picks = c.picks; HEAT.delay = true; HEAT.good = c.at } } catch { /* nothing kept, or storage blocked */ } }
-  const KEPT = 'fl.homePlays';
-  const keepPlays = () => { try { const five = topPlays(); if (five.length) localStorage.setItem(KEPT, JSON.stringify({ at: HEAT.good || Date.now(), picks: five.map(p => ({ ...p, games: (p.games || []).slice(0, 20) })) })) } catch { /* storage full or blocked: the next visit shows the skeleton instead */ } };
+    try { const c = JSON.parse(localStorage.getItem('fl.cf.' + playsKey()) || 'null'); if (c?.at && sameLocalDay(new Date(c.at)) && topPlays(c.data || []).length) { HEAT.picks = c.data; HEAT.delay = true; HEAT.good = c.at } } catch { /* nothing kept, or storage blocked */ } }
+  // where flKit.cacheFirst keeps today's five: per reader and per plan, so a kept copy never crosses accounts or plans
+  const playsKey = () => { const me = window.S?.me; return `home.plays.${me?.username || 'anon'}.${me?.plan?.effective || me?.plan?.plan || 'free'}.${me?.role || ''}` };
+  const keptOf = list => topPlays(list).map(p => ({ ...p, games: (p.games || []).slice(0, 20) }));
   const POSTS = 'Lines usually go up in the morning of game day. This fills in by itself when they do.';
   function plays() {
     if (isOff('plays')) return '';

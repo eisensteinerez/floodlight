@@ -2,6 +2,28 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.100 · 9 December 2026
+
+On the match page and the game cards, the Floodlight and Market bars now look like the shared horizontal bar: 12 px, rounded, gold for Floodlight, grey for the market, with the value at the end.
+Row-size charts (under 48 px tall: compact charts and table cells) keep no labels at all, so the "0" is drawn only on full and card charts. Zero games still show as a grey stub at every size. This fixes the Prop Board row check in lc1.
+
+Pull requests: [#204](https://github.com/eisensteinerez/floodlight/pull/204)
+
+Before: [mbars-match-pred-1440-before.png](docs/releases/v1.100/mbars-match-pred-1440-before.png), [mbars-match-pred-400-before.png](docs/releases/v1.100/mbars-match-pred-400-before.png), [mbars-soccer-card-1440-before.png](docs/releases/v1.100/mbars-soccer-card-1440-before.png), [mbars-soccer-card-400-before.png](docs/releases/v1.100/mbars-soccer-card-400-before.png)
+
+After: [mbars-match-pred-1440-after.png](docs/releases/v1.100/mbars-match-pred-1440-after.png), [mbars-match-pred-400-after.png](docs/releases/v1.100/mbars-match-pred-400-after.png), [mbars-soccer-card-1440-after.png](docs/releases/v1.100/mbars-soccer-card-1440-after.png), [mbars-soccer-card-400-after.png](docs/releases/v1.100/mbars-soccer-card-400-after.png)
+
+## v1.99 · 9 December 2026
+
+Home's "Top plays today" now loads through `flKit.cacheFirst`. Today's five plays are kept per reader and plan, so a return visit draws them at once with "Updated x min ago. Checking for newer lines…" while the fresh read loads.
+The landing page's sample card draws its ten games with the shared chart (`flKit.bars`) instead of hand-drawn bars over a dashed line.
+
+Pull requests: [#202](https://github.com/eisensteinerez/floodlight/pull/202)
+
+Before: [landing-sample-1440-before.png](docs/releases/v1.99/landing-sample-1440-before.png), [landing-sample-400-before.png](docs/releases/v1.99/landing-sample-400-before.png)
+
+After: [landing-sample-1440-after.png](docs/releases/v1.99/landing-sample-1440-after.png), [landing-sample-400-after.png](docs/releases/v1.99/landing-sample-400-after.png)
+
 ## v1.98 · 9 December 2026
 
 Shared chart: every game of 0 is a grey 4 px rounded stub with a "0" over it, by default, at every size. `flKit.compact` is the one 140 x 40 chart for table rows and cards. Chart tooltips close when the pointer leaves, on scroll and on a tap outside.
