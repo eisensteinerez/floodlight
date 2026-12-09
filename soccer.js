@@ -99,20 +99,32 @@ async function loadDay(slugs){
   const fmDone = Promise.allSettled(fmList.map(s => fmLeague(s)));
   const results = await Promise.allSettled(list.map(slug => getJSON(`${BASE}/${slug}/scoreboard?dates=${day}`).then(d=>({slug,d}))));
   if (seq !== loadSeq) return;
-  if (!slugs) { S.events = new EvMap(); S.byLeague = {}; }
+  let kept = null; const stale = new Set();
+  if (!slugs) {
+    // a league whose scoreboard didn't answer this time keeps its last good matches for the same day (live review
+    // 2:25 ET: one refresh with most leagues late emptied the list, "Nothing has loaded yet", live 16 to 3). The list's
+    // "as of" time only moves when a scoreboard answered, so kept matches are never passed off as fresh.
+    const failed = new Set(list.filter((sl, i) => results[i].status !== 'fulfilled'));
+    kept = S.eventsDay === day ? S.events : null;
+    S.events = new EvMap(); S.byLeague = {};
+    if (kept) for (const [id, e] of kept) if (e.src !== 'fm' && failed.has(e.slug)) { S.events.set(id, e); stale.add(id) }
+  }
+  S.eventsDay = day;
   const anyOk = results.some(r => r.status === 'fulfilled');
   for (const r of results) {
     if (r.status !== 'fulfilled') continue;
     const { slug, d } = r.value;
     if (slug !== 'all') { const lg = d.leagues?.[0]; if (lg && LG[slug]) { LG[slug].logo = lg.logos?.[0]?.href || LG[slug].logo; } }
     for (const ev of d.events || []) {
-      if (slug === 'all' && S.events.has(ev.id) && S.events.get(ev.id).slug !== 'all') continue;
+      if (slug === 'all' && S.events.has(ev.id) && S.events.get(ev.id).slug !== 'all' && !stale.has(ev.id)) continue;   // a fresh copy beats a kept one
       const m = norm(ev, slug); if (!m) continue;
       S.events.set(ev.id, m);
     }
   }
   await fmDone; if (seq !== loadSeq) return;
-  await Promise.allSettled(fmList.map(loadFMDay));
+  const fmRes = await Promise.allSettled(fmList.map(loadFMDay));
+  // the same for a FotMob league that didn't answer: its last good matches from this day stay
+  if (kept) fmList.forEach((sl, i) => { if (fmRes[i].status !== 'fulfilled') for (const [id, e] of kept) if (e.src === 'fm' && e.slug === sl && !S.events.has(id)) S.events.set(id, e) });
   if (!slugs) flDays.mark('soccer', '', S.date, S.events.size);   // the date strip's dot for this day
   detectGoals();
   S.loading = false; if (anyOk) S.lastSync = new Date();   // "as of" only moves when a scoreboard actually answered

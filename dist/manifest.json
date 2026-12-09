@@ -1,5 +1,5 @@
 {
- "build": "1ba2c2dfe1",
+ "build": "b869a075d6",
  "sources": {
   "index.html": "8d4f31c711cd8c92",
   "sw.js": "5fc71574bdbaf41c",
@@ -24,7 +24,7 @@
   "whatif.js": "5d2f26055c130080",
   "sportfx.js": "816e1ccd597a56cf",
   "fmt.js": "2eae0525e74a7416",
-  "admin.js": "7c7dba75a8bca1ef",
+  "admin.js": "6accc1a924eaadea",
   "statfx.js": "72a56cf94974f638",
   "morph.js": "afe8900ff9e492fb",
   "broadcast.js": "2c71d0e1e647772c",
@@ -39,7 +39,7 @@
   "model/fight.js": "10fab3fc9367dd1b",
   "model/props.js": "fb9088181bd3c45a",
   "model/calibrate.js": "03b790b16ca07194",
-  "soccer.js": "c0357e02df7d5a7f",
+  "soccer.js": "edec7b4b4c8b2d05",
   "predfilter.js": "c1936e29bb96ef0c",
   "slate.js": "3533853c74047c0c",
   "football.js": "fdd6bde9c2200884",
@@ -115,12 +115,12 @@
  "files": [
   "boot.891374458b.js",
   "boot.891374458b.js.map",
-  "core.cd25dda699.js",
-  "core.cd25dda699.js.map",
+  "core.e3306e002d.js",
+  "core.e3306e002d.js.map",
   "model.ac73347f45.js",
   "model.ac73347f45.js.map",
-  "soccer.3ca0d78159.js",
-  "soccer.3ca0d78159.js.map",
+  "soccer.a6f542098b.js",
+  "soccer.a6f542098b.js.map",
   "slate.89cd160ae9.js",
   "slate.89cd160ae9.js.map",
   "football.b9f7c28090.js",
@@ -160,9 +160,9 @@
  ],
  "brotli": [
   "boot.891374458b.js.br",
-  "core.cd25dda699.js.br",
+  "core.e3306e002d.js.br",
   "model.ac73347f45.js.br",
-  "soccer.3ca0d78159.js.br",
+  "soccer.a6f542098b.js.br",
   "slate.89cd160ae9.js.br",
   "football.b9f7c28090.js.br",
   "basketball.fae6a33b7f.js.br",
@@ -189,9 +189,9 @@
  ],
  "js": {
   "boot": "boot.891374458b.js",
-  "core": "core.cd25dda699.js",
+  "core": "core.e3306e002d.js",
   "model": "model.ac73347f45.js",
-  "soccer": "soccer.3ca0d78159.js",
+  "soccer": "soccer.a6f542098b.js",
   "slate": "slate.89cd160ae9.js",
   "football": "football.b9f7c28090.js",
   "basketball": "basketball.fae6a33b7f.js",
@@ -230,15 +230,15 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 2546279,
-   "jsGz": 868625,
-   "jsBr": 740974,
+   "jsRaw": 2547324,
+   "jsGz": 868996,
+   "jsBr": 741235,
    "files": 19
   },
   "appFirst": {
-   "jsRaw": 2367218,
-   "jsGz": 808849,
-   "jsBr": 690029,
+   "jsRaw": 2368263,
+   "jsGz": 809220,
+   "jsBr": 690290,
    "files": 18
   },
   "lazy": {

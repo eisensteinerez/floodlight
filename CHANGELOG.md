@@ -2,6 +2,38 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.32 · 8 December 2026
+
+New /api/record/stats gives the track record in a shape pages can chart: hit rate by confidence tag, sport and prop type, a reliability table and units over time.
+Every figure carries its sample size; groups under 25 graded picks show counts only.
+Shape documented in docs/api-record-stats.md.
+
+Pull requests: [#133](https://github.com/eisensteinerez/floodlight/pull/133)
+
+## v1.31 · 8 December 2026
+
+Soccer keeps every league's matches when some scoreboards are late. Before, one refresh where most leagues didn't answer (often right after closing a match) emptied the list to "Nothing has loaded yet", and the live count fell from 16 to 3 or 4. A late league now keeps its last good matches for the same day, and the list's "Scores as of" time moves only when a scoreboard actually answers.
+
+Pull requests: [#132](https://github.com/eisensteinerez/floodlight/pull/132)
+
+## v1.30 · 8 December 2026
+
+"Admin mode" now shows only while the server confirms you're signed in as an admin. If you sign out in another tab, or your session ends while the page is open, Admin mode leaves as soon as you come back to the tab (or within 5 minutes), and the page shows you as signed out.
+
+Pull requests: [#131](https://github.com/eisensteinerez/floodlight/pull/131)
+
+## v1.29 · 8 December 2026
+
+Floodlight is the new default theme: near-black layered surfaces, one amber accent, self-hosted Inter with tabular figures.
+Slim top bar, pill sport tabs, a ⌘K hint, one flat card with a 1 px hover lift, small uppercase labels.
+Broken team logos become monograms; developer messages are gone; skeletons give way after 8 s.
+
+Pull requests: [#129](https://github.com/eisensteinerez/floodlight/pull/129)
+
+Before: [pro-basketball-1440-before.png](docs/releases/v1.29/pro-basketball-1440-before.png), [pro-basketball-390-before.png](docs/releases/v1.29/pro-basketball-390-before.png), [pro-cmdk-1440-before.png](docs/releases/v1.29/pro-cmdk-1440-before.png), [pro-cmdk-390-before.png](docs/releases/v1.29/pro-cmdk-390-before.png), [pro-home-1440-before.png](docs/releases/v1.29/pro-home-1440-before.png), [pro-home-390-before.png](docs/releases/v1.29/pro-home-390-before.png), [pro-predictions-1440-before.png](docs/releases/v1.29/pro-predictions-1440-before.png), [pro-predictions-390-before.png](docs/releases/v1.29/pro-predictions-390-before.png), [pro-props-1440-before.png](docs/releases/v1.29/pro-props-1440-before.png), [pro-props-390-before.png](docs/releases/v1.29/pro-props-390-before.png)
+
+After: [pro-basketball-1440-after.png](docs/releases/v1.29/pro-basketball-1440-after.png), [pro-basketball-390-after.png](docs/releases/v1.29/pro-basketball-390-after.png), [pro-cmdk-1440-after.png](docs/releases/v1.29/pro-cmdk-1440-after.png), [pro-cmdk-390-after.png](docs/releases/v1.29/pro-cmdk-390-after.png), [pro-home-1440-after.png](docs/releases/v1.29/pro-home-1440-after.png), [pro-home-390-after.png](docs/releases/v1.29/pro-home-390-after.png), [pro-predictions-1440-after.png](docs/releases/v1.29/pro-predictions-1440-after.png), [pro-predictions-390-after.png](docs/releases/v1.29/pro-predictions-390-after.png), [pro-props-1440-after.png](docs/releases/v1.29/pro-props-1440-after.png), [pro-props-390-after.png](docs/releases/v1.29/pro-props-390-after.png)
+
 ## v1.28 · 8 December 2026
 
 After a deploy, an open Floodlight now moves to the new version by itself: on your next change of page, or at once if the tab is in the background. It never reloads while you're typing, and "Refresh" still does it right away. Before, the old version kept running until you pressed Refresh, so a merged change could look missing. A new Deploy check also confirms after each deploy that the live site reports the commit that was just deployed.
