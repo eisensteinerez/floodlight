@@ -359,7 +359,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
-  await t('Stadium Gold at 1440 and 390: every label 12px or more, contrast passes, one sub-nav', async () => {
+  await t('Stadium Gold at 1440 and 390: every label 12px or more, contrast passes, one sub-nav, phone tables stacked with nothing clipped', async () => {
     const bad = []; let AXE = ''; try { AXE = fs.readFileSync(path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') } catch { /* axe not installed: sizes and navs are still checked */ }
     for (const w of [1440, 390]) for (const h of ['#/lab/trends', '#/lab/streaks', '#/lab/matchups', '#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts']) {
       const p = await page(h, { w });
@@ -371,6 +371,13 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       bad.push(...small.map(x => `${h} ${w}: ${x}`));
       const navs = await p.$$eval('main nav, main [role="tablist"]', ns => ns.filter(n => n.offsetParent && n.querySelector('a[href*="/lab/streaks"], [data-sub="streaks"], [data-ltnav]')).length);
       assert.ok(navs <= 1, `${h} at ${w}: ${navs} sub-navs`);
+      if (w === 390) { // phones: tables are stacked cards, and no cell or row runs past the screen or is cut by its scroller
+        const clip = await p.$$eval('#labSubB table, #labSubB .lt-rw', els => els.filter(e => e.offsetParent).flatMap(e => [e, ...e.querySelectorAll('th,td')]).filter(c => c.offsetParent)
+          .filter(c => { const r = c.getBoundingClientRect(); return r.right > innerWidth + 1 || c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).overflowX !== 'visible' }).map(c => (c.className || c.tagName) + ': ' + c.textContent.trim().slice(0, 24)));
+        bad.push(...clip.map(x => `${h} 390: clipped ${x}`));
+        const flat = await p.$$eval('#labSubB table.lt-stk', ts => ts.filter(t => t.offsetParent && getComputedStyle(t).display === 'table').length);
+        assert.strictEqual(flat, 0, `${h} at 390: a table did not stack`);
+      }
       if (AXE) { await p.evaluate(AXE); const v = await p.evaluate(() => window.axe.run('#labSubB', { runOnly: ['color-contrast'] }).then(r => r.violations.flatMap(x => x.nodes.map(n => n.target.join(' ') + ' ' + (n.any[0]?.message || '').slice(0, 90)))));
         bad.push(...v.map(x => `${h} ${w}: contrast ${x}`)) }
       await shot(p, `lab-${h.split('/').pop().split('?')[0]}-stadium-gold-${w}-after`, true);
