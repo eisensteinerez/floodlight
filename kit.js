@@ -156,7 +156,7 @@
       if (opts.length < 2) return '';
       return `<div class="kit-bars-win" role="group" aria-label="Games shown">${opts.map(([n, l]) => `<button type="button" class="kit-bars-w${String(n) === String(cur) ? ' on' : ''}" data-kb-n="${n}" aria-pressed="${String(n) === String(cur)}">${l}</button>`).join('')}</div>`;
     })();
-    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, n: o.n, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch, zeros: o.zeros, fit: o.fit }));
+    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, n: o.n, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch, zeros: o.zeros, fit: o.fit, values: o.values, hi: o.hi }));
     const rows = gs.slice().reverse().map(g => `<tr><td>${esc(md(g.date))} ${esc(opp(g))}</td><td class="n">${fmt(g.v)}</td>${g.min != null ? `<td class="n">${fmt(g.min)}</td>` : '<td></td>'}<td>${esc(word(kind(g)))}</td></tr>`).join('');
     return `<div class="kit-bars is-full" data-kb="${keep}">${win}<div class="kit-gl-wrap">${svg}<div class="kit-gl-tip" hidden role="status" aria-live="polite"></div></div>
       ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Hit</li><li><i class="u"></i>Miss</li>${pushes ? '<li><i class="p"></i>Push</li>' : ''}<li><i class="l"></i>Line ${lt}</li></ul>` : ''}
@@ -181,7 +181,7 @@
     const svg = box.querySelector('svg.kit-bars-svg'); if (!svg) return;
     const W = svg.viewBox.baseVal?.width, rw = Math.round(svg.getBoundingClientRect().width);
     const full = box.classList.contains('is-full'), min = full ? 220 : 60;
-    if (!W || rw < 40 || Math.abs(Math.max(rw, min) - W) / W < .06) return;
+    if (!W || rw < 40 || Math.abs(Math.max(rw, min) - W) / W < .02) return;
     let o; try { o = JSON.parse(full ? box.dataset.kb : box.dataset.kfit) } catch { return }
     const on = full && box.querySelector('.kit-bars-w.on')?.dataset.kbN, n = on ? (on === 'season' ? 'season' : +on) : o.n;
     const still = svg.classList.contains('still') || performance.now() - (fitBorn.get(box) || 0) > 120;   // drawn again just as it landed: let it grow in once
@@ -192,7 +192,7 @@
     const q = new Set(); let raf = 0;
     const run = () => { raf = 0; const all = [...q]; q.clear(); all.forEach(fitOne) };
     const ro = new ResizeObserver(es => { es.forEach(e => q.add(e.target)); raf ||= requestAnimationFrame(run) });
-    const seen = new WeakSet(), watch = el => { if (seen.has(el)) return; seen.add(el); fitBorn.set(el, performance.now()); ro.observe(el) };
+    const seen = new WeakSet(), watch = el => { if (seen.has(el)) return; seen.add(el); fitBorn.set(el, performance.now()); fitOne(el); ro.observe(el) };   // fitted as it lands, before it is painted
     const scan = n => { if (n.nodeType !== 1) return; if (n.matches('.kit-bars[data-kb], .kit-bars[data-kfit]')) watch(n); n.querySelectorAll?.('.kit-bars[data-kb], .kit-bars[data-kfit]').forEach(watch) };
     const start = () => { scan(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }) };
     document.body ? start() : document.addEventListener('DOMContentLoaded', start);
