@@ -106,3 +106,24 @@ def test_no_open_lines_falls_back_to_the_last_slate(monkeypatch):
     ln = p["lines"][0]
     assert ln["line"] == 25.5 and ln["slate"] is True and ln["open"] is False, "the closing PrizePicks line of that day"
     assert ln["books"] == ["prizepicks", "sleeper"]
+
+
+def test_pool_carries_the_market_chance_and_each_stats_prior(monkeypatch):
+    """Edge on the Lab pages = the shrunk hit rate minus the market's chance: the pool carries both inputs, nothing new."""
+    start = dt.datetime.fromtimestamp(NOW + 3 * 3600, dt.timezone.utc).isoformat()
+    lines = [{"player": "Anthony Edwards", "team": "MIN", "opp": "MEM", "stat": "Points", "line": 25.5, "book": "prizepicks", "kind": "standard", "start": start},
+             {"player": "Anthony Edwards", "team": "MIN", "opp": "MEM", "stat": "Points", "line": 25.5, "book": "fanduel", "pOver": .52, "start": start},
+             {"player": "Anthony Edwards", "team": "MIN", "opp": "MEM", "stat": "Points", "line": 25.5, "book": "draftkings", "pOver": .48, "start": start},
+             {"player": "Anthony Edwards", "team": "MIN", "opp": "MEM", "stat": "Points", "line": 26.5, "book": "betmgm", "pOver": .30, "start": start},
+             {"player": "Julius Randle", "team": "MIN", "opp": "MEM", "stat": "Points", "line": 19.5, "book": "prizepicks", "start": start}]
+    games = [_game(i, 20 + i) for i in range(8)]
+    players = {"Anthony Edwards": {"name": "Anthony Edwards", "fid": "", "team": "", "teamAbbr": "MIN", "photo": "", "games": games},
+               "Julius Randle": {"name": "Julius Randle", "fid": "", "team": "", "teamAbbr": "MIN", "photo": "", "games": games}}
+    _setup(monkeypatch, lines, players)
+    out = labtrends.pool("nba")
+    by = {p["name"]: p["lines"][0] for p in out["players"]}
+    assert by["Anthony Edwards"]["pOver"] == 0.5, "books at the exact line, averaged; the 26.5 price is left out"
+    assert by["Julius Randle"]["pOver"] is None, "no book priced it: no market chance, never a guess"
+    pr = out["prior"]["pts"]
+    assert pr["fitted"] is True and pr["k"] > 0 and 0 < pr["over"] < 1 and 0 < pr["under"] < 1
+    assert set(out["prior"]) == set(out["cols"])

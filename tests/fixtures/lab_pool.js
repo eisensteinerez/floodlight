@@ -40,12 +40,17 @@ function pool(now = Date.now(), o = {}) {
       t -= (r() < .25 ? 1 : r() < .7 ? 2 : 3) * D;
     }
     return { name, team, teamName: team, opp, pos, photo: '', fid: 'nba:' + (1000 + pi), start, g,
-      lines: Object.entries(lines).map(([k, line]) => ({ k, line, books: ['prizepicks', 'sleeper'], open: true, why: '', start })) };
+      lines: Object.entries(lines).map(([k, line], li) => ({ k, line, books: ['prizepicks', 'sleeper'], open: true, why: '', start,
+        // the market's no-vig over chance at this line: every fourth player has no book pricing both sides (null)
+        pOver: pi % 4 === 3 ? null : +(.5 + ((pi + li) % 5 - 2) * .03).toFixed(4) })) };
   });
   // o.shared: teammates share the first teammate's schedule (dates and opponents), and each later teammate sits out every
   // 4th game, so "teammate out" has games to count. Off by default, so the other tests keep their numbers.
   if (o.shared) { const lead = {}; players.forEach((p, i) => { const L = lead[p.team]; if (!L) { lead[p.team] = p; return }
     p.g = p.g.map((row, j) => [L.g[j][0], L.g[j][1], L.g[j][2], ...row.slice(3)]).filter((_, j) => j % 4 !== 1) }) }
-  return { sport: 'nba', at: Math.floor(now / 1000) - 60, fetched: Math.floor(now / 1000) - 120, cols, labels, players, errors: [] };
+  // each stat's prior as labtrends.py sends it (model/params/props_prior.json; pra and minutes have none fitted: neutral)
+  const prior = { pts: { over: .5608, under: .5995, k: 100, fitted: true }, reb: { over: .5621, under: .6086, k: 100, fitted: true }, ast: { over: .5674, under: .6299, k: 40, fitted: true },
+    '3pm': { over: .57, under: .6994, k: 5, fitted: true }, pra: { over: .5, under: .5, k: 16, fitted: false }, min: { over: .5, under: .5, k: 16, fitted: false } };
+  return { sport: 'nba', at: Math.floor(now / 1000) - 60, fetched: Math.floor(now / 1000) - 120, cols, labels, prior, players, errors: [] };
 }
 module.exports = { pool };
