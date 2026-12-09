@@ -234,8 +234,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);
     assert.strictEqual(await hashQ(q), '#/lab');
     assert.strictEqual(await q.$$eval('.lh-tile', t => t.length), 9);
-    assert.strictEqual(await q.$$eval('.lab-more', m => m.length), 1);
-    assert.strictEqual(await q.$eval('.lab-more', d => d.open), false, 'More tools is closed by default');
+    assert.strictEqual(await q.$$eval('details.lab-more', m => m.length), 1);
+    assert.strictEqual(await q.$eval('details.lab-more', d => d.open), false, 'More tools is closed by default');
   });
 
   await t('No open lines: the board shows the last slate with its date; with no slate kept, when lines usually post and the games ahead', async () => {
