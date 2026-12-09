@@ -9,6 +9,7 @@ Owned by the Predictions thread. Nothing here computes a forecast: the numbers a
 |---|---|
 | `#/predictions` | **Games** (predboard.js): every game with a forecast, grouped by sport then league. Soccer leagues in size order (Champions League, Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Europa League, …, Israeli Premier League). Day (Today, Tomorrow, Next 7 days), sport, confidence, minimum edge and sort; the filters are kept in `localStorage` `fl.pbF`. |
 | `#/predictions/edges` | **Edge board** (predictions.js, unchanged): props and matches ranked by supported edge, slip, follows, fade list, "How we have done". The "?" in the page header explains this board, so on Games it opens this tab. |
+| `#/predictions/record` | **Track record tab** (predrecord.js): from `/api/record/stats` only. Kind (Game picks, Player props; never both at once) and window (all time, 90, 30, 7 days); big numbers with n; "Reading this record" (what we said against what we won, whether the gap is inside the likely range, last 30 days); units and hit rate over time; by sport, confidence and prop type; calibration (`flKit.reliability`, `flKit.calGap`). Filters kept in `localStorage` `fl.prrF`. |
 | `#/history` (also `#/record`, `#/track-record`) | **Track record** (history.js): a ticker per kind of pick, units over time, calibration, Record by, every pick with its receipt. |
 
 ## Row and drawer (predboard.js)
@@ -42,3 +43,20 @@ kit's `--k-hit` / `--k-miss` with a word beside them. No purple.
 
 `tests/design/d10_predictions.test.js` (stand-in data in `tests/design/pred_fixtures.js`; `--shots` writes the
 before/after pictures to `docs/releases/next`).
+
+## One set of numbers (Dec 2026)
+
+The chance on a pick is the forecast we publish and grade: forecaster.py's `final` (football blends the team model, the
+market and ESPN's forecast, then calibrates; soccer blends the model and the market). It is called **Floodlight** wherever
+it sits beside the market: the Games board, the drawer (`flKit.mvm`), the match page's prediction card (predict.js
+`splitLine`) and the record. The team model on its own (`snap.model`, `blend.split().model`) is shown only as an
+ingredient ("Our team model on its own: 49%"). `blend.gapTag` still reads the model-alone gap, which is what its
+threshold is fitted on.
+
+## Edge board loading (Dec 2026)
+
+- The first Date window is decided once the match forecasts are in, not after every sport's player lines.
+- Grey cards for 8 s at most (`flSkel.within('pred:edges')`), then a slow state with Try again.
+- The status is a dot (green, hollow when a source is late, soft pulse while reading) with "Updated 3 min ago"; the
+  detail is in its tooltip and the sources panel. A late source gets one `flFeeds.inline` line.
+- Incomplete markets, held props and Taken off the board share one "Data notes" fold at the foot.

@@ -22,21 +22,23 @@ const CARDS = () => {
     ['nfl', flPredDeep({ key: 'p8:f', flip: true, model: { kind: 'normal', mean: fb.score, sd: 13.5, unit: 'points' }, home: team('Kansas City Chiefs', 'KC', '#e31837'), away: team('Denver Broncos', 'DEN', '#fb4f14'),
       probs: { home: fb.pH, away: 1 - fb.pH }, pick: fb.pick, pickLabel: (fb.pick === 'home' ? 'Kansas City Chiefs' : 'Denver Broncos') + ' win', conf: fb.conf, split: fb.split, splitKey: 'nfl', score: fb.score, markets: [] }), fb]];
   host.innerHTML = cards.map(([k, html]) => `<section data-p8="${k}" style="margin-bottom:24px">${html}</section>`).join('');
-  return cards.map(([k, , P]) => ({ k, text: host.querySelector(`[data-p8="${k}"] .pr-split`)?.textContent || null, split: P.split, version: P.version, blend: P.blend }));
+  return cards.map(([k, , P]) => ({ k, text: host.querySelector(`[data-p8="${k}"] .pr-split`)?.textContent || null, alone: host.querySelector(`[data-p8="${k}"] .pr-alone`)?.textContent || '', split: P.split, version: P.version, blend: P.blend }));
 };
 
 (async () => {
   const B = await boot();
   for (const w of [1280, 390]) {
-    await t(`cards show Model / Market / Gap apart, no tag without a fitted threshold (${w})`, async () => {
+    await t(`cards show our forecast / Market / Gap, the team model alone apart, no tag without a fitted threshold (${w})`, async () => {
       const p = await B.page(w, '#/', { clock: NOW });
       const out = await p.evaluate(CARDS);
       for (const c of out) {
-        const pc = x => Math.round(x * 100), g = c.split.gap, sg = g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
-        assert.strictEqual(c.text, `Model ${pc(c.split.model)}% · Market ${pc(c.split.market)}% · Gap ${sg}`, c.k);
+        // one set of numbers (Dec 2026): the published forecast against the market; the team model alone on its own line
+        const pc = x => Math.round(x * 100), g = pc(c.split.shown) - pc(c.split.market), sg = g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
+        assert.strictEqual(c.text, `Floodlight ${pc(c.split.shown)}% · Market ${pc(c.split.market)}% · Gap ${sg}`, c.k);
+        if (pc(c.split.model) !== pc(c.split.shown)) assert.match(c.alone, new RegExp(`Our team model on its own: ${pc(c.split.model)}%`), c.k);
         // the NBA uses the stack that beat the hand-set weights held out (model/params/stack.json, PR 115); the rest keep theirs
         assert.strictEqual(c.blend, c.k === 'nba' ? 'fitted' : 'default', `${c.k}: the shown chance's combination step`);
-        assert.ok(!/Model vs market|In line with the market/.test(c.text));
+        assert.ok(!/Model vs market|In line with the market/.test(c.text + c.alone));
       }
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');
       if (SHOTS) { fs.mkdirSync(DIR, { recursive: true }); for (const k of ['soccer', 'nba', 'nfl']) { const el = p.locator(`[data-p8="${k}"] .pr-verdict`).first(); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(DIR, `p8-split-${k}-${w}-after.png`) }) } }
@@ -46,7 +48,7 @@ const CARDS = () => {
   await t('a fitted threshold adds the tag; the v2 flag switches the page models to their v2 versions', async () => {
     const p = await B.page(1280, '#/', { clock: NOW, before: ctx => ctx.addInitScript(() => localStorage.setItem('fl.flag.modelV2', '1')) });
     await p.evaluate(() => flModel.blend.setParams({ stacks: {}, gap: { all: 3 } })); const out = await p.evaluate(CARDS);
-    assert.ok(out.every(c => /Model vs market|In line with the market/.test(c.text)), JSON.stringify(out.map(c => c.text)));
+    assert.ok(out.every(c => /Model vs market|In line with the market/.test(c.alone)), JSON.stringify(out.map(c => c.alone)));
     assert.deepStrictEqual(out.map(c => c.version), ['soccer-page-2', 'basketball-page-2', 'football-page-2']);
   });
   await t('soccer cup with no table, no form, no market: not enough data with v2 off; the shared league table with v2 on', async () => {

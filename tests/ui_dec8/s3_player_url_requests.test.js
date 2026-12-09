@@ -49,5 +49,17 @@ const range = u => /dates=\d{8}-\d{8}/.test(u);
     assert.strictEqual(hits.filter(u => /\/api\/fm\/league/.test(u)).length, 1, 'FotMob not asked on arriving at Soccer');
     await p.context().close();
   });
+  // Dec 9 sweep: the Soccer chip changes the address with history.pushState, which fires no hashchange, so arriving
+  // at Soccer from another sport never read FotMob (the Israeli league stayed empty until a reload)
+  for (const w of [1280, 390]) await t(`${w}: from Basketball, the Soccer chip reads FotMob once`, async () => {
+    const hits = [];
+    const p = await B.page(w, '#/basketball', { before: async ctx => { ctx.on('request', r => { if (/\/api\/fm\/league\?/.test(r.url())) hits.push(r.url()) }) } });
+    await p.waitForTimeout(2000);
+    assert.strictEqual(hits.length, 0, 'FotMob asked on Basketball');
+    await p.evaluate(() => document.querySelector('button[data-sport="soccer"]').click()); await p.waitForTimeout(2500);
+    assert.strictEqual(await p.evaluate(() => location.hash), '#/soccer');
+    assert.ok(hits.length >= 1, 'FotMob not asked on arriving at Soccer by its chip');
+    await p.context().close();
+  });
   await done(B);
 })();

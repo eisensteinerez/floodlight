@@ -193,7 +193,9 @@
     if (t === qn) s += 50; else if (t.startsWith(qn)) s += 26;
     // a team abbreviation typed exactly ("LAL", "BOS", "NYK") puts those teams above every partial match, such as
     // LALIGA or a soccer club whose name starts with the letters (live review 5:40, Dec 8)
-    if (it.kind === 'team' && ABBR[qn.replace(/\s/g, '')]?.some(x => norm(x.name) === t)) s += 70; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
+    // a team's nickname typed whole ("Lakers", "Red Sox") counts as exact too, above a club whose name only starts with
+    // it ("Lakers FC" on Soccer, Dec 9)
+    if (it.kind === 'team' && ABBR[qn.replace(/\s/g, '')]?.some(x => norm(x.name) === t)) s += 70; else if (it.kind === 'team' && t !== qn && t.endsWith(' ' + qn)) s += 66; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
     if (it.sp === S.sport) s += window.flHub?.on?.() ? 6 : 18;   // on a sport's page its results come first; on Home only a nudge
     if (it.sp === 'soccer' && it.kind === 'team' && it.lgKey && !LG[it.lgKey]) s -= 8;   // a league Floodlight does not list
     if ((store.get('fl.favSports', []) || []).includes(it.sp)) s += 6;

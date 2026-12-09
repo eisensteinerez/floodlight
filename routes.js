@@ -215,6 +215,8 @@
     const fresh = Date.now() - pageLeftAt < 400 || (!location.hash && !hubWasOn);
     try { if (fresh) history.replaceState(null, '', location.pathname + location.search + want); else history.pushState(null, '', location.pathname + location.search + want) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ }
     hubWasOn = false; title(SPORTS[want.slice(2)]?.[3]);
+    // pushState fires no hashchange: tell the sport files the address changed (soccer.js reads FotMob on arriving at Soccer)
+    try { document.dispatchEvent(new CustomEvent('fl:address', { detail: { hash: want } })) } catch (e) { /* old browser: the address still changed */ }
   }
   function homeShown() { if (sportOf(parse()?.name || '')) { try { history.pushState(null, '', location.pathname + location.search) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ } title('') } }
 
