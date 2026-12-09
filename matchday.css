@@ -92,7 +92,7 @@ a.gc-pick:focus-visible{outline:2px solid var(--focus,var(--accent));outline-off
 .shell.md-soccer #list > .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px 0 0;padding:2px 0}
 .shell.md-soccer #list > .chips::-webkit-scrollbar{display:none}
 .shell.md-soccer #list > .chips.mk-hide{display:none}
-html:root[data-theme] .shell.md-soccer .chips .chip{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:40px;padding:0 14px 0 10px;border-radius:999px;font:600 13.5px/1 var(--font-body);white-space:nowrap}
+html:root[data-theme] .shell.md-soccer .chips .chip{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:40px;padding:0 14px 0 10px;border-radius:999px;font:600 14px/1 var(--font-body);white-space:nowrap}
 html:root[data-theme] .shell.md-soccer .chips .chip:first-child{padding-left:14px}
 html:root[data-theme] .shell.md-soccer .chips .chip.chip-x{display:none}
 html:root[data-theme] .shell.md-soccer .chips.show-more .chip.chip-x{display:inline-flex}

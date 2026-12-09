@@ -689,6 +689,8 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 :root[data-theme="stadium-gold"] :is(.tbn.on,.tbs.on,.cx.on,.cx[aria-pressed="true"],.cx[aria-selected="true"],.cx[aria-checked="true"],.qf[aria-pressed="true"],.favbtn[aria-pressed="true"],.chip.on,.tb-members.on,.tb-dots[aria-expanded="true"],.lg.on,.tab.on,.shell .tab.on,.flsheet-i.on),
 :root[data-theme="stadium-gold"] .seg button:is(.on,[aria-checked="true"],[aria-selected="true"]){background:var(--gold-grad);border-color:transparent;color:var(--on-accent);font-weight:700;box-shadow:var(--gold-glow)}
 :root[data-theme="stadium-gold"] .tbn.on .tb-live{color:#5C0F05}
+/* the shared kit chip wears the same gold when chosen as every other filter chip (msg-18 sweep) */
+:root[data-theme="stadium-gold"] .kit-chip:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"]){background:var(--gold-grad);color:var(--on-accent);font-weight:700;box-shadow:var(--gold-glow)}
 :root[data-theme="stadium-gold"] .seg{background:var(--chip-bg);border-color:var(--chip-edge)}
 :root[data-theme="stadium-gold"] .seg button{font-weight:500;font-size:15px;color:var(--text)}
 :root[data-theme="stadium-gold"] .search input{background:var(--chip-bg);border-color:var(--chip-edge);font-size:16px}
