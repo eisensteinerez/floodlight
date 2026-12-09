@@ -86,7 +86,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.click('.sp [data-sptab="mate"]');
     await p.selectOption('[data-spmate]', 'Rudy Gobert'); await p.waitForTimeout(100);
     assert.deepStrictEqual(await p.$$eval('.sp-p:not([hidden]) tbody th', t => t.map(x => x.textContent)), ['With Rudy Gobert', 'Without Rudy Gobert']);
-    await shot(p, 'lab-splits-1440-after');
+    await shot(p, 'lab-trends-splits-1440-after');
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -131,6 +131,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.ok(rows.some(r => /^Last 10 ?10 /.test(r)), rows.join(' | '));
     assert.ok(await p.$('.lt-slc .kit-gl-svg'), 'the game-log chart is drawn');
     assert.match(await p.getAttribute('.lt-slc .kit-gl-svg', 'aria-label'), /against a line of 25\.5/);
+    await shot(p, 'lab-splits-1440-after', true);
     await p.fill('[data-slq="line"]', '30.5'); await p.press('[data-slq="line"]', 'Enter'); await p.dispatchEvent('[data-slq="line"]', 'change'); await p.waitForTimeout(150);
     assert.match(await p.evaluate(() => location.hash), /line=30\.5/);
     await p.click('[data-sl="side"][data-v="under"]'); await p.waitForTimeout(100);
