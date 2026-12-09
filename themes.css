@@ -1720,3 +1720,12 @@ html:root[data-theme] :is(.gc-bar,.md-bar).mdl u{background:linear-gradient(90de
 html:root[data-theme] :is(.gc-bar,.md-bar){min-height:24px;font-size:12px}
 html:root[data-theme] :is(.gc-bar,.md-bar) b{font-size:14px}
 @media (prefers-reduced-motion:no-preference){html:root[data-theme] :is(.gc-bar,.md-bar) u{transition:width .3s var(--ease,ease)}}
+
+/* The live dot's pulse (Dec 9, Home speed work). It was a box-shadow animation, which the browser cannot hand to the
+   compositor: every frame restyled and repainted on the main thread, about 60 times a second, on every screen with a
+   live game. The same ring is now its own layer that only scales and fades (transform and opacity). Same look and
+   timing; the 9px spread of an 8px dot is a scale of 3.25. */
+.pl.live i,.dot-live{position:relative;animation:none}
+.pl.live i::after,.dot-live::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;opacity:0;pointer-events:none;will-change:transform,opacity;animation:flPulseRing 1.6s infinite}
+@keyframes flPulseRing{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(3.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pl.live i::after,.dot-live::after{animation:none}}
