@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.49 · 9 December 2026
+
+The Lab has a Glossary page, and a small "?" beside each stat term on Compare, Watchlist and Slip says what it means.
+Compare draws a bar chart per player on one scale and adds an Edge row and a Matchup row (games against the opponent, defense rank). Watchlist shows how far a line moved since you starred it and can tell you when a first line posts. Slip flags legs from the same game or team and counts how often they hit together.
+The Lab tour shows once and only in the Lab, and the floating Lab dock no longer covers pages.
+
+Pull requests: [#153](https://github.com/eisensteinerez/floodlight/pull/153)
+
+After: [lab-compare-v2-1440-after.png](docs/releases/v1.49/lab-compare-v2-1440-after.png), [lab-compare-v2-390-after.png](docs/releases/v1.49/lab-compare-v2-390-after.png), [lab-glossary-1440-after.png](docs/releases/v1.49/lab-glossary-1440-after.png), [lab-glossary-390-after.png](docs/releases/v1.49/lab-glossary-390-after.png), [lab-slip-v2-1440-after.png](docs/releases/v1.49/lab-slip-v2-1440-after.png), [lab-slip-v2-390-after.png](docs/releases/v1.49/lab-slip-v2-390-after.png), [lab-term-tip-1440-after.png](docs/releases/v1.49/lab-term-tip-1440-after.png), [lab-tour-1440-after.png](docs/releases/v1.49/lab-tour-1440-after.png), [lab-watchlist-v2-1440-after.png](docs/releases/v1.49/lab-watchlist-v2-1440-after.png), [lab-watchlist-v2-390-after.png](docs/releases/v1.49/lab-watchlist-v2-390-after.png)
+
 ## v1.48 · 9 December 2026
 
 The player game log's columns line up with their headings again, and every stat table has a heading row that stays put, row dividers and a faint zebra.
