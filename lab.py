@@ -423,9 +423,17 @@ def board(sport, count=24, tz=None):
     # again when a new read of the books lands), instead of again for each of the six requests a page sends; the
     # player and market checks took several seconds a request on Render (perf sweep, msg-21)
     key = (sport, count, tz or "")
+    now = time.time()
     with _OUT["lock"]:
         hit = _OUT["done"].get(key)
-        if hit and hit[1] is b and time.time() - hit[0] < OUT_TTL:
+        if hit and hit[1] is b and now - hit[0] < OUT_TTL:
+            return hit[2]
+        # cached first: a checked board up to OUT_KEEP old is answered at once and worked out again behind the answer
+        # (mlb took 7 s to check on Render when a new read of the books landed, perf sweep msg-21)
+        if hit and now - hit[0] < OUT_KEEP:
+            if key not in _OUT["busy"]:
+                _OUT["busy"].add(key)
+                SPAWN(lambda: _board_again_checked(key, sport, count, tz))
             return hit[2]
         lk = _OUT["locks"].setdefault(key, threading.Lock())
     with lk:   # one worker per board: a second reader waits for the first instead of doing the same work
@@ -439,8 +447,23 @@ def board(sport, count=24, tz=None):
         return out
 
 
+def _board_again_checked(key, sport, count, tz):
+    try:
+        b = board_read(sport, count, asked=False)
+        out = _board_checked(sport, b, tz)
+        with _OUT["lock"]:
+            _OUT["done"][key] = (time.time(), b, out)
+    except Exception as e:
+        print(f"lab: board {sport} check failed: {type(e).__name__}: {e}")
+    finally:
+        with _OUT["lock"]:
+            _OUT["busy"].discard(key)
+
+
+SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="lab-board-check").start()
+OUT_KEEP = 600
 OUT_TTL = 45
-_OUT = {"done": {}, "locks": {}, "lock": threading.Lock()}
+_OUT = {"done": {}, "locks": {}, "busy": set(), "lock": threading.Lock()}
 
 
 def _board_checked(sport, b, tz):
