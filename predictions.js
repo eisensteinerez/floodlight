@@ -342,7 +342,8 @@
     return false;
   }
   // a line tried on an open evidence chart stays tried through refreshes, filter and sort changes
-  function restoreTried() { for (const [k, v] of P.tried) { const box = document.querySelector(`#pg-predictions [data-pdk="${CSS.escape(k)}"] .ev-log`); if (box && window.flEvidence?.setLine) window.flEvidence.setLine(box, v) } }
+  function restoreTried() { for (const [k, v] of P.tried) { const box = document.querySelector(`#pg-predictions [data-pdk="${CSS.escape(k)}"] .ev-log`); if (box && window.flEvidence?.setLine) window.flEvidence.setLine(box, v) }
+    document.querySelectorAll('#pg-predictions .ev-log').forEach(b => window.flEvidence?.fit?.(b)) }
   document.addEventListener('input', e => { const r = e.target.closest?.('#pg-predictions [data-evline]'); if (!r) return; const k = r.closest('[data-pdk]')?.dataset.pdk; if (k) P.tried.set(k, +r.value) });
   document.addEventListener('fl:lm', () => { if (P.open.size && !document.getElementById('pg-predictions')?.hidden) draw() });   // a price history landed (linemove.js)
 
