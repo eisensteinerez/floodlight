@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.64 · 9 December 2026
+
+Player charts are redrawn everywhere as one chart: chunkier rounded bars in green for a hit and muted red for a miss,
+a solid gold line with its value, the number on each bar, and the opponent and date underneath on full views. Hover
+or tap a bar for the date, opponent, minutes and result. Full views switch between L5, L10, L20 and Season.
+
+Pull requests: [#168](https://github.com/eisensteinerez/floodlight/pull/168)
+
+Before: [bars-home-1440-before.png](docs/releases/v1.64/bars-home-1440-before.png), [bars-home-390-before.png](docs/releases/v1.64/bars-home-390-before.png), [bars-player-1440-before.png](docs/releases/v1.64/bars-player-1440-before.png), [bars-player-390-before.png](docs/releases/v1.64/bars-player-390-before.png), [bars-propboard-1440-before.png](docs/releases/v1.64/bars-propboard-1440-before.png)
+
+After: [bars-home-1440-after.png](docs/releases/v1.64/bars-home-1440-after.png), [bars-home-390-after.png](docs/releases/v1.64/bars-home-390-after.png), [bars-player-1440-after.png](docs/releases/v1.64/bars-player-1440-after.png), [bars-player-390-after.png](docs/releases/v1.64/bars-player-390-after.png), [bars-player-tooltip-after.png](docs/releases/v1.64/bars-player-tooltip-after.png), [bars-propboard-1440-after.png](docs/releases/v1.64/bars-propboard-1440-after.png)
+
 ## v1.63 · 9 December 2026
 
 Players and games are full pages (new queue, item 1). Every game, in every sport, gets an address
