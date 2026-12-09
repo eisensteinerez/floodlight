@@ -1127,6 +1127,8 @@ html.own-bar-on body{padding-bottom:76px}
 .kit-gl{display:grid;gap:var(--k-3)}
 .kit-gl-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
 .kit-gl-key{display:flex;gap:var(--k-4);flex-wrap:wrap;align-items:center;font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);margin:0;padding:0;list-style:none}
+/* the chart's "Show as a table" fold is a 44 px target on a touch screen (ui_growth 7 at 1024 px: it was 17 px tall) */
+@media (pointer:coarse){.kit-gl-tbl>summary{box-sizing:border-box;min-height:44px;padding-block:12px;cursor:pointer}}
 .kit-gl-key li{display:inline-flex;align-items:center;gap:6px}
 .kit-gl-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .kit-gl-key .o{background:var(--k-over)} .kit-gl-key .u{background:var(--k-under)} .kit-gl-key .p{background:var(--k-push)} .kit-gl-key .z{height:4px;border-radius:2px;background:var(--k-ink-3)} .kit-gl-key .l{height:2px;width:14px;border-radius:1px;background:var(--k-line)}
@@ -1757,7 +1759,7 @@ html:root[data-theme] .sx-poss .sx-side.lead b{color:var(--accent)}
 html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl,.gb-form) i{box-shadow:none;border-color:transparent}
 html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-W,html:root[data-theme] .gb-form i.is-w,html:root[data-theme] .form i.W{background:var(--win);color:var(--on-accent);box-shadow:none}
 html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-D,html:root[data-theme] .gb-form i:not(.is-w):not(.is-l),html:root[data-theme] .form i.D{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1.5px var(--draw)}
-html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-L,html:root[data-theme] .gb-form i.is-l,html:root[data-theme] .form i.L{background:color-mix(in oklab,var(--loss) 22%,transparent);color:var(--text-2);box-shadow:none}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-L,html:root[data-theme] .gb-form i.is-l,html:root[data-theme] .form i.L{background:color-mix(in oklab,var(--loss) 26%,transparent);color:var(--loss);box-shadow:none}
 html:root[data-theme] .sx-poss{background:var(--panel,var(--surface));border-color:var(--border)}   /* no wash of the home side's colour behind the ring */
 html:root[data-theme] .gc-sliver .a{background:var(--accent-fill)}html:root[data-theme] .gc-sliver .d{background:color-mix(in oklab,var(--text) 22%,transparent)}html:root[data-theme] .gc-sliver .b{background:var(--chart-under-flat,#727987)}   /* home, draw, away: gold, faint, grey (the scoreboard's bar was red and blue) */
 

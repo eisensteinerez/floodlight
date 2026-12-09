@@ -179,13 +179,14 @@
   function fitOne(box) {
     if (!box.isConnected || box.closest('[data-kit-ll]')) return;
     const svg = box.querySelector('svg.kit-bars-svg'); if (!svg) return;
-    const W = svg.viewBox.baseVal?.width, rw = Math.round(svg.getBoundingClientRect().width);
-    const full = box.classList.contains('is-full'), min = full ? 220 : 60;
-    if (!W || rw < 40 || Math.abs(Math.max(rw, min) - W) / W < .02) return;
+    // whole pixels, rounded down: a chart a fraction wider than its box is scaled down and its 12 px labels drawn at 11.9
+    const W = svg.viewBox.baseVal?.width, rw = Math.floor(svg.getBoundingClientRect().width + .01);
+    const full = box.classList.contains('is-full'), min = full ? 220 : 60, want = Math.max(rw, min);
+    if (!W || rw < 40 || want === W || (want > W && (want - W) / W < .02)) return;   // a little room to spare is fine; any less is not
     let o; try { o = JSON.parse(full ? box.dataset.kb : box.dataset.kfit) } catch { return }
     const on = full && box.querySelector('.kit-bars-w.on')?.dataset.kbN, n = on ? (on === 'season' ? 'season' : +on) : o.n;
     const still = svg.classList.contains('still') || performance.now() - (fitBorn.get(box) || 0) > 120;   // drawn again just as it landed: let it grow in once
-    const t = document.createElement('div'); t.innerHTML = bars({ ...o, n, w: Math.max(rw, min), still });
+    const t = document.createElement('div'); t.innerHTML = bars({ ...o, n, w: want, still });
     const next = t.querySelector('svg.kit-bars-svg'); if (next) svg.replaceWith(next);
   }
   if (window.ResizeObserver && window.MutationObserver) {

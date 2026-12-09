@@ -241,7 +241,9 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
   await t('with market edges on the board, top plays follow the Prop Board’s Edge order (boardcore sort), positive edges only; a tiny edge is not first', async () => {
     // model edge (pOver) and market edge disagree on purpose: Tatum has the smallest model edge and the largest market edge
     const em = { 'Jayson Tatum': 14.2, 'Rudy Gobert': 9.5, 'LeBron James': 6.1, 'Ja Morant': 0.1, 'Anthony Edwards': -3 };
-    const rows = ROWS.map(r => ({ ...r, edgeMkt: em[r.player] }));
+    // the market edge is per side since the props edge score (edge.js reads bySide[lean]; an over-side edge is not an
+    // under pick's edge), so each row carries it for whichever side the reading leans
+    const rows = ROWS.map(r => ({ ...r, edgeMkt: em[r.player], bySide: { over: { edgeMkt: em[r.player] }, under: { edgeMkt: em[r.player] } } }));
     const p = await home(B, 1440, { rows });
     const r = await p.evaluate(() => { const BC = window.flBoardCore, open = window.flFeed.now();
       return { names: [...document.querySelectorAll('.hm-play .hm-play-who b')].map(e => e.textContent), chips: [...document.querySelectorAll('.hm-bp-edge b')].map(e => e.textContent),
