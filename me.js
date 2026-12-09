@@ -101,7 +101,7 @@
 
   /* ---------- favorite themes ---------- */
   function themes() {
-    const T = window.flTheme; if (!T || typeof T.get !== 'function') return '';   // before settings.js has run, window.flTheme is still the stylesheet link of that id
+    const T = window.flTheme; if (!T || typeof T.get !== 'function' || T.one) return '';   // one theme (Dec 9 2026): nothing to star   // before settings.js has run, window.flTheme is still the stylesheet link of that id
     const cur = T.get(), favs = T.favs(), list = [...T.list].sort((a, b) => (favs.includes(b[0]) - favs.includes(a[0])));
     return `<section class="card me-sec me-themes" id="meThemes" aria-label="Your favorite themes"><div class="sec-h"><h2>Favorite themes</h2><button type="button" class="lk" data-page="settings" data-arg="theme">All settings${ic('arrow', 16)}</button></div>
       <p class="lb">Star the ones you like. Starred themes show in the three-dot menu, so you can switch in one press${me() ? ', and they follow your account to any device' : ''}.</p>

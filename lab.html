@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Floodlight Lab</title>
 <script>
-/* The saved theme, set before anything is drawn. Unknown or missing: Floodlight. */
+/* The saved theme, set before anything is drawn. Unknown or missing: Stadium Gold, the one theme (Dec 9 2026). */
 (function(){var T={'floodlight':'dark','night-match':'dark','team-colors':'light','members-club':'dark','aurora-glass':'dark','chrono':'light','stadium-gold':'dark'},t=new URLSearchParams(location.search).get('theme');
-try{if(!T[t])t=localStorage.getItem('floodlight-theme')}catch(e) { /* storage blocked (private browsing): carry on without it */ }if(!T[t])t='floodlight';var r=document.documentElement;r.dataset.theme=t;r.dataset.scheme=T[t];
+try{if(!T[t])t=localStorage.getItem('floodlight-theme')}catch(e) { /* storage blocked (private browsing): carry on without it */ }if(!T[t])t='stadium-gold';var r=document.documentElement;r.dataset.theme=t;r.dataset.scheme=T[t];
 document.write('<link rel="stylesheet" id="flFonts" href="/api/lab/fonts.css?theme='+t+'">')})();
 </script>
 <style>
@@ -439,7 +439,7 @@ const APP_ID = '__DISCORD_APP_ID__';
 const QS = new URLSearchParams(location.search);
 const IN_DISCORD = QS.has('frame_id');
 const THEME_SCHEME = { floodlight: 'dark', 'night-match': 'dark', 'team-colors': 'light', 'members-club': 'dark', 'aurora-glass': 'dark', chrono: 'light', 'stadium-gold': 'dark' };
-{ let t = QS.get('theme'); if (!THEME_SCHEME[t]) { try { t = localStorage.getItem('floodlight-theme') } catch(e) { /* storage blocked (private browsing): carry on without it */ } } if (!THEME_SCHEME[t]) t = 'night-match';
+{ let t = QS.get('theme'); if (!THEME_SCHEME[t]) { try { t = localStorage.getItem('floodlight-theme') } catch(e) { /* storage blocked (private browsing): carry on without it */ } } if (!THEME_SCHEME[t]) t = 'stadium-gold';
   document.documentElement.dataset.theme = t; document.documentElement.dataset.scheme = THEME_SCHEME[t] }
 // each theme's own faces, served through this server so they also load inside Discord
 function labTheme(t) { if (!THEME_SCHEME[t]) return; const r = document.documentElement; r.dataset.theme = t; r.dataset.scheme = THEME_SCHEME[t];

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="387cf78590">
+<html lang="en" data-build="6024630b78">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -24,14 +24,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0A0B0D">
 <script id="flBoot">
-/* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Floodlight. */
+/* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Stadium Gold. */
 (function(){var T={'floodlight':['dark','#0A0B0D','','Floodlight'],'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#07080A','Barlow+Condensed:ital,wght@1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Syne:wght@800','Stadium Gold']};
 var r=document.documentElement,t=null,p={};try{t=localStorage.getItem('floodlight-theme');p=JSON.parse(localStorage.getItem('fl.look')||'{}')||{}}catch(e) { /* storage blocked (private browsing): carry on without it */ }
 var pv=/[?&]flpreview=([a-z-]+)/.exec(location.search);if(pv&&window.parent!==window){t=pv[1];window.FL_PREVIEW=true;r.classList.add('fl-preview')}   /* the theme preview in Settings: this theme, nothing saved */
-/* Dec 2026: Floodlight became the look for everyone, once; a theme picked after that is kept */
-try{if(!pv&&localStorage.getItem('fl.themeV')!=='2'){localStorage.setItem('fl.themeV','2');if(t){localStorage.setItem('floodlight-theme','floodlight')}t='floodlight'}}catch(e){ /* storage blocked: the default below */ }
-if(!Object.prototype.hasOwnProperty.call(T,t))t='floodlight';
-window.FL_THEMES=T;window.flApplyTheme=function(id){if(!Object.prototype.hasOwnProperty.call(T,id))id='floodlight';r.dataset.theme=id;r.dataset.scheme=T[id][0];
+/* Dec 9 2026 (Erez): Stadium Gold is the one theme, for everyone, saved choices included. The other themes stay in the
+   code behind a flag: FL_ONE_THEME below, or localStorage fl.allThemes = '1' on one device for design work. */
+var ONE='stadium-gold',all=false;try{all=localStorage.getItem('fl.allThemes')==='1'}catch(e){ /* storage blocked: one theme */ }
+window.FL_ONE_THEME=all?'':ONE;window.FL_THEMES_ALL=T;if(window.FL_ONE_THEME){var o={};o[ONE]=T[ONE];T=o}
+try{if(!pv&&localStorage.getItem('fl.themeV')!=='3'){localStorage.setItem('fl.themeV','3');if(t){localStorage.setItem('floodlight-theme',ONE)}t=ONE}}catch(e){ /* storage blocked: the default below */ }
+if(!Object.prototype.hasOwnProperty.call(T,t))t=ONE;
+window.FL_THEMES=T;window.flApplyTheme=function(id){if(!Object.prototype.hasOwnProperty.call(T,id))id=ONE;r.dataset.theme=id;r.dataset.scheme=T[id][0];
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=T[id][1];
 var l=document.getElementById('flFonts');if(!T[id][2]){if(l)l.remove();return id}   /* Floodlight's face is self-hosted (tokens.css) */
 var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap';
@@ -77,15 +80,15 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/dist/base.0e1483047f.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.5600526244.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.0e1483047f.css"><link rel="stylesheet" href="/dist/skin.5600526244.css"></noscript>
+<link rel="stylesheet" href="/dist/base.206289e40b.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.cf60004f7f.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.206289e40b.css"><link rel="stylesheet" href="/dist/skin.cf60004f7f.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script defer src="/dist/boot.9880f1c464.js"></script>
+<script defer src="/dist/boot.368d58150b.js"></script>
 <script defer src="/dist/public.7da0e58741.js"></script>
 </head>
 <body>
