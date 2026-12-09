@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.70 · 9 December 2026
+
+Stadium Gold is calmer: the stadium photo is darker and sits only behind the heading, every card shares one look,
+and gold is kept for what matters. Labels are larger and brighter, the sport and date buttons are tighter, and the
+plays under the top three show their last ten games.
+
+Pull requests: [#173](https://github.com/eisensteinerez/floodlight/pull/173)
+
+Before: [sg-home-1440-before.png](docs/releases/v1.70/sg-home-1440-before.png), [sg-home-390-before.png](docs/releases/v1.70/sg-home-390-before.png), [sg-player-1440-before.png](docs/releases/v1.70/sg-player-1440-before.png), [sg-player-390-before.png](docs/releases/v1.70/sg-player-390-before.png), [sg-predictions-1440-before.png](docs/releases/v1.70/sg-predictions-1440-before.png), [sg-predictions-390-before.png](docs/releases/v1.70/sg-predictions-390-before.png), [sg-propboard-1440-before.png](docs/releases/v1.70/sg-propboard-1440-before.png), [sg-propboard-390-before.png](docs/releases/v1.70/sg-propboard-390-before.png)
+
+After: [sg-home-1440-after.png](docs/releases/v1.70/sg-home-1440-after.png), [sg-home-390-after.png](docs/releases/v1.70/sg-home-390-after.png), [sg-player-1440-after.png](docs/releases/v1.70/sg-player-1440-after.png), [sg-player-390-after.png](docs/releases/v1.70/sg-player-390-after.png), [sg-predictions-1440-after.png](docs/releases/v1.70/sg-predictions-1440-after.png), [sg-predictions-390-after.png](docs/releases/v1.70/sg-predictions-390-after.png), [sg-propboard-1440-after.png](docs/releases/v1.70/sg-propboard-1440-after.png), [sg-propboard-390-after.png](docs/releases/v1.70/sg-propboard-390-after.png)
+
 ## v1.69 · 9 December 2026
 
 The old address #/home opens Home again. Game tiles are one dark card with a thin team-colour edge, and their small
