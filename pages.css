@@ -6092,3 +6092,9 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .ld-mv.is-flat{font-weight:var(--k-w-reg);color:var(--k-ink-3)}
 /* Compare: the games switch and the view switch sit together with the charts */
 .ld-ch-ctl{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--k-2)}
+/* Lab tooltips link to the Glossary (msg-21): the bubble takes the pointer so its link can be clicked */
+.la-bub:not([hidden]){pointer-events:auto}
+a.la-bub-g{justify-self:start;margin-top:2px;color:var(--k-accent);font:var(--k-w-strong) var(--k-fs-xs)/1.4 var(--k-font);text-decoration:underline;text-underline-offset:2px;border-radius:4px}
+a.la-bub-g:hover{color:var(--k-ink)}
+a.la-bub-g:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
+.la-bub-k{color:var(--k-ink-3);font-weight:var(--k-w-reg);text-decoration:none}
