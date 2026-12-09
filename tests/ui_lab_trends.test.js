@@ -435,14 +435,17 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const p = await page('#/lab/trends', { mk: { c: { nhl: 12 }, delay: 600 } });
     await p.waitForFunction(() => document.querySelector('[data-labsport="nhl"][aria-checked="true"], [data-ltsport="nhl"][aria-checked="true"]'), null, { timeout: 8000 });
     assert.strictEqual(p.seen().filter(Boolean).pop(), 'nhl', 'today’s research is read for the sport with lines');
-    const zero = await p.$$eval('.lt-sports [data-zero]', b => b.map(x => x.dataset.labsport || x.dataset.ltsport));
-    assert.deepStrictEqual(zero.sort(), ['mlb', 'nba', 'nfl', 'soccer', 'wnba'], 'every sport without lines is marked');
-    assert.match(await p.getAttribute('.lt-sports [data-zero]', 'title'), /^No .+ lines logged yet today$/);
+    const shown = await p.$$eval('.lt-sports [role="radio"]', b => b.map(x => x.dataset.labsport || x.dataset.ltsport));
+    assert.deepStrictEqual(shown, ['nhl'], 'sports without lines today are left out, never shown with a 0');
+    assert.strictEqual(await p.$$eval('.lt-sports .kit-chip-n', n => n.filter(x => x.textContent.trim() === '0').length), 0);
     // a sport with nothing on record, asked for by address: one line and a way to the busiest sport, never an empty table
     for (const h of ['#/lab/trends?sport=nba', '#/lab/streaks?sport=nba', '#/lab/matchups?sport=nba', '#/lab/splits?sport=nba']) {
       const q = await page(h, { mk: { c: { nhl: 12 }, delay: 50 }, empty: ['nba'] });
       await q.waitForSelector('.lt-nolines', { timeout: 8000 });
       assert.match(await q.$eval('.lt-nolines', x => x.textContent), /^No NBA lines logged yet today\./, h);
+      // the sport asked for stays on screen, greyed, with words instead of a 0; the others with no lines are left out
+      assert.deepStrictEqual(await q.$$eval('.lt-sports [role="radio"]', b => b.map(x => [x.dataset.labsport || x.dataset.ltsport, x.hasAttribute('data-zero'), x.querySelector('.kit-chip-n')?.textContent || ''])),
+        [['nba', true, 'No lines today'], ['nhl', false, '12']], h);
       assert.strictEqual(await q.$('.lt-res table, .lt-list'), null, h + ': no empty table');
       assert.strictEqual(await q.$('.lt-q, .lt-start'), null, h + ': no filters over nothing');
       assert.match(await q.$eval('.lt-nolines button', b => b.textContent), /^Show NHL · 12 lines$/);

@@ -58,8 +58,12 @@
   const ltNav = (page, sp) => `<nav class="lt-nav" aria-label="Lab research pages">${PAGES.map(([k, l, i]) => `<a class="lt-navi" href="#/lab/${k}${k === page ? '' : `?sport=${sp}`}"${k === page ? ' aria-current="page"' : ''}>${ic(i, 16)}${l}</a>`).join('')}</nav>`;
   /* a sport with no open lines today: its chip stays (its last slate can still be studied) but is greyed and says why.
      Only once the market feed has answered, so nothing greys while it loads. */
+  /* sports with no open lines today are left out of the pills (once the market feed has answered, so nothing vanishes
+     while it loads). The sport on screen always stays: with no lines it is greyed and says "No lines today", never "0". */
+  function shownSports(sp) { const c = openCounts(), all = SPORTS.map(s => s[0]); return Object.keys(c).length ? all.filter(k => c[k] || k === sp) : all }
   function zeroes(html, attr) { const c = openCounts(); if (!Object.keys(c).length) return html;
-    return SPORTS.reduce((h, [k]) => c[k] ? h : h.replace(`data-${attr}="${k}"`, `data-${attr}="${k}" data-zero="" title="No ${esc(SPN(k))} lines logged yet today"`), html) }
+    return SPORTS.reduce((h, [k]) => c[k] ? h : h.replace(new RegExp(`(data-${attr}="${k}")([^>]*>[\\s\\S]*?)<span class="kit-chip-n">0</span>`), `$1 data-zero="" title="No ${esc(SPN(k))} lines logged yet today"$2<span class="kit-chip-n">No lines today</span>`)
+      .replace(new RegExp(`(data-${attr}="${k}")(?! data-zero)`), `$1 data-zero="" title="No ${esc(SPN(k))} lines logged yet today"`), html) }
   // the one line a page shows when its sport has nothing to count today, with the busiest sport one tap away
   function noLines(what) { const c = openCounts(), best = Object.entries(c).filter(([k, n]) => n && k !== V.sport && SPORT_OK.has(k)).sort((a, b) => b[1] - a[1])[0];
     return `<div class="kit-state is-empty lt-none lt-nolines" role="status"><p><b>No ${esc(SPN(V.sport))} lines logged yet today.</b> ${what}${best ? '' : ' No other sport has lines logged yet either. Lines usually appear the morning of game day.'}</p>${best ? `<button type="button" class="bt sm" data-ltsport="${best[0]}">Show ${esc(SPN(best[0]))} · ${best[1]} ${best[1] === 1 ? 'line' : 'lines'}</button>` : ''}</div>` }
@@ -71,8 +75,8 @@
       : `<header class="pg-head lt-head"><div><p class="lb lt-eyebrow">The Lab</p><div class="lt-h1"><h1 class="pg-title" id="ltH" tabindex="-1">${esc(title)}</h1>${w.btn}${w.panel}</div>
         <p class="pg-sub">${SUBS[page]}</p></div>
         <div class="pg-acts"><button type="button" class="bt ghost sm" data-lt="copy">${ic('share', 16)}Copy link</button></div></header>`;
-    const pills = UI()?.sport?.html ? `<div class="lt-sports">${zeroes(UI().sport.html({ value: sp, sports: SPORTS.map(s => s[0]), label: 'Sport' }), 'labsport')}</div>`
-      : zeroes(`<div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>`, 'ltsport');
+    const pills = UI()?.sport?.html ? `<div class="lt-sports">${zeroes(UI().sport.html({ value: sp, sports: shownSports(sp), label: 'Sport' }), 'labsport')}</div>`
+      : zeroes(`<div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.filter(([k]) => shownSports(sp).includes(k)).map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>`, 'ltsport');
     return `${head}
       ${window.flLabSub?.standIn ? ltNav(page, sp) : ''}
       ${pills}
