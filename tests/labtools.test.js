@@ -175,4 +175,18 @@ t('slip summary: L10 records pooled, the weakest leg, an all-legs record only wh
   assert.strictEqual(X.together, null, 'different teams: no all-legs record, nothing multiplied');
   assert.strictEqual(D.slipSummary([{ name: 'A', games: [], ws: [] }], [[0]]).pooled, null, 'no games yet: no number');
 });
+t('slip odds: model and market per leg on tonight\'s line, flipped for the other side, multiplied only when every leg has both', () => {
+  const mk = (line, side, ours, market) => ({ line, side, ours, market });
+  const O = D.slipOdds([{ line: 25.5, side: 'over', mk: mk(25.5, 'over', 0.6, 0.5) }, { line: 11.5, side: 'under', mk: mk(11.5, 'over', 0.7, 0.55) }]);
+  assert.strictEqual(O.have, 2); assert.strictEqual(O.each[1].model.toFixed(2), '0.30', 'an under leg takes 1 minus the over chance'); assert.strictEqual(O.each[1].market.toFixed(2), '0.45');
+  assert.strictEqual(O.model.toFixed(3), '0.180'); assert.strictEqual(O.market.toFixed(3), '0.225'); assert.strictEqual(O.push, false);
+  const P = D.slipOdds([{ line: 25.5, side: 'over', mk: mk(25.5, 'over', 0.6, 0.5) }, { line: 26.5, side: 'over', mk: mk(25.5, 'over', 0.6, 0.5) }, { line: 6, side: 'over', mk: mk(6, 'over', 0.5, null) }, { line: 3.5, side: 'over' }]);
+  assert.deepStrictEqual(P.each.slice(1).map(x => x.why), ['another line tonight', 'no two-sided price', 'no open line']);
+  assert.strictEqual(P.model, null, 'one leg missing: no slip number, never a guess'); assert.strictEqual(P.market, null); assert.strictEqual(P.have, 1); assert.strictEqual(P.push, true);
+});
+t('glossary: Units, Model chance and Market chance are terms, their labels explain themselves, and every bubble links to the Glossary', () => {
+  for (const k of ['units', 'chance', 'mkt', 'edgemkt', 'hit']) assert.ok(A.term(k), k);
+  assert.strictEqual(A.term('chance').name, 'Model chance'); assert.match(A.term('units').long, /1 unit|One unit/);
+  const L = A.LABEL_TERM; assert.deepStrictEqual(['UNITS', 'MODEL CHANCE', 'MARKET CHANCE', 'EDGE NOW', 'HIT RATE', 'EDGE'].map(x => L[x]), ['units', 'chance', 'mkt', 'edgemkt', 'hit', 'edgemkt']);
+});
 console.log(`\n${n} passed`);

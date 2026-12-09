@@ -979,7 +979,7 @@
      Glossary (#/lab/glossary, #/lab/glossary?t=l10 opens on one term)
      ===================================================================================================== */
   const GL_GROUPS = [
-    ['Lines and results', ['line', 'best', 'hit', 'push', 'hot', 'move', 'clv']],
+    ['Lines and results', ['line', 'best', 'hit', 'push', 'hot', 'move', 'clv', 'units']],
     ['Windows and splits', ['l10', 'season', 'n', 'split', 'h2h', 'avg', 'median', 'streak', 'mins']],
     ['The matchup', ['matchup', 'opprank', 'dvp']],
     ['Our read', ['lean', 'chance', 'mkt', 'edge', 'sedge', 'edgemkt', 'adj', 'conf']],

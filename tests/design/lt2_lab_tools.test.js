@@ -246,5 +246,49 @@ async function open(B, w, hash, o = {}) {
     assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
   });
 
+  await t('Round 9: the slip prices itself leg by leg and flags a shared game; Watchlist moves and Edge now; one games switch drives both Compare charts; tooltips link to the Glossary', async () => {
+    const pts = F.ROWS.nba.filter(r => r.k === 'pts'), a = pts[0], b = pts.find(r => r.player !== a.player && r.team === a.team) || pts.find(r => r.player !== a.player);
+    const p = await open(B, 1440, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: 'pts', players: [{ name: a.player }, { name: b.player }] } });
+    await p.waitForSelector('.ld-smp .kit-gl-svg', { timeout: 8000 });
+    assert.strictEqual(await p.$('.ld-ctl [data-ldwin]'), null, 'the games switch is not up in the controls');
+    assert.ok(await p.$('#ldChH ~ .ld-ch-ctl [data-ldwin], .ld-ch-ctl [data-ldwin]'), 'it sits with the charts');
+    await p.click('.ld-ch-ctl [data-ldwin="5"]'); await p.waitForTimeout(300);
+    assert.match(await p.textContent('#ldChH'), /last 5 side by side/);
+    assert.strictEqual(await p.getAttribute('.ld-ch-ctl [data-ldwin="5"]', 'aria-checked'), 'true');
+    const bars = await p.$$eval('.ld-smp .kit-gl-svg', s => s.map(x => x.querySelectorAll('path.bar').length));
+    assert.ok(bars.length === 2 && bars.every(n => n > 0 && n <= 5), 'both charts show the last 5 games: ' + bars);
+
+    const leg = r => ({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' });
+    await p.evaluate(([x, y]) => { window.flLabActs.slip.toggle(x); window.flLabActs.slip.toggle(y) }, [leg(a), leg(b)]);
+    await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-mo', { timeout: 8000 });
+    const mo = await p.textContent('.ld-mo');
+    assert.match(mo, /Model chance vs market/); assert.match(mo, /\d of 2 legs have both/); assert.ok(!/odds|payout|\$/i.test(mo), 'no odds or payouts');
+    assert.strictEqual(await p.$$eval('.ld-mo-l li:not(.ld-mo-hd)', l => l.length), 2, 'one row per leg');
+    assert.ok(await p.$$eval('.ld-legl .ld-mb svg', s => s.length) >= 2, 'each leg has its mini chart');
+    if (a.team === b.team) assert.match(await p.textContent('.ld-sgw'), /same game/i);
+
+    // a tooltip's bubble holds a link to the term's Glossary entry, and the pointer can reach it
+    await p.waitForSelector('.ld-leg-h .kit-hr small[data-slt="l10"]', { timeout: 4000 });
+    await p.hover('.ld-leg-h .kit-hr small[data-slt="l10"]'); await p.waitForSelector('#laStb:not([hidden]) a.la-bub-g', { timeout: 2000 });
+    assert.strictEqual(await p.getAttribute('#laStb a.la-bub-g', 'href'), '#/lab/glossary?t=l10');
+    await p.hover('#laStb a.la-bub-g'); await p.waitForTimeout(400); assert.ok(await p.$('#laStb:not([hidden])'), 'it stays open under the pointer');
+    await p.click('#laStb a.la-bub-g'); await p.waitForSelector('#ldterm-l10.on', { timeout: 4000 });
+    // the "?" toggletips link there too, and Tab reaches the link from a pinned one
+    await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-mo [data-latip="mkt"]', { timeout: 8000 });
+    await p.focus('.ld-mo [data-latip="mkt"]'); await p.keyboard.press('Enter'); await p.waitForSelector('#laBub:not([hidden]) a.la-bub-g');
+    await p.keyboard.press('Tab'); assert.strictEqual(await p.evaluate(() => document.activeElement.getAttribute('href')), '#/lab/glossary?t=mkt');
+    await p.keyboard.press('Enter'); await p.waitForSelector('#ldterm-mkt.on', { timeout: 4000 });
+    assert.ok(await p.$('#ldterm-units'), 'Units is in the Glossary');
+
+    const watch = [{ key: 'q:nba:' + a.player.toLowerCase() + ':pts', kind: 'prop', sport: 'nba', name: a.player, team: a.team, k: 'pts', label: 'Points', line: a.line - 1, side: 'over', first: { pts: a.line - 1 }, at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } }];
+    const q = await open(B, 400, '#/lab/watchlist', { wait: '.ld-page', watch });
+    await q.waitForSelector('.ld-mv', { timeout: 8000 });
+    assert.match(await q.textContent('.ld-mv'), /since added/i);
+    assert.match(await q.textContent('.ld-ledge'), /Edge now/);
+    const fs = await q.evaluate(() => Math.min(...[...document.querySelectorAll('#pg-lab *')].filter(e => e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && !e.closest('svg,.sr-only')).map(e => parseFloat(getComputedStyle(e).fontSize))));
+    assert.ok(fs >= 12, 'no text under 12px, found ' + fs);
+    assert.deepStrictEqual([...p.errors, ...q.errors].filter(e => !/net::|Failed to load/.test(e)), []);
+  });
+
   await done(B);
 })();
