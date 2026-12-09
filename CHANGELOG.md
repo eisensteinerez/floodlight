@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.87 · 9 December 2026
+
+"Our prediction" no longer says the league table didn't load for matches from the all-competitions list: the table is now asked by the match's real league.
+On Stadium Gold the match scoreboard is the dark card with thin team-colour edges. Goals scored in the last five is a larger gold bar chart with values and opponents.
+Upcoming Soccer cards show team initials when there is no logo and Floodlight's chance wherever we have a prediction. An empty team-news panel is hidden.
+
+Pull requests: [#188](https://github.com/eisensteinerez/floodlight/pull/188)
+
+Before: [match-form-gold-1440-before.png](docs/releases/v1.87/match-form-gold-1440-before.png), [match-form-gold-390-before.png](docs/releases/v1.87/match-form-gold-390-before.png), [match-hero-gold-1440-before.png](docs/releases/v1.87/match-hero-gold-1440-before.png), [match-hero-gold-390-before.png](docs/releases/v1.87/match-hero-gold-390-before.png)
+
+After: [match-form-gold-1440-after.png](docs/releases/v1.87/match-form-gold-1440-after.png), [match-form-gold-390-after.png](docs/releases/v1.87/match-form-gold-390-after.png), [match-hero-gold-1440-after.png](docs/releases/v1.87/match-hero-gold-1440-after.png), [match-hero-gold-390-after.png](docs/releases/v1.87/match-hero-gold-390-after.png)
+
 ## v1.86 · 9 December 2026
 
 The d12 check "a game's header fits the screen" opened the first live NBA game, so it failed whenever the live schedule had no NBA game or the feed couldn't be reached.
