@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.109 · 9 December 2026
+
+A link to the Glossary that asks for "How to read a chart" (such as the Prop Board's chart key) now opens on that section.
+
+Pull requests: [#212](https://github.com/eisensteinerez/floodlight/pull/212)
+
 ## v1.108 · 9 December 2026
 
 On a priced soccer or NBA game, the chance we show is now the market's: in testing on past games, no mix of our model and the market beat the market alone. Our model's own number still shows on its own line.
