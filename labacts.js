@@ -400,7 +400,57 @@
   // the tour belongs to the Lab: another page closes it (it was already counted as seen)
   document.addEventListener('fl:page', ev => { if (TR.el && (ev.detail?.name || here()) !== 'lab') { TR.el.remove(); TR.el = null } });
 
-  window.flLabActs = { item, html, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
+  /* ---------- the quick-add "+" (for board rows and cards): one button that opens a two-item menu, Add to slip and
+     Watch, and says what happened in a toast. plus(p) returns the button's HTML; the clicks are handled here, before the
+     row's own click, so pressing "+" never opens the row. ---------- */
+  const PM = { el: null, btn: null };
+  function plus(p, o = {}) {
+    const it = item(p); if (!it?.name || !it.k) return '';
+    const who = `${it.name}, ${it.text}`;
+    return `<span class="la-plus${o.size === 'sm' ? ' la-sm' : ''}" data-la-item="${enc(it)}"><button type="button" class="la-pb" data-laplus="" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`Add ${who} to your slip or watchlist`)}" title="Add to slip or watchlist">${ic('plus', o.size === 'sm' ? 16 : 18)}</button></span>`;
+  }
+  function closePlus(back) {
+    if (!PM.el) return; PM.el.remove(); PM.el = null; const b = PM.btn; PM.btn = null;
+    if (b) { b.setAttribute('aria-expanded', 'false'); if (back && b.isConnected) b.focus({ preventScroll: true }) }
+  }
+  // the menu sits under its "+" (above it near the bottom of the screen) and follows it on scroll; it closes once the "+" leaves the screen
+  function placePlus() {
+    const m = PM.el, b = PM.btn; if (!m || !b) return; const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = innerHeight;
+    if (!b.isConnected || r.bottom < 0 || r.top > vh) return closePlus();
+    const mw = m.offsetWidth, mh = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(vw - mw - 8, r.right - mw)) + 'px';
+    m.style.top = (r.bottom + 6 + mh > vh - 8 ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + 'px';
+  }
+  function openPlus(btn) {
+    let it; try { it = JSON.parse(btn.closest('[data-la-item]').dataset.laItem) } catch (e) { return }
+    closePlus(); PM.btn = btn; btn.setAttribute('aria-expanded', 'true');
+    const s = slip.has(it), w = watch.has(it, 'prop');
+    const m = document.createElement('div'); m.className = 'la-pm'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', `Add ${it.name}, ${it.text}`);
+    m.innerHTML = `<button type="button" role="menuitem" data-lapm="slip">${ic(s ? 'check' : 'ticket', 16)}<span>${s ? 'On your slip: take it off' : 'Add to slip'}</span></button>
+      <button type="button" role="menuitem" data-lapm="watch">${ic('star', 16)}<span>${w ? 'Watching: stop' : 'Watch this line'}</span></button>`;
+    m._it = it; document.body.appendChild(m); PM.el = m;
+    placePlus();
+    m.querySelector('[role="menuitem"]').focus({ preventScroll: true });
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest?.('[data-laplus]');
+    if (b) { ev.preventDefault(); ev.stopPropagation(); return PM.btn === b ? closePlus(true) : openPlus(b) }
+    const mi = ev.target.closest?.('[data-lapm]');
+    if (mi && PM.el?.contains(mi)) { ev.preventDefault(); ev.stopPropagation(); const it = PM.el._it; closePlus(true); act(mi.dataset.lapm, it, 'plus'); return }
+    if (PM.el && !PM.el.contains(ev.target)) closePlus();
+  }, true);
+  document.addEventListener('keydown', ev => {
+    if (!PM.el) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); return closePlus(true) }
+    if (ev.key === 'Tab') return closePlus();
+    const items = [...PM.el.querySelectorAll('[role="menuitem"]')], i = items.indexOf(document.activeElement);
+    if (/^(ArrowDown|ArrowUp|Home|End)$/.test(ev.key)) { ev.preventDefault(); const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? items.length - 1 : (i + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items[j].focus() }
+  }, true);
+  addEventListener('scroll', () => placePlus(), { passive: true, capture: true });
+  addEventListener('resize', () => closePlus());
+  addEventListener('hashchange', () => closePlus());
+
+  window.flLabActs = { item, html, plus, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
     counts: () => ({ compare: T.cmp.players.length, watch: T.watch.length, slip: T.slip.length }) };
   // the Prop Board's inspector (labpage.js, Lab Core) calls these with a verified market; each says what it did
   window.flLabActions = { compare: p => act('compare', item(p)), watch: p => act('watch', item(p)), slip: p => act('slip', item(p)), link: p => act('link', item(p)),

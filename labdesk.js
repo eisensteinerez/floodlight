@@ -182,17 +182,48 @@
       ${n ? `<div class="ld-ctl-x"><button type="button" class="lk" data-ldc="share">${ic('share', 16)}Copy link</button><button type="button" class="lk" data-ldc="clear">${ic('trash', 16)}Clear</button></div>` : ''}</div>`;
     let body;
     if (!n) body = emptyCompare(S.sport || 'nba', pool);
-    else body = `${n === 1 ? `<p class="ld-note card">${ic('plus', 16)}Add one more player to line them up. Players with an open ${esc(label.toLowerCase())} line tonight are listed in the box.</p>` : ''}
+    else body = `${n === 1 ? `<p class="ld-note card">${ic('plus', 16)}Add one more player to line them up. Players with an open ${esc(label.toLowerCase())} line tonight are listed in the box.</p>` : ''}${n === 1 ? recentHtml(S.sport, S.players.map(p => p.name)) : ''}
       ${cmpTable(rows, label, S)}${C.view === 'lines' ? cmpChart(rows, label) : cmpBars(rows, label)}`;
     el.querySelector('.ld-body').innerHTML = bar + body;
     if (rows.some(r => r.st.state === 'loading')) slowGuard('cmp', el, drawCompare);
     if (fid && fid !== 'ldCmpQ' && el.querySelector('#' + CSS.escape(fid))) el.querySelector('#' + CSS.escape(fid)).focus({ preventScroll: true });
     else if (fid === 'ldCmpQ') { const q = el.querySelector('#ldCmpQ'); if (q && !q.closest('[hidden]')) q.focus({ preventScroll: true }) }
   }
+  /* one-tap starters from tonight's Prop Board rows (boardcore.js): for the stats with the most open lines, the two
+     players with the best last-10 hit rate on 8 or more decided games. Every number shown is that row's own record. */
+  function starters(rows, max = 3) {
+    const byK = new Map();
+    for (const r of rows || []) { if (!r?.k || !r.w?.l10 || r.w.l10.dec < 8) continue; (byK.get(r.k) || byK.set(r.k, []).get(r.k)).push(r) }
+    return [...byK.values()].sort((a, b) => b.length - a.length).map(rs => {
+      const seen = new Set(), top = rs.slice().sort((x, y) => y.w.l10.rate - x.w.l10.rate || y.w.l10.dec - x.w.l10.dec || x.name.localeCompare(y.name)).filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).slice(0, 2);
+      return top.length === 2 ? { k: top[0].k, label: top[0].label, sport: top[0].sport, rows: top } : null;
+    }).filter(Boolean).slice(0, max);
+  }
+  // players compared recently, newest first, kept in this browser (fl.labCmpRecent)
+  const RECENT = 'fl.labCmpRecent';
+  const recentList = () => { try { const v = JSON.parse(localStorage.getItem(RECENT) || '[]'); return Array.isArray(v) ? v.filter(x => x && x.name && x.sport) : [] } catch (e) { return [] } };
+  function noteRecent() {
+    const S = A().compare.get(); if (!S.players?.length) return;
+    const now = Date.now(), add = S.players.map(p => ({ sport: S.sport, name: p.name, k: S.k || p.k || '', at: now }));
+    const out = [...add, ...recentList().filter(x => !add.some(y => y.sport === x.sport && norm(y.name) === norm(x.name)))].slice(0, 12);
+    try { localStorage.setItem(RECENT, JSON.stringify(out)) } catch (e) { /* storage blocked: no recent list this visit */ }
+  }
+  document.addEventListener('fl:labstash', ev => { if (ev.detail?.what === 'compare') noteRecent() });
+  const recentHtml = (sport, skip = []) => { const rs = recentList().filter(x => x.sport === sport && !skip.some(n => norm(n) === norm(x.name))).slice(0, 6);
+    return rs.length ? `<div class="ld-sugg ld-recent"><span class="lb">Recently compared</span><div class="ld-sg">${rs.map(x => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(x.name)}" data-k="${esc(x.k)}">${ic('clock', 14)}${esc(x.name)}</button>`).join('')}</div></div>` : '' };
+  function startersHtml(sport) {
+    const B = window.flBoardCore; if (!B?.rows) return '';
+    const st = starters(B.rows(openNow(sport)));
+    if (!st.length) return '';
+    return `<div class="ld-starts"><span class="lb">Start with tonight’s best runs</span><div class="ld-st-l">${st.map(x => { const [a, b] = x.rows, fr = r => `${r.w.l10.hit}/${r.w.l10.dec}`;
+      return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(String(x.label || x.k).toLowerCase())} plays</b>
+        <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>Best last-10 hit rates on ${esc(String(x.label || x.k).toLowerCase())} lines, 8+ games each</small></button>` }).join('')}</div></div>`;
+  }
   function emptyCompare(sport, pool) {
     const hot = (MK()?.hot?.(6, { sport }) || []).filter((p, i, xs) => xs.findIndex(x => norm(x.name) === norm(p.name)) === i).slice(0, 4);
     return `<div class="card emp ld-emp">${ic('compare', 28)}<b>Line up 2 to 4 players on one stat</b>
       <p>Their hit rates, averages, splits and game logs sit side by side, against each player’s own line tonight. Add players with the box above, or with Compare on any line in the Lab.</p>
+      ${startersHtml(sport)}${recentHtml(sport)}
       ${hot.length ? `<div class="ld-sugg"><span class="lb">Open ${esc(SPORT[sport] || '')} lines with a hot run tonight</span><div class="ld-sg">${hot.map(p => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(p.name)}" data-k="${esc(p.k)}">${face(p.photo, p.name, 'avx av-xs')}${esc(p.name)}<small>${esc(p.text)}</small></button>`).join('')}</div></div>` : pool.length ? '' : (() => { const alt = SPORTS.find(([k]) => k !== sport && linesIn(k)); return `<p class="lb">No open ${esc(SPORT[sport] || '')} lines right now. You can still type any player’s name.</p>${alt ? `<button type="button" class="bt ghost sm" data-ldc="sport" data-v="${alt[0]}">Switch to ${esc(alt[1])}, ${linesIn(alt[0])} open lines</button>` : ''}` })()}
       <button type="button" class="bt ghost" data-ldc="board">Browse the Prop Board</button></div>`;
   }
@@ -452,6 +483,7 @@
   }
   function myViews() {
     const vs = savedViews(), B = BC();
+    if (!vs.length && !A().watch.list().length) return '';   // the empty watchlist card explains saved views
     if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">My views</h2><p class="lb">No saved views yet. On the Prop Board, set the filters you check every night and choose Save view. It is listed here to reopen in one tap.</p></section>`;
     const ms = SPORTS.flatMap(([k]) => openNow(k)), have = ms.length > 0, rows = B && have ? B.rows(ms) : [];
     return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">My views</h2><span class="lb">Saved on the Prop Board · rename or delete them there</span></div>
@@ -463,7 +495,8 @@
     const hot = (MK()?.hot?.(5) || []);
     return `<div class="card emp ld-emp">${ic('star', 28)}<b>Your watchlist is empty</b>
       <p>Star a player or a line with Watch anywhere in the Lab. Each visit, this page lists their lines tonight and what changed since you last looked: new lines, line moves and injury news.</p>
-      <a class="bt" href="#/lab/explorer">${ic('bars', 16)}Open the Prop Board</a>
+      <p class="lb">Saved views: set the filters you check every night on the Prop Board and choose Save view. They are listed here under My views.</p>
+      <button type="button" class="bt" data-ldc="board">Browse the Prop Board</button>
       ${hot.length ? `<div class="ld-sugg"><span class="lb">Or star one of the hot lines open now</span><ul class="ld-wlines">${hot.map(p => `<li data-la-host><span class="ld-wlt"><b>${esc(p.name)}</b><small>${esc(p.text)}</small></span>${A().html(p, { only: ['watch'], size: 'sm' })}</li>`).join('')}</ul></div>` : ''}</div>`;
   }
 
@@ -698,24 +731,40 @@
     ['Our read', ['lean', 'chance', 'mkt', 'edge', 'sedge', 'conf']],
     ['On the slip', ['joint', 'corr']],
   ];
-  const Gv = { el: null, q: '', ex: null, exErr: false };
+  const Gv = { el: null, q: '', ex: null, exErr: false, busy: false };
   /* "How to read a chart": a live example of the shared bar chart (kit.js flKit.bars) for one open line tonight, from
      the player's real game log. No open line, or no log: the card says so and shows no chart. Nothing is made up. */
   const HR_TERMS = ['hit', 'edge', 'n', 'dvp', 'streak'];
-  function exPick() {
-    // a line tonight with a long log and both hits and misses, so every colour has something to show
-    const all = SPORTS.flatMap(([k]) => openNow(k)).filter(p => p.type !== 'match' && p.line != null && (p.games || []).filter(g => g.v != null).length >= 10);
+  const exPick = () => exPickFrom(SPORTS.flatMap(([k]) => openNow(k)));
+  function exPickFrom(list) {
+    // a line with a long log and both hits and misses, so every colour has something to show
+    const all = (list || []).filter(p => p.type !== 'match' && p.line != null && (p.games || []).filter(g => g.v != null).length >= 10);
     const score = p => { const g = p.games.filter(x => x.v != null).slice(0, 20), h = g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length;
       return (g.some(x => x.v === p.line) ? 2 : 0) + (h && h < g.length ? 1 : 0) + Math.min(g.length, 20) / 100 };
     return all.sort((a, b) => score(b) - score(a))[0] || null;
   }
+  /* the last real example is kept in this browser (fl.labHrEx), so the card draws at once on the next visit and then
+     refreshes from tonight's board. With nothing kept, the Prop Board's last slate (fl.pbSlate) can stand in. */
+  const HR_KEY = 'fl.labHrEx';
+  function cachedExample() {
+    try { const c = JSON.parse(localStorage.getItem(HR_KEY) || 'null'); if (c?.p?.name && c.games?.length >= 10) return { state: 'ok', p: c.p, games: c.games, cached: c.at } } catch (e) { /* a bad entry is ignored */ }
+    try { const sl = JSON.parse(localStorage.getItem('fl.pbSlate') || 'null'); const p = sl?.markets && exPickFrom(sl.markets); if (p) return { state: 'ok', p, games: p.games.filter(x => x.v != null), cached: sl.at } } catch (e) { /* no slate kept */ }
+    return null;
+  }
+  function keepExample(X) {
+    const p = X.p, keep = { sport: p.sport, name: p.name, k: p.k, label: p.label, line: p.line, side: p.side, opp: p.opp };
+    try { localStorage.setItem(HR_KEY, JSON.stringify({ at: Date.now(), p: keep, games: X.games.slice(0, 82).map(g => ({ v: g.v, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, min: g.min })) })) } catch (e) { /* storage full or blocked */ }
+  }
   function loadExample(force) {
-    if (Gv.ex && !force) return; Gv.ex = { state: 'loading' }; Gv.exErr = false; slowGuard.slow.gx = false;
+    if (Gv.ex && Gv.ex.state !== 'err' && !force && !Gv.ex.cached) return;
+    if (!Gv.ex || force) { Gv.ex = cachedExample() || { state: 'loading' }; Gv.exErr = false; slowGuard.slow.gx = false }
+    if (Gv.busy) return; Gv.busy = true;
+    const fail = () => { if (Gv.ex?.state !== 'ok') Gv.ex = { state: 'err' }; drawExample() };
     (MK()?.list ? MK().list({}) : Promise.resolve()).then(() => {
-      const p = exPick(); if (!p) { Gv.ex = { state: 'none' }; return drawExample() }
-      return playerLog(p.sport, p.name).then(d => { const g = statGames(d, p.k); Gv.ex = { state: 'ok', p, games: g.length >= 10 ? g : p.games.filter(x => x.v != null) }; drawExample() },
-        () => { Gv.ex = { state: 'ok', p, games: p.games.filter(x => x.v != null) }; drawExample() });
-    }).catch(e => { flCore.flLog('labdesk', e); Gv.ex = { state: 'err' }; drawExample() });
+      const p = exPick(); if (!p) { if (Gv.ex?.state !== 'ok') Gv.ex = { state: 'none' }; return drawExample() }
+      const done = g => { Gv.ex = { state: 'ok', p, games: g }; keepExample(Gv.ex); drawExample() };
+      return playerLog(p.sport, p.name).then(d => { const g = statGames(d, p.k); done(g.length >= 10 ? g : p.games.filter(x => x.v != null)) }, () => done(p.games.filter(x => x.v != null)));
+    }).catch(e => { flCore.flLog('labdesk', e); fail() }).finally(() => { Gv.busy = false });
   }
   function drawExample() {
     const box = Gv.el?.querySelector('#ldHrEx'); if (!box) return; const X = Gv.ex || { state: 'loading' };
@@ -734,7 +783,7 @@
         <li><span class="ld-sw ld-sw-line" aria-hidden="true"></span><span><b>Gold line and pill</b>: tonight’s line, ${fmt(p.line)}. Bars above it went over.</span></li>
         <li><span class="ld-sw ld-sw-win" aria-hidden="true">L10</span><span><b>L5, L10, L20, Season</b>: how many games the chart shows, newest on the right. Hover or tap a bar for the date, opponent and value.</span></li>
       </ul>
-      <p class="ld-foot lb">Live from tonight’s board and this player’s game log. It changes as lines move.</p>`;
+      <p class="ld-foot lb">${X.cached ? `From the board you last loaded, ${esc(ago(X.cached))}. It refreshes when tonight’s lines arrive.` : 'Live from tonight’s board and this player’s game log. It changes as lines move.'}</p>`;
   }
   function glossRender(el, qs, api) {
     Gv.el = el; const t = new URLSearchParams(qs || '').get('t') || '';
@@ -782,6 +831,7 @@
     if (c === 'board') { location.hash = '#/lab/explorer'; return }
     if (c === 'remove') { const name = t.dataset.name; A().compare.remove(name); delete C.lines[cmpKey(S.sport, name)]; say(`Removed ${name} from Compare.`); drawCompare(); return C.el.querySelector('#ldCmpQ')?.focus() }
     if (c === 'clear') { const was = A().compare.get(); A().compare.clear(); drawCompare(); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
+    if (c === 'starter') { A().compare.set({ sport: S.sport || 'nba', k: t.dataset.k, players: [t.dataset.a, t.dataset.b].map(name => ({ name, at: Date.now() })) }); loadCompare(); drawCompare(); return C.el.querySelector('.ld-ct, .ld-body')?.scrollIntoView?.({ block: 'nearest' }) }
     if (c === 'pick') { A().compare.add({ sport: S.sport || 'nba', name: t.dataset.name, k: t.dataset.k }); loadCompare(); return drawCompare() }
     if (c === 'retry') { slowGuard.slow.cmp = false; loadCompare(true); return drawCompare() }
     if (c === 'open') return openPlayer(C.api, { sport: S.sport, name: t.dataset.name, stat: S.k });
@@ -866,5 +916,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList };
 })();
