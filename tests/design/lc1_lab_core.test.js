@@ -460,16 +460,16 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close(); await cold.context().close();
   });
 
-  await t('A game of 0 is a stub labelled 0 on the row chart and on the detail chart; row charts are 236x52 with a value over each bar', async () => {
+  await t('A game of 0 is a stub on the row chart (no numbers there since msg-20, the pill only) and a stub labelled 0 on the detail chart', async () => {
     const zeros = b => { const r = b.rows.find(x => x.player === 'Artemi Panarin'); if (r) { r.side = 'under'; r.line = 0.5; r.games = r.games.map((g, i) => [i === 3 ? 1 : 0, ...g.slice(1)]) } };
     const p = await open(B, 1440, '#/lab/explorer?sport=nhl&sort=l10', { mod: (b, sp) => sp === 'nhl' && zeros(b) });
     const i = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Artemi Panarin/.test(r.textContent) && /Under 0\.5/.test(r.textContent)));
     assert.ok(i >= 0, 'the zero line is on the board');
     const r = await p.evaluate(n => { const tr = document.querySelectorAll('#pbB tr.pb-r')[n], svg = tr.querySelector('.pb-c-sp svg'), b = svg.getBoundingClientRect();
       return { w: Math.round(b.width), h: Math.round(b.height), z: [...svg.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), labels: svg.querySelectorAll('text.vl').length, bars: svg.querySelectorAll('g.hit').length } }, i);
-    assert.ok(r.w >= 230 && r.h >= 50, JSON.stringify(r)); assert.ok(r.labels >= r.z.length, `a value or a 0 over the bars: ${JSON.stringify(r)}`); assert.strictEqual(r.bars, 10);
+    assert.ok(r.w >= 200 && r.h >= 44, JSON.stringify(r)); assert.strictEqual(r.labels, 0, `no numbers over the row chart's bars (msg-20): ${JSON.stringify(r)}`); assert.strictEqual(r.bars, 10);
     assert.ok(r.z.length >= 8 && r.z.every(h => h >= 3), JSON.stringify(r.z));
-    const vs = await p.$$eval(`#pbr-${i} .pb-c-sp svg text.vl`, ts => ts.map(t => parseFloat(getComputedStyle(t).fontSize))); assert.ok(vs.every(x => x >= 11), `values 11px or more: ${vs}`);
+    assert.ok(await p.$eval(`#pbr-${i} .pb-c-sp svg`, s => !!s.querySelector('.lnbg')), 'the row chart keeps its line pill');
     await p.click(`#pbr-${i} td.pb-c-pr`); await p.waitForTimeout(400);
     const d = await p.$eval('#pbI .kit-gl-svg', s => ({ z: [...s.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), zl: [...s.querySelectorAll('text.vl')].map(t => t.textContent).filter(t => t === '0') }));
     assert.ok(d.z.length >= 8 && d.z.every(h => h >= 4), JSON.stringify(d)); assert.strictEqual(d.zl.length, d.z.length, `every 0 is labelled: ${JSON.stringify(d)}`);

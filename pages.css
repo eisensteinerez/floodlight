@@ -5065,6 +5065,8 @@ html:root[data-theme] .pb-t th > span{text-transform:inherit!important;letter-sp
 .pb-t th[aria-sort="descending"] .pb-ar::after{content:"▼"}
 .pb-t td{height:56px;max-height:56px;padding:0 4px;text-align:left;border-bottom:1px solid var(--k-hair);white-space:nowrap;vertical-align:middle}
 .pb-t td.n{text-align:right}
+/* calmer rows (msg-20): 6 px either side of every column, and the row chart has no numbers over its bars */
+.pb-t td:not(.pb-c-pl){padding:0 6px}.pb-t th:not(:first-child){padding:0 6px}
 .pb-t .pb-c-pl{position:sticky;left:0;z-index:1;background:var(--k-surface);padding-left:12px;min-width:168px;max-width:190px}
 .pb-t .pb-c-pl .pb-nm{max-width:150px}
 .pb-t th.pb-c-pl{z-index:3;background:var(--k-raised);padding-left:12px}
