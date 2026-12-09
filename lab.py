@@ -458,7 +458,7 @@ def _row(sport, r):
              # what the site's own pages need to show the same heat reading the Lab shows for this player and line:
              # the games behind the hit rates (value, home or away, minutes), newest first, and every posted price
              "games": [[_r(v), None if h is None else int(bool(h)), _r(m, 1), o, oa, (d[0] or "") if d else ""] for v, h, m, o, oa, *d in r.get("recent") or []],
-             "offers": [{"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"), "mid": x.get("mid") or "", "status": x.get("status") or "", "at": x.get("at")} for x in r["offers"]],
+             "offers": [{"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"), "mid": x.get("mid") or "", "status": x.get("status") or "", "at": x.get("at"), "game": x.get("game") or ""} for x in r["offers"]],
              "start": next((x.get("start") for x in r["offers"] if x.get("start")), None), "photo": img_url(r.get("photo")),
              "n": r["l10"].get("n"), "hit": r["l10"].get("hit"),
              # the book's team against the team of the player whose games were read (None: can't tell)

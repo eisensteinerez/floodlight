@@ -159,8 +159,11 @@ def events_from(scoreboard, league=""):
         cs = comp.get("competitors") or []
         if len(cs) != 2:
             continue
+        se = e.get("season") or {}
         out.append({"id": str(e.get("id") or comp.get("id") or ""), "start": ts(e.get("date") or comp.get("date")), "status": ev_status(e),
-                    "league": league, "teams": [_team(c) for c in cs]})
+                    "league": league, "teams": [_team(c) for c in cs],
+                    # the NFL week, which Sleeper's game ids carry too (_same_week)
+                    "week": (e.get("week") or {}).get("number"), "season": se.get("year"), "stype": se.get("type")})
     return out
 
 
@@ -188,6 +191,20 @@ def last_started(team_names, events, now):
     mine = {_n(x) for x in team_names if x}
     ts_ = [e["start"] for e in events or [] if e["start"] and e["start"] <= now and e["status"] in ("live", "final") and any(t["names"] & mine for t in e["teams"])]
     return max(ts_) if ts_ else None
+
+
+SLEEPER_GAME = re.compile(r"^(\d{4})1(\d{2})\d{2}$")   # 2026 1 14 03: season, regular season, week 14, game 3
+
+
+def _same_week(offers, ev, now):
+    """True when every offer names its game, and each is a Sleeper NFL game id of the same season and regular-season
+    week as the scheduled game (live review Dec 9: Sleeper posts Sunday's NFL lines early in the week with no start
+    time, and its game ids say which week they are for). Never more than NO_START_POSTED ahead."""
+    if ev.get("league") != "nfl" or not ev.get("week") or not ev.get("season") or ev.get("stype") != 2 or ev["start"] - now > NO_START_POSTED:
+        return False
+    games = [str(o.get("game") or "") for o in offers]
+    ms = [SLEEPER_GAME.match(g) for g in games]
+    return bool(ms) and all(m and int(m.group(1)) == int(ev["season"]) and int(m.group(2)) == int(ev["week"]) for m in ms)
 
 
 def _posted_after_last(offers, names, sched, ctx, now, ev):
@@ -331,7 +348,7 @@ def evaluate(row, ctx):
             return done(_verdict("missing_matchup", "The provider's start time doesn't match the league schedule"))
         if pstart and day_key(pstart) != day_key(ev["start"]) and abs(ev["start"] - pstart) > 3 * 3600:
             return done(_verdict("missing_matchup", "The provider's date doesn't match the game's date"))
-        if not pstart and ev["start"] - now > NO_START_HORIZON and not _posted_after_last(offers, names, sched, ctx, now, ev):
+        if not pstart and ev["start"] - now > NO_START_HORIZON and not _same_week(offers, ev, now) and not _posted_after_last(offers, names, sched, ctx, now, ev):
             return done(_verdict("missing_matchup", f"No start time from the provider, and the next {me['name'] or 'team'} game is more than a day and a half away"))
         popp = row.get("opp") or next((o.get("opp") for o in offers if o.get("opp")), "")
         if popp and _n(popp) not in op["names"] and not any(_n(popp) in n or n in _n(popp) for n in op["names"] if len(n) > 2):
