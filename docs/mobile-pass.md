@@ -126,3 +126,23 @@ by 0 to 2 points, inside the noise, so it was not kept.
 What would fix it (Home's own code, Landing+Home / Main): put Home's largest block in the first draw, for example the
 Top plays box's final frame from the last good lines kept on the device, or a fixed-size header block, and fill the
 figures in place. Then nothing later is larger and the largest paint is the first one.
+
+## Pass on v1.117 (Dec 9, msg-19): bottom sheet, 360 px
+
+- **Prop Board detail is a bottom sheet with the chart first.** A tap on a card opens the sheet from the bottom edge
+  (up to 94% of the screen). The header (player, game, Close) stays at the top and carries a grab handle; under it come
+  the prop, then the chart, then the hit rates, summary and rank line. A swipe down closes it: from the header at any
+  time, from the body when the sheet is scrolled to its top. A drag under 96 px springs back; a sideways drag is left
+  to the chip rows and tables. The swipe presses the sheet's own Close button, so the board closes it its own way.
+  Shared file touched, additively: `shell.js` (`sheetSwipe`). Test: `node tests/mobile/sheet.test.js`.
+- **Research panel** no longer scrolls sideways as a whole: its column kept the width of its widest table (625 px).
+  Wide tables scroll in their own box; the edge table wraps its labels.
+- **360 px** (smallest common phone): the Lab "More" menu (ten links, each 150×44, nothing cut), the Predictions record
+  card and the Soccer pages are clean. One fault found and fixed: the empty Watchlist's suggestions made the page 16 px
+  too wide.
+- **Targets**: Remove on Compare and the "what this means" marks are 44 px without relying on a touch query.
+- **Audit**: 48 screens × 390, 375, 360 with fixture data, all clean; baselines rewritten.
+- **Checked ahead against Lab Core PR 223** (not merged when this shipped): the Filters popover fits at 360 px with
+  44 px targets; the detail opens as this bottom sheet on phones (the 500 px drawer is desktop only); Trends' "Show NBA"
+  button was squeezed to 30 px there and is fixed here. Design PR 218 (five Home cards) conflicted with main and could
+  not be previewed; the audit is to be re-run once both are on main.
