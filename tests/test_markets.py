@@ -464,3 +464,40 @@ def test_a_source_asked_lately_whose_newest_read_is_old_is_delayed_and_one_nobod
     assert next(x for x in M.monitor(now=NOW)["sources"] if x["key"] == key)["state"] == "delayed"
     M.S["providers"][key].update(checked=NOW - 3 * H)
     assert next(x for x in M.monitor(now=NOW)["sources"] if x["key"] == key)["state"] == "idle"
+
+
+def test_a_failed_schedule_read_is_not_retried_on_every_board_request_for_a_minute():
+    fresh()
+    calls = {"n": 0}
+
+    def bad(sport):
+        calls["n"] += 1
+        raise RuntimeError("timed out")
+    clock = {"t": NOW}
+    M.D.update(schedule=bad, now=lambda: clock["t"])
+    try:
+        for _ in range(5):
+            assert not M._schedule("nfl")["ok"]
+        assert calls["n"] == 1
+        clock["t"] = NOW + M.SCHED_RETRY + 1
+        M._schedule("nfl")
+        assert calls["n"] == 2
+    finally:
+        M.D.update(schedule=None, now=__import__("time").time)
+
+
+def test_the_schedule_reader_asks_the_days_at_once():
+    import time as _t
+
+    def get_json(url, ttl):
+        _t.sleep(.3)
+        return {"events": []}
+    old = M.D.get("now")
+    M.D["now"] = lambda: NOW
+    try:
+        t0 = _t.time()
+        M.espn_schedule(get_json, "E", {"nfl": "football/nfl"})("nfl")
+        took = _t.time() - t0
+    finally:
+        M.D["now"] = old
+    assert took < 1.2, f"twelve 0.3 s reads took {took:.1f} s"
