@@ -438,10 +438,9 @@
   /* a player's last games against the line, as bars: oldest on the left, solid for a hit, outlined for a miss, the line
      drawn across. A picture of the count beside it (the hit rate carries the words), so it is hidden from readers. */
   // the last 10 games against tonight's line: the shared bar chart, card size (kit.js bars; docs/components.md)
-  // cards four and five are half the row on a wide screen, so their chart is drawn wider instead of being stretched (its text stays the same size)
-  function miniBars(p, n = 10, wide = false) {
+  function miniBars(p, n = 10, h = 140) {
     if (p.line == null || !window.flKit?.bars) return '';
-    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', axis: true, w: wide && innerWidth >= 1280 ? 560 : 360, h: 140 })}</span>`;
+    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', axis: true, w: 360, h })}</span>`;
   }
 
   const heatRow = p => `<button type="button" class="rw hm-tr" data-hublab="${esc(JSON.stringify(window.flFeed.labArgs(p)))}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(p.label || '')].filter(Boolean).join(' · ')}</small></span>${window.flHeat.badge(p.heat)}</button>`;
@@ -451,8 +450,8 @@
 
   /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions). The first three are
      cards: the player, the pick, the last-10 hit rate against the line as the big number with those games drawn beside
-     it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence grade. The other two are rows with the
-     same figures. Under them the record from Pick history as a strip of figures, with its sample size said plainly.
+     it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence grade. The other two are the same card at
+     its compact size. Under them the record from Pick history as a strip of figures, with its sample size said plainly.
      With no play to show there is one panel, not a stack of empty cards: what is missing, when lines usually go up,
      and the ways into the Lab. Nothing here is new data: the lines are the feed every page reads, the record is the
      graded ledger. */
@@ -517,6 +516,9 @@
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
       ${top.length ? `<p class="lb hm-pl-foot">One play per player, ${TP.mkt ? 'in the Prop Board’s Edge order (hit rate against the market’s chance)' : 'ranked by supported edge'}. Hit rates describe past games, not the next one.</p>` : ''}</div>${recordCard()}</section>`;
   }
+  /* All five plays are the same card (Erez's v1.110 review, item 3): plays four and five are its compact size, with the
+     same padding, the same figures and the same chart with its opponent and date labels, only shorter, with the rate
+     beside the chart instead of over it. */
   function playRow(p, i) {
     const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p), ed = F.edge(p);
     const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], [l5, l10, l20] = ws;
@@ -530,11 +532,11 @@
        book prices both sides; otherwise there is no chip. */
     const em = p.edgeMkt != null && isFinite(p.edgeMkt) ? +p.edgeMkt : null, emT = em == null ? '' : `${em > 0 ? '+' : em < 0 ? '−' : ''}${Math.abs(em).toFixed(1).replace(/\.0$/, '')}`;
     const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="Last-10 hit rate, adjusted for the small sample, minus the market’s chance"><small>Edge vs market</small><b class="num">${emT}</b><span class="sr-only"> points</span></span>`;
-    const has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
-    return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
+    const sm = i > 2, has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
+    return `<li class="hm-bp-li${sm ? ' is-sm' : ''}"><button type="button" class="hm-play hm-bp${sm ? ' is-sm' : ''}" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
       <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
-          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, i > 2)}</span>
+          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, sm ? 112 : 140)}</span>
       <span class="hm-bp-stats">${has ? chance : ''}${mkt ? edge.replace('<small>Edge</small>', '<small>Model edge</small>') : edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
   }
   let REC_T0 = 0;

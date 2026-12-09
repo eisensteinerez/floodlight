@@ -159,7 +159,7 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
       return { bg: cs(hero, 'backgroundImage'), size: cs(hero, 'backgroundSize'), kb: getComputedStyle(svg).getPropertyValue('--kb-n').trim(), full: svg.classList.contains('is-full'), label: svg.getAttribute('aria-label'),
         vals: [...svg.querySelectorAll('text.vl')].map(x => x.textContent), ax: [...svg.querySelectorAll('text.ax:not(.d)')].map(x => x.textContent), w: svg.getBoundingClientRect().width, fill: tok('var(--accent-fill)'), over: document.documentElement.scrollWidth > innerWidth + 1,
         stop: cs(svg.querySelector('stop.g-n.t'), 'stopColor') } });
-    assert.match(r.size, /^3px 100%, 3px 100%/, 'no thin team-colour edges: ' + r.size); assert.ok(!/color-mix|, transparent|rgba\(0, 0, 0, 0\)/.test(r.bg.split('), linear-gradient').slice(0, 2).join('')), 'a colour wash: ' + r.bg.slice(0, 160));
+    assert.match(r.size, /^2px 44px, 2px 44px/, 'no thin team-colour edges: ' + r.size); assert.ok(!/color-mix|, transparent|rgba\(0, 0, 0, 0\)/.test(r.bg.split('), linear-gradient').slice(0, 2).join('')), 'a colour wash: ' + r.bg.slice(0, 160));
     assert.ok(r.full, 'not the full chart'); assert.match(r.label, /^Liverpool goals, last 5 games\. Oldest first: 2, 1, 1, 3, 2\./);
     assert.deepStrictEqual(r.vals, ['2', '1', '1', '3', '2']); assert.strictEqual(r.ax.length, 5, 'an opponent under each bar: ' + r.ax.join()); assert.ok(r.w >= 240, 'chart width ' + r.w); assert.ok(!r.over);
     const n = (r.stop.match(/-?[\d.]+/g) || []).map(Number), gold = /^oklab/.test(r.stop) ? n[0] > .6 && Math.abs(n[1]) < .06 && n[2] > .07 : n[0] > 150 && n[1] > 110 && n[2] < n[1] - 30;   // light, warm, no red or blue lean
@@ -211,6 +211,37 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
     await q.waitForSelector('#groups .gc', { timeout: 15000 }); await q.waitForTimeout(1200);
     assert.strictEqual(await q.evaluate(() => document.querySelectorAll('.md-edges').length), 0);
     await q.context().close();
+  });
+  /* live review of v1.110 (msg-18): FotMob refusing shows no error badge, Stadium Gold comparisons are gold against
+     grey with team colour only as a thin accent, form uses the win, draw and loss tokens, and the live strip is calmer */
+  for (const w of [1280, 390]) await t(`Stadium Gold soccer at ${w}: FotMob refused leaves no error badge, cards carry short colour ticks, the strip holds six at most`, async () => {
+    const p = await open(B, w, '#/soccer', { theme: 'stadium-gold', routes: ctx => ctx.route('**/api/fm/league**', r => json(r, REFUSED, 503, { 'retry-after': '1800' })) });
+    await p.waitForSelector('#groups .gc', { timeout: 15000 }); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => { const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.append(x); const v = getComputedStyle(x).color; x.remove(); return v };
+      const tk = document.getElementById('ticker'), cs = getComputedStyle(tk);
+      return { chips: [...document.querySelectorAll('#chips .chip')].map(c => c.textContent.replace(/\s+/g, ' ').trim()), badges: [...document.querySelectorAll('#chips .chip b')].map(b => ({ t: b.textContent.trim(), bg: getComputedStyle(b).backgroundColor })),
+        notes: document.querySelectorAll('#chips .note, #chips [role="alert"]').length, edge: getComputedStyle(document.querySelector('#groups .gc')).backgroundSize,
+        sliver: [...document.querySelectorAll('#groups .gc .gc-sliver .a, #groups .gc .gc-sliver .b')].slice(0, 2).map(x => getComputedStyle(x).backgroundColor), gold: rgb(getComputedStyle(document.documentElement).getPropertyValue('--accent-fill')), grey: rgb(getComputedStyle(document.documentElement).getPropertyValue('--loss')),
+        tks: tk.querySelectorAll('.tk').length, gap: parseFloat(cs.columnGap), smooth: cs.scrollBehavior, snap: cs.scrollSnapType, over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.ok(!r.chips.some(c => /Israeli/.test(c)), 'a pill for a league with nothing to open: ' + r.chips.join('|')); assert.strictEqual(r.notes, 0);
+    assert.ok(r.badges.length >= 2 && r.badges.every(b => /^\d+ live$/.test(b.t) && /rgba\(0, 0, 0, 0\)|transparent/.test(b.bg)), 'a filled badge on a pill: ' + JSON.stringify(r.badges));
+    assert.match(r.edge, /^2px 28px, 2px 28px/, 'card edges: ' + r.edge); assert.deepStrictEqual(r.sliver, [r.gold, r.grey]);
+    assert.ok(r.tks >= 3 && r.tks <= 6, 'strip items: ' + r.tks); assert.ok(r.gap >= 14, 'strip gap ' + r.gap); assert.strictEqual(r.smooth, 'smooth'); assert.match(r.snap, /^x/); assert.ok(!r.over);
+    await shot(p, `soccer-hub-${w}`);
+    await p.context().close();
+  });
+  for (const w of [1280, 390]) await t(`Stadium Gold match page at ${w}: gold against grey possession and stats on shared bars and cards, token form chips`, async () => {
+    const p = await open(B, w, '#/match/m-pl1', { theme: 'stadium-gold' }); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await p.waitForTimeout(1200);
+    const r = await p.evaluate(() => { const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.append(x); const v = getComputedStyle(x).color; x.remove(); return v }, root = getComputedStyle(document.documentElement), v = n => rgb(root.getPropertyValue(n));
+      const ring = [...document.querySelectorAll('#sheet .sx-ring circle')].slice(0, 2).map(c => getComputedStyle(c).stroke), form = k => getComputedStyle(document.querySelector('#sheet .md-hero .md-wdl i.r-' + k) || document.body);
+      return { ring, gold: v('--accent-fill'), grey: v('--loss'), win: v('--win'), lead: document.querySelector('#sheet .sx-poss').className, w: form('W').backgroundColor, l: form('L').color,
+        hero: getComputedStyle(document.querySelector('#sheet .md-hero')).backgroundSize, km: [...document.querySelectorAll('#sheet .md-km-i.k-goal')].map(x => getComputedStyle(x).backgroundImage), cards: document.querySelectorAll('#sheet .mc-c.kit-card > .kit-card-h').length, all: document.querySelectorAll('#sheet .mc-c').length,
+        bars: [...document.querySelectorAll('#sheet .mc-stats .md-cmp.lite .md-cmp-t')].filter(b => b.getBoundingClientRect().width > 24).length, over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.match(r.lead, /lead-a/); assert.deepStrictEqual(r.ring, [r.gold, r.grey], 'possession ring: the leader (Man City, the track) is gold, the other grey');
+    assert.strictEqual(r.w, r.win); assert.strictEqual(r.l, r.grey); assert.match(r.hero, /^2px 44px, 2px 44px/); assert.ok(r.km.length && r.km.every(b => b === 'none'), 'a colour wash on a key moment');
+    assert.ok(r.all > 2 && r.cards === r.all, `shared cards ${r.cards} of ${r.all}`); assert.strictEqual(r.bars, 8, 'overview stats bars'); assert.ok(!r.over);
+    await shot(p, `match-gold-${w}`);
+    await p.context().close();
   });
   await done(B);
 })();

@@ -34,3 +34,27 @@ def test_the_rule_is_chosen_on_the_older_picks_and_the_agreed_edge_is_capped():
     assert F["chosen"] in PR.FILTERS and all("rule" in x for x in F["after"])
     rows = PR.rows([entry(0, True, edge=9, sedge=9, hit=.6, market=.6)], NOW)
     assert rows[0]["edgeMkt"] is not None and rows[0]["agreed"] <= max(0, rows[0]["edgeMkt"]) + 1
+
+
+def test_top_daily_ranks_each_day_by_each_score_and_leaves_unranked_types_out():
+    day = 86400
+    E = []
+    for d in range(3):
+        for i in range(14):
+            e = entry(0, i % 3 != 0, sedge=20 - i, edge=20 - i, hit=.9 if i % 2 else .5)
+            e["start"] = NOW - day * (10 - d) - i * 60
+            e["key"] = f"d{d}i{i}"
+            E.append(e)
+        g = entry(0, False, k="goals", sedge=50, edge=50, hit=1.0, market=.3)
+        g["start"], g["key"] = NOW - day * (10 - d), f"d{d}g"
+        E.append(g)
+    T = PR.run(E, NOW, since=NOW - day * 8)["top"]
+    parts = {x["part"]: x for x in T["parts"]}
+    a = parts["all days"]
+    assert a["days"] == 3 and a["pool"] == 45
+    assert a["before: supported edge"]["n"] == 30 and a["after: agreed edge"]["n"] <= 30
+    # the NHL goals pick tops "before" every day and never appears "after"
+    rs = PR.rows(E, NOW)
+    assert all(r["type"] == "nhl:goals" for r in rs if r["sedge"] == 50)
+    assert parts["older days"]["days"] + parts["newer days (held out)"]["days"] == 3
+    assert [k for k in parts if k.startswith("from ")] and parts[[k for k in parts if k.startswith("from ")][0]]["days"] == 1

@@ -1125,6 +1125,8 @@ html.own-bar-on body{padding-bottom:76px}
 .kit-gl{display:grid;gap:var(--k-3)}
 .kit-gl-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
 .kit-gl-key{display:flex;gap:var(--k-4);flex-wrap:wrap;align-items:center;font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);margin:0;padding:0;list-style:none}
+/* the chart's "Show as a table" fold is a 44 px target on a touch screen (ui_growth 7 at 1024 px: it was 17 px tall) */
+@media (pointer:coarse){.kit-gl-tbl>summary{box-sizing:border-box;min-height:44px;padding-block:12px;cursor:pointer}}
 .kit-gl-key li{display:inline-flex;align-items:center;gap:6px}
 .kit-gl-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .kit-gl-key .o{background:var(--k-over)} .kit-gl-key .u{background:var(--k-under)} .kit-gl-key .p{background:var(--k-push)} .kit-gl-key .z{height:4px;border-radius:2px;background:var(--k-ink-3)} .kit-gl-key .l{height:2px;width:14px;border-radius:1px;background:var(--k-line)}
@@ -1298,7 +1300,7 @@ a.kit-chip{text-decoration:none}
 /* the ⌘K hint in the search box (shell.js writes Ctrl K on Windows and Linux) */
 .kbd-k{display:none}
 @media (min-width:821px) and (pointer:fine){
-  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 11px/1 var(--font-body);pointer-events:none}
+  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 12px/1 var(--font-body);pointer-events:none}
   :root[data-theme] .top .search:focus-within .kbd-k,:root[data-theme] .top .search:has(#q:not(:placeholder-shown)) .kbd-k{display:none}
 }
 
@@ -1552,11 +1554,11 @@ a.kit-chip{text-decoration:none}
 .kit-bars-svg .bar.z:not([fill]){fill:var(--k-ink-3);opacity:.9}
 .kit-bars-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
 .kit-bars-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
-.kit-bars-svg .ln{stroke:var(--k-line);stroke-width:1.5}
+.kit-bars-svg .ln{stroke:var(--k-line);stroke-width:var(--k-line-w,2px);stroke-opacity:1;opacity:1;vector-effect:non-scaling-stroke}   /* the line: solid, full strength, 2 px at any size (msg-18) */
 .kit-bars-svg .lnbg{fill:var(--k-line)}
 .kit-bars-svg .lnl{fill:var(--k-bg,#0A0B0D);font-size:12px;font-weight:800}
 .kit-bars-svg .vl{fill:var(--k-ink);font-size:12px;font-weight:750}
-.kit-bars-svg .ax{fill:var(--k-ink-2);font-size:12px;font-weight:600}.kit-bars-svg .ax.d{fill:var(--k-ink-3);font-weight:500}
+.kit-bars-svg .ax{fill:var(--k-ink-2);font-size:12px;font-weight:600}.kit-bars-svg .ax.d{fill:var(--k-ink-3);font-weight:500}   /* 12 px, drawn at the size it shows (kit.js fit), never under 11 px */
 .kit-bars-svg .hb{fill:transparent}
 .kit-bars-svg .hit{outline:none}
 .kit-bars-svg .hit.dim .bar{opacity:.4}

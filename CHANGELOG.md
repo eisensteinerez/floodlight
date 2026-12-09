@@ -2,6 +2,113 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.129 · 9 December 2026
+
+Predictions' Games tab opens at once: the forecasts no longer wait behind the player lines, and the last list shows while
+a new one loads. When Transfermarkt blocks us, Home and Soccer show the last transfer list with its age instead of an
+error on every page. Phones download a smaller stadium backdrop (87 KB instead of 244 KB).
+
+Pull requests: [#236](https://github.com/eisensteinerez/floodlight/pull/236)
+
+## v1.128 · 9 December 2026
+
+Every bit of text is at least 12 px, including the game-flow graph labels on a phone (they were 6 px), the landing
+table headings and the "Ctrl K" hint. A new check stops text under 12 px or any purple from coming back.
+
+Pull requests: [#234](https://github.com/eisensteinerez/floodlight/pull/234)
+
+## v1.127 · 9 December 2026
+
+Soccer and the match page on Stadium Gold (live review of v1.110). When FotMob turns us away, a league we only get from it
+no longer leaves a pill with nothing behind it, and a league pill's live count is a quiet dot with "1 live" in words, not a
+filled red badge that read as an error. Comparisons are gold against neutral grey: the possession ring (the side with
+more is gold), the chance split under cards and the scoreboard, momentum and the FotMob stats. A team's colour is only a
+short tick at its edge of a card or the scoreboard, and a thin rule on its goals in Key moments. Form chips use the
+theme's win, draw and loss tokens. The live strip holds six matches at most (extra live ones are counted, "+2 more
+live"), with more room between them and a scroll that settles on a match. Match sections use the shared card, and the
+overview's four stats and the FotMob stats tab use the shared comparison bars.
+
+Pull requests: [#235](https://github.com/eisensteinerez/floodlight/pull/235)
+
+Before: [msg18-soccer-hub-1440-before.png](docs/releases/v1.127/msg18-soccer-hub-1440-before.png), [msg18-soccer-hub-390-before.png](docs/releases/v1.127/msg18-soccer-hub-390-before.png), [msg18-soccer-match-live-1440-before.png](docs/releases/v1.127/msg18-soccer-match-live-1440-before.png), [msg18-soccer-match-live-390-before.png](docs/releases/v1.127/msg18-soccer-match-live-390-before.png), [msg18-soccer-match-live-y560-1440-before.png](docs/releases/v1.127/msg18-soccer-match-live-y560-1440-before.png)
+
+After: [match-gold-1280-after.png](docs/releases/v1.127/match-gold-1280-after.png), [match-gold-390-after.png](docs/releases/v1.127/match-gold-390-after.png), [msg18-soccer-hub-1440-after.png](docs/releases/v1.127/msg18-soccer-hub-1440-after.png), [msg18-soccer-hub-390-after.png](docs/releases/v1.127/msg18-soccer-hub-390-after.png), [msg18-soccer-match-live-1440-after.png](docs/releases/v1.127/msg18-soccer-match-live-1440-after.png), [msg18-soccer-match-live-390-after.png](docs/releases/v1.127/msg18-soccer-match-live-390-after.png), [soccer-hub-1280-after.png](docs/releases/v1.127/soccer-hub-1280-after.png), [soccer-hub-390-after.png](docs/releases/v1.127/soccer-hub-390-after.png)
+
+## v1.126 · 9 December 2026
+
+The chart's "Show as a table" toggle is easier to tap on a touch screen. The rest is test upkeep: every browser suite
+passes on main again.
+
+Pull requests: [#232](https://github.com/eisensteinerez/floodlight/pull/232)
+
+## v1.125 · 9 December 2026
+
+NHL player props at a 0.5 line now rank only when the edge is 20 points or more, because our chance ran about 20 points high on them in the graded record. Players with few games on record get less confidence: full weight now needs 20 games.
+
+Pull requests: [#230](https://github.com/eisensteinerez/floodlight/pull/230)
+
+## v1.124 · 9 December 2026
+
+On priced soccer games, and NBA games without ESPN's own number, the published and graded chance is now the market's, the same number the match pages lead with. The Floodlight model's own number stays on its own labelled line.
+
+Pull requests: [#226](https://github.com/eisensteinerez/floodlight/pull/226)
+
+## v1.123 · 9 December 2026
+
+Share slip makes a clean card of your slip in Stadium Gold with the Floodlight mark: each leg's last 10 games against its line, L10 and season, and the combined L10. Share, download or copy it. No odds or payouts.
+The Watchlist gives every watched player's next game (from tonight's board, or the team's schedule when no line is posted) and, for a starred line with none tonight, the last 10 against the line you starred.
+Compare draws the players' last 10 games side by side on one shared line, the first player's by default and editable, or on each player's own line.
+Stat labels across the Lab (L10, Edge, Hit rate, Streak, DvP and more) show the glossary's meaning on hover or focus.
+
+Pull requests: [#228](https://github.com/eisensteinerez/floodlight/pull/228)
+
+After: [lab-tools-8-card-after.png](docs/releases/v1.123/lab-tools-8-card-after.png), [lab-tools-8-compare-1440-after.png](docs/releases/v1.123/lab-tools-8-compare-1440-after.png), [lab-tools-8-tip-slip-after.png](docs/releases/v1.123/lab-tools-8-tip-slip-after.png), [lab-tools-8-watch-1440-after.png](docs/releases/v1.123/lab-tools-8-watch-1440-after.png)
+
+## v1.122 · 9 December 2026
+
+Charts: the prop line is a solid 2 px gold line and its value pill fits its number inside the chart.
+Opponent and date labels under the bars stay at 12 px in narrow cards (charts redraw at the width they show at); crowded axes keep every other label, then just the opponent.
+Home top plays: all five are the same card; plays four and five are its compact size, with the same padding, figures and labelled chart.
+
+Pull requests: [#218](https://github.com/eisensteinerez/floodlight/pull/218)
+
+Before: [m18-devito-1440-before.png](docs/releases/v1.122/m18-devito-1440-before.png), [m18-devito-400-before.png](docs/releases/v1.122/m18-devito-400-before.png), [m18-home-1440-before.png](docs/releases/v1.122/m18-home-1440-before.png), [m18-home-400-before.png](docs/releases/v1.122/m18-home-400-before.png), [m18-units-game-1440-before.png](docs/releases/v1.122/m18-units-game-1440-before.png), [m18-units-game-390-before.png](docs/releases/v1.122/m18-units-game-390-before.png), [m18-units-prop-1440-before.png](docs/releases/v1.122/m18-units-prop-1440-before.png), [m18-units-prop-390-before.png](docs/releases/v1.122/m18-units-prop-390-before.png)
+
+After: [m18-devito-1440-after.png](docs/releases/v1.122/m18-devito-1440-after.png), [m18-devito-400-after.png](docs/releases/v1.122/m18-devito-400-after.png), [m18-home-1440-after.png](docs/releases/v1.122/m18-home-1440-after.png), [m18-home-400-after.png](docs/releases/v1.122/m18-home-400-after.png), [m18-home5-1024-after.png](docs/releases/v1.122/m18-home5-1024-after.png), [m18-home5-1440-after.png](docs/releases/v1.122/m18-home5-1440-after.png), [m18-home5-400-after.png](docs/releases/v1.122/m18-home5-400-after.png), [m18-units-game-1440-after.png](docs/releases/v1.122/m18-units-game-1440-after.png), [m18-units-game-390-after.png](docs/releases/v1.122/m18-units-game-390-after.png), [m18-units-prop-1440-after.png](docs/releases/v1.122/m18-units-prop-1440-after.png), [m18-units-prop-390-after.png](docs/releases/v1.122/m18-units-prop-390-after.png)
+
+## v1.121 · 9 December 2026
+
+More Sleeper prop lines now reach the board and the Lab: NBA points + rebounds, points + assists and rebounds + assists, NFL anytime touchdowns, passing + rushing yards and field goals were being skipped because Sleeper names them differently.
+New: /api/stats/props gives each prop type's graded record (picks, hit rate, units, the market's chance, over and under apart) so pages can show how a prop type has done.
+
+Pull requests: [#224](https://github.com/eisensteinerez/floodlight/pull/224)
+
+## v1.120 · 9 December 2026
+
+The Lab and Home now count open lines one way, so the overview, the Prop Board and Home agree. The Prop Board keeps Sport, Prop and Sort in view and puts the other filters in a Filters popover with a count and Reset.
+Each row shows a readable last-10 chart. A click opens a wider detail drawer with the chart, our projection and why it ranks there, all above the fold. Empty cells and "Streak 0" are gone.
+The Lab overview opens with four big tiles (lines open, top edge, hottest streak, best matchup) that lead to their tabs, plus "Updated x min ago". Home's Top plays use the same Edge ranking as the Prop Board.
+
+Pull requests: [#223](https://github.com/eisensteinerez/floodlight/pull/223)
+
+Before: [lab-core-7-home-1440-before.png](docs/releases/v1.120/lab-core-7-home-1440-before.png), [lab-core-7-home-390-before.png](docs/releases/v1.120/lab-core-7-home-390-before.png), [lab-core-7-lab-home-1440-before.png](docs/releases/v1.120/lab-core-7-lab-home-1440-before.png), [lab-core-7-lab-home-390-before.png](docs/releases/v1.120/lab-core-7-lab-home-390-before.png), [lab-core-7-prop-board-1440-before.png](docs/releases/v1.120/lab-core-7-prop-board-1440-before.png), [lab-core-7-prop-board-390-before.png](docs/releases/v1.120/lab-core-7-prop-board-390-before.png)
+
+After: [lab-core-7-drawer-1280-after.png](docs/releases/v1.120/lab-core-7-drawer-1280-after.png), [lab-core-7-filters-1440-after.png](docs/releases/v1.120/lab-core-7-filters-1440-after.png), [lab-core-7-filters-390-after.png](docs/releases/v1.120/lab-core-7-filters-390-after.png), [lab-core-7-home-1440-after.png](docs/releases/v1.120/lab-core-7-home-1440-after.png), [lab-core-7-home-390-after.png](docs/releases/v1.120/lab-core-7-home-390-after.png), [lab-core-7-lab-home-1440-after.png](docs/releases/v1.120/lab-core-7-lab-home-1440-after.png), [lab-core-7-lab-home-390-after.png](docs/releases/v1.120/lab-core-7-lab-home-390-after.png), [lab-core-7-prop-board-1440-after.png](docs/releases/v1.120/lab-core-7-prop-board-1440-after.png), [lab-core-7-prop-board-390-after.png](docs/releases/v1.120/lab-core-7-prop-board-390-after.png)
+
+## v1.119 · 9 December 2026
+
+The Games list now carries the Floodlight model's own chance for each match next to the published one, so the board can show both, labelled.
+
+Pull requests: [#225](https://github.com/eisensteinerez/floodlight/pull/225)
+
+## v1.118 · 9 December 2026
+
+Predictions: the record strip sits under the page title instead of floating beside it. On a day with fewer than four games, the Games tab also shows tomorrow and the day after, each under its date, and a sport with no games has no pill. Edge and kickoff small print is 13 px.
+Track record: the units line falls from a zero line with only a faint tint below it, the chosen kind is split by sport under the chart, and "Limited sample" is said once at the top.
+On a priced soccer or NBA game, where the market's chance is the one shown, the card says "Market" for it and gives the Floodlight model its own line.
+
+Pull requests: [#220](https://github.com/eisensteinerez/floodlight/pull/220)
+
 ## v1.117 · 9 December 2026
 
 A prop's edge now counts only as far as the player's own last 10 games beat the market's price, so a play like Over 0.5 points with a +0.1 record edge no longer tops Home. Picks also carry a confidence score to sort by.

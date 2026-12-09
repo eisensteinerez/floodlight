@@ -23,10 +23,10 @@ const BOARD = { at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, removed:
 const board = ctx => ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
 const theme = th => ctx => ctx.addInitScript(x => localStorage.setItem('floodlight-theme', x), th);
 const both = (...fs) => async ctx => { for (const f of fs) await f(ctx) };
-// the Prop Board (labboard.js) replaced Prop Explorer's table: a row selects (hover on wide screens, the sheet on phones)
+// the Prop Board (labboard.js) replaced Prop Explorer's table: a row opens its detail (a drawer on wide screens, the sheet on phones)
 // and the inspector's Research panel opens the panel
 const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.labTour', '"done"')); await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 }); const row = p.locator('#pbB tr.pb-r').first();
-  if ((p.viewportSize()?.width || 1280) >= 1100) { await row.hover(); await p.waitForTimeout(250) } else { await row.click(); await p.waitForSelector('#pbI.is-sheet') }
+  if ((p.viewportSize()?.width || 1280) >= 1100) { await row.locator('td.pb-c-pr').click(); await p.waitForSelector('#pbI.is-drawer') } else { await row.click(); await p.waitForSelector('#pbI.is-sheet') }   // wide: a click opens the detail drawer
   await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(700) };
 
 (async () => {

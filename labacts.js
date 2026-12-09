@@ -261,8 +261,46 @@
       const host = el.closest('button,a,summary,label'); if (host) host.after(b); else el.appendChild(b);
     }
   }
+  /* ---------- every stat label in the Lab explains itself (msg-19): a label whose whole text is a term (L10, Edge,
+     Hit rate, Streak, DvP and the rest) shows the glossary's short meaning on hover, or on focus for headings. Additive:
+     it marks labels with data-slt and never changes their text. Labels with their own "?" or tip are left alone. ---------- */
+  const LABEL_TERM = { 'L5': 'l10', 'L10': 'l10', 'L20': 'l10', 'LAST 10': 'l10', 'SEASON': 'season', 'H2H': 'h2h', 'EDGE': 'edgemkt', 'EDGE VS MARKET': 'edgemkt', 'HIT RATE': 'hit', 'HIT RATES': 'hit',
+    'STREAK': 'streak', 'STREAKS': 'streak', 'DVP': 'dvp', 'OPP RANK': 'opprank', 'AVG': 'avg', 'AVERAGE': 'avg', 'MEDIAN': 'median', 'CLV': 'clv', 'PUSH': 'push', 'BEST LINE': 'best', 'COMBINED L10': 'l10', 'ALL LEGS HIT': 'joint' };
+  const LABEL_SEL = 'th, dt, small, figcaption b, .lb, label > span, .kit-chip, .pb-wh';
+  const ownText = el => { let t = ''; for (const n of el.childNodes) if (n.nodeType === 3) t += n.textContent; else if (n.nodeType === 1 && !n.matches('.la-q,.sr-only,svg,.pb-ar')) t += n.textContent; return t.replace(/\s+/g, ' ').trim() };
+  function labelTerms(rootEl) {
+    for (const el of rootEl.querySelectorAll(`:is(${LABEL_SEL}):not([data-slt0])`)) {
+      el.setAttribute('data-slt0', '');
+      if (el.closest('[data-tip],[data-latip],.la-tip,.la-bub,.ld-shr,.ld-gl,.la-drw,.la-tour,[contenteditable]') || el.querySelector('.la-q,[data-tip]') || el.nextElementSibling?.matches?.('.la-q')) continue;
+      const k = LABEL_TERM[ownText(el).toUpperCase()]; if (!k || !TERM[k] || el.textContent.length > 24) continue;
+      el.dataset.slt = k; el.classList.add('la-st');
+      // headings take focus so a keyboard reaches the meaning too; the small labels inside a row's pills stay out of the tab order
+      if (el.matches('th, dt, .lb, figcaption b, .pb-wh') && !el.matches('button, a, [tabindex]') && !el.closest('button, a, [role="img"]')) el.tabIndex = 0;
+    }
+  }
+  const LT = { el: null, on: null, t: 0 };
+  function showLabel(el) {
+    const t = TERM[el.dataset.slt]; if (!t) return; clearTimeout(LT.t);
+    let b = LT.el; if (!b || !b.isConnected) { b = LT.el = document.createElement('div'); b.className = 'la-bub la-stb'; b.id = 'laStb'; b.setAttribute('role', 'tooltip'); document.body.appendChild(b) }
+    b.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-g">More in the Glossary</span>`;
+    LT.on = el; el.setAttribute('aria-describedby', 'laStb'); b.hidden = false;
+    const r = el.getBoundingClientRect(), w = Math.min(260, innerWidth - 24); b.style.width = w + 'px';
+    const h = b.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
+    b.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))) + 'px';
+    b.style.top = Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px';
+  }
+  function hideLabel() { clearTimeout(LT.t); if (LT.el) LT.el.hidden = true; LT.on?.removeAttribute('aria-describedby'); LT.on = null }
+  document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const el = ev.target.closest?.('[data-slt]'); if (!el) return; clearTimeout(LT.t); LT.t = setTimeout(() => showLabel(el), 150) });
+  document.addEventListener('pointerout', ev => { const el = ev.target.closest?.('[data-slt]'); if (!el) return; clearTimeout(LT.t); if (LT.on === el || !LT.on) LT.t = setTimeout(hideLabel, 100) });
+  document.addEventListener('focusin', ev => { const el = ev.target.closest?.('[data-slt]'); if (el && el === ev.target) showLabel(el); else if (LT.on) hideLabel() });
+  document.addEventListener('focusout', ev => { if (LT.on && ev.target === LT.on) hideLabel() });
+  document.addEventListener('click', ev => { const el = ev.target.closest?.('[data-slt]'); if (el && ev.pointerType !== 'mouse' && !el.closest('button,a')) { LT.on === el ? hideLabel() : showLabel(el) } else if (LT.on) hideLabel() });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && LT.on && !LT.el?.hidden) { hideLabel(); ev.stopPropagation() } }, true);
+  addEventListener('scroll', () => { if (LT.on) hideLabel() }, { passive: true, capture: true });
+  let sltT = 0;
+  const scanLabels = () => { if (sltT) return; sltT = setTimeout(() => { sltT = 0; const r = document.getElementById('pg-lab'); if (r && !r.hidden) labelTerms(r) }, 250) };
   let decT = 0;
-  if (typeof MutationObserver === 'function' && document.documentElement) new MutationObserver(() => { if (decT) return; decT = requestAnimationFrame(() => { decT = 0; decorate() }) }).observe(document.documentElement, { childList: true, subtree: true });
+  if (typeof MutationObserver === 'function' && document.documentElement) new MutationObserver(() => { scanLabels(); if (decT) return; decT = requestAnimationFrame(() => { decT = 0; decorate() }) }).observe(document.documentElement, { childList: true, subtree: true });
   const G = { el: null, from: null };
   function glossary(focusTerm) {
     if (G.el) closeDrawer(true);
@@ -453,7 +491,7 @@
   addEventListener('resize', () => closePlus());
   addEventListener('hashchange', () => closePlus());
 
-  window.flLabActs = { item, html, plus, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
+  window.flLabActs = { labelTerms, LABEL_TERM, item, html, plus, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
     counts: () => ({ compare: T.cmp.players.length, watch: T.watch.length, slip: T.slip.length }) };
   // the Prop Board's inspector (labpage.js, Lab Core) calls these with a verified market; each says what it did
   window.flLabActions = { compare: p => act('compare', item(p)), watch: p => act('watch', item(p)), slip: p => act('slip', item(p)), link: p => act('link', item(p)),
