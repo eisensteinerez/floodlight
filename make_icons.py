@@ -5,10 +5,10 @@ import zlib
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "icons"
-BG = (11, 17, 28)          # night-sky navy
+BG = (10, 11, 13)          # the Floodlight theme's near-black page (#0A0B0D)
 PANEL = (232, 236, 243)    # floodlight frame
-LAMP = (244, 197, 66)      # lamp yellow
-GLOW = (244, 197, 66)
+LAMP = (255, 178, 36)      # the one amber light (#FFB224)
+GLOW = (255, 178, 36)
 
 
 def png(path, w, h, pixels):
@@ -64,9 +64,34 @@ def icon(size, pad):
     return rows
 
 
+# iPhone launch screens (portrait, device pixels). iOS shows one only when its size matches the phone exactly, so each
+# size is its own file; index.html lists them with the media query that picks one. Android draws its own from the
+# manifest (name, background_color and the icon).
+SPLASH = ((750, 1334), (828, 1792), (1125, 2436), (1170, 2532), (1179, 2556), (1206, 2622), (1242, 2688), (1284, 2778),
+          (1290, 2796), (1320, 2868))
+
+
+def splash(w, h):
+    """The page colour with the logo in the middle, a little above centre, a quarter of the width across."""
+    side = w // 4
+    logo = icon(side, 0.0)
+    x0, y0 = (w - side) // 2, int(h * .46) - side // 2
+    blank = [BG] * w
+    rows = []
+    for y in range(h):
+        if y0 <= y < y0 + side:
+            rows.append(blank[:x0] + logo[y - y0] + blank[x0 + side:])
+        else:
+            rows.append(blank)
+    return rows
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for name, size, pad in (("icon-192.png", 192, .14), ("icon-512.png", 512, .14), ("apple-touch-icon.png", 180, .12),
                             ("maskable-512.png", 512, .22)):
         png(OUT / name, size, size, icon(size, pad))
         print("wrote", OUT / name)
+    for w, h in SPLASH:
+        png(OUT / f"splash-{w}x{h}.png", w, h, splash(w, h))
+        print("wrote", OUT / f"splash-{w}x{h}.png")

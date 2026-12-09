@@ -103,7 +103,7 @@
     const keep = SUB.key && $('labSubB') ? $('labSub') : null;   // an open Lab page keeps its own DOM (and its data) across a redraw
     el.innerHTML = `<nav class="lab-nav" id="labNav" aria-label="The Lab"></nav><p class="lab-unk" id="labUnk" role="status" hidden></p>
       <section class="lab-sub" id="labSub" aria-label="Lab page" hidden></section>
-      <header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>
+      ${window.flLabUI ? window.flLabUI.head({ eyebrow: 'The Lab', title: 'Overview', id: 'labPhT', sub: 'Tonight’s player lines, with the games behind every number.' }) : `<header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>`}
       <section class="card feature lab-bar" aria-label="Ask the Lab">
         <div class="lab-cast" id="labCast" aria-hidden="true"></div>
         <div class="lab-ask" id="labBox">${ic('search', 22)}
@@ -113,6 +113,7 @@
         <div class="lab-try" id="labTry"></div>
       </section>
       <section class="lab-hub" id="labHub" aria-label="Lab tools"></section>
+      <section class="lab-today" id="labToday" aria-label="Trend of the day" hidden></section>
       <section class="lab-ws" id="labWs" aria-label="Workspace" hidden>
         <button type="button" class="bt ghost lab-back" id="labBack" data-lab="tolab" hidden>${ic('left', 18)}Back to the Lab</button>
         <div class="lab-ws-h"><div class="lab-ws-t"><span class="lb" id="labWsK">Workspace</span><h2 id="labWsT" tabindex="-1"></h2></div>
@@ -145,7 +146,12 @@
     nav.innerHTML = `<ul>${NAV.filter(([k, , opt]) => !opt || SUBS.has(k)).map(([k, l]) => `<li><a href="#/lab${k ? '/' + k : ''}" data-labnav="${k}"${k === on ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul>`;
   }
   // the hub is drawn only while it shows: its tile counts can ask other pages for data (a sport's research pool, say)
-  function drawHub() { if (window.flLabHub && !SUB.key) window.flLabHub.draw($('labHub'), L.picks) }
+  function drawHub() {
+    if (!window.flLabHub || SUB.key) return; window.flLabHub.draw($('labHub'), L.picks);
+    // Lab Trends' "Trend of the day" (labtrends.js), when that page is loaded: it handles its own waiting and empty states
+    const td = $('labToday'), T = window.flLabTrends; if (!td) return;
+    if (T?.renderToday) { const sp = window.flLabUI?.sport.pick({ single: true }).sport || 'nba'; if (td.dataset.sport !== sp) { td.dataset.sport = sp; td.hidden = false; try { T.renderToday(td, { sport: sp, n: 3 }) } catch (e) { td.hidden = true; flLog('labpage', e) } } }
+  }
   document.addEventListener('fl:labsport', () => { if (L.loaded && window.flPages.current() === 'lab') { drawHub(); drawStart() } });
 
   /* ---------- tonight's players: the example chips and the starters ---------- */
@@ -154,7 +160,7 @@
     const games = window.flHub?.games?.() || [];
     const today = [...new Set(games.filter(g => ['nba', 'nfl', 'nhl', 'mlb'].includes(String(g.lg)) || g.sport === 'soccer').sort((a, b) => b.weight - a.weight).map(g => g.sport === 'soccer' ? 'soccer' : g.lg))].slice(0, 3);
     // the same verified feed as Prop Explorer and Predictions, so "hottest" can't disagree with them
-    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => ({ picks: r.markets || [], denied: !!r.denied })) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
+    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => { window.flLabHub?.keep?.(r.markets || []); return { picks: r.markets || [], denied: !!r.denied } }) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
   }
   // the hot list: the verified feed decides who is hot (one rule for Home, the Lab and Prop Explorer)
   const hotList = n => window.flMarkets?.hot ? window.flMarkets.hot(n) : window.flEdge.hot(L.picks, n);
@@ -178,7 +184,8 @@
     const box = $('labStart'); if (!box) return;
     if (L.engine && L.engine !== 'compare') { box.hidden = true; return } box.hidden = false;
     const cmp = L.engine === 'compare';
-    if (!cmp && L.picks && window.flLabHub) return window.flLabHub.hottest(box, L.picks, { denied: L.denied });
+    // the hottest from the live feed, or at once from the last-known lines (marked with their time) while it answers
+    if (!cmp && window.flLabHub && (L.picks || window.flLabHub.cached())) return window.flLabHub.hottest(box, L.picks, { denied: L.denied });
     // in Compare, any player with a line today can be dragged in, so the list isn't limited to the hot ones
     const hot = L.picks ? (cmp ? window.flEdge.players(L.picks).sort((a, b) => Math.abs(b.heat - 50) - Math.abs(a.heat - 50)).slice(0, 9) : hotList(6)) : null;
     box.innerHTML = `<div class="sec-h"><h2>${cmp ? 'Add a player to Compare' : 'Start with tonight’s hottest'}</h2>${hot?.length ? `<span class="lb">${cmp ? 'Drag a card onto a slot, or select it to fill the next empty one' : 'Players with a line posted today'}</span>` : ''}</div>` +

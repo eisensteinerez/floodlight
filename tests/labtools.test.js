@@ -104,4 +104,24 @@ t('watchlist: a starred line remembers where it stood, and says how far it moved
   assert.strictEqual(D.sinceStar(w2, { k: 'ast', line: 6.5, side: 'over' }), null, 'no move, nothing said');
   assert.strictEqual(D.sinceStar(w2, { k: 'ast', line: 7.5, side: 'under' }).easier, true);
 });
+t('slip warnings: same-game legs name each other, and a record under 5 games is flagged', () => {
+  const ws = n => [null, { dec: n }, null, null, { dec: n }];
+  const L = (name, team, opp, n) => ({ sport: 'nba', name, team, opp, games: n ? Array(n).fill({ v: 1 }) : [], ws: ws(n) });
+  const w = D.legWarn([L('Anthony Edwards', 'MIN', 'MEM', 10), L('Ja Morant', 'MEM', 'MIN', 3), L('Rudy Gobert', 'MIN', 'MEM', 10), L('Jayson Tatum', 'BOS', 'NYK', 10), L('New Guy', 'BOS', 'NYK', 0)]);
+  assert.deepStrictEqual(w[0].same, [1, 2], 'an opponent and a teammate are both the same game');
+  assert.deepStrictEqual(w[1].same, [0, 2]);
+  assert.strictEqual(w[1].low, true); assert.strictEqual(w[1].n, 3);
+  assert.strictEqual(w[0].low, false);
+  assert.deepStrictEqual(w[3].same, [4]);
+  assert.strictEqual(w[4].low, false, 'no games loaded yet: no low-sample flag');
+});
+t('watchlist sort: best edge or best L10 hit rate first, rows with no open line last, newest star breaks ties', () => {
+  const g = (v, i) => ({ v, date: day(i) });
+  const line = (sedge, hits) => ({ sedge, line: 10.5, side: 'over', games: Array.from({ length: 10 }, (_, i) => g(i < hits ? 12 : 8, i)) });
+  const row = (name, at, lines) => ({ w: { name, at }, n: { lines }, ch: [] });
+  const rows = [row('A', 1, [line(0.02, 9)]), row('B', 2, [line(0.08, 5)]), row('C', 3, []), row('D', 4, [line(0.08, 7), line(-0.01, 2)])];
+  assert.deepStrictEqual(D.sortWatch(rows, 'edge').map(r => r.w.name), ['D', 'B', 'A', 'C']);
+  assert.deepStrictEqual(D.sortWatch(rows, 'hit').map(r => r.w.name), ['A', 'D', 'B', 'C']);
+  assert.deepStrictEqual(D.sortWatch(rows, 'new').map(r => r.w.name), ['D', 'C', 'B', 'A']);
+});
 console.log(`\n${n} passed`);

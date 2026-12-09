@@ -56,7 +56,7 @@ const read = p => p.evaluate(() => {
   });
   for (const w of [1280, 390]) await t(`${w}px "Back to results" leaves with every route change, and clears the bottom bar`, async () => {
     const p = await B.page(w, '', { role: 'admin' });
-    if (w < 900) await p.click('#tbSearch').catch(() => {});
+    if (w < 900) await p.click('.flb[data-k="search"]').catch(() => {});
     await p.fill('#q', 'LeBron'); await p.waitForSelector('[data-gs]', { timeout: 8000 }); await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
     assert.ok(await p.locator('#gsBack').isVisible(), 'the pill shows after a result opens');
     if (w < 900) { const [pill, bar] = await p.evaluate(() => [document.getElementById('gsBack').getBoundingClientRect().bottom, document.getElementById('flBar')?.getBoundingClientRect().top]);
@@ -65,7 +65,7 @@ const read = p => p.evaluate(() => {
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(500); await gone('opening Predictions');
     await p.evaluate(() => { location.hash = '#/members' }); await p.waitForTimeout(800); await gone('typing #/members');
     await shot(p, `u1-pill-members-${w}`);
-    await p.focus(w < 900 ? '#flBar .flb[data-k="lab"]' : '#tbNav .tbn[data-k="lab"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(800); await gone('opening the Lab from the keyboard');
+    await p.focus(w < 900 ? '#flBar .flb[data-k="props"]' : '#tbNav .tbn[data-k="lab"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(800); await gone('opening the Lab from the keyboard');
     await p.goBack(); await p.waitForTimeout(800); await gone('pressing Back');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });

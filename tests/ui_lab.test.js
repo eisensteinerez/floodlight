@@ -36,7 +36,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
   const page = async (w = 1440, h = 900, theme = 'stadium-gold') => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 600, isMobile: w < 600 }); await stub(ctx);
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? NBA : sp === 'nfl' ? NFL : { rows: [], at: Math.round(now / 1000) }) }) });
-    await ctx.addInitScript(t => { localStorage.setItem('floodlight-theme', t); localStorage.setItem('fl.onboarded', '1'); localStorage.removeItem('fl.px') }, theme);
+    await ctx.addInitScript(t => { localStorage.setItem('floodlight-theme', t); localStorage.setItem('fl.onboarded', '1'); localStorage.removeItem('fl.px'); if (!localStorage.getItem('fl.labSport')) localStorage.setItem('fl.labSport', '"all"') }, theme);   // every sport on the board, not the busiest one
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.goto(base + '#/lab', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#labAsk', { timeout: 15000 }); await p.waitForTimeout(600); return p;
   };
