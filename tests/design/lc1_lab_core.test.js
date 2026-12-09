@@ -507,5 +507,15 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.context().close();
   });
 
+  await t('Trend of the day, from the board\'s own answer: no lines anywhere says so and names a provider that refused, instead of a slow state', async () => {
+    const p = await open(B, 1440, '#/lab', { none: true, mod: b => { b.providers = { ...(b.providers || {}), prizepicks: { ok: false, at: Math.floor(F_NOW / 1000) - 600, error: 'Resting: 403' } } } });
+    await p.waitForFunction(() => /No player lines are posted yet today/.test(document.getElementById('labToday')?.textContent || ''), null, { timeout: 8000 });
+    const t = await p.textContent('#labToday');
+    assert.match(t, /PrizePicks did not answer our last check/); assert.match(t, /Trend Finder lists every run now/);
+    assert.ok(!/taking longer|still being read/.test(t), t);
+    assert.strictEqual(await p.isVisible('#labToday'), true);
+    await p.context().close();
+  });
+
   await done(B);
 })();
