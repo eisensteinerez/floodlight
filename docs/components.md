@@ -1,0 +1,209 @@
+# Floodlight components (flKit)
+
+Every research screen is built from one shared library: `kit.js` (`window.flKit`) for the markup and behaviour,
+`themes.css` (`.kit-*`) for the look, and the `--k-*` tokens in `tokens.css` for colour, type, spacing and timing.
+Design owns this library. Lab, Predictions, Match, Soccer and every other thread compose from it.
+
+**Build on it, don't fork it.** If a component is missing an option you need, ask Design (or add the option here in
+a PR that touches only `kit.js`, the `.kit-*` block of `themes.css`, this file and the styleguide). Never copy a
+component into a page file and change it there. Page-specific layout goes in `pages.css`; it should place kit pieces,
+not restyle them.
+
+You can see every component live on the admin-only styleguide at `#/styleguide`, in each of the six themes.
+
+## Rules every component follows
+
+- **Never invent data.** Each component returns `''` (or a plain "no data" line) rather than drawing something it
+  cannot back. Sparklines and charts need 3+ games, a streak needs 3+ games, Model-vs-Market without a market price
+  says so instead of showing a gap. Sample sizes are always printed next to a rate (`7/10`, never `70%` alone).
+- **Colour is never the only signal.** Hit/miss is also an arrow, a word or a fraction; every chart has a text
+  alternative (`role="img"` plus an `aria-label` sentence, or a table).
+- **Numbers line up.** Every number uses tabular numerals (`font-variant-numeric: tabular-nums` via the kit styles).
+- **No purple.** Over/hit is `--k-hit` (green), under/miss is `--k-miss` (red), even is neutral, Floodlight is the
+  accent (amber in the default theme), the market is neutral grey.
+- **44 px targets** on touch, a visible focus ring, and no motion when `prefers-reduced-motion` is set.
+- **Hit rates come from `flLabCore.splits`** (through `flKit.windows`), never a copied count. Player lines come only
+  through `window.flMarkets`.
+
+`games` everywhere means newest first: `[{ v, opp, oppAbbr, date, home, min }]`, as the market feed and labcore use.
+
+---
+
+## Faces: `flKit.face(o)`
+
+A headshot or a team logo in a circle, with the initials underneath. If the picture is missing or fails to load, the
+monogram shows, never a broken image.
+
+| Option | Type | Default | |
+|---|---|---|---|
+| `src` | url | none | Headshot or logo. Optional. |
+| `name` | string | | Used for the monogram (`Sample Guard` → `SG`, one word → first two letters). |
+| `kind` | `'player'` \| `'team'` | `'player'` | Team logos sit on a lighter disc with a little padding. |
+| `size` | px | `40` | Minimum 16. |
+| `label` | string | none | Give one when the face stands alone; leave it out when the name is printed next to it (it is then `aria-hidden`). |
+
+```js
+flKit.face({ src: p.headshot, name: p.name, size: 32 })
+```
+
+## Hit-rate chips and strip: `flKit.windows`, `flKit.hr`, `flKit.strip`
+
+`windows(games, { line, side, opp, oppAbbr })` returns L5, L10, L20, vs-opponent and season windows
+`{ key, label, short, hit, n, dec, push, rate }` from `flLabCore.splits`. Pushes leave the rate; `dec` is the
+decided games.
+
+- `hr(window, label?)` is one chip: `L10 70% 7/10`, tinted by `tone(rate)`.
+- `strip(windows)` is the five windows side by side (the player page header).
+- `tone(rate)` gives `is-hit2` (70%+), `is-hit` (55%+), `is-even`, `is-miss` (≤45%), `is-miss2` (≤30%) or `is-none`.
+
+Screen readers hear `L10: 70%, 7 of 10, 1 on the line`.
+
+## Sparkline: `flKit.spark(o)`
+
+A row-sized bar sparkline of the last games against the line. Oldest on the left; green bars cleared the line, red
+fell short, grey is a push; the dashed rule is the line.
+
+| Option | Default | |
+|---|---|---|
+| `games` | | Newest first. |
+| `line` | | Required. |
+| `side` | `'over'` | `'under'` flips which bars count as hits. |
+| `n` | `10` | Games shown. |
+| `w`, `h` | `90`, `30` | Size in px. |
+| `hi` | none | The newest `hi` games stay at full strength and the rest dim, to show a streak's run. |
+| `values` | `false` | Adds every game's number to the label, oldest first, for lists where the numbers matter. |
+
+Returns `''` with fewer than 3 games. Label: `Last 10 games: over 24.5 in 7 of 10`.
+
+## Game-log chart against the line: `flKit.chart(o)` and `flKit.lineLab(el, o)`
+
+`chart({ games, line, side, stat, n = 15, w })` is the full game-log bar chart with the line drawn across it, opponent
+and date under each bar, and a text alternative. Up to 20 games.
+
+`lineLab(el, { games, line, side, stat, opp, oppAbbr, n, step = 0.5 })` mounts the strip, the chart and a
+"Move the line" slider (with − / + buttons) wired together: move the line and the rates and bars follow.
+
+## Streak badge: `flKit.streak(o)` and `flKit.streakOf(o)`
+
+`4 straight over` or `Missed 3 straight`, with an arrow. A push ends a run. Nothing below `min` (3) games, so one or
+two games never make a "streak".
+
+`streakOf({ games, line, side })` returns the raw `{ n, hit }` (or `null`) if you need the number.
+
+## Confidence pill: `flKit.conf(o)`
+
+Our chance and the evidence grade in one pill: `62% A`.
+
+| Option | |
+|---|---|
+| `p` | Chance, 0 to 1. |
+| `grade` | `'A'` to `'D'`. |
+| `word` | Overrides the grade's word (Strong, Good, Thin, Weak) in the label. |
+
+Returns `''` with neither. Read as `Floodlight chance 62%, evidence A (strong)`.
+
+## Model vs market: `flKit.mvm(o)`
+
+Two bars on one 0 to 100% scale, Floodlight and the market, and the gap in points. Without a market price it says
+"No market price, so no gap" instead of drawing one.
+
+```js
+flKit.mvm({ ours: 0.62, market: 0.55 })            // gap +7.0 pts
+flKit.mvm({ ours: 0.58, market: null })            // no gap, says why
+```
+
+## Stat bar: `flKit.bar(o)`
+
+`{ label, value, max = 1, mark, tone, text, sub, aria }`: a filled track with an optional mark on the same scale.
+
+## Filter bar: `flKit.filterBar(o)`
+
+Search, sort and actions in one row that stays under the top bar on wide screens (≥ 821 px).
+
+```js
+el.innerHTML = flKit.filterBar({
+  search: { id: 'pxQ', label: 'Find a player', placeholder: 'Find a player…' },
+  sort: { id: 'pxSort', options: [['edge', 'Best edge'], ['hr', 'Hit rate']], value: 'edge' },
+  actions: '<button type="button" class="bt ghost">Filters</button>',
+  say: '3 lines'
+}) + '<div id="list"></div>';
+```
+
+Put the bar and its list **in the same parent**: a sticky element sticks only inside its parent. `say` is a polite
+live region for the result count. The page wires the input and select events.
+
+## Data table: `flKit.table(el, o)`
+
+A sortable table. Past 150 rows only the rows on screen are drawn, so 2,000 rows scroll like 20.
+
+| Option | |
+|---|---|
+| `cols` | `[{ key, label, num, sort: row => value, cell: row => html, cls, abbr }]`. A column with `sort` gets a sort button in its head. `num` right-aligns and uses tabular numerals. |
+| `rows` | The data. |
+| `sort` | `{ key, dir: 'asc' \| 'desc' }` to start sorted. |
+| `rowKey` | `row => id`; used by `onRow`. |
+| `onRow(row, ev)` | Row click. |
+| `onSort({ key, dir })` | Called when the user sorts (save it if you want it remembered). |
+| `caption` | Screen-reader caption. Always give one. |
+| `empty` | Html shown when there are no rows. Defaults to the empty state. |
+| `rowH`, `virtualAfter` | `52`, `150`. |
+
+Returns `{ set(rows), sortBy(key, dir), rows(), destroy() }`. Call `destroy()` when the view goes away (it removes the
+scroll listener).
+
+Head buttons carry `aria-sort`; the first cell of each row is a row header. Rows have dividers, and on narrow
+screens the table scrolls sideways inside its card. For a game log, mark values against the line with the cell
+classes `is-hit-v` and `is-miss-v` (colour plus weight; say the line in the caption or the heading above).
+
+```js
+const t = flKit.table(el, { caption: 'Game log', rows: games, sort: { key: 'date', dir: 'desc' }, cols: [
+  { key: 'date', label: 'Date', sort: g => g.date, cell: g => day(g.date) },
+  { key: 'opp', label: 'Opp', cell: g => esc(g.oppAbbr) },
+  { key: 'v', label: 'PTS', num: true, sort: g => g.v, cls: '', cell: g => `<span class="${g.v > line ? 'is-hit-v' : g.v < line ? 'is-miss-v' : ''}">${g.v}</span>` },
+] });
+```
+
+## Tabs that scroll: `flKit.tabs(o)`
+
+`{ items: [[key, label]], on, label, attr = 'data-tab', id }`. When the tabs don't fit, the bar scrolls sideways
+with a fade on the side that has more, and the chosen tab is brought into view (shell.js does this for every
+`.kit-tabs` and the older `.tabs`). The page wires the clicks and keeps `aria-selected` up to date.
+
+## Empty, slow and failed: `flKit.state(o)`, `flKit.skel`, `flKit.wait`
+
+`state({ kind: 'empty' | 'slow' | 'error', icon, title, body, action, actions, inline, center })`
+
+- **Empty** says what would be here and the one useful thing to do next. Pick an `icon` so different empties don't
+  look the same: `search`, `calendar`, `chart`, `lines`, `star`, `filter`, `lock`.
+- **Slow** is what a skeleton turns into after 8 seconds, with Try again.
+- **Error** names the source in plain words. Raw upstream text goes to the console and Trust and data only.
+- An action is `{ label, attrs }` (a button) or `{ label, href }` (a link). The first is the main one.
+- `inline: true` is a one-line version for where a single list would have been.
+
+`skel(kind, n, width)` draws skeleton blocks the size of what will arrive.
+
+`wait(el, { kind, n, retry, title, body, slowAfter = 8000 })` shows the skeleton, switches to the slow state after
+8 s, and returns `done()`; call it when the data arrives, then draw as usual.
+
+One notice per view: the header's "Some data delayed" stands for every failed feed, and the page adds one inline
+line where the missing data would be. No banner above data that did load.
+
+## Count-up numbers: `flKit.countUp(root)`
+
+Put `data-kit-count="62.5"` (plus `data-kit-dec`, `data-kit-suffix`, `data-kit-prefix`) on an element whose text is
+already the final value, then call `countUp(container)`. It counts up once on first draw and never with reduced
+motion. Use it for one or two headline figures, not every number.
+
+## Calibration: `flKit.reliability(buckets, o)` and `flKit.calGap(S, buckets, o)`
+
+The reliability diagram (said vs won per range, with a table one click away) and the calibration gap tiles, used by
+Pick history and Predictions. Ranges under `min` (10) picks are drawn hollow and say "too few".
+
+---
+
+## Changing a component
+
+1. Change `kit.js` and the `.kit-*` block in `themes.css` only, using `--k-*` tokens (no raw colours).
+2. Show the change on the styleguide (`styleguide.js`) and check it in all six themes at 1440 and 390.
+3. Update this file.
+4. Run `node tools/build.mjs`, commit `dist/`, and run `tests/design/d10_kit.test.js`.
