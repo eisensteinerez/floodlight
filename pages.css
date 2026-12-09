@@ -5931,3 +5931,7 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .ld-shr-b .lb{margin:0}
 .ld-shr-a{display:flex;flex-wrap:wrap;gap:var(--k-2)}
 .ld-shr-a .bt{min-height:44px}
+/* Compare: one line for every chart */
+.ld-oneline{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--k-3);margin:0 0 var(--k-3)}
+.ld-ol{display:grid;gap:4px}
+.ld-ol .inp{width:96px;min-height:36px}

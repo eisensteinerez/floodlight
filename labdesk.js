@@ -112,7 +112,7 @@
     return s === 'circle' ? `<circle cx="${x}" cy="${y}" r="${r}"/>` : s === 'square' ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="1"/>`
       : s === 'triangle' ? `<path d="M${x} ${y - r - 1}L${x + r + 1} ${y + r}H${x - r - 1}Z"/>` : `<path d="M${x} ${y - r - 1}L${x + r + 1} ${y}L${x} ${y + r + 1}L${x - r - 1} ${y}Z"/>` };
   const key = (i, size = 14) => `<svg class="ld-key" width="${size}" height="${size}" viewBox="0 0 14 14" aria-hidden="true" style="color:${SERIES[i]}"><g fill="currentColor" stroke="var(--surface)" stroke-width="1.5">${mark(i, 7, 7, 4.5)}</g></svg>`;
-  const C = { data: new Map(), lines: {}, win: 10, view: 'bars', el: null, api: null, fb: false, mk: [], tableOpen: false, hover: null };
+  const C = { data: new Map(), lines: {}, win: 10, view: 'bars', one: true, oneLine: null, el: null, api: null, fb: false, mk: [], tableOpen: false, hover: null };
   const cmpKey = (sport, name) => sport + '|' + norm(name);
   function loadCompare(force) {
     const S = A().compare.get(); if (!S.sport) return;
@@ -322,24 +322,34 @@
   const chartWait = rows => rows.some(r => r.st.state === 'loading') ? `<section class="card ld-chart">${slowGuard.slow.cmp ? slowState('The game logs are taking longer than usual', 'data-ldc="retry"') : skel(4)}</section>` : '';
   /* small multiples: the kit's game-log bar chart (flKit.chart) once per player, all on one scale so equal bars are equal
      numbers. Each bar is a game, coloured over or under that player's own line; the line is drawn across. */
+  /* the line the charts measure against: each player's own line, or one line for every player (the default), so the
+     panels sit side by side on one scale with the line at the same height. The one line starts at the first player's. */
+  const lineOf = (r, rows) => { if (!C.one) return r.line; if (C.oneLine == null || !isFinite(C.oneLine)) C.oneLine = rows.find(x => x.line != null)?.line ?? null; return C.oneLine };
+  const hitsOn = (games, line, side, n) => { const g = games.slice(0, n).filter(q => q.v !== line), h = g.filter(q => side === 'under' ? q.v < line : q.v > line).length; return { h, n: g.length } };
   function cmpBars(rows, label) {
     const live = rows.filter(r => r.games.length);
     if (!live.length) return chartWait(rows);
     const N = Math.min(C.win, 20), bw = C.el.querySelector('.ld-body')?.clientWidth || 800;
     const cols = Math.max(1, Math.min(rows.length, Math.floor((bw - 40) / 290))), w = Math.max(280, Math.floor((bw - 50 - (cols - 1) * 16) / cols));
-    const top = nice(Math.max(1, ...live.flatMap(r => r.games.slice(0, N).map(g => g.v)), ...live.map(r => r.line ?? 0)) * 1.08);
+    { const sig = rows.map(r => norm(r.name)).join('|') + '|' + label; if (C.oneSig !== sig) { C.oneSig = sig; C.oneLine = null } }
+    const one = lineOf(rows[0], rows), same = rows.every(r => r.line === rows[0].line);
+    const top = nice(Math.max(1, ...live.flatMap(r => r.games.slice(0, N).map(g => g.v)), ...live.map(r => lineOf(r, rows) ?? 0)) * 1.08);
     const wi = N === 5 ? 0 : N === 10 ? 1 : 2;
     const panel = r => {
-      const ws = r.r?.ws?.[wi], dec = ws ? ws.n - (ws.push || 0) : 0, side = r.side === 'under' ? 'under' : 'over';
-      const sub = r.line == null ? 'no line' : ws && dec ? `${side} ${fmt(r.line)} in ${ws.hit} of ${dec}` : `line ${fmt(r.line)}`;
+      const L = lineOf(r, rows), side = r.side === 'under' ? 'under' : 'over';
+      const ws = r.r?.ws?.[wi], dec = ws ? ws.n - (ws.push || 0) : 0, hs = C.one && L != null ? hitsOn(r.games, L, side, N) : null;
+      const sub = L == null ? 'no line' : hs ? `${side} ${fmt(L)} in ${hs.h} of ${hs.n}${r.line != null && r.line !== L ? ` · own line ${fmt(r.line)}` : ''}` : ws && dec ? `${side} ${fmt(L)} in ${ws.hit} of ${dec}` : `line ${fmt(L)}`;
       const body = r.st.state === 'loading' ? skel(3) : r.st.state === 'err' ? `<p class="lb">The game log didn’t load. <button type="button" class="lk" data-ldc="retry">Try again</button></p>`
         : !r.games.length ? '<p class="lb">No games on record for this stat.</p>'
-        : r.line == null ? `<p class="lb">No line to measure against. Type one in the table above to colour these games.</p>`
-        : Kit().chart({ games: r.games, line: r.line, side: r.side, stat: label, n: N, w, top });
+        : L == null ? `<p class="lb">No line to measure against. Type one in the table above to colour these games.</p>`
+        : Kit().chart({ games: r.games, line: L, side: r.side, stat: label, n: N, w, top });
       return `<figure class="ld-smp"><figcaption>${key(r.i)}<b>${esc(r.name)}</b><small>${esc(sub)}</small></figcaption>${body}</figure>`;
     };
-    return `<section class="card ld-chart ld-bars" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, game by game</h2>${viewSeg()}</div>
-      <div class="ld-smk"><p class="lb">Last ${N} games of each player, oldest on the left, on one scale.</p><ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Beat the line</li><li><i class="u"></i>Missed it</li><li><i class="l"></i>Their line</li></ul></div>
+    const lineCtl = `<div class="ld-oneline" role="group" aria-label="Line the charts use"><span class="ld-seg ld-seg-sm" role="radiogroup" aria-label="Measure against">${[[1, 'One line'], [0, 'Each player’s own']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${+C.one === v}" data-ldc="one" data-v="${v}">${t}</button>`).join('')}</span>
+      ${C.one ? `<label class="ld-f ld-ol"><span class="lb">Line</span><input class="inp sm num" id="ldOneLine" type="number" inputmode="decimal" step="0.5" min="0" value="${one ?? ''}" data-ldc="oneline" aria-label="One line for every chart"></label>` : ''}</div>`;
+    return `<section class="card ld-chart ld-bars" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, last ${N} side by side</h2>${viewSeg()}</div>
+      ${lineCtl}
+      <div class="ld-smk"><p class="lb">${C.one && one != null ? `Every player against the same line, ${fmt(one)}${same ? '' : ` (${esc(rows.find(x => x.line === one)?.name || 'first player')}’s line; change it above)`}, oldest game on the left, on one scale.` : `Last ${N} games of each player against their own line, oldest on the left, on one scale.`}</p><ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Beat the line</li><li><i class="u"></i>Missed it</li><li><i class="l"></i>${C.one ? 'The line' : 'Their line'}</li></ul></div>
       <div class="ld-sm" style="--cols:${cols}">${rows.map(panel).join('')}</div></section>`;
   }
   /* the game logs on one chart: oldest on the left, each player's line dashed in their colour, names at the right end */
@@ -1035,6 +1045,7 @@
     if (c === 'remove') { const name = t.dataset.name; A().compare.remove(name); delete C.lines[cmpKey(S.sport, name)]; say(`Removed ${name} from Compare.`); drawCompare(); return C.el.querySelector('#ldCmpQ')?.focus() }
     if (c === 'clear') { const was = A().compare.get(); if (isEx(was) || exState()?.names) exSet('cleared'); A().compare.clear(); drawCompare(); C.el.querySelector('.ld-st, #ldCmpQ')?.focus({ preventScroll: true }); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
     if (c === 'starter') { A().compare.set({ sport: S.sport || 'nba', k: t.dataset.k, players: [t.dataset.a, t.dataset.b].map(name => ({ name, at: Date.now() })) }); loadCompare(); drawCompare(); return C.el.querySelector('.ld-ct, .ld-body')?.scrollIntoView?.({ block: 'nearest' }) }
+    if (c === 'one') { C.one = t.dataset.v === '1'; drawCompare(); return C.el.querySelector(`[data-ldc="one"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }) }
     if (c === 'pick') { A().compare.add({ sport: S.sport || 'nba', name: t.dataset.name, k: t.dataset.k }); loadCompare(); return drawCompare() }
     if (c === 'retry') { slowGuard.slow.cmp = false; loadCompare(true); return drawCompare() }
     if (c === 'open') return openPlayer(C.api, { sport: S.sport, name: t.dataset.name, stat: S.k });
@@ -1061,7 +1072,8 @@
   document.addEventListener('change', ev => {
     const t = ev.target; if (!t.closest?.('.ld-page')) return;
     if (t.dataset.ldw === 'sort') { Wv.sort = t.value; try { localStorage.setItem('fl.labWatchSort', JSON.stringify(t.value)) } catch (e) { /* storage blocked: the sort lasts this visit */ } drawWatch(); return Wv.el.querySelector('#ldWSort')?.focus({ preventScroll: true }) }
-    if (t.dataset.ldc === 'stat') { A().compare.set({ k: t.value }); C.lines = {}; return drawCompare() }
+    if (t.dataset.ldc === 'stat') { A().compare.set({ k: t.value }); C.lines = {}; C.oneLine = null; return drawCompare() }
+    if (t.dataset.ldc === 'oneline') { const v = parseFloat(t.value); C.oneLine = isFinite(v) && v >= 0 ? v : null; drawCompare(); return C.el.querySelector('#ldOneLine')?.focus({ preventScroll: true }) }
     if (t.dataset.ldline != null) { const S = A().compare.get(), v = t.value === '' ? null : +t.value; if (v == null || isNaN(v)) delete C.lines[cmpKey(S.sport, t.dataset.ldline)]; else C.lines[cmpKey(S.sport, t.dataset.ldline)] = v; return drawCompare() }
   });
   document.addEventListener('submit', ev => {
