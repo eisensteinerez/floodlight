@@ -1,6 +1,5 @@
 // Premium redesign, page 1: the Floodlight theme and the global shell, checked in the browser.
-// A first visit lands on Floodlight with its self-hosted Inter and tabular figures; a returning visitor moves to it once,
-// and a theme they pick after that is kept; the search box shows its keyboard shortcut on a desktop and not on a phone;
+// A first visit lands on Stadium Gold (the one theme since Dec 9) with tabular figures; a returning visitor moves to it; the search box shows its keyboard shortcut on a desktop and not on a phone;
 // a team logo that will not load becomes a monogram, never a broken picture; the sport pages carry no developer copy;
 // a game card lifts 1 px in 150 ms; table headings are small uppercase labels; nothing is wider than a 390 px phone.
 // Run: node tests/design/d9_shell.test.js
@@ -12,24 +11,22 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
 
 (async () => {
   const B = await boot();
-  await t('1440 first visit: Floodlight, Inter loaded from this site, tabular figures, near-black page', async () => {
+  // Dec 9 2026: Stadium Gold is the one theme (d19_one_theme covers the flag and Settings)
+  await t('1440 first visit: Stadium Gold, tabular figures, near-black page, nothing saved', async () => {
     const p = await B.page(1440, '#/basketball', { before: fresh });
-    await p.evaluate(() => document.fonts.ready);
     const r = await p.evaluate(() => ({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('floodlight-theme'),
-      inter: document.fonts.check('16px Inter'), body: getComputedStyle(document.body).fontFamily, num: getComputedStyle(document.body).fontVariantNumeric,
-      bg: getComputedStyle(document.documentElement).backgroundColor, google: !!document.getElementById('flFonts'),
+      num: getComputedStyle(document.body).fontVariantNumeric, bg: getComputedStyle(document.documentElement).backgroundColor,
       meta: document.querySelector('meta[name="theme-color"]').content }));
-    assert.strictEqual(r.theme, 'floodlight'); assert.strictEqual(r.stored, null, 'a first visit saves nothing');
-    assert.ok(r.inter, 'Inter is not loaded'); assert.match(r.body, /^"?Inter/); assert.match(r.num, /tabular-nums/);
-    assert.strictEqual(r.bg, 'rgb(10, 11, 13)'); assert.ok(!r.google, 'Floodlight should not ask Google Fonts for anything'); assert.strictEqual(r.meta, '#0A0B0D');
+    assert.strictEqual(r.theme, 'stadium-gold'); assert.strictEqual(r.stored, null, 'a first visit saves nothing');
+    assert.match(r.num, /tabular-nums/); assert.strictEqual(r.bg, 'rgb(7, 8, 10)'); assert.strictEqual(r.meta, '#07080A');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
-  await t('a returning visitor on another theme moves to Floodlight once; a theme picked after that is kept', async () => {
-    const p = await B.page(1280, '#/basketball', { before: returning('stadium-gold') });
-    assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.theme), 'floodlight');
-    assert.strictEqual(await p.evaluate(() => localStorage.getItem('floodlight-theme')), 'floodlight');
-    await p.evaluate(() => localStorage.setItem('floodlight-theme', 'stadium-gold')); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(600);
-    assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.theme), 'stadium-gold', 'a theme picked after the move must hold');
+  await t('a returning visitor on another theme moves to Stadium Gold, and another theme saved later still shows Stadium Gold', async () => {
+    const p = await B.page(1280, '#/basketball', { before: returning('floodlight') });
+    assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.theme), 'stadium-gold');
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('floodlight-theme')), 'stadium-gold');
+    await p.evaluate(() => localStorage.setItem('floodlight-theme', 'chrono')); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(600);
+    assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.theme), 'stadium-gold');
     await p.context().close();
   });
   await t('1440 the search box shows the shortcut, hides it while typing, and Ctrl+K puts the cursor there', async () => {
