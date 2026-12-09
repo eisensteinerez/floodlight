@@ -58,7 +58,7 @@
   const mrec = r => r.mid ? { mid: r.mid, marketId: r.mid, providerMarketId: r.providerMarketId || '', eventId: r.eventId || '', playerId: r.playerId || r.fid || '', teamId: r.teamId || '', oppId: r.oppId || '',
     league: r.league || '', status: r.status || 'awaiting_verification', statusLabel: r.statusLabel || '', removalReason: r.removalReason || '', verifiedAt: ms(r.verifiedAt), firstSeen: ms(r.firstSeen),
     closingLine: r.closingLine ?? null, openLine: r.openLine ?? null, lineFrom: r.lineFrom ?? null, lineAt: ms(r.lineAt), oppName: r.oppName || '', home: r.home ?? null, eventDay: r.eventDay || '',
-    tz: r.tz || '', matchup: r.matchup || 'schedule', hot: !!r.hot, l5r: r.l5 ?? null, l10r: r.l10 ?? null, l20r: r.l20 ?? null } : { status: '' };
+    tz: r.tz || '', matchup: r.matchup || 'schedule', hot: !!r.hot, stale: !!r.stale, l5r: r.l5 ?? null, l10r: r.l10 ?? null, l20r: r.l20 ?? null } : { status: '' };
   /* A board that answered is also kept in this browser for a few hours, so the next visit can show the last reading at
      once (marked with its age) while a fresh one loads, and a failed check falls back to it instead of an empty page. */
   const KEEP = 3 * 3600e3;

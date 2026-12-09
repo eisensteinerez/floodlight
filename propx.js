@@ -300,8 +300,13 @@
     const by = new Map();
     for (const s of sportsIn()) for (const [k, v] of Object.entries(X.by?.[s]?.providers || {})) if (v && v.ok === false && v.at && (!by.has(book(k)) || by.get(book(k)) < v.at)) by.set(book(k), v.at);
     if (!by.size) return '';
-    const names = [...by.keys()], at = Math.min(...by.values()) * 1000;
-    return `<p class="px-stale" role="status">${ic('help', 16)}<span>${esc(names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0])} ${names.length > 1 ? 'are' : 'is'} unavailable from our server right now, so ${names.length > 1 ? 'their' : 'its'} lines are off the board until ${names.length > 1 ? 'they answer' : 'it answers'}. Last good reading: <time datetime="${new Date(at).toISOString()}">${clockOf(at)}</time>.</span></p>`;
+    const names = [...by.keys()], at = Math.min(...by.values()) * 1000, who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+    const when = `<time datetime="${new Date(at).toISOString()}">${clockOf(at)}</time>`;
+    // markets.py keeps a failed provider's last good lines up for a while, marked stale (Dec 8): say they may have moved
+    const kept = X.rows.some(r => (r.p.offers || []).some(o => o.stale && by.has(book(o.book))));
+    return `<p class="px-stale" role="status">${ic('help', 16)}<span>${kept
+      ? `${esc(who)} didn’t answer just now. ${names.length > 1 ? 'Their' : 'Its'} lines below are from the last good reading at ${when} and may have moved.`
+      : `${esc(who)} ${names.length > 1 ? 'are' : 'is'} unavailable from our server right now, so ${names.length > 1 ? 'their' : 'its'} lines are off the board until ${names.length > 1 ? 'they answer' : 'it answers'}. Last good reading: ${when}.`}</span></p>`;
   }
   // "Lines usually post by …": the median first sighting over the last 14 days (markets.py post_times); nothing without history
   function postedBy() {
