@@ -169,7 +169,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.equal(r.names.length, 5); assert.equal(new Set(r.names).size, 5, 'one play per player: ' + r.names);
     assert.ok(!r.picks.some(x => /0\.5 goals/.test(x)), 'zero-log lines stay out while five readable plays exist: ' + r.picks);
     assert.equal(r.zeroCards, 0); assert.ok(new Set(r.picks.map(x => x.split(' · ')[0].replace(/^\S+ [\d.]+ /, ''))).size >= 3, 'stats are mixed: ' + r.picks);
-    assert.match(r.foot, /One play per player, ranked by supported edge/);
+    assert.match(r.foot, /One play per player, ranked by edge against the market, as on the Prop Board/);
     await p.context().close();
     // with nothing else open, the zero-log lines still show: real plays are never hidden to make room for nothing
     const q = await home(B, 1440, { rows: rows.slice(0, 3) });
@@ -207,7 +207,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await p.context().close();
   });
 
-  await t('cards show the edge against the market beside the hit rate when the board has one, and no chip when it has not', async () => {
+  await t('ranked by the Prop Board\'s Edge (labcore edgeRank): a line above the market leads, one below it is left out; the edge chip sits beside the hit rate, and unpriced lines have none', async () => {
     const rows = ROWS.map((r, i) => i === 3 ? { ...r, edgeMkt: 9.1 } : i === 1 ? { ...r, edgeMkt: -2 } : r);   // Ja Morant +9.1, Anthony Edwards -2, the rest unpriced
     const p = await home(B, 1440, { rows });
     const r = await p.evaluate(() => [...document.querySelectorAll('.hm-bp')].map(c => { const e = c.querySelector('.hm-bp-edge'), rate = c.querySelector('.hm-bp-rate b');
@@ -215,10 +215,12 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         stats: c.querySelector('.hm-bp-stats .hm-play-e small').textContent } }));
     const by = Object.fromEntries(r.map(x => [x.who, x]));
     assert.match(by['Ja Morant'].chip, /^EDGE VS MARKET \+9\.1/i); assert.match(by['Ja Morant'].cls, /is-pos/); assert.ok(by['Ja Morant'].beside, 'the chip sits beside the hit rate'); assert.equal(by['Ja Morant'].stats, 'Model edge');
-    assert.match(by['Anthony Edwards'].chip, /−2/); assert.match(by['Anthony Edwards'].cls, /is-neg/);
-    const bare = r.find(x => !['Ja Morant', 'Anthony Edwards'].includes(x.who)); assert.equal(bare.chip, null, 'no market price, no chip'); assert.equal(bare.stats, 'Edge');
-    // the order is still the supported edge, highest first
-    const edges = await p.evaluate(() => [...document.querySelectorAll('.hm-play .hm-play-e b')].map(e => +e.textContent)); assert.deepEqual(edges, edges.slice().sort((a, b) => b - a));
+    assert.equal(r[0].who, 'Ja Morant', 'the biggest edge against the market is #1, as on the Prop Board');
+    assert.ok(!by['Anthony Edwards'], 'a line below the market is not a top play');
+    const bare = r.find(x => x.who !== 'Ja Morant'); assert.equal(bare.chip, null, 'no market price, no chip'); assert.equal(bare.stats, 'Edge');
+    // after the priced lines, the unpriced ones in the board's order (the feed's supported edge where no shrunk rate is known)
+    const edges = await p.evaluate(() => [...document.querySelectorAll('.hm-play .hm-play-e b')].map(e => +e.textContent)).then(x => x.slice(1)); assert.deepEqual(edges, edges.slice().sort((a, b) => b - a));
+    assert.deepEqual(await p.evaluate(() => { const L = window.flLabCore, xs = [{ edgeMkt: 1 }, { edgeMkt: 9 }]; return L.edgeRank(xs).map(x => x.edgeMkt) }), [9, 1], 'the shared function');
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
   });
