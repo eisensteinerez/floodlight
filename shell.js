@@ -349,7 +349,21 @@
   const near = (n, sel, into) => { if (!n?.isConnected || n.nodeType !== 1) return; const c = n.closest(sel); if (c) into.add(c); n.querySelectorAll(sel).forEach(x => into.add(x)) };
   const rows = () => { rowT = 0; const scope = rowAll ? [document.body] : [...rowHit]; rowAll = false; rowHit.clear();
     const rs = new Set(), ws = new Set(); for (const n of scope) { near(n, ROWS, rs); near(n, '.tbx-wrap', ws) }
-    rs.forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); ws.forEach(w => { if (w.offsetParent) tableScroll(w) }) };
+    rs.forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); ws.forEach(w => { if (w.offsetParent) tableScroll(w) }) ; labMore() };
+  /* Phones: the Lab's ten tabs never fit, so the strip ends in a "More" button that lists them all (mobile.css shows it
+     under 820 px). labpage.js redraws the strip on every Lab page, so the button is put back whenever it is missing. */
+  function labMore() { const nav = document.getElementById('labNav'); if (!nav || !nav.firstElementChild || nav.querySelector('.lab-more')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lab-more'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'labMorePop');
+    b.innerHTML = `<span>More</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+    const pop = document.createElement('div'); pop.className = 'lab-more-pop'; pop.id = 'labMorePop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'All Lab pages');
+    const shut = back => { if (pop.hidden) return; pop.hidden = true; b.setAttribute('aria-expanded', 'false'); if (back) b.focus() };
+    b.addEventListener('click', () => { if (!pop.hidden) return shut();
+      pop.innerHTML = [...nav.querySelectorAll('ul a')].map(a => `<a href="${a.getAttribute('href')}"${a.hasAttribute('aria-current') ? ' aria-current="page"' : ''}>${a.textContent}</a>`).join('');
+      pop.hidden = false; b.setAttribute('aria-expanded', 'true') });
+    pop.addEventListener('click', e => { if (e.target.closest('a')) shut() });
+    nav.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); shut(true) } });
+    document.addEventListener('pointerdown', e => { if (!pop.hidden && pop.isConnected && !nav.contains(e.target)) shut() });
+    nav.append(b, pop) }
   const rowsAll = () => { rowAll = true; rows() };
   new MutationObserver(recs => { if (!rowAll) for (const m of recs) { rowHit.add(m.target); for (const a of m.addedNodes) if (a.nodeType === 1) rowHit.add(a) } if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed', 'aria-selected'] }); addEventListener('resize', rowsAll); rows(); document.fonts?.ready?.then(() => requestAnimationFrame(rowsAll));
   // the page redraws through render(); follow it, and anything else that changes what is showing
