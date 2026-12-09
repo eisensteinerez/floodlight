@@ -406,3 +406,20 @@
   });
   window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu };
 })();
+
+/* Phone sheets close on a downward swipe (mobile pass, msg-19). The drag starts on the sheet's header, or anywhere
+   in the sheet while it is scrolled to its top; a sideways drag (a chip row, a table) is left alone. Past 96px, or
+   on a quick flick, the sheet's own Close button is pressed, so the page that owns the sheet closes it its own way. */
+(function sheetSwipe() {
+  const SEL = '.pb-insp.is-sheet'; let s = null;
+  const end = (el, shut) => { el.classList.remove('is-drag'); el.classList.add('is-settle'); el.style.transform = shut ? 'translateY(100%)' : '';
+    setTimeout(() => { el.classList.remove('is-settle'); el.style.transform = ''; if (shut) el.querySelector('[data-pb="closesheet"],[data-close]')?.click() }, shut ? 180 : 200) };
+  addEventListener('touchstart', ev => { const el = ev.target.closest?.(SEL); s = null; if (!el || ev.touches.length !== 1) return;
+    const head = !!ev.target.closest('.pb-ih'); if (!head && el.scrollTop > 0) return; if (ev.target.closest('button,a,input,select') && !head) return;
+    const t = ev.touches[0]; s = { el, x: t.clientX, y: t.clientY, t: Date.now(), on: false, dy: 0 } }, { passive: true });
+  addEventListener('touchmove', ev => { if (!s) return; const t = ev.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (!s.on) { if (Math.abs(dx) > Math.abs(dy) || dy < 0) { if (Math.abs(dx) > 8 || dy < -8) s = null; return } if (dy < 8) return; s.on = true; s.el.classList.add('is-drag') }
+    if (ev.cancelable) ev.preventDefault(); s.dy = Math.max(0, dy); s.el.style.transform = 'translateY(' + s.dy + 'px)' }, { passive: false });
+  const up = () => { if (!s) return; const c = s; s = null; if (!c.on) return; end(c.el, c.dy > 96 || (c.dy > 32 && c.dy / Math.max(1, Date.now() - c.t) > .5)) };
+  addEventListener('touchend', up); addEventListener('touchcancel', up);
+})();
