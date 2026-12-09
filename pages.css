@@ -5900,8 +5900,6 @@ html:root .ld-today .ld-td-a{font-size:14px}
 .ld-sgx{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;font-weight:var(--k-w-strong)}
 .ld-sgx svg{color:var(--k-accent);flex:none}
 .ld-sgx small{font-weight:var(--k-w-reg);color:var(--k-ink-3)}
-html:root[data-theme] .ld-sgx,html:root[data-theme] .ld-sgx span{font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important;text-transform:none!important}
-html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important}
 .ld-sum{display:grid;gap:var(--k-3);padding:var(--k-4);border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
 .ld-sum-h{display:grid;gap:2px}
 .ld-sum-h h3{margin:0;font-size:var(--k-fs-lg,18px);line-height:1.2}
@@ -5918,3 +5916,6 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .ld-sm-n li.t-pos{box-shadow:inset 3px 0 0 var(--k-hit),inset 0 0 0 1px var(--k-hair)}
 .ld-sm-n li.t-neg{box-shadow:inset 3px 0 0 var(--k-miss),inset 0 0 0 1px var(--k-hair)}
 .ld-sum .ld-foot{margin:0}
+.la-tour-go{display:inline-flex;align-items:center;gap:4px;margin-top:var(--k-3);font-size:var(--k-fs-sm)}
+html:root[data-theme] .ld-sgx,html:root[data-theme] .ld-sgx span{font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important;text-transform:none!important}
+html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important}
