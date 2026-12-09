@@ -216,6 +216,7 @@
   const INJ = { questionable: [.6, 'Questionable on the injury report'], doubtful: [.3, 'Doubtful on the injury report'], dtd: [.8, 'Day to day on the injury report'], probable: [.92, 'Probable on the injury report'] };
   /* p: a pick with edge. x: { verdict, injury, moved: { from, to } | null, now }.
      -> { raw, edge (supported, whole points), factor (0-1), reasons: [text], strength: 'strong' | 'moderate' | 'limited', inputs } */
+  const UNRANKED = { 'nhl:goals': 'NHL goal props lost money on our graded record (14 picks, 6 won, −5.6 units), so they are not ranked' };
   function supported(p, x = {}) {
     const now = x.now ?? Date.now(), raw = p.edge, cut = [];
     const add = (f, why) => { if (f < .995) cut.push([f, why]) };
@@ -249,6 +250,20 @@
       if (!p.opp && !x.verdict?.event?.opp) add(.85, 'Opponent unknown');
       if (p.mu == null && !p.yes) add(.9, 'No projection for this line');
     }
+    // agreement (Dec 2026): the meter's edge is one opinion; the player's own last 10 games at this line, shrunk toward
+    // the stat's base rate, minus the market's chance (edgeMkt, propprior.py) is another. The edge is never bigger
+    // than the smaller of the two, so a play whose own record barely beats the price can't rank near the top. On the
+    // graded props this kept fewer losers on the older and the newer picks alike (reports/props-record-2026-12-09.md).
+    let agree = null;
+    // prop types that are not ranked: tools/props_record.py's held-out rule (a type that lost units on the older graded
+    // picks, 8 or more of them) picked these, and they lost on the newer picks too. They stay on the boards with this
+    // reason, and are still recorded, so the record can show when they earn a place back.
+    if (p.type === 'prop' && UNRANKED[`${p.sport}:${p.k}`]) add(0, UNRANKED[`${p.sport}:${p.k}`]);
+    if (p.type === 'prop' && raw != null && raw > 0 && typeof p.edgeMkt === 'number' && isFinite(p.edgeMkt) && p.edgeMkt < raw) {
+      agree = Math.max(0, p.edgeMkt) / raw;
+      const c = [agree, p.edgeMkt <= 0 ? 'The player’s own last 10 games don’t beat the market’s price' : `The player’s own last 10 games beat the price by only ${Math.round(p.edgeMkt * 10) / 10} points`];
+      c.agree = true; if (agree < .995) cut.push(c);
+    }
     // checks that apply to every pick
     const v = x.verdict;
     if (v?.event?.verified === 'provider') add(.75, 'Matchup confirmed by the provider only');
@@ -258,8 +273,12 @@
     if (x.moved && x.moved.from != null && x.moved.to != null && x.moved.kind === 'line' && Math.abs(x.moved.to - x.moved.from) >= 1) add(.9, `Line moved from ${fmt(x.moved.from)} to ${fmt(x.moved.to)}`);
     const factor = cut.reduce((a, [f]) => a * f, 1);
     const edge = raw == null ? null : Math.round(raw * factor);
+    // confidence: how much stands behind the pick (sample, availability, data, line moves), without the agreement cap,
+    // so the edge (sedge) and the confidence can be sorted on apart
+    const confidence = cut.filter(c => !c.agree).reduce((a, [f]) => a * f, 1);
     const cuts = cut.sort((a, b) => a[0] - b[0]);
-    return { raw, edge, factor, reasons: cuts.map(c => c[1]), cuts: cuts.map(c => [c[0], c[1]]), strength: factor >= .75 ? 'strong' : factor >= .45 ? 'moderate' : 'limited' };
+    return { raw, edge, factor, confidence: Math.round(confidence * 1000) / 1000, agree: agree == null ? null : Math.round(agree * 1000) / 1000,
+      reasons: cuts.map(c => c[1]), cuts: cuts.map(c => [c[0], c[1]]), strength: confidence >= .75 ? 'strong' : confidence >= .45 ? 'moderate' : 'limited' };
   }
 
   /* ---------- the board's order and grouping ---------- */
@@ -303,7 +322,7 @@
     return { avail, report, start, tag, lv: lv || 'ok' };
   }
 
-  const api = { STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
+  const api = { UNRANKED, STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flMarket = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,12 +11,24 @@ named per row. Method and evidence: `reports/sharpness-2026-12-09.md`.
 | `ours` | picks (`edge.js propPick`) | the props meter's chance for the side, through the stat's calibration map (`prop:<sport>:<stat>` in `model/params/calibration.json`) | 0–1 |
 | `market` | picks | the market's no-vig chance for the same side and line (books averaged) | 0–1, or null when no book prices both sides |
 | `edge` | picks | `ours − market`, points, rounded | null without `market` |
-| `sedge` | picks (`market.js supported()`) | the **supported edge**: `edge` × the support factor (sample size `√(games/15)` capped at 1, gaps, minutes, injury report, providers, data checks) | points; the ranking number |
-| `support`, `cut` | picks | the factor and the reasons it was cut | 0–1, list |
+| `sedge` | picks (`market.js supported()`) | **the edge score, the number to sort by**: `edge`, capped at the player's own record against the price (`edgeMkt`, when known and smaller), × the confidence below. A play whose own last 10 games barely beat the price scores about 0 | points |
+| `confidence` | picks | **the confidence, the second sort**: what stands behind the pick, 0–1: sample size `√(games/15)` capped at 1, gaps, minutes, injury report, providers, data checks, line moves (not the agreement cap) | 0–1 |
+| `strength` | picks | `confidence` in words: strong (0.75+), moderate (0.45+), limited | text |
+| `agree` | picks | the agreement cap as a factor: `max(0, edgeMkt) / edge` when the record is below the meter, else null | 0–1 or null |
+| `support`, `cut` | picks | all cuts multiplied (confidence × agreement), so `edge × support` rounds to `sedge`; and the reasons | 0–1, list |
 | `l5`, `l10`, `l20` | board rows (`/api/lab/board`) | raw hit rates over the last 5, 10, 20 games at the line, pushes left out | 0–100 |
 | `adj.l5`, `adj.l10`, `adj.l20` | board rows; `adj` also on picks | the hit rate **shrunk** toward the stat's base rate: `{rate, hit, n, k, m, prior}`, `rate = (hit + k·m)/(n + k)`; `prior` is `fitted` (from `model/params/props_prior.json`) or `neutral` (m = 50%, median k) | `rate` 0–1 |
 | `pMkt` | board rows | the market's no-vig chance for the row's side at its exact line | 0–1 or null |
-| `edgeMkt` | board rows; also on picks | `adj.l10.rate − pMkt`, points, one decimal | null without `pMkt` |
+| `edgeMkt` | board rows; also on picks | `adj.l10.rate − pMkt`, points, one decimal; on picks it is for the pick's own side | null without `pMkt` |
+| `bySide.over`, `bySide.under` | board rows | `{adj10, pMkt, edgeMkt}` for each side of the line | |
+
+## Since msg-18 (Dec 9)
+
+- The edge score (`sedge`) is capped by agreement: the meter's edge counts only as far as the player's own record
+  beats the price. Rantanen Over 0.5 points (meter +9, own record +0.1) now scores 0 and says why.
+- NHL goal props are not ranked (`market.js UNRANKED`): they lost on the graded record (14 picks, −5.6 units), and the
+  held-out rule in `tools/props_record.py` picked them. They stay on the boards and are still recorded.
+- Evidence: `reports/props-record-2026-12-09.md`.
 
 ## What ranks what (main, v1.100)
 
