@@ -11,9 +11,13 @@ player screen reads (discord_bot.load_player, deepened like the board). Cached f
 
 Shape (compact, columns once):
   {sport, at, fetched, cols: [stat keys], labels: {key: label},
-   players: [{name, team, teamName, opp, pos, photo, fid, start, lines: [{k, line, books, open, start, why}],
+   prior: {key: {over, under, k, fitted}},
+   players: [{name, team, teamName, opp, pos, photo, fid, start, lines: [{k, line, books, open, start, why, pOver}],
               g: [[when, oppAbbr, home (1/0/None), res ('W'/'L'/'D'/''), minutes, v1, v2, ...]]}]}
   g is newest first; v1.. follow cols, None where the stat wasn't recorded.
+  prior: each stat's Beta prior from model/params/props_prior.json (propprior.py), so the pages can shrink any hit rate
+  they count the same way the board does: (hits + k·m) / (games + k). pOver: the market's no-vig over chance at that
+  exact line, books averaged (propprior.market_side), None when no book prices both sides. Edge = shrunk rate − market.
 
 No lines open right now (the morning before lines post, or after the last game started): the pool is the most recent
 slate instead, from the verified market record (markets.snapshot: each prop's last line before its game), and says so
@@ -26,6 +30,7 @@ import time
 import discord_bot as bot
 import markets
 import players
+import propprior
 import teamcheck
 
 TTL = 900
@@ -113,7 +118,7 @@ def _slate_rows(sport, now=None):
         line = m["closingLine"] if m.get("closingLine") is not None else m["line"]
         r = rows.setdefault((bot.norm(m["player"]), k), {"player": m["player"], "team": m.get("team") or m.get("teamName"), "opp": m.get("oppAbbr") or m.get("oppName"),
                                                        "k": k, "offers": [], "side": "over"})
-        r["offers"].append({"book": m.get("provider") or "", "line": line, "kind": m.get("kind"), "start": m.get("start")})
+        r["offers"].append({"book": m.get("provider") or "", "line": line, "kind": m.get("kind"), "start": m.get("start"), "pOver": (m.get("price") or {}).get("pOver")})
     for r in rows.values():
         std = next((x for x in r["offers"] if x.get("book") == "prizepicks" and x.get("kind") in (None, "standard")), None)
         if std:
@@ -193,6 +198,8 @@ def _assemble(sport, rows, ctx, slate=None):
             start = start or st
             ln = {"k": r["k"], "line": r["line"], "books": sorted({o.get("book") for o in r["offers"] if o.get("book")}), "open": ok, "why": why,
                   "start": int(st) if st else None}
+            pm = propprior.market_side(r["offers"], r["line"], "over")
+            ln["pOver"] = None if pm is None else round(pm, 4)
             if slate:
                 ln["slate"] = True
             lines.append(ln)
@@ -204,7 +211,17 @@ def _assemble(sport, rows, ctx, slate=None):
 
     with cf.ThreadPoolExecutor(4) as ex:
         out = [x for x in ex.map(one, order) if x]
-    return {"cols": cols, "labels": {k: s["l"] for k, s in defs}, "players": out}
+    return {"cols": cols, "labels": {k: s["l"] for k, s in defs}, "players": out, "prior": _priors(sport, cols)}
+
+
+def _priors(sport, cols):
+    """Each stat's prior for both sides (propprior.prior): m per side, k in games, and whether it was fitted or neutral."""
+    out = {}
+    for k in cols:
+        mo, kk, kind = propprior.prior(sport, k, "over")
+        mu, _, _ = propprior.prior(sport, k, "under")
+        out[k] = {"over": round(mo, 4), "under": round(mu, 4), "k": kk, "fitted": kind == "fitted"}
+    return out
 
 
 def pool(sport):
