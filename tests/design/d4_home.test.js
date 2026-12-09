@@ -139,5 +139,16 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.deepStrictEqual(await clipped(p), []);
     await p.context().close();
   });
+  await t('#/home, an old link, opens Home: on a cold load and from another page; never "We can\'t find that page"', async () => {
+    const p = await B.page(1280, '#/home', { tz: TZ, clock: NOW }); await p.waitForTimeout(1500);
+    const look = () => p.evaluate(() => ({ hub: !!window.flHub.on(), page: window.flPages?.current?.() || '', hash: location.hash, nf: !!document.getElementById('nfH')?.getClientRects().length }));
+    assert.deepStrictEqual(await look(), { hub: true, page: '', hash: '', nf: false });
+    await p.evaluate(() => { location.hash = '#/predictions' }); await p.waitForTimeout(800);
+    assert.strictEqual((await look()).page, 'predictions');
+    await p.evaluate(() => { location.hash = '#/home' }); await p.waitForTimeout(800);
+    assert.deepStrictEqual(await look(), { hub: true, page: '', hash: '', nf: false });
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
   await done(B);
 })();
