@@ -467,13 +467,14 @@
   /* The order is the Prop Board's own Edge sort (boardcore.js sort(rows, 'edge'): the shrunk last-10 rate minus the
      market's chance, highest first), so Home's first play is the board's first Edge row once the variety rules are
      applied. Only plays with an edge above zero; a line with no two-sided price comes after every priced one. A board from an older server with no market edge on any line falls
-     back to the feed's supported edge. */
+     back to the feed's supported edge. A play whose supported edge is 0 (below its market's minimum edge, market.js
+     MIN_EDGE, or not ranked) is not a Top play (msg-21), though the Lab still shows it. */
   let TP = { list: null, at: 0, pool: [], mkt: false };
   function edgePool(list) {
     if (TP.list === list && Date.now() - TP.at < 30000) return TP;
     const F = window.flFeed, BC = window.flBoardCore, now = Date.now(), open = list.filter(p => p && !(p.start && +new Date(p.start) < now) && (!p.status || p.status === 'open'));
     let pool = [], mkt = false;
-    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
+    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).filter(r => !(typeof r.p.sedge === 'number' && r.p.sedge <= 0)).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
     if (!mkt) pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < now));
     return (TP = { list, at: now, pool, mkt });
   }
@@ -537,7 +538,7 @@
     return `<li class="hm-bp-li${sm ? ' is-sm' : ''}"><button type="button" class="hm-play hm-bp${sm ? ' is-sm' : ''}" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
       <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
-          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, sm ? 112 : 140)}</span>
+          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, 140)}</span>
       <span class="hm-bp-stats">${has ? chance : ''}${mkt ? edge.replace('<small>Edge</small>', '<small>Model edge</small>') : edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
   }
   let REC_T0 = 0;

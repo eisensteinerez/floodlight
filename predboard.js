@@ -224,6 +224,8 @@
     const el = document.getElementById('gbBoard'); if (!el) return;
     const act = document.activeElement, k = act?.dataset?.gb || (act?.dataset?.gbf ? `f:${act.dataset.gbf}:${act.dataset.v}` : act?.dataset?.gbsel ? `s:${act.dataset.gbsel}` : null);
     el.innerHTML = html();
+    // the first time the board shows games (kept or fresh), for timing it on the live site (perf sweep, msg-21)
+    if (!B.marked && el.querySelector('[data-gb]')) { B.marked = true; try { performance.mark('fl:games', { detail: { kept: !!P().fcKept } }) } catch { /* no User Timing */ } }
     if (k && el.contains(act) === false) {
       const t = k.startsWith('f:') ? el.querySelector(`[data-gbf="${k.split(':')[1]}"][data-v="${CSS.escape(k.split(':').slice(2).join(':'))}"]`) : k.startsWith('s:') ? el.querySelector(`[data-gbsel="${k.slice(2)}"]`) : el.querySelector(`[data-gb="${CSS.escape(k)}"]`);
       t?.focus({ preventScroll: true });
