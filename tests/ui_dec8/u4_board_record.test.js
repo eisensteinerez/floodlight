@@ -47,7 +47,9 @@ function record(shift = 0, small = false) {
 const recPage = async (w, fx, to = 'history') => B.page(w, '', { role: 'admin', before: async ctx => {
   await ctx.route('**/api/record?*', JSONR({ entries: fx.matches, upcoming: [] }));
   await ctx.route('**/api/props/record?*', JSONR({ entries: fx.props }));
-  await ctx.route('**/api/grading/status*', JSONR({ matches: {}, props: {} })) } }).then(async p => { await p.evaluate(x => window.flPages.show(x), to); await p.waitForTimeout(1800); return p });
+  await ctx.route('**/api/grading/status*', JSONR({ matches: {}, props: {} })) } }).then(async p => { await p.evaluate(x => window.flPages.show(x), to); await p.waitForTimeout(1800);
+  // the detail sections sit behind "Show more" since the Dec 9 review; these checks read them, so open it as a reader would
+  await p.evaluate(() => { const d = document.querySelector('#pg-history [data-hsmore]'); if (d) d.open = true }); await p.waitForTimeout(150); return p });
 const text = (p, sel) => p.locator(sel).first().innerText().catch(() => '');
 
 let B;
