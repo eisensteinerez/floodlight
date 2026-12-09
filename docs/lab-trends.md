@@ -62,6 +62,22 @@ Trend Finder also takes `def=soft|tough` ("…against soft defenses").
 last pick, if that sport has open lines; else the sport with the most open lines; and if a sport's pool comes back
 empty, the next busiest. A pick here is shared back as `fl.labSport` with an `fl:labsport` event.
 
+**Sports with no lines.** Each page asks the verified market feed (`flMarkets.list`) for today's open lines once, then
+opens on a sport that has some. Sports with 0 open lines stay in the pills but greyed (dashed, "No NFL lines logged yet
+today" on hover), and choosing one shows a single line, "No NBA lines logged yet today.", with a button to the busiest
+sport ("Show NHL · 12 lines") instead of an empty table. Nothing is filled in.
+
+**Variety.** Trend Finder and Streaks keep at most 2 rows per player (`flTrend.vary(rows, { per: 2 })`); inside a run of
+equal rows, stats take turns, and an under 0.5 row whose games are all 0 goes last. A note under the list says how many
+are hidden, with a switch to show every one. A chart whose last games are all 0 says "0 in all 10" under it.
+
+**Row actions.** Every Trend Finder and Streaks row has one-tap Watch and Add to slip (`flLabActs.html`, labacts.js),
+and every streak a why line with n: "Over 25.5 points in 10 straight, n = 40 on record, 16 of 20 on the road".
+
+**Phones.** At 640px and under, rows become cards (name and why line first, then the line, rate, bars and actions), and
+the Splits records, the heatmap and the Matchups ranking become stacked cards: the row's name on top, each value under a
+small label (`data-l`), so no column is clipped at 390px. Tables that stack carry the class `lt-stk`.
+
 **Header.** With `flLabUI.head` on the page, the shared Lab header is used (eyebrow, title, Copy link and help actions)
 with this page's "?" in its `extra` slot; otherwise the page draws the same pieces itself. The page's own tab row is
 gone: the Lab's sub-navigation covers it.
