@@ -4164,8 +4164,8 @@ html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-col
 .gb-bl{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
 .gb-bt{position:relative;height:8px;border-radius:var(--k-r-pill);background:var(--k-neutral-bg);overflow:hidden}
 .gb-bf{position:absolute;inset:0 auto 0 0;border-radius:var(--k-r-pill)}
-.gb-bar.is-ours .gb-bf{background:var(--accent)}
-.gb-bar.is-mkt .gb-bf{background:color-mix(in oklab,var(--k-ink) 42%,transparent)}
+.gb-bar.is-ours .gb-bf{background:var(--pr-ours)}
+.gb-bar.is-mkt .gb-bf{background:var(--pr-mkt)}
 .gb-bv{text-align:right;font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font);font-feature-settings:var(--k-num)}
 .gb-bar.is-mkt .gb-bv{color:var(--k-ink-2);font-weight:var(--k-w-reg)}
 .gb-edge{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
@@ -4248,7 +4248,7 @@ html.gb-on{overflow:hidden}
 .gb-key{display:inline-block;width:10px;height:10px;border-radius:3px}
 .gb-key.is-h{background:var(--accent)}.gb-key.is-a{background:color-mix(in oklab,var(--k-ink) 48%,var(--k-surface))}
 .gb-lk{display:inline-block;width:14px;height:2px;border-radius:1px}
-.gb-lk.is-ours{background:var(--accent)}.gb-lk.is-mkt{background:var(--k-ink-3)}
+.gb-lk.is-ours{background:var(--pr-ours)}.gb-lk.is-mkt{background:var(--pr-mkt)}
 .gb-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
 .gb-chip{display:inline-flex;align-items:baseline;gap:8px;min-height:32px;padding:7px 12px;border:1px solid var(--k-hair-2);border-radius:var(--k-r-sm);background:var(--k-sunken);font-size:var(--k-fs-sm)}
 .gb-chip > span{color:var(--k-ink-3)}
@@ -4283,9 +4283,9 @@ html.gb-on{overflow:hidden}
 .gb-gl{stroke:var(--k-hair);stroke-width:1}
 .gb-tk{fill:var(--k-ink-3);font:11px var(--k-font);font-feature-settings:var(--k-num)}
 .gb-ln{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.gb-ln.is-ours{stroke:var(--accent)}.gb-ln.is-mkt{stroke:var(--k-ink-3)}
+.gb-ln.is-ours{stroke:var(--pr-ours)}.gb-ln.is-mkt{stroke:var(--pr-mkt)}
 .gb-lp{stroke:var(--k-surface);stroke-width:2}
-.gb-lp.is-ours{fill:var(--accent)}.gb-lp.is-mkt{fill:var(--k-ink-3)}
+.gb-lp.is-ours{fill:var(--pr-ours)}.gb-lp.is-mkt{fill:var(--pr-mkt)}
 .gb-le{fill:var(--k-ink-2);font:var(--k-w-strong) 11px var(--k-font)}
 .gb-why summary{cursor:pointer;color:var(--k-ink-2);font-weight:var(--k-w-strong);font-size:var(--k-fs-sm);min-height:32px;display:flex;align-items:center}
 .gb-why ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--k-ink-2);font-size:var(--k-fs-sm);line-height:1.5}
@@ -5558,3 +5558,7 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 .gb-nxb > b{font-size:var(--k-fs-sm)}
 .gb-nx-p{color:var(--k-ink-2);font-size:13px}.gb-nx-p b{color:var(--k-ink)}
 @media (max-width:820px){.gb-thin{grid-template-columns:1fr}}
+/* Floodlight v market colours on Predictions: one pair for the board bars, the drawer key and the "how it moved" lines.
+   They read the shared chart tokens (--k-ours, --k-market) when the kit defines them, else what flKit.mvm uses today:
+   the gold fill for Floodlight and neutral grey for the market. */
+#pg-predictions,#gbDrawer{--pr-ours:var(--k-ours,var(--accent-fill,var(--k-line)));--pr-mkt:var(--k-market,var(--k-ink-3))}
