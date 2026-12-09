@@ -121,7 +121,10 @@
     const dates = axis && Math.ceil(wBoth / slot) <= 2, axW = dates ? wBoth : wOpp, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;
     const showV = !small && bw >= (full ? 13 : 10);
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
-    const axOn = new Set(); if (axis) { let last = Infinity; for (let i = gs.length - 1; i >= 0; i--) { if ((gs.length - 1 - i) % every) continue; const x = +axX(padL + slot * i + slot / 2); if (last - x >= axW - 8) { axOn.add(i); last = x } } }   // newest first; a label pushed in from the edge never lands on its neighbour
+    // which bars get a label: every "every"-th from the newest, starting from whichever of the first few bars gives the most
+    // labels once a label pushed in from the edge is kept off its neighbour (newest first on a tie)
+    const pick = ph => { const on = new Set(); let last = Infinity; for (let i = gs.length - 1 - ph; i >= 0; i -= every) { const x = +axX(padL + slot * i + slot / 2); if (last - x >= axW - 4) { on.add(i); last = x } } return on };
+    const axOn = !axis ? new Set() : Array.from({ length: Math.min(every, gs.length) }, (_, ph) => pick(ph)).reduce((a, b) => b.size > a.size ? b : a);
     const body = gs.map((g, i) => {
       const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 4 : y(g.v), h = padT + ih - yy;
       const zr = Math.min(2, bw / 2), zb = padT + ih, zh = 4;   // a game of 0: a grey stub 4 px tall with rounded ends and a "0" over it, so a row of zeros still reads as games
