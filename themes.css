@@ -1711,3 +1711,12 @@ html:root[data-theme="stadium-gold"] .m.mx{background:linear-gradient(var(--hc),
 html:root[data-theme="stadium-gold"] :is(.hm-tick-h h2,.gc-tag,.md-tag,.gc-bar em,.md-bar em,.md-fm-g small,.md-wdl i,.md-fm i,.md-tb thead th,.md-tb td small,.shell.md-soccer .chips .chip b,.md-fm small,.mc-tbl th,#sheet .md-hero .md-wdl i){font-size:12px}
 html:root[data-theme="stadium-gold"] .md-pv-note{font-size:13px}
 html:root[data-theme="stadium-gold"] .md-tb thead th{font-size:12px!important}   /* matchday.css sets the whole font with !important */
+
+/* the match pages' Floodlight and Market bars (soccer.js .md-bar, game cards .gc-bar): the shared thick bar's look, 12 px
+   rounded track, gold for Floodlight, grey for the market, the value at the end (same values as .kit-bar.is-lg) */
+html:root[data-theme] :is(.gc-bar,.md-bar) i,html:root[data-theme] .md-pv-r .md-bar i{height:12px;border-radius:6px;background:color-mix(in oklab,var(--k-ink) 8%,transparent);box-shadow:none}
+html:root[data-theme] :is(.gc-bar,.md-bar) u{border-radius:6px;background:color-mix(in oklab,var(--k-ink-3) 85%,transparent)}
+html:root[data-theme] :is(.gc-bar,.md-bar).mdl u{background:linear-gradient(90deg,color-mix(in oklab,var(--k-line) 78%,#000),var(--k-line))}
+html:root[data-theme] :is(.gc-bar,.md-bar){min-height:24px;font-size:12px}
+html:root[data-theme] :is(.gc-bar,.md-bar) b{font-size:14px}
+@media (prefers-reduced-motion:no-preference){html:root[data-theme] :is(.gc-bar,.md-bar) u{transition:width .3s var(--ease,ease)}}
