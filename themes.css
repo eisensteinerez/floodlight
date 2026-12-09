@@ -1434,10 +1434,10 @@ a.kit-chip{text-decoration:none}
 :root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) td{font-size:max(13px,1em)}
 :root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) :is(.pf-sort,.pf-career .pf-c0 small){font-size:12px}
 :root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) :is(td,th,.num,output,.kit-fig){font-variant-numeric:tabular-nums lining-nums}
-:root[data-theme="floodlight"] .res{min-width:22px;padding:4px 6px;font:700 12px/1 var(--font-body)}
-:root[data-theme="floodlight"] .res.W{background:var(--text);color:var(--bg)}   /* win and loss are ink, not green and red (those mean hit and miss) */
-:root[data-theme="floodlight"] .res.L{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
-:root[data-theme="floodlight"] .res.D{background:var(--surface-2);color:var(--text-2)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res{min-width:22px;padding:4px 6px;font:700 12px/1 var(--font-body)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res.W{background:var(--text);color:var(--bg)}   /* win and loss are ink, not green and red (those mean hit and miss) */
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res.L{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res.D{background:var(--surface-2);color:var(--text-2)}
 /* a game's header in the side panel or on a phone: the score shrinks to fit between the two teams, and a long team
    name breaks onto two lines instead of running off the screen (a 390 px phone showed "enve / ggets" for the Nuggets;
    the 500 px side panel on a laptop cut both names) */
