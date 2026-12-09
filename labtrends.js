@@ -100,7 +100,8 @@
   }
   function setSport(sp, why) { V.sport = sp; V.explicit = why === 'user'; V.auto = null; store.set('fl.ltSport', sp); if (why === 'user') { store.set('fl.labSport', sp); try { document.dispatchEvent(new CustomEvent('fl:labsport', { detail: { sport: sp, from: 'labtrends' } })) } catch { /* old browser: the pick is still saved */ } } V.t0 = 0 }
   const autoNote = () => V.auto?.note ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p>${esc(V.auto.note)}</p></div>` : V.auto ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p><b>No ${esc(SPN(V.auto.from))} ${V.auto.why === 'empty' ? 'research' : 'lines'} today</b>, so this shows ${esc(SPN(V.auto.to))}, the sport with the most lines tonight. Pick another sport below.</p></div>` : '';
-  const cachedNote = m => { if (!m?.cached) return ''; const st = window.flPool.status?.(V.sport), t = new Date(m.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const cachedNote = m => { if (m?.partial && !m.cached) return `<p class="kit-meta lt-cached" role="status">Read ${m.partial.read} of ${m.partial.of} players so far. The rest are added in about a minute.</p>`;
+    if (!m?.cached) return ''; const st = window.flPool.status?.(V.sport), t = new Date(m.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     return `<p class="kit-meta lt-cached" role="status">${st?.failed ? `Today’s update didn’t load, so this is what was saved at ${esc(t)}. <button type="button" class="lk" data-lt="retry">Try again</button>` : `Showing what was saved at ${esc(t)} while today’s update loads…`}</p>` };
   const say = t => { const s = document.getElementById('ltSay'); if (s) { s.textContent = ''; setTimeout(() => { s.textContent = t }, 30) } };
   // the pool's state for the page: null while it loads (skeleton for 8 s, then a slow state), an error, or the model

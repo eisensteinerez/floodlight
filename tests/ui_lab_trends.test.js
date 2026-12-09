@@ -22,7 +22,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     let asked = 0;
     await ctx.route(/\/api\/lab\/pool\?/, async r => { asked++; if (o.hang) return; if (o.fail) return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"A data source didn\'t answer. Try again in a minute."}' });
       const sp = new URL(r.request().url()).searchParams.get('sport');
-      const P = pool(Date.now(), { shared: !!o.shared }); if (o.empty?.includes(sp)) { P.sport = sp; P.players = [] } if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
+      const P = pool(Date.now(), { shared: !!o.shared }); if (o.empty?.includes(sp)) { P.sport = sp; P.players = [] } if (o.partial) P.partial = o.partial; if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(P) }) });
     await ctx.route(/\/api\/(lab\/board|markets)\?/, r => o.boardsHang ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
     await ctx.addInitScript(s => { localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.labTour', '1'); localStorage.removeItem('fl.ltSport'); if (s) localStorage.setItem('fl.labSport', JSON.stringify(s)) }, o.labSport || '');
@@ -489,6 +489,13 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.ok(says.length && says.every(x => /^(Over|Under) [\d.]+ .+ in \d+ straight, n = \d+ on record/.test(x)), says.join(' | '));
     assert.ok(await s.$$eval('.lt-row', rs => rs.every(r => r.querySelector('[data-la="watch"]') && r.querySelector('[data-la="slip"]'))));
     assert.deepStrictEqual(p.errors.concat(s.errors), []);
+  });
+
+  await t('A read that answered with only some players says so, and nothing claims the update failed', async () => {
+    const p = await page('#/lab/matchups', { partial: { read: 12, of: 16 } });
+    assert.strictEqual(await p.$eval('.lt-cached', x => x.textContent), 'Read 12 of 16 players so far. The rest are added in about a minute.');
+    assert.doesNotMatch(await p.$eval('#labSubB', x => x.textContent), /didn’t load/);
+    assert.deepStrictEqual(p.errors, []);
   });
 
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {

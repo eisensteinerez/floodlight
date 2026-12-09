@@ -36,8 +36,11 @@
     if (have && !o.force && (have.pending || (!have.model?.cached && Date.now() - have.at < KEEP))) return have.pending || Promise.resolve(have.model);
     const disk = !have?.model && !o.force ? fromDisk(sport) : null;
     const pending = flCore.fetchJSON(`/api/lab/pool?sport=${encodeURIComponent(sport)}`, { timeout: 45000, message: (s, d) => d?.error || (s === 403 ? 'Your account doesn’t include the Lab.' : 'The research pool did not load.') })
-      .then(d => { const model = T().parse(d); P.set(sport, { at: Date.now(), model }); toDisk(sport, d); document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport } })); return model })
-      .catch(e => { const cur = P.get(sport); if (cur?.pending === pending) { if (cur.model) P.set(sport, { at: cur.at, model: cur.model, failed: e.message }); else P.delete(sport) } throw e });
+      .then(d => { const model = T().parse(d); P.set(sport, { at: Date.now(), model }); toDisk(sport, d); document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport } }));
+        // the server answered within its time budget with only some players: ask once more when the rest should be in
+        if (d.partial && !o.again) setTimeout(() => load(sport, { force: true, again: true }).catch(() => {}), 40000);
+        return model })
+      .catch(e => { console.warn('[lab pool]', sport, e.message); const cur = P.get(sport); if (cur?.pending === pending) { if (cur.model) P.set(sport, { at: cur.at, model: cur.model, failed: e.message }); else P.delete(sport) } throw e });
     P.set(sport, { at: Date.now(), model: have?.model || disk || null, pending });
     if (disk) setTimeout(() => document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport, cached: true } })), 0);
     return pending;
