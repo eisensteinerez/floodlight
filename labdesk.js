@@ -836,8 +836,12 @@
       <section class="card ld-gl-more"><h2>Getting around</h2><p class="lb">Press <kbd>?</kbd> on any Lab page for keyboard shortcuts, or take the short tour again.</p>
         <span class="ld-ctl-x"><button type="button" class="bt ghost sm" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="bt ghost sm" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></span></section></div>`;
     filterGloss(); loadExample(); drawExample();
-    const on = t && el.querySelector('#ldterm-' + CSS.escape(t));
-    if (on) setTimeout(() => { on.scrollIntoView({ block: 'center' }); on.focus({ preventScroll: true }) }, 0); else el.querySelector('.ld-t,.lab-ph h1')?.focus({ preventScroll: true });
+    // ?t=hr opens on "How to read a chart" (the Prop Board's chart key links here), the same way its index link does
+    const hr = t === 'hr' && el.querySelector('#ldHrH'), on = !hr && t && el.querySelector('#ldterm-' + CSS.escape(t));
+    // the site's route focus moves focus to the page title 300 ms after a hash change; take it back once if it did
+    const keep = x => { x.focus({ preventScroll: true }); setTimeout(() => { if (x.isConnected && document.activeElement?.id === 'ldH') x.focus({ preventScroll: true }) }, 360) };
+    if (hr) setTimeout(() => { el.querySelector('#ldHr')?.scrollIntoView({ block: 'start' }); hr.setAttribute('tabindex', '-1'); keep(hr) }, 0);
+    else if (on) setTimeout(() => { on.scrollIntoView({ block: 'center' }); keep(on) }, 0); else el.querySelector('.ld-t,.lab-ph h1')?.focus({ preventScroll: true });
   }
   function filterGloss() {
     const el = Gv.el; if (!el?.isConnected) return; const v = norm(Gv.q); let n = 0;

@@ -104,6 +104,8 @@ async function open(B, w, hash, o = {}) {
     assert.match(await p.textContent('.ld-hr-who'), /tonight/);
     assert.deepStrictEqual(await p.$$eval('.ld-hr-d dt', d => d.map(x => x.textContent)), ['Hit rate', 'Edge', 'Sample size (n)', 'DvP', 'Streak']);
     await p.click('.ld-hr-d [data-ldglt="dvp"]'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'ldterm-dvp');
+    await p.evaluate(() => { location.hash = '#/lab/overview' }); await p.evaluate(() => { location.hash = '#/lab/glossary?t=hr' }); await p.waitForTimeout(900);
+    assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'ldHrH', '?t=hr opens on How to read a chart');
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-v', { timeout: 8000 });
     assert.match(await p.textContent('.ld-v small'), /overs · L10 70%\+/);
     await p.waitForFunction(() => /match/.test(document.querySelector('.ld-v-n')?.textContent || ''), null, { timeout: 8000 });
