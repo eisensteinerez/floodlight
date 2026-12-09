@@ -5113,6 +5113,8 @@ html:root[data-theme] .pb-t th > span{text-transform:inherit!important;letter-sp
 .pb-hr.is-even{background:var(--k-sunken)}
 .pb-hr.is-none b{color:var(--k-ink-3);font-weight:var(--k-w-reg,500)}
 .pb-c-sp .fl-spark{margin-left:auto}
+/* the detail pane's chart: its key sits above the bars, so it stays in view when the pane is taller than the screen */
+.pb-ic .kit-bars.is-full{display:flex;flex-direction:column}.pb-ic .kit-gl-key{order:-1;gap:4px 12px}.pb-ic .kit-gl-tbl{order:9}
 .pb-stk b{font-weight:var(--k-w-fig,750)}.pb-stk.is-long b{color:var(--k-hit-ink)}.pb-stk .dim{color:var(--k-ink-3);font-weight:var(--k-w-reg,500)}
 .pb-rk b{font-weight:var(--k-w-strong,650)}.pb-rk.z-soft b{color:var(--k-hit-ink)}.pb-rk.z-tough b{color:var(--k-miss-ink)}
 .pb-ln{justify-items:start}.pb-ln b{font-weight:var(--k-w-strong,650)}

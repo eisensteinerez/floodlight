@@ -65,17 +65,32 @@
 
   /* an open match has its own address, to share or bookmark: #/match/<id> for soccer (ESPN's event id) and
      #/match/<sport>/<id> for a game in the match centre. Closing it puts back the address it was opened from. */
-  let beforeMatch = null;
+  let beforeMatch = null, matchPushed = false, matchLeaving = false;
+  const isMatchAddr = h => /^#\/match\//.test(h || '');
+  /* Opening a match from a list is a step forward in history (Dec 9: it used to replace the list's entry, so the
+     browser's Back left the list altogether). Back closes the match; closing it with its own button steps back the
+     same way. Going from one match to another, or arriving on a shared link, keeps the one entry. */
   function matchShown(sport, id) {
     if (!id || OWNED_ELSEWHERE.has((parse() || {}).name)) return;   // a search result (#/go/…) keeps its own address
-    if (!/^#\/match\//.test(location.hash)) beforeMatch = location.hash;
-    replace(sport === 'soccer' ? `#/match/${encodeURIComponent(id)}` : `#/match/${sport}/${encodeURIComponent(id)}`);
+    const h = sport === 'soccer' ? `#/match/${encodeURIComponent(id)}` : `#/match/${sport}/${encodeURIComponent(id)}`;
+    if (location.hash === h) return;
+    if (isMatchAddr(location.hash)) return replace(h);
+    beforeMatch = location.hash;
+    try { history.pushState({ flMatch: 1 }, '', location.pathname + location.search + h); matchPushed = true } catch(e) { replace(h) }   // the address can't change here (a sandboxed frame): the page still works
   }
   function matchClosed() {
-    if (!/^#\/match\//.test(location.hash)) return;
-    const back = beforeMatch != null ? beforeMatch : sportAddress(); beforeMatch = null;
+    if (!isMatchAddr(location.hash)) return;
+    if (matchPushed && history.state?.flMatch) { matchPushed = false; beforeMatch = null; matchLeaving = true; history.back(); return }
+    const back = beforeMatch != null ? beforeMatch : sportAddress(); beforeMatch = null; matchPushed = false;
     try { history.replaceState(history.state, '', location.pathname + location.search + (back || '')) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ }
   }
+  addEventListener('popstate', () => {
+    if (matchLeaving) { matchLeaving = false; return }                       // our own step back: the match is already closed
+    if (isMatchAddr(location.hash)) { if (history.state?.flMatch) matchPushed = true; return }   // Forward, back onto a match
+    if (!matchPushed) return;
+    matchPushed = false; beforeMatch = null;
+    try { if (isGame(S.stack?.[0]?.type) && typeof closeSheet === 'function') closeSheet(true); window.flMC?.close?.() } catch (e) { flLog('routes', e) }   // Back from a match: close it (the sport's page, or the match centre)
+  });
   /* every game, not only soccer's, opens as a full page with its own address. Each sport's game view (its own file)
      is the page; a game the sport page doesn't list (an old link, a game from another day) falls back to the match
      centre, which reads Home's list of today's games. */

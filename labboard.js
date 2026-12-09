@@ -321,7 +321,7 @@
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
     return `<tr id="pbr-${i}" class="pb-r${on ? ' is-sel' : ''}${r.past ? ' is-past' : ''}" aria-rowindex="${i + 2}" aria-selected="${on}" data-pbi="${i}">
-      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm') || ''}<span class="pb-nm" data-full="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
+      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm', r) || ''}<span class="pb-nm" data-full="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
       <td class="pb-c-pr"><span class="pb-pr"><b>${esc(side(r))} ${r.yes ? '' : fmt(r.line)}</b><small>${esc(r.label)}${mv ? ` <span class="pb-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : ''}</small></span></td>
       <td class="n">${hr(r.w.l5, 'Last 5', r)}</td><td class="n">${hr(r.w.l10, 'Last 10', r)}</td><td class="n">${hr(r.w.l20, 'Last 20', r)}</td><td class="n">${hr(r.w.season, 'This season', r)}</td>
       <td class="n">${hr(r.w.h2h, `Against ${r.opp || 'this opponent'}`, r)}</td>
@@ -351,7 +351,7 @@
     // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
     const games = r.p.games || [];
     const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300 }) : spark(r, { w: 300, h: 72 });
-    box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md') || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
+    box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
         ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
       <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', 'H2H', `Against ${r.opp || 'this opponent'}`]].map(([k, s, l]) => `<span class="pb-is"><small>${s}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>

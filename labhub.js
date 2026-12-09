@@ -13,7 +13,7 @@
   const ORDER = ['nba', 'nfl', 'nhl', 'mlb', 'wnba', 'soccer', 'cfb'];
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   // the kit's face (docs/components.md) when it is there; the same circle and monogram otherwise
-  const face = (src, name, cls) => window.flKit?.face ? window.flKit.face({ src, name, size: cls === 'av-sm' ? 36 : 48 }) : `<span class="avx ${cls || ''}">${src ? `<img src="${esc(src)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
+  const face = (src, name, cls, r) => window.flKit?.face ? window.flKit.face({ src, name, size: cls === 'av-sm' ? 36 : 48, color: r ? window.flHub?.teamColor?.(r.sport, r.team) : '' }) : `<span class="avx ${cls || ''}">${src ? `<img src="${esc(src)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
   const when = t => { if (!t) return ''; const d = new Date(t), day = Math.floor((d - new Date().setHours(0, 0, 0, 0)) / 864e5);
     const hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return day <= 0 ? hm : day === 1 ? `Tomorrow ${hm}` : d.toLocaleDateString([], { weekday: 'short' }) + ' ' + hm };
   const sideWord = r => r.yes ? (r.side === 'under' ? 'No' : 'Yes') : r.side === 'under' ? 'Under' : 'Over';
@@ -129,7 +129,7 @@
       action: o.denied ? null : { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''); return true }
     box.innerHTML = head + `<ul class="lh-hot">${hot.map(r => { const w = r.w.l10, lean = r.lean;
       return `<li><button type="button" class="lh-card" data-labopen="${esc(JSON.stringify({ sport: r.sport, player: r.name, stat: r.k, line: r.line, side: r.side }))}" aria-label="${esc(`${r.name}, ${propText(r)}: ${w.hit} of last ${w.dec}. Open the player page`)}">
-        <span class="lh-who">${face(r.photo, r.name, 'av-md')}<span class="lh-nm"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(when(r.start))}` : ''}</small></span></span>
+        <span class="lh-who">${face(r.photo, r.name, 'av-md', r)}<span class="lh-nm"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(when(r.start))}` : ''}</small></span></span>
         <span class="lh-prop">${esc(propText(r))}</span>
         <span class="lh-fig"><b class="lh-pct">${B.pc(w.rate)}</b><small>${w.hit} of last ${w.dec}</small></span>
         <span class="lh-spark">${window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: 240, h: 56 }) : B.spark(r.last10, r.line, r.side, { w: 240, h: 56 })}</span>

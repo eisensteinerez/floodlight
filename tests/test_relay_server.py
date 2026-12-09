@@ -79,3 +79,74 @@ def teardown_function(_):
     import time
     relay.setup(now=time.time)
     relay.D["spawn"] = None
+
+
+def _reset_fm():
+    for s in (server.FM_LEAGUES_SHELF, server.FM_LINEUP_SHELF):
+        s.copies.clear()
+        s.errors.clear()
+        s.rest_until, s.refused = 0, None
+
+
+def test_a_week_old_table_is_still_shown_when_fotmob_refuses(monkeypatch):
+    clock = {"t": 1_800_000_000.0}
+    relay.setup(now=lambda: clock["t"], spawn=lambda f: f())
+    state = {"up": True}
+
+    def fake(url, ttl, as_json=False):
+        if not state["up"]:
+            raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, io.BytesIO(b""))
+        return json.loads(json.dumps(LEAGUE))
+    monkeypatch.setattr(server, "_fetch", fake)
+    _reset_fm()
+    a = server.fm_league(127)
+    state["up"] = False
+    clock["t"] += 6 * 86400          # six days on: older than the old 12 hours, inside the week
+    b = server.fm_league(127)
+    assert b["table"] == a["table"] and b["stale"] == 1_800_000_000
+    _reset_fm()
+
+
+def test_a_refused_lineup_rests_fotmob_and_sends_no_more_requests(monkeypatch):
+    clock = {"t": 1_800_000_000.0}
+    relay.setup(now=lambda: clock["t"], spawn=lambda f: f())
+    calls = []
+
+    def refuse(url, ttl, as_json=False):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, io.BytesIO(b""))
+    monkeypatch.setattr(server, "_fetch", refuse)
+    _reset_fm()
+    for fn in (lambda: server.fm_lineup("20261209", "Arsenal", "Chelsea"), lambda: server.fm_lineup("20261209", "Leeds", "Fulham"),
+               lambda: server.fm_league(127)):
+        try:
+            fn()
+            raise AssertionError("expected a refusal")
+        except relay.Refused as e:
+            assert 0 < e.wait <= relay.REFUSED_REST
+    assert len(calls) == 1           # the first 401 only: the second lineup and the league table did not ask
+    _reset_fm()
+
+
+def test_the_last_good_lineup_is_served_and_marked_while_fotmob_refuses(monkeypatch):
+    clock = {"t": 1_800_000_000.0}
+    relay.setup(now=lambda: clock["t"], spawn=lambda f: f())
+    state = {"up": True}
+    good = {"type": "predicted", "home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}}
+
+    def lineup(key):
+        if not state["up"]:
+            raise urllib.error.HTTPError("x", 401, "Unauthorized", {}, io.BytesIO(b""))
+        return dict(good)
+    monkeypatch.setattr(server, "_fm_lineup", lineup)
+    _reset_fm()
+    assert "stale" not in server.fm_lineup("20261209", "Arsenal", "Chelsea")
+    state["up"] = False
+    clock["t"] += 3600
+    try:
+        server.fm_lineup("20261209", "Leeds", "Fulham")      # no copy of this one: refused, and FotMob rests
+    except relay.Refused:
+        pass
+    b = server.fm_lineup("20261209", "Arsenal", "Chelsea")
+    assert b["home"]["name"] == "Arsenal" and b["stale"] == 1_800_000_000
+    _reset_fm()

@@ -40,6 +40,7 @@ monogram shows, never a broken image.
 | `name` | string | | Used for the monogram (`Sample Guard` → `SG`, one word → first two letters). |
 | `kind` | `'player'` \| `'team'` | `'player'` | Team logos sit on a lighter disc with a little padding. |
 | `size` | px | `40` | Minimum 16. |
+| `color` | `#rrggbb` | none | The team's colour. With no picture, the initials sit on it, in dark ink when the colour is light. Purple or violet colours are ignored (no purple in Floodlight). `flHub.teamColor(sport, abbr)` reads it from today's scoreboards. |
 | `label` | string | none | Give one when the face stands alone; leave it out when the name is printed next to it (it is then `aria-hidden`). |
 
 ```js

@@ -60,7 +60,7 @@ const scrollBody = (p, y) => p.evaluate(y => { const b = document.querySelector(
       assert.ok(/^#\/lab\/explorer\?sport=soccer/.test(r.lab), r.lab);
       const text = await p.evaluate(() => document.querySelector('#sheet .mc').innerText);
       for (const h of ['Key moments', 'Our prediction', 'Form', 'Head to head', 'Table']) assert.ok(text.includes(h), 'no ' + h + ' card');
-      assert.ok(/Model/.test(text) && /Market/.test(text), 'no Model v Market');
+      assert.ok(/Floodlight/.test(text) && /Market/.test(text), 'no Floodlight v Market');
       await shot(p, `soccer-match-${w}`);
       // every tab can be reached: the last one scrolls into view and the row still sits inside the sheet
       await p.evaluate(() => [...document.querySelectorAll('#sheet .tabs .tab')].pop().scrollIntoView({ inline: 'end', block: 'nearest' })); await p.waitForTimeout(300);
