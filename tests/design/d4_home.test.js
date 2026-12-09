@@ -193,12 +193,14 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
   await t('a return visit draws the top plays from the kept reading at once, says when it was read, and refreshes behind it', async () => {
     const p = await home(B, 1440);
     assert.equal(await p.locator('.hm-bp').count(), 3);
+    // kept with flKit.cacheFirst, per reader and plan: a signed-out visitor's copy is never read for an account
+    assert.deepStrictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('fl.cf.home.plays.'))), ['fl.cf.home.plays.anon.free.']);
     let held; const hold = new Promise(r => { held = r });
     await p.route(/\/api\/lab\/board\?sport=/, async r => { await hold; r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(new URL(r.request().url()).searchParams.get('sport') === 'nba' ? ROWS.slice(0, 4) : [])) }) });
     await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.flHub?.show); await p.evaluate(() => { window.flPages?.hide?.(); window.flHub.show() });
     await p.waitForSelector('.hm-bp', { timeout: 3000 });
     const r = await p.evaluate(() => ({ skl: document.querySelectorAll('.hm-bp-skl').length, n: document.querySelectorAll('.hm-play').length, stamp: document.querySelector('.hm-pl .hm-stamp')?.textContent || '' }));
-    assert.equal(r.skl, 0); assert.equal(r.n, 5); assert.match(r.stamp, /Last updated .*Checking for newer lines/); assert.doesNotMatch(r.stamp, /slow/);
+    assert.equal(r.skl, 0); assert.equal(r.n, 5); assert.match(r.stamp, /Updated (just now|\d+ (min|h) ago)\. Checking for newer lines/); assert.doesNotMatch(r.stamp, /slow/);
     held(); await p.waitForFunction(() => document.querySelectorAll('.hm-play').length === 4, null, { timeout: 8000 });
     assert.equal(await p.locator('.hm-pl .hm-stamp').count(), 0, 'the note goes once the fresh reading is in');
     await p.context().close();
