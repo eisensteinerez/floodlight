@@ -142,7 +142,7 @@ figures in place. Then nothing later is larger and the largest paint is the firs
   too wide.
 - **Targets**: Remove on Compare and the "what this means" marks are 44 px without relying on a touch query.
 - **Audit**: 48 screens × 390, 375, 360 with fixture data, all clean; baselines rewritten.
-- **Checked ahead against Lab Core PR 223** (not merged when this shipped): the Filters popover fits at 360 px with
-  44 px targets; the detail opens as this bottom sheet on phones (the 500 px drawer is desktop only); Trends' "Show NBA"
-  button was squeezed to 30 px there and is fixed here. Design PR 218 (five Home cards) conflicted with main and could
-  not be previewed; the audit is to be re-run once both are on main.
+- **Re-run after Design PR 218 and Lab Core PR 223 merged (v1.126)**: 48 screens × 390, 375, 360, all clean. The
+  Filters popover fits at 360 px with 44 px targets; the detail opens as this bottom sheet on phones (the 500 px drawer
+  is desktop only); the five Home cards fit. One regression fixed here: Trends' "Show NBA" button was squeezed to
+  30 px. The audit's page-end check no longer counts buttons inside a closed fold (a false alarm on History at 375).
