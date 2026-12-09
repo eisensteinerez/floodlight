@@ -196,3 +196,13 @@
   .hm-lab-hot .rw-t :is(b,small){white-space:normal;overflow:visible;text-overflow:clip}
   .lh-tt span{white-space:normal;overflow:visible;text-overflow:clip}
 }
+/* The Lab's page title is one long word ("OVERVIEW"): on a phone narrower than 380 px it scales with the screen
+   instead of pushing the page 2 px wider. */
+@media (max-width:380px){
+  .lab-ph-t{grid-template-columns:minmax(0,1fr)}
+  html:root[data-theme] .lab-ph .pg-title{font-size:min(var(--title-dense),14.4vw)}
+}
+/* Player page: the sport chip in the header is a 44 px target on touch screens. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .pf-cr{min-height:44px;min-width:44px;justify-content:center}
+}
