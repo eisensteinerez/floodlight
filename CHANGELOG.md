@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.110 · 9 December 2026
+
+The Prop Board now ranks lines by Edge: our last-10 hit rate, adjusted so a short hot streak isn't taken at face value, against the market's chance, shown in green or red with the games behind it. Hit rate is still one tap away. Each line's detail says why it ranks where it does, the board has a key for its bar charts with a link to How to read a chart, and the Lab overview's Trend of the day shows its last cards at once while it refreshes.
+
+Pull requests: [#211](https://github.com/eisensteinerez/floodlight/pull/211)
+
+Before: [lab-core-6-lab-home-1440-before.png](docs/releases/v1.110/lab-core-6-lab-home-1440-before.png), [lab-core-6-lab-home-390-before.png](docs/releases/v1.110/lab-core-6-lab-home-390-before.png), [lab-core-6-prop-board-1440-before.png](docs/releases/v1.110/lab-core-6-prop-board-1440-before.png), [lab-core-6-prop-board-390-before.png](docs/releases/v1.110/lab-core-6-prop-board-390-before.png), [lab-core-6-prop-board-rows-1440-before.png](docs/releases/v1.110/lab-core-6-prop-board-rows-1440-before.png), [lab-core-6-prop-board-rows-390-before.png](docs/releases/v1.110/lab-core-6-prop-board-rows-390-before.png)
+
+After: [lab-core-6-lab-home-1440-after.png](docs/releases/v1.110/lab-core-6-lab-home-1440-after.png), [lab-core-6-lab-home-390-after.png](docs/releases/v1.110/lab-core-6-lab-home-390-after.png), [lab-core-6-prop-board-1440-after.png](docs/releases/v1.110/lab-core-6-prop-board-1440-after.png), [lab-core-6-prop-board-390-after.png](docs/releases/v1.110/lab-core-6-prop-board-390-after.png), [lab-core-6-prop-board-rows-1440-after.png](docs/releases/v1.110/lab-core-6-prop-board-rows-1440-after.png), [lab-core-6-prop-board-rows-390-after.png](docs/releases/v1.110/lab-core-6-prop-board-rows-390-after.png)
+
 ## v1.109 · 9 December 2026
 
 A link to the Glossary that asks for "How to read a chart" (such as the Prop Board's chart key) now opens on that section.

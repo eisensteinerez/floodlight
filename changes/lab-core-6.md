@@ -1,2 +1,0 @@
-PR: 211
-The Prop Board now ranks lines by Edge: our last-10 hit rate, adjusted so a short hot streak isn't taken at face value, against the market's chance, shown in green or red with the games behind it. Hit rate is still one tap away. Each line's detail says why it ranks where it does, the board has a key for its bar charts with a link to How to read a chart, and the Lab overview's Trend of the day shows its last cards at once while it refreshes.
