@@ -56,6 +56,8 @@ def removal_message(status, reason=""):
 
 MAX_AGE = 90 * 60          # a line its provider has not re-read for this long is no longer verified
 FRESH = 30 * 60            # within this it is "current"; between FRESH and MAX_AGE the page says "last verified"
+STALE_KEEP = 6 * 3600      # a provider that stops answering: its last good lines stay up, marked stale with their read time, this long
+SCHED_KEEP = 12 * 3600     # a league schedule that fails to load: its last good copy is used this long (started games still close)
 NO_START_HORIZON = 36 * 3600   # a line with no start time of its own binds only to a game this close
 TIME_SLACK = 12 * 3600     # provider start and schedule start may differ by this much (time zones, flex scheduling)
 KEEP = 3 * 86400           # records are kept this long after their game
@@ -123,6 +125,14 @@ def _team(c):
     names = {_n(x) for x in (t.get("abbreviation"), t.get("displayName"), t.get("shortDisplayName"), t.get("name"), t.get("location"), t.get("nickname")) if x}
     return {"id": str(t.get("id") or ""), "abbr": t.get("abbreviation") or "", "name": t.get("shortDisplayName") or t.get("name") or t.get("displayName") or "",
             "names": names, "home": (c or {}).get("homeAway") == "home"}
+
+
+def _ev_out(e):   # a schedule event as JSON (team names are a set in memory)
+    return dict(e, teams=[dict(t, names=sorted(t.get("names") or ())) for t in e.get("teams") or []])
+
+
+def _ev_in(e):
+    return dict(e, teams=[dict(t, names=set(t.get("names") or ())) for t in e.get("teams") or []])
 
 
 def ev_status(e):
@@ -241,10 +251,10 @@ def evaluate(row, ctx):
                 per[id(o)] = v
             elif str(o.get("status") or "").lower() not in ("", "pre_game", "active", "open"):
                 per[id(o)] = _verdict("suspended", f"{BOOK_NAME.get(b, b)} has suspended this line")
-            elif not pv.get("ok", True) and (not at or now - at > FRESH):
-                # the provider's latest read failed: an older reading is never passed off as current
+            elif not pv.get("ok", True) and (not at or now - at > STALE_KEEP):
+                # the provider's latest read failed and its last good read is too old to show
                 per[id(o)] = _verdict("provider_unavailable", f"{BOOK_NAME.get(b, b)} did not answer" + (f"; last verified {_clock(at)}" if at else ""))
-            elif not at or now - at > MAX_AGE:
+            elif pv.get("ok", True) and (not at or now - at > MAX_AGE):
                 per[id(o)] = _verdict("awaiting_verification", f"{BOOK_NAME.get(b, b)} has not re-checked this line since {_clock(at)}" if at else "Not verified by the provider yet")
             else:
                 pid = o.get("mid") or ""
@@ -257,12 +267,14 @@ def evaluate(row, ctx):
                 elif seen and last and seen.get("first") and seen["first"] < last and (not ev or ev["start"] > last):
                     per[id(o)] = _verdict("expired", "Posted before the team's last game, so it belonged to that game")
                 else:
-                    per[id(o)] = dict(v, verifiedAt=at)
+                    # a provider that failed keeps its last good line up, but marked stale with the time it was read:
+                    # an older reading is never passed off as current (Dec 8 decision, Prop Explorer never empty)
+                    per[id(o)] = dict(v, verifiedAt=at, stale=not pv.get("ok", True) and bool(at) and now - at > FRESH)
         # the row is open when its main line is open at some provider
         main = [per[id(o)] for o in offers if o.get("line") == row.get("line")] or list(per.values())
         good = [x for x in main if x["status"] == "open"]
         if good:
-            rv = dict(v, verifiedAt=max(x.get("verifiedAt") or 0 for x in good))
+            rv = dict(v, verifiedAt=max(x.get("verifiedAt") or 0 for x in good), stale=all(x.get("stale") for x in good))
         else:
             order = ["player_out", "started", "expired", "postponed", "voided", "closed", "suspended", "provider_unavailable", "missing_matchup", "awaiting_verification"]
             rv = sorted(main or [v], key=lambda x: order.index(x["status"]) if x["status"] in order else 99)[0] if main else v
@@ -342,6 +354,9 @@ def _load():
         S["markets"] = saved.get("markets") or {}
         S["seen"] = saved.get("seen") or {}
         S["posts"] = saved.get("posts") or {}
+        # the last good league schedules, so a restart (every deploy) during an ESPN outage still has the matchups
+        S["schedules"] = {k: {"ok": True, "at": v.get("at"), "goodAt": v.get("at"), "error": "", "events": [_ev_in(e) for e in v["events"]]}
+                          for k, v in (saved.get("schedules") or {}).items() if v.get("events")}
         S["loaded"] = True
 
 
@@ -358,7 +373,8 @@ def save(force=False):
         pcut = day_key(now - POSTS_DAYS * 86400)
         for k in [k for k in S["posts"] if k.rsplit("|", 1)[-1] < pcut]:
             S["posts"].pop(k, None)
-        data = {"markets": S["markets"], "seen": S["seen"], "posts": S["posts"]}
+        good = {k: {"at": v.get("goodAt") or v.get("at"), "events": [_ev_out(e) for e in v["events"]]} for k, v in S["schedules"].items() if v.get("events") and now - (v.get("goodAt") or v.get("at") or 0) < SCHED_KEEP}
+        data = {"markets": S["markets"], "seen": S["seen"], "posts": S["posts"], "schedules": good}
         S["saved"] = now
     try:
         storage.save(D["file"], data)
@@ -377,10 +393,14 @@ def _schedule(sport):
         return None
     try:
         evs = D["schedule"](sport)
-        v = {"ok": True, "at": D["now"](), "events": evs, "error": ""}
+        v = {"ok": True, "at": D["now"](), "goodAt": D["now"](), "events": evs, "error": ""}
     except Exception as e:
         old = S["schedules"].get(sport) or {}
-        v = {"ok": bool(old.get("ok")) and D["now"]() - (old.get("at") or 0) < 3600, "at": old.get("at"), "events": old.get("events") or [], "error": f"{type(e).__name__}: {e}"[:160]}
+        good = old.get("goodAt") or old.get("at") or 0
+        # the last good copy (kept on disk, so it outlives a restart) for SCHED_KEEP: a game that has since started
+        # still closes on its start time, so an old copy can only keep a line up that is still before its game
+        v = {"ok": bool(old.get("events")) and D["now"]() - good < SCHED_KEEP, "at": good or None, "goodAt": good or None, "events": old.get("events") or [],
+             "error": f"{type(e).__name__}: {e}"[:160]}
     S["schedules"][sport] = v
     return v
 
@@ -413,7 +433,10 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
             key = f"{sport}:{b}"
             old = S["providers"].get(key) or {}
             ok = b not in errors
-            at = fetched if ok and fetched else old.get("at")
+            # a failed provider's last good read: on record, or the read time its kept lines carry (dfs.py), so a
+            # restart during an outage still says when that read was
+            kept = max((ts(o.get("at")) or 0 for r in rows for o in r.get("offers") or [] if o.get("book") == b), default=0)
+            at = fetched if ok and fetched else max(old.get("at") or 0, kept) or None
             provs[b] = S["providers"][key] = {"ok": ok, "at": at, "error": errors.get(b, ""), "checked": now}
         ctx = {"now": now, "sport": sport, "schedule": sched, "injuries": inj, "providers": provs, "seen": S["seen"]}
         out, removed, live_ids = [], [], set()
@@ -428,7 +451,7 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
                 live_ids.add(mid)
                 rec = _keep(mid, sport, r, o, v, ev, me, op, now, tz)
                 if v["status"] == "open":
-                    offers.append(dict(o, marketId=mid, verifiedAt=rec["verifiedAt"]))
+                    offers.append(dict(o, marketId=mid, verifiedAt=rec["verifiedAt"], stale=bool(v.get("stale"))))
             main = next((x for x in offers if x.get("line") == r.get("line") and x.get("book") == "prizepicks"), None) or next((x for x in offers if x.get("line") == r.get("line")), None)
             if rv["status"] == "open" and main:
                 rec = S["markets"][main["marketId"]]
@@ -536,7 +559,8 @@ def _keep(mid, sport, r, o, v, ev, me, op, now, tz):
         m["verifiedAt"] = int(v.get("verifiedAt") or now)
         m["status"], m["removalReason"], m["removedAt"], m["removalMessage"] = "open", "", None, ""
         # open until whichever comes first: the start, or the moment the provider's read is too old to call verified
-        m["expiresAt"] = int(min(x for x in (m.get("start"), m["verifiedAt"] + MAX_AGE) if x))
+        m["stale"] = bool(v.get("stale"))
+        m["expiresAt"] = int(min(x for x in (m.get("start"), m["verifiedAt"] + (STALE_KEEP if m["stale"] else MAX_AGE)) if x))
         m["closingLine"], m["closingPrice"] = m["line"], m.get("price")   # the last line seen open before the start
     else:
         _close(m, v["status"], v["reason"], now)
@@ -561,7 +585,7 @@ def _row_fields(rec, rv, me, op, ev, now, r):
             "matchup": "provider" if rv.get("provider_only") else "schedule", "hot": is_hot(r),
             "teamName": rec.get("teamName") or r.get("teamName") or "", "eventStatus": rec.get("eventStatus") or "scheduled", "availability": rec.get("availability") or "",
             "expiresAt": rec.get("expiresAt"), "startLabel": rec.get("startLabel") or "", "impliedProb": rec.get("impliedProb"), "closingPrice": rec.get("closingPrice"),
-            "provider": rec.get("provider") or ""}
+            "provider": rec.get("provider") or "", "stale": bool(rv.get("stale"))}
 
 
 def check_lines(sport, player, team, fid, lines, fetched=None, errors=None):
@@ -572,7 +596,7 @@ def check_lines(sport, player, team, fid, lines, fetched=None, errors=None):
         r = rows.setdefault(x.get("k"), {"player": player, "team": x.get("team") or team, "fid": fid, "k": x.get("k"), "label": x.get("k"), "line": x.get("line"),
                                          "side": "over", "opp": x.get("opp") or "", "offers": []})
         r["offers"].append({"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind"), "pOver": x.get("pOver"), "mid": x.get("mid") or "",
-                            "status": x.get("status") or "", "start": x.get("start") or None, "opp": x.get("opp") or ""})
+                            "status": x.get("status") or "", "start": x.get("start") or None, "opp": x.get("opp") or "", "at": x.get("at")})
     for r in rows.values():   # the main line: PrizePicks' standard one, else the most common
         std = next((o for o in r["offers"] if o["book"] == "prizepicks" and o.get("kind") in (None, "standard")), None)
         if std:
@@ -583,7 +607,7 @@ def check_lines(sport, player, team, fid, lines, fetched=None, errors=None):
         for o in r["offers"]:
             out.append({"k": r["k"], "line": o["line"], "book": o.get("book"), "kind": o.get("kind") or "standard", "pOver": o.get("pOver"), "opp": r.get("opp") or "",
                         "oppName": r.get("oppName") or "", "start": r.get("start") or "", "team": r.get("team") or "", "marketId": o.get("marketId"),
-                        "verifiedAt": o.get("verifiedAt"), "eventId": r.get("eventId") or "", "status": "open"})
+                        "verifiedAt": o.get("verifiedAt"), "eventId": r.get("eventId") or "", "status": "open", "stale": bool(o.get("stale"))})
     return out, v["removed"]
 
 
@@ -696,12 +720,28 @@ def summary(now=None):
 
 # ---------- the live feeds (wired by server.py) ----------
 def espn_schedule(get_json, espn_base, paths):
-    """A schedule reader for setup(): ESPN scoreboards from three days back to eight days ahead, in one request."""
+    """A schedule reader for setup(): ESPN scoreboards from three days back to eight days ahead, in one request. If
+    ESPN refuses the range (it has answered a range with 400), the same days are read one by one; a day that fails
+    is left out, and only when every day fails does the read fail (and the last good copy is used)."""
     def read(sport):
         now = D["now"]()
-        a, b = day_key(now - 3 * 86400).replace("-", ""), day_key(now + 8 * 86400).replace("-", "")
-        d = get_json(f"{espn_base}/{paths[sport]}/scoreboard?dates={a}-{b}&limit=500", 300)
-        return events_from(d, sport)
+        days = [day_key(now + d * 86400).replace("-", "") for d in range(-3, 9)]
+        try:
+            d = get_json(f"{espn_base}/{paths[sport]}/scoreboard?dates={days[0]}-{days[-1]}&limit=500", 300)
+            return events_from(d, sport)
+        except Exception as e:
+            first = e
+        evs, ok = {}, 0
+        for day in days:
+            try:
+                for ev in events_from(get_json(f"{espn_base}/{paths[sport]}/scoreboard?dates={day}", 300), sport):
+                    evs[ev["id"]] = ev
+                ok += 1
+            except Exception:
+                continue
+        if not ok:
+            raise first
+        return list(evs.values())
     return read
 
 

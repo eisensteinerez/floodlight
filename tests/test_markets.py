@@ -337,21 +337,88 @@ def test_duplicate_provider_markets_are_normalized():
     assert next(c for c in M.monitor(now=NOW)["checks"] if c["key"] == "duplicates")["n"] == 0
 
 
-def test_a_provider_failure_never_reuses_an_old_read_as_current():
+def test_a_provider_failure_keeps_its_last_good_line_marked_stale_never_current():
     fresh()
-    # PrizePicks answered 40 minutes ago and fails now: its line is not passed off as current, even inside 90 minutes
+    # PrizePicks answered 40 minutes ago and fails now (Dec 8 decision): the line stays up so the board is never empty,
+    # but with that read's time and stale=True, never "verified just now"
     run([row(books=(("prizepicks", "pp1"),))], now=NOW - 40 * 60, fetched=NOW - 40 * 60)
     v = run([row(books=(("prizepicks", "pp1"),))], fetched=NOW, errors={"prizepicks": "timed out"})
+    r = v["rows"][0]
+    assert r["verifiedAt"] == NOW - 40 * 60 and r["stale"] is True and r["offers"][0]["stale"] is True and v["providers"]["prizepicks"]["ok"] is False
+    assert M.get(r["mid"])["expiresAt"] <= NOW + 3 * H   # never past the start
+    # the kept line carries its own read time ("at", from dfs.py's last good copy), which wins over the provider record
+    fresh()
+    v = run([row(books=(("prizepicks", "pp1"),))], fetched=NOW, errors={"prizepicks": "timed out"})
     assert not v["rows"]
-    assert v["removed"][0]["status"] == "provider_unavailable" and v["removed"][0]["message"] == "Data source temporarily unavailable"
-    # within 30 minutes of its last good read the line stays, with that read's time, never "just now"
+    o = row(books=(("prizepicks", "pp1"),))
+    o["offers"][0]["at"] = NOW - 2 * H
+    r = run([o], fetched=NOW, errors={"prizepicks": "timed out"})["rows"][0]
+    assert r["verifiedAt"] == NOW - 2 * H and r["stale"] is True
+    # within 30 minutes of its last good read it is not even called stale
     fresh()
     run([row(books=(("prizepicks", "pp1"),))], now=NOW - 600, fetched=NOW - 600)
     v = run([row(books=(("prizepicks", "pp1"),))], fetched=NOW, errors={"prizepicks": "timed out"})
-    assert v["rows"][0]["verifiedAt"] == NOW - 600 and v["providers"]["prizepicks"]["ok"] is False
-    # and with no good read on record at all, the line is never shown
+    assert v["rows"][0]["verifiedAt"] == NOW - 600 and v["rows"][0]["stale"] is False
+    # older than STALE_KEEP: taken off as unavailable
     fresh()
-    assert not run([row(books=(("prizepicks", "pp1"),))], errors={"prizepicks": "timed out"})["rows"]
+    o["offers"][0]["at"] = NOW - M.STALE_KEEP - 60
+    v = run([o], fetched=NOW, errors={"prizepicks": "timed out"})
+    assert not v["rows"] and v["removed"][0]["status"] == "provider_unavailable" and v["removed"][0]["message"] == "Data source temporarily unavailable"
+    # a fresh read is never stale
+    fresh()
+    assert run([row()])["rows"][0]["stale"] is False
+
+
+def test_a_failed_schedule_uses_its_last_good_copy_after_a_restart_and_drops_it_after_12_hours():
+    tmp = tempfile.mkdtemp()
+    fresh(tmp)
+    calls = {"n": 0}
+
+    def good(sport):
+        return TODAY["events"]
+
+    def bad(sport):
+        calls["n"] += 1
+        raise RuntimeError("HTTPError 400")
+    M.D.update(schedule=good, now=lambda: NOW)
+    try:
+        M._schedule("nfl")
+        M.S["saved"] = 0
+        M.save(force=True)
+        # a restart: memory is gone, the disk copy is read back
+        M.S.update(markets={}, seen={}, providers={}, schedules={}, loaded=False)
+        M.D["schedule"] = bad
+        M._load()
+        s = M._schedule("nfl")
+        assert s["ok"] and len(s["events"]) == 2 and s["error"].startswith("RuntimeError") and calls["n"] == 1
+        v = M.refresh("nfl", [row()], fetched=NOW - 60, injuries=NOINJ, now=NOW)
+        assert len(v["rows"]) == 1 and v["rows"][0]["eventId"] == "401"
+        # 12 hours on, the copy is too old: lines wait for the schedule again
+        M.D["now"] = lambda: NOW + M.SCHED_KEEP + 60
+        assert not M._schedule("nfl")["ok"]
+    finally:
+        M.D.update(schedule=None, now=__import__("time").time)
+
+
+def test_the_schedule_reader_falls_back_to_one_day_at_a_time_when_espn_refuses_the_range():
+    asked = []
+    evs = {"20261123": ev("401", NOW + 3 * H, PHI, NYG), "20261126": ev("402", NOW + 3 * 24 * H, DAL, WSH)}
+
+    def get_json(url, ttl):
+        asked.append(url)
+        d = url.split("dates=")[1].split("&")[0]
+        if "-" in d:
+            raise RuntimeError("HTTPError 400")
+        if d == "20261124":
+            raise RuntimeError("timed out")
+        return {"events": [evs[d]] if d in evs else []}
+    old = M.D.get("now")
+    M.D["now"] = lambda: NOW
+    try:
+        got = M.espn_schedule(get_json, "E", {"nfl": "football/nfl"})("nfl")
+    finally:
+        M.D["now"] = old
+    assert sorted(e["id"] for e in got) == ["401", "402"] and len(asked) == 13 and "-" in asked[0].split("dates=")[1]
 
 
 def test_a_market_the_provider_drops_says_the_provider_removed_it():
