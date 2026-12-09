@@ -110,3 +110,8 @@
   .ufc-past .group-h{flex-wrap:wrap;row-gap:6px}
   .ufc-past .group-h strong{white-space:nowrap}
 }
+/* Plans: the comparison table's cells get a little more room on a narrow phone, so "home/away" stays in one piece.
+   Spacing only; no plan, price or wording changes. */
+@media (max-width:380px){
+  .pp-tbl :is(td,th){padding-left:8px;padding-right:8px;overflow-wrap:break-word}
+}

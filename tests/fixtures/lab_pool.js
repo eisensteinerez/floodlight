@@ -24,7 +24,7 @@ const P = [
 ];
 // each opponent allows a little more or less to each position, so the matchups table has a shape
 const SOFT = { MEM: { G: 3, F: -1, C: 1 }, MIA: { G: -2, F: 1, C: 3 }, PHX: { G: 2, F: 2, C: -2 }, BOS: { G: -3, F: -2, C: 0 }, DEN: { G: 1, F: -1, C: 2 }, LAL: { G: 2, F: 1, C: 3 } };
-function pool(now = Date.now()) {
+function pool(now = Date.now(), o = {}) {
   const r = rng(7), D = 864e5, cols = ['pts', 'reb', 'ast', 'pra', '3pm', 'min'];
   const labels = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', pra: 'Pts + Reb + Ast', '3pm': '3-pointers made', min: 'Minutes' };
   const grp = pos => /C/.test(pos) && pos.length === 1 ? 'C' : /G/.test(pos) ? 'G' : 'F';
@@ -42,6 +42,10 @@ function pool(now = Date.now()) {
     return { name, team, teamName: team, opp, pos, photo: '', fid: 'nba:' + (1000 + pi), start, g,
       lines: Object.entries(lines).map(([k, line]) => ({ k, line, books: ['prizepicks', 'sleeper'], open: true, why: '', start })) };
   });
+  // o.shared: teammates share the first teammate's schedule (dates and opponents), and each later teammate sits out every
+  // 4th game, so "teammate out" has games to count. Off by default, so the other tests keep their numbers.
+  if (o.shared) { const lead = {}; players.forEach((p, i) => { const L = lead[p.team]; if (!L) { lead[p.team] = p; return }
+    p.g = p.g.map((row, j) => [L.g[j][0], L.g[j][1], L.g[j][2], ...row.slice(3)]).filter((_, j) => j % 4 !== 1) }) }
   return { sport: 'nba', at: Math.floor(now / 1000) - 60, fetched: Math.floor(now / 1000) - 120, cols, labels, players, errors: [] };
 }
 module.exports = { pool };

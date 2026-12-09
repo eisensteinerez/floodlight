@@ -25,6 +25,32 @@ and every "tonight" becomes "on Tue, Dec 8". The pages are never empty while any
 
 Every address holds the whole state, so Copy link and Back reproduce the screen exactly.
 
+**Player tools on the Splits page.** Under the splits table, five sections, each with a "?" that says how it is counted
+and n on every number. Chips at the top jump to each one.
+
+| Section | What it shows | Hidden when |
+|---|---|---|
+| Hit-rate heatmap | each stat with a line (rows) × L5, L10, L15, L20, season (columns): hit rate vs that stat's line, coloured from the miss colour through grey to the hit colour; a row button switches the page to that stat | a cell has fewer than 5 decided games, or the player has not played that many |
+| Line vs history | where the line sits in the player's season (or last 20): percentile, median, range and a histogram with the line marked | under 5 games |
+| Rest and travel | back-to-back at home and away, 3+ days of rest, 3rd+ game of a road trip, first game home after a trip | a row under 5 games (shown greyed with its n) |
+| Teammate out | each pooled teammate: this player's rate in games that teammate missed vs games they played, from stored box scores only | fewer than 5 games without them; a teammate whose record never shares a game with this player is listed as unmatched |
+| Soft or tough defenses | last 10 games vs the 10 teams that allow the most (soft) or least (tough) to this position in this stat (defense vs position) | fewer than 6 ranked teams, or under 5 games against a set |
+
+Trend Finder also takes `def=soft|tough` ("…against soft defenses").
+
+**Which sport opens.** An address with `sport=` wins. Otherwise, when Lab Core's shared picker is on the page
+(`flLabUI.sport.pick`), it decides and its note is shown. Until then: the Lab home's pick (`fl.labSport`) or this page's
+last pick, if that sport has open lines; else the sport with the most open lines; and if a sport's pool comes back
+empty, the next busiest. A pick here is shared back as `fl.labSport` with an `fl:labsport` event.
+
+**Header.** With `flLabUI.head` on the page, the shared Lab header is used (eyebrow, title, Copy link and help actions)
+with this page's "?" in its `extra` slot; otherwise the page draws the same pieces itself. The page's own tab row is
+gone: the Lab's sub-navigation covers it.
+
+**Saved research.** The last pool per sport is kept in the browser for 6 hours (`fl.labPool.<sport>`). It draws at once
+with "Showing what was saved at 8:12 PM while today's update loads…", lines whose start has passed marked closed, and is
+swapped for the fresh pool when it lands. If the fresh one fails, the note says so with Try again.
+
 ## Data: `GET /api/lab/pool?sport=` (labtrends.py)
 
 No new source. The posted lines are the board's (`discord_bot.dfs_lines`) and the games are the Lab player screen's
@@ -56,10 +82,26 @@ market record is never written, so the board's "Taken off the board" list is unt
   and hitters; soccer has no positions on record, so one group. The pool is the players with lines today, so a cell
   says how many games and players it rests on.
 
+## Trend of the day (for the Lab home)
+
+```js
+flLabTrends.ofTheDay(sport, { n: 3 }) -> Promise<card[]>   // computed from the pool, no extra request after it
+flLabTrends.renderToday(el, { sport, n: 3, title })      // draws them: skeleton (8 s at most, then a slow state with
+                                                         // Try again), empty, error, or the cards
+card = { kind: 'trend'|'streak'|'history'|'matchup', sport, name, team, opp, pos, photo, k, stat, line, side, start,
+         values /* last 10, oldest first */, slate, n, hit, dec, rate, title, sub, href, id }
+```
+
+Candidates: L10 hit rate 80%+ with 8+ decided games; an active streak of 5+; the line in the bottom or top 20% of 20+
+games; or an opponent ranked top 3 in what it allows to the player's position (6+ ranked teams). One card per player,
+kinds mixed, strongest first. Every card says its n and links to the Splits page for that player, stat and line. Rule
+based only: no model and no AI.
+
 ## Shared pieces (for the Prop Board, the player prop page and anyone else)
 
 ```js
 flPool.load(sport) -> Promise<model>          // one read per sport, kept 10 minutes; flPool.get(sport) -> model | null
+flPool.status(sport) -> { pending, failed, cached }   // a saved (cached) model draws while the fresh one loads
 flMatchups.load(sport) -> Promise<void>
 flMatchups.rank(sport, stat, opp, pos?)       // -> { rank, of, n, diff, avg, grp } | null (pos null: all positions; null under 5 games)
 flSplits.mount(el, { sport, name, stat, line, side, opp, games? })
@@ -70,7 +112,8 @@ flSplits.mount(el, { sport, name, stat, line, side, opp, games? })
                                               // is spent. Arrow keys move along the tabs.
 flSplits.html(games, o)                       // the markup only
 flSplits.table(games, o)                      // every split in one compact table, a heading row per group (the Splits page)
-flTrend.*                                     // the pure maths: parse, find, streaks, dvp, affected, split, toQuery/fromQuery
+flTrend.*                                     // the pure maths: parse, find, streaks, dvp, affected, split, toQuery/fromQuery,
+                                              // heatmap, distribution, restTravel, mateOut, vsDefense, defTeams, ofTheDay
 ```
 
 Styles: `.lt-*` and `.sp*` in `pages.css`, built from the `--k-*` kit tokens. Tests: `tests/trendcore.test.js`,

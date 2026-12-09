@@ -67,9 +67,41 @@ t('joint: counts only shared nights, leaves out a push, and compares with what u
   assert.strictEqual(D.joint([a, c]).n, 3);
   const push = legOf([25.5, 30], 25.5); assert.strictEqual(D.joint([push, legOf([9, 9], 6.5)]).n, 1, 'a push leaves the night out');
 });
-t('groups: the same player or the same team share nights; other teams stand alone', () => {
+t('groups: the same player or teammates share nights; other teams stand alone', () => {
   const L = (name, team) => ({ sport: 'nba', name, team });
   const g = D.groups([L('Anthony Edwards', 'MIN'), L('Ja Morant', 'MEM'), L('Rudy Gobert', 'MIN'), L('Ja Morant', 'MEM'), L('Someone', '')]);
   assert.deepStrictEqual(g.map(x => x.slice().sort()), [[0, 2], [1, 3], [4]]);
+});
+t('joint: opponents in one game share only the nights they met', () => {
+  const g = (v, opp, i) => ({ v, opp, oppAbbr: opp, date: day(i) });
+  const a = { name: 'Anthony Edwards', team: 'MIN', opp: 'MEM', line: 25.5, side: 'over', games: [g(30, 'MEM', 0), g(20, 'PHX', 1), g(28, 'MEM', 2), g(31, 'DEN', 3)] };
+  const b = { name: 'Ja Morant', team: 'MEM', opp: 'MIN', line: 24.5, side: 'over', games: [g(27, 'MIN', 0), g(30, 'LAL', 1), g(22, 'MIN', 2), g(26, 'BOS', 3)] };
+  const J = D.joint([a, b]);
+  assert.strictEqual(J.n, 2, 'nights 1 and 3 were other games'); assert.strictEqual(J.both, 1);
+  assert.deepStrictEqual(D.groups([a, b]).map(x => x.length), [1, 1], 'opponents are not one group');
+});
+t('the "?" beside a term: a named button, the term alone when the label is empty, plain text for an unknown term', () => {
+  const h = A.tip('l10', 'L10');
+  assert.ok(/data-latip="l10"/.test(h) && /aria-label="What L10 means"/.test(h) && /aria-expanded="false"/.test(h));
+  assert.ok(/aria-label="What Sample size \(n\) means"/.test(A.tip('n', '')));
+  assert.strictEqual(A.tip('nope', 'Thing'), 'Thing');
+});
+t('the glossary page lists every term once, in a group, and every term reads in full', () => {
+  const ks = D.GL_GROUPS.flatMap(g => g[1]);
+  assert.strictEqual(new Set(ks).size, ks.length, 'no term twice');
+  for (const k of Object.keys(A.TERMS)) assert.ok(ks.includes(k), `${k} is in a group`);
+  for (const k of ks) { const x = A.term(k); assert.ok(x && x.short && x.long.length > 40, k); assert.ok(!/\b(he|his|him)\b/i.test(x.long + ' ' + x.short), `${k} has no gendered words`) }
+  for (const k of ['line', 'season', 'split', 'h2h', 'dvp', 'matchup', 'sedge', 'push', 'mins', 'median']) assert.ok(ks.includes(k), k);
+});
+t('watchlist: a starred line remembers where it stood, and says how far it moved since', () => {
+  const p = pick('Mike Conley', 'MIN', 'ast', 6.5);
+  A.watch.toggle(p); const w = A.watch.list().find(x => x.name === 'Mike Conley');
+  assert.deepStrictEqual(w.first, { ast: 6.5 });
+  A.watch.seen(w.key, { lines: { ast: 7.5, pts: 9.5 }, st: null }); const w2 = A.watch.list().find(x => x.key === w.key);
+  assert.deepStrictEqual(w2.first, { ast: 6.5, pts: 9.5 }, 'the starting point stays; a line first seen later is added');
+  const up = D.sinceStar(w2, { k: 'ast', line: 7.5, side: 'over' });
+  assert.strictEqual(up.d, 1); assert.strictEqual(up.from, 6.5); assert.strictEqual(up.easier, false, 'a higher line is harder for an over');
+  assert.strictEqual(D.sinceStar(w2, { k: 'ast', line: 6.5, side: 'over' }), null, 'no move, nothing said');
+  assert.strictEqual(D.sinceStar(w2, { k: 'ast', line: 7.5, side: 'under' }).easier, true);
 });
 console.log(`\n${n} passed`);
