@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.74 · 9 December 2026
+
+What changed: Lab trends contrast check measures with motion off.
+
+Pull requests: [#178](https://github.com/eisensteinerez/floodlight/pull/178)
+
 ## v1.73 · 9 December 2026
 
 Prop Board rows use chunkier compact charts (96x30), and the detail pane's chart key sits above the bars so it stays in view.
