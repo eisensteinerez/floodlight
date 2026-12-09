@@ -9,7 +9,7 @@
      flKit.bar(o)                     -> a stat bar: { label, value, max, mark, tone, text, sub }
      flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n, w, top }
      flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h, hi, values }
-     flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill (same options as spark)
+     flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill unless asked (pill: true; same options as spark)
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
      flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
@@ -85,7 +85,8 @@
   /* ---------- the bar chart: one component for every game-log-against-the-line chart (Home cards, the Prop Board,
      the player page, the Lab). bars(o) -> SVG, crisp at any size.
      o: { games (newest first: { v, opp, oppAbbr, date, home, min }), line, side: 'over'|'under', stat, n = 10, axis (card size: opponent and date under the bars),
-          size: 'card' | 'full', w, h, top, hi (dim all but the newest hi), switch: true for L5/L10/L20/Season (full) }
+          size: 'card' | 'full', w, h, top, hi (dim all but the newest hi), switch: true for L5/L10/L20/Season (full),
+          pill: true or false to force the line's value pill on or off (default: on, except under 48 px tall) }
      Chunky rounded bars, coloured by result (hit green, miss muted red, push grey) with a soft top-to-bottom
      gradient; the line is a solid gold 1.5 px rule with its value in a pill at the right; values on the bars; on the
      full size the opponent and date under each bar, a tooltip (date, opponent, value, minutes, result), a table view.
@@ -106,7 +107,7 @@
     const zl = o.zeros === 'label' || (!small && o.zeros !== false && o.zeros !== 'stub');   // the "0" over a stub: full and card charts; row-size charts (under 48 px: compact, table cells) keep no labels at all unless asked (zeros: 'label')
     const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
     const lt = fmt(line), pw = Math.max(28, Math.ceil(String(lt).length * 7.8 + 14));   // the value pill is as wide as its number, so "29.5" never loses a digit
-    const pill = hasLine && !small, padR = pill ? pw + 6 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : 18, padB = axis ? 38 : 1;
+    const pill = hasLine && (o.pill != null ? !!o.pill : !small), padR = pill ? pw + 6 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : 18, padB = axis ? 38 : 1;
     const iw = W - padL - padR, ih = H - padT - padB;
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
