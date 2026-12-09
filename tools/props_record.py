@@ -59,6 +59,11 @@ def rows(E, now):
         out.append({**r, "sp": sp, "k": k, "side": side, "line": line, "edge": edge, "sedge": sedge,
                     "edgeMkt": None if adj is None or mkt is None else round((adj["rate"] - mkt) * 100, 1),
                     "l10": None if adj is None else hit, "conf": e.get("conf")})
+        x = out[-1]
+        # the ranking edge since msg-18 (market.js supported): never more than the player's own record beats the price
+        x["agreed"] = (None if edge is None or sedge is None else
+                       sedge if x["edgeMkt"] is None or edge <= 0 or x["edgeMkt"] >= edge else
+                       round(max(0, x["edgeMkt"]) * (sedge / edge)))
     return sorted(out, key=lambda r: r["t"])
 
 
@@ -111,6 +116,11 @@ FILTERS = {
     "own record beats the price, and supported edge 5+": lambda r, bad: r["edgeMkt"] is not None and r["edgeMkt"] > 0 and (r["sedge"] or 0) >= 5,
 }
 MIN_KEEP = .4
+# written after the first run had been read, so their newer-pick numbers are not an untouched test: reported apart
+AFTER = {
+    "agreed edge > 0 (the ranking edge since this change)": lambda r, bad: (r["agreed"] or 0) > 0,
+    "agreed edge > 0, and NHL goals not ranked": lambda r, bad: (r["agreed"] or 0) > 0 and r["type"] != "nhl:goals",
+}
 
 
 def test_filters(rs):
@@ -128,8 +138,10 @@ def test_filters(rs):
     chosen = max(ok, key=lambda x: x["old"]["roi"]) if ok else res[0]
     base = res[0]
     helps = chosen is not base and chosen["new"]["roi"] is not None and base["new"]["roi"] is not None and chosen["new"]["roi"] > base["new"]["roi"] and chosen["new"]["units"] > base["new"]["units"]
+    after = [{"rule": name, "old": units([r for r in old if f(r, bad)]), "new": units([r for r in new if f(r, bad)]), "all": units([r for r in rs if f(r, bad)])}
+             for name, f in AFTER.items()]
     return {"split": {"old": len(old), "new": len(new), "oldTo": old[-1]["t"] if old else None, "newFrom": new[0]["t"] if new else None},
-            "badTypes": sorted(bad), "rules": res, "chosen": chosen["rule"], "helpsHeldOut": bool(helps)}
+            "badTypes": sorted(bad), "rules": res, "chosen": chosen["rule"], "helpsHeldOut": bool(helps), "after": after}
 
 
 def fmt_u(x):
@@ -157,6 +169,10 @@ def markdown(R):
           "| Rule | Older: kept | units | ROI | Newer: kept | units | ROI |", "|---|---:|---:|---:|---:|---:|---:|"]
     L += [f"| {x['rule']}{' (chosen)' if x['rule'] == F['chosen'] else ''} | {x['old']['n']} | {fmt_u(x['old']['units'])} | {pc(x['old']['roi'])} | {x['new']['n']} | {fmt_u(x['new']['units'])} | {pc(x['new']['roi'])} |" for x in F["rules"]]
     L += ["", f"Chosen on the older picks: **{F['chosen']}**. On the newer picks it {'beat' if F['helpsHeldOut'] else 'did not beat'} keeping every pick."]
+    if F.get("after"):
+        L += ["", "Written after the first run was read (so the newer picks were already seen; a guide, not a clean test):", "",
+              "| Rule | Older: kept | units | ROI | Newer: kept | units | ROI | All: kept | units |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        L += [f"| {x['rule']} | {x['old']['n']} | {fmt_u(x['old']['units'])} | {pc(x['old']['roi'])} | {x['new']['n']} | {fmt_u(x['new']['units'])} | {pc(x['new']['roi'])} | {x['all']['n']} | {fmt_u(x['all']['units'])} |" for x in F["after"]]
     return "\n".join(L) + "\n"
 
 
