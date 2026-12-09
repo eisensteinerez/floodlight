@@ -369,7 +369,9 @@
     if (!F || HEAT.loading || Date.now() - HEAT.at < 5 * 60000) return;
     // the leagues playing today, biggest first; with no games at all, ask the two the books post most lines for
     const today = [...new Set(H.games.filter(g => ['nba', 'nfl', 'nhl', 'mlb'].includes(String(g.lg)) || g.sport === 'soccer').sort((a, b) => b.weight - a.weight).map(g => g.sport === 'soccer' ? 'soccer' : g.lg))].slice(0, 3);
-    const sports = today.length ? today : H.at ? [] : null; if (!sports) return;
+    // the scoreboards don't gate it: until they answer, the main leagues' boards are asked at once (they are kept warm
+    // on the server, lab.warm), so a slow scoreboard no longer holds Top plays on skeletons (live review of v1.75)
+    const sports = today.length ? today : H.at ? [] : ['nba', 'nfl', 'nhl'];
     HEAT.loading = true; HEAT.t0 = Date.now(); wakeSlow();
     if (HEAT.picks == null) { const k = F.now(); if (k.length) { HEAT.picks = k; HEAT.delay = true; HEAT.good = F.keptAt() || 0 } }
     F.open(sports.length ? sports : ['nba', 'nfl']).then(r => {
@@ -839,7 +841,8 @@
     { const dy = sec.querySelector('.hm-days'), on = dy?.querySelector('.on'); if (dy && on) dy.scrollLeft = on.offsetLeft - dy.offsetLeft - (dy.clientWidth - on.offsetWidth) / 2 }
     window.flMotion?.countAll(sec, COUNTED);
     if (!sec.dataset.shown) { sec.dataset.shown = 1; sec.classList.add('hub-in'); setTimeout(() => sec.classList.remove('hub-in'), 900) }
-    if (ready) { loadHeat(); if (!isOff('wire') || !isOff('brief')) loadWire() }   // the briefing and featured points read today's lines too
+    if (ready || today) loadHeat();   // Top plays doesn't wait for the scoreboards (live review of v1.75)
+    if (ready && (!isOff('wire') || !isOff('brief'))) loadWire();   // the briefing and featured points read today's lines too
   }
 
   /* ---------- showing and leaving the hub ---------- */
