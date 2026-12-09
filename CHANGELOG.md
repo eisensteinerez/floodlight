@@ -2,6 +2,62 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.107 · 9 December 2026
+
+Phone fixes: the Lab's tab strip no longer cuts a tab at the edge (the fade and small arrows now follow where the strip
+is scrolled), long Lab titles like "WATCHLIST" fit the screen, Prop Board cards show the whole player name, and the
+Glossary's jump links are easier to press.
+
+Pull requests: [#210](https://github.com/eisensteinerez/floodlight/pull/210)
+
+Before: [mobile-v100-home-1440-before.png](docs/releases/v1.107/mobile-v100-home-1440-before.png), [mobile-v100-lab-glossary-390-before.png](docs/releases/v1.107/mobile-v100-lab-glossary-390-before.png), [mobile-v100-lab-props-390-before.png](docs/releases/v1.107/mobile-v100-lab-props-390-before.png), [mobile-v100-lab-watchlist-390-before.png](docs/releases/v1.107/mobile-v100-lab-watchlist-390-before.png)
+
+After: [mobile-v100-account-390-after.png](docs/releases/v1.107/mobile-v100-account-390-after.png), [mobile-v100-account-sheet-390-after.png](docs/releases/v1.107/mobile-v100-account-sheet-390-after.png), [mobile-v100-alerts-390-after.png](docs/releases/v1.107/mobile-v100-alerts-390-after.png), [mobile-v100-baseball-390-after.png](docs/releases/v1.107/mobile-v100-baseball-390-after.png), [mobile-v100-basketball-390-after.png](docs/releases/v1.107/mobile-v100-basketball-390-after.png), [mobile-v100-boxing-390-after.png](docs/releases/v1.107/mobile-v100-boxing-390-after.png), [mobile-v100-college-basketball-390-after.png](docs/releases/v1.107/mobile-v100-college-basketball-390-after.png), [mobile-v100-college-football-390-after.png](docs/releases/v1.107/mobile-v100-college-football-390-after.png), [mobile-v100-football-390-after.png](docs/releases/v1.107/mobile-v100-football-390-after.png), [mobile-v100-groups-390-after.png](docs/releases/v1.107/mobile-v100-groups-390-after.png), [mobile-v100-guide-390-after.png](docs/releases/v1.107/mobile-v100-guide-390-after.png), [mobile-v100-help-390-after.png](docs/releases/v1.107/mobile-v100-help-390-after.png), [mobile-v100-history-390-after.png](docs/releases/v1.107/mobile-v100-history-390-after.png), [mobile-v100-hockey-390-after.png](docs/releases/v1.107/mobile-v100-hockey-390-after.png), [mobile-v100-home-1440-after.png](docs/releases/v1.107/mobile-v100-home-1440-after.png), [mobile-v100-home-390-after.png](docs/releases/v1.107/mobile-v100-home-390-after.png), [mobile-v100-inbox-390-after.png](docs/releases/v1.107/mobile-v100-inbox-390-after.png), [mobile-v100-lab-390-after.png](docs/releases/v1.107/mobile-v100-lab-390-after.png), [mobile-v100-lab-compare-390-after.png](docs/releases/v1.107/mobile-v100-lab-compare-390-after.png), [mobile-v100-lab-explorer-390-after.png](docs/releases/v1.107/mobile-v100-lab-explorer-390-after.png), [mobile-v100-lab-glossary-390-after.png](docs/releases/v1.107/mobile-v100-lab-glossary-390-after.png), [mobile-v100-lab-matchup-390-after.png](docs/releases/v1.107/mobile-v100-lab-matchup-390-after.png), [mobile-v100-lab-props-390-after.png](docs/releases/v1.107/mobile-v100-lab-props-390-after.png), [mobile-v100-lab-streaks-390-after.png](docs/releases/v1.107/mobile-v100-lab-streaks-390-after.png), [mobile-v100-lab-trends-390-after.png](docs/releases/v1.107/mobile-v100-lab-trends-390-after.png), [mobile-v100-lab-watchlist-390-after.png](docs/releases/v1.107/mobile-v100-lab-watchlist-390-after.png), [mobile-v100-landing-390-after.png](docs/releases/v1.107/mobile-v100-landing-390-after.png), [mobile-v100-live-390-after.png](docs/releases/v1.107/mobile-v100-live-390-after.png), [mobile-v100-match-centre-390-after.png](docs/releases/v1.107/mobile-v100-match-centre-390-after.png), [mobile-v100-notfound-390-after.png](docs/releases/v1.107/mobile-v100-notfound-390-after.png), [mobile-v100-parlays-390-after.png](docs/releases/v1.107/mobile-v100-parlays-390-after.png), [mobile-v100-player-390-after.png](docs/releases/v1.107/mobile-v100-player-390-after.png), [mobile-v100-player-nhl-390-after.png](docs/releases/v1.107/mobile-v100-player-nhl-390-after.png), [mobile-v100-predictions-390-after.png](docs/releases/v1.107/mobile-v100-predictions-390-after.png), [mobile-v100-pricing-390-after.png](docs/releases/v1.107/mobile-v100-pricing-390-after.png), [mobile-v100-privacy-390-after.png](docs/releases/v1.107/mobile-v100-privacy-390-after.png), [mobile-v100-profile-390-after.png](docs/releases/v1.107/mobile-v100-profile-390-after.png), [mobile-v100-recap-390-after.png](docs/releases/v1.107/mobile-v100-recap-390-after.png), [mobile-v100-record-390-after.png](docs/releases/v1.107/mobile-v100-record-390-after.png), [mobile-v100-research-panel-390-after.png](docs/releases/v1.107/mobile-v100-research-panel-390-after.png), [mobile-v100-search-390-after.png](docs/releases/v1.107/mobile-v100-search-390-after.png), [mobile-v100-settings-390-after.png](docs/releases/v1.107/mobile-v100-settings-390-after.png), [mobile-v100-soccer-390-after.png](docs/releases/v1.107/mobile-v100-soccer-390-after.png), [mobile-v100-status-390-after.png](docs/releases/v1.107/mobile-v100-status-390-after.png), [mobile-v100-tennis-390-after.png](docs/releases/v1.107/mobile-v100-tennis-390-after.png), [mobile-v100-terms-390-after.png](docs/releases/v1.107/mobile-v100-terms-390-after.png), [mobile-v100-today-390-after.png](docs/releases/v1.107/mobile-v100-today-390-after.png), [mobile-v100-transfers-390-after.png](docs/releases/v1.107/mobile-v100-transfers-390-after.png), [mobile-v100-ufc-390-after.png](docs/releases/v1.107/mobile-v100-ufc-390-after.png)
+
+## v1.106 · 9 December 2026
+
+Home's kept scores now update as each scoreboard answers, and a scoreboard request that never answers no longer blocks the refresh.
+The "Scores as of…" banner shows only when scores are over 10 minutes old and the refresh failed, with a Retry button that asks again at once.
+Top plays cards show the edge against the market beside the hit rate when a book prices both sides.
+
+Pull requests: [#209](https://github.com/eisensteinerez/floodlight/pull/209)
+
+Before: [edge-chip-1440-before.png](docs/releases/v1.106/edge-chip-1440-before.png), [edge-chip-390-before.png](docs/releases/v1.106/edge-chip-390-before.png)
+
+After: [edge-chip-1440-after.png](docs/releases/v1.106/edge-chip-1440-after.png), [edge-chip-390-after.png](docs/releases/v1.106/edge-chip-390-after.png)
+
+## v1.105 · 9 December 2026
+
+The match Stats tab compares the two teams on horizontal bars, with the side that has more in gold. The H2H tab shows the last five meetings as result chips with a summary line.
+On Soccer, every upcoming card we predict shows an "Our prediction" chip, and a "Best edges today" strip lists the matches where our model is furthest above the market price.
+
+Pull requests: [#208](https://github.com/eisensteinerez/floodlight/pull/208)
+
+Before: [match-h2h-1440-before.png](docs/releases/v1.105/match-h2h-1440-before.png), [match-h2h-390-before.png](docs/releases/v1.105/match-h2h-390-before.png), [match-stats-1440-before.png](docs/releases/v1.105/match-stats-1440-before.png), [match-stats-390-before.png](docs/releases/v1.105/match-stats-390-before.png), [soccer-hub-edges-1440-before.png](docs/releases/v1.105/soccer-hub-edges-1440-before.png), [soccer-hub-edges-390-before.png](docs/releases/v1.105/soccer-hub-edges-390-before.png)
+
+After: [match-h2h-1440-after.png](docs/releases/v1.105/match-h2h-1440-after.png), [match-h2h-390-after.png](docs/releases/v1.105/match-h2h-390-after.png), [match-stats-1440-after.png](docs/releases/v1.105/match-stats-1440-after.png), [match-stats-390-after.png](docs/releases/v1.105/match-stats-390-after.png), [soccer-hub-edges-1440-after.png](docs/releases/v1.105/soccer-hub-edges-1440-after.png), [soccer-hub-edges-390-after.png](docs/releases/v1.105/soccer-hub-edges-390-after.png)
+
+## v1.104 · 9 December 2026
+
+Trend Finder now ranks by edge by default: the hit rate shrunk toward how often that stat usually clears, minus the
+market's chance, with at most 2 rows per player. Every trend and streak row shows an Edge chip with its sample size,
+and Streaks can sort by it. Matchups link each team playing tonight to the Prop Board, filtered to the players facing
+it, and every Split card opens with one plain line such as "More goals at home: 0.9 vs 0.4 goals, n = 12/11".
+
+Pull requests: [#207](https://github.com/eisensteinerez/floodlight/pull/207)
+
+After: [lab-matchups-stadium-gold-1440-after.png](docs/releases/v1.104/lab-matchups-stadium-gold-1440-after.png), [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.104/lab-matchups-stadium-gold-390-after.png), [lab-splits-takeaways-1440-after.png](docs/releases/v1.104/lab-splits-takeaways-1440-after.png), [lab-trends-stadium-gold-1440-after.png](docs/releases/v1.104/lab-trends-stadium-gold-1440-after.png), [lab-trends-stadium-gold-390-after.png](docs/releases/v1.104/lab-trends-stadium-gold-390-after.png)
+
+## v1.103 · 9 December 2026
+
+Compare has an "Edge vs market" row: the model's adjusted last-10 hit rate minus the market's chance, with the games it counts, and the best in gold.
+Each Slip leg shows its edge beside its L10 hit rate, or says why there is none (another line or side, or no two-sided price). Same-game legs keep their note. No odds or payouts.
+The Watchlist says whether each player is on tonight's board and how many lines are posted, with a link to their Prop Board row.
+
+Pull requests: [#206](https://github.com/eisensteinerez/floodlight/pull/206)
+
+After: [lab-tools-6-compare-after.png](docs/releases/v1.103/lab-tools-6-compare-after.png), [lab-tools-6-slip-after.png](docs/releases/v1.103/lab-tools-6-slip-after.png), [lab-tools-6-watchlist-after.png](docs/releases/v1.103/lab-tools-6-watchlist-after.png)
+
 ## v1.102 · 9 December 2026
 
 The Trends rows, the Watchlist and the Slip now draw their small last-10 charts with the site's one compact chart: green hits, red misses, the gold line.

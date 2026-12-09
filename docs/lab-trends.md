@@ -29,20 +29,36 @@ Every address holds the whole state, so Copy link and Back reproduce the screen 
 Side, Last (5/10/15/20 games), Hit at least (the counts that window allows, e.g. 3, 4 or 5 of 5), Where, Rest and Sample
 (the minimum games). Player group, a custom line, opponent, after a win or loss, minutes, teammate and defense sit under
 "More filters", which counts the ones that are on. A sentence under the pills says what the list answers. Results sort
-by hit rate (default), sample (decided games) or edge (the average's margin past the line), `sort=n|edge` in the address.
+by edge (default), hit rate, sample (decided games) or avg vs line (the average's margin past the line),
+`sort=rate|n|avg` in the address. The default edge order keeps at most 2 rows per player (`flTrend.vary`).
 Each row has a why line (`flTrend.why`): the trend in short plus the one season split that backs it most, only when that
 split has 5+ decided games and clears 60%: "Over 25.5 points in 9 of last 10, 16 of 20 on the road".
+
+**Edge (from the model, PR 198).** `flTrend.edge(model, row)`: the row's hit rate shrunk toward how often that stat's
+side usually clears across every player's games, `(hits + k·m) / (decided + k)` with the stat's prior from
+`model/params/props_prior.json` (the pool sends it as `prior`, via `propprior.prior`), minus the market's no-vig chance
+for the side at that exact line (the pool sends `pOver` per line, books averaged, `propprior.market_side`), in points.
+Trend Finder rows use the trend's own games; a streak uses its last 10 at tonight's line, the same as the board's
+`edgeMkt`. Every Trend Finder and Streaks row shows an Edge chip with n ("Edge +6.1 · n 10", green at +2 or more,
+red at −2 or less), its tooltip spelling out both numbers. A line no book prices both ways, or a line the reader typed,
+shows "No price · n 10" and sorts after the priced ones by shrunk rate. Streaks sort by longest run (default) or edge
+(`sort=edge`).
 
 **Matchups.** One ranked table per position (`pos=`), for each defense's last 10 games (default; a game is a day a pooled
 player faced that team) or this season (`win=season`), tonight's opponents or every team. Rank chips: top third green
 (easy), bottom third red (tough), the middle plain, each with its rank in words for screen readers. Every row shows the
 average allowed, the margin over those players' own average and n (player games in g games). Teams under 5 player games
-are listed under the table as not ranked. With nothing to rank it says so in a sentence and offers every team or the
+are listed under the table as not ranked. A defense playing tonight has a "MIN props" link to the Prop Board filtered
+to the players facing it in this stat (`#/lab/explorer?sport=nba&stat=pts&team=MIN`; the team value is the board's own,
+read from the market feed, else the pool's); a defense without a game says "No game tonight". With nothing to rank it says so in a sentence and offers every team or the
 season. `flMatchups.table(sport, stat, { last: 10 })`; `rank()` keeps reading this season.
 
 **Split cards.** At the top of a player's splits: Last 5 vs season, Home and away, Rest (back-to-back, 1 day, 2+ days)
 and Vs defenses (last 10 against the toughest and the softest third, up to 10 teams each). Each row: rate with hit of
-decided and n, or n alone under 5 games, and its last games as bars.
+decided and n, or n alone under 5 games, and its last games as bars. Under each title, one plain line from the card's
+own rows (`flTrend.takeaway`): "More goals at home: 0.9 vs 0.4 goals, n = 12/11", "Up lately: 31.2 points in the last 5
+vs 27.4 this season, n = 5/40", "Best on 2+ days of rest: …". Two averages are "about the same" unless they differ by
+10% of the larger; a side under 5 games gives "Too few games to compare yet: n = 4/11".
 
 **Player tools on the Splits page.** Under the splits table, five sections, each with a "?" that says how it is counted
 and n on every number. Chips at the top jump to each one.

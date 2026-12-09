@@ -40,6 +40,8 @@ const ROUTES = [
   ['ufc', '#/ufc'], ['boxing', '#/boxing'], ['college-football', '#/college-football'], ['college-basketball', '#/college-basketball'],
   ['match-centre', '#/basketball', mc],
   ['player', '#/player/nba/lebron-james-1966', async p => { await p.waitForTimeout(2500) }],
+  ['player-nhl', '#/player/nhl/connor-mcdavid-3895074', async p => { await p.waitForTimeout(2500) }],
+  ['lab-watchlist', '#/lab/watchlist'], ['lab-streaks', '#/lab/streaks'], ['lab-glossary', '#/lab/glossary'],
   ['live', '#/live'], ['lab', '#/lab'],
   ['lab-props', '#/lab/props', async p => { await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 }) }],
   ['lab-explorer', '#/lab/explorer?sport=nba&stat=pts'], ['lab-compare', '#/lab/compare'], ['lab-matchup', '#/lab/matchup'], ['lab-trends', '#/lab/trends'],
@@ -164,13 +166,14 @@ async function gatedServer() {
   };
   const open = async (w, r) => {
     if (r[3]?.gated) {
-      const ctx = await B.browser.newContext({ viewport: { width: w, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, timezoneId: TZ, reducedMotion: 'reduce' });
+      const ctx = await B.browser.newContext({ viewport: { width: w, height: w === 375 ? 667 : 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, timezoneId: TZ, reducedMotion: 'reduce' });
       await stub(ctx); const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
       await p.clock.install({ time: NOW }); await p.goto(G.base, { waitUntil: 'load' }); await p.waitForSelector('#flGate', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(900); return p;
     }
     // the Lab's welcome tour is checked once, on the Lab's first page; elsewhere it is already seen, so the page under it is what is checked
     const seen = async ctx => { await feeds(ctx); if (r[0] !== 'lab') await ctx.addInitScript(() => localStorage.setItem('fl.labTour', JSON.stringify('done'))) };
     const p = await B.page(w, r[1], { sport: 'basketball', tz: TZ, clock: NOW, before: seen });
+    if (w === 375) { await p.setViewportSize({ width: 375, height: 667 }); await p.waitForTimeout(200) }   // the short phone
     if (r[2]) await r[2](p).catch(e => { p.stepErr = String(e.message).split('\n')[0] });
     return p;
   };

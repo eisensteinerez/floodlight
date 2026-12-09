@@ -145,4 +145,19 @@ t('compare starters: per stat, the two best last-10 hit rates on 8+ games, one r
   assert.deepStrictEqual(st.map(x => [x.k, x.rows.map(r => r.name)]), [['pts', ['B', 'A']], ['ast', ['E', 'F']]], 'C has only 7 games; one rebounds player is not a pair');
   assert.deepStrictEqual(D.starters([]), []);
 });
+t('slip edge: only for tonight\'s posted line and side, from the model\'s edgeMkt, with the adjusted L10 games', () => {
+  const mk = { line: 25.5, side: 'over', edgeMkt: 22.04, pMkt: 0.48, adj: { l10: { rate: 0.7, hit: 8, n: 10 } } };
+  assert.deepStrictEqual(D.legEdgeOf({ line: 25.5, side: 'over', mk }), { e: 22, rate: 0.7, hit: 8, n: 10, mkt: 0.48 });
+  assert.deepStrictEqual(D.legEdgeOf({ line: 26.5, side: 'over', mk }), { why: 'other line or side' });
+  assert.deepStrictEqual(D.legEdgeOf({ line: 25.5, side: 'under', mk }), { why: 'other line or side' });
+  assert.deepStrictEqual(D.legEdgeOf({ line: 25.5, side: 'over', mk: { ...mk, edgeMkt: null } }), { why: 'no two-sided price' });
+  assert.strictEqual(D.legEdgeOf({ line: 25.5, side: 'over' }), null, 'no open line: nothing shown, nothing invented');
+});
+t('watchlist today: lines posted tonight for the player, the watched stat counted on its own, the first game\'s opponent', () => {
+  const m = (name, k, start, opp = 'MEM') => ({ sport: 'nba', name, k, line: 10.5, start, opp });
+  const mk = [m('Anthony Edwards', 'pts', 2e12), m('Anthony Edwards', 'reb', 2e12), m('Ja Morant', 'pts', 2e12, 'MIN'), { ...m('Anthony Edwards', 'ast', 2e12), sport: 'nfl' }];
+  assert.deepStrictEqual(D.todayOf({ sport: 'nba', name: 'Anthony Edwards', kind: 'prop', k: 'pts' }, mk), { posted: 2, own: 1, opp: 'MEM', start: 2e12, k: 'pts' });
+  assert.deepStrictEqual(D.todayOf({ sport: 'nba', name: 'Anthony Edwards', kind: 'prop', k: 'ast' }, mk), { posted: 2, own: 0, opp: 'MEM', start: 2e12, k: 'ast' });
+  assert.deepStrictEqual(D.todayOf({ sport: 'nba', name: 'Rudy Gobert', kind: 'player' }, mk), { posted: 0, own: 0, opp: '', start: null, k: '' });
+});
 console.log(`\n${n} passed`);
