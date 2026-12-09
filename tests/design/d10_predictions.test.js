@@ -203,10 +203,18 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
 
   await t('the drawer when the market’s chance is the one shown: "Market" and "Floodlight model" kept apart', async () => {
     // Arsenal v Chelsea published at the market's own chance (47%); the Floodlight model alone says 48%
-    const mk = { ...F, matches: F.matches.map(m => m.key === 'soccer:7001' ? { ...m, probs: { ...m.market }, top: m.market.home } : m) };
+    const mk = { ...F, matches: F.matches.map(m => m.key === 'soccer:7001' ? { ...m, probs: { ...m.market }, top: m.market.home, model: { home: .48, draw: .28, away: .24 } } : m) };
     const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, mk); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2000);
-    await p.click('[data-gb="soccer:7001"]'); await p.waitForTimeout(900);
+    // the board row (msg-19): Market first as the chance shown, the Floodlight model on its own bar, the edge cell says model v market
+    const row = p.locator('[data-gb="soccer:7001"]');
+    assert.deepStrictEqual(await row.locator('.gb-bl').allInnerTexts(), ['Market', 'Floodlight model']);
+    assert.match(await row.locator('.gb-duel').getAttribute('aria-label'), /^Market 47%, the chance shown\. Floodlight model 48%, 1 point above the market\.$/);
+    assert.match(await row.locator('.gb-edge').innerText(), /\+1\s*model v market/);
+    // other rows keep Floodlight against Market
+    assert.deepStrictEqual(await p.locator('[data-gb="soccer:7002"] .gb-bl').allInnerTexts(), ['Floodlight', 'Market']);
+    await row.click(); await p.waitForTimeout(900);
+    assert.match(await p.locator('#gbDrawer .gb-hero').innerText(), /47%\s*Market, the chance shown\s*48%\s*Floodlight model/);
     assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight model 48%?, market 47%?/);
     const txt = await p.locator('#gbDrawer .gb-mvm').innerText();
     assert.match(txt, /This is the market’s chance for Arsenal\. Floodlight model 48%, 1 pt above the market\./);
@@ -223,7 +231,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2200);
     // fewer than four games today: the next two days join the board, each under its own date heading
     assert.deepStrictEqual(await rows(p), ['soccer:7002', 'football:9001'], 'today, then tomorrow');
-    assert.deepStrictEqual(await p.$$eval('#gbBoard .gb-dh', hs => hs.map(h => h.firstChild.textContent)), ['Today', 'Tomorrow'], 'grouped by date');
+    assert.deepStrictEqual(await p.$$eval('#gbBoard .gb-dayh', hs => hs.map(h => h.firstChild.textContent)), ['Today', 'Tomorrow'], 'grouped by date');
     assert.match(await p.locator('#gbBoard .gb-ahead').innerText(), /Only 1 game today/);
     assert.ok(await p.$eval('#gbBoard [aria-labelledby="gb-d-1"]', e => !!e.querySelector('[data-gb="football:9001"]')), 'tomorrow’s game sits under Tomorrow');
     // sport pills: only the sports on this board, never a pill reading 0
