@@ -1266,7 +1266,12 @@ html:root[data-theme="stadium-gold"] .pd-tiles .tile:last-child{grid-column:1 / 
 .gx-line{fill:none;stroke:var(--text);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .gx-zero{stroke:var(--border-2);stroke-width:1;vector-effect:non-scaling-stroke}
 .gx-per{stroke:var(--border);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
-.gx-pl,.gx-ax{font:500 12px var(--font-body);fill:var(--muted)}
+/* the graph's period and axis labels sit over the SVG in HTML (the SVG stretches to the width with
+   preserveAspectRatio="none", which drew its own text at 6 px on a phone); each is placed at its baseline */
+.gx-flow{position:relative}
+.gx-lbls{position:absolute;inset:0;pointer-events:none}
+.gx-lbls span{position:absolute;transform:translateY(-100%);white-space:nowrap;line-height:1}.gx-lbls .is-end{transform:translate(-100%,-100%)}
+.gx-pl,.gx-ax{font:500 12px var(--font-body);color:var(--muted);fill:var(--muted)}
 .gx-pt{fill:var(--bg);stroke:var(--text);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .gx-pt.on{fill:var(--accent-fill);stroke:var(--bg)}
 .gx-cur{stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
@@ -4121,7 +4126,7 @@ html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-col
 .gb-sc{margin-left:auto;padding-left:8px;font:var(--k-w-fig) var(--k-fs-md)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .gb-crest{flex:none;display:inline-grid;place-items:center;width:24px;height:24px}
 .gb-crest img{width:24px;height:24px;object-fit:contain}
-.gb-mono,.gb-crest .fl-mono{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);color:var(--k-ink-2);font:var(--k-w-strong) 12px/1 var(--k-font);letter-spacing:.02em}
+.gb-mono,.gb-crest .fl-mono{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);color:var(--k-ink-2);font:var(--k-w-strong) 12px/1 var(--k-font);letter-spacing:0}
 .gb-c-pk{display:flex;flex-direction:column;gap:2px}
 .gb-c-pk small{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
 .gb-c-pk > small:first-child{display:none}
@@ -5180,7 +5185,7 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 .lb-ahead{display:grid;gap:var(--k-3,12px)}
 .lb-games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--k-2,8px)}
 .lb-games li{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:var(--k-r-sm,8px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair);font-size:var(--k-fs-sm,13px)}
-.lb-games small{color:var(--k-ink-3);font-feature-settings:var(--k-num);white-space:nowrap}
+.lb-games small{font-size:12px;color:var(--k-ink-3);font-feature-settings:var(--k-num);white-space:nowrap}
 /* the glossary */
 .lg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--k-3,12px);margin:0}
 .lg-list > div{padding:var(--k-4,16px);border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}

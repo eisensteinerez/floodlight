@@ -29,4 +29,11 @@ async function boot() {
   return { base, browser, page, srv, data };
 }
 async function done(B) { await B.browser.close(); B.srv.kill(); fs.rmSync(B.data, { recursive: true, force: true }); console.log(`\n${n} passed, ${failed} failed`); process.exit(failed ? 1 : 0) }
-module.exports = { boot, t, done, ROOT };
+// Track record keeps its detail behind "Show more" (history.js, Dec 9: a summary that stays, the rest folded): the
+// record tests open the fold the way a reader does, then look inside it
+async function openMore(p) {
+  await p.waitForSelector('#pg-history [data-hsmore]', { state: 'attached', timeout: 15000 });
+  await p.evaluate(() => { const d = document.querySelector('#pg-history [data-hsmore]'); if (d && !d.open) d.querySelector('summary').click() });
+  await p.waitForFunction(() => document.querySelector('#pg-history [data-hsmore]')?.open, null, { timeout: 5000 });
+}
+module.exports = { boot, t, done, ROOT, openMore };

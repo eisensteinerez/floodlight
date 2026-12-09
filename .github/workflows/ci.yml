@@ -29,3 +29,22 @@ jobs:
           for f in tests/sw_update.test.js tests/props_v2.test.js tests/backtest_gate.test.js tests/data_client.test.js tests/core.test.js \
                    tests/correlation.test.js tests/labcore.test.js tests/market.test.js tests/markets_feed.test.js tests/parlay_relate.test.js \
                    tests/record_widget.test.js tests/soccer_rank.test.js tests/calibration.test.js tests/game_models.test.js tests/record_math.test.js tests/heldout_v2.test.js tests/props_heldout.test.js tests/model_vs_market.test.js tests/game_calibration.test.js tests/market_blend.test.js tests/labtools.test.js tests/trendcore.test.js tests/boardcore.test.js; do echo "== $f"; node "$f"; done
+  # No page text under 12 px (msg-19): every main page at 1440 and 390 in a real browser, on the local server with
+  # stand-in feeds, measured from the computed style. No purple is checked by the Python tests (tests/test_no_purple.py).
+  text-floor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements.txt
+      - run: npm ci && npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: No page text under 12 px
+        run: |
+          node -e "require('playwright')"   # the browser suites skip quietly without Playwright; here that is a failure
+          node tests/ci/text_floor.test.js

@@ -12,7 +12,7 @@ named per row. Method and evidence: `reports/sharpness-2026-12-09.md`.
 | `market` | picks | the market's no-vig chance for the same side and line (books averaged) | 0–1, or null when no book prices both sides |
 | `edge` | picks | `ours − market`, points, rounded | null without `market` |
 | `sedge` | picks (`market.js supported()`) | **the edge score, the number to sort by**: `edge`, capped at the player's own record against the price (`edgeMkt`, when known and smaller), × the confidence below. A play whose own last 10 games barely beat the price scores about 0 | points |
-| `confidence` | picks | **the confidence, the second sort**: what stands behind the pick, 0–1: sample size `√(games/15)` capped at 1, gaps, minutes, injury report, providers, data checks, line moves (not the agreement cap) | 0–1 |
+| `confidence` | picks | **the confidence, the second sort**: what stands behind the pick, 0–1: sample size `games/20` capped at 1 (5 games 0.25, 10 games 0.5; was `√(games/15)` before msg-20), gaps, minutes, injury report, providers, data checks, line moves (not the agreement cap) | 0–1 |
 | `strength` | picks | `confidence` in words: strong (0.75+), moderate (0.45+), limited | text |
 | `agree` | picks | the agreement cap as a factor: `max(0, edgeMkt) / edge` when the record is below the meter, else null | 0–1 or null |
 | `support`, `cut` | picks | all cuts multiplied (confidence × agreement), so `edge × support` rounds to `sedge`; and the reasons | 0–1, list |
@@ -26,6 +26,7 @@ named per row. Method and evidence: `reports/sharpness-2026-12-09.md`.
 
 - The edge score (`sedge`) is capped by agreement: the meter's edge counts only as far as the player's own record
   beats the price. Rantanen Over 0.5 points (meter +9, own record +0.1) now scores 0 and says why.
+- NHL props at a 0.5 line rank only from a raw edge of 20 points (`market.js HALF_LINE_MIN`): on the graded record our chance ran about 20 points above what happened in every calibration bucket with 10+ picks (54 picks: said 75%, won 54%; the other props ran 9 points high). Below that they score 0 with the reason.
 - NHL goal props are not ranked (`market.js UNRANKED`): they lost on the graded record (14 picks, −5.6 units), and the
   held-out rule in `tools/props_record.py` picked them. They stay on the boards and are still recorded.
 - Evidence: `reports/props-record-2026-12-09.md`.

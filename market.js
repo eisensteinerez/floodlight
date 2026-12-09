@@ -216,6 +216,12 @@
   const INJ = { questionable: [.6, 'Questionable on the injury report'], doubtful: [.3, 'Doubtful on the injury report'], dtd: [.8, 'Day to day on the injury report'], probable: [.92, 'Probable on the injury report'] };
   /* p: a pick with edge. x: { verdict, injury, moved: { from, to } | null, now }.
      -> { raw, edge (supported, whole points), factor (0-1), reasons: [text], strength: 'strong' | 'moderate' | 'limited', inputs } */
+  const SAMPLE_FULL = 20;
+  /* NHL props at a 0.5 line: on the graded record (reports/props-record-2026-12-09.md, 54 picks) our chance ran about
+     20 points above what happened in every calibration bucket with 10+ picks (70–79%: said 75, won 54, n 26; 80–89%:
+     said 83, won 63, n 16) while the other props ran 9 points high. An edge smaller than that gap is the gap, not an
+     edge, so these are ranked only from a raw edge of HALF_LINE_MIN points. */
+  const HALF_LINE_MIN = { nhl: 20 };
   const UNRANKED = { 'nhl:goals': 'NHL goal props lost money on our graded record (14 picks, 6 won, −5.6 units), so they are not ranked' };
   function supported(p, x = {}) {
     const now = x.now ?? Date.now(), raw = p.edge, cut = [];
@@ -226,8 +232,9 @@
       if (p.market == null) add(.9, 'No market price to check it against');
     } else {
       const gs = (p.games || []).filter(g => g.v != null), n = gs.length;
-      // sample size: full weight from 15 games
-      add(n ? Math.min(1, Math.sqrt(n / 15)) : .2, n ? `Only ${n} available ${n === 1 ? 'game' : 'games'}` : 'No games on record');
+      // sample size: full weight from 20 games, in proportion below that (msg-20: shrink small samples harder than the
+      // old √(n/15), which still gave 7 games 68% weight; now 35%)
+      add(n ? Math.min(1, n / SAMPLE_FULL) : .2, n ? `Only ${n} available ${n === 1 ? 'game' : 'games'}` : 'No games on record');
       // days since the last appearance, and a long break inside the recent log
       const ds = gs.map(g => g.date).filter(Boolean), last = ds[0], gapDays = last ? Math.floor((now - last) / DAY) : null, long = DAILY.has(p.sport) ? 14 : 21;
       if (gapDays != null && gapDays >= 60) add(.5, `${gapDays}-day gap since the last appearance`);
@@ -259,6 +266,8 @@
     // picks, 8 or more of them) picked these, and they lost on the newer picks too. They stay on the boards with this
     // reason, and are still recorded, so the record can show when they earn a place back.
     if (p.type === 'prop' && UNRANKED[`${p.sport}:${p.k}`]) add(0, UNRANKED[`${p.sport}:${p.k}`]);
+    else if (p.type === 'prop' && +p.line === .5 && HALF_LINE_MIN[p.sport] && (raw ?? 0) < HALF_LINE_MIN[p.sport])
+      add(0, `${String(p.sport).toUpperCase()} 0.5-line props need an edge of ${HALF_LINE_MIN[p.sport]}+ points: our chance ran about 20 points high on them in the graded record`);
     if (p.type === 'prop' && raw != null && raw > 0 && typeof p.edgeMkt === 'number' && isFinite(p.edgeMkt) && p.edgeMkt < raw) {
       agree = Math.max(0, p.edgeMkt) / raw;
       const c = [agree, p.edgeMkt <= 0 ? 'The player’s own last 10 games don’t beat the market’s price' : `The player’s own last 10 games beat the price by only ${Math.round(p.edgeMkt * 10) / 10} points`];
@@ -322,7 +331,7 @@
     return { avail, report, start, tag, lv: lv || 'ok' };
   }
 
-  const api = { UNRANKED, STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
+  const api = { UNRANKED, HALF_LINE_MIN, SAMPLE_FULL, STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flMarket = api;
 })(typeof window !== 'undefined' ? window : globalThis);
