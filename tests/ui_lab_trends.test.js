@@ -161,7 +161,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Teams']);
     assert.deepStrictEqual(await p.$$eval('[data-mu="grp"]', b => b.map(x => x.textContent)), ['Guards', 'Forwards', 'Centers', 'All positions']);
     assert.strictEqual(await p.getAttribute('[data-mu="win"][aria-checked="true"]', 'data-v'), '10');
-    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank', 'Defense', 'Allowed', 'Vs own avg', 'n']);
+    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
     const ranks = await p.$$eval('.lt-mutab tbody .lt-rk b', b => b.map(x => +x.textContent));
     assert.ok(ranks.length >= 1); for (let i = 1; i < ranks.length; i++) assert.ok(ranks[i] > ranks[i - 1], ranks.join(','));
     const labels = await p.$$eval('.lt-mut', bs => bs.map(b => b.getAttribute('aria-label')));
@@ -184,6 +184,22 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const r = await p.evaluate(() => window.flMatchups.rank('nba', 'pts', 'MEM', 'PG'));
     assert.ok(r && r.rank >= 1 && r.n >= 5 && r.grp === 'G', JSON.stringify(r));
     assert.strictEqual(await p.evaluate(() => window.flMatchups.rank('nba', 'pts', 'ZZZ', null)), null);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchups: each defense playing tonight links to the Prop Board, filtered to the players facing it in this stat', async () => {
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0');
+    const rows = await p.$$eval('.lt-mutab tbody tr', rs => rs.map(r => ({ tn: r.classList.contains('is-tonight'), team: r.querySelector('th b').textContent, vs: (r.querySelector('th small')?.textContent || '').split(' ')[1] || '',
+      href: r.querySelector('.lt-pbl')?.getAttribute('href') || '', none: r.querySelector('.lt-pbn')?.textContent || '' })));
+    assert.ok(rows.some(r => r.tn) && rows.some(r => !r.tn), 'the fixture has teams with and without a game');
+    for (const r of rows) {
+      if (r.tn) { const q = new URLSearchParams(r.href.split('?')[1]); assert.ok(r.href.startsWith('#/lab/explorer?'), r.href);
+        assert.deepStrictEqual([q.get('sport'), q.get('stat'), q.get('team')], ['nba', 'pts', r.vs], `${r.team}: the board shows ${r.vs}, who face it`) }
+      else assert.ok(!r.href && /^No game/.test(r.none), r.team);
+    }
+    assert.match(await p.$eval('.lt-pbl', a => a.getAttribute('aria-label')), /^Prop Board: \w+ players’ points lines against \w+ tonight$/);
+    await p.click('.lt-pbl'); await p.waitForTimeout(600);
+    assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?sport=nba&stat=pts&team=\w+$/);
     assert.deepStrictEqual(p.errors, []);
   });
 

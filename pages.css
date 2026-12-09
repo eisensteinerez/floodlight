@@ -5824,3 +5824,15 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .lt-prop .lt-edge.is-dn{color:var(--k-miss-ink);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);background:color-mix(in oklab,var(--k-miss) 10%,transparent)}
 .lt-prop .lt-edge.is-none{border-style:dashed;font-weight:var(--k-w-reg)}
 .lt-prop .lt-edge:focus-visible{outline:none;box-shadow:var(--k-focus)}
+/* Matchups: each defense playing tonight links to the Prop Board, filtered to the players facing it in this stat */
+.lt-mutab col.c-tm{width:28%}
+.lt-mutab col.c-pb{width:136px}
+.lt-mutab .lt-pbl{display:inline-flex;align-items:center;gap:var(--k-1);min-height:40px;padding:0 var(--k-3);border:1px solid var(--k-hair-2);border-radius:var(--k-r-pill);color:var(--k-ink);font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font);text-decoration:none;white-space:nowrap}
+.lt-mutab .lt-pbl:hover{border-color:var(--k-accent);color:var(--k-accent)}
+.lt-mutab .lt-pbl:focus-visible{outline:none;box-shadow:var(--k-focus)}
+.lt-mutab .lt-pbn{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+@media (max-width:640px){
+  .lt-mutab.lt-stk tr>td.lt-pbc{grid-column:1/-1}
+  .lt-mutab.lt-stk tr>td.lt-pbc::before{display:none}
+  .lt-mutab.lt-stk .lt-pbl{justify-content:center;width:100%}
+}
