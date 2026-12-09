@@ -2,6 +2,36 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.103 · 9 December 2026
+
+Compare has an "Edge vs market" row: the model's adjusted last-10 hit rate minus the market's chance, with the games it counts, and the best in gold.
+Each Slip leg shows its edge beside its L10 hit rate, or says why there is none (another line or side, or no two-sided price). Same-game legs keep their note. No odds or payouts.
+The Watchlist says whether each player is on tonight's board and how many lines are posted, with a link to their Prop Board row.
+
+Pull requests: [#206](https://github.com/eisensteinerez/floodlight/pull/206)
+
+After: [lab-tools-6-compare-after.png](docs/releases/v1.103/lab-tools-6-compare-after.png), [lab-tools-6-slip-after.png](docs/releases/v1.103/lab-tools-6-slip-after.png), [lab-tools-6-watchlist-after.png](docs/releases/v1.103/lab-tools-6-watchlist-after.png)
+
+## v1.102 · 9 December 2026
+
+The Trends rows, the Watchlist and the Slip now draw their small last-10 charts with the site's one compact chart: green hits, red misses, the gold line.
+
+Pull requests: [#203](https://github.com/eisensteinerez/floodlight/pull/203)
+
+## v1.101 · 9 December 2026
+
+### Predictions: every pair bar at 12 px
+
+- The Games board and drawer bars now match the shared thick bar (flKit.bar is-lg / flKit.versus, 12 px since PR 200).
+  That covers Floodlight v market, and the drawer's team comparison bars (home in gold, away in neutral grey, rounded,
+  with the value at the end).
+
+Also: Predictions: board and drawer pair bars at 12 px.
+
+Pull requests: [#201](https://github.com/eisensteinerez/floodlight/pull/201)
+
+After: [pred-drawer-1440-after.png](docs/releases/v1.101/pred-drawer-1440-after.png), [pred-drawer-390-after.png](docs/releases/v1.101/pred-drawer-390-after.png), [pred-games-1440-after.png](docs/releases/v1.101/pred-games-1440-after.png), [pred-games-390-after.png](docs/releases/v1.101/pred-games-390-after.png), [pred-record-1440-after.png](docs/releases/v1.101/pred-record-1440-after.png), [pred-record-390-after.png](docs/releases/v1.101/pred-record-390-after.png), [pred-thin-1440-after.png](docs/releases/v1.101/pred-thin-1440-after.png), [pred-thin-390-after.png](docs/releases/v1.101/pred-thin-390-after.png), [record-1440-after.png](docs/releases/v1.101/record-1440-after.png), [record-390-after.png](docs/releases/v1.101/record-390-after.png), [record-wl-1440-after.png](docs/releases/v1.101/record-wl-1440-after.png), [record-wl-390-after.png](docs/releases/v1.101/record-wl-390-after.png)
+
 ## v1.100 · 9 December 2026
 
 On the match page and the game cards, the Floodlight and Market bars now look like the shared horizontal bar: 12 px, rounded, gold for Floodlight, grey for the market, with the value at the end.

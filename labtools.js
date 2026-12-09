@@ -577,14 +577,14 @@
     const moves = pp.map(p => ({ p, m: shift(p, venue) })).filter(x => x.m && Math.abs(x.m.pct) >= 0.15).sort((a, b) => Math.abs(b.m.pct) - Math.abs(a.m.pct));
     return { runs: uniq(runs), up: uniq(moves.filter(x => x.m.pct > 0)), down: uniq(moves.filter(x => x.m.pct < 0)) };
   }
-  const spark = vs => { if (vs.length < 2) return ''; const W = 96, H = 26, max = Math.max(...vs), min = Math.min(...vs), r = max - min || 1, o = [...vs].reverse();
-    return `<svg class="tr-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${o.map((v, i) => `${(i / (o.length - 1) * (W - 4) + 2).toFixed(1)},${(H - 3 - (v - min) / r * (H - 6)).toFixed(1)}`).join(' ')}"/></svg>` };
+  // the row's last 10 games against the line: the shared compact chart (kit.js flKit.compact), hit and miss for the run's side
+  const spark = (p, side) => { try { return window.flKit?.compact && p.line != null ? `<span class="tr-cc">${flKit.compact({ games: p.games || [], line: p.line, side, stat: p.label })}</span>` : '' } catch (e) { return '' } };
   const trItem = (p, sub) => ({ kind: 'trend', key: `trend:${p.sport}:${p.name}:${p.k}:${p.line}`, label: `${p.name}, ${String(p.label || p.k).toLowerCase()}`, sub, photo: p.photo || '', open: { trend: { sport: p.sport, name: p.name, stat: p.k, line: p.line } } });
   function trendRow(x, note, id, sub) {
     const p = x.p, args = window.flEdge.labArgs(p); T.rows[id] = trItem(p, sub);
     const c = x.c;
     return `<li class="tr-li"><button type="button" class="tr-row" data-tropen="${esc(JSON.stringify({ ...args, mode: 'trend' }))}" data-trid="${id}" draggable="true" data-cmpdrag="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${face(p.photo, p.name)}<span class="tr-t"><b>${esc(p.name)}</b><small>${p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) + ' · ' : ''}${esc(`${p.label} · line ${fmt(p.line)}`)}</small></span>
-      <span class="tr-r"><span class="tr-note">${note}</span>${spark((p.games || []).slice(0, 10).map(g => g.v).filter(v => v != null))}</span></button>
+      <span class="tr-r"><span class="tr-note">${note}</span>${spark(p, x.s ? (x.s.over ? 'over' : 'under') : p.side === 'under' ? 'under' : 'over')}</span></button>
       ${window.flBoards ? `<button type="button" class="ib tr-save" data-trsave="${id}" aria-label="Save ${esc(p.name)}, ${esc(String(p.label).toLowerCase())}, to a board">${ic('save', 18)}</button>` : ''}
       ${c ? `<p class="tr-ctx ${c.tone}">${c.label ? `<b>${esc(c.label)}</b> ` : ''}<span>${esc(c.why)}</span></p>` : ''}</li>`;
   }
