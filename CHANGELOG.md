@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.50 · 9 December 2026
+
+Predictions opens on a Games board: every game we have a forecast for, grouped by sport and league (bigger leagues first), with our chance and the market's as two bars, the edge in points, a confidence tag and a Hit or Miss once it is final. A row opens the facts behind the number: win chances, form, records, lineups, expected goals and how the number moved. The Edge board keeps its own tab at #/predictions/edges.
+Pick history is now the Track record: one line per kind of pick (never added together) with hit rate, units, ROI and closing line, units over time, and hit-rate bars in Record by. A small "Our record" card sits beside Predictions and can be reused on Home and the landing page.
+
+Pull requests: [#143](https://github.com/eisensteinerez/floodlight/pull/143)
+
+Before: [pred-games-1440-before.png](docs/releases/v1.50/pred-games-1440-before.png), [pred-games-390-before.png](docs/releases/v1.50/pred-games-390-before.png), [record-1440-before.png](docs/releases/v1.50/record-1440-before.png), [record-390-before.png](docs/releases/v1.50/record-390-before.png)
+
+After: [pred-drawer-1440-after.png](docs/releases/v1.50/pred-drawer-1440-after.png), [pred-drawer-390-after.png](docs/releases/v1.50/pred-drawer-390-after.png), [pred-games-1440-after.png](docs/releases/v1.50/pred-games-1440-after.png), [pred-games-390-after.png](docs/releases/v1.50/pred-games-390-after.png), [record-1440-after.png](docs/releases/v1.50/record-1440-after.png), [record-390-after.png](docs/releases/v1.50/record-390-after.png)
+
 ## v1.49 · 9 December 2026
 
 The Lab has a Glossary page, and a small "?" beside each stat term on Compare, Watchlist and Slip says what it means.

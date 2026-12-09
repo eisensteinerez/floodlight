@@ -1,3 +1,0 @@
-PR: 143
-Predictions opens on a Games board: every game we have a forecast for, grouped by sport and league (bigger leagues first), with our chance and the market's as two bars, the edge in points, a confidence tag and a Hit or Miss once it is final. A row opens the facts behind the number: win chances, form, records, lineups, expected goals and how the number moved. The Edge board keeps its own tab at #/predictions/edges.
-Pick history is now the Track record: one line per kind of pick (never added together) with hit rate, units, ROI and closing line, units over time, and hit-rate bars in Record by. A small "Our record" card sits beside Predictions and can be reused on Home and the landing page.
