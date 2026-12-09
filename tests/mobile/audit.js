@@ -168,7 +168,7 @@ async function gatedServer() {
         const top = bar.getBoundingClientRect().top; const out = [...document.querySelectorAll('main button, main a[href], .pg button, .pg a[href], .fl-foot a, .fl-foot button')].filter(e => e.getClientRects().length && !e.closest('.flbar,[hidden]')).filter(e => { const b = e.getBoundingClientRect(); return b.height > 0 && b.top < innerHeight && b.bottom > top + 2 && b.top + b.height / 2 > top })
           .slice(0, 4).map(e => (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30)); scrollTo(0, 0); return out });
       await p.waitForTimeout(300);
-      const view = await p.screenshot({ animations: 'disabled', caret: 'hide' });
+      const view = await p.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' });   // one image pixel per CSS pixel keeps the baselines small
       if (OUT) { fs.writeFileSync(path.join(OUT, id + '.png'), view); await p.screenshot({ path: path.join(OUT, id + '-full.png'), fullPage: true, animations: 'disabled', caret: 'hide' }).catch(() => {}) }
       let diff = null; const bf = path.join(BASE, id + '.png');
       if (UPDATE) fs.writeFileSync(bf, view);
