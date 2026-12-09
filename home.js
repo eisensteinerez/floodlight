@@ -372,7 +372,7 @@
   // finished (today's games are over: point at tomorrow), and empty (nothing to show, said plainly)
   /* A skeleton is only for the first 8 seconds. A block still empty after SLOW_MS says so and offers a retry, in a box
      the same height as the skeleton, so nothing below jumps. */
-  const SLOW_MS = 8000;
+  const SLOW_MS = 8000;   // live review 2:25 ET: Home ends a skeleton by about 8 s (12 s left "Our record" grey past 13 s)
   let P0 = 0;   // when Home first drew
   const slow = t0 => Date.now() - (t0 || P0 || Date.now()) > SLOW_MS;
   let slowT = 0; const wakeSlow = () => { clearTimeout(slowT); slowT = setTimeout(() => { if (root.classList.contains('hub-on')) paint() }, SLOW_MS + 200) };
