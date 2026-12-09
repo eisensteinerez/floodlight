@@ -192,14 +192,15 @@ t('why: the trend in short plus the split that backs it most (5+ decided games);
   assert.strictEqual(few.extra, null); assert.strictEqual(few.text, few.main);
 });
 
-t('sortRows: hit rate, sample size or edge; sort travels in the address', () => {
+t('sortRows: edge (default), hit rate, sample size or avg vs line; sort travels in the address', () => {
   const m = T.parse(POOL), out = T.find(m, { stat: 'pts', side: 'over', need: 1, of: 10, line: 'posted' });
   assert.ok(out.length >= 2);
   const byN = T.sortRows(out, 'n'); for (let i = 1; i < byN.length; i++) assert.ok(byN[i - 1].dec >= byN[i].dec);
-  const byE = T.sortRows(out, 'edge'); for (let i = 1; i < byE.length; i++) assert.ok((byE[i - 1].diff ?? -1e9) >= (byE[i].diff ?? -1e9));
+  const byA = T.sortRows(out, 'avg'); for (let i = 1; i < byA.length; i++) assert.ok((byA[i - 1].diff ?? -1e9) >= (byA[i].diff ?? -1e9));
   assert.strictEqual(byN.considered, out.considered);
-  assert.match(T.toQuery({ stat: 'pts', sort: 'edge' }, 'nba'), /sort=edge/);
-  assert.doesNotMatch(T.toQuery({ stat: 'pts', sort: 'rate' }, 'nba'), /sort=/);
+  assert.match(T.toQuery({ stat: 'pts', sort: 'avg' }, 'nba'), /sort=avg/);
+  assert.match(T.toQuery({ stat: 'pts', sort: 'rate' }, 'nba'), /sort=rate/);
+  assert.strictEqual(T.fromQuery('sort=edge').q.sort, undefined, 'edge is the default, so it stays out of the address');
   assert.strictEqual(T.fromQuery('sort=bogus').q.sort, undefined);
   assert.strictEqual(T.fromQuery('sort=n').q.sort, 'n');
 });
@@ -217,6 +218,40 @@ t('vary: at most 2 rows per player, stats take turns inside equal runs, all-zero
   assert.deepStrictEqual(six.slice(-2).map(r => T.floor0(r)), [true, true], 'never-above-0 rows close their run');
   assert.notStrictEqual(six[0].k, six[1].k, 'stats alternate');
   assert.strictEqual(v.rows[v.rows.length - 1].p.name, 'D', 'a shorter run still comes after');
+});
+
+t('edge: the hit rate shrunk toward the stat’s prior, minus the market’s chance for the side; no price, no edge', () => {
+  const model = { prior: { pts: { over: .56, under: .6, k: 100, fitted: true }, sog: { over: .5, under: .5, k: 16, fitted: false } } };
+  const P = n => ({ name: n });
+  const a = { p: P('A'), k: 'pts', side: 'over', line: 25.5, hit: 10, dec: 10, rate: 1, posted: true, lineInfo: { line: 25.5, pOver: .44 } };
+  const e = T.edge(model, a);
+  assert.strictEqual(+e.adj.rate.toFixed(4), +(66 / 110).toFixed(4), '(10 + 100 × .56) / (10 + 100)');
+  assert.strictEqual(e.mkt, .44); assert.strictEqual(e.pts, 16); assert.strictEqual(e.n, 10);
+  const u = T.edge(model, { ...a, side: 'under', lineInfo: { line: 25.5, pOver: .44 } });
+  assert.strictEqual(u.mkt, .56, 'an under reads 1 − the over chance'); assert.strictEqual(+u.adj.m, .6, 'and the under prior');
+  assert.strictEqual(T.edge(model, { ...a, lineInfo: { line: 25.5, pOver: null } }).pts, null, 'no book prices it: no edge');
+  assert.strictEqual(T.edge(model, { ...a, posted: false, line: 27.5 }).pts, null, 'a typed line has no market chance');
+  assert.strictEqual(T.edge({ prior: {} }, a).adj, null, 'no prior: nothing to shrink with');
+  // a streak ranks on its last 10 at tonight's line
+  const s = T.edge(model, { p: P('S'), k: 'pts', side: 'over', line: 25.5, n: 7, l10: { hit: 8, dec: 10 }, lineInfo: { line: 25.5, pOver: .5 } });
+  assert.strictEqual(s.n, 10); assert.strictEqual(s.pts, +(((8 + 56) / 110 - .5) * 100).toFixed(1));
+  // sorting: priced rows by edge, then the unpriced by shrunk rate
+  const b = { ...a, p: P('B'), hit: 9, rate: .9, lineInfo: { line: 25.5, pOver: .40 } }, c = { ...a, p: P('C'), hit: 10, lineInfo: { line: 25.5, pOver: null } }, d = { ...a, p: P('D'), hit: 6, rate: .6, lineInfo: { line: 25.5, pOver: null } };
+  assert.deepStrictEqual(T.sortRows([d, c, a, b], 'edge', model).map(r => r.p.name), ['B', 'A', 'C', 'D']);
+});
+
+t('takeaway: one plain line per split card from its own rows, with n; about the same unless 10% apart; too few says so', () => {
+  const R = (avg, n) => ({ avg, n, hit: 0, dec: n, rate: 0 });
+  assert.deepStrictEqual(T.takeaway('venue', [['Home', R(.9, 12)], ['Away', R(.4, 11)]], 'Goals'), { text: 'More goals at home: 0.9 vs 0.4 goals, n = 12/11.', tone: '' });
+  assert.strictEqual(T.takeaway('venue', [['Home', R(24, 20)], ['Away', R(28, 18)]], 'Points').text, 'More points on the road: 28 vs 24 points, n = 18/20.');
+  assert.strictEqual(T.takeaway('venue', [['Home', R(27.1, 20)], ['Away', R(26.8, 18)]], 'Points').text, 'About the same home and away: 27.1 vs 26.8 points, n = 20/18.');
+  assert.deepStrictEqual(T.takeaway('form', [['Last 5', R(31.2, 5)], ['Season', R(27.4, 40)]], 'Points'), { text: 'Up lately: 31.2 points in the last 5 vs 27.4 this season, n = 5/40.', tone: 'up' });
+  assert.strictEqual(T.takeaway('form', [['Last 5', R(20, 5)], ['Season', R(27.4, 40)]], 'Points').tone, 'dn');
+  assert.strictEqual(T.takeaway('rest', [['Back-to-back', R(25, 6)], ['1 day', R(27, 20)], ['2+ days', R(29.1, 14)]], 'Points').text, 'Best on 2+ days of rest: 29.1 vs 25 points on a back-to-back, n = 14/6.');
+  assert.strictEqual(T.takeaway('rest', [['Back-to-back', R(25, 3)], ['1 day', R(27, 20)], ['2+ days', R(27.5, 14)]], 'Points').text, 'Rest makes little difference: 27 to 27.5 points, n = 20/14.');
+  assert.strictEqual(T.takeaway('def', [['10 toughest', R(24.1, 10)], ['10 softest', R(30.2, 10)]], 'Points').text, 'More points against soft defenses: 30.2 vs 24.1 points against tough ones, n = 10/10.');
+  assert.strictEqual(T.takeaway('venue', [['Home', R(1, 4)], ['Away', R(.4, 11)]], 'Goals').text, 'Too few games to compare yet: n = 4/11 (5 each needed).');
+  assert.strictEqual(T.takeaway('def', null, 'Points'), null);
 });
 
 console.log(`${n} passed`);

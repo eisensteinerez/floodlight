@@ -42,7 +42,7 @@
       return { name: p.name, team: p.team || '', teamName: p.teamName || '', opp: p.opp || '', pos: p.pos || '', grp: grpOf(sport, p.pos), photo: p.photo || '', fid: p.fid || '',
         start: p.start ? p.start * 1000 : null, lines: (p.lines || []).map(l => ({ ...l, open: !!(l.open || (pool.slate && l.slate)), start: l.start ? l.start * 1000 : null })), all: rows };
     });
-    return { sport, cols, labels: pool?.labels || {}, players, at: pool?.at ? pool.at * 1000 : null, slate: pool?.slate || null };   // slate: no lines open, so the last slate's lines stand in (its date)
+    return { sport, cols, labels: pool?.labels || {}, prior: pool?.prior || {}, players, at: pool?.at ? pool.at * 1000 : null, slate: pool?.slate || null };   // slate: no lines open, so the last slate's lines stand in (its date)
   }
   // the games that recorded stat k, each with v as that number (the splits module and the kit chart read { v, opp, home, date, min })
   const games = (p, k) => (p?.all || []).filter(g => g.v[k] != null).map(g => ({ ...g, v: g.v[k], oppAbbr: g.opp }));
@@ -139,11 +139,35 @@
     const extra = cand.filter(c => c.rate >= floor).sort((a, b) => b.rate - a.rate || b.dec - a.dec)[0] || null;
     return { main, extra, text: extra ? `${main}, ${extra.hit} of ${extra.dec} ${extra.label}` : main };
   }
-  /* Trend Finder's order: hit rate (default), sample size, or edge (the average's margin over the line on the chosen side) */
-  const SORTS = ['rate', 'n', 'edge'];
-  function sortRows(out, by = 'rate') {
+  /* ---------- the model's edge (PR 198, propprior.py) ----------
+     A hit rate shrunk toward the stat's own prior, so 10 of 10 is never read as certain: (hits + k·m) / (decided + k),
+     m = how often that side clears for this stat across every player's box scores, k = the prior's weight in games.
+     Edge = that shrunk rate minus the market's no-vig chance for the side at the same line, in points. No price (a line
+     no book prices both ways, or a line the reader typed): no edge, never a guess. */
+  function shrink(model, k, side, rec) {
+    const pr = model?.prior?.[k], m = pr?.[side === 'under' ? 'under' : 'over'], kk = +pr?.k;
+    if (!rec || !rec.dec || m == null || !(kk > 0)) return null;
+    return { rate: (rec.hit + kk * m) / (rec.dec + kk), m, k: kk, fitted: !!pr.fitted, hit: rec.hit, dec: rec.dec };
+  }
+  // r: a Trend Finder row ({ k, side, line, hit, dec, lineInfo, posted }) or a streak ({ ..., l10 }): the record it ranks on
+  function edge(model, r) {
+    const rec = 'posted' in r ? r : r.l10, adj = shrink(model, r.k, r.side, rec);
+    const po = r.lineInfo?.pOver, priced = po != null && isFinite(+po) && r.posted !== false && +r.lineInfo.line === +r.line;
+    const mkt = priced ? (r.side === 'under' ? 1 - +po : +po) : null;
+    return { adj, mkt, pts: adj && mkt != null ? Math.round((adj.rate - mkt) * 1000) / 10 : null, n: rec?.dec ?? 0 };
+  }
+
+  /* Trend Finder's order: edge (default: shrunk rate minus the market, unpriced rows after by shrunk rate), hit rate,
+     sample size, or avg (the average's margin over the line on the chosen side) */
+  const SORTS = ['edge', 'rate', 'n', 'avg'];
+  function sortRows(out, by = 'edge', model = null) {
     const name = (a, b) => a.p.name.localeCompare(b.p.name), d = x => x.diff ?? -Infinity;
-    const f = by === 'n' ? (a, b) => b.dec - a.dec || b.rate - a.rate || name(a, b) : by === 'edge' ? (a, b) => d(b) - d(a) || b.rate - a.rate || name(a, b) : (a, b) => b.rate - a.rate || b.n - a.n || d(b) - d(a) || name(a, b);
+    const E = new Map(out.map(r => [r, r.edge || edge(model, r)])), ep = r => E.get(r).pts ?? -Infinity, sr = r => E.get(r).adj?.rate ?? r.rate ?? -1;
+    const f = by === 'n' ? (a, b) => b.dec - a.dec || b.rate - a.rate || name(a, b)
+      : by === 'avg' ? (a, b) => d(b) - d(a) || b.rate - a.rate || name(a, b)
+      : by === 'rate' ? (a, b) => b.rate - a.rate || b.n - a.n || d(b) - d(a) || name(a, b)
+      : (a, b) => ep(b) - ep(a) || sr(b) - sr(a) || b.dec - a.dec || name(a, b);
+    out.forEach(r => { r.edge = E.get(r) });
     const s = out.slice().sort(f); s.considered = out.considered; return s;
   }
 
@@ -186,6 +210,34 @@
       out.push(...low); i = j;
     }
     return { rows: out, hidden };
+  }
+
+  /* ---------- Splits: one plain line per card ----------
+     takeaway(kind, rows, stat) -> { text, tone: 'up'|'dn'|'' } from the card's own rows ([label, record] pairs), never
+     beyond them: two averages are "about the same" unless they differ by at least 10% of the larger one (and by 0.1).
+     Every line ends with the games each side rests on, n = a/b. Under MIN_N games on a side, it says so instead. */
+  function takeaway(kind, rows, stat) {
+    const fl = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1), st = String(stat || '').toLowerCase();
+    const ok = (rows || []).filter(([, r]) => r && r.n >= MIN_N && r.avg != null), nn = xs => 'n = ' + xs.map(([, r]) => r ? r.n : 0).join('/');
+    const apart = (a, b) => Math.abs(a - b) >= Math.max(.1, Math.max(Math.abs(a), Math.abs(b)) * .1);
+    if (!rows || !rows.length) return null;
+    if (ok.length < 2) return { text: `Too few games to compare yet: ${nn(rows)} (${MIN_N} each needed).`, tone: '' };
+    if (kind === 'rest') {
+      const hi = ok.reduce((x, y) => y[1].avg > x[1].avg ? y : x), lo = ok.reduce((x, y) => y[1].avg < x[1].avg ? y : x);
+      const name = l => l === 'Back-to-back' ? 'on a back-to-back' : l === '1 day' ? 'on 1 day of rest' : `on ${l} of rest`;
+      if (!apart(hi[1].avg, lo[1].avg)) return { text: `Rest makes little difference: ${fl(lo[1].avg)} to ${fl(hi[1].avg)} ${st}, ${nn(ok)}.`, tone: '' };
+      return { text: `Best ${name(hi[0])}: ${fl(hi[1].avg)} vs ${fl(lo[1].avg)} ${st} ${name(lo[0])}, n = ${hi[1].n}/${lo[1].n}.`, tone: '' };
+    }
+    const [[, a], [, b]] = ok, n2 = `n = ${a.n}/${b.n}`, vs = `${fl(a.avg)} vs ${fl(b.avg)} ${st}`;
+    const same = !apart(a.avg, b.avg), more = a.avg > b.avg;
+    if (kind === 'form') return same ? { text: `In line with the season: ${fl(a.avg)} ${st} in the last 5 vs ${fl(b.avg)}, ${n2}.`, tone: '' }
+      : { text: `${more ? 'Up' : 'Down'} lately: ${fl(a.avg)} ${st} in the last 5 vs ${fl(b.avg)} this season, ${n2}.`, tone: more ? 'up' : 'dn' };
+    if (kind === 'venue') return same ? { text: `About the same home and away: ${vs}, ${n2}.`, tone: '' }
+      : { text: `More ${st} ${more ? 'at home' : 'on the road'}: ${more ? vs : `${fl(b.avg)} vs ${fl(a.avg)} ${st}`}, ${more ? n2 : `n = ${b.n}/${a.n}`}.`, tone: '' };
+    if (kind === 'def') return same ? { text: `About the same against tough and soft defenses: ${vs}, ${n2}.`, tone: '' }
+      : more ? { text: `More ${st} against tough defenses than soft ones: ${vs}, ${n2}.`, tone: '' }
+        : { text: `More ${st} against soft defenses: ${fl(b.avg)} vs ${fl(a.avg)} ${st} against tough ones, n = ${b.n}/${a.n}.`, tone: '' };
+    return null;
   }
 
   /* ---------- Matchups: defense vs position ----------
@@ -349,7 +401,7 @@
   const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN', 'def', 'sort'];
   function toQuery(q, sport) {
     const u = new URLSearchParams(); if (sport) u.set('sport', sport);
-    for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate) && !(k === 'sort' && v === 'rate')) u.set(k, String(v)) }
+    for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate) && !(k === 'sort' && v === 'edge')) u.set(k, String(v)) }
     return u.toString();
   }
   function fromQuery(s) {
@@ -360,7 +412,7 @@
     if (q.minN) q.minN = Math.max(5, Math.min(20, parseInt(q.minN) || 5));
     if (q.side && !['over', 'under'].includes(q.side)) delete q.side;
     if (q.def && !['soft', 'tough'].includes(q.def)) delete q.def;
-    if (q.sort && !SORTS.includes(q.sort) || q.sort === 'rate') delete q.sort;
+    if (q.sort && !SORTS.includes(q.sort) || q.sort === 'edge') delete q.sort;
     if (q.line && q.line !== 'posted' && !isFinite(+q.line)) delete q.line;
     return { sport: (u.get('sport') || '').slice(0, 10), q };
   }
@@ -397,7 +449,7 @@
   // only the starters whose stat the pool has lines for (a starter that can never match is not offered)
   const starters = model => (STARTERS[model.sport] || []).filter(([, q]) => model.players.some(p => p.lines.some(l => l.k === q.stat && l.open)) && (!q.who || model.players.some(p => p.grp === q.who)));
 
-  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, why, vary, floor0, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
+  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, shrink, edge, takeaway, why, vary, floor0, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);
