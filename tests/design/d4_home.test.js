@@ -150,5 +150,13 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   });
+  await t('game tiles: no purple edge, even for a club whose colour is purple', async () => {
+    const p = await home(B, 1440);
+    const hues = await p.evaluate(() => [...document.querySelectorAll('.hm-cards .m.mx, .ftr')].flatMap(c => ['--hc', '--ac'].map(k => c.style.getPropertyValue(k).trim())).filter(v => /^#[0-9a-f]{6}$/i.test(v)).map(v => {
+      const n = parseInt(v.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < .08) return [v, -1];
+      const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [v, Math.round((h * 60 + 360) % 360)] }));
+    assert.ok(hues.length >= 2, 'no tile colours to check'); assert.deepStrictEqual(hues.filter(([, h]) => h >= 250 && h <= 335), [], 'a purple tile colour');
+    await p.context().close();
+  });
   await done(B);
 })();
