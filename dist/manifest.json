@@ -1,15 +1,16 @@
 {
- "build": "4be0cef2f5",
+ "build": "12bbf40d35",
  "sources": {
-  "index.html": "1888febd27864046",
+  "index.html": "6f7029cc7523333d",
   "sw.js": "5fc71574bdbaf41c",
-  "tools/build.mjs": "d17854f9bae44153",
+  "tools/build.mjs": "09fea74852d11ceb",
   "core.js": "63810592c42ab29e",
   "recordmath.js": "a32d76f9e7aa13d5",
   "states.js": "f2d5deb57aa779f9",
+  "motion.js": "bea1b8ac280a7c0d",
   "auth.js": "34d18a8dd3a9301e",
   "analytics.js": "8d299c10675dfaa9",
-  "landing.js": "21b241a7ed8fb698",
+  "landing.js": "7e89b5a6781c8248",
   "access.js": "4da8cb23f302f568",
   "plan.js": "c1b11fe19f344b8b",
   "routes.js": "46b061480d48e862",
@@ -70,7 +71,7 @@
   "legal.js": "d0fb96a75fdddea9",
   "shell.js": "de3e85c9b5e19575",
   "recent.js": "7a5ae1ea2fcaa121",
-  "home.js": "9050a71171a9ff79",
+  "home.js": "6cfd5b01a2a83f59",
   "live.js": "d483292385b7c15d",
   "linemove.js": "82a580dd7281aa00",
   "share.js": "75870f51086811fe",
@@ -110,12 +111,12 @@
   "tokens.css": "18ffec9773dc8a76",
   "heat.css": "1fc652ef3d1aad1a",
   "themes.css": "c2ea38112b95f91a",
-  "pages.css": "70b5c1f03f840153",
+  "pages.css": "bdaac8d0e13be7b7",
   "base.css": "a25d7ece9a58a5b9"
  },
  "files": [
-  "boot.9dcd336d02.js",
-  "boot.9dcd336d02.js.map",
+  "boot.891374458b.js",
+  "boot.891374458b.js.map",
   "core.e3306e002d.js",
   "core.e3306e002d.js.map",
   "model.ac73347f45.js",
@@ -142,8 +143,8 @@
   "look.f545bb2800.js.map",
   "lab.903f64fd69.js",
   "lab.903f64fd69.js.map",
-  "pages.966422ce45.js",
-  "pages.966422ce45.js.map",
+  "pages.a9ecfa5a87.js",
+  "pages.a9ecfa5a87.js.map",
   "labpage.38f94f6bac.js",
   "labpage.38f94f6bac.js.map",
   "picks.2d60407370.js",
@@ -154,13 +155,13 @@
   "members.8b24c243e9.js.map",
   "public.7da0e58741.js",
   "public.7da0e58741.js.map",
-  "base.4dc54123f4.css",
-  "base.4dc54123f4.css.map",
+  "base.ae0be687a7.css",
+  "base.ae0be687a7.css.map",
   "skin.4ea543d9c2.css",
   "skin.4ea543d9c2.css.map"
  ],
  "brotli": [
-  "boot.9dcd336d02.js.br",
+  "boot.891374458b.js.br",
   "core.e3306e002d.js.br",
   "model.ac73347f45.js.br",
   "soccer.a6f542098b.js.br",
@@ -174,13 +175,13 @@
   "research.5a4f9da34c.js.br",
   "look.f545bb2800.js.br",
   "lab.903f64fd69.js.br",
-  "pages.966422ce45.js.br",
+  "pages.a9ecfa5a87.js.br",
   "labpage.38f94f6bac.js.br",
   "picks.2d60407370.js.br",
   "transfers.4be51bbf60.js.br",
   "members.8b24c243e9.js.br",
   "public.7da0e58741.js.br",
-  "base.4dc54123f4.css.br",
+  "base.ae0be687a7.css.br",
   "skin.4ea543d9c2.css.br"
  ],
  "sw": "sw.js",
@@ -189,7 +190,7 @@
   "landing.html"
  ],
  "js": {
-  "boot": "boot.9dcd336d02.js",
+  "boot": "boot.891374458b.js",
   "core": "core.e3306e002d.js",
   "model": "model.ac73347f45.js",
   "soccer": "soccer.a6f542098b.js",
@@ -203,7 +204,7 @@
   "research": "research.5a4f9da34c.js",
   "look": "look.f545bb2800.js",
   "lab": "lab.903f64fd69.js",
-  "pages": "pages.966422ce45.js",
+  "pages": "pages.a9ecfa5a87.js",
   "labpage": "labpage.38f94f6bac.js",
   "picks": "picks.2d60407370.js",
   "transfers": "transfers.4be51bbf60.js",
@@ -211,13 +212,13 @@
   "public": "public.7da0e58741.js"
  },
  "css": {
-  "base": "base.4dc54123f4.css",
+  "base": "base.ae0be687a7.css",
   "skin": "skin.4ea543d9c2.css"
  },
  "landing": [
-  "boot.9dcd336d02.js",
+  "boot.891374458b.js",
   "public.7da0e58741.js",
-  "base.4dc54123f4.css",
+  "base.ae0be687a7.css",
   "skin.4ea543d9c2.css"
  ],
  "lazy": [
@@ -225,21 +226,21 @@
  ],
  "sizes": {
   "landing": {
-   "jsRaw": 115899,
-   "jsGz": 42251,
-   "jsBr": 36811,
+   "jsRaw": 123998,
+   "jsGz": 44917,
+   "jsBr": 39048,
    "files": 2
   },
   "app": {
-   "jsRaw": 2620713,
-   "jsGz": 894585,
-   "jsBr": 762290,
+   "jsRaw": 2631181,
+   "jsGz": 898130,
+   "jsBr": 765275,
    "files": 19
   },
   "appFirst": {
-   "jsRaw": 2395459,
-   "jsGz": 819181,
-   "jsBr": 698341,
+   "jsRaw": 2405927,
+   "jsGz": 822726,
+   "jsBr": 701326,
    "files": 18
   },
   "lazy": {
@@ -249,9 +250,9 @@
    "files": 1
   },
   "css": {
-   "raw": 829257,
-   "gz": 149417,
-   "br": 120672,
+   "raw": 847013,
+   "gz": 152913,
+   "br": 123208,
    "files": 2
   }
  },

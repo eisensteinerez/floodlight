@@ -113,7 +113,7 @@ PUBLIC_FILES |= {"marketfeed.js", "inbox.js", "daily.js", "compete.js", "pwa.js"
 PUBLIC_FILES |= {"model/base.js", "model/soccer.js", "model/basketball.js", "model/football.js", "model/baseball.js", "model/hockey.js", "model/tennis.js", "model/fight.js", "model/props.js", "model/params/props.json", "model/calibrate.js", "model/params/calibration.json", "model/blend.js", "model/params/stack.json", "model/params/flags.json"}   # the model package (model/README.md)
 PUBLIC_FILES |= {"plan.js", "auth.js", "account.js", "pricing.js", "legal.js"}
 PUBLIC_FILES |= {"soccer.js", "base.css"}   # the soccer app and the match-centre styles, moved out of index.html (Prompt 4)
-PUBLIC_FILES |= {"routes.js", "states.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
+PUBLIC_FILES |= {"routes.js", "states.js", "motion.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
 # plans.json, entitlements.py and ratelimit.py stay private: the browser reads the plans from /api/plans
 ROOT = Path(__file__).resolve().parent
 

@@ -41,7 +41,7 @@ let B;
     const p = await landing(w, STATUS());
     const cards = await p.$$eval('#lpRecord .lp-rec-k', xs => xs.map(x => ({ k: x.dataset.rec, n: +x.dataset.n, t: x.innerText })));
     assert.deepStrictEqual(cards.map(c => [c.k, c.n]), [['games', 58], ['props', 75]]);
-    assert.match(cards[0].t, /Game picks[\s\S]*Small sample[\s\S]*41[\s\S]*17[\s\S]*71%/); assert.match(cards[1].t, /Player props[\s\S]*Small sample[\s\S]*43[\s\S]*32[\s\S]*57%/);
+    assert.match(cards[0].t, /Game picks[\s\S]*Limited sample[\s\S]*41[\s\S]*17[\s\S]*71%/); assert.match(cards[1].t, /Player props[\s\S]*Limited sample[\s\S]*43[\s\S]*32[\s\S]*57%/);
     assert.match(cards[0].t, /likely between 58% and 81%/); assert.match(cards[1].t, /likely between 46% and 68%/);
     assert.match(cards[0].t, /Always picking the market favourite: – \(no market price was saved for these games\)/);
     assert.match(cards[1].t, /Break-even at the saved prices: 56\.6% \(75 priced\)/);

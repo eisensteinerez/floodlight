@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.36 · 9 December 2026
+
+The signed-out page is rebuilt: a bigger opening, a working sample of the prop board and a player's game log, the record
+in four figures, three features, how it works, plans and questions. Plans and prices are unchanged.
+Home now opens on today's three best plays as cards with the last-10 hit rate and those ten games drawn beside it, then
+the record as a strip of figures, trending props and today's games. A block still empty after 8 seconds offers "Try again".
+
+Pull requests: [#139](https://github.com/eisensteinerez/floodlight/pull/139)
+
+Before: [premium-home-1440-before.png](docs/releases/v1.36/premium-home-1440-before.png), [premium-home-390-before.png](docs/releases/v1.36/premium-home-390-before.png), [premium-landing-1440-before.png](docs/releases/v1.36/premium-landing-1440-before.png), [premium-landing-390-before.png](docs/releases/v1.36/premium-landing-390-before.png)
+
+After: [premium-home-1440-after.png](docs/releases/v1.36/premium-home-1440-after.png), [premium-home-390-after.png](docs/releases/v1.36/premium-home-390-after.png), [premium-landing-1440-after.png](docs/releases/v1.36/premium-landing-1440-after.png), [premium-landing-390-after.png](docs/releases/v1.36/premium-landing-390-after.png)
+
 ## v1.35 · 9 December 2026
 
 The Lab has three new pages. Compare lines up 2 to 4 players on one stat with their game logs on one chart. Watchlist shows tonight's lines for the players you starred and what changed since your last visit. Slip Builder (research only) shows how your legs have done alone and, when they share games, together.
