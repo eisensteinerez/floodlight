@@ -342,7 +342,7 @@
   }
   function loadWatch(force) {
     const list = A().watch.list(), sports = [...new Set(list.map(w => w.sport).filter(Boolean))];
-    if (!sports.length) { if (MK()?.list) MK().list({}).then(() => drawWatch()).catch(e => flCore.flLog('labdesk', e)); sports.push('nba') }
+    if (!sports.length || savedViews().length) { if (MK()?.list) MK().list({}).then(() => drawWatch()).catch(e => flCore.flLog('labdesk', e)); if (!sports.length) sports.push('nba') }
     sports.forEach(s => window.flInjuries?.load?.(s));
     marketsFor(sports).then(mk => { Wv.mk = mk; Wv.at = Date.now(); Wv.err = ''; drawWatch(); snapshot() }, e => { Wv.err = e.message || 'The lines did not load.'; drawWatch() });
     if (force) MK()?.list?.({ sports, force: true });
@@ -407,7 +407,7 @@
         <button type="button" class="lk ld-wclear" data-ldw="clear">${ic('trash', 16)}Remove all ${list.length}</button></div>`;
       body = sum + tools + `<ul class="ld-wl" aria-label="Your watchlist">${rows.map(watchRow).join('')}</ul>`;
     }
-    el.querySelector('.ld-body').innerHTML = add + body;
+    el.querySelector('.ld-body').innerHTML = add + myViews() + body;
     if (fid && el.querySelector('#' + CSS.escape(fid))) el.querySelector('#' + CSS.escape(fid)).focus({ preventScroll: true });
   }
   /* the line now against the line when it was starred (labacts.js keeps both); easier means the move helps the side shown */
@@ -439,6 +439,25 @@
         <span class="ld-wa"><button type="button" class="lk" data-ldw="open" data-key="${esc(w.key)}">Player page</button><button type="button" class="ib ld-x" data-ldw="remove" data-key="${esc(w.key)}" aria-label="Stop watching ${esc(w.name)}${w.kind === 'prop' ? ', ' + esc(w.label || '') : ''}">${ic('x', 16)}</button></span></div>
       ${ch.length ? `<ul class="ld-ch" aria-label="Changed since your last visit">${ch.map(c => `<li class="ld-ch-${c.kind}">${ic(c.kind === 'move' ? (c.up ? 'up' : 'down') : c.kind === 'new' ? 'plus' : c.kind === 'gone' ? 'minus' : 'help', 14)}${esc(c.text)}</li>`).join('')}</ul>` : ''}
       ${lines}</li>`;
+  }
+  /* My views: the filter sets saved on the Prop Board (labboard.js keeps them in fl.pbViews; this page only reads
+     them). Each says what it filters in words and how many lines match tonight, and opens the board with one tap. */
+  const BC = () => window.flBoardCore;
+  const savedViews = () => { try { const v = JSON.parse(localStorage.getItem('fl.pbViews') || '[]'); return Array.isArray(v) ? v.filter(x => x && x.name && typeof x.qs === 'string') : [] } catch (e) { return [] } };
+  function viewWords(f, rows) {
+    const D = BC()?.DEFAULTS || {}, stat = f.stat && f.stat !== 'all' ? (rows.find(r => r.k === f.stat)?.label || f.stat) : '';
+    return [f.sport && f.sport !== 'all' ? SPORT[f.sport] || f.sport.toUpperCase() : 'All sports', stat || 'every stat',
+      f.side === 'over' ? 'overs' : f.side === 'under' ? 'unders' : '', +f.min ? `L10 ${f.min}%+` : '', +f.games ? `${f.games}+ games` : '',
+      +f.streak ? `${f.streak}+ in a row` : '', f.conf && f.conf !== (D.conf || 'all') ? `${f.conf} confidence` : '', f.q ? `“${f.q}”` : ''].filter(Boolean);
+  }
+  function myViews() {
+    const vs = savedViews(), B = BC();
+    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">My views</h2><p class="lb">No saved views yet. On the Prop Board, set the filters you check every night and choose Save view. It is listed here to reopen in one tap.</p></section>`;
+    const ms = SPORTS.flatMap(([k]) => openNow(k)), have = ms.length > 0, rows = B && have ? B.rows(ms) : [];
+    return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">My views</h2><span class="lb">Saved on the Prop Board · rename or delete them there</span></div>
+      <ul class="ld-vl">${vs.map(v => { const f = B ? B.decode(v.qs) : {}, n = B && have ? B.filter(rows, f).length : null;
+        return `<li><a class="card ld-v" href="#/lab/explorer${v.qs ? '?' + esc(v.qs) : ''}"><b>${esc(v.name)}</b><small>${esc(viewWords(f, rows).join(' · '))}</small>
+          <span class="ld-v-n">${n == null ? '<span class="lb" role="status">Counting tonight’s lines…</span>' : `<b class="num">${n}</b> ${n === 1 ? 'line matches' : 'lines match'} tonight`}${ic('right', 16)}</span></a></li>` }).join('')}</ul></section>`;
   }
   function emptyWatch() {
     const hot = (MK()?.hot?.(5) || []);
@@ -777,5 +796,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews };
 })();

@@ -124,4 +124,11 @@ t('watchlist sort: best edge or best L10 hit rate first, rows with no open line 
   assert.deepStrictEqual(D.sortWatch(rows, 'hit').map(r => r.w.name), ['A', 'D', 'B', 'C']);
   assert.deepStrictEqual(D.sortWatch(rows, 'new').map(r => r.w.name), ['D', 'C', 'B', 'A']);
 });
+t('my views: a saved Prop Board filter set reads in words, and a broken store reads as no views', () => {
+  const f = { sport: 'nba', stat: 'pts', side: 'over', min: 70, games: 10, streak: 0, conf: 'all', q: '' };
+  assert.deepStrictEqual(D.viewWords(f, [{ k: 'pts', label: 'Points' }]), ['NBA', 'Points', 'overs', 'L10 70%+', '10+ games']);
+  assert.deepStrictEqual(D.viewWords({ sport: 'all', stat: 'all', side: 'all', min: 0 }, []), ['All sports', 'every stat']);
+  mem['fl.pbViews'] = '{not json'; assert.deepStrictEqual(D.savedViews(), []);
+  mem['fl.pbViews'] = JSON.stringify([{ id: 'v1', name: 'Hot', qs: 'side=over' }, { name: '' }, null]); assert.strictEqual(D.savedViews().length, 1);
+});
 console.log(`\n${n} passed`);
