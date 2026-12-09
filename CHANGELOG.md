@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.52 · 9 December 2026
+
+Footer (Erez's list, item 5): muted links in the second ink that underline on hover, instead of amber underlined defaults.
+Three labelled columns (Research, Account, Policies) beside the brand, the disclaimer (text unchanged) and the version.
+The footer is held to the bottom of the window on short pages and now carries the room for the phone tab bar itself.
+Test: tests/design/d14_footer.test.js (7 checks).
+
+Pull requests: [#155](https://github.com/eisensteinerez/floodlight/pull/155)
+
+Before: [footer-1440-before.png](docs/releases/v1.52/footer-1440-before.png), [footer-390-before.png](docs/releases/v1.52/footer-390-before.png)
+
+After: [footer-1440-after.png](docs/releases/v1.52/footer-1440-after.png), [footer-390-after.png](docs/releases/v1.52/footer-390-after.png)
+
 ## v1.51 · 9 December 2026
 
 The market boards answer in about 2 seconds again when ESPN's schedule is unreachable (they took about 8). The Lab home no longer
