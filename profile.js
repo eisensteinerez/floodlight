@@ -129,10 +129,12 @@
       o.sportName ? `<li><button type="button" class="pf-cr" data-pfcrumb="sport">${esc(o.sportName)}</button></li>` : '',
       o.league && o.league !== o.sportName ? `<li><button type="button" class="pf-cr" data-pfcrumb="league" data-lg="${esc(o.leagueKey || '')}">${esc(o.league)}</button></li>` : '',
       `<li><span aria-current="page">${esc(o.name || 'Player')}</span></li>`].filter(Boolean).join('');
-    const big = !!window.S?.big;
+    // a player is already a full page (each sport adds its player view to the stage, soccer.js syncStage), so there is no
+    // "Open full player page" button; a view that is not on the stage list still gets one
+    const big = !!window.S?.big, staged = typeof STAGE !== 'undefined' && STAGE.has(top()?.type);
     return `<div class="pf-nav"><nav class="pf-crumbs" aria-label="Breadcrumb"><ol>${items}</ol></nav>
       <div class="pf-nav-go">${fromSearch ? `<button type="button" class="bt sm ghost" data-pfcrumb="search">${ic('left', 16)}Back to search results</button>` : ''}
-        <button type="button" class="bt sm ghost" data-act="expand">${big ? 'Close full page' : 'Open full player page'}</button></div></div>`;
+        ${staged ? '' : `<button type="button" class="bt sm ghost" data-act="expand">${big ? 'Close full page' : 'Open full player page'}</button>`}</div></div>`;
   }
 
   /* ---------- the header card: the compact overview ----------
