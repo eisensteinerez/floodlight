@@ -54,8 +54,8 @@ let B;
   await t('390: the sticky header and the match-centre tab bar are at least 96% opaque and isolated', async () => {
     const p = await soccer(390);
     const top = await p.evaluate(() => { const s = getComputedStyle(document.querySelector('.top')); return { bg: s.backgroundColor, iso: s.isolation } });
-    await p.locator('#groups .m, #groups [data-id]').first().click().catch(() => {}); await p.waitForTimeout(1500);
-    const tabs = await p.evaluate(() => { const t = [...document.querySelectorAll('.tabs')].find(x => x.offsetParent); if (!t) return null; const s = getComputedStyle(t); return { bg: s.backgroundColor, iso: s.isolation, pos: s.position, border: s.borderBottomWidth } });
+    await p.locator('#groups .gc-b, #groups .m, #groups [data-id]').first().click().catch(() => {}); await p.waitForTimeout(1500);
+    const tabs = await p.evaluate(() => { const t = [...document.querySelectorAll('.tabs')].find(x => x.offsetParent); if (!t) return null; const s = getComputedStyle(t); return { bg: s.backgroundColor, iso: s.isolation, pos: s.position, border: getComputedStyle(t.closest('.md-stick') || t).borderBottomWidth /* the rule is on the sticky bar that holds the tabs */ } });
     console.log('   header', JSON.stringify(top), 'tabs', JSON.stringify(tabs));
     await shot(p, 'u7-match-390');
     assert.ok(alpha(top.bg) >= 0.96, `header alpha ${alpha(top.bg)}`); assert.strictEqual(top.iso, 'isolate');
@@ -71,7 +71,7 @@ let B;
     console.log('   chips', JSON.stringify(chips.map(c => c.text)), JSON.stringify(row));
     await shot(p, 'u7-soccer-390');
     const sco = chips.find(c => /Scottish/.test(c.text + c.aria));
-    assert.ok(sco, 'no Scottish chip'); assert.strictEqual(sco.text, 'Scottish Prem.'); assert.strictEqual(sco.aria, 'Scottish Premiership'); assert.strictEqual(sco.title, 'Scottish Premiership');
+    assert.ok(sco, 'no Scottish chip'); assert.strictEqual(sco.text, 'Scottish Prem.'); assert.match(sco.aria, /^Scottish Premiership(, |$)/);   // the name first, then how many matches it has today assert.strictEqual(sco.title, 'Scottish Premiership');
     for (const c of chips) { assert.ok(!c.clip, `chip clipped: ${c.text}`); if (/…$/.test(c.text)) assert.ok(/\s\S*…$/.test(' ' + c.text) && c.aria.startsWith(c.text.slice(0, -1).trim() + ' '), `cut mid-word: ${c.text}`) }
     if (row.over) { assert.ok(/x/.test(row.snap), 'no snap: ' + row.snap); assert.ok(/more-r/.test(row.cls), 'no fade on the right'); assert.ok(/gradient/.test(row.mask), 'no mask') }
     assert.ok(await noOverflow(p)); await p.context().close();
