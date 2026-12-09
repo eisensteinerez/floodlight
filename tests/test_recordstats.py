@@ -131,6 +131,11 @@ def test_calibration_groups_carry_reliability_and_market_scores():
     props = next(g for g in c["byKind"] if g["key"] == "prop")
     assert props["vsMarket"]["n"] == 30 and props["vsMarket"]["marketBrier"] is not None
     assert all(g["rate"] is None for g in c["byPropType"])   # 15 each: under 25, counts only
+    # one series per sport and market, each with its own reliability ranges and n
+    keys = {g["key"] for g in c["bySportMarket"]}
+    assert any(k.startswith("match:") and k.endswith(":Moneyline") or k.endswith(":Match result (1X2)") for k in keys)
+    assert sum(g["n"] for g in c["bySportMarket"]) == 60
+    assert all(len(g["reliability"]) == 6 and " · " in g["label"] for g in c["bySportMarket"])
 
 
 def test_stats_endpoint_live_and_backtest(monkeypatch):
@@ -146,4 +151,5 @@ def test_stats_endpoint_live_and_backtest(monkeypatch):
     server._CALSTATS.clear()
     o = server.calibration_stats(0)
     assert o["version"] == "calibration-stats-1" and o["live"]["all"]["n"] == 5
-    assert set(o["backtest"]) == {"games", "props"} and json.dumps(o)
+    assert set(o["backtest"]) == {"games", "props", "blend"} and json.dumps(o)
+    assert server._prop_market("prop:nhl:goals") == "NHL · Goals"

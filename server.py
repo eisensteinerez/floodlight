@@ -1437,6 +1437,20 @@ def _report(name):
     return d
 
 
+_GAME_MARKET = {"soccer": "Soccer · Match result (1X2)", "nba": "NBA · Moneyline", "cbb": "College basketball · Moneyline"}
+_PROP_SPORT = {"nba": "NBA", "nhl": "NHL", "mlb": "MLB", "soccer": "Soccer", "nfl": "NFL"}
+_PROP_STAT = {"pts": "Points", "reb": "Rebounds", "ast": "Assists", "3pm": "3-pointers made", "stl": "Steals", "blk": "Blocks", "pk": "Pitcher strikeouts",
+              "shots": "Shots", "sot": "Shots on target", "goals": "Goals", "sog": "Shots on goal"}
+
+
+def _prop_market(key):
+    """'prop:nhl:goals' -> 'NHL · Goals'."""
+    parts = str(key or "").split(":")
+    if len(parts) != 3:
+        return key
+    return f"{_PROP_SPORT.get(parts[1], parts[1].upper())} · {_PROP_STAT.get(parts[2], parts[2])}"
+
+
 def calibration_stats(days=0):
     """/api/stats/calibration: how honest our chances are, from data already kept. live: the graded record
     (recordstats.calibration); backtest: the held-out game and props reports committed in reports/ (their own dates)."""
@@ -1449,16 +1463,21 @@ def calibration_stats(days=0):
         _CALSTATS[("live", days)] = (now, live)
     g = _report("game-calibration-latest.json")
     pr = _report("props-heldout-latest.json")
-    games = None if not g else {k: {"games": v.get("games"), "held": v.get("held"), "priced": v.get("priced"), "scores": v.get("scores"), "reliability": v.get("reliability"),
-                                    "switchedOn": bool(v.get("ship"))} for k, v in (g.get("sports") or {}).items()}
-    props = None if not pr else [{"key": r.get("key"), "n": r.get("n"), "held": r.get("held"), "bucket": r.get("bucket"), "side": r.get("side"), "role": r.get("role"),
+    bl = _report("market-blend-latest.json")
+    games = None if not g else {k: {"market": _GAME_MARKET.get(k, k), "games": v.get("games"), "held": v.get("held"), "priced": v.get("priced"), "scores": v.get("scores"),
+                                    "reliability": v.get("reliability"), "switchedOn": bool(v.get("ship"))} for k, v in (g.get("sports") or {}).items()}
+    props = None if not pr else [{"key": r.get("key"), "market": _prop_market(r.get("key")), "n": r.get("n"), "held": r.get("held"), "reliability": r.get("rel"),
+                                  "bucket": r.get("bucket"), "side": r.get("side"), "role": r.get("role"),
                                   "map": (r.get("fit") or {}).get("chosen"), "prior": {k: (r.get("prior") or {}).get(k) for k in ("k", "over", "under", "held", "under05")}}
                                  for r in pr if not r.get("missing")]
+    blend = None if not bl else {k: {"market": _GAME_MARKET.get(k, k), "train": v.get("train"), "held": v.get("held"), "scores": v.get("scores"), "open": v.get("open"),
+                                     "logLossChange": v.get("boot"), "modelShare": (v.get("weight") or {}).get("w"), "adopted": bool(v.get("adopt"))}
+                                 for k, v in (bl.get("sports") or {}).items()}
     return {"version": "calibration-stats-1", "now": int(now), "window": {"days": days},
             "tiers": {"early": recordstats.EARLY, "full": recordstats.FULL, "reliabilityMin": recordstats.CAL_MIN},
             "basis": "live: graded picks only, our chance against what happened, with n; vsMarket only where both chances were saved. "
                      "backtest: held-out games and player-games from real box scores and ESPN results (reports/), the newest 40% by date.",
-            "live": live, "backtest": {"games": games, "props": props}}
+            "live": live, "backtest": {"games": games, "props": props, "blend": blend}}
 
 
 def service_for(path):

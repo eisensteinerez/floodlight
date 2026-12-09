@@ -348,6 +348,16 @@ at least one map wins. The maps apply only where the model's own chance is what 
 `basketball.js` after the stack, `soccer.js` per outcome then renormalised. Latest: `reports/game-calibration-2026-12-09.md`
 (soccer home and away and college basketball: on; NBA: no map beat the raw chances).
 
+### Market blend (`tools/market_blend.mjs`)
+
+Per sport, on priced held-out games (newest 40%): what the site shows today, the market alone, the model alone, a fitted
+stack (logistic on logit model and logit market) and a plain mix `w·model + (1 − w)·market` (w in 0.05 steps). The
+form is chosen on the training games only (older 75% fits, newer 25% judges) and refitted on all of them; it is adopted
+only when the held-out log loss AND Brier beat today and it is no worse at the opening line. A paired bootstrap gives
+a 90% range for the change. Adopted forms go to `model/params/stack.json` (`{b}` for a stack, `{mix}` for a plain mix;
+`blend.js` reads both, the server's `blend.py` reads `{b}` only). Latest: `reports/market-blend-2026-12-09.md`: soccer
+and NBA `mix: 0` (the market alone on a priced game), college a refitted stack.
+
 ### Model against market (`tools/model_vs_market.mjs`)
 
 On the held-out games of `tools/heldout_v2.mjs` (newest 40%, live model): the model alone against the no-vig closing

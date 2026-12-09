@@ -73,10 +73,12 @@ def test_stack_agrees(js):
 
 
 def test_no_fitted_stack_keeps_the_hand_set_weights():
-    # the shipped stacks: only leagues whose fitted stack beat the hand-set weights on held-out games (log loss AND
-    # Brier); soccer and football have none, so they keep their hand-set weights exactly
+    # the shipped stacks: only leagues whose blend beat what was shown on held-out games (log loss AND Brier).
+    # The soccer ones are plain mixes ({mix}) tested on the page model (tools/market_blend.mjs); the server's own soccer
+    # forecaster was not part of that test, so blend.py reads only fitted {b} stacks and keeps its hand-set weights
     stacks = json.load(open(os.path.join(ROOT, "model", "params", "stack.json")))["stacks"]
-    assert set(stacks) <= {"nba", "cbb"}
+    assert set(stacks) <= {"nba", "cbb", "soccer:home", "soccer:draw", "soccer:away"}
+    assert all("b" not in v["model+market"] for k, v in stacks.items() if k.startswith("soccer:"))
     for k, v in stacks.items():
         h = v["model+market"]["heldOut"]
         assert h["after"]["logLoss"] < h["before"]["logLoss"] and h["after"]["brier"] < h["before"]["brier"], k

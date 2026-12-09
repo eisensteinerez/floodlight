@@ -96,6 +96,12 @@ const sc = R => ({ n: R.length, logLoss: B.logLoss(R.map(r => r.p), R.map(r => r
   said: R.length ? R.reduce((a, r) => a + r.p, 0) / R.length : null, won: R.length ? R.reduce((a, r) => a + r.y, 0) / R.length : null });
 const by = (R, k) => { const m = new Map(); for (const r of R) { if (!m.has(r[k])) m.set(r[k], []); m.get(r[k]).push(r) } return [...m.entries()].map(([g, rs]) => ({ g, ...sc(rs) })) };
 
+export function reliability(ps, ys, bins = 10) {
+  const out = Array.from({ length: bins }, (_, i) => ({ lo: i / bins, hi: (i + 1) / bins, n: 0, said: 0, won: 0 }));
+  ps.forEach((p, i) => { const b = out[Math.min(bins - 1, Math.floor(p * bins))]; b.n++; b.said += p; b.won += ys[i] });
+  return out.map(b => ({ lo: b.lo, hi: b.hi, n: b.n, said: b.n ? +(b.said / b.n).toFixed(4) : null, rate: b.n ? +(b.won / b.n).toFixed(4) : null }));
+}
+
 export function evaluate(dir) {
   const out = [];
   const cache = {};
@@ -109,7 +115,9 @@ export function evaluate(dir) {
     const u05 = held.filter(r => r.line === .5 && r.side === 'under'), u05full = u05.filter(r => r.n10 && r.h10 === r.n10);
     const prior = { ...P, held: { raw: score(held, rawRate), shrunk: score(held, r => priorRate(r, P)), meter: sc(held) },
       under05: { n: u05.length, meter: sc(u05), raw: score(u05, rawRate), shrunk: score(u05, r => priorRate(r, P)), perfect: { n: u05full.length, won: u05full.filter(r => r.y).length, shrunk: u05full.length ? priorRate(u05full[0], P) : null } } };
-    out.push({ key, n: R.length, all: sc(R), held: sc(held), bucket: by(held, 'bucket'), role: by(held, 'role'), side: by(held, 'side'), prior,
+    // reliability on the held-out player-games: ten 10-point ranges of the chance, raw and through the kept map
+    const rel = { meter: reliability(held.map(r => r.p), held.map(r => r.y)), mapped: F.params ? reliability(held.map(r => CAL.map(F.params, r.p, r.ev)), held.map(r => r.y)) : null };
+    out.push({ key, n: R.length, all: sc(R), held: sc(held), bucket: by(held, 'bucket'), role: by(held, 'role'), side: by(held, 'side'), prior, rel,
       fit: { chosen: F.chosen, reason: F.reason, methods: F.methods.map(m => ({ method: m.method, test: m.test, skipped: m.skipped })), params: F.params } });
   }
   return out;
