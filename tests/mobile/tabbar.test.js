@@ -52,6 +52,20 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
+  await t('414: the Lab strip ends in More, which lists every Lab page and opens the one chosen', async () => {
+    const p = await open(414, '#/lab/trends'); await p.waitForSelector('#labNav .lab-more', { timeout: 10000 });
+    const r = await p.evaluate(() => { const n = document.getElementById('labNav'), a = n.querySelector('ul [aria-current="page"]').getBoundingClientRect(), u = n.querySelector('ul').getBoundingClientRect(), b = n.querySelector('.lab-more').getBoundingClientRect(); return { inView: a.left >= u.left && a.right <= u.right, h: b.height, w: b.width, right: b.right, vw: innerWidth } });
+    assert.ok(r.inView, 'the open tab is not in view'); assert.ok(r.h >= 44 && r.w >= 44 && r.right <= r.vw, JSON.stringify(r));
+    await p.click('#labNav .lab-more'); const pop = await p.evaluate(() => { const q = document.getElementById('labMorePop'); return { open: !q.hidden, n: q.querySelectorAll('a').length, tabs: document.querySelectorAll('#labNav ul a').length, on: q.querySelector('[aria-current="page"]')?.textContent, exp: document.querySelector('.lab-more').getAttribute('aria-expanded') } });
+    assert.ok(pop.open); assert.strictEqual(pop.n, pop.tabs); assert.ok(pop.n >= 9); assert.strictEqual(pop.on, 'Trends'); assert.strictEqual(pop.exp, 'true');
+    await p.keyboard.press('Escape'); assert.ok(await p.evaluate(() => document.getElementById('labMorePop').hidden), 'Escape leaves it open');
+    await p.click('#labNav .lab-more'); await p.click('#labMorePop a[href="#/lab/watchlist"]'); await p.waitForTimeout(1200);
+    const after = await p.evaluate(() => ({ hash: location.hash, on: document.querySelector('#labNav ul [aria-current="page"]')?.textContent, more: !!document.querySelector('#labNav .lab-more'), shut: document.getElementById('labMorePop')?.hidden !== false }));
+    assert.deepStrictEqual(after, { hash: '#/lab/watchlist', on: 'Watchlist', more: true, shut: true }); assert.deepStrictEqual(p.errors, []); await p.context().close();
+    const d = await open(1280, '#/lab/trends'); await d.waitForSelector('#labNav ul a'); await d.waitForTimeout(500);
+    assert.ok(await d.evaluate(() => { const b = document.querySelector('#labNav .lab-more'); return !b || !b.getClientRects().length }), 'More shows on a desktop'); await d.context().close();
+  });
+
   await t('390: Games shows the live count and wears the sport it opens', async () => {
     const p = await open(390, '#/basketball');
     const r = await p.evaluate(() => { const g = document.querySelector('.flb[data-k="games"]'), b = g.querySelector('b'); return { sp: g.dataset.sp, n: b.hidden ? 0 : +b.textContent, name: g.getAttribute('aria-label') } });
