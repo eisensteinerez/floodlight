@@ -2,6 +2,30 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.85 · 9 December 2026
+
+Lab Trends, Streaks, Matchups and Splits open on a sport that has lines today. Sports with none are greyed, and picking
+one says "No NBA lines logged yet today" with a one-tap jump to the busiest sport, instead of an empty table.
+Trend and streak lists keep at most 2 rows per player, every row has Watch and Add to slip, and every streak says why
+with its sample size. On phones the Splits and Matchups tables become stacked cards with nothing cut off.
+
+Pull requests: [#189](https://github.com/eisensteinerez/floodlight/pull/189)
+
+After: [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.85/lab-matchups-stadium-gold-390-after.png), [lab-splits-stadium-gold-390-after.png](docs/releases/v1.85/lab-splits-stadium-gold-390-after.png), [lab-streaks-zero-row-after.png](docs/releases/v1.85/lab-streaks-zero-row-after.png), [lab-trends-no-lines-after.png](docs/releases/v1.85/lab-trends-no-lines-after.png), [lab-trends-stadium-gold-390-after.png](docs/releases/v1.85/lab-trends-stadium-gold-390-after.png)
+
+## v1.84 · 9 December 2026
+
+The address "#/" now opens Home with Top plays on it; before, it fell through to the last sport's scoreboard.
+The chips under a game card (win chance, moneyline, O/U) are 12.5px in the brighter secondary colour on Stadium Gold.
+On wide screens, leagues with a single game sit side by side instead of leaving the rest of the row empty.
+On phones, the sport pills and filter chips keep room after the last pill so it ends clear of the fade.
+
+Pull requests: [#186](https://github.com/eisensteinerez/floodlight/pull/186)
+
+Before: [home-root-1440-before.png](docs/releases/v1.84/home-root-1440-before.png), [home-root-390-before.png](docs/releases/v1.84/home-root-390-before.png), [scoreboard-1440-before.png](docs/releases/v1.84/scoreboard-1440-before.png)
+
+After: [home-root-1440-after.png](docs/releases/v1.84/home-root-1440-after.png), [home-root-390-after.png](docs/releases/v1.84/home-root-390-after.png), [scoreboard-1440-after.png](docs/releases/v1.84/scoreboard-1440-after.png)
+
 ## v1.83 · 9 December 2026
 
 Shared chart: a game of 0 draws a 4 px rounded stub in its result's colour, and `zeros: 'label'` prints the 0 even on cards. The key reads Hit / Miss / Push / Line 0.5, so green means the pick hit on Over and Under alike (Prop Board, player page, Lab workspace).

@@ -21,7 +21,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const w = o.w || 1440, ctx = await browser.newContext({ viewport: { width: w, height: 900 }, hasTouch: w < 600, isMobile: w < 600 }); await stub(ctx);
     let asked = 0;
     await ctx.route(/\/api\/lab\/pool\?/, async r => { asked++; if (o.hang) return; if (o.fail) return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"A data source didn\'t answer. Try again in a minute."}' });
-      const P = pool(Date.now(), { shared: !!o.shared }); if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
+      const sp = new URL(r.request().url()).searchParams.get('sport');
+      const P = pool(Date.now(), { shared: !!o.shared }); if (o.empty?.includes(sp)) { P.sport = sp; P.players = [] } if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(P) }) });
     await ctx.route(/\/api\/(lab\/board|markets)\?/, r => o.boardsHang ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
     await ctx.addInitScript(s => { localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.labTour', '1'); localStorage.removeItem('fl.ltSport'); if (s) localStorage.setItem('fl.labSport', JSON.stringify(s)) }, o.labSport || '');
@@ -30,6 +31,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     if (o.ui) await ctx.addInitScript(() => { let real;
       Object.defineProperty(window, 'flLabUI', { configurable: true, get: () => real, set: v => { real = v; real.calls = [];
         const pick = v.sport.pick; v.sport.pick = a => (real.calls.push(['pick', a]), a && a.single ? { sport: 'nhl', asked: 'nba', switched: true, note: 'No NBA lines yet today, so this shows NHL.' } : pick(a)) } }) });
+    // a stand-in market feed: open lines per sport (o.mk.c), answering o.mk.delay ms after it is first asked, then 'fl:markets'
+    if (o.mk) await ctx.addInitScript(mk => { let real, ready = false; const fake = Object.entries(mk.c).flatMap(([sp, n]) => Array.from({ length: n }, (_, i) => ({ sport: sp, type: 'prop', mid: sp + i })));
+      Object.defineProperty(window, 'flMarkets', { configurable: true, get: () => real, set: v => { real = v; v.open = () => ready ? fake : [];
+        v.list = () => new Promise(res => setTimeout(() => { ready = true; res({ markets: fake, removed: [], by: {} }); document.dispatchEvent(new CustomEvent('fl:markets', { detail: { sport: 'all', reason: 'load', added: [], changed: [], removed: [] } })) }, mk.delay || 600)) } }) }, o.mk);
     let seen = []; ctx.on('request', r => { if (/\/api\/lab\/pool\?/.test(r.url())) seen.push(new URL(r.url()).searchParams.get('sport')) });
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.asked = () => asked; p.ctx = ctx; p.seen = () => seen;
     await p.goto(base + hash, { waitUntil: 'domcontentloaded' });
@@ -354,7 +359,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
-  await t('Stadium Gold at 1440 and 390: every label 12px or more, contrast passes, one sub-nav', async () => {
+  await t('Stadium Gold at 1440 and 390: every label 12px or more, contrast passes, one sub-nav, phone tables stacked with nothing clipped', async () => {
     const bad = []; let AXE = ''; try { AXE = fs.readFileSync(path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') } catch { /* axe not installed: sizes and navs are still checked */ }
     for (const w of [1440, 390]) for (const h of ['#/lab/trends', '#/lab/streaks', '#/lab/matchups', '#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts']) {
       const p = await page(h, { w });
@@ -366,12 +371,75 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       bad.push(...small.map(x => `${h} ${w}: ${x}`));
       const navs = await p.$$eval('main nav, main [role="tablist"]', ns => ns.filter(n => n.offsetParent && n.querySelector('a[href*="/lab/streaks"], [data-sub="streaks"], [data-ltnav]')).length);
       assert.ok(navs <= 1, `${h} at ${w}: ${navs} sub-navs`);
+      if (w === 390) { // phones: tables are stacked cards, and no cell or row runs past the screen or is cut by its scroller
+        const clip = await p.$$eval('#labSubB table, #labSubB .lt-rw', els => els.filter(e => e.offsetParent).flatMap(e => [e, ...e.querySelectorAll('th,td')]).filter(c => c.offsetParent)
+          .filter(c => { const r = c.getBoundingClientRect(); return r.right > innerWidth + 1 || c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).overflowX !== 'visible' }).map(c => (c.className || c.tagName) + ': ' + c.textContent.trim().slice(0, 24)));
+        bad.push(...clip.map(x => `${h} 390: clipped ${x}`));
+        const flat = await p.$$eval('#labSubB table.lt-stk', ts => ts.filter(t => t.offsetParent && getComputedStyle(t).display === 'table').length);
+        assert.strictEqual(flat, 0, `${h} at 390: a table did not stack`);
+      }
       if (AXE) { await p.evaluate(AXE); const v = await p.evaluate(() => window.axe.run('#labSubB', { runOnly: ['color-contrast'] }).then(r => r.violations.flatMap(x => x.nodes.map(n => n.target.join(' ') + ' ' + (n.any[0]?.message || '').slice(0, 90)))));
         bad.push(...v.map(x => `${h} ${w}: contrast ${x}`)) }
       await shot(p, `lab-${h.split('/').pop().split('?')[0]}-stadium-gold-${w}-after`, true);
       await p.close();
     }
     assert.deepStrictEqual([...new Set(bad)], []);
+  });
+
+  await t('Sports with no lines: the page moves to a sport with lines once the feed answers, greys the empty ones, and says so in one line', async () => {
+    const p = await page('#/lab/trends', { mk: { c: { nhl: 12 }, delay: 600 } });
+    await p.waitForFunction(() => document.querySelector('[data-labsport="nhl"][aria-checked="true"], [data-ltsport="nhl"][aria-checked="true"]'), null, { timeout: 8000 });
+    assert.strictEqual(p.seen().filter(Boolean).pop(), 'nhl', 'today’s research is read for the sport with lines');
+    const zero = await p.$$eval('.lt-sports [data-zero]', b => b.map(x => x.dataset.labsport || x.dataset.ltsport));
+    assert.deepStrictEqual(zero.sort(), ['mlb', 'nba', 'nfl', 'soccer', 'wnba'], 'every sport without lines is marked');
+    assert.match(await p.getAttribute('.lt-sports [data-zero]', 'title'), /^No .+ lines logged yet today$/);
+    // a sport with nothing on record, asked for by address: one line and a way to the busiest sport, never an empty table
+    for (const h of ['#/lab/trends?sport=nba', '#/lab/streaks?sport=nba', '#/lab/matchups?sport=nba', '#/lab/splits?sport=nba']) {
+      const q = await page(h, { mk: { c: { nhl: 12 }, delay: 50 }, empty: ['nba'] });
+      await q.waitForSelector('.lt-nolines', { timeout: 8000 });
+      assert.match(await q.$eval('.lt-nolines', x => x.textContent), /^No NBA lines logged yet today\./, h);
+      assert.strictEqual(await q.$('.lt-res table, .lt-list'), null, h + ': no empty table');
+      assert.strictEqual(await q.$('.lt-q, .lt-start'), null, h + ': no filters over nothing');
+      assert.match(await q.$eval('.lt-nolines button', b => b.textContent), /^Show NHL · 12 lines$/);
+      if (h === '#/lab/trends?sport=nba') await shot(q, 'lab-trends-no-lines-after', true);
+      if (h.includes('streaks')) { await q.click('.lt-nolines button'); await q.waitForTimeout(300); assert.match(await q.evaluate(() => location.hash), /sport=nhl/) }
+      await q.close();
+    }
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Streaks: at most 2 per player by default, every one on request; a run of zeros says "0 in all" under its bars', async () => {
+    const p = await page('#/lab/streaks?sport=nba&min=2');
+    const per = await p.$$eval('.lt-row .lt-who b', b => b.reduce((m, x) => (m[x.textContent] = (m[x.textContent] || 0) + 1, m), {}));
+    assert.ok(Object.values(per).every(c => c <= 2), JSON.stringify(per));
+    if (await p.$('[data-lt="every"]')) { const before = await p.$$eval('.lt-row', r => r.length); await p.click('[data-lt="every"]'); await p.waitForTimeout(150);
+      assert.ok(await p.$$eval('.lt-row', r => r.length) > before); assert.match(await p.$eval('.lt-vary', x => x.textContent), /Showing every streak/) }
+    // a player who never got above 0: the chart is grey stubs, so the row says it in words
+    await p.evaluate(() => { const m = window.flPool.get('nba'), x = m.players[0], l = x.lines.find(l => l.open); l.line = 0.5; x.all.forEach(g => { g.v[l.k] = 0 }) });
+    await p.click('[data-sk="side"][data-v="under"]'); await p.waitForTimeout(150);
+    assert.ok((await p.$$eval('.lt-row .lt-chart small', s => s.map(x => x.textContent))).some(x => /^0 in all \d+$/.test(x)));
+    // the shared chart's zero option: every 0 game is a stub with a "0" over it, even on a row's small chart
+    const z = await p.$$eval('.lt-row .lt-chart svg', ss => ss.map(s => [s.querySelectorAll('.bar.z').length, [...s.querySelectorAll('text.z0')].filter(t => t.textContent === '0').length]).filter(x => x[0]));
+    assert.ok(z.length && z.every(([a, b]) => a === b), JSON.stringify(z));
+    if (SHOTS) { await p.waitForTimeout(1500); const zr = await p.$('.lt-row:has(.bar.z)'); if (zr) await zr.screenshot({ path: path.join(SHOTS, 'lab-streaks-zero-row-after.png') }) }
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Every trend and streak row: a why line with n, and one-tap Watch and Add to slip', async () => {
+    const p = await page('#/lab/trends');
+    const rows = await p.$$eval('.lt-row', rs => rs.map(r => [!!r.querySelector('.lt-say'), !!r.querySelector('[data-la="watch"]'), !!r.querySelector('[data-la="slip"]')]));
+    assert.ok(rows.length && rows.every(x => x.every(Boolean)), JSON.stringify(rows));
+    await p.click('.lt-row [data-la="slip"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute('.lt-row [data-la="slip"]', 'aria-pressed'), 'true');
+    const leg = await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labSlip') || '[]')[0]);
+    assert.ok(leg && leg.name === 'Anthony Edwards' && leg.k === 'pts' && +leg.line === 25.5 && leg.sport === 'nba', JSON.stringify(leg));
+    await p.click('.lt-row [data-la="watch"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute('.lt-row [data-la="watch"]', 'aria-pressed'), 'true');
+    const s = await page('#/lab/streaks');
+    const says = await s.$$eval('.lt-row .lt-say', x => x.map(y => y.textContent));
+    assert.ok(says.length && says.every(x => /^(Over|Under) [\d.]+ .+ in \d+ straight, n = \d+ on record/.test(x)), says.join(' | '));
+    assert.ok(await s.$$eval('.lt-row', rs => rs.every(r => r.querySelector('[data-la="watch"]') && r.querySelector('[data-la="slip"]'))));
+    assert.deepStrictEqual(p.errors.concat(s.errors), []);
   });
 
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {
