@@ -80,6 +80,8 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.match(txt, /Built from our team model on its own 48%( and|,) the market 47% for Arsenal/);
     assert.deepStrictEqual(await p.$$eval('#gbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
     assert.match(await p.locator('#gbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
+    // the team comparison bars match the shared thick bar: 12 px, rounded, gold for home, grey for away
+    const pt = await p.$$eval('#gbDrawer .gb-pt', ts => ts.map(t => Math.round(t.getBoundingClientRect().height))); assert.ok(pt.length && pt.every(h => h === 12), 'pair bars ' + pt);
     await shot(p, `pred-drawer-${w}-after`);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     assert.ok(await p.locator('#gbDrawer').isHidden());
@@ -198,7 +200,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.strictEqual(await p.locator('#gbBoard .gb-sum').count(), 0);
     for (const sel of ['.gb-rc-t small', '.gb-nx-p .lb', '.gb-nx-w']) { const fs = await p.$eval(`#gbBoard ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 13, `${sel} ${fs}px`) }
     // chunky bars: 12 px, gold for Floodlight, neutral grey for the market
-    const bars = await p.$$eval('#gbBoard .gb-row .gb-bt', bs => bs.map(b => b.getBoundingClientRect().height)); assert.ok(bars.length && bars.every(h => h >= 11.5), 'bar heights ' + bars);
+    const bars = await p.$$eval('#gbBoard .gb-row .gb-bt', bs => bs.map(b => Math.round(b.getBoundingClientRect().height))); assert.ok(bars.length && bars.every(h => h === 12), 'bar heights ' + bars);
     const mk = await p.$eval('#gbBoard .gb-bar.is-mkt .gb-bf', e => getComputedStyle(e).backgroundColor); const [r, g, b] = mk.match(/\d+/g).map(Number); assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 16, 'market bar is neutral grey: ' + mk);
     await shot(p, `pred-thin-${w}-after`, { full: true });
     await p.context().close();

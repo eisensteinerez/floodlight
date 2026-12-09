@@ -92,8 +92,8 @@
     catch (e) { flCore.flLog('labdesk', e); return `${back}<h1 class="pg-title" id="ldH" tabindex="-1">${esc(title)}</h1>` }
   }
   const linesIn = sp => openNow(sp).length;
-  // a mini L10 bar chart against the line: the shared one (kit.js flKit.bars, card size, no labels at this height)
-  const miniBars = (games, line, side, stat) => { try { return Kit()?.bars ? `<span class="ld-mb">${Kit().bars({ games, line, side, stat, n: 10, w: 112, h: 36, still: true })}</span>` : '' } catch (e) { flCore.flLog('labdesk', e); return '' } };
+  // a mini L10 bar chart against the line: the shared compact chart for rows and cards (kit.js flKit.compact, 140 x 40)
+  const miniBars = (games, line, side, stat) => { try { return Kit()?.compact ? `<span class="ld-mb">${Kit().compact({ games, line, side, stat, still: true })}</span>` : '' } catch (e) { flCore.flLog('labdesk', e); return '' } };
   const countsNow = () => Object.fromEntries(SPORTS.map(([k]) => [k, linesIn(k)]));
   // the sport picker is Lab Core's shared one (labhub.js flLabUI.sport): chips with tonight's open lines; a tap fires 'fl:labsport'
   const UIS = () => window.flLabUI?.sport;
