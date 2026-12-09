@@ -138,17 +138,72 @@ def sleeper(sport):
     return out
 
 
+# The last good read of each source, kept on disk (and in the database, storage.py) so an outage or a restart (every
+# deploy restarts the server) does not empty the board: when a source fails, its last good lines for games still to
+# start come back with the time they were read ("at"), and the error is still reported, so markets.py can show them
+# as "last verified" and never as current (live review, Dec 8: Prop Explorer showed 0 lines while PrizePicks failed).
+LAST = {"file": STATUS.parent / "dfs-last.json", "data": None, "saved": 0}
+KEEP = 12 * 3600
+SAVE_EVERY = 600   # the copy can be a few MB (every sport, both sources): the database gets it at most every 10 minutes
+
+
+def _last():
+    if LAST["data"] is None:
+        try:
+            import storage
+            LAST["data"] = storage.load(LAST["file"], {}) or {}
+        except Exception:
+            LAST["data"] = {}
+    return LAST["data"]
+
+
+def _keep(name, sport, at, got):
+    with _lock:
+        _last()[f"{name}:{sport}"] = {"at": at, "lines": got}
+
+
+def _save(now):
+    with _lock:
+        if LAST["data"] is None or now - LAST["saved"] < SAVE_EVERY:
+            return
+        LAST["saved"] = now
+        data = dict(LAST["data"])
+    try:
+        import storage
+        storage.save(LAST["file"], data)
+    except Exception as e:
+        print(f"dfs: couldn't keep the last good lines: {e}")
+
+
+def _kept(name, sport, now):
+    """The last good lines of one source for games still to start, read within KEEP, or [] with no time."""
+    with _lock:
+        k = _last().get(f"{name}:{sport}") or {}
+    at = k.get("at") or 0
+    if not at or now - at > KEEP:
+        return [], None
+    return [x for x in k.get("lines") or [] if not _started(x.get("start"))], at
+
+
 def lines(sport):
-    res, errors = [], {}
+    res, errors, stale = [], {}, {}
+    now = int(time.time())
     for name, fn in (("prizepicks", prizepicks), ("sleeper", sleeper)):
         try:
-            got = fn(sport)
+            got = [dict(x, at=now) for x in fn(sport)]
             res += got
             _note(name, sport, True, f"{len(got)} lines")
+            _keep(name, sport, now, got)
         except Exception as e:
             errors[name] = f"{type(e).__name__}: {e}"[:160]
-            _note(name, sport, False, errors[name])
-    return {"sport": sport, "lines": res, "errors": errors, "fetched": int(time.time())}
+            kept, at = _kept(name, sport, now)
+            if kept:
+                res += kept
+                stale[name] = at
+            _note(name, sport, False, errors[name] + (f" (showing {len(kept)} kept lines from {time.strftime('%H:%M', time.gmtime(at))} UTC)" if kept else ""))
+    if len(errors) < 2:
+        _save(now)
+    return {"sport": sport, "lines": res, "errors": errors, "stale": stale, "fetched": now}
 
 
 def handle(path, q):

@@ -17,6 +17,7 @@
   const DAY = 864e5;
   const FRESH = 30 * 60e3;       // a price read within this is current; older is "Using last verified price"
   const MAX_AGE = 90 * 60e3;     // older than this the line is not verified recently, so it leaves the board
+  const STALE_KEEP = 6 * 3600e3; // a provider that stopped answering: its last good line (server marks it stale) stays this long (markets.py)
   const SCHED_SPORTS = new Set(['nba', 'wnba', 'nfl', 'nhl', 'mlb']);   // leagues with one schedule to check against
 
   /* ---------- time, in the viewer's zone ---------- */
@@ -165,7 +166,7 @@
     if (o.injury?.lv === 'out') return out('player_out', `${p.name || p.player || 'The player'} is listed out`);
     const at = ms(p.verifiedAt);
     if (!at) return out('awaiting_verification', 'Not verified by the provider yet');
-    if (now - at > MAX_AGE) return out('awaiting_verification', `Not re-checked by the provider since ${clock(at, o.tz)}`);
+    if (now - at > (p.stale ? STALE_KEEP : MAX_AGE)) return out('awaiting_verification', `Not re-checked by the provider since ${clock(at, o.tz)}`);
     return out('open', '');
   }
   /* the server's verdict, in verify()'s shape, for a market the verified service already checked */
@@ -302,7 +303,7 @@
     return { avail, report, start, tag, lv: lv || 'ok' };
   }
 
-  const api = { STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
+  const api = { STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flMarket = api;
 })(typeof window !== 'undefined' ? window : globalThis);
