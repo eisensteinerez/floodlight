@@ -393,6 +393,11 @@
   /* a player's last games against the line, as bars: oldest on the left, solid for a hit, outlined for a miss, the line
      drawn across. A picture of the count beside it (the hit rate carries the words), so it is hidden from readers. */
   // the last 10 games against tonight's line: the shared bar chart, card size (kit.js bars; docs/components.md)
+  // rows 4 and on: the same ten games as a thin strip beside the name, so a row carries its evidence like a card does
+  function rowBars(p) {
+    if (p.line == null || !window.flKit?.bars || !(p.games || []).length) return '<span class="hm-play-sp" aria-hidden="true"></span>';
+    return `<span class="hm-play-sp" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, n: 10, size: 'card', w: 168, h: 36 })}</span>`;
+  }
   function miniBars(p, n = 10) {
     if (p.line == null || !window.flKit?.bars) return '';
     return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', w: 360, h: 104 })}</span>`;
@@ -453,7 +458,7 @@
     const grade = `<span class="hm-play-g">${g ? `<span class="kit-grade g-${esc(g.grade)}" title="${esc(g.word || '')}">${esc(g.grade)}<span class="sr-only">, ${esc(g.word || 'evidence grade')}</span></span>` : ''}</span>`;
     const args = esc(JSON.stringify(F.labArgs(p)));
     if (i > 2) return `<li class="hm-play-li"><button type="button" class="hm-play" data-hublab="${args}">
-      <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}${who}${chance}${edge}
+      <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}${who}${rowBars(p)}${chance}${edge}
       <span class="hm-play-h">${l10 ? KT.hr(l10, 'L10') : ''}</span>${grade}</button></li>`;
     const has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
     return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
