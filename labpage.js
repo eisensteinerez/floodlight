@@ -158,7 +158,11 @@
     // Lab Trends' "Trend of the day" (labtrends.js), when that page is loaded: it handles its own waiting and failed states;
     // with no standout trend the section steps aside rather than show an empty card (live review, 2:35 AM)
     const td = $('labToday'), T = window.flLabTrends; if (!td) return;
-    if (T?.renderToday) { const sp = window.flLabUI?.sport.pick({ single: true }).sport || 'nba'; if (td.dataset.sport !== sp) { td.dataset.sport = sp; td.hidden = false; try { Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })).then(cards => { if (Array.isArray(cards) && !cards.length && td.dataset.sport === sp) td.hidden = true }, () => {}) } catch (e) { td.hidden = true; flLog('labpage', e) } } }
+    if (T?.renderToday) { const sp = window.flLabUI?.sport.pick({ single: true }).sport || 'nba'; if (td.dataset.sport !== sp) { td.dataset.sport = sp; td.hidden = false; try { const asked = Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })); let done = false;
+        asked.then(cards => { done = true; if (Array.isArray(cards) && !cards.length && td.dataset.sport === sp) td.hidden = true }, () => { done = true });
+        // still nothing after 10 seconds: one plain line with the way to every run, instead of a skeleton that waits on
+        clearTimeout(td._lcT); td._lcT = setTimeout(() => { if (done || td.dataset.sport !== sp || !td.isConnected) return; const busy = td.querySelector('[aria-busy="true"]'); if (!busy && td.textContent.trim()) return;
+          td.innerHTML = `<h2 class="lt-tod-h">Trend of the day</h2><p class="lab-today-late" role="status">Today’s trends are still being worked out from the game logs. <a href="#/lab/trends">Trend Finder</a> lists every run now.</p>` }, 10000) } catch (e) { td.hidden = true; flLog('labpage', e) } } }
   }
   document.addEventListener('fl:labsport', () => { if (L.loaded && window.flPages.current() === 'lab') { drawHub(); drawStart() } });
 
