@@ -1291,8 +1291,14 @@ def view(key):
 def upcoming(limit=80):
     """Read-only: every tracked match that has not long finished, with its latest forecast. For the Predictions page."""
     now = time.time()
-    with _lock:
+    # cached first: while a save holds the lock (the forecasts written to disk and the database), hand back the last list
+    # at once instead of waiting; it was read moments ago and the next call reads the new one
+    if not _lock.acquire(timeout=0.2):
+        return _last["upcoming"][:limit]
+    try:
         items = [(k, dict(m), dict(FORECASTS.get(k) or {})) for k, m in TRACKED.items()]
+    finally:
+        _lock.release()
     out = []
     for key, m, f in items:
         ko = m.get("ko") or 0
@@ -1324,7 +1330,11 @@ def upcoming(limit=80):
                     "xg": [num_(x) for x in xg][:2] if isinstance(xg, (list, tuple)) else None, "o25": num_(s.get("o25")), "btts": num_(s.get("btts")),
                     "margin": num_(s.get("margin")), "total": num_(s.get("total")), "ai": bool(s.get("ai") and not (s.get("ai") or {}).get("error"))})
     out.sort(key=lambda e: e["ko"])
+    _last["upcoming"] = out
     return out[:limit]
+
+
+_last = {"upcoming": []}
 
 
 def settings_view():

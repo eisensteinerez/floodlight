@@ -2,6 +2,21 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.129 · 9 December 2026
+
+Predictions' Games tab opens at once: the forecasts no longer wait behind the player lines, and the last list shows while
+a new one loads. When Transfermarkt blocks us, Home and Soccer show the last transfer list with its age instead of an
+error on every page. Phones download a smaller stadium backdrop (87 KB instead of 244 KB).
+
+Pull requests: [#236](https://github.com/eisensteinerez/floodlight/pull/236)
+
+## v1.128 · 9 December 2026
+
+Every bit of text is at least 12 px, including the game-flow graph labels on a phone (they were 6 px), the landing
+table headings and the "Ctrl K" hint. A new check stops text under 12 px or any purple from coming back.
+
+Pull requests: [#234](https://github.com/eisensteinerez/floodlight/pull/234)
+
 ## v1.127 · 9 December 2026
 
 Soccer and the match page on Stadium Gold (live review of v1.110). When FotMob turns us away, a league we only get from it
