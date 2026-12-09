@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.58 · 9 December 2026
+
+Compare, Watchlist, Slip and Glossary now use the Lab's shared header and sport picker, each with a one-line subtitle.
+Compare adds opponent rank, minutes trend, the game count beside every number, and marks the best number in each row in gold with a one-line verdict.
+Slip legs show L10 and season hit rates with "Same game" and "Low sample" warnings; an all-legs record appears only when the legs actually shared games.
+Watchlist sorts by what changed, best edge, best L10 hit rate or newest star, has Remove all with Undo, and keeps the L10 rate visible on phones.
+
+Pull requests: [#163](https://github.com/eisensteinerez/floodlight/pull/163)
+
+After: [lab-tools-3-after-compare-1440.png](docs/releases/v1.58/lab-tools-3-after-compare-1440.png), [lab-tools-3-after-compare-390.png](docs/releases/v1.58/lab-tools-3-after-compare-390.png), [lab-tools-3-after-glossary-1440.png](docs/releases/v1.58/lab-tools-3-after-glossary-1440.png), [lab-tools-3-after-slip-1440.png](docs/releases/v1.58/lab-tools-3-after-slip-1440.png), [lab-tools-3-after-slip-390.png](docs/releases/v1.58/lab-tools-3-after-slip-390.png), [lab-tools-3-after-watchlist-1440.png](docs/releases/v1.58/lab-tools-3-after-watchlist-1440.png), [lab-tools-3-after-watchlist-390.png](docs/releases/v1.58/lab-tools-3-after-watchlist-390.png)
+
 ## v1.57 · 9 December 2026
 
 The Lab opens on the sport with the most open lines, remembers the one you pick, and says so when it switches ("No NBA lines yet, showing NHL"). Every Lab page shares one header and one width.
