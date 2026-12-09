@@ -158,11 +158,30 @@
     // Lab Trends' "Trend of the day" (labtrends.js), when that page is loaded: it handles its own waiting and failed states;
     // with no standout trend the section steps aside rather than show an empty card (live review, 2:35 AM)
     const td = $('labToday'), T = window.flLabTrends; if (!td) return;
-    if (T?.renderToday) { const sp = window.flLabUI?.sport.pick({ single: true }).sport || 'nba'; if (td.dataset.sport !== sp) { td.dataset.sport = sp; td.hidden = false; try { const asked = Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })); let done = false;
-        asked.then(cards => { done = true; if (Array.isArray(cards) && !cards.length && td.dataset.sport === sp) td.hidden = true }, () => { done = true });
-        // still nothing after 10 seconds: one plain line with the way to every run, instead of a skeleton that waits on
-        clearTimeout(td._lcT); td._lcT = setTimeout(() => { if (done || td.dataset.sport !== sp || !td.isConnected) return; const busy = td.querySelector('[aria-busy="true"]'); if (!busy && td.textContent.trim()) return;
-          td.innerHTML = `<h2 class="lt-tod-h">Trend of the day</h2><p class="lab-today-late" role="status">Today’s trends are still being worked out from the game logs. <a href="#/lab/trends">Trend Finder</a> lists every run now.</p>` }, 10000) } catch (e) { td.hidden = true; flLog('labpage', e) } } }
+    if (!T?.renderToday) return;
+    // the sport: the shared Lab sport if it has open lines, else the one with the most (from the board's own answer)
+    const cnt = {}; for (const m of L.picks || []) cnt[m.sport] = (cnt[m.sport] || 0) + 1;
+    const P = window.flLabUI?.sport.pick({ single: true, counts: L.picks ? cnt : undefined }), sp = P?.sport || 'nba', n = cnt[sp] || 0;
+    // the board has answered and no sport has a line: say so, and which providers refused, instead of waiting on trends
+    if (L.picks && !L.picks.length) { td.dataset.sport = ''; td.hidden = false; clearTimeout(td._lcT); td.innerHTML = todayNote(null, 0); return }
+    if (td.dataset.sport === sp) return;
+    td.dataset.sport = sp; td.hidden = false;
+    try { const asked = Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })); let done = false;
+      asked.then(cards => { done = true; if (Array.isArray(cards) && !cards.length && td.dataset.sport === sp) td.hidden = true }, () => { done = true });
+      // no cards after 8 seconds: what the board knows (the lines open tonight, the providers that refused), and the way to every run
+      clearTimeout(td._lcT); td._lcT = setTimeout(() => { if (done || td.dataset.sport !== sp || !td.isConnected) return; td.innerHTML = todayNote(sp, n) }, 8200) } catch (e) { td.hidden = true; flLog('labpage', e) }
+  }
+  const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
+  function refused() {   // providers that refused tonight's read, from the board's answer
+    const out = new Set(); for (const v of Object.values(L.by || {})) for (const [k, x] of Object.entries(v?.providers || {})) if (x && x.ok === false) out.add(BOOK[k] || k.charAt(0).toUpperCase() + k.slice(1));
+    return [...out];
+  }
+  function todayNote(sp, n) {
+    const names = window.flLabUI?.sport?.name || (k => String(k).toUpperCase()), no = refused(), list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+    const prov = no.length ? ` ${list(no)} did not answer our last check.` : '';
+    const say = !sp ? `No player lines are posted yet today, so there is no trend of the day.${prov} Providers post most lines on the morning of the game.`
+      : `${names(sp)} has ${n} open ${n === 1 ? 'line' : 'lines'} tonight. Their trend cards are still being worked out from the game logs.${prov}`;
+    return `<h2 class="lt-tod-h">Trend of the day</h2><p class="lab-today-late" role="status">${esc(say)} <a href="#/lab/trends">Trend Finder</a> lists every run now.</p>`;
   }
   document.addEventListener('fl:labsport', () => { if (L.loaded && window.flPages.current() === 'lab') { drawHub(); drawStart() } });
 
@@ -172,7 +191,7 @@
     const games = window.flHub?.games?.() || [];
     const today = [...new Set(games.filter(g => ['nba', 'nfl', 'nhl', 'mlb'].includes(String(g.lg)) || g.sport === 'soccer').sort((a, b) => b.weight - a.weight).map(g => g.sport === 'soccer' ? 'soccer' : g.lg))].slice(0, 3);
     // the same verified feed as Prop Explorer and Predictions, so "hottest" can't disagree with them
-    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => { window.flLabHub?.keep?.(r.markets || []); return { picks: r.markets || [], denied: !!r.denied } }) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
+    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => { window.flLabHub?.keep?.(r.markets || []); return { picks: r.markets || [], denied: !!r.denied, by: r.by || {} } }) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied; L.by = r.by || null }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
   }
   // the hot list: the verified feed decides who is hot (one rule for Home, the Lab and Prop Explorer)
   const hotList = n => window.flMarkets?.hot ? window.flMarkets.hot(n) : window.flEdge.hot(L.picks, n);
@@ -781,13 +800,15 @@
     // a saved comparison reopens with both players and its choices: { sport, a, b, stat, statB, win, preset, mode, venue, vs }
     compare: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('compare', a.who === 'one' ? { ...a, a: a.a || a.name } : a.a && a.b ? { sport: a.sport, a: a.a, b: a.b, stat: a.stat, statB: a.statB, win: a.win, preset: a.preset, mode: a.mode, venue: a.venue, vs: a.vs } : { sport: a.sport, name: a.name, stat: a.stat }) },
     trends: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('trends', { sport: a.sport, filters: a.filters }) } };
+  addEventListener('hashchange', () => { L.unk = null });
   window.flPages?.add('lab', { title: 'The Lab', render,
     onShow(el, arg) {
       // #/lab/explorer?sport=nba&stat=pts… (Prop Explorer's own address, propx.js) and the older #/lab/props
       const [a0, qs] = String(arg || '').split('?'), t0 = a0 === 'props' && SUBS.has('explorer') ? 'explorer' : a0;
       if (t0 && SUBS.has(t0)) { if (denied() !== !$('labAsk')) render(el); setSolo(false); setSub(t0, qs); return }
       if (SUB.key) setSub(null); L.subFromLab = false;
-      const unk = $('labUnk'); if (unk) { unk.hidden = !t0 || KNOWN.has(t0); if (!unk.hidden) { unk.textContent = `There’s no Lab page called “${t0}”. Here’s everything in the Lab.`; try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab') } catch (e) { flLog('labpage', e) } } }
+      const unk = $('labUnk'), wrong = t0 && !KNOWN.has(t0); if (wrong) L.unk = t0;   // kept through a redraw of the same address (the app's cold-start refresh); any real move clears it
+      if (unk) { unk.hidden = !wrong && !L.unk; if (!unk.hidden) { const t0 = L.unk; unk.textContent = `There’s no Lab page called “${t0}”. Here’s everything in the Lab.`; try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab') } catch (e) { flLog('labpage', e) } } }
       if (t0 && !KNOWN.has(t0)) { setSolo(false); drawNav(); drawHub(); drawStart(); drawBoards(); if (L.picks == null) loadPicks(); return }
       // pages other threads will register (docs/lab-spec.md); until then their address opens today's closest tool
       const FALL = { matchups: 'matchup', streaks: 'trends' }, tl = t0 === 'explorer' ? 'props' : FALL[t0] || t0;
