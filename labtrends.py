@@ -14,6 +14,11 @@ Shape (compact, columns once):
    players: [{name, team, teamName, opp, pos, photo, fid, start, lines: [{k, line, books, open, start, why}],
               g: [[when, oppAbbr, home (1/0/None), res ('W'/'L'/'D'/''), minutes, v1, v2, ...]]}]}
   g is newest first; v1.. follow cols, None where the stat wasn't recorded.
+
+No lines open right now (the morning before lines post, or after the last game started): the pool is the most recent
+slate instead, from the verified market record (markets.snapshot: each prop's last line before its game), and says so
+with slate: "YYYY-MM-DD". Its lines carry slate: true and open: false, and the pages label them with that date. Never
+an empty page while any slate is on record.
 """
 import concurrent.futures as cf
 import time
@@ -87,19 +92,73 @@ def _open(sport, r, ctx):
         return False, f"Not checked ({type(e).__name__})", None
 
 
+def _slate_rows(sport, now=None):
+    """The most recent game day in the verified market record that has started, as rows shaped like _rows():
+    each player's last line before the game (closingLine), PrizePicks' standard line first, else the most common."""
+    now = now or time.time()
+    today = markets.day_key(now)
+    ms = [m for m in markets.snapshot(sport) if m.get("eventDay") and m.get("player") and m.get("stat") and (m.get("closingLine") if m.get("closingLine") is not None else m.get("line")) is not None]
+    days = sorted({m["eventDay"] for m in ms if m["eventDay"] <= today and (m.get("start") or 0) <= now}, reverse=True)
+    if not days:
+        return None, {}
+    day = days[0]
+    rows = {}
+    for m in ms:
+        if m["eventDay"] != day:
+            continue
+        k = m["stat"]
+        sd = bot.STAT[bot.stat_sport(sport)].get(k)
+        if not sd or sd["deep"] or k in ("dd", "g1"):
+            continue
+        line = m["closingLine"] if m.get("closingLine") is not None else m["line"]
+        r = rows.setdefault((bot.norm(m["player"]), k), {"player": m["player"], "team": m.get("team") or m.get("teamName"), "opp": m.get("oppAbbr") or m.get("oppName"),
+                                                       "k": k, "offers": [], "side": "over"})
+        r["offers"].append({"book": m.get("provider") or "", "line": line, "kind": m.get("kind"), "start": m.get("start")})
+    for r in rows.values():
+        std = next((x for x in r["offers"] if x.get("book") == "prizepicks" and x.get("kind") in (None, "standard")), None)
+        if std:
+            r["line"] = std["line"]
+        else:
+            cnt = {}
+            for x in r["offers"]:
+                cnt[x["line"]] = cnt.get(x["line"], 0) + 1
+            r["line"] = max(cnt, key=cnt.get)
+    return day, rows
+
+
 def build(sport):
     if sport not in bot.SPORTS:
         raise LookupError("Pick a sport.")
-    import lab   # lab imports this module lazily; the deepening and photo helpers are the Lab's own
     d = bot.dfs_lines(sport)
-    rows = _rows(sport, d.get("lines"))
+    ctx = _ctx(sport, d)
+    out = _assemble(sport, _rows(sport, d.get("lines")), ctx)
+    base = {"sport": sport, "at": int(time.time()), "fetched": d.get("fetched"), "errors": sorted((d.get("errors") or {}).keys())}
+    if any(ln["open"] for p in out["players"] for ln in p["lines"]):
+        return dict(base, **out)
+    # nothing open: the most recent slate on record, labelled with its date
+    day, rows = _slate_rows(sport)
+    if rows:
+        sl = _assemble(sport, rows, ctx, slate=day)
+        if sl["players"]:
+            return dict(base, slate=day, **sl)
+    if out["players"]:   # today's lines are all closed (the games started) and nothing older is on record: they are the slate
+        st = min((ln["start"] for p in out["players"] for ln in p["lines"] if ln.get("start")), default=None)
+        day = markets.day_key(st) if st else markets.day_key(time.time())
+        for p in out["players"]:
+            for ln in p["lines"]:
+                ln["slate"] = True
+        return dict(base, slate=day, **out)
+    return dict(base, **out)
+
+
+def _assemble(sport, rows, ctx, slate=None):
+    import lab   # lab imports this module lazily; the deepening and photo helpers are the Lab's own
     per = {}
     for r in rows.values():
         per.setdefault(bot.norm(r["player"]), []).append(r)
     order = sorted(per, key=lambda n: -len(per[n]))[:MAX_PLAYERS]
     defs = [(k, s) for k, s in bot.STAT[bot.stat_sport(sport)].items() if not s["deep"]]
     cols = [k for k, _ in defs]
-    ctx = _ctx(sport, d)
 
     def one(n):
         first = per[n][0]
@@ -129,11 +188,14 @@ def build(sport):
         lines, start = [], None
         for r in per[n]:
             r = dict(r, fid=p.get("fid") or "")
-            ok, why, st = _open(sport, r, ctx)
+            ok, why, st = (False, f"Slate of {slate}", None) if slate else _open(sport, r, ctx)
             st = st or markets.ts(next((o.get("start") for o in r["offers"] if o.get("start")), None))
             start = start or st
-            lines.append({"k": r["k"], "line": r["line"], "books": sorted({o.get("book") for o in r["offers"] if o.get("book")}), "open": ok, "why": why,
-                          "start": int(st) if st else None})
+            ln = {"k": r["k"], "line": r["line"], "books": sorted({o.get("book") for o in r["offers"] if o.get("book")}), "open": ok, "why": why,
+                  "start": int(st) if st else None}
+            if slate:
+                ln["slate"] = True
+            lines.append(ln)
         team = (rec or {}).get("teamAbbr") or teamcheck.canon(sport, first.get("team")) or (first.get("team") or "")
         return {"name": p["name"], "team": team, "teamName": (rec or {}).get("teamName") or p.get("team") or "",
                 "opp": teamcheck.canon(sport, first.get("opp")) or (first.get("opp") or ""), "pos": (rec or {}).get("pos") or "",
@@ -142,8 +204,7 @@ def build(sport):
 
     with cf.ThreadPoolExecutor(4) as ex:
         out = [x for x in ex.map(one, order) if x]
-    return {"sport": sport, "at": int(time.time()), "fetched": d.get("fetched"), "cols": cols, "labels": {k: s["l"] for k, s in defs},
-            "players": out, "errors": sorted((d.get("errors") or {}).keys())}
+    return {"cols": cols, "labels": {k: s["l"] for k, s in defs}, "players": out}
 
 
 def pool(sport):

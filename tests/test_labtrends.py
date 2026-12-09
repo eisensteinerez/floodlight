@@ -84,3 +84,25 @@ def test_fights_have_no_pool():
     assert labtrends.pool("ufc")["players"] == []
     st, out = lab.handle("pool", {"sport": "boxing"}, signed_in=True)
     assert st == 200 and out["players"] == []
+
+
+def test_no_open_lines_falls_back_to_the_last_slate(monkeypatch):
+    """Before lines post: the most recent slate in the market record, labelled with its date, never an empty pool."""
+    players = {"Anthony Edwards": {"name": "Anthony Edwards", "fid": "", "team": "", "teamAbbr": "MIN", "photo": "", "games": [_game(i, 24 + i % 3) for i in range(10)]}}
+    _setup(monkeypatch, [], players)
+    y = NOW - 86400
+    day = markets.day_key(y)
+    recs = [{"sport": "nba", "player": "Anthony Edwards", "stat": "pts", "provider": "prizepicks", "kind": "standard", "line": 26.5, "closingLine": 25.5,
+             "team": "MIN", "oppAbbr": "DEN", "start": y, "eventDay": day},
+            {"sport": "nba", "player": "Anthony Edwards", "stat": "pts", "provider": "sleeper", "line": 24.5, "closingLine": 24.5,
+             "team": "MIN", "oppAbbr": "DEN", "start": y, "eventDay": day},
+            {"sport": "nba", "player": "Old Slate", "stat": "pts", "provider": "prizepicks", "line": 9.5, "closingLine": 9.5,
+             "team": "MIN", "oppAbbr": "DEN", "start": y - 86400 * 3, "eventDay": markets.day_key(y - 86400 * 3)}]
+    monkeypatch.setattr(markets, "snapshot", lambda sport=None, status=None: recs)
+    out = labtrends.pool("nba")
+    assert out["slate"] == day
+    p = out["players"][0]
+    assert p["name"] == "Anthony Edwards" and p["opp"] == "DEN"
+    ln = p["lines"][0]
+    assert ln["line"] == 25.5 and ln["slate"] is True and ln["open"] is False, "the closing PrizePicks line of that day"
+    assert ln["books"] == ["prizepicks", "sleeper"]
