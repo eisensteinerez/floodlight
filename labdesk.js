@@ -622,6 +622,17 @@
   const legEdge = l => { const x = legEdgeOf(l); if (!x) return '';
     if (x.why) return `<span class="kit-hr ld-ledge is-na" role="img" aria-label="Edge vs market: none, ${esc(x.why)}"><small aria-hidden="true">Edge</small><b aria-hidden="true">–</b><span class="kit-hr-f" aria-hidden="true">${esc(x.why)}</span></span>`;
     return `<span class="kit-hr ld-ledge ${x.e >= 5 ? 'is-hit' : x.e <= 0 ? 'is-miss' : ''}" title="Percentage points our adjusted last-10 rate sits above the market's chance" role="img" aria-label="Edge vs market ${sg(x.e)} points${x.n ? `, adjusted last 10 from ${x.hit} of ${x.n} games` : ''}${x.mkt != null ? `, market ${pc(x.mkt)}` : ''}"><small aria-hidden="true">Edge</small><b aria-hidden="true">${sg(x.e)}</b><span class="kit-hr-f" aria-hidden="true">${x.n ? `n ${x.n}` : ''}</span></span>` };
+  /* the slip in numbers, from each leg's own last 10 decided games only (no model, no prices): the legs' L10 records
+     pooled, the weakest leg, and the all-legs record when every leg played the same games (one player or teammates).
+     Legs that never played the same games have no all-legs record, and the summary says so instead of multiplying. */
+  function slipSummary(legs, gs) {
+    const have = legs.filter(l => l.ws?.[1]?.dec), hit = have.reduce((a, l) => a + l.ws[1].hit, 0), dec = have.reduce((a, l) => a + l.ws[1].dec, 0);
+    const weak = have.slice().sort((a, b) => a.ws[1].rate - b.ws[1].rate || a.ws[1].dec - b.ws[1].dec)[0] || null;
+    const together = legs.length > 1 && gs?.length === 1 && legs.every(l => l.games?.length) ? joint(legs) : null;
+    const w = legWarn(legs);
+    return { legs: legs.length, counted: have.length, pooled: dec ? { hit, dec, rate: hit / dec } : null, weak: weak ? { name: weak.name, hit: weak.ws[1].hit, dec: weak.ws[1].dec, rate: weak.ws[1].rate } : null,
+      together: together ? { both: together.both, n: together.n } : null, sameGame: w.filter(x => x.same.length).length, low: w.filter(x => x.low).length };
+  }
   function legWarn(legs) {
     return legs.map((l, i) => {
       const same = legs.map((m, j) => j !== i && (norm(m.name) === norm(l.name) || mates(m, l) || foes(m, l)) ? j : -1).filter(j => j >= 0);
@@ -703,13 +714,34 @@
       if (gs.length === 1) return '';   // one group: its card above is the all-legs record
       return `<section class="card ld-jg ld-ind"><h3>All ${legs.length} legs together</h3><p class="lb">No past game had all ${legs.length} legs playing, so there is no all-legs record to count. ${multi.length ? 'The legs that do share games are counted above; the rest have only their own record.' : 'No two legs share a game (different teams, different games). Each leg’s own record is on the left.'}</p></section>`;
     };
+    /* the summary card, laid out like the Prop Board's detail panel: a strip of numbers, then short notes */
+    const summary = () => {
+      if (legs.length < 2) return '';
+      const X = slipSummary(legs, gs), last = n => esc(String(n).split(' ').slice(-1)[0]);
+      const cell = (k, big, small, cls = '') => `<div class="ld-sm-c ${cls}"><small>${k}</small><b class="num">${big}</b><span class="num">${small}</span></div>`;
+      const tone = r => r == null ? '' : r >= .6 ? 'is-hit' : r < .4 ? 'is-miss' : '';
+      const notes = [];
+      if (X.together) notes.push(X.together.n >= MIN_N ? [`All ${X.legs} legs hit together in ${X.together.both} of ${X.together.n} shared games`, X.together.both / X.together.n >= .5 ? 'pos' : 'neg'] : [`Only ${X.together.n} shared ${X.together.n === 1 ? 'game' : 'games'}: too few to count all legs together`, 'neg']);
+      else notes.push([`No all-legs record: the legs aren’t all one player or one team, so they have no full set of shared games`, '']);
+      if (X.sameGame) notes.push([`${X.sameGame} legs share a game: see Correlation warnings`, 'neg']);
+      if (X.low) notes.push([`${X.low} ${X.low === 1 ? 'leg has' : 'legs have'} under ${MIN_N} games on record`, 'neg']);
+      if (X.counted && X.counted === X.legs && legs.every(l => l.ws[1].rate >= .7)) notes.push(['Every leg hit 7 of 10 or better', 'pos']);
+      return `<section class="card ld-sum" aria-labelledby="ldSumH"><div class="ld-sum-h"><h3 id="ldSumH">Slip summary</h3><small>${X.legs} legs · last 10 games only · research, not a bet</small></div>
+        <div class="ld-sm-s" role="group" aria-label="Slip numbers">
+          ${cell(`Combined L10 ${gloss('l10', '')}`, X.pooled ? pc(X.pooled.rate) : '–', X.pooled ? `${X.pooled.hit}/${X.pooled.dec} leg-games` : 'loading', tone(X.pooled?.rate))}
+          ${cell('All legs hit', X.together && X.together.n >= MIN_N ? pc(X.together.both / X.together.n) : '–', X.together ? `${X.together.both}/${X.together.n} shared` : 'not one team')}
+          ${cell('Weakest leg', X.weak ? pc(X.weak.rate) : '–', X.weak ? `${last(X.weak.name)} ${X.weak.hit}/${X.weak.dec}` : '', tone(X.weak?.rate))}
+        </div>
+        <ul class="ld-sm-n">${notes.map(([t, c]) => `<li class="${c ? 't-' + c : ''}">${esc(t)}</li>`).join('')}</ul>
+        <p class="lb ld-foot">Combined L10 pools every leg’s last 10 decided games${X.counted < X.legs ? ` (${X.counted} of ${X.legs} legs loaded)` : ''}. It is not the chance that all legs hit; only the shared games count that.</p></section>`;
+    };
     el.querySelector('.ld-body').innerHTML = `<div class="ld-slip">
       <section class="card ld-legs" aria-labelledby="ldLegsH"><div class="ld-sec-h"><h2 id="ldLegsH">${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}</h2><span class="ld-ctl-x"><button type="button" class="lk" data-lds="image">${ic('save', 16)}Save as image</button><button type="button" class="lk" data-lds="copy">${ic('share', 16)}Copy as text</button><button type="button" class="lk" data-lds="clear">${ic('trash', 16)}Clear slip</button></span></div>
         <ol class="ld-legl">${legs.map(legRow).join('')}</ol>
         <p class="ld-foot lb">Hit rates are counted against the line you added, on the side you chose. Pushes are left out.</p></section>
       <div class="ld-joint" aria-label="How the legs have done together">
         ${legs.length === 1 ? `<section class="card ld-jg"><h3>Add another leg</h3><p class="lb">With two or more legs, this side shows how often they have hit together. Legs from the same player or team share past games, so their joint record can be counted.</p></section>` : ''}
-        ${links()}${multi.map(groupCard).join('')}${allLegs()}
+        ${summary()}${links()}${multi.map(groupCard).join('')}${allLegs()}
       </div></div>`;
     if (fid) el.querySelector(`[data-fk="${CSS.escape(fid)}"]`)?.focus({ preventScroll: true });
   }
@@ -990,5 +1022,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf, todayOf, suggestRows };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf, todayOf, slipSummary, suggestRows };
 })();
