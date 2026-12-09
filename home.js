@@ -22,17 +22,21 @@
   /* ---------- what makes Home yours ----------
      Favorite sports put those sports first. Followed teams and a watchlist of single games fill "Your games". Sections you
      do not want can be switched off. All of it is kept in this browser and, when you are logged in, with your account. */
-  /* Home's sections, in the order a member wants them. Each can move up or down; most can be switched off. A key in
-     `sw` is a switch: on unless it is listed in MY.off. */
+  /* Home's sections, top to bottom: the plays and the record, the games, then the Lab. Each can move up or down; most
+     can be switched off. A key in `sw` is a switch: on unless it is listed in MY.off. The two in OPT are extras, off
+     until a member switches them on (kept in the same list as "+key", so the choice travels with the account). */
   const MODS = [
-    { k: 'plays', l: 'Best plays, the record and trending props', sw: [['plays', 'Best plays and the record'], ['hot', 'Trending props']] },
-    { k: 'mine', l: 'Your games', sw: [] },
+    { k: 'plays', l: 'Top plays and the record', sw: [['plays', 'Show them']] },
     { k: 'top', l: 'Featured game', sw: [] },
     { k: 'live', l: 'Today’s games', sw: [['live', 'Show them']] },
-    { k: 'brief', l: 'Tonight in 60 seconds', sw: [['brief', 'Show it']] },
+    { k: 'mine', l: 'Your games', sw: [] },
+    { k: 'brief', l: 'Your day, and what is next when it is over', sw: [['brief', 'Show it']] },
+    { k: 'lab', l: 'The Lab', sw: [['lab', 'Show it']] },
     { k: 'back', l: 'Continue researching', sw: [['back', 'Show it']] },
-    { k: 'three', l: 'Best edge, transfer wire and the Lab', sw: [['three', 'Show them']] },
-    { k: 'low', l: 'Fight nights and standout lines', sw: [['fights', 'UFC and boxing nights'], ['standouts', 'Standout lines']] }];
+    { k: 'low', l: 'Fight nights', sw: [['fights', 'UFC and boxing nights']] },
+    { k: 'more', l: 'Extras', sw: [['wire', 'Transfer wire'], ['standouts', 'Standout lines']] }];
+  const OPT = ['wire', 'standouts'];
+  const isOff = k => OPT.includes(k) ? !MY.off.includes('+' + k) : MY.off.includes(k);
   // the saved order, with any section added since slotted in where it sits by default
   function order() {
     const o = (MY.order || []).filter((k, i, a) => MODS.some(m => m.k === k) && a.indexOf(k) === i);
@@ -399,49 +403,36 @@
   }
 
   const heatRow = p => `<button type="button" class="rw hm-tr" data-hublab="${esc(JSON.stringify(window.flFeed.labArgs(p)))}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(p.label || '')].filter(Boolean).join(' · ')}</small></span>${window.flHeat.badge(p.heat)}</button>`;
-  function heatCard() {
-    const F = window.flFeed, has = HEAT.picks && HEAT.picks.length;
-    const hot = has ? F.hot(4, HEAT.picks) : [], cold = has ? F.cold(2, HEAT.picks) : [];
-    const head = `<div class="sec-h"><h2>Trending props</h2><button type="button" class="lk" data-shell="lab">Open Lab</button></div>`;
-    // one message for the whole card when there is nothing to split into hot and cold
-    // no answer within 8 s (or no games to ask about): an empty state with somewhere to go, never a grey card that stays
-    const whole = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? loadingRows(3, 'Reading today’s player lines…')
-        : state('lab', 'No hot reads yet today', 'Check back after lines post. This fills in by itself when they do.', `<button type="button" class="bt ghost sm" data-shell="lab">Open the Lab</button>${retry('heat')}`))
-      : HEAT.denied ? state('lab', 'The Lab is switched off for you', 'Ask your admin for Lab access to see who is running hot.')
-      : HEAT.failed ? state('', 'Today’s player lines didn’t load', 'The pick’em apps didn’t answer. Nothing is wrong with your account.', retry('heat'))
-      : !has ? state('', 'No qualifying markets yet', isToday() ? 'No open, verified player line for a game still to start. The apps usually post lines in the morning, and this fills in by itself.' : 'Lines are posted on the day of the games.')
-      : linesOver() ? state('', 'Today’s lines are closed', 'Every game with a line has started. Tomorrow’s lines go up in the morning.', tomorrow) : '';
-    if (whole) return `<aside class="card hm-heat" aria-label="Trending props: hot and cold players">${head}${whole}</aside>`;
-    const none = (t, d) => `<p class="hm-none"><b>${t}</b><span>${d}</span></p>`;
-    return `<aside class="card hm-heat" aria-label="Trending props: hot and cold players">${head}
-      <div class="hm-trend"><div class="hm-trend-c"><h3 class="ovl">Running hot</h3>
-        <div class="hm-rows">${hot.length ? hot.map(heatRow).join('') : none('Nobody is running hot', 'No open line has been cleared 7 of the last 10 and 3 of the last 5 times, with 8 or more games. Prop Explorer uses the same rule.')}</div></div>
-      <div class="hm-trend-c hm-ice"><h3 class="ovl">Ice cold</h3>
-        <div class="hm-rows">${cold.length ? cold.map(heatRow).join('') : none('Nobody is ice cold', 'No player with a line today reads under 40.')}</div></div></div>${stamp('heat')}</aside>`;
-  }
+  // who is running hot on today's open lines (the Lab's own rule): up to three rows for the Lab panel, none when nobody is
+  const hotRows = () => { const F = window.flFeed; if (!F || !HEAT.picks?.length || HEAT.denied || linesOver()) return ''; const hot = F.hot(3, HEAT.picks);
+    return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Running hot</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
 
-  /* Today's best plays: the five best open lines today by supported edge (the same ranking as Predictions and the
-     best-edge card). The first three are cards: the player, the pick, the last-10 hit rate against the line as the big
-     number with those games drawn beside it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence
-     grade. The other two are rows with the same figures. Under them the record from Pick history as a strip of
-     figures, with its sample size said plainly. Nothing here is new data: the lines are the feed every page reads, the
-     record is the graded ledger. */
+  /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions). The first three are
+     cards: the player, the pick, the last-10 hit rate against the line as the big number with those games drawn beside
+     it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence grade. The other two are rows with the
+     same figures. Under them the record from Pick history as a strip of figures, with its sample size said plainly.
+     With no play to show there is one panel, not a stack of empty cards: what is missing, when lines usually go up,
+     and the ways into the Lab. Nothing here is new data: the lines are the feed every page reads, the record is the
+     graded ledger. */
   let PLAYS_NEW = true;
+  const POSTS = 'Lines usually go up in the morning of game day. This fills in by itself when they do.';
   function plays() {
-    if (MY.off.includes('plays')) return '';
-    const F = window.flFeed, now = isNight() ? 'Tonight' : 'Today';
+    if (isOff('plays')) return '';
+    const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
     const top = HEAT.picks && F ? F.ranked(HEAT.picks).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now())).slice(0, 5) : [];
-    // the same 8-second allowance as Trending props (one key: one wait for the same lines), then a state with a way on
-    const body = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? `<div class="hm-load hm-bp-load" role="status" aria-live="polite"><span class="sr-only">Finding the best plays ${now.toLowerCase()}…</span>${'<div class="skl hm-bp-skl" aria-hidden="true"></div>'.repeat(3)}</div>`
-        : state('pred', 'No best plays yet', 'Check back after lines post. This fills in by itself when they do.', retry('heat')))
+    const lab = '<button type="button" class="bt sm" data-shell="lab">Open the Lab</button><button type="button" class="bt ghost sm" data-shell="pred">Predictions</button>';
+    const none = (t, d, btn = '') => `<div class="hm-noplays">${ico('pred', 22)}<p><b>${t}</b><span>${d}</span></p><div class="hm-noplays-a">${lab}${btn}</div></div>`;
+    // 8 seconds of skeleton at most, then the one panel
+    const body = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? `<div class="hm-load hm-bp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span>${'<div class="skl hm-bp-skl" aria-hidden="true"></div>'.repeat(3)}</div>`
+        : none('No top plays yet', `Today’s lines have not come in. ${POSTS}`, retry('heat')))
       : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
-      : HEAT.failed ? state('pred', 'Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
-      : linesOver() ? state('pred', 'Today’s plays have started', 'Every priced line is in play. See how they are doing on Predictions, or look at tomorrow.', tomorrow)
-      : !top.length ? state('pred', 'No best plays yet', 'A play needs an open line priced on both sides with a positive supported edge. Lines usually go up in the morning, and this fills in by itself.')
+      : HEAT.failed ? none('Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
+      : linesOver() ? none(`${isNight() ? 'Tonight' : 'Today'}’s plays have started`, 'Every priced line is in play. Tomorrow’s lines go up in the morning.', tomorrow)
+      : !top.length ? none('No top plays yet', `A play needs an open line priced on both sides with a positive supported edge. ${isToday() ? POSTS : 'Lines are posted on the day of the games.'}`)
       : `<ol class="hm-plays${PLAYS_NEW ? ' is-new' : ''}">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
     if (top.length) setTimeout(() => { PLAYS_NEW = false }, 1200);
     const empty = !top.length;
-    return `<section class="hm-today" aria-label="Best plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">${now}’s best plays</h2><button type="button" class="lk" data-shell="pred">All predictions</button></div>${body}
+    return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
       ${top.length ? '<p class="lb hm-pl-foot">Ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
   }
   function playRow(p, i) {
@@ -486,20 +477,6 @@
     return wrap(`<dl class="hm-rec-two">${[['match', 'Game picks'], ['prop', 'Player props']].map(kind).join('')}${extra}${S.waiting ? cell('wait', 'Waiting', String(S.waiting), `locked, for ${S.waiting === 1 ? 'its game' : 'their games'}`, true) : ''}</dl>`, false, ' hm-tick');
   }
 
-  /* the three cards: best edge, transfer wire, the Lab */
-  function edgeCard() {
-    const F = window.flFeed, pc = x => Math.round(x * 100), top = HEAT.picks ? F.ranked(HEAT.picks)[0] : null, ed = top ? F.edge(top) : 0, sup = top?.sedge != null;
-    const body = HEAT.picks == null ? (slow(HEAT.t0) ? slowState(3, 'The best edge is taking longer than expected', 'heat', F.keptAt?.()) : loadingRows(3, 'Finding the best edge…'))
-      : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
-      : HEAT.failed ? state('pred', 'Prices didn’t load', 'The apps didn’t answer, so there is no edge to show yet.', retry('heat'))
-      : linesOver() ? state('pred', 'Today’s picks have started', 'Every priced pick is in play. See how they are doing on Predictions, or look at tomorrow.', tomorrow)
-      : !top ? state('pred', 'No qualifying markets', 'An edge needs an open line with a price on both sides, for a game still to start. None is posted right now.')
-      : `<button type="button" class="hm-pick" data-hublab="${esc(JSON.stringify(F.labArgs(top)))}">${face(top.photo, top.name, 'avx av-lg')}<span class="rw-t"><b>${esc(top.name)}</b><small>${esc(top.text)}${top.game ? ' · ' + esc(top.game) : ''}</small></span></button>
-        <div class="hm-nums"><span class="tile inset"><small class="lb">Our number</small><b class="fig num">${pc(top.ours)}%</b></span><span class="tile inset"><small class="lb">Market</small><b class="fig num">${pc(top.market)}%</b></span>
-          <span class="tile inset"><small class="lb">${sup ? 'Supported edge' : 'Edge'}</small><b class="fig num hm-edge">${ed > 0 ? '+' : ed < 0 ? '−' : ''}${Math.abs(ed)}</b></span></div>${stamp('heat')}`;
-    return `<section class="card hm-c3" aria-label="Best edge tonight"><div class="sec-h"><h2>Best edge ${isNight() ? 'tonight' : 'today'}</h2>${top ? window.flHeat.badge(top.heat) : ''}</div>${body}
-      <button type="button" class="bt wide" data-shell="pred">See all predictions${ico('arrow', 18)}</button></section>`;
-  }
   const WIRE = { rows: null, at: 0, loading: false, denied: false };
   // the member's favorite sports decide which leagues feed the wire; with none chosen it reads every league that has a source
   const WIRE_LG = { basketball: ['nba'], football: ['nfl'], baseball: ['mlb'], soccer: ['soccer'], cbb: ['cbb'], cfb: ['cfb'] };
@@ -519,11 +496,16 @@
           <span class="rw-t"><b>${esc(t.player?.name || t.lead?.name || '')}</b><small>${esc([t.league, t.says?.line || [t.from?.short || t.from?.name, t.to?.short || t.to?.name].filter(Boolean).join(' to '), day(t.when)].filter(Boolean).join(' · '))}</small></span><span class="pl">${esc(t.label)}</span></div>`).join('');
     return `<section class="card hm-c3" aria-label="Transfer wire"><div class="sec-h"><h2>Transfer wire</h2><button type="button" class="lk" data-shell="transfers">All moves</button></div><div class="hm-rows">${body}</div></section>`;
   }
+  /* The Lab, in one panel: a search, the ways in, who is running hot on today's lines (when anyone is) and the last
+     three searches. */
   function labCard() {
-    const rec = (store.get('fl.labRecent', []) || []).slice(0, 3);
-    return `<section class="card hm-c3" aria-label="The Lab"><div class="sec-h"><h2>${ico('lab', 22)} The Lab</h2></div><p class="hm-p">Every player, team and prop in one place.</p>
+    if (isOff('lab')) return '';
+    const rec = (store.get('fl.labRecent', []) || []).slice(0, 3), go = (to, i, t, d) => to[0] === '#' ? `<a class="hm-lab-go" href="${to}">${ico(i, 20)}<span><b>${t}</b><small>${d}</small></span>${ico('arrow', 16)}</a>` : `<button type="button" class="hm-lab-go" ${to}>${ico(i, 20)}<span><b>${t}</b><small>${d}</small></span>${ico('arrow', 16)}</button>`;
+    return `<section class="card hm-lab" aria-labelledby="hmLabH"><div class="hm-lab-main"><div class="sec-h"><h2 id="hmLabH">${ico('lab', 22)} The Lab</h2><button type="button" class="lk" data-shell="lab">Open the Lab</button></div>
+      <p class="hm-p">Every player, team and prop in one place: game logs, hit rates against any line, and the price at each book.</p>
       <form class="hm-ask" data-hubask><label class="sr-only" for="hmAsk">Ask the Lab</label>${ico('search', 18)}<input class="inp" id="hmAsk" type="search" placeholder="A player, a team or a prop" autocomplete="off"></form>
-      ${rec.length ? `<div class="cx-row" aria-label="Recent searches">${rec.map(r => `<button type="button" class="cx sm" data-hublab="${esc(JSON.stringify(r.args || { q: r.q }))}">${esc(r.label || r.q)}</button>`).join('')}</div>` : '<p class="lb">Your last three searches will sit here.</p>'}</section>`;
+      ${rec.length ? `<div class="cx-row" aria-label="Recent searches">${rec.map(r => `<button type="button" class="cx sm" data-hublab="${esc(JSON.stringify(r.args || { q: r.q }))}">${esc(r.label || r.q)}</button>`).join('')}</div>` : ''}
+      <div class="hm-lab-gos">${go('#/lab/explorer', 'grid', 'Prop Board', 'Every open line, sortable')}${go('#/lab/trends', 'trend', 'Trends', 'Who is clearing their lines')}${go('data-shell="pred"', 'pred', 'Predictions', 'Ranked by supported edge')}</div></div>${hotRows()}</section>`;
   }
 
   // "Sat, Dec 12 · 10:00 PM ET": the reader's own zone, with the US zones said the short way
@@ -591,7 +573,7 @@
      it; each can be pinned, saved to a board or removed, and the whole history can be cleared. */
   const BACK = { all: false, confirm: false };
   function back(list) {
-    if (MY.off.includes('back') || !window.flRecent) return '';
+    if (isOff('back') || !window.flRecent) return '';
     const R = window.flRecent, F = favList(), items = R.list().filter(x => x.kind !== 'game' || !(r => r && (isMine(r, F) || watching(r.key)))(list.find(g => 'game:' + g.key === x.key)));
     if (!items.length) return '';
     const shown = BACK.all ? items.slice(0, 16) : items.slice(0, 6);
@@ -665,15 +647,18 @@
       <div class="hm-nx-acts"><button type="button" class="bt sm" data-hubday="1">See tomorrow</button>${back}</div></div>`;
   }
   function brief(list, ftr) {
-    if (MY.off.includes('brief')) return '';
+    if (isOff('brief')) return '';
     // the personal briefing on top: your teams, your players, injuries and results that are yours (daily.js)
-    const greet = isToday() && window.flDaily?.greeting ? window.flDaily.greeting(list) : '';
+    const follows = favList().length || MY.watch.length || (store.get('fl.follows', []) || []).length || (store.get('fl.pdFollow', []) || []).length;
+    const greet = isToday() && follows && window.flDaily?.greeting ? window.flDaily.greeting(list) : '';
     if (!list.length) return greet ? `<section class="card hm-brief" aria-labelledby="hmGreetH">${greet}</section>` : '';
     const hid = g => g.state !== 'pre' && window.flMC?.spoil?.(g.key), core = [], extra = [];
     const nm = g => `${g.a.name}–${g.b.name}`, gap = g => Math.abs((+g.a.score || 0) - (+g.b.score || 0));
     const live = list.filter(g => g.state === 'in'), pre = list.filter(g => g.state === 'pre'), post = list.filter(g => g.state === 'post');
     const dot = xs => xs.filter(Boolean).map(esc).join(' · ');
     const over = !live.length && !pre.length && H.day <= new Date();
+    // while games are still to come the page itself is the briefing: the plays, the games. Only what is yours is said here
+    if (!over) return greet ? `<section class="card hm-brief" aria-labelledby="hmGreetH">${greet}</section>` : '';
     if (over) core.push({ i: 'clock', k: 'Day over', t: `Everything ${isToday() ? 'today' : 'on this day'} has finished · ${post.length} final${post.length === 1 ? '' : 's'}` });
     // 1 the biggest game still to be decided
     const big = featured(list, 'top');
@@ -681,7 +666,7 @@
       core.push({ i: 'star', g: big, k: 'Biggest game', t: dot([nm(big), big.state === 'in' ? 'On now' : hm(big.date), big.tvNat && tvName(big.tvNat)]), why: b ? `Chosen because ${b}` : 'The highest-ranked game on the board' }) }
     // 2 the best prediction on today's open lines
     const FD = window.flFeed, top = HEAT.picks && FD ? FD.ranked(HEAT.picks)[0] : null, ted = top ? FD.edge(top) : 0;
-    if (top && ted > 0 && !MY.off.includes('three')) core.push({ i: 'pred', lab: FD.labArgs(top), k: 'Best prediction', t: dot([top.name, top.text]), why: `${top.sedge != null ? 'Supported edge' : 'Edge'} +${ted}: Floodlight ${Math.round(top.ours * 100)}%, market ${Math.round(top.market * 100)}%` });
+    if (top && ted > 0) core.push({ i: 'pred', lab: FD.labArgs(top), k: 'Best prediction', t: dot([top.name, top.text]), why: `${top.sedge != null ? 'Supported edge' : 'Edge'} +${ted}: Floodlight ${Math.round(top.ours * 100)}%, market ${Math.round(top.market * 100)}%` });
     // 3 an injury in the biggest game: a player ruled out (or doubtful), first one with a line posted today
     const ig = [big, ...pre].find(g => g && g.state === 'pre' && ['basketball', 'football', 'hockey', 'baseball'].includes(g.sport) && g.lg !== 'cbb');
     if (ig) { loadInjuries(ig);
@@ -731,7 +716,7 @@
         ${pool.length ? `<div class="cx-row hm-pool">${pool.slice(0, 36).map(({ g, t }, i) => `<button type="button" class="cx sm" aria-pressed="${on(g, t)}" data-hubfav="${i}">${t.logo ? `<img class="hm-plimg" src="${esc(t.logo)}" alt="" loading="lazy">` : ''}${esc(t.full || t.name)}</button>`).join('')}</div>` : ''}</div>
       <div class="hm-ed"><h3 id="hmEdO">What Home shows, top to bottom</h3><p class="lb">Move a section up or down, or switch it off.</p>
         <ol class="hm-order" aria-labelledby="hmEdO">${order().map((k, i, o) => { const m = MODS.find(x => x.k === k); return `<li class="hm-ord"><span class="hm-ord-n num" aria-hidden="true">${i + 1}</span>
-          <div class="hm-ord-t"><b>${esc(m.l)}</b>${m.sw.map(([s, l]) => `<label class="hm-sw"><input class="sw" type="checkbox" role="switch" data-hubsec="${s}" aria-label="${esc(m.sw.length > 1 ? l : `${m.l}: ${l}`)}" ${MY.off.includes(s) ? '' : 'checked'}> ${esc(l)}</label>`).join('')}${k === 'mine' ? '<small class="lb">Shown once you follow a sport or team</small>' : ''}</div>
+          <div class="hm-ord-t"><b>${esc(m.l)}</b>${m.sw.map(([s, l]) => `<label class="hm-sw"><input class="sw" type="checkbox" role="switch" data-hubsec="${s}" aria-label="${esc(m.sw.length > 1 ? l : `${m.l}: ${l}`)}" ${isOff(s) ? '' : 'checked'}> ${esc(l)}</label>`).join('')}${k === 'mine' ? '<small class="lb">Shown once you follow a sport or team</small>' : ''}</div>
           <div class="hm-mv"><button type="button" class="ib" data-hubmove="${k}|-1" aria-label="Move ${esc(m.l)} up"${i ? '' : ' disabled'}>${ico('up', 18)}</button><button type="button" class="ib" data-hubmove="${k}|1" aria-label="Move ${esc(m.l)} down"${i < o.length - 1 ? '' : ' disabled'}>${ico('down', 18)}</button></div></li>` }).join('')}</ol>
         ${customOrder() ? '<button type="button" class="lk" data-hubmy="reset">Put the sections back in the usual order</button>' : ''}</div>
       ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} v ${esc(w.b)}">${esc(w.a)} v ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
@@ -788,7 +773,7 @@
     const keep = act && !keepAsk ? ['data-hubday', 'data-hub', 'data-hublab', 'data-hubgo', 'data-hubmy', 'data-hubsport', 'data-hubsec', 'data-hubmove', 'data-hubfav', 'data-hubunfav', 'data-hublv', 'data-shell', 'data-hubup', 'data-hubfm', 'data-hubrc', 'data-hubpin', 'data-hubcmd'].map(a => act.hasAttribute(a) ? `[${a}="${CSS.escape(act.getAttribute(a))}"]${act.dataset.hubtab ? `[data-hubtab="${act.dataset.hubtab}"]` : ''}` : '').find(Boolean) : null;
     // each section is drawn on its own, then laid out in the member's order
     const part = {
-      plays: () => plays() + (MY.off.includes('hot') ? '' : heatCard()),
+      plays: () => plays(),
       brief: () => ready ? brief(list, ftr) : '',
       mine: () => mine(list),
       back: () => back(list),
@@ -802,14 +787,14 @@
           : H.down && !list.length ? `<div class="card feature emp hm-empty">${ico('live', 30)}<b>The scoreboards didn’t load</b><p>This page tries again every 30 seconds.</p><button type="button" class="bt ghost sm" data-hubretry="games">Try now</button></div>`
           : `<div class="card feature emp hm-empty">${ico('live', 30)}<b>No games ${today ? 'today' : 'on this day'}</b><p>Pick another day above, or choose a sport to see its schedule.</p></div>`}
       </div>`,
-      live: () => MY.off.includes('live') ? '' : `<section class="hm-live" id="hmUp" aria-labelledby="hmUpH"${noLive() || (ready && !list.length) ? ' hidden' : ''}><div class="sec-h"><h2 id="hmUpH" tabindex="-1">${row.lv.length ? '<span class="dot-live" aria-hidden="true"></span> ' : ''}${rowTitle}</h2><button type="button" class="lk" data-shell="live">See all live${live.length ? ` (${live.length})` : ''}</button></div>
+      live: () => isOff('live') ? '' : `<section class="hm-live" id="hmUp" aria-labelledby="hmUpH"${noLive() || (ready && !list.length) ? ' hidden' : ''}><div class="sec-h"><h2 id="hmUpH" tabindex="-1">${row.lv.length ? '<span class="dot-live" aria-hidden="true"></span> ' : ''}${rowTitle}</h2><button type="button" class="lk" data-shell="live">See all live${live.length ? ` (${live.length})` : ''}</button></div>
         <div class="seg hm-uptabs" role="radiogroup" aria-label="Which games">${[['you', 'For you'], ['major', 'Major games'], ['tv', 'On TV'], ['all', 'All sports']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${tab === k}" class="${tab === k ? 'on' : ''}" tabindex="${tab === k ? 0 : -1}" data-hubup="${k}">${l}</button>`).join('')}</div>
         ${fell ? `<p class="lb hm-fell">${esc(fell)}</p>` : ''}
         ${!ready ? (slow(H.t0) ? '' : `<div class="g4 hm-cards" aria-hidden="true">${'<div class="skl hm-card-skl"></div>'.repeat(4)}</div>`) : four.length ? `<div class="g4 hm-cards">${four.map(g => window.flCard({ ...noSpoil(facts(g)), attrs: hubAttr(g), extra: tab !== 'all' && reason(g, tab === 'tv' ? 'tv' : '') ? `<span class="lb hm-why1">${esc(reason(g, tab === 'tv' ? 'tv' : '').split('. ')[0])}</span>` : '' })).join('')}</div>`
           : `<p class="hm-none"><b>${tab === 'tv' ? `No other games on national TV ${today ? 'today' : 'on this day'}` : tab === 'major' ? `No other major games ${today ? 'today' : 'on this day'}` : `Nothing else ${today ? 'today' : 'on this day'}`}</b><span>${tab === 'all' ? 'The featured game is the only one on the board.' : 'Choose All sports to see every game.'}</span></p>`}</section>`,
-      // with Top plays on, the best edge is its first row, so it is not repeated here
-      three: () => `${MY.off.includes('three') ? '' : MY.off.includes('plays') ? `<div class="g3 hm-three">${edgeCard()}${wireCard()}${labCard()}</div>` : `<div class="g2 hm-three">${wireCard()}${labCard()}</div>`}`,
-      low: () => `${((f, st) => f && st ? `<div class="g2 hm-low">${st}<div class="vst">${f}</div></div>` : f ? `<div class="g3 hm-fights">${f}</div>` : st)(today && !MY.off.includes('fights') ? fightTiles() : '', MY.off.includes('standouts') ? '' : standouts(list))}`,
+      lab: () => labCard(),
+      low: () => { const f = today && !isOff('fights') ? fightTiles() : ''; return f ? `<div class="g3 hm-fights">${f}</div>` : '' },
+      more: () => `${isOff('wire') ? '' : wireCard()}${isOff('standouts') ? '' : standouts(list)}`,
     };
     // while Home is being edited, the editor sits at the top where it was opened
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
@@ -821,7 +806,7 @@
     { const dy = sec.querySelector('.hm-days'), on = dy?.querySelector('.on'); if (dy && on) dy.scrollLeft = on.offsetLeft - dy.offsetLeft - (dy.clientWidth - on.offsetWidth) / 2 }
     window.flMotion?.countAll(sec, COUNTED);
     if (!sec.dataset.shown) { sec.dataset.shown = 1; sec.classList.add('hub-in'); setTimeout(() => sec.classList.remove('hub-in'), 900) }
-    if (ready) { loadHeat(); if (!MY.off.includes('three') || !MY.off.includes('brief')) loadWire() }   // the briefing and featured points read today's lines too
+    if (ready) { loadHeat(); if (!isOff('wire') || !isOff('brief')) loadWire() }   // the briefing and featured points read today's lines too
   }
 
   /* ---------- showing and leaving the hub ---------- */
@@ -843,7 +828,7 @@
   function setSports(list) { MY.sports = SPORTS.map(s => s[0]).filter(k => k !== 'all' && list.includes(k)); saveMine(); if (root.classList.contains('hub-on')) paint() }
   // alerts: games of teams you follow (not quiet ones), and games you watch
   const loud = g => watching(g.key) || [g.a, g.b].some(t => { const l = level(g, t); return l && l !== 'quiet' });
-  document.addEventListener('fl:record', () => { if (root.classList.contains('hub-on') && !MY.off.includes('plays')) paint() });
+  document.addEventListener('fl:record', () => { if (root.classList.contains('hub-on') && !isOff('plays')) paint() });
   window.flHome = { loud, level, edit() { show(); MY.edit = true; paint(); sec.querySelector('#hmEditH')?.focus() }, watch, watching, seen, mine: () => MY, isMine: g => isMine(g), following, follow: (g, t) => { follow(g, t); if (root.classList.contains('hub-on')) paint(); return following(g, t) }, setSports, SPORTS };
   window.flHub = { show, hide, load, on: () => root.classList.contains('hub-on'), games: () => H.games, open: g => openGame(g.sport, g.lg, g.id), card, ufc: () => H.ufc, at: () => H.at,
     day: () => H.day, setDay(d) { if (+d === +H.day) return load(); H.day = d; H.games = []; H.at = 0; return load(true) },
@@ -918,7 +903,8 @@
     openGame(sport, lg, id, g, g.dataset.hubtab);
   });
   sec.addEventListener('toggle', ev => { if (ev.target.matches?.('.hm-more')) H.moreOpen = ev.target.open }, true);
-  sec.addEventListener('change', ev => { const k = ev.target.dataset?.hubsec; if (!k) return; MY.off = ev.target.checked ? MY.off.filter(x => x !== k) : [...new Set([...MY.off, k])]; saveMine(); paint() });
+  sec.addEventListener('change', ev => { const k = ev.target.dataset?.hubsec; if (!k) return; const tok = OPT.includes(k) ? '+' + k : k, add = OPT.includes(k) ? ev.target.checked : !ev.target.checked;
+    MY.off = add ? [...new Set([...MY.off, tok])] : MY.off.filter(x => x !== tok); saveMine(); paint() });
   sec.addEventListener('submit', ev => { if (!ev.target.matches('[data-hubask]')) return; ev.preventDefault(); const q = $('hmAsk').value.trim(); openLab(q ? { q } : {}) });
   let sayEl = null;
   function tell(t) { if (!sayEl) { sayEl = document.createElement('p'); sayEl.className = 'sr-only'; sayEl.setAttribute('role', 'status'); sec.after(sayEl) } sayEl.textContent = ''; setTimeout(() => { sayEl.textContent = t }, 60) }

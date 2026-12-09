@@ -22,7 +22,8 @@ let B;
   for (const [who, user, want] of [['a username only', { username: 'floodlight_admin', display: 'floodlight_admin', role: 'admin' }, /^Good (morning|afternoon|evening)$/],
     ['a display name', { username: 'erez1', display: 'Erez Eisenstein', role: 'member' }, /^Good (morning|afternoon|evening), Erez$/]])
     await t(`1280 Home greeting with ${who}`, async () => {
-      const p = await B.page(1280, '', { before: me(user) }); await p.evaluate(() => window.flHub.show()); await p.waitForTimeout(1200);
+      // the greeting is for a member who follows something (Home shows no empty briefing to one who follows nothing)
+      const p = await B.page(1280, '', { before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('fl.follows', JSON.stringify([{ k: 'player', lg: 'nba', id: '1966', name: 'LeBron James' }]))); return me(user)(ctx) } }); await p.evaluate(() => window.flHub.show()); await p.waitForTimeout(1200);
       const h = await p.locator('#hmGreetH').innerText().catch(() => null);
       assert.ok(h, 'no greeting on Home'); assert.match(h.trim(), want); assert.ok(!/floodlight_admin|erez1/.test(h), 'a username in the greeting');
       await p.context().close();
