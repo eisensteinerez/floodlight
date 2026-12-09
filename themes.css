@@ -1546,7 +1546,9 @@ a.kit-chip{text-decoration:none}
 .kit-bars-svg.is-card{max-width:100%;height:auto}
 .kit-bars-svg .g-o.t{stop-color:color-mix(in oklab,var(--kb-o) 78%,#fff)}.kit-bars-svg .g-o.b{stop-color:color-mix(in oklab,var(--kb-o) 82%,#000)}
 .kit-bars-svg .g-u.t{stop-color:color-mix(in oklab,var(--kb-u) 85%,#fff)}.kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--kb-u) 82%,#000)}
-.kit-bars-svg .g-p.t,.kit-bars-svg .g-n.t{stop-color:color-mix(in oklab,var(--kb-p) 85%,#fff)}.kit-bars-svg .g-p.b,.kit-bars-svg .g-n.b{stop-color:color-mix(in oklab,var(--kb-p) 70%,#000)}
+.kit-bars-svg .g-p.t{stop-color:color-mix(in oklab,var(--kb-p) 85%,#fff)}.kit-bars-svg .g-p.b{stop-color:color-mix(in oklab,var(--kb-p) 70%,#000)}
+/* bars with no line to judge them by read --kb-n (grey unless a page sets it, e.g. the accent for plain value bars) */
+.kit-bars-svg .g-n.t{stop-color:color-mix(in oklab,var(--kb-n) 85%,#fff)}.kit-bars-svg .g-n.b{stop-color:color-mix(in oklab,var(--kb-n) 70%,#000)}
 .kit-bars-svg .bar.z{fill:var(--k-ink-3);opacity:.55}
 .kit-bars-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
 .kit-bars-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
