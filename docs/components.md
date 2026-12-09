@@ -166,7 +166,7 @@ const t = flKit.table(el, { caption: 'Game log', rows: games, sort: { key: 'date
 ## Tabs that scroll: `flKit.tabs(o)`
 
 `{ items: [[key, label]], on, label, attr = 'data-tab', id }`. When the tabs don't fit, the bar scrolls sideways
-with a fade on the side that has more, and the chosen tab is brought into view (shell.js does this for every
+with a fade on the side that has more, and the chosen tab is centred so the fade never sits on it (shell.js does this for every
 `.kit-tabs` and the older `.tabs`). The page wires the clicks and keeps `aria-selected` up to date.
 
 ## Empty, slow and failed: `flKit.state(o)`, `flKit.skel`, `flKit.wait`

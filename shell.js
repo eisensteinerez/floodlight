@@ -301,16 +301,19 @@
   const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs';
   function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
   function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => edges(row), { passive: true }) }
-  function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'); if (!on || on === row._on) return; row._on = on;
+  function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'); if (!on) return;
+    // again when the row's width changes (a tab added late, a font arriving), not on every scroll the reader makes
+    const sw = row.scrollWidth + 'x' + row.clientWidth; if (on === row._on && sw === row._sw) return; row._on = on; row._sw = sw;
     if (row.scrollWidth <= row.clientWidth) return; const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
-    if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left - b.left - 24 }
+    // centred, so the tabs on both sides show and the edge fade never sits on the chosen one
+    if (a.left < b.left + 40 || a.right > b.right - 40) row.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2) }
   /* A table too wide for its box scrolls inside it; keyboard users reach it with Tab and scroll it with the arrow keys,
      and a screen reader hears what it is. Only while it actually overflows. */
   function tableScroll(w) { const over = w.scrollWidth > w.clientWidth + 1;
     if (over && !w.dataset.sc) { w.dataset.sc = '1'; w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', `${(w.querySelector('caption')?.textContent || w.querySelector('th')?.textContent || 'Table').trim().replace(/\s+/g, ' ').slice(0, 80)}, scrolls sideways`) }
     else if (!over && w.dataset.sc) { delete w.dataset.sc; w.removeAttribute('tabindex'); w.removeAttribute('role'); w.removeAttribute('aria-label') } }
   let rowT = 0; const rows = () => { rowT = 0; document.querySelectorAll(ROWS).forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); document.querySelectorAll('.tbx-wrap').forEach(w => { if (w.offsetParent) tableScroll(w) }) };
-  new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed', 'aria-selected'] }); addEventListener('resize', rows); rows();
+  new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed', 'aria-selected'] }); addEventListener('resize', rows); rows(); document.fonts?.ready?.then(() => requestAnimationFrame(rows));
   // the page redraws through render(); follow it, and anything else that changes what is showing
   if (typeof window.render === 'function') { const r = window.render; window.render = function () { const out = r.apply(this, arguments); queueMicrotask(sync); return out } }
   document.addEventListener('click', () => setTimeout(sync, 0));
