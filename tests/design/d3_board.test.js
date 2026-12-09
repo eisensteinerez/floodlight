@@ -36,7 +36,7 @@ const names = p => p.$$eval('.px-t tbody .px-nm', bs => bs.map(b => b.textConten
       chips: [...document.querySelectorAll('.px-t tbody tr:first-child .px-hr .kit-hr')].map(c => [c.className.replace('kit-hr', '').trim(), c.querySelector('b').textContent, c.querySelector('.kit-hr-f').textContent]),
       grades: [...document.querySelectorAll('.px-t .px-g.kit-grade')].map(g => g.querySelector('b').textContent), sorted: document.querySelector('.px-t th[aria-sort]')?.textContent }));
     assert.ok(r.table); assert.strictEqual(r.chips.length, 3); assert.ok(r.chips.every(([tone, pct, f]) => /^is-/.test(tone) && /%$/.test(pct) && /^\d+\/\d+$/.test(f)), JSON.stringify(r.chips));
-    assert.ok(r.grades.length === 5 && r.grades.every(g => /^[ABCD]$/.test(g))); assert.match(r.sorted, /Supported edge/);
+    assert.ok(r.grades.length === 5 && r.grades.every(g => /^[ABCD]$/.test(g))); assert.match(r.sorted, /Edge/);
     await shot(p, 'board-1280', '#px');
     await p.click('.px-t th button[data-px="by-hit"]'); await p.waitForTimeout(200);
     assert.strictEqual(await p.inputValue('#pxSort'), 'hit');
@@ -79,6 +79,19 @@ const names = p => p.$$eval('.px-t tbody .px-nm', bs => bs.map(b => b.textConten
     assert.match(await p.textContent('#pxBody .kit-state.is-slow'), /taking longer than usual/);
     assert.ok(await p.$('#pxBody .kit-state [data-px="reload"]'));
     await p.context().close();
+  });
+  await t('premium board (Floodlight, 1440): best line, a last-10 sparkline against the line, our lean with the chance, a bar that stays', async () => {
+    const p = await lab(B, 1440, { theme: 'floodlight' });
+    const r = await p.evaluate(() => { const tr = [...document.querySelectorAll('.px-t tbody tr')].find(x => /Ja Morant/.test(x.textContent));
+      const sp = tr.querySelector('.px-sp .kit-spark'), head = [...document.querySelectorAll('.px-t thead th')].map(th => th.textContent.trim());
+      return { head, spark: sp?.getAttribute('aria-label'), bars: sp ? sp.querySelectorAll('rect').length : 0, hits: sp ? sp.querySelectorAll('rect.hit').length : 0, dash: !!sp?.querySelector('line'),
+        line: tr.querySelector('.px-ln b')?.textContent, lineSub: tr.querySelector('.px-ln small')?.textContent, lean: tr.querySelector('.px-lean')?.innerText.replace(/\s+/g, ' '),
+        sticky: getComputedStyle(document.getElementById('pxHead')).position, tt: getComputedStyle(document.querySelector('.px-t thead th')).textTransform } });
+    assert.deepStrictEqual(r.head.slice(0, 4), ['Player', 'Prop', 'Best line', 'Last 10'], r.head.join(','));
+    assert.match(r.spark, /^Last 10 games: (over|under) 7\.5 in \d+ of \d+$/); assert.strictEqual(r.bars, 10); assert.ok(r.hits >= 1 && r.dash);
+    assert.strictEqual(r.line, '7.5'); assert.match(r.lineSub, /PrizePicks|Sleeper/); assert.match(r.lean, /^(Over|Under) (\d+% chance|No chance yet)$/);
+    assert.strictEqual(r.sticky, 'sticky'); assert.strictEqual(r.tt, 'uppercase');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
   await done(B);
 })();

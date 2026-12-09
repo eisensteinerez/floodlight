@@ -327,6 +327,13 @@ gives the bias by line bucket, by role (NBA minutes, MLB batters faced, soccer r
 side, and `CAL.fit` decides each map under the rule above. `--write` merges the kept maps into `calibration.json`.
 Latest run: `reports/props-heldout-2026-12-08.md` (NBA points: no map; the other three: isotonic).
 
+### Model against market (`tools/model_vs_market.mjs`)
+
+On the held-out games of `tools/heldout_v2.mjs` (newest 40%, live model): the model alone against the no-vig closing
+moneyline, the side the model leans to bucketed by its gap to the close (hit rate and no-vig units), and whether the
+market moved from the opening line toward the model's side by the close. Fetched and printed by
+`.github/workflows/model-market.yml`. Latest: `reports/model-vs-market-2026-12-08.md`. It fits nothing.
+
 ## Backtest
 
 `tools/backtest.mjs` replays a model walk-forward and scores it (Brier, log loss, accuracy, a 10-bucket calibration

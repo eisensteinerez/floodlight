@@ -56,6 +56,7 @@ import bundles
 import discord_bot
 import lab
 import record
+import recordstats
 import propbook
 import players as roster
 import health
@@ -103,6 +104,8 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "tokens.css", "themes.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
                 "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
+PUBLIC_FILES |= {"labacts.js", "labdesk.js"}   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
+PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
 PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
 PUBLIC_FILES |= {"recordmath.js", "model/changelog.json"}   # the record's arithmetic and the model changelog (Prompt 9)
@@ -112,7 +115,7 @@ PUBLIC_FILES |= {"model/base.js", "model/soccer.js", "model/basketball.js", "mod
 PUBLIC_FILES |= {"plan.js", "auth.js", "account.js", "pricing.js", "legal.js"}
 PUBLIC_FILES |= {"soccer.js", "base.css"}   # the soccer app and the match-centre styles, moved out of index.html (Prompt 4)
 PUBLIC_FILES |= {"matchday.css"}   # the sport pages' shared look: game cards, the Soccer hub, the match page
-PUBLIC_FILES |= {"routes.js", "states.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
+PUBLIC_FILES |= {"routes.js", "states.js", "motion.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
 # plans.json, entitlements.py and ratelimit.py stay private: the browser reads the plans from /api/plans
 ROOT = Path(__file__).resolve().parent
 
@@ -1064,7 +1067,8 @@ _acct_lock = threading.Lock()
 SESSION_DAYS = 30
 PREF_KEYS = {"favTeams": list, "favPlayers": list, "favLeagues": list, "picks": list, "color": str, "bio": str, "display": str, "theme": str,
              "boards": list, "slips": list, "favSports": list, "tz": str, "follows": list, "favThemes": list,
-             "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list}   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
+             "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list,
+             "labWatch": list, "labSlip": list}   # Lab Tools: the Lab watchlist (players and props) and the research slip   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
 
 
 _users = storage.load(USERS_FILE, {})
@@ -1341,13 +1345,27 @@ def can_research(u):
     return has(u, "lab")
 
 
+_RSTATS = {}
+
+
+def record_stats(days=0, kind="all"):
+    """/api/record/stats, kept for a minute per window: both records with receipts, shaped by recordstats.build."""
+    now = time.time()
+    hit = _RSTATS.get((days, kind))
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    out = recordstats.build(record.entries(receipts=True), propbook.entries(since=now - 120 * 86400, receipts=True), now, days, kind)
+    _RSTATS[(days, kind)] = (now, out)
+    return out
+
+
 def service_for(path):
     """Which service an API path belongs to, for the paths this server answers itself."""
     if path in ("/api/awards", "/api/tm/player", "/api/fm/player", "/api/fm/playerstats", "/api/box/fighter"):
         return "profiles"
     if path.startswith(("/api/tm/transfers/", "/api/transfers/")):
         return "transfers"
-    if path in ("/api/forecast/list", "/api/record", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
+    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
         return "predictions"
     if path.startswith(("/api/dfs/", "/api/forecast/")):
         return "lab"
@@ -2719,7 +2737,7 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/props/record", "/api/grading/status")
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/props/record", "/api/grading/status")
 
     def do_GET(self):
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
@@ -2975,6 +2993,11 @@ class Handler(SimpleHTTPRequestHandler):
                 rc = q.get("receipts") == "1"
                 return self.send_json({"entries": record.entries(receipts=rc), "summary": record.summary(), "upcoming": record.upcoming() if rc else [],
                                        "now": int(time.time())}, max_age=60)
+            if u.path == "/api/record/stats":   # the record in chart-ready shape (recordstats.py): by confidence, sport and prop type, units over time
+                days = q.get("days", "0")
+                days = int(days) if days in ("0", "7", "30", "90", "365") else 0
+                kind = q.get("kind") if q.get("kind") in ("all", "match", "prop") else "all"
+                return self.send_json(record_stats(days, kind), max_age=60)
             if u.path == "/api/props/record":   # every prop the Predictions page showed, locked before the start and graded (propbook.py)
                 return self.send_json({"entries": propbook.entries(since=time.time() - 120 * 86400, receipts=q.get("receipts") == "1"), "now": int(time.time())}, max_age=60)
             if u.path == "/api/props/moves":   # every kept reading of one player's prop: its line-movement history

@@ -2,6 +2,113 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.40 · 9 December 2026
+
+Search results open the row you pressed. Before, results that arrived late (the tennis lookup) could redraw the list between your press and release, so "Profile" on Lionel Messi opened the tennis player Lionel Noviski, or nothing at all. A link like #/search/Lionel Messi now opens search with that name filled in, instead of "We can't find that page".
+
+Pull requests: [#137](https://github.com/eisensteinerez/floodlight/pull/137)
+
+## v1.39 · 9 December 2026
+
+The shared component library: faces with monogram fallback, streak badges, the confidence pill, Floodlight against the market, the filter bar, a sortable virtual data table and tab bars that scroll with fades.
+Every piece is documented in docs/components.md and shown on #/styleguide; other threads build on it instead of copying it.
+
+Pull requests: [#140](https://github.com/eisensteinerez/floodlight/pull/140)
+
+After: [kit-dt-1440-after.png](docs/releases/v1.39/kit-dt-1440-after.png), [kit-dt-390-after.png](docs/releases/v1.39/kit-dt-390-after.png), [kit-fbar-1440-after.png](docs/releases/v1.39/kit-fbar-1440-after.png), [kit-fbar-390-after.png](docs/releases/v1.39/kit-fbar-390-after.png), [kit-mvm-1440-after.png](docs/releases/v1.39/kit-mvm-1440-after.png), [kit-mvm-390-after.png](docs/releases/v1.39/kit-mvm-390-after.png), [kit-states-1440-after.png](docs/releases/v1.39/kit-states-1440-after.png), [kit-states-390-after.png](docs/releases/v1.39/kit-states-390-after.png), [kit-v3-1440-after.png](docs/releases/v1.39/kit-v3-1440-after.png), [kit-v3-390-after.png](docs/releases/v1.39/kit-v3-390-after.png)
+
+## v1.38 · 9 December 2026
+
+The Lab's research pages each have their own address and link: Trend Finder, Streaks, Matchups and the new Splits page. Trend Finder results read as plain sentences ("Over 24.5 points in 8 of the last 10 games") with a minimum-games filter, Streaks carries hit and miss streak badges, and every Matchups cell shows its sample on hover or focus.
+Splits puts home and away, rest, the opponent and the last 5, 10 and 20 games in one table beside the game-log chart. Before lines post, every page shows the last slate, labelled with its date, instead of an empty page.
+The Matchup workspace no longer hangs on "Loading…": after 8 seconds it says the lookup is slow and offers Try again.
+
+Pull requests: [#142](https://github.com/eisensteinerez/floodlight/pull/142)
+
+Before: [lab-matchups-1440-before.png](docs/releases/v1.38/lab-matchups-1440-before.png), [lab-matchups-390-before.png](docs/releases/v1.38/lab-matchups-390-before.png), [lab-trends-1440-before.png](docs/releases/v1.38/lab-trends-1440-before.png), [lab-trends-390-before.png](docs/releases/v1.38/lab-trends-390-before.png)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.38/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.38/lab-matchups-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.38/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.38/lab-splits-390-after.png), [lab-streaks-1440-after.png](docs/releases/v1.38/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.38/lab-streaks-390-after.png), [lab-trends-1440-after.png](docs/releases/v1.38/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.38/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.38/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.38/lab-trends-splits-1440-after.png)
+
+## v1.37 · 9 December 2026
+
+The prop board is a dense pro table: best line, a last-10 sparkline against the line, L5/L10/L20 chips, our lean with the chance, edge, grade.
+The filter bar stays under the top bar while the board scrolls; phones get compact cards.
+Shared flKit.spark; no layout shift on the Lab and Predictions.
+
+Pull requests: [#138](https://github.com/eisensteinerez/floodlight/pull/138)
+
+Before: [board-props-1440-before.png](docs/releases/v1.37/board-props-1440-before.png), [board-props-390-before.png](docs/releases/v1.37/board-props-390-before.png)
+
+After: [board-props-1440-after.png](docs/releases/v1.37/board-props-1440-after.png), [board-props-1440-scrolled-after.png](docs/releases/v1.37/board-props-1440-scrolled-after.png), [board-props-390-after.png](docs/releases/v1.37/board-props-390-after.png)
+
+## v1.36 · 9 December 2026
+
+The signed-out page is rebuilt: a bigger opening, a working sample of the prop board and a player's game log, the record
+in four figures, three features, how it works, plans and questions. Plans and prices are unchanged.
+Home now opens on today's three best plays as cards with the last-10 hit rate and those ten games drawn beside it, then
+the record as a strip of figures, trending props and today's games. A block still empty after 8 seconds offers "Try again".
+
+Pull requests: [#139](https://github.com/eisensteinerez/floodlight/pull/139)
+
+Before: [premium-home-1440-before.png](docs/releases/v1.36/premium-home-1440-before.png), [premium-home-390-before.png](docs/releases/v1.36/premium-home-390-before.png), [premium-landing-1440-before.png](docs/releases/v1.36/premium-landing-1440-before.png), [premium-landing-390-before.png](docs/releases/v1.36/premium-landing-390-before.png)
+
+After: [premium-home-1440-after.png](docs/releases/v1.36/premium-home-1440-after.png), [premium-home-390-after.png](docs/releases/v1.36/premium-home-390-after.png), [premium-landing-1440-after.png](docs/releases/v1.36/premium-landing-1440-after.png), [premium-landing-390-after.png](docs/releases/v1.36/premium-landing-390-after.png)
+
+## v1.35 · 9 December 2026
+
+The Lab has three new pages. Compare lines up 2 to 4 players on one stat with their game logs on one chart. Watchlist shows tonight's lines for the players you starred and what changed since your last visit. Slip Builder (research only) shows how your legs have done alone and, when they share games, together.
+Every line can be compared, watched, added to the slip or shared from its quick actions, and a glossary, keyboard shortcuts ("?") and a short first-visit tour explain the Lab's numbers.
+
+Pull requests: [#136](https://github.com/eisensteinerez/floodlight/pull/136)
+
+After: [lab-compare-1440-after.png](docs/releases/v1.35/lab-compare-1440-after.png), [lab-glossary-1440-after.png](docs/releases/v1.35/lab-glossary-1440-after.png), [lab-slip-1440-after.png](docs/releases/v1.35/lab-slip-1440-after.png), [lab-slip-390-after.png](docs/releases/v1.35/lab-slip-390-after.png), [lab-watchlist-1440-after.png](docs/releases/v1.35/lab-watchlist-1440-after.png)
+
+## v1.34 · 9 December 2026
+
+Home's grey loading bars now give way within 8 seconds. Before, "Our record" beside Top plays stayed grey for more than 13 seconds when its source was slow. After 8 seconds, each block says what's late and offers Try again, in a box the same height so nothing below jumps.
+
+Pull requests: [#135](https://github.com/eisensteinerez/floodlight/pull/135)
+
+## v1.33 · 9 December 2026
+
+New report: our model against the closing market on held-out soccer, NBA and college basketball games, and on our own published picks.
+The market scores better everywhere; the model's soccer and college leans are priced in by the close more often than not (56% and 53%).
+Nothing was switched on.
+
+Pull requests: [#134](https://github.com/eisensteinerez/floodlight/pull/134)
+
+## v1.32 · 8 December 2026
+
+New /api/record/stats gives the track record in a shape pages can chart: hit rate by confidence tag, sport and prop type, a reliability table and units over time.
+Every figure carries its sample size; groups under 25 graded picks show counts only.
+Shape documented in docs/api-record-stats.md.
+
+Pull requests: [#133](https://github.com/eisensteinerez/floodlight/pull/133)
+
+## v1.31 · 8 December 2026
+
+Soccer keeps every league's matches when some scoreboards are late. Before, one refresh where most leagues didn't answer (often right after closing a match) emptied the list to "Nothing has loaded yet", and the live count fell from 16 to 3 or 4. A late league now keeps its last good matches for the same day, and the list's "Scores as of" time moves only when a scoreboard actually answers.
+
+Pull requests: [#132](https://github.com/eisensteinerez/floodlight/pull/132)
+
+## v1.30 · 8 December 2026
+
+"Admin mode" now shows only while the server confirms you're signed in as an admin. If you sign out in another tab, or your session ends while the page is open, Admin mode leaves as soon as you come back to the tab (or within 5 minutes), and the page shows you as signed out.
+
+Pull requests: [#131](https://github.com/eisensteinerez/floodlight/pull/131)
+
+## v1.29 · 8 December 2026
+
+Floodlight is the new default theme: near-black layered surfaces, one amber accent, self-hosted Inter with tabular figures.
+Slim top bar, pill sport tabs, a ⌘K hint, one flat card with a 1 px hover lift, small uppercase labels.
+Broken team logos become monograms; developer messages are gone; skeletons give way after 8 s.
+
+Pull requests: [#129](https://github.com/eisensteinerez/floodlight/pull/129)
+
+Before: [pro-basketball-1440-before.png](docs/releases/v1.29/pro-basketball-1440-before.png), [pro-basketball-390-before.png](docs/releases/v1.29/pro-basketball-390-before.png), [pro-cmdk-1440-before.png](docs/releases/v1.29/pro-cmdk-1440-before.png), [pro-cmdk-390-before.png](docs/releases/v1.29/pro-cmdk-390-before.png), [pro-home-1440-before.png](docs/releases/v1.29/pro-home-1440-before.png), [pro-home-390-before.png](docs/releases/v1.29/pro-home-390-before.png), [pro-predictions-1440-before.png](docs/releases/v1.29/pro-predictions-1440-before.png), [pro-predictions-390-before.png](docs/releases/v1.29/pro-predictions-390-before.png), [pro-props-1440-before.png](docs/releases/v1.29/pro-props-1440-before.png), [pro-props-390-before.png](docs/releases/v1.29/pro-props-390-before.png)
+
+After: [pro-basketball-1440-after.png](docs/releases/v1.29/pro-basketball-1440-after.png), [pro-basketball-390-after.png](docs/releases/v1.29/pro-basketball-390-after.png), [pro-cmdk-1440-after.png](docs/releases/v1.29/pro-cmdk-1440-after.png), [pro-cmdk-390-after.png](docs/releases/v1.29/pro-cmdk-390-after.png), [pro-home-1440-after.png](docs/releases/v1.29/pro-home-1440-after.png), [pro-home-390-after.png](docs/releases/v1.29/pro-home-390-after.png), [pro-predictions-1440-after.png](docs/releases/v1.29/pro-predictions-1440-after.png), [pro-predictions-390-after.png](docs/releases/v1.29/pro-predictions-390-after.png), [pro-props-1440-after.png](docs/releases/v1.29/pro-props-1440-after.png), [pro-props-390-after.png](docs/releases/v1.29/pro-props-390-after.png)
+
 ## v1.28 · 8 December 2026
 
 After a deploy, an open Floodlight now moves to the new version by itself: on your next change of page, or at once if the tab is in the background. It never reloads while you're typing, and "Refresh" still does it right away. Before, the old version kept running until you pressed Refresh, so a merged change could look missing. A new Deploy check also confirms after each deploy that the live site reports the commit that was just deployed.

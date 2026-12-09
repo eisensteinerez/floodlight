@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="6fb0370ae3">
+<html lang="en" data-build="ef3b4a343e">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -26,6 +26,8 @@ var l=document.getElementById('flFonts');if(!T[id][2]){if(l)l.remove();return id
 var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap';
 if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='flFonts';document.head.appendChild(l)}if(l.getAttribute('href')!==href)l.setAttribute('href',href);return id};
 window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright
+/* the Lab and Predictions have no sports row: say so before the first paint, so the row never shows and then goes (layout shift) */
+if(/^#\/(lab|predictions)(\/|\?|$)/.test(location.hash))r.dataset.chrome='bare'
 /* nothing shows until access.js has asked who is signed in (it removes fl-gating); set here because the scripts load with defer */
 r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g);
 /* the splash (#flGate.fl-splash below) takes the theme's own background before any stylesheet arrives */
@@ -64,19 +66,19 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/dist/base.7123e9e06e.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.1e96dd816b.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.7123e9e06e.css"><link rel="stylesheet" href="/dist/skin.1e96dd816b.css"></noscript>
+<link rel="stylesheet" href="/dist/base.a5fe24d532.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.5c4a7d54eb.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.a5fe24d532.css"><link rel="stylesheet" href="/dist/skin.5c4a7d54eb.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script>window.FL_LAZY={"labpage":"/dist/labpage.6fe2629ea2.js"}</script>
-<script defer src="/dist/boot.9dcd336d02.js"></script>
-<script defer src="/dist/core.38878394be.js"></script>
+<script>window.FL_LAZY={"labpage":"/dist/labpage.e48b5d6a48.js"}</script>
+<script defer src="/dist/boot.755184d4d0.js"></script>
+<script defer src="/dist/core.eec13902f2.js"></script>
 <script defer src="/dist/model.ac73347f45.js"></script>
-<script defer src="/dist/soccer.22ca73c0d4.js"></script>
+<script defer src="/dist/soccer.bd33b93936.js"></script>
 <script defer src="/dist/slate.89cd160ae9.js"></script>
 <script defer src="/dist/football.044a2c592a.js"></script>
 <script defer src="/dist/basketball.e927b357ee.js"></script>
@@ -85,12 +87,12 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 <script defer src="/dist/tennis.6322ffe5a2.js"></script>
 <script defer src="/dist/fight.e41f94bc9c.js"></script>
 <script defer src="/dist/research.5a4f9da34c.js"></script>
-<script defer src="/dist/look.fe101ba09e.js"></script>
-<script defer src="/dist/lab.903f64fd69.js"></script>
-<script defer src="/dist/pages.d24dba6f09.js"></script>
+<script defer src="/dist/look.f06b2bc829.js"></script>
+<script defer src="/dist/lab.1b71401a2d.js"></script>
+<script defer src="/dist/pages.51719fc527.js"></script>
 <script defer src="/dist/picks.2d60407370.js"></script>
 <script defer src="/dist/transfers.4be51bbf60.js"></script>
-<script defer src="/dist/members.afb667af3a.js"></script>
+<script defer src="/dist/members.e5a67d49a3.js"></script>
 </head>
 <body>
 <div id="flGate" class="fl-splash">

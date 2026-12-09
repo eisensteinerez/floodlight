@@ -107,5 +107,23 @@
   // the screen changes under the bar (a profile opens, a page changes): check what applies, cheaply
   setInterval(() => { if (owner()) { bar(); if (A.drawer && !here().length) close() } }, 1200);
 
-  window.flAdmin = { tool, owner, on, open, close, say, menu, refresh: () => { bar(); if (A.drawer) draw() } };
+  /* ---------- a session that ended while the page was open (live review 2:25 ET) ----------
+     Admin mode follows the account the server confirms, not one remembered from when the page loaded: signed out in
+     another tab, or the session expired, and "Admin mode" showed to someone who was no longer signed in. Coming back
+     to the tab (at most once a minute) and every 5 minutes, an admin's session is checked again; if it is gone or no
+     longer an admin, the page drops to signed out at once. */
+  let checkedAt = Date.now();
+  async function recheck(force) {
+    if (!owner() || (!force && Date.now() - checkedAt < 60000)) return;
+    checkedAt = Date.now();
+    let d; try { const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return; d = await r.json() } catch { return }   // offline: nothing to learn, keep what we have
+    const u = d && d.user;
+    if (u && (u.role === 'admin' || u.role === 'owner' || u.rank === 'owner' || u.rank === 'admin')) return;
+    if (typeof adoptUser === 'function') adoptUser(u || null); else if (window.S) { window.S.me = u || null; document.dispatchEvent(new CustomEvent('fl:me')) }
+    bar(); close(); window.flShell?.closeMenu?.();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recheck() });
+  setInterval(() => { if (document.visibilityState === 'visible') recheck(true) }, 5 * 60000);
+
+  window.flAdmin = { recheck: () => recheck(true), tool, owner, on, open, close, say, menu, refresh: () => { bar(); if (A.drawer) draw() } };
 })();
