@@ -3503,6 +3503,11 @@ if __name__ == "__main__":
     lab.load_boards()
     if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":   # the Lab board, read ahead so the first visitor doesn't wait (lab.warm)
         threading.Thread(target=lab.warm, daemon=True, name="lab-board-warm").start()
+    import labtrends
+    labtrends.POOL_FILE = CACHE_DIR / "lab-pools.json"   # the Lab's research pool, cached-first across a deploy (labtrends.read)
+    labtrends.load()
+    if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":
+        threading.Thread(target=labtrends.warm, daemon=True, name="lab-pool-warm").start()
     grading_handoff()   # before the port opens, so the public address still reaches the server being replaced
     threading.Thread(target=grading_restore, daemon=True, name="grading-restore").start()
     if discord_bot.enabled():
