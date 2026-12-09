@@ -98,6 +98,7 @@
     const word = k => k === 'p' ? 'Push, on the line' : k === 'o' ? (over ? 'Over, a hit' : 'Under, a hit') : k === 'u' ? (over ? 'Under, a miss' : 'Over, a miss') : '';
     const opp = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase());
     const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0;
+    const len = gs.map(g => fmt(g.v).length), room = i => ((len[i] + Math.max(len[i - 1] || 0, len[i + 1] || 0)) / 2) * 7.6 + 4 <= slot;   // a value label needs its own room: never two numbers touching
     const showV = !small && bw >= (full ? 13 : 10), every = full ? Math.ceil(36 / slot) : 0;
     const body = gs.map((g, i) => {
       const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 2 : y(g.v), h = padT + ih - yy;
@@ -105,7 +106,7 @@
       const ax = full && (gs.length - 1 - i) % every === 0;
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
         + `<path class="bar ${zero ? 'z' : k}"${zero ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`
-        + (showV ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')
+        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')
         + (ax ? `<text class="ax" x="${(x + bw / 2).toFixed(1)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
         + '</g>';
     }).join('');

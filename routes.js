@@ -75,6 +75,15 @@
     const back = beforeMatch != null ? beforeMatch : sportAddress(); beforeMatch = null;
     try { history.replaceState(history.state, '', location.pathname + location.search + (back || '')) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ }
   }
+  /* every game, not only soccer's, opens as a full page with its own address. Each sport's game view (its own file)
+     is the page; a game the sport page doesn't list (an old link, a game from another day) falls back to the match
+     centre, which reads Home's list of today's games. */
+  const GAME_TYPES = { bbgame: 'basketball', fbgame: 'football', hkgame: 'hockey', bsbgame: 'baseball', tngame: 'tennis' };
+  const GAME_OPEN = {   // the sport's own "open this game" (a no-op until its list has the game)
+    basketball: id => typeof openBbGame === 'function' && openBbGame(id), football: id => typeof openFbGame === 'function' && openFbGame(id),
+    hockey: id => typeof openHkGame === 'function' && openHkGame(id), tennis: id => typeof openTnGame === 'function' && openTnGame(id),
+    baseball: id => typeof openBsGame === 'function' && openBsGame(id) };
+  const isGame = type => !!GAME_TYPES[type] || type === 'match';
   function openMatch(rest) {
     const [a, b] = String(rest || '').split('/'), sport = b ? a : 'soccer', id = b || a; if (!id) return false;
     try { window.flHub?.on?.() && window.flHub.hide() } catch (e) { flLog('routes', e) }
@@ -83,16 +92,18 @@
       try { if (typeof setSport === 'function' && S.sport !== 'soccer') setSport('soccer'); if (typeof select === 'function') select(id) } catch (e) { console.warn('route', e) }
       title('Match'); return true;
     }
-    /* a game in another sport: its own page first (the sport's game sheet, a full page with every tab), once that
-       sport's scoreboard has it; if the sport's page does not have the game by then (up to 6 s), the match centre opens
-       it from Home's list of today's games (up to 10 s in all). */
-    const OWN = { football: () => openFbGame(id), basketball: () => openBbGame(id), hockey: () => openHkGame(id), baseball: () => openBsGame(id) };
-    const shown = () => { try { return typeof S !== 'undefined' && String(S.stack?.[0]?.id) === String(id) && /game$/.test(S.stack[0].type) } catch (e) { return false } };
-    try { if (OWN[sport] && typeof setSport === 'function' && S.sport !== sport) setSport(sport) } catch (e) { flLog('routes', e) }
+    // the sport's own game page first, once its list has loaded; then the match centre, which opens a game from Home's
+    // list of today's games. Wait for either (up to 10 s). Baseball loads a game it doesn't list by its id, so it is
+    // asked once.
+    const own = GAME_OPEN[sport], addr = location.hash, opened = () => isGame(S.stack?.[0]?.type) && String(S.stack[0].id) === String(id);
+    if (own) try { if (typeof setSport === 'function' && S.sport !== sport) setSport(sport); if (location.hash !== addr) replace(addr) } catch (e) { flLog('routes', e) }
+    let asked = false;
     const t0 = Date.now(), go = () => {
-      if (shown()) return;
-      if (OWN[sport] && Date.now() - t0 < 6000) { try { OWN[sport]() } catch (e) { /* that sport's file has not loaded yet */ } if (shown()) return; return void setTimeout(go, 300) }
-      if (window.flMC?.open?.({ sport, id })) return; if (Date.now() - t0 < 10000) setTimeout(go, 400) }; go();
+      if (own && (sport !== 'baseball' || !asked)) { asked = true; try { own(id) } catch (e) { flLog('routes', e) } if (opened()) return }
+      if (opened()) return;
+      if ((!own || Date.now() - t0 > 4000) && window.flMC?.open?.({ sport, id })) return;
+      if (Date.now() - t0 < 10000) setTimeout(go, 400) };
+    go();
     title('Match'); return true;
   }
 
@@ -132,6 +143,13 @@
   function sheetShown(v) {
     clearTimeout(shownT);
     shownT = setTimeout(() => {   // after the draw, so the name on the page is the one in the address
+      // a game (basketball, football, hockey, baseball, tennis): #/match/<sport>/<id>, like soccer's matches. Back
+      // from a player opened in the game puts the game's address back first.
+      if (v && GAME_TYPES[v.type] && S.stack?.[0] === v) {
+        const show = () => S.stack?.[0] === v && matchShown(GAME_TYPES[v.type], v.id);
+        if (isPlayerAddr(location.hash) && beforePlayer != null) { leave(); setTimeout(show, 80) } else show();
+        return;
+      }
       if (!v || !PLAYER_TYPES[v.type]) { if (isPlayerAddr(location.hash) && beforePlayer != null && !S.stack?.some(x => PLAYER_TYPES[x.type])) leave(); return }
       if (!S.stack?.includes(v)) return;
       const shown = document.querySelector('#sheet .pfh-name, #sheet .hero h3, #sheet h1')?.textContent?.trim() || '';
@@ -197,6 +215,8 @@
     const fresh = Date.now() - pageLeftAt < 400 || (!location.hash && !hubWasOn);
     try { if (fresh) history.replaceState(null, '', location.pathname + location.search + want); else history.pushState(null, '', location.pathname + location.search + want) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ }
     hubWasOn = false; title(SPORTS[want.slice(2)]?.[3]);
+    // pushState fires no hashchange: tell the sport files the address changed (soccer.js reads FotMob on arriving at Soccer)
+    try { document.dispatchEvent(new CustomEvent('fl:address', { detail: { hash: want } })) } catch (e) { /* old browser: the address still changed */ }
   }
   function homeShown() { if (sportOf(parse()?.name || '')) { try { history.pushState(null, '', location.pathname + location.search) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ } title('') } }
 
@@ -212,5 +232,5 @@
   // Back to an empty address: Home, the same as opening the site
   function home() { try { if (window.flHub && !window.flHub.on() && JSON.parse(localStorage.getItem('fl.hubLanding') ?? 'true') !== false) window.flHub.show() } catch(e) { /* storage blocked (private browsing): carry on without it */ } }
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => { const H = window.flHub; if (!H || H._routed) return; const s = H.show; H.show = function () { const r = s.apply(this, arguments); homeShown(); return r }; H._routed = true }, 0));
-  window.flRoutes = { home, table, handle, matchShown, matchClosed, sheetShown, playerClosed, playerHref, playerHrefOf, playerItem, isPlayerAddr, parse, sportOf, sportChosen, homeShown, sportAddress, LAB_TOOLS, SPORTS, PAGE_ALIAS };
+  window.flRoutes = { home, table, handle, matchShown, matchClosed, isGame, sheetShown, playerClosed, playerHref, playerHrefOf, playerItem, isPlayerAddr, parse, sportOf, sportChosen, homeShown, sportAddress, LAB_TOOLS, SPORTS, PAGE_ALIAS };
 })();

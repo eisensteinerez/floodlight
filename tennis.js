@@ -601,7 +601,7 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-tn
     renderTennis(); tnTicker();
   };
   const _sheet = renderSheet;
-  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('tn')) return tnRenderSheet(v); return _sheet.apply(this, arguments) };
+  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('tn')) { if (typeof syncStage === 'function') syncStage(); return tnRenderSheet(v) } return _sheet.apply(this, arguments) };
   const _search = searchAll;
   searchAll = function(q){ if (S.sport === 'tennis') return tnSearch(q); return _search.apply(this, arguments) };
   const _openLeague = openLeague;
@@ -760,4 +760,4 @@ function tnTourBanner(list){
       <span class="tn-h-vs">${P('home')}<span class="tn-h-sc num">${feat.state === 'pre' ? 'VS' : `${feat.home.sets ?? 0}<i>–</i>${feat.away.sets ?? 0}`}</span>${P('away')}</span></button>` : ''}</section>`;
 }
 // a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
-if (typeof STAGE !== 'undefined') STAGE.add('tnplayer');
+if (typeof STAGE !== 'undefined') ['tnplayer', 'tngame'].forEach(t => STAGE.add(t));   // full pages: a player, a match

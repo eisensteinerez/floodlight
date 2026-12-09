@@ -2823,7 +2823,7 @@ function setBig(on){
 function closeSheet(quiet){
   const leagueRoot = S.stack.length === 1 && S.stack[0].type === 'league';
   window.flRoutes?.playerClosed?.();
-  if (S.stack[0]?.type === 'match') window.flRoutes?.matchClosed?.();
+  if (window.flRoutes?.isGame?.(S.stack[0]?.type)) window.flRoutes.matchClosed();   // #/match/…: back to where it was opened from
   if (S.big) setBig(false);
   S.sel = null; S.summary = null;
   document.querySelectorAll('.m.sel,.ftr.sel,.tk.sel').forEach(x => x.classList.remove('sel'));
@@ -3240,7 +3240,9 @@ function fmWanted(){
   return h === 'soccer' || (!h && (S.sport || store.get('fl.sport', 'soccer')) === 'soccer');   // S.sport is set later on a cold load
 }
 // arriving on Soccer later reads the league then, once
-addEventListener('hashchange', () => setTimeout(() => { if (fmWanted() && !fmDown() && Object.keys(FM_SOURCE).some(s => !S.fmLeague?.[s])) loadDay(Object.keys(FM_SOURCE)) }, 0));
+// (a typed or linked address fires hashchange; the sport chips, Back and Forward change it with history, fl:address and popstate)
+const fmArrive = () => setTimeout(() => { if (fmWanted() && !fmDown() && Object.keys(FM_SOURCE).some(s => !S.fmLeague?.[s])) loadDay(Object.keys(FM_SOURCE)) }, 0);
+addEventListener('hashchange', fmArrive); addEventListener('popstate', fmArrive); document.addEventListener('fl:address', fmArrive);
 async function fmLeague(slug){
   if (fmDown()) throw new Error('FotMob is resting');
   const url = `/api/fm/league?id=${FM_SOURCE[slug]}`, hit = timed.get(url);

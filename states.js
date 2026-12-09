@@ -180,7 +180,7 @@
         Promise.all(delayedFor(window.S?.sport).map(r => retry(r.id))).then(() => { lineEl.dataset.k = ''; paintLine() }) }) }
     // games on screen: the list's own "Scores as of 9:38 AM" stamp says how fresh they are, so no line, and never
     // "Nothing has loaded yet" above 57 matches. With nothing on screen, the line says what is late.
-    const root = document.documentElement, list = root.classList.contains('sport-on') && !gamesShowing() ? delayedFor(window.S?.sport) : [];
+    const root = document.documentElement, list = root.classList.contains('sport-on') && !gamesShowing() && !document.querySelector('.shell.stage') ? delayedFor(window.S?.sport) : [];   // not over a game or player page
     if (lineEl.hidden === !list.length && (!list.length || lineEl.dataset.k === list.map(r => r.id + r.good).join())) return;
     lineEl.dataset.k = list.map(r => r.id + r.good).join();
     lineEl.hidden = !list.length; if (!list.length) { lineEl.innerHTML = ''; return }

@@ -28,9 +28,11 @@ const ESPN_NHL = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/hockey\/nhl\/sco
   });
 
   /* 1b. Forced failures are seen once, plainly, with a retry, and never retried in a storm */
+  /* Since Live review A (Dec 8) the header notice is for the page you are looking at, and since Dec 8 (s3) FotMob is read
+     only on Soccer: so this runs on Basketball, where the failing NBA scores show, and checks FotMob once on Soccer. */
   await t('1280px three failing sources and a hanging one: "Some data delayed" in the header, plain words, one request per "Try again", at most 2 retries a minute', async () => {
     const hits = { fm: 0, nba: 0, table: 0 };
-    const p = await B.page(1280, '', { role: 'admin', clock: Date.now(), before: async ctx => {
+    const p = await B.page(1280, '#/basketball', { role: 'admin', clock: Date.now(), before: async ctx => {
       await ctx.route('**/api/fm/league*', r => { hits.fm++; r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"upstream 401"}' }) });
       await ctx.route(ESPN_NBA, r => { hits.nba++; r.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":400,"message":"Failed to get events"}' }) });
       await ctx.route(ESPN_TABLE, r => { hits.table++; r.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":400}' }) });
@@ -39,14 +41,17 @@ const ESPN_NHL = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/hockey\/nhl\/sco
     const warn = p.locator('#syncWarn'); assert.ok(await warn.isVisible(), 'the header says nothing about the failures');
     assert.match(await warn.innerText(), /Some data delayed/);
     await warn.click(); await p.waitForSelector('#feedPop:not([hidden])', { timeout: 2000 });
-    const pop = await p.locator('#feedPop').innerText(); assert.match(pop, /Some data is delayed/); assert.match(pop, /Soccer league data/); assert.match(pop, /NBA scores/);
+    const pop = await p.locator('#feedPop').innerText(); assert.match(pop, /Some data is delayed/); assert.match(pop, /NBA scores/);
     assert.ok(!(await p.evaluate(() => document.documentElement.outerHTML.includes('upstream 401'))), 'raw "upstream 401" text is in the page');
     await shot(p, 'u2-header-popover-1280');
     const before = { ...hits }; await p.clock.fastForward(60000); await p.waitForTimeout(800);
     assert.ok(hits.fm - before.fm <= 2 && hits.nba - before.nba <= 2, `retry storm in 60 s: ${JSON.stringify(before)} -> ${JSON.stringify(hits)}`);
-    const n0 = hits.fm; await p.locator('#feedPop [data-feedretry="api:fm"]').click(); await p.waitForTimeout(1500);
-    assert.strictEqual(hits.fm - n0, 1, '"Try again" should send exactly one request');
-    await p.evaluate(() => { setSport('soccer'); openLeague('eng.1') }); await p.waitForTimeout(1500);
+    const n0 = hits.nba; await p.locator('#feedPop [data-feedretry="espn:basketball/nba/scoreboard"]').click(); await p.waitForTimeout(1500);
+    assert.strictEqual(hits.nba - n0, 1, '"Try again" should send exactly one request');
+    assert.strictEqual(hits.fm, 0, 'FotMob was asked off the Soccer page');
+    await p.evaluate(() => { setSport('soccer'); window.flRoutes?.sportChosen(); openLeague('eng.1') }); await p.waitForTimeout(1500);   // as the Soccer chip does
+    assert.ok(hits.fm >= 1 && hits.fm <= 3, `FotMob on Soccer: ${hits.fm} requests`);
+    assert.ok(await p.evaluate(() => window.flFeeds.bad().some(r => r.id === 'api:fm')), 'the failed FotMob read is not listed');
     assert.match(await p.locator('#sheet').innerText(), /League table unavailable right now/, 'the league table says it failed, not that the league has none');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });

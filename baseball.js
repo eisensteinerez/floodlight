@@ -1226,7 +1226,7 @@ async function bsSearch(q){
     renderBaseball(); bsTicker();
   };
   const _sheet = renderSheet;
-  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('bsb')) return bsRenderSheet(v); return _sheet.apply(this, arguments) };
+  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('bsb')) { if (typeof syncStage === 'function') syncStage(); return bsRenderSheet(v) } return _sheet.apply(this, arguments) };
   const _search = searchAll;
   searchAll = function(q){ if (S.sport === 'baseball') return bsSearch(q); return _search.apply(this, arguments) };
   const _openLeague = openLeague;
@@ -1296,4 +1296,4 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 if (S.sport === 'baseball') { S.stack = []; const sh = $('sheet'); if (sh && !sh.querySelector('.sheet-empty')) { sh.innerHTML = emptySheet(); sh.classList.remove('open') } setTimeout(render, 0) }
 // a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
-if (typeof STAGE !== 'undefined') STAGE.add('bsbplayer');
+if (typeof STAGE !== 'undefined') ['bsbplayer', 'bsbgame'].forEach(t => STAGE.add(t));   // full pages: a player, a game

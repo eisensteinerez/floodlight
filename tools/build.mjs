@@ -50,7 +50,7 @@ const GROUPS = [
   ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js', 'home.js', 'live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js', 'labacts.js']],
   ['labpage', ['labpage.js', 'labtools.js', 'propx.js', 'boardcore.js', 'labhub.js', 'labboard.js', 'labdesk.js', 'labtrends.js']],
   ['picks', ['injuries.js']],
-  ['predpage', ['evidence.js', 'predictions.js', 'predboard.js']],
+  ['predpage', ['evidence.js', 'predictions.js', 'predboard.js', 'predrecord.js']],
   ['record', ['history.js', 'parlaycore.js', 'parlays.js']],
   ['transfers', ['transfers.js']],
   ['members', ['members.js', 'palette.js', 'settings.js', 'onboard.js', 'me.js', 'guide.js', 'search.js', 'datastatus.js', 'support.js', 'referrals.js', 'owner.js', 'status.js', 'daily.js', 'compete.js', 'pwa.js', 'styleguide.js']],
@@ -63,7 +63,7 @@ const LANDING = ['boot', 'public'];
    browser is idle after the first screen. */
 const LAZY = ['labpage', 'predpage'];
 const PUBLIC = ['pricing.js', 'legal.js', 'pwa.js'];
-const CSS = [['base', ['heat.css', 'pages.css', 'matchday.css', 'base.css']], ['skin', ['theme.css', 'arena.css', 'tokens.css', 'themes.css']]];
+const CSS = [['base', ['heat.css', 'pages.css', 'matchday.css', 'base.css']], ['skin', ['theme.css', 'arena.css', 'tokens.css', 'themes.css', 'mobile.css']]];
 /* After the boot bundle: the theme sheet has the last word, as fx.js arranges on the full app. Here it matters for
    the signed-out page, which doesn't load fx.js. */
 const SKIN_LAST = "(function(){var n=document.getElementById('flTheme');if(n)document.head.appendChild(n)})();";
