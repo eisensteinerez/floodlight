@@ -262,7 +262,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
 
   await t('saved boards: a Prop Board view keeps its filters and sort, and reopens exactly as it was', async () => {
     const p = await page(); await explorer(p);
-    await p.click('[data-pbsport="nba"]'); await p.waitForTimeout(150); await p.click('[data-pbside="under"]'); await p.waitForTimeout(150); await p.click('[data-pbsort="player"]'); await p.waitForTimeout(150);
+    await p.click('[data-pbsport="nba"]'); await p.waitForTimeout(150); await p.click('[data-pbset="side"][data-v="under"]'); await p.waitForTimeout(150); await p.click('[data-pbsort="player"]'); await p.waitForTimeout(150);
     await p.click('[data-pb="board"]'); await p.waitForSelector('[data-boform], [data-bo]');
     await p.fill('#boN', 'Best unders'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
     const saved = await p.evaluate(() => window.flBoards.all().find(b => b.name === 'Best unders').items[0]);
@@ -270,7 +270,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     // go elsewhere, then open the saved view: the filters and sort come back
     await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(400);
     await p.evaluate(it => window.flRecent.open(it), saved); await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 15000 }); await p.waitForTimeout(300);
-    assert.strictEqual(await p.getAttribute('[data-pbside="under"]', 'aria-pressed'), 'true');
+    assert.strictEqual(await p.getAttribute('[data-pbset="side"][data-v="under"]', 'aria-pressed'), 'true');
     assert.strictEqual(await p.getAttribute('#pbT th[data-col="player"]', 'aria-sort'), 'ascending');
     const rows = await p.$$eval('.pb-t tbody tr[data-pbi] .pb-nm b', bs => bs.map(b => b.textContent));
     assert.ok(rows.length && rows.every(r => /Rudy Gobert/.test(r)), 'only the NBA under is left: ' + rows.join(' | '));
