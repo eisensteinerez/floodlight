@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.117 · 9 December 2026
+
+A prop's edge now counts only as far as the player's own last 10 games beat the market's price, so a play like Over 0.5 points with a +0.1 record edge no longer tops Home. Picks also carry a confidence score to sort by.
+NHL goal props are no longer ranked: they lost money on our graded record (14 picks, −5.6 units). They still show on the boards, with the reason.
+
+Pull requests: [#213](https://github.com/eisensteinerez/floodlight/pull/213)
+
 ## v1.116 · 9 December 2026
 
 Phone fixes: the Lab's tabs end in a "More" button that lists every Lab page; the track record page no longer scrolls
