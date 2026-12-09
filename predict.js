@@ -74,7 +74,7 @@
     const ours = typeof s.shown === 'number' ? s.shown : typeof s.model === 'number' ? s.model : null; if (ours == null) return '';
     const tag = s.gap != null && window.flModel?.blend ? window.flModel.blend.gapTag(o.splitKey || '', s.gap) : null, tg = tag ? ` <b>${esc(tag)}</b>` : '';
     const gap = mk == null ? null : pc(ours) - pc(mk), mdl = typeof s.model === 'number' ? s.model : null;
-    if (mk != null && mdl != null && pc(ours) === pc(mk) && pc(mdl) !== pc(ours)) {
+    if (mk != null && mdl != null && Math.abs(ours - mk) < .001 && pc(mdl) !== pc(ours)) {
       const d = pc(mdl) - pc(mk), where = /soccer/.test(o.splitKey || '') ? 'soccer game' : /nba/.test(o.splitKey || '') ? 'NBA game' : 'game';
       return `<p class="pr-note pr-split is-mkt" title="Market: the betting market's chance with the margin removed. It is the chance shown above.">Market ${pc(mk)}% · the chance shown above</p>`
         + `<small class="pr-alone pr-model">Floodlight model ${pc(mdl)}% · ${Math.abs(d)} ${Math.abs(d) === 1 ? 'pt' : 'pts'} ${d > 0 ? 'above' : 'below'} the market. On a priced ${where} the market’s own chance tested more accurate than any mix with our model, so it is the one shown.${tg}</small>`;

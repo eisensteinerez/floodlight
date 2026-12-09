@@ -2,6 +2,87 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.138 · 9 December 2026
+
+Home opens faster on a phone: the day's title is in the first paint, the page no longer redraws itself whole each time a score or line arrives, and nothing below jumps while Top plays and the figures row load.
+The pulsing live dot no longer keeps the browser busy on every screen that shows it.
+On phones the sport row fades clearly at the edge where there is more to scroll to, and the figures row under the date is one line that scrolls.
+Home's five Top plays use the one shared card.
+
+Pull requests: [#243](https://github.com/eisensteinerez/floodlight/pull/243)
+
+Before: [home-speed-1440-before.png](docs/releases/v1.138/home-speed-1440-before.png), [home-speed-390-before.png](docs/releases/v1.138/home-speed-390-before.png)
+
+After: [home-speed-1440-after.png](docs/releases/v1.138/home-speed-1440-after.png), [home-speed-390-after.png](docs/releases/v1.138/home-speed-390-after.png)
+
+## v1.137 · 9 December 2026
+
+Match page polish on Stadium Gold (msg-21). The scoreboard's crests are full size again, and under it sits a labelled
+market-chance bar: Kalshi's price for each result, gold for the home side, grey for the away side, each with its number
+(no price, no bar). Upcoming matches get "Key player props": the open lines for the two sides from the same feed Home
+and the Lab read, one per player, each on the shared bar chart against the line with its last-10 hit rate and count;
+a line needs five games behind it, and with no open lines the section is not shown. Lineups ring the home side gold and
+the away side neutral grey; green and red stay for hit and miss only. The Transfers page says "Transfers didn't load"
+instead of printing the upstream error. Soccer and match pages never request the transfers feed.
+
+Pull requests: [#240](https://github.com/eisensteinerez/floodlight/pull/240)
+
+Before: [msg21-m-pl1-lineups-1280-before.png](docs/releases/v1.137/msg21-m-pl1-lineups-1280-before.png), [msg21-m-pl1-lineups-390-before.png](docs/releases/v1.137/msg21-m-pl1-lineups-390-before.png), [msg21-m-pl2-overview-1280-before.png](docs/releases/v1.137/msg21-m-pl2-overview-1280-before.png), [msg21-m-pl2-overview-390-before.png](docs/releases/v1.137/msg21-m-pl2-overview-390-before.png)
+
+After: [match-lineups-gold-1280-after.png](docs/releases/v1.137/match-lineups-gold-1280-after.png), [match-lineups-gold-390-after.png](docs/releases/v1.137/match-lineups-gold-390-after.png), [match-pre-1280-after.png](docs/releases/v1.137/match-pre-1280-after.png), [match-pre-390-after.png](docs/releases/v1.137/match-pre-390-after.png)
+
+## v1.136 · 9 December 2026
+
+Games board: on a priced soccer or NBA game where the chance shown is the market's own, the row puts Market first and gives the Floodlight model its own bar, as match pages do. The drawer and Next up say the same.
+Track record: a "Positive edge only" switch shows just the props published with a positive supported edge, apart from the record, which still counts every graded prop.
+Track record: a calibration chart by sport and market (game picks and props apart), with the count on every range.
+
+Pull requests: [#227](https://github.com/eisensteinerez/floodlight/pull/227)
+
+## v1.135 · 9 December 2026
+
+Home and the Lab answer faster: the league moves lists and the checked Lab boards are shown at once from the last reading and updated behind it.
+
+Pull requests: [#241](https://github.com/eisensteinerez/floodlight/pull/241)
+
+## v1.134 · 9 December 2026
+
+Each prop market (sport, stat and line, e.g. NHL shots on goal 0.5) now has its own graded record with hit rate, units and sample size, flagged "small sample" under 30 picks. A prop whose edge is below its market's minimum, set from how far our chances ran above results, still shows in the Lab but is no longer a Top play or a recommended pick. Players back from a two-week absence get less confidence.
+
+Pull requests: [#238](https://github.com/eisensteinerez/floodlight/pull/238)
+
+## v1.133 · 9 December 2026
+
+Pages wait less for their data: fight nights and tennis rankings answer at once from what was read, the Lab board is worked out once for everyone instead of for each request, and your parlays and invites no longer queue. A new check stops CSS font sizes under 11 px.
+
+Pull requests: [#239](https://github.com/eisensteinerez/floodlight/pull/239)
+
+## v1.132 · 9 December 2026
+
+Home top plays: all five cards share one layout and a 140 px chart; a chart too narrow for its 12 px numbers shows fewer games; the line pill has a 10 px gutter; a game of 0 is a red stub when it misses.
+Prop Board: the Last 10 chart keeps its pill and drops the per-bar numbers, with more space between columns.
+Predictions: the Floodlight v market bars use the chart gold at full strength and a brighter neutral grey.
+
+Pull requests: [#237](https://github.com/eisensteinerez/floodlight/pull/237)
+
+Before: [m20-board-1440-before.png](docs/releases/v1.132/m20-board-1440-before.png), [m20-home-1440-before.png](docs/releases/v1.132/m20-home-1440-before.png)
+
+After: [m20-board-1440-after.png](docs/releases/v1.132/m20-board-1440-after.png), [m20-games-vs-market-after.png](docs/releases/v1.132/m20-games-vs-market-after.png), [m20-home-1440-after.png](docs/releases/v1.132/m20-home-1440-after.png)
+
+## v1.131 · 9 December 2026
+
+Text: nothing on the site is under 12 px and tabs are 13 px; team crests are 24 px so their initials stay readable.
+Titles: one page title (the gold TODAY, one size on every page) and one section title style everywhere.
+Stadium Gold: possession is gold against grey, team colours are a short thin tick on a card edge, and W/D/L form uses one shared look.
+Settings: Appearance is one tidy column with a preview as wide as the card.
+- Sweep: a chosen Lab filter chip now wears the same gold as every other chosen filter, and soccer league chips use 14 px instead of 13.5 px.
+
+Pull requests: [#229](https://github.com/eisensteinerez/floodlight/pull/229)
+
+Before: [m18-settings-1440-before.png](docs/releases/v1.131/m18-settings-1440-before.png), [m18-soccer-1440-before.png](docs/releases/v1.131/m18-soccer-1440-before.png)
+
+After: [m18-hd-home-1440-after.png](docs/releases/v1.131/m18-hd-home-1440-after.png), [m18-hd-home-400-after.png](docs/releases/v1.131/m18-hd-home-400-after.png), [m18-hd-lab-1440-after.png](docs/releases/v1.131/m18-hd-lab-1440-after.png), [m18-hd-lab-400-after.png](docs/releases/v1.131/m18-hd-lab-400-after.png), [m18-hd-predictions-1440-after.png](docs/releases/v1.131/m18-hd-predictions-1440-after.png), [m18-hd-predictions-400-after.png](docs/releases/v1.131/m18-hd-predictions-400-after.png), [m18-match-stats-1440-after.png](docs/releases/v1.131/m18-match-stats-1440-after.png), [m18-settings-1440-after.png](docs/releases/v1.131/m18-settings-1440-after.png), [m18-settings-400-after.png](docs/releases/v1.131/m18-settings-400-after.png), [m18-soccer-1440-after.png](docs/releases/v1.131/m18-soccer-1440-after.png), [m18-sweep-lab-chips.png](docs/releases/v1.131/m18-sweep-lab-chips.png), [m18-sweep-soccer-chips.png](docs/releases/v1.131/m18-sweep-soccer-chips.png)
+
 ## v1.130 · 9 December 2026
 
 On a phone, a Prop Board line opens as a bottom sheet with the chart first; swipe down to close it.

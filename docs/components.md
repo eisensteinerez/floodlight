@@ -22,6 +22,12 @@ You can see every component live on the admin-only styleguide at `#/styleguide`,
 - **No purple.** Over/hit is `--k-hit` (green), under/miss is `--k-miss` (red), even is neutral, Floodlight is the
   accent (amber in the default theme), the market is neutral grey.
 - **44 px targets** on touch, a visible focus ring, and no motion when `prefers-reduced-motion` is set.
+- **Text is 12 px or more, tabs 13 px or more** (Erez's v1.110 review). That counts chart text at the size it shows
+  (charts redraw at their real width, see Fit), the browser's own `<small>`, and initials in a crest or face: a crest
+  is 24 px so its letters print at 12 px, and a mark under 24 px keeps its disc without letters (its name is beside it).
+- **Two heading styles.** The page title is `.pg-title` (Home's gold poster TODAY), one size on every page
+  (`--title-size`). The section title is `.sec-h > h2`: the display face, italic 800, sentence case, `--t-sec`. Card
+  titles, card labels and list sub-heads are smaller and are not section titles.
 - **Hit rates come from `flLabCore.splits`** (through `flKit.windows`), never a copied count. Player lines come only
   through `window.flMarkets`.
 

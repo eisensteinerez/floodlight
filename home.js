@@ -467,13 +467,14 @@
   /* The order is the Prop Board's own Edge sort (boardcore.js sort(rows, 'edge'): the shrunk last-10 rate minus the
      market's chance, highest first), so Home's first play is the board's first Edge row once the variety rules are
      applied. Only plays with an edge above zero; a line with no two-sided price comes after every priced one. A board from an older server with no market edge on any line falls
-     back to the feed's supported edge. */
+     back to the feed's supported edge. A play whose supported edge is 0 (below its market's minimum edge, market.js
+     MIN_EDGE, or not ranked) is not a Top play (msg-21), though the Lab still shows it. */
   let TP = { list: null, at: 0, pool: [], mkt: false };
   function edgePool(list) {
     if (TP.list === list && Date.now() - TP.at < 30000) return TP;
     const F = window.flFeed, BC = window.flBoardCore, now = Date.now(), open = list.filter(p => p && !(p.start && +new Date(p.start) < now) && (!p.status || p.status === 'open'));
     let pool = [], mkt = false;
-    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
+    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).filter(r => !(typeof r.p.sedge === 'number' && r.p.sedge <= 0)).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
     if (!mkt) pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < now));
     return (TP = { list, at: now, pool, mkt });
   }
@@ -511,8 +512,7 @@
       : HEAT.failed ? none('Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
       : linesOver() ? none(`${isNight() ? 'Tonight' : 'Today'}’s plays have started`, 'Every priced line is in play. Tomorrow’s lines go up in the morning.', tomorrow)
       : !top.length ? none('No top plays yet', `A play needs an open line priced on both sides with a positive supported edge. ${isToday() ? POSTS : 'Lines are posted on the day of the games.'}`)
-      : `<ol class="hm-plays${PLAYS_NEW ? ' is-new' : ''}">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
-    if (top.length) setTimeout(() => { PLAYS_NEW = false }, 1200);
+      : `<ol class="hm-plays">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
     const empty = !top.length;
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
       ${top.length ? `<p class="lb hm-pl-foot">One play per player, ${TP.mkt ? 'in the Prop Board’s Edge order (hit rate against the market’s chance)' : 'ranked by supported edge'}. Hit rates describe past games, not the next one.</p>` : ''}</div>${recordCard()}</section>`;
@@ -537,7 +537,7 @@
     return `<li class="hm-bp-li${sm ? ' is-sm' : ''}"><button type="button" class="hm-play hm-bp${sm ? ' is-sm' : ''}" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
       <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
-          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, sm ? 112 : 140)}</span>
+          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, 140)}</span>
       <span class="hm-bp-stats">${has ? chance : ''}${mkt ? edge.replace('<small>Edge</small>', '<small>Model edge</small>') : edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
   }
   let REC_T0 = 0;
@@ -841,6 +841,42 @@
   }
 
   const COUNTED = new Set();   // numbers that have already counted up: a redraw every 30 seconds must not count again
+  /* Home draws many times while it loads (the kept board, each scoreboard, the lines, the record) and every 30 seconds
+     after. Each draw used to replace the whole page, so the browser styled and laid out all of it again, charts
+     included. Now a draw replaces only the pieces whose markup changed: a piece that reads the same stays as it is,
+     with its focus, its scroll position and its finished count-ups. */
+  const SRC = new WeakMap(), HEAD = new WeakMap();   // each piece's markup, and its own tag with attributes, as it was drawn
+  const mark = n => n.outerHTML.replace(/\bkb\d+/g, 'kb');   // flKit numbers each chart's gradient (kb1, kb2…): the same chart drawn again is still the same chart
+  const headOf = n => n.cloneNode(false).outerHTML, key = n => n.tagName + '#' + n.id + '.' + (n.classList[0] || '');
+  const plainKids = n => [...n.childNodes].every(c => c.nodeType === 1 || (c.nodeType === 3 && !c.data.trim()) || c.nodeType === 8);
+  // a new piece's inner pieces are noted as drawn too, before other scripts add their own classes to them (the scroll
+  // fades on a row, for one), so the next draw can still tell that Home itself has not changed them
+  const note = (n, depth) => { if (depth > 0) for (const c of n.children) { SRC.set(c, mark(c)); HEAD.set(c, headOf(c)); note(c, depth - 1) } };
+  function sync(old, nx, depth) {
+    // a piece that came in inside a larger new piece has no note of its own yet: until it gets one it is read as it
+    // stands (if something else has changed it since, it simply counts as different and is drawn again)
+    const olds = [...old.children], used = new Set(), was = olds.map(o => SRC.get(o) ?? mark(o)), top = olds.map(o => HEAD.get(o) ?? headOf(o));
+    const out = [...nx.children].map(n => {
+      const src = mark(n);
+      let j = olds.findIndex((o, k) => !used.has(k) && was[k] === src);
+      if (j >= 0) { used.add(j); SRC.set(olds[j], src); HEAD.has(olds[j]) || HEAD.set(olds[j], top[j]); return olds[j] }
+      if (depth > 0 && n.children.length && plainKids(n)) {
+        const head = headOf(n), k = key(n);
+        j = olds.findIndex((o, i) => !used.has(i) && top[i] === head && key(o) === k && plainKids(o));
+        if (j >= 0) { used.add(j); sync(olds[j], n, depth - 1); SRC.set(olds[j], src); HEAD.set(olds[j], head); return olds[j] }
+      }
+      SRC.set(n, src); HEAD.set(n, headOf(n)); note(n, depth); return n;
+    });
+    // what is no longer there goes first, so a piece that stays is never lifted out and put back (the browser would
+    // style and lay out everything inside it again, as if it were new)
+    for (const c of [...old.childNodes]) if (c.nodeType !== 1) c.remove();
+    olds.forEach((o, i) => { if (!used.has(i)) o.remove() });
+    out.forEach((n, i) => { if (old.children[i] !== n) old.insertBefore(n, old.children[i] || null) });
+  }
+  function draw(html) { const t = document.createElement('template'); t.innerHTML = html; sync(sec, t.content, 4);
+    // the cards rise in the first time the list appears; the class is put on the list itself, not in its markup, so
+    // taking it off again does not count as a change (which would draw all five charts a second time)
+    const ol = sec.querySelector('.hm-plays'); if (ol && PLAYS_NEW) { PLAYS_NEW = false; ol.classList.add('is-new'); setTimeout(() => ol.classList.remove('is-new'), 1200) } }
   function paint() {
     RATE = new WeakMap(); if (!P0) { P0 = Date.now(); wakeSlow() }
     const list = H.games, live = list.filter(g => g.state === 'in'), today = isToday(), ready = H.at && H.shown === ymd(H.day);
@@ -885,12 +921,14 @@
     };
     // while Home is being edited, the editor sits at the top where it was opened
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
-    sec.innerHTML = `
-      <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="pg-sub hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })} · ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p></div><div class="hm-hr">${days()}${ready ? cmdRow(list) : ''}</div></header>
+    draw(`
+      <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="pg-sub hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })} · ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p></div><div class="hm-hr">${days()}${ready ? cmdRow(list) : today && !noLive() ? '<div class="hm-cmd hm-cmd-wait" aria-hidden="true"></div>' : ''}</div></header>
       ${staleNote(ready)}
-      ${ord.map(k => part[k]()).join('\n')}`;
+      ${ord.map(k => part[k]()).join('\n')}`);
     if (keepAsk != null) { const a = $('hmAsk'); if (a) { a.value = keepAsk; a.focus() } } else if (keep) sec.querySelector(keep)?.focus({ preventScroll: true });
-    { const dy = sec.querySelector('.hm-days'), on = dy?.querySelector('.on'); if (dy && on) dy.scrollLeft = on.offsetLeft - dy.offsetLeft - (dy.clientWidth - on.offsetWidth) / 2 }
+    // centre the chosen day once per strip, in the next frame: measuring here would make the browser lay the whole page out
+    // in the middle of every draw (the costliest single step of Home's load on a phone)
+    { const dy = sec.querySelector('.hm-days'); if (dy && !dy._mid) { dy._mid = 1; requestAnimationFrame(() => { const on = dy.querySelector('.on'); if (on && dy.isConnected) dy.scrollLeft = on.offsetLeft - dy.offsetLeft - (dy.clientWidth - on.offsetWidth) / 2 }) } }
     window.flMotion?.countAll(sec, COUNTED);
     if (!sec.dataset.shown) { sec.dataset.shown = 1; sec.classList.add('hub-in'); setTimeout(() => sec.classList.remove('hub-in'), 900) }
     if (ready || today) loadHeat();   // Top plays doesn't wait for the scoreboards (live review of v1.75)
