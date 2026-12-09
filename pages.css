@@ -3889,7 +3889,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}
 .hm-plays .hm-play-li{grid-column:1/-1}
 .hm-plays .hm-play-li + .hm-play-li{margin-top:calc(var(--k-4) * -1 + 8px)}
-.hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 132px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
+.hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 176px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
 .hm-play:hover{border-color:var(--border-2);transform:translateY(-1px);background:color-mix(in oklab,var(--surface) 70%,var(--surface-2))}
 .hm-play:active{transform:none}
 .hm-play:focus-visible{box-shadow:var(--k-focus)}
@@ -3898,7 +3898,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-play-who{min-width:0}.hm-play-who b{display:block;font-weight:var(--k-w-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-play-who small{display:block;font-size:var(--k-fs-sm);color:var(--k-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-play-f{display:grid;justify-items:end;gap:2px}
-.hm-play-f small{font-size:var(--k-fs-2xs);color:var(--k-ink-3)}
+.hm-play-f small{font-size:var(--k-fs-2xs);color:var(--k-ink-2)}
 .hm-play-f b{font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font);font-feature-settings:var(--k-num)}
 .hm-play-li .hm-play-h .kit-hr{width:100%;box-sizing:border-box}
 .hm-play-g{justify-self:end}
@@ -3914,12 +3914,14 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-bp-mid{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:var(--k-3)}   /* the rate, then its ten games across the card's full width */
 .hm-bp-rate{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:4px;min-width:0}
 .hm-bp-rate b{justify-self:start;font:700 clamp(44px,4.4vw,60px)/.9 var(--font-display,var(--k-font));letter-spacing:-.045em;font-feature-settings:var(--k-num);color:var(--k-ink)}
-.hm-bp-rate small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font);color:var(--k-ink-3)}
-.hm-bp-rate small .num{color:var(--k-ink-2);font-weight:var(--k-w-strong)}
+.hm-bp-rate small{font:var(--k-w-reg) var(--k-fs-sm)/1.3 var(--k-font);color:var(--k-ink-2)}
+.hm-bp-rate small .num{color:var(--k-ink);font-weight:var(--k-w-strong)}
 .hm-bp-rate:is(.is-hit,.is-hit2) b{color:var(--k-hit-ink)}.hm-bp-rate:is(.is-miss,.is-miss2) b{color:var(--k-miss-ink)}
 .hm-bp-stats{display:flex;align-items:center;gap:var(--k-4);padding-top:var(--k-3);border-top:1px solid var(--border)}
 .hm-bp-stats .hm-play-f{justify-items:start}
-.hm-bp-stats .hm-play-f small{position:static;width:auto;height:auto;clip:auto;overflow:visible;white-space:nowrap;font:650 10.5px/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase}
+.hm-bp-stats .hm-play-f small{position:static;width:auto;height:auto;clip:auto;overflow:visible;white-space:nowrap;font:650 12px/1.2 var(--font-body);letter-spacing:.04em;text-transform:uppercase}
+.hm-plays .kit-hr small,.hm-plays .kit-hr .kit-hr-f{font-size:var(--k-fs-xs);color:var(--k-ink-2)}.hm-plays .kit-hr b{font-size:var(--k-fs-md)}
+.hm-pl-foot,.hm-pl .hm-stamp{color:var(--k-ink-2)}
 .hm-bp-stats .hm-play-h{display:flex;gap:6px;margin-left:auto}
 /* the games behind the number: solid cleared the line, outlined fell short, the line across */
 .hm-mb{display:block;min-width:0}   /* the card-size bar chart (flKit.bars) */
@@ -3945,7 +3947,7 @@ html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var
   .hm-play-li .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3" ". . mb mb mb mb";gap:var(--k-2) var(--k-4);padding:var(--k-3)}
   .hm-play-li .hm-play .avx{width:36px;height:36px}
   .hm-play-li .hm-play-n{grid-area:n}.hm-play-li .hm-play > .avx{grid-area:f}.hm-play-li .hm-play-who{grid-area:who}.hm-play-li .hm-play-g{grid-area:g}
-  .hm-play-li .hm-play-mb{grid-area:mb;max-width:220px}.hm-play-li .hm-play-c{grid-area:c1}.hm-play-li .hm-play-e{grid-area:c2}.hm-play-li .hm-play-h{grid-area:c3;justify-self:start}
+  .hm-play-li .hm-play-mb{grid-area:mb;max-width:260px}.hm-play-li .hm-play-c{grid-area:c1}.hm-play-li .hm-play-e{grid-area:c2}.hm-play-li .hm-play-h{grid-area:c3;justify-self:start}
   .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
   .hm-play-li .hm-play-h .kit-hr{width:auto}
   .hm-play.hm-bp{padding:16px;gap:var(--k-3)}.hm-bp-stats{gap:var(--k-3)}

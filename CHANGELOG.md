@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.78 · 9 December 2026
+
+Top plays on Home now shows one play per player, mixes stats and sports, and puts lines with a readable game log ahead of "under 0.5" lines whose charts were empty.
+The three cards name the opponent and date under the bars, and rows four and five get a larger chart with its line.
+On a return visit the top plays draw at once from the last reading, with its time, and refresh behind it.
+Small captions in the block are 12 to 13px in the brighter secondary colour.
+
+Pull requests: [#179](https://github.com/eisensteinerez/floodlight/pull/179)
+
+Before: [top-plays-1440-before.png](docs/releases/v1.78/top-plays-1440-before.png), [top-plays-390-before.png](docs/releases/v1.78/top-plays-390-before.png)
+
+After: [top-plays-1440-after.png](docs/releases/v1.78/top-plays-1440-after.png), [top-plays-390-after.png](docs/releases/v1.78/top-plays-390-after.png)
+
 ## v1.77 · 9 December 2026
 
 Glossary has a "How to read a chart" card: a live bar chart for one of tonight's lines with a colour key, plus short definitions of hit rate, edge, sample size, DvP and streak.
