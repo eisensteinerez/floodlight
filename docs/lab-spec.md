@@ -140,4 +140,12 @@ window.flLabSub.add('trends', {
 
 Shared Lab pieces in `boardcore.js` (`window.flBoardCore`, pure, unit-tested in `tests/boardcore.test.js`):
 `rows(markets)`, `rowOf(p)`, `streak()`, `oppRanks()`, `why(row)`, `spark(values, line, side)`, `hottest(rows, n)`.
-They are documented for Design in `docs/components.md`.
+Until Design's `docs/components.md` exists, they are documented here:
+
+| Piece | Call | Notes |
+|---|---|---|
+| Spark (last games vs the line) | `flBoardCore.spark(values, line, side, { w, h, label })` | values oldest first; bars `.sp-h` hit, `.sp-m` miss, `.sp-p` push; the line in `--k-line`; carries its own `aria-label` |
+| Board row | `flBoardCore.rowOf(market)` | `{ w: { l5, l10, l20, season, h2h }, avg10, diff, last10, streak, lean, best, move, rank }`; a window's `shown` is false under 5 decided games |
+| Why this lean | `flBoardCore.why(row)` | `[{ t, tone: 'pos' | 'neg' | 'neu', tip }]` |
+| Hottest cards | `flLabHub.hottest(el, markets)` | the Lab home's six cards |
+| Headshot with monogram | `flLabHub.face(src, name, 'av-sm' | 'av-md')` | the `.avx` pattern from `themes.css` |

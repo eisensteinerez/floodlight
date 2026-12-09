@@ -22,7 +22,7 @@
   };
   const SPORT_ALIAS = { nfl: 'football', nba: 'basketball', mlb: 'baseball', nhl: 'hockey', mma: 'ufc', cfb: 'college-football', cbb: 'college-basketball', ncaaf: 'college-football', ncaab: 'college-basketball', 'american-football': 'football' };
   const PAGE_ALIAS = { record: 'history', 'track-record': 'history', trackrecord: 'history', 'pick-history': 'history', 'pick-record': 'history' };
-  const LAB_TOOLS = ['props', 'explorer', 'compare', 'matchup', 'trends'];   // explorer: Prop Explorer with its filters, #/lab/explorer?sport=nba&stat=pts
+  const LAB_TOOLS = ['props', 'explorer', 'compare', 'matchup', 'trends', 'matchups', 'streaks', 'splits', 'watchlist', 'slip'];   // matchups … slip: Lab pages (docs/lab-spec.md)   // explorer: the Prop Board with its filters, #/lab/explorer?sport=nba&stat=pts
   const OWNED_ELSEWHERE = new Set(['go', 'join', 'search', 'player']);   // #/search/<name>: search.js; #/player/…: written below, opened by search.js
   const LG_KEY = { football: 'fl.fbLg', basketball: 'fl.bbLg' };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch(e) { /* storage blocked (private browsing): carry on without it */ } };
