@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.63 · 9 December 2026
+
+Players and games are full pages (new queue, item 1). Every game, in every sport, gets an address
+(#/match/<sport>/<id>; soccer keeps #/match/<id>) that reopens it on reload and goes back to the list on close.
+On wide screens the competitions rail steps aside, and the match centre fills the window.
+Test: tests/design/d16_full_pages.test.js (6 checks).
+
+Pull requests: [#161](https://github.com/eisensteinerez/floodlight/pull/161)
+
+Before: [game-page-1440-before.png](docs/releases/v1.63/game-page-1440-before.png), [game-page-390-before.png](docs/releases/v1.63/game-page-390-before.png)
+
+After: [game-page-1440-after.png](docs/releases/v1.63/game-page-1440-after.png), [game-page-390-after.png](docs/releases/v1.63/game-page-390-after.png)
+
 ## v1.62 · 9 December 2026
 
 Search puts a team first when you type its nickname whole ("Lakers"), on every page. Switching to Soccer with its chip now
