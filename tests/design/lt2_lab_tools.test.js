@@ -1,0 +1,97 @@
+// Lab Tools, round 2: the first-visit tour (once, Lab only, X or Esc ends it for good), the Lab dock (only when it holds
+// something, folds away), the Glossary page and the "?" beside each stat term, and Compare's sport pills, Edge and
+// Matchup rows and its bar chart per player.
+// Run: node tests/design/lt2_lab_tools.test.js
+const assert = require('assert');
+const { boot, t, done } = require('../ui_dec8/harness');
+const F = require('../fixtures/lab_board');
+const TZ = 'America/New_York';
+// a player's game log in the shape /api/lab/player gives, built from the fixture board's rows
+function playerOf(sport, name) {
+  const rows = (F.ROWS[sport] || []).filter(r => r.player.toLowerCase() === String(name).toLowerCase());
+  if (!rows.length) return { error: 'No player by that name.' };
+  const byDate = new Map();
+  for (const r of rows) for (const [v, home, min, opp, oppAbbr, date] of r.games) { const g = byDate.get(date) || { id: date, date, opp, oppAbbr, home, min, v: {} }; g.v[r.k] = v; byDate.set(date, g) }
+  return { name: rows[0].player, team: rows[0].team, photo: '', games: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)), stats: rows.map(r => ({ k: r.k, l: r.label, n: r.games.length })), lines: rows.map(r => ({ k: r.k, line: r.line })), next: { opp: rows[0].opp } };
+}
+async function open(B, w, hash, o = {}) {
+  const p = await B.page(w, hash, { tz: TZ, clock: F.NOW, before: async ctx => {
+    await ctx.addInitScript(([tour, cmp, watch]) => { localStorage.setItem('floodlight-theme', 'floodlight'); if (tour) localStorage.setItem('fl.labTour', tour); else localStorage.removeItem('fl.labTour');
+      if (cmp) localStorage.setItem('fl.labCompare', JSON.stringify(cmp)); if (watch) localStorage.setItem('fl.labWatch', JSON.stringify(watch)) }, [o.tour === undefined ? '"done"' : o.tour, o.cmp || null, o.watch || null]);
+    await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(F.board(sp)) }) });
+    await ctx.route(/\/api\/lab\/player\?/, r => { const u = new URL(r.request().url()); const d = playerOf(u.searchParams.get('sport'), u.searchParams.get('name')); r.fulfill({ status: d.error ? 404 : 200, contentType: 'application/json', body: JSON.stringify(d) }) });
+  } });
+  await p.waitForSelector(o.wait || '#labNav a', { timeout: 20000 }); await p.waitForTimeout(o.settle ?? 400); return p;
+}
+
+(async () => {
+  const B = await boot();
+
+  await t('Tour: shows once per browser and only in the Lab; another page closes it; Esc or X ends it for good; it reopens from the shortcuts', async () => {
+    const p = await open(B, 1440, '#/lab', { tour: null, settle: 1600 });
+    await p.waitForSelector('.la-tour', { timeout: 4000 });
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('fl.labTour')), '"shown"', 'counted as seen when it shows');
+    await p.evaluate(() => { location.hash = '#/predictions' }); await p.waitForTimeout(600);
+    assert.strictEqual(await p.$('.la-tour'), null, 'leaving the Lab closes it');
+    await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(1500);
+    assert.strictEqual(await p.$('.la-tour'), null, 'it does not come back');
+    await p.keyboard.press('Shift+Slash'); await p.waitForSelector('.la-keys');
+    await p.click('.la-keys [data-lad="tour"]'); await p.waitForSelector('.la-tour');
+    assert.ok(await p.$('.la-tour .la-tour-x'), 'it has a close button');
+    await p.locator('body').click({ position: { x: 5, y: 400 } }); await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$('.la-tour'), null, 'Esc closes it from anywhere');
+    const q = await open(B, 1440, '#/lab', { tour: null, settle: 1600 }); await q.waitForSelector('.la-tour');
+    await q.click('.la-tour-x'); assert.strictEqual(await q.$('.la-tour'), null);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Dock: never on the Lab pages (the Lab menu covers them); elsewhere only when it holds something, and it folds to one pill', async () => {
+    const watch = [{ key: 'p:nba:anthony edwards', kind: 'player', sport: 'nba', name: 'Anthony Edwards', team: 'MIN', at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } }];
+    const p = await open(B, 1440, '#/lab/watchlist', { watch });
+    assert.strictEqual(await p.$('.la-dock:not([hidden])'), null);
+    await p.evaluate(() => { location.hash = '#/boards' }); await p.waitForTimeout(600);
+    await p.waitForSelector('.la-dock:not([hidden])');
+    assert.deepStrictEqual(await p.$$eval('.la-dock a', as => as.map(a => a.textContent.trim())), ['Watchlist1'], 'only what it holds');
+    await p.click('[data-ladock]'); await p.waitForTimeout(100);
+    assert.ok(await p.$eval('.la-dock', d => d.classList.contains('is-min')));
+    assert.strictEqual(await p.$$eval('.la-dock a', as => as.length), 0);
+    assert.strictEqual(await p.getAttribute('[data-ladock]', 'aria-expanded'), 'false');
+    const q = await open(B, 1440, '#/boards', { wait: '#pg-boards, .bd' });
+    assert.strictEqual(await q.$('.la-dock:not([hidden])'), null, 'nothing kept, no dock');
+  });
+
+  await t('Glossary page: every term in a group, ?t= opens on one term, search narrows it; the "?" beside a term says what it means', async () => {
+    const p = await open(B, 1440, '#/lab/glossary?t=dvp', { wait: '.ld-gl-l' });
+    assert.strictEqual(await p.$eval('#labNav [aria-current="page"]', a => a.textContent), 'Glossary');
+    assert.ok(await p.$$eval('.ld-gl-i', d => d.length) >= 25);
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'ldterm-dvp');
+    await p.fill('#ldGlQ', 'push'); await p.waitForTimeout(100);
+    assert.ok((await p.$$eval('.ld-gl-i:not([hidden]) dt', d => d.map(x => x.textContent))).includes('Push'));
+    await p.fill('#ldGlQ', 'zzzz'); await p.waitForTimeout(100);
+    assert.ok(await p.isVisible('#ldGlNone'));
+  });
+
+  await t('Compare: sport pills with tonight’s line counts open on a sport that has lines; Edge and Matchup rows; a bar chart per player on one scale', async () => {
+    const p = await open(B, 1440, '#/lab/compare', { cmp: { sport: 'wnba', k: '', players: [] }, wait: '.ld-page' });
+    await p.waitForFunction(() => document.querySelector('[data-ldsport][aria-checked="true"], .ld-sp-ui [aria-checked="true"]')?.textContent.match(/NBA|NHL|NFL/), null, { timeout: 8000 });
+    assert.ok(await p.$('select.inp#ldCmpStat'), 'the stat picker is the shared pill dropdown');
+    const nba = F.ROWS.nba.filter(r => r.k === 'pts').slice(0, 2).map(r => r.player);
+    await p.evaluate(names => window.flLabActs.compare.set({ sport: 'nba', k: 'pts', players: names.map(name => ({ name })) }), nba);
+    await p.evaluate(() => { location.hash = '#/lab/overview'; }); await p.evaluate(() => { location.hash = '#/lab/compare' });
+    await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 }); await p.waitForSelector('.ld-smp .kit-gl-svg', { timeout: 8000 });
+    const rows = await p.$$eval('.ld-ct tbody th', th => th.map(x => x.textContent.replace('?', '').trim()));
+    for (const r of ['Line', 'Edge', 'L5', 'L10', 'L20', 'Season', 'H2H', 'Matchup']) assert.ok(rows.includes(r), r);
+    assert.ok(rows.indexOf('Season') === rows.indexOf('L20') + 1, 'Season sits beside L20');
+    assert.strictEqual(await p.$$eval('.ld-smp', f => f.length), 2, 'one chart per player');
+    const tops = await p.$$eval('.ld-smp .kit-gl-svg', ss => ss.map(s => [...s.querySelectorAll('text.ax')].map(t => +t.textContent).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), 0)));
+    assert.strictEqual(new Set(tops).size, 1, 'the same scale in every chart');
+    assert.match(await p.$eval('.ld-ct tr:has(th .la-q[data-latip="matchup"]) td', td => td.textContent), /games? v |No games v /, 'the matchup says how many games against the opponent');
+    await p.click('.ld-ct tr.ld-er .la-q'); await p.waitForSelector('.la-bub:not([hidden])');
+    assert.match(await p.textContent('.la-bub'), /Supported edge/);
+    await p.keyboard.press('Escape'); assert.ok(await p.$eval('.la-bub', b => b.hidden));
+    await p.click('[data-ldview="lines"]'); await p.waitForSelector('.ld-svg');
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await done(B);
+})();

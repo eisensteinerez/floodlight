@@ -186,8 +186,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.click('#labNav a[href="#/lab/explorer"]'); await p.waitForSelector('#pbB tr.pb-r');
     assert.strictEqual(await p.$eval('#labNav [aria-current="page"]', a => a.textContent), 'Prop Board');
     assert.ok(await p.isVisible('#labNav'));
-    await p.click('#labNav a[href="#/lab/glossary"]'); await p.waitForSelector('.lg-list');
-    assert.ok(await p.$$eval('.lg-list dt', d => d.length) >= 12);
+    // the Lab Tools glossary (labdesk.js) takes the address; labhub.js's stand-in steps aside for it
+    await p.click('#labNav a[href="#/lab/glossary"]'); await p.waitForSelector('.ld-gl-l');
+    assert.ok(await p.$$eval('.ld-gl-l dt', d => d.length) >= 12);
+    assert.strictEqual(await p.$eval('#labNav [aria-current="page"]', a => a.textContent), 'Glossary');
     const q = await open(B, 1440, '#/lab/tools', { wait: '.lh-card' });
     await q.waitForSelector('#labUnk:not([hidden])', { timeout: 5000 });
     assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);

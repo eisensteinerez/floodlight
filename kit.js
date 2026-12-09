@@ -7,7 +7,7 @@
      flKit.windows(games, o)          -> [{ key, label, short, hit, n, dec, rate }] for L5, L10, L20, vs opponent, season
      flKit.strip(wins)                -> the five windows side by side
      flKit.bar(o)                     -> a stat bar: { label, value, max, mark, tone, text, sub }
-     flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n }
+     flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n, w, top }
      flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h, hi, values }
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
@@ -74,7 +74,8 @@
     const gs = (o.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, N).reverse();   // oldest on the left
     if (!gs.length) return `<p class="kit-meta">No games on record yet.</p>`;
     const W = Math.max(300, Math.round(o.w || 640)), H = W < 480 ? 200 : 220, padL = 32, padR = 44, padT = 18, padB = 34, iw = W - padL - padR, ih = H - padT - padB;
-    const top = niceMax(Math.max(line || 0, ...gs.map(g => g.v)) * 1.08), y = v => padT + ih - (v / top) * ih;
+    // o.top: one scale for several charts side by side (small multiples), so equal bars mean equal numbers
+    const top = o.top > 0 ? o.top : niceMax(Math.max(line || 0, ...gs.map(g => g.v)) * 1.08), y = v => padT + ih - (v / top) * ih;
     const slot = iw / gs.length, bw = Math.min(24, Math.max(6, slot * .62));
     const ticks = [0, top / 2, top];
     const kind = g => g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u';
