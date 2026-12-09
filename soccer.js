@@ -2611,6 +2611,7 @@ function syncStage(){
   if (!was && will) S.listY = window.scrollY;
   if (was && !will && S.listY != null) { const y = S.listY; S.listY = null; requestAnimationFrame(() => window.scrollTo({ top: y })) }
   sh.classList.toggle('sheet-wide', !!S.big || auto); sh.classList.toggle('stage', (!!S.big || auto) && !!v); sh.classList.toggle('stage-match', auto && v.type === 'match'); sh.classList.toggle('stage-auto', auto);
+  window.flRoutes?.sheetShown?.(v);   // a player's page gets its own address, #/player/<league>/<name>-<id> (routes.js)
 }
 function setBig(on){
   S.big = on; syncStage();
@@ -2626,6 +2627,7 @@ function setBig(on){
 // signal. Only a match that has gone away is announced ("This match is no longer available"), see select().
 function closeSheet(quiet){
   const leagueRoot = S.stack.length === 1 && S.stack[0].type === 'league';
+  window.flRoutes?.playerClosed?.();
   if (S.stack[0]?.type === 'match') window.flRoutes?.matchClosed?.();
   if (S.big) setBig(false);
   S.sel = null; S.summary = null;
