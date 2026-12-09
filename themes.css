@@ -321,7 +321,7 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 /* one theme (Dec 9 2026): its picture beside its name, no choice to make */
 .st-one{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:16px;align-items:center}
 .st-one .st-tn{padding:0;font-size:18px}.st-one .st-td{padding:0;margin:6px 0 0;max-width:46ch}
-@media (max-width:620px){.st-one{grid-template-columns:1fr}}
+@media (max-width:620px){.st-one{grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:start}.st-one .st-tn{font-size:16px}}
 /* the picture of a theme, drawn from that theme's own tokens */
 .thp{display:flex;flex-direction:column;gap:5px;aspect-ratio:16/11;padding:8px;border-radius:calc(var(--radius-tile) - 8px);overflow:hidden;background:var(--page);color:var(--text);border:1px solid var(--border);font-family:var(--font-display)}
 .thp-h{display:flex;align-items:center;gap:3px}
