@@ -633,6 +633,12 @@ async function load(name, kind, o = {}) {
   S.tab = kind; tabs(); drawSports();
   $('#q').value = name; $('#msg').innerHTML = '';
   $('#view').innerHTML = `<div class="skel" style="height:190px;margin-top:16px"></div><div class="skel" style="height:44px;margin-top:12px"></div><div class="tiles" style="margin-top:12px">${'<div class="skel" style="height:150px"></div>'.repeat(6)}</div><div class="skel" style="height:340px;margin-top:12px"></div>`;
+  // skeletons for 8 seconds at most (CLAUDE.md): then say it is slow, with Try again, while the lookup keeps going
+  // (live review 5:40, Dec 8: the Matchup tool sat on skeletons for "Boston Celtics" until the 30-second cut-off)
+  const slowT = setTimeout(() => { if (seq !== loadSeq || !$('#view .skel')) return;
+    $('#view').innerHTML = `<section class="lh lh-miss" role="status"><div class="lh-hero"><h1>${esc(name)} is taking longer than usual</h1>
+      <p>The data source hasn’t answered yet. We’re still waiting, and this page fills in as soon as it does.</p>
+      <div class="lh-ex"><button class="ex primary" data-ex="${esc(name)}" data-exs="${S.sport}" data-ext="${kind}">Try again</button></div></div></section>` }, 8000);
   try {
     const p = await api(`${kind}?sport=${S.sport}&name=${encodeURIComponent(name)}${o.stat ? '&stat=' + encodeURIComponent(o.stat) : ''}`);
     if (seq !== loadSeq) return;
@@ -649,6 +655,7 @@ async function load(name, kind, o = {}) {
     if (S.wantSide) { S.side = S.wantSide; S.wantSide = null; render() }
     try { window.parent !== window && window.parent.postMessage({ lab: 'loaded', name: p.name, sport: p.sport, kind }, location.origin) } catch { /* the other frame is gone: nothing to tell it */ }
   } catch (e) { if (seq !== loadSeq) return; S.p = null; $('#msg').innerHTML = ''; notFound(name, kind, e.message) }
+  finally { clearTimeout(slowT) }
 }
 function drawRecent() {
   $('#recent').innerHTML = store.get('lab.recent', []).map(r => `<button data-n="${esc(r.n)}" data-s="${r.s}" data-t="${r.t || 'player'}">${esc(r.n)}</button>`).join('');
