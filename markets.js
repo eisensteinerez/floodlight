@@ -28,7 +28,7 @@
     const q = { ...p, v, start: v.start ? new Date(v.start) : p.start || null, eventId: p.eventId || v.event?.id || '' };
     if (p.type === 'prop') { q.smp = MK.sample(p.games, p.line, p.side, p.yes); q.av = MK.availability(inj.st, inj.ready, { uncertain: false }) }
     const S = MK.supported(q, { now, verdict: v, injury: inj.st, moved: p.lineFrom != null && p.lineFrom !== p.line ? { kind: 'line', from: p.lineFrom, to: p.line } : null });
-    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength; q.cuts = S.cuts || [];
+    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength; q.confidence = S.confidence; q.agree = S.agree; q.cuts = S.cuts || [];
     q.status = v.state === 'open' ? 'open' : v.status || (p.status && p.status !== 'open' ? p.status : 'awaiting_verification');
     q.statusLabel = MK.STATUS_LABEL[q.status] || q.status;
     if (q.status !== 'open') q.removalReason = v.text || p.removalReason || '';

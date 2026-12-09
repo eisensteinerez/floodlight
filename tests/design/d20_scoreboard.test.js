@@ -51,13 +51,13 @@ const { boot, t, done } = require('../ui_dec8/harness');
     const rows = await p.evaluate(async () => { const out = [];
       for (const e of document.querySelectorAll('.tb-sports,.quick,.chips')) { if (!e.offsetWidth || e.scrollWidth <= e.clientWidth + 2) continue;
         const start = { ovx: getComputedStyle(e).overflowX, fadeR: e.classList.contains('more-r') };
-        e.scrollLeft = 99999; await new Promise(r => setTimeout(r, 400)); e.scrollLeft = 99999; await new Promise(r => setTimeout(r, 400));   // twice: since v1.9x the sport row is put back to its start once, shortly after load
+        e.scrollLeft = 99999; await new Promise(r => setTimeout(r, 700));   // once: the row must stay where the reader left it (it used to be pulled back to the chosen pill)
         const last = [...e.children].filter(c => c.offsetWidth).pop(), lr = last.getBoundingClientRect(), er = e.getBoundingClientRect();
-        out.push({ cls: e.className.split(' ')[0], ...start, fadeREnd: e.classList.contains('more-r'), gap: Math.round(er.right - lr.right), cut: last.scrollWidth > last.clientWidth + 1 }) }
+        out.push({ cls: e.className.split(' ')[0], ...start, fadeREnd: e.classList.contains('more-r'), gap: Math.round(er.right - lr.right), held: e.scrollLeft > 20, cut: last.scrollWidth > last.clientWidth + 1 }) }
       return out });
     assert.ok(rows.length >= 2, 'rows that overflow: ' + JSON.stringify(rows));
     for (const r of rows) { assert.equal(r.ovx, 'auto', r.cls); assert.ok(r.fadeR, r.cls + ' fades on the right at the start'); assert.ok(!r.fadeREnd, r.cls + ' has no right fade at the end');
-      assert.ok(r.gap >= 24, `${r.cls}: room after the last pill, ${r.gap}px`); assert.ok(!r.cut, r.cls + ': the last pill is whole') }
+      assert.ok(r.held, r.cls + ' stays scrolled'); assert.ok(r.gap >= 24, `${r.cls}: room after the last pill, ${r.gap}px`); assert.ok(!r.cut, r.cls + ': the last pill is whole') }
     await p.context().close();
   });
 

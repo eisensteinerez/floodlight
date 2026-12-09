@@ -2,6 +2,67 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.119 · 9 December 2026
+
+The Games list now carries the Floodlight model's own chance for each match next to the published one, so the board can show both, labelled.
+
+Pull requests: [#225](https://github.com/eisensteinerez/floodlight/pull/225)
+
+## v1.118 · 9 December 2026
+
+Predictions: the record strip sits under the page title instead of floating beside it. On a day with fewer than four games, the Games tab also shows tomorrow and the day after, each under its date, and a sport with no games has no pill. Edge and kickoff small print is 13 px.
+Track record: the units line falls from a zero line with only a faint tint below it, the chosen kind is split by sport under the chart, and "Limited sample" is said once at the top.
+On a priced soccer or NBA game, where the market's chance is the one shown, the card says "Market" for it and gives the Floodlight model its own line.
+
+Pull requests: [#220](https://github.com/eisensteinerez/floodlight/pull/220)
+
+## v1.117 · 9 December 2026
+
+A prop's edge now counts only as far as the player's own last 10 games beat the market's price, so a play like Over 0.5 points with a +0.1 record edge no longer tops Home. Picks also carry a confidence score to sort by.
+NHL goal props are no longer ranked: they lost money on our graded record (14 picks, −5.6 units). They still show on the boards, with the reason.
+
+Pull requests: [#213](https://github.com/eisensteinerez/floodlight/pull/213)
+
+## v1.116 · 9 December 2026
+
+Phone fixes: the Lab's tabs end in a "More" button that lists every Lab page; the track record page no longer scrolls
+sideways; the Predictions record card and the player page's line card fit the screen with long figures; Home's stats
+row fades at the edge. The phone audit now checks every screen with data in it, not only empty.
+
+Pull requests: [#222](https://github.com/eisensteinerez/floodlight/pull/222)
+
+Before: [mobile-data-history-390-before.png](docs/releases/v1.116/mobile-data-history-390-before.png), [mobile-data-home-1440-before.png](docs/releases/v1.116/mobile-data-home-1440-before.png), [mobile-data-lab-390-before.png](docs/releases/v1.116/mobile-data-lab-390-before.png), [mobile-data-lab-props-390-before.png](docs/releases/v1.116/mobile-data-lab-props-390-before.png), [mobile-data-player-390-before.png](docs/releases/v1.116/mobile-data-player-390-before.png), [mobile-data-predictions-390-before.png](docs/releases/v1.116/mobile-data-predictions-390-before.png)
+
+After: [mobile-data-account-390-after.png](docs/releases/v1.116/mobile-data-account-390-after.png), [mobile-data-account-sheet-390-after.png](docs/releases/v1.116/mobile-data-account-sheet-390-after.png), [mobile-data-alerts-390-after.png](docs/releases/v1.116/mobile-data-alerts-390-after.png), [mobile-data-baseball-390-after.png](docs/releases/v1.116/mobile-data-baseball-390-after.png), [mobile-data-basketball-390-after.png](docs/releases/v1.116/mobile-data-basketball-390-after.png), [mobile-data-boxing-390-after.png](docs/releases/v1.116/mobile-data-boxing-390-after.png), [mobile-data-college-basketball-390-after.png](docs/releases/v1.116/mobile-data-college-basketball-390-after.png), [mobile-data-college-football-390-after.png](docs/releases/v1.116/mobile-data-college-football-390-after.png), [mobile-data-football-390-after.png](docs/releases/v1.116/mobile-data-football-390-after.png), [mobile-data-groups-390-after.png](docs/releases/v1.116/mobile-data-groups-390-after.png), [mobile-data-guide-390-after.png](docs/releases/v1.116/mobile-data-guide-390-after.png), [mobile-data-help-390-after.png](docs/releases/v1.116/mobile-data-help-390-after.png), [mobile-data-history-390-after.png](docs/releases/v1.116/mobile-data-history-390-after.png), [mobile-data-history-430-after.png](docs/releases/v1.116/mobile-data-history-430-after.png), [mobile-data-hockey-390-after.png](docs/releases/v1.116/mobile-data-hockey-390-after.png), [mobile-data-home-1440-after.png](docs/releases/v1.116/mobile-data-home-1440-after.png), [mobile-data-home-390-after.png](docs/releases/v1.116/mobile-data-home-390-after.png), [mobile-data-home-430-after.png](docs/releases/v1.116/mobile-data-home-430-after.png), [mobile-data-inbox-390-after.png](docs/releases/v1.116/mobile-data-inbox-390-after.png), [mobile-data-lab-390-after.png](docs/releases/v1.116/mobile-data-lab-390-after.png), [mobile-data-lab-430-after.png](docs/releases/v1.116/mobile-data-lab-430-after.png), [mobile-data-lab-compare-390-after.png](docs/releases/v1.116/mobile-data-lab-compare-390-after.png), [mobile-data-lab-explorer-390-after.png](docs/releases/v1.116/mobile-data-lab-explorer-390-after.png), [mobile-data-lab-glossary-390-after.png](docs/releases/v1.116/mobile-data-lab-glossary-390-after.png), [mobile-data-lab-matchup-390-after.png](docs/releases/v1.116/mobile-data-lab-matchup-390-after.png), [mobile-data-lab-more-414-after.png](docs/releases/v1.116/mobile-data-lab-more-414-after.png), [mobile-data-lab-props-390-after.png](docs/releases/v1.116/mobile-data-lab-props-390-after.png), [mobile-data-lab-streaks-390-after.png](docs/releases/v1.116/mobile-data-lab-streaks-390-after.png), [mobile-data-lab-trends-390-after.png](docs/releases/v1.116/mobile-data-lab-trends-390-after.png), [mobile-data-lab-watchlist-390-after.png](docs/releases/v1.116/mobile-data-lab-watchlist-390-after.png), [mobile-data-landing-390-after.png](docs/releases/v1.116/mobile-data-landing-390-after.png), [mobile-data-live-390-after.png](docs/releases/v1.116/mobile-data-live-390-after.png), [mobile-data-match-centre-390-after.png](docs/releases/v1.116/mobile-data-match-centre-390-after.png), [mobile-data-notfound-390-after.png](docs/releases/v1.116/mobile-data-notfound-390-after.png), [mobile-data-parlays-390-after.png](docs/releases/v1.116/mobile-data-parlays-390-after.png), [mobile-data-player-375-after.png](docs/releases/v1.116/mobile-data-player-375-after.png), [mobile-data-player-390-after.png](docs/releases/v1.116/mobile-data-player-390-after.png), [mobile-data-player-nhl-390-after.png](docs/releases/v1.116/mobile-data-player-nhl-390-after.png), [mobile-data-predictions-390-after.png](docs/releases/v1.116/mobile-data-predictions-390-after.png), [mobile-data-predictions-430-after.png](docs/releases/v1.116/mobile-data-predictions-430-after.png), [mobile-data-pricing-390-after.png](docs/releases/v1.116/mobile-data-pricing-390-after.png), [mobile-data-privacy-390-after.png](docs/releases/v1.116/mobile-data-privacy-390-after.png), [mobile-data-profile-390-after.png](docs/releases/v1.116/mobile-data-profile-390-after.png), [mobile-data-recap-390-after.png](docs/releases/v1.116/mobile-data-recap-390-after.png), [mobile-data-record-390-after.png](docs/releases/v1.116/mobile-data-record-390-after.png), [mobile-data-research-panel-390-after.png](docs/releases/v1.116/mobile-data-research-panel-390-after.png), [mobile-data-search-390-after.png](docs/releases/v1.116/mobile-data-search-390-after.png), [mobile-data-settings-390-after.png](docs/releases/v1.116/mobile-data-settings-390-after.png), [mobile-data-soccer-390-after.png](docs/releases/v1.116/mobile-data-soccer-390-after.png), [mobile-data-status-390-after.png](docs/releases/v1.116/mobile-data-status-390-after.png), [mobile-data-tennis-390-after.png](docs/releases/v1.116/mobile-data-tennis-390-after.png), [mobile-data-terms-390-after.png](docs/releases/v1.116/mobile-data-terms-390-after.png), [mobile-data-today-390-after.png](docs/releases/v1.116/mobile-data-today-390-after.png), [mobile-data-transfers-390-after.png](docs/releases/v1.116/mobile-data-transfers-390-after.png), [mobile-data-ufc-390-after.png](docs/releases/v1.116/mobile-data-ufc-390-after.png)
+
+## v1.115 · 9 December 2026
+
+Top plays on Home now follow the Prop Board's Edge order, so a play with a +0.1 edge is no longer first; all five plays are the same card.
+"Updating scores…" goes as soon as the first scoreboard answers, and the shared schedule reader gives up on a request after 12 seconds.
+The sport pill row no longer jumps back to the start after the first swipe, and Home's figures row wraps on phones.
+
+Pull requests: [#221](https://github.com/eisensteinerez/floodlight/pull/221)
+
+After: [five-cards-1440-after.png](docs/releases/v1.115/five-cards-1440-after.png), [five-cards-390-after.png](docs/releases/v1.115/five-cards-390-after.png)
+
+## v1.114 · 9 December 2026
+
+Compare opens on an example from tonight's board: the two biggest edges on one stat, marked as an example, with a Clear button. Once cleared, it offers up to three one-tap pairs.
+Empty Watchlist and Slip pages use the shared empty state, with one-click lines from tonight's board such as "Add Edwards O25.5 points" (each with its edge and L10 record).
+The Slip has a summary card: combined L10 from each leg's real last 10 games, the weakest leg, and the all-legs record when the legs share games.
+A three-step Lab tour (Prop Board, Trends, Slip) shows on a first visit and can be dismissed for good.
+
+Pull requests: [#216](https://github.com/eisensteinerez/floodlight/pull/216)
+
+After: [lab-tools-7-compare-after.png](docs/releases/v1.114/lab-tools-7-compare-after.png), [lab-tools-7-slip-after.png](docs/releases/v1.114/lab-tools-7-slip-after.png), [lab-tools-7-slipe-after.png](docs/releases/v1.114/lab-tools-7-slipe-after.png), [lab-tools-7-tour-after.png](docs/releases/v1.114/lab-tools-7-tour-after.png)
+
+## v1.113 · 9 December 2026
+
+PrizePicks refuses our server, so player lines come from Sleeper. The Lab and Predictions no longer warn that
+PrizePicks "didn't answer" on every visit; Trust and data still shows the refusal.
+
+Pull requests: [#219](https://github.com/eisensteinerez/floodlight/pull/219)
+
 ## v1.112 · 9 December 2026
 
 An NFL player with no stats yet this season (a backup quarterback, say) opens on last season without an error behind

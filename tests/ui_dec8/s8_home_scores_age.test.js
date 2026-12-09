@@ -57,8 +57,18 @@ const FEEDS = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/.*\/scoreboard|\/ap
     await p.waitForTimeout(600);
     assert.equal(await stale(), false, 'the kept 91-92 scores are gone within seconds');
     assert.equal(await top(p), '', 'no banner: the refresh is under way, not failed');
+    assert.equal(await upd(p), '', '"Updating scores…" goes as soon as a scoreboard has answered, though one is still out');
     await p.waitForTimeout(21500);
     assert.equal(await top(p), ''); assert.equal(await upd(p), '', 'the quiet line goes once the reads are done');
+    await p.context().close();
+  });
+  await t('the shared schedule reader gives up on a read that never answers (12 s) and the next read is a new request', async () => {
+    const p = await B.page(1280, '');
+    let n = 0; await p.context().route(/hockey\/nhl\/scoreboard/, r => { n++; if (n === 1) return; r.continue() });   // the first never answers
+    const first = await p.evaluate(async () => { const t0 = Date.now(), r = await window.flSched.day({ path: 'hockey/nhl', day: '20270105' }, true); return { status: r.status, error: r.error, ms: Date.now() - t0 } });
+    assert.equal(first.status, 'error'); assert.match(first.error, /did not answer in time/); assert.ok(first.ms >= 11000 && first.ms < 15000, 'gave up after ' + first.ms + ' ms');
+    const again = await p.evaluate(async () => (await window.flSched.day({ path: 'hockey/nhl', day: '20270105' }, true)).status);
+    assert.equal(n, 2, 'a second request went out'); assert.notEqual(again, 'loading');
     await p.context().close();
   });
   done(B);

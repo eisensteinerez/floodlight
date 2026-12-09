@@ -1,0 +1,49 @@
+# Player props record: where the units go, and rule-based filters tested on held-out picks (tools/props_record.py).
+# Reads the site's own public record (/api/props/record?receipts=1) from here because the cloud sessions' proxy can't
+# reach the server. Prints only the report (grouped totals), never the record itself: the site serves the record to signed-in members only.
+name: Props record
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/props_record.py
+      - .github/workflows/props-record.yml
+permissions:
+  contents: read
+concurrency:
+  group: props-record-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "cryptography>=42"
+      - name: Read the record
+        env:
+          URL: ${{ vars.FLOODLIGHT_URL || 'https://floodlight-x9sl.onrender.com' }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          RECORD_DATA_DIR: data
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -m 120 -o props.json -w "%{http_code}" "$URL/api/props/record?receipts=1" || echo 000)
+            if [ "$code" = "200" ] && python3 -c "import json;json.load(open('props.json'))['entries']" 2>/dev/null; then echo "read the site's record"; break; fi
+            echo "the site answered $code (try $i)"; rm -f props.json; sleep 30
+          done
+          if [ ! -f props.json ]; then
+            # the copy the site grader keeps in the record-data branch (site_grader.py), opened with the same key
+            mkdir -p data
+            if git fetch --depth=1 origin record-data 2>/dev/null; then git show FETCH_HEAD:site-record.enc > data/site-record.enc; fi
+            python3 -c "
+          import json, sys, time, site_grader, propbook
+          site_grader.setup(); a, b = site_grader.load(); print('server', a, 'github copy', b)
+          json.dump({'entries': propbook.entries(limit=100000, receipts=True)}, open('props.json', 'w'))"
+          fi
+      - name: Report
+        run: |
+          python3 tools/props_record.py --props props.json --out reports > /dev/null
+          echo "=====REPORT====="; cat reports/props-record.md; echo "=====JSON====="; cat reports/props-record.json; echo "=====END====="
