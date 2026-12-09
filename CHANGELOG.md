@@ -2,6 +2,15 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.97 · 9 December 2026
+
+Model chances are more honest: recalibrated where they beat the old ones on newer games (soccer and college basketball
+model-only chances, nine more NBA and NHL prop stats), with the numbers in reports/sharpness-2026-12-09.md.
+Prop rows now also carry a shrunk hit rate (10 of 10 is not 100%), the market's chance and the edge against it.
+New read-only /api/stats/calibration for a calibration chart on Predictions.
+
+Pull requests: [#198](https://github.com/eisensteinerez/floodlight/pull/198)
+
 ## v1.96 · 9 December 2026
 
 The Prop Board shows the last board it kept at once, marked with how old it is, and refreshes behind it. Its default order, Best mix, keeps two lines a player and mixes the props; Hit rate still shows every line. Games of 0 show on every chart, the chart's hover box goes away when you move off, and small captions are bigger. A player's name on the board opens their page in a new tab.
