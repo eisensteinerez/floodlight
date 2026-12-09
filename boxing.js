@@ -110,7 +110,8 @@ async function renderBoxing(){
     if (S.bx.tab === 'ufc') { const u = S.bx.ufc;
       if (!u) { el.innerHTML = head + '<div class="skel" style="height:320px"></div>'; return }
       const ev = u.events.find(e => e.state !== 'post') || u.events[0];
-      if (!ev) { el.innerHTML = head + `<div class="empty-state"><strong>${S.bx.ufcErr ? 'Could not load the UFC card' : 'No UFC card this week'}</strong>${u.cal.filter(c => c.date > Date.now()).slice(0, 4).map(c => `${esc(c.label)} · ${esc(bxDay(c.date))}`).join('<br>')}</div>`; return }
+      if (!ev) { el.innerHTML = head + (S.bx.ufcErr ? flKit.state({ kind: 'error', center: true, title: 'Could not load the UFC card', body: 'The UFC schedule did not answer.', actions: [{ label: 'Try again', attrs: 'data-kit-reload' }] })
+        : flKit.empty({ icon: 'trophy', title: 'No UFC card this week', bodyHtml: u.cal.filter(c => c.date > Date.now()).slice(0, 4).map(c => `${esc(c.label)} · ${esc(bxDay(c.date))}`).join('<br>') || 'The next card is not on the calendar yet.' })); return }
       const main = ev.bouts[0], next = u.cal.filter(c => c.date > ev.date.getTime() + 864e5).slice(0, 6);
       el.innerHTML = head + `<div class="bx-hero is-${ev.state} flat"><span class="bx-hero-in"><span class="mx-top">${bxBadge(ev.state)}<span class="mx-lg">${esc(ev.short || 'UFC')}</span></span>
           <span class="bx-vs"><b>${esc(main?.a.name || ev.name)}</b>${main ? `<i>vs</i><b>${esc(main.b.name)}</b>` : ''}</span>${ev.state === 'pre' ? bxCountdown(ev.date.getTime()) : ''}
@@ -121,7 +122,8 @@ async function renderBoxing(){
     const all = S.bx.cards;
     if (!all) { el.innerHTML = head + '<div class="skel" style="height:320px"></div><div class="skel"></div>'; return }
     const up = all.filter(e => ['pre', 'in'].includes(bxState(e))).sort((a, b) => bxWhen(a) - bxWhen(b)), done = all.filter(e => bxState(e) === 'post').sort((a, b) => bxWhen(b) - bxWhen(a));
-    if (!all.length) { el.innerHTML = head + `<div class="empty-state"><strong>${S.bx.err ? 'Could not load the fight calendar' : 'No fight nights listed'}</strong>${S.bx.err ? 'Boxing needs the Floodlight server. It retries when you come back to this page.' : 'Nothing on the calendar for the next few weeks.'}</div>`; return }
+    if (!all.length) { el.innerHTML = head + (S.bx.err ? flKit.state({ kind: 'error', center: true, title: 'Could not load the fight calendar', body: 'Boxing needs the Floodlight server.', actions: [{ label: 'Try again', attrs: 'data-kit-reload' }] })
+      : flKit.empty({ icon: 'trophy', title: 'No fight nights listed', body: 'Nothing on the calendar for the next few weeks.' })); return }
     const lead = up[0];
     el.innerHTML = head + (lead ? bxHero(lead) : '')
       + (up.length > 1 ? `<div class="group"><div class="group-h"><strong>Upcoming fight nights</strong><span>${up.length - 1}</span></div><div class="bx-grid">${up.slice(1).map(bxCard).join('')}</div></div>` : '')

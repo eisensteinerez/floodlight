@@ -2,6 +2,32 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.56 · 9 December 2026
+
+Shared empty state (Erez's list, item 6): flKit.empty draws every empty list with a picture, a one-line reason and the
+next useful action (See today's games by default). 30 empty states in the sport lists, the UFC hub, the record
+list and the filtered views moved onto it; failed loads show the error state with Try again. kit.js now loads first.
+Test: tests/design/d15_empty_state.test.js (5 checks).
+
+Pull requests: [#156](https://github.com/eisensteinerez/floodlight/pull/156)
+
+Before: [empty-state-1440-before.png](docs/releases/v1.56/empty-state-1440-before.png), [empty-state-390-before.png](docs/releases/v1.56/empty-state-390-before.png)
+
+After: [empty-state-1440-after.png](docs/releases/v1.56/empty-state-1440-after.png), [empty-state-390-after.png](docs/releases/v1.56/empty-state-390-after.png)
+
+## v1.55 · 9 December 2026
+
+A release that changes only the page now also shows "New version ready" in open tabs, and no one is left on an old copy.
+
+Pull requests: [#160](https://github.com/eisensteinerez/floodlight/pull/160)
+
+## v1.54 · 9 December 2026
+
+The app loads about 50 KB less before the first screen: the Predictions page now loads when you open it, or quietly
+once the first screen is up, like the Lab. Home scores 98 for speed on a phone.
+
+Pull requests: [#159](https://github.com/eisensteinerez/floodlight/pull/159)
+
 ## v1.53 · 9 December 2026
 
 The Lab's Splits page gains five player tools, each with a "?" and the sample size on every number: a hit-rate heatmap (stat by last 5/10/15/20/season), where tonight's line sits in the player's history, rest and travel splits, performance when a teammate sat, and the last 10 against soft or tough defenses.
