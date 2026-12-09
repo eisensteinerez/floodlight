@@ -1,0 +1,412 @@
+/* Floodlight · the Prop Board (#/lab/explorer): every open verified line in one dense table, registered as a Lab page
+   (labpage.js window.flLabSub). The numbers are boardcore.js (window.flBoardCore) over the verified feed (markets.js),
+   so the board, the Lab home and the research panel always agree. This file draws, filters and remembers.
+   - A sticky bar: sport, prop type, game, minimum L10 hit rate, minimum games, over or under, confidence, a player search,
+     four presets and saved views. Everything is in the address, so a view can be shared or bookmarked.
+   - The table: sortable on every column, virtualised (only the rows on screen are drawn), j/k or arrows to move, Enter to
+     open the player page, "/" to search. Every number has a tooltip with what it means and its sample.
+   - The inspector: the selected row's last 10 games against the line and its "Why this lean" facts. Beside the table on
+     wide screens; a sheet on phones, opened by tapping a row.
+   Spec: docs/lab-spec.md, section 4. */
+(() => {
+  const B = window.flBoardCore, H = () => window.flLabHub; if (!B) return;
+  const $ = id => document.getElementById(id);
+  const { esc } = flCore;
+  const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
+  const track = (ev, o) => { try { window.flTrack?.(ev, o) } catch (e) { /* usage statistics must never break the page */ } };
+  const SPORT = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer', cfb: 'College football' };
+  const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
+  const book = b => BOOK[b] || b;
+  const { fmt, pc } = B;
+  const RH = 56, OVER = 8;   // row height in px (fixed, for the virtual list) and rows drawn beyond the screen
+  const wide = () => matchMedia('(min-width: 1100px)').matches;
+  const reduce = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const X = { el: null, api: null, f: { ...B.DEFAULTS }, all: null, rows: [], at: 0, err: '', loading: false, sel: 0, selId: null, range: [0, 0], views: store.get('fl.pbViews', []), saving: false, said: '', sheet: false, t0: 0 };
+
+  /* ---------- columns: [key, heading, tooltip, class] ---------- */
+  const COLS = [
+    ['player', 'Player', 'The player, tonight’s game and its start time.', 'pb-c-pl'],
+    ['prop', 'Prop', 'The line and the side we lean to. Every hit rate on the row counts that side.', 'pb-c-pr'],
+    ['l5', 'L5', 'Hit rate on the lean side over the last 5 games. Pushes (exactly on the line) are left out.', 'n'],
+    ['l10', 'L10', 'Hit rate on the lean side over the last 10 games.', 'n'],
+    ['l20', 'L20', 'Hit rate on the lean side over the last 20 games.', 'n'],
+    ['season', 'Season', 'Hit rate on the lean side this season.', 'n'],
+    ['h2h', 'H2H', 'Hit rate on the lean side in games against tonight’s opponent. Under 5 games only the count is shown.', 'n'],
+    ['avg', 'Avg', 'Average over the last 10 games, and how far it sits from the line.', 'n'],
+    ['l10g', 'Last 10', 'The last 10 games against the line, oldest to newest. Green finished on the lean side.', 'pb-c-sp', true],
+    ['streak', 'Streak', 'Games in a row, newest first, that finished on the lean side.', 'n'],
+    ['rank', 'Opp rank', 'How much tonight’s opponent allows in this stat compared with each player’s own average, from the logs of every player on the board. 1 allows the most. Not split by position.', 'n'],
+    ['lean', 'Model v market', 'Our side and our chance for it, the market’s chance where a provider posts a two-sided price, and the difference in points. Confidence (High, Medium or Low) says how many games stand behind our number.', 'pb-c-ln'],
+    ['best', 'Best line', 'The friendliest line any provider posts for the lean side, and who posts it.', 'n'],
+  ];
+  const SORT_OF = { l10g: null };
+
+  /* ---------- the feed ---------- */
+  async function load(force) {
+    if (X.loading) return; X.loading = true; X.err = ''; if (!X.all) { X.t0 = X.t0 || Date.now(); draw() }
+    try {
+      if (!window.flMarkets?.list) throw new Error('The verified lines did not load. Reload the page to try again.');
+      const r = await window.flMarkets.list({ force }); X.at = r.at || Date.now(); X.denied = !!r.denied; X.by = r.by || {}; X.removed = r.removed || []; setAll(r.markets || []); keepSlate(r.markets || []);
+    } catch (e) { X.err = e.message || 'The lines did not load.'; X.all = X.all || null }
+    finally { X.loading = false; if (X.el?.isConnected) { syncBar(); apply(true) } }
+    for (const sp of new Set((X.all || []).map(r => r.sport))) window.flMatchups?.load?.(sp)?.then?.(() => { if (X.el?.isConnected && X.all) { setAll(window.flMarkets.open()); apply() } }).catch?.(() => {});
+  }
+  document.addEventListener('fl:hub', () => { if (here() && X.all && !X.all.length) draw() });   // the games ahead arrive after the board
+  const setAll = ms => { X.all = B.rows(ms); X.past = null;
+    if (!X.all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { X.all = B.rows(sl.markets).map(r => ({ ...r, past: true })); X.past = sl.at } } };
+  /* the last slate with open lines, kept in this browser (trimmed), so a board with nothing open shows it, dated,
+     instead of an empty page. Real lines from the verified feed, marked as closed. */
+  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey'];
+  function keepSlate(ms) {
+    if (!ms.length) return;
+    const markets = ms.slice(0, 300).map(p => { const o = {}; for (const k of KEEP) if (p[k] != null) o[k] = p[k]; o.start = p.start ? +new Date(p.start) : null; o.games = (p.games || []).slice(0, 30).map(g => ({ v: g.v, home: g.home, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })); return o });
+    store.set('fl.pbSlate', { at: Date.now(), markets });
+  }
+  document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !X.all || !window.flMarkets?.open || !X.el?.isConnected) return; setAll(window.flMarkets.open()); apply(true) });
+
+  /* ---------- options for the selects, from what is open ---------- */
+  function opts() {
+    const in_ = X.all || [], sp = X.f.sport, base = sp === 'all' ? in_ : in_.filter(r => r.sport === sp), count = (xs, key, name) => { const m = new Map(); for (const r of xs) { const k = key(r); const o = m.get(k) || { n: 0, name: name(r) }; o.n++; m.set(k, o) } return [...m.entries()] };
+    return { sports: count(in_, r => r.sport, r => SPORT[r.sport] || r.sport).sort((a, b) => b[1].n - a[1].n),
+      stats: count(base, r => r.k, r => r.label).sort((a, b) => b[1].n - a[1].n),
+      games: count(base, r => r.game, r => `${r.gameLabel}${r.start ? ' · ' + H()?.when(r.start) : ''}`).sort((a, b) => (base.find(r => r.game === a[0])?.start || 0) - (base.find(r => r.game === b[0])?.start || 0)) };
+  }
+
+  /* ---------- the page ---------- */
+  function render(el, qs, api) {
+    X.api = api; const f = B.decode(qs);
+    if (X.el === el && el.isConnected && $('pbT')) { X.f = f; syncBar(); apply(); return }
+    X.el = el; X.f = f; X.sel = 0; X.selId = null;
+    el.innerHTML = `<div class="pb">
+      <header class="pb-head"><div><h1 class="pg-title" id="pbH" tabindex="-1">Prop Board</h1><p class="pb-sub" id="pbSub" role="status"></p></div>
+        <div class="pb-acts"><button type="button" class="bt ghost sm" data-pb="copy">${ic('share', 16)}Copy link</button><button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}Save view</button>${window.flBoards?.offer ? `<button type="button" class="bt ghost sm" data-pb="board">${ic('star', 16)}Save to a board</button>` : ''}</div></header>
+      <form class="pb-savef" id="pbSaveF" hidden><label class="fl-f" for="pbSaveN">Name this view</label><div class="pb-savef-r"><input class="inp" id="pbSaveN" name="view-name" maxlength="32" autocomplete="off" placeholder="For example: NBA overs, 70%+…" required><button class="bt sm" type="submit">Save view</button><button class="bt ghost sm" type="button" data-pb="cancelsave">Cancel</button></div></form>
+      <div class="pb-slate" id="pbSlate" role="status" hidden></div>
+      <p class="pb-note" id="pbNote" role="status" hidden></p>
+      <section class="pb-bar" id="pbBar" aria-label="Filters"></section>
+      <div class="pb-main">
+        <div class="pb-tw" id="pbTw">
+          <table class="pb-t" id="pbT" role="grid" aria-label="Open player lines" aria-rowcount="1" tabindex="0">
+            <thead><tr aria-rowindex="1">${COLS.map(([k, h, tip, cls, nosort]) => `<th scope="col" class="${cls}" data-col="${k}"${nosort ? '' : ' aria-sort="none"'}>${nosort ? `<span data-tip="${esc(tip)}" tabindex="0">${h}</span>` : `<button type="button" data-pbsort="${k}" data-tip="${esc(tip)}">${h}<span class="pb-ar" aria-hidden="true"></span></button>`}</th>`).join('')}</tr></thead>
+            <tbody id="pbB"></tbody></table>
+          <div class="pb-empty" id="pbE" hidden></div>
+        </div>
+        <aside class="pb-insp" id="pbI" aria-label="Selected line"></aside>
+      </div>
+      <div id="pbGone"></div>
+      <p class="lb pb-foot">Hit rates describe past games, not the next one. Lines come from PrizePicks, Sleeper and Underdog through our verified feed. <span class="pb-keys">Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>Enter</kbd> opens, <kbd>/</kbd> searches.</span></p>
+      <div class="pb-tip" id="pbTip" role="tooltip" hidden></div></div>`;
+    $('pbTw').addEventListener('scroll', onScroll, { passive: true });
+    try { window.flLabActs?.keys?.add?.({ keys: ['j', 'k'], what: 'Move down and up the Prop Board', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['Enter'], what: 'Open the selected player', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['/'], what: 'Search players', where: 'Prop Board' }) } catch (e) { /* the shortcuts help is optional */ }
+    syncBar(); apply();
+    if (!X.all || Date.now() - X.at > 5 * 60e3) load(); else draw();
+    track('board_open', { sport: X.f.sport });
+  }
+
+  /* ---------- the filter bar ---------- */
+  const RATES = [[0, 'Any'], [50, '50%+'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
+  const GAMES = [[0, 'Any'], [5, '5+'], [10, '10+'], [20, '20+']];
+  const CONFS = [['all', 'Any'], ['High', 'High'], ['Medium', 'Medium or better'], ['Low', 'Low']];
+  const sel = (id, label, list, v) => `<label class="pb-f"><span>${label}</span><select class="inp" id="${id}" data-pbf="${id.slice(2).toLowerCase()}">${list.map(([k, l]) => `<option value="${esc(String(k))}"${String(k) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  function syncBar() {
+    const bar = $('pbBar'); if (!bar) return;
+    const o = opts(), f = X.f, preset = B.presetOf(f), nF = activeCount();
+    const sports = [['all', { n: (X.all || []).length, name: 'All sports' }], ...o.sports];
+    const keepOpen = bar.querySelector('details')?.open;
+    bar.innerHTML = `<div class="pb-row">
+        <div class="kit-chips is-scroll pb-chips" role="group" aria-label="Sport">${sports.map(([k, x]) => `<button type="button" class="kit-chip" data-pbsport="${esc(k)}" aria-pressed="${f.sport === k}">${esc(x.name)}<span class="kit-chip-n">${x.n}</span></button>`).join('')}</div>
+        <div class="kit-chips is-scroll pb-chips pb-presets" role="group" aria-label="Presets and saved views">${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}
+          ${X.views.length ? `<span class="pb-vsep" aria-hidden="true"></span>${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === B.encode(f)}">${ic('save', 14)}${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}` : ''}</div>
+        <form class="pb-qf" role="search" onsubmit="return false"><label class="pb-q">${ic('search', 18)}<span class="sr-only">Find a player or team</span><input class="inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form></div>
+      <details class="pb-more"${wide() || keepOpen || nF ? ' open' : ''}><summary class="bt ghost sm">${ic('grid', 16)}Filters${nF ? ` <span class="kit-chip-n">${nF}</span>` : ''}</summary>
+        <div class="pb-fs">
+          ${sel('pbFStat', 'Prop type', [['all', 'Every prop'], ...o.stats.map(([k, x]) => [k, `${x.name} (${x.n})`])], f.stat)}
+          ${sel('pbFGame', 'Game', [['all', 'Every game'], ...o.games.map(([k, x]) => [k, x.name])], f.game)}
+          ${sel('pbFMin', 'L10 hit rate', RATES, f.min)}
+          ${sel('pbFGames', 'Games played', GAMES, f.games)}
+          <div class="pb-f" role="group" aria-labelledby="pbSideL"><span id="pbSideL">Over or under</span><div class="pb-seg">${[['all', 'Both'], ['over', 'Over'], ['under', 'Under']].map(([k, l]) => `<button type="button" data-pbside="${k}" aria-pressed="${f.side === k}">${l}</button>`).join('')}</div></div>
+          ${sel('pbFConf', 'Confidence', CONFS, f.conf)}
+          <button type="button" class="bt ghost sm pb-clear" data-pb="clear"${nF || f.q ? '' : ' disabled'}>Clear filters</button></div></details>`;
+  }
+  function activeCount() { const d = B.DEFAULTS; return ['stat', 'game', 'min', 'games', 'side', 'conf', 'streak', 'soft'].filter(k => String(X.f[k]) !== String(d[k])).length }
+
+  /* ---------- filter, sort, draw ---------- */
+  function apply(quiet) {
+    if (!X.el?.isConnected) return;
+    const f = X.f;   // confidence "Medium" means Medium or better
+    const base = X.all ? B.filter(X.all, { ...f, conf: f.conf === 'Medium' ? 'all' : f.conf }).filter(r => f.conf !== 'Medium' || r.lean.conf === 'High' || r.lean.conf === 'Medium') : [];
+    X.rows = B.sort(base, f.sort, f.dir);
+    const i = X.selId ? X.rows.findIndex(r => r.id === X.selId) : -1; X.sel = i >= 0 ? i : Math.min(X.sel, Math.max(0, X.rows.length - 1)); X.selId = X.rows[X.sel]?.id || null;
+    X.api?.address(B.encode(f));
+    if (!quiet) { const tw = $('pbTw'); if (tw && i < 0) tw.scrollTop = 0 }
+    X.range = [-1, -1]; draw();
+  }
+  function head() {
+    for (const th of document.querySelectorAll('#pbT th[data-col]')) { const k = th.dataset.col; if (!th.hasAttribute('aria-sort')) continue;
+      th.setAttribute('aria-sort', X.f.sort === k ? (X.f.dir === 'asc' ? 'ascending' : 'descending') : 'none') }
+  }
+  function draw() {
+    if (!X.el?.isConnected) return;
+    const sub = $('pbSub'), tb = $('pbB'), E = $('pbE'), T = $('pbT'); if (!tb) return;
+    head();
+    const total = X.all?.length || 0;
+    if (!X.all) {
+      const waiting = !X.err && window.flSkel?.within('lab:board', draw);
+      sub.textContent = X.err ? '' : waiting ? 'Reading tonight’s lines…' : '';
+      tb.innerHTML = waiting ? Array.from({ length: 8 }, () => `<tr class="pb-sk" aria-hidden="true">${COLS.map(() => `<td><span class="skl"></span></td>`).join('')}</tr>`).join('') : '';
+      E.hidden = waiting; T.classList.toggle('is-wait', !!waiting);
+      if (!waiting) E.innerHTML = window.flKit.state(X.err ? { kind: 'error', title: 'The lines did not load', body: `${X.err} Nothing on your account changed.`, action: { label: 'Try again', attrs: 'data-pb="retry"' } }
+        : { kind: 'slow', title: 'Tonight’s lines are taking longer than usual', body: 'The providers may be busy. Try again, or come back in a minute.', action: { label: 'Try again', attrs: 'data-pb="retry"' } });
+      $('pbI').innerHTML = ''; return;
+    }
+    T.classList.remove('is-wait');
+    const n = X.rows.length, at = X.at ? new Date(X.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines for your filters`}${at ? ` · checked ${at}` : ''}`;
+    T.setAttribute('aria-rowcount', String(n + 1));
+    const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
+    notes();
+    if (!n) {
+      tb.innerHTML = ''; E.hidden = false;
+      if (!total) { E.innerHTML = aheadHtml(); $('pbI').innerHTML = ''; return }
+      const why = !total ? null : emptyWhy(), d = B.DEFAULTS, onlyQ = X.f.q && Object.keys(d).every(k => ['q', 'sport', 'sort', 'dir'].includes(k) || String(X.f[k]) === String(d[k]));
+      const pool = X.f.sport === 'all' ? total : X.all.filter(r => r.sport === X.f.sport).length;
+      // only the name emptied it: say so with the count, offer both ways back, and a way to hear when that player's line posts
+      if (onlyQ && pool) { E.innerHTML = `<div class="lb-ahead">${window.flKit.state({ kind: 'empty', icon: 'search', title: `0 lines for “${X.f.q}” in ${X.f.sport === 'all' ? 'All sports' : SPORT[X.f.sport] || X.f.sport}`, body: `${pool} open ${pool === 1 ? 'line is' : 'lines are'} hidden by the name.`, actions: [{ label: 'Clear the name', attrs: 'data-pb="clearq"' }, { label: `Show all ${pool} open ${pool === 1 ? 'line' : 'lines'}`, attrs: 'data-pb="clear"' }] })}${tellFor({ sport: X.f.sport, player: X.f.q.trim() })}</div>`; $('pbI').innerHTML = ''; return }
+      E.innerHTML = window.flKit.state(!total ? { kind: 'empty', title: X.denied ? 'The Lab is switched off for your account' : 'No lines are open right now', body: X.denied ? 'Ask your admin to switch it on.' : 'Providers post most player lines on the morning of the game. This board fills as they do.' }
+        : { kind: 'empty', title: 'No line matches these filters', body: why, actions: [{ label: 'Clear filters', attrs: 'data-pb="clear"' }] });
+      $('pbI').innerHTML = ''; return;
+    }
+    E.hidden = true; paint(true); inspect();
+  }
+  // which filter emptied the board: the one whose removal brings the most lines back
+  function emptyWhy() {
+    const d = B.DEFAULTS, names = { stat: 'the prop type', game: 'the game', min: 'the L10 hit rate', games: 'games played', side: 'over or under', conf: 'confidence', streak: 'the streak', soft: 'soft matchups', q: `the search “${X.f.q}”`, sport: 'the sport' };
+    let best = null;
+    for (const k of Object.keys(names)) { if (String(X.f[k]) === String(d[k])) continue; const n = B.filter(X.all, { ...X.f, [k]: d[k] }).length; if (!best || n > best.n) best = { k, n } }
+    return best && best.n ? `Removing ${names[best.k]} would show ${best.n} ${best.n === 1 ? 'line' : 'lines'}.` : 'Try a wider set of filters.';
+  }
+
+  /* ---------- a source that missed its check, and lines taken off the board ---------- */
+  const list = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs[0] || '';
+  function notes() {
+    const sp = X.f.sport, inSp = s => sp === 'all' || s === sp, miss = new Map();
+    for (const [s, v] of Object.entries(X.by || {})) if (inSp(s)) for (const [k, x] of Object.entries(v?.providers || {})) if (x && x.ok === false && x.at && (!miss.has(book(k)) || miss.get(book(k)) < x.at)) miss.set(book(k), x.at);
+    const note = $('pbNote');
+    if (note) {
+      const names = [...miss.keys()], at = names.length ? Math.min(...miss.values()) * 1000 : 0, kept = (X.all || []).some(r => r.stale && inSp(r.sport)), many = names.length > 1;
+      note.hidden = !names.length || !X.all?.length || !!X.past;
+      // the server keeps a missed provider's last good lines (up to 6 h, never past the start), marked stale
+      if (!note.hidden) note.innerHTML = `${ic('help', 16)}<span>${esc(list(names))} didn’t answer just now. ${kept ? `${many ? 'Their' : 'Its'} lines below are from the last good reading at <time datetime="${new Date(at).toISOString()}">${esc(clockOf(at))}</time> and may have moved.` : `${many ? 'Their' : 'Its'} lines are off the board until ${many ? 'they answer' : 'it answers'}. Last good reading: <time datetime="${new Date(at).toISOString()}">${esc(clockOf(at))}</time>.`}</span>`;
+    }
+    const box = $('pbGone'); if (!box) return;
+    const MK = window.flMarket, gone = (X.removed || []).filter(p => inSp(p.sport));
+    if (!gone.length) { box.innerHTML = ''; return }
+    const why = p => p.message || MK?.removalMessage?.(p.status, p.removalReason || p.reason) || p.statusLabel || 'Removed';
+    const detail = p => p.removalReason || p.v?.text || '';
+    const temp = p => ['provider_unavailable', 'awaiting_verification'].includes(p.status) || /temporar|did not load|not checked/i.test(`${why(p)} ${detail(p)}`);
+    const held = gone.filter(temp), waiting = held.length, off = gone.length - waiting, what = held.some(p => /schedule/i.test(detail(p))) ? 'schedules reload' : 'the line source answers again';
+    const say = [waiting ? `${waiting} ${waiting === 1 ? 'line' : 'lines'} hidden while ${what}` : '', off ? `${off} taken off the board, each with the reason` : ''].filter(Boolean).join(' · ');
+    // one heading per reason (with its detail), never the same reason on every line
+    const key = p => why(p) + (detail(p) && detail(p) !== why(p) ? ': ' + detail(p) : '');
+    const groups = [...gone.reduce((m, p) => m.set(key(p), [...(m.get(key(p)) || []), p]), new Map())].sort((a, b) => b[1].length - a[1].length);
+    // with nothing open and the lines really gone, that is the news, so the list starts open
+    const lead = !X.all?.length && !waiting;
+    const sum = lead ? `<p class="pb-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${[...gone.reduce((m, p) => m.set(why(p), (m.get(why(p)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${n})`).join(', ')}.</p>` : '';
+    box.innerHTML = sum + `<details class="card pb-gone"${lead ? ' open' : ''}><summary><span>${esc(say)}</span> <span class="lb">Show them</span></summary><div class="pb-gone-b">${groups.map(([w, ps]) => `<p class="lb">${esc(w)} (${ps.length})</p><ul>${ps.slice(0, 60).map(p => `<li><button type="button" class="lk" data-pbgone="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${esc(p.name)}</button> <small>${esc([p.label || p.k, p.line != null ? fmt(p.line) : ''].filter(Boolean).join(' '))}</small></li>`).join('')}</ul>`).join('')}</div></details>`;
+  }
+
+  /* ---------- nothing open: when lines usually post, a way to be told, and the games ahead ---------- */
+  const dateOf = t => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  const clockOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  function slateNote() { return `${ic('clock', 18)}<span><b>No lines are open right now.</b> Showing the last slate we saw, from ${esc(dateOf(X.past))} at ${esc(clockOf(X.past))}. These lines have closed; the games and hit rates are real. ${esc(postedBy() || '')}</span>` }
+  // "Lines usually post by …": the median first sighting over the last 14 days (markets.py post_times), as in Prop Explorer
+  function postedBy() {
+    let best = null;
+    for (const v0 of Object.values(X.by || {})) for (const [b, v] of Object.entries(v0?.posts || {})) if (v && v.days >= 3 && (!best || v.median < best.median)) best = { ...v, book: book(b) };
+    if (!best) return '';
+    const sec = Math.ceil(best.median / 900) * 900, day = Math.floor(sec / 86400), t = ((sec % 86400) + 86400) % 86400;
+    const clock = new Date(Date.UTC(2026, 0, 1, Math.floor(t / 3600), Math.floor(t % 3600 / 60))).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+    return `${best.book} lines usually post around ${clock} ET ${day < 0 ? 'the day before the game' : 'on game day'} (last ${best.days} game days).`;
+  }
+  function failedSources() { const out = new Set(); for (const v of Object.values(X.by || {})) { if (v?.error) out.add('The line service'); for (const [k, x] of Object.entries(v?.providers || {})) if (x && x.ok === false) out.add(book(k)) } return [...out] }
+  // "Tell me when …": lines for a sport, or a player's first line (alerts.js watchPosts rings once when it appears)
+  function tellFor(o) {
+    const A = window.flAlerts; if (!A?.watchPosts) return '';
+    const what = o.player ? `${o.player}’s first line posts` : 'lines post', who = esc(o.player || '');
+    return A.postsFor?.(o) ? `<p class="lb pb-told" role="status">You’ll be told when ${esc(what)}. <button type="button" class="lk" data-pb="untell" data-pbwho="${who}">Turn off<span class="sr-only"> the alert for when ${esc(what)}</span></button></p>`
+      : `<button type="button" class="bt sm" data-pb="tell" data-pbwho="${who}">${ic('bell', 16)}Tell me when ${esc(what)}</button>`;
+  }
+  const lastGood = () => Math.max(0, ...Object.values(X.by || {}).flatMap(v => Object.values(v?.providers || {}).filter(x => x && x.ok === false && x.at).map(x => x.at * 1000)));
+  function aheadHtml() {
+    const bad = failedSources(), A = window.flAlerts, o = { sport: X.f.sport, player: '' };
+    const tell = tellFor(o);
+    const games = (window.flHub?.games?.() || []).filter(g => g.state === 'pre' && g.date && +g.date > Date.now()).sort((a, b) => +a.date - +b.date).slice(0, 12);
+    const ttl = Math.max(0, ...Object.values(X.by || {}).map(v => +v?.ttl || 0));
+    const head = window.flKit.state(bad.length ? { kind: 'error', title: `${bad.join(' and ')} didn’t answer`, body: `So we can’t tell whether lines are posted.${lastGood() ? ` The last good reading was at ${clockOf(lastGood())}.` : ''} The reason is on Trust and data.`, action: { label: 'Try again', attrs: 'data-pb="retry"' } }
+      : { kind: 'empty', title: X.denied ? 'The Lab is switched off for your account' : 'No lines are posted yet', body: X.denied ? 'Ask your admin to switch it on.' : [postedBy() || 'Providers post most player lines on the morning of the game.', ttl ? `We check every ${Math.round(ttl / 60)} minutes.` : ''].filter(Boolean).join(' ') });
+    return `<div class="lb-ahead">${head}${!X.denied && !bad.length ? tell : ''}${games.length ? `<h2 class="pb-wh">Games ahead</h2><ul class="lb-games">${games.map(g => `<li><span>${esc(g.a?.name || '')} v ${esc(g.b?.name || '')}</span><small>${esc(String(g.lg || g.sport || '').toUpperCase())} · ${esc(H()?.when(+g.date) || clockOf(g.date))}</small></li>`).join('')}</ul>` : ''}</div>`;
+  }
+
+  /* the virtual list: only the rows near the screen are in the page */
+  function paint(force) {
+    const tw = $('pbTw'), tb = $('pbB'); if (!tw || !tb) return;
+    const n = X.rows.length, view = Math.max(tw.clientHeight, 400), top = tw.scrollTop;
+    const a = Math.max(0, Math.floor(top / RH) - OVER), b = Math.min(n, Math.ceil((top + view) / RH) + OVER);
+    if (!force && a === X.range[0] && b === X.range[1]) return; X.range = [a, b];
+    const pad = (h, cls) => h > 0 ? `<tr class="pb-pad ${cls}" aria-hidden="true" style="height:${h}px"><td colspan="${COLS.length}"></td></tr>` : '';
+    tb.innerHTML = pad(a * RH, 'a') + X.rows.slice(a, b).map((r, i) => rowHtml(r, a + i)).join('') + pad((n - b) * RH, 'b');
+    const T = $('pbT'); if (X.rows[X.sel]) T.setAttribute('aria-activedescendant', 'pbr-' + X.sel); else T.removeAttribute('aria-activedescendant');
+  }
+  let raf = 0; function onScroll() { hideTip(); if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }) }
+
+  /* ---------- one row ---------- */
+  const side = r => r.yes ? (r.side === 'under' ? 'No' : 'Yes') : r.side === 'under' ? 'Under' : 'Over';
+  const tone = w => !w || !w.shown ? 'is-none' : w.rate >= .7 ? 'is-hit2' : w.rate >= .55 ? 'is-hit' : w.rate > .45 ? 'is-even' : w.rate > .3 ? 'is-miss' : 'is-miss2';
+  function hr(w, label, r) {
+    if (!w || !w.n) return `<span class="pb-hr is-none" data-tip="${esc(`${label}: no games on record`)}">–</span>`;
+    const tip = `${label}: ${side(r).toLowerCase()} ${fmt(r.line)} in ${w.hit} of ${w.dec} games${w.push ? `, ${w.push} exactly on the line (left out)` : ''}.${w.shown ? '' : ' Under 5 games, so no percentage is shown.'}`;
+    return `<span class="pb-hr ${tone(w)}" data-tip="${esc(tip)}"><b>${w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`}</b>${w.shown ? `<small>${w.hit}/${w.dec}</small>` : '<small>few</small>'}</span>`;
+  }
+  const ordinal = B.ord;
+  // Design's shared sparkline (kit.js flKit.spark) where it is loaded; boardcore's otherwise
+  const spark = (r, o = {}) => (window.flKit?.spark ? flKit.spark({ games: r.p.games, line: r.line, side: r.side, n: 10, w: o.w || 84, h: o.h || 24 }) : '') || B.spark(r.last10, r.line, r.side, o);
+  function rowHtml(r, i) {
+    const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
+    const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
+    return `<tr id="pbr-${i}" class="pb-r${on ? ' is-sel' : ''}${r.past ? ' is-past' : ''}" aria-rowindex="${i + 2}" aria-selected="${on}" data-pbi="${i}">
+      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm') || ''}<span class="pb-nm"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
+      <td class="pb-c-pr"><span class="pb-pr"><b>${esc(side(r))} ${r.yes ? '' : fmt(r.line)}</b><small>${esc(r.label)}${mv ? ` <span class="pb-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : ''}</small></span></td>
+      <td class="n">${hr(r.w.l5, 'Last 5', r)}</td><td class="n">${hr(r.w.l10, 'Last 10', r)}</td><td class="n">${hr(r.w.l20, 'Last 20', r)}</td><td class="n">${hr(r.w.season, 'This season', r)}</td>
+      <td class="n">${hr(r.w.h2h, `Against ${r.opp || 'this opponent'}`, r)}</td>
+      <td class="n"><span class="pb-avg" data-tip="${esc(r.avg10 == null ? 'No games on record' : `Average ${fmt(r.avg10)} over the last ${Math.min(10, r.n)} games, ${fmt(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the ${fmt(r.line)} line.`)}"><b>${fmt(r.avg10)}</b>${r.diff != null ? `<small class="${dGood ? 'pos' : r.diff === 0 ? '' : 'neg'}">${B.signed(r.diff)}</small>` : ''}</span></td>
+      <td class="pb-c-sp" data-tip="${esc(r.last10.length ? `Last ${r.last10.length}, oldest first: ${r.last10.join(', ')}. Line ${fmt(r.line)}.` : 'No games on record')}">${spark(r)}</td>
+      <td class="n"><span class="pb-stk${r.streak >= 5 ? ' is-long' : ''}" data-tip="${esc(r.streak ? `${side(r)} ${fmt(r.line)} in each of the last ${r.streak} games.` : `The last game did not finish ${side(r).toLowerCase()} ${fmt(r.line)}.`)}">${r.streak ? `<b>${r.streak}</b><small>in a row</small>` : '<b class="dim">0</b>'}</span></td>
+      <td class="n">${rk ? `<span class="pb-rk z-${z}" data-tip="${esc(rk.src === 'dvp' ? `Defense against the position: rank ${rk.r} of ${rk.of}${rk.games ? `, ${rk.games} games` : ''}. 1 allows the most.` : `${r.opp} ranks ${ordinal(rk.r)} of ${rk.of} for ${String(r.label).toLowerCase()} allowed, from ${rk.games} games by players on tonight’s board, each against that player’s own average. 1 allows the most. Not split by position.`)}"><b>${ordinal(rk.r)}</b><small>of ${rk.of}</small></span>` : `<span class="pb-rk" data-tip="Too few games against this opponent on tonight’s board to rank it.">–</span>`}</td>
+      <td class="pb-c-ln"><span class="pb-ln" data-tip="${esc(lean.chance != null ? `Our chance for the ${side(r).toLowerCase()}: ${pc(lean.chance)}${lean.market != null ? `. The market’s, from a two-sided price with the margin taken out: ${pc(lean.market)}, so ${lean.edge >= 0 ? '+' : '−'}${Math.abs(lean.edge)} points` : '. No provider posts a two-sided price, so there is no market chance to compare'}. Confidence ${lean.conf || 'not rated'}: ${r.n} games behind it.` : 'No chance from the meter for this line.')}"><b>${esc(side(r))} ${lean.chance != null ? pc(lean.chance) : ''}${lean.conf ? ` <span class="pb-cf c-${lean.conf.toLowerCase()}">${esc(lean.conf)}</span>` : ''}</b><small class="pb-mk">${lean.market != null ? `Mkt <b>${pc(lean.market)}</b> <span class="${lean.edge > 0 ? 'pos' : lean.edge < 0 ? 'neg' : ''}">${lean.edge > 0 ? '+' : lean.edge < 0 ? '−' : ''}${Math.abs(lean.edge)}</span>` : 'No market price'}</small></span></td>
+
+      <td class="n">${r.best ? `<span class="pb-best${r.best.better ? ' is-better' : ''}" data-tip="${esc(`${fmt(r.best.line)} at ${r.best.books.map(book).join(', ')}${r.best.n > 1 ? `; ${r.best.n} providers post this player and stat` : ''}.${r.best.better ? ` Friendlier than the ${fmt(r.line)} shown.` : ''}`)}"><b>${fmt(r.best.line)}</b><small>${esc(r.best.books.length > 1 ? `${r.best.books.length} providers` : book(r.best.books[0] || ''))}</small></span>` : '–'}${r.stale ? `<small class="pb-stale" data-tip="${esc(`The provider didn’t answer on its last check. This is its last good line${r.at ? `, read at ${clockOf(r.at)}` : ''}, and it may have moved.`)}">${r.at ? `Read ${esc(clockOf(r.at))}` : 'Last good read'}</small>` : ''}</td></tr>`;
+  }
+
+  /* ---------- the inspector ---------- */
+  function shareUrl(r) { const q = B.encode({ ...B.DEFAULTS, sport: r.sport, stat: r.k, q: r.name }); return `${location.origin}${location.pathname}#/lab/explorer${q ? '?' + q : ''}` }
+  function inspect() {
+    const box = $('pbI'); if (!box) return;
+    const r = X.rows[X.sel]; if (!r) { box.innerHTML = ''; return }
+    const chips = B.why(r), A = window.flLabActs || window.flLabActions;
+    const games = (r.p.games || []).slice(0, 10);
+    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300 }) : spark(r, { w: 300, h: 72 });
+    box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md') || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
+        ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
+      <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
+      <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', 'H2H', `Against ${r.opp || 'this opponent'}`]].map(([k, s, l]) => `<span class="pb-is"><small>${s}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>
+      <div class="pb-ic">${chart}</div>
+      <h3 class="pb-wh">Why this lean</h3>
+      ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
+      <div class="pb-ia"><button type="button" class="bt sm" data-pb="open">${ic('lab', 16)}Open player page<span class="sr-only">: ${esc(r.name)}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
+        ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
+  }
+  function select(i, o = {}) {
+    if (!X.rows.length) return; i = Math.max(0, Math.min(X.rows.length - 1, i)); if (i === X.sel && !o.force) return;
+    const prev = $('pbr-' + X.sel); if (prev) { prev.classList.remove('is-sel'); prev.setAttribute('aria-selected', 'false') }
+    X.sel = i; X.selId = X.rows[i].id;
+    const tr = $('pbr-' + i); if (tr) { tr.classList.add('is-sel'); tr.setAttribute('aria-selected', 'true') }
+    $('pbT')?.setAttribute('aria-activedescendant', 'pbr-' + i);
+    if (o.scroll) { const tw = $('pbTw'), headH = $('pbT')?.tHead?.offsetHeight || 40, y = i * RH; if (y < tw.scrollTop) tw.scrollTop = y; else if (y + RH > tw.scrollTop + tw.clientHeight - headH) tw.scrollTop = y + RH - tw.clientHeight + headH; paint() }
+    clearTimeout(X.it); X.it = setTimeout(inspect, o.now ? 0 : 60);
+  }
+  function openRow(i) {
+    const r = X.rows[i]; if (!r) return; track('board_row', { sport: r.sport, stat: r.k });
+    closeSheet(true);
+    X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side });
+  }
+  function openSheet(i) { select(i, { now: true }); X.sheet = true; inspect(); const I = $('pbI'); I.classList.add('is-sheet'); I.setAttribute('role', 'dialog'); I.setAttribute('aria-modal', 'true'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-sheet-on'); I.querySelector('[data-pb="closesheet"]')?.focus() }
+  function closeSheet(silent) { if (!X.sheet) return; X.sheet = false; const I = $('pbI'); I?.classList.remove('is-sheet'); I?.removeAttribute('role'); I?.removeAttribute('aria-modal'); document.documentElement.classList.remove('pb-sheet-on'); inspect(); if (!silent) $('pbT')?.focus({ preventScroll: true }) }
+
+  /* ---------- tooltips: one floating tip for every [data-tip], on hover and on keyboard focus ---------- */
+  let tipFor = null;
+  function showTip(t) {
+    const tip = $('pbTip'); if (!tip || !t?.dataset.tip) return; tipFor = t;
+    tip.textContent = t.dataset.tip; tip.hidden = false;
+    const r = t.getBoundingClientRect(), w = Math.min(300, innerWidth - 16); tip.style.maxWidth = w + 'px';
+    const h = tip.offsetHeight, tw = tip.offsetWidth, left = Math.max(8, Math.min(innerWidth - tw - 8, r.left + r.width / 2 - tw / 2)), top = r.top - h - 8 < 64 ? r.bottom + 8 : r.top - h - 8;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function hideTip() { const tip = $('pbTip'); if (tip) tip.hidden = true; tipFor = null }
+
+  /* ---------- events ---------- */
+  const here = () => X.el?.isConnected && window.flLabSub?.current?.() === 'explorer';
+  const setF = (o, quiet) => { X.f = { ...X.f, ...o }; syncBar(); apply(quiet) };
+  document.addEventListener('click', ev => {
+    if (!here() || !X.el.contains(ev.target)) return;
+    const t = ev.target;
+    const s = t.closest('[data-pbsort]'); if (s) { const k = s.dataset.pbsort; setF(X.f.sort === k ? { dir: X.f.dir === 'asc' ? 'desc' : 'asc' } : { sort: k, dir: ['player', 'prop', 'line', 'rank', 'start'].includes(k) ? 'asc' : 'desc' }); return $('pbT')?.querySelector(`[data-pbsort="${k}"]`)?.focus() }
+    const sp = t.closest('[data-pbsport]'); if (sp) return setF({ sport: sp.dataset.pbsport, stat: 'all', game: 'all' });
+    const pr = t.closest('[data-pbpreset]'); if (pr) { const p = B.PRESETS.find(x => x[0] === pr.dataset.pbpreset); const on = B.presetOf(X.f) === p[0];
+      const reset = { side: 'all', min: 0, games: 0, streak: 0, soft: false, sort: 'l10', dir: 'desc' }; track('board_preset', { preset: p[0] }); return setF(on ? reset : { ...reset, ...p[3] }) }
+    const sd = t.closest('[data-pbside]'); if (sd) return setF({ side: sd.dataset.pbside });
+    const vw = t.closest('[data-pbview]'); if (vw) { const v = X.views.find(x => x.id === vw.dataset.pbview); if (v) { X.f = B.decode(v.qs); syncBar(); apply() } return }
+    const ux = t.closest('[data-pbunview]'); if (ux) { const v = X.views.find(x => x.id === ux.dataset.pbunview); X.views = X.views.filter(x => x.id !== ux.dataset.pbunview); store.set('fl.pbViews', X.views); syncBar(); say(v ? `Deleted the saved view ${v.name}.` : ''); return $('pbQ')?.focus() }
+    const tr = t.closest('tr[data-pbi]'); if (tr && !t.closest('a,button,select,input')) { const i = +tr.dataset.pbi; return wide() ? (select(i, { now: true }), openRow(i)) : openSheet(i) }
+    const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
+    const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
+    if (a === 'retry') { window.flSkel?.restart('lab:board'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
+    if (a === 'clear') return setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir });
+    if (a === 'open') return openRow(X.sel);
+    if (a === 'panel') { const r = X.rows[X.sel]; if (r) { closeSheet(true); window.flPropX?.open(r.p, t.closest('[data-pb]')) } return }
+    if (a === 'clearq') { const q = $('pbQ'); if (q) q.value = ''; return setF({ ...X.f, q: '' }) }
+    if (a === 'tell' || a === 'untell') { const o = { sport: X.f.sport, player: t.closest('[data-pb]').dataset.pbwho || '' }; window.flAlerts?.[a === 'tell' ? 'watchPosts' : 'unwatchPosts']?.(o); draw(); return X.el.querySelector(`[data-pb="${a === 'tell' ? 'untell' : 'tell'}"]`)?.focus() }
+    if (a === 'closesheet') return closeSheet();
+    if (a === 'copy' || a === 'link') { const url = a === 'link' && X.rows[X.sel] ? shareUrl(X.rows[X.sel]) : location.href;
+      (navigator.clipboard?.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say(a === 'link' ? 'Link to this line copied.' : 'Link to this view copied. It opens the board with these filters.'), () => say(`Copy this link: ${url}`)); track('board_share'); return }
+    if (a === 'board') { const q = B.encode(X.f), sp = X.f.sport === 'all' ? 'All sports' : SPORT[X.f.sport] || X.f.sport, n = activeCount();
+      return window.flBoards?.offer?.({ kind: 'props', key: `board:${q}`, label: `Prop Board · ${sp}`, sub: [B.presetOf(X.f) ? (B.PRESETS.find(x => x[0] === B.presetOf(X.f)) || [])[1] : '', n ? `${n} ${n === 1 ? 'filter' : 'filters'}` : 'No filters'].filter(Boolean).join(' · '),
+        open: { lab: { tool: 'props', sport: X.f.sport === 'all' ? '' : X.f.sport, board: q } } }, t.closest('button')) }
+    if (a === 'save') { const f = $('pbSaveF'), open = f.hidden; f.hidden = !open; t.closest('[data-pb]').setAttribute('aria-expanded', String(open)); if (open) $('pbSaveN').focus(); return }
+    if (a === 'cancelsave') { $('pbSaveF').hidden = true; X.el.querySelector('[data-pb="save"]')?.setAttribute('aria-expanded', 'false'); return X.el.querySelector('[data-pb="save"]')?.focus() }
+  });
+  document.addEventListener('submit', ev => {
+    if (!here() || ev.target.id !== 'pbSaveF') return; ev.preventDefault();
+    const name = $('pbSaveN').value.trim().slice(0, 32); if (!name) return;
+    const qs = B.encode(X.f), id = 'v' + Date.now().toString(36);
+    X.views = [{ id, name, qs, at: Date.now() }, ...X.views.filter(v => v.name.toLowerCase() !== name.toLowerCase())].slice(0, 12); store.set('fl.pbViews', X.views);
+    $('pbSaveF').hidden = true; $('pbSaveN').value = ''; X.el.querySelector('[data-pb="save"]')?.setAttribute('aria-expanded', 'false');
+    syncBar(); say(`Saved the view ${name}. It is in the presets row.`); track('board_view_save');
+  });
+  document.addEventListener('change', ev => {
+    if (!here()) return; const k = ev.target.dataset?.pbf; if (!k) return;
+    const map = { fstat: 'stat', fgame: 'game', fmin: 'min', fgames: 'games', fconf: 'conf' }, key = map[k]; if (!key) return;
+    const v = ev.target.value; setF({ [key]: ['min', 'games'].includes(key) ? +v : v }); $(ev.target.id)?.focus();
+  });
+  let qT = 0;
+  document.addEventListener('input', ev => { if (!here() || ev.target.id !== 'pbQ') return; X.f.q = ev.target.value.slice(0, 60); clearTimeout(qT); qT = setTimeout(() => { const b = X.el.querySelector('[data-pb="clear"]'); if (b) b.disabled = !(activeCount() || X.f.q); apply() }, 60) });
+  document.addEventListener('keydown', ev => {
+    if (!here() || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const t = ev.target, typing = t.matches?.('input,select,textarea,[contenteditable="true"]');
+    if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
+    if (typing) { if (t.id === 'pbQ' && ev.key === 'ArrowDown' && X.rows.length) { ev.preventDefault(); $('pbT').focus(); select(X.sel, { force: true, scroll: true }) } else if (t.id === 'pbQ' && ev.key === 'Enter') { ev.preventDefault(); clearTimeout(qT); X.f.q = t.value.slice(0, 60); apply(true); const who = new Set(X.rows.map(r => `${r.sport}:${r.name}`)); if (t.value.trim() && who.size === 1) { const r = X.rows[0]; return X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side }) } if (X.rows.length) { $('pbT').focus(); select(0, { force: true, scroll: true }) } } return }   // Enter: one player opens; several, the list takes the keys
+    if (ev.key === '/') { ev.preventDefault(); return $('pbQ')?.focus() }
+    if (t.closest?.('.pb-bar,.pb-insp,.pb-savef') && !['j', 'k'].includes(ev.key)) return;   // arrows and Enter keep their own job in the bar and the panel
+    const inTable = t === $('pbT') || t.closest?.('#pbT tbody');
+    if (ev.key === 'j' || (inTable && ev.key === 'ArrowDown')) { ev.preventDefault(); if (t !== $('pbT') && inTable) $('pbT').focus(); return select(X.sel + 1, { scroll: true }) }
+    if (ev.key === 'k' || (inTable && ev.key === 'ArrowUp')) { ev.preventDefault(); return select(X.sel - 1, { scroll: true }) }
+    if (inTable && (ev.key === 'Home' || ev.key === 'End')) { ev.preventDefault(); return select(ev.key === 'Home' ? 0 : X.rows.length - 1, { scroll: true }) }
+    if (inTable && (ev.key === 'PageDown' || ev.key === 'PageUp')) { ev.preventDefault(); const step = Math.max(1, Math.floor(($('pbTw').clientHeight - 48) / RH)); return select(X.sel + (ev.key === 'PageDown' ? step : -step), { scroll: true }) }
+    if (ev.key === 'Enter' && (inTable || t === document.body)) { ev.preventDefault(); return wide() ? openRow(X.sel) : openSheet(X.sel) }
+  });
+  // hover moves the selection on wide screens (the inspector follows), without scrolling
+  let hT = 0;
+  document.addEventListener('mouseover', ev => {
+    if (!here()) return; const t = ev.target.closest?.('[data-tip]'); if (t && t !== tipFor && X.el.contains(t)) showTip(t); else if (!t && tipFor) hideTip();
+    const tr = ev.target.closest?.('tr[data-pbi]'); if (tr && wide() && !X.sheet) { clearTimeout(hT); hT = setTimeout(() => select(+tr.dataset.pbi), 90) }
+  });
+  document.addEventListener('focusin', ev => { if (!here()) return; const t = ev.target.closest?.('[data-tip]'); if (t && X.el.contains(t)) showTip(t); else hideTip() });
+  addEventListener('resize', () => { if (here()) { hideTip(); paint(true); if (wide() && X.sheet) closeSheet(true) } });
+  function say(text) { const s = $('pbSub'); if (!s) return; X.said = text; s.textContent = text; clearTimeout(X.sayT); X.sayT = setTimeout(() => { if ($('pbSub')) draw() }, 3500) }
+
+  window.flLabSub?.add('explorer', { title: 'Prop Board', render, onLeave() { hideTip(); closeSheet(true) },
+    tile: { name: 'Prop Board', line: 'Every line tonight with its hit rates, sortable', icon: 'bars' },
+    count: ctx => ({ n: ctx.rows.length, label: ctx.rows.length === 1 ? 'prop tonight' : 'props tonight' }) });
+  window.flBoard = { state: X, load, select, rows: () => X.rows };
+})();

@@ -1,0 +1,236 @@
+// Lab Core: the Lab home hub (sport pills, six tiles with live counts, Tonight's hottest) and the Prop Board at
+// #/lab/explorer (sortable dense table, presets, filters, saved views, the address, keyboard, inspector, states).
+// Run: node tests/design/lc1_lab_core.test.js [--shots before|after]
+const path = require('path'), fs = require('fs'), assert = require('assert');
+const { boot, t, done, ROOT } = require('../ui_dec8/harness');
+const F = require('../fixtures/lab_board');
+const SHOTS = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
+const shot = async (p, name) => { if (!SHOTS) return; const d = path.join(ROOT, 'docs', 'releases', 'next'); fs.mkdirSync(d, { recursive: true }); await p.screenshot({ path: path.join(d, `${name}-${SHOTS}.png`) }) };
+const TZ = 'America/New_York';
+async function open(B, w, hash, o = {}) {
+  const p = await B.page(w, hash, { tz: TZ, clock: F.NOW, before: async ctx => {
+    await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'floodlight'); localStorage.setItem('fl.labTour', '"done"') });
+    if (o.views) await ctx.addInitScript(v => localStorage.setItem('fl.pbViews', JSON.stringify(v)), o.views);
+    if (o.slate) await ctx.addInitScript(v => localStorage.setItem('fl.pbSlate', JSON.stringify(v)), o.slate);
+    await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); const b = F.board(sp);
+      if (o.none) { b.rows = []; b.posts = { prizepicks: { median: 11 * 3600 + 20 * 60, days: 9 } } } if (o.mod) o.mod(b, sp); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) });
+  } });
+  if (!o.hang && !o.none) await p.waitForSelector(o.wait || (hash.startsWith('#/lab/') ? '#pbB tr.pb-r' : '.lh-card'), { timeout: 20000 });
+  await p.waitForTimeout(300); return p;
+}
+const hashQ = p => p.evaluate(() => location.hash);
+const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
+
+(async () => {
+  const B = await boot();
+
+  await t('Lab home: six tiles with a line each and live counts from the feed; the sport pills change them', async () => {
+    const p = await open(B, 1440, '#/lab');
+    const tiles = await p.$$eval('.lh-tile', as => as.map(a => [a.querySelector('b').textContent, a.getAttribute('href'), a.querySelector('.lh-n').textContent.trim()]));
+    assert.deepStrictEqual(tiles.map(x => x[0]), ['Prop Board', 'Trend Finder', 'Matchups', 'Compare', 'Watchlist', 'Slip Builder']);
+    assert.strictEqual(tiles[0][1], '#/lab/explorer'); assert.strictEqual(tiles[0][2], `${total} props tonight`);
+    await p.click('[data-lhsport="nhl"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.$eval('.lh-tile[data-lhtile="explorer"] .lh-n', e => e.textContent.trim()), `${F.ROWS.nhl.length} props tonight`);
+    assert.strictEqual(await p.$eval('.lh-tile[data-lhtile="explorer"]', a => a.getAttribute('href')), '#/lab/explorer?sport=nhl');
+    await p.click('[data-lhsport="all"]'); await p.waitForTimeout(150);
+    assert.deepStrictEqual(p.errors, []);
+    await shot(p, 'lab-home-1440');
+  });
+
+  await t('Tonight’s hottest: six cards, one per player, each with a big rate, its sample, the last 10 as bars and our lean', async () => {
+    const p = await open(B, 1440, '#/lab');
+    const cards = await p.$$eval('.lh-card', cs => cs.map(c => ({ name: c.querySelector('.lh-nm b').textContent, pct: c.querySelector('.lh-pct').textContent, n: c.querySelector('.lh-fig small').textContent, bars: c.querySelectorAll(':is(.fl-spark,.kit-spark) rect').length, lean: c.querySelector('.lh-lean').textContent })));
+    assert.strictEqual(cards.length, 6);
+    assert.strictEqual(new Set(cards.map(c => c.name)).size, 6, 'one card per player');
+    for (const c of cards) { assert.match(c.pct, /^\d+%$/); assert.match(c.n, /^\d+ of last \d+$/); assert.strictEqual(c.bars, 10); assert.match(c.lean, /Our lean (Over|Under)/) }
+    const pcts = cards.map(c => parseInt(c.pct)); assert.deepStrictEqual(pcts, [...pcts].sort((a, b) => b - a), 'best first');
+    await p.click('.lh-card'); await p.waitForFunction(() => !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });   // the player page opens
+  });
+
+  await t('Prop Board: every open line, sortable on each column, and virtualised (only rows near the screen are drawn)', async () => {
+    const p = await open(B, 1440, '#/lab/explorer');
+    assert.strictEqual(await p.title(), 'Prop Board · Floodlight');
+    assert.match(await p.$eval('#pbSub', e => e.textContent), new RegExp(`^${total} open lines`));
+    const drawn = await p.$$eval('#pbB tr.pb-r', rs => rs.length);
+    assert.ok(drawn > 5 && drawn < total, `drew ${drawn} of ${total}`);
+    assert.strictEqual(await p.getAttribute('#pbT', 'aria-rowcount'), String(total + 1));
+    await p.click('[data-pbsort="streak"]'); await p.waitForTimeout(100);
+    assert.strictEqual(await p.getAttribute('th[data-col="streak"]', 'aria-sort'), 'descending');
+    const st = await p.$$eval('#pbB tr.pb-r .pb-stk b', bs => bs.slice(0, 8).map(b => +b.textContent));
+    assert.deepStrictEqual(st, [...st].sort((a, b) => b - a));
+    await p.click('[data-pbsort="streak"]'); await p.waitForTimeout(100);
+    assert.strictEqual(await p.getAttribute('th[data-col="streak"]', 'aria-sort'), 'ascending');
+    assert.match(await hashQ(p), /sort=streak&dir=asc|dir=asc.*sort=streak|sort=streak.*dir=asc/);
+    // scrolling the table draws the rows further down
+    await p.$eval('#pbTw', e => { e.scrollTop = e.scrollHeight }); await p.waitForTimeout(200);
+    assert.ok(await p.$(`#pbr-${total - 1}`), 'the last row is drawn after scrolling');
+    for (const k of ['player', 'prop', 'l5', 'l10', 'l20', 'season', 'h2h', 'avg', 'rank', 'lean', 'best']) { await p.click(`[data-pbsort="${k}"]`); await p.waitForTimeout(40) }
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Presets and filters narrow the board at once, live in the address, and a shared address opens the same view', async () => {
+    const p = await open(B, 1440, '#/lab/explorer');
+    await p.click('[data-pbpreset="hot"]'); await p.waitForTimeout(100);
+    assert.strictEqual(await p.getAttribute('[data-pbpreset="hot"]', 'aria-pressed'), 'true');
+    const h = await hashQ(p); assert.match(h, /min=70/); assert.match(h, /games=10/); assert.match(h, /side=over/);
+    const props = await p.$$eval('#pbB tr.pb-r .pb-pr b', bs => bs.map(b => b.textContent));
+    assert.ok(props.length && props.every(x => x.startsWith('Over')), props.join());
+    await p.selectOption('#pbFStat', 'pts'); await p.waitForTimeout(100);
+    assert.ok((await p.$$eval('#pbB tr.pb-r .pb-pr small', s => s.map(x => x.textContent))).every(x => x.startsWith('Points')));
+    const shared = await hashQ(p);
+    const q = await open(B, 1440, shared);
+    assert.strictEqual(await q.$eval('#pbFStat', s => s.value), 'pts');
+    assert.strictEqual(await q.getAttribute('[data-pbpreset="hot"]', 'aria-pressed'), 'true');
+    assert.strictEqual(await q.$$eval('#pbB tr.pb-r', r => r.length), await p.$$eval('#pbB tr.pb-r', r => r.length));
+    const n = await open(B, 1440, '#/lab/explorer?sport=nhl');
+    assert.strictEqual(await n.getAttribute('[data-pbsport="nhl"]', 'aria-pressed'), 'true');
+    assert.match(await n.$eval('#pbSub', e => e.textContent), new RegExp(`^${F.ROWS.nhl.length} of ${total} lines`));
+  });
+
+  await t('An empty result says which filter emptied it and offers Clear filters; search filters on each key press', async () => {
+    const p = await open(B, 1440, '#/lab/explorer');
+    await p.keyboard.press('/'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pbQ');
+    await p.keyboard.type('jokic'); await p.waitForTimeout(200);
+    assert.ok((await p.$$eval('#pbB tr.pb-r .pb-nm b', bs => bs.map(b => b.textContent))).every(x => x === 'Nikola Jokic'));
+    await p.fill('#pbQ', 'nobody at all'); await p.waitForTimeout(200);
+    // only the name emptied it: the count, both ways back and an alert for that player
+    assert.match(await p.$eval('#pbE', e => e.textContent), /0 lines for “nobody at all” in All sports/);
+    assert.match(await p.$eval('#pbE', e => e.textContent), new RegExp(`Show all ${total} open lines`));
+    // with another filter on too, it names the filter whose removal brings the most lines back
+    await p.click('[data-pbpreset="hot"]'); await p.waitForTimeout(200);
+    assert.match(await p.$eval('#pbE', e => e.textContent), /No line matches these filters[\s\S]*Removing the search “nobody at all” would show \d+ lines?\./);
+    await p.click('#pbE [data-pb="clear"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.$eval('#pbQ', e => e.value), '');
+    assert.ok(await p.$$eval('#pbB tr.pb-r', r => r.length) > 5);
+  });
+
+  await t('Keyboard: j and k move the selection, the inspector follows with Why this lean, Enter opens the player page', async () => {
+    const p = await open(B, 1440, '#/lab/explorer');
+    await p.focus('#pbT'); await p.keyboard.press('j'); await p.keyboard.press('j'); await p.keyboard.press('k'); await p.waitForTimeout(120);
+    assert.strictEqual(await p.getAttribute('#pbT', 'aria-activedescendant'), 'pbr-1');
+    const row = await p.$eval('#pbr-1 .pb-nm b', b => b.textContent);
+    assert.strictEqual(await p.$eval('#pbI h2', h => h.textContent), row);
+    const why = await p.$$eval('#pbI .pb-why li', ls => ls.map(l => [l.textContent, l.dataset.tip]));
+    assert.ok(why.length >= 2 && why.every(([t, tip]) => t && tip), JSON.stringify(why));
+    assert.ok(why.some(([t]) => /in \d+ of last \d+/.test(t)));
+    await p.keyboard.press('End'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute('#pbT', 'aria-activedescendant'), `pbr-${total - 1}`);
+    await p.keyboard.press('Home'); await p.waitForTimeout(100);
+    const first = await p.$eval('#pbr-0 .pb-nm b', b => b.textContent);
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => location.hash === '#/lab' && !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });
+    assert.match(await p.$eval('#labWsT', e => e.textContent), new RegExp(first.split(' ')[0]));
+    await p.goBack(); await p.waitForSelector('#pbB tr.pb-r', { timeout: 5000 });   // Back returns to the board
+  });
+
+  await t('Every number has a tooltip with its meaning and sample, on hover and on keyboard focus', async () => {
+    const p = await open(B, 1440, '#/lab/explorer');
+    await p.hover('#pbr-0 td:nth-child(4) .pb-hr'); await p.waitForTimeout(80);
+    assert.match(await p.$eval('#pbTip', e => e.hidden ? '' : e.textContent), /Last 10: (over|under) [\d.]+ in \d+ of \d+ games/);
+    await p.focus('[data-pbsort="rank"]'); await p.waitForTimeout(50);
+    assert.match(await p.$eval('#pbTip', e => e.hidden ? '' : e.textContent), /Not split by position/);
+    const tips = await p.$$eval('#pbr-0 [data-tip]', es => es.map(e => e.dataset.tip));
+    assert.ok(tips.length >= 10, `${tips.length} tips on a row`);
+  });
+
+  await t('Saved views: a named view joins the presets row, survives a reload, opens its filters and can be deleted', async () => {
+    const p = await open(B, 1440, '#/lab/explorer?sport=nba&side=under');
+    await p.click('[data-pb="save"]'); await p.fill('#pbSaveN', 'NBA unders'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.$eval('[data-pbview]', b => b.textContent.trim()), 'NBA unders');
+    const views = await p.evaluate(() => JSON.parse(localStorage.getItem('fl.pbViews')));
+    const q = await open(B, 1440, '#/lab/explorer', { views });
+    await q.click('[data-pbview]'); await q.waitForTimeout(150);
+    assert.match(await hashQ(q), /sport=nba/); assert.match(await hashQ(q), /side=under/);
+    await q.click('[data-pbunview]'); await q.waitForTimeout(100);
+    assert.strictEqual(await q.$('[data-pbview]'), null);
+  });
+
+  await t('A board that does not answer shows skeleton rows for at most 8 seconds, then the slow state with Try again', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { hang: true });
+    await p.waitForSelector('#pbB tr.pb-sk', { timeout: 10000 });
+    await p.clock.runFor(8500); await p.waitForTimeout(200);
+    assert.strictEqual(await p.$$eval('#pbB tr.pb-sk', r => r.length), 0);
+    assert.match(await p.$eval('#pbE', e => e.textContent), /taking longer than usual/);
+    assert.ok(await p.$('#pbE [data-pb="retry"]'));
+  });
+
+  await t('Phones: the table scrolls inside its frame, a tapped row opens a sheet with Why this lean, Esc closes it', async () => {
+    const p = await open(B, 390, '#/lab/explorer');
+    assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'no sideways page scroll');
+    await shot(p, 'prop-board-390');
+    await p.tap('#pbr-0 .pb-c-pr'); await p.waitForSelector('#pbI.is-sheet', { timeout: 3000 });
+    assert.strictEqual(await p.getAttribute('#pbI', 'role'), 'dialog');
+    assert.ok(await p.$$eval('#pbI .pb-why li', l => l.length) >= 2);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    assert.strictEqual(await p.$('#pbI.is-sheet'), null);
+    const h = await open(B, 390, '#/lab');
+    assert.strictEqual(await h.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+    await shot(h, 'lab-home-390');
+  });
+
+  await t('Old addresses still land: #/lab/props opens the Prop Board; Watchlist and Slip Builder open today’s closest pages until they exist', async () => {
+    const p = await open(B, 1440, '#/lab/props');
+    assert.match(await hashQ(p), /^#\/lab\/(props|explorer)/);
+    assert.ok(await p.$('#pbT'));
+    if (SHOTS) { await p.click('#pbr-1'); await p.goBack(); await p.waitForSelector('#pbB tr.pb-r'); await p.hover('#pbr-2'); await p.waitForTimeout(200); await shot(p, 'prop-board-1440') }
+    const w = await open(B, 1440, '#/lab', {}); await w.evaluate(() => { location.hash = '#/lab/watchlist' }); await w.waitForTimeout(600);
+    assert.ok(['#/boards', '#/lab/watchlist'].includes(await hashQ(w)));
+  });
+
+  await t('One Lab navigation on every Lab page: real links, the current page marked, and an unknown Lab address lands on the Lab index', async () => {
+    const p = await open(B, 1440, '#/lab');
+    const nav = await p.$$eval('#labNav a', as => as.map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]));
+    assert.deepStrictEqual(nav.map(x => x[0]), ['Overview', 'Prop Board', 'Trends', 'Streaks', 'Matchups', 'Splits', 'Compare', 'Watchlist', 'Slip', 'Glossary']);
+    assert.ok(nav.every(x => x[1].startsWith('#/lab')));
+    assert.strictEqual(nav[0][2], 'page');
+    await p.click('#labNav a[href="#/lab/explorer"]'); await p.waitForSelector('#pbB tr.pb-r');
+    assert.strictEqual(await p.$eval('#labNav [aria-current="page"]', a => a.textContent), 'Prop Board');
+    assert.ok(await p.isVisible('#labNav'));
+    await p.click('#labNav a[href="#/lab/glossary"]'); await p.waitForSelector('.lg-list');
+    assert.ok(await p.$$eval('.lg-list dt', d => d.length) >= 12);
+    const q = await open(B, 1440, '#/lab/tools', { wait: '.lh-card' });
+    await q.waitForSelector('#labUnk:not([hidden])', { timeout: 5000 });
+    assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);
+    assert.strictEqual(await hashQ(q), '#/lab');
+    assert.strictEqual(await q.$$eval('.lh-tile', t => t.length), 6);
+    assert.strictEqual(await q.$$eval('.lab-more', m => m.length), 1);
+    assert.strictEqual(await q.$eval('.lab-more', d => d.open), false, 'More tools is closed by default');
+  });
+
+  await t('No open lines: the board shows the last slate with its date; with no slate kept, when lines usually post and the games ahead', async () => {
+    const markets = await (async () => { const p = await open(B, 1440, '#/lab/explorer'); await p.waitForTimeout(200); return p.evaluate(() => JSON.parse(localStorage.getItem('fl.pbSlate'))) })();
+    assert.ok(markets?.markets?.length >= 40, 'the board keeps the last slate');
+    const p = await open(B, 1440, '#/lab/explorer', { none: true, slate: markets });
+    await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 });
+    assert.match(await p.$eval('#pbSlate', e => e.hidden ? '' : e.textContent), /No lines are open right now\. Showing the last slate we saw, from \w+, \w+ \d+/);
+    assert.match(await p.$eval('#pbSub', e => e.textContent), /^No lines open/);
+    assert.ok(await p.$('#pbB tr.pb-r.is-past'));
+    await shot(p, 'prop-board-last-slate-1440');
+    const h = await open(B, 1440, '#/lab', { none: true, slate: markets }); await h.waitForSelector('.lh-card', { timeout: 15000 });
+    assert.match(await h.$eval('.lab-start .sec-h', e => e.textContent), /Hottest on the last slate.*have closed/);
+    const e = await open(B, 1440, '#/lab/explorer', { none: true }); await e.waitForSelector('.lb-ahead', { timeout: 15000 });
+    const txt = await e.$eval('.lb-ahead', x => x.textContent);
+    assert.match(txt, /No lines are posted yet/); assert.match(txt, /PrizePicks lines usually post around 11:30 AM ET on game day/);
+    await e.waitForSelector('.lb-games li', { timeout: 8000 });
+    assert.ok(await e.$$eval('.lb-games li', l => l.length) >= 1, 'the games ahead');
+    assert.ok(await e.$('[data-pb="tell"]'));
+    await shot(e, 'prop-board-no-lines-1440');
+  });
+
+  await t('A source that missed its check is named with its last good reading; lines taken off the board are counted by reason; Enter in search opens a lone player', async () => {
+    const gone = (n, status, reason) => Array.from({ length: n }, (_, i) => ({ mid: `${status}${i}`, player: `Gone ${status} ${i}`, team: 'MIN', opp: 'MEM', k: 'pts', label: 'Points', line: 20.5, side: 'over', books: ['prizepicks'], status, reason, start: new Date(F.NOW - F.H).toISOString() }));
+    const p = await open(B, 1440, '#/lab/explorer', { mod: (b, sp) => { if (sp !== 'nba') return; b.providers.underdog = { ok: false, at: Math.round(F.NOW / 1000) - 1800 }; b.removed = [...gone(3, 'started', 'The game has started'), ...gone(1, 'player_out', 'Ruled out on the injury report')] } });
+    const note = await p.textContent('#pbNote');
+    assert.match(note, /^Underdog didn’t answer just now\. Its lines are off the board until it answers\. Last good reading: 2:11 PM\.$/);
+    assert.match(await p.textContent('.pb-gone summary'), /4 taken off the board, each with the reason/);
+    assert.strictEqual(await p.$eval('.pb-gone', d => d.open), false, 'with lines open the list starts closed');
+    await p.click('.pb-gone summary'); assert.match(await p.textContent('.pb-gone-b'), /\(3\)[\s\S]*\(1\)/);
+    await p.fill('#pbQ', 'Rudy Gob'); await p.press('#pbQ', 'Enter'); await p.waitForTimeout(500);
+    assert.ok(!(await hashQ(p)).startsWith('#/lab/explorer'), 'one player matched, so Enter opened that player');
+    await p.goBack(); await p.waitForSelector('#pbB tr.pb-r'); await p.waitForTimeout(800); await p.fill('#pbQ', 'MIN'); await p.press('#pbQ', 'Enter'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pbT', 'several players: the list takes the keys');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await done(B);
+})();

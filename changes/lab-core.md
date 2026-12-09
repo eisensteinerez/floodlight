@@ -1,0 +1,4 @@
+PR: 149
+The Lab is one organized product: a Lab navigation on every Lab page (Overview, Prop Board, Trends, Streaks, Matchups, Splits, Compare, Watchlist, Slip, Glossary), each a real #/lab/<tool> link, a Lab home with sport pills, six tool tiles with live counts and Tonight's hottest, and an index for any unknown Lab address. More tools appears once, closed.
+The Prop Board at #/lab/explorer replaces Prop Explorer's table: one dense sortable row per line with L5, L10, L20, season and head-to-head hit-rate chips with their counts, the average against the line, a last-10 sparkline, the streak, the opponent's rank, our chance against the market's and the best line. Presets, filters, saved views and the address all hold the view; j and k move, Enter opens the player.
+No hollow pages: with no lines open the board shows the last slate, dated, or when lines usually post with the games ahead; a source that missed its check is named with its last good reading.

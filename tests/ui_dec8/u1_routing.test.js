@@ -24,7 +24,7 @@ const read = p => p.evaluate(() => {
   const MATRIX = [
     ['#/soccer', r => r.hash === '#/soccer' && r.sport === 'soccer' && !r.page && !r.hub && r.title === 'Soccer · Floodlight', 'Soccer, not the remembered Basketball'],
     ['#/college-football', r => r.hash === '#/college-football' && r.sport === 'football' && !r.page, 'College football'],
-    ['#/lab/props', r => r.page === 'lab' && r.tool === 'props' && r.hash === '#/lab/props', 'the Lab on Prop explorer'],
+    ['#/lab/props', r => r.page === 'lab' && /^#\/lab\/(props|explorer)\b/.test(r.hash) && r.heading === 'Prop Board', 'the Lab on the Prop Board (it replaced Prop explorer)'],
     ['#/record', r => r.page === 'history' && r.hash === '#/history', 'Pick history at its canonical address'],
     ['#/track-record', r => r.page === 'history' && r.hash === '#/history' && /Pick history/.test(r.title), 'Pick history at its canonical address'],
     ['#/predictions', r => r.page === 'predictions', 'Predictions'],
