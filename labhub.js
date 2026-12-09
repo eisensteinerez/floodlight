@@ -73,6 +73,9 @@
         <span class="lh-tt"><b>${esc(t.name || name)}</b><span>${esc(t.line || line)}</span></span>${num}</a>`;
     }).join('');
     box.innerHTML = `${o.asOf ? asOf(o.asOf) : ''}${pills}${glance(rows, sp)}<nav class="lh-tiles" aria-label="Lab tools">${tiles}</nav>`;
+    // a count skeleton shows for 8 seconds at most: a slow board leaves the tiles saying "Open", and the next draw fills them
+    clearTimeout(box._lhSlow); if (!rows) box._lhSlow = setTimeout(() => { if (!box.isConnected) return;
+      box.querySelectorAll('.lh-n').forEach(n => { if (n.querySelector('.sr-only')) { n.className = 'lh-n lh-n0'; n.textContent = 'Open' } }) }, 8000);
   }
 
   /* Tonight at a glance: four numbers, each a way into the tool that has the rest. Every one names its player and its

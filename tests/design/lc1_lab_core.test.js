@@ -229,8 +229,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const e = await open(B, 1440, '#/lab/explorer', { none: true }); await e.waitForSelector('.lb-ahead', { timeout: 15000 });
     const txt = await e.$eval('.lb-ahead', x => x.textContent);
     assert.match(txt, /No lines are posted yet/); assert.match(txt, /PrizePicks lines usually post around 11:30 AM ET on game day/);
-    await e.waitForSelector('.lb-games li', { timeout: 8000 });
-    assert.ok(await e.$$eval('.lb-games li', l => l.length) >= 1, 'the games ahead');
+    // the stand-in scoreboard is dated from the real clock, so whether its pre-game rows fall after the pinned time depends
+    // on when the test runs: check the list only when the hub holds games still ahead
+    const ahead = await e.evaluate(() => (window.flHub?.games?.() || []).filter(g => g.state === 'pre' && +g.date > Date.now()).length);
+    if (ahead) { await e.waitForSelector('.lb-games li', { timeout: 8000 }); assert.ok(await e.$$eval('.lb-games li', l => l.length) >= 1, 'the games ahead') }
+    else assert.strictEqual(await e.$('.lb-games'), null, 'no games ahead, no empty list');
     assert.ok(await e.$('[data-pb="tell"]'));
     await shot(e, 'prop-board-no-lines-1440');
   });
@@ -297,6 +300,14 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const h = await q.$eval('#labHub', () => [...document.querySelectorAll('.lab-ph')].filter(x => x.getClientRects().length).map(x => [x.querySelector('.lab-ph-e').textContent, x.querySelector('h1').textContent, [...x.querySelectorAll('.lab-ph-a > *')].map(b => b.textContent.trim())]));
     assert.deepStrictEqual(h, [['The Lab', 'Overview', ['Copy link', 'Glossary', '?']]]);
     assert.deepStrictEqual(q.errors, []); await q.context().close();
+  });
+
+  await t('A board that never answers: the Lab home tile counts give up their skeleton after 8 seconds and say Open', async () => {
+    const p = await open(B, 1440, '#/lab', { hang: true }); await p.waitForSelector('.lh-tile');
+    assert.ok(await p.$('.lh-tile .lh-n .sr-only'), 'counting at first');
+    await p.clock.runFor(8500); await p.waitForTimeout(200);
+    assert.strictEqual(await p.$('.lh-tile .lh-n .sr-only'), null);
+    assert.ok((await p.$$eval('.lh-tile .lh-n', n => n.map(x => x.textContent))).every(x => x === 'Open'));
   });
 
   await done(B);
