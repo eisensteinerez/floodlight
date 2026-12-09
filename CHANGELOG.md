@@ -2,6 +2,50 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.76 · 9 December 2026
+
+### Predictions: the prop game log uses the shared bar chart
+
+- On the Edge board, a prop's "Game log against the line" is now the shared bar chart (`flKit.chart`) used on Home,
+  the Prop Board, Trends and the Lab: same bars, gold line, tooltip, keyboard reading and "Show as a table".
+- "Try another line" still recounts over and under; moving the slider redraws the chart against the new line.
+  Dragging the line on the old hand-drawn bars is gone; the slider does the same job.
+- The chart is redrawn at its real width once on the page, so the labels under the bars thin out on a phone.
+- Checked in Floodlight and Stadium Gold at 1440 and 390 (`tests/design/d14_evidence_log.test.js`).
+- Ready for Stadium Gold as the only theme (PR 171): closing the Games drawer puts focus back on the game's row even if
+  the board redrew while it was open, and two checks no longer assume another theme (the Track record heading is read
+  as written, not as Stadium Gold's capitals; the edge figure is in the display face in Stadium Gold, as designed).
+
+### Predictions: one colour pair for Floodlight v market
+
+- The board's Floodlight v market bars, the drawer's key and the "how the number moved" lines now share one pair:
+  `--pr-ours` (the gold fill flKit.mvm uses) and `--pr-mkt` (neutral grey). They read the kit's `--k-ours` and
+  `--k-market` first, so Design's chart tokens take over as soon as they exist, with no change here.
+
+### Predictions: Recent results and Next up on a thin day
+
+- When the Games board has fewer than four games (and no filter is narrowing it), two panels follow it:
+  **Recent results**, the picks graded in the last three days with a W or L chip each and a separate tally for game
+  picks and player props, and **Next up**, the next six games we already have a forecast for, across sports, each
+  opening its drawer.
+- Both read data the page already loads (the record and the forecast list). No new source.
+
+### Track record: Units over time, rebuilt
+
+- One kind at a time with a Game picks / Player props switch (with the settled count on each), since the two are never
+  added together. No blue line any more.
+- A gold running-total line from a dashed zero line, filled green above zero and red below, one point a day, starting
+  at zero the day before the first priced pick (no jump at the left edge, no end marker at the right).
+- Date ticks under the chart; the tooltip (pointer, tap or arrow keys) gives that day's record, its units and the running
+  total. The big number above says the total, priced picks and ROI. "Show as a table" lists every day.
+- Under 10 settled picks of a kind, the chart is replaced by one line saying how many there are and why it waits.
+
+Also: Predictions: units chart rebuilt, thin-day panels, shared bar chart, one market colour.
+
+Pull requests: [#172](https://github.com/eisensteinerez/floodlight/pull/172)
+
+After: [p8-split-nba-1280-after.png](docs/releases/v1.76/p8-split-nba-1280-after.png), [p8-split-nba-390-after.png](docs/releases/v1.76/p8-split-nba-390-after.png), [p8-split-nfl-1280-after.png](docs/releases/v1.76/p8-split-nfl-1280-after.png), [p8-split-nfl-390-after.png](docs/releases/v1.76/p8-split-nfl-390-after.png), [p8-split-soccer-1280-after.png](docs/releases/v1.76/p8-split-soccer-1280-after.png), [p8-split-soccer-390-after.png](docs/releases/v1.76/p8-split-soccer-390-after.png), [pred-drawer-1440-after.png](docs/releases/v1.76/pred-drawer-1440-after.png), [pred-drawer-390-after.png](docs/releases/v1.76/pred-drawer-390-after.png), [pred-evlog-floodlight-1440-after.png](docs/releases/v1.76/pred-evlog-floodlight-1440-after.png), [pred-evlog-floodlight-390-after.png](docs/releases/v1.76/pred-evlog-floodlight-390-after.png), [pred-evlog-stadium-gold-1440-after.png](docs/releases/v1.76/pred-evlog-stadium-gold-1440-after.png), [pred-evlog-stadium-gold-390-after.png](docs/releases/v1.76/pred-evlog-stadium-gold-390-after.png), [pred-games-1440-after.png](docs/releases/v1.76/pred-games-1440-after.png), [pred-games-390-after.png](docs/releases/v1.76/pred-games-390-after.png), [pred-record-1440-after.png](docs/releases/v1.76/pred-record-1440-after.png), [pred-record-390-after.png](docs/releases/v1.76/pred-record-390-after.png), [pred-thin-1440-after.png](docs/releases/v1.76/pred-thin-1440-after.png), [pred-thin-390-after.png](docs/releases/v1.76/pred-thin-390-after.png), [record-1440-after.png](docs/releases/v1.76/record-1440-after.png), [record-390-after.png](docs/releases/v1.76/record-390-after.png)
+
 ## v1.75 · 9 December 2026
 
 The Prop Board opens faster: each sport's lines are kept warm on the server, each sport shows as soon as it arrives, and a first failure is asked again quietly before any message. Clicking a row opens the player's own page at its own address, so Back returns to the board.
