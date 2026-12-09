@@ -34,7 +34,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 /* The bundles, in page order. Every classic script in index.html appears exactly once, in its current place. */
 const GROUPS = [
   ['boot', ['core.js', 'recordmath.js', 'recordcard.js', 'states.js', 'motion.js', 'auth.js', 'analytics.js', 'landing.js', 'access.js', 'plan.js', 'routes.js']],
-  ['core', ['overlay.js', 'players.js', 'schedule.js', 'dates.js', 'cards.js', 'soccerrank.js', 'predict.js', 'whatif.js', 'sportfx.js', 'fmt.js', 'admin.js', 'statfx.js', 'morph.js', 'broadcast.js']],
+  ['core', ['kit.js', 'overlay.js', 'players.js', 'schedule.js', 'dates.js', 'cards.js', 'soccerrank.js', 'predict.js', 'whatif.js', 'sportfx.js', 'fmt.js', 'admin.js', 'statfx.js', 'morph.js', 'broadcast.js']],
   ['model', ['model/base.js', 'model/blend.js', 'model/soccer.js', 'model/basketball.js', 'model/football.js', 'model/baseball.js', 'model/hockey.js', 'model/tennis.js', 'model/fight.js', 'model/props.js', 'model/calibrate.js']],
   ['soccer', ['soccer.js']],
   ['slate', ['predfilter.js', 'slate.js']],
@@ -45,7 +45,7 @@ const GROUPS = [
   ['tennis', ['tennis.js']],
   ['fight', ['boxing.js', 'ufc.js']],
   ['research', ['forecast.js', 'books.js', 'research.js', 'record.js']],
-  ['look', ['fx.js', 'heat.js', 'kit.js', 'profile.js', 'linecard.js', 'fighter.js']],
+  ['look', ['fx.js', 'heat.js', 'profile.js', 'linecard.js', 'fighter.js']],
   ['lab', ['meter.js', 'market.js', 'labcore.js', 'edge.js', 'markets.js', 'marketfeed.js', 'trendcore.js', 'splits.js']],
   ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js', 'home.js', 'live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js', 'labacts.js']],
   ['labpage', ['labpage.js', 'labtools.js', 'propx.js', 'boardcore.js', 'labhub.js', 'labboard.js', 'labdesk.js', 'labtrends.js']],
