@@ -720,24 +720,21 @@ def summary(now=None):
 
 # ---------- the live feeds (wired by server.py) ----------
 def espn_schedule(get_json, espn_base, paths):
-    """A schedule reader for setup(): ESPN scoreboards from three days back to eight days ahead, in one request. If
-    ESPN refuses the range (it has answered a range with 400), the same days are read one by one; a day that fails
-    is left out, and only when every day fails does the read fail (and the last good copy is used)."""
+    """A schedule reader for setup(): ESPN scoreboards from three days back to eight days ahead, one day per request.
+    ESPN answers a date range (dates=A-B) with HTTP 400 (seen Dec 8), which left every line "waiting for the
+    schedule". A day that fails is left out; only when every day fails does the read fail (and the last good copy is
+    used). get_json caches each day for 5 minutes."""
     def read(sport):
         now = D["now"]()
         days = [day_key(now + d * 86400).replace("-", "") for d in range(-3, 9)]
-        try:
-            d = get_json(f"{espn_base}/{paths[sport]}/scoreboard?dates={days[0]}-{days[-1]}&limit=500", 300)
-            return events_from(d, sport)
-        except Exception as e:
-            first = e
-        evs, ok = {}, 0
+        evs, ok, first = {}, 0, None
         for day in days:
             try:
                 for ev in events_from(get_json(f"{espn_base}/{paths[sport]}/scoreboard?dates={day}", 300), sport):
                     evs[ev["id"]] = ev
                 ok += 1
-            except Exception:
+            except Exception as e:
+                first = first or e
                 continue
         if not ok:
             raise first

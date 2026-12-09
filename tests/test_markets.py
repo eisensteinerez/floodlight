@@ -400,7 +400,7 @@ def test_a_failed_schedule_uses_its_last_good_copy_after_a_restart_and_drops_it_
         M.D.update(schedule=None, now=__import__("time").time)
 
 
-def test_the_schedule_reader_falls_back_to_one_day_at_a_time_when_espn_refuses_the_range():
+def test_the_schedule_reader_asks_one_day_at_a_time_because_espn_refuses_ranges():
     asked = []
     evs = {"20261123": ev("401", NOW + 3 * H, PHI, NYG), "20261126": ev("402", NOW + 3 * 24 * H, DAL, WSH)}
 
@@ -418,7 +418,7 @@ def test_the_schedule_reader_falls_back_to_one_day_at_a_time_when_espn_refuses_t
         got = M.espn_schedule(get_json, "E", {"nfl": "football/nfl"})("nfl")
     finally:
         M.D["now"] = old
-    assert sorted(e["id"] for e in got) == ["401", "402"] and len(asked) == 13 and "-" in asked[0].split("dates=")[1]
+    assert sorted(e["id"] for e in got) == ["401", "402"] and len(asked) == 12 and not any("-" in u.split("dates=")[1] for u in asked)
 
 
 def test_a_market_the_provider_drops_says_the_provider_removed_it():
