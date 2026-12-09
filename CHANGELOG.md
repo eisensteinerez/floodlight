@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.96 · 9 December 2026
+
+The Prop Board shows the last board it kept at once, marked with how old it is, and refreshes behind it. Its default order, Best mix, keeps two lines a player and mixes the props; Hit rate still shows every line. Games of 0 show on every chart, the chart's hover box goes away when you move off, and small captions are bigger. A player's name on the board opens their page in a new tab.
+
+Pull requests: [#192](https://github.com/eisensteinerez/floodlight/pull/192)
+
+Before: [lab-core-5-lab-home-1440-before.png](docs/releases/v1.96/lab-core-5-lab-home-1440-before.png), [lab-core-5-lab-home-390-before.png](docs/releases/v1.96/lab-core-5-lab-home-390-before.png), [lab-core-5-prop-board-1440-before.png](docs/releases/v1.96/lab-core-5-prop-board-1440-before.png), [lab-core-5-prop-board-390-before.png](docs/releases/v1.96/lab-core-5-prop-board-390-before.png), [lab-core-5-prop-board-nhl-1440-before.png](docs/releases/v1.96/lab-core-5-prop-board-nhl-1440-before.png), [lab-core-5-prop-board-nhl-390-before.png](docs/releases/v1.96/lab-core-5-prop-board-nhl-390-before.png)
+
+After: [lab-core-5-lab-home-1440-after.png](docs/releases/v1.96/lab-core-5-lab-home-1440-after.png), [lab-core-5-lab-home-390-after.png](docs/releases/v1.96/lab-core-5-lab-home-390-after.png), [lab-core-5-prop-board-1440-after.png](docs/releases/v1.96/lab-core-5-prop-board-1440-after.png), [lab-core-5-prop-board-390-after.png](docs/releases/v1.96/lab-core-5-prop-board-390-after.png), [lab-core-5-prop-board-nhl-1440-after.png](docs/releases/v1.96/lab-core-5-prop-board-nhl-1440-after.png), [lab-core-5-prop-board-nhl-390-after.png](docs/releases/v1.96/lab-core-5-prop-board-nhl-390-after.png)
+
 ## v1.95 · 9 December 2026
 
 Nothing changes on screen: a search test now opens search the way phones do (the bottom bar), and the Dec 9
