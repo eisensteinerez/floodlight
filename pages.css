@@ -5902,3 +5902,6 @@ html:root .ld-today .ld-td-a{font-size:14px}
 .gb-dd{font:var(--k-w-reg,400) var(--k-fs-sm,13px)/1.3 var(--k-font);letter-spacing:0;color:var(--k-ink-2);font-feature-settings:var(--k-num)}
 .gb-day .gb-gh{font-size:var(--k-fs-lg,18px)}
 .gb-none{margin:0;font-size:var(--k-fs-sm)}
+/* small print on the board floors at 13 px (supervisor review, Dec 9: "+2 pts edge" read as tiny) */
+#gbBoard .gb-edge small,#gbBoard .gb-st small,#gbBoard .gb-c-pk small{font-size:13px}
+#gbBoard .gb-edge small{color:var(--k-ink-2)}
