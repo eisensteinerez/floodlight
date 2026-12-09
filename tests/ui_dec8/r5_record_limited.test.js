@@ -19,11 +19,12 @@ function fx(n, won) {
   const page = (w, props, sel = '#hsBody .kit-cal') => B.page(w, '', { role: 'admin', before: async ctx => {
     await ctx.route('**/api/record?*', JSONR({ entries: [], upcoming: [] })); await ctx.route('**/api/props/record?*', JSONR({ entries: props }));
     await ctx.route('**/api/grading/status*', JSONR({ matches: {}, props: {} })) } }).then(async p => {
-    await p.evaluate(() => window.flPages.show('history')); await p.waitForSelector('[data-two="prop"]', { timeout: 15000 }); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300); return p });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForSelector('#hsBody [data-hsmore]', { timeout: 15000 }); await p.evaluate(() => { document.querySelector('#hsBody [data-hsmore]').open = true }); await p.waitForSelector('[data-two="prop"]', { timeout: 15000 }); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300); return p });
   for (const w of [1440, 390]) await t(`${w}px 75 picks: limited-sample note, gap with its likely range, range column`, async () => {
     const p = await page(w, fx(75, 43));
     const card = await p.locator('[data-two="prop"]').innerText();
-    assert.match(card, /Limited sample/); assert.match(card, /likely [−+]?\d+ to [−+]?\d+ pts/);
+    // "Limited sample" is said once, at the top of the page, not again on each card (supervisor review, Dec 9)
+    assert.doesNotMatch(card, /Limited sample/); assert.strictEqual((await p.locator('#hsBody').innerText()).match(/Limited sample/g).length, 1); assert.match(card, /likely [−+]?\d+ to [−+]?\d+ pts/);
     const cal = await p.locator('#hsBody .kit-cal').innerText();
     assert.match(cal, /75 picks; likely −\d+ to −\d+ pts/, 'the whole range sits below zero: too confident');
     assert.match(await p.locator('#hsBody').innerText(), /Limited sample[\s\S]*Figures can swing a lot until 100/);

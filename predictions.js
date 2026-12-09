@@ -294,7 +294,8 @@
   function render(el) {
     el.innerHTML = `<div class="vst pd">
       <header class="pg-head pd-head"><div><h1 class="pg-title" tabindex="-1">Predictions</h1><p class="pg-sub">Our forecast for every game, side by side with the market, and every result graded in public.</p></div>
-        <div class="pd-head-r"><div id="pdRecord" class="pd-rec-slot"></div>${window.flHelp?.button ? window.flHelp.button('predictions') : ''}</div></header>
+        <div class="pd-head-r">${window.flHelp?.button ? window.flHelp.button('predictions') : ''}</div></header>
+      <div id="pdRecord" class="pd-rec-slot pd-rec-row"></div>
       <div class="pd-tabs" role="tablist" aria-label="Predictions view">${TABS.map(([k, l]) => `<button type="button" role="tab" id="pdTab-${k}" aria-controls="pdPanel-${k}" aria-selected="${P.tab === k}" tabindex="${P.tab === k ? 0 : -1}" data-pdtab="${k}">${esc(l)}</button>`).join('')}</div>
       <div class="vst pd-panel" id="pdPanel-games" role="tabpanel" aria-labelledby="pdTab-games"${P.tab === 'games' ? '' : ' hidden'}><div id="gbBoard" class="gb" aria-live="polite"></div></div>
       <div class="vst pd-panel" id="pdPanel-edges" role="tabpanel" aria-labelledby="pdTab-edges"${P.tab === 'edges' ? '' : ' hidden'}>

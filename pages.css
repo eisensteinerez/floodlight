@@ -4194,7 +4194,7 @@ html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-col
 .gb-drw.is-in .gb-panel{transform:none;opacity:1}
 @media (prefers-reduced-motion:reduce){.gb-scrim,.gb-panel{transition:none}}
 html.gb-on{overflow:hidden}
-.gb-dh{display:flex;align-items:flex-start;gap:12px;padding:20px 24px 16px;border-bottom:1px solid var(--k-hair)}
+#gbBoard .gb-dh{padding:0;display:flex;align-items:flex-start;gap:12px;padding:20px 24px 16px;border-bottom:1px solid var(--k-hair)}
 .gb-dh > div{flex:1;min-width:0}
 .gb-dk{margin:0 0 6px;color:var(--k-ink-3);font-size:var(--k-fs-xs);font-weight:var(--k-w-strong)}
 .gb-dh h2{margin:0;font:var(--k-w-fig) var(--k-fs-2xl)/1.15 var(--k-font);letter-spacing:-.02em;text-wrap:balance}
@@ -5889,6 +5889,49 @@ html:root .ld-today .ld-td-a{font-size:14px}
 }
 /* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
 .pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}
+/* the record strip sits in the page flow under the header, not floating beside it (msg-18) */
+.pd-rec-row{display:block;min-width:0;min-height:62px;margin-top:-4px}
+.pd-rec-row:empty{min-height:62px}
+.pd-rec-row .rc.rc-c{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 28px;padding:10px 16px}
+.pd-rec-row .rc-c .rc-k{flex-direction:row;align-items:baseline;gap:10px}
+.pd-rec-row .rc-c .rc-name{font-size:13px;color:var(--k-ink-2)}
+.pd-rec-row .rc-c .rc-more{margin-left:auto}
+@media (max-width:520px){.pd-rec-row,.pd-rec-row:empty{min-height:96px}.pd-rec-row .rc-c .rc-more{margin-left:0}}
+/* Today board split by date when today is short (predboard.js days(), supervisor review Dec 9) */
+.gb-ahead{margin:4px 0 12px;font-size:var(--k-fs-sm);color:var(--k-ink-2)}
+.gb-day + .gb-day{margin-top:28px;padding-top:20px;border-top:1px solid var(--k-hair)}
+#gbBoard .gb-dh{padding:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px;font:var(--k-w-fig,800) var(--k-fs-2xl,28px)/1.1 var(--k-font);letter-spacing:-.01em;color:var(--k-ink)}
+.gb-dd{font:var(--k-w-reg,400) var(--k-fs-sm,13px)/1.3 var(--k-font);letter-spacing:0;color:var(--k-ink-2);font-feature-settings:var(--k-num)}
+.gb-day .gb-gh{font-size:var(--k-fs-lg,18px)}
+.gb-none{margin:0;font-size:var(--k-fs-sm)}
+/* small print on the board floors at 13 px (supervisor review, Dec 9: "+2 pts edge" read as tiny) */
+#gbBoard .gb-edge small,#gbBoard .gb-st small,#gbBoard .gb-c-pk small{font-size:13px}
+#gbBoard .gb-edge small{color:var(--k-ink-2)}
+/* #/history units over time (supervisor review, Dec 9): the gold line leads; the area either side of zero is a faint
+   tint, never a block, and the latest point is marked. Axis numbers at 12 px. */
+#pg-history .trku-up{opacity:.1}
+#pg-history .trku-dn{opacity:.1}
+#pg-history .trku-ax span{font-size:12px}
+.trku-end{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k-line,#E9B84B);box-shadow:0 0 0 2px var(--k-surface);pointer-events:none}
+.trku-dot:not([hidden]) ~ .trku-end{opacity:0}
+/* the same record by sport, a bar either side of zero (history.js sportSplit) */
+.trks{margin-top:18px;padding-top:14px;border-top:1px solid var(--k-hair)}
+.trks-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px;font:var(--k-w-strong,700) var(--k-fs-md,14px)/1.3 var(--k-font);color:var(--k-ink)}
+.trks-h .lb{font-weight:var(--k-w-reg,400);font-size:13px;color:var(--k-ink-2)}
+.trks-l{list-style:none;margin:0;padding:0;display:grid}
+.trks-r{display:grid;grid-template-columns:minmax(90px,160px) minmax(110px,170px) minmax(80px,1fr) 72px;align-items:center;gap:12px;min-height:40px;padding:6px 0;border-top:1px solid var(--k-hair)}
+.trks-r:first-child{border-top:0}
+.trks-n{font-size:14px;color:var(--k-ink);font-weight:var(--k-w-strong,600)}
+.trks-rec{display:flex;flex-direction:column;font-size:14px;color:var(--k-ink);font-feature-settings:var(--k-num)}
+.trks-rec small{font-size:12px;color:var(--k-ink-2)}
+.trks-bar{position:relative;height:12px;border-radius:6px;background:color-mix(in oklab,var(--k-ink) 6%,transparent)}
+.trks-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--k-ink-3)}
+.trks-f{position:absolute;top:0;bottom:0;border-radius:6px}
+.trks-f.is-up{background:var(--k-hit)}.trks-f.is-dn{background:var(--k-miss)}
+.trks-v{text-align:right;font-size:15px;color:var(--k-ink);font-feature-settings:var(--k-num)}
+.trks-v.is-up{color:var(--k-hit-ink,var(--k-ink))}.trks-v.is-dn{color:var(--k-miss-ink,var(--k-ink))}
+@media (max-width:620px){.trks-r{grid-template-columns:1fr auto;grid-template-areas:"n v" "rec rec" "bar bar";gap:4px 12px}.trks-n{grid-area:n}.trks-v{grid-area:v}.trks-rec{grid-area:rec;flex-direction:row;gap:8px;align-items:baseline}.trks-bar{grid-area:bar}}
+@media (forced-colors:active){.trks-f{background:CanvasText}.trku-end{background:CanvasText}}
 
 /* ---------- Lab Core round 7 (live review, msg-18) ---------- */
 /* the Prop Board bar: Sport and search; then Prop, Sort and one Filters button whose popover holds the rest */
