@@ -40,9 +40,9 @@
       // rest days before each game and the game before it (the player's previous appearance)
       rows.forEach((g, i) => { const o = rows[i + 1]; g.prev = o || null; g.rest = o ? Math.max(0, Math.round((g.t - o.t) / DAY) - 1) : null });
       return { name: p.name, team: p.team || '', teamName: p.teamName || '', opp: p.opp || '', pos: p.pos || '', grp: grpOf(sport, p.pos), photo: p.photo || '', fid: p.fid || '',
-        start: p.start ? p.start * 1000 : null, lines: (p.lines || []).map(l => ({ ...l, start: l.start ? l.start * 1000 : null })), all: rows };
+        start: p.start ? p.start * 1000 : null, lines: (p.lines || []).map(l => ({ ...l, open: !!(l.open || (pool.slate && l.slate)), start: l.start ? l.start * 1000 : null })), all: rows };
     });
-    return { sport, cols, labels: pool?.labels || {}, players, at: pool?.at ? pool.at * 1000 : null };
+    return { sport, cols, labels: pool?.labels || {}, players, at: pool?.at ? pool.at * 1000 : null, slate: pool?.slate || null };   // slate: no lines open, so the last slate's lines stand in (its date)
   }
   // the games that recorded stat k, each with v as that number (the splits module and the kit chart read { v, opp, home, date, min })
   const games = (p, k) => (p?.all || []).filter(g => g.v[k] != null).map(g => ({ ...g, v: g.v[k], oppAbbr: g.opp }));
@@ -104,6 +104,15 @@
     out.sort((a, b) => b.rate - a.rate || b.n - a.n || (b.diff ?? 0) - (a.diff ?? 0) || a.p.name.localeCompare(b.p.name));
     out.considered = considered;
     return out;
+  }
+
+  /* the trend in one sentence: "Over 24.5 points in 8 of the last 10 home games after a loss" */
+  function sentence(r, label, q = {}) {
+    const word = r.side === 'under' ? 'Under' : 'Over', fl = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+    const bits = [q.venue === 'home' ? 'home' : q.venue === 'away' ? 'road' : ''].filter(Boolean).join(' ');
+    const tail = [q.vs === 'tonight' ? `against ${r.p?.opp || 'tonight’s opponent'}` : q.vs ? `against ${q.vs}` : '', q.rest === '0' ? 'on a back-to-back' : q.rest === '1' ? 'on 1 day of rest' : q.rest === '2+' ? 'on 2+ days of rest' : '',
+      q.after === 'L' ? 'after a loss' : q.after === 'W' ? 'after a win' : '', q.min ? `with ${q.min}+ minutes` : '', q.mate ? `${q.mateMode === 'with' ? 'with' : 'without'} ${q.mate}` : ''].filter(Boolean).join(', ');
+    return `${word} ${fl(r.line)} ${String(label || '').toLowerCase()} in ${r.hit} of the last ${r.dec}${bits ? ' ' + bits : ''} ${r.dec === 1 ? 'game' : 'games'}${tail ? ' ' + tail : ''}`;
   }
 
   /* ---------- Streaks: active runs against tonight's open line ---------- */
@@ -175,7 +184,7 @@
     const opp = o.opp || o.oppAbbr || '';
     tabs.push({ tab: 'opp', label: opp ? `vs ${opp}` : 'vs opponent', rows: opp ? [row('opp', `Against ${opp}`, gs.filter(g => g.opp === opp || nm(g.opp) === nm(opp)))] : [] , none: opp ? '' : 'No opponent tonight to compare against.' });
     const rs = gs.filter(g => g.rest != null && g.rest <= 30);
-    tabs.push({ tab: 'rest', label: 'By rest', rows: [row('r0', 'Back-to-back (0 days)', rs.filter(g => g.rest === 0)), row('r1', '1 day of rest', rs.filter(g => g.rest === 1)), row('r2', '2 or more days', rs.filter(g => g.rest >= 2))] });
+    tabs.push({ tab: 'rest', label: 'By rest', rows: [row('r0', 'Back-to-back', rs.filter(g => g.rest === 0)), row('r1', '1 day of rest', rs.filter(g => g.rest === 1)), row('r2', '2 or more days', rs.filter(g => g.rest >= 2))] });
     if (o.mate?.games?.length) {
       const mg = o.mate.games.map(g => ({ ...g, t: g.t ?? Date.parse(g.date), opp: g.opp && g.opp.length <= 5 ? g.opp : (g.oppAbbr || g.opp || '') }));
       const known = gs.map(g => [g, mateOk(g, mg)]).filter(x => x[1] != null);
@@ -185,7 +194,7 @@
   }
 
   /* ---------- addresses: a query <-> ?sport=nba&stat=pts&side=over&need=8&of=10… ---------- */
-  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode'];
+  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN'];
   function toQuery(q, sport) {
     const u = new URLSearchParams(); if (sport) u.set('sport', sport);
     for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate)) u.set(k, String(v)) }
@@ -196,6 +205,7 @@
     for (const k of QKEYS) if (u.has(k)) q[k] = u.get(k).slice(0, 40);
     if (q.need) q.need = Math.max(1, Math.min(20, parseInt(q.need) || 7)); if (q.of) q.of = Math.max(3, Math.min(20, parseInt(q.of) || 10));
     if (q.min) q.min = Math.max(0, Math.min(60, +q.min || 0)) || '';
+    if (q.minN) q.minN = Math.max(5, Math.min(20, parseInt(q.minN) || 5));
     if (q.side && !['over', 'under'].includes(q.side)) delete q.side;
     if (q.line && q.line !== 'posted' && !isFinite(+q.line)) delete q.line;
     return { sport: (u.get('sport') || '').slice(0, 10), q };
@@ -233,7 +243,7 @@
   // only the starters whose stat the pool has lines for (a starter that can never match is not offered)
   const starters = model => (STARTERS[model.sport] || []).filter(([, q]) => model.players.some(p => p.lines.some(l => l.k === q.stat && l.open)) && (!q.who || model.players.some(p => p.grp === q.who)));
 
-  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, streak, streaks, dvp, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
+  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, streak, streaks, sentence, dvp, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);
