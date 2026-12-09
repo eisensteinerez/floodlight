@@ -1,5 +1,5 @@
 {
- "build": "706950454b",
+ "build": "ffeedfa5ec",
  "sources": {
   "index.html": "0dc93fd5bd19057f",
   "sw.js": "900b179438e56335",
@@ -54,7 +54,7 @@
   "ufc.js": "844e3fe59fa83514",
   "forecast.js": "338df9a5e5fa6cfe",
   "books.js": "0aa0fd48672c754e",
-  "research.js": "eccb285924051489",
+  "research.js": "6897500af96be8d2",
   "record.js": "e53fd6f54c8b0ac4",
   "fx.js": "1db7d8c5097f42be",
   "heat.js": "8fd3ab9f684f4a14",
@@ -149,8 +149,8 @@
   "tennis.eb58ef9f35.js.map",
   "fight.a219c22df8.js",
   "fight.a219c22df8.js.map",
-  "research.cbdac16483.js",
-  "research.cbdac16483.js.map",
+  "research.92feca6a19.js",
+  "research.92feca6a19.js.map",
   "look.4f4cd2caac.js",
   "look.4f4cd2caac.js.map",
   "lab.70341ef847.js",
@@ -188,7 +188,7 @@
   "hockey.70c045ab78.js.br",
   "tennis.eb58ef9f35.js.br",
   "fight.a219c22df8.js.br",
-  "research.cbdac16483.js.br",
+  "research.92feca6a19.js.br",
   "look.4f4cd2caac.js.br",
   "lab.70341ef847.js.br",
   "pages.c3737390ca.js.br",
@@ -219,7 +219,7 @@
   "hockey": "hockey.70c045ab78.js",
   "tennis": "tennis.eb58ef9f35.js",
   "fight": "fight.a219c22df8.js",
-  "research": "research.cbdac16483.js",
+  "research": "research.92feca6a19.js",
   "look": "look.4f4cd2caac.js",
   "lab": "lab.70341ef847.js",
   "pages": "pages.c3737390ca.js",
@@ -253,15 +253,15 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 3001321,
-   "jsGz": 1027582,
-   "jsBr": 874444,
+   "jsRaw": 3001346,
+   "jsGz": 1027588,
+   "jsBr": 874477,
    "files": 21
   },
   "appFirst": {
-   "jsRaw": 2430784,
-   "jsGz": 833515,
-   "jsBr": 713003,
+   "jsRaw": 2430809,
+   "jsGz": 833521,
+   "jsBr": 713036,
    "files": 19
   },
   "lazy": {
