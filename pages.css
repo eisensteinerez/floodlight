@@ -4839,3 +4839,4 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 
 .pb-ln .pb-cf{padding:0 0 0 4px;background:none;box-shadow:none;font-weight:var(--k-w-reg,500)}
 .pb-ln .pb-cf.c-high{color:var(--k-hit-ink)}
+.pb-t td .pb-stale{display:block;margin-top:2px;font-size:var(--k-fs-2xs,11px);color:var(--k-ink-2);text-decoration:underline dotted;text-underline-offset:2px;white-space:nowrap;cursor:help}

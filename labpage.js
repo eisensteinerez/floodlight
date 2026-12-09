@@ -26,7 +26,7 @@
      width with "Back to the Lab"; the Lab's own sections step aside. A registered key wins over an older tool of the
      same name. The hub's tile for it links straight to it. */
   const SUBS = new Map(), SUB = { key: null, qs: null };
-  window.flLabSub = { add(k, d) { if (!k || !d?.render) return; SUBS.set(String(k), d); if (L.loaded) drawHub() }, has: k => SUBS.has(k), get: k => SUBS.get(k) || null, keys: () => [...SUBS.keys()], current: () => SUB.key };
+  window.flLabSub = { add(k, d) { if (!k || !d?.render) return; SUBS.set(String(k), d); if (L.loaded) { drawHub(); drawNav() } }, has: k => SUBS.has(k), get: k => SUBS.get(k) || null, keys: () => [...SUBS.keys()], current: () => SUB.key };
   const subApi = key => ({ open: a => { window.flPages.show('lab'); open(a) }, markets: sp => window.flMarkets?.open ? window.flMarkets.open(sp) : [],
     address(qs) { if (SUB.key !== key || window.flPages?.current?.() !== 'lab') return; const h = `#/lab/${key}${qs ? '?' + qs : ''}`; SUB.qs = qs || ''; if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) { flLog('labpage', e) } },
     title(t) { document.title = `${t} · Floodlight` } });
@@ -134,12 +134,12 @@
     if (SUB.key) { const k = SUB.key, q = SUB.qs; SUB.key = null; setSub(k, q) }   // drawn again (a sign-in): the open Lab page stays open
   }
   /* the Lab's own navigation, on every Lab page: real links, so each can be shared, bookmarked and opened in a new tab */
-  const NAV = [['', 'Overview'], ['explorer', 'Prop Board'], ['trends', 'Trends'], ['streaks', 'Streaks'], ['matchups', 'Matchups'], ['compare', 'Compare'], ['watchlist', 'Watchlist'], ['slip', 'Slip'], ['glossary', 'Glossary']];
+  const NAV = [['', 'Overview'], ['explorer', 'Prop Board'], ['trends', 'Trends'], ['streaks', 'Streaks'], ['matchups', 'Matchups'], ['splits', 'Splits', true], ['compare', 'Compare'], ['watchlist', 'Watchlist'], ['slip', 'Slip'], ['glossary', 'Glossary']];
   const KNOWN = new Set(['', 'props', 'explorer', 'compare', 'matchup', 'trends', 'matchups', 'streaks', 'watchlist', 'slip', 'glossary']);
   function drawNav() {
     const nav = $('labNav'); if (!nav) return;
     const on = SUB.key || (L.tool === 'compare' ? 'compare' : L.tool === 'trends' ? 'trends' : L.tool === 'matchup' ? 'matchups' : '');
-    nav.innerHTML = `<ul>${NAV.map(([k, l]) => `<li><a href="#/lab${k ? '/' + k : ''}" data-labnav="${k}"${k === on ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul>`;
+    nav.innerHTML = `<ul>${NAV.filter(([k, , opt]) => !opt || SUBS.has(k)).map(([k, l]) => `<li><a href="#/lab${k ? '/' + k : ''}" data-labnav="${k}"${k === on ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul>`;
   }
   function drawHub() { if (window.flLabHub) window.flLabHub.draw($('labHub'), L.picks) }
   document.addEventListener('fl:labsport', () => { if (L.loaded && window.flPages.current() === 'lab') { drawHub(); drawStart() } });

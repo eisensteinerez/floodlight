@@ -49,7 +49,9 @@
       w: { l5, l10, l20, season, h2h: win(S.vsOpp) }, n: gs.length, avg10, diff: avg10 == null ? null : Math.round((avg10 - p.line) * 10) / 10,
       last10: last10.slice().reverse().map(g => g.v), streak: streak(gs, +p.line, side),
       lean: { side, chance: p.ours ?? null, conf: confOf(p.conf), market: p.market ?? null, edge: p.edge ?? null },
-      best: best({ ...p, side }), move: move && move.d ? move : null, rank: null, oppRaw: p.opp || '' };
+      best: best({ ...p, side }), move: move && move.d ? move : null, rank: null, oppRaw: p.opp || '',
+      // stale: the provider missed its last read, so this is its last good line (kept up to 6 h, never past the start); at: that read
+      stale: !!p.stale, at: ms(p.verifiedAt) || ms(p.at) || null };
   }
 
   /* opponent rank per sport and stat. Each game is compared with that player's own average (value / average); the

@@ -39,7 +39,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
   await t('Tonight’s hottest: six cards, one per player, each with a big rate, its sample, the last 10 as bars and our lean', async () => {
     const p = await open(B, 1440, '#/lab');
-    const cards = await p.$$eval('.lh-card', cs => cs.map(c => ({ name: c.querySelector('.lh-nm b').textContent, pct: c.querySelector('.lh-pct').textContent, n: c.querySelector('.lh-fig small').textContent, bars: c.querySelectorAll('.fl-spark rect').length, lean: c.querySelector('.lh-lean').textContent })));
+    const cards = await p.$$eval('.lh-card', cs => cs.map(c => ({ name: c.querySelector('.lh-nm b').textContent, pct: c.querySelector('.lh-pct').textContent, n: c.querySelector('.lh-fig small').textContent, bars: c.querySelectorAll(':is(.fl-spark,.kit-spark) rect').length, lean: c.querySelector('.lh-lean').textContent })));
     assert.strictEqual(cards.length, 6);
     assert.strictEqual(new Set(cards.map(c => c.name)).size, 6, 'one card per player');
     for (const c of cards) { assert.match(c.pct, /^\d+%$/); assert.match(c.n, /^\d+ of last \d+$/); assert.strictEqual(c.bars, 10); assert.match(c.lean, /Our lean (Over|Under)/) }
