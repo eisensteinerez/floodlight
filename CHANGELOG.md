@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.60 · 9 December 2026
+
+On a phone, Floodlight now has an app-style tab bar along the bottom: Home, Props, Games, Search and Account. Account opens a sheet with your profile, Predictions, Live, Parlays and the rest; Predictions and Live moved there from the bar.
+Text fields no longer make an iPhone zoom in, and wide tables in the research panel keep their first column in place while you scroll them.
+Installed to the home screen, it opens full screen with a new icon and a launch screen in the Floodlight colours.
+
+Pull requests: [#150](https://github.com/eisensteinerez/floodlight/pull/150)
+
+Before: [mobile-account-390-before.png](docs/releases/v1.60/mobile-account-390-before.png), [mobile-basketball-1440-before.png](docs/releases/v1.60/mobile-basketball-1440-before.png), [mobile-basketball-390-before.png](docs/releases/v1.60/mobile-basketball-390-before.png), [mobile-home-1440-before.png](docs/releases/v1.60/mobile-home-1440-before.png), [mobile-home-390-before.png](docs/releases/v1.60/mobile-home-390-before.png), [mobile-props-1440-before.png](docs/releases/v1.60/mobile-props-1440-before.png), [mobile-props-390-before.png](docs/releases/v1.60/mobile-props-390-before.png), [mobile-search-390-before.png](docs/releases/v1.60/mobile-search-390-before.png)
+
+After: [mobile-account-390-after.png](docs/releases/v1.60/mobile-account-390-after.png), [mobile-basketball-1440-after.png](docs/releases/v1.60/mobile-basketball-1440-after.png), [mobile-basketball-390-after.png](docs/releases/v1.60/mobile-basketball-390-after.png), [mobile-home-1440-after.png](docs/releases/v1.60/mobile-home-1440-after.png), [mobile-home-390-after.png](docs/releases/v1.60/mobile-home-390-after.png), [mobile-props-1440-after.png](docs/releases/v1.60/mobile-props-1440-after.png), [mobile-props-390-after.png](docs/releases/v1.60/mobile-props-390-after.png), [mobile-search-390-after.png](docs/releases/v1.60/mobile-search-390-after.png)
+
 ## v1.59 · 9 December 2026
 
 Soccer opens on a matchday feed: date chips, league pills with logos (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1 and MLS first), then big team-colour cards, live first. Each card shows our lean, a confidence tag and Model % against Market %, and links to the props in the Lab. A Compact switch gives one row per match under its league.
