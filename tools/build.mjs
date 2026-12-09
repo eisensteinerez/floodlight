@@ -33,7 +33,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 
 /* The bundles, in page order. Every classic script in index.html appears exactly once, in its current place. */
 const GROUPS = [
-  ['boot', ['core.js', 'recordmath.js', 'states.js', 'auth.js', 'analytics.js', 'landing.js', 'access.js', 'plan.js', 'routes.js']],
+  ['boot', ['core.js', 'recordmath.js', 'states.js', 'motion.js', 'auth.js', 'analytics.js', 'landing.js', 'access.js', 'plan.js', 'routes.js']],
   ['core', ['overlay.js', 'players.js', 'schedule.js', 'dates.js', 'cards.js', 'soccerrank.js', 'predict.js', 'whatif.js', 'sportfx.js', 'fmt.js', 'admin.js', 'statfx.js', 'morph.js', 'broadcast.js']],
   ['model', ['model/base.js', 'model/blend.js', 'model/soccer.js', 'model/basketball.js', 'model/football.js', 'model/baseball.js', 'model/hockey.js', 'model/tennis.js', 'model/fight.js', 'model/props.js', 'model/calibrate.js']],
   ['soccer', ['soccer.js']],
