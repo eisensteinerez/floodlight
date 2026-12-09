@@ -77,7 +77,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
       assert.match(txt, re);
     // one set of numbers: Floodlight v the market from the shared kit, and the team model alone named as an ingredient
     assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight 52%?, market 47%?, gap \+5\.0 points$/);
-    assert.match(txt, /Built from our team model on its own 48%( and|,) the market 47% for Arsenal/);
+    assert.match(txt, /Built from the Floodlight model on its own 48%( and|,) the market 47% for Arsenal/);
     assert.deepStrictEqual(await p.$$eval('#gbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
     assert.match(await p.locator('#gbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
     // the team comparison bars match the shared thick bar: 12 px, rounded, gold for home, grey for away
@@ -178,17 +178,62 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.context().close();
   });
 
+  for (const w of [1440, 390]) await t(`${w}px Track record with losing props: the line from zero, a faint tint, by sport, "Limited sample" once`, async () => {
+    const neg = { ...F, props: F.props.map((e, i) => i % 5 < 3 ? { ...e, result: 'lost', state: 'lost' } : e) };
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, neg); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2200);
+    await p.click('#hsBody [data-hstu="prop"]'); await p.waitForTimeout(300);
+    const hero = await p.locator('#hsBody .trku-hero b').innerText(); assert.match(hero, /^−\d+\.\du$/, 'the negative total is shown, not hidden: ' + hero);
+    assert.strictEqual(await p.locator('#hsBody .trku-0').count(), 1, 'a zero line');
+    const op = await p.$eval('#hsBody .trku-dn', e => +getComputedStyle(e).opacity); assert.ok(op <= .12, 'the area under zero is a tint, not a block: ' + op);
+    assert.ok(await p.locator('#hsBody .trku-end').isVisible(), 'the latest point is marked');
+    // by sport: one row a sport, its units signed in text, and the rows add up to the headline
+    const sp = await p.$$eval('#hsBody .trks-r', rs => rs.map(r => [r.querySelector('.trks-n').textContent, r.querySelector('.trks-v').textContent]));
+    assert.ok(sp.length >= 2, 'per-sport rows: ' + JSON.stringify(sp));
+    const num = x => +x.replace('−', '-').replace('u', ''); const sum = sp.reduce((a, [, v]) => a + num(v), 0);
+    assert.ok(Math.abs(sum - num(hero)) < .15, `sports add up: ${sum} v ${hero}`);
+    // "Limited sample" once on the page, with Show more open too
+    await p.click('#hsBody [data-hsmore] > summary'); await p.waitForTimeout(300);
+    assert.strictEqual(((await p.locator('#hsBody').innerText()).match(/Limited sample/gi) || []).length, 1, 'said once');
+    for (const sel of ['.trku-ax span', '.trks-rec small', '.trks-h .lb']) { const fs = await p.$eval(`#hsBody ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 12, `${sel} ${fs}px`) }
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepStrictEqual(p.errors, []);
+    await shot(p, `record-neg-${w}-after`);
+    await p.context().close();
+  });
+
+  await t('the drawer when the market’s chance is the one shown: "Market" and "Floodlight model" kept apart', async () => {
+    // Arsenal v Chelsea published at the market's own chance (47%); the Floodlight model alone says 48%
+    const mk = { ...F, matches: F.matches.map(m => m.key === 'soccer:7001' ? { ...m, probs: { ...m.market }, top: m.market.home } : m) };
+    const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, mk); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2000);
+    await p.click('[data-gb="soccer:7001"]'); await p.waitForTimeout(900);
+    assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight model 48%?, market 47%?/);
+    const txt = await p.locator('#gbDrawer .gb-mvm').innerText();
+    assert.match(txt, /This is the market’s chance for Arsenal\. Floodlight model 48%, 1 pt above the market\./);
+    assert.doesNotMatch(txt, /Built from/); assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
+
   for (const w of [1440, 390]) await t(`${w}px a thin day: Recent results with W/L chips and Next up, from data already loaded`, async () => {
     const end = (() => { const d = new Date(T0); d.setHours(24, 0, 0, 0); return +d / 1000 })();
-    const thin = { ...F, matches: F.matches.filter(m => m.key === 'soccer:7002' || m.ko >= end) };
+    // one game today, one tomorrow (Georgia v Alabama) and one four days out, past the two-day window
+    const far = { ...F.matches.find(m => m.key === 'soccer:7001'), key: 'soccer:7101', id: '7101', ko: end + 3 * 86400 + 15 * 3600, home: 'Everton', away: 'Wolves' };
+    const thin = { ...F, matches: [...F.matches.filter(m => m.key === 'soccer:7002' || m.ko >= end), far], snaps: { ...F.snaps, 'soccer:7101': F.snaps['soccer:7001'] } };
     const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, thin); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2200);
-    assert.deepStrictEqual(await rows(p), ['soccer:7002'], 'one game today');
+    // fewer than four games today: the next two days join the board, each under its own date heading
+    assert.deepStrictEqual(await rows(p), ['soccer:7002', 'football:9001'], 'today, then tomorrow');
+    assert.deepStrictEqual(await p.$$eval('#gbBoard .gb-dh', hs => hs.map(h => h.firstChild.textContent)), ['Today', 'Tomorrow'], 'grouped by date');
+    assert.match(await p.locator('#gbBoard .gb-ahead').innerText(), /Only 1 game today/);
+    assert.ok(await p.$eval('#gbBoard [aria-labelledby="gb-d-1"]', e => !!e.querySelector('[data-gb="football:9001"]')), 'tomorrow’s game sits under Tomorrow');
+    // sport pills: only the sports on this board, never a pill reading 0
+    const pills = await p.$$eval('#gbBoard .gb-sports .cx', bs => bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()));
+    assert.ok(pills.length >= 2 && pills.every(x => !/ 0$/.test(x)), 'no zero pills: ' + pills);
     const rec = p.locator('#gbBoard .gb-recent'); assert.ok(await rec.isVisible());
     const chips = await rec.locator('.gb-rc').count(); assert.ok(chips > 0 && chips <= 8, `${chips} chips`);
     assert.match(await rec.innerText(), /\d+–\d+ game picks/);
     assert.strictEqual(await rec.locator('.gb-rc .sr-only').first().textContent().then(x => /^(Hit|Miss)$/.test(x)), true, 'W/L read as Hit/Miss');
-    const nx = await p.$$eval('#gbBoard .gb-next [data-gb]', bs => bs.map(b => b.dataset.gb)); assert.ok(nx.length >= 1 && !nx.includes('soccer:7002'), 'next games, not the one on the board: ' + nx);
+    const nx = await p.$$eval('#gbBoard .gb-next [data-gb]', bs => bs.map(b => b.dataset.gb)); assert.deepStrictEqual(nx, ['soccer:7101'], 'next up lists games past the board only: ' + nx);
     await p.click(`#gbBoard .gb-next [data-gb="${nx[0]}"]`); await p.waitForTimeout(500);
     assert.ok(await p.locator('#gbDrawer').isVisible(), 'a next game opens its drawer');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -196,9 +241,10 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.deepStrictEqual(p.errors, []);
     // Next up comes first and starts above the fold; the one-game board drops the "in numbers" row
     const nTop = await p.$eval('#gbBoard .gb-next', e => e.getBoundingClientRect().top + scrollY), rTop = await p.$eval('#gbBoard .gb-recent', e => e.getBoundingClientRect().top + scrollY);
-    assert.ok(nTop < rTop, 'Next up before Recent results'); if (w >= 1000) assert.ok(nTop < 900, 'Next up above the fold: ' + nTop);
+    assert.ok(nTop < rTop, 'Next up before Recent results');
+    if (w >= 1000) assert.ok(await p.$eval('#gbBoard [aria-labelledby="gb-d-1"]', e => e.getBoundingClientRect().top + scrollY) < 1000, 'tomorrow starts above the fold');
     assert.strictEqual(await p.locator('#gbBoard .gb-sum').count(), 0);
-    for (const sel of ['.gb-rc-t small', '.gb-nx-p .lb', '.gb-nx-w']) { const fs = await p.$eval(`#gbBoard ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 13, `${sel} ${fs}px`) }
+    for (const sel of ['.gb-rc-t small', '.gb-nx-p .lb', '.gb-nx-w', '.gb-edge small', '.gb-st small', '.gb-c-pk small', '.gb-dd']) { const fs = await p.$eval(`#gbBoard ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 13, `${sel} ${fs}px`) }
     // chunky bars: 12 px, gold for Floodlight, neutral grey for the market
     const bars = await p.$$eval('#gbBoard .gb-row .gb-bt', bs => bs.map(b => Math.round(b.getBoundingClientRect().height))); assert.ok(bars.length && bars.every(h => h === 12), 'bar heights ' + bars);
     const mk = await p.$eval('#gbBoard .gb-bar.is-mkt .gb-bf', e => getComputedStyle(e).backgroundColor); const [r, g, b] = mk.match(/\d+/g).map(Number); assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 16, 'market bar is neutral grey: ' + mk);
