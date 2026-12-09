@@ -203,14 +203,71 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
 
   await t('the drawer when the market’s chance is the one shown: "Market" and "Floodlight model" kept apart', async () => {
     // Arsenal v Chelsea published at the market's own chance (47%); the Floodlight model alone says 48%
-    const mk = { ...F, matches: F.matches.map(m => m.key === 'soccer:7001' ? { ...m, probs: { ...m.market }, top: m.market.home } : m) };
+    const mk = { ...F, matches: F.matches.map(m => m.key === 'soccer:7001' ? { ...m, probs: { ...m.market }, top: m.market.home, model: { home: .48, draw: .28, away: .24 } } : m) };
     const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, mk); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2000);
-    await p.click('[data-gb="soccer:7001"]'); await p.waitForTimeout(900);
+    // the board row (msg-19): Market first as the chance shown, the Floodlight model on its own bar, the edge cell says model v market
+    const row = p.locator('[data-gb="soccer:7001"]');
+    assert.deepStrictEqual(await row.locator('.gb-bl').allInnerTexts(), ['Market', 'Floodlight model']);
+    assert.match(await row.locator('.gb-duel').getAttribute('aria-label'), /^Market 47%, the chance shown\. Floodlight model 48%, 1 point above the market\.$/);
+    assert.match(await row.locator('.gb-edge').innerText(), /\+1\s*model v market/);
+    // other rows keep Floodlight against Market
+    assert.deepStrictEqual(await p.locator('[data-gb="soccer:7002"] .gb-bl').allInnerTexts(), ['Floodlight', 'Market']);
+    await row.click(); await p.waitForTimeout(900);
+    assert.match(await p.locator('#gbDrawer .gb-hero').innerText(), /47%\s*Market, the chance shown\s*48%\s*Floodlight model/);
     assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight model 48%?, market 47%?/);
     const txt = await p.locator('#gbDrawer .gb-mvm').innerText();
     assert.match(txt, /This is the market’s chance for Arsenal\. Floodlight model 48%, 1 pt above the market\./);
     assert.doesNotMatch(txt, /Built from/); assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
+
+  for (const w of [1440, 390]) await t(`${w}px Track record: "Positive edge only" is a view apart; the headline record still counts every graded prop`, async () => {
+    // supported edge saved at publish: above 0 on most, 0 or below on some, not recorded on a few
+    const se = { ...F, props: F.props.map((e, i) => ({ ...e, sedge: i % 7 === 0 ? undefined : i % 3 ? 4 + (i % 9) : -2 })) };
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, se); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2200);
+    const head = await p.locator('#hsBody .trk-row[data-trk="prop"]').innerText();
+    const sw = p.locator('#hsBody [data-hs="pos"]'); assert.strictEqual(await sw.getAttribute('role'), 'switch'); assert.strictEqual(await sw.getAttribute('aria-checked'), 'false');
+    assert.strictEqual(await p.locator('#hsBody .hs-pe-g').count(), 0, 'off by default');
+    await sw.click(); await p.waitForTimeout(300);
+    assert.strictEqual(await p.getAttribute('#hsBody [data-hs="pos"]', 'aria-checked'), 'true');
+    assert.strictEqual(await p.locator('#hsBody .trk-row[data-trk="prop"]').innerText(), head, 'the headline record does not change');
+    // the expected subset, worked out here from the same picks in the 30-day window
+    const since = T0 / 1000 - 30 * 86400 + 1, g = se.props.filter(e => (e.result === 'won' || e.result === 'lost') && e.start >= since);
+    const pos = g.filter(e => typeof e.sedge === 'number' && e.sedge > 0), won = pos.filter(e => e.result === 'won').length;
+    const cols = await p.$$eval('#hsBody .hs-pe-c', cs => cs.map(c => c.innerText));
+    assert.match(cols[0], new RegExp(`^Positive edge only[\\s\\S]*${won}–${pos.length - won}[\\s\\S]*${pos.length} picks graded`));
+    assert.match(cols[1], new RegExp(`^Every graded prop[\\s\\S]*${g.filter(e => e.result === 'won').length}–${g.filter(e => e.result === 'lost').length}`));
+    const low = g.filter(e => typeof e.sedge === 'number' && e.sedge <= 0).length, none = g.filter(e => typeof e.sedge !== 'number').length;
+    assert.match(await p.locator('#hsBody .hs-pe').innerText(), new RegExp(`${low} graded props with a supported edge of 0 or below and ${none} saved before the supported edge was recorded`));
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepStrictEqual(p.errors, []);
+    await shot(p, `record-posedge-${w}-after`);
+    await p.context().close();
+  });
+
+  for (const w of [1440, 390]) await t(`${w}px Track record: calibration by sport and market from the live buckets, on the shared reliability chart`, async () => {
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2500);
+    const sec = p.locator('#hsBody .hs-cs'); assert.ok(await sec.isVisible(), 'outside the Show more fold');
+    assert.deepStrictEqual(await sec.locator('[data-hscalk]').allInnerTexts(), ['Game picks', 'Player props'], 'the two kinds apart');
+    const chips = await sec.locator('[data-hscal]').evaluateAll(bs => bs.map(b => b.dataset.hscal)); assert.ok(chips.length && chips.every(k => k.startsWith('match:')), 'game picks first: ' + chips);
+    assert.strictEqual(await sec.locator('.kit-rel').count(), 1, 'the shared reliability chart');
+    assert.match(await sec.locator('.hs-cs-s').innerText(), /\d+ picks/);
+    await sec.locator('[data-hscalk="prop"]').click(); await p.waitForTimeout(300);
+    const pk = await p.locator('#hsBody .hs-cs [data-hscal]').evaluateAll(bs => bs.map(b => b.dataset.hscal)); assert.ok(pk.length && pk.every(k => k.startsWith('prop:')), 'props only: ' + pk);
+    // every dot is labelled with its count or "too few"
+    const ns = await p.$$eval('#hsBody .hs-cs .rel-n', ts => ts.map(t => t.textContent)); assert.ok(ns.length && ns.every(x => /^(n = \d+|too few)$/.test(x)), ns.join());
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepStrictEqual(p.errors, []);
+    await shot(p, `record-calibration-${w}-after`);
+    await p.context().close();
+  });
+
+  await t('Track record: when the calibration does not load, it says so in place with Try again', async () => {
+    const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F, { calFail: true }) } });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2500);
+    assert.match(await p.locator('#hsBody .hs-cs').innerText(), /The calibration didn’t load\.\s*Try again/);
+    assert.ok(await p.locator('#hsBody .trk-row').count() >= 1, 'the rest of the record still shows');
     await p.context().close();
   });
 
@@ -223,7 +280,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2200);
     // fewer than four games today: the next two days join the board, each under its own date heading
     assert.deepStrictEqual(await rows(p), ['soccer:7002', 'football:9001'], 'today, then tomorrow');
-    assert.deepStrictEqual(await p.$$eval('#gbBoard .gb-dh', hs => hs.map(h => h.firstChild.textContent)), ['Today', 'Tomorrow'], 'grouped by date');
+    assert.deepStrictEqual(await p.$$eval('#gbBoard .gb-dayh', hs => hs.map(h => h.firstChild.textContent)), ['Today', 'Tomorrow'], 'grouped by date');
     assert.match(await p.locator('#gbBoard .gb-ahead').innerText(), /Only 1 game today/);
     assert.ok(await p.$eval('#gbBoard [aria-labelledby="gb-d-1"]', e => !!e.querySelector('[data-gb="football:9001"]')), 'tomorrow’s game sits under Tomorrow');
     // sport pills: only the sports on this board, never a pill reading 0
