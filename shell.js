@@ -329,7 +329,7 @@
     document.addEventListener('focusin', () => { if (typing()) root.classList.remove('bar-hide') }) }
   /* Rows of chips that scroll sideways: a fade on the side with more to see, snap to the chips, and the chosen chip
      brought into view (sideways only, the page never jumps). */
-  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs';
+  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs,.hm-uptabs,.ufc-years,.lt-fc';
   function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
   function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => edges(row), { passive: true }) }
   function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'); if (!on) return;
