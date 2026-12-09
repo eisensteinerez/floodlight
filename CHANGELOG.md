@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.132 · 9 December 2026
+
+Home top plays: all five cards share one layout and a 140 px chart; a chart too narrow for its 12 px numbers shows fewer games; the line pill has a 10 px gutter; a game of 0 is a red stub when it misses.
+Prop Board: the Last 10 chart keeps its pill and drops the per-bar numbers, with more space between columns.
+Predictions: the Floodlight v market bars use the chart gold at full strength and a brighter neutral grey.
+
+Pull requests: [#237](https://github.com/eisensteinerez/floodlight/pull/237)
+
+Before: [m20-board-1440-before.png](docs/releases/v1.132/m20-board-1440-before.png), [m20-home-1440-before.png](docs/releases/v1.132/m20-home-1440-before.png)
+
+After: [m20-board-1440-after.png](docs/releases/v1.132/m20-board-1440-after.png), [m20-games-vs-market-after.png](docs/releases/v1.132/m20-games-vs-market-after.png), [m20-home-1440-after.png](docs/releases/v1.132/m20-home-1440-after.png)
+
 ## v1.131 · 9 December 2026
 
 Text: nothing on the site is under 12 px and tabs are 13 px; team crests are 24 px so their initials stay readable.
