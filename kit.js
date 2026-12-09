@@ -66,6 +66,15 @@
       <span class="kit-bar-v"${o.aria ? ' aria-hidden="true"' : ''}>${esc(o.text ?? fmt(o.value))}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></div>`;
   }
 
+  /* Floodlight against the market: two thick bars on one 0-100% scale, gold for ours and grey for the market, each with
+     its value. A missing market price says so in words instead of drawing a zero. o: { ours, market, oursLabel, marketLabel, none } */
+  function versus(o = {}) {
+    const one = (label, v, cls) => v == null || !isFinite(v)
+      ? `<div class="kit-bar is-lg ${cls} is-none"><span class="kit-bar-l">${esc(label)}</span><span class="kit-bar-n">${esc(o.none || 'No two-sided price posted')}</span></div>`
+      : bar({ label, value: Math.max(0, Math.min(1, +v)), text: pc(+v), tone: `is-lg ${cls}` });
+    return `<div class="kit-bars kit-vs">${one(o.oursLabel || 'Floodlight', o.ours, 'is-ours')}${one(o.marketLabel || 'Market', o.market, 'is-mkt')}</div>`;
+  }
+
   /* ---------- the game-log chart ---------- */
   const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p };
   // the game-log chart: the full-size bar chart (kept as chart() for every page that already calls it)
@@ -424,6 +433,6 @@
       requestAnimationFrame(step);
     });
   }
-  window.flKit = { tone, hr, windows, strip, bar, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
+  window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
 })();

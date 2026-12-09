@@ -138,6 +138,17 @@ flKit.mvm({ ours: 0.58, market: null })            // no gap, says why
 ## Stat bar: `flKit.bar(o)`
 
 `{ label, value, max = 1, mark, tone, text, sub, aria }`: a filled track with an optional mark on the same scale.
+Add `is-lg` to `tone` for the thick bar (13 px, rounded); `is-ours` fills it gold, `is-mkt` grey.
+
+## Floodlight against the market: `flKit.versus(o)`
+
+`{ ours, market, oursLabel = 'Floodlight', marketLabel = 'Market', none }`: two thick bars on one 0-100% scale, gold
+for ours and grey for the market, each with its value. A missing price prints `none` ("No two-sided price posted")
+instead of drawing a zero. Use it wherever our chance sits beside the market's.
+
+```js
+flKit.versus({ ours: p.ours, market: p.market, oursLabel: 'Floodlight chance', marketLabel: 'Market chance' })
+```
 
 ## Filter bar: `flKit.filterBar(o)`
 

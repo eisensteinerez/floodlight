@@ -1653,3 +1653,16 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 /* a game tile whose crest is missing or fails: the team's initials in a quiet disc, never a grey dot (Erez, Dec 9) */
 .fl-mono.mx-logo{width:44px;height:44px;font:700 15px/1 var(--font-body);letter-spacing:.02em;color:var(--text);background:color-mix(in oklab,var(--text) 9%,transparent);box-shadow:inset 0 0 0 1px var(--border-2)}
 .ftr .fl-mono.mx-logo{font-size:22px}
+
+/* the thick bar (flKit.bar tone 'is-lg', flKit.versus): Floodlight against the market. 13 px rounded track, gold for
+   ours, grey for the market, value at the end in tabular figures */
+.kit-bar.is-lg{grid-template-columns:minmax(88px,auto) minmax(80px,1fr) 4.5ch;min-height:32px;font-size:var(--k-fs-md,15px)}
+.kit-bar.is-lg .kit-bar-t{height:13px;border-radius:7px;background:color-mix(in oklab,var(--k-ink) 8%,transparent)}
+.kit-bar.is-lg .kit-bar-f{border-radius:7px}
+.kit-bar.is-ours .kit-bar-f{background:linear-gradient(90deg,color-mix(in oklab,var(--k-line) 78%,#000),var(--k-line))}
+.kit-bar.is-mkt .kit-bar-f{background:color-mix(in oklab,var(--k-ink-3) 85%,transparent)}
+.kit-bar.is-lg .kit-bar-v{font-size:var(--k-fs-md,15px)}
+.kit-bar.is-ours .kit-bar-l{color:var(--k-ink)}
+.kit-bar.is-none{grid-template-columns:minmax(88px,auto) 1fr}.kit-bar-n{color:var(--k-ink-3);font-size:var(--k-fs-sm)}
+.kit-vs{gap:var(--k-2)}
+@media (prefers-reduced-motion:no-preference){.kit-bar.is-lg .kit-bar-f{transition:width .3s var(--ease,ease)}}
