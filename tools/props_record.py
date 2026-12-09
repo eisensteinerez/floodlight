@@ -213,6 +213,14 @@ def markdown(R):
         L += ["", "Written after the first run was read (so the newer picks were already seen; a guide, not a clean test):", "",
               "| Rule | Older: kept | units | ROI | Newer: kept | units | ROI | All: kept | units |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         L += [f"| {x['rule']} | {x['old']['n']} | {fmt_u(x['old']['units'])} | {pc(x['old']['roi'])} | {x['new']['n']} | {fmt_u(x['new']['units'])} | {pc(x['new']['roi'])} | {x['all']['n']} | {fmt_u(x['all']['units'])} |" for x in F["after"]]
+    C = R.get("calibration")
+    if C:
+        L += ["", "## Said against won: NHL at a 0.5 line and the rest", "",
+              "| Group | Range | n | Said | Won |", "|---|---|---:|---:|---:|"]
+        for name, c in C.items():
+            u = c["units"]
+            L.append(f"| {name} (all) | | {u['n']} | {pc(u['said'])} | {pc(u['won'] / u['n'] if u['n'] else None)} |")
+            L += [f"| {name} | {b['label']} | {b['n']} | {pc(b['said'])} | {pc(b['won'] / b['n']) if b['n'] >= RS.CAL_MIN else 'under 10 picks'} |" for b in c["buckets"] if b["n"]]
     T = R.get("top")
     if T:
         L += ["", f"## Top {T['n']} daily plays: the edge score before and after", "",
@@ -227,10 +235,19 @@ def markdown(R):
     return "\n".join(L) + "\n"
 
 
+def calib(rs, now):
+    """Said against won (the Track record's reliability buckets) for NHL props at a 0.5 line and every other prop: the
+    evidence behind market.js HALF_LINE_MIN."""
+    half = lambda r: r["sp"] == "nhl" and r["line"] == .5
+    return {name: {"units": units(g), "buckets": RS.reliability(g, now)}
+            for name, g in (("NHL, line 0.5", [r for r in rs if half(r)]), ("every other prop", [r for r in rs if not half(r)]))}
+
+
 def run(E, now=None, since=None):
     now = now or time.time()
     rs = rows(E, now)
-    return {"now": int(now), "overall": units(rs), "tables": table(rs), "filters": test_filters(rs), "top": top_daily(rs, TOP, since)}
+    return {"now": int(now), "overall": units(rs), "tables": table(rs), "filters": test_filters(rs), "top": top_daily(rs, TOP, since),
+            "calibration": calib(rs, now)}
 
 
 if __name__ == "__main__":
