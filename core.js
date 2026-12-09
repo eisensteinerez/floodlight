@@ -163,12 +163,14 @@
     t.focus = () => { if (o.focus && !hidden() && Date.now() - t.last > (o.focusGap ?? 30000)) run() };
     t.stop = () => { t.stopped = true; clearTimeout(t.timer); if (TASKS.get(name) === t) TASKS.delete(name) };
     t.info = () => ({ name, ms: period(), fails: t.fails, runs: t.runs, due: t.due });
+    t.kick = () => { if (!t.stopped && !hidden()) { t.fails = 0; t.due = false; run().then(() => arm()) } };
     TASKS.set(name, t); arm();
     return { stop: t.stop, run: () => run(), name };
   }
   if (root.document?.addEventListener) root.document.addEventListener('visibilitychange', () => { if (!hidden()) for (const t of [...TASKS.values()]) t.wake() });
   if (root.addEventListener) root.addEventListener('focus', () => { for (const t of [...TASKS.values()]) t.focus() });
-  const flSchedule = { every, list: () => [...TASKS.values()].map(t => t.info()), stop: name => TASKS.get(name)?.stop() };
+  // kick(): every task runs once now (the server just woke up: sw.js 'fl-awake'), then keeps its own rhythm
+  const flSchedule = { every, list: () => [...TASKS.values()].map(t => t.info()), stop: name => TASKS.get(name)?.stop(), kick: () => { for (const t of [...TASKS.values()]) t.kick() } };
 
   /* ---------- honest "not ready" ----------
      The five game predictors never guess from league averages when their inputs didn't load. They answer
