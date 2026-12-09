@@ -56,9 +56,9 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
   });
   await t('the first three plays are cards: the last-10 hit rate as the big number, its ten games drawn beside it, L5 and L20 under it', async () => {
     const p = await home(B, 1440, { record: graded(26, 14) });
-    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb .kit-bars-svg .bar')];
+    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp:not(.is-sm)')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb .kit-bars-svg .bar')];
       const cs = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const x = getComputedStyle(d).color; d.remove(); return x };
-      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li .hm-play').length, big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
+      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-bp-li.is-sm .hm-play.hm-bp').length, big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
         label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('o')).length, hitFill: c.querySelector('.hm-mb .bar.o').getAttribute('fill'), pill: c.querySelector('.hm-mb .lnl')?.textContent,
         chips: [...c.querySelectorAll('.hm-bp-stats .kit-hr')].map(x => x.getAttribute('aria-label').split(':')[0]), face: !!c.querySelector('.hm-bp-face'), mbHidden: c.querySelector('.hm-mb').getAttribute('aria-hidden') } });
     assert.strictEqual(r.n, 3); assert.strictEqual(r.cols, 1, 'three cards on one row at 1440'); assert.strictEqual(r.rows, 2);
@@ -177,23 +177,23 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await q.context().close();
   });
 
-  await t('cards say who each game was against and when, under the bars; rows four and five get a readable chart; captions are 12px or more', async () => {
+  await t('cards say who each game was against and when, under the bars; plays four and five are the same card, compact, with the same labelled chart; captions are 12px or more', async () => {
     const p = await home(B, 1440);
     const r = await p.evaluate(() => { const px = e => parseFloat(getComputedStyle(e).fontSize), box = e => e.getBoundingClientRect();
       return { ax: [...document.querySelector('.hm-bp .kit-bars-svg').querySelectorAll('text.ax')].map(e => e.textContent),
-        row: (b => [Math.round(b.width), Math.round(b.height)])(box(document.querySelector('.hm-play-li .hm-play-mb svg'))), rowLine: !!document.querySelector('.hm-play-li .hm-play-mb .lnl'),
-        chip: document.querySelector('.hm-play-li .hm-play-h').textContent,
+        row: (b => [Math.round(b.width), Math.round(b.height)])(box(document.querySelector('.hm-bp.is-sm .hm-mb svg'))), rowLine: !!document.querySelector('.hm-bp.is-sm .hm-mb .lnl'),
+        chip: document.querySelector('.hm-bp.is-sm .hm-bp-rate').getAttribute('aria-label'), rowAx: [...document.querySelectorAll('.hm-bp.is-sm .kit-bars-svg text.ax')].map(e => e.textContent),
         small: [...document.querySelectorAll('.hm-plays small, .hm-plays .kit-hr-f, .hm-pl-foot')].filter(e => e.offsetWidth > 1).map(px) } });
     assert.ok(r.ax.some(x => /^(vs |@)?[A-Z]{2,4}$/.test(x)), 'opponent: ' + r.ax); assert.ok(r.ax.some(x => /^\d{1,2}\/\d{1,2}$/.test(x)), 'date: ' + r.ax);
-    assert.ok(r.row[0] >= 140 && r.row[1] >= 40, 'row chart size ' + r.row); assert.ok(r.rowLine, 'the row chart names its line');
-    assert.match(r.chip, /L10\s*\d+%\s*\d+\/\d+/); assert.ok(Math.min(...r.small) >= 12, 'smallest caption ' + Math.min(...r.small));
+    assert.ok(r.row[0] >= 240 && r.row[1] >= 100, 'compact card chart size ' + r.row); assert.ok(r.rowLine, 'the compact chart names its line');
+    assert.match(r.chip, /^Last 10: \d+%, \d+ of 10/); assert.ok(r.rowAx.some(x => /^(vs |@)?[A-Z]{2,4}$/.test(x)), 'the compact card labels its bars too: ' + r.rowAx); assert.ok(Math.min(...r.small) >= 12, 'smallest caption ' + Math.min(...r.small));
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
   });
 
   await t('a return visit draws the top plays from the kept reading at once, says when it was read, and refreshes behind it', async () => {
     const p = await home(B, 1440);
-    assert.equal(await p.locator('.hm-bp').count(), 3);
+    assert.equal(await p.locator('.hm-bp').count(), 5);
     // kept with flKit.cacheFirst, per reader and plan: a signed-out visitor's copy is never read for an account
     assert.deepStrictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('fl.cf.home.plays.'))), ['fl.cf.home.plays.anon.free.']);
     let held; const hold = new Promise(r => { held = r });
@@ -234,9 +234,9 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         smallSvg: svgText.filter(e => e.getBoundingClientRect().height < 11).map(e => `${e.getAttribute('class')}:${e.textContent}:${Math.round(e.getBoundingClientRect().height)}`),
         out: scope.flatMap(s => [...s.querySelectorAll('.hm-play, .hm-play *, .hm-cards > *, .hm-cards .m *')]).filter(e => vis(e) && !e.closest('.scroll,.hm-uptabs') && (e.getBoundingClientRect().right > vw + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className).slice(0, 6),
         cut: scope.flatMap(s => [...s.querySelectorAll('.hm-bp-edge *, .hm-play-f *, .kit-hr, .kit-hr *, .hm-bp-rate *')]).filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).display !== 'inline').map(e => e.className + ':' + e.textContent.trim()).slice(0, 6),
-        cards: document.querySelectorAll('.hm-bp').length, rows: document.querySelectorAll('.hm-play-li').length, chips: document.querySelectorAll('.hm-bp-edge').length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
-        rowChart: (b => [Math.round(b.width), Math.round(b.height)])(document.querySelector('.hm-play-li .hm-play-mb svg').getBoundingClientRect()) } });
-    assert.equal(r.cards, 3); assert.equal(r.rows, 2); assert.equal(r.chips, 3); assert.ok(r.games >= 1);
+        cards: document.querySelectorAll('.hm-bp:not(.is-sm)').length, rows: document.querySelectorAll('.hm-bp.is-sm').length, chips: document.querySelectorAll('.hm-bp-edge').length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
+        rowChart: (b => [Math.round(b.width), Math.round(b.height)])(document.querySelector('.hm-bp.is-sm .hm-mb svg').getBoundingClientRect()) } });
+    assert.equal(r.cards, 3); assert.equal(r.rows, 2); assert.equal(r.chips, 4, 'every card with a market price shows its chip, compact ones too'); assert.ok(r.games >= 1);
     assert.equal(r.over, false, 'no sideways scroll'); assert.deepEqual(r.out, [], 'nothing runs off the screen'); assert.deepEqual(r.cut, [], 'no figure or chip is cut');
     assert.deepEqual(r.small, [], 'text under 12px'); assert.deepEqual(r.smallSvg, [], 'chart text under 12px');
     assert.ok(r.rowChart[0] >= 140 && r.rowChart[1] >= 40, 'compact chart ' + r.rowChart);
