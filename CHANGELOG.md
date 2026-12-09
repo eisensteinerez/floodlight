@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.71 · 9 December 2026
+
+Player workspace chart follows the shared chart rules: green bars for games that hit the side picked, muted red misses, grey pushes, a solid gold line with its value pill.
+The 5-game average and its curve are off by default; a "5-game average" button in the key turns them on and is remembered.
+Hit-rate rings, the "Last 12" spark and the Every prop chips use the same green and red. On phones the line pill gets its own gutter.
+
+Pull requests: [#174](https://github.com/eisensteinerez/floodlight/pull/174)
+
+Before: [workspace-chart-1440-before.png](docs/releases/v1.71/workspace-chart-1440-before.png), [workspace-chart-390-before.png](docs/releases/v1.71/workspace-chart-390-before.png), [workspace-rings-1440-before.png](docs/releases/v1.71/workspace-rings-1440-before.png), [workspace-rings-390-before.png](docs/releases/v1.71/workspace-rings-390-before.png)
+
+After: [workspace-chart-1440-after.png](docs/releases/v1.71/workspace-chart-1440-after.png), [workspace-chart-390-after.png](docs/releases/v1.71/workspace-chart-390-after.png), [workspace-rings-1440-after.png](docs/releases/v1.71/workspace-rings-1440-after.png), [workspace-rings-390-after.png](docs/releases/v1.71/workspace-rings-390-after.png)
+
 ## v1.70 · 9 December 2026
 
 Stadium Gold is calmer: the stadium photo is darker and sits only behind the heading, every card shares one look,
