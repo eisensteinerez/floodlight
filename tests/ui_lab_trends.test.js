@@ -73,7 +73,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.strictEqual(p.asked(), 1, 'one read of the pool, then every filter is local');
   });
 
-  await t('Trend Finder: filters are pill chips with a count, three sorts, and a why line with its n on every row', async () => {
+  await t('Trend Finder: filters are pill chips with a count, edge first by default with a chip and n on every row, four sorts, and a why line', async () => {
     const p = await page('#/lab/trends');
     const groups = await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
     assert.deepStrictEqual(groups, ['Stat', 'Side', 'Last', 'Hit at least', 'Where', 'Rest', 'Sample']);
@@ -83,12 +83,22 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const why = await p.$$eval('.lt-row .lt-say', s => s.map(x => x.textContent));
     assert.ok(why.length && why.every(x => /^(Over|Under) [\d.]+ points in \d+ of last \d+/.test(x)), why.join(' | '));
     assert.ok(why.every(x => !/, \d+ of [1-4] /.test(x)), 'a backing split needs 5+ games');
-    // sort: edge puts the biggest margin first and goes in the address; arrow keys move along the sort chips
-    await p.click('[data-tc="sort"][data-v="edge"]'); await p.waitForTimeout(100);
-    assert.match(await p.evaluate(() => location.hash), /sort=edge/);
+    // the default order is the model's edge: biggest first, each row's chip with its n, unpriced lines after
+    assert.strictEqual(await p.getAttribute('[data-tc="sort"][data-v="edge"]', 'aria-checked'), 'true');
+    assert.doesNotMatch(await p.evaluate(() => location.hash), /sort=/, 'the default stays out of the address');
+    const chips = await p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Edge against the market: /, '')));
+    assert.strictEqual(chips.length, await p.$$eval('.lt-row', r => r.length), 'every row has an edge chip');
+    assert.ok(chips.every(x => /^(Edge [+−±][\d.]+|No price) · n \d+$/.test(x)), chips.join(' | '));
+    const ev = chips.map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(5).replace('−', '-').replace('±', '')));
+    for (let i = 1; i < ev.length; i++) assert.ok(ev[i - 1] >= ev[i], chips.join(','));
+    assert.ok(ev.some(x => x > -Infinity), 'the fixture has priced lines');
+    assert.match(await p.$eval('.lt-row .lt-edge', x => x.dataset.lttip), /shrunk hit rate: \d+ of \d+, weighed with the \d+% that points overs clear .+ minus the market’s \d+% for over [\d.]+\. n = \d+\.$/);
+    // sort: Avg vs line puts the biggest margin first and goes in the address; arrow keys move along the sort chips
+    await p.click('[data-tc="sort"][data-v="avg"]'); await p.waitForTimeout(100);
+    assert.match(await p.evaluate(() => location.hash), /sort=avg/);
     const edges = await p.$$eval('.lt-row .lt-avg small:last-child', s => s.map(x => parseFloat(x.textContent.replace('−', '-'))));
     for (let i = 1; i < edges.length; i++) assert.ok(edges[i - 1] >= edges[i], edges.join(','));
-    await p.focus('[data-tc="sort"][data-v="edge"]'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
+    await p.focus('[data-tc="sort"][data-v="avg"]'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
     assert.strictEqual(await p.getAttribute('[data-tc="sort"][data-v="n"]', 'aria-checked'), 'true');
     assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.v), 'n', 'focus follows the choice');
     // "Hit at least" follows the window: last 5 offers 3, 4 and 5 of 5
@@ -151,7 +161,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Teams']);
     assert.deepStrictEqual(await p.$$eval('[data-mu="grp"]', b => b.map(x => x.textContent)), ['Guards', 'Forwards', 'Centers', 'All positions']);
     assert.strictEqual(await p.getAttribute('[data-mu="win"][aria-checked="true"]', 'data-v'), '10');
-    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank', 'Defense', 'Allowed', 'Vs own avg', 'n']);
+    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
     const ranks = await p.$$eval('.lt-mutab tbody .lt-rk b', b => b.map(x => +x.textContent));
     assert.ok(ranks.length >= 1); for (let i = 1; i < ranks.length; i++) assert.ok(ranks[i] > ranks[i - 1], ranks.join(','));
     const labels = await p.$$eval('.lt-mut', bs => bs.map(b => b.getAttribute('aria-label')));
@@ -174,6 +184,22 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const r = await p.evaluate(() => window.flMatchups.rank('nba', 'pts', 'MEM', 'PG'));
     assert.ok(r && r.rank >= 1 && r.n >= 5 && r.grp === 'G', JSON.stringify(r));
     assert.strictEqual(await p.evaluate(() => window.flMatchups.rank('nba', 'pts', 'ZZZ', null)), null);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchups: each defense playing tonight links to the Prop Board, filtered to the players facing it in this stat', async () => {
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0');
+    const rows = await p.$$eval('.lt-mutab tbody tr', rs => rs.map(r => ({ tn: r.classList.contains('is-tonight'), team: r.querySelector('th b').textContent, vs: (r.querySelector('th small')?.textContent || '').split(' ')[1] || '',
+      href: r.querySelector('.lt-pbl')?.getAttribute('href') || '', none: r.querySelector('.lt-pbn')?.textContent || '' })));
+    assert.ok(rows.some(r => r.tn) && rows.some(r => !r.tn), 'the fixture has teams with and without a game');
+    for (const r of rows) {
+      if (r.tn) { const q = new URLSearchParams(r.href.split('?')[1]); assert.ok(r.href.startsWith('#/lab/explorer?'), r.href);
+        assert.deepStrictEqual([q.get('sport'), q.get('stat'), q.get('team')], ['nba', 'pts', r.vs], `${r.team}: the board shows ${r.vs}, who face it`) }
+      else assert.ok(!r.href && /^No game/.test(r.none), r.team);
+    }
+    assert.match(await p.$eval('.lt-pbl', a => a.getAttribute('aria-label')), /^Prop Board: \w+ players’ points lines against \w+ tonight$/);
+    await p.click('.lt-pbl'); await p.waitForTimeout(600);
+    assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?sport=nba&stat=pts&team=\w+$/);
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -352,6 +378,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Splits: compact cards for last 5 vs season, home and away, rest, and tough vs soft defenses, each row with n', async () => {
     const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts', { shared: true });
     assert.deepStrictEqual(await p.$$eval('.lt-card .lt-ct', h => h.map(x => x.textContent)), ['Last 5 vs season', 'Home and away', 'Rest', 'Vs defenses (last 10 each)']);
+    // each card's point in one plain line, ending with the games it rests on
+    const takes = await p.$$eval('.lt-card', cs => cs.map(c => c.querySelector('.lt-ct + .lt-take')?.textContent || ''));
+    assert.ok(takes.every(x => /, n = \d+(\/\d+)+\.$|^Too few games to compare yet: n = [\d/]+ \(5 each needed\)\.$/.test(x)), takes.join(' | '));
+    assert.match(takes[1], /^(More points (at home|on the road)|About the same home and away): [\d.]+ vs [\d.]+ points, n = \d+\/\d+\.$/);
     const rows = await p.$$eval('.lt-cr', r => r.map(x => x.querySelector('.lt-crr').textContent.replace(/\s+/g, ' ').trim()));
     assert.ok(rows.length >= 8 && rows.every(x => /n = \d+/.test(x)), rows.join(' | '));
     assert.ok(rows.every(x => /^\d+%/.test(x) ? / of \d+/.test(x) : /too few to rate/.test(x)), 'a rate always with hit of decided; under 5 games no rate');
@@ -375,6 +405,11 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
         const clip = await p.$$eval('#labSubB table, #labSubB .lt-rw', els => els.filter(e => e.offsetParent).flatMap(e => [e, ...e.querySelectorAll('th,td')]).filter(c => c.offsetParent)
           .filter(c => { const r = c.getBoundingClientRect(); return r.right > innerWidth + 1 || c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).overflowX !== 'visible' }).map(c => (c.className || c.tagName) + ': ' + c.textContent.trim().slice(0, 24)));
         bad.push(...clip.map(x => `${h} 390: clipped ${x}`));
+        // nothing runs past the screen, except inside a row built to scroll sideways (the stat pills); the page itself never scrolls sideways
+        const wide = await p.evaluate(() => { const scrolls = e => { for (let x = e; x && x.id !== 'labSubB'; x = x.parentElement) if (/auto|scroll/.test(getComputedStyle(x).overflowX)) return true; return false };
+          return [...document.querySelectorAll('#labSubB *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !scrolls(e)).slice(0, 4).map(e => (e.className.baseVal ?? e.className) + ': ' + e.textContent.trim().slice(0, 20))
+            .concat(document.documentElement.scrollWidth > innerWidth + 1 ? [`page ${document.documentElement.scrollWidth}px wide`] : []) });
+        bad.push(...wide.map(x => `${h} 390: past the screen ${x}`));
         const flat = await p.$$eval('#labSubB table.lt-stk', ts => ts.filter(t => t.offsetParent && getComputedStyle(t).display === 'table').length);
         assert.strictEqual(flat, 0, `${h} at 390: a table did not stack`);
       }
@@ -422,6 +457,20 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const z = await p.$$eval('.lt-row .lt-chart svg', ss => ss.map(s => [s.querySelectorAll('.bar.z').length, [...s.querySelectorAll('text.z0')].filter(t => t.textContent === '0').length]).filter(x => x[0]));
     assert.ok(z.length && z.every(([a, b]) => a === b), JSON.stringify(z));
     if (SHOTS) { await p.waitForTimeout(1500); const zr = await p.$('.lt-row:has(.bar.z)'); if (zr) await zr.screenshot({ path: path.join(SHOTS, 'lab-streaks-zero-row-after.png') }) }
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Streaks: an Edge chip with n on every row, and Sort by Edge puts the biggest first and goes in the address', async () => {
+    const p = await page('#/lab/streaks');
+    const chip = () => p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Edge against the market: /, '')));
+    const a = await chip();
+    assert.ok(a.length === await p.$$eval('.lt-row', r => r.length) && a.every(x => /^(Edge [+−±][\d.]+|No price) · n \d+$/.test(x)), a.join(' | '));
+    assert.strictEqual(await p.getAttribute('[data-sk="sort"][data-v="run"]', 'aria-checked'), 'true', 'longest run first by default');
+    await p.click('[data-sk="sort"][data-v="edge"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /sort=edge/);
+    assert.match(await p.$eval('.lt-rh .kit-meta', x => x.textContent), /biggest edge first/);
+    const ev = (await chip()).map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(5).replace('−', '-').replace('±', '')));
+    for (let i = 1; i < ev.length; i++) assert.ok(ev[i - 1] >= ev[i], ev.join(','));
     assert.deepStrictEqual(p.errors, []);
   });
 

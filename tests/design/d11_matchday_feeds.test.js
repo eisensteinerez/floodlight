@@ -167,5 +167,50 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
     await shot(p, `match-gold-${w}`);
     await p.context().close();
   });
+  // ---- Dec 9, third pass ----
+  for (const w of [1440, 390]) await t(`Stats at ${w}: each side's value on a shared bar, the side with more in gold`, async () => {
+    const p = await open(B, w, '#/match/m-pl1'); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await tab(p, 'Stats');
+    const r = await p.evaluate(() => { const cs = (el, k) => getComputedStyle(el)[k], rows = [...document.querySelectorAll('#pane .md-cmp-r')];
+      return { rows: rows.map(x => ({ label: x.getAttribute('aria-label'), vals: [...x.querySelectorAll('b')].map(b => b.textContent), lead: [...x.querySelectorAll('b')].map(b => b.classList.contains('lead')),
+        fills: [...x.querySelectorAll('.kit-bar-t')].map(tk => ({ lead: tk.classList.contains('lead'), w: tk.querySelector('.kit-bar-f').getBoundingClientRect().width, bg: cs(tk.querySelector('.kit-bar-f'), 'backgroundImage') })) })),
+        names: [...document.querySelectorAll('#pane .md-cmp-s b')].map(x => x.textContent), old: document.querySelectorAll('#pane .sx-key, #pane .sx-row').length, over: document.documentElement.scrollWidth > innerWidth + 1, note: document.querySelector('#pane .md-cmp-n')?.textContent || '' } });
+    assert.deepStrictEqual(r.names, ['Arsenal', 'Man City']); assert.strictEqual(r.old, 0); assert.ok(!r.over);
+    assert.deepStrictEqual(r.rows.map(x => x.label), ['Shots: Arsenal 11, Man City 9', 'Shots on target: Arsenal 5, Man City 3', 'Corners: Arsenal 4, Man City 6', 'Pass accuracy: Arsenal 86%, Man City 89%']);
+    assert.deepStrictEqual(r.rows.map(x => x.lead), [[true, false], [true, false], [false, true], [false, true]]);
+    for (const x of r.rows) { const [l, rt] = x.fills; assert.ok(l.w > 0 && rt.w > 0); assert.strictEqual(l.lead, x.lead[0]); assert.strictEqual(rt.lead, x.lead[1]);
+      assert.match((l.lead ? l : rt).bg, /gradient/); assert.strictEqual((l.lead ? rt : l).bg, 'none', 'the trailing side is not the neutral grey') }
+    assert.ok(r.rows[0].fills[0].w > r.rows[0].fills[1].w, 'bars are not to one scale'); assert.match(r.note, /4 stats from the match feed/);
+    await shot(p, `match-stats-${w}`);
+    await p.context().close();
+  });
+  for (const w of [1440, 390]) await t(`H2H at ${w}: the last five as result chips with a summary line and n`, async () => {
+    const p = await open(B, w, '#/match/m-pl1'); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await tab(p, 'H2H');
+    const r = await p.evaluate(() => ({ sum: document.querySelector('#pane .md-h2h-s')?.textContent.replace(/\s+/g, ' ').trim(), chips: [...document.querySelectorAll('#pane .md-h2h-c li')].map(li => [li.querySelector('i').textContent, li.querySelector('b').textContent, li.querySelector('small').textContent].join(' ')),
+      clipped: [...document.querySelectorAll('#pane .md-h2h-c small')].filter(x => x.scrollWidth > x.clientWidth + 1).length, list: document.querySelectorAll('#pane .h2h-r').length, over: document.documentElement.scrollWidth > innerWidth + 1 }));
+    assert.strictEqual(r.sum, 'Arsenal: 1 win, 2 draws, 2 losses in the last 5 meetings (n = 5)');
+    assert.deepStrictEqual(r.chips.map(c => c.replace(/ [A-Z][a-z]{2} \d{4}$/, '')), ['D 2-2', 'D 0-0', 'W 1-0', 'L 1-4', 'L 1-3']); assert.ok(r.chips.every(c => / [A-Z][a-z]{2} \d{4}$/.test(c)), 'a chip has no date: ' + r.chips.join('|'));
+    assert.strictEqual(r.clipped, 0, 'a date is cut off'); assert.strictEqual(r.list, 5); assert.ok(!r.over);
+    await shot(p, `match-h2h-${w}`);
+    await p.context().close();
+  });
+  for (const w of [1440, 390]) await t(`Soccer at ${w}: "Our prediction" chip on every upcoming card we predict, and Best edges from the model against the market`, async () => {
+    const p = await open(B, w, '#/soccer'); await p.waitForSelector('#groups .gc', { timeout: 15000 }); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => { const pre = [...document.querySelectorAll('#groups .gc.is-pre')];
+      return { cards: pre.map(c => ({ name: c.querySelector('.gc-n').textContent, tag: c.querySelector('.gc-tag')?.textContent || '', chip: c.querySelector('.gc-pick .gc-note')?.textContent || '', bar: c.querySelector('.gc-bar.mdl b')?.textContent || '' })),
+        live: [...document.querySelectorAll('#groups .gc.is-live .gc-note')].length, edges: [...document.querySelectorAll('.md-edge')].map(b => ({ m: b.querySelector('.md-edge-m').firstChild.textContent, pick: b.querySelector('.md-edge-p b').textContent, vals: [...b.querySelectorAll('.kit-mvm-v')].map(x => x.textContent), gap: b.querySelector('.kit-mvm-gap b')?.textContent, ev: b.dataset.ev })),
+        why: document.querySelector('.md-edges .md-why')?.textContent || '', first: document.querySelector('#groups > :first-child')?.className, secs: [...document.querySelectorAll('#groups .md-sec-h')].map(x => x.textContent.replace(/\s*\d+$/, '')), over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    for (const c of r.cards) { if (/lean|Toss-up/i.test(c.tag)) { assert.match(c.chip, /^Our prediction \d+%$/, c.name + ': ' + c.chip); assert.strictEqual(c.chip.match(/\d+%/)[0], c.bar, 'chip and bar disagree on ' + c.name) } else assert.strictEqual(c.chip, '', 'a chance with no prediction on ' + c.name) }
+    assert.ok(r.cards.filter(c => c.chip).length >= 4, 'chips: ' + JSON.stringify(r.cards)); assert.strictEqual(r.live, 0);
+    assert.deepStrictEqual(r.edges.map(e => [e.m, e.pick, ...e.vals, e.gap]), [['Liverpool v Chelsea', 'Liverpool', '56%', '49%', '+7.0'], ['Barcelona v Atlético', 'Barcelona', '52%', '50%', '+2.0']]);   // Real Madrid (41 v 44) is below the market: no edge
+    assert.match(r.why, /model against the market price, 3 upcoming matches with both compared/); assert.match(r.first, /md-edges/); assert.deepStrictEqual(r.secs, ['Live now', 'Upcoming', 'Final']); assert.ok(!r.over);
+    await shot(p, `soccer-edges-${w}`);
+    await p.locator('.md-edge').first().click(); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); assert.strictEqual(await p.evaluate(() => location.hash), '#/match/m-pl2');
+    await p.context().close();
+    // no market price anywhere: no edge to state, so no strip
+    const q = await open(B, w, '#/soccer', { routes: async ctx => { await ctx.route('**/api/kalshi/events**', r => json(r, { events: [] })); await ctx.route('**/api/forecast/list', r => json(r, { matches: FX.FORECASTS.matches.map(m => ({ ...m, market: null })) })) } });
+    await q.waitForSelector('#groups .gc', { timeout: 15000 }); await q.waitForTimeout(1200);
+    assert.strictEqual(await q.evaluate(() => document.querySelectorAll('.md-edges').length), 0);
+    await q.context().close();
+  });
   await done(B);
 })();
