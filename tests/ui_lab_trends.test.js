@@ -25,12 +25,11 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(P) }) });
     await ctx.route(/\/api\/(lab\/board|markets)\?/, r => o.boardsHang ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
     await ctx.addInitScript(s => { localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.labTour', '1'); localStorage.removeItem('fl.ltSport'); if (s) localStorage.setItem('fl.labSport', JSON.stringify(s)) }, o.labSport || '');
-    if (o.ui) await ctx.addInitScript(() => { // a stand-in for Lab Core's shared header and sport picker, shaped like its documented API
-      window.flLabUI = { calls: [],
-        head: a => (window.flLabUI.calls.push(['head', a]), `<header class="lab-ph"><p class="lb">${a.eyebrow || 'The Lab'}</p><h1 id="${a.id || 'labPhT'}" tabindex="-1">${a.title}</h1>${a.extra || ''}<p>${a.sub}</p></header>`),
-        sport: { pick: a => (window.flLabUI.calls.push(['pick', a]), { sport: 'nhl', asked: 'nba', switched: true, note: 'No NBA lines yet today, so this shows NHL.' }),
-          html: a => `<div role="radiogroup" aria-label="${a.label}">${a.sports.map(k => `<button type="button" role="radio" data-labsport="${k}" aria-checked="${k === a.value}">${k}</button>`).join('')}</div>`,
-          set: k => document.dispatchEvent(new CustomEvent('fl:labsport', { detail: { sport: k } })) } } });
+    // Lab Core's shared header and sport picker (labhub.js flLabUI) are real now; only the sport they pick is fixed here,
+    // so the switch note shows whatever the board holds: a chosen NBA with no lines switches to NHL
+    if (o.ui) await ctx.addInitScript(() => { let real;
+      Object.defineProperty(window, 'flLabUI', { configurable: true, get: () => real, set: v => { real = v; real.calls = [];
+        const pick = v.sport.pick; v.sport.pick = a => (real.calls.push(['pick', a]), a && a.single ? { sport: 'nhl', asked: 'nba', switched: true, note: 'No NBA lines yet today, so this shows NHL.' } : pick(a)) } }) });
     let seen = []; ctx.on('request', r => { if (/\/api\/lab\/pool\?/.test(r.url())) seen.push(new URL(r.url()).searchParams.get('sport')) });
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.asked = () => asked; p.ctx = ctx; p.seen = () => seen;
     await p.goto(base + hash, { waitUntil: 'domcontentloaded' });
@@ -217,7 +216,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     }
     assert.match(await p.$eval('#lt-mates tbody', b => b.textContent), /Rudy Gobert out[\s\S]*With them: \d+%/);
     // every tool has a "?" that opens its note in place and closes again
-    const qs = await p.$$('#lt-heat .lt-whyb, #lt-history .lt-whyb, #lt-rest .lt-whyb, #lt-mates .lt-whyb, #lt-defense .lt-whyb, #lt-splits .lt-whyb, .lt-h1 .lt-whyb');
+    const qs = await p.$$('#lt-heat .lt-whyb, #lt-history .lt-whyb, #lt-rest .lt-whyb, #lt-mates .lt-whyb, #lt-defense .lt-whyb, #lt-splits .lt-whyb, .lt-h1 .lt-whyb, header.lab-ph .lt-whyb');   // the page's "?" sits in Lab Core's shared header once it is on the page
     assert.strictEqual(qs.length, 7);
     const b = await p.$('#lt-history .lt-whyb'); await b.click(); const id = await b.getAttribute('aria-controls');
     assert.strictEqual(await b.getAttribute('aria-expanded'), 'true'); assert.strictEqual(await p.$eval('#' + id, e => e.hidden), false);
@@ -251,7 +250,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Sport: the Lab home\'s pick is followed; saved research draws at once while today\'s update loads', async () => {
     const p = await page('#/lab/streaks', { labSport: 'nhl' });
     assert.deepStrictEqual(p.seen(), ['nhl']);
-    assert.strictEqual(await p.getAttribute('[data-ltsport="nhl"]', 'aria-checked'), 'true');
+    // this page's own pills, or Lab Core's shared ones (flLabUI) once they are on the page
+    assert.strictEqual(await p.getAttribute('[data-ltsport="nhl"], [data-labsport="nhl"]', 'aria-checked'), 'true');
     // a second visit while the pool hangs: the saved copy is drawn, with a note saying so
     await p.ctx.unroute(/\/api\/lab\/pool\?/); await p.ctx.route(/\/api\/lab\/pool\?/, () => {});
     const q = await p.ctx.newPage(); await q.goto(base + '#/lab/streaks?sport=nhl', { waitUntil: 'domcontentloaded' });
@@ -288,8 +288,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       await shot(p, h.split('/').pop().replace(/^/, 'lab-') + '-390-after', true);
     }
     const p = await page('#/lab/trends', { w: 390 });
-    await p.focus('[data-ltsport="nba"]'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
-    assert.strictEqual(await p.getAttribute('[data-ltsport="wnba"]', 'aria-checked'), 'true');
+    // this page's own pills, or Lab Core's shared ones once they are on the page
+    const sel = '[data-ltsport="nba"], [data-labsport="nba"]', next = await p.$eval(sel, b => { const n = b.nextElementSibling; return n.dataset.ltsport ? `[data-ltsport="${n.dataset.ltsport}"]` : `[data-labsport="${n.dataset.labsport}"]` });
+    await p.focus(sel); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute(next, 'aria-checked'), 'true', next);
   });
 
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {
