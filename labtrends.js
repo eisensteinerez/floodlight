@@ -352,7 +352,11 @@
   // data-l: the column's name, shown beside the value when a phone stacks the table into cards
   const recRow = (label, r, extra = '') => `<tr class="sp-r${r.hidden ? ' is-few' : ''}"><th scope="row">${esc(label)}${extra}</th><td class="n" data-l="n">${r.n}</td>${r.hidden ? `<td colspan="3" class="lt-wide"><span class="sp-few">Too few games to rate</span></td>`
     : `<td data-l="Hit rate"><span class="kit-hr ${tone(r.rate)}"><b>${pc(r.rate)}</b><span class="kit-hr-f">${r.hit}/${r.dec}</span></span></td><td class="n" data-l="Avg">${fmt(r.avg)}</td><td class="n sp-d ${r.diff > 0 ? 'is-up' : r.diff < 0 ? 'is-dn' : ''}" data-l="vs line">${sgn(r.diff)}</td>`}</tr>`;
-  const recTable = (cap, rows, side, line) => `<div class="lt-slw"><table class="kit-table sp-t lt-tt lt-stk"><caption class="sr-only">${esc(cap)}</caption><thead><tr><th scope="col">Games</th><th scope="col" class="n">n</th><th scope="col">${side === 'under' ? 'Under' : 'Over'} ${fmt(line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n">vs line</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  // rows that can't be rated (under 5 games, or a teammate with no shared games) are left out, with a count of them
+  const fewNote = n => n ? `<p class="kit-meta lt-few">${n} ${n === 1 ? 'row' : 'rows'} left out: not enough games to rate (${T().MIN_N} needed).</p>` : '';
+  const recTable = (cap, all, side, line) => { const few = (all.match(/<tr class="sp-r is-few">/g) || []).length, rows = all.replace(/<tr class="sp-r is-few">[\s\S]*?<\/tr>/g, '');
+    return !rows.trim() ? fewNote(few) : recTable1(cap, rows, side, line) + fewNote(few) };
+  const recTable1 = (cap, rows, side, line) => `<div class="lt-slw"><table class="kit-table sp-t lt-tt lt-stk"><caption class="sr-only">${esc(cap)}</caption><thead><tr><th scope="col">Games</th><th scope="col" class="n">n</th><th scope="col">${side === 'under' ? 'Under' : 'Over'} ${fmt(line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n">vs line</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   function histogram(d, side, stat) {
     const W = 560, H = 150, pl = 8, pr = 8, pt = 14, pb = 26, iw = W - pl - pr, ih = H - pt - pb, top = Math.max(...d.bins.map(b => b.c)) || 1, bw = iw / d.bins.length;
     const x = v => pl + (v - d.bins[0].lo) / (d.bins.at(-1).hi - d.bins[0].lo) * iw, over = side !== 'under';
@@ -407,13 +411,17 @@
       ['rest', 'Rest', [['Back-to-back', rec(sea.filter(g => restOk(g) && g.rest === 0))], ['1 day', rec(sea.filter(g => restOk(g) && g.rest === 1))], ['2+ days', rec(sea.filter(g => restOk(g) && g.rest >= 2))]]],
       dv ? ['def', `Vs defenses (last 10 each)`, [[`${dv.cut} toughest`, { ...dv.tough }], [`${dv.cut} softest`, { ...dv.soft }]]] : ['def', 'Vs defenses', null],
     ];
-    const rowHtml = ([label, r]) => { const few = r.dec < T().MIN_N;
-      return `<li class="lt-cr"><span class="lt-crl">${esc(label)}</span>${few ? `<span class="lt-crr is-few">n = ${r.n}<small>too few to rate</small></span>` : `<span class="lt-crr ${tone(r.rate)}"><b class="num">${pc(r.rate)}</b><small>${r.hit} of ${r.dec} · n = ${r.n}</small></span>`}
-        <span class="lt-crc">${r.games?.length ? bars(r.games.slice(0, 10), line, side, { w: 260, h: 40 }) : ''}</span></li>` };
+    // a split under 5 decided games is left out (not shown as a 0 or "too few"); a card needs two splits left to compare,
+    // and the cards say how many splits they left out
+    const rowHtml = ([label, r]) => `<li class="lt-cr"><span class="lt-crl">${esc(label)}</span><span class="lt-crr ${tone(r.rate)}"><b class="num">${pc(r.rate)}</b><small>${r.hit} of ${r.dec} · n = ${r.n}</small></span>
+        <span class="lt-crc">${r.games?.length ? bars(r.games.slice(0, 10), line, side, { w: 260, h: 40 }) : ''}</span></li>`;
+    let left = 0;
+    const kept = cards.map(([id, title, rows]) => { const ok = (rows || []).filter(([, r]) => r && r.dec >= T().MIN_N); left += (rows || []).length - ok.length; return ok.length >= 2 ? [id, title, ok] : null }).filter(Boolean);
+    if (!kept.length) return `<section class="lt-cards is-none" id="lt-cards" tabindex="-1"><p class="kit-meta lt-few">Too few games in these splits to compare yet: each needs at least ${T().MIN_N} games against this line.</p></section>`;
     // the card's point in one plain line (flTrend.takeaway), from its own rows only, with n
     const take = (id, rows) => { const t = rows && T().takeaway(id, rows, name); return t ? `<p class="lt-take${t.tone ? ' is-' + t.tone : ''}">${esc(t.text)}</p>` : '' };
-    return `<section class="lt-cards" id="lt-cards" tabindex="-1" aria-labelledby="lt-cards-h"><h3 class="sr-only" id="lt-cards-h">Split cards</h3>${cards.map(([id, title, rows]) => `<article class="card lt-card" aria-labelledby="lt-c-${id}"><h4 class="lt-ct" id="lt-c-${id}">${esc(title)}</h4>${take(id, rows)}
-      ${rows ? `<ul class="lt-crs">${rows.map(rowHtml).join('')}</ul>` : `<p class="kit-meta">Not enough teams ranked in ${esc(name.toLowerCase())} yet to tell tough defenses from soft ones.</p>`}</article>`).join('')}</section>`;
+    return `<section class="lt-cards" id="lt-cards" tabindex="-1" aria-labelledby="lt-cards-h"><h3 class="sr-only" id="lt-cards-h">Split cards</h3>${kept.map(([id, title, rows]) => `<article class="card lt-card" aria-labelledby="lt-c-${id}"><h4 class="lt-ct" id="lt-c-${id}">${esc(title)}</h4>${take(id, rows)}
+      <ul class="lt-crs">${rows.map(rowHtml).join('')}</ul></article>`).join('')}${left ? `<p class="kit-meta lt-few">${left} ${left === 1 ? 'split has' : 'splits have'} fewer than ${T().MIN_N} games, so ${left === 1 ? 'it is' : 'they are'} left out.</p>` : ''}</section>`;
   }
   function splitsPage(el) {
     const st = pool(), m = st.m;

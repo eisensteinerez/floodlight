@@ -511,6 +511,20 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
+  await t('Splits: a split with too few games is left out with a count, never shown as 0 or "too few"; hit and miss use the shared colours', async () => {
+    const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts');
+    const text = await p.$eval('#labSubB', x => x.innerText);
+    assert.doesNotMatch(text, /too few to rate|Too few games to rate/i);
+    assert.strictEqual(await p.$$eval('.lt-cr .is-few, .sp-r.is-few', x => x.length), 0);
+    const notes = await p.$$eval('.lt-few, .sp-left', x => x.map(y => y.textContent));
+    assert.ok(notes.some(x => /^\d+ rows? left out: not enough games to rate \(5 needed\)\.$/.test(x)), notes.join(' | '));
+    // the big rates read the same green and red as the bars (--k-hit / --k-miss), not a lighter ink
+    const c = await p.evaluate(() => { const probe = (v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c };
+      const hit = document.querySelector('.lt-hit.is-hit b, .lt-hit.is-hit2 b'); return { hit: hit && getComputedStyle(hit).color, want: probe('--k-hit'), salmon: probe('--k-miss-ink') } });
+    assert.ok(c.hit && c.hit === c.want, JSON.stringify(c));
+    assert.deepStrictEqual(p.errors, []);
+  });
+
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {
     const p = await page('#/lab/trends', { hang: true });
     await p.waitForSelector('.lt-skel', { timeout: 8000 });
