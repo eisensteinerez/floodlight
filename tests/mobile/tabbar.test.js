@@ -43,7 +43,7 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
   await t('390: Props opens the prop board, Games the sport last open, Home goes home', async () => {
     const p = await open(390);
     await p.locator('.flb[data-k="props"]').click(); await p.waitForTimeout(1200);
-    assert.match(await p.evaluate(() => location.hash), /^#\/lab\/props/); assert.deepStrictEqual(await lit(p), ['props']);
+    assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer/); assert.deepStrictEqual(await lit(p), ['props']);
     await p.locator('.flb[data-k="games"]').click(); await p.waitForTimeout(1200);
     assert.strictEqual(await p.evaluate(() => location.hash), '#/basketball'); assert.deepStrictEqual(await lit(p), ['games']);
     assert.ok(await p.evaluate(() => document.documentElement.classList.contains('sport-on')));

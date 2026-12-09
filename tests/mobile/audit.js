@@ -41,9 +41,9 @@ const ROUTES = [
   ['match-centre', '#/basketball', mc],
   ['player', '#/basketball', async p => { await p.evaluate(() => { location.hash = '#/go/player/basketball/1966' }); await p.waitForTimeout(2500) }],
   ['live', '#/live'], ['lab', '#/lab'],
-  ['lab-props', '#/lab/props', async p => { await p.waitForSelector('.px-t tbody tr, .px-none, .px-card', { timeout: 15000 }) }],
+  ['lab-props', '#/lab/props', async p => { await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 }) }],
   ['lab-explorer', '#/lab/explorer?sport=nba&stat=pts'], ['lab-compare', '#/lab/compare'], ['lab-matchup', '#/lab/matchup'], ['lab-trends', '#/lab/trends'],
-  ['research-panel', '#/lab/props', async p => { await tap('[data-pxopen]')(p); await p.waitForSelector('#rpT', { timeout: 8000 }) }],
+  ['research-panel', '#/lab/props', async p => { await tap('#pbB tr.pb-r')(p); await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(800) }],
   ['predictions', '#/predictions'], ['history', '#/history'], ['parlays', '#/parlays'], ['transfers', '#/transfers'],
   ['today', '#/today'], ['recap', '#/recap'], ['groups', '#/groups'], ['inbox', '#/inbox'], ['alerts', '#/alerts'],
   ['settings', '#/settings'], ['account', '#/account'], ['profile', '#/profile'], ['guide', '#/guide'], ['help', '#/help'], ['status', '#/status'],
@@ -152,7 +152,9 @@ async function gatedServer() {
       await stub(ctx); const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
       await p.clock.install({ time: NOW }); await p.goto(G.base, { waitUntil: 'load' }); await p.waitForSelector('#flGate', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(900); return p;
     }
-    const p = await B.page(w, r[1], { sport: 'basketball', tz: TZ, clock: NOW, before: feeds });
+    // the Lab's welcome tour is checked once, on the Lab's first page; elsewhere it is already seen, so the page under it is what is checked
+    const seen = async ctx => { await feeds(ctx); if (r[0] !== 'lab') await ctx.addInitScript(() => localStorage.setItem('fl.labTour', JSON.stringify('done'))) };
+    const p = await B.page(w, r[1], { sport: 'basketball', tz: TZ, clock: NOW, before: seen });
     if (r[2]) await r[2](p).catch(e => { p.stepErr = String(e.message).split('\n')[0] });
     return p;
   };

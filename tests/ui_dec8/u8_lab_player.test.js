@@ -35,13 +35,14 @@ async function search(ctx) {
   await ctx.route(/site\.api\.espn\.com\/apis\/common\/v3\/search/, r => { const u = new URL(r.request().url()), q = u.searchParams.get('query'), ty = u.searchParams.get('type');
     r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ items: ty === 'player' ? SEARCH[q] || [] : [] }) }) });
 }
+// the Lab's player lines live on the Prop Board (labboard.js, #/lab/explorer), which replaced the older explorer table
 const lab = async (w, nba, o = {}) => {
-  const p = await B.page(w, '#/lab', { tz: TZ, clock: NOW, before: async ctx => { await boards(ctx, nba, o.rest); await search(ctx); p0 = ctx } });
-  await p.waitForSelector('[data-labtool="props"]', { timeout: 15000 }); await p.click('[data-labtool="props"]'); await p.waitForSelector('#pxBody[aria-busy="false"]', { timeout: 15000 }); await p.waitForTimeout(500);
+  const p = await B.page(w, '#/lab/explorer', { tz: TZ, clock: NOW, before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('fl.labTour', '"done"')); await boards(ctx, nba, o.rest); await search(ctx); p0 = ctx } });
+  await p.waitForFunction(() => document.querySelector('#pbB tr.pb-r') || (document.getElementById('pbE') && !document.getElementById('pbE').hidden && document.getElementById('pbE').textContent.trim()), null, { timeout: 15000 }); await p.waitForTimeout(500);
   p.ctx = p0; return p;
 };
 let p0 = null;
-const typeQ = async (p, q) => { await p.fill('#pxQ', q); await p.waitForTimeout(400) };
+const typeQ = async (p, q) => { await p.fill('#pbQ', q); await p.waitForTimeout(400) };
 
 // a basketball game log in ESPN's shape: newest first, points and minutes, home and away
 const gamelog = vals => { const evs = vals.map((v, i) => ({ eventId: 'g' + i, stats: [String(34 - (i % 4)), String(v), '7', '8'] }));
@@ -70,29 +71,29 @@ let B;
   await t('Lab (a): a name that matches nothing says so with the counts, Clear the name and Show all 47 open lines', async () => {
     for (const w of [1280, 390]) {
       const p = await lab(w, board({ rows: MANY })); await typeQ(p, 'Jalen Johnson');
-      const r = await p.evaluate(() => ({ head: document.querySelector('#pxBody .emp b')?.textContent || '', btns: [...document.querySelectorAll('#pxBody .emp button')].map(b => b.textContent.trim()) }));
+      const r = await p.evaluate(() => ({ head: document.querySelector('#pbE .kit-state-t, #pbE h2, #pbE h3, #pbE b')?.textContent || '', btns: [...document.querySelectorAll('#pbE button')].map(b => b.textContent.trim()) }));
       console.log('   ', w, JSON.stringify(r));
       await shot(p, `u8-lab-filtered-${w}`);
       assert.strictEqual(r.head, '0 lines for “Jalen Johnson” in All sports');
       assert.ok(r.btns.includes('Clear the name') && r.btns.includes('Show all 47 open lines'), r.btns.join(' | '));
       assert.ok(await noOverflow(p));
-      assert.deepStrictEqual(await inside(p, '.px, .px *'), [], 'past the edge');
-      await p.click('#pxBody .emp button:has-text("Show all 47 open lines")'); await p.waitForTimeout(400);
-      assert.match(await p.textContent('.px-sum'), /^47 open lines/);
+      assert.deepStrictEqual(await inside(p, '.pb-bar, .pb-bar *, #pbE, #pbE *'), [], 'past the edge');
+      await p.click('#pbE button:has-text("Show all 47 open lines")'); await p.waitForTimeout(400);
+      assert.match(await p.textContent('#pbSub'), /^47 open lines/); assert.strictEqual(await p.inputValue('#pbQ'), '');
       await p.context().close();
     }
   });
 
   await t('Lab (b): no lines at all says when we check and, with 14 days of history, when lines usually post', async () => {
     const p = await lab(1280, board({ posts: { prizepicks: { days: 9, median: 11 * 3600 } } }));
-    const txt = (await p.textContent('#pxBody .emp')).replace(/\s+/g, ' ');
+    const txt = (await p.textContent('#pbE')).replace(/\s+/g, ' ');
     console.log('   ', txt.slice(0, 220));
     await shot(p, 'u8-lab-nolines-1280');
-    assert.match(txt, /No lines posted yet for today’s games/); assert.match(txt, /We check every 15 minutes\./);
-    assert.match(txt, /PrizePicks lines usually post by 11:00 AM ET on game day, based on the last 9 game days\./);
+    assert.match(txt, /No lines are posted yet/); assert.match(txt, /We check every 15 minutes\./);
+    assert.match(txt, /PrizePicks lines usually post around 11:00 AM ET on game day \(last 9 game days\)\./);
     await p.context().close();
     const q = await lab(390, board());
-    const t2 = (await q.textContent('#pxBody .emp')).replace(/\s+/g, ' ');
+    const t2 = (await q.textContent('#pbE')).replace(/\s+/g, ' ');
     await shot(q, 'u8-lab-nolines-390');
     assert.match(t2, /We check every 15 minutes\./); assert.ok(!/usually post/.test(t2), 'a post time without history: ' + t2);
     assert.ok(await noOverflow(q)); await q.context().close();
@@ -100,21 +101,21 @@ let B;
 
   await t('Lab (c): a provider that did not answer is named, and Try again asks again', async () => {
     const p = await lab(1280, board({ providers: { prizepicks: { ok: false, error: 'HTTP 503' }, sleeper: { ok: true } } }));
-    const txt = (await p.textContent('#pxBody .emp')).replace(/\s+/g, ' ');
+    const txt = (await p.textContent('#pbE')).replace(/\s+/g, ' ');
     await shot(p, 'u8-lab-failed-1280');
-    assert.match(txt, /PrizePicks didn’t answer/);
-    const before = p.ctx.boardHits; await p.click('#pxBody .emp [data-px="reload"]'); await p.waitForTimeout(800);
+    assert.match(txt, /PrizePicks didn’t answer/); assert.ok(!/HTTP 503/.test(txt), 'raw upstream text on the page');
+    const before = p.ctx.boardHits; await p.click('#pbE [data-pb="retry"]'); await p.waitForTimeout(800);
     assert.ok(p.ctx.boardHits > before, 'Try again did not ask again');
     await p.context().close();
   });
 
   await t('Lab: "Tell me when lines post" registers one alert, shows it, and Turn off removes it', async () => {
     const p = await lab(1280, board());
-    await p.click('#pxBody [data-px="tell"]'); await p.waitForTimeout(300);
-    let r = await p.evaluate(() => ({ n: window.flAlerts.settings().posts.filter(w => w.on).length, told: document.querySelector('#pxBody .px-told')?.textContent.replace(/\s+/g, ' ') || '' }));
+    await p.click('#pbE [data-pb="tell"]'); await p.waitForTimeout(300);
+    let r = await p.evaluate(() => ({ n: window.flAlerts.settings().posts.filter(w => w.on).length, told: document.querySelector('#pbE .pb-told')?.textContent.replace(/\s+/g, ' ') || '' }));
     assert.strictEqual(r.n, 1); assert.match(r.told, /You’ll be told when lines post\. Turn off/);
-    await p.click('#pxBody [data-px="untell"]'); await p.waitForTimeout(300);
-    r = await p.evaluate(() => ({ n: window.flAlerts.settings().posts.filter(w => w.on).length, btn: !!document.querySelector('#pxBody [data-px="tell"]') }));
+    await p.click('#pbE [data-pb="untell"]'); await p.waitForTimeout(300);
+    r = await p.evaluate(() => ({ n: window.flAlerts.settings().posts.filter(w => w.on).length, btn: !!document.querySelector('#pbE [data-pb="tell"]') }));
     assert.strictEqual(r.n, 0); assert.ok(r.btn);
     await p.context().close();
   });
@@ -123,8 +124,8 @@ let B;
     let live = false;
     const p = await lab(1280, sp => sp === 'nba' ? board({ rows: live ? [...MANY, row({ player: 'Jalen Johnson', team: 'ATL', teamName: 'Hawks' })] : MANY }) : board());
     await typeQ(p, 'Jalen Johnson');
-    const btn = await p.textContent('#pxBody [data-px="tell"]'); assert.strictEqual(btn.trim(), 'Tell me when Jalen Johnson’s first line posts');
-    await p.click('#pxBody [data-px="tell"]'); await p.waitForTimeout(300);
+    const btn = await p.textContent('#pbE [data-pb="tell"]'); assert.strictEqual(btn.trim(), 'Tell me when Jalen Johnson’s first line posts');
+    await p.click('#pbE [data-pb="tell"]'); await p.waitForTimeout(300);
     assert.deepStrictEqual(await p.evaluate(() => window.flAlerts.settings().posts.map(w => [w.sport, w.player, w.on])), [['all', 'Jalen Johnson', true]]);
     live = true;
     await p.evaluate(async () => { await window.flMarkets.list({ force: true }); window.flAlerts.check() }); await p.waitForTimeout(400);
@@ -137,37 +138,36 @@ let B;
 
   await t('Lab: with nothing open, "Taken off the board" is open with a summary that sums to 125; with open lines it is closed', async () => {
     const p = await lab(1280, board({ removed: REMOVED }));
-    const r = await p.evaluate(() => ({ open: document.querySelector('.px-gone')?.open, sum: document.querySelector('.px-gsum')?.textContent || '' }));
+    const r = await p.evaluate(() => ({ open: document.querySelector('.pb-gone')?.open, sum: document.querySelector('.pb-gsum')?.textContent || '' }));
     await shot(p, 'u8-lab-removed-1280');
     console.log('   ', r.sum);
     assert.strictEqual(r.open, true); assert.strictEqual(r.sum, '125 lines are off the board: game started (118), market closed (5), player ruled out (2).');
     const nums = [...r.sum.matchAll(/\((\d+)\)/g)].map(m => +m[1]); assert.strictEqual(nums.reduce((a, b) => a + b, 0), 125);
     await p.context().close();
     const q = await lab(1280, board({ rows: MANY, removed: REMOVED }));
-    assert.strictEqual(await q.evaluate(() => document.querySelector('.px-gone')?.open), false); assert.strictEqual(await q.evaluate(() => !!document.querySelector('.px-gsum')), false);
+    assert.strictEqual(await q.evaluate(() => document.querySelector('.pb-gone')?.open), false); assert.strictEqual(await q.evaluate(() => !!document.querySelector('.pb-gsum')), false);
     await q.context().close();
   });
 
-  await t('Lab: Enter on a player name opens that player; a typo keeps the filter and says so; Escape clears; the box is a search form', async () => {
+  await t('Lab: Enter on a lone player opens that player; Escape clears; the box is a search form', async () => {
     for (const w of [1280, 390]) {
-      const p = await lab(w, board({ rows: MANY }));
-      assert.strictEqual(await p.evaluate(() => document.getElementById('pxQ').closest('form')?.getAttribute('role')), 'search');
-      assert.strictEqual(await p.getAttribute('#pxQ', 'enterkeyhint'), 'search');
-      await p.fill('#pxQ', 'Jalen Jonson'); await p.press('#pxQ', 'Enter'); await p.waitForTimeout(1200);
-      assert.strictEqual(await p.textContent('#pxSay'), 'No player named “Jalen Jonson”. Showing lines that contain those letters.');
-      assert.strictEqual(await p.inputValue('#pxQ'), 'Jalen Jonson');
-      await p.press('#pxQ', 'Escape'); await p.waitForTimeout(300);
-      assert.strictEqual(await p.inputValue('#pxQ'), ''); assert.strictEqual((await p.textContent('#pxSay')).trim(), '');
-      await p.fill('#pxQ', 'Jalen Johnson'); await p.press('#pxQ', 'Enter'); await p.waitForTimeout(1500);
-      const opened = await p.evaluate(() => (document.getElementById('labWs')?.innerText || '').includes('Jalen Johnson') || /Jalen%20Johnson|Jalen Johnson/.test(decodeURIComponent(location.hash)));
+      const p = await lab(w, board({ rows: [...MANY, row({ player: 'Jalen Johnson', team: 'ATL', teamName: 'Hawks' })] }));
+      assert.strictEqual(await p.evaluate(() => document.getElementById('pbQ').closest('form')?.getAttribute('role')), 'search');
+      assert.strictEqual(await p.getAttribute('#pbQ', 'enterkeyhint'), 'search');
+      await p.fill('#pbQ', 'Jalen Jonson'); await p.waitForTimeout(300);
+      assert.match(await p.textContent('#pbE'), /0 lines for “Jalen Jonson”/); assert.strictEqual(await p.inputValue('#pbQ'), 'Jalen Jonson');
+      await p.press('#pbQ', 'Escape'); await p.waitForTimeout(300);
+      assert.strictEqual(await p.inputValue('#pbQ'), ''); assert.match(await p.textContent('#pbSub'), /^48 open lines/);
+      await p.fill('#pbQ', 'Jalen Johnson'); await p.press('#pbQ', 'Enter'); await p.waitForTimeout(1500);
+      const opened = await p.evaluate(() => !location.hash.startsWith('#/lab/explorer') && ((document.getElementById('labWs')?.innerText || '').includes('Jalen Johnson') || /Jalen Johnson/.test(decodeURIComponent(location.hash)) || /Jalen Johnson/.test(document.body.innerText)));
       assert.ok(opened, 'the player did not open');
       assert.ok(await noOverflow(p)); await p.context().close();
     }
   });
 
   await t('Lab: the summary says "for your filters" and the clock time of the check', async () => {
-    const p = await lab(1280, board({ rows: MANY })); await typeQ(p, 'Jalen Johnson');
-    assert.strictEqual((await p.textContent('.px-sum')).replace(/\s+/g, ' ').trim(), '0 open lines for your filters · checked 2:41 PM (47 hidden by filters)');
+    const p = await lab(1280, board({ rows: MANY })); await typeQ(p, 'Player A0');
+    assert.strictEqual((await p.textContent('#pbSub')).replace(/\s+/g, ' ').trim(), '1 of 47 lines for your filters · checked 2:41 PM');
     await p.context().close();
   });
 

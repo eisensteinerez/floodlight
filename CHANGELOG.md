@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.46 · 9 December 2026
+
+The Lab is one organized product: a Lab navigation on every Lab page (Overview, Prop Board, Trends, Streaks, Matchups, Splits, Compare, Watchlist, Slip, Glossary), each a real #/lab/<tool> link, a Lab home with sport pills, six tool tiles with live counts and Tonight's hottest, and an index for any unknown Lab address. More tools appears once, closed.
+The Prop Board at #/lab/explorer replaces Prop Explorer's table: one dense sortable row per line with L5, L10, L20, season and head-to-head hit-rate chips with their counts, the average against the line, a last-10 sparkline, the streak, the opponent's rank, our chance against the market's and the best line. Presets, filters, saved views and the address all hold the view; j and k move, Enter opens the player.
+No hollow pages: with no lines open the board shows the last slate, dated, or when lines usually post with the games ahead; a source that missed its check is named with its last good reading.
+
+Pull requests: [#149](https://github.com/eisensteinerez/floodlight/pull/149)
+
+Before: [lab-1440-before.png](docs/releases/v1.46/lab-1440-before.png), [lab-390-before.png](docs/releases/v1.46/lab-390-before.png), [lab-explorer-1440-before.png](docs/releases/v1.46/lab-explorer-1440-before.png), [lab-explorer-390-before.png](docs/releases/v1.46/lab-explorer-390-before.png)
+
+After: [lab-1440-after.png](docs/releases/v1.46/lab-1440-after.png), [lab-390-after.png](docs/releases/v1.46/lab-390-after.png), [lab-explorer-1440-after.png](docs/releases/v1.46/lab-explorer-1440-after.png), [lab-explorer-390-after.png](docs/releases/v1.46/lab-explorer-390-after.png)
+
 ## v1.45 · 9 December 2026
 
 The UFC page header has an "Official site" link to ufc.com. Goal notifications show two at most and sit below the header instead of stacking over it. Home's "Scores as of" banner says how old the scores are (for example "1 h 25 min ago"), and a scoreboard that never answers no longer keeps it on "Getting the latest…": after 20 seconds it says the scoreboards are slow, with Try again.

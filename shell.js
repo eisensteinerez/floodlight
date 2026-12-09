@@ -211,7 +211,7 @@
     if (a === 'sports') return openSheetUI();
     /* the phone tab bar (mobile pass): Props is the prop board, Games is the sport you last had open (the same press as
        its chip in the sports row), Search opens the search the top bar has, and a second press closes it */
-    if (a === 'props') { if (pages()?.current() === 'lab' && /^#\/lab\/props/.test(location.hash)) return scrollTo({ top: 0 }); location.hash = '#/lab/props'; return }
+    if (a === 'props') { if (pages()?.current() === 'lab' && /^#\/lab\/(explorer|props)/.test(location.hash)) return scrollTo({ top: 0 }); location.hash = '#/lab/explorer'; return }   // the Prop Board's own address
     if (a === 'games') { if (root.classList.contains('sport-on')) return scrollTo({ top: 0 }); const chip = el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) || el('tbSports').querySelector('.tbs'); return chip?.click() }
     if (a === 'search') { if (top.classList.contains('search-open') || searchWas) { searchWas = false; top.classList.remove('search-open'); el('tbSearch').setAttribute('aria-expanded', 'false'); document.getElementById('q')?.blur();
         if (searchFromHome && !pages()?.current() && !root.classList.contains('hub-on')) window.flHub?.show?.();   // back to Home, where the search was opened
