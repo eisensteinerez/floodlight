@@ -26,6 +26,8 @@
   const slateNote = m => m?.slate ? `<div class="kit-banner lt-slate" role="note">${ic('clock', 16)}<p><b>No lines are posted yet today.</b> Showing the last slate, ${esc(slateDay(m))}, with each line as it stood before the game. Today’s lines replace it as soon as they post.</p></div>` : '';
 
   /* ---------- small marks ---------- */
+  // one-tap Watch and Add to slip for a row (labacts.js keeps them, in this browser and the account); nothing if that file is not on the page
+  const acts = (p, k, line, side, m) => window.flLabActs?.html ? `<span class="lt-acts">${window.flLabActs.html({ sport: V.sport, name: p.name, team: p.team, teamName: p.teamName, opp: p.opp, photo: p.photo, k, label: statName(m, k), line, side, start: p.start }, { only: ['watch', 'slip'], size: 'sm' })}</span>` : '';
   // a chart whose games are all 0 reads as empty: say so in words under it (the bars stay the kit's grey stubs)
   const zeroNote = gs => { const xs = (gs || []).slice(0, 10); return xs.length && xs.every(g => +g.v === 0) ? `0 in all ${xs.length} · ` : '' };
   // every game chart on these pages is the kit's shared bar chart (flKit.bars, docs/components.md "Bar chart against the line")
@@ -193,7 +195,7 @@
       ${hitBig(r, r.side, r.line)}
       <span class="lt-avg" title="${esc(`Average ${statName(m, r.k).toLowerCase()} in these ${r.n} games, against the line`)}"><small>Avg</small><b class="num">${fmt(r.avg)}</b><small class="${r.diff > 0 ? 'is-up' : r.diff < 0 ? 'is-dn' : ''}">${sgn(r.diff)} vs line</small></span>
       <span class="lt-chart">${bars(r.games, r.line, r.side)}<small>${zeroNote(r.games)}${r.short ? `Only ${gamesWord(r.n)} match` : `n = ${r.n}`}</small></span>
-      <button type="button" class="ib lt-exp" data-ltexp="${esc(key)}" aria-expanded="${open}" aria-controls="${id}" title="Splits">${ic('down', 18)}<span class="sr-only">Splits for ${esc(p.name)}</span></button></div>
+      <span class="lt-end">${acts(p, r.k, r.line, r.side, m)}<button type="button" class="ib lt-exp" data-ltexp="${esc(key)}" aria-expanded="${open}" aria-controls="${id}" title="Splits">${ic('down', 18)}<span class="sr-only">Splits for ${esc(p.name)}</span></button></span></div>
       <div class="lt-x" id="${id}"${open ? '' : ' hidden'} data-ltsplit="${esc(key)}" data-line="${r.line}" data-side="${r.side}"></div></li>`;
   }
 
@@ -221,15 +223,19 @@
     }
     el.innerHTML = frame('streaks', `${bar}<section class="lt-res" aria-labelledby="${m ? 'ltRc' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);
   }
+  // a streak's why line: the run, the games on record, and the season split that backs it (5+ games, as Trend Finder)
+  function streakWhy(r, m) { const word = r.side === 'under' ? 'Under' : 'Over', w = T().why({ ...r, hit: r.l10.hit, dec: r.l10.dec, rate: r.l10.rate }, statName(m, r.k), {}, m);
+    return `${word} ${fmt(r.line)} ${statName(m, r.k).toLowerCase()} in ${r.n} straight, n = ${r.total} on record${w.extra ? `, ${w.extra.hit} of ${w.extra.dec} ${w.extra.label}` : ''}` }
   function streakRow(r, i, m) {
     const p = r.p, word = r.side === 'under' ? 'Under' : 'Over', start = r.lineInfo?.start || p.start, key = `${p.name}|${r.k}`;
     return `<li class="lt-row"><div class="lt-rw is-streak">
       ${face(p.photo, p.name)}
-      <button type="button" class="lt-who" data-ltopen="${esc(key)}" data-line="${r.line}" data-side="${r.side}"><b>${esc(p.name)}</b><small>${esc([p.team && p.opp ? `${p.team} vs ${p.opp}` : p.team, start ? when(start) : ''].filter(Boolean).join(' · '))}</small><span class="sr-only">, open the prop page</span></button>
+      <button type="button" class="lt-who" data-ltopen="${esc(key)}" data-line="${r.line}" data-side="${r.side}"><b>${esc(p.name)}</b><span class="lt-say">${esc(streakWhy(r, m))}</span><small>${esc([p.team && p.opp ? `${p.team} vs ${p.opp}` : p.team, start ? when(start) : ''].filter(Boolean).join(' · '))}</small><span class="sr-only">, open the prop page</span></button>
       <span class="lt-prop"><small>${lineLbl(m)}</small><b>${word} ${fmt(r.line)}</b><small>${esc(statName(m, r.k))}</small></span>
       <span class="lt-run ${r.side === 'under' ? 'is-under' : 'is-over'}" title="${esc(`${word} ${fmt(r.line)} in each of the last ${r.n} games, out of ${r.total} on record`)}">${K().streak({ games: r.games, line: r.line, side: 'over', min: 1 })}<small>${r.side === 'under' ? 'Miss streak' : 'Hit streak'} · ${r.total} games</small></span>
       <span class="lt-l10" title="${esc(`Last 10 games: ${word.toLowerCase()} ${fmt(r.line)} in ${r.l10.hit} of ${r.l10.dec}`)}">${K().hr({ label: 'Last 10', short: 'L10', hit: r.l10.hit, dec: r.l10.dec, n: r.l10.n, push: r.l10.push, rate: r.l10.rate })}</span>
-      <span class="lt-chart">${bars(r.games, r.line, r.side, { n: 12, hi: r.n, w: 150 })}${zeroNote(r.games.slice(0, 12)) ? `<small>${zeroNote(r.games.slice(0, 12)).replace(/ · $/, '')}</small>` : ''}</span></div></li>`;
+      <span class="lt-chart">${bars(r.games, r.line, r.side, { n: 12, hi: r.n, w: 150 })}${zeroNote(r.games.slice(0, 12)) ? `<small>${zeroNote(r.games.slice(0, 12)).replace(/ · $/, '')}</small>` : ''}</span>
+      <span class="lt-end">${acts(p, r.k, r.line, r.side, m)}</span></div></li>`;
   }
 
   /* ---------- Matchups (defense vs position) ---------- */

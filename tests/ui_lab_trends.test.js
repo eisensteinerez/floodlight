@@ -412,6 +412,23 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
+  await t('Every trend and streak row: a why line with n, and one-tap Watch and Add to slip', async () => {
+    const p = await page('#/lab/trends');
+    const rows = await p.$$eval('.lt-row', rs => rs.map(r => [!!r.querySelector('.lt-say'), !!r.querySelector('[data-la="watch"]'), !!r.querySelector('[data-la="slip"]')]));
+    assert.ok(rows.length && rows.every(x => x.every(Boolean)), JSON.stringify(rows));
+    await p.click('.lt-row [data-la="slip"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute('.lt-row [data-la="slip"]', 'aria-pressed'), 'true');
+    const leg = await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labSlip') || '[]')[0]);
+    assert.ok(leg && leg.name === 'Anthony Edwards' && leg.k === 'pts' && +leg.line === 25.5 && leg.sport === 'nba', JSON.stringify(leg));
+    await p.click('.lt-row [data-la="watch"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute('.lt-row [data-la="watch"]', 'aria-pressed'), 'true');
+    const s = await page('#/lab/streaks');
+    const says = await s.$$eval('.lt-row .lt-say', x => x.map(y => y.textContent));
+    assert.ok(says.length && says.every(x => /^(Over|Under) [\d.]+ .+ in \d+ straight, n = \d+ on record/.test(x)), says.join(' | '));
+    assert.ok(await s.$$eval('.lt-row', rs => rs.every(r => r.querySelector('[data-la="watch"]') && r.querySelector('[data-la="slip"]'))));
+    assert.deepStrictEqual(p.errors.concat(s.errors), []);
+  });
+
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {
     const p = await page('#/lab/trends', { hang: true });
     await p.waitForSelector('.lt-skel', { timeout: 8000 });
