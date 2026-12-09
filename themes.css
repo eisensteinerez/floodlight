@@ -135,14 +135,14 @@ html[data-theme] body::after{display:none}
 @media (max-width:820px){
   :root[data-theme] .flbar{display:grid!important;grid-template-columns:repeat(5,1fr);position:fixed;z-index:35;left:10px;right:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px));height:56px;padding:0 4px;transition:transform .22s var(--ease,ease);border-radius:var(--radius-tile);
     border:1px solid var(--border-2);background:var(--surface);box-shadow:var(--shadow-pop);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-  .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:44px;font:600 11px/1 var(--font-body);color:var(--muted)}
+  .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:44px;font:600 12px/1 var(--font-body);color:var(--muted)}
   :root.bar-hide .flbar{transform:translateY(calc(100% + 12px + env(safe-area-inset-bottom,0px)))}
   .flb-mark{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 10px/1.2 var(--font-body);font-style:normal;text-align:center}
   .flb-mark.dot{min-width:0;width:9px;height:9px;padding:0;background:var(--live-fill)}.flb-mark[hidden]{display:none}
   .flb span{white-space:nowrap;letter-spacing:-.01em}   /* five fixed labels: never cut with "…"; "Predictions" may use a pixel of the gap on a 320 px phone */
   .flb.on{color:var(--accent)}
   .flb.on::before{content:"";position:absolute;top:0;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:0 0 3px 3px;background:var(--accent-fill)}
-  .flb b{position:absolute;top:7px;left:calc(50% + 6px);min-width:18px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--live-fill);color:var(--on-live);font:700 11px/1.2 var(--font-body);text-align:center}
+  .flb b{position:absolute;top:7px;left:calc(50% + 6px);min-width:18px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--live-fill);color:var(--on-live);font:700 12px/1.2 var(--font-body);text-align:center}
 }
 :root[data-theme] .flsheet{background:var(--surface);border:1px solid var(--border-2);border-bottom:0;border-radius:var(--radius-card) var(--radius-card) 0 0;box-shadow:var(--shadow-pop)}
 :root[data-theme] .flsheet h4{font:600 13px/1 var(--font-body);color:var(--muted);margin:14px 4px 10px}
@@ -377,7 +377,7 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 :root[data-theme] .fld-d b{font:var(--display-weight) 24px/1 var(--font-display);letter-spacing:var(--display-track)!important;color:inherit}
 :root[data-theme] .fld-d.on{background:var(--pill-bg);border-color:transparent;color:var(--pill-fg);box-shadow:0 10px 34px color-mix(in oklab,var(--pill-bg) 34%,transparent)}
 :root[data-theme] .fld-d.on b{color:var(--pill-fg)}
-:root[data-theme] .fld-d em{top:-9px;padding:3px 8px;border-radius:var(--radius-pill);background:var(--text);color:var(--bg);font:700 11px/1 var(--font-body)}
+:root[data-theme] .fld-d em{top:-9px;padding:3px 8px;border-radius:var(--radius-pill);background:var(--text);color:var(--bg);font:700 12px/1 var(--font-body)}
 :root[data-theme] .qf,:root[data-theme] .back,:root[data-theme] .favbtn{min-height:40px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:600 14px/1 var(--font-body)}
 :root[data-theme] .qf:hover,:root[data-theme] .back:hover,:root[data-theme] .favbtn:hover{border-color:var(--border-2);color:var(--text)}
 :root[data-theme] .qf[aria-pressed="true"],:root[data-theme] .favbtn[aria-pressed="true"]{background:var(--pill-bg);color:var(--pill-fg);border-color:transparent}
@@ -1121,7 +1121,7 @@ html.own-bar-on body{padding-bottom:76px}
 .kit-gl{display:grid;gap:var(--k-3)}
 .kit-gl-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
 .kit-gl-svg .grid{stroke:var(--k-hair);stroke-width:1}
-.kit-gl-svg .ax{fill:var(--k-ink-3);font-size:11px}
+.kit-gl-svg .ax{fill:var(--k-ink-3);font-size:12px}
 .kit-gl-svg .bar{transition:fill var(--k-t1) var(--k-ease)}
 .kit-gl-svg .bar.o{fill:var(--k-over)}
 .kit-gl-svg .bar.u{fill:var(--k-under)}
@@ -1131,9 +1131,9 @@ html.own-bar-on body{padding-bottom:76px}
 .kit-gl-svg .hit:focus-visible .hb{stroke:var(--accent);stroke-width:2}
 .kit-gl-svg .hb{fill:transparent}
 .kit-gl-svg .ln{stroke:var(--k-line);stroke-width:var(--k-line-w)}
-.kit-gl-svg .lnl{fill:var(--k-line);font-size:11px;font-weight:700}
+.kit-gl-svg .lnl{fill:var(--k-line);font-size:12px;font-weight:700}
 .kit-gl-svg .lnbg{fill:var(--k-surface)}
-.kit-gl-svg .vl{fill:var(--k-ink-2);font-size:11px;font-weight:650}
+.kit-gl-svg .vl{fill:var(--k-ink-2);font-size:12px;font-weight:650}
 .kit-gl-svg .avg{stroke:var(--k-ink-3);stroke-width:1.5;stroke-dasharray:none;opacity:.7}
 .kit-gl-key{display:flex;gap:var(--k-4);flex-wrap:wrap;align-items:center;font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);margin:0;padding:0;list-style:none}
 .kit-gl-key li{display:inline-flex;align-items:center;gap:6px}
@@ -1229,9 +1229,9 @@ a.kit-chip{text-decoration:none}
 .kit-rel-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
 .kit-rel-svg .rel-grid{stroke:var(--k-hair);stroke-width:1}
 .kit-rel-svg .rel-diag{stroke:var(--k-ink-3);stroke-width:1.5;stroke-dasharray:4 4}
-.kit-rel-svg .rel-t{fill:var(--k-ink-3);font-size:10px;font-weight:var(--k-w-reg)}
-.kit-rel-svg .rel-ax{fill:var(--k-ink-2);font-size:10px;font-weight:var(--k-w-strong)}
-.kit-rel-svg .rel-n{fill:var(--k-ink);font-size:10px;font-weight:var(--k-w-strong)}
+.kit-rel-svg .rel-t{fill:var(--k-ink-3);font-size:12px;font-weight:var(--k-w-reg)}
+.kit-rel-svg .rel-ax{fill:var(--k-ink-2);font-size:12px;font-weight:var(--k-w-strong)}
+.kit-rel-svg .rel-n{fill:var(--k-ink);font-size:12px;font-weight:var(--k-w-strong)}
 .kit-rel-svg .rel-stem{stroke:var(--k-ink-3);stroke-width:2;stroke-linecap:round}
 .kit-rel-svg .rel-c{fill:var(--k-accent);stroke:var(--k-surface);stroke-width:2;transition:stroke var(--k-t1) var(--k-ease)}
 .kit-rel-svg .rel-dot.few .rel-c{fill:none;stroke:var(--k-accent);stroke-width:2}
@@ -1328,11 +1328,11 @@ a.kit-chip{text-decoration:none}
 @media (max-width:820px){:root[data-theme="floodlight"] .card{padding:18px}}
 
 /* labels: small, uppercase, muted, a little tracking. The number they name is what carries the weight */
-:root[data-theme="floodlight"] :is(thead th,thead th :is(button,a),.mx-badge,.lab-ws-t > .lb,.ticker .lab,.ovl){text-transform:uppercase!important;letter-spacing:.06em!important;font-size:11px!important;font-weight:650!important}
+:root[data-theme="floodlight"] :is(thead th,thead th :is(button,a),.mx-badge,.lab-ws-t > .lb,.ticker .lab,.ovl){text-transform:uppercase!important;letter-spacing:.06em!important;font-size:12px!important;font-weight:650!important}
 :root[data-theme="floodlight"] thead th{color:var(--muted)}
 :root[data-theme="floodlight"] .mx-badge{height:22px;padding:0 8px;border-radius:6px;background:var(--surface-2);color:var(--muted)}
 :root[data-theme="floodlight"] .mx-badge.live{background:color-mix(in oklab,var(--live) 14%,transparent);color:#FF8A7E}
-.ovl{display:block;color:var(--muted);font:650 11px/1.2 var(--font-body)}
+.ovl{display:block;color:var(--muted);font:650 12px/1.2 var(--font-body)}
 
 /* buttons: product corners rather than pills; the main one is the amber light */
 :root[data-theme="floodlight"] :is(.btn,.bt){border-radius:var(--r-ctl);font-weight:650;transition:filter var(--t-fast) ease,border-color var(--t-fast) ease,background-color var(--t-fast) ease}
@@ -1342,7 +1342,7 @@ a.kit-chip{text-decoration:none}
 /* days: today in white, no glow */
 :root[data-theme="floodlight"] .fld-d{border-radius:12px;background:var(--surface)}
 :root[data-theme="floodlight"] .fld-d.on{box-shadow:none}
-:root[data-theme="floodlight"] .fld-d small{font-size:11px;font-weight:600;text-transform:uppercase!important;letter-spacing:.06em!important}
+:root[data-theme="floodlight"] .fld-d small{font-size:12px;font-weight:600;text-transform:uppercase!important;letter-spacing:.06em!important}
 
 /* a team logo or photo that will not load becomes a monogram in a circle (shell.js), never a broken picture */
 .fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 10px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
@@ -1379,14 +1379,14 @@ a.kit-chip{text-decoration:none}
 /* model against market (flKit.mvm): two bars on one scale and the gap */
 .kit-mvm{display:grid;gap:8px;min-width:0}
 .kit-mvm-r{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;align-items:center;gap:10px}
-.kit-mvm-n{font:600 11px/1.2 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-mvm-n{font:600 12px/1.2 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
 .kit-mvm-t{position:relative;height:8px;border-radius:999px;background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);overflow:hidden}
 .kit-mvm-t i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--k-ink-3)}
 .kit-mvm-r.is-ours .kit-mvm-t i{background:var(--accent-fill,var(--k-line))}
 .kit-mvm-v{font:700 14px/1 var(--k-font);font-feature-settings:var(--k-num);text-align:right;color:var(--k-ink)}
 .kit-mvm-r.is-mkt .kit-mvm-v{color:var(--k-ink-2);font-weight:600}
 .kit-mvm-gap{display:flex;align-items:baseline;gap:6px;margin:2px 0 0 86px}
-.kit-mvm-gap span{font:600 11px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-mvm-gap span{font:600 12px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
 .kit-mvm-gap b{font:700 20px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .kit-mvm-gap small{font:500 12px/1 var(--k-font);color:var(--k-ink-3)}
 .kit-mvm-none{margin:0 0 0 86px;font:500 12px/1.3 var(--k-font);color:var(--k-ink-3)}
@@ -1398,7 +1398,7 @@ a.kit-chip{text-decoration:none}
 .kit-fbar-q{position:relative;flex:1 1 240px;min-width:0;display:flex;align-items:center}
 .kit-fbar-q svg{position:absolute;left:14px;color:var(--k-ink-3);pointer-events:none}
 .kit-fbar-q .inp{width:100%;padding-left:40px}
-.kit-fbar-s{display:flex;align-items:center;gap:8px;font:600 11px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-fbar-s{display:flex;align-items:center;gap:8px;font:600 12px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
 .kit-fbar-s .inp{width:auto;min-width:180px;text-transform:none!important;letter-spacing:0!important}
 .kit-fbar-say{flex:1 1 100%;margin:0;font:500 13px/1.4 var(--k-font);color:var(--k-ink-2)}.kit-fbar-say:empty{display:none}
 @media (min-width:821px){.kit-fbar{position:sticky;top:calc(var(--top-h,0px) + 8px);z-index:6;padding:8px;margin:-8px;border-radius:var(--k-r-md);background:var(--bg)}}
@@ -1428,7 +1428,7 @@ a.kit-chip{text-decoration:none}
 .kit-tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-5px;height:2px;border-radius:2px;background:var(--accent-fill,var(--k-line))}
 .kit-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
 @media (pointer:coarse),(max-width:820px){.kit-tab{min-height:44px}}
-:root[data-theme] .tabs{flex-wrap:nowrap;scroll-snap-type:x proximity}
+:root[data-theme] .tabs{flex-wrap:nowrap;scroll-snap-type:x proximity;scroll-padding-inline:20px}   /* snap leaves the row's own padding, so the first tab never slides under the left fade */
 :root[data-theme] .tabs > *{flex:none;scroll-snap-align:start}
 :root[data-theme] :is(.tabs,.kit-tabs).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
 :root[data-theme] :is(.tabs,.kit-tabs).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
@@ -1441,3 +1441,55 @@ a.kit-chip{text-decoration:none}
 .kit-state.is-center b{font-size:16px}
 .kit-state p{font-size:14px;line-height:1.5;color:var(--k-ink-2)}
 .kit-state.is-center .kit-state-a{justify-content:center;margin-top:var(--k-3)}
+
+/* ---------- readability floor (Erez's list, item 3, Dec 9): 13 px for reading, 12 px for labels and counts, nothing
+   smaller; helper paragraphs in the second ink (9.4:1 on the Floodlight surfaces, never the muted grey alone); every
+   number in tabular figures. The kit's smallest size (--k-fs-2xs) is 12 px in tokens.css. ---------- */
+:root[data-theme="floodlight"] :is(.srcnote,.rm-note,.lb-note,.pf-note,.sub-note){font-size:13px;line-height:1.5;color:var(--text-2)}
+:root[data-theme="floodlight"] td{font-size:max(13px,1em)}
+:root[data-theme="floodlight"] :is(.pf-sort,.pf-career .pf-c0 small){font-size:12px}
+:root[data-theme="floodlight"] :is(td,th,.num,output,.kit-fig){font-variant-numeric:tabular-nums lining-nums}
+:root[data-theme="floodlight"] .res{min-width:22px;padding:4px 6px;font:700 12px/1 var(--font-body)}
+:root[data-theme="floodlight"] .res.W{background:var(--text);color:var(--bg)}   /* win and loss are ink, not green and red (those mean hit and miss) */
+:root[data-theme="floodlight"] .res.L{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+:root[data-theme="floodlight"] .res.D{background:var(--surface-2);color:var(--text-2)}
+/* a game's header in the side panel or on a phone: the score shrinks to fit between the two teams, and a long team
+   name breaks onto two lines instead of running off the screen (a 390 px phone showed "enve / ggets" for the Nuggets;
+   the 500 px side panel on a laptop cut both names) */
+:root[data-theme="floodlight"] .hero .board{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+:root[data-theme="floodlight"] .hero .side{min-width:0}
+:root[data-theme="floodlight"] .hero .side strong{overflow-wrap:break-word;hyphens:auto;max-width:100%}
+@media (min-width:641px){
+  :root[data-theme="floodlight"] .shell:not(.stage) #sheet .hero .score .big{font-size:clamp(40px,3.8vw,52px);letter-spacing:-.02em}
+  :root[data-theme="floodlight"] .shell:not(.stage) #sheet .hero .side strong{font-size:20px;line-height:1.1}
+}
+@media (max-width:640px){
+  :root[data-theme="floodlight"] .hero .board{gap:8px}
+  :root[data-theme="floodlight"] .hero .score .big{font-size:clamp(32px,10vw,44px);letter-spacing:-.02em}
+  :root[data-theme="floodlight"] .hero .side strong{font-size:clamp(13px,3.6vw,15px);letter-spacing:-.01em;line-height:1.15}
+}
+/* ---------- stat tables (Erez's list, item 4): every game log, split, career and box-score table on a player or game
+   page reads as the shared data table (flKit.table's look): a card, a heading row that stays put while the rows scroll,
+   quiet row dividers with a faint zebra, numbers right-aligned in tabular figures, the first column held on a phone,
+   and tonight's line marked in the game log (profile.js markLogs). ---------- */
+:root[data-theme="floodlight"] #sheet :is(.tbl-wrap,.tbx-wrap){margin:0;padding:0;border-radius:var(--k-r-lg);background:var(--k-surface);box-shadow:var(--k-e1);overflow:auto;max-height:min(70vh,680px);overscroll-behavior:contain;scrollbar-width:thin}
+:root[data-theme="floodlight"] #sheet :is(.ctable,.tbx){--row:var(--k-surface);--zebra:color-mix(in oklab,var(--k-surface) 97%,var(--text) 3%);border-collapse:separate;border-spacing:0;font:500 13px/1.3 var(--font-body);font-variant-numeric:tabular-nums lining-nums}
+:root[data-theme="floodlight"] #sheet :is(.ctable,.tbx) thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);padding:11px 12px;border-bottom:1px solid var(--k-hair-2);color:var(--muted)}
+:root[data-theme="floodlight"] #sheet :is(.ctable,.tbx) :is(td,tbody th){padding:10px 12px;border-bottom:1px solid var(--k-hair);background:var(--row);color:var(--text)}
+:root[data-theme="floodlight"] #sheet :is(.ctable,.tbx) tbody tr:nth-child(even) :is(td,th){background:var(--zebra)}
+:root[data-theme="floodlight"] #sheet :is(.ctable,.tbx) tbody tr:hover :is(td,th){background:color-mix(in oklab,var(--k-surface) 93%,var(--text) 7%)}
+:root[data-theme="floodlight"] #sheet :is(.ctable,.tbx) tbody tr:last-child :is(td,th){border-bottom:0}
+:root[data-theme="floodlight"] #sheet .ctable td:not(.t){text-align:right}
+:root[data-theme="floodlight"] #sheet .ctable td.t{font-weight:600}
+/* the column of tonight's line, and each game that cleared it: a tint and the hit ink, with the count said above */
+:root[data-theme="floodlight"] #sheet .ctable .is-line{box-shadow:inset 1px 0 0 var(--k-hair),inset -1px 0 0 var(--k-hair)}
+:root[data-theme="floodlight"] #sheet .ctable thead th.is-line{color:var(--accent)}
+:root[data-theme="floodlight"] #sheet .ctable tbody tr:nth-child(n) td.is-hit-v{background:var(--k-hit-bg);color:var(--k-hit-ink);font-weight:700}
+.pf-logline{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--text-2)}
+.pf-logline b{color:var(--text);font-weight:650}
+.pf-logline-k{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:var(--radius-pill);background:var(--k-neutral-bg);color:var(--text);font-size:12px;font-weight:650}
+@media (max-width:820px){
+  :root[data-theme="floodlight"] #sheet .ctable :is(td,th):first-child{position:sticky;left:0;z-index:1}
+  :root[data-theme="floodlight"] #sheet .ctable thead th:first-child{z-index:3}
+  :root[data-theme="floodlight"] #sheet .ctable tbody :is(td,th):first-child{box-shadow:inset -1px 0 0 var(--k-hair)}
+}
