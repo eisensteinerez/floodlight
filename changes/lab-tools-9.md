@@ -1,4 +1,4 @@
-PR: TBD
+PR: 242
 Lab Tools round 9. The Slip shows each leg's mini chart, the slip's model chance next to the market's (leg by leg and
 multiplied), and a correlation warning when two legs come from the same game. The Watchlist shows how each line moved
 since you added it and a sortable "Edge now", with a one-line how-to when empty. In Compare one L5/L10/L20 switch sits
