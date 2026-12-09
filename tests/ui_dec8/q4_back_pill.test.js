@@ -5,7 +5,7 @@ const assert = require('assert');
 const { boot, t, done } = require('./harness');
 async function opened(B, w) {
   const p = await B.page(w, '', { role: 'admin' });
-  if (w < 900) await p.click('#tbSearch').catch(() => {});
+  if (w < 900) await p.click('.flb[data-k="search"]').catch(() => {});
   await p.fill('#q', 'LeBron'); await p.waitForSelector('[data-gs]', { timeout: 8000 }); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
   assert.ok(await p.locator('#gsBack').isVisible(), 'the pill shows after a result opens');
   return p;
