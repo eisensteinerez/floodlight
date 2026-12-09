@@ -7,7 +7,7 @@
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const look = () => { try { return JSON.parse(ls.get('fl.look', '{}')) || {} } catch { return {} } };
   const setLook = patch => ls.set('fl.look', JSON.stringify({ ...look(), ...patch }));
-  const THEMES = [
+  const ALL_THEMES = [
     ['floodlight', 'Floodlight', 'Near-black, one amber light, clean numbers. The default.'],
     ['night-match', 'Night Match', 'Stadium at night. Dark with gold light.'],
     ['team-colors', 'Team Colors', 'Bright and bold. Cards in each team’s colors.'],
@@ -16,6 +16,9 @@
     ['chrono', 'Chrono', 'Clean white, thin numerals, watch-dial details.'],
     ['stadium-gold', 'Stadium Gold', 'Night stadium, gold light, broadcast type.'],
   ];
+  // Dec 9 2026 (Erez): Stadium Gold is the one theme. index.html keeps only it in FL_THEMES unless the design flag is on,
+  // so this list, the menu, the profile stars and the guide all follow without their own switch.
+  const THEMES = ALL_THEMES.filter(([id]) => Object.prototype.hasOwnProperty.call(T, id)), ONE = THEMES.length < 2;
   const SIZES = [[0.9, 'Small'], [1, 'Default'], [1.15, 'Large'], [1.3, 'Extra large']];
   const BRIGHT = [['dim', 'Dimmed'], ['', 'Normal'], ['bright', 'Bright']];
   const sizeTxt = i => `${SIZES[i][1]} · ${Math.round(SIZES[i][0] * 100)}%`;
@@ -233,6 +236,13 @@
   const ST = { tab: 'appearance' };
   const tabOf = a => a === 'theme' ? 'appearance' : TABS.some(t => t[0] === a) ? a : null;
   const row = (id, label, help, on) => `<div class="st-row"><div class="st-l"><label for="${id}">${label}</label><small>${help}</small></div><div class="st-c"><input class="sw" type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></div></div>`;
+  const looks = (si, br) => `
+        <div class="st-rows">
+          <div class="st-row"><div class="st-l"><label for="stSize">Text size</label><small>Makes everything on the page larger or smaller.</small></div>
+            <div class="st-c st-size"><span class="st-a" aria-hidden="true">A</span><input id="stSize" type="range" min="0" max="${SIZES.length - 1}" step="1" value="${si}" aria-valuetext="${sizeTxt(si)}"><span class="st-a big" aria-hidden="true">A</span><span class="chip st-val num" id="stSizeV">${sizeTxt(si)}</span></div></div>
+          <div class="st-row"><div class="st-l"><span id="stBrL">Brightness</span><small>Dims or lifts the whole page without changing the theme.</small></div>
+            <div class="st-c seg st-seg" role="radiogroup" aria-labelledby="stBrL">${BRIGHT.map(([v, l]) => `<button type="button" role="radio" aria-checked="${br === v}" class="${br === v ? 'on' : ''}" data-bright-pick="${v}">${l}</button>`).join('')}</div></div>
+        </div>`;
   function panel(tab) {
     const cur = current(), p = prefs(), si = sizeIndex(), br = root.dataset.bright || '';
     const head = (id, t) => `<div class="st-h"><h2 id="${id}">${t}</h2><span class="st-saved" id="stSaved" role="status" aria-live="polite"></span></div>`;
@@ -251,9 +261,14 @@
           ${window.flAlerts ? `<div class="st-rs"><div><b>Alerts</b><small>Alerts off and every alert choice back to its default.</small></div><button type="button" class="bt ghost sm" data-streset="alerts">Reset alerts</button></div>` : ''}
         </div></section>
       <section class="card st-card st-reset" aria-labelledby="stResetH">${head('stResetH', 'Restore all defaults')}
-        <p class="lb">Puts the theme, text size, brightness, motion, contrast, alerts and data saver on this device back to how they started. Teams you follow, your watchlist and saved slips are kept.</p>
+        <p class="lb">Puts the ${ONE ? '' : 'theme, '}text size, brightness, motion, contrast, alerts and data saver on this device back to how they started. Teams you follow, your watchlist and saved slips are kept.</p>
         ${RESET.confirm ? `<div class="st-confirm" role="group" aria-label="Confirm"><b>Restore every setting on this page?</b><button type="button" class="bt sm" data-streset="all-yes">Restore defaults</button><button type="button" class="bt ghost sm" data-streset="all-no">Keep my settings</button></div>`
           : '<div><button type="button" class="bt ghost sm" data-streset="all">Restore all defaults…</button></div>'}</section>`;
+    if (ONE) return `<div class="card feature st-card">
+        ${head('stThemeH', 'Appearance')}
+        <div class="st-one">${preview(cur)}<div><b class="st-tn">${esc(nameOf(cur))}</b><p class="st-td">Floodlight’s look: a night stadium, gold for what matters, numbers you can read at a glance.</p></div></div>
+        ${looks(si, br)}
+      </div>`;
     return `<div class="card feature st-card">
         ${head('stThemeH', 'Theme')}
         <p class="lb st-favnote"><span>Have more than one you like? Star them on your profile and switch between them from the menu.</span> <button type="button" class="lk" data-page="profile" data-arg="themes">Star favorite themes</button></p>
@@ -261,12 +276,7 @@
           ${THEMES.map(([id, name, desc]) => `<button type="button" class="st-theme${id === cur ? ' on' : ''}" role="radio" aria-checked="${id === cur}" tabindex="${id === cur ? 0 : -1}" data-theme-pick="${id}">
             ${preview(id)}<span class="st-tn">${esc(name)}<svg class="st-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="st-td">${esc(desc)}</span></button>`).join('')}
         </div>
-        <div class="st-rows">
-          <div class="st-row"><div class="st-l"><label for="stSize">Text size</label><small>Makes everything on the page larger or smaller.</small></div>
-            <div class="st-c st-size"><span class="st-a" aria-hidden="true">A</span><input id="stSize" type="range" min="0" max="${SIZES.length - 1}" step="1" value="${si}" aria-valuetext="${sizeTxt(si)}"><span class="st-a big" aria-hidden="true">A</span><span class="chip st-val num" id="stSizeV">${sizeTxt(si)}</span></div></div>
-          <div class="st-row"><div class="st-l"><span id="stBrL">Brightness</span><small>Dims or lifts the whole page without changing the theme.</small></div>
-            <div class="st-c seg st-seg" role="radiogroup" aria-labelledby="stBrL">${BRIGHT.map(([v, l]) => `<button type="button" role="radio" aria-checked="${br === v}" class="${br === v ? 'on' : ''}" data-bright-pick="${v}">${l}</button>`).join('')}</div></div>
-        </div>
+        ${looks(si, br)}
       </div>`;
   }
   function render(el, arg) {
@@ -274,14 +284,14 @@
     if (!el.querySelector('#stMain')) { pvStop(); el.innerHTML = `<div id="stMain" class="vst"></div><section class="card feature st-card pv-card" aria-labelledby="stPvH" hidden><div id="stPvCtl" class="vst"></div><div class="pv-stage" id="stPvStage"><button type="button" class="bt ghost" data-pvpage="${PV.page}">Show the live preview</button></div></section>
         <details class="card st-card drw st-a11y" id="stA11y" hidden><summary>Accessibility details <span class="lb">How readable each theme is</span></summary><div class="drw-b"><div id="stPvScores" class="pv-scores"></div></div></details>` }
     if (PV.theme == null) PV.theme = cur;
-    pvControls();
+    if (ONE) pvScores(); else pvControls();   // one theme: no preview controls, still its readability
     const signed = typeof S !== 'undefined' && S.me, tab = ST.tab;
     el.querySelector('#stMain').innerHTML = `<header class="pg-head"><div><h1 class="pg-title">Settings</h1><p class="pg-sub">How Floodlight looks, reads and alerts you.</p></div>${window.flHelp ? `<div class="pg-acts">${flHelp.button('settings', 'Where your settings are kept')}</div>` : ''}</header>
-      ${window.flHelp?.panel('settings', 'Where your settings are kept', `<p>${signed ? 'Your theme and favorite themes follow your account. Everything else here is kept on this device only.' : 'Everything here is kept on this device. Sign in and your theme follows you to other devices too.'}</p><p>A change applies at once and is saved. Nothing reloads.</p>`) || ''}
+      ${window.flHelp?.panel('settings', 'Where your settings are kept', `<p>${ONE ? 'Everything here is kept on this device.' : signed ? 'Your theme and favorite themes follow your account. Everything else here is kept on this device only.' : 'Everything here is kept on this device. Sign in and your theme follows you to other devices too.'}</p><p>A change applies at once and is saved. Nothing reloads.</p>`) || ''}
       <div class="st-tabs cx-row scroll" role="tablist" aria-label="Settings sections">${TABS.map(([k, n]) => `<button type="button" class="cx" role="tab" id="stTab-${k}" aria-selected="${k === tab}" aria-controls="stPanel" tabindex="${k === tab ? 0 : -1}" data-sttab="${k}">${n}</button>`).join('')}</div>
       <div class="st-panel vst" id="stPanel" role="tabpanel" aria-labelledby="stTab-${tab}">${panel(tab)}</div>`;
     const pv = el.querySelector('.pv-card'), a11y = el.querySelector('#stA11y');
-    if (pv) { if (tab !== 'appearance' && !pv.hidden) pvReset(); pv.hidden = tab !== 'appearance' }
+    if (pv) { if ((ONE || tab !== 'appearance') && !pv.hidden) pvReset(); pv.hidden = ONE || tab !== 'appearance' }   // one theme: nothing to preview
     if (a11y) a11y.hidden = tab !== 'access';
     const on = el.querySelector('[data-sttab][aria-selected="true"]'), bar = on?.parentElement; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.clientWidth / 2 + on.offsetWidth / 2);
   }
@@ -328,7 +338,7 @@
     if (k === 'alerts') { window.flAlerts?.reset?.(); saved(); return el?.querySelector('[data-streset="alerts"]')?.focus() }
     if (k === 'all') { RESET.confirm = true; sync(); return el?.querySelector('[data-streset="all-yes"]')?.focus() }
     if (k === 'all-no') { RESET.confirm = false; sync(); return el?.querySelector('[data-streset="all"]')?.focus() }
-    if (k === 'all-yes') { RESET.confirm = false; resetLook(); setLook({ saver: false }); window.flAlerts?.reset?.(); setTheme('night-match'); saved(); el?.querySelector('#stResetH')?.setAttribute('tabindex', '-1'); el?.querySelector('#stResetH')?.focus(); const s = document.getElementById('stSaved'); if (s) s.textContent = 'Defaults restored' }
+    if (k === 'all-yes') { RESET.confirm = false; resetLook(); setLook({ saver: false }); window.flAlerts?.reset?.(); setTheme(window.FL_ONE_THEME || 'stadium-gold'); saved(); el?.querySelector('#stResetH')?.setAttribute('tabindex', '-1'); el?.querySelector('#stResetH')?.focus(); const s = document.getElementById('stSaved'); if (s) s.textContent = 'Defaults restored' }
   });
 
   /* ---------- favorite themes: starred on the profile page, then one press away in the three-dot menu ---------- */
@@ -343,9 +353,10 @@
     return next;
   }
   document.addEventListener('click', ev => { const t = ev.target.closest?.('[data-theme-use]'); if (t) setTheme(t.dataset.themeUse) });
-  window.flTheme = { list: THEMES, get: current, name: () => nameOf(current()), set: setTheme, scheme: () => root.dataset.scheme, favs, fav, preview };
+  window.flTheme = { list: THEMES, one: ONE, get: current, name: () => nameOf(current()), set: setTheme, scheme: () => root.dataset.scheme, favs, fav, preview };
   // the menu's Theme item lands on the picker itself
   function watchPv(el) {
+    if (ONE) return;
     // the preview starts by itself once it scrolls into view, and is taken down when Settings is left
     if (!PV.panes.length && 'IntersectionObserver' in window) { const box = el.querySelector('#stPvStage'); if (box) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); if (window.flPages.current() === 'settings' && ST.tab === 'appearance') pvStart() } }, { rootMargin: '200px' }); io.observe(box) } }
   }
