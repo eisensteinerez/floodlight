@@ -254,6 +254,14 @@
         if (r.mk.sedge == null) return { html: '<span class="ld-na">–</span><small>no price posted</small>', v: null, aria: 'Edge: no price posted, so no edge' };
         const g = LC()?.grade ? LC().grade(r.mk) : null, e = Math.round(r.mk.sedge), tone = e >= 5 ? 'ld-e-up' : e <= 0 ? 'ld-e-dn' : '';
         return { html: `<b class="num ld-edge ${tone}">${LC()?.signed ? LC().signed(e) : sg(e)}</b><small>percentage points on the ${r.mk.side === 'under' ? 'under' : 'over'}${g ? ` · ${esc(g.grade)} evidence` : ''}</small>`, v: e, aria: `Edge: ${sg(e)} percentage points on the ${r.mk.side === 'under' ? 'under' : 'over'}${g ? `, evidence grade ${g.grade}` : ''}` } }, true, 'ld-er'],
+      // the model's market edge (propprior.py via edge.js): the shrunk last-10 rate minus the market's chance, in points.
+      // It belongs to tonight's posted line and side, so a line typed in here, or a line with no two-sided price, has none.
+      ['Edge vs market', 'edgemkt', r => { const na = t => ({ html: `<span class="ld-na">–</span><small>${t}</small>`, v: null, aria: `Edge vs market: ${t}` });
+        if (!r.mk) return na('no open line'); if (r.line !== r.mk.line || r.side !== (r.mk.side === 'under' ? 'under' : 'over')) return na('only for tonight’s line and side');
+        const e = r.mk.edgeMkt, a = r.mk.adj?.l10; if (e == null || !isFinite(e)) return na('no two-sided price posted');
+        const tone = e >= 5 ? 'ld-e-up' : e <= 0 ? 'ld-e-dn' : '';
+        return { html: `<b class="num ld-edge ${tone}">${sg(Math.round(e * 10) / 10)}</b><small>${a ? `adjusted L10 ${pc(a.rate)} (${a.hit}/${a.n} games)` : 'adjusted L10'}${r.mk.pMkt != null ? ` vs market ${pc(r.mk.pMkt)}` : ''}</small>`, v: e,
+          aria: `Edge vs market: ${sg(e)} points${a ? `, adjusted last-10 rate ${pc(a.rate)} from ${a.hit} of ${a.n} games` : ''}${r.mk.pMkt != null ? `, market ${pc(r.mk.pMkt)}` : ''}` } }, true],
       ['Our lean', 'lean', r => ({ html: r.mk ? `<b class="ld-lean">${r.mk.side === 'under' ? 'Under' : 'Over'}</b><small>${r.mk.conf ? esc(r.mk.conf) + ' confidence' : ''}</small>` : '<span class="ld-na">–</span><small>no open line</small>', v: null }), false],
       ['L5', 'l10', W(0, 'Last 5'), true], ['L10', 'l10', W(1, 'Last 10'), true], ['L20', 'l10', W(2, 'Last 20'), true],
       ['Season', 'season', W(4, 'This season'), true],
@@ -728,7 +736,7 @@
     ['Lines and results', ['line', 'best', 'hit', 'push', 'hot', 'move', 'clv']],
     ['Windows and splits', ['l10', 'season', 'n', 'split', 'h2h', 'avg', 'median', 'streak', 'mins']],
     ['The matchup', ['matchup', 'opprank', 'dvp']],
-    ['Our read', ['lean', 'chance', 'mkt', 'edge', 'sedge', 'conf']],
+    ['Our read', ['lean', 'chance', 'mkt', 'edge', 'sedge', 'edgemkt', 'adj', 'conf']],
     ['On the slip', ['joint', 'corr']],
   ];
   const Gv = { el: null, q: '', ex: null, exErr: false, busy: false };
