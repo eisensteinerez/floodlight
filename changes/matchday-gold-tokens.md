@@ -1,4 +1,4 @@
-PR: 0
+PR: 235
 Soccer and the match page on Stadium Gold (live review of v1.110). When FotMob turns us away, a league we only get from it
 no longer leaves a pill with nothing behind it, and a league pill's live count is a quiet dot with "1 live" in words, not a
 filled red badge that read as an error. Comparisons are gold against neutral grey: the possession ring (the side with
