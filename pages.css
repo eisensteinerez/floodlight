@@ -105,10 +105,6 @@ html:root[data-theme] .hm-head .pg-title{font-size:calc(var(--title-size) * .66)
 /* phones: only the first card's chart is on the first screen, so only it grows in. The other four are drawn finished:
    an SVG bar cannot animate off the main thread, and four charts doing it out of sight held up the first second. */
 @media (max-width:620px){.hm-plays .hm-bp-li:nth-child(n+2) .kit-bars-svg :is(.bar,.vl){animation:none}}
-/* below the first screen the browser skips the work of rendering a piece until it is about to scroll into view; each
-   keeps the room it will need (and remembers its real size once drawn), so the page's length does not change */
-@media (max-width:620px){.hm-plays .hm-bp-li:nth-child(n+2){content-visibility:auto;contain-intrinsic-size:auto 400px}}
-#hub > :is(.hm-live,.hm-top,.hm-fights,.hm-banner){content-visibility:auto;contain-intrinsic-size:auto 480px}
 html:root[data-theme="stadium-gold"] .hm-cmd-i{font-style:italic;background:var(--chip-bg);border-color:var(--chip-edge)}
 html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--font-display)}
 :root[data-theme] .hub{display:flex;flex-direction:column;gap:var(--gap);grid-column:1/-1;min-width:0;padding:0;background:none;border:0}
@@ -3937,8 +3933,9 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 @media (prefers-reduced-motion:no-preference){.hm-plays.is-new .hm-mb i{animation:lpRise .5s var(--k-ease,ease) both;animation-delay:var(--d)}
   .hm-plays.is-new > li{animation:hmIn .5s cubic-bezier(.2,.8,.2,1) both}.hm-plays.is-new > li:nth-child(2){animation-delay:60ms}.hm-plays.is-new > li:nth-child(3){animation-delay:120ms}.hm-plays.is-new > li:nth-child(n+4){animation-delay:180ms}}
 @keyframes hmIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
-/* the waiting cards take the room the five real ones will (same grid, same height), so nothing below moves when they arrive */
-.hm-bp-load{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{grid-column:span 2;height:400px;border-radius:var(--radius-card,16px)}.hm-bp-skl:nth-child(n+4){grid-column:span 3;height:300px}
+/* the waiting cards are the first row of real ones (same grid, same height): what follows them is then below the first
+   screen, so it does not jump when the plays arrive, and when there are none the panel that replaces them is not far off */
+.hm-bp-load{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{grid-column:span 2;height:400px;border-radius:var(--radius-card,16px)}
 .hm-rec-big{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--k-2)}
 .hm-rec-big b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hm-rec-big small{font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink-2)}
@@ -3955,12 +3952,12 @@ html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var
 .hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:1;grid-row:2;justify-self:start;justify-items:start;align-self:start}
 .hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:2;grid-row:1/3;align-self:end}
 .hm-bp.is-sm .hm-bp-rate b{font-size:clamp(36px,3vw,44px)}
-@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl,.hm-bp-load .hm-bp-skl:nth-child(n+4){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+4){height:350px}.hm-bp-load .hm-bp-skl:nth-child(3){grid-column:1/-1}
+@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl{grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}
   .hm-bp.is-sm .hm-bp-mid,.hm-bp.is-sm .hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}
   .hm-bp.is-sm .hm-bp-mid > .hm-bp-rate{flex-direction:row;align-items:baseline}.hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:2;grid-row:1;justify-self:end;justify-items:end;align-self:center}.hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:1/-1;grid-row:auto}}
 /* phones: every card in one column */
 @media (max-width:620px){
-  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(3){grid-column:auto}
+  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
   .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
   .hm-play.hm-bp{padding:16px;gap:var(--k-3)}.hm-bp-stats{gap:var(--k-3)}
 }

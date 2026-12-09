@@ -505,7 +505,7 @@
     const lab = '<button type="button" class="bt sm" data-shell="lab">Open the Lab</button><button type="button" class="bt ghost sm" data-shell="pred">Predictions</button>';
     const none = (t, d, btn = '') => `<div class="hm-noplays">${ico('pred', 22)}<p><b>${t}</b><span>${d}</span></p><div class="hm-noplays-a">${lab}${btn}</div></div>`;
     // 8 seconds of skeleton at most, then the one panel
-    const body = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? `<div class="hm-load hm-bp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span>${'<div class="skl hm-bp-skl" aria-hidden="true"></div>'.repeat(5)}</div>`
+    const body = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? `<div class="hm-load hm-bp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span>${'<div class="skl hm-bp-skl" aria-hidden="true"></div>'.repeat(3)}</div>`
         : none('No top plays yet', `Today’s lines have not come in. ${POSTS}`, retry('heat')))
       : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
       : HEAT.failed ? none('Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
