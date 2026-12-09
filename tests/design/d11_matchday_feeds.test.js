@@ -91,7 +91,7 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
         tabsIn: tr.left >= sheet.left - 1 && tr.right <= sheet.right + 1, ox: cs(tabs, 'overflowX'), tabH: Math.min(...[...tabs.querySelectorAll('.tab')].map(x => x.getBoundingClientRect().height)), n: tabs.querySelectorAll('.tab').length } });
     const rgb = c => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
     assert.deepStrictEqual(rgb(r.mdl), rgb(r.fill)); assert.deepStrictEqual(rgb(r.mkt), rgb(r.grey)); assert.deepStrictEqual(r.labels, ['Floodlight', 'Market']);
-    assert.strictEqual(r.charts.length, 2, 'a goals chart a side'); assert.deepStrictEqual(r.charts, ['Goals scored, last 5 / Last 5 games. Oldest first: 2, 1, 1, 3, 2', 'Goals scored, last 5 / Last 5 games. Oldest first: 0, 1, 2, 2, 0']);   // from the feed's results and scores, nothing estimated
+    assert.strictEqual(r.charts.length, 2); assert.match(r.charts[0], /^Goals scored, last 5 \/ Liverpool goals, last 5 games\. Oldest first: 2, 1, 1, 3, 2\./); assert.match(r.charts[1], /Chelsea goals, last 5 games\. Oldest first: 0, 1, 2, 2, 0\./);   // from the feed's results and scores, nothing estimated
     assert.ok(r.clear, 'the kick-off time runs under a crest'); assert.ok(r.inside, 'a team is cut off'); assert.ok(!r.over, 'the page scrolls sideways');
     assert.ok(r.tabsIn && /auto|scroll/.test(r.ox) && r.tabH >= 44 && r.n === 10, JSON.stringify([r.tabsIn, r.ox, r.tabH, r.n]));
     // every tab can be reached at this width
@@ -102,6 +102,66 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
     assert.strictEqual(await p.evaluate(() => location.hash), was, 'Back went somewhere else'); assert.ok(await p.evaluate(() => !document.querySelector('#sheet .md-hero') && !!document.querySelector('#groups .gc')), 'Back did not return to the list');
     await p.goForward(); await p.waitForTimeout(1500);
     assert.strictEqual(await p.evaluate(() => location.hash), '#/match/m-pl2'); assert.ok(await p.evaluate(() => !!document.querySelector('#sheet .md-hero')), 'Forward did not reopen the match');
+    await p.context().close();
+  });
+  // ---- Dec 9, second pass ----
+  await t('a match from the all-competitions list: its table is asked by its real league, never "all" (HTTP 400)', async () => {
+    const bad = [], ev = FX.match('m-x9', 'all', FX.T.liv, FX.T.che, 'pre', FX.et(12, 8, 19, 0), [0, 0], { form: ['WWWDW', 'LDWWD'], season: '2026-27-english-premier-league' })[1];
+    ev.uid = 's:600~l:23~e:m-x9';
+    const p = await open(B, 1440, '#/soccer', { routes: async ctx => {
+      await ctx.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/soccer\/all\/scoreboard/, r => json(r, { events: [ev], leagues: [{ id: '23', slug: 'eng.1', name: 'English Premier League' }] }));
+      await ctx.route(/site\.api\.espn\.com\/apis\/v2\/sports\/soccer\/all\/standings/, r => { bad.push(r.request().url()); return json(r, { code: 400 }, 400) });
+      await ctx.route('**/api/forecast/list', r => json(r, { matches: [] })) } });
+    await p.waitForSelector('#groups .gc', { timeout: 15000 }); await p.waitForTimeout(2500);
+    const r = await p.evaluate(() => { const e = S.events.get('m-x9'); const P = predict(e); return { slug: e.slug, real: e.summarySlug, ready: P.ready, reason: P.reason, card: [...document.querySelectorAll('#groups .gc')].find(c => /Liverpool/.test(c.textContent) && /7:00/.test(c.textContent))?.querySelector('.gc-pick')?.textContent.replace(/\s+/g, ' ').trim() || '' } });
+    assert.strictEqual(r.slug, 'all'); assert.strictEqual(r.real, 'eng.1'); assert.ok(r.ready, 'not ready: ' + r.reason); assert.deepStrictEqual(bad, [], 'asked for the table of "all"');
+    assert.match(r.card, /(Strong lean|Lean|Toss-up).*Floodlight ?\d+%/, 'no Floodlight chance on the card: ' + r.card);
+    // with no league index either, the match still never asks for "all" and says nothing about a failed table
+    const q = await open(B, 1440, '#/soccer', { routes: async ctx => {
+      await ctx.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/soccer\/all\/scoreboard/, r => json(r, { events: [{ ...ev, uid: '' }], leagues: [] }));
+      await ctx.route(/site\.api\.espn\.com\/apis\/v2\/sports\/soccer\/all\/standings/, r => { bad.push(r.request().url()); return json(r, { code: 400 }, 400) }) } });
+    await q.waitForSelector('#groups .gc', { timeout: 15000 }); await q.waitForTimeout(1500);
+    const r2 = await q.evaluate(() => { const P = predict(S.events.get('m-x9')); return { reason: P.reason, failed: Object.keys(S.standFail) } });
+    assert.deepStrictEqual(bad, []); assert.ok(r2.reason !== 'standings-failed' && !r2.failed.includes('all'), JSON.stringify(r2));
+    await p.context().close(); await q.context().close();
+  });
+  await t('upcoming cards: our own chance where the forecast list has none, and an initials badge for a team with no logo', async () => {
+    const p = await open(B, 1440, '#/soccer', { routes: ctx => ctx.route('**/api/forecast/list', r => json(r, { matches: [] })) });
+    await p.waitForSelector('#groups .gc', { timeout: 15000 }); await p.waitForTimeout(2500);
+    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('#groups .gc.is-pre')], of = n => cards.find(c => c.textContent.includes(n));
+      const liv = of('Liverpool'), aja = of('Ajax'), P = fcApplySoccer(S.events.get('m-pl2'), predict(S.events.get('m-pl2')));
+      return { pick: liv?.querySelector('.gc-pick')?.textContent.replace(/\s+/g, ' ').trim() || '', own: Math.round((P.final || P.model)[P.pick] * 100), none: !!aja && !aja.querySelector('.gc-pick .gc-bar.mdl'),
+        badges: cards.every(c => [...c.querySelectorAll('.gc-t')].every(tm => { const b = tm.querySelector('.fl-mono.gc-logo, img.gc-logo'); return b && (b.tagName === 'IMG' ? b.naturalWidth > 1 : /^[A-Z0-9À-Þ]{1,2}$/.test(b.textContent)) })) } });
+    assert.match(r.pick, new RegExp(`Floodlight ?${r.own}%`), 'the card and the match page disagree: ' + r.pick + ' v ' + r.own);
+    assert.ok(r.none, 'a chance was shown for a match with no table, form or market'); assert.ok(r.badges, 'a team has neither a logo nor its initials');
+    assert.ok(await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = flCard({ gc: true, state: 'pre', a: { name: 'Real Sociedad' }, b: { name: 'Girona', logo: '' }, date: new Date() }); return [...d.querySelectorAll('.gc-t .fl-mono.gc-logo')].map(x => x.textContent).join() === 'RS,GI' }), 'no initials badge for a team with no logo');
+    await p.context().close();
+  });
+  await t('team news that did not load is no panel; the squad lists that did are "Injuries and suspensions"', async () => {
+    const p = await open(B, 1440, '#/match/m-pl2', { routes: ctx => ctx.route('**/api/tm/squad**', r => json(r, { error: 'team not found' })) });
+    await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await tab(p, 'Lineups'); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => ({ text: document.querySelector('#pane').innerText, boxes: document.querySelectorAll('#pane .news-out').length, skel: document.querySelectorAll('#pane .skel').length }));
+    assert.ok(!/unavailable|No squad news/i.test(r.text), r.text.slice(0, 200)); assert.strictEqual(r.boxes, 0); assert.strictEqual(r.skel, 0);
+    await p.context().close();
+    const q = await open(B, 1440, '#/match/m-pl2', { routes: ctx => ctx.route('**/api/tm/squad**', r => json(r, { players: [{ name: 'A. Player', status: { kind: 'injured', text: 'Knee injury' } }, { name: 'B. Player' }] })) });
+    await q.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await tab(q, 'Lineups'); await q.waitForTimeout(800);
+    const text = await q.evaluate(() => document.querySelector('#pane').innerText);
+    assert.match(text, /Injuries and suspensions/i); assert.match(text, /A\. Player/); assert.ok(!/Team news · unavailable/i.test(text));
+    await q.context().close();
+  });
+  for (const w of [1440, 390]) await t(`Stadium Gold match page at ${w}: the dark card with thin team-colour edges, gold goals bars with values and opponents`, async () => {
+    const p = await open(B, w, '#/match/m-pl2', { theme: 'stadium-gold' }); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => { const cs = (el, k) => getComputedStyle(el)[k], hero = document.querySelector('#sheet .md-hero'), probe = document.createElement('i'); document.body.append(probe);
+      const tok = v => { probe.style.background = v; return cs(probe, 'backgroundColor') }, svg = document.querySelector('#sheet .mc-form .md-fm-g svg');
+      return { bg: cs(hero, 'backgroundImage'), size: cs(hero, 'backgroundSize'), kb: getComputedStyle(svg).getPropertyValue('--kb-n').trim(), full: svg.classList.contains('is-full'), label: svg.getAttribute('aria-label'),
+        vals: [...svg.querySelectorAll('text.vl')].map(x => x.textContent), ax: [...svg.querySelectorAll('text.ax:not(.d)')].map(x => x.textContent), w: svg.getBoundingClientRect().width, fill: tok('var(--accent-fill)'), over: document.documentElement.scrollWidth > innerWidth + 1,
+        stop: cs(svg.querySelector('stop.g-n.t'), 'stopColor') } });
+    assert.match(r.size, /^3px 100%, 3px 100%/, 'no thin team-colour edges: ' + r.size); assert.ok(!/color-mix|, transparent|rgba\(0, 0, 0, 0\)/.test(r.bg.split('), linear-gradient').slice(0, 2).join('')), 'a colour wash: ' + r.bg.slice(0, 160));
+    assert.ok(r.full, 'not the full chart'); assert.match(r.label, /^Liverpool goals, last 5 games\. Oldest first: 2, 1, 1, 3, 2\./);
+    assert.deepStrictEqual(r.vals, ['2', '1', '1', '3', '2']); assert.strictEqual(r.ax.length, 5, 'an opponent under each bar: ' + r.ax.join()); assert.ok(r.w >= 240, 'chart width ' + r.w); assert.ok(!r.over);
+    const n = (r.stop.match(/-?[\d.]+/g) || []).map(Number), gold = /^oklab/.test(r.stop) ? n[0] > .6 && Math.abs(n[1]) < .06 && n[2] > .07 : n[0] > 150 && n[1] > 110 && n[2] < n[1] - 30;   // light, warm, no red or blue lean
+    assert.ok(gold, 'the value bars are not gold: ' + r.stop);
+    await shot(p, `match-gold-${w}`);
     await p.context().close();
   });
   await done(B);
