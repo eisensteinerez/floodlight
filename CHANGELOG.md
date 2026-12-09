@@ -2,6 +2,26 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.130 · 9 December 2026
+
+On a phone, a Prop Board line opens as a bottom sheet with the chart first; swipe down to close it.
+The research panel no longer scrolls sideways, and the Watchlist fits a 360px screen.
+All 48 phone screens re-checked at 390, 375 and 360px with fixture data.
+
+Pull requests: [#233](https://github.com/eisensteinerez/floodlight/pull/233)
+
+Before: [mobile-home-1440-before.png](docs/releases/v1.130/mobile-home-1440-before.png), [mobile-sheet-390-before.png](docs/releases/v1.130/mobile-sheet-390-before.png)
+
+After: [mobile-home-1440-after.png](docs/releases/v1.130/mobile-home-1440-after.png), [mobile-research-panel-360-after.png](docs/releases/v1.130/mobile-research-panel-360-after.png), [mobile-sheet-360-after.png](docs/releases/v1.130/mobile-sheet-360-after.png), [mobile-sheet-390-after.png](docs/releases/v1.130/mobile-sheet-390-after.png), [mobile-watchlist-360-after.png](docs/releases/v1.130/mobile-watchlist-360-after.png)
+
+## v1.129 · 9 December 2026
+
+Predictions' Games tab opens at once: the forecasts no longer wait behind the player lines, and the last list shows while
+a new one loads. When Transfermarkt blocks us, Home and Soccer show the last transfer list with its age instead of an
+error on every page. Phones download a smaller stadium backdrop (87 KB instead of 244 KB).
+
+Pull requests: [#236](https://github.com/eisensteinerez/floodlight/pull/236)
+
 ## v1.128 · 9 December 2026
 
 Every bit of text is at least 12 px, including the game-flow graph labels on a phone (they were 6 px), the landing
