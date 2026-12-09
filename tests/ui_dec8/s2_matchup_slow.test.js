@@ -9,10 +9,15 @@ const frameOf = p => p.frames().find(f => /\/lab\?/.test(f.url()));
   const B = await boot();
   for (const w of [1280, 390]) {
     await t(`${w}: a team lookup that hangs shows a slow state with Try again by 9 seconds, not skeletons`, async () => {
-      const p = await B.page(w, '#/lab', { before: async ctx => { await ctx.route(/\/api\/lab\/team\?/, () => {}) } });
+      // the 8 s count from when the lookup is asked: on the local test server (HTTP/1.1, six connections, outside feeds
+      // unreachable) the Lab frame itself can wait seconds for a free connection at 1280, which the live site (HTTP/2) doesn't
+      let askedAt = 0;
+      const p = await B.page(w, '#/lab', { before: async ctx => { await ctx.route(/\/api\/lab\/team\?/, () => { askedAt = askedAt || Date.now() }) } });
       await p.waitForTimeout(3000);
       await p.evaluate(() => { location.hash = '#/lab/matchup' });
-      await p.waitForTimeout(9500);
+      for (let i = 0; i < 60 && !askedAt; i++) await p.waitForTimeout(250);
+      assert.ok(askedAt, 'the team lookup was never asked');
+      await p.waitForTimeout(Math.max(0, askedAt + 9500 - Date.now()));
       const f = frameOf(p); assert.ok(f, 'no Lab frame');
       const v = await f.evaluate(() => ({ skel: document.querySelectorAll('#view .skel').length, txt: document.getElementById('view').innerText, h: document.querySelector('#view h1')?.textContent || '',
         btn: [...document.querySelectorAll('#view button')].map(b => [b.textContent, b.getBoundingClientRect().height]) }));
