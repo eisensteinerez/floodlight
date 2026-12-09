@@ -19,9 +19,7 @@ def _game(i, pts, opp="BOS", home=True, res="W", mins=34):
 
 
 def _setup(monkeypatch, lines, players, schedule=None):
-    labtrends._P["have"].clear()
-    labtrends._P["busy"].clear()
-    monkeypatch.setattr(labtrends, "BG", False)   # no background reads in tests: refresh() is called by hand
+    monkeypatch.setattr(labtrends, "_P", {"read": {}, "busy": set(), "failed": {}, "asked": {}, "locks": {}, "lock": __import__("threading").Lock()})
     monkeypatch.setattr(bot, "dfs_lines", lambda sport: {"lines": lines, "errors": {}, "fetched": NOW - 60})
     monkeypatch.setattr(bot, "load_player", lambda sport, name, team=None: players[name])
     monkeypatch.setattr(lab, "_deeper", lambda sport, p: p)
@@ -131,6 +129,74 @@ def test_pool_carries_the_market_chance_and_each_stats_prior(monkeypatch):
     assert set(out["prior"]) == set(out["cols"])
 
 
+def _fresh_store(monkeypatch, builds, at=None):
+    import threading
+    monkeypatch.setattr(labtrends, "_P", {"read": {}, "busy": set(), "failed": {}, "asked": {}, "locks": {}, "lock": threading.Lock()})
+
+    def build(sport, budget=None):
+        builds.append(sport)
+        time.sleep(0.05)
+        return {"sport": sport, "at": int(time.time()), "players": [], "n": len(builds)}
+    monkeypatch.setattr(labtrends, "build", build)
+
+
+def test_pool_is_cached_first(monkeypatch):
+    """Live review of v1.110: an old answer comes back at once while one fresh read runs behind it; started lines close."""
+    builds = []
+    _fresh_store(monkeypatch, builds)
+    now = time.time()
+    labtrends._P["read"]["nba"] = {"sport": "nba", "at": int(now) - 1200, "n": 0, "players": [
+        {"name": "A", "lines": [{"k": "pts", "open": True, "start": int(now) - 60}, {"k": "reb", "open": True, "start": int(now) + 3600}]}]}
+    d = labtrends.pool("nba")
+    assert d["n"] == 0 and d["stale"] is True, "the kept answer, without waiting"
+    a, b = d["players"][0]["lines"]
+    assert a["open"] is False and a["why"] == "Started since this was read" and b["open"] is True
+    assert labtrends._P["read"]["nba"]["players"][0]["lines"][0]["open"] is True, "the kept copy itself is not changed"
+    for _ in range(100):
+        if labtrends._P["read"]["nba"]["n"] == 1:
+            break
+        time.sleep(0.02)
+    assert builds == ["nba"] and labtrends.pool("nba")["n"] == 1 and "stale" not in labtrends.pool("nba")
+
+
+def test_pool_one_read_at_a_time_and_too_old_is_read_now(monkeypatch):
+    import threading
+    builds = []
+    _fresh_store(monkeypatch, builds)
+    labtrends._P["read"]["nhl"] = {"sport": "nhl", "at": int(time.time()) - 7 * 3600, "n": 0, "players": []}
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(labtrends.pool("nhl"))) for _ in range(4)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert builds == ["nhl"] and {d["n"] for d in out} == {1}, "four visitors, one read"
+
+
+def test_pool_survives_a_restart(monkeypatch, tmp_path):
+    builds = []
+    _fresh_store(monkeypatch, builds)
+    monkeypatch.setattr(labtrends, "POOL_FILE", tmp_path / "lab-pools.json")
+    labtrends.pool("nfl")
+    _fresh_store(monkeypatch, builds)
+    labtrends.load()
+    assert labtrends.pool("nfl")["n"] == 1 and builds == ["nfl"], "read back from disk, not built again"
+    assert "nfl" in labtrends._P["asked"]
+
+
+def test_a_failed_background_read_keeps_the_old_answer_and_waits_a_minute(monkeypatch):
+    builds = []
+    _fresh_store(monkeypatch, builds)
+    monkeypatch.setattr(labtrends, "build", lambda sport: builds.append(sport) or (_ for _ in ()).throw(RuntimeError("ESPN down")))
+    labtrends._P["read"]["nba"] = {"sport": "nba", "at": int(time.time()) - 1200, "n": 0, "players": []}
+    assert labtrends.pool("nba")["n"] == 0
+    for _ in range(100):
+        if "nba" in labtrends._P["failed"]:
+            break
+        time.sleep(0.02)
+    assert labtrends.pool("nba")["n"] == 0 and builds == ["nba"], "not tried again within a minute"
+
+
 def _one(monkeypatch, opp="MEM", n=8):
     start = dt.datetime.fromtimestamp(NOW + 3 * 3600, dt.timezone.utc).isoformat()
     lines = [{"player": "Anthony Edwards", "team": "MIN", "opp": opp, "stat": "Points", "line": 25.5, "book": "prizepicks", "kind": "standard", "start": start}]
@@ -145,40 +211,21 @@ def test_tonights_opponent_comes_from_the_schedule_when_the_book_leaves_it_out(m
     assert p["opp"] == "MEM", "the event the market service matched names the opponent"
 
 
-def test_an_old_pool_is_served_at_once_and_a_failed_read_keeps_the_last_good_one(monkeypatch):
-    _one(monkeypatch)
-    first = labtrends.pool("nba")
-    assert first["players"] and not first.get("partial")
-    # 20 minutes later: the kept pool comes back at once (no read in the request), and a full read replaces it
-    labtrends._P["have"]["nba"]["at"] -= 20 * 60
-    monkeypatch.setattr(bot, "dfs_lines", lambda sport: (_ for _ in ()).throw(AssertionError("read in the request")))
-    assert labtrends.pool("nba") is first
-    # the books fail: the refresh keeps the last good pool
-    monkeypatch.setattr(bot, "dfs_lines", lambda sport: (_ for _ in ()).throw(OSError("books down")))
-    labtrends.refresh("nba")
-    assert labtrends._P["have"]["nba"]["d"] is first
-    # 7 hours later and the books still down: nothing kept that old is served as today's, the error goes through
-    labtrends._P["have"]["nba"]["at"] -= 7 * 3600
-    try:
-        labtrends.pool("nba")
-        raise AssertionError("an old pool was served as today's")
-    except OSError:
-        pass
-    assert labtrends._P["have"]["nba"]["d"] is first, "a failed read never drops the last good pool"
-
-
-def test_a_slow_read_answers_within_the_budget_and_says_how_many_players_it_holds(monkeypatch):
+def test_a_cold_read_answers_within_the_budget_and_says_how_many_players_it_holds(monkeypatch):
     lines, players = _one(monkeypatch)
     lines.append(dict(lines[0], player="Slow Player"))
     players["Slow Player"] = dict(players["Anthony Edwards"], name="Slow Player")
     real = bot.load_player
     monkeypatch.setattr(bot, "load_player", lambda sport, name, team=None: (time.sleep(1.5), real(sport, name, team))[1] if name == "Slow Player" else real(sport, name, team))
     monkeypatch.setattr(labtrends, "BUDGET", 0.5)
+    behind = []
+    monkeypatch.setattr(labtrends, "_behind", lambda sport, now: behind.append(sport))
     t0 = time.time()
     d = labtrends.pool("nba")
     assert time.time() - t0 < 1.4, "the visitor did not wait for the slow player"
     assert [p["name"] for p in d["players"]] == ["Anthony Edwards"] and d["partial"] == {"read": 1, "of": 2}
+    assert behind == ["nba"], "the full read starts behind the partial answer"
+    assert labtrends.pool("nba") is d and behind == ["nba", "nba"], "a partial answer keeps asking for the full read"
     time.sleep(1.2)
-    labtrends.refresh("nba")
-    full = labtrends.pool("nba")
+    full = labtrends.build("nba")
     assert sorted(p["name"] for p in full["players"]) == ["Anthony Edwards", "Slow Player"] and "partial" not in full
