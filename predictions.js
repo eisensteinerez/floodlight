@@ -274,17 +274,34 @@
         <div><dt>Raw and supported edge</dt><dd><span class="pd-short">In short: the raw edge is the gap between our chance and the market’s. The supported edge is that gap cut down by what stands behind it.</span><details class="pd-how"><summary>How it is calculated</summary>The cut depends on how many games, how recent, whether the matchup is confirmed, the injury report, role and minutes, how fresh the price is and how many providers post it. The board ranks by supported edge; each pick’s evidence shows both and why they differ.</details></dd></div>
         <div><dt>Things to weigh</dt><dd>A card shows the most important one, such as Small sample · 7 games. Open the pick to read every one.</dd></div>
         <div><dt>Only verified games</dt><dd>A pick is on the board only while its game is on the league schedule, has not started, and the provider still offers the line. Lines without a confirmed game are listed under Incomplete markets; lines whose game started or closed move to Taken off the board.</dd></div></dl>`;
+  /* Two views of one page: Games (predboard.js, every game we have a forecast for, grouped by sport and league) and the
+     Edge board (every prop and match where our number differs from the market, ranked by supported edge). The view is
+     in the address: #/predictions is Games, #/predictions/edges the Edge board. */
+  const TABS = [['games', 'Games'], ['edges', 'Edge board']];
+  P.tab = 'games';
+  function setTab(t, push) {
+    P.tab = t === 'edges' ? 'edges' : 'games';
+    const el = $('pg-predictions'); if (!el) return;
+    for (const [k] of TABS) { const b = el.querySelector(`[data-pdtab="${k}"][role="tab"]`), pn = $('pdPanel-' + k); if (b) { b.setAttribute('aria-selected', String(k === P.tab)); b.tabIndex = k === P.tab ? 0 : -1 } if (pn) pn.hidden = k !== P.tab }
+    if (push) { const want = '#/predictions' + (P.tab === 'edges' ? '/edges' : ''); if (location.hash !== want) try { history.replaceState(history.state, '', location.pathname + location.search + want) } catch (e) { /* the address can't change here (a sandboxed frame) */ } }
+    draw();
+  }
   function render(el) {
     el.innerHTML = `<div class="vst pd">
-      <header class="pg-head"><div><h1 class="pg-title" tabindex="-1">Predictions</h1><p class="pg-sub">Where our numbers disagree with the market, ranked by supported edge.</p></div>${window.flHelp?.button ? window.flHelp.button('predictions') : ''}</header>
+      <header class="pg-head pd-head"><div><h1 class="pg-title" tabindex="-1">Predictions</h1><p class="pg-sub">Our forecast for every game, side by side with the market, and every result graded in public.</p></div>
+        <div class="pd-head-r"><div id="pdRecord" class="pd-rec-slot"></div>${window.flHelp?.button ? window.flHelp.button('predictions') : ''}</div></header>
+      ${window.flHelp?.panel ? window.flHelp.panel('predictions', 'What the numbers on a pick mean', DEFS) : ''}
+      <div class="pd-tabs" role="tablist" aria-label="Predictions view">${TABS.map(([k, l]) => `<button type="button" role="tab" id="pdTab-${k}" aria-controls="pdPanel-${k}" aria-selected="${P.tab === k}" tabindex="${P.tab === k ? 0 : -1}" data-pdtab="${k}">${esc(l)}</button>`).join('')}</div>
+      <div class="vst pd-panel" id="pdPanel-games" role="tabpanel" aria-labelledby="pdTab-games"${P.tab === 'games' ? '' : ' hidden'}><div id="pbBoard" class="gb" aria-live="polite"></div></div>
+      <div class="vst pd-panel" id="pdPanel-edges" role="tabpanel" aria-labelledby="pdTab-edges"${P.tab === 'edges' ? '' : ' hidden'}>
+      <p class="pd-tabsub lb">Where our numbers disagree with the market, props and games together, ranked by supported edge.</p>
       <div class="pd-filters" id="pdFilters"></div>
       <div class="pd-fresh" id="pdFresh" hidden></div>
-      ${window.flHelp?.panel ? window.flHelp.panel('predictions', 'What the numbers on a pick mean', DEFS) : ''}
       <div class="g2 pd-cols"><div class="vst pd-board" id="pdBoard" aria-live="polite"></div><aside class="vst pd-side" id="pdSide" aria-label="Your slip and our results"></aside></div>
       <p class="lb pd-note">These are estimates from past games and posted prices, not guarantees. <a class="lk" href="#/guide/predictions" data-page="guide" data-arg="predictions">How we work out an edge</a></p>
-      ${window.flHelp?.panel ? '' : `<details class="pd-defs"><summary>What the numbers on a pick mean</summary>${DEFS}</details>`}
+      ${window.flHelp?.panel ? '' : `<details class="pd-defs"><summary>What the numbers on a pick mean</summary>${DEFS}</details>`}</div>
       <section class="card pd-more" aria-label="More prediction tools"><div class="sec-h"><h2>More prediction tools</h2></div>
-        <div class="cx-row"><button type="button" class="cx" data-pd="soccer">${ic('soccer', 18)}Soccer picks, match by match</button><button type="button" class="cx" data-page="history">${ic('trophy', 18)}Pick history: every hit and miss</button><button type="button" class="cx" data-page="injuries">${ic('help', 18)}Injuries and lineups</button><button type="button" class="cx" data-shell="lab">${ic('lab', 18)}Open the Lab</button></div></section>
+        <div class="cx-row"><button type="button" class="cx" data-pd="soccer">${ic('soccer', 18)}Soccer picks, match by match</button><button type="button" class="cx" data-page="history">${ic('trophy', 18)}Track record: every hit and miss</button><button type="button" class="cx" data-page="injuries">${ic('help', 18)}Injuries and lineups</button><button type="button" class="cx" data-shell="lab">${ic('lab', 18)}Open the Lab</button></div></section>
     </div>`;
     draw();
   }
@@ -293,7 +310,7 @@
     if (k) { const b = [...document.querySelectorAll('#pg-predictions [data-fk]')].find(x => x.dataset.fk === k); b?.focus({ preventScroll: true }) }
   }
   let pubT = 0;
-  function draw() { if (!$('pdBoard')) return; keep(() => { let L = lists(); if (autoWhen(L)) L = lists(); drawFilters(L); drawFresh(); drawBoard(L); drawSide(L); restoreTried(); arm(L) }); clearTimeout(pubT); pubT = setTimeout(publish, 1500) }
+  function draw() { if (!$('pdBoard')) return; window.flPredBoard?.draw(); window.flRecordCard?.mount($('pdRecord'), { compact: true }); keep(() => { let L = lists(); if (autoWhen(L)) L = lists(); drawFilters(L); drawFresh(); drawBoard(L); drawSide(L); restoreTried(); arm(L) }); clearTimeout(pubT); pubT = setTimeout(publish, 1500) }
   /* The Date filter: a choice the reader makes is kept for the visit. Until then, when nothing is left today but
      tomorrow has picks, the board opens on tomorrow and says so (slate.js has the rule Home uses too). */
   const WHEN_SET = 'fl.pdWhenSet';
@@ -435,7 +452,7 @@
     const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); let ch = false;
     for (const f of due) {
       const e = (d.entries || []).find(e => norm(e.player) === norm(f.name) && Math.abs(e.start * 1000 - f.start) < 6 * 3600e3 && ['won', 'lost', 'push', 'void'].includes(e.result)); if (!e) continue;
-      say(`${f.name}: ${{ won: 'hit', lost: 'missed', push: 'push', void: 'void' }[e.result]}${e.actual ? ` (${e.actual})` : ''}`, `${f.text}. Graded from the game log; the receipt is in Pick history.`, { id: f.id, name: f.name, text: f.text }, 'res');
+      say(`${f.name}: ${{ won: 'hit', lost: 'missed', push: 'push', void: 'void' }[e.result]}${e.actual ? ` (${e.actual})` : ''}`, `${f.text}. Graded from the game log; the receipt is in the track record.`, { id: f.id, name: f.name, text: f.text }, 'res');
       f.told = true; ch = true;
     }
     if (ch) saveFollow();
@@ -636,7 +653,7 @@
     // taken off the board during this visit: started, closed, cancelled or ruled out, with the state Pick history files it under
     if (L.gone.length) h += `<section aria-label="Taken off the board"><details class="card pd-held pd-gone" data-pdfold="gone"${P.fold.has('gone') ? ' open' : ''}><summary><b>Taken off the board</b> <span class="lb">${L.gone.length} recently</span></summary>
       <ul class="pd-heldl">${L.gone.slice(0, 30).map(g => `<li><b>${esc(g.name)}</b> ${esc(g.text)} <span class="pl pd-gst">${esc(g.label)}</span><small>${esc(g.note)}${g.start ? ` · ${esc(new Date(g.start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}` : ''}</small></li>`).join('')}</ul>
-      <p class="lb">Props shown before their start are graded after the game. <button type="button" class="lk" data-page="history" data-fk="gone-hist">See Pick history</button></p></details></section>`;
+      <p class="lb">Props shown before their start are graded after the game. <button type="button" class="lk" data-page="history" data-fk="gone-hist">See the track record</button></p></details></section>`;
     if (L.done.length) h += `<section aria-label="Finished in the last day"><div class="sec-h"><h2>Finished</h2><span class="lb">Results stay here for a day</span></div><div class="card pd-done">${L.done.map(e => { const hit = e.result === 'won', pick = e.pick === 'draw' ? 'Draw' : `${e[e.pick]} to win`;
       return `<div class="rw"><span class="rw-t"><b>${esc(pick)}</b><small>${esc(e.home)} ${Array.isArray(e.final) ? `${e.final[0]}–${e.final[1]}` : 'v'} ${esc(e.away)} · we said ${pct(e.top)}%</small></span><span class="pd-resw"><span class="pl pd-res ${hit ? 'hit' : 'miss'}">${ic(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</span>${['server', 'github'].includes(e.by) && e.locked && (e.first?.at || e.made) < e.ko ? lockTag(e) : ''}</span></div>` }).join('')}</div></section>`;
     if (P.loading && waiting.length) h += `<section aria-label="Still loading"><div class="sec-h"><h2 class="pd-wait-h">More on the way</h2><span class="lb">${esc(waiting.map(x => x.name).join(', '))}</span></div><div class="vst pd-list">${skel(L.every.length ? 1 : 3)}</div></section>`;
@@ -826,6 +843,10 @@
     const go = () => { try { S.picksTab = tab; openPicks() } catch (e) { flLog('predictions', e) } };
     if (window.S?.sport !== 'soccer') { document.querySelector('.tbs[data-sport="soccer"], .fsn[data-sport="soccer"]')?.click(); setTimeout(go, 250) } else go();
   }
+  document.addEventListener('click', e => { const t = e.target.closest?.('#pg-predictions [data-pdtab]'); if (!t) return; setTab(t.dataset.pdtab, true); if (t.getAttribute('role') !== 'tab') $('pdTab-' + P.tab)?.focus() });
+  document.addEventListener('keydown', e => {   // the two tabs move with the arrow keys
+    const t = e.target.closest?.('#pg-predictions [role="tab"][data-pdtab]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault(); const k = e.key === 'Home' ? TABS[0][0] : e.key === 'End' ? TABS[TABS.length - 1][0] : P.tab === 'games' ? 'edges' : 'games'; setTab(k, true); $('pdTab-' + k)?.focus() });
   document.addEventListener('click', e => {
     const pg = e.target.closest('#pg-predictions'); if (!pg) return;
     const t = e.target.closest('button, a, article'); if (!t) return;
@@ -881,7 +902,7 @@
     if (merged.length !== P.slips.length) { P.slips = merged; saveSlips(); draw() } });
 
   window.flPages.add('predictions', { title: 'Predictions', render,
-    onShow() { load(); P.timer?.stop(); P.timer = flSchedule.every('predictions:page', 60000, () => { if (window.flPages.current() !== 'predictions') return; if (Date.now() - P.at > 5 * 60000) load(true); else if (!document.activeElement?.closest?.('#pg-predictions select')) draw() }) },
+    onShow(el, arg) { setTab(arg === 'edges' ? 'edges' : 'games'); load(); P.timer?.stop(); P.timer = flSchedule.every('predictions:page', 60000, () => { if (window.flPages.current() !== 'predictions') return; if (Date.now() - P.at > 5 * 60000) load(true); else if (!document.activeElement?.closest?.('#pg-predictions select')) draw() }) },
     onHide() { P.timer?.stop(); P.timer = null; clearTimeout(P.retryT) } });
   window.flPredictions = { combine, state: P, picks: allPicks, sources, load };   // not flPred: that is the match prediction card in predict.js
   // the Lab's research panel adds to the Prediction Card (the slip) and follows picks with the same lists this page keeps
