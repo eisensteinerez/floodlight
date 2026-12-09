@@ -1788,3 +1788,13 @@ html:root[data-theme] .gc-sliver .a{background:var(--accent-fill)}html:root[data
 .st-pv-btn{align-self:end;justify-self:start;padding:6px 12px;border-radius:999px;border:1px solid var(--border-2);font:italic 600 12px/1 var(--font-body);color:var(--text)}
 @media (max-width:620px){.st-one{grid-template-columns:minmax(0,1fr)}.st-pv{aspect-ratio:auto;min-height:220px;padding:14px}.st-pv-nav b:nth-child(3){display:none}.st-pv-row{grid-template-columns:1fr}.st-pv-pick{display:none}}
 html:root[data-theme] .st-pv .st-pv-title{text-transform:uppercase!important}
+
+/* ---------- Floodlight v market (Erez's v1.122 review, item 6) ----------
+   Every Floodlight-against-the-market bar (flKit.versus on the prediction cards, the Games board rows and drawer, the
+   match pages) wears the same gold as the hit-rate charts' line and pill, at full strength, and the market a brighter
+   neutral grey. Stadium Gold paints ours with its gold gradient, like the chosen chips. Values stay in text inks. The :is(#pg-predictions,#gbDrawer,body) prefix lifts these over the page's own id rules. */
+html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-ours .kit-bar-f,.gb-bar.is-ours .gb-bf,.kit-mvm-r.is-ours .kit-mvm-t i,.gc-bar.mdl u,.md-bar.mdl u){background:var(--k-line)}
+html:root[data-theme="stadium-gold"] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-ours .kit-bar-f,.gb-bar.is-ours .gb-bf,.kit-mvm-r.is-ours .kit-mvm-t i,.gc-bar.mdl u,.md-bar.mdl u){background:var(--gold-grad)}
+html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-mkt .kit-bar-f,.gb-bar.is-mkt .gb-bf,.kit-mvm-r.is-mkt .kit-mvm-t i,.gc-bar:not(.mdl) u,.md-bar:not(.mdl) u){background:var(--k-market-hi,#A9AEB6)}
+html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.gb-bv,.kit-mvm-v){font-size:max(13px,1em)}html:root[data-theme] .gb-edge small{font-size:max(12px,1em)}
+@media (forced-colors:active){html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-ours .kit-bar-f,.gb-bar.is-ours .gb-bf,.kit-mvm-r.is-ours .kit-mvm-t i){background:CanvasText}html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-mkt .kit-bar-f,.gb-bar.is-mkt .gb-bf,.kit-mvm-r.is-mkt .kit-mvm-t i){background:GrayText}}

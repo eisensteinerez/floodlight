@@ -537,7 +537,7 @@
     return `<li class="hm-bp-li${sm ? ' is-sm' : ''}"><button type="button" class="hm-play hm-bp${sm ? ' is-sm' : ''}" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
       <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
-          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, sm ? 112 : 140)}</span>
+          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, 140)}</span>
       <span class="hm-bp-stats">${has ? chance : ''}${mkt ? edge.replace('<small>Edge</small>', '<small>Model edge</small>') : edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
   }
   let REC_T0 = 0;
