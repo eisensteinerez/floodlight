@@ -15,9 +15,11 @@ const { boot, ROOT } = require('../ui_dec8/harness');
 const { stub } = require('../ui_stub');
 const arg = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null;
 const UPDATE = process.argv.includes('--update'), OUT = arg('--out') ? path.resolve(arg('--out')) : null;
-const BASE = path.join(__dirname, 'baseline');
+const BASE = path.join(__dirname, process.argv.includes('--empty') ? 'baseline-empty' : 'baseline');
 const WIDTHS = (arg('--widths') || '390,375,360').split(',').map(Number);
 const ONLY = arg('--only')?.split(',');
+const EMPTY = process.argv.includes('--empty');   // the old run: three player lines, no forecasts, no graded picks
+const LAB = require('../fixtures/lab_board'), PRED = require('../design/pred_fixtures'), PLAYER = require('../design/_player_stub');
 const MAX = Number(arg('--max') || '0.03');   // share of pixels that may differ from a baseline (fonts and clocks settle slightly differently)
 const NOW = Date.UTC(2026, 11, 8, 19, 0), TZ = 'America/New_York';   // Tue Dec 8, 2 PM Eastern
 const H = 36e5, D = 864e5;
@@ -162,7 +164,12 @@ async function gatedServer() {
   const rows = []; let failed = 0;
   const feeds = async ctx => {
     await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.themeV', '2') });
-    await ctx.route(/\/api\/lab\/board\?sport=/, rr => { const sp = new URL(rr.request().url()).searchParams.get('sport'); rr.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
+    if (EMPTY) return ctx.route(/\/api\/lab\/board\?sport=/, rr => { const sp = new URL(rr.request().url()).searchParams.get('sport'); rr.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
+    // with data (the default): the repo's own stand-in fixtures, so the screens are checked full, not only empty.
+    // Player lines for the Prop Board, the Lab and Home's Top plays; forecasts, graded picks and the units chart for
+    // Predictions and #/history; a game log for the player page.
+    await ctx.route(/\/api\/lab\/board\?sport=/, rr => { const sp = new URL(rr.request().url()).searchParams.get('sport'); rr.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(LAB.board(sp)) }) });
+    await PRED.routeAll(ctx, PRED.fixtures(NOW)); await PLAYER.stub(ctx);
   };
   const open = async (w, r) => {
     if (r[3]?.gated) {
@@ -187,7 +194,7 @@ async function gatedServer() {
       const under = await p.evaluate(async () => { const bar = document.querySelector('.flbar'); if (!bar || !bar.getClientRects().length || document.querySelector('[role=dialog]:not([hidden])')?.getClientRects().length) return [];
         document.documentElement.classList.remove('bar-hide'); scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 400)); scrollTo(0, document.documentElement.scrollHeight);   /* twice: a page may grow as its end comes into view */
         await new Promise(r => setTimeout(r, 250)); document.documentElement.classList.remove('bar-hide'); await new Promise(r => setTimeout(r, 300));
-        const top = bar.getBoundingClientRect().top; const out = [...document.querySelectorAll('main button, main a[href], .pg button, .pg a[href], .fl-foot a, .fl-foot button')].filter(e => e.getClientRects().length && !e.closest('.flbar,[hidden]')).filter(e => { const b = e.getBoundingClientRect(); return b.height > 0 && b.top < innerHeight && b.bottom > top + 2 && b.top + b.height / 2 > top })
+        const top = bar.getBoundingClientRect().top; const out = [...document.querySelectorAll('main button, main a[href], .pg button, .pg a[href], .fl-foot a, .fl-foot button')].filter(e => e.getClientRects().length && !e.closest('.flbar,[hidden]')).filter(e => { const b = e.getBoundingClientRect(); return b.height > 0 && b.top < innerHeight && b.bottom > top + 2 && b.top + b.height / 2 > top }).filter(e => { const b = e.getBoundingClientRect(); for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(n).overflowY) && n.getBoundingClientRect().bottom <= b.top + 2) return false } return true })   /* cut off inside its own scroll box: not on screen */
           .slice(0, 4).map(e => (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30)); scrollTo(0, 0); return out });
       await p.waitForTimeout(300);
       const view = await p.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' });   // one image pixel per CSS pixel keeps the baselines small

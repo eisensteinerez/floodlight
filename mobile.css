@@ -186,10 +186,10 @@
 }
 /* Rows that scroll sideways fade on the side with more to see (shell.js marks them more-l / more-r). */
 @media (max-width:820px){
-  :is(.hm-uptabs,.ufc-years,.lt-fc){scrollbar-width:none;overscroll-behavior-x:contain}
-  :is(.hm-uptabs,.ufc-years,.lt-fc).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
-  :is(.hm-uptabs,.ufc-years,.lt-fc).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
-  :is(.hm-uptabs,.ufc-years,.lt-fc).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd){scrollbar-width:none;overscroll-behavior-x:contain}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
 }
 /* Names are read whole: a player in Running hot and a Lab tool's line wrap instead of ending in "…". */
 @media (max-width:620px){
@@ -215,7 +215,7 @@
   html:root[data-theme] .lab-nav.more-l ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
   html:root[data-theme] .lab-nav.more-l.more-r ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
   html:root[data-theme] .lab-nav::after,html:root[data-theme] .lab-nav::before{content:none}
-  html:root[data-theme] .lab-nav.more-r::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:20px;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+  /* the right end is the More button (shell.js), so no arrow there */
   html:root[data-theme] .lab-nav.more-l::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
 }
 /* Glossary: its jump links are 44 px targets on touch screens. */
@@ -239,4 +239,56 @@
 @media (max-width:820px){
   html:root .toasts{pointer-events:none}
   html:root .toasts > *{pointer-events:auto}
+}
+
+/* The Lab strip ends in a "More" button on a phone: it opens every Lab page as a two-column list under the strip. */
+.lab-more,.lab-more-pop{display:none}
+@media (max-width:820px){
+  html:root[data-theme] .lab-nav{display:flex;align-items:stretch;gap:4px}
+  html:root[data-theme] .lab-nav > ul{flex:1 1 auto;min-width:0}
+  html:root[data-theme] .lab-more{display:inline-flex;flex:none;align-items:center;gap:4px;min-height:44px;padding:0 12px;margin:0 0 6px;border:1px solid var(--border-2);border-radius:var(--radius-pill);background:var(--surface);color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer}
+  html:root[data-theme] .lab-more[aria-expanded="true"]{border-color:var(--accent-fill);color:var(--accent)}
+  html:root[data-theme] .lab-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+  html:root[data-theme] .lab-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  html:root[data-theme] .lab-more-pop:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);padding:10px;border:1px solid var(--border-2);border-radius:var(--radius-card);background:var(--pop);box-shadow:var(--shadow-pop)}
+  html:root[data-theme] .lab-more-pop a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--radius-tile);color:var(--text-2);font:600 14px/1.2 var(--font-body);text-decoration:none}
+  html:root[data-theme] .lab-more-pop a[aria-current="page"]{background:color-mix(in srgb,var(--accent-fill) 16%,transparent);color:var(--accent)}
+  html:root[data-theme] .lab-more-pop a::after{content:none}
+  html:root[data-theme] .lab-more-pop a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+}
+/* A wide table's hidden screen-reader labels are positioned against the table's own scroll box, not the card around
+   it. Against the card they sat hundreds of pixels to the right and made the whole page scroll sideways (#/history
+   with graded picks was 670 px too wide on a phone). */
+@media (max-width:820px){
+  .tbx-wrap{position:relative}
+}
+/* Predictions: the "Game picks / Player props" record card takes the row's full width on a phone, with the two records
+   side by side, so a long figure ("−11.2u") is never cut at the card's edge. */
+@media (max-width:520px){
+  html:root[data-theme] .pd-head-r .pd-rec-slot{flex:1 1 auto;min-width:0;min-height:96px}
+  html:root[data-theme] .pd-rec-slot .rc-c{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}
+  html:root[data-theme] .pd-rec-slot .rc-c .rc-more{grid-column:1/-1;justify-self:start}
+  html:root[data-theme] .pd-rec-slot .rc-line{flex-wrap:wrap;row-gap:2px}
+  html:root[data-theme] .pd-rec-slot :is(.rc-sub,.rc-u,.rc-big){white-space:nowrap}
+}
+/* 44 px targets found once the screens were checked with data in them (player page line stepper and "Details",
+   the Prop Board's "How to read a chart", the record page's Chart / Table switch). */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .kit-step{min-width:44px;min-height:44px}
+  html:root[data-theme] .lc2 .lnc-more > summary,html:root[data-theme] .lnc-more > summary{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
+  html:root[data-theme] .hs-sb-j{min-height:44px}
+  html:root[data-theme] .pb a[href*="glossary"]{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (max-width:820px){
+  html:root[data-theme] .rp th small{font-size:12px}
+}
+/* Player page on a phone: the "Tonight's line" card keeps to the screen. Its one column could not shrink below its
+   widest row, so "Supported edge" and the Season box ran past the card's edge at 375 and 390 px. The three figures
+   wrap, the five hit-rate boxes and the header's action row scroll sideways inside the card. */
+@media (max-width:620px){
+  html:root[data-theme] .lnc.lc2{grid-template-columns:minmax(0,1fr)}
+  html:root[data-theme] .lnc.lc2 > *{min-width:0}
+  html:root[data-theme] .lc2 .lc2-sum{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));justify-content:stretch}
+  html:root[data-theme] .pfh-main{grid-template-columns:auto minmax(0,1fr)}
+  html:root[data-theme] .pfh-main > *{min-width:0}
 }
