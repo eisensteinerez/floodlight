@@ -480,7 +480,7 @@
     // the player's own page, first thing under the name (live review, msg-21): a real link where the page has an address
     const full = playerAddr(r) ? `<a class="pb-full" href="${esc(playerAddr(r))}" data-pbrow="open">Open full player page${ic('arrow', 14)}<span class="sr-only">: ${esc(r.name)}</span></a>`
       : `<button type="button" class="pb-full" data-pb="open">Open full player page${ic('arrow', 14)}<span class="sr-only">: ${esc(r.name)}</span></button>`;
-    box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small>${full}</div>
+    const html = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small>${full}</div>
         ${X.sheet || X.drawer ? `<button type="button" class="ib" data-pb="${X.sheet ? 'closesheet' : 'closedrawer'}" aria-label="Close the detail">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
       <div class="pb-ic">${chart}</div>
@@ -493,6 +493,13 @@
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
       <div class="pb-ia">${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
+    /* a refresh that changes nothing leaves the detail as it is: its chart keeps the window chosen, and a button that
+       opened something (the research panel) is still there to take the focus back when that closes */
+    if (box.firstElementChild && X.ih === html) return;
+    const oldA = box.querySelector(':scope > .pb-ia'), was = oldA?.outerHTML, f = document.activeElement, fk = f && box.contains(f) ? (f.id ? `#${f.id}` : f.dataset?.pb ? `[data-pb="${f.dataset.pb}"]` : null) : null;
+    X.ih = html; box.innerHTML = html;
+    const nuA = box.querySelector(':scope > .pb-ia'); if (oldA && nuA && nuA.outerHTML === was) nuA.replaceWith(oldA);   // the same buttons, the same nodes
+    if (fk && !box.contains(document.activeElement)) box.querySelector(fk)?.focus({ preventScroll: true });
   }
   function select(i, o = {}) {
     if (!X.rows.length) return; i = Math.max(0, Math.min(X.rows.length - 1, i)); if (i === X.sel && !o.force) return;
