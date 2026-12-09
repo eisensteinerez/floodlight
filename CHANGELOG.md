@@ -2,6 +2,22 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.137 · 9 December 2026
+
+Match page polish on Stadium Gold (msg-21). The scoreboard's crests are full size again, and under it sits a labelled
+market-chance bar: Kalshi's price for each result, gold for the home side, grey for the away side, each with its number
+(no price, no bar). Upcoming matches get "Key player props": the open lines for the two sides from the same feed Home
+and the Lab read, one per player, each on the shared bar chart against the line with its last-10 hit rate and count;
+a line needs five games behind it, and with no open lines the section is not shown. Lineups ring the home side gold and
+the away side neutral grey; green and red stay for hit and miss only. The Transfers page says "Transfers didn't load"
+instead of printing the upstream error. Soccer and match pages never request the transfers feed.
+
+Pull requests: [#240](https://github.com/eisensteinerez/floodlight/pull/240)
+
+Before: [msg21-m-pl1-lineups-1280-before.png](docs/releases/v1.137/msg21-m-pl1-lineups-1280-before.png), [msg21-m-pl1-lineups-390-before.png](docs/releases/v1.137/msg21-m-pl1-lineups-390-before.png), [msg21-m-pl2-overview-1280-before.png](docs/releases/v1.137/msg21-m-pl2-overview-1280-before.png), [msg21-m-pl2-overview-390-before.png](docs/releases/v1.137/msg21-m-pl2-overview-390-before.png)
+
+After: [match-lineups-gold-1280-after.png](docs/releases/v1.137/match-lineups-gold-1280-after.png), [match-lineups-gold-390-after.png](docs/releases/v1.137/match-lineups-gold-390-after.png), [match-pre-1280-after.png](docs/releases/v1.137/match-pre-1280-after.png), [match-pre-390-after.png](docs/releases/v1.137/match-pre-390-after.png)
+
 ## v1.136 · 9 December 2026
 
 Games board: on a priced soccer or NBA game where the chance shown is the market's own, the row puts Market first and gives the Floodlight model its own bar, as match pages do. The drawer and Next up say the same.

@@ -243,5 +243,43 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
     await shot(p, `match-gold-${w}`);
     await p.context().close();
   });
+  /* msg-21: a big scoreboard with a labelled market-chance bar, key player props on the shared chart and hit-rate chip,
+     gold against grey lineups, and nothing clipped at 390 */
+  const NOWMS = +new Date(FX.NOW), gl = vals => vals.map((v, i) => [v, i % 2, 90, 'Team B', 'TMB', new Date(NOWMS - (i + 1) * 7 * 864e5).toISOString().slice(0, 10)]);
+  const sprop = (player, team, opp, k, label, line, vals) => ({ player, team, teamName: team, opp, oppName: opp, k, label, line, side: 'over', n: vals.length, books: ['draftkings'], offers: [{ book: 'draftkings', line, pOver: .5 }], games: gl(vals),
+    mid: 'mk_' + player.replace(/\W/g, ''), eventId: 'm-pl2', status: 'open', verifiedAt: Math.round((NOWMS - 120e3) / 1000), firstSeen: Math.round((NOWMS - 36e5) / 1000), start: new Date(NOWMS + 70 * 6e4).toISOString(), matchup: 'schedule', home: true });
+  const SBOARD = { sport: 'soccer', verified: true, removed: [], checked: 3, at: Math.round(NOWMS / 1000) - 60, rows: [sprop('Mohamed Salah', 'Liverpool', 'Chelsea', 'shots', 'Shots', 2.5, [4, 3, 5, 2, 4, 3, 6, 1, 3, 4, 5, 2]),
+    sprop('Cole Palmer', 'Chelsea', 'Liverpool', 'sot', 'Shots on target', 0.5, [1, 2, 0, 1, 1, 3, 0, 1, 2, 1, 1, 0]), sprop('Erling Haaland', 'Man City', 'Arsenal', 'shots', 'Shots', 3.5, [5, 4, 6, 3, 4, 5, 2, 6, 4, 5]), sprop('Thin Sample', 'Liverpool', 'Chelsea', 'shots', 'Shots', 1.5, [2, 1, 3])] };
+  const board = ctx => ctx.route('**/api/lab/board?sport=soccer*', r => json(r, SBOARD));
+  for (const w of [1280, 390]) await t(`Upcoming match at ${w}: big scoreboard, labelled market chance, key player props on the shared chart`, async () => {
+    const p = await open(B, w, '#/match/m-pl2', { theme: 'stadium-gold', routes: board }); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 });
+    await p.waitForSelector('#sheet .mc-props .md-prop', { timeout: 15000 }); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], cut = el => el.scrollWidth > el.clientWidth + 1;
+      return { crest: Math.round(q('#sheet .md-hero .md-sb-crest').getBoundingClientRect().width), ko: parseFloat(getComputedStyle(q('#sheet .md-sb-ko')).fontSize), mkt: q('#sheet .md-mkt')?.getAttribute('aria-label') || '', vals: all('#sheet .md-mkt-v b').map(b => b.textContent),
+        sliver: all('#sheet .md-hero > .gc-sliver').length, props: all('#sheet .md-prop').map(li => ({ name: li.querySelector('.md-prop-h b').textContent, what: li.querySelector('.md-prop-h small').textContent, hr: li.querySelector('.kit-hr')?.getAttribute('aria-label') || '', chart: !!li.querySelector('.kit-bars svg'), wide: li.querySelector('.kit-bars').getBoundingClientRect().right <= li.getBoundingClientRect().right + 1 })),
+        why: q('.mc-props .md-why')?.textContent || '', clipped: all('#sheet .md-mkt-v span, #sheet .md-prop-h small, #sheet .kit-hr, #sheet .md-sb-ko, #sheet .tabs .tab').filter(cut).map(x => x.className + ':' + x.textContent.trim().slice(0, 24)), over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.ok(r.crest >= (w < 720 ? 64 : 96), 'crest ' + r.crest); assert.ok(r.ko >= (w < 720 ? 30 : 56), 'kick-off size ' + r.ko);
+    assert.match(r.mkt, /^Market chance, Kalshi: Liverpool \d+ percent, Draw \d+ percent, Chelsea \d+ percent$/); assert.strictEqual(r.vals.length, 3); assert.strictEqual(r.sliver, 0, 'two chance bars under the scoreboard');
+    assert.deepStrictEqual(r.props.map(x => x.name).sort(), ['Cole Palmer', 'Mohamed Salah'], 'only this match, only lines with five games');
+    for (const x of r.props) { assert.match(x.what, /^Over \d+(\.\d)? Shots/); assert.match(x.hr, /^Last 10.*: \d+%, \d+ of \d+/, x.hr); assert.ok(x.chart && x.wide, 'chart on ' + x.name) }
+    assert.match(r.why, /same feed as Home and the Lab/); assert.deepStrictEqual(r.clipped, []); assert.ok(!r.over);
+    await shot(p, `match-pre-${w}`);
+    await p.context().close();
+    // no open lines for this match: no section, and no market price: no bar
+    const q = await open(B, w, '#/match/m-pl2', { theme: 'stadium-gold', routes: async ctx => { await ctx.route('**/api/lab/board?sport=soccer*', r => json(r, { ...SBOARD, rows: [] })); await ctx.route('**/api/kalshi/events**', r => json(r, { events: [] })) } });
+    await q.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await q.waitForTimeout(2500);
+    assert.deepStrictEqual(await q.evaluate(() => [document.querySelectorAll('#sheet .mc-props').length, document.querySelectorAll('#sheet .md-mkt').length]), [0, 0]);
+    await q.context().close();
+  });
+  for (const w of [1280, 390]) await t(`Stadium Gold lineups at ${w}: home ringed gold, away neutral grey, no clipped pills or numbers on the page`, async () => {
+    const p = await open(B, w, '#/match/m-pl1', { theme: 'stadium-gold' }); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await tab(p, 'Lineups'); await p.waitForSelector('#pane .xp', { timeout: 15000 });
+    const r = await p.evaluate(() => { const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.append(x); const v = getComputedStyle(x).color; x.remove(); return v }, root = getComputedStyle(document.documentElement), tok = n => rgb(root.getPropertyValue(n));
+      const c = s => { const el = document.querySelector(s); return el ? rgb(getComputedStyle(el).getPropertyValue('--c')) : '' };
+      return { home: c('#pane .xp.s-home'), away: c('#pane .xp.s-away'), key: [...document.querySelectorAll('#pane .xi-head i')].map(i => getComputedStyle(i).backgroundColor), gold: tok('--accent-fill'), grey: tok('--loss'),
+        clipped: [...document.querySelectorAll('#chips .chip, #quick .qf, #sheet .tabs .tab, #sheet .md-sb-sc, #sheet .md-mkt-v span')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim().slice(0, 24)), over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.strictEqual(r.home, r.gold); assert.strictEqual(r.away, r.grey); assert.deepStrictEqual(r.key, [r.gold, r.grey]); assert.deepStrictEqual(r.clipped, []); assert.ok(!r.over);
+    await shot(p, `match-lineups-gold-${w}`);
+    await p.context().close();
+  });
   await done(B);
 })();
