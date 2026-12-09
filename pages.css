@@ -4568,7 +4568,10 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .ld-ct td{position:relative;font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font)}
 .ld-ct td small{display:block;margin-top:2px;font-size:var(--k-fs-2xs);color:var(--k-ink-3)}
 .ld-ct td > b{font-weight:var(--k-w-fig)}
-.ld-ct td.ld-best{background:color-mix(in oklab,var(--k-accent) 5%,transparent)}
+.ld-ct td.ld-best{background:color-mix(in oklab,var(--k-accent) 12%,transparent);box-shadow:inset 3px 0 0 var(--k-accent)}
+.ld-win-say{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 var(--k-3);padding:var(--k-2) var(--k-3);border-radius:var(--k-r-sm);background:color-mix(in oklab,var(--k-accent) 12%,transparent);color:var(--k-ink);font-size:var(--k-fs-sm)}
+.ld-win-say svg{color:var(--k-accent)}
+.ld-lead-1 .ld-ct thead th:nth-child(2),.ld-lead-2 .ld-ct thead th:nth-child(3),.ld-lead-3 .ld-ct thead th:nth-child(4),.ld-lead-4 .ld-ct thead th:nth-child(5){box-shadow:inset 0 3px 0 var(--k-accent);background:color-mix(in oklab,var(--k-accent) 8%,transparent)}
 .ld-bt{position:absolute;top:8px;right:10px;font:var(--k-w-strong) var(--k-fs-2xs)/1 var(--k-font);color:var(--k-accent)}
 .ld-pc{vertical-align:top!important;padding-top:0!important;border-bottom:1px solid var(--k-hair-2)!important;background:var(--surface)}
 .ld-pc::before{content:"";display:block;height:3px;margin:0 calc(-1 * var(--k-4)) var(--k-4);background:var(--s)}
@@ -4648,18 +4651,18 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 @media (max-width:980px){.ld-slip{grid-template-columns:1fr}}
 .ld-legs{padding:var(--k-5)}
 .ld-legl{margin:0;padding:0;list-style:none;display:grid}
-.ld-leg-r{display:grid;grid-template-columns:20px auto minmax(0,1fr) auto auto 32px;align-items:center;gap:var(--k-3);padding:var(--k-3) 0;border-top:1px solid var(--k-hair)}
+.ld-leg-r{display:grid;grid-template-columns:20px auto minmax(112px,1fr) auto auto 32px;align-items:center;gap:var(--k-3);padding:var(--k-3) 0;border-top:1px solid var(--k-hair)}
 .ld-leg-r:first-child{border-top:0}
 .ld-leg-n{font:var(--k-w-strong) var(--k-fs-xs)/1 var(--k-font);color:var(--k-ink-3);text-align:right}
 .ld-leg-r .avx{width:36px;height:36px}
 .ld-leg-t{display:grid;min-width:0}
-.ld-leg-t b{font:var(--k-w-strong) var(--k-fs-md)/1.25 var(--k-font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-leg-t b{font:var(--k-w-strong) var(--k-fs-md)/1.25 var(--k-font);overflow-wrap:break-word;text-wrap:balance}
 .ld-leg-t small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font);color:var(--k-ink-3)}
 .ld-leg-t small.ld-dn{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;color:var(--k-miss-ink)}
 .ld-leg-m{display:grid;gap:6px;justify-items:start}
 .ld-leg-m > b{font:var(--k-w-reg) var(--k-fs-sm)/1.2 var(--k-font);white-space:nowrap}
-.ld-leg-h{display:flex;gap:6px}
-@media (max-width:640px){.ld-leg-r{grid-template-columns:auto minmax(0,1fr) 32px;grid-template-areas:"f t x" "m m m" "h h h"}.ld-leg-n{display:none}
+.ld-leg-h{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:640px),(min-width:981px) and (max-width:1180px){.ld-leg-r{grid-template-columns:auto minmax(0,1fr) 32px;grid-template-areas:"f t x" "m m m" "h h h"}.ld-leg-n{display:none}
   .ld-leg-r .avx{grid-area:f}.ld-leg-t{grid-area:t}.ld-leg-m{grid-area:m;grid-auto-flow:column;align-items:center;justify-content:space-between;width:100%}.ld-leg-h{grid-area:h}.ld-leg-r .ld-x{grid-area:x}}
 .ld-joint{display:grid;gap:var(--k-4)}
 .ld-jg{padding:var(--k-5)}
@@ -4694,7 +4697,7 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 /* Lab Tools, round 2: the "?" beside a stat term, Compare's edge and matchup rows and its bar charts per player, the
    watchlist's moves since starring, the slip's links, and the glossary page */
 .la-tip{display:inline-flex;align-items:center;gap:6px}
-.la-q{position:relative;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;padding:0;border:1px solid var(--k-hair-2);border-radius:50%;background:transparent;color:var(--k-ink-3);font:var(--k-w-strong) 11px/1 var(--k-font);cursor:help;vertical-align:middle;margin-inline-start:6px}
+.la-q{position:relative;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;padding:0;border:1px solid var(--k-hair-2);border-radius:50%;background:transparent;color:var(--k-ink-2);font:var(--k-w-strong) 12px/1 var(--k-font);cursor:help;vertical-align:middle;margin-inline-start:6px}
 .la-tip .la-q{margin-inline-start:0}
 .la-q::after{content:"";position:absolute;inset:-13px}   /* a 44px target around an 18px mark */
 .la-q:hover,.la-q[aria-expanded="true"]{color:var(--k-ink);border-color:var(--k-ink-3)}
@@ -4710,7 +4713,7 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 .ld-edge{font-size:var(--k-fs-lg)}
 .ld-e-up{color:var(--k-hit-ink)}.ld-e-dn{color:var(--k-ink-3)}
 .ld-mu{display:grid;gap:2px;max-width:30ch}
-.ld-mu small .la-q{margin:0 2px 0 0;width:16px;height:16px;font-size:10px}
+.ld-mu small .la-q{margin:0 2px 0 0}
 .ld-mu-v{font-weight:var(--k-w-strong)}
 .ld-chart .ld-sec-h{flex-wrap:wrap;gap:var(--k-3)}
 .ld-chart .ld-sec-h > .ld-seg{margin-inline-start:auto}
@@ -4738,6 +4741,11 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 .ld-lk p{margin:6px 0 0;color:var(--k-ink-2);font-size:var(--k-fs-xs);line-height:1.45}
 .ld-cc-x{background:var(--k-miss-bg);color:var(--k-miss-ink);outline:1px solid color-mix(in oklab,var(--k-miss) 40%,transparent)}
 .ld-links .ld-foot{margin-top:var(--k-3)}
+.ld-wtools{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--k-3);margin:0 0 var(--k-3)}
+.ld-wclear{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.ld-wcs{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}
+.ld-wc{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:var(--k-r-pill);font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);background:var(--k-neutral-bg);color:var(--k-ink)}
+.ld-wc-n{background:var(--k-miss-bg);color:var(--k-miss-ink)}
 .ld-lk p.ld-lk-n{margin-top:6px;color:var(--k-ink);font-feature-settings:var(--k-num)}
 .ld-gl{display:grid;gap:var(--k-5);margin-top:var(--k-3)}
 .ld-sports{display:flex;flex-wrap:wrap;gap:var(--k-1)}
