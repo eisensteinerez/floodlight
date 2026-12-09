@@ -1,62 +1,125 @@
 {
  "version": "blend-1",
- "generated": "2026-12-08",
+ "generated": "2026-12-09",
  "source": "ESPN past results, tools/heldout_v2.mjs",
  "stacks": {
   "nba": {
    "model+market": {
-    "b": [
-     0,
-     -0.03195,
-     0.98341
-    ],
-    "n": 1303,
+    "mix": 0,
+    "n": 781,
     "heldOut": {
      "before": {
       "n": 522,
-      "logLoss": 0.5507178861434469,
-      "brier": 0.18611985280791132,
-      "ece": 0.03324183049569303,
-      "said": 0.5513245293805,
-      "won": 0.5421455938697318
+      "logLoss": 0.5447542270646093,
+      "brier": 0.18444229430023745
      },
      "after": {
       "n": 522,
-      "logLoss": 0.5447541445414315,
-      "brier": 0.18444227452615233,
-      "ece": 0.03206314941910539,
-      "said": 0.5422952550319512,
-      "won": 0.5421455938697318
-     }
-    }
+      "logLoss": 0.5434025200359134,
+      "brier": 0.18409424336768979
+     },
+     "logLossChange90": [
+      -0.00255,
+      -0.00008
+     ]
+    },
+    "data": "held-out ESPN games and closing lines (tools/market_blend.mjs)"
    }
   },
   "cbb": {
    "model+market": {
     "b": [
-     0,
-     -0.02218,
-     1.10979
+     -0.03055,
+     -0.0143,
+     1.11258
     ],
-    "n": 6278,
+    "n": 3766,
     "heldOut": {
      "before": {
       "n": 2512,
-      "logLoss": 0.5182270054166763,
-      "brier": 0.17551332435774067,
-      "ece": 0.029441980097529685,
-      "said": 0.651534755942667,
-      "won": 0.6616242038216561
+      "logLoss": 0.5080925757498291,
+      "brier": 0.1738677818358228
      },
      "after": {
       "n": 2512,
-      "logLoss": 0.5080925811241523,
-      "brier": 0.17386778676929948,
-      "ece": 0.02743140928195987,
-      "said": 0.6694549872501931,
-      "won": 0.6616242038216561
-     }
-    }
+      "logLoss": 0.5079442845229639,
+      "brier": 0.17378086599167003
+     },
+     "logLossChange90": [
+      -0.00053,
+      0.00023
+     ]
+    },
+    "data": "held-out ESPN games and closing lines (tools/market_blend.mjs)"
+   }
+  },
+  "soccer:home": {
+   "model+market": {
+    "mix": 0,
+    "n": 1009,
+    "heldOut": {
+     "before": {
+      "n": 674,
+      "logLoss": 0.9813064741115639,
+      "brier": 0.5832405404448776
+     },
+     "after": {
+      "n": 674,
+      "logLoss": 0.9747638367229772,
+      "brier": 0.5791349265964741
+     },
+     "logLossChange90": [
+      -0.01382,
+      0.001
+     ]
+    },
+    "data": "held-out ESPN games and closing lines (tools/market_blend.mjs)"
+   }
+  },
+  "soccer:draw": {
+   "model+market": {
+    "mix": 0,
+    "n": 1009,
+    "heldOut": {
+     "before": {
+      "n": 674,
+      "logLoss": 0.9813064741115639,
+      "brier": 0.5832405404448776
+     },
+     "after": {
+      "n": 674,
+      "logLoss": 0.9747638367229772,
+      "brier": 0.5791349265964741
+     },
+     "logLossChange90": [
+      -0.01382,
+      0.001
+     ]
+    },
+    "data": "held-out ESPN games and closing lines (tools/market_blend.mjs)"
+   }
+  },
+  "soccer:away": {
+   "model+market": {
+    "mix": 0,
+    "n": 1009,
+    "heldOut": {
+     "before": {
+      "n": 674,
+      "logLoss": 0.9813064741115639,
+      "brier": 0.5832405404448776
+     },
+     "after": {
+      "n": 674,
+      "logLoss": 0.9747638367229772,
+      "brier": 0.5791349265964741
+     },
+     "logLossChange90": [
+      -0.01382,
+      0.001
+     ]
+    },
+    "data": "held-out ESPN games and closing lines (tools/market_blend.mjs)"
    }
   }
  },

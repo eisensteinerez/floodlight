@@ -2,6 +2,32 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.109 · 9 December 2026
+
+A link to the Glossary that asks for "How to read a chart" (such as the Prop Board's chart key) now opens on that section.
+
+Pull requests: [#212](https://github.com/eisensteinerez/floodlight/pull/212)
+
+## v1.108 · 9 December 2026
+
+On a priced soccer or NBA game, the chance we show is now the market's: in testing on past games, no mix of our model and the market beat the market alone. Our model's own number still shows on its own line.
+The calibration data now comes per sport and market, ready for a calibration chart on Predictions.
+docs/props-ranking-fields.md lists which prop numbers each page ranks by.
+
+Pull requests: [#205](https://github.com/eisensteinerez/floodlight/pull/205)
+
+## v1.107 · 9 December 2026
+
+Phone fixes: the Lab's tab strip no longer cuts a tab at the edge (the fade and small arrows now follow where the strip
+is scrolled), long Lab titles like "WATCHLIST" fit the screen, Prop Board cards show the whole player name, and the
+Glossary's jump links are easier to press.
+
+Pull requests: [#210](https://github.com/eisensteinerez/floodlight/pull/210)
+
+Before: [mobile-v100-home-1440-before.png](docs/releases/v1.107/mobile-v100-home-1440-before.png), [mobile-v100-lab-glossary-390-before.png](docs/releases/v1.107/mobile-v100-lab-glossary-390-before.png), [mobile-v100-lab-props-390-before.png](docs/releases/v1.107/mobile-v100-lab-props-390-before.png), [mobile-v100-lab-watchlist-390-before.png](docs/releases/v1.107/mobile-v100-lab-watchlist-390-before.png)
+
+After: [mobile-v100-account-390-after.png](docs/releases/v1.107/mobile-v100-account-390-after.png), [mobile-v100-account-sheet-390-after.png](docs/releases/v1.107/mobile-v100-account-sheet-390-after.png), [mobile-v100-alerts-390-after.png](docs/releases/v1.107/mobile-v100-alerts-390-after.png), [mobile-v100-baseball-390-after.png](docs/releases/v1.107/mobile-v100-baseball-390-after.png), [mobile-v100-basketball-390-after.png](docs/releases/v1.107/mobile-v100-basketball-390-after.png), [mobile-v100-boxing-390-after.png](docs/releases/v1.107/mobile-v100-boxing-390-after.png), [mobile-v100-college-basketball-390-after.png](docs/releases/v1.107/mobile-v100-college-basketball-390-after.png), [mobile-v100-college-football-390-after.png](docs/releases/v1.107/mobile-v100-college-football-390-after.png), [mobile-v100-football-390-after.png](docs/releases/v1.107/mobile-v100-football-390-after.png), [mobile-v100-groups-390-after.png](docs/releases/v1.107/mobile-v100-groups-390-after.png), [mobile-v100-guide-390-after.png](docs/releases/v1.107/mobile-v100-guide-390-after.png), [mobile-v100-help-390-after.png](docs/releases/v1.107/mobile-v100-help-390-after.png), [mobile-v100-history-390-after.png](docs/releases/v1.107/mobile-v100-history-390-after.png), [mobile-v100-hockey-390-after.png](docs/releases/v1.107/mobile-v100-hockey-390-after.png), [mobile-v100-home-1440-after.png](docs/releases/v1.107/mobile-v100-home-1440-after.png), [mobile-v100-home-390-after.png](docs/releases/v1.107/mobile-v100-home-390-after.png), [mobile-v100-inbox-390-after.png](docs/releases/v1.107/mobile-v100-inbox-390-after.png), [mobile-v100-lab-390-after.png](docs/releases/v1.107/mobile-v100-lab-390-after.png), [mobile-v100-lab-compare-390-after.png](docs/releases/v1.107/mobile-v100-lab-compare-390-after.png), [mobile-v100-lab-explorer-390-after.png](docs/releases/v1.107/mobile-v100-lab-explorer-390-after.png), [mobile-v100-lab-glossary-390-after.png](docs/releases/v1.107/mobile-v100-lab-glossary-390-after.png), [mobile-v100-lab-matchup-390-after.png](docs/releases/v1.107/mobile-v100-lab-matchup-390-after.png), [mobile-v100-lab-props-390-after.png](docs/releases/v1.107/mobile-v100-lab-props-390-after.png), [mobile-v100-lab-streaks-390-after.png](docs/releases/v1.107/mobile-v100-lab-streaks-390-after.png), [mobile-v100-lab-trends-390-after.png](docs/releases/v1.107/mobile-v100-lab-trends-390-after.png), [mobile-v100-lab-watchlist-390-after.png](docs/releases/v1.107/mobile-v100-lab-watchlist-390-after.png), [mobile-v100-landing-390-after.png](docs/releases/v1.107/mobile-v100-landing-390-after.png), [mobile-v100-live-390-after.png](docs/releases/v1.107/mobile-v100-live-390-after.png), [mobile-v100-match-centre-390-after.png](docs/releases/v1.107/mobile-v100-match-centre-390-after.png), [mobile-v100-notfound-390-after.png](docs/releases/v1.107/mobile-v100-notfound-390-after.png), [mobile-v100-parlays-390-after.png](docs/releases/v1.107/mobile-v100-parlays-390-after.png), [mobile-v100-player-390-after.png](docs/releases/v1.107/mobile-v100-player-390-after.png), [mobile-v100-player-nhl-390-after.png](docs/releases/v1.107/mobile-v100-player-nhl-390-after.png), [mobile-v100-predictions-390-after.png](docs/releases/v1.107/mobile-v100-predictions-390-after.png), [mobile-v100-pricing-390-after.png](docs/releases/v1.107/mobile-v100-pricing-390-after.png), [mobile-v100-privacy-390-after.png](docs/releases/v1.107/mobile-v100-privacy-390-after.png), [mobile-v100-profile-390-after.png](docs/releases/v1.107/mobile-v100-profile-390-after.png), [mobile-v100-recap-390-after.png](docs/releases/v1.107/mobile-v100-recap-390-after.png), [mobile-v100-record-390-after.png](docs/releases/v1.107/mobile-v100-record-390-after.png), [mobile-v100-research-panel-390-after.png](docs/releases/v1.107/mobile-v100-research-panel-390-after.png), [mobile-v100-search-390-after.png](docs/releases/v1.107/mobile-v100-search-390-after.png), [mobile-v100-settings-390-after.png](docs/releases/v1.107/mobile-v100-settings-390-after.png), [mobile-v100-soccer-390-after.png](docs/releases/v1.107/mobile-v100-soccer-390-after.png), [mobile-v100-status-390-after.png](docs/releases/v1.107/mobile-v100-status-390-after.png), [mobile-v100-tennis-390-after.png](docs/releases/v1.107/mobile-v100-tennis-390-after.png), [mobile-v100-terms-390-after.png](docs/releases/v1.107/mobile-v100-terms-390-after.png), [mobile-v100-today-390-after.png](docs/releases/v1.107/mobile-v100-today-390-after.png), [mobile-v100-transfers-390-after.png](docs/releases/v1.107/mobile-v100-transfers-390-after.png), [mobile-v100-ufc-390-after.png](docs/releases/v1.107/mobile-v100-ufc-390-after.png)
+
 ## v1.106 · 9 December 2026
 
 Home's kept scores now update as each scoreboard answers, and a scoreboard request that never answers no longer blocks the refresh.

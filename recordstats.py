@@ -78,6 +78,7 @@ def from_match(e):
     move = (m - m0) * 100 if (m is not None and m0 is not None and same) else None
     sport = "Soccer" if e.get("sport") == "soccer" else LG.get(e.get("lg"), "Football")
     return {"kind": "match", "key": e.get("key"), "t": _num(e.get("ko")), "sport": sport, "type": None, "typeLabel": None,
+            "market": "Match result (1X2)" if e.get("sport") == "soccer" else "Moneyline",
             "conf": _conf(e.get("conf")), "ours": _num(e.get("top")), "mkt": m, "price": None, "result": e.get("result"),
             "clv": beat, "move": move}
 
@@ -95,6 +96,7 @@ def from_prop(e):
         move = (mb - ma) * 100
     return {"kind": "prop", "key": e.get("key"), "t": _num(e.get("start")), "sport": PROP_SPORT.get(sp, sp.upper()),
             "type": f"{sp}:{e.get('k')}", "typeLabel": f"{PROP_SPORT.get(sp, sp.upper())} · {e.get('label') or e.get('k')}",
+            "market": e.get("label") or e.get("k") or "Prop",
             "conf": _conf(e.get("conf")), "ours": _num(e.get("ours")), "mkt": _num(e.get("market")), "price": _num(first.get("price")),
             "result": e.get("result"), "clv": None if open_ else clv.get("beat"), "move": move}
 
@@ -219,7 +221,7 @@ def _rel_group(rs, now, key, label):
 
 def calibration(matches, props, now, days=0):
     """/api/stats/calibration's live half: reliability (said against happened, six ranges with n) and the Brier and
-    log loss of our chance and the market's, for all picks, each kind, each sport and each prop type."""
+    log loss of our chance and the market's, for all picks, each kind, each sport, each prop type and each sport and market."""
     rows = [from_match(e) for e in matches or [] if not e.get("test")] + [from_prop(e) for e in props or [] if not e.get("test")]
     since = now - days * 86400 if days else None
     rows = [r for r in rows if r["t"] is not None and (since is None or r["t"] >= since)]
@@ -235,4 +237,6 @@ def calibration(matches, props, now, days=0):
     return {"all": _rel_group(rows, now, "all", "All picks"),
             "byKind": by(lambda r: r["kind"], lambda r: "Match forecasts" if r["kind"] == "match" else "Player props", rows),
             "bySport": by(lambda r: r["sport"], lambda r: r["sport"], rows),
-            "byPropType": by(lambda r: r["type"], lambda r: r["typeLabel"], [r for r in rows if r["kind"] == "prop"])}
+            "byPropType": by(lambda r: r["type"], lambda r: r["typeLabel"], [r for r in rows if r["kind"] == "prop"]),
+            # one group per sport and market (Soccer · Match result, NBA · Moneyline, NHL · Goals ...): the calibration chart's series
+            "bySportMarket": by(lambda r: f"{r['kind']}:{r['sport']}:{r['market']}", lambda r: f"{r['sport']} · {r['market']}", rows)}

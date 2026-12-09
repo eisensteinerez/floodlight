@@ -23,8 +23,10 @@ under 10 picks.
 | `tiers` | `early`, `full` and `reliabilityMin` thresholds |
 | `basis` | one sentence on where each half comes from, to show under the chart |
 | `live.all`, `live.byKind[]`, `live.bySport[]`, `live.byPropType[]` | one group each, see below |
-| `backtest.games.<sport>` | the held-out game report: `games`, `held`, `priced`, `scores`, `reliability`, `switchedOn` |
-| `backtest.props[]` | one entry per prop set: `key`, `n`, `held`, `bucket`, `side`, `role`, `map`, `prior` |
+| `live.bySportMarket[]` | **the calibration chart's series**: one group per sport and market, `key` `match:<Sport>:<Market>` or `prop:<Sport>:<Stat>`, `label` e.g. `NBA · Moneyline`, `Soccer · Match result (1X2)`, `NHL · Goals` |
+| `backtest.games.<sport>` | the held-out game report: `market` (label), `games`, `held`, `priced`, `scores`, `reliability`, `switchedOn` |
+| `backtest.props[]` | one entry per prop set: `key`, `market` (label, e.g. `NHL · Goals`), `n`, `held`, `reliability` (`meter`, `mapped`), `bucket`, `side`, `role`, `map`, `prior` |
+| `backtest.blend.<sport>` | the market blend test (`tools/market_blend.mjs`): `market`, `train`, `held`, `scores` (`model`, `market`, `today`, `blend`, `linear`), `open` (the same at the opening line), `logLossChange` (`mean`, `lo`, `hi`: 90% bootstrap range), `modelShare`, `adopted` |
 
 A live group: `key`, `label`, `n`, `tier`, `said` (average chance we gave), `rate`, `ci` (95% Wilson), `gap` (rate minus
 said, in points; negative means too confident), `reliability` (ranges `Under 50%`, `50–59%` … `90%+`, each with `n`,
@@ -36,6 +38,14 @@ Backtest `scores` per sport: `model`, `recal`, `modelPriced`, `market`, `shown` 
 shown and the recalibrated model, each with `n`, `said`, `happened`. The backtest reports carry their own date
 (`reports/game-calibration-2026-12-09.md`, `reports/props-heldout-2026-12-09.md`); they change only when the
 workflows are run again and the `-latest.json` files are committed.
+
+## Drawing the calibration chart
+
+One line per `live.bySportMarket[]` group (or per `backtest.props[]` / `backtest.games.<sport>` for the backtest view):
+x = `said` (the average chance in the range), y = `rate` (the share that won), a point per range where `few` is false,
+the diagonal as "perfectly honest". Live ranges are `Under 50%`, `50–59%` … `90%+` (`lo`, `hi`, `n`, `won`, `said`,
+`rate`, `ci`, `few`). Backtest ranges are ten 10-point ranges (`lo`, `hi`, `n`, `said`, `rate`); soccer game
+reliability is per outcome (`reliability.model.home` ...), basketball is the home side.
 
 ## How to draw it honestly
 

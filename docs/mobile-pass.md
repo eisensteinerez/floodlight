@@ -69,3 +69,30 @@ Not at 90 yet. The page itself is small (about 1,000 elements); the time goes to
 
 Putting both sweeps on a timer was tried and moved the score by less than run-to-run noise, so it was not kept.
 These belong to Main and Design; nothing here was changed in their files.
+
+## Pass on v1.100 (Dec 9, later)
+
+The audit now also opens the NHL player page, Lab Watchlist, Streaks and Glossary, and uses 375 x 667 for the short phone.
+
+- **Lab tab strip**: a later rule always faded the right edge and always drew a "›", so at the end of the strip the chevron sat on the last tab and mid-strip tabs read "Wat…". On a phone the fade and the chevrons ("‹" and "›") now follow the strip's real position; the open tab is already scrolled to the middle by `labpage.js`.
+- **Lab titles**: "WATCHLIST" at 64 px was wider than a 375 px screen. Lab titles scale with the screen on phones.
+- **Prop Board cards**: the player's name and the game line wrap instead of ending in "…".
+- **Glossary**: the jump links are 44 px targets.
+
+The stand-in feeds give no top plays, no graded picks and no forecasts, so Home's Top plays cards, the Predictions bars
+and the units chart on #/history were checked in their empty states only. The NHL player page opens with the stand-in
+player.
+- **Toasts**: the empty toast area above the tab bar swallowed taps on whatever sat under it (a Prop Board row on a 375 x 667 phone could not be pressed). It now lets presses through; a toast itself still takes them.
+- **Chips**: a chip in a scrolling row is never squeezed under its own label.
+
+### Lighthouse on a phone, v1.100 (local server, slow-4G preset, feeds blocked)
+
+| Page | Performance | Blocking time | Largest paint |
+|---|---|---|---|
+| Home | 73 to 74 (three runs) | 180 to 285 ms | 5.3 to 6.5 s |
+| Predictions | 99 | 137 ms | 1.5 s |
+| Lab | 90 | 218 ms | 3.1 s |
+
+Predictions and the Lab are at 90 or above. Home is held back by one thing: its largest element paints 5 to 6 s in
+(render delay, not download). Outside feeds are blocked on the test machine, so this may be the delayed-data state
+arriving late; it needs a check against the live site by someone who can reach it.

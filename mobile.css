@@ -178,7 +178,7 @@
 /* Anything pressed with a thumb is 44 px. */
 @media (max-width:820px) and (hover:none) and (pointer:coarse){
   html:root[data-theme] :is(.kit-chip,select.inp,.kit-seg button){min-height:44px}
-  html:root[data-theme] .kit-chip{min-width:44px;justify-content:center}
+  html:root[data-theme] .kit-chip{min-width:44px;flex-shrink:0;justify-content:center}   /* never squeezed under its label in a scrolling row */
   html:root[data-theme] summary.kit-meta{display:flex;align-items:center;min-height:44px}
   html:root[data-theme] :is(.ld-seg button,.pb-q .inp){min-height:44px}
   html:root[data-theme] .pb-colc{min-width:44px;min-height:44px}
@@ -196,13 +196,47 @@
   .hm-lab-hot .rw-t :is(b,small){white-space:normal;overflow:visible;text-overflow:clip}
   .lh-tt span{white-space:normal;overflow:visible;text-overflow:clip}
 }
-/* The Lab's page title is one long word ("OVERVIEW"): on a phone narrower than 380 px it scales with the screen
-   instead of pushing the page 2 px wider. */
-@media (max-width:380px){
+/* The Lab's page title is one long word ("OVERVIEW"): on a phone it scales with the screen instead of
+   running to the edge ("WATCHLIST") or pushing the page wider. */
+@media (max-width:480px){
   .lab-ph-t{grid-template-columns:minmax(0,1fr)}
-  html:root[data-theme] .lab-ph .pg-title{font-size:min(var(--title-dense),14.4vw)}
+  html:root[data-theme] .lab-ph .pg-title{--title-size:min(64px,14.6vw)}   /* the theme's title rule reads this token */
 }
 /* Player page: the sport chip in the header is a 44 px target on touch screens. */
 @media (max-width:820px) and (hover:none) and (pointer:coarse){
   html:root[data-theme] .pf-cr{min-height:44px;min-width:44px;justify-content:center}
+}
+/* ---------- 7. The Lab's tab strip on a phone ---------- */
+/* The open tab is scrolled to the middle by labpage.js, which also marks the strip more-l / more-r. The fade and the
+   small chevron follow those marks, so neither sits on the last tab once the strip is scrolled to its end. */
+@media (max-width:820px){
+  html:root[data-theme] .lab-nav ul{-webkit-mask-image:none;mask-image:none;scroll-padding-inline:40px}
+  html:root[data-theme] .lab-nav.more-r ul{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+  html:root[data-theme] .lab-nav.more-l ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
+  html:root[data-theme] .lab-nav.more-l.more-r ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+  html:root[data-theme] .lab-nav::after,html:root[data-theme] .lab-nav::before{content:none}
+  html:root[data-theme] .lab-nav.more-r::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:20px;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+  html:root[data-theme] .lab-nav.more-l::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+}
+/* Glossary: its jump links are 44 px targets on touch screens. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .ld-gl-ix a{min-height:44px;display:inline-flex;align-items:center}
+}
+/* Prop Board cards on a phone: the player's name and the game line wrap instead of ending in "…". */
+@media (max-width:820px){
+  html:root[data-theme] .pb-t tr.pb-r > .pb-c-pl .pb-nm :is(b,small){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+  html:root[data-theme] .pb-t tr.pb-r > .pb-c-pl .pb-nm b{line-height:1.2}
+}
+/* Glossary: a term's link in "How to read a chart" has a 44 px press area around its text. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .ld-hr-d dt a{position:relative}
+  html:root[data-theme] .ld-hr-d dt a::after{content:"";position:absolute;left:0;top:50%;width:max(100%,44px);height:44px;transform:translateY(-50%)}
+  /* Baseball: the league picker keeps a pressable width beside its label on a narrow phone. */
+  html:root[data-theme] .bs-lgsel{min-width:112px;flex:none}
+}
+/* The toast area above the tab bar lets presses through to the page; only a toast itself takes them. Empty, it used to
+   swallow taps on whatever sat under it (a Prop Board row on a short phone). */
+@media (max-width:820px){
+  html:root .toasts{pointer-events:none}
+  html:root .toasts > *{pointer-events:auto}
 }
