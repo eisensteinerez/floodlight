@@ -27,7 +27,8 @@ const assert = require('assert'), path = require('path'), fs = require('fs');
   t('shipped prop maps: only the sets whose held-out log loss and Brier both improved', () => {
     const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'model', 'params', 'calibration.json'), 'utf8')).groups;
     const props = Object.keys(G).filter(k => k.startsWith('prop:')).sort();
-    assert.deepStrictEqual(props, ['prop:mlb:pk', 'prop:soccer:shots', 'prop:soccer:sot']);
+    assert.deepStrictEqual(props, ['prop:mlb:pk', 'prop:nba:3pm', 'prop:nba:ast', 'prop:nba:blk', 'prop:nba:reb', 'prop:nba:stl',
+      'prop:nhl:ast', 'prop:nhl:goals', 'prop:nhl:pts', 'prop:nhl:sog', 'prop:soccer:shots', 'prop:soccer:sot']);
     for (const k of props) { const h = G[k].heldOut; assert.ok(h, k);
       assert.ok(h.after.logLoss < h.before.logLoss && h.after.brier < h.before.brier && h.after.ece <= h.before.ece, k) }
     assert.ok(!G['prop:nba:pts'], 'NBA points: no map beat the raw chances');

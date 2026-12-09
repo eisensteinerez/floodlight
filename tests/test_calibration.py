@@ -41,9 +41,12 @@ def test_python_and_js_maps_agree(js):
 
 
 def test_shipped_file_changes_no_game_pick():
-    # the shipped maps are props-only (tools/props_heldout.mjs); each carries the held-out check that justified it
+    # the shipped maps are props (tools/props_heldout.mjs) and the page models' own chances (model:<sport>,
+    # tools/game_calibration.mjs, applied only where no market is shown); no game:<league> group, so a graded
+    # server pick is never remapped. Each carries the held-out check that justified it
     shipped = json.load(open(os.path.join(ROOT, "model", "params", "calibration.json")))
-    assert all(k.startswith("prop:") for k in shipped["groups"])
+    assert all(k.startswith(("prop:", "model:")) for k in shipped["groups"])
+    assert not any(k in shipped["groups"] for k in ("game", "all", "model", "prop"))
     for k, g in shipped["groups"].items():
         h = g["heldOut"]
         assert h["after"]["logLoss"] < h["before"]["logLoss"] and h["after"]["brier"] < h["before"]["brier"], k

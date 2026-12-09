@@ -4,6 +4,7 @@
  "flags": {
   "soccerDC": true,
   "cbbPrior": true,
-  "injuryPositions": false
+  "injuryPositions": false,
+  "gameCal": true
  }
 }
