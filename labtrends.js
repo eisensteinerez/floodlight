@@ -271,7 +271,10 @@
     const st = pool(), m = st.m;
     const cols = m ? m.cols.filter(k => m.players.some(p => p.all.some(g => g.v[k] != null))) : [];
     if (m && !cols.includes(MU.stat)) MU.stat = (DVP_PREF[V.sport] || []).find(k => cols.includes(k)) || cols[0] || '';
-    const tonightOpp = m ? new Set(m.players.map(p => p.opp).filter(Boolean)) : new Set();
+    // tonight's games: the pool's opponents (from the schedule the market service matched) and the market feed's own
+    // (each open line's team and opponent), so a pool read before the schedule answered still knows who plays
+    const mkOpp = new Map(); for (const x of (m && !m.slate && window.flMarkets?.open?.(V.sport)) || []) if (x.team && x.opp) mkOpp.set(String(x.opp).toUpperCase(), x.team);
+    const tonightOpp = m ? new Set([...m.players.map(p => String(p.opp || '').toUpperCase()).filter(Boolean), ...mkOpp.keys()]) : new Set();
     const gl = m ? T().groups(V.sport) : [], multi = gl.length > 1;
     if (m && !(MU.grp === '*' && multi) && !gl.some(g => g[0] === MU.grp)) MU.grp = multi ? gl[0][0] : gl[0]?.[0] || '*';
     const chip = (key, v, l, on) => `<button type="button" class="cx sm lt-chip" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-mu="${key}" data-v="${esc(v)}">${esc(l)}</button>`;
@@ -289,7 +292,7 @@
     else {
       const last = MU.win === 'season' ? 0 : 10, d = window.flMatchups.table(V.sport, MU.stat, { last }), name = statName(m, MU.stat), lower = name.toLowerCase();
       const label = k => k === '*' ? 'All positions' : gl.find(g => g[0] === k)?.[1] || k;
-      const facing = team => m.players.filter(p => p.opp === team).map(p => p.team).find(Boolean) || '';
+      const facing = team => m.players.filter(p => String(p.opp || '').toUpperCase() === team.toUpperCase()).map(p => p.team).find(Boolean) || mkOpp.get(team.toUpperCase()) || '';
       // the Prop Board, filtered to the players facing this defense tonight: the board's own team value from the market feed
       // (flMarkets, the rows the board lists), else the pool's; this stat only
       const boardTeam = team => { const c = {}; for (const x of window.flMarkets?.open?.(V.sport) || []) if (x.team && String(x.opp || '').toUpperCase() === team.toUpperCase()) c[x.team] = (c[x.team] || 0) + 1;
@@ -297,12 +300,12 @@
       const pbLink = t => { const bt = boardTeam(t.team); if (!bt) return '';
         const href = `#/lab/explorer?${new URLSearchParams({ sport: V.sport, stat: MU.stat, team: bt })}`;
         return `<a class="lt-pbl" href="${esc(href)}" aria-label="${esc(`Prop Board: ${bt} players’ ${lower} lines against ${t.team} ${night(m)}`)}">${esc(bt)} props ${ic('right', 14)}</a>` };
-      const k = MU.grp, all = d.teams.filter(t => t.cells[k]), shownT = all.filter(t => !MU.tonight || !tonightOpp.size || tonightOpp.has(t.team));
+      const k = MU.grp, all = d.teams.filter(t => t.cells[k]), shownT = all.filter(t => !MU.tonight || !tonightOpp.size || tonightOpp.has(String(t.team).toUpperCase()));
       const ranked = shownT.filter(t => t.cells[k].rank).sort((a, b) => a.cells[k].rank - b.cells[k].rank), few = shownT.filter(t => !t.cells[k].rank);
       const of = all.find(t => t.cells[k].rank)?.cells[k].of || 0, win = last ? 'in each defense’s last 10 games' : 'this season';
       // the softest spots tonight with the props they touch (in the chosen position)
       const soft = [];
-      for (const t of d.teams) if (tonightOpp.has(t.team)) { const c = t.cells[k]; if (!c?.rank || c.rank > Math.max(3, Math.round(c.of / 6))) continue;
+      for (const t of d.teams) if (tonightOpp.has(String(t.team).toUpperCase())) { const c = t.cells[k]; if (!c?.rank || c.rank > Math.max(3, Math.round(c.of / 6))) continue;
         const aff = T().affected(m, t.team, k, MU.stat); if (aff.length) soft.push({ t, k, c, aff }) }
       soft.sort((a, b) => a.c.rank - b.c.rank || b.c.diff - a.c.diff);
       const softHtml = soft.length ? `<section class="lt-soft" aria-labelledby="ltSoftH"><h2 class="lt-count" id="ltSoftH">Easiest matchups ${esc(night(m))}</h2><div class="lt-softg">${soft.slice(0, 4).map(s => `
@@ -310,7 +313,7 @@
           <span class="lt-sc-t"><b>${esc(s.t.team)} allows the ${s.c.rank === 1 ? 'most' : `${T().ord(s.c.rank)}-most`} ${esc(lower)} to ${esc(label(s.k).toLowerCase())}</b>
           <small>${sgn(s.c.diff)} above those players’ own average · n = ${s.c.n} player games in ${s.c.games} ${s.c.games === 1 ? 'game' : 'games'}</small>
           <small class="lt-sc-p">${s.aff.slice(0, 3).map(a => esc(a.p.name)).join(', ')}${s.aff.length > 3 ? ` +${s.aff.length - 3}` : ''} ${m.slate ? 'faced' : s.aff.length === 1 ? 'faces' : 'face'} them ${esc(night(m))}</small></span></button>`).join('')}</div></section>` : '';
-      const trow = t => { const c = t.cells[k], on = MU.cell === `${t.team}|${k}`, tn = tonightOpp.has(t.team) && facing(t.team);
+      const trow = t => { const c = t.cells[k], on = MU.cell === `${t.team}|${k}`, tn = tonightOpp.has(String(t.team).toUpperCase()) && facing(t.team);
         const aria = `${t.team}: ${fmt(c.avg)} ${lower} a game to ${label(k).toLowerCase()}, ${sgn(c.diff)} against those players’ own average. Rank ${c.rank} of ${c.of}. n = ${c.n} player games in ${c.games} games.`;
         return `<tr class="${tn ? 'is-tonight' : ''}${on ? ' on' : ''}"><td>${rankChip(c)}</td><th scope="row"><button type="button" class="lt-mut" data-mucell="${esc(t.team)}|${esc(k)}" aria-pressed="${on}" aria-label="${esc(aria)}"><b>${esc(t.team)}</b>${tn ? `<small>vs ${esc(facing(t.team))} ${esc(night(m))}</small>` : ''}</button></th>
           <td class="n num" data-l="Allowed">${fmt(c.avg)}</td><td class="n num ${c.diff > 0 ? 'is-up' : c.diff < 0 ? 'is-dn' : ''}" data-l="Vs own avg">${sgn(c.diff)}</td><td class="n num lt-mun" data-l="n">${c.n}<small> in ${c.games} g</small></td>
