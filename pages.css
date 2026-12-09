@@ -5241,3 +5241,24 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 .gb-mvm-h{margin:0;color:var(--k-ink);font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)}
 .gb-built{margin:0;color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-xs)/1.45 var(--k-font)}
 .gb-bar{grid-template-columns:64px 1fr 40px}
+
+/* Edge board (predictions.js), Dec 2026: a quiet source status and one Data notes fold */
+.pd-stat.is-quiet{gap:8px;color:var(--k-ink-2)}
+.pd-stat.is-quiet span:not(.pd-dot):not(.sr-only){text-decoration:none}
+.pd-stat.is-quiet:hover span:not(.pd-dot):not(.sr-only){text-decoration:underline;text-underline-offset:3px}
+.pd-stat.is-quiet .pd-dot{width:8px;height:8px;background:var(--k-hit,var(--good))}
+.pd-stat.is-quiet .pd-dot.warn{background:transparent;border:1.5px solid var(--k-ink-2)}
+.pd-stat.is-quiet .pd-dot.is-busy{background:var(--k-ink-3)}
+@media (prefers-reduced-motion:no-preference){.pd-stat.is-quiet .pd-dot.is-busy{animation:pdPulse 1.6s ease-in-out infinite}}
+@keyframes pdPulse{50%{opacity:.35}}
+.pd-notes{margin-top:24px;border-top:1px solid var(--k-hair);padding-top:4px}
+.pd-notes > summary{display:inline-flex;align-items:baseline;gap:10px;min-height:44px;align-items:center;cursor:pointer;color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font);list-style:none}
+.pd-notes > summary::-webkit-details-marker{display:none}
+.pd-notes > summary span{text-decoration:underline dotted;text-underline-offset:3px}
+.pd-notes > summary small{color:var(--k-ink-3);font:var(--k-w-reg) var(--k-fs-xs)/1 var(--k-font)}
+.pd-notes > summary:hover span{color:var(--k-ink)}
+.pd-notes > summary:focus-visible{outline:none;box-shadow:var(--k-focus);border-radius:var(--k-r-sm,6px)}
+.pd-notes-b{display:grid;gap:20px;padding:8px 0 4px}
+.pd-note-s h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;color:var(--k-ink);font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)}
+.pd-note-s h3 .num{color:var(--k-ink-3);font-weight:var(--k-w-reg)}
+.pd-note-s > .lb{margin:0 0 8px}
