@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.66 · 9 December 2026
+
+Trend Finder's filters are now pill chips (stat, side, last N games, hit rate, home or away, rest, sample) with a result count, three sorts (hit rate, sample, edge) and a "why this trend" line on every row, such as "Over 25.5 points in 9 of last 10, 16 of 20 on the road".
+Matchups ranks every defense per position over its last 10 games, with green (easy) to red (tough) rank chips and n on each row, and says plainly when there are too few games to rank.
+The Splits page opens with compact cards: last 5 vs season, home and away, rest, and tough vs soft defenses.
+
+Pull requests: [#166](https://github.com/eisensteinerez/floodlight/pull/166)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.66/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.66/lab-matchups-390-after.png), [lab-matchups-stadium-gold-1440-after.png](docs/releases/v1.66/lab-matchups-stadium-gold-1440-after.png), [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.66/lab-matchups-stadium-gold-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.66/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.66/lab-splits-390-after.png), [lab-splits-stadium-gold-1440-after.png](docs/releases/v1.66/lab-splits-stadium-gold-1440-after.png), [lab-splits-stadium-gold-390-after.png](docs/releases/v1.66/lab-splits-stadium-gold-390-after.png), [lab-splits-tools-1440-after.png](docs/releases/v1.66/lab-splits-tools-1440-after.png), [lab-streaks-1440-after.png](docs/releases/v1.66/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.66/lab-streaks-390-after.png), [lab-streaks-stadium-gold-1440-after.png](docs/releases/v1.66/lab-streaks-stadium-gold-1440-after.png), [lab-streaks-stadium-gold-390-after.png](docs/releases/v1.66/lab-streaks-stadium-gold-390-after.png), [lab-trend-of-the-day-1440-after.png](docs/releases/v1.66/lab-trend-of-the-day-1440-after.png), [lab-trends-1440-after.png](docs/releases/v1.66/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.66/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.66/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.66/lab-trends-splits-1440-after.png), [lab-trends-stadium-gold-1440-after.png](docs/releases/v1.66/lab-trends-stadium-gold-1440-after.png), [lab-trends-stadium-gold-390-after.png](docs/releases/v1.66/lab-trends-stadium-gold-390-after.png)
+
 ## v1.65 · 9 December 2026
 
 Watchlist rows and Slip legs now show the last 10 games as mini bars against the line, drawn with the site's shared bar chart (green hit, muted red miss, gold line), beside the L10 and season rates.
