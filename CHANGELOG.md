@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.72 · 9 December 2026
+
+When FotMob turns us away, the Soccer and match pages stay calm: the last good league table is kept for a week and shown with its time, and an empty Lineups panel is now one line ("Lineups appear about an hour before kick-off") or ESPN's lineups when it has them.
+Back from a match returns to the list you opened it from. On phones the kick-off time no longer runs under the team crests.
+Floodlight against the market uses the shared gold and grey bars, and Form shows goals scored in the last five on the shared bar chart.
+
+Pull requests: [#176](https://github.com/eisensteinerez/floodlight/pull/176)
+
+Before: [match-gold-1440-before.png](docs/releases/v1.72/match-gold-1440-before.png), [match-gold-390-before.png](docs/releases/v1.72/match-gold-390-before.png), [soccer-gold-hub-1440-before.png](docs/releases/v1.72/soccer-gold-hub-1440-before.png), [soccer-gold-hub-390-before.png](docs/releases/v1.72/soccer-gold-hub-390-before.png)
+
+After: [match-gold-1440-after.png](docs/releases/v1.72/match-gold-1440-after.png), [match-gold-390-after.png](docs/releases/v1.72/match-gold-390-after.png), [soccer-gold-hub-1440-after.png](docs/releases/v1.72/soccer-gold-hub-1440-after.png), [soccer-gold-hub-390-after.png](docs/releases/v1.72/soccer-gold-hub-390-after.png)
+
 ## v1.71 · 9 December 2026
 
 Player workspace chart follows the shared chart rules: green bars for games that hit the side picked, muted red misses, grey pushes, a solid gold line with its value pill.
