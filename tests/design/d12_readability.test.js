@@ -35,7 +35,7 @@ const AUDIT = () => {
   }
   return [...new Set(bad)];
 };
-const open = (B, w, hash, o = {}) => B.page(w, hash, { clock: STUB.NOW, tz: 'America/New_York', role: o.role, before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')); await STUB.stub(ctx) } });
+const open = (B, w, hash, o = {}) => B.page(w, hash, { clock: STUB.NOW, tz: 'America/New_York', role: o.role, before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')); await STUB.stub(ctx, o.stub) } });
 
 (async () => {
   const B = await boot();
@@ -63,7 +63,7 @@ const open = (B, w, hash, o = {}) => B.page(w, hash, { clock: STUB.NOW, tz: 'Ame
   }
   await t('390 and 1280: a game’s header fits the screen; its tabs scroll with fades and the chosen tab is clear of the fade', async () => {
     for (const w of [390, 1280]) {
-      const p = await open(B, w, '#/basketball'); await p.waitForTimeout(1500); await (await p.$('[data-bbgame]')).click(); await p.waitForTimeout(1500);
+      const p = await open(B, w, '#/basketball', { stub: { slate: true } }); await p.waitForTimeout(1500); await (await p.$('[data-bbgame]')).click(); await p.waitForTimeout(1500);
       const r = await p.evaluate(() => { const t = document.querySelector('#sheet .tabs'), s = getComputedStyle(t), on = t.querySelector('[aria-selected="true"]'), a = on.getBoundingClientRect(), b = t.getBoundingClientRect();
         return { n: t.children.length, over: t.scrollWidth > t.clientWidth, ov: s.overflowX, wrap: s.flexWrap, fade: t.classList.contains('more-r') || t.classList.contains('more-l'), clear: a.left >= b.left + 30 - 1 || t.scrollLeft === 0, clearR: a.right <= b.right - 30 + 1 || t.scrollLeft + t.clientWidth >= t.scrollWidth - 1, oneRow: new Set([...t.children].map(c => Math.round(c.getBoundingClientRect().top))).size } });
       const hero = await p.evaluate(() => [...document.querySelectorAll('#sheet .hero .board > *')].map(c => { const r = c.getBoundingClientRect(); return { cls: c.className, l: Math.round(r.left), r: Math.round(r.right), over: c.scrollWidth > c.clientWidth + 1, sw: c.scrollWidth, cw: c.clientWidth, txt: c.textContent.trim().slice(0, 30) } }));

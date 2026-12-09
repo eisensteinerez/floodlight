@@ -2,6 +2,37 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.87 · 9 December 2026
+
+"Our prediction" no longer says the league table didn't load for matches from the all-competitions list: the table is now asked by the match's real league.
+On Stadium Gold the match scoreboard is the dark card with thin team-colour edges. Goals scored in the last five is a larger gold bar chart with values and opponents.
+Upcoming Soccer cards show team initials when there is no logo and Floodlight's chance wherever we have a prediction. An empty team-news panel is hidden.
+
+Pull requests: [#188](https://github.com/eisensteinerez/floodlight/pull/188)
+
+Before: [match-form-gold-1440-before.png](docs/releases/v1.87/match-form-gold-1440-before.png), [match-form-gold-390-before.png](docs/releases/v1.87/match-form-gold-390-before.png), [match-hero-gold-1440-before.png](docs/releases/v1.87/match-hero-gold-1440-before.png), [match-hero-gold-390-before.png](docs/releases/v1.87/match-hero-gold-390-before.png)
+
+After: [match-form-gold-1440-after.png](docs/releases/v1.87/match-form-gold-1440-after.png), [match-form-gold-390-after.png](docs/releases/v1.87/match-form-gold-390-after.png), [match-hero-gold-1440-after.png](docs/releases/v1.87/match-hero-gold-1440-after.png), [match-hero-gold-390-after.png](docs/releases/v1.87/match-hero-gold-390-after.png)
+
+## v1.86 · 9 December 2026
+
+The d12 check "a game's header fits the screen" opened the first live NBA game, so it failed whenever the live schedule had no NBA game or the feed couldn't be reached.
+It now runs on a fixed slate: one Lakers v Celtics game tonight, served by `_player_stub.js` only when a test asks for `slate: true`.
+Tests only. The app is unchanged.
+
+Pull requests: [#191](https://github.com/eisensteinerez/floodlight/pull/191)
+
+## v1.85 · 9 December 2026
+
+Lab Trends, Streaks, Matchups and Splits open on a sport that has lines today. Sports with none are greyed, and picking
+one says "No NBA lines logged yet today" with a one-tap jump to the busiest sport, instead of an empty table.
+Trend and streak lists keep at most 2 rows per player, every row has Watch and Add to slip, and every streak says why
+with its sample size. On phones the Splits and Matchups tables become stacked cards with nothing cut off.
+
+Pull requests: [#189](https://github.com/eisensteinerez/floodlight/pull/189)
+
+After: [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.85/lab-matchups-stadium-gold-390-after.png), [lab-splits-stadium-gold-390-after.png](docs/releases/v1.85/lab-splits-stadium-gold-390-after.png), [lab-streaks-zero-row-after.png](docs/releases/v1.85/lab-streaks-zero-row-after.png), [lab-trends-no-lines-after.png](docs/releases/v1.85/lab-trends-no-lines-after.png), [lab-trends-stadium-gold-390-after.png](docs/releases/v1.85/lab-trends-stadium-gold-390-after.png)
+
 ## v1.84 · 9 December 2026
 
 The address "#/" now opens Home with Top plays on it; before, it fell through to the last sport's scoreboard.
