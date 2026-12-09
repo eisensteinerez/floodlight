@@ -1653,3 +1653,9 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 /* a game tile whose crest is missing or fails: the team's initials in a quiet disc, never a grey dot (Erez, Dec 9) */
 .fl-mono.mx-logo{width:44px;height:44px;font:700 15px/1 var(--font-body);letter-spacing:.02em;color:var(--text);background:color-mix(in oklab,var(--text) 9%,transparent);box-shadow:inset 0 0 0 1px var(--border-2)}
 .ftr .fl-mono.mx-logo{font-size:22px}
+/* Phones: a scrolling row of pills (sports, quick filters, league chips) keeps room after its last pill, so scrolled
+   to the end the last one sits clear of the fade instead of reading "Boxi…" (live review of v1.81). */
+@media (max-width:640px){
+  :root[data-theme] :is(.tb-sports,.quick,.chips,.cx-row.scroll){scroll-padding-inline:12px 40px}
+  :root[data-theme] :is(.tb-sports,.quick,.chips,.cx-row.scroll)::after{content:"";flex:0 0 28px}
+}
