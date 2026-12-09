@@ -2642,7 +2642,7 @@ function setBig(on){
 function closeSheet(quiet){
   const leagueRoot = S.stack.length === 1 && S.stack[0].type === 'league';
   window.flRoutes?.playerClosed?.();
-  if (S.stack[0]?.type === 'match') window.flRoutes?.matchClosed?.();
+  if (window.flRoutes?.isGame?.(S.stack[0]?.type)) window.flRoutes.matchClosed();   // #/match/…: back to where it was opened from
   if (S.big) setBig(false);
   S.sel = null; S.summary = null;
   document.querySelectorAll('.m.sel,.ftr.sel,.tk.sel').forEach(x => x.classList.remove('sel'));

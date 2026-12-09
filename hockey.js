@@ -875,7 +875,7 @@ async function hkSearch(q){
     renderHockey(); hkTicker();
   };
   const _sheet = renderSheet;
-  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('hk')) return hkRenderSheet(v); return _sheet.apply(this, arguments) };
+  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('hk')) { if (typeof syncStage === 'function') syncStage(); return hkRenderSheet(v) } return _sheet.apply(this, arguments) };
   const _search = searchAll;
   searchAll = function(q){ if (S.sport === 'hockey') return hkSearch(q); return _search.apply(this, arguments) };
   const _openLeague = openLeague;
@@ -938,4 +938,4 @@ if (S.sport === 'hockey') { S.stack = []; const sh = $('sheet'); if (sh && !sh.q
 // "Try again" on a player that didn't load opens it again (states.js)
 window.flSkel?.reopen('hkplayer', v => openHkPlayer(v.id, v.lg, v.hint));
 // a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
-if (typeof STAGE !== 'undefined') ['hkplayer', 'hkfsplayer'].forEach(t => STAGE.add(t));
+if (typeof STAGE !== 'undefined') ['hkplayer', 'hkfsplayer', 'hkgame'].forEach(t => STAGE.add(t));
