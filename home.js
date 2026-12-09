@@ -835,7 +835,14 @@
   const loud = g => watching(g.key) || [g.a, g.b].some(t => { const l = level(g, t); return l && l !== 'quiet' });
   document.addEventListener('fl:record', () => { if (root.classList.contains('hub-on') && !isOff('plays')) paint() });
   window.flHome = { loud, level, edit() { show(); MY.edit = true; paint(); sec.querySelector('#hmEditH')?.focus() }, watch, watching, seen, mine: () => MY, isMine: g => isMine(g), following, follow: (g, t) => { follow(g, t); if (root.classList.contains('hub-on')) paint(); return following(g, t) }, setSports, SPORTS };
-  window.flHub = { show, hide, load, on: () => root.classList.contains('hub-on'), games: () => H.games, open: g => openGame(g.sport, g.lg, g.id), card, ufc: () => H.ufc, at: () => H.at,
+  // a team's colour from today's scoreboards (what is loaded, else the copy this device kept today); '' when unknown
+  function teamColor(sport, ab) {
+    const want = String(ab || '').toUpperCase(), lg = String(sport || '').toLowerCase(); if (!want) return '';
+    const v = H.games.length ? H.games : (store.get(HUBKEEP, null)?.games || []);
+    for (const g of v) { if (lg && g.lg !== lg && g.sport !== lg) continue; for (const t of [g.a, g.b]) if (t && String(t.ab || '').toUpperCase() === want && t.color) return t.color }
+    return '';
+  }
+  window.flHub = { show, hide, load, on: () => root.classList.contains('hub-on'), games: () => H.games, teamColor, open: g => openGame(g.sport, g.lg, g.id), card, ufc: () => H.ufc, at: () => H.at,
     day: () => H.day, setDay(d) { if (+d === +H.day) return load(); H.day = d; H.games = []; H.at = 0; return load(true) },
     today() { if (!sameLocalDay(H.day)) { const d = new Date(); d.setHours(0, 0, 0, 0); H.day = d; H.games = []; return load(true) } return load() } };
 
