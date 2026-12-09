@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.92 · 9 December 2026
+
+A player's link opened in a new tab: Back and Close now take you to that sport's page instead of leaving Floodlight.
+
+Pull requests: [#196](https://github.com/eisensteinerez/floodlight/pull/196)
+
 ## v1.91 · 9 December 2026
 
 A sleeping server no longer leaves a blank wait: the app opens at once from what your browser kept, then updates
