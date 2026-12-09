@@ -530,3 +530,45 @@ html:root[data-theme="stadium-gold"] .gc .oddrow span.fav{color:var(--text);back
 .md-edge-m small{font:500 12px/1.2 var(--font-body);color:var(--muted)}
 .md-edge-p{display:flex;align-items:center;gap:8px;min-width:0}.md-edge-p b{font:700 15px/1.2 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .md-edges .md-why{margin:8px 0 0;font:500 12.5px/1.4 var(--font-body);color:var(--muted)}
+
+/* ---------- Stadium Gold, live review of v1.110 ----------
+   Comparisons are gold against neutral grey; a team's own colour is only ever a thin accent; form uses the theme's
+   shared win, draw and loss tokens. Nothing here changes another theme. */
+html:root[data-theme="stadium-gold"] :is(.shell.md-soccer,#sheet){--cmp-h:var(--accent-fill);--cmp-a:var(--loss)}
+html:root[data-theme="stadium-gold"] #sheet :is(.pane,.h2h,.sg,.gd.mg,.wi){--hc:var(--accent-fill)!important;--ac:var(--loss)!important}
+/* cards and the match scoreboard: a short tick of each side's colour at its own edge, not a full-height border */
+html:root[data-theme="stadium-gold"] :is(.gc,.gc.is-final){background:linear-gradient(var(--gc-a),var(--gc-a)) left center/2px 28px no-repeat,linear-gradient(var(--gc-b),var(--gc-b)) right center/2px 28px no-repeat,var(--panel,var(--surface))}
+html:root[data-theme="stadium-gold"] #sheet .hero.md-hero,
+html:root[data-theme="stadium-gold"] #sheet .hero:has(> .board):not(.md-hero),
+html:root[data-theme="stadium-gold"] .gx-head{background:linear-gradient(var(--sg-a),var(--sg-a)) left center/2px 44px no-repeat,linear-gradient(var(--sg-b),var(--sg-b)) right center/2px 44px no-repeat,var(--panel,var(--surface))}
+/* the chance split under a card or the scoreboard: gold, a quiet middle for the draw, neutral grey */
+html:root[data-theme="stadium-gold"] :is(.gc,#sheet .md-hero) .gc-sliver .a{background:var(--accent-fill)}
+html:root[data-theme="stadium-gold"] :is(.gc,#sheet .md-hero) .gc-sliver .b{background:var(--loss)}
+/* key moments: no colour wash; a goal carries a thin rule of the scoring side's colour */
+html:root[data-theme="stadium-gold"] .md-km-i,html:root[data-theme="stadium-gold"] .md-km-i.s-away{background:var(--surface-2)}
+html:root[data-theme="stadium-gold"] .md-km-i.k-goal{box-shadow:inset 2px 0 0 var(--c,var(--accent-fill))}
+html:root[data-theme="stadium-gold"] .md-km-i.k-goal.s-away{box-shadow:inset -2px 0 0 var(--c,var(--accent-fill))}
+/* form: win gold, draw outlined, loss neutral grey (tokens.css --win / --draw / --loss) */
+html:root[data-theme="stadium-gold"] :is(.md-wdl,.md-fm) i.r-W{background:var(--win);color:var(--on-accent)}
+html:root[data-theme="stadium-gold"] :is(.md-wdl,.md-fm) i.r-D{background:none;box-shadow:inset 0 0 0 1.5px var(--draw);color:var(--text-2)}
+html:root[data-theme="stadium-gold"] :is(.md-wdl,.md-fm) i.r-L{background:color-mix(in oklab,var(--loss) 26%,transparent);color:var(--loss)}
+/* possession ring: the track is the away side's neutral grey, the arc the home side's gold */
+html:root[data-theme="stadium-gold"] #sheet .sx-side.lead b{color:var(--accent)}
+/* league pills: a live count is a quiet dot and words, not a filled red badge that reads as an error */
+html:root[data-theme] .shell.md-soccer .chips .chip b.md-lv{display:inline-flex;align-items:center;gap:5px;min-width:0;height:auto;padding:0;border-radius:0;background:none;color:var(--text-2);font:600 12px/1 var(--font-body);font-style:normal}
+.md-lv i{width:6px;height:6px;border-radius:50%;background:var(--live-fill,var(--live));flex:none}
+.shell.md-soccer .chips .chip.on b.md-lv{color:inherit}
+/* the live strip: room between matches, a soft fade where it runs on, and a scroll that settles on a match */
+html:root[data-theme]:has(.shell.md-soccer) .ticker{gap:14px;scroll-behavior:smooth;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-padding-inline:var(--pad,16px);
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+html:root[data-theme]:has(.shell.md-soccer) .ticker :is(.tk,.lab){scroll-snap-align:start}
+html:root[data-theme]:has(.shell.md-soccer) .ticker .lab.next{margin-left:10px}
+html:root[data-theme]:has(.shell.md-soccer) .ticker .tk{gap:9px;padding-inline:6px 14px}
+.md-tk-more{flex:none;font:600 13px/1 var(--font-body);color:var(--text-2);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){html:root[data-theme]:has(.shell.md-soccer) .ticker{scroll-behavior:auto}}
+html:root[data-theme="stadium-gold"] #sheet .sx-poss.lead-a{--cmp-h:var(--loss);--cmp-a:var(--accent-fill)}
+/* the overview's four stats use the full comparison rows, bars included */
+.md-cmp.lite{width:100%;max-width:560px}
+/* match sections are the shared card (themes.css .kit-card): the same surface, edge, corner and shadow as Home and the Lab */
+html:root[data-theme="stadium-gold"] #sheet .mc-c.kit-card{background:var(--sg-card);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow-card)}
+html:root[data-theme] #sheet .mc-c.kit-card > .kit-card-h{align-items:center;flex-wrap:nowrap}

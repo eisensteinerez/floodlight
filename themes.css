@@ -1300,7 +1300,7 @@ a.kit-chip{text-decoration:none}
 /* the ⌘K hint in the search box (shell.js writes Ctrl K on Windows and Linux) */
 .kbd-k{display:none}
 @media (min-width:821px) and (pointer:fine){
-  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 11px/1 var(--font-body);pointer-events:none}
+  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 12px/1 var(--font-body);pointer-events:none}
   :root[data-theme] .top .search:focus-within .kbd-k,:root[data-theme] .top .search:has(#q:not(:placeholder-shown)) .kbd-k{display:none}
 }
 
