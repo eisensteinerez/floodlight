@@ -3281,7 +3281,9 @@ const fmRest = v => { S.fmDown = v; try { v ? localStorage.setItem('fl.fmDown', 
 function fmWanted(){
   const h = (location.hash.match(/^#\/([a-z-]+)/) || [])[1] || '';
   if (window.flPages?.current?.()) return false;
-  return h === 'soccer' || (!h && (S.sport || store.get('fl.sport', 'soccer')) === 'soccer');   // S.sport is set later on a cold load
+  // only on the Soccer page itself: Home ('' or #/) opens on the hub even when Soccer is the remembered sport, and it
+  // asked FotMob on every first load (live review of v1.75, Dec 9: a 503 from the FotMob rest on Home)
+  return h === 'soccer';
 }
 // arriving on Soccer later reads the league then, once
 // (a typed or linked address fires hashchange; the sport chips, Back and Forward change it with history, fl:address and popstate)
