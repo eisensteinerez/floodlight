@@ -2,6 +2,23 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.124 · 9 December 2026
+
+On priced soccer games, and NBA games without ESPN's own number, the published and graded chance is now the market's, the same number the match pages lead with. The Floodlight model's own number stays on its own labelled line.
+
+Pull requests: [#226](https://github.com/eisensteinerez/floodlight/pull/226)
+
+## v1.123 · 9 December 2026
+
+Share slip makes a clean card of your slip in Stadium Gold with the Floodlight mark: each leg's last 10 games against its line, L10 and season, and the combined L10. Share, download or copy it. No odds or payouts.
+The Watchlist gives every watched player's next game (from tonight's board, or the team's schedule when no line is posted) and, for a starred line with none tonight, the last 10 against the line you starred.
+Compare draws the players' last 10 games side by side on one shared line, the first player's by default and editable, or on each player's own line.
+Stat labels across the Lab (L10, Edge, Hit rate, Streak, DvP and more) show the glossary's meaning on hover or focus.
+
+Pull requests: [#228](https://github.com/eisensteinerez/floodlight/pull/228)
+
+After: [lab-tools-8-card-after.png](docs/releases/v1.123/lab-tools-8-card-after.png), [lab-tools-8-compare-1440-after.png](docs/releases/v1.123/lab-tools-8-compare-1440-after.png), [lab-tools-8-tip-slip-after.png](docs/releases/v1.123/lab-tools-8-tip-slip-after.png), [lab-tools-8-watch-1440-after.png](docs/releases/v1.123/lab-tools-8-watch-1440-after.png)
+
 ## v1.122 · 9 December 2026
 
 Charts: the prop line is a solid 2 px gold line and its value pill fits its number inside the chart.
