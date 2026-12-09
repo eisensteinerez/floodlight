@@ -68,11 +68,12 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
       await p.context().close();
     }
   });
-  await t('1440 a game card is flat, lifts 1 px with a brighter hairline, in 150 ms', async () => {
+  // since the matchday pages (d10), a sport's game card is painted in the two teams' colours; the lift and the radius are the card's
+  await t('1440 a game card lifts 1 px with a brighter hairline, in 150 ms', async () => {
     const p = await B.page(1440, '#/basketball', { before: fresh });
-    const c = p.locator('.m.mx').first(); await c.waitFor({ timeout: 10000 });
+    const c = p.locator('.cards .gc').first(); await c.waitFor({ timeout: 10000 });
     const rest = await c.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundImage, dur: s.transitionDuration, bc: s.borderTopColor, radius: s.borderTopLeftRadius } });
-    assert.strictEqual(rest.bg, 'none', 'no team-colour gradients'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, '16px');
+    assert.match(rest.bg, /gradient/, 'team colours on the game card'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, '16px');
     await c.hover(); await p.waitForTimeout(400);
     const hov = await c.evaluate(el => { const s = getComputedStyle(el); return { tf: s.transform, bc: s.borderTopColor } });
     assert.match(hov.tf, /matrix\(1, 0, 0, 1, 0, -1\)/); assert.notStrictEqual(hov.bc, rest.bc);
@@ -80,7 +81,8 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
   });
   await t('1440 labels are small and uppercase: table headings and card status', async () => {
     const p = await B.page(1440, '#/basketball', { before: fresh });
-    const r = await p.evaluate(() => { const b = document.querySelector('.mx-badge'); const s = getComputedStyle(b); return { tt: s.textTransform, fs: parseFloat(s.fontSize) } });
+    await p.waitForSelector('.cards .gc :is(.gc-st, .gc-live)', { timeout: 10000 });
+    const r = await p.evaluate(() => { const b = document.querySelector('.cards .gc .gc-st'); const s = getComputedStyle(b); return { tt: s.textTransform, fs: parseFloat(s.fontSize) } });
     assert.strictEqual(r.tt, 'uppercase'); assert.ok(r.fs <= 12);
     await p.context().close();
   });

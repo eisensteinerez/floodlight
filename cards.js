@@ -96,7 +96,7 @@
     const bar = (label, v, k) => v == null ? '' : `<span class="gc-bar ${k}"><em>${label}</em><i><u style="width:${Math.max(2, Math.min(100, pc(v)))}%"></u></i><b class="num">${pc(v)}%</b></span>`;
     const res = p.hit == null ? '' : `<span class="gc-tag ${p.hit ? 'hit' : 'miss'}">${p.hit ? 'Hit' : 'Miss'}</span>`;
     const body = `<span class="gc-pk"><span class="gc-tag ${esc(p.tone || 'lo')}">${esc(p.tag || 'Pick')}</span>${res}<b>${esc(p.name || '')}</b></span><span class="gc-mm">${bar('Model', p.model, 'mdl')}${bar('Market', p.market, 'mkt')}</span>`;
-    return p.href ? `<a class="gc-pick" href="${esc(p.href)}" aria-label="${esc((p.said || p.name || 'Pick') + '. ' + (p.hrefLabel || 'Open the props for this game in the Lab'))}">${body}<span class="gc-go" aria-hidden="true">Props<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`
+    return p.href ? `<a class="gc-pick" href="${esc(p.href)}">${body}<span class="sr-only">. ${esc(p.hrefLabel || 'Open the props for this game in the Lab')}</span><span class="gc-go" aria-hidden="true">Props<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`
       : `<div class="gc-pick"${p.said ? ` role="note" aria-label="${esc(p.said)}"` : ''}>${body}</div>`;
   }
   function gameCard(o, hide) {

@@ -42,7 +42,7 @@ let B;
     assert.ok(!(await visible(p, '#flDelay')), 'the delayed line shows above a full list');
     assert.ok(!/Nothing has loaded yet/.test(await p.evaluate(() => document.body.innerText)), '"Nothing has loaded yet" above 57 matches');
     assert.ok(!(await visible(p, '#syncWarn')), 'the header says "Some data delayed" though this page has its data');
-    assert.match(await p.locator('#listCount').innerText(), /Scores as of \d{1,2}:\d\d/);
+    assert.match(await p.locator('#listCount').innerText(), /Updated \d{1,2}:\d\d/);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
   await t('1280 soccer with every league failing: the line says nothing loaded, with Try again, and the header notice shows', async () => {

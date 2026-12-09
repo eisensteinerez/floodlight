@@ -240,7 +240,7 @@
     : d.halves && n <= 2 ? `${ord(n)} half` : d.halves ? 'overtime' : n > 4 ? 'overtime' : `${ord(n)} quarter`;
   const perShort = (d, n) => d.sport === 'soccer' ? (n === 1 ? '1H' : n === 2 ? '2H' : 'ET') : d.sport === 'baseball' ? String(n) : d.sport === 'hockey' ? (n > 3 ? 'OT' : 'P' + n) : d.halves ? (n <= 2 ? 'H' + n : 'OT') : n > 4 ? 'OT' : 'Q' + n;
   const when = (d, p) => p ? [d.sport === 'soccer' ? '' : perShort(d, p.period), p.clock].filter(Boolean).join(' ') : '';
-  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" data-name="${esc(t.name || t.full || '')}" loading="lazy" decoding="async">` : `<span class="fl-mono" aria-hidden="true">${esc(ini(t.name || t.full))}</span>`}</span>`;
+  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" data-name="${esc(t.name || t.full || '')}" loading="lazy" decoding="async">` : `<span class="fl-mono" aria-hidden="true" data-ini="${esc(ini(t.name || t.full))}"></span>`}</span>`;
   const ini = n => { const w = String(n || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase() };
   const sideOf = (d, id) => id === d.a.id ? d.a : id === d.b.id ? d.b : null;
   const units = (d, n) => `${n} ${UNIT[d.sport][n === 1 ? 0 : 1]}`;
