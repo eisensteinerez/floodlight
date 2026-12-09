@@ -119,6 +119,34 @@
     return `${word} ${fl(r.line)} ${String(label || '').toLowerCase()} in ${r.hit} of the last ${r.dec}${bits ? ' ' + bits : ''} ${r.dec === 1 ? 'game' : 'games'}${tail ? ' ' + tail : ''}`;
   }
 
+  /* the "why this trend" line: the trend in short, plus the one split from this season that backs it most, when that
+     split has 5+ decided games and clears at least 60% (and close to the trend's own rate). Splits the query already
+     narrows by are skipped. "Over 24.5 points in 8 of last 10, 5 of 5 at home"
+     -> { text, main, extra: { key, label, hit, dec, rate } | null } */
+  function why(r, label, q = {}, model = null) {
+    const word = r.side === 'under' ? 'Under' : 'Over', fl = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+    const main = sentence(r, label, q).replace(' of the last ', ' of last ').replace(/ of last (\d+) games?$/, ' of last $1');
+    const gs = season(games(r.p, r.k)), cand = [];
+    const add = (key, lbl, list) => { const x = record(list, r.line, r.side); if (x.dec >= MIN_N && x.rate != null) cand.push({ key, label: lbl, hit: x.hit, dec: x.dec, rate: x.rate }) };
+    if (!q.venue) { add('home', 'at home', gs.filter(g => g.home === true)); add('away', 'on the road', gs.filter(g => g.home === false)) }
+    if (!q.vs && r.p.opp) add('opp', `vs ${r.p.opp}`, gs.filter(g => g.opp === r.p.opp));
+    const last = gs[0];
+    if (!q.rest && r.p.start && last) { const rest = Math.max(0, Math.round((r.p.start - last.t) / DAY) - 1);
+      if (rest <= 30) { const b = rest === 0 ? ['0', 'on back-to-backs', g => g.rest === 0] : rest === 1 ? ['1', 'on 1 day of rest', g => g.rest === 1] : ['2+', 'on 2+ days of rest', g => g.rest != null && g.rest >= 2 && g.rest <= 30];
+        add('rest' + b[0], b[1], gs.filter(b[2])) } }
+    if (!q.def && model && r.p.opp) for (const w of ['soft', 'tough']) { const d = defTeams(model, r.k, r.p.grp, w); if (d && d.has(r.p.opp)) add(w, `vs ${w} defenses`, gs.filter(g => d.has(g.opp))) }
+    const floor = Math.max(.6, (r.rate ?? 0) - .1);
+    const extra = cand.filter(c => c.rate >= floor).sort((a, b) => b.rate - a.rate || b.dec - a.dec)[0] || null;
+    return { main, extra, text: extra ? `${main}, ${extra.hit} of ${extra.dec} ${extra.label}` : main };
+  }
+  /* Trend Finder's order: hit rate (default), sample size, or edge (the average's margin over the line on the chosen side) */
+  const SORTS = ['rate', 'n', 'edge'];
+  function sortRows(out, by = 'rate') {
+    const name = (a, b) => a.p.name.localeCompare(b.p.name), d = x => x.diff ?? -Infinity;
+    const f = by === 'n' ? (a, b) => b.dec - a.dec || b.rate - a.rate || name(a, b) : by === 'edge' ? (a, b) => d(b) - d(a) || b.rate - a.rate || name(a, b) : (a, b) => b.rate - a.rate || b.n - a.n || d(b) - d(a) || name(a, b);
+    const s = out.slice().sort(f); s.considered = out.considered; return s;
+  }
+
   /* ---------- Streaks: active runs against tonight's open line ---------- */
   function streak(gs, line) {
     if (!gs.length || gs[0].v === line) return null;
@@ -293,10 +321,10 @@
   }
 
   /* ---------- addresses: a query <-> ?sport=nba&stat=pts&side=over&need=8&of=10… ---------- */
-  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN', 'def'];
+  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN', 'def', 'sort'];
   function toQuery(q, sport) {
     const u = new URLSearchParams(); if (sport) u.set('sport', sport);
-    for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate)) u.set(k, String(v)) }
+    for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate) && !(k === 'sort' && v === 'rate')) u.set(k, String(v)) }
     return u.toString();
   }
   function fromQuery(s) {
@@ -307,6 +335,7 @@
     if (q.minN) q.minN = Math.max(5, Math.min(20, parseInt(q.minN) || 5));
     if (q.side && !['over', 'under'].includes(q.side)) delete q.side;
     if (q.def && !['soft', 'tough'].includes(q.def)) delete q.def;
+    if (q.sort && !SORTS.includes(q.sort) || q.sort === 'rate') delete q.sort;
     if (q.line && q.line !== 'posted' && !isFinite(+q.line)) delete q.line;
     return { sport: (u.get('sport') || '').slice(0, 10), q };
   }
@@ -343,7 +372,7 @@
   // only the starters whose stat the pool has lines for (a starter that can never match is not offered)
   const starters = model => (STARTERS[model.sport] || []).filter(([, q]) => model.players.some(p => p.lines.some(l => l.k === q.stat && l.open)) && (!q.who || model.players.some(p => p.grp === q.who)));
 
-  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
+  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, why, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);
