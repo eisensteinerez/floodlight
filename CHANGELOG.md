@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.99 · 9 December 2026
+
+Home's "Top plays today" now loads through `flKit.cacheFirst`. Today's five plays are kept per reader and plan, so a return visit draws them at once with "Updated x min ago. Checking for newer lines…" while the fresh read loads.
+The landing page's sample card draws its ten games with the shared chart (`flKit.bars`) instead of hand-drawn bars over a dashed line.
+
+Pull requests: [#202](https://github.com/eisensteinerez/floodlight/pull/202)
+
+Before: [landing-sample-1440-before.png](docs/releases/v1.99/landing-sample-1440-before.png), [landing-sample-400-before.png](docs/releases/v1.99/landing-sample-400-before.png)
+
+After: [landing-sample-1440-after.png](docs/releases/v1.99/landing-sample-1440-after.png), [landing-sample-400-after.png](docs/releases/v1.99/landing-sample-400-after.png)
+
 ## v1.98 · 9 December 2026
 
 Shared chart: every game of 0 is a grey 4 px rounded stub with a "0" over it, by default, at every size. `flKit.compact` is the one 140 x 40 chart for table rows and cards. Chart tooltips close when the pointer leaves, on scroll and on a tap outside.
