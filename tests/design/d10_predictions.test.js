@@ -180,15 +180,24 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
 
   for (const w of [1440, 390]) await t(`${w}px a thin day: Recent results with W/L chips and Next up, from data already loaded`, async () => {
     const end = (() => { const d = new Date(T0); d.setHours(24, 0, 0, 0); return +d / 1000 })();
-    const thin = { ...F, matches: F.matches.filter(m => m.key === 'soccer:7002' || m.ko >= end) };
+    // one game today, one tomorrow (Georgia v Alabama) and one four days out, past the two-day window
+    const far = { ...F.matches.find(m => m.key === 'soccer:7001'), key: 'soccer:7101', id: '7101', ko: end + 3 * 86400 + 15 * 3600, home: 'Everton', away: 'Wolves' };
+    const thin = { ...F, matches: [...F.matches.filter(m => m.key === 'soccer:7002' || m.ko >= end), far], snaps: { ...F.snaps, 'soccer:7101': F.snaps['soccer:7001'] } };
     const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, thin); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
     await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2200);
-    assert.deepStrictEqual(await rows(p), ['soccer:7002'], 'one game today');
+    // fewer than four games today: the next two days join the board, each under its own date heading
+    assert.deepStrictEqual(await rows(p), ['soccer:7002', 'football:9001'], 'today, then tomorrow');
+    assert.deepStrictEqual(await p.$$eval('#gbBoard .gb-dh', hs => hs.map(h => h.firstChild.textContent)), ['Today', 'Tomorrow'], 'grouped by date');
+    assert.match(await p.locator('#gbBoard .gb-ahead').innerText(), /Only 1 game today/);
+    assert.ok(await p.$eval('#gbBoard [aria-labelledby="gb-d-1"]', e => !!e.querySelector('[data-gb="football:9001"]')), 'tomorrow’s game sits under Tomorrow');
+    // sport pills: only the sports on this board, never a pill reading 0
+    const pills = await p.$$eval('#gbBoard .gb-sports .cx', bs => bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()));
+    assert.ok(pills.length >= 2 && pills.every(x => !/ 0$/.test(x)), 'no zero pills: ' + pills);
     const rec = p.locator('#gbBoard .gb-recent'); assert.ok(await rec.isVisible());
     const chips = await rec.locator('.gb-rc').count(); assert.ok(chips > 0 && chips <= 8, `${chips} chips`);
     assert.match(await rec.innerText(), /\d+–\d+ game picks/);
     assert.strictEqual(await rec.locator('.gb-rc .sr-only').first().textContent().then(x => /^(Hit|Miss)$/.test(x)), true, 'W/L read as Hit/Miss');
-    const nx = await p.$$eval('#gbBoard .gb-next [data-gb]', bs => bs.map(b => b.dataset.gb)); assert.ok(nx.length >= 1 && !nx.includes('soccer:7002'), 'next games, not the one on the board: ' + nx);
+    const nx = await p.$$eval('#gbBoard .gb-next [data-gb]', bs => bs.map(b => b.dataset.gb)); assert.deepStrictEqual(nx, ['soccer:7101'], 'next up lists games past the board only: ' + nx);
     await p.click(`#gbBoard .gb-next [data-gb="${nx[0]}"]`); await p.waitForTimeout(500);
     assert.ok(await p.locator('#gbDrawer').isVisible(), 'a next game opens its drawer');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -196,9 +205,10 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.deepStrictEqual(p.errors, []);
     // Next up comes first and starts above the fold; the one-game board drops the "in numbers" row
     const nTop = await p.$eval('#gbBoard .gb-next', e => e.getBoundingClientRect().top + scrollY), rTop = await p.$eval('#gbBoard .gb-recent', e => e.getBoundingClientRect().top + scrollY);
-    assert.ok(nTop < rTop, 'Next up before Recent results'); if (w >= 1000) assert.ok(nTop < 900, 'Next up above the fold: ' + nTop);
+    assert.ok(nTop < rTop, 'Next up before Recent results');
+    if (w >= 1000) assert.ok(await p.$eval('#gbBoard [aria-labelledby="gb-d-1"]', e => e.getBoundingClientRect().top + scrollY) < 1000, 'tomorrow starts above the fold');
     assert.strictEqual(await p.locator('#gbBoard .gb-sum').count(), 0);
-    for (const sel of ['.gb-rc-t small', '.gb-nx-p .lb', '.gb-nx-w']) { const fs = await p.$eval(`#gbBoard ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 13, `${sel} ${fs}px`) }
+    for (const sel of ['.gb-rc-t small', '.gb-nx-p .lb', '.gb-nx-w', '.gb-edge small', '.gb-st small', '.gb-c-pk small', '.gb-dd']) { const fs = await p.$eval(`#gbBoard ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 13, `${sel} ${fs}px`) }
     // chunky bars: 12 px, gold for Floodlight, neutral grey for the market
     const bars = await p.$$eval('#gbBoard .gb-row .gb-bt', bs => bs.map(b => Math.round(b.getBoundingClientRect().height))); assert.ok(bars.length && bars.every(h => h === 12), 'bar heights ' + bars);
     const mk = await p.$eval('#gbBoard .gb-bar.is-mkt .gb-bf', e => getComputedStyle(e).backgroundColor); const [r, g, b] = mk.match(/\d+/g).map(Number); assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 16, 'market bar is neutral grey: ' + mk);
