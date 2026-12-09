@@ -98,7 +98,13 @@ html:root[data-theme] .hm-head{align-items:center;padding-top:0!important;margin
 .hm-cmd-i:hover{border-color:var(--border-2);color:var(--text)}
 .hm-cmd-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:1100px){.hm-hr{justify-items:start;width:100%}.hm-cmd{justify-content:flex-start}}
-@media (max-width:640px){.hm-cmd{flex-wrap:wrap;width:100%}.hm-cmd-i{flex:none;max-width:100%}}   /* phones: the figures wrap to a second line instead of running off the screen */
+/* phones: the figures stay on one line that scrolls sideways (shell.js fades the edge that has more). One line is always
+   the same height, so Top plays below never jumps when a figure arrives; .hm-cmd-wait holds that height until they do. */
+@media (max-width:640px){.hm-cmd{flex-wrap:nowrap;width:100%;overflow-x:auto;scroll-padding-inline:12px 40px}.hm-cmd-i{flex:none}.hm-cmd:not(.hm-cmd-wait)::after{content:"";flex:0 0 22px}}
+.hm-cmd-wait{min-height:44px}
+/* phones: only the first card's chart is on the first screen, so only it grows in. The other four are drawn finished:
+   an SVG bar cannot animate off the main thread, and four charts doing it out of sight held up the first second. */
+@media (max-width:620px){.hm-plays .hm-bp-li:nth-child(n+2) .kit-bars-svg :is(.bar,.vl){animation:none}}
 html:root[data-theme="stadium-gold"] .hm-cmd-i{font-style:italic;background:var(--chip-bg);border-color:var(--chip-edge)}
 html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--font-display)}
 :root[data-theme] .hub{display:flex;flex-direction:column;gap:var(--gap);grid-column:1/-1;min-width:0;padding:0;background:none;border:0}
@@ -3927,7 +3933,9 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 @media (prefers-reduced-motion:no-preference){.hm-plays.is-new .hm-mb i{animation:lpRise .5s var(--k-ease,ease) both;animation-delay:var(--d)}
   .hm-plays.is-new > li{animation:hmIn .5s cubic-bezier(.2,.8,.2,1) both}.hm-plays.is-new > li:nth-child(2){animation-delay:60ms}.hm-plays.is-new > li:nth-child(3){animation-delay:120ms}.hm-plays.is-new > li:nth-child(n+4){animation-delay:180ms}}
 @keyframes hmIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
-.hm-bp-load{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{height:236px;border-radius:var(--radius-card,16px)}
+/* the waiting cards are the first row of real ones (same grid, same height): what follows them is then below the first
+   screen, so it does not jump when the plays arrive, and when there are none the panel that replaces them is not far off */
+.hm-bp-load{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{grid-column:span 2;height:400px;border-radius:var(--radius-card,16px)}
 .hm-rec-big{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--k-2)}
 .hm-rec-big b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hm-rec-big small{font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink-2)}
@@ -3936,17 +3944,8 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 .hm-rec .kit-tag{vertical-align:1px}
 /* the best-edge card's figures (when the best plays are switched off): interface figures, so 63% never clips */
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
-/* the compact card (plays four and five): the same card, padding, figures and chart, shorter. The hit rate and the market
-   chip sit beside the chart instead of over it, and the big number is one step smaller. */
-.hm-bp.is-sm{grid-template-rows:auto auto auto}
-.hm-bp.is-sm .hm-bp-mid,.hm-bp.is-sm .hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(150px,auto) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:var(--k-5,20px);align-items:start}
-.hm-bp.is-sm .hm-bp-mid > .hm-bp-rate{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start}
-.hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:1;grid-row:2;justify-self:start;justify-items:start;align-self:start}
-.hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:2;grid-row:1/3;align-self:end}
-.hm-bp.is-sm .hm-bp-rate b{font-size:clamp(36px,3vw,44px)}
-@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}
-  .hm-bp.is-sm .hm-bp-mid,.hm-bp.is-sm .hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}
-  .hm-bp.is-sm .hm-bp-mid > .hm-bp-rate{flex-direction:row;align-items:baseline}.hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:2;grid-row:1;justify-self:end;justify-items:end;align-self:center}.hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:1/-1;grid-row:auto}}
+/* plays four and five are the same card as one to three, two to a row: same chart height, the market chip over the chart (msg-20) */
+@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl{grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
 /* phones: every card in one column */
 @media (max-width:620px){
   .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
@@ -5079,6 +5078,8 @@ html:root[data-theme] .pb-t th > span{text-transform:inherit!important;letter-sp
 .pb-t th[aria-sort="descending"] .pb-ar::after{content:"▼"}
 .pb-t td{height:56px;max-height:56px;padding:0 4px;text-align:left;border-bottom:1px solid var(--k-hair);white-space:nowrap;vertical-align:middle}
 .pb-t td.n{text-align:right}
+/* calmer rows (msg-20): 6 px either side of every column, and the row chart has no numbers over its bars */
+.pb-t td:not(.pb-c-pl){padding:0 6px}.pb-t th:not(:first-child){padding:0 6px}
 .pb-t .pb-c-pl{position:sticky;left:0;z-index:1;background:var(--k-surface);padding-left:12px;min-width:168px;max-width:190px}
 .pb-t .pb-c-pl .pb-nm{max-width:150px}
 .pb-t th.pb-c-pl{z-index:3;background:var(--k-raised);padding-left:12px}
@@ -5902,7 +5903,7 @@ html:root .ld-today .ld-td-a{font-size:14px}
 /* Today board split by date when today is short (predboard.js days(), supervisor review Dec 9) */
 .gb-ahead{margin:4px 0 12px;font-size:var(--k-fs-sm);color:var(--k-ink-2)}
 .gb-day + .gb-day{margin-top:28px;padding-top:20px;border-top:1px solid var(--k-hair)}
-#gbBoard .gb-dh{padding:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px;font:var(--k-w-fig,800) var(--k-fs-2xl,28px)/1.1 var(--k-font);letter-spacing:-.01em;color:var(--k-ink)}
+#gbBoard .gb-dayh{padding:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px;font:var(--k-w-fig,800) var(--k-fs-2xl,28px)/1.1 var(--k-font);letter-spacing:-.01em;color:var(--k-ink)}
 .gb-dd{font:var(--k-w-reg,400) var(--k-fs-sm,13px)/1.3 var(--k-font);letter-spacing:0;color:var(--k-ink-2);font-feature-settings:var(--k-num)}
 .gb-day .gb-gh{font-size:var(--k-fs-lg,18px)}
 .gb-none{margin:0;font-size:var(--k-fs-sm)}
@@ -6049,6 +6050,39 @@ html:root[data-theme] .lh-gl[data-lhgl="lines"] .lh-glb{color:var(--k-accent)}
 .la-tour-go{display:inline-flex;align-items:center;gap:4px;margin-top:var(--k-3);font-size:var(--k-fs-sm)}
 html:root[data-theme] .ld-sgx,html:root[data-theme] .ld-sgx span{font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important;text-transform:none!important}
 html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important}
+/* a priced soccer or NBA row where the market's chance is the one shown (predboard.js duel(), msg-19): Market first */
+#pg-predictions .gb-duel.is-mktled .gb-bar.is-main .gb-bl,#pg-predictions .gb-duel.is-mktled .gb-bar.is-main .gb-bv{color:var(--k-ink);font-weight:var(--k-w-strong,700)}
+#gbBoard .gb-edge.is-mktled b{color:var(--k-ink-2)}
+/* #/history: player props with a positive edge, a view apart (history.js posEdge, msg-19) */
+.hs-pe-sw{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 8px;border:1px solid var(--k-hair-2,var(--k-hair));border-radius:999px;background:transparent;color:var(--k-ink);font:var(--k-w-strong,600) 14px/1 var(--k-font);cursor:pointer}
+.hs-pe-sw:focus-visible{outline:none;box-shadow:var(--k-focus)}
+.hs-pe-k{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:color-mix(in oklab,var(--k-ink) 14%,transparent);transition:background var(--t-fast,.15s)}
+.hs-pe-k::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--k-ink-2);transition:transform var(--t-fast,.15s),background var(--t-fast,.15s)}
+.hs-pe-sw[aria-checked="true"] .hs-pe-k{background:var(--k-line,#E9B84B)}
+.hs-pe-sw[aria-checked="true"] .hs-pe-k::after{transform:translateX(14px);background:var(--k-bg,#0B0B0C)}
+@media (prefers-reduced-motion:reduce){.hs-pe-k,.hs-pe-k::after{transition:none}}
+.hs-pe-off{margin:0;font-size:14px;color:var(--k-ink-2)}
+.hs-pe-lead{margin:0 0 12px;font-size:14px;color:var(--k-ink-2)}
+.hs-pe-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:10px}
+.hs-pe-c{padding:14px 16px;border:1px solid var(--k-hair);border-radius:var(--k-r-md,12px)}
+.hs-pe-c.is-on{border-color:color-mix(in oklab,var(--k-line,#E9B84B) 55%,var(--k-hair))}
+.hs-pe-c h3{margin:0 0 8px;font:var(--k-w-strong,700) 15px/1.3 var(--k-font);color:var(--k-ink)}
+.hs-pe-c dl{display:grid;gap:8px;margin:0}
+.hs-pe-c dl > div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--k-hair);padding-top:8px}
+.hs-pe-c dl > div:first-child{border-top:0;padding-top:0}
+.hs-pe-c dt{font-size:13px;color:var(--k-ink-2)}
+.hs-pe-c dd{margin:0;text-align:right;font-size:18px;font-weight:var(--k-w-fig,800);color:var(--k-ink);font-feature-settings:var(--k-num)}
+.hs-pe-c dd small{display:block;font-size:12px;font-weight:var(--k-w-reg,400)}
+.hs-pe-c dd.is-up{color:var(--k-hit-ink,var(--k-ink))}.hs-pe-c dd.is-dn{color:var(--k-miss-ink,var(--k-ink))}
+.hs-pe-c dd .lb{font-size:13px;font-weight:var(--k-w-reg,400)}
+/* #/history: calibration by sport and market on the shared reliability chart (history.js calSport, msg-19) */
+.hs-cs-q{margin:-4px 0 12px;font-size:14px}
+.hs-cs-g{margin-bottom:12px}
+.hs-cs-s{margin:0 0 10px;font-size:14px;color:var(--k-ink-2)}
+.hs-cs-s b{color:var(--k-ink)}
+.hs-cs .kit-rel{max-width:420px}
+.hs-cs-b{display:grid;gap:12px}
+@media (min-width:900px){.hs-cs-b{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;align-items:start}.hs-cs-t{padding-top:12px}}
 
 /* ---------- Lab Tools round 8: Share slip preview ---------- */
 .ld-shr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:var(--k-4);background:rgba(0,0,0,.62);overscroll-behavior:contain}

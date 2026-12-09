@@ -34,4 +34,22 @@ GET /api/stats/props?days=0|7|30|90|365&sport=nba|wnba|nfl|nhl|mlb|soccer
 | `types[].ranked`, `why` | `false` with the reason when the board doesn't rank this type (`market.js` UNRANKED, e.g. NHL goals) |
 | `types[].sides[]` | the same row for `over` and `under` apart (only sides with picks) |
 
+## Per market: `markets[]` (msg-21)
+
+One row per sport, stat and line bucket (`0.5`, `1.5`, `2.5–4.5`, `5.5–9.5`, `10–19.5`, `20+`), most graded first. Unlike
+`types[]`, the hit rate and units are always given, with `smallSample: true` under 30 graded picks: label it "Small sample".
+
+| Field | What it is |
+|---|---|
+| `key`, `sport`, `stat`, `line`, `label` | e.g. `nhl:sog:0.5`, `NHL · Shots on goal 0.5` |
+| `n`, `won`, `lost`, `rate`, `ci` | graded picks, hits, misses, hit rate and its 95% range |
+| `units`, `roi`, `staked` | 1 unit a pick at the saved price |
+| `said`, `marketSaid` | our average chance and the market's on the same picks |
+| `smallSample` | `true` under 30 graded (top-level `smallSample` gives the cut) |
+| `minEdge`, `minEdgeFrom` | the minimum raw edge this market needs to be recommended (`market.js MIN_EDGE`) and which level set it |
+| `recommended` | the same figures for the props that cleared the minimum when published (`rec: true`); `null` when none of the market's props carry the mark (everything published before Dec 9, 2026) |
+| `ranked` | `false` for a type the board doesn't rank (NHL goals) |
+
+Top-level `minEdge` says when the minimums were last fitted and on how many graded picks.
+
 Shape check: `tests/test_prop_types.py`.
