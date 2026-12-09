@@ -45,7 +45,7 @@
   const UI = () => window.flLabUI;
   function frame(page, inner, m) {
     const sp = V.sport, title = PAGES.find(p => p[0] === page)[1], w = whyParts(title, HOW[page]);
-    const head = UI()?.head ? UI().head({ title, sub: SUBS[page], id: 'ltH', extra: w.btn }) + w.panel
+    const head = UI()?.head ? UI().head({ title, sub: SUBS[page], id: 'ltH', extra: w.btn, actions: ['copy', 'glossary'] }) + w.panel
       : `<header class="pg-head lt-head"><div><p class="lb lt-eyebrow">The Lab</p><div class="lt-h1"><h1 class="pg-title" id="ltH" tabindex="-1">${esc(title)}</h1>${w.btn}${w.panel}</div>
         <p class="pg-sub">${SUBS[page]}</p></div>
         <div class="pg-acts"><button type="button" class="bt ghost sm" data-lt="copy">${ic('share', 16)}Copy link</button></div></header>`;
@@ -84,7 +84,7 @@
     if (m && !m.cached && !m.players.length && !V.explicit) {   // nothing for this sport today: move to the busiest sport not tried yet
       const c = openCounts(); V.tried = V.tried || new Set(); V.tried.add(V.sport);
       const next = Object.entries(c).filter(([k, n]) => n && !V.tried.has(k)).sort((a, b) => b[1] - a[1])[0]?.[0];
-      if (next) { const from = V.auto?.from || V.sport; V.sport = next; V.auto = { from, to: next, why: 'empty' }; V.t0 = 0; return pool() }
+      if (next) { const from = V.auto?.from || V.sport; V.sport = next; V.auto = { from, to: next, why: 'empty', ...(UI()?.sport?.pick ? { note: `No ${SPN(from)} lines yet, showing ${SPN(next)}.` } : {}) }; V.t0 = 0; return pool() }
     }
     if (m) { V.t0 = 0; return { m } }
     if (V.err?.sport === V.sport) return { err: V.err.msg };
@@ -111,6 +111,11 @@
   const Q0 = { stat: '', side: 'over', need: 8, of: 10, line: 'posted', who: 'all', venue: '', vs: '', rest: '', after: '', min: '', mate: '', mateMode: 'without', minN: '', def: '' };
   const TR = { q: { ...Q0 }, open: new Set(), shown: 30 };
   function statsWithLines(m) { const c = new Map(); for (const p of m.players) for (const l of p.lines) if (l.open) c.set(l.k, (c.get(l.k) || 0) + 1); return m.cols.filter(k => c.has(k)).map(k => [k, statName(m, k), c.get(k)]) }
+  // the filters as one plain sentence, so the reader can check what the list answers
+  function sentenceOf(q, m) {
+    const st = m ? statName(m, q.stat).toLowerCase() : 'stat', bits = [q.venue === 'home' ? 'at home' : q.venue === 'away' ? 'on the road' : '', q.rest === '0' ? 'on a back-to-back' : q.rest === '1' ? 'on 1 day of rest' : q.rest === '2+' ? 'on 2+ days of rest' : ''].filter(Boolean);
+    return `Players who went ${q.side === 'under' ? 'under' : 'over'} ${q.line !== 'posted' && q.line !== '' ? `a line of ${q.line}` : `their ${st} line`} in at least ${q.need} of their last ${q.of} games${bits.length ? ' ' + bits.join(', ') : ''}, with at least ${q.minN || 5} games to go on.`;
+  }
   function sel(name, label, opts, val, cls = '') { return `<label class="lt-sel ${cls}"><span class="sr-only">${esc(label)}</span><select class="inp" data-tq="${name}" aria-label="${esc(label)}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val ?? '') ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` }
   function trendsPage(el) {
     const st = pool(), m = st.m;
@@ -121,23 +126,34 @@
     const opps = m ? [...new Set(m.players.flatMap(p => p.all.map(g => g.opp)).filter(Boolean))].sort() : [];
     const mates = m ? m.players.filter(p => p.team).map(p => p.name).sort() : [];
     const nums = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, String(a + i)]);
-    const builder = !m ? '' : `<section class="card lt-q" aria-labelledby="ltQh"><h2 class="lt-qh" id="ltQh">Build a trend</h2>
-      <p class="lt-sent">${sel('who', 'Which players', [['all', 'All players'], ...groups.map(g => [g[0], g[1]]), ...teams.map(t => [t, `${t} players`])], q.who)}
-        <span>who went</span>${sel('side', 'Over or under', [['over', 'over'], ['under', 'under']], q.side, 'is-side')}
-        ${sel('line', 'Which line', [['posted', 'their line in'], ['custom', 'a line of']], custom ? 'custom' : 'posted')}
-        ${custom ? `<label class="lt-num"><span class="sr-only">Line</span><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" name="line" autocomplete="off" data-tq="lineval" value="${esc(q.line)}" aria-label="Line"></label>` : ''}
-        ${sel('stat', 'Stat', stats.map(([k, l, n]) => [k, `${l.toLowerCase()}`]), q.stat, 'is-stat')}
-        <span>in</span>${sel('need', 'Games cleared', nums(1, +q.of), q.need, 'is-n')}<span>of their last</span>${sel('of', 'Out of the last', [[3, '3'], [5, '5'], [6, '6'], [8, '8'], [10, '10'], [12, '12'], [15, '15'], [20, '20']], q.of, 'is-n')}<span>games</span></p>
-      <fieldset class="lt-filt"><legend class="lb">Narrow the games</legend>
-        ${sel('venue', 'Home or away', [['', 'Home and away'], ['home', 'Home only'], ['away', 'Away only']], q.venue)}
+    // the filters: one row of pill chips per question (a radio group each, arrow keys move along it), the rarer ones under "More filters"
+    const chip = (key, v, l, on, extra = '') => `<button type="button" class="cx sm lt-chip" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-tc="${key}" data-v="${esc(v)}">${esc(l)}${extra}</button>`;
+    const row = (key, label, opts, val) => { const on = opts.some(o => String(o[0]) === String(val ?? ''));
+      return `<div class="lt-fg"><span class="lt-fl" id="ltf-${key}">${esc(label)}</span><div class="lt-fc" role="radiogroup" aria-labelledby="ltf-${key}">${opts.map(([v, l, x], i) => chip(key, v, l, String(v) === String(val ?? ''), x != null ? `<span class="lt-cn num" aria-label="${x} ${x === 1 ? 'player' : 'players'}">${x}</span>` : '').replace('tabindex="-1"', !on && i === 0 ? 'tabindex="0"' : 'tabindex="-1"')).join('')}</div></div>` };
+    const lasts = [...new Set([5, 10, 15, 20, +q.of])].sort((a, b) => a - b), needs = [...new Set([.5, .6, .7, .8, .9, 1].map(f => Math.ceil(f * q.of - 1e-9)).concat(+q.need))].filter(n => n >= 1 && n <= q.of).sort((a, b) => a - b);
+    const more = [q.who !== 'all', custom, q.vs, q.after, q.min, q.mate, q.def].filter(Boolean).length;
+    const builder = !m ? '' : `<section class="card lt-q" aria-labelledby="ltQh"><h2 class="sr-only" id="ltQh">Filters</h2>
+      <div class="lt-fbar">
+        ${row('stat', 'Stat', stats.map(([k, l, n]) => [k, l, n]), q.stat)}
+        ${row('side', 'Side', [['over', 'Over'], ['under', 'Under']], q.side)}
+        ${row('of', 'Last', lasts.map(n => [n, `${n} games`]), q.of)}
+        ${row('need', 'Hit at least', needs.map(n => [n, `${n} of ${q.of}`, null]), q.need)}
+        ${row('venue', 'Where', [['', 'Home and away'], ['home', 'Home'], ['away', 'Away']], q.venue)}
+        ${row('rest', 'Rest', [['', 'Any'], ['0', 'Back-to-back'], ['1', '1 day'], ['2+', '2+ days']], q.rest)}
+        ${row('minN', 'Sample', [['', '5+ games'], ['8', '8+'], ['10', '10+'], ['15', '15+'], ['20', '20+']], q.minN || '')}
+      </div>
+      <details class="lt-morefil"${TR.more ? ' open' : ''}><summary>More filters${more ? ` <span class="lt-cn num">${more} on</span>` : ''}</summary>
+      <fieldset class="lt-filt"><legend class="sr-only">More filters</legend>
+        ${sel('who', 'Which players', [['all', 'All players'], ...groups.map(g => [g[0], g[1]]), ...teams.map(t => [t, `${t} players`])], q.who)}
+        ${sel('line', 'Which line', [['posted', 'Against today’s line'], ['custom', 'Against a line I set']], custom ? 'custom' : 'posted')}
+        ${custom ? `<label class="lt-num"><span>Line</span><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" name="line" autocomplete="off" data-tq="lineval" value="${esc(q.line)}"></label>` : ''}
         ${sel('vs', 'Opponent', [['', 'Any opponent'], ['tonight', m?.slate ? `Opponent ${night(m)}` : 'Tonight’s opponent'], ...opps.map(o => [o, `vs ${o}`])], q.vs)}
-        ${sel('rest', 'Rest days', [['', 'Any rest'], ['0', 'Back-to-back'], ['1', '1 day of rest'], ['2+', '2+ days of rest']], q.rest)}
         ${T().hasResults(m) ? sel('after', 'After a win or loss', [['', 'After any result'], ['L', 'After a loss'], ['W', 'After a win']], q.after) : ''}
         ${T().hasMinutes(m) ? `<label class="lt-num lt-mins"><span>Minutes at least</span><input class="inp" type="number" inputmode="numeric" min="0" max="60" step="1" name="minutes" autocomplete="off" data-tq="min" value="${esc(q.min)}" placeholder="any"></label>` : ''}
         ${mates.length ? `${sel('mateMode', 'With or without', [['without', 'Without'], ['with', 'With']], q.mateMode)}${sel('mate', 'Teammate', [['', 'any teammate'], ...mates.map(n => [n, n])], q.mate, 'is-mate')}` : ''}
         ${sel('def', 'Defense faced', [['', 'Any defense'], ['soft', 'Soft defenses (allow the most)'], ['tough', 'Tough defenses (allow the least)']], q.def || '')}
-        ${sel('minN', 'Minimum games', [['', 'At least 5 games'], ['8', 'At least 8 games'], ['10', 'At least 10 games'], ['15', 'At least 15 games'], ['20', 'At least 20 games']], q.minN || '')}
-        <button type="button" class="lk lt-reset" data-lt="reset">Reset</button></fieldset>
+      </fieldset></details>
+      <p class="lt-fsay">${esc(sentenceOf(q, m))} <button type="button" class="lk lt-reset" data-lt="reset">Reset</button></p>
       ${q.mate ? `<p class="kit-meta lt-note">With or without ${esc(q.mate)} counts only ${esc(q.mate)}’s teammates, and only games inside ${esc(q.mate)}’s own record.</p>` : ''}</section>`;
     const starters = m ? T().starters(m) : [];
     const startHtml = starters.length ? `<section class="lt-start" aria-labelledby="ltSh"><h2 class="lb" id="ltSh">Starter trends</h2><div class="lt-chips">${starters.map(([l, sq], i) => `<button type="button" class="cx sm" data-ltstart="${i}">${esc(l)}</button>`).join('')}</div></section>` : '';
@@ -145,8 +161,10 @@
     if (!m) res = waiting(st, 'today’s trends');
     else if (!stats.length) res = empty('No lines posted for this sport right now', 'Trends need a line to measure against. Lines usually appear the morning of game day.');
     else {
-      const out = T().find(m, q), shown = out.slice(0, TR.shown), sname = statName(m, q.stat);
-      const head = `<div class="lt-rh"><h2 class="lt-count" id="ltRc">${out.length ? `${out.length} ${out.length === 1 ? 'player matches' : 'players match'}` : 'No players match'}</h2><p class="kit-meta">out of ${out.considered} ${out.considered === 1 ? 'player' : 'players'} with ${custom ? 'games' : `a ${esc(sname.toLowerCase())} line ${night(m)}`} · ranked by hit rate, then sample</p></div>`;
+      const out = T().sortRows(T().find(m, q), q.sort || 'rate'), shown = out.slice(0, TR.shown), sname = statName(m, q.stat);
+      const sorts = [['rate', 'Hit rate'], ['n', 'Sample'], ['edge', 'Edge']], by = q.sort || 'rate';
+      const head = `<div class="lt-rh"><div><h2 class="lt-count" id="ltRc">${out.length ? `${out.length} ${out.length === 1 ? 'player matches' : 'players match'}` : 'No players match'}</h2><p class="kit-meta">out of ${out.considered} ${out.considered === 1 ? 'player' : 'players'} with ${custom ? 'games' : `a ${esc(sname.toLowerCase())} line ${night(m)}`}</p></div>
+        <div class="lt-sort"><span class="lt-fl" id="ltSortL">Sort by</span><div class="lt-fc" role="radiogroup" aria-labelledby="ltSortL">${sorts.map(([v, l]) => `<button type="button" class="cx sm lt-chip" role="radio" aria-checked="${v === by}" tabindex="${v === by ? 0 : -1}" data-tc="sort" data-v="${v}" title="${v === 'edge' ? 'How far the average in these games clears the line' : v === 'n' ? 'Most decided games first' : 'Highest hit rate first'}">${l}</button>`).join('')}</div>${why('Sort', 'Hit rate: the share of the games that cleared the line (a game on the line doesn’t count). Sample: how many games the rate rests on. Edge: how far the average in those games is past the line, in the stat’s own units.')}</div></div>`;
       res = head + (out.length ? `<ol class="lt-list">${shown.map((r, i) => trendRow(r, i, m)).join('')}</ol>${out.length > shown.length ? `<button type="button" class="bt ghost sm lt-more" data-lt="more">Show ${Math.min(30, out.length - shown.length)} more</button>` : ''}`
         : empty('Nothing clears that bar', `Try fewer games (for example ${Math.max(1, q.need - 2)} of ${q.of}), drop a filter, or pick another stat. Players need at least 5 matching games to be rated.`, { label: 'Loosen to 6 of 10', attrs: 'data-lt="loosen"' }));
     }
@@ -157,7 +175,7 @@
     const word = r.side === 'under' ? 'Under' : 'Over';
     return `<li class="lt-row${open ? ' is-open' : ''}"><div class="lt-rw">
       <span class="lt-rank num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}
-      <button type="button" class="lt-who" data-ltopen="${esc(key)}" data-line="${r.line}" data-side="${r.side}"><b>${esc(p.name)}</b><span class="lt-say">${esc(T().sentence(r, statName(m, r.k), TR.q))}</span><small>${esc([p.team && p.opp ? `${p.team} vs ${p.opp}` : p.team, start ? when(start) : '', p.pos].filter(Boolean).join(' · '))}</small><span class="sr-only">, open the player page</span></button>
+      <button type="button" class="lt-who" data-ltopen="${esc(key)}" data-line="${r.line}" data-side="${r.side}"><b>${esc(p.name)}</b><span class="lt-say">${esc(T().why(r, statName(m, r.k), TR.q, m).text)}</span><small>${esc([p.team && p.opp ? `${p.team} vs ${p.opp}` : p.team, start ? when(start) : '', p.pos].filter(Boolean).join(' · '))}</small><span class="sr-only">, open the player page</span></button>
       <span class="lt-prop"><small>${r.posted ? lineLbl(m) : 'Your line'}</small><b>${word} ${fmt(r.line)}</b><small>${esc(statName(m, r.k))}</small></span>
       ${hitBig(r, r.side, r.line)}
       <span class="lt-avg" title="${esc(`Average ${statName(m, r.k).toLowerCase()} in these ${r.n} games, against the line`)}"><small>Avg</small><b class="num">${fmt(r.avg)}</b><small class="${r.diff > 0 ? 'is-up' : r.diff < 0 ? 'is-dn' : ''}">${sgn(r.diff)} vs line</small></span>
@@ -373,10 +391,10 @@
   const DRAW = { trends: trendsPage, streaks: streaksPage, matchups: matchupsPage, splits: splitsPage };
   function redraw(keepFocus) {
     if (!V.host?.isConnected) return;
-    const a = document.activeElement, sig = a && V.host.contains(a) ? [a.dataset.tq || a.dataset.skq || a.dataset.muq || a.dataset.slq || '', a.dataset.ltsport || a.dataset.labsport || '', a.dataset.sk ? a.dataset.sk + a.dataset.v : a.dataset.sl ? 'sl' + a.dataset.sl + a.dataset.v : '', a.dataset.mucell || '', a.dataset.ltexp || '', a.dataset.lt || ''] : null;
+    const a = document.activeElement, sig = a && V.host.contains(a) ? [a.dataset.tq || a.dataset.skq || a.dataset.muq || a.dataset.slq || '', a.dataset.ltsport || a.dataset.labsport || '', a.dataset.tc ? 'tc' + a.dataset.tc + a.dataset.v : a.dataset.sk ? a.dataset.sk + a.dataset.v : a.dataset.sl ? 'sl' + a.dataset.sl + a.dataset.v : '', a.dataset.mucell || '', a.dataset.ltexp || '', a.dataset.lt || ''] : null;
     DRAW[V.page](V.host); address(qsOf(V.page)); mountSplits();
     if (keepFocus !== false && sig) { const s = sig[0] ? `[data-tq="${sig[0]}"],[data-skq="${sig[0]}"],[data-muq="${sig[0]}"],[data-slq="${sig[0]}"]` : sig[1] ? `[data-ltsport="${sig[1]}"],[data-labsport="${sig[1]}"]` : sig[3] ? `[data-mucell="${CSS.escape(sig[3])}"]` : sig[4] ? `[data-ltexp="${CSS.escape(sig[4])}"]` : sig[5] ? `[data-lt="${sig[5]}"]` : '';
-      const b = sig[2] ? [...V.host.querySelectorAll('[data-sk],[data-sl]')].find(x => (x.dataset.sl ? 'sl' + x.dataset.sl : x.dataset.sk) + x.dataset.v === sig[2]) : s ? V.host.querySelector(s) : null; b?.focus({ preventScroll: true }) }
+      const b = sig[2] ? ([...V.host.querySelectorAll('[data-sk],[data-sl],[data-tc]')].find(x => (x.dataset.tc ? 'tc' + x.dataset.tc : x.dataset.sl ? 'sl' + x.dataset.sl : x.dataset.sk) + x.dataset.v === sig[2]) || (sig[2].startsWith('tc') ? V.host.querySelector(`[data-tc="${sig[2].slice(2).replace(/[^a-zA-Z]+$/, '')}"][aria-checked="true"]`) : null)) : s ? V.host.querySelector(s) : null; b?.focus({ preventScroll: true }) }
     // a sport chosen on Lab Core's shared picker: the page may be drawn more than once as the address settles, so the chip keeps focus through all of them
     if (V.refocus && Date.now() - V.refocus.at < 2000 && (!document.activeElement || document.activeElement === document.body)) V.host.querySelector(`[data-labsport="${CSS.escape(V.refocus.k)}"]`)?.focus({ preventScroll: true });
   }
@@ -393,6 +411,7 @@
     const st = t.closest('[data-ltstart]'); if (st) { const m = window.flPool.get(V.sport), s = T().starters(m)[+st.dataset.ltstart]; if (!s) return; TR.q = { ...Q0, ...s[1] }; TR.shown = 30; redraw(false); V.host.querySelector('#ltRc')?.scrollIntoView({ block: 'nearest' }); return say(`${s[0]}: ${V.host.querySelector('#ltRc')?.textContent || ''}`) }
     const op = t.closest('[data-ltopen]'); if (op) { const [name, k] = op.dataset.ltopen.split('|'), p = window.flPool.get(V.sport)?.players.find(x => x.name === name); return p && openProp(p, k, +op.dataset.line, op.dataset.side) }
     const ex = t.closest('[data-ltexp]'); if (ex) { const k = ex.dataset.ltexp; TR.open.has(k) ? TR.open.delete(k) : TR.open.add(k); return redraw() }
+    const tc = t.closest('[data-tc]'); if (tc) { setQ(tc.dataset.tc, tc.dataset.v); TR.shown = 30; redraw(); return say(V.host.querySelector('#ltRc')?.textContent || '') }
     const sk = t.closest('[data-sk]'); if (sk) { SK[sk.dataset.sk] = sk.dataset.sk === 'min' ? +sk.dataset.v : sk.dataset.v; SK.shown = 30; redraw(); return say(V.host.querySelector('#ltRc')?.textContent || '') }
     const sl = t.closest('[data-sl]'); if (sl) { SL[sl.dataset.sl] = sl.dataset.v; return redraw() }
     const wy = t.closest('[data-ltwhy]'); if (wy) { const pn = document.getElementById(wy.dataset.ltwhy), open = wy.getAttribute('aria-expanded') !== 'true'; wy.setAttribute('aria-expanded', open); if (pn) pn.hidden = !open; return }
@@ -410,16 +429,20 @@
       const done = ok => { b.innerHTML = `${ic(ok ? 'check' : 'share', 16)}${ok ? 'Link copied' : 'Copy the address bar'}`; setTimeout(() => { if (b.isConnected) b.innerHTML = `${ic('share', 16)}Copy link` }, 2000); say(ok ? 'Link copied' : 'Copying was blocked. Copy the address from the address bar.') };
       return (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => done(true), () => done(false)) }
   }
+  // one Trend Finder answer changed, from a pill or a select: keep need, of and the minimum sample consistent
+  function setQ(k, v) { const q = TR.q;
+    if (k === 'line') q.line = v === 'custom' ? String(T().openLine(window.flPool.get(V.sport)?.players.find(p => T().openLine(p, q.stat)) || {}, q.stat)?.line ?? 10) : 'posted';
+    else if (k === 'lineval') q.line = v === '' ? 'posted' : String(Math.max(0, +v || 0));
+    else if (k === 'of') { const f = q.need / q.of; q.of = +v; q.need = Math.max(1, Math.min(q.of, Math.ceil(f * q.of - 1e-9))); if (q.minN && +q.minN > q.of) q.minN = '' }
+    else if (k === 'need') { q.need = Math.min(q.of, +v) }
+    else if (k === 'minN') { q.minN = v ? +v : ''; if (q.minN && q.of < q.minN) { q.need = Math.round(q.need / q.of * q.minN); q.of = q.minN } }
+    else if (k === 'min') q.min = v ? Math.max(0, Math.min(60, +v || 0)) || '' : '';
+    else if (k === 'sort') q.sort = v === 'rate' ? '' : v;
+    else q[k] = v;
+  }
   function onChange(e) {
     const t = e.target, k = t.dataset.tq, s = t.dataset.skq, mu = t.dataset.muq;
-    if (k) { const q = TR.q;
-      if (k === 'line') q.line = t.value === 'custom' ? String(T().openLine(window.flPool.get(V.sport)?.players.find(p => T().openLine(p, q.stat)) || {}, q.stat)?.line ?? 10) : 'posted';
-      else if (k === 'lineval') q.line = t.value === '' ? 'posted' : String(Math.max(0, +t.value || 0));
-      else if (k === 'need' || k === 'of') { q[k] = +t.value; if (q.need > q.of) q.need = q.of; if (q.minN && +q.minN > q.of) q.of = Math.min(20, +q.minN) }
-      else if (k === 'minN') { q.minN = t.value ? +t.value : ''; if (q.minN && q.of < q.minN) { q.need = Math.round(q.need / q.of * q.minN); q.of = q.minN } }
-      else if (k === 'min') q.min = t.value ? Math.max(0, Math.min(60, +t.value || 0)) || '' : '';
-      else q[k] = t.value;
-      TR.shown = 30; redraw(); return say(V.host.querySelector('#ltRc')?.textContent || '') }
+    if (k) { setQ(k, t.value); TR.shown = 30; redraw(); return say(V.host.querySelector('#ltRc')?.textContent || '') }
     if (s) { SK[s] = t.value; SK.shown = 30; redraw(); return say(V.host.querySelector('#ltRc')?.textContent || '') }
     if (mu) { if (mu === 'stat') { MU.stat = t.value; MU.cell = '' } else MU.tonight = t.checked; return redraw() }
     const sq = t.dataset.slq;
@@ -429,7 +452,7 @@
   // the sport pills are one radio group: the arrow keys move along them
   function onKey(e) {
     if (e.key === 'Escape') hideTip();
-    const r = e.target.closest?.('[data-ltsport][role="radio"], [data-sk][role="radio"], [data-sl][role="radio"]'); if (!r || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const r = e.target.closest?.('[data-ltsport][role="radio"], [data-sk][role="radio"], [data-sl][role="radio"], [data-tc][role="radio"]'); if (!r || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
     const all = [...r.parentElement.querySelectorAll('[role="radio"]')], i = all.indexOf(r), to = all[(i + (['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1) + all.length) % all.length];
     e.preventDefault(); to.click();
   }
@@ -437,7 +460,7 @@
     return (el, qs, api) => {
       const again = V.host === el;   // the same page drawn again (its address changed): keep focus on the control the reader is on
       V.page = page; V.api = api || null; V.explicit = /(^|&)sport=/.test(String(qs || '')); V.tried = null; readQs(page, qs); chooseSport();
-      if (V.host !== el) { V.host = el; el.classList.add('lt-page'); el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', onKey)
+      if (V.host !== el) { V.host = el; el.classList.add('lt-page'); el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('toggle', e => { if (e.target.matches?.('.lt-morefil')) TR.more = e.target.open }, true); el.addEventListener('keydown', onKey)
         el.addEventListener('pointerover', e => { const c = e.target.closest?.('[data-lttip]'); if (c) showTip(c) }); el.addEventListener('pointerout', e => { const c = e.target.closest?.('[data-lttip]'); if (c && !c.contains(e.relatedTarget)) hideTip() });
         el.addEventListener('focusin', e => { const c = e.target.closest?.('[data-lttip]'); if (c && c.matches(':focus-visible')) showTip(c); else hideTip() }); el.addEventListener('focusout', hideTip) }
       redraw(again ? undefined : false);

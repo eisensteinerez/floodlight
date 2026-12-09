@@ -55,17 +55,45 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
 
   await t('Trend Finder: changing a blank answers at once and the address holds the whole query', async () => {
     const p = await page('#/lab/trends');
-    await p.selectOption('[data-tq="need"]', '6'); await p.waitForTimeout(100);
+    await p.click('[data-tc="need"][data-v="6"]'); await p.waitForTimeout(100);
     const loose = await count(p);
     assert.notStrictEqual(loose, '4 players match');
-    await p.selectOption('[data-tq="venue"]', 'home'); await p.waitForTimeout(100);
+    await p.click('[data-tc="venue"][data-v="home"]'); await p.waitForTimeout(100);
     assert.match(decodeURIComponent(await p.evaluate(() => location.hash)), /^#\/lab\/trends\?sport=nba&stat=pts&side=over&need=6&of=10&venue=home$/);
     const want = await count(p), url = await p.evaluate(() => location.href);
     // the same address in a fresh page shows the same result
     const q = await page(url.slice(url.indexOf('#')));
     assert.strictEqual(await count(q), want);
-    assert.strictEqual(await q.$eval('[data-tq="venue"]', s => s.value), 'home');
+    assert.strictEqual(await q.getAttribute('[data-tc="venue"][aria-checked="true"]', 'data-v'), 'home');
     assert.strictEqual(p.asked(), 1, 'one read of the pool, then every filter is local');
+  });
+
+  await t('Trend Finder: filters are pill chips with a count, three sorts, and a why line with its n on every row', async () => {
+    const p = await page('#/lab/trends');
+    const groups = await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
+    assert.deepStrictEqual(groups, ['Stat', 'Side', 'Last', 'Hit at least', 'Where', 'Rest', 'Sample']);
+    assert.match(await p.$eval('[data-tc="stat"][aria-checked="true"]', b => b.textContent), /^Points\d+$/, 'each stat chip says how many players have that line');
+    assert.strictEqual(await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.filter(x => x.querySelectorAll('[tabindex="0"]').length !== 1).length), 0, 'one tab stop per group');
+    // every row: a why line that starts with the trend's own count
+    const why = await p.$$eval('.lt-row .lt-say', s => s.map(x => x.textContent));
+    assert.ok(why.length && why.every(x => /^(Over|Under) [\d.]+ points in \d+ of last \d+/.test(x)), why.join(' | '));
+    assert.ok(why.every(x => !/, \d+ of [1-4] /.test(x)), 'a backing split needs 5+ games');
+    // sort: edge puts the biggest margin first and goes in the address; arrow keys move along the sort chips
+    await p.click('[data-tc="sort"][data-v="edge"]'); await p.waitForTimeout(100);
+    assert.match(await p.evaluate(() => location.hash), /sort=edge/);
+    const edges = await p.$$eval('.lt-row .lt-avg small:last-child', s => s.map(x => parseFloat(x.textContent.replace('−', '-'))));
+    for (let i = 1; i < edges.length; i++) assert.ok(edges[i - 1] >= edges[i], edges.join(','));
+    await p.focus('[data-tc="sort"][data-v="edge"]'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.getAttribute('[data-tc="sort"][data-v="n"]', 'aria-checked'), 'true');
+    assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.v), 'n', 'focus follows the choice');
+    // "Hit at least" follows the window: last 5 offers 3, 4 and 5 of 5
+    await p.click('[data-tc="of"][data-v="5"]'); await p.waitForTimeout(100);
+    assert.deepStrictEqual(await p.$$eval('[data-tc="need"]', b => b.map(x => x.textContent)), ['3 of 5', '4 of 5', '5 of 5']);
+    // the rarer filters sit under More filters, which counts the ones that are on
+    await p.click('.lt-morefil summary'); await p.selectOption('[data-tq="def"]', 'soft'); await p.waitForTimeout(100);
+    assert.match(await p.$eval('.lt-morefil summary', s => s.textContent), /More filters\s*1 on/);
+    assert.strictEqual(await p.$eval('.lt-morefil', d => d.open), true, 'stays open after the redraw');
+    assert.deepStrictEqual(p.errors, []);
   });
 
   await t('Trend Finder: a starter trend fills the builder; an impossible query gets a way out', async () => {
@@ -73,8 +101,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const chips = await p.$$eval('[data-ltstart]', bs => bs.map(b => b.textContent));
     assert.ok(chips.length >= 5 && chips.length <= 10, chips.length);
     await p.click('[data-ltstart]:nth-child(2)'); await p.waitForTimeout(100);
-    assert.strictEqual(await p.$eval('[data-tq="side"]', s => s.value), 'under');
-    await p.selectOption('[data-tq="side"]', 'over'); await p.selectOption('[data-tq="of"]', '20'); await p.selectOption('[data-tq="need"]', '20'); await p.waitForTimeout(100);
+    assert.strictEqual(await p.getAttribute('[data-tc="side"][aria-checked="true"]', 'data-v'), 'under');
+    await p.click('[data-tc="side"][data-v="over"]'); await p.click('[data-tc="of"][data-v="20"]'); await p.click('[data-tc="need"][data-v="20"]'); await p.waitForTimeout(100);
     if (await count(p) === 'No players match') { await p.click('[data-lt="loosen"]'); await p.waitForTimeout(100); assert.notStrictEqual(await count(p), 'No players match') }
   });
 
@@ -230,7 +258,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const p = await page('#/lab/trends?sport=nba&stat=pts&side=over&need=6&of=10&def=soft');
     assert.strictEqual(await p.$eval('[data-tq="def"]', s => s.value), 'soft');
     const said = await p.$$eval('.lt-say', s => s.map(x => x.textContent));
-    assert.ok(said.length && said.every(x => / against soft defenses$/.test(x)), said.join(' | '));
+    assert.ok(said.length && said.every(x => / against soft defenses(,|$)/.test(x)), said.join(' | '));
     assert.deepStrictEqual(p.errors, []);
   });
 
