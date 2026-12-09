@@ -6110,7 +6110,7 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
    (labboard.js ROW_H); the last 10 is Design's compact chart with the gold line pill and no number on each bar. */
 .pb-t td{height:52px;max-height:52px}
 .pb-t .pb-c-pl .av-sm{width:32px;height:32px}
-.pb-t .pb-c-sp{min-width:176px;width:176px}
+.pb-t .pb-c-sp{min-width:180px;width:180px}   /* 168px chart plus the 6px either side every cell has (msg-20) */
 .pb-c-sp .kit-bars-svg,.pb-c-sp svg{width:168px;height:40px;display:block}
 .pb-t .pb-c-pr{max-width:160px}
 .pb-pr b{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
