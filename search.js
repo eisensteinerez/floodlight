@@ -478,9 +478,18 @@
     const seq = ++G.seq; G.q = raw; clear.hidden = !raw;
     if (!raw.trim()) { G.res = null; if (document.activeElement === input || now) drawEmpty(); return }
     if (norm(parse(raw).name || raw).length < 2 && !parse(raw).vs) { box.innerHTML = '<p class="gs-note">Keep typing: two letters or more.</p>'; show(); return }
-    const res = await query(raw, r => { if (seq === G.seq) { G.res = r; draw(r) } });
-    if (seq === G.seq && res) { G.res = res; draw(res) }
+    const res = await query(raw, r => { if (seq === G.seq) { G.res = r; drawSoon(r) } });
+    if (seq === G.seq && res) { G.res = res; drawSoon(res) }
   }
+  /* Late results never redraw the list under a press (live review, Dec 8: "Profile" on Lionel Messi opened the tennis
+     player Lionel Noviski, or nothing at all). The tennis lookup answered between the press and the release, the list
+     was rebuilt, and the click landed on another row or none. While a result is pressed, the new list waits until the
+     click has happened; the row that was pressed is the one that opens. */
+  let pressing = null, queued = null;
+  function drawSoon(r) { if (pressing) { queued = r; return } draw(r) }
+  box.addEventListener('pointerdown', ev => { const t = ev.target.closest?.('[data-gs]'); pressing = t ? { it: rows[+t.dataset.gs], act: t.dataset.gsact || '', el: t, at: Date.now() } : null }, true);
+  const release = () => { if (!pressing) return; setTimeout(() => { pressing = null; const r = queued; queued = null; if (r && G.res === r && !box.hidden) draw(r) }, 0) };
+  document.addEventListener('pointerup', release, true); document.addEventListener('pointercancel', release, true);
 
   /* ---------- the box itself ---------- */
   box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Search results');
@@ -521,8 +530,10 @@
     if (t.dataset.gstry != null) { input.value = t.dataset.gstry; input.focus(); return run(input.value, true) }
     if (t.dataset.gsclear === 'q') { G.recentQ = []; store.set('fl.searchRecentQ', []); drawEmpty(); return input.focus() }
     if (t.dataset.gsclear) { G.recent = []; store.set('fl.searchRecent', []); drawEmpty(); return input.focus() }
-    const it = rows[+t.dataset.gs]; if (!it) return;
-    const a = t.dataset.gsact;
+    // the pressed row wins if the list changed under the pointer anyway (a key, a sport switch)
+    const pr = pressing && Date.now() - pressing.at < 3000 && !pressing.el.isConnected ? pressing : null;
+    const it = pr ? pr.it : rows[+t.dataset.gs]; if (!it) return;
+    const a = pr ? pr.act : t.dataset.gsact;
     if (a === 'follow') return follow(it, t);
     if (a === 'lab') return go({ ...it, kind: 'lab', id: 'lab:' + it.id, lab: { sport: LAB_SPORT(it), name: it.title, kind: 'player' } });
     if (a === 'compare') return go({ ...it, kind: 'lab', id: 'cmp:' + it.id, cmp: { sport: LAB_SPORT(it), name: it.title } });
@@ -535,6 +546,18 @@
   if (typeof setSport === 'function') { const _set = setSport; window.setSport = setSport = function (sp) { const r = _set.apply(this, arguments); if (G.res && !box.hidden) setTimeout(() => draw(G.res), 0); return r } }
   // Home's game list feeds the "Games today" section; make sure it is loading
   input.addEventListener('focus', () => { try { window.flHub?.games?.().length || window.flHub?.load?.() } catch (e) { flLog('search', e) } }, { once: true });
+
+  /* #/search/<name>: a link that opens this search with that name typed in (live review, Dec 8: it said "We can't
+     find that page"). The address stays while the results show, so the link can be shared. */
+  function fromSearchAddr() {
+    const m = /^#\/search\/?(.*)$/.exec(location.hash); if (!m) return false;
+    let q = ''; try { q = decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() } catch { q = m[1] }
+    try { window.flPages?.current?.() && window.flPages.hide({ fromHash: true }) } catch (e) { flLog('search', e) }
+    const top = document.querySelector('.top'); if (matchMedia('(max-width:1100px)').matches) { top?.classList.add('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'true') }
+    input.value = q; S.q = ''; input.focus({ preventScroll: true }); run(q, true); return true;
+  }
+  addEventListener('hashchange', fromSearchAddr);
+  if (/^#\/search/.test(location.hash)) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fromSearchAddr, 0)); else setTimeout(fromSearchAddr, 0) }
 
   // Cmd/Ctrl + K opens this search from anywhere (on phones it fills the screen); pressed again it closes
   function openSearch() {
