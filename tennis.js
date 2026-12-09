@@ -758,3 +758,5 @@ function tnTourBanner(list){
     ${feat ? `<button class="tn-h-r" data-tngame="${esc(feat.id)}"><span class="tn-h-tag">${feat.state === 'in' ? '<i></i>Live' : feat.state === 'pre' ? 'Next up · ' + feat.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Final'}</span>
       <span class="tn-h-vs">${P('home')}<span class="tn-h-sc num">${feat.state === 'pre' ? 'VS' : `${feat.home.sets ?? 0}<i>–</i>${feat.away.sets ?? 0}`}</span>${P('away')}</span></button>` : ''}</section>`;
 }
+// a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
+if (typeof STAGE !== 'undefined') STAGE.add('tnplayer');
