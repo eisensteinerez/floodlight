@@ -45,7 +45,7 @@ const STATUS = { matches: { won: 0, lost: 0 }, props: { won: 0, lost: 0 }, recor
     assert.strictEqual(await p.locator('#lpBoard tr').count(), 5); assert.match(await p.locator('.lp-win-bar').innerText(), /Sample data/);
     await p.locator('#lpBoard [data-lp-s="f"]').click(); await p.waitForTimeout(200);
     let r = await p.evaluate(() => ({ name: document.getElementById('lpExName').textContent, on: document.querySelector('#lpBoard tr.on').dataset.row, pressed: document.querySelector('#lpBoard [data-lp-s="f"]').getAttribute('aria-pressed'),
-      focus: document.activeElement?.dataset.lpS, bars: document.querySelectorAll('#lpBars i').length, line: document.getElementById('lpLineTag').textContent, l10: document.querySelector('#lpRates > div:nth-child(2)').innerText.replace(/\s+/g, ' ') }));
+      focus: document.activeElement?.dataset.lpS, bars: document.querySelectorAll('#lpBars svg.kit-bars-svg path.bar').length, line: document.querySelector('#lpBars svg.kit-bars-svg').dataset.line, l10: document.querySelector('#lpRates > div:nth-child(2)').innerText.replace(/\s+/g, ' ') }));
     assert.deepStrictEqual(r, { name: 'Sample forward', on: 'f', pressed: 'true', focus: 'f', bars: 20, line: '8.5', l10: 'Last 10 70% 7 of 10' });
     await p.locator('#lpLine').fill('10.5'); await p.waitForTimeout(200);
     r = await p.evaluate(() => ({ row: document.querySelector('#lpBoard tr.on').innerText.replace(/\s+/g, ' '), tile: document.querySelector('#lpRates > div:nth-child(2)').innerText.replace(/\s+/g, ' ') }));
@@ -78,13 +78,15 @@ const STATUS = { matches: { won: 0, lost: 0 }, props: { won: 0, lost: 0 }, recor
     await p.context().close();
   });
 
-  await t('the example: cleared bars in the hit colour, short ones outlined in the miss colour, the line in the line colour', async () => {
+  await t('the example is the shared bar chart: 20 bars, hits and misses counted against the line, redrawn when the line moves', async () => {
     const p = await open(1280);
-    const r = await p.evaluate(() => { const root = getComputedStyle(document.documentElement), ov = document.querySelector('#lpBars i.ov'), un = document.querySelector('#lpBars i:not(.ov)');
-      const probe = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c };
-      return { ov: getComputedStyle(ov).backgroundColor, unB: getComputedStyle(un).borderTopColor, line: getComputedStyle(document.querySelector('.lp-line')).borderTopColor,
-        hit: probe('--k-over'), miss: probe('--k-under'), k: probe('--k-line'), key: document.querySelectorAll('.lp-key li').length } });
-    assert.strictEqual(r.ov, r.hit); assert.strictEqual(r.unB, r.miss); assert.strictEqual(r.line, r.k); assert.strictEqual(r.key, 3);
+    const look = () => p.evaluate(() => { const svg = document.querySelector('#lpBars svg.kit-bars-svg');
+      return { shared: !!window.flKit?.bars && !!svg, hit: svg.querySelectorAll('path.bar.o').length, miss: svg.querySelectorAll('path.bar.u').length, line: svg.dataset.line, label: svg.getAttribute('aria-label'), old: document.querySelectorAll('#lpBars > i, .lp-line').length } });
+    let r = await look();
+    assert.ok(r.shared, 'not the shared chart'); assert.strictEqual(r.old, 0); assert.strictEqual(r.hit + r.miss, 20); assert.strictEqual(r.hit, 11); assert.strictEqual(r.line, '24.5');
+    assert.match(r.label, /Points, last 20 games, against a line of 24\.5: over in 11 of 20/);
+    await p.locator('#lpLine').fill('20.5'); await p.waitForTimeout(200);
+    r = await look(); assert.strictEqual(r.line, '20.5'); assert.strictEqual(r.hit, 17, 'bars recounted against the new line');
     await p.context().close();
   });
 

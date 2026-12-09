@@ -37,8 +37,9 @@
   const boardRow = s => { const line = EX.lines[s.id], on = s === EX.s;
     return `<tr class="${on ? 'on' : ''}" data-row="${s.id}"><th scope="row"><button type="button" data-lp-s="${s.id}" aria-pressed="${on}"><span class="lp-av" aria-hidden="true">${s.ini}</span><span class="lp-who"><b>${s.name}</b><small>${s.stat}</small></span></button></th>
       <td class="lp-ln">${line}</td><td>${chip(s, line, 5)}</td><td>${chip(s, line, 10)}</td><td class="lp-l20">${chip(s, line, 20)}</td></tr>` };
+  // the game log against the line: the shared bar chart (kit.js bars), the one the Lab and Home draw
   function bars(s, line) {
-    return `${s.games.map((v, i) => `<i class="${v > line ? 'ov' : ''}" style="--h:${(v / s.top * 100).toFixed(2)}%;--d:${i * 22}ms" data-v="${v}"></i>`).join('')}<span class="lp-line"><em id="lpLineTag">${line}</em></span>`;
+    return window.flKit?.bars ? flKit.bars({ games: [...s.games].reverse().map(v => ({ v })), line, side: 'over', stat: s.stat, n: 20, size: 'full', top: s.top, switch: false, w: 560, h: 240 }) : '';
   }
   function productWindow() {
     const s = EX.s;
@@ -53,12 +54,11 @@
         </div>
         <figure class="lp-ex" aria-labelledby="lpExCap">
           <div class="lp-ex-top"><span class="lp-ex-av" aria-hidden="true" id="lpExAv">${s.ini}</span><div><b id="lpExName">${s.name}</b><span id="lpExStat">${s.stat}, last 20 games</span></div></div>
-          <div class="lp-bars" id="lpBars" style="--at:${(EX.line / s.top * 100).toFixed(2)}%" aria-hidden="true">${bars(s, EX.line)}</div>
-          <ul class="kit-gl-key lp-key" aria-hidden="true"><li><i class="o"></i>Cleared the line</li><li><i class="u"></i>Fell short</li><li><i class="l"></i>The line</li></ul>
+          <div class="lp-chart" id="lpBars">${bars(s, EX.line)}</div>
           <label class="lp-slide" for="lpLine"><span>Move the line</span>
             <input type="range" id="lpLine" min="${s.line - s.span}" max="${s.line + s.span}" step="1" value="${EX.line}" aria-valuetext="Line ${EX.line} ${s.unit}"></label>
           <dl class="lp-rates" id="lpRates"></dl>
-          <figcaption id="lpExCap" class="lp-cap">Solid bars cleared the line, outlined bars fell short. The Lab shows every player, team and stat this way.</figcaption>
+          <figcaption id="lpExCap" class="lp-cap">Green bars cleared the line, red bars fell short. The Lab shows every player, team and stat this way.</figcaption>
           <p class="sr-only" role="status" aria-live="polite" id="lpSay"></p>
         </figure>
       </div></div>`;
@@ -66,9 +66,7 @@
   function paintExample(line) {
     const s = EX.s, el = document.getElementById('lpBars'), rates = document.getElementById('lpRates'); if (!el || !rates) return;
     EX.line = EX.lines[s.id] = line;
-    el.style.setProperty('--at', (line / s.top * 100).toFixed(2) + '%');
-    document.getElementById('lpLineTag').textContent = line;
-    el.querySelectorAll('i').forEach(b => b.classList.toggle('ov', +b.dataset.v > line));
+    el.innerHTML = bars(s, line);
     const rows = [['Last 5', hits(s, line, 5), 5], ['Last 10', hits(s, line, 10), 10], ['Last 20', hits(s, line, 20), 20]];
     rates.innerHTML = rows.map(([k, h, n]) => `<div class="${tone(h / n)}"><dt>${k}</dt><dd><b>${Math.round(h / n * 100)}%</b><small>${h} of ${n}</small></dd></div>`).join('')
       + `<div class="is-avg"><dt>Average</dt><dd><b>${fmt1(avg(s.games))}</b><small>median ${fmt1(med(s.games))}</small></dd></div>`;
@@ -80,8 +78,7 @@
     EX.s = s; EX.line = EX.lines[s.id];
     document.getElementById('lpBoard').innerHTML = SAMPLES.map(boardRow).join('');
     document.getElementById('lpExAv').textContent = s.ini; document.getElementById('lpExName').textContent = s.name; document.getElementById('lpExStat').textContent = `${s.stat}, last 20 games`;
-    const el = document.getElementById('lpBars'), range = document.getElementById('lpLine');
-    el.innerHTML = bars(s, EX.line);
+    const range = document.getElementById('lpLine');
     range.min = s.line - s.span; range.max = s.line + s.span; range.value = EX.line; range.setAttribute('aria-valuetext', `Line ${EX.line} ${s.unit}`);
     const rows = paintExample(EX.line);
     if (focus) document.querySelector(`#lpBoard [data-lp-s="${s.id}"]`)?.focus();
