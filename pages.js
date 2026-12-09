@@ -18,9 +18,13 @@
      pages is opened, or once the browser is idle after the first screen. Unbundled, everything is already loaded. */
   const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage', predictions: 'predpage' };
   const lazyState = new Map();
+  /* the Lab's player line card reads Predictions' grade and warnings (linecard.js), so its code comes first; both are
+     added at once and run in order */
+  const FIRST = { labpage: 'predpage' };
   function flLazy(group) {
     const src = window.FL_LAZY?.[group];
     if (!src) return Promise.resolve();
+    if (FIRST[group] && !lazyState.has(group)) flLazy(FIRST[group]);
     if (!lazyState.has(group)) lazyState.set(group, new Promise(res => {
       const sc = document.createElement('script'); sc.src = src; sc.async = false;
       sc.onload = () => { res(true); document.dispatchEvent(new CustomEvent('fl:lazy', { detail: { group } })) }; sc.onerror = () => { lazyState.delete(group); res(false) };
@@ -36,12 +40,25 @@
     window.flLab = { open: later('open'), compare: later('compare'), trends: later('trends'), recent: () => [], boards: () => [] };
     for (const k of ['open', 'compare', 'trends']) window.flLab[k].stub = true;
   }
-  const idle = () => (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => Object.keys(window.FL_LAZY || {}).forEach(flLazy), { timeout: 4000 });
+  /* Once the first screen is in, Predictions' code runs when the browser is idle (players' line cards anywhere read its
+     grades and warnings). The Lab's code (130 KB) is only downloaded: running it while Home drew cost a phone about
+     0.4 s of blocked taps (Lighthouse, Dec 9). It runs at the reader's first tap, key or focus (the search box), or
+     after 10 s, so a Lab page opened later is still instant. */
+  const IDLE_RUN = ['predpage'];
+  const idle = () => {
+    const ric = window.requestIdleCallback || (f => setTimeout(f, 1200));
+    ric(() => IDLE_RUN.forEach(flLazy), { timeout: 4000 });
+    for (const [g, src] of Object.entries(window.FL_LAZY || {})) { if (IDLE_RUN.includes(g)) continue; const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = src; document.head.appendChild(l) }
+    let gone = false; const go = () => { if (gone) return; gone = true; for (const e of ['pointerdown', 'keydown', 'focusin']) removeEventListener(e, go, true); ric(() => Object.keys(window.FL_LAZY || {}).forEach(flLazy), { timeout: 1500 }) };
+    for (const e of ['pointerdown', 'keydown', 'focusin']) addEventListener(e, go, { capture: true, passive: true });
+    setTimeout(go, 10000);
+  };
   if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
 
   function show(name, arg, opts = {}) {
     if (NEEDS[name] && window.flAccess && !window.flAccess.has(NEEDS[name]) && defs.has('noaccess')) { arg = NEEDS[name]; name = 'noaccess' }
-    if (flLazy.waiting(name)) { flLazy(LAZY[name]).then(ok => { if (ok && defs.has(name)) show(name, arg, opts) }); return true }
+    if (flLazy.waiting(name)) { wait(name); flLazy(LAZY[name]).then(ok => { if (waitFor !== name) return; unwait(); if (ok && defs.has(name)) show(name, arg, opts) }); return true }
+    unwait();
     const d = defs.get(name); if (!d) return false;
     if (d.guard && d.guard(arg) === false) {
       // an admin page opened by its address by someone who isn't one: say so on the page, never a silent nothing
@@ -63,8 +80,26 @@
     window.flShell?.sync?.(); document.dispatchEvent(new CustomEvent('fl:page', { detail: { name, arg } }));
     return true;
   }
+  /* While a page's code is still on its way, its place is held: the lists are hidden straight away (no jump when the
+     page arrives, Lighthouse counted a 0.11 layout shift on the Lab), with a skeleton for at most 8 s, then a note. */
+  let waitFor = null, waitT = 0;
+  function wait(name) {
+    waitFor = name; let el = document.getElementById('pg-wait');
+    if (!el) { el = document.createElement('section'); el.className = 'flpage'; el.id = 'pg-wait'; shell()?.prepend(el) }
+    el.hidden = false; el.innerHTML = '<div class="skl" style="min-height:calc(100vh + 80px)" aria-hidden="true"></div><p class="sr-only" role="status">Loading…</p>';
+    if (!cur) { root.classList.add('page-on'); root.dataset.page = name }
+    clearTimeout(waitT); waitT = setTimeout(() => { if (waitFor !== name) return;
+      el.innerHTML = '<div class="card" role="status"><p>This page is taking longer than expected. Your connection may be slow.</p><button type="button" class="bt" data-pgwait>Try again</button></div>';
+      el.querySelector('[data-pgwait]').onclick = () => location.reload() }, 8000);
+  }
+  function unwait() {
+    if (!waitFor) return; const was = waitFor; waitFor = null; clearTimeout(waitT);
+    const el = document.getElementById('pg-wait'); if (el) { el.hidden = true; el.innerHTML = '' }
+    if (!cur && root.dataset.page === was) { root.classList.remove('page-on'); delete root.dataset.page }
+  }
   function leave(name) { const el = els.get(name); if (el) el.hidden = true; defs.get(name)?.onHide?.(el) }
   function hide(opts = {}) {
+    unwait();
     if (!cur) return;
     leave(cur); cur = null; root.classList.remove('page-on'); delete root.dataset.page; document.title = 'Floodlight';
     if (!opts.fromHash && location.hash.startsWith('#/')) history.pushState({}, '', location.pathname + location.search);
@@ -83,6 +118,7 @@
   }
   function fromHash(ev) {
     const m = /^#\/([a-z0-9-]+)(?:\/(.+))?$/.exec(location.hash);
+    if (waitFor && m?.[1] !== waitFor) unwait();   // left before the page's code arrived
     if (m && (defs.has(m[1]) || flLazy.waiting(m[1]))) show(m[1], m[2] ? decodeURIComponent(m[2]) : undefined, { fromHash: true });
     else if (m && window.flRoutes?.handle(m[1], m[2] ? decodeURIComponent(m[2]) : '')) { /* a sport, an old name or not found (routes.js) */ }
     else if (cur) hide({ fromHash: true });
@@ -155,4 +191,6 @@
       <div class="cx-row na-go"><button type="button" class="bt" data-shell="home">Go to Home</button>${signedIn ? '' : '<button type="button" class="bt ghost" data-shell="profile">Sign in</button>'}</div></div>`;
   } });
   window.flPages = { add(name, def) { defs.set(name, def); if (location.hash.startsWith('#/' + name)) setTimeout(fromHash, 0) }, show, hide, has: n => defs.has(n) || flLazy.waiting(n), current: () => cur, redraw(name) { const el = els.get(name), d = defs.get(name); if (el && d && !el.hidden) d.render(el) } };
+  // an address that names a page whose code comes on first use (#/lab, #/predictions) asks for it now, not once idle
+  { const m = /^#\/([a-z0-9-]+)/.exec(location.hash); if (m && flLazy.waiting(m[1])) setTimeout(fromHash, 0) }
 })();
