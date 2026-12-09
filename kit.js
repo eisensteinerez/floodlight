@@ -8,7 +8,7 @@
      flKit.strip(wins)                -> the five windows side by side
      flKit.bar(o)                     -> a stat bar: { label, value, max, mark, tone, text, sub }
      flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n }
-     flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h }
+     flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h, hi, values }
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
      flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
@@ -229,15 +229,17 @@
 
   /* a sparkline of recent games against the line, for a row or a card: oldest on the left, green bars cleared the line,
      red fell short, grey is a push, the dashed rule is the line. The count is in the label, never colour alone.
-     o: { games (newest first), line, side, n = 10, w = 90, h = 30 } -> SVG markup, or '' with fewer than 3 games */
+     o: { games (newest first), line, side, n = 10, w = 90, h = 30, hi, values } -> SVG markup, or '' with fewer than 3 games
+       hi: the newest hi games stay at full strength and the rest dim (a streak's run); values: true adds every game's
+       number to the label, oldest first ("…: 18, 22, 31"), for a list where the numbers matter */
   function spark(o = {}) {
     const n = o.n || 10, W = o.w || 90, H = o.h || 30, line = +o.line, over = o.side !== 'under';
     const gs = (o.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, n).reverse(); if (gs.length < 3 || !isFinite(line)) return '';
     const top = Math.max(line * 1.35, ...gs.map(g => g.v)) || 1, bw = W / n, res = g => g.v === line ? 'push' : (over ? g.v > line : g.v < line) ? 'hit' : 'miss';
     const hit = gs.filter(g => res(g) === 'hit').length, dec = gs.filter(g => res(g) !== 'push').length, ly = (H - line / top * (H - 2)).toFixed(1);
-    const say = `Last ${gs.length} games: ${over ? 'over' : 'under'} ${fmt(line)} in ${hit} of ${dec}`;
+    const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0, say = `Last ${gs.length} games: ${over ? 'over' : 'under'} ${fmt(line)} in ${hit} of ${dec}${o.values ? `. Oldest first: ${gs.map(g => fmt(g.v)).join(', ')}` : ''}`;
     return `<svg class="kit-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${esc(say)}">${gs.map((g, i) => {
-      const h = Math.max(2, g.v / top * (H - 2)); return `<rect class="${res(g)}" x="${((i + n - gs.length) * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>` }).join('')}<line x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
+      const h = Math.max(2, g.v / top * (H - 2)); return `<rect class="${res(g)}${hi && i < gs.length - hi ? ' dim' : ''}" x="${((i + n - gs.length) * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>` }).join('')}<line x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
   }
   /* ---------- v3 shared pieces (Design owns them; every thread composes from these, see docs/components.md) ---------- */
   const initials = s => { const w = String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '?' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[w.length - 1][0]).toUpperCase() };

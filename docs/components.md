@@ -70,6 +70,8 @@ fell short, grey is a push; the dashed rule is the line.
 | `side` | `'over'` | `'under'` flips which bars count as hits. |
 | `n` | `10` | Games shown. |
 | `w`, `h` | `90`, `30` | Size in px. |
+| `hi` | none | The newest `hi` games stay at full strength and the rest dim, to show a streak's run. |
+| `values` | `false` | Adds every game's number to the label, oldest first, for lists where the numbers matter. |
 
 Returns `''` with fewer than 3 games. Label: `Last 10 games: over 24.5 in 7 of 10`.
 

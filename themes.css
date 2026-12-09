@@ -1351,6 +1351,7 @@ a.kit-chip{text-decoration:none}
 .kit-spark{display:block;overflow:visible}
 .kit-spark rect.hit{fill:var(--k-hit)}.kit-spark rect.miss{fill:var(--k-miss)}.kit-spark rect.push{fill:var(--k-ink-3)}
 .kit-spark line{stroke:var(--k-ink);stroke-width:1.25;stroke-dasharray:3 2;opacity:.8}
+.kit-spark rect.dim{opacity:.38}
 @media (forced-colors:active){.kit-spark rect{fill:CanvasText}.kit-spark rect.miss{fill:GrayText}.kit-spark line{stroke:CanvasText}}
 
 /* ================= Shared components v3 (kit.js; docs/components.md). Every theme reads them from the --k-* tokens. ================= */
