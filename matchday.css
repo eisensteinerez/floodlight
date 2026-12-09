@@ -459,3 +459,20 @@ html:root[data-theme="stadium-gold"] .gc .gc-mid.pre small.num{color:var(--accen
 html:root[data-theme="stadium-gold"] .gc .gc-x{font-size:13px;color:var(--text-2)}
 html:root[data-theme="stadium-gold"] .gc .gc-st{font-size:12px}
 html:root[data-theme="stadium-gold"] .gc :is(.fl-mono,.crest-ini).gc-logo{background:var(--surface-2,rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px var(--border-2,var(--border));color:var(--text)}
+
+/* ---------- Dec 9, second pass: gold value bars, Stadium Gold heroes ---------- */
+/* goals a game: the shared chart's plain value bars in the accent (its own --kb-n hook), at a readable size */
+.md-fm-g{max-width:380px;width:100%}
+.md-fm-g .kit-bars{width:100%}
+.md-fm-g .kit-bars-svg{--kb-n:var(--accent-fill,var(--k-line))}
+/* Stadium Gold: the match scoreboard is the same dark card as the Home tiles. Each side's colour is a thin rule down
+   its own edge; gold carries the kick-off line and the edge under the scoreboard. No colour wash. */
+html:root[data-theme="stadium-gold"] #sheet .hero.md-hero,
+html:root[data-theme="stadium-gold"] #sheet .hero:has(> .board):not(.md-hero),
+html:root[data-theme="stadium-gold"] .gx-head{
+  background:linear-gradient(var(--sg-a),var(--sg-a)) left/3px 100% no-repeat,linear-gradient(var(--sg-b),var(--sg-b)) right/3px 100% no-repeat,var(--panel,var(--surface));
+  box-shadow:inset 0 1px 0 rgba(255,236,190,.07),inset 0 -1px 0 var(--border)}
+html:root[data-theme="stadium-gold"] #sheet .hero.md-hero{--sg-a:var(--gc-a);--sg-b:var(--gc-b)}
+html:root[data-theme="stadium-gold"] #sheet .hero:has(> .board):not(.md-hero){--sg-a:var(--ha,var(--border-2));--sg-b:var(--hb,var(--border-2))}
+html:root[data-theme="stadium-gold"] .gx-head{--sg-a:var(--hcs,var(--border-2));--sg-b:var(--acs,var(--border-2))}
+html:root[data-theme="stadium-gold"] #sheet .md-hero .md-sb-crest.none,html:root[data-theme="stadium-gold"] #sheet .md-sb-t .fl-mono{box-shadow:inset 0 0 0 1px var(--border-2)}
