@@ -1,6 +1,8 @@
-// Design v2, Home "Today": top plays first (the same ranking as Predictions), each with Floodlight's chance, the edge,
-// the last-10 hit rate with its count and the grade; the record beside them with its sample said plainly; the best
-// edge card is not repeated; nothing clips at 1280 or 390.
+// Home "Today" (premium pass): today's best plays first (the same ranking as Predictions). The first three are cards
+// with the last-10 hit rate as the big number and those games drawn beside it; the other two are rows. Each carries
+// Floodlight's chance, the edge and the grade. Under them the record as a strip of figures with its sample said
+// plainly (units only when prices were saved), then trending props, then today's games. The best-edge card is not
+// repeated; numbers count up once; nothing clips at 1280 or 390.
 // Run: node tests/design/d4_home.test.js [--shots before|after]
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const { boot, t, done, ROOT } = require('../ui_dec8/harness');
@@ -31,7 +33,7 @@ async function home(B, w, o = {}) {
   await p.waitForSelector('.hm-play', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
   return p;
 }
-const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b, .hm-play small, .hm-play .kit-hr, .hm-rec-big, .hm-nums .fig')].filter(e => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis').map(e => e.className + ':' + e.textContent));
+const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b, .hm-play small, .hm-play .kit-hr, .hm-rec-big, .hm-rec-k b, .hm-nums .fig')].filter(e => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis').map(e => e.className + ':' + e.textContent));
 
 (async () => {
   const B = await boot();
@@ -39,16 +41,52 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     const p = await home(B, 1280, { record: graded(26, 14) });
     const r = await p.evaluate(() => { const sec = document.querySelector('.hm-today'), rows = [...document.querySelectorAll('.hm-play')];
       const first = [...sec.parentElement.children].find(x => !x.matches('header, .hm-stamp, script'));
-      return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector('.kit-hr')?.getAttribute('aria-label')),
+      return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector('[aria-label^="Last 10"]')?.getAttribute('aria-label')),
         grades: rows.map(b => b.querySelector('.kit-grade')?.firstChild?.textContent), edges: rows.map(b => b.querySelector('.hm-play-e b').textContent),
         rec: document.querySelector('.hm-rec')?.innerText.replace(/\s+/g, ' '), edgeCard: !!document.querySelector('.hm-c3 .hm-nums, [aria-label^="Best edge"]'), top: sec.getBoundingClientRect().top } });
     assert.ok(r.first, 'Top plays is the first section'); assert.strictEqual(r.n, 5);
     assert.strictEqual(r.names[0], 'Ja Morant'); assert.deepStrictEqual(r.edges.map(Number), r.edges.map(Number).slice().sort((a, b) => b - a));
     assert.ok(r.l10.every(x => /Last 10: \d+%, \d+ of 10/.test(x)), r.l10.join()); assert.ok(r.grades.every(g => /^[ABCD]$/.test(g)));
-    assert.match(r.rec, /Game picks Nothing graded yet/); assert.match(r.rec, /Player props 65% 26–14 of 40 · likely \d+–\d+%/); assert.match(r.rec, /Limited sample/);
+    assert.match(r.rec, /Game picks – Nothing graded yet/); assert.match(r.rec, /Player props 65% 26–14 of 40 · likely \d+–\d+%/); assert.match(r.rec, /Limited sample/);
     assert.ok(!r.edgeCard, 'the best edge is not repeated in its own card'); assert.ok(r.top < 400, 'top plays start in the first screen: ' + r.top);
     assert.deepStrictEqual(await clipped(p), []);
     await shot(p, 'home-1280');
+    await p.context().close();
+  });
+  await t('the first three plays are cards: the last-10 hit rate as the big number, its ten games drawn beside it, L5 and L20 under it', async () => {
+    const p = await home(B, 1440, { record: graded(26, 14) });
+    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb i')];
+      const cs = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const x = getComputedStyle(d).color; d.remove(); return x };
+      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li .hm-play').length, big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
+        label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('ov')).length, hitBg: getComputedStyle(c.querySelector('.hm-mb i.ov')).backgroundColor, hit: cs('--k-over'),
+        chips: [...c.querySelectorAll('.hm-bp-stats .kit-hr')].map(x => x.getAttribute('aria-label').split(':')[0]), face: !!c.querySelector('.hm-bp-face'), mbHidden: c.querySelector('.hm-mb').getAttribute('aria-hidden') } });
+    assert.strictEqual(r.n, 3); assert.strictEqual(r.cols, 1, 'three cards on one row at 1440'); assert.strictEqual(r.rows, 2);
+    assert.strictEqual(r.big, '70%'); assert.ok(r.size >= 44, 'the hit rate is the big number: ' + r.size); assert.strictEqual(r.label, 'Last 10: 70%, 7 of 10');
+    assert.strictEqual(r.bars, 10); assert.strictEqual(r.over, 7, 'seven solid bars for 7 of 10'); assert.strictEqual(r.hitBg, r.hit);
+    assert.deepStrictEqual(r.chips, ['Last 5', 'Last 20']); assert.ok(r.face); assert.strictEqual(r.mbHidden, 'true');
+    await shot(p, 'home-1440');
+    await p.context().close();
+  });
+  await t('the record is a strip of figures: units only when prices were saved, then trending props, then up to eight of today’s games', async () => {
+    const p = await home(B, 1440, { record: graded(26, 14) });
+    const r = await p.evaluate(() => { const rec = document.querySelector('.hm-rec'), heat = document.querySelector('.hm-heat'), y = e => e.getBoundingClientRect().top + scrollY;
+      return { cells: [...rec.querySelectorAll('.hm-rec-k')].map(c => c.dataset.rec), units: rec.querySelector('[data-rec="units"]')?.innerText.replace(/\s+/g, ' '), order: y(document.querySelector('.hm-plays')) < y(rec) && y(rec) < y(heat) && y(heat) < y(document.querySelector('.hm-ftr, .hm-empty')),
+        heatH: heat.querySelector('h2').textContent, games: document.querySelectorAll('#hmUp .hm-cards > *').length, gamesH: document.getElementById('hmUpH').textContent.trim(), logos: document.querySelectorAll('#hmUp .hm-cards img, #hmUp .hm-cards .fl-mono').length } });
+    assert.deepStrictEqual(r.cells.slice(0, 2), ['match', 'prop']); assert.ok(r.cells.includes('units'));
+    assert.match(r.units, /Units \+[\d.]+ 1 unit a pick · ROI \+[\d.]+% over 40 priced · Limited sample/);
+    assert.ok(r.order, 'plays, record, trending, featured game'); assert.strictEqual(r.heatH, 'Trending props');
+    assert.ok(r.games >= 4 && r.games <= 8, 'games shown: ' + r.games); assert.match(r.gamesH, /Today’s games/); assert.ok(r.logos >= r.games, 'every game card has its logos');
+    await p.context().close();
+  });
+  await t('numbers count up once: a redraw leaves them alone; reduced motion never counts', async () => {
+    const p = await home(B, 1280, { record: graded(26, 14) });
+    assert.strictEqual(await p.locator('#hub [data-n]').count(), 0, 'the first count has finished');
+    assert.strictEqual(await p.locator('.hm-bp-rate b').first().textContent(), '70%');
+    const again = await p.evaluate(async () => { window.flHub.show(); await new Promise(r => setTimeout(r, 50)); return document.querySelectorAll('#hub [data-n]').length });
+    assert.strictEqual(again, 0, 'a redraw counted again');
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await p.evaluate(() => { const el = document.querySelector('.hm-bp-rate b'); window.flMotion.count(el); return { ok: window.flMotion.ok(), n: el.dataset.n ?? null, text: el.textContent } });
+    assert.deepStrictEqual(still, { ok: false, n: null, text: '70%' });
     await p.context().close();
   });
   await t('phone: the first play is in the first screen, nothing clips or scrolls sideways', async () => {
