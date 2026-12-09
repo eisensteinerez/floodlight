@@ -2,6 +2,31 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.84 · 9 December 2026
+
+The address "#/" now opens Home with Top plays on it; before, it fell through to the last sport's scoreboard.
+The chips under a game card (win chance, moneyline, O/U) are 12.5px in the brighter secondary colour on Stadium Gold.
+On wide screens, leagues with a single game sit side by side instead of leaving the rest of the row empty.
+On phones, the sport pills and filter chips keep room after the last pill so it ends clear of the fade.
+
+Pull requests: [#186](https://github.com/eisensteinerez/floodlight/pull/186)
+
+Before: [home-root-1440-before.png](docs/releases/v1.84/home-root-1440-before.png), [home-root-390-before.png](docs/releases/v1.84/home-root-390-before.png), [scoreboard-1440-before.png](docs/releases/v1.84/scoreboard-1440-before.png)
+
+After: [home-root-1440-after.png](docs/releases/v1.84/home-root-1440-after.png), [home-root-390-after.png](docs/releases/v1.84/home-root-390-after.png), [scoreboard-1440-after.png](docs/releases/v1.84/scoreboard-1440-after.png)
+
+## v1.83 · 9 December 2026
+
+Shared chart: a game of 0 draws a 4 px rounded stub in its result's colour, and `zeros: 'label'` prints the 0 even on cards. The key reads Hit / Miss / Push / Line 0.5, so green means the pick hit on Over and Under alike (Prop Board, player page, Lab workspace).
+New `flKit.versus` and thick `flKit.bar` (13 px, gold v grey) for Floodlight against the market.
+On phones the Lab tabs fade at the right with a chevron, and the Prop Board table fades at its right edge.
+
+Pull requests: [#185](https://github.com/eisensteinerez/floodlight/pull/185)
+
+Before: [followup-pbdetail-1440-before.png](docs/releases/v1.83/followup-pbdetail-1440-before.png), [followup-pbnav-390-before.png](docs/releases/v1.83/followup-pbnav-390-before.png), [followup-pbtbl-390-before.png](docs/releases/v1.83/followup-pbtbl-390-before.png), [followup-zero-1440-before.png](docs/releases/v1.83/followup-zero-1440-before.png), [followup-zero-390-before.png](docs/releases/v1.83/followup-zero-390-before.png)
+
+After: [followup-pbdetail-1440-after.png](docs/releases/v1.83/followup-pbdetail-1440-after.png), [followup-pbnav-390-after.png](docs/releases/v1.83/followup-pbnav-390-after.png), [followup-pbtbl-390-after.png](docs/releases/v1.83/followup-pbtbl-390-after.png), [followup-zero-1440-after.png](docs/releases/v1.83/followup-zero-1440-after.png), [followup-zero-390-after.png](docs/releases/v1.83/followup-zero-390-after.png)
+
 ## v1.82 · 9 December 2026
 
 An empty Compare offers one-tap starters from tonight's Prop Board, such as "Compare tonight's top 2 points plays" with each player's L10 record, plus the players you compared recently.
