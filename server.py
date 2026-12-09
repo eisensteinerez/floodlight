@@ -2887,7 +2887,10 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/grading/status")
+    # The forecast list and a match's saved readings are memory reads too: Predictions' Games tab showed its skeleton for
+    # 10-15 s while /api/forecast/list queued behind six sports' player lines (live review of v1.122, Dec 9).
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/grading/status",
+             "/api/forecast/list", "/api/forecast/get")
 
     def do_GET(self):
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
