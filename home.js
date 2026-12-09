@@ -191,7 +191,7 @@
   async function load(force) {
     if (noLive()) { H.games = []; H.ufc = []; H.box = []; H.at = Date.now(); H.shown = ymd(H.day); return paint() }   // live scores are switched off for this member
     if (H.loading || (!force && Date.now() - H.at < 25000 && H.shown === ymd(H.day))) return;
-    H.loading = true; H.err = 0; if (!H.at) { H.t0 = Date.now(); wakeSlow() }
+    H.loading = true; H.part = false; H.err = 0; if (!H.at) { H.t0 = Date.now(); wakeSlow() }
     const want = H.day, day = ymd(want), today = sameLocalDay(want);
     if (today && !H.at) { kept(day); if (H.at && root.classList.contains('hub-on')) paint() }   // the last scoreboard this device saw today draws at once, marked with its time
     /* A kept board on screen is refreshed feed by feed: each scoreboard's games replace its kept ones the moment it
@@ -200,7 +200,7 @@
     const todayPick = (all, now = Date.now()) => all.filter(g => g.state === 'in' || Math.abs(+g.date - now) < 20 * 36e5 && sameLocalDay(g.date) || (g.state === 'post' && now - g.date < 12 * 36e5));
     const fresh = new Map(); let partT = 0;
     const onPart = today && H.delay && H.games.length ? (fk, gs) => {
-      if (+want !== +H.day) return; fresh.set(fk, gs);
+      if (+want !== +H.day) return; fresh.set(fk, gs); H.part = true;
       const got = [...fresh.values()].flat(), keys = new Set(got.map(g => g.key));
       H.games = [...todayPick(got), ...H.games.filter(g => !fresh.has(g.fk) && !keys.has(g.key))];
       clearTimeout(partT); partT = setTimeout(() => { if (H.loading && root.classList.contains('hub-on')) paint() }, 250);
@@ -258,7 +258,7 @@
   const STALE_MS = 10 * 60000;
   const staleNote = ready => { if (!(H.delay && ready && H.good) || Date.now() - H.good <= STALE_MS) return '';
     return H.missed ? `<p class="hm-stamp hm-stamp-top lb" role="status">${ico('clock', 16)}<span>Scores as of ${esc(hm(new Date(H.good)))}${staleAge(H.good)}. The scoreboards did not answer, so these may be behind.</span><button type="button" class="bt ghost sm" data-hubretry="games">Retry</button></p>`
-      : H.loading ? '<p class="hm-stamp hm-upd lb" role="status">Updating scores…</p>' : '' };
+      : H.loading && !H.part ? '<p class="hm-stamp hm-upd lb" role="status">Updating scores…</p>' : '' };   // gone once the first scoreboard has answered: the scores on screen are then this visit's
   const staleAge = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 5 ? '' : ` (${m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`} ago)` };
   const isToday = () => sameLocalDay(H.day);
   const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago` };
@@ -438,9 +438,9 @@
   /* a player's last games against the line, as bars: oldest on the left, solid for a hit, outlined for a miss, the line
      drawn across. A picture of the count beside it (the hit rate carries the words), so it is hidden from readers. */
   // the last 10 games against tonight's line: the shared bar chart, card size (kit.js bars; docs/components.md)
-  function miniBars(p, n = 10) {
+  function miniBars(p, n = 10, h = 140) {
     if (p.line == null || !window.flKit?.bars) return '';
-    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', axis: true, w: 360, h: 140 })}</span>`;
+    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', axis: true, w: 360, h })}</span>`;
   }
 
   const heatRow = p => `<button type="button" class="rw hm-tr" data-hublab="${esc(JSON.stringify(window.flFeed.labArgs(p)))}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(p.label || '')].filter(Boolean).join(' · ')}</small></span>${window.flHeat.badge(p.heat)}</button>`;
@@ -450,8 +450,8 @@
 
   /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions). The first three are
      cards: the player, the pick, the last-10 hit rate against the line as the big number with those games drawn beside
-     it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence grade. The other two are rows with the
-     same figures. Under them the record from Pick history as a strip of figures, with its sample size said plainly.
+     it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence grade. The other two are the same card at
+     its compact size. Under them the record from Pick history as a strip of figures, with its sample size said plainly.
      With no play to show there is one panel, not a stack of empty cards: what is missing, when lines usually go up,
      and the ways into the Lab. Nothing here is new data: the lines are the feed every page reads, the record is the
      graded ledger. */
@@ -464,9 +464,22 @@
   const logOf = p => (p.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, 10);
   const readable = p => { const gs = logOf(p); return gs.length >= 5 && gs.filter(g => g.v > 0).length * 2 > gs.length };
   const statOf = p => String(p.k || p.label || p.stat || '').toLowerCase();
+  /* The order is the Prop Board's own Edge sort (boardcore.js sort(rows, 'edge'): the shrunk last-10 rate minus the
+     market's chance, highest first), so Home's first play is the board's first Edge row once the variety rules are
+     applied. Only plays with an edge above zero; a line with no two-sided price comes after every priced one. A board from an older server with no market edge on any line falls
+     back to the feed's supported edge. */
+  let TP = { list: null, at: 0, pool: [], mkt: false };
+  function edgePool(list) {
+    if (TP.list === list && Date.now() - TP.at < 30000) return TP;
+    const F = window.flFeed, BC = window.flBoardCore, now = Date.now(), open = list.filter(p => p && !(p.start && +new Date(p.start) < now) && (!p.status || p.status === 'open'));
+    let pool = [], mkt = false;
+    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
+    if (!mkt) pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < now));
+    return (TP = { list, at: now, pool, mkt });
+  }
   function topPlays(list = HEAT.picks, n = 5) {
     const F = window.flFeed; if (!F || !list) return [];
-    const pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now()));
+    const pool = edgePool(list).pool;
     const out = [], who = new Set(), stat = {}, sport = {}, many = new Set(pool.map(p => p.sport)).size > 1;
     const take = ok => { for (const p of pool) { if (out.length >= n) return; const w = F.flat(p.name) || F.key(p), s = statOf(p); if (who.has(w) || !ok(p, s)) continue;
       who.add(w); stat[s] = (stat[s] || 0) + 1; sport[p.sport] = (sport[p.sport] || 0) + 1; out.push(p) } };
@@ -502,10 +515,11 @@
     if (top.length) setTimeout(() => { PLAYS_NEW = false }, 1200);
     const empty = !top.length;
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
-      ${top.length ? '<p class="lb hm-pl-foot">One play per player, ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
+      ${top.length ? `<p class="lb hm-pl-foot">One play per player, ${TP.mkt ? 'in the Prop Board’s Edge order (hit rate against the market’s chance)' : 'ranked by supported edge'}. Hit rates describe past games, not the next one.</p>` : ''}</div>${recordCard()}</section>`;
   }
-  // the same chart at row size for plays four and five: ten bars against the line with its value, the hit rate and n in the L10 chip
-  const rowBars = p => p.line == null || !window.flKit?.bars ? '<span class="hm-play-mb"></span>' : `<span class="hm-play-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n: 10, size: 'card', w: 176, h: 56 })}</span>`;
+  /* All five plays are the same card (Erez's v1.110 review, item 3): plays four and five are its compact size, with the
+     same padding, the same figures and the same chart with its opponent and date labels, only shorter, with the rate
+     beside the chart instead of over it. */
   function playRow(p, i) {
     const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p), ed = F.edge(p);
     const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], [l5, l10, l20] = ws;
@@ -519,14 +533,11 @@
        book prices both sides; otherwise there is no chip. */
     const em = p.edgeMkt != null && isFinite(p.edgeMkt) ? +p.edgeMkt : null, emT = em == null ? '' : `${em > 0 ? '+' : em < 0 ? '−' : ''}${Math.abs(em).toFixed(1).replace(/\.0$/, '')}`;
     const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="Last-10 hit rate, adjusted for the small sample, minus the market’s chance"><small>Edge vs market</small><b class="num">${emT}</b><span class="sr-only"> points</span></span>`;
-    if (i > 2) return `<li class="hm-play-li"><button type="button" class="hm-play" data-hublab="${args}">
-      <span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name)}${who}${rowBars(p)}${chance}${edge}
-      <span class="hm-play-h">${l10 ? KT.hr(l10, 'L10') : ''}</span>${grade}</button></li>`;
-    const has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
-    return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
+    const sm = i > 2, has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
+    return `<li class="hm-bp-li${sm ? ' is-sm' : ''}"><button type="button" class="hm-play hm-bp${sm ? ' is-sm' : ''}" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
       <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
-          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p)}</span>
+          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, sm ? 112 : 140)}</span>
       <span class="hm-bp-stats">${has ? chance : ''}${mkt ? edge.replace('<small>Edge</small>', '<small>Model edge</small>') : edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
   }
   let REC_T0 = 0;

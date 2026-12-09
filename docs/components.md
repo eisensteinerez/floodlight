@@ -74,9 +74,16 @@ page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars b
   the "0"; `zeros: 'label'` prints it even on a row-size chart.
 - **Key** (full size): "Hit", "Miss", "Push" (only when there is one) and "Line 0.5". The words never say over or
   under, so the key means the same thing on an Under pick. No purple, pink or rainbow: gold is only the line.
-- **Line**: a solid 1.5 px gold line with its value in a gold pill at the right end.
-- **Labels**: the value on top of each bar when it fits. Full size adds the opponent and date under the bars
-  (`@DAL 12/6`, thinned when crowded). Four faint gridlines; no border, boxes or axis numbers.
+- **Line**: a solid 2 px gold line at full strength across the whole plot (2 px at any size: `non-scaling-stroke`),
+  with its value in a gold pill at the right end. The pill is as wide as its number and sits wholly inside the chart,
+  2 px from its right edge, so "29.5" never loses a digit.
+- **Labels**: the value on top of each bar when it fits. Full size (and cards with `axis: true`) add the opponent and
+  date under the bars (`@DAL 12/6`) at 12 px, never under 11 px and never rotated. When they can't all fit, every other
+  bar keeps both; tighter than that the date goes and the opponent stays, on as many bars as fit without touching.
+  Four faint gridlines; no border, boxes or axis numbers.
+- **Fit** (built in): a chart is drawn again at the width it really shows at, once it lands and whenever its box
+  changes size, so its text and line keep their real size in a narrow card (a 360-wide chart in a 200 px card used to
+  draw its labels at 7 px). Row-size charts and the line lab are left alone; `fit: false` opts out.
 - **Tooltip** on hover, tap and arrow keys: date, opponent, value, minutes when known, and the result against the line.
   It closes when the pointer leaves the chart or the window, on any scroll, on a tap or click outside the chart, on
   Escape and when the tab loses focus. A tap keeps it open until the next tap.
@@ -99,6 +106,7 @@ page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars b
 | `hi` | none | The newest `hi` games stay at full strength and the rest dim, to show a streak's run. |
 | `values` | `false` | Adds every game's number to the text alternative, oldest first. |
 | `still` | `false` | No grow-in. |
+| `fit` | `true` | `false` keeps the chart at `w` and lets it scale with its box. |
 | `zeros` | grey stub, "0" from 48 px tall | `'result'` colours a 0 by the pick; `'stub'` leaves the "0" off; `'label'` adds it on row-size charts. |
 
 `flKit.spark(o)` is `bars` at card size (90×30 by default) and `flKit.chart(o)` is `bars` at full size with the

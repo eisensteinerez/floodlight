@@ -24,7 +24,7 @@ def refused(code, retry=None):
 def pp(monkeypatch):
     calls, clock = [], {"t": 1_000_000.0}
     monkeypatch.setattr(dfs.time, "time", lambda: clock["t"])
-    dfs.PP.update(until=0, code=0)
+    dfs.PP.update(until=0, code=0, since=0)
     answer = {"err": None}
 
     def get(url, ttl, headers=None):
@@ -34,7 +34,7 @@ def pp(monkeypatch):
         return {"data": [], "included": []}
     monkeypatch.setattr(dfs, "_get", get)
     yield calls, clock, answer
-    dfs.PP.update(until=0, code=0)
+    dfs.PP.update(until=0, code=0, since=0)
 
 
 @pytest.mark.parametrize("code,rest", [(429, 600), (403, 1800)])
@@ -84,3 +84,50 @@ def test_while_resting_the_board_gets_the_last_good_lines(pp, tmp_path):
         assert "Resting" in v["errors"]["prizepicks"] and [x["player"] for x in v["lines"]] == ["A"] and not calls
     finally:
         dfs.sleeper = keep_sl
+
+
+def test_a_run_of_403s_is_a_block_and_one_good_read_ends_it(pp):
+    """Live review of v1.110: PrizePicks refuses this server with 403 on every read. blocked() dates the run from its first
+    refusal (rests in between don't reset it); a 429 is a busy minute, not a block; a good read clears it."""
+    calls, clock, answer = pp
+    answer["err"] = refused(403)
+    with pytest.raises(urllib.error.HTTPError):
+        dfs.prizepicks("nba")
+    first = clock["t"]
+    assert dfs.blocked() == first
+    clock["t"] += 1801
+    with pytest.raises(urllib.error.HTTPError):
+        dfs.prizepicks("nba")
+    assert dfs.blocked() == first, "still the same run"
+    clock["t"] += 1801
+    answer["err"] = None
+    assert dfs.prizepicks("nba") == [] and dfs.blocked() == 0
+    answer["err"] = refused(429)
+    with pytest.raises(urllib.error.HTTPError):
+        dfs.prizepicks("nba")
+    assert dfs.blocked() == 0
+
+
+def test_the_pages_fall_back_to_sleeper_quietly(monkeypatch):
+    import discord_bot as bot
+    import lab
+
+    class D:
+        since = 1_000_000
+
+        def blocked(self):
+            return self.since
+    d = D()
+    monkeypatch.setitem(bot.D, "dfs", d)
+    errs = {"prizepicks": "Resting: PrizePicks refused our reads (HTTP 403)"}
+    provs = {"prizepicks": {"ok": False, "at": None, "error": "x"}, "sleeper": {"ok": True, "at": 5, "error": ""}}
+    e, p, fb = lab.fallback(errs, provs)
+    assert e == {} and list(p) == ["sleeper"] and fb == {"from": "prizepicks", "to": "sleeper", "since": 1_000_000}
+    assert errs and "prizepicks" in provs, "the inputs (the market record's own) are not changed"
+    # Sleeper down too: both refusals stay, so the page says nothing is answering
+    e, p, fb = lab.fallback(dict(errs, sleeper="URLError"), provs)
+    assert set(e) == {"prizepicks", "sleeper"} and fb is None
+    # not a block (a 429 or a timeout): the warning stays
+    d.since = 0
+    e, p, fb = lab.fallback(errs, provs)
+    assert e == errs and fb is None

@@ -1,7 +1,7 @@
 // 12:50 review, item 4: the reliability diagram and the calibration gap on Pick history, from the design system
 // (kit.js flKit.reliability and flKit.calGap), the same component in #/styleguide. Run: node tests/ui_dec8/r4_calibration.test.js [--shots]
 const path = require('path'), fs = require('fs'), assert = require('assert');
-const { boot, t, done, ROOT } = require('./harness');
+const { boot, t, done, ROOT, openMore } = require('./harness');
 const SHOTS = process.argv.includes('--shots'), DIR = path.join(ROOT, 'docs', 'releases', 'next');
 const shot = async (p, name, sel) => { if (!SHOTS) return; fs.mkdirSync(DIR, { recursive: true }); const el = p.locator(sel).first(); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(DIR, name + '.png') }) };
 const JSONR = body => r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
@@ -19,7 +19,7 @@ function fx(won = 43) {
   const page = (w, props) => B.page(w, '', { role: 'admin', before: async ctx => {
     await ctx.route('**/api/record?*', JSONR({ entries: [], upcoming: [] })); await ctx.route('**/api/props/record?*', JSONR({ entries: props }));
     await ctx.route('**/api/grading/status*', JSONR({ matches: {}, props: {} })) } }).then(async p => {
-    await p.evaluate(() => window.flPages.show('history')); await p.waitForSelector('#hsBody .kit-cal', { timeout: 15000 }); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300); return p });
+    await p.evaluate(() => window.flPages.show('history')); await openMore(p); await p.waitForSelector('#hsBody .kit-cal', { timeout: 15000 }); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300); return p });
   for (const w of [1440, 390]) await t(`${w}px Pick history: gap tiles, reliability diagram with gap stems, verdict computed`, async () => {
     const p = await page(w, fx());
     const cal = await p.evaluate(() => { const c = document.querySelector('#hsBody .kit-cal'); return { gap: c.dataset.gap, v: c.dataset.verdict, text: c.innerText } });

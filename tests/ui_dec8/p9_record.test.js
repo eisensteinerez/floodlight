@@ -3,7 +3,7 @@
 // pick with a filter, the model changelog, and the picks waiting too long for a grade.
 // Run: node tests/ui_dec8/p9_record.test.js [--shots]
 const path = require('path'), fs = require('fs'), assert = require('assert');
-const { boot, t, done, ROOT } = require('./harness');
+const { boot, t, done, ROOT, openMore } = require('./harness');
 const SHOTS = process.argv.includes('--shots'), DIR = path.join(ROOT, 'docs', 'releases', 'next');
 const shot = async (p, name, sel) => { if (!SHOTS) return; fs.mkdirSync(DIR, { recursive: true }); const el = p.locator(sel).first(); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(DIR, name + '.png') }) };
 const JSONR = body => r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
@@ -67,7 +67,7 @@ let B;
     await ctx.route('**/api/record?*', JSONR({ entries: fx.matches, upcoming: [] }));
     await ctx.route('**/api/props/record?*', JSONR({ entries: fx.props }));
     await ctx.route('**/api/grading/status*', JSONR(STATUS())) } }).then(async p => {
-    await p.evaluate(() => window.flPages.show('history')); await p.waitForSelector('#hsBody .hs-two', { timeout: 15000 });
+    await p.evaluate(() => window.flPages.show('history')); await openMore(p); await p.waitForSelector('#hsBody .hs-two', { timeout: 15000 });
     await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300); return p });
 
   for (const w of [1440, 390]) await t(`${w}px Pick history: two records with ranges and baselines, versions, changelog, freshness and late picks`, async () => {

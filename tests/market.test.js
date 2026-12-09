@@ -167,6 +167,41 @@ t('a smaller edge on a full, recent log outranks it by supported edge, not by ra
   assert.deepEqual([big, solid].sort(M.SORTS.edge).map(p => p.id), ['b', 'a']);
   assert.deepEqual([big, solid].sort(M.SORTS.raw).map(p => p.id), ['a', 'b']);
 });
+t('agreement: a +9 meter edge whose own last-10 record beats the price by only 0.1 points is not a top play', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } };
+  const tiny = M.supported(prop({ id: 'r', edge: 9, edgeMkt: .1 }), { now: NOW, verdict: v }), full = M.supported(prop({ id: 'f', edge: 9 }), { now: NOW, verdict: v });
+  assert.equal(tiny.edge, 0); assert.equal(tiny.raw, 9); assert.ok(tiny.agree < .02);
+  assert.ok(tiny.reasons.some(r => /beat the price by only 0.1 points/.test(r)));
+  assert.equal(tiny.confidence, full.confidence, 'the cap is the edge, not the confidence');
+  assert.equal(M.supported(prop({ edge: 9, edgeMkt: -2 }), { now: NOW, verdict: v }).edge, 0);
+  assert.ok(M.supported(prop({ edge: 9, edgeMkt: -2 }), { now: NOW, verdict: v }).reasons.some(r => /don’t beat the market’s price/.test(r)));
+  assert.equal(M.supported(prop({ edge: 9, edgeMkt: 12 }), { now: NOW, verdict: v }).edge, full.edge, 'a record that beats the meter changes nothing');
+  assert.equal(M.supported(prop({ edge: 9, edgeMkt: null }), { now: NOW, verdict: v }).edge, full.edge, 'no two-sided price: no cap');
+  const a = { ...prop({ id: 'a', edge: 9, edgeMkt: .1 }) }, b = { ...prop({ id: 'b', edge: 6, edgeMkt: 7 }) };
+  for (const x of [a, b]) x.sedge = M.supported(x, { now: NOW, verdict: v }).edge;
+  assert.deepEqual([a, b].sort(M.SORTS.edge).map(x => x.id), ['b', 'a']);
+});
+t('NHL goal props are not ranked, and say why', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } }, s = M.supported(prop({ sport: 'nhl', k: 'goals', edge: 12 }), { now: NOW, verdict: v });
+  assert.equal(s.edge, 0); assert.ok(s.reasons.some(r => /NHL goal props lost money/.test(r)));
+  assert.ok(M.supported(prop({ sport: 'nhl', k: 'ast', edge: 12 }), { now: NOW, verdict: v }).edge > 0);
+});
+t('NHL props at a 0.5 line rank only from a raw edge of 20, other lines and sports are unchanged', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } }, half = o => prop({ sport: 'nhl', k: 'ast', line: .5, offers: [{ book: 'sleeper', line: .5, pOver: .3 }, { book: 'prizepicks', line: .5 }], ...o });
+  const s = M.supported(half({ edge: 12 }), { now: NOW, verdict: v });
+  assert.equal(s.edge, 0); assert.ok(s.reasons.some(r => /0.5-line props need an edge of 20\+ points/.test(r)));
+  assert.ok(M.supported(half({ edge: 24 }), { now: NOW, verdict: v }).edge > 0);
+  assert.ok(M.supported(half({ edge: 12, line: 1.5, offers: [{ book: 'sleeper', line: 1.5, pOver: .3 }, { book: 'prizepicks', line: 1.5 }] }), { now: NOW, verdict: v }).edge > 0);
+  assert.ok(M.supported(prop({ sport: 'nba', k: 'ast', line: .5, edge: 12, offers: [{ book: 'sleeper', line: .5, pOver: .3 }, { book: 'prizepicks', line: .5 }] }), { now: NOW, verdict: v }).edge > 0);
+  assert.equal(M.HALF_LINE_MIN.nhl, 20);
+});
+t('small samples: confidence in proportion to games, full from 20', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } }, c = k => M.supported(prop({ games: games(Array.from({ length: k }, () => 16)) }), { now: NOW, verdict: v });
+  assert.ok(Math.abs(c(5).confidence - .25 * c(20).confidence) < .01, c(5).confidence);
+  assert.ok(Math.abs(c(10).confidence - .5 * c(20).confidence) < .01);
+  assert.equal(c(20).confidence, c(30).confidence);
+  assert.ok(c(16).reasons.includes('Only 16 available games') && !c(20).reasons.some(r => /available games/.test(r)));
+});
 t('an old price lowers the supported edge', () => {
   const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } };
   assert.ok(M.supported(prop({ at: NOW - 50 * MIN }), { now: NOW, verdict: v }).edge < M.supported(prop(), { now: NOW, verdict: v }).edge);

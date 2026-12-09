@@ -261,8 +261,46 @@
       const host = el.closest('button,a,summary,label'); if (host) host.after(b); else el.appendChild(b);
     }
   }
+  /* ---------- every stat label in the Lab explains itself (msg-19): a label whose whole text is a term (L10, Edge,
+     Hit rate, Streak, DvP and the rest) shows the glossary's short meaning on hover, or on focus for headings. Additive:
+     it marks labels with data-slt and never changes their text. Labels with their own "?" or tip are left alone. ---------- */
+  const LABEL_TERM = { 'L5': 'l10', 'L10': 'l10', 'L20': 'l10', 'LAST 10': 'l10', 'SEASON': 'season', 'H2H': 'h2h', 'EDGE': 'edgemkt', 'EDGE VS MARKET': 'edgemkt', 'HIT RATE': 'hit', 'HIT RATES': 'hit',
+    'STREAK': 'streak', 'STREAKS': 'streak', 'DVP': 'dvp', 'OPP RANK': 'opprank', 'AVG': 'avg', 'AVERAGE': 'avg', 'MEDIAN': 'median', 'CLV': 'clv', 'PUSH': 'push', 'BEST LINE': 'best', 'COMBINED L10': 'l10', 'ALL LEGS HIT': 'joint' };
+  const LABEL_SEL = 'th, dt, small, figcaption b, .lb, label > span, .kit-chip, .pb-wh';
+  const ownText = el => { let t = ''; for (const n of el.childNodes) if (n.nodeType === 3) t += n.textContent; else if (n.nodeType === 1 && !n.matches('.la-q,.sr-only,svg,.pb-ar')) t += n.textContent; return t.replace(/\s+/g, ' ').trim() };
+  function labelTerms(rootEl) {
+    for (const el of rootEl.querySelectorAll(`:is(${LABEL_SEL}):not([data-slt0])`)) {
+      el.setAttribute('data-slt0', '');
+      if (el.closest('[data-tip],[data-latip],.la-tip,.la-bub,.ld-shr,.ld-gl,.la-drw,.la-tour,[contenteditable]') || el.querySelector('.la-q,[data-tip]') || el.nextElementSibling?.matches?.('.la-q')) continue;
+      const k = LABEL_TERM[ownText(el).toUpperCase()]; if (!k || !TERM[k] || el.textContent.length > 24) continue;
+      el.dataset.slt = k; el.classList.add('la-st');
+      // headings take focus so a keyboard reaches the meaning too; the small labels inside a row's pills stay out of the tab order
+      if (el.matches('th, dt, .lb, figcaption b, .pb-wh') && !el.matches('button, a, [tabindex]') && !el.closest('button, a, [role="img"]')) el.tabIndex = 0;
+    }
+  }
+  const LT = { el: null, on: null, t: 0 };
+  function showLabel(el) {
+    const t = TERM[el.dataset.slt]; if (!t) return; clearTimeout(LT.t);
+    let b = LT.el; if (!b || !b.isConnected) { b = LT.el = document.createElement('div'); b.className = 'la-bub la-stb'; b.id = 'laStb'; b.setAttribute('role', 'tooltip'); document.body.appendChild(b) }
+    b.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-g">More in the Glossary</span>`;
+    LT.on = el; el.setAttribute('aria-describedby', 'laStb'); b.hidden = false;
+    const r = el.getBoundingClientRect(), w = Math.min(260, innerWidth - 24); b.style.width = w + 'px';
+    const h = b.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
+    b.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))) + 'px';
+    b.style.top = Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px';
+  }
+  function hideLabel() { clearTimeout(LT.t); if (LT.el) LT.el.hidden = true; LT.on?.removeAttribute('aria-describedby'); LT.on = null }
+  document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const el = ev.target.closest?.('[data-slt]'); if (!el) return; clearTimeout(LT.t); LT.t = setTimeout(() => showLabel(el), 150) });
+  document.addEventListener('pointerout', ev => { const el = ev.target.closest?.('[data-slt]'); if (!el) return; clearTimeout(LT.t); if (LT.on === el || !LT.on) LT.t = setTimeout(hideLabel, 100) });
+  document.addEventListener('focusin', ev => { const el = ev.target.closest?.('[data-slt]'); if (el && el === ev.target) showLabel(el); else if (LT.on) hideLabel() });
+  document.addEventListener('focusout', ev => { if (LT.on && ev.target === LT.on) hideLabel() });
+  document.addEventListener('click', ev => { const el = ev.target.closest?.('[data-slt]'); if (el && ev.pointerType !== 'mouse' && !el.closest('button,a')) { LT.on === el ? hideLabel() : showLabel(el) } else if (LT.on) hideLabel() });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && LT.on && !LT.el?.hidden) { hideLabel(); ev.stopPropagation() } }, true);
+  addEventListener('scroll', () => { if (LT.on) hideLabel() }, { passive: true, capture: true });
+  let sltT = 0;
+  const scanLabels = () => { if (sltT) return; sltT = setTimeout(() => { sltT = 0; const r = document.getElementById('pg-lab'); if (r && !r.hidden) labelTerms(r) }, 250) };
   let decT = 0;
-  if (typeof MutationObserver === 'function' && document.documentElement) new MutationObserver(() => { if (decT) return; decT = requestAnimationFrame(() => { decT = 0; decorate() }) }).observe(document.documentElement, { childList: true, subtree: true });
+  if (typeof MutationObserver === 'function' && document.documentElement) new MutationObserver(() => { scanLabels(); if (decT) return; decT = requestAnimationFrame(() => { decT = 0; decorate() }) }).observe(document.documentElement, { childList: true, subtree: true });
   const G = { el: null, from: null };
   function glossary(focusTerm) {
     if (G.el) closeDrawer(true);
@@ -367,11 +405,11 @@
   document.addEventListener('fl:page', () => { dock(); if (here() === 'lab') setTimeout(() => tour(), 900) });
 
   /* ---------- the first-visit tour: four short cards, skippable, remembered ---------- */
+  // [title, text, where it lives, the link's words]: the three places a first visit needs (live review msg-18)
   const TOUR = [
-    ['This is the Lab', 'Every open player line tonight, with how often each player has beaten it. Start on the Prop Board, or open one of tonight’s hottest lines.'],
-    ['Read a line in seconds', '“L10 70% 7/10” means the player went over in 7 of the last 10 games. The small number is the sample: 14/20 says more than 3/3. The small ? beside a term says what it means.'],
-    ['Keep what you find', 'Every line has four quick actions. Compare puts players side by side, Watch flags line moves on your next visit, Add to slip checks legs together, and Copy link shares it.'],
-    ['Help is one key away', 'Press ? for keyboard shortcuts. Glossary, in the Lab menu at the top, explains L10, H2H, DvP, CLV and edge in plain words.'],
+    ['Prop Board', 'Every open player line tonight in one table, with how often each player beat it. “L10 7/10” means over in 7 of the last 10 games; the small number is the sample. Select a row for its chart.', '#/lab/explorer', 'Open the Prop Board'],
+    ['Trends', 'Players who keep clearing the same line, and the longest runs, each with the games behind it. A good place to find a line worth a closer look.', '#/lab/trends', 'Open Trends'],
+    ['Slip', 'Add lines with + or Add to slip. The Slip shows each leg’s hit rates, flags legs from the same game, and counts how often they hit together. Research only: no bets, no payouts.', '#/lab/slip', 'Open the Slip'],
   ];
   const TR = { el: null, i: 0 };
   function tour(force) {
@@ -382,13 +420,14 @@
     TR.i = 0; const el = document.createElement('section'); el.className = 'la-tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'laTourT');
     document.body.appendChild(el); TR.el = el; drawTour(); track('lab_tour', { step: 1 });
     // opened by the reader (from the glossary): focus moves to it; shown on a first visit, it waits beside the page and is announced
-    if (force) el.querySelector('[data-latour="next"]')?.focus({ preventScroll: true }); else say(`${TOUR[0][0]}: a 4-step Lab tour. Skip it or press Next.`);
+    if (force) el.querySelector('[data-latour="next"]')?.focus({ preventScroll: true }); else say(`Lab tour, ${TOUR.length} steps, starting with the ${TOUR[0][0]}. Press Next, or Don’t show again.`);
   }
   function drawTour() {
-    const [h, p] = TOUR[TR.i], last = TR.i === TOUR.length - 1;
-    TR.el.innerHTML = `<button type="button" class="ib la-tour-x" data-latour="skip" aria-label="Close the tour">${ic('x', 16)}</button><p class="la-tour-n lb">${TR.i + 1} of ${TOUR.length}</p><h2 id="laTourT" tabindex="-1">${esc(h)}</h2><p>${esc(p)}</p>
+    const [h, p, href, go] = TOUR[TR.i], last = TR.i === TOUR.length - 1;
+    TR.el.innerHTML = `<button type="button" class="ib la-tour-x" data-latour="skip" aria-label="Close the tour for good">${ic('x', 16)}</button><p class="la-tour-n lb">Lab tour · ${TR.i + 1} of ${TOUR.length}</p><h2 id="laTourT" tabindex="-1">${esc(h)}</h2><p>${esc(p)}</p>
+      ${href ? `<a class="lk la-tour-go" href="${esc(href)}">${esc(go)}${ic('right', 14)}</a>` : ''}
       <div class="la-tour-dots" aria-hidden="true">${TOUR.map((_, i) => `<i class="${i === TR.i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="la-tour-a"><button type="button" class="lk" data-latour="skip">${last ? 'Close' : 'Skip tour'}</button><span>${TR.i ? '<button type="button" class="bt ghost sm" data-latour="back">Back</button>' : ''}<button type="button" class="bt sm" data-latour="next">${last ? 'Done' : 'Next'}</button></span></div>`;
+      <div class="la-tour-a"><button type="button" class="lk" data-latour="skip">${last ? 'Close' : 'Don’t show again'}</button><span>${TR.i ? '<button type="button" class="bt ghost sm" data-latour="back">Back</button>' : ''}<button type="button" class="bt sm" data-latour="next">${last ? 'Done' : 'Next'}</button></span></div>`;
   }
   function endTour(how) { if (!TR.el) return; TR.el.remove(); TR.el = null; store.set('fl.labTour', how || 'done'); track('lab_tour_end', { how, step: TR.i + 1 }) }
   document.addEventListener('click', ev => {
@@ -452,7 +491,7 @@
   addEventListener('resize', () => closePlus());
   addEventListener('hashchange', () => closePlus());
 
-  window.flLabActs = { item, html, plus, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
+  window.flLabActs = { labelTerms, LABEL_TERM, item, html, plus, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
     counts: () => ({ compare: T.cmp.players.length, watch: T.watch.length, slip: T.slip.length }) };
   // the Prop Board's inspector (labpage.js, Lab Core) calls these with a verified market; each says what it did
   window.flLabActions = { compare: p => act('compare', item(p)), watch: p => act('watch', item(p)), slip: p => act('slip', item(p)), link: p => act('link', item(p)),

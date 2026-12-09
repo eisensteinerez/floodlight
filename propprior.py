@@ -8,6 +8,7 @@ out. A stat the backtest did not cover gets a weak, neutral prior (m = 50%, k = 
 adjust(sport, stat, side, rec)  -> {"rate", "hit", "n", "k", "m", "prior": "fitted" | "neutral"} or None (no games)
 market_side(offers, line, side) -> the market's no-vig chance for that side at that exact line (books averaged), or None
 row_fields(sport, row)          -> the fields lab.py adds to a board row: adj (L5, L10, L20), pMkt and edgeMkt (points)
+                                   for the board's side, and bySide {over, under: {adj10, pMkt, edgeMkt}} for either side
 """
 import json
 import os
@@ -69,5 +70,19 @@ def row_fields(sport, r, stats=None):
     adj = {w: adjust(sport, k, side, r.get(w), stats) for w in ("l5", "l10", "l20")}
     pm = market_side(r.get("offers"), r.get("line"), side)
     a = adj.get("l10")
+    # both sides, so a pick that takes the other side of the board's line (edge.js picks the side the meter prefers)
+    # gets its own record against its own price: the other side's hits are the games that neither pushed nor hit
+    by = {}
+    rec = r.get("l10") or {}
+    for sd in ("over", "under"):
+        if sd == side:
+            o = rec
+        elif rec.get("n"):
+            o = {"hit": (rec.get("n") or 0) - (rec.get("push") or 0) - (rec.get("hit") or 0), "n": rec.get("n"), "push": rec.get("push") or 0}
+        else:
+            o = None
+        aa = adjust(sport, k, sd, o, stats)
+        ps = market_side(r.get("offers"), r.get("line"), sd)
+        by[sd] = {"adj10": aa, "pMkt": None if ps is None else round(ps, 4), "edgeMkt": None if ps is None or not aa else round((aa["rate"] - ps) * 100, 1)}
     return {"adj": adj, "pMkt": None if pm is None else round(pm, 4),
-            "edgeMkt": None if pm is None or not a else round((a["rate"] - pm) * 100, 1)}
+            "edgeMkt": None if pm is None or not a else round((a["rate"] - pm) * 100, 1), "bySide": by}
