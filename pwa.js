@@ -35,7 +35,16 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') apply() });
   window.flApp.updated = updated;
   const sw = navigator.serviceWorker;
-  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated() });
+  /* the server was asleep and this page came from the kept copy (sw.js): when the server answers, a page that changed
+     (a deploy, signing in or out) is loaded again; otherwise the late sources are woken and every page's data is read once */
+  function awake(changed) {
+    if (changed) return location.reload();
+    try { window.flFeeds?.wake?.() } catch (e) { /* not loaded on the signed-out page */ }
+    try { window.flSchedule?.kick?.() } catch (e) { /* idem */ }
+    document.dispatchEvent(new CustomEvent('fl:awake'));
+  }
+  window.flApp.awake = awake;
+  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated(); else if (ev.data?.type === 'fl-awake') awake(!!ev.data.changed) });
   const register = () => sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) });
     return reg;

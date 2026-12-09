@@ -11,7 +11,16 @@ const H = 36e5;
 const row = { player: 'LeBron James', team: 'LAL', opp: 'BOS', k: 'pts', label: 'Points', line: 24.5, side: 'over', start: new Date(NOW + 5 * H).toISOString(), photo: '', books: ['prizepicks'], offers: [{ book: 'prizepicks', line: 24.5 }],
   games: vals.map((v, i) => [v, i % 2 === 0, 34, 'Celtics', 'BOS', new Date(NOW - (i + 2) * D).toISOString().slice(0, 10)]), l10: 0, teamOk: true, teamName: 'Lakers', mid: 'nba:LeBron James:pts', status: 'open', eventId: 'ev-LAL', verifiedAt: Math.round(NOW / 1000) - 60 };
 const board = rows => ({ at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, rows, removed: [], providers: { prizepicks: { ok: true } }, posts: {}, verified: true });
+// a fixed NBA slate (one game tonight, long team names), so the game sheet's checks don't depend on the live schedule
+const team = (id, name, short, abbr, color) => ({ id, displayName: name, shortDisplayName: short, name: short, abbreviation: abbr, color, logo: '' });
+const slate = { events: [{ id: '401900001', date: new Date(NOW + 5 * H).toISOString(), competitions: [{ status: { type: { state: 'pre', shortDetail: '7:41 PM' } }, venue: { fullName: 'Crypto.com Arena', address: { city: 'Los Angeles', state: 'CA' } },
+  competitors: [{ homeAway: 'home', team: team('13', 'Los Angeles Lakers', 'Lakers', 'LAL', '552583'), records: [{ summary: '14-9' }] }, { homeAway: 'away', team: team('2', 'Boston Celtics', 'Celtics', 'BOS', '008348'), records: [{ summary: '16-7' }] }] }] }] };
+async function stubSlate(ctx) {
+  await ctx.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/basketball\//, r => { const u = r.request().url(); r.fulfill(J(/\/nba\/scoreboard/.test(u) ? slate : /\/scoreboard/.test(u) ? { events: [] } : {})) });
+  await ctx.route(/\/api\/bb\//, r => r.fulfill(J(/\/api\/bb\/day/.test(r.request().url()) ? { games: {}, meta: {} } : {})));
+}
 async function stub(ctx, o = {}) {
+  if (o.slate) await stubSlate(ctx);
   if (o.line) await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(sp === 'nba' ? [row] : [])) }) });
   await ctx.route(/athletes\/1966\/gamelog/, r => r.fulfill(J(gamelog)));
   await ctx.route(/athletes\/1966\/stats/, r => r.fulfill(J(stats)));

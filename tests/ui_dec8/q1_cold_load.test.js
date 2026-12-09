@@ -44,8 +44,11 @@ async function throttled(p) {   // a slow phone connection: the scripts take sec
     });
   }
 
-  await t('the Lab bundle arrives once the browser is idle, without being asked', async () => {
+  await t('the Lab bundle is downloaded once the page is in and runs at the first tap, without being asked', async () => {
     const p = await B.page(1280, '');
+    await p.waitForFunction(() => !!document.querySelector('link[rel="prefetch"][href*="/dist/labpage."]'), null, { timeout: 10000 });
+    assert.strictEqual(await p.evaluate(() => !!window.flBoards), false, 'not run before the reader does anything');
+    await p.mouse.move(5, 300); await p.mouse.down(); await p.mouse.up();
     await p.waitForFunction(() => !!window.flBoards && !window.flLab?.open?.stub, null, { timeout: 10000 });
     assert.strictEqual(await p.evaluate(() => document.querySelectorAll('script[src*="/dist/labpage."]').length), 1);
     assert.deepStrictEqual(p.errors, []); await p.context().close();

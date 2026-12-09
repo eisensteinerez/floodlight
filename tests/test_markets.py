@@ -57,7 +57,7 @@ def row(player="Jalen Hurts", team_="PHI", opp="NYG", start=NOW + 3 * H, books=(
 
 
 def fresh(tmp=None):
-    M.S.update(markets={}, seen={}, providers={}, schedules={}, injuries={}, loaded=True, saved=1e18)   # saved far ahead: no disk writes
+    M.S.update(markets={}, seen={}, watch={}, providers={}, schedules={}, injuries={}, loaded=True, saved=1e18)   # saved far ahead: no disk writes
     M.D["file"] = os.path.join(tmp or tempfile.mkdtemp(), "markets.json")
 
 
@@ -117,6 +117,52 @@ def test_a_line_with_no_start_does_not_jump_to_a_game_days_away():
     v = run([row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm1"),))])
     assert not v["rows"]
     assert v["removed"][0]["status"] == "missing_matchup"
+
+
+def _weekly(watch_from, next_in=4 * 24 * H):
+    fresh()
+    sunday = NOW - 30 * H
+    M.S["watch"]["nfl"] = {"from": watch_from(sunday), "to": NOW - 600}
+    return sched(ev("400", sunday, DAL, WSH, "post"), ev("402", NOW + next_in, DAL, NYG))
+
+
+def test_a_weekly_line_posted_after_the_last_game_binds_to_the_next_game():
+    """Live review Dec 9: on a Wednesday 50 Sleeper NFL lines (no start time) for Sunday's games were dropped as more
+    than a day and a half away. Watched since before the team's last game, a line first seen after it can only be for
+    the next one."""
+    s = _weekly(lambda sunday: sunday - 7 * H)
+    r = [row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm2"),))]
+    v = run(r, schedule=s)
+    assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup"   # the first sight: no history yet
+    v = run(r, now=NOW + 600, fetched=NOW + 480, schedule=s)
+    assert len(v["rows"]) == 1 and v["rows"][0]["eventId"] == "402" and v["rows"][0]["opp"] == "NYG"
+
+
+def test_a_weekly_line_stays_off_when_we_were_not_watching_before_the_last_game():
+    s = _weekly(lambda sunday: sunday + 6 * H)   # the server started after Sunday's game: the line could be Sunday's
+    r = [row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm3"),))]
+    run(r, schedule=s)
+    v = run(r, now=NOW + 600, fetched=NOW + 480, schedule=s)
+    assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup"
+
+
+def test_a_line_with_no_start_never_binds_more_than_eight_days_ahead():
+    s = _weekly(lambda sunday: sunday - 7 * H, next_in=9 * 24 * H)
+    r = [row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm4"),))]
+    run(r, schedule=s)
+    v = run(r, now=NOW + 600, fetched=NOW + 480, schedule=s)
+    assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup"
+
+
+def test_a_read_after_a_long_silence_starts_watching_again():
+    fresh()
+    M.S["watch"]["nfl"] = {"from": NOW - 5 * 86400, "to": NOW - 3 * H}
+    run([row()])
+    assert M.S["watch"]["nfl"] == {"from": NOW, "to": NOW}
+    run([row()], now=NOW + 600, fetched=NOW + 480)
+    assert M.S["watch"]["nfl"] == {"from": NOW, "to": NOW + 600}
+    run([row()], now=NOW + 1200, fetched=NOW + 1100, errors={"prizepicks": "429", "sleeper": "429"})
+    assert M.S["watch"]["nfl"]["to"] == NOW + 600   # every provider failed: not watching
 
 
 def test_a_provider_line_first_seen_before_the_teams_last_game_belongs_to_that_game():

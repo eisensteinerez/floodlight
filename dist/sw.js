@@ -1,8 +1,10 @@
 /* Floodlight · the service worker: what makes the site an installable app.
    - The app's own files (the page, scripts, styles, icons) are kept after each visit, so Floodlight opens without a
      connection and your saved boards, follows and alerts inbox (all kept on this device) still work offline.
-   - The page itself (every address) always comes from the network; the kept copy is used only when there is no
-     connection at all, never because the server is slow, so a deploy can't leave anyone on an old page. Other files
+   - The page itself (every address) comes from the network; the kept copy is used when there is no connection at all,
+     and for the home address when the server takes longer than 3.5 s (a sleeping server wakes in up to a minute, live
+     review Dec 9). The network answer still arrives and is kept; then the page is told ('fl-awake'): it reloads if
+     the page changed (a deploy, signing in or out) and otherwise refreshes its data once. Other files
      are asked for fresh first; their kept copy is used when the network fails or takes longer than four seconds.
      Data (/api/...) is never kept here: each page already keeps its last reading with the time it was read, and says so.
    - A new build takes over at once (skipWaiting, clients.claim) and tells open pages, which offer "New version ready"
@@ -11,7 +13,7 @@
    - Pressing a notification opens Floodlight on what it is about (the link travels in the notification's data).
    - The built files (/dist/name.hash.js|css) never change at an address, so a kept copy is used first. The files a
      signed-out visit needs are kept at install, and each new build gets a new cache (the old one is removed). */
-const BUILD = {"build":"81806f43df","shell":["/dist/boot.8816fc0083.js","/dist/public.7da0e58741.js","/dist/base.3390359123.css","/dist/skin.2e5a40ca78.css"]};   // tools/build.mjs writes { build, shell } here in dist/sw.js; null when the files are served unbundled
+const BUILD = {"build":"c272641810","shell":["/dist/boot.c1a5d93abf.js","/dist/public.a4e7712c14.js","/dist/base.0a4a19e125.css","/dist/skin.6ff473c555.css"]};   // tools/build.mjs writes { build, shell } here in dist/sw.js; null when the files are served unbundled
 const V = 'fl-app-' + (BUILD ? BUILD.build : '1'), FONTS = 'fl-fonts-1';
 const SHELL = ['/', 'offline.html', 'manifest.webmanifest', 'icons/icon-192.png', ...(BUILD ? BUILD.shell : [])];
 
@@ -37,16 +39,26 @@ async function fresh(req, key) {
     return new Response('', { status: 504, statusText: 'Offline' });
   }
 }
-// the page: from the network every time (kept for when there is no connection at all), never a kept copy because the
-// server is slow, so a deploy can't leave anyone on an old page or a signed-out copy after signing in
-async function page(req) {
-  const c = await caches.open(V);
-  try {
-    const r = await fetch(req);
-    if (r && r.ok && r.type === 'basic') c.put('/', r.clone()).catch(() => {});
-    return r;
-  } catch (e) {
-    return (await c.match('/')) || (await c.match('offline.html')) || new Response('Offline', { status: 503 });
+// the page: from the network, kept for when there is no connection. Only the home address (not a sign-in or invite
+// link) may be answered from the kept copy while the server wakes; the page then hears when the real one arrives.
+const WAKE_WAIT = 3500;
+async function page(req, clientId) {
+  const c = await caches.open(V), u = new URL(req.url), home = u.pathname === '/' || u.pathname === '/index.html';
+  const net = fetch(req).then(r => { if (r && r.ok && r.type === 'basic') c.put('/', r.clone()).catch(() => {}); return r });
+  let r;
+  try { r = await (home ? timeout(net, WAKE_WAIT) : net); return r }
+  catch (e) {
+    const hit = await c.match('/');
+    if (e.message === 'slow') {
+      if (!hit) { try { return await net } catch (e2) { return (await c.match('offline.html')) || new Response('Offline', { status: 503 }) } }
+      const tag = hit.headers.get('ETag'), was = tag ? '' : await hit.clone().text();
+      net.then(async r2 => {
+        const changed = !r2.ok || (tag ? r2.headers.get('ETag') !== tag : (await r2.clone().text()) !== was);
+        const cl = clientId && await self.clients.get(clientId); if (cl) cl.postMessage({ type: 'fl-awake', changed });
+      }).catch(() => {});
+      return hit;
+    }
+    return hit || (await c.match('offline.html')) || new Response('Offline', { status: 503 });
   }
 }
 // a built file: its name changes with its contents, so the kept copy is always the right one
@@ -62,7 +74,7 @@ self.addEventListener('fetch', ev => {
   const u = new URL(req.url);
   if (u.origin === location.origin) {
     if (u.pathname.startsWith('/api/')) return;   // data goes straight to the network
-    if (req.mode === 'navigate') return ev.respondWith(page(req));   // every address is the same page; the part after # picks the screen
+    if (req.mode === 'navigate') return ev.respondWith(page(req, ev.resultingClientId || ev.clientId));   // every address is the same page; the part after # picks the screen
     if (u.pathname.startsWith('/dist/')) return ev.respondWith(kept(req));
     if (/\.(js|css|webmanifest|png|webp|svg|html)$/.test(u.pathname)) return ev.respondWith(fresh(req));
     return;

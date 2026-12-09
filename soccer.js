@@ -78,7 +78,10 @@ function norm(ev, slug){
   const [hc, ac] = teamColors(home, away);
   let league = LG[slug];
   if (slug === 'all') league = { ...OTHER, name: prettySeason(ev.season?.slug) };
-  return { id: ev.id, slug, league, date: new Date(ev.date), state: st.state, completed: st.completed, detail: st.shortDetail || st.detail || '', desc: st.description,
+  // a match from the all-competitions list names its league only by number (uid "s:600~l:23~e:…"): the list's own
+  // league index turns that into the league's address, which is what its table is asked by
+  const real = slug === 'all' ? ALL_LG.get((/~l:(\d+)/.exec(ev.uid || '') || [])[1]) : null;
+  return { id: ev.id, slug, ...(real ? { summarySlug: real } : {}), league, date: new Date(ev.date), state: st.state, completed: st.completed, detail: st.shortDetail || st.detail || '', desc: st.description,
     clock: c.status?.displayClock, home, away, hc, ac, venue: c.venue?.fullName, city: c.venue?.address?.city, note: c.notes?.[0]?.headline || '',
     broadcast: c.broadcasts?.flatMap(b=>b.names||[]).join(', ') || '',
     goals: (c.details || []).filter(d => d.scoringPlay).map(d => ({ t: String(d.team?.id || ''), min: d.clock?.displayValue || '', who: d.athletesInvolved?.[0]?.shortName || d.athletesInvolved?.[0]?.displayName || '', og: !!d.ownGoal, pen: !!d.penaltyKick })) };
@@ -90,6 +93,7 @@ function prettySeason(s){
   return t.replace(/\b(fifa|uefa|afc|caf|u \d+)\b/gi, m=>m.toUpperCase().replace(' ','-')).replace(/\b[a-z]/g, m=>m.toUpperCase());
 }
 
+const ALL_LG = new Map();   // ESPN league number -> its address ("23" -> "eng.1"), from the all-competitions list
 let loadSeq = 0;
 async function loadDay(slugs){
   const seq = ++loadSeq; const day = ymd(S.date);
@@ -116,6 +120,7 @@ async function loadDay(slugs){
     if (r.status !== 'fulfilled') continue;
     const { slug, d } = r.value;
     if (slug !== 'all') { const lg = d.leagues?.[0]; if (lg && LG[slug]) { LG[slug].logo = lg.logos?.[0]?.href || LG[slug].logo; } }
+    else for (const lg of d.leagues || []) if (lg.id && lg.slug) ALL_LG.set(String(lg.id), lg.slug);
     for (const ev of d.events || []) {
       if (slug === 'all' && S.events.has(ev.id) && S.events.get(ev.id).slug !== 'all' && !stale.has(ev.id)) continue;   // a fresh copy beats a kept one
       const m = norm(ev, slug); if (!m) continue;
@@ -276,10 +281,20 @@ function mdForecast(e){
   const fit = (x, t) => Math.max(teamSim(x, t.full), teamSim(x, t.name)) >= .85;
   return MDF.list.find(m => m.pick && fit(m.home, e.home) && fit(m.away, e.away) && (!m.ko || Math.abs(m.ko * 1000 - e.date) < 36 * 36e5)) || null;
 }
+function mdOwn(e){
+  let P; try { P = predict(e); if (P.ready) P = fcApplySoccer(e, P) } catch (err) { window.flLog?.('soccer', err); return null }
+  if (!P.ready) { if (P.reason === 'loading') S.mdWait = true; return null }   // the table is on its way: the list redraws once when it lands
+  const probs = P.final || P.model || {}, p = probs[P.pick];
+  return Number.isFinite(p) && MD_CONF[P.conf] ? { pick: P.pick, p, conf: P.conf, probs } : null;
+}
 const MD_CONF = { Strong: ['Strong lean', 'hi'], Lean: ['Lean', 'mid'], 'Toss-up': ['Toss-up', 'lo'] };
 function mdLean(e){
   const m = mdForecast(e), kx = e.state !== 'post' ? S.odds.get(e.id)?.ml : null;
-  if (!m) {   // no forecast: the market alone, if there is one
+  if (!m && e.state === 'pre') {   // no forecast listed: the page's own prediction for the match, the one its page shows
+    const own = mdOwn(e);
+    if (own) return { pick: own.pick, model: own.p, market: kx?.[own.pick]?.p ?? null, conf: own.conf, hit: null };
+  }
+  if (!m) {   // no prediction at all: the market alone, if there is one
     if (!kx?.home || !kx?.away) return null;
     const k = ['home','draw','away'].filter(x => kx[x]).reduce((a, b) => kx[b].p > kx[a].p ? b : a);
     return { pick: k, model: null, market: kx[k].p, conf: null };
@@ -317,7 +332,7 @@ function mdPick(e){
   const L = mdLean(e); if (!L) return null;
   const name = L.pick === 'draw' ? 'Draw' : e[L.pick].name;
   const said = `${L.conf ? `Floodlight’s lean, made before kick-off: ${name}, ${MD_CONF[L.conf][0].toLowerCase()}, model ${pct(L.model)} percent` : `Market favourite: ${name}`}${L.market != null ? `, market ${pct(L.market)} percent` : ''}${L.hit == null ? '' : L.hit ? '. It hit' : '. It missed'}`;
-  return { name, tag: L.conf ? MD_CONF[L.conf][0] : 'Market favourite', tone: L.conf ? MD_CONF[L.conf][1] : 'lo', model: L.model, market: L.market, hit: L.hit, said,
+  return { name, tag: L.conf ? MD_CONF[L.conf][0] : 'Market favourite', tone: L.conf ? MD_CONF[L.conf][1] : 'lo', model: L.model, market: L.market, label: 'Floodlight', hit: L.hit, said,
     href: `#/lab/explorer?sport=soccer&q=${encodeURIComponent(e.home.name)}`, hrefLabel: `Open the props for ${e.home.name} v ${e.away.name} in the Lab` };
 }
 // the win chance along the bottom of a card: the model's three-way split, or the market's when there is no forecast
@@ -325,6 +340,8 @@ function mdSliver(e){
   if (e.state === 'post') return null;
   const m = mdForecast(e), kx = S.odds.get(e.id)?.ml;
   if (m?.probs?.home != null && m.probs.away != null) return { a: m.probs.home, d: m.probs.draw || 0, b: m.probs.away, title: 'Win chance, Floodlight model' };
+  const own = !m && e.state === 'pre' ? mdOwn(e) : null;
+  if (Number.isFinite(own?.probs.home) && Number.isFinite(own?.probs.away)) return { a: own.probs.home, d: own.probs.draw || 0, b: own.probs.away, title: 'Win chance, Floodlight model' };
   if (kx?.home && kx?.away) return { a: kx.home.p, d: kx.draw?.p || 0, b: kx.away.p, title: 'Win chance, market' };
   return null;
 }
@@ -746,7 +763,7 @@ const mdGoalsOf = evs => { const gs = evs.map(g => ({ v: mdGoals(g), date: g.gam
 const mdGoalsTop = l5 => Math.max(0, ...l5.flatMap(b => mdGoalsOf((b.events || []).filter(g => /^[WDL]$/.test(g.gameResult || '')).slice(0, 5)) || []).map(g => g.v)) * 1.12 || undefined;
 function mdGoalsChart(t, evs, top){
   const gs = window.flKit?.bars && mdGoalsOf(evs); if (!gs) return '';
-  return `<div class="md-fm-g"><small>Goals scored, last ${gs.length}</small>${flKit.bars({ games: gs, stat: `${t.name} goals`, n: gs.length, w: 240, h: 64, top, values: true })}</div>`;
+  return `<div class="md-fm-g"><small>Goals scored, last ${gs.length}</small>${flKit.bars({ games: gs, stat: `${t.name} goals`, size: 'full', switch: false, n: gs.length, w: 340, h: 168, top, values: true })}</div>`;
 }
 function mdFormCard(e, s){
   const l5 = s.lastFiveGames || [], top = mdGoalsTop(l5), row = side => { const t = e[side], blk = l5.find(x => String(x.team?.id) === String(t.id)) || l5.find(x => teamSide(x.team) === side), evs = (blk?.events || []).filter(g => /^[WDL]$/.test(g.gameResult || '')).slice(0, 5);
@@ -1364,7 +1381,9 @@ function matchNewsBlock(e){
   if (S.serverOK === false) return '';
   loadMatchNews(e);
   const n = e.news || {};
-  return `<div class="sub-h" style="margin-top:${S.tab==='lineups'?0:22}px"><h5>Team news · unavailable</h5><small>Transfermarkt</small></div>
+  // neither squad list came back: no panel at all (it used to read "Team news · unavailable" over two empty boxes)
+  if (['home', 'away'].every(k => n[k] && (n[k].error || !n[k].players))) return '';
+  return `<div class="sub-h" style="margin-top:${S.tab==='lineups'?0:22}px"><h5>Injuries and suspensions</h5><small>Transfermarkt</small></div>
     <div class="bench news-out">${unavailableHTML(n.home, e.home.name, e.hc)}${unavailableHTML(n.away, e.away.name, e.ac)}</div>`;
 }
 
@@ -3695,7 +3714,13 @@ function timelineBlock(e){
 // the soccer model's constants live in model/soccer.js (flModel.soccer.C)
 S.standCache = {}; S.standFail = {};
 S.picks = store.get('fl.picks', []);
+// the league whose table a match is read against: its own, or the one its summary (or the list's league index) named
+const tableSlug = e => e.summarySlug || e.slug;
 function standingsFor(slug){
+  // "all" is ESPN's list of every competition, not a league: it has no table and ESPN answers HTTP 400 (live review,
+  // 5:40 AM ET Dec 9: that 400 read as "The league table didn't load"). No request; the match predicts as a
+  // competition with no table until its real league is known.
+  if (!slug || slug === 'all') return {};
   // a table that failed to load is remembered as failed (so predict() can say so) and asked for again after 5 minutes
   const was = S.standCache[slug];
   if (was && !(S.standFail[slug] && Date.now() - S.standFail[slug] > 5 * 60000)) return was.loading ? null : was;
@@ -3731,17 +3756,18 @@ function recentFor(id){
 // Safety net: however many loads finish, the open match redraws at most a few times a second.
 let rrT, rrLast = 0; function rerenderPredictions(){ clearTimeout(rrT); rrT = setTimeout(() => { rrLast = Date.now();
   if (S.page === 'picks') renderPicks();
+  if (S.mdWait && S.sport === 'soccer' && !S.page && !window.flPages?.current?.() && !window.flHub?.on?.()) { S.mdWait = false; render() }   // the hub's cards were waiting on a table
   if (S.sel && (S.tab === 'insight' || S.tab === 'centre') && S.stack[S.stack.length-1]?.type === 'match') renderSheet();
 }, Math.max(60, 400 - (Date.now() - rrLast))) }
 const formPts = flModel.soccer.formPts;
 const { poisPmf: pois } = flCore;
 function predict(e){
-  let tbl = standingsFor(e.slug), tableFrom = null;
+  const lg = tableSlug(e); let tbl = standingsFor(lg), tableFrom = null;
   const key = side => e.src === 'fm' ? e[side].id : e[side].id;
   // a cup (a table with no rows): with game models v2 on, the league table both teams play in, if the page has it
   if (tbl && !Object.values(tbl).some(r => r.gp) && flModel.blend.flagV2()) {
     const ok = Object.fromEntries(Object.entries(S.standCache || {}).filter(([k]) => !S.standFail?.[k]));
-    const alt = flModel.soccer.sharedTable(ok, key('home'), key('away'), e.slug);
+    const alt = flModel.soccer.sharedTable(ok, key('home'), key('away'), lg);
     if (alt) { tbl = alt.table; tableFrom = alt.slug }
   }
   let H = tbl?.[key('home')], A = tbl?.[key('away')];
@@ -3750,7 +3776,7 @@ function predict(e){
   // prediction. Kept on purpose: a competition with no table at all (a cup) still predicts from form and the market,
   // and keyFactors() says so in words, but only when at least one of those is there.
   const ml0 = S.odds.get(e.id)?.ml, hasMarket = !!(ml0?.home && ml0?.away), hasForm = formPts(e.home.form) != null && formPts(e.away.form) != null;
-  let reason = !tbl ? 'loading' : S.standFail?.[e.slug] ? 'standings-failed' : rows.length && (!H || !A) ? 'team-missing' : !rows.length && !hasMarket && !hasForm ? 'no-inputs' : null;
+  let reason = !tbl ? 'loading' : S.standFail?.[lg] ? 'standings-failed' : rows.length && (!H || !A) ? 'team-missing' : !rows.length && !hasMarket && !hasForm ? 'no-inputs' : null;
   // No usable table (it failed, a side is missing, or a cup with no shared table): with game models v2 on, each side's
   // own last results in all competitions stand in, labelled lower confidence. Not enough results keeps the reason.
   let strength = null; const why0 = reason, noTable = reason === 'standings-failed' || reason === 'team-missing' || (tbl && !rows.length && !tableFrom);

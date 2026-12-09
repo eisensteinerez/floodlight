@@ -391,6 +391,10 @@
     if (!location.hash && (f?.hub || !f) && window.flHub && !window.flPages?.current?.()) window.flHub.show();
   });
   function replay() { const it = fromAddr(location.hash); if (it.kind) go(it, { replay: true }) }
+  /* a result's address opened cold (a new tab, a shared link): the page under it goes first in history, the sport's
+     page (Home for anything else), so Back and Close stay on the site instead of leaving it (live review, Dec 9) */
+  if (isGo(location.hash)) { try { const it = fromAddr(location.hash), h = location.hash, base = it.sp && window.flRoutes?.SPORTS?.[it.sp] ? '#/' + it.sp : '';
+    history.replaceState(null, '', location.pathname + location.search + base); history.pushState({ flGo: 1 }, '', location.pathname + location.search + h) } catch (e) { flLog('search', e) } }
   if (isGo(location.hash)) { let n = 0; const t = setInterval(() => { if (++n > 50 || (it => it.kind !== 'game' || window.flHub?.at?.())(fromAddr(location.hash))) { clearInterval(t); replay() } }, 200) }
   // closing what a result opened goes back a step in history, so the address matches the screen again
   if (typeof closeSheet === 'function') { const _close = closeSheet; window.closeSheet = closeSheet = function (quiet) { const r = _close.apply(this, arguments); if (!S.stack?.length) retireBack(); if (!quiet && isGo(location.hash) && history.state?.flGo) history.back(); else if (!quiet && isGo(location.hash)) { history.replaceState(null, '', location.pathname + location.search); atGo = false } return r } }

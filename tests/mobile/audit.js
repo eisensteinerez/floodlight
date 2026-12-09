@@ -1,4 +1,4 @@
-// Mobile pass: the phone audit. Every route in the Floodlight theme at 390 and 360 px wide, with real phone emulation
+// Mobile pass: the phone audit. Every route in Stadium Gold (the one theme) at 390, 375 and 360 px wide, with real phone emulation
 // (touch, isMobile, dsf 2), stand-in feeds and a fixed clock. For each screen it checks:
 //   - nothing is wider than the screen (no sideways scroll of the page)
 //   - no tab, chip or button label is cut off
@@ -16,7 +16,7 @@ const { stub } = require('../ui_stub');
 const arg = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null;
 const UPDATE = process.argv.includes('--update'), OUT = arg('--out') ? path.resolve(arg('--out')) : null;
 const BASE = path.join(__dirname, 'baseline');
-const WIDTHS = (arg('--widths') || '390,360').split(',').map(Number);
+const WIDTHS = (arg('--widths') || '390,375,360').split(',').map(Number);
 const ONLY = arg('--only')?.split(',');
 const MAX = Number(arg('--max') || '0.03');   // share of pixels that may differ from a baseline (fonts and clocks settle slightly differently)
 const NOW = Date.UTC(2026, 11, 8, 19, 0), TZ = 'America/New_York';   // Tue Dec 8, 2 PM Eastern
@@ -39,13 +39,13 @@ const ROUTES = [
   ['home', ''], ['soccer', '#/soccer'], ['football', '#/football'], ['basketball', '#/basketball'], ['baseball', '#/baseball'], ['hockey', '#/hockey'], ['tennis', '#/tennis'],
   ['ufc', '#/ufc'], ['boxing', '#/boxing'], ['college-football', '#/college-football'], ['college-basketball', '#/college-basketball'],
   ['match-centre', '#/basketball', mc],
-  ['player', '#/basketball', async p => { await p.evaluate(() => { location.hash = '#/go/player/basketball/1966' }); await p.waitForTimeout(2500) }],
+  ['player', '#/player/nba/lebron-james-1966', async p => { await p.waitForTimeout(2500) }],
   ['live', '#/live'], ['lab', '#/lab'],
   ['lab-props', '#/lab/props', async p => { await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 }) }],
   ['lab-explorer', '#/lab/explorer?sport=nba&stat=pts'], ['lab-compare', '#/lab/compare'], ['lab-matchup', '#/lab/matchup'], ['lab-trends', '#/lab/trends'],
   ['research-panel', '#/lab/props', async p => { await tap('#pbB tr.pb-r')(p); await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(800) }],
   ['predictions', '#/predictions'], ['history', '#/history'], ['parlays', '#/parlays'], ['transfers', '#/transfers'],
-  ['today', '#/today'], ['recap', '#/recap'], ['groups', '#/groups'], ['inbox', '#/inbox'], ['alerts', '#/alerts'],
+  ['record', '#/record'], ['today', '#/today'], ['recap', '#/recap'], ['groups', '#/groups'], ['inbox', '#/inbox'], ['alerts', '#/alerts'],
   ['settings', '#/settings'], ['account', '#/account'], ['profile', '#/profile'], ['guide', '#/guide'], ['help', '#/help'], ['status', '#/status'],
   ['pricing', '#/pricing'], ['terms', '#/terms'], ['privacy', '#/privacy'], ['notfound', '#/no-such-page'],
   ['search', '', async p => { await tap('.flb[data-k="search"]')(p); await p.keyboard.type('lak'); await p.clock.runFor(1500); await p.waitForTimeout(900) }],
@@ -125,7 +125,23 @@ const measure = () => {
   /* 8. a text field under 16 px makes an iPhone zoom the page when it is pressed */
   const zoom = [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=button]):not([type=submit]),textarea,select')].filter(shown).filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).slice(0, 6)
     .map(e => `${name(e)} ${getComputedStyle(e).fontSize}`);
-  return { overflow, wide, clipped, broken, tables, dialogs, tabbar, small, zoom };
+  /* 9. text under 12 px */
+  const tiny = []; { const got = new Set(), w2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w2.nextNode(); n; n = w2.nextNode()) { const el = n.parentElement; if (!el || n.textContent.trim().length < 2 || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(el.tagName) || el.closest('svg') || !shown(el)) continue;
+      const fs = parseFloat(getComputedStyle(el).fontSize); if (fs >= 11.95) continue;
+      const key = el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '') + ' < ' + (el.parentElement.className && typeof el.parentElement.className === 'string' ? '.' + el.parentElement.className.trim().split(/\s+/)[0] : el.parentElement.tagName.toLowerCase());
+      if (!got.has(key)) { got.add(key); tiny.push(`${key} ${fs}px “${n.textContent.trim().slice(0, 24)}”`) } } }
+  /* 10. anything pressed with a thumb is 44 px in both directions (its own box, or a label or ::after pad around it). A link inside a sentence is text. */
+  const taps = []; { const got = new Set();
+    for (const e of document.querySelectorAll('button,a[href],[role=tab],[role=button],[role=switch],[role=checkbox],[role=radio],input[type=checkbox],input[type=radio],select,summary')) {
+      if (!shown(e) || e.disabled || e.closest('.flbar,.top,.sr-only')) continue;
+      if (e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.parentElement && [...e.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
+      let b = (e.closest('label') || e).getBoundingClientRect(); if (b.right < 0 || b.left > vw || b.width < 1) continue;
+      let w = b.width, h = b.height; for (const ps of ['::before', '::after']) { const s = getComputedStyle(e, ps); if (s.content !== 'none' && s.position === 'absolute') { const iw = parseFloat(s.width), ih = parseFloat(s.height); if (iw > w || ih > h) { w = Math.max(w, iw || 0); h = Math.max(h, ih || 0) } } }
+      if (w >= 43.5 && h >= 43.5) continue;
+      const key = e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '') + (e.id && !/\d/.test(e.id) ? '#' + e.id : '');
+      if (!got.has(key)) { got.add(key); taps.push(`${key} ${Math.round(w)}×${Math.round(h)} “${(e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 20)}”`) } } }
+  return { overflow, wide, clipped, broken, tables, dialogs, tabbar, small, zoom, tiny, taps };
 };
 
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
@@ -143,7 +159,7 @@ async function gatedServer() {
   if (UPDATE) fs.mkdirSync(BASE, { recursive: true }); if (OUT) fs.mkdirSync(OUT, { recursive: true });
   const rows = []; let failed = 0;
   const feeds = async ctx => {
-    await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'floodlight'); localStorage.setItem('fl.themeV', '2') });
+    await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.themeV', '2') });
     await ctx.route(/\/api\/lab\/board\?sport=/, rr => { const sp = new URL(rr.request().url()).searchParams.get('sport'); rr.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
   };
   const open = async (w, r) => {
@@ -178,11 +194,11 @@ async function gatedServer() {
       else if (PNG && fs.existsSync(bf)) { const a = PNG.sync.read(fs.readFileSync(bf)), b = PNG.sync.read(view);
         diff = a.width !== b.width || a.height !== b.height ? 1 : pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: .15 }) / (a.width * a.height) }
       const hard = [m.overflow > 0 && `page is ${m.overflow}px too wide (${m.wide.join('; ')})`, ...m.clipped.map(x => 'cut label: ' + x), ...m.broken.map(x => 'broken word: ' + x), ...m.tables, ...m.dialogs,
-        !r[3]?.gated && !m.tabbar && !m.dialogs.length && !/research-panel|match-centre|player|search|account-sheet/.test(r[0]) && 'no bottom tab bar', m.tabbar?.small && 'a tab is under 44 px', ...m.small.map(x => 'small target: ' + x), ...m.zoom.map(x => 'field under 16 px (iPhone zooms in): ' + x),
+        !r[3]?.gated && !m.tabbar && !m.dialogs.length && !/research-panel|match-centre|player|search|account-sheet/.test(r[0]) && 'no bottom tab bar', m.tabbar?.small && 'a tab is under 44 px', ...m.small.map(x => 'small target: ' + x), ...m.zoom.map(x => 'field under 16 px (iPhone zooms in): ' + x), ...m.tiny.slice(0, 8).map(x => 'text under 12 px: ' + x), ...m.taps.slice(0, 8).map(x => 'target under 44 px: ' + x),
         ...under.map(x => 'under the tab bar: ' + x), ...p.errors.slice(0, 2).map(x => 'script error: ' + x), p.stepErr && 'step: ' + p.stepErr].filter(Boolean);
       const soft = diff != null && diff > MAX ? [`differs from the baseline by ${(diff * 100).toFixed(1)}%`] : [];
       if (hard.length) failed++;
-      rows.push({ id, hard, soft, tabbar: m.tabbar });
+      rows.push({ id, hard, soft, tabbar: m.tabbar, tiny: m.tiny, taps: m.taps });
       console.log(`${hard.length ? 'FAIL' : soft.length ? 'look' : 'ok  '} ${id}${hard.concat(soft).map(x => '\n       ' + x).join('')}`);
     } catch (e) { failed++; rows.push({ id, hard: [String(e.message).split('\n')[0]] }); console.log('FAIL', id, String(e.message).split('\n')[0]) }
     finally { await p?.context().close().catch(() => {}) }

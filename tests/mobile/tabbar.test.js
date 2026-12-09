@@ -6,7 +6,7 @@
 // Run: node tests/mobile/tabbar.test.js
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const { boot, t, done, ROOT } = require('../ui_dec8/harness');
-const floodlight = ctx => ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'floodlight'); localStorage.setItem('fl.themeV', '2') });
+const floodlight = ctx => ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.themeV', '2') });
 const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[aria-current="page"]')].map(b => b.dataset.k));
 
 (async () => {
@@ -36,7 +36,7 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
     for (const [hash, want] of [['', 'home'], ['#/lab/props', 'props'], ['#/lab', 'props'], ['#/basketball', 'games'], ['#/live', 'games'], ['#/settings', 'account'], ['#/predictions', 'account']]) {
       const p = await open(390, hash); assert.deepStrictEqual(await lit(p), [want], hash || 'Home');
       const c = await p.evaluate(() => { const on = document.querySelector('.flbar .flb.on'), off = document.querySelector('.flbar .flb:not(.on)'); return { on: getComputedStyle(on).color, off: getComputedStyle(off).color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() } });
-      assert.strictEqual(c.on, 'rgb(255, 178, 36)', `the lit tab is ${c.on}`); assert.notStrictEqual(c.off, c.on); await p.context().close();
+      assert.strictEqual(c.on, 'rgb(237, 190, 85)', `the lit tab is ${c.on}`); assert.notStrictEqual(c.off, c.on); await p.context().close();
     }
   });
 
