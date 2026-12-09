@@ -36,7 +36,7 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
       assert.deepStrictEqual(r.kinds, ['u', 'o', 'o', 'o', 'p', 'u', 'o', 'z', 'u', 'o'], 'oldest left; hit, miss, push and the 0 stub');
       assert.ok(r.round, 'rounded tops');
       assert.ok(r.dash === 'none' || r.dash === '', 'the line is solid, not dotted: ' + r.dash);
-      assert.strictEqual(r.sw, 1.5);
+      assert.strictEqual(r.sw, 2, 'a 2 px line (msg-18)');
       assert.strictEqual(r.pill, '26.5', 'the value pill at the end of the line');
       const ho = hue(r.o), hu = hue(r.u);
       assert.ok(ho > 90 && ho < 190, 'hits are green: ' + r.o);
