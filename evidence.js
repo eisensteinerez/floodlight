@@ -32,23 +32,23 @@
   /* moving the line on the game log: recount over, under and push for the games shown. Counting only, no new estimate. */
   const tryText = (log, line, posted) => { const o = log.filter(g => g.v > line).length, u = log.filter(g => g.v < line).length, ps = log.length - o - u;
     return `<b class="num">Line ${fmt(line)}</b>${line === posted ? ' <span class="lb">posted</span>' : ''} · Over <b class="num">${o}</b> · Under <b class="num">${u}</b>${ps ? ` · Push <b class="num">${ps}</b>` : ''} <span class="lb">of the last ${log.length}</span>` };
+  /* the log's games, kept by box id so the shared chart can be redrawn when the line moves */
+  const LOGS = new Map(); let logN = 0;
+  const logChart = (box, line) => { const L = LOGS.get(box.dataset.evlog); if (!L || !window.flKit?.chart) return '';
+    return flKit.chart({ games: L.games, line, side: L.side, stat: L.stat, n: L.games.length, switch: false, still: true, w: box.clientWidth || 640 }) };
   function setLine(box, line) {
-    const top = +box.dataset.evtop, posted = +box.dataset.evposted, over = box.dataset.evside === 'over', wrap = box.parentElement;
+    const top = +box.dataset.evtop, posted = +box.dataset.evposted, wrap = box.parentElement, L = LOGS.get(box.dataset.evlog);
     line = Math.max(.5, Math.min(Math.round(line * 2) / 2, Math.ceil(top / 1.12) + .5));
-    const mark = box.querySelector('.ev-line'); mark.style.bottom = (line / top * 100).toFixed(1) + '%'; mark.querySelector('i').textContent = fmt(line); mark.classList.toggle('moved', line !== posted);
-    const bars = [...box.querySelectorAll('.ev-bar')], log = bars.map(b => ({ v: +b.dataset.v }));
-    bars.forEach(b => { const v = +b.dataset.v; b.classList.remove('hit', 'miss', 'push'); b.classList.add(v === line ? 'push' : (over ? v > line : v < line) ? 'hit' : 'miss') });
+    const html = logChart(box, line); if (html) { box.innerHTML = html; box.dataset.evcur = line; box.dataset.evw = box.clientWidth }
+    const log = (L ? L.games : []).map(g => ({ v: g.v }));
     const out = wrap.querySelector('.ev-tryout'), sl = wrap.querySelector('[data-evline]'), rs = wrap.querySelector('[data-evreset]');
     if (out) out.innerHTML = tryText(log, line, posted); if (sl && +sl.value !== line) sl.value = line; if (rs) rs.hidden = line === posted;
   }
+  /* the log is first drawn as text at a standard width; once on the page it is redrawn at its real width, so the labels
+     under the bars are thinned for the space they really have */
+  function fit(box) { if (box.clientWidth && +box.dataset.evw !== box.clientWidth) setLine(box, +(box.dataset.evcur || box.dataset.evposted)) }
   document.addEventListener('input', ev => { if (ev.target.matches?.('[data-evline]')) { const box = ev.target.closest('.ev-sec')?.querySelector('.ev-log'); if (box) setLine(box, +ev.target.value) } });
   document.addEventListener('click', ev => { const r = ev.target.closest?.('[data-evreset]'); if (r) { const box = r.closest('.ev-sec')?.querySelector('.ev-log'); if (box) { setLine(box, +box.dataset.evposted); r.closest('.ev-try')?.querySelector('[data-evline]')?.focus() } } });
-  let dragBox = null;
-  const fromY = (box, y) => { const r = box.getBoundingClientRect(), cs = getComputedStyle(box), pt = parseFloat(cs.paddingTop), pb = parseFloat(cs.paddingBottom), h = r.height - pt - pb; return (1 - (y - r.top - pt) / h) * +box.dataset.evtop };
-  document.addEventListener('pointerdown', ev => { const box = ev.target.closest?.('.ev-log.drag'); if (!box) return; dragBox = box; box.classList.add('dragging'); setLine(box, fromY(box, ev.clientY)); ev.preventDefault() });
-  document.addEventListener('pointermove', ev => { if (dragBox) setLine(dragBox, fromY(dragBox, ev.clientY)) });
-  document.addEventListener('pointerup', () => { dragBox?.classList.remove('dragging'); dragBox = null });
-  document.addEventListener('pointercancel', () => { dragBox?.classList.remove('dragging'); dragBox = null });
 
   /* ---------- the prop's own history, from the prop record (fetched once per prop, then the page redraws) ---------- */
   const MOVES = new Map();   // sport|player|k -> { at, props } | { loading } | { error }
@@ -174,15 +174,16 @@
     if (!gs.length) return warn + `<p class="lb">The games behind this line were not kept with it. Open it in the Lab to see the full log.</p>`;
     const word = p.yes ? (over ? 'Yes' : 'No') : over ? 'Over' : 'Under', R = propRange(p);
     // the log: the last 20, oldest on the left, each against the line
-    const log = gs.slice(0, 20).reverse(), top = Math.max(p.line, ...log.map(g => g.v)) * 1.12 || 1, lineY = p.line / top * 100;
+    const log = gs.slice(0, 20).reverse(), top = Math.max(p.line, ...log.map(g => g.v)) * 1.12 || 1;
     const vmax = Math.ceil(Math.max(p.line, ...log.map(g => g.v))), canTry = !p.yes && vmax > 1;
-    const bars = `<div class="ev-log${canTry ? ' drag' : ''}" data-evtop="${top}" data-evposted="${p.line}" data-evside="${over ? 'over' : 'under'}" role="img" aria-label="Last ${log.length} games, oldest first: ${esc(log.map(g => fmt(g.v)).join(', '))}. Line ${fmt(p.line)}.">
-      <span class="ev-line" style="bottom:${lineY.toFixed(1)}%"><i class="num">${fmt(p.line)}</i></span>
-      ${log.map(g => `<span class="ev-bar ${push(g) ? 'push' : hit(g) ? 'hit' : 'miss'}" data-v="${g.v}" title="${esc(`${fmt(g.v)}${g.oppAbbr ? ` ${g.home === false ? 'at' : 'v'} ${g.oppAbbr}` : ''}${g.min ? `, ${fmt(g.min)} min` : ''}`)}"><i style="height:${Math.max(2, g.v / top * 100).toFixed(1)}%"><b class="num">${fmt(g.v)}</b></i><small>${esc(g.oppAbbr || '')}</small></span>`).join('')}</div>
-      <div class="pd-leg" aria-hidden="true"><span><i class="hit"></i>${word}</span><span><i class="said"></i>${p.yes ? (over ? 'No' : 'Yes') : over ? 'Under' : 'Over'}</span><span class="lb">Oldest on the left, newest on the right</span></div>
+    const id = 'el' + (++logN), last = gs.slice(0, 20);   // flKit.chart takes newest first and draws oldest on the left
+    LOGS.set(id, { games: last, side: over ? 'over' : 'under', stat: p.label || 'Value' }); if (LOGS.size > 60) LOGS.delete(LOGS.keys().next().value);
+    const chart = window.flKit?.chart ? flKit.chart({ games: last, line: p.line, side: over ? 'over' : 'under', stat: p.label || 'Value', n: last.length, switch: false })
+      : `<p class="lb">Last ${log.length} games, oldest first: ${esc(log.map(g => fmt(g.v)).join(', '))}. Line ${fmt(p.line)}.</p>`;
+    const bars = `<div class="ev-log" data-evlog="${id}" data-evtop="${top}" data-evposted="${p.line}" data-evside="${over ? 'over' : 'under'}">${chart}</div>
       ${canTry ? `<div class="ev-try"><label><span>Try another line</span><input type="range" min="0.5" max="${vmax + 0.5}" step="0.5" value="${p.line}" data-evline aria-describedby="evTryOut"></label>
         <output class="ev-tryout" id="evTryOut" aria-live="polite">${tryText(log, p.line, p.line)}</output><button type="button" class="lk" data-evreset hidden>Back to the posted line</button></div>
-        <p class="lb">Drag the dashed line on the chart, or use the slider, to see how ${log.length < gs.length ? `the last ${log.length}` : `all ${log.length}`} games fall against any line. This only recounts the games shown; our number above stays tied to the posted line.</p>` : ''}`;
+        <p class="lb">Move the slider to see how ${log.length < gs.length ? `the last ${log.length}` : `all ${log.length}`} games fall against any line. This only recounts the games shown; our number above stays tied to the posted line.</p>` : ''}`;
     // counts for the side picked
     const count = (xs, label) => { const d = xs.filter(g => !push(g)), h = d.filter(hit).length, ps = xs.length - d.length; return d.length ? { label, h, n: d.length, ps, rate: h / d.length } : null };
     // windows only where that many games exist, then every game: a 7-game log reads "Last 5" and "All 7", never "Last 10"
@@ -306,5 +307,5 @@
     const e = LM.load({ sport: m.sport, lg: m.lg, home: m.home, away: m.away, date: new Date(m.ko * 1000).toISOString() });
     return `<section class="ev-sec">${LM.html(e, { title: 'How the price has moved', names: { home: m.home, away: m.away, draw: 'Draw' }, side: m.pick })}</section>`;
   }
-  window.flEvidence = { prop, match, propRange, matchRange, setLine, flags };
+  window.flEvidence = { prop, match, propRange, matchRange, setLine, fit, flags };
 })();
