@@ -1,9 +1,10 @@
 {
- "build": "bb1cca201c",
+ "build": "dd647ada20",
  "sources": {
   "index.html": "0b7a1ce6d7f6ff8b",
   "sw.js": "5fc71574bdbaf41c",
-  "tools/build.mjs": "1154b37f048a2320",
+  "offline.html": "5e476fc449acd09b",
+  "tools/build.mjs": "4ab31e0295cee3b2",
   "core.js": "63810592c42ab29e",
   "recordmath.js": "a32d76f9e7aa13d5",
   "recordcard.js": "2675dc3e0d92ba23",
