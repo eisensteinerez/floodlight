@@ -7,7 +7,13 @@ defense-vs-position cell and split from this one answer (trendcore.js), so filte
 always reproduces the same result.
 
 No new data source: the lines are the ones the board reads (discord_bot.dfs_lines) and the games are the ones the Lab
-player screen reads (discord_bot.load_player, deepened like the board). Cached for 15 minutes, like the board.
+player screen reads (discord_bot.load_player, deepened like the board). Cached for 15 minutes, like the board, and
+cached-first like the board (live review of v1.110: Matchups and Splits said "Today's update didn't load" after a
+deploy, because the first read after a restart built 40 players' logs while the page's 45 s timer ran, and the pool
+also fell out of the shared memo when it filled): an answer up to 6 hours old comes back at once while one fresh read
+runs behind it, the last answer per sport is kept on disk so a restart serves it at once, and a second visitor waits
+for the read already running instead of starting another. A kept answer says stale: true; its lines whose game has
+started since are marked closed, the same way the page treats its own saved copy.
 
 Shape (compact, columns once):
   {sport, at, fetched, cols: [stat keys], labels: {key: label},
@@ -25,7 +31,10 @@ with slate: "YYYY-MM-DD". Its lines carry slate: true and open: false, and the p
 an empty page while any slate is on record.
 """
 import concurrent.futures as cf
+import json
+import threading
 import time
+from pathlib import Path
 
 import discord_bot as bot
 import markets
@@ -34,6 +43,10 @@ import propprior
 import teamcheck
 
 TTL = 900
+KEEP = 6 * 3600       # an answer this old is still handed back at once while a fresh one is read
+RETRY = 60            # a fresh read behind the page that failed is not tried again for a minute
+POOL_FILE = None      # the server sets this: the last answer per sport, kept across restarts
+_P = {"read": {}, "busy": set(), "failed": {}, "asked": {}, "locks": {}, "lock": threading.Lock()}
 MAX_PLAYERS = 40      # the players with the most posted lines: the ones people are actually researching
 MAX_GAMES = 82        # a season's worth for each player
 
@@ -224,7 +237,122 @@ def _priors(sport, cols):
     return out
 
 
+def _store(sport, d):
+    with _P["lock"]:
+        _P["read"][sport] = d
+        _P["failed"].pop(sport, None)
+    _save()
+
+
+def _again(sport):
+    try:
+        _store(sport, build(sport))
+    except Exception as e:
+        print(f"labtrends: pool {sport} read failed: {type(e).__name__}: {e}")
+        with _P["lock"]:
+            _P["failed"][sport] = time.time()
+    finally:
+        with _P["lock"]:
+            _P["busy"].discard(sport)
+
+
+def _behind(sport, now):
+    """Start one fresh read behind the request (not while one runs, nor within a minute of a failed one)."""
+    with _P["lock"]:
+        if sport in _P["busy"] or now - _P["failed"].get(sport, 0) < RETRY:
+            return
+        _P["busy"].add(sport)
+    threading.Thread(target=_again, args=(sport,), daemon=True, name=f"lab-pool-{sport}").start()
+
+
+def _kept(d, now):
+    """A kept answer as the page gets it: stale: true, and every line whose game has started since marked closed."""
+    out = dict(d, stale=True, players=[])
+    for p in d.get("players") or []:
+        lines = [dict(ln, open=False, why="Started since this was read") if ln.get("open") and ln.get("start") and ln["start"] <= now else ln for ln in p.get("lines") or []]
+        out["players"].append(dict(p, lines=lines))
+    return out
+
+
+def read(sport, now=None):
+    """The pool for a sport: fresh (under 15 minutes), a kept one at once with a fresh read behind it (under 6 hours),
+    else read now, one read per sport at a time."""
+    now = now or time.time()
+    with _P["lock"]:
+        _P["asked"][sport] = now
+        d = _P["read"].get(sport)
+    age = now - (d.get("at") or 0) if d else None
+    if d and age < TTL:
+        return d
+    if d and age < KEEP:
+        _behind(sport, now)
+        return _kept(d, now)
+    with _P["lock"]:
+        lk = _P["locks"].setdefault(sport, threading.Lock())
+    with lk:   # a second visitor waits for the read already running
+        with _P["lock"]:
+            d = _P["read"].get(sport)
+        if d and time.time() - (d.get("at") or 0) < TTL:
+            return d
+        d = build(sport)
+        _store(sport, d)
+        return d
+
+
+def _save():
+    if not POOL_FILE:
+        return
+    with _P["lock"]:
+        d = dict(_P["read"])
+    try:
+        tmp = Path(POOL_FILE).with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, separators=(",", ":"), default=str))
+        tmp.replace(POOL_FILE)
+    except Exception as e:
+        print(f"labtrends: couldn't keep the pools ({type(e).__name__}: {e})")
+
+
+def load():
+    """Read back the kept pools after a restart; they count as asked, so warm() reads them again first."""
+    if not POOL_FILE:
+        return
+    try:
+        d = json.loads(Path(POOL_FILE).read_text())
+    except FileNotFoundError:
+        return
+    except Exception as e:
+        print(f"labtrends: kept pools unreadable ({type(e).__name__}); starting cold")
+        return
+    now = time.time()
+    with _P["lock"]:
+        for sp, x in (d or {}).items():
+            if isinstance(x, dict) and sp in bot.SPORTS and now - (x.get("at") or 0) < KEEP and sp not in _P["read"]:
+                _P["read"][sp] = x
+                _P["asked"].setdefault(sp, x.get("at") or now)
+
+
+def warm(every=600, first=30, sleep=time.sleep):
+    """Background loop: every 10 minutes, read again each sport's pool asked for in the last 6 hours (and the ones
+    kept from before a restart), so Matchups, Trends and the splits module open on a current answer. It starts after
+    the boards have had their first read."""
+    sleep(first)
+    while True:
+        now = time.time()
+        with _P["lock"]:
+            want = [s for s, t in _P["asked"].items() if now - t < KEEP]
+        for sp in want:
+            with _P["lock"]:
+                d = _P["read"].get(sp)
+                if sp in _P["busy"] or (d and now - (d.get("at") or 0) < every) or now - _P["failed"].get(sp, 0) < RETRY:
+                    continue
+                _P["busy"].add(sp)
+            _again(sp)
+        sleep(every)
+
+
 def pool(sport):
     if sport in ("ufc", "boxing"):
         return {"sport": sport, "at": int(time.time()), "cols": [], "labels": {}, "players": [], "note": "Fights have no player props, so there are no trends to find."}
-    return bot.memo(("labpool", sport), TTL, lambda: build(sport))
+    if sport not in bot.SPORTS:
+        raise LookupError("Pick a sport.")
+    return read(sport)
