@@ -970,9 +970,22 @@ new MutationObserver(() => {
 }).observe(document.getElementById('sheet'), { childList: true });
 document.querySelector('.shell').classList.toggle('no-sheet', !!document.querySelector('#sheet > .sheet-empty'));
 
-/* every notification gets a dismiss button */
+/* every notification gets a dismiss button. At most two show at once (the oldest goes), and they sit just below the
+   header wherever it is, never over it (live review 3:50, Dec 8: goal toasts stacked over the header) */
+const TOAST_MAX = 2;
+function toastPlace(){
+  const box = document.getElementById('toasts'), hd = document.querySelector('header.top'); if (!box) return;
+  const b = hd ? hd.getBoundingClientRect().bottom : 0;
+  box.style.top = `max(calc(env(safe-area-inset-top, 0px) + 8px), ${Math.round(b) + 8}px)`;
+}
+addEventListener('scroll', () => { if (document.getElementById('toasts')?.children.length) toastPlace() }, { passive: true });
+addEventListener('resize', toastPlace);
 new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) {
-  if (!(n instanceof HTMLElement) || !n.classList.contains('toast') || n.querySelector('.toast-x')) continue;
+  if (!(n instanceof HTMLElement) || !n.classList.contains('toast')) continue;
+  const box = n.parentElement, all = box ? [...box.children].filter(x => x.classList.contains('toast')) : [];
+  for (const old of all.slice(0, Math.max(0, all.length - TOAST_MAX))) old.remove();
+  toastPlace();
+  if (n.querySelector('.toast-x')) continue;
   const x = document.createElement('button'); x.className = 'toast-x'; x.type = 'button'; x.setAttribute('aria-label', 'Dismiss notification'); x.textContent = '✕';
   x.addEventListener('click', ev => { ev.stopPropagation(); n.remove() });
   n.appendChild(x);
