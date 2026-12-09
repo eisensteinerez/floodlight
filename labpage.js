@@ -160,10 +160,10 @@
     const td = $('labToday'), T = window.flLabTrends; if (!td) return;
     if (!T?.renderToday) return;
     // the sport: the shared Lab sport if it has open lines, else the one with the most (from the board's own answer)
-    const cnt = {}; for (const m of L.picks || []) cnt[m.sport] = (cnt[m.sport] || 0) + 1;
+    const BC = window.flBoardCore, cnt = BC?.tally ? BC.tally(L.picks || []).by : {}; if (!BC?.tally) for (const m of L.picks || []) cnt[m.sport] = (cnt[m.sport] || 0) + 1;   // boardcore's one rule for an open line, so this agrees with the tiles and the board
     const P = window.flLabUI?.sport.pick({ single: true, counts: L.picks ? cnt : undefined }), sp = P?.sport || 'nba', n = cnt[sp] || 0;
     // the board has answered and no sport has a line: say so, and which providers refused, instead of waiting on trends
-    if (L.picks && !L.picks.length) { td.dataset.sport = ''; td.hidden = false; clearTimeout(td._lcT); td.innerHTML = todayNote(null, 0); return }
+    if (L.picks && !Object.keys(cnt).length) { td.dataset.sport = ''; td.hidden = false; clearTimeout(td._lcT); td.innerHTML = todayNote(null, 0); return }
     if (td.dataset.sport === sp) return;
     td.dataset.sport = sp; td.hidden = false;
     // cached first (flKit.cacheFirst): the last cards for this sport, day, account and plan show at once with "Updated x

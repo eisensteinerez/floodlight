@@ -37,7 +37,7 @@
 
   let cache = { src: null, rows: [] };
   const rowsOf = markets => { if (cache.src !== markets) cache = { src: markets, rows: B.rows(markets || []) }; return cache.rows };
-  const countRows = rows => { const m = {}; for (const r of rows) m[r.sport] = (m[r.sport] || 0) + 1; return m };
+  const countRows = rows => B.tally(rows).by;
   // the shared Lab sport (flLabUI below): the stored choice, or the sport with the most lines, switching with a note
   const sportOf = rows => pick({ counts: countRows(rows) });
   const sportNow = rows => sportOf(rows).sport;
@@ -181,11 +181,7 @@
      'fl:labsport' ({ detail: { sport } }) to follow a change made anywhere in the Lab. */
   const NAME = k => k === 'all' ? 'All sports' : SPORT[k] || String(k || '').toUpperCase();
   // open verified lines per sport, from the same feed the Prop Board reads; the last slate when nothing is open
-  function counts() {
-    const ms = window.flMarkets?.open?.() || [], m = {};
-    for (const p of ms) if (p && p.sport && p.type !== 'match') m[p.sport] = (m[p.sport] || 0) + 1;
-    return m;
-  }
+  function counts() { return B.tally(window.flMarkets?.open?.() || []).by }   // boardcore's one rule for "an open line" (isLine)
   const most = c => Object.entries(c).sort((a, b) => b[1] - a[1] || (ORDER.indexOf(a[0]) + 1 || 99) - (ORDER.indexOf(b[0]) + 1 || 99))[0]?.[0] || null;
   /* pick({ single, sports, counts }) -> { sport, asked, switched, note, counts }
      single: the page shows one sport at a time ('all' becomes the sport with the most lines, without a note).

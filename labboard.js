@@ -218,11 +218,16 @@
     T.classList.remove('is-wait');
     const n = X.rows.length, at = X.at ? new Date(X.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
     const ago = X.cachedAt ? Math.max(1, Math.round((Date.now() - X.cachedAt) / 60000)) : 0;
-    if (X.cachedAt) sub.textContent = `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines${activeCount() || X.f.q ? ' for your filters' : ''}`} · updated ${ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
-    else sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines${activeCount() || X.f.q ? ' for your filters' : ''}`}${at ? ` · checked ${at}` : ''}`;
+    /* one count, said the same way everywhere (boardcore isLine): the lines open in the sport shown, which is what the
+       sport chip and the Lab home say too; "n of that" only when a filter or the search narrows it */
+    const pool = X.f.sport === 'all' ? total : X.all.filter(r => r.sport === X.f.sport).length, spW = X.f.sport === 'all' ? '' : `${SPORT[X.f.sport] || X.f.sport.toUpperCase()} `;
+    const narrowed = n !== pool, lw = k => k === 1 ? 'line' : 'lines';
+    const said = narrowed ? `${n} of ${pool} ${spW}${lw(pool)} for your filters` : `${pool} ${X.past ? '' : 'open '}${spW}${lw(pool)}`;
+    if (X.cachedAt) sub.textContent = `${said} · updated ${ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
+    else sub.textContent = X.past ? `No lines open · ${said} from the last slate${at ? ` · checked ${at}` : ''}` : `${said}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
     const cnt = $('pbCount'), SN = { mix: X.f.q ? 'hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'edge against the market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
-    X.countText = `${n !== total ? `${n} of ${total}` : n} ${total === 1 ? 'line' : 'lines'}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
+    X.countText = `${narrowed ? `${n} of ${pool}` : n} ${spW}${lw(pool)}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
     if (cnt) cnt.textContent = X.countText;
     const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
     notes();
