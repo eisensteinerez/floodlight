@@ -72,7 +72,10 @@
       return `<a class="lh-tile" href="${href}${k === 'explorer' && sp !== 'all' ? '?sport=' + sp : ''}" data-lhtile="${k}"><span class="lh-ti" aria-hidden="true">${ic(icon, 20)}</span>
         <span class="lh-tt"><b>${esc(t.name || name)}</b><span>${esc(t.line || line)}</span></span>${num}</a>`;
     }).join('');
-    box.innerHTML = `${o.asOf ? asOf(o.asOf) : ''}${pills}${glance(rows, sp)}<nav class="lh-tiles" aria-label="Lab tools">${tiles}</nav>`;
+    // Tonight at a glance sits in the page's hero when it has a place for it (#labGlance), else above the tiles
+    const gl = document.getElementById('labGlance'), gh = glance(rows, sp, gl ? 'h3' : 'h2');
+    if (gl && box.isConnected) gl.innerHTML = gh;
+    box.innerHTML = `${o.asOf ? asOf(o.asOf) : ''}${pills}${gl && box.isConnected ? '' : gh}<nav class="lh-tiles" aria-label="Lab tools">${tiles}</nav>`;
     // a count skeleton shows for 8 seconds at most: a slow board leaves the tiles saying "Open", and the next draw fills them
     clearTimeout(box._lhSlow); if (!rows) box._lhSlow = setTimeout(() => { if (!box.isConnected) return;
       box.querySelectorAll('.lh-n').forEach(n => { if (n.querySelector('.sr-only')) { n.className = 'lh-n lh-n0'; n.textContent = 'Open' } }) }, 8000);
@@ -80,7 +83,7 @@
 
   /* Tonight at a glance: four numbers, each a way into the tool that has the rest. Every one names its player and its
      sample; one that has nothing behind it is left out, never shown as a zero that means "unknown". */
-  function glance(rows, sp) {
+  function glance(rows, sp, h = 'h2') {
     if (!rows) return `<div class="lh-glance is-wait" aria-hidden="true">${window.flKit?.skel ? flKit.skel('line', 4, ['60%', '60%', '60%', '60%']) : ''}</div>`;
     let src = rows, past = null;
     if (!src.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { const all = B.rows(sl.markets); src = sp === 'all' ? all : all.filter(r => r.sport === sp); past = sl.at } }
@@ -97,22 +100,31 @@
       gap && { k: 'gap', big: `+${gap.lean.edge}`, what: 'points over the market, the widest gap', sub: `${who(gap)} · ours ${B.pc(gap.lean.chance)}, market ${B.pc(gap.lean.market)}`, href: q({ sort: 'lean', dir: 'desc' }) },
     ].filter(Boolean);
     const day = past ? new Date(past).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
-    return `<section class="lh-glance" aria-labelledby="lhGlT"><h2 class="lh-glt" id="lhGlT">${past ? `The last slate at a glance <span class="lb">${esc(day)}, closed</span>` : 'Tonight at a glance'}</h2>
+    return `<section class="lh-glance" aria-labelledby="lhGlT"><${h} class="lh-glt" id="lhGlT">${past ? `The last slate at a glance <span class="lb">${esc(day)}, closed</span>` : 'Tonight at a glance'}</${h}>
       <ul>${items.map(i => `<li><a class="lh-gl" href="${esc(i.href)}" data-lhgl="${i.k}"><b class="lh-glb">${esc(i.big)}</b><span class="lh-glw">${esc(i.what)}</span><small>${esc(i.sub)}</small></a></li>`).join('')}</ul></section>`;
   }
 
-  /* Tonight's hottest: the six best last-10 hit rates on 8+ games, one card per player */
+  /* Tonight's hottest: the five best last-10 hit rates, one card per player. Lines with 8 or more games come first;
+     when fewer than five have that many, lines with 5 to 7 games fill the rest. Each card says how many games are behind it. */
+  function top5(rows) {
+    const out = B.hottest(rows, 5); if (out.length >= 5) return out;
+    const seen = new Set(out.map(r => `${r.sport}|${r.name}`));
+    const more = rows.filter(r => r.w.l10 && r.w.l10.dec >= 5 && r.n >= 5 && !seen.has(`${r.sport}|${r.name}`))
+      .sort((a, b) => (b.w.l10.rate - a.w.l10.rate) || (b.w.l10.dec - a.w.l10.dec));
+    for (const r of more) { const k = `${r.sport}|${r.name}`; if (seen.has(k)) continue; seen.add(k); out.push(r); if (out.length >= 5) break }
+    return out;
+  }
   function hottest(box, markets, o = {}) {
     if (!box) return false;
     if (!markets) { const c = cached(); if (!c) return false; markets = c.markets; o = { ...o, asOf: c.at } }
     let all = rowsOf(markets || []), past = null;
     // nothing open: the last slate this browser saw (the Prop Board keeps it), clearly dated, never a hollow page
     if (!all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { all = B.rows(sl.markets); past = sl.at } }
-    const sp = sportNow(all), rows = sp === 'all' ? all : all.filter(r => r.sport === sp), hot = B.hottest(rows, 6);
+    const sp = sportNow(all), rows = sp === 'all' ? all : all.filter(r => r.sport === sp), hot = top5(rows);
     const day = t => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
     const head = past ? `<div class="sec-h"><h2>Hottest on the last slate</h2><span class="lb">No lines are open now. These are from ${esc(day(past))} and have closed.</span></div>`
-      : `<div class="sec-h"><h2>Tonight’s hottest</h2><span class="lb">Best hit rate over the last 10 games, 8 or more games played</span></div>`;
-    if (!hot.length) { box.innerHTML = head + (window.flKit ? flKit.state({ kind: 'empty', title: o.denied ? 'The Lab is switched off for your account' : rows.length ? 'No line has 8 or more games behind it yet' : 'No lines are open right now',
+      : `<div class="sec-h"><h2>Tonight’s hottest</h2><span class="lb">The best hit rates over each player’s last 10 games. Every card says how many games stand behind it.</span></div>`;
+    if (!hot.length) { box.innerHTML = head + (window.flKit ? flKit.state({ kind: 'empty', title: o.denied ? 'The Lab is switched off for your account' : rows.length ? 'No line has 5 or more games behind it yet' : 'No lines are open right now',
       body: o.denied ? 'Ask your admin to switch it on.' : rows.length ? 'The Prop Board lists every open line with the games it has.' : 'Providers post most player lines on the morning of the game. The Prop Board says when they usually post and can tell you when they do.',
       action: o.denied ? null : { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''); return true }
     box.innerHTML = head + `<ul class="lh-hot">${hot.map(r => { const w = r.w.l10, lean = r.lean;
@@ -120,7 +132,7 @@
         <span class="lh-who">${face(r.photo, r.name, 'av-md', r)}<span class="lh-nm"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(when(r.start))}` : ''}</small></span></span>
         <span class="lh-prop">${esc(propText(r))}</span>
         <span class="lh-fig"><b class="lh-pct">${B.pc(w.rate)}</b><small>${w.hit} of last ${w.dec}</small></span>
-        <span class="lh-spark">${(window.flKit?.spark ? flKit.spark({ games: r.p.games, line: r.line, side: r.side, n: 10, w: 132, h: 40 }) : '') || B.spark(r.last10, r.line, r.side, { w: 132, h: 40 })}</span>
+        <span class="lh-spark">${window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: 240, h: 56 }) : B.spark(r.last10, r.line, r.side, { w: 240, h: 56 })}</span>
         <span class="lh-lean">${lean.chance != null ? `<span>Our lean <b>${sideWord(r)} ${B.pc(lean.chance)}</b></span>` : `<span>Our lean <b>${sideWord(r)}</b></span>`}${lean.conf ? `<span class="lh-conf c-${lean.conf.toLowerCase()}">${esc(lean.conf)} confidence</span>` : ''}</span></button></li>` }).join('')}</ul>`;
     return true;
   }

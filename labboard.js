@@ -50,7 +50,11 @@
       if (!window.flMarkets?.list) throw new Error('The verified lines did not load. Reload the page to try again.');
       const r = await window.flMarkets.list({ force }); X.at = r.at || Date.now(); X.denied = !!r.denied; X.by = r.by || {}; X.removed = r.removed || []; setAll(r.markets || []); (H()?.keep || keepSlate)(r.markets || []);
     } catch (e) { X.err = e.message || 'The lines did not load.'; X.all = X.all || null }
-    finally { X.loading = false; if (X.el?.isConnected) { autoSport(); syncBar(); apply(true) } }
+    finally { X.loading = false;
+      // a first failure is asked again once, quietly, with the skeleton still up; only a second one is shown
+      const failed = !X.again && (X.err && !X.all || !X.past && !X.all?.length && Object.values(X.by || {}).some(v => v?.error));
+      if (failed) { X.again = true; X.err = ''; X.all = null; window.flSkel?.restart('lab:board'); draw(); setTimeout(() => load(true), 1200); return }
+      if (X.el?.isConnected) { autoSport(); syncBar(); apply(true) } }
     for (const sp of new Set((X.all || []).map(r => r.sport))) window.flMatchups?.load?.(sp)?.then?.(() => { if (X.el?.isConnected && X.all) { setAll(window.flMarkets.open()); apply() } }).catch?.(() => {});
   }
   // the shared Lab sport has no open lines here: show the sport with the most, and say so (the choice itself is kept)
@@ -65,13 +69,21 @@
     if (!X.all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { X.all = B.rows(sl.markets).map(r => ({ ...r, past: true })); X.past = sl.at } } };
   /* the last slate with open lines, kept in this browser (trimmed), so a board with nothing open shows it, dated,
      instead of an empty page. Real lines from the verified feed, marked as closed. */
-  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey'];
+  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'espnId', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey'];
   function keepSlate(ms) {
     if (!ms.length) return;
     const markets = ms.slice(0, 300).map(p => { const o = {}; for (const k of KEEP) if (p[k] != null) o[k] = p[k]; o.start = p.start ? +new Date(p.start) : null; o.games = (p.games || []).slice(0, 30).map(g => ({ v: g.v, home: g.home, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })); return o });
     store.set('fl.pbSlate', { at: Date.now(), markets });
   }
-  document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !X.all || !window.flMarkets?.open || !X.el?.isConnected) return; setAll(window.flMarkets.open()); apply(true) });
+  // while the first read is still out, each sport is drawn as soon as it answers, once it has a line for the sport shown
+  function partial() {
+    if (X.all || !X.loading || !X.el?.isConnected || !window.flMarkets?.open) return false;
+    const ms = window.flMarkets.open(); if (!ms.length || (X.f.sport !== 'all' && !ms.some(m => m.sport === X.f.sport))) return false;
+    setAll(ms); syncBar(); apply(true); return true;
+  }
+  document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !window.flMarkets?.open || !X.el?.isConnected) return;
+    if (!X.all) { partial(); return }
+    setAll(window.flMarkets.open()); apply(true) });
 
   /* ---------- options for the selects, from what is open ---------- */
   function opts() {
@@ -178,9 +190,13 @@
     if (!X.el?.isConnected) return;
     const sub = $('pbSub'), tb = $('pbB'), E = $('pbE'), T = $('pbT'); if (!tb) return;
     head();
+    if (!X.all && partial()) return;   // a sport that answered while the page was being drawn
     const total = X.all?.length || 0;
     if (!X.all) {
-      const waiting = !X.err && window.flSkel?.within('lab:board', draw);
+      // 8 seconds of skeleton; then one quiet second request for the sports still out and 8 more; then the slow state
+      let waiting = !X.err && window.flSkel?.within('lab:board', draw);
+      if (!waiting && !X.err && !X.again && X.loading) { X.again = true; window.flMarkets?.list?.({ force: true }).catch(() => {}); }
+      if (!waiting && !X.err && X.again && X.loading) waiting = window.flSkel?.within('lab:board:again', draw);
       sub.textContent = X.err ? '' : waiting ? 'Reading tonight’s lines…' : '';
       tb.innerHTML = waiting ? Array.from({ length: 8 }, () => `<tr class="pb-sk" aria-hidden="true">${COLS.map(() => `<td><span class="skl"></span></td>`).join('')}</tr>`).join('') : '';
       E.hidden = waiting; T.classList.toggle('is-wait', !!waiting);
@@ -284,6 +300,8 @@
     if (!force && a === X.range[0] && b === X.range[1]) return; X.range = [a, b];
     const pad = (h, cls) => h > 0 ? `<tr class="pb-pad ${cls}" aria-hidden="true" style="height:${h}px"><td colspan="${COLS.length}"></td></tr>` : '';
     tb.innerHTML = pad(a * RH, 'a') + X.rows.slice(a, b).map((r, i) => rowHtml(r, a + i)).join('') + pad((n - b) * RH, 'b');
+    // the full name and game on hover only where the cell actually cuts them short
+    for (const nm of tb.querySelectorAll('.pb-nm[data-full]')) { const cut = [...nm.children].some(c => c.scrollWidth > c.clientWidth + 1); if (cut) nm.title = nm.dataset.full; else nm.removeAttribute('title') }
     const T = $('pbT'); if (X.rows[X.sel]) T.setAttribute('aria-activedescendant', 'pbr-' + X.sel); else T.removeAttribute('aria-activedescendant');
   }
   let raf = 0; function onScroll() { hideTip(); if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }) }
@@ -297,13 +315,13 @@
     return `<span class="pb-hr ${tone(w)}" data-tip="${esc(tip)}"><b>${w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`}</b>${w.shown ? `<small>${w.hit}/${w.dec}</small>` : '<small>few</small>'}</span>`;
   }
   const ordinal = B.ord;
-  // Design's shared sparkline (kit.js flKit.spark) where it is loaded; boardcore's otherwise
-  const spark = (r, o = {}) => (window.flKit?.spark ? flKit.spark({ games: r.p.games, line: r.line, side: r.side, n: 10, w: o.w || 96, h: o.h || 30 }) : '') || B.spark(r.last10, r.line, r.side, o);
+  // Design's one bar chart (kit.js flKit.spark, drawn by flKit.bars; under 5 games it says so itself); boardcore's only if kit.js is missing
+  const spark = (r, o = {}) => window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: o.w || 128, h: o.h || 32 }) : B.spark(r.last10, r.line, r.side, o);
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
     return `<tr id="pbr-${i}" class="pb-r${on ? ' is-sel' : ''}${r.past ? ' is-past' : ''}" aria-rowindex="${i + 2}" aria-selected="${on}" data-pbi="${i}">
-      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm', r) || ''}<span class="pb-nm" title="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
+      <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm', r) || ''}<span class="pb-nm" data-full="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span></span></td>
       <td class="pb-c-pr"><span class="pb-pr"><b>${esc(side(r))} ${r.yes ? '' : fmt(r.line)}</b><small>${esc(r.label)}${mv ? ` <span class="pb-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : ''}</small></span></td>
       <td class="n">${hr(r.w.l5, 'Last 5', r)}</td><td class="n">${hr(r.w.l10, 'Last 10', r)}</td><td class="n">${hr(r.w.l20, 'Last 20', r)}</td><td class="n">${hr(r.w.season, 'This season', r)}</td>
       <td class="n">${hr(r.w.h2h, `Against ${r.opp || 'this opponent'}`, r)}</td>
@@ -330,7 +348,8 @@
     const box = $('pbI'); if (!box) return;
     const r = X.rows[X.sel]; if (!r) { box.innerHTML = ''; return }
     const chips = B.why(r), A = window.flLabActs || window.flLabActions;
-    const games = (r.p.games || []).slice(0, 10);
+    // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
+    const games = r.p.games || [];
     const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300 }) : spark(r, { w: 300, h: 72 });
     box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
         ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
@@ -340,7 +359,7 @@
       <div class="pb-ic">${chart}</div>
       <h3 class="pb-wh">Why this lean</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
-      <div class="pb-ia"><button type="button" class="bt sm" data-pb="open">${ic('ext', 16)}Full page<span class="sr-only">: ${esc(r.name)}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
+      <div class="pb-ia">${playerAddr(r) ? `<a class="bt sm" href="${esc(playerAddr(r))}" data-pbrow="open">${ic('ext', 16)}Full page<span class="sr-only">: ${esc(r.name)}</span></a>` : `<button type="button" class="bt sm" data-pb="open">${ic('ext', 16)}Full page<span class="sr-only">: ${esc(r.name)}</span></button>`}${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
   }
   function select(i, o = {}) {
@@ -352,9 +371,15 @@
     if (o.scroll) { const tw = $('pbTw'), headH = $('pbT')?.tHead?.offsetHeight || 40, y = i * RH; if (y < tw.scrollTop) tw.scrollTop = y; else if (y + RH > tw.scrollTop + tw.clientHeight - headH) tw.scrollTop = y + RH - tw.clientHeight + headH; paint() }
     clearTimeout(X.it); X.it = setTimeout(inspect, o.now ? 0 : 60);
   }
+  /* a row opens the player's own page at its own address, #/player/<league>/<name>-<id>, so it can be shared and Back
+     returns to the board with its filters. The address names the player, so the page header has the name at once
+     while the game log loads. Without a known ESPN id (soccer, a name no roster lists) the Lab workspace opens. */
+  const PAGE_OF = { nba: ['bbplayer', 'nba'], wnba: ['bbplayer', 'wnba'], nfl: ['fbplayer', 'nfl'], nhl: ['hkplayer', 'nhl'] };
+  const playerAddr = r => { const t = PAGE_OF[r.sport], id = r.p?.espnId; return t && id && window.flRoutes?.playerHref ? window.flRoutes.playerHref(t[0], id, t[1], r.name) : '' };
   function openRow(i) {
     const r = X.rows[i]; if (!r) return; track('board_row', { sport: r.sport, stat: r.k });
     closeSheet(true);
+    const href = playerAddr(r); if (href) { location.hash = href; return }
     X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side });
   }
   function openSheet(i) { select(i, { now: true }); X.sheet = true; inspect(); const I = $('pbI'); I.classList.add('is-sheet'); I.setAttribute('role', 'dialog'); I.setAttribute('aria-modal', 'true'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-sheet-on'); I.querySelector('[data-pb="closesheet"]')?.focus() }
@@ -388,8 +413,9 @@
     const ux = t.closest('[data-pbunview]'); if (ux) { const v = X.views.find(x => x.id === ux.dataset.pbunview); X.views = X.views.filter(x => x.id !== ux.dataset.pbunview); store.set('fl.pbViews', X.views); syncBar(); say(v ? `Deleted the saved view ${v.name}.` : ''); return $('pbQ')?.focus() }
     const tr = t.closest('tr[data-pbi]'); if (tr && !t.closest('a,button,select,input')) { const i = +tr.dataset.pbi; return wide() ? (select(i, { now: true }), openRow(i)) : openSheet(i) }
     const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
+    if (t.closest('[data-pbrow="open"]')) { track('board_row', { sport: X.rows[X.sel]?.sport, stat: X.rows[X.sel]?.k }); closeSheet(true); return }
     const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
-    if (a === 'retry') { window.flSkel?.restart('lab:board'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
+    if (a === 'retry') { window.flSkel?.restart('lab:board'); window.flSkel?.restart('lab:board:again'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
     if (a === 'clear') return setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir });
     if (a === 'open') return openRow(X.sel);
     if (a === 'panel') { const r = X.rows[X.sel]; if (r) { closeSheet(true); window.flPropX?.open(r.p, t.closest('[data-pb]')) } return }

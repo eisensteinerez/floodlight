@@ -12,7 +12,7 @@ async function open(B, w, hash, o = {}) {
     await ctx.addInitScript(sp => { localStorage.setItem('floodlight-theme', 'floodlight'); localStorage.setItem('fl.labTour', '"done"'); if (sp != null && !sessionStorage.getItem('lc.sp')) { sessionStorage.setItem('lc.sp', '1'); localStorage.setItem('fl.labSport', JSON.stringify(sp)) } }, o.labSport === undefined ? 'all' : o.labSport);
     if (o.views) await ctx.addInitScript(v => localStorage.setItem('fl.pbViews', JSON.stringify(v)), o.views);
     if (o.slate) await ctx.addInitScript(v => localStorage.setItem('fl.pbSlate', JSON.stringify(v)), o.slate);
-    await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); const b = F.board(sp);
+    await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); if (o.hangSport === sp) return; if (o.failFirst && !o.failed?.[sp]) { (o.failed = o.failed || {})[sp] = 1; return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"busy"}' }) } const b = F.board(sp);
       if (o.none) { b.rows = []; b.posts = { prizepicks: { median: 11 * 3600 + 20 * 60, days: 9 } } } if (o.mod) o.mod(b, sp); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) });
   } });
   if (!o.hang && !o.none) await p.waitForSelector(o.wait || (hash.startsWith('#/lab/') ? '#pbB tr.pb-r' : '.lh-card'), { timeout: 20000 });
@@ -53,11 +53,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Tonight’s hottest: six cards, one per player, each with a big rate, its sample, the last 10 as bars and our lean', async () => {
+  await t('Tonight’s hottest: five cards, one per player, each with a big rate, its sample, the last 10 as bars and our lean', async () => {
     const p = await open(B, 1440, '#/lab');
-    const cards = await p.$$eval('.lh-card', cs => cs.map(c => ({ name: c.querySelector('.lh-nm b').textContent, pct: c.querySelector('.lh-pct').textContent, n: c.querySelector('.lh-fig small').textContent, bars: c.querySelectorAll(':is(.fl-spark,.kit-spark) rect').length, lean: c.querySelector('.lh-lean').textContent })));
-    assert.strictEqual(cards.length, 6);
-    assert.strictEqual(new Set(cards.map(c => c.name)).size, 6, 'one card per player');
+    const cards = await p.$$eval('.lh-card', cs => cs.map(c => ({ name: c.querySelector('.lh-nm b').textContent, pct: c.querySelector('.lh-pct').textContent, n: c.querySelector('.lh-fig small').textContent, bars: c.querySelectorAll('.lh-spark svg g.hit').length || c.querySelectorAll(':is(.fl-spark,.kit-spark) rect').length, lean: c.querySelector('.lh-lean').textContent })));
+    assert.strictEqual(cards.length, 5);
+    assert.strictEqual(new Set(cards.map(c => c.name)).size, 5, 'one card per player');
     for (const c of cards) { assert.match(c.pct, /^\d+%$/); assert.match(c.n, /^\d+ of last \d+$/); assert.strictEqual(c.bars, 10); assert.match(c.lean, /Our lean (Over|Under)/) }
     const pcts = cards.map(c => parseInt(c.pct)); assert.deepStrictEqual(pcts, [...pcts].sort((a, b) => b - a), 'best first');
     await p.click('.lh-card'); await p.waitForFunction(() => !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });   // the player page opens
@@ -161,10 +161,14 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await q.$('[data-pbview]'), null);
   });
 
-  await t('A board that does not answer shows skeleton rows for at most 8 seconds, then the slow state with Try again', async () => {
-    const p = await open(B, 1440, '#/lab/explorer', { hang: true });
+  await t('A board that does not answer: skeleton rows for 8 seconds, one quiet second request with 8 more, then the slow state with Try again', async () => {
+    let asks = 0; const p = await open(B, 1440, '#/lab/explorer', { hang: true });
+    p.on('request', r => { if (/\/api\/lab\/board\?/.test(r.url())) asks++ });
     await p.waitForSelector('#pbB tr.pb-sk', { timeout: 10000 });
-    await p.clock.runFor(8500); await p.waitForTimeout(200);
+    await p.clock.runFor(8500); await p.waitForTimeout(300);
+    assert.ok(await p.$$eval('#pbB tr.pb-sk', r => r.length) > 0, 'still the skeleton after the quiet second request');
+    assert.ok(asks > 0, 'asked again');
+    await p.clock.runFor(8500); await p.waitForTimeout(300);
     assert.strictEqual(await p.$$eval('#pbB tr.pb-sk', r => r.length), 0);
     assert.match(await p.$eval('#pbE', e => e.textContent), /taking longer than usual/);
     assert.ok(await p.$('#pbE [data-pb="retry"]'));
@@ -308,6 +312,52 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.clock.runFor(8500); await p.waitForTimeout(200);
     assert.strictEqual(await p.$('.lh-tile .lh-n .sr-only'), null);
     assert.ok((await p.$$eval('.lh-tile .lh-n', n => n.map(x => x.textContent))).every(x => x === 'Open'));
+  });
+
+  await t('Lab home hero: flat, a headline, Ask the Lab and Tonight at a glance in it; no picture and no tilt in Stadium Gold', async () => {
+    const p = await open(B, 1440, '#/lab');
+    await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'stadium-gold')); await p.waitForTimeout(200);
+    const h = await p.$eval('.lab-hero', e => ({ h: e.querySelector('.lab-hero-h')?.textContent, ask: !!e.querySelector('#labAsk'), tiles: e.querySelectorAll('#labGlance .lh-gl').length,
+      cast: !!document.querySelector('.lab-cast'), tf: getComputedStyle(e).transform, before: getComputedStyle(e, '::before').content }));
+    assert.match(h.h, /Look up any player, team or prop/); assert.ok(h.ask); assert.strictEqual(h.tiles, 4); assert.strictEqual(h.cast, false);
+    assert.strictEqual(h.tf, 'none'); assert.ok(h.before === 'none' || h.before === 'normal', h.before);
+    assert.strictEqual(await p.$$eval('#labHub .lh-glance', x => x.length), 0, 'the glance is in the hero only');
+    await shot(p, 'lab-hero-gold-1440');
+  });
+
+  await t('Tonight\'s hottest: five cards, each with the shared chart and its sample', async () => {
+    const p = await open(B, 1440, '#/lab');
+    const cards = await p.$$eval('.lh-hot li', ls => ls.map(l => ({ n: l.querySelector('.lh-fig small')?.textContent, svg: !!l.querySelector('.lh-spark svg') })));
+    assert.strictEqual(cards.length, 5); assert.ok(cards.every(c => c.svg && /^\d+ of last \d+$/.test(c.n)), JSON.stringify(cards));
+  });
+
+  await t('Prop Board first load: a sport that answers is drawn while another is still out; a first failure is asked again quietly', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { hangSport: 'nfl', labSport: 'nba' });
+    assert.ok((await p.$$('#pbB tr.pb-r')).length > 10, 'NBA rows while NFL is still out');
+    const q = await open(B, 1440, '#/lab/explorer', { failFirst: true, labSport: 'nba' });
+    assert.ok((await q.$$('#pbB tr.pb-r')).length > 10); assert.strictEqual(await q.$('#pbE:not([hidden]) .kit-state'), null, 'no error shown');
+  });
+
+  const davis = b => b.rows.forEach(r => { if (r.player === 'Anthony Davis') r.espnId = '6583' });
+  await t('A board row opens the player\'s own page at #/player/<league>/<name>-<id>; Full page is a link to it; Back returns', async () => {
+    const q = await open(B, 1440, '#/lab/explorer', { labSport: 'nba', mod: davis });
+    const j = await q.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Anthony Davis/.test(r.textContent)));
+    await q.hover(`#pbB tr.pb-r >> nth=${j}`); await q.waitForTimeout(300);
+    assert.strictEqual(await q.getAttribute('.pb-ia a[data-pbrow="open"]', 'href'), '#/player/nba/anthony-davis-6583');
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba', mod: davis });
+    const i = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Anthony Davis/.test(r.textContent)));
+    await p.click(`#pbB tr.pb-r >> nth=${i} >> td.pb-c-pr`); await p.waitForTimeout(400);
+    assert.match(await hashQ(p), /^#\/player\/nba\/[a-z-]+-6583$/);   // the stand-in ESPN answers with its one player's name, and the address follows it
+    await p.goBack(); await p.waitForTimeout(800);
+    assert.match(await hashQ(p), /^#\/lab\/explorer/);
+  });
+
+  await t('Prop Board table: headings at 12px or more; a name gets a hover title only when it is cut short', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
+    const fs = await p.$$eval('.pb-t thead th', ts => ts.map(t => parseFloat(getComputedStyle(t.querySelector('button,span') || t).fontSize)));
+    assert.ok(fs.every(x => x >= 12), JSON.stringify(fs));
+    const r = await p.$$eval('#pbB .pb-nm[data-full]', ns => ns.map(n => ({ cut: [...n.children].some(c => c.scrollWidth > c.clientWidth + 1), title: n.hasAttribute('title') })));
+    assert.ok(r.length && r.every(x => x.cut === x.title), JSON.stringify(r.slice(0, 5)));
   });
 
   await done(B);

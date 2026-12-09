@@ -1035,19 +1035,6 @@ html:root[data-theme="stadium-gold"] #list > .datebar{order:-2}
 html:root[data-theme="stadium-gold"] #list > .quick{order:-1;margin-bottom:18px}
 
 /* ---- The Lab ---- */
-html:root[data-theme="stadium-gold"] .lab-bar{isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;background:none;border-color:transparent;box-shadow:none}
-html:root[data-theme="stadium-gold"] .lab-bar::before{content:"";position:absolute;inset:0;z-index:-2;border:1px solid transparent;border-radius:var(--radius-card);box-shadow:var(--shadow-card);
-  background:linear-gradient(180deg,rgba(7,8,10,.3) 0,rgba(7,8,10,.45) 40%,rgba(10,11,14,.97) 66%) padding-box,var(--stadium-pitch) center top/auto 150% no-repeat padding-box,var(--gold-edge) border-box}
-html:root[data-theme="stadium-gold"] .lab-cast{display:flex;position:absolute;left:5%;right:5%;top:12px;height:calc(100% - 178px);max-height:300px;z-index:-1;justify-content:center;align-items:flex-end;pointer-events:none;
-  overflow:hidden;-webkit-mask-image:linear-gradient(#000 76%,transparent);mask-image:linear-gradient(#000 76%,transparent)}
-html:root[data-theme="stadium-gold"] .lab-cast:empty{display:none}
-html:root[data-theme="stadium-gold"] .lab-cast img{height:100%;width:auto;min-width:0;max-width:42%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 26px rgba(0,0,0,.7))}
-html:root[data-theme="stadium-gold"] .lab-cast img:nth-child(1){order:2;z-index:1}
-html:root[data-theme="stadium-gold"] .lab-cast img:nth-child(2){order:1;height:82%;margin-right:-10%}
-html:root[data-theme="stadium-gold"] .lab-cast img:nth-child(3){order:3;height:82%;margin-left:-10%}
-html:root[data-theme="stadium-gold"] #pg-lab:has(#labWs:not([hidden])) .lab-cast{display:none}
-html:root[data-theme="stadium-gold"] .lab-bar:has(.lab-cast img){padding-top:210px}
-html:root[data-theme="stadium-gold"] #pg-lab:has(#labWs:not([hidden])) .lab-bar{padding-top:28px}
 html:root[data-theme="stadium-gold"] .lab-ask{min-height:70px;border-radius:16px;border-color:var(--border-2);background:rgba(8,9,12,.86);color:var(--text);box-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,190,.12)}
 html:root[data-theme="stadium-gold"] .lab-ask input::placeholder{color:var(--text-2)}
 html:root[data-theme="stadium-gold"] .lab-kbd{background:#1B1D23;border-color:var(--chip-edge);color:var(--text)}
@@ -1090,8 +1077,6 @@ html:root[data-theme="stadium-gold"] .lab-board b{font:italic 800 28px/1 var(--f
 @media (min-width:1101px){
   html:root[data-theme="stadium-gold"] #pg-lab:not([hidden]):not(:has(#labWs:not([hidden]))){display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);align-items:stretch}
   html:root[data-theme="stadium-gold"] #pg-lab:not(:has(#labWs:not([hidden]))) > *{grid-column:1/-1}
-  html:root[data-theme="stadium-gold"] #pg-lab:not(:has(#labWs:not([hidden]))) > .lab-bar{grid-column:1;min-height:452px;padding:28px 52px 30px 46px}
-  html:root[data-theme="stadium-gold"] #pg-lab:not(:has(#labWs:not([hidden]))) > .lab-bar::before{inset:0 16px;transform:skewX(var(--skew-card))}
   html:root[data-theme="stadium-gold"] #pg-lab:not(:has(#labWs:not([hidden]))) > .lab-tools{grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 4px}
 }
 
@@ -1163,8 +1148,6 @@ html:root[data-theme="stadium-gold"] .pd-tiles .tile:last-child{grid-column:1 / 
   html:root[data-theme="stadium-gold"] .hm-day{width:58px;height:58px}
   html:root[data-theme="stadium-gold"] .hm-heat > .sec-h,html:root[data-theme="stadium-gold"] .hm-heat > .hm-rows{padding-inline:20px}
   html:root[data-theme="stadium-gold"] .ftr-acts :is(.ftr-foot,.ftr-alt){padding:0 22px;font-size:16px}
-  html:root[data-theme="stadium-gold"] .lab-bar:has(.lab-cast img){padding-top:170px}
-  html:root[data-theme="stadium-gold"] .lab-cast{height:156px;top:10px}
   html:root[data-theme="stadium-gold"] .lab-ask{min-height:58px}
   html:root[data-theme="stadium-gold"] .lab-tool{min-height:150px;padding:20px 22px 20px 28px}
   html:root[data-theme="stadium-gold"] .lab-tool::before{inset:0 8px;transform:skewX(-4deg)}
@@ -5544,3 +5527,24 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 .lt-crc{grid-area:c;min-height:0}
 .lt-crc:empty{display:none}
 .lt-crc svg{display:block;width:100%;height:auto}
+/* table legibility (live review, 2:35 AM): headings at 12px at least, and the Last 10 chart gets the room to read */
+.pb-t th{font-size:max(12px,var(--k-fs-xs,12px))}
+.pb-t .pb-c-sp{min-width:140px;width:140px}
+.pb-c-sp .fl-spark,.pb-c-sp svg{width:128px;height:auto}
+/* the Lab home hero (live review, 2:35 AM): flat, a plain headline, the search front and centre, then tonight's numbers.
+   No picture, no tilt, no texture: it holds only what it says. */
+.lab-hero{position:relative;display:grid;gap:var(--k-4,16px);padding:var(--k-6,28px) var(--k-6,28px) var(--k-5,24px);border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+html:root[data-theme] .lab-hero{transform:none;background:var(--k-surface)}
+.lab-hero::before,.lab-hero::after{content:none!important}
+.lab-hero-h{margin:0;max-width:30ch;font:var(--k-w-strong,650) clamp(20px,2.2vw,28px)/1.2 var(--k-font-display,var(--k-font,inherit));letter-spacing:-.01em;color:var(--k-ink);text-wrap:balance}
+html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:normal}
+.lab-hero-s:empty{display:none}
+.lab-hero-s .lh-glance{padding-top:var(--k-4,16px);border-top:1px solid var(--k-hair)}
+@media (max-width:640px){.lab-hero{padding:var(--k-4,16px);gap:var(--k-3,12px)}}
+/* Tonight's hottest: five cards in one row on wide screens; the shared chart takes the card's full width */
+.lh-card{grid-template-columns:1fr;grid-template-areas:"who" "prop" "fig" "spark" "lean"}
+.lh-spark{align-self:stretch}
+.lh-spark svg{display:block;width:100%;height:auto;max-height:64px}
+@media (min-width:1300px){.lh-hot{grid-template-columns:repeat(5,minmax(0,1fr))}.lh-pct{font-size:var(--k-fs-3xl,36px)}}
+/* phones: three example searches are enough to show what the box takes */
+@media (max-width:640px){.lab-try .cx:nth-of-type(n+4){display:none}}

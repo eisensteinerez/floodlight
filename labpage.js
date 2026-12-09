@@ -104,13 +104,14 @@
     el.innerHTML = `<nav class="lab-nav" id="labNav" aria-label="The Lab"></nav><p class="lab-unk" id="labUnk" role="status" hidden></p>
       <section class="lab-sub" id="labSub" aria-label="Lab page" hidden></section>
       ${window.flLabUI ? window.flLabUI.head({ eyebrow: 'The Lab', title: 'Overview', id: 'labPhT', sub: 'Tonight’s player lines, with the games behind every number.' }) : `<header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>`}
-      <section class="card feature lab-bar" aria-label="Ask the Lab">
-        <div class="lab-cast" id="labCast" aria-hidden="true"></div>
+      <section class="lab-bar lab-hero" aria-labelledby="labHeroH">
+        <h2 class="lab-hero-h" id="labHeroH">Look up any player, team or prop on tonight’s board</h2>
         <div class="lab-ask" id="labBox">${ic('search', 22)}
           <input id="labAsk" type="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Ask the Lab: a player, a team, a matchup or a prop" aria-label="Ask the Lab: a player, a team, a matchup or a prop" aria-autocomplete="list" aria-controls="labHits">
           <kbd class="lab-kbd" aria-hidden="true">${mac ? '⌘K' : 'Ctrl K'}</kbd></div>
         <div class="lab-hits" id="labHits" role="listbox" aria-label="Results" hidden></div>
         <div class="lab-try" id="labTry"></div>
+        <div class="lab-hero-s" id="labGlance"></div>
       </section>
       <section class="lab-hub" id="labHub" aria-label="Lab tools"></section>
       <section class="lab-today" id="labToday" aria-label="Trend of the day" hidden></section>
@@ -148,9 +149,10 @@
   // the hub is drawn only while it shows: its tile counts can ask other pages for data (a sport's research pool, say)
   function drawHub() {
     if (!window.flLabHub || SUB.key) return; window.flLabHub.draw($('labHub'), L.picks);
-    // Lab Trends' "Trend of the day" (labtrends.js), when that page is loaded: it handles its own waiting and empty states
+    // Lab Trends' "Trend of the day" (labtrends.js), when that page is loaded: it handles its own waiting and failed states;
+    // with no standout trend the section steps aside rather than show an empty card (live review, 2:35 AM)
     const td = $('labToday'), T = window.flLabTrends; if (!td) return;
-    if (T?.renderToday) { const sp = window.flLabUI?.sport.pick({ single: true }).sport || 'nba'; if (td.dataset.sport !== sp) { td.dataset.sport = sp; td.hidden = false; try { T.renderToday(td, { sport: sp, n: 3 }) } catch (e) { td.hidden = true; flLog('labpage', e) } } }
+    if (T?.renderToday) { const sp = window.flLabUI?.sport.pick({ single: true }).sport || 'nba'; if (td.dataset.sport !== sp) { td.dataset.sport = sp; td.hidden = false; try { Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })).then(cards => { if (Array.isArray(cards) && !cards.length && td.dataset.sport === sp) td.hidden = true }, () => {}) } catch (e) { td.hidden = true; flLog('labpage', e) } } }
   }
   document.addEventListener('fl:labsport', () => { if (L.loaded && window.flPages.current() === 'lab') { drawHub(); drawStart() } });
 
