@@ -5951,3 +5951,23 @@ html:root .ld-today .ld-td-a{font-size:14px}
 .pb-proj dd b.pos{color:var(--k-hit-ink)}.pb-proj dd b.neg{color:var(--k-miss-ink)}
 .pb-proj dd small{font-size:12px;color:var(--k-ink-2)}
 .pb-insp .pb-rank{margin:0}
+/* the Lab home's front door: four big tiles (lines, top edge, hottest streak, best matchup), each naming the tab it opens,
+   and when the numbers were read */
+.lh-glance{gap:var(--k-3,12px)}
+.lh-glh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3,12px);flex-wrap:wrap}
+.lab-hero-s .lh-glt,.lh-glt{font-size:var(--k-fs-base,16px);color:var(--k-ink)}
+.lh-glance ul{gap:var(--k-3,12px)}
+.lh-gl{position:relative;gap:4px;min-height:148px;padding:var(--k-4,16px) var(--k-5,20px);border-radius:var(--k-r-lg,16px)}
+.lh-glk{display:inline-flex;align-items:center;gap:2px;justify-self:start;margin-bottom:6px;font-size:12px;font-weight:var(--k-w-strong,650);letter-spacing:.04em;text-transform:uppercase;color:var(--k-ink-2)}
+.lh-glk svg{width:14px;height:14px;transition:transform var(--k-t1,150ms) var(--k-ease)}
+.lh-gl:hover .lh-glk{color:var(--k-ink)}
+.lh-gl:hover .lh-glk svg{transform:translateX(2px)}
+.lh-glb{font-size:clamp(32px,3.2vw,44px)}
+.lh-glw{font-size:var(--k-fs-sm,14px);color:var(--k-ink)}
+.lh-gl small{display:block;font-size:12px;color:var(--k-ink-2);white-space:normal;overflow:visible;text-overflow:clip}   /* never cut: the sample size is at the end */
+html:root[data-theme] .lh-gl[data-lhgl="gap"] .lh-glb{color:var(--k-hit-ink)}
+html:root[data-theme] .lh-gl[data-lhgl="lines"] .lh-glb{color:var(--k-accent)}
+@media (max-width:640px){.lh-gl{min-height:0;padding:12px 14px}.lh-glb{font-size:28px}.lh-glk{margin-bottom:2px}}
+@media (prefers-reduced-motion:reduce){.lh-glk svg{transition:none}}
+.lab-hero-s.is-top{order:-1}
+.lab-hero-s.is-top .lh-glance{padding:0 0 var(--k-5,20px);border-top:0;border-bottom:1px solid var(--k-hair)}
