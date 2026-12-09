@@ -165,4 +165,17 @@ t('the lineup filter keeps or drops players whose role is uncertain', () => {
   assert.deepEqual(L.filter([a, b], { ...L.defaults(), lineup: 'unsure' }, { now: NOW }).map(p => p.id), [a.id]);
 });
 
+t('the own-record check (agreement cap) gets its own step only when market.js applies it', () => {
+  const b = L.breakdown(20, [[.5, 'The player\'s own last 10 games beat the price by only 4 points']]);
+  assert.deepEqual(b.rows.map(r => r.key), ['sample', 'avail', 'own', 'data']); assert.equal(b.rows.find(r => r.key === 'own').pts, -10); assert.equal(b.edge, 10);
+  assert.equal(L.breakdown(12, [[0, 'NHL goal props lost money on our graded record']]).edge, 0);
+  assert.ok(!L.breakdown(20, []).rows.some(r => r.key === 'own'));
+});
+t('Edge rank (the Prop Board and Home share it): biggest edge against the market first; no market price last, by the shrunk rate', () => {
+  const a = { id: 'a', edgeMkt: 4.2 }, b = { id: 'b', edgeMkt: 12 }, c = { id: 'c', edgeMkt: null, adj: { l10: { rate: .8 } } }, d = { id: 'd', adj: { l10: { rate: .6 } } }, e = { id: 'e', edgeMkt: -3 }, f = { id: 'f', edgeMkt: 4.2 };
+  assert.deepEqual(L.edgeRank([a, c, b, d, e, f]).map(x => x.id), ['b', 'a', 'f', 'e', 'c', 'd']);
+  assert.equal(L.edgeOf({ edgeM: 3 }), 3, 'a board row reads the same field');
+  assert.equal(L.edgeOf({ edgeMkt: NaN }), null);
+});
+
 console.log(`\n${n} tests passed`);

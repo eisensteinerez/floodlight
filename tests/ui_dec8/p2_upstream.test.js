@@ -105,7 +105,7 @@ let B;
       const note = (await p.locator('#pbNote').innerText()).trim();
       assert.ok(/^PrizePicks didn’t answer just now\. Its lines below are from the last good reading at 12:41\sPM and may have moved\.$/.test(note), note);
       const sum = await p.locator('#pbSub').innerText();
-      assert.ok(/^1 open line/.test(sum.trim()), sum);
+      assert.ok(/^1 open (NBA )?line/.test(sum.trim()), sum);   // the board names the sport it shows
       // the kept row carries its read time
       assert.match(await p.locator('#pbB tr.pb-r .pb-stale').first().innerText(), /^Read 12:41\sPM$/);
       assert.ok(await noOverflow(p), 'the page scrolls sideways');

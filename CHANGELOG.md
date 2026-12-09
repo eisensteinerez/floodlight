@@ -2,6 +2,32 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.120 · 9 December 2026
+
+The Lab and Home now count open lines one way, so the overview, the Prop Board and Home agree. The Prop Board keeps Sport, Prop and Sort in view and puts the other filters in a Filters popover with a count and Reset.
+Each row shows a readable last-10 chart. A click opens a wider detail drawer with the chart, our projection and why it ranks there, all above the fold. Empty cells and "Streak 0" are gone.
+The Lab overview opens with four big tiles (lines open, top edge, hottest streak, best matchup) that lead to their tabs, plus "Updated x min ago". Home's Top plays use the same Edge ranking as the Prop Board.
+
+Pull requests: [#223](https://github.com/eisensteinerez/floodlight/pull/223)
+
+Before: [lab-core-7-home-1440-before.png](docs/releases/v1.120/lab-core-7-home-1440-before.png), [lab-core-7-home-390-before.png](docs/releases/v1.120/lab-core-7-home-390-before.png), [lab-core-7-lab-home-1440-before.png](docs/releases/v1.120/lab-core-7-lab-home-1440-before.png), [lab-core-7-lab-home-390-before.png](docs/releases/v1.120/lab-core-7-lab-home-390-before.png), [lab-core-7-prop-board-1440-before.png](docs/releases/v1.120/lab-core-7-prop-board-1440-before.png), [lab-core-7-prop-board-390-before.png](docs/releases/v1.120/lab-core-7-prop-board-390-before.png)
+
+After: [lab-core-7-drawer-1280-after.png](docs/releases/v1.120/lab-core-7-drawer-1280-after.png), [lab-core-7-filters-1440-after.png](docs/releases/v1.120/lab-core-7-filters-1440-after.png), [lab-core-7-filters-390-after.png](docs/releases/v1.120/lab-core-7-filters-390-after.png), [lab-core-7-home-1440-after.png](docs/releases/v1.120/lab-core-7-home-1440-after.png), [lab-core-7-home-390-after.png](docs/releases/v1.120/lab-core-7-home-390-after.png), [lab-core-7-lab-home-1440-after.png](docs/releases/v1.120/lab-core-7-lab-home-1440-after.png), [lab-core-7-lab-home-390-after.png](docs/releases/v1.120/lab-core-7-lab-home-390-after.png), [lab-core-7-prop-board-1440-after.png](docs/releases/v1.120/lab-core-7-prop-board-1440-after.png), [lab-core-7-prop-board-390-after.png](docs/releases/v1.120/lab-core-7-prop-board-390-after.png)
+
+## v1.119 · 9 December 2026
+
+The Games list now carries the Floodlight model's own chance for each match next to the published one, so the board can show both, labelled.
+
+Pull requests: [#225](https://github.com/eisensteinerez/floodlight/pull/225)
+
+## v1.118 · 9 December 2026
+
+Predictions: the record strip sits under the page title instead of floating beside it. On a day with fewer than four games, the Games tab also shows tomorrow and the day after, each under its date, and a sport with no games has no pill. Edge and kickoff small print is 13 px.
+Track record: the units line falls from a zero line with only a faint tint below it, the chosen kind is split by sport under the chart, and "Limited sample" is said once at the top.
+On a priced soccer or NBA game, where the market's chance is the one shown, the card says "Market" for it and gives the Floodlight model its own line.
+
+Pull requests: [#220](https://github.com/eisensteinerez/floodlight/pull/220)
+
 ## v1.117 · 9 December 2026
 
 A prop's edge now counts only as far as the player's own last 10 games beat the market's price, so a play like Over 0.5 points with a +0.1 record edge no longer tops Home. Picks also carry a confidence score to sort by.

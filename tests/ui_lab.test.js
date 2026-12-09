@@ -47,7 +47,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
   const explorer = async p => { await p.evaluate(() => { localStorage.setItem('fl.labTour', '"done"'); location.hash = '#/lab/explorer' }); await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 20000 }); await p.waitForTimeout(300) };
   const openP = async (p, who) => {
     const row = p.locator('.pb-t tbody tr[data-pbi]').filter({ hasText: who }).first(); await row.scrollIntoViewIfNeeded();
-    if ((p.viewportSize()?.width || 1440) >= 1100) { await row.hover(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who) } else await row.click();
+    if ((p.viewportSize()?.width || 1440) >= 1100) { await row.locator('td.pb-c-pr').click(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who) } else await row.click();   // wide: a click opens the detail drawer
     await p.click('#pbI [data-pb="panel"]') };
 
   await t('research panel: a named dialog with the numbers, breakdown, grade, splits, chart summary and game log; Escape returns focus', async () => {
@@ -262,7 +262,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
 
   await t('saved boards: a Prop Board view keeps its filters and sort, and reopens exactly as it was', async () => {
     const p = await page(); await explorer(p);
-    await p.click('[data-pbsport="nba"]'); await p.waitForTimeout(150); await p.click('[data-pbset="side"][data-v="under"]'); await p.waitForTimeout(150); await p.click('[data-pbsort="player"]'); await p.waitForTimeout(150);
+    await p.click('[data-pbsport="nba"]'); await p.waitForTimeout(150); await p.evaluate(() => { const d = document.querySelector('.pb-more'); if (d && !d.open) d.open = true }); await p.click('[data-pbset="side"][data-v="under"]'); await p.waitForTimeout(150); await p.click('[data-pbsort="player"]'); await p.waitForTimeout(150);
     await p.click('[data-pb="board"]'); await p.waitForSelector('[data-boform], [data-bo]');
     await p.fill('#boN', 'Best unders'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
     const saved = await p.evaluate(() => window.flBoards.all().find(b => b.name === 'Best unders').items[0]);

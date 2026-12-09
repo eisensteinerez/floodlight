@@ -5933,6 +5933,89 @@ html:root .ld-today .ld-td-a{font-size:14px}
 @media (max-width:620px){.trks-r{grid-template-columns:1fr auto;grid-template-areas:"n v" "rec rec" "bar bar";gap:4px 12px}.trks-n{grid-area:n}.trks-v{grid-area:v}.trks-rec{grid-area:rec;flex-direction:row;gap:8px;align-items:baseline}.trks-bar{grid-area:bar}}
 @media (forced-colors:active){.trks-f{background:CanvasText}.trku-end{background:CanvasText}}
 
+/* ---------- Lab Core round 7 (live review, msg-18) ---------- */
+/* the Prop Board bar: Sport and search; then Prop, Sort and one Filters button whose popover holds the rest */
+.pb-row2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--k-2,8px) var(--k-4,16px);min-width:0}
+.pb-row2 > .pb-cg{grid-template-columns:auto minmax(0,1fr);gap:var(--k-2,8px)}
+.pb-row2 > .pb-cg .pb-cgl{min-width:0}
+.pb-row2 .pb-fa{gap:var(--k-2,8px)}
+.pb-more{position:relative}
+.pb-more > summary{display:inline-flex;list-style:none;cursor:pointer}
+.pb-more[open] > summary{margin-bottom:0;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-line)}
+.pb-fn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--k-accent);color:var(--k-on-accent,var(--k-bg));opacity:1;font-weight:var(--k-w-strong,650);font-size:12px}
+.pb-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:grid;gap:var(--k-3,12px);width:min(640px,calc(100vw - 32px));max-height:min(72vh,560px);overflow:auto;overscroll-behavior:contain;padding:var(--k-4,16px);border-radius:var(--k-r-lg,16px);background:var(--k-raised);box-shadow:var(--k-e2,0 12px 32px rgba(0,0,0,.45)),inset 0 0 0 1px var(--k-hair-2)}
+.pb-pop .pb-cg{grid-template-columns:112px minmax(0,1fr)}
+.pb-pop-f{display:flex;justify-content:space-between;align-items:center;gap:var(--k-2,8px);padding-top:var(--k-3,12px);border-top:1px solid var(--k-hair)}
+.pb-res{min-height:0}
+@media (max-width:1099px){.pb-row2{grid-template-columns:minmax(0,1fr) auto}.pb-row2 > .pb-cg:first-child{grid-column:1/-1}}
+@media (max-width:640px){
+  .pb-row2{grid-template-columns:minmax(0,1fr)}
+  .pb-row2 > .pb-cg{grid-template-columns:minmax(0,1fr);gap:4px}
+  .pb-row2 .pb-fa{justify-content:flex-start;flex-wrap:wrap}
+  .pb-more{position:static;flex:1 1 100%}
+  .pb-more[open]{order:3}
+  .pb-pop{position:static;width:auto;max-height:none;margin-top:8px;box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+  .pb-pop .pb-cg{grid-template-columns:minmax(0,1fr);gap:4px}
+  .pb-pop-f .bt{min-height:44px;flex:1 1 0}
+}
+.pb-row .pb-q{margin-left:auto}
+.pb-row2 > .pb-cg + .pb-cg .kit-chips{overflow:visible;-webkit-mask:none;mask:none}
+/* rows are 64px (labboard.js ROW_H) so the last-10 chart has room for a value over each bar */
+.pb-t td{height:64px;max-height:64px}
+.pb-t .pb-c-sp{min-width:244px;width:244px}
+.pb-c-sp .kit-bars-svg,.pb-c-sp svg{width:236px;height:52px;display:block}
+.pb-c-sp .kit-bars-few{font-size:12px;color:var(--k-ink-2)}
+@media (max-width:640px){
+  /* the card: 208px plus an 8px gap (labboard.js CARD_H 216); the chart row is 56px with its values */
+  .pb-t tr.pb-r{grid-template-rows:auto 56px auto;height:208px}
+  .pb-t tr.pb-r > .pb-c-sp svg{max-height:56px;height:56px;width:100%}
+  .pb-t tr.pb-sk{height:208px}
+  /* a window with no games: the slot stays, empty, without its label */
+  .pb-t tr.pb-r > td[data-l]:not(:has(.pb-hr))::before{content:none}
+}
+@media (max-width:640px){.pb-main::after{display:none}}   /* the sideways-scroll fade is for the table; on phone cards it greyed the prop and the edge */
+/* the detail as a drawer on wide screens: full height on the right, 500px, chart first; closed until a line is opened */
+@media (min-width:1100px){
+  .pb-main{grid-template-columns:minmax(0,1fr)}
+  .pb-insp{display:none}
+  .pb-insp.is-drawer{display:grid;align-content:start;grid-auto-rows:max-content;position:fixed;top:calc(var(--top-h,0px) + 8px);right:8px;bottom:8px;z-index:80;width:min(500px,46vw);max-height:none;overflow:auto;overscroll-behavior:contain;
+    padding:var(--k-4,16px) var(--k-5,20px) var(--k-6,24px);border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:-24px 0 48px rgba(0,0,0,.45),inset 0 0 0 1px var(--k-hair-2)}
+  .pb-insp.is-drawer .pb-ih{position:sticky;top:calc(-1 * var(--k-4,16px));z-index:2;margin:calc(-1 * var(--k-4,16px)) calc(-1 * var(--k-5,20px)) 0;padding:var(--k-3,12px) var(--k-5,20px);background:var(--k-surface);border-bottom:1px solid var(--k-hair);border-radius:var(--k-r-lg,16px) var(--k-r-lg,16px) 0 0}
+  .pb-insp.is-drawer .pb-ic svg{width:100%}
+  html.pb-drawer-on .pb-r.is-sel{box-shadow:inset 3px 0 0 var(--k-accent)}
+}
+@media (min-width:1100px) and (prefers-reduced-motion:no-preference){.pb-insp.is-drawer{animation:pbDrawer .18s ease-out both}}
+@keyframes pbDrawer{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.pb-insp .ib{flex:none;min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+/* the projection under the chart: four figures, each with what stands behind it */
+.pb-proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:var(--k-2,8px);margin:0}
+.pb-proj > div{display:grid;gap:2px;padding:var(--k-2,8px) var(--k-3,12px);border-radius:var(--k-r-md,12px);background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.pb-proj dt{font-size:12px;font-weight:var(--k-w-strong,650);color:var(--k-ink-2)}
+.pb-proj dd{display:grid;gap:1px;margin:0}
+.pb-proj dd b{font-size:var(--k-fs-lg,20px);font-weight:var(--k-w-fig,750);color:var(--k-ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.pb-proj dd b.pos{color:var(--k-hit-ink)}.pb-proj dd b.neg{color:var(--k-miss-ink)}
+.pb-proj dd small{font-size:12px;color:var(--k-ink-2)}
+.pb-insp .pb-rank{margin:0}
+/* the Lab home's front door: four big tiles (lines, top edge, hottest streak, best matchup), each naming the tab it opens,
+   and when the numbers were read */
+.lh-glance{gap:var(--k-3,12px)}
+.lh-glh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3,12px);flex-wrap:wrap}
+.lab-hero-s .lh-glt,.lh-glt{font-size:var(--k-fs-base,16px);color:var(--k-ink)}
+.lh-glance ul{gap:var(--k-3,12px)}
+.lh-gl{position:relative;gap:4px;min-height:148px;padding:var(--k-4,16px) var(--k-5,20px);border-radius:var(--k-r-lg,16px)}
+.lh-glk{display:inline-flex;align-items:center;gap:2px;justify-self:start;margin-bottom:6px;font-size:12px;font-weight:var(--k-w-strong,650);letter-spacing:.04em;text-transform:uppercase;color:var(--k-ink-2)}
+.lh-glk svg{width:14px;height:14px;transition:transform var(--k-t1,150ms) var(--k-ease)}
+.lh-gl:hover .lh-glk{color:var(--k-ink)}
+.lh-gl:hover .lh-glk svg{transform:translateX(2px)}
+.lh-glb{font-size:clamp(32px,3.2vw,44px)}
+.lh-glw{font-size:var(--k-fs-sm,14px);color:var(--k-ink)}
+.lh-gl small{display:block;font-size:12px;color:var(--k-ink-2);white-space:normal;overflow:visible;text-overflow:clip}   /* never cut: the sample size is at the end */
+html:root[data-theme] .lh-gl[data-lhgl="gap"] .lh-glb{color:var(--k-hit-ink)}
+html:root[data-theme] .lh-gl[data-lhgl="lines"] .lh-glb{color:var(--k-accent)}
+@media (max-width:640px){.lh-gl{min-height:0;padding:12px 14px}.lh-glb{font-size:28px}.lh-glk{margin-bottom:2px}}
+@media (prefers-reduced-motion:reduce){.lh-glk svg{transition:none}}
+.lab-hero-s.is-top{order:-1}
+.lab-hero-s.is-top .lh-glance{padding:0 0 var(--k-5,20px);border-top:0;border-bottom:1px solid var(--k-hair)}
 /* ---------- Lab Tools round 7: Compare's example note, the shared empty state with suggestions, the slip summary ---------- */
 .ld-exn{flex-wrap:wrap;margin-bottom:var(--k-3);box-shadow:inset 3px 0 0 var(--k-accent),inset 0 0 0 1px var(--k-hair)}
 .ld-exn > span{flex:1 1 260px;min-width:0}
@@ -5997,3 +6080,5 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .hs-cs .kit-rel{max-width:420px}
 .hs-cs-b{display:grid;gap:12px}
 @media (min-width:900px){.hs-cs-b{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;align-items:start}.hs-cs-t{padding-top:12px}}
+/* the Lab tour card sits bottom right, where the open detail drawer's buttons are: it steps aside while the drawer is open */
+@media (min-width:1100px){html.pb-drawer-on .la-tour{visibility:hidden}}
