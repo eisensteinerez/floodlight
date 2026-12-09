@@ -1,6 +1,6 @@
 # Player props record: where the units go, and rule-based filters tested on held-out picks (tools/props_record.py).
 # Reads the site's own public record (/api/props/record?receipts=1) from here because the cloud sessions' proxy can't
-# reach the server. Prints the report between =====REPORT===== and =====END=====, and the record itself after it.
+# reach the server. Prints only the report (grouped totals), never the record itself: the site serves the record to signed-in members only.
 name: Props record
 on:
   workflow_dispatch:
@@ -46,4 +46,4 @@ jobs:
       - name: Report
         run: |
           python3 tools/props_record.py --props props.json --out reports > /dev/null
-          echo "=====REPORT====="; cat reports/props-record.md; echo "=====JSON====="; cat reports/props-record.json; echo "=====LEDGER====="; cat props.json; echo; echo "=====END====="
+          echo "=====REPORT====="; cat reports/props-record.md; echo "=====JSON====="; cat reports/props-record.json; echo "=====END====="
