@@ -178,6 +178,29 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.context().close();
   });
 
+  for (const w of [1440, 390]) await t(`${w}px Track record with losing props: the line from zero, a faint tint, by sport, "Limited sample" once`, async () => {
+    const neg = { ...F, props: F.props.map((e, i) => i % 5 < 3 ? { ...e, result: 'lost', state: 'lost' } : e) };
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, neg); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2200);
+    await p.click('#hsBody [data-hstu="prop"]'); await p.waitForTimeout(300);
+    const hero = await p.locator('#hsBody .trku-hero b').innerText(); assert.match(hero, /^−\d+\.\du$/, 'the negative total is shown, not hidden: ' + hero);
+    assert.strictEqual(await p.locator('#hsBody .trku-0').count(), 1, 'a zero line');
+    const op = await p.$eval('#hsBody .trku-dn', e => +getComputedStyle(e).opacity); assert.ok(op <= .12, 'the area under zero is a tint, not a block: ' + op);
+    assert.ok(await p.locator('#hsBody .trku-end').isVisible(), 'the latest point is marked');
+    // by sport: one row a sport, its units signed in text, and the rows add up to the headline
+    const sp = await p.$$eval('#hsBody .trks-r', rs => rs.map(r => [r.querySelector('.trks-n').textContent, r.querySelector('.trks-v').textContent]));
+    assert.ok(sp.length >= 2, 'per-sport rows: ' + JSON.stringify(sp));
+    const num = x => +x.replace('−', '-').replace('u', ''); const sum = sp.reduce((a, [, v]) => a + num(v), 0);
+    assert.ok(Math.abs(sum - num(hero)) < .15, `sports add up: ${sum} v ${hero}`);
+    // "Limited sample" once on the page, with Show more open too
+    await p.click('#hsBody [data-hsmore] > summary'); await p.waitForTimeout(300);
+    assert.strictEqual(((await p.locator('#hsBody').innerText()).match(/Limited sample/gi) || []).length, 1, 'said once');
+    for (const sel of ['.trku-ax span', '.trks-rec small', '.trks-h .lb']) { const fs = await p.$eval(`#hsBody ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 12, `${sel} ${fs}px`) }
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepStrictEqual(p.errors, []);
+    await shot(p, `record-neg-${w}-after`);
+    await p.context().close();
+  });
+
   for (const w of [1440, 390]) await t(`${w}px a thin day: Recent results with W/L chips and Next up, from data already loaded`, async () => {
     const end = (() => { const d = new Date(T0); d.setHours(24, 0, 0, 0); return +d / 1000 })();
     // one game today, one tomorrow (Georgia v Alabama) and one four days out, past the two-day window
