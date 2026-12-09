@@ -1671,9 +1671,10 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 :is(.fl-fadex,.lab-nav ul)[data-fl-r]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
 :is(.fl-fadex,.lab-nav ul)[data-fl-l]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
 :is(.fl-fadex,.lab-nav ul)[data-fl-l][data-fl-r]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
-.lab-nav ul{scroll-snap-type:x proximity;scroll-padding-inline:16px}.lab-nav li{scroll-snap-align:start}
-/* the Prop Board table keeps its sticky player column sharp, so only its right edge fades */
-@media (max-width:1099px){.pb-tw[data-fl-r]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),rgba(0,0,0,.08));mask-image:linear-gradient(90deg,#000 calc(100% - 48px),rgba(0,0,0,.08))}}
+/* the Prop Board table on a phone: a soft fade over its right edge while more columns sit off to the right (an
+   overlay on the frame, not a mask on the scroller, so the sticky player column and taps are untouched) */
+@media (max-width:1099px){.pb-main{position:relative}
+  .pb-main[data-fl-r]::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:40px;pointer-events:none;border-radius:0 var(--k-r-md,12px) var(--k-r-md,12px) 0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--k-surface) 92%,transparent))}}
 /* the Lab tabs on a phone: when more tabs sit off to the right, a small chevron says so */
 .lab-nav{position:relative}
 .lab-nav:has(ul[data-fl-r])::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:28px;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2);background:linear-gradient(90deg,transparent,var(--bg) 60%)}

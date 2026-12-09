@@ -438,7 +438,8 @@
   const FADE = '.fl-fadex, .lab-nav ul, .pb-tw';
   function fadeEdge(el) {
     if (!el || !el.isConnected) return; const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft);
-    el.toggleAttribute('data-fl-l', max > 2 && x > 2); el.toggleAttribute('data-fl-r', max > 2 && x < max - 2);
+    const on = el.matches('.pb-tw') ? el.parentElement : el, l = max > 2 && x > 2, r = max > 2 && x < max - 2;   // the Prop Board marks its frame, never the virtual list itself
+    if (on.hasAttribute('data-fl-l') !== l) on.toggleAttribute('data-fl-l', l); if (on.hasAttribute('data-fl-r') !== r) on.toggleAttribute('data-fl-r', r);
   }
   const fadeAll = () => document.querySelectorAll(FADE).forEach(fadeEdge);
   if (typeof document !== 'undefined' && document.addEventListener) {
