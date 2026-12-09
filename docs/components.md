@@ -263,3 +263,20 @@ Pick history and Predictions. Ranges under `min` (10) picks are drawn hollow and
 2. Show the change on the styleguide (`styleguide.js`) and check it in all six themes at 1440 and 390.
 3. Update this file.
 4. Run `node tools/build.mjs`, commit `dist/`, and run `tests/design/d10_kit.test.js`.
+
+## Quick add "+": `flLabActs.plus(p, o)` (labacts.js)
+
+A single "+" for a board row or card. It opens a small menu with two items, **Add to slip** and **Watch this line**.
+Each item toggles, so it reads "On your slip: take it off" or "Watching: stop" when the line is already there.
+Choosing an item shows the usual Lab toast with an Open link. No prices, no payouts.
+
+- `p` is a prop line: `{ sport, name, team, opp, k, label, line, side, start }`, the same shape as `flLabActs.html`.
+  Without `k` (a stat) it returns `''`.
+- `o.size: 'sm'` draws a 28 px button. On touch screens it is always 44 px.
+- Clicks are handled in the capture phase, so pressing "+" never opens or selects the row under it.
+  - Menu keys: arrows move, Esc closes and returns focus to "+", Tab closes.
+  - The menu follows its "+" when the page scrolls, and closes when the "+" leaves the screen, on resize, or on a page change.
+
+```js
+`<td class="pb-add">${window.flLabActs?.plus?.(row, { size: 'sm' }) || ''}</td>`
+```
