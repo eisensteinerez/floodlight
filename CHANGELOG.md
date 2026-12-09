@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.112 · 9 December 2026
+
+An NFL player with no stats yet this season (a backup quarterback, say) opens on last season without an error behind
+the scenes.
+
+Pull requests: [#215](https://github.com/eisensteinerez/floodlight/pull/215)
+
 ## v1.111 · 9 December 2026
 
 Lab Matchups, Trends and the splits module open on the last research read at once, even right after an update, while
