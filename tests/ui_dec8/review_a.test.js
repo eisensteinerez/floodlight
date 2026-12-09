@@ -96,7 +96,7 @@ let B;
     assert.strictEqual(await p.inputValue('#pbQ'), '', 'an old player name came back');
     assert.ok(!/Old Search Name/.test(await p.evaluate(() => document.querySelector('.pb').innerText)), 'a chip for the old name');
     const f = await p.evaluate(() => window.flBoard.state.f); assert.strictEqual(f.side, 'over'); assert.strictEqual(f.sport, 'nba'); assert.strictEqual(f.stat, 'pts');
-    await p.locator('[data-pbside="under"]').click(); await p.waitForTimeout(300);
+    await p.locator('[data-pbset="side"][data-v="under"]').click(); await p.waitForTimeout(300);
     assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?.*side=under/);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });

@@ -47,9 +47,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(g[0].big, String(total)); assert.match(g[0].sub, /^\d+ games$/);
     assert.match(g[1].big, /^\d+%$/); assert.match(g[1].sub, / · \d+ of \d+$/, 'the best hit rate names its sample');
     assert.match(g[2].big, /^\d+$/); assert.match(g[3].big, /^\+\d+/); assert.match(g[3].sub, /ours \d+%, market \d+%/);
-    assert.match(g[1].href, /^#\/lab\/explorer(\?|$)/); assert.match(g[3].href, /sort=lean/);
+    assert.match(g[1].href, /^#\/lab\/explorer\?/); assert.match(g[1].href, /min=70/); assert.match(g[2].href, /streak=3/); assert.match(g[3].href, /sort=edge/);
     await p.click('.lh-gl[data-lhgl="gap"]'); await p.waitForSelector('#pbB tr.pb-r');
-    assert.strictEqual(await p.getAttribute('#pbT th[data-col="lean"]', 'aria-sort'), 'descending');
+    assert.strictEqual(await p.getAttribute('[data-pbset="sort"][data-v="edge"]', 'aria-pressed'), 'true', 'the gap tile opens the board sorted by edge');
+    assert.match(await p.textContent('#pbCount'), /sorted by edge$/);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -60,6 +61,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(new Set(cards.map(c => c.name)).size, 5, 'one card per player');
     for (const c of cards) { assert.match(c.pct, /^\d+%$/); assert.match(c.n, /^\d+ of last \d+$/); assert.strictEqual(c.bars, 10); assert.match(c.lean, /Our lean (Over|Under)/) }
     const pcts = cards.map(c => parseInt(c.pct)); assert.deepStrictEqual(pcts, [...pcts].sort((a, b) => b - a), 'best first');
+    const sports = await p.$$eval('.lh-card', cs => cs.map(c => JSON.parse(c.dataset.labopen).sport));
+    assert.ok(new Set(sports).size >= 2, `a sport mix when every sport is shown: ${sports}`);
     await p.click('.lh-card'); await p.waitForFunction(() => !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });   // the player page opens
   });
 
@@ -91,11 +94,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const h = await hashQ(p); assert.match(h, /min=70/); assert.match(h, /games=10/); assert.match(h, /side=over/);
     const props = await p.$$eval('#pbB tr.pb-r .pb-pr b', bs => bs.map(b => b.textContent));
     assert.ok(props.length && props.every(x => x.startsWith('Over')), props.join());
-    await p.selectOption('#pbFStat', 'pts'); await p.waitForTimeout(100);
+    await p.click('[data-pbset="stat"][data-v="pts"]'); await p.waitForTimeout(100);
     assert.ok((await p.$$eval('#pbB tr.pb-r .pb-pr small', s => s.map(x => x.textContent))).every(x => x.startsWith('Points')));
     const shared = await hashQ(p);
     const q = await open(B, 1440, shared);
-    assert.strictEqual(await q.$eval('#pbFStat', s => s.value), 'pts');
+    assert.strictEqual(await q.getAttribute('[data-pbset="stat"][data-v="pts"]', 'aria-pressed'), 'true');
     assert.strictEqual(await q.getAttribute('[data-pbpreset="hot"]', 'aria-pressed'), 'true');
     assert.strictEqual(await q.$$eval('#pbB tr.pb-r', r => r.length), await p.$$eval('#pbB tr.pb-r', r => r.length));
     const n = await open(B, 1440, '#/lab/explorer?sport=nhl');
@@ -120,7 +123,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(await p.$$eval('#pbB tr.pb-r', r => r.length) > 5);
   });
 
-  await t('Keyboard: j and k move the selection, the inspector follows with Why this lean, Enter opens the player page', async () => {
+  await t('Keyboard: j and k move the selection, the inspector follows with Why this lean, Enter moves into the detail, Esc comes back, / searches', async () => {
     const p = await open(B, 1440, '#/lab/explorer');
     await p.focus('#pbT'); await p.keyboard.press('j'); await p.keyboard.press('j'); await p.keyboard.press('k'); await p.waitForTimeout(120);
     assert.strictEqual(await p.getAttribute('#pbT', 'aria-activedescendant'), 'pbr-1');
@@ -133,10 +136,14 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await p.getAttribute('#pbT', 'aria-activedescendant'), `pbr-${total - 1}`);
     await p.keyboard.press('Home'); await p.waitForTimeout(100);
     const first = await p.$eval('#pbr-0 .pb-nm b', b => b.textContent);
-    await p.keyboard.press('Enter');
-    await p.waitForFunction(() => location.hash === '#/lab' && !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });
-    assert.match(await p.$eval('#labWsT', e => e.textContent), new RegExp(first.split(' ')[0]));
-    await p.goBack(); await p.waitForSelector('#pbB tr.pb-r', { timeout: 5000 });   // Back returns to the board
+    await p.keyboard.press('Enter'); await p.waitForTimeout(80);
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'pbIT', 'Enter moves into the detail');
+    assert.strictEqual(await p.textContent('#pbIT'), first);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(60);
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'pbT', 'Esc goes back to the list');
+    await p.keyboard.press('/'); await p.waitForTimeout(60);
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'pbQ', '/ goes to the search');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await t('Every number has a tooltip with its meaning and sample, on hover and on keyboard focus', async () => {
@@ -257,14 +264,17 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Quick filters toggle in one tap, the column chooser hides columns and remembers them, and the side preview sums up the hit rates with a Full page button', async () => {
+  await t('Filter chips toggle in one tap and count the result, the column chooser hides columns and remembers them, and the side preview sums up the hit rates with a Full page button', async () => {
     const p = await open(B, 1440, '#/lab/explorer');
-    await p.click('[data-pbquick="side"]'); await p.waitForTimeout(150);
+    await p.click('[data-pbset="side"][data-v="over"]'); await p.waitForTimeout(150);
     assert.ok((await p.$$eval('#pbB tr.pb-r .pb-c-pr b', bs => bs.map(b => b.textContent))).every(x => /^Over /.test(x)), 'an under after Overs only');
     assert.match(await hashQ(p), /side=over/);
-    await p.click('[data-pbquick="min"]'); await p.waitForTimeout(150); assert.match(await hashQ(p), /min=70/);
-    assert.strictEqual(await p.getAttribute('[data-pbquick="min"]', 'aria-pressed'), 'true');
-    await p.click('[data-pbquick="min"]'); await p.click('[data-pbquick="side"]'); await p.waitForTimeout(150);
+    await p.click('[data-pbset="min"][data-v="70"]'); await p.waitForTimeout(150); assert.match(await hashQ(p), /min=70/);
+    assert.strictEqual(await p.getAttribute('[data-pbset="min"][data-v="70"]', 'aria-pressed'), 'true');
+    const shown = await p.$$eval('#pbB tr.pb-r', r => r.length);
+    assert.match(await p.textContent('#pbCount'), new RegExp(`^\\d+ of ${total} lines`));
+    assert.ok(shown >= 1);
+    await p.click('[data-pbset="min"][data-v="70"]'); await p.click('[data-pbset="side"][data-v="over"]'); await p.waitForTimeout(150);
     assert.ok(!/side=|min=/.test(await hashQ(p)), 'pressed again, the quick filters go back');
     // columns
     await p.click('.pb-colsd summary'); await p.uncheck('[data-pbcol="season"]'); await p.uncheck('[data-pbcol="best"]'); await p.waitForTimeout(100);
@@ -358,6 +368,53 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(fs.every(x => x >= 12), JSON.stringify(fs));
     const r = await p.$$eval('#pbB .pb-nm[data-full]', ns => ns.map(n => ({ cut: [...n.children].some(c => c.scrollWidth > c.clientWidth + 1), title: n.hasAttribute('title') })));
     assert.ok(r.length && r.every(x => x.cut === x.title), JSON.stringify(r.slice(0, 5)));
+  });
+
+  await t('Phones (390): every board row is a stacked card with name, prop and line, the last 10 as bars and labelled hit-rate chips; nothing runs past the edge', async () => {
+    const p = await open(B, 390, '#/lab/explorer', { labSport: 'nba' });
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `the page is ${over}px too wide`);
+    const c = await p.$eval('#pbB tr.pb-r', tr => { const R = tr.getBoundingClientRect(), vis = [...tr.children].filter(td => td.getClientRects().length && getComputedStyle(td).display !== 'none');
+      return { w: R.width, right: R.right, h: R.height, bars: tr.querySelectorAll('.pb-c-sp svg g.hit').length, labels: vis.filter(td => td.dataset.l).map(td => getComputedStyle(td, '::before').content.replace(/"/g, '')),
+        out: vis.filter(td => td.getBoundingClientRect().right > R.right + 1).map(td => td.className), name: tr.querySelector('.pb-nm b')?.textContent, prop: tr.querySelector('.pb-c-pr b')?.textContent } });
+    assert.ok(c.right <= 390 && c.w > 300, JSON.stringify(c)); assert.ok(c.h >= 150, `a card is ${c.h}px tall`);
+    assert.strictEqual(c.bars, 10); assert.ok(c.name && /^(Over|Under) /.test(c.prop), JSON.stringify(c));
+    assert.ok(c.labels.includes('L10') && c.labels.includes('L5'), JSON.stringify(c.labels)); assert.deepStrictEqual(c.out, []);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('Phones (390): the Lab tab strip scrolls sideways with a fade on the side that has more', async () => {
+    const p = await open(B, 390, '#/lab/explorer', { labSport: 'nba' });
+    const n = await p.$eval('#labNav', nav => { const ul = nav.firstElementChild; return { scroll: ul.scrollWidth > ul.clientWidth, cls: nav.className, mask: getComputedStyle(ul).maskImage || getComputedStyle(ul).webkitMaskImage } });
+    assert.ok(n.scroll, 'the strip does not need to scroll at 390, so the test says nothing');
+    assert.ok(/more-(l|r)/.test(n.cls) && /gradient/.test(n.mask), JSON.stringify(n));
+    await p.$eval('#labNav ul', ul => ul.scrollTo({ left: ul.scrollWidth, behavior: 'instant' })); await p.waitForTimeout(300);
+    assert.ok(!(await p.getAttribute('#labNav', 'class')).includes('more-r'), 'scrolled to the end, the right fade goes');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('Filter chips: team and sort by sample live in the address, the count says what is shown, and a shared address opens the same view', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
+    const team = await p.$eval('[data-pbset="team"]:not([data-v="all"])', b => b.dataset.v);
+    await p.click(`[data-pbset="team"][data-v="${team}"]`); await p.waitForTimeout(150);
+    const teams = await p.$$eval('#pbB tr.pb-r', rs => rs.length); assert.ok(teams >= 1);
+    assert.match(await hashQ(p), new RegExp(`team=${encodeURIComponent(team)}`));
+    await p.click('[data-pbset="sort"][data-v="games"]'); await p.waitForTimeout(150);
+    assert.match(await hashQ(p), /sort=games/); assert.match(await p.textContent('#pbCount'), new RegExp(`^${teams} of \\d+ lines? · sorted by sample$`));
+    const q = await open(B, 1440, await hashQ(p), { labSport: 'nba' });
+    assert.strictEqual(await q.getAttribute(`[data-pbset="team"][data-v="${team}"]`, 'aria-pressed'), 'true');
+    assert.strictEqual(await q.getAttribute('[data-pbset="sort"][data-v="games"]', 'aria-pressed'), 'true');
+    assert.strictEqual(await q.$$eval('#pbB tr.pb-r', r => r.length), teams);
+    assert.deepStrictEqual(p.errors, []); await p.context().close(); await q.context().close();
+  });
+
+  await t('The detail pane: Matchup, Home and away, and Last 5 against the season under the chart, each with its n', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
+    await p.hover('#pbr-0'); await p.waitForTimeout(250);
+    const m = await p.$$eval('#pbI .pb-mini', ls => ls.map(l => ({ k: l.querySelector('.pb-mk').textContent, t: l.textContent })));
+    assert.deepStrictEqual(m.map(x => x.k.split(',')[0]), ['Matchup', 'Home and away', 'Last 5 against the season']);
+    assert.ok(m.every(x => /n = \d+|No games|Not enough games/.test(x.t)), JSON.stringify(m));
+    assert.ok(await p.$eval('#pbI', I => { const c = I.querySelector('.pb-ic'), l = I.querySelector('.pb-minis'); return !!c && !!l && (c.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'the mini cards sit under the chart');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await done(B);

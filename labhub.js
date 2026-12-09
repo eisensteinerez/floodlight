@@ -95,9 +95,9 @@
     const who = r => `${r.name} · ${propText(r)}`;
     const items = [
       { k: 'lines', big: String(src.length), what: past ? `lines on the last slate` : src.length === 1 ? 'line open tonight' : 'lines open tonight', sub: `${games} ${games === 1 ? 'game' : 'games'}${sp === 'all' ? '' : ' · ' + (SPORT[sp] || sp.toUpperCase())}`, href: q({}) },
-      top && { k: 'hit', big: B.pc(top.w.l10.rate), what: 'best L10 hit rate', sub: `${who(top)} · ${top.w.l10.hit} of ${top.w.l10.dec}`, href: q({ sort: 'l10', dir: 'desc' }) },
-      run && { k: 'run', big: String(run.streak), what: 'games in a row, the longest run', sub: who(run), href: window.flLabSub?.has?.('streaks') ? '#/lab/streaks' + (sp === 'all' ? '' : '?sport=' + sp) : q({ sort: 'streak', dir: 'desc' }) },
-      gap && { k: 'gap', big: `+${gap.lean.edge}`, what: 'points over the market, the widest gap', sub: `${who(gap)} · ours ${B.pc(gap.lean.chance)}, market ${B.pc(gap.lean.market)}`, href: q({ sort: 'lean', dir: 'desc' }) },
+      top && { k: 'hit', big: B.pc(top.w.l10.rate), what: 'best L10 hit rate', sub: `${who(top)} · ${top.w.l10.hit} of ${top.w.l10.dec}`, href: q({ min: 70, sort: 'l10', dir: 'desc' }) },
+      run && { k: 'run', big: String(run.streak), what: 'games in a row, the longest run', sub: who(run), href: q({ streak: 3, sort: 'streak', dir: 'desc' }) },
+      gap && { k: 'gap', big: `+${gap.lean.edge}`, what: 'points over the market, the widest gap', sub: `${who(gap)} · ours ${B.pc(gap.lean.chance)}, market ${B.pc(gap.lean.market)}`, href: q({ sort: 'edge', dir: 'desc' }) },
     ].filter(Boolean);
     const day = past ? new Date(past).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
     return `<section class="lh-glance" aria-labelledby="lhGlT"><${h} class="lh-glt" id="lhGlT">${past ? `The last slate at a glance <span class="lb">${esc(day)}, closed</span>` : 'Tonight at a glance'}</${h}>
@@ -106,8 +106,13 @@
 
   /* Tonight's hottest: the five best last-10 hit rates, one card per player. Lines with 8 or more games come first;
      when fewer than five have that many, lines with 5 to 7 games fill the rest. Each card says how many games are behind it. */
-  function top5(rows) {
-    const out = B.hottest(rows, 5); if (out.length >= 5) return out;
+  function top5(rows, mix) {
+    let out = B.hottest(rows, 5);
+    // a sport mix: the best line of each sport first (best first), then the next best of any sport
+    if (mix) { const all = B.hottest(rows, 60), firsts = [], seen0 = new Set();
+      for (const r of all) if (!seen0.has(r.sport)) { seen0.add(r.sport); firsts.push(r) }
+      out = [...firsts.slice(0, 5), ...all.filter(r => !firsts.includes(r))].slice(0, 5).sort((a, b) => all.indexOf(a) - all.indexOf(b)) }
+    if (out.length >= 5) return out;
     const seen = new Set(out.map(r => `${r.sport}|${r.name}`));
     const more = rows.filter(r => r.w.l10 && r.w.l10.dec >= 5 && r.n >= 5 && !seen.has(`${r.sport}|${r.name}`))
       .sort((a, b) => (b.w.l10.rate - a.w.l10.rate) || (b.w.l10.dec - a.w.l10.dec));
@@ -120,10 +125,11 @@
     let all = rowsOf(markets || []), past = null;
     // nothing open: the last slate this browser saw (the Prop Board keeps it), clearly dated, never a hollow page
     if (!all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { all = B.rows(sl.markets); past = sl.at } }
-    const sp = sportNow(all), rows = sp === 'all' ? all : all.filter(r => r.sport === sp), hot = top5(rows);
+    // a sport someone chose (and that has lines) narrows it; otherwise it mixes every sport with lines tonight
+    const P = sportOf(all), sp = P.asked && P.asked !== 'all' && !P.switched ? P.sport : 'all', rows = sp === 'all' ? all : all.filter(r => r.sport === sp), hot = top5(rows, sp === 'all');
     const day = t => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
     const head = past ? `<div class="sec-h"><h2>Hottest on the last slate</h2><span class="lb">No lines are open now. These are from ${esc(day(past))} and have closed.</span></div>`
-      : `<div class="sec-h"><h2>Tonight’s hottest</h2><span class="lb">The best hit rates over each player’s last 10 games. Every card says how many games stand behind it.</span></div>`;
+      : `<div class="sec-h"><h2>Tonight’s hottest</h2><span class="lb">${sp === 'all' ? 'The best last-10 hit rates across every sport with lines tonight' : `The best last-10 hit rates in ${esc(SPORT[sp] || sp.toUpperCase())}`}. Every card says how many games stand behind it.</span></div>`;
     if (!hot.length) { box.innerHTML = head + (window.flKit ? flKit.state({ kind: 'empty', title: o.denied ? 'The Lab is switched off for your account' : rows.length ? 'No line has 5 or more games behind it yet' : 'No lines are open right now',
       body: o.denied ? 'Ask your admin to switch it on.' : rows.length ? 'The Prop Board lists every open line with the games it has.' : 'Providers post most player lines on the morning of the game. The Prop Board says when they usually post and can tell you when they do.',
       action: o.denied ? null : { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''); return true }
@@ -205,8 +211,8 @@
      extra: your own buttons' HTML, placed first. note: a one-line role=status note under the subtitle (pick().note). */
   function head(o = {}) {
     const acts = o.actions || ['copy', 'glossary', 'help'], A = {
-      copy: `<button type="button" class="bt ghost sm" data-labui="copy">${ic('share', 16)}Copy link</button>`,
-      glossary: `<a class="bt ghost sm" href="#/lab/glossary">${ic('book', 16)}Glossary</a>`,
+      copy: `<button type="button" class="bt ghost sm" data-labui="copy">${ic('share', 16)}<span class="lab-ph-tx">Copy link</span></button>`,
+      glossary: `<a class="bt ghost sm" href="#/lab/glossary">${ic('book', 16)}<span class="lab-ph-tx">Glossary</span></a>`,
       help: `<button type="button" class="bt ghost sm lab-ph-q" data-labui="help" aria-label="How the Lab works">?</button>` };
     return `<header class="lab-ph"><div class="lab-ph-t"><div class="lab-ph-e">${esc(o.eyebrow || 'The Lab')}</div><h1 class="pg-title" id="${esc(o.id || 'labPhT')}" tabindex="-1">${esc(o.title || '')}</h1>${o.sub ? `<p class="lab-ph-s">${esc(o.sub)}</p>` : ''}
       <p class="lab-ph-n" role="status"${o.note ? '' : ' hidden'}>${esc(o.note || '')}</p></div><div class="lab-ph-a">${o.extra || ''}${acts.map(k => A[k] || '').join('')}</div></header>`;
