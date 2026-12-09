@@ -19,8 +19,8 @@
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
   const book = b => BOOK[b] || b;
   const { fmt, pc } = B;
-  const OVER = 8, CARD_H = 208, phone = () => matchMedia('(max-width: 640px)').matches;
-  const rh = () => phone() ? CARD_H : 56;   // row height in px, fixed for the virtual list: a table row, or a card on phones (pages.css sets both)
+  const OVER = 8, CARD_H = 216, ROW_H = 64, phone = () => matchMedia('(max-width: 640px)').matches;
+  const rh = () => phone() ? CARD_H : ROW_H;   // row height in px, fixed for the virtual list: a table row, or a card on phones (pages.css sets both)
   const wide = () => matchMedia('(min-width: 1100px)').matches;
   const reduce = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -348,7 +348,9 @@
   }
   const ordinal = B.ord;
   // Design's one bar chart (kit.js flKit.spark, drawn by flKit.bars; under 5 games it says so itself); boardcore's only if kit.js is missing
-  const spark = (r, o = {}) => window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: o.w || (phone() ? 330 : 140), h: o.h || (phone() ? 48 : 40) }) : B.spark(r.last10, r.line, r.side, o);
+  /* the row's last 10: the shared card chart (flKit.bars, size 'card'), tall enough for its own 12px value over each bar
+     and the line's pill, so the row reads without opening it (live review, msg-18: the 140 x 40 bars were too small to read) */
+  const spark = (r, o = {}) => window.flKit?.bars ? flKit.bars({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, size: 'card', zeros: 'label', w: o.w || (phone() ? 330 : 236), h: o.h || (phone() ? 56 : 52) }) : B.spark(r.last10, r.line, r.side, o);
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;

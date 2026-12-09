@@ -5915,3 +5915,17 @@ html:root .ld-today .ld-td-a{font-size:14px}
 }
 .pb-row .pb-q{margin-left:auto}
 .pb-row2 > .pb-cg + .pb-cg .kit-chips{overflow:visible;-webkit-mask:none;mask:none}
+/* rows are 64px (labboard.js ROW_H) so the last-10 chart has room for a value over each bar */
+.pb-t td{height:64px;max-height:64px}
+.pb-t .pb-c-sp{min-width:244px;width:244px}
+.pb-c-sp .kit-bars-svg,.pb-c-sp svg{width:236px;height:52px;display:block}
+.pb-c-sp .kit-bars-few{font-size:12px;color:var(--k-ink-2)}
+@media (max-width:640px){
+  /* the card: 208px plus an 8px gap (labboard.js CARD_H 216); the chart row is 56px with its values */
+  .pb-t tr.pb-r{grid-template-rows:auto 56px auto;height:208px}
+  .pb-t tr.pb-r > .pb-c-sp svg{max-height:56px;height:56px;width:100%}
+  .pb-t tr.pb-sk{height:208px}
+  /* a window with no games: the slot stays, empty, without its label */
+  .pb-t tr.pb-r > td[data-l]:not(:has(.pb-hr))::before{content:none}
+}
+@media (max-width:640px){.pb-main::after{display:none}}   /* the sideways-scroll fade is for the table; on phone cards it greyed the prop and the edge */
