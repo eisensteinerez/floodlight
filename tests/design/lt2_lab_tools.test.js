@@ -168,7 +168,7 @@ async function open(B, w, hash, o = {}) {
     assert.ok(!/odds|payout|\$/i.test(await p.textContent('.ld-page')), 'no odds or payouts');
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
     const td = await p.$$eval('.ld-today', s => s.map(x => x.textContent));
-    assert.ok(td.some(x => /On tonight’s board v /.test(x)), 'the watched player is on tonight’s board');
+    assert.ok(td.some(x => /on tonight’s board v /i.test(x)), 'the watched player is on tonight’s board');
     assert.ok(td.some(x => /No line posted yet today/.test(x)), 'the other is not');
     const href = await p.getAttribute('.ld-today a', 'href');
     assert.ok(href.startsWith('#/lab/explorer?') && /q=/.test(href), 'a link to the Prop Board row');

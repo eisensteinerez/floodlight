@@ -489,14 +489,51 @@
     const own = w.kind === 'prop' ? all.filter(p => p.k === w.k) : all;
     return { posted: all.length, own: own.length, opp: first?.opp || '', start: first?.start ? +first.start : null, k: w.kind === 'prop' ? w.k : '' };
   }
+  /* a watched player with no line tonight: the team's next game from the Lab's team page data (/api/lab/team, the
+     schedule the team pages already read) and, for a starred line, the player's last 10 against the line they starred.
+     Fetched once per player per visit; nothing is guessed while it loads or if it fails. */
+  const WX = new Map(), TEAMS = new Map();
+  const teamNext = (sport, team) => { const k = sport + '|' + norm(team); if (TEAMS.has(k)) return TEAMS.get(k);
+    const p = flCore.fetchJSON(`/api/lab/team?sport=${encodeURIComponent(sport)}&name=${encodeURIComponent(team)}`, { lenient: true, timeout: 30000, message: (s2, d) => d.error || 'It did not load.' })
+      .then(d => { if (!d || d.error) throw new Error(d?.error || 'No schedule came back.'); return d.next && d.next.date ? { opp: d.next.opp || '', home: d.next.home, date: Date.parse(d.next.date) || null } : null });
+    TEAMS.set(k, p); p.catch(() => TEAMS.delete(k)); return p };
+  function watchExtra(w) {
+    if (WX.has(w.key)) return WX.get(w.key);
+    const x = { st: 'loading', next: undefined, games: null }; WX.set(w.key, x);
+    const team = w.teamName || w.team, wantLog = w.kind === 'prop' && w.k && w.line != null;
+    Promise.allSettled([team ? teamNext(w.sport, team) : Promise.resolve(undefined), wantLog ? playerLog(w.sport, w.name) : Promise.resolve(null)]).then(([n, d]) => {
+      x.next = n.status === 'fulfilled' ? n.value : 'err'; x.games = d.status === 'fulfilled' && d.value ? statGames(d.value, w.k) : null; x.st = 'ok';
+      if (Wv.el?.isConnected && !drawWatch.busy) { drawWatch.busy = true; drawWatch(); drawWatch.busy = false }
+    });
+    return x;
+  }
+  const whenLong = t => new Date(t).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   function todayHtml(w, t) {
     const B = window.flBoardCore, q = B?.encode ? B.encode({ ...B.DEFAULTS, sport: w.sport, q: w.name, ...(t.k ? { stat: t.k } : {}) }) : '', href = '#/lab/explorer' + (q ? '?' + q : '');
     const when = t.start ? new Date(t.start).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
     const what = !t.posted ? 'No line posted yet today' : w.kind === 'prop' && !t.own ? `No ${esc(String(w.label || 'line').toLowerCase())} line yet · ${t.posted} other ${t.posted === 1 ? 'line' : 'lines'} posted` : `${t.own} ${t.own === 1 ? 'line' : 'lines'} posted`;
-    return `<p class="ld-today"><span class="ld-td ${t.posted ? 'is-on' : 'is-off'}">${ic(t.posted ? 'check' : 'clock', 14)}${t.posted ? `On tonight’s board${t.opp ? ` v ${esc(t.opp)}` : ''}${when ? ` · ${esc(when)}` : ''}` : 'No line posted yet today'}</span>
-      ${t.posted ? `<span class="ld-td-n">${what}</span>` : ''}${t.posted ? `<a class="lk ld-td-a" href="${esc(href)}">Prop Board row${ic('right', 14)}</a>` : ''}</p>`;
+    // with no line tonight: the team's next game, once the schedule answers
+    const x = t.posted ? null : watchExtra(w), nx = x?.next;
+    const next = t.posted ? '' : x.st === 'loading' ? '<span class="ld-td-n" role="status">Checking the schedule…</span>'
+      : nx === 'err' ? '<span class="ld-td-n">The schedule didn’t load</span>'
+      : nx && nx.date ? `<span class="ld-td-n">Next game: <b>${nx.home === false ? 'at' : 'v'} ${esc(nx.opp)}</b> · ${esc(whenLong(nx.date))}</span>`
+      : (w.teamName || w.team) ? '<span class="ld-td-n">No upcoming game on the schedule</span>' : '';
+    return `<p class="ld-today"><span class="ld-td ${t.posted ? 'is-on' : 'is-off'}">${ic(t.posted ? 'check' : 'clock', 14)}${t.posted ? `Next game: on tonight’s board${t.opp ? ` v ${esc(t.opp)}` : ''}${when ? ` · ${esc(when)}` : ''}` : 'No line posted yet today'}</span>
+      ${t.posted ? `<span class="ld-td-n">${what}</span>` : next}${t.posted ? `<a class="lk ld-td-a" href="${esc(href)}">Prop Board row${ic('right', 14)}</a>` : ''}</p>`;
+  }
+  // the last 10 against the line the reader starred, when tonight has none: real games, the starred line, said as such
+  function lastTen(w) {
+    if (w.kind !== 'prop' || w.line == null) return '';
+    const x = WX.get(w.key); if (!x) return '';
+    if (x.st === 'loading') return '<ul class="ld-wlines"><li><span class="ld-wlt"><b>Last 10 games</b><small role="status">Loading the game log…</small></span></li></ul>';
+    if (!x.games?.length) return '';
+    const side = w.side === 'under' ? 'under' : 'over', g = x.games.slice(0, 10).filter(q => q.v !== w.line), h = g.filter(q => side === 'under' ? q.v < w.line : q.v > w.line).length;
+    return `<ul class="ld-wlines ld-wlast"><li><span class="ld-wlt"><b>${side === 'under' ? 'Under' : 'Over'} ${fmt(w.line)} ${esc(String(w.label || '').toLowerCase())}</b><small>The line you starred · no line tonight</small></span>
+      ${miniBars(x.games, w.line, side, w.label)}
+      ${g.length ? `<span class="kit-hr ${Kit()?.tone?.(h / g.length) || ''}" role="img" aria-label="Last 10 against the line you starred: ${pc(h / g.length)}, ${h} of ${g.length}"><small aria-hidden="true">L10</small><b aria-hidden="true">${pc(h / g.length)}</b><span class="kit-hr-f" aria-hidden="true">${h}/${g.length}</span></span>` : ''}</li></ul>`;
   }
   function watchRow({ w, n, ch, t }) {
+    if (t && !n.lines.length) watchExtra(w);   // no line of its own tonight: fetch the next game and the game log once
     const st = n.st && n.st.lv !== 'active' ? `<span class="ld-st ld-st-${esc(n.st.lv)}">${esc(n.st.name)}</span>` : '';
     const lines = n.lines.length ? `<ul class="ld-wlines">${n.lines.map(p => { const g = (p.games || []).slice(0, 10).filter(x => x.v != null && x.v !== p.line), h = g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length;
         const mv = LC()?.movement?.(p), st = sinceStar(w, p);
@@ -505,7 +542,7 @@
           ${miniBars(p.games || [], p.line, p.side, p.label)}
           ${g.length ? `<span class="kit-hr ${Kit()?.tone?.(h / g.length) || ''}" role="img" aria-label="Last 10: ${pc(h / g.length)}, ${h} of ${g.length}"><small aria-hidden="true">L10</small><b aria-hidden="true">${pc(h / g.length)}</b><span class="kit-hr-f" aria-hidden="true">${h}/${g.length}</span></span>` : ''}
           ${A().html(p, { only: ['compare', 'slip', 'link'], size: 'sm' })}</li>` }).join('')}</ul>`
-      : `<div class="ld-wnone"><p class="lb">${w.kind === 'prop' ? `No open ${esc(String(w.label || 'line').toLowerCase())} line tonight` : 'No open line tonight'}</p>${tellBtn(w)}</div>`;
+      : `<div class="ld-wnone"><p class="lb">${w.kind === 'prop' ? `No open ${esc(String(w.label || 'line').toLowerCase())} line tonight` : 'No open line tonight'}</p>${tellBtn(w)}</div>${lastTen(w)}`;
     return `<li class="card ld-wi${ch.length ? ' has-ch' : ''}">
       <div class="ld-wh">${face(w.photo || n.lines[0]?.photo, w.name)}<span class="ld-wn"><b>${esc(w.name)}</b><small>${esc([SPORT[w.sport], w.teamName || w.team, w.kind === 'prop' ? `Watching ${String(w.label || 'one line').toLowerCase()}` : 'Watching every line'].filter(Boolean).join(' · '))}</small></span>${st}
         <span class="ld-wa"><button type="button" class="lk" data-ldw="open" data-key="${esc(w.key)}">Player page</button><button type="button" class="ib ld-x" data-ldw="remove" data-key="${esc(w.key)}" aria-label="Stop watching ${esc(w.name)}${w.kind === 'prop' ? ', ' + esc(w.label || '') : ''}">${ic('x', 16)}</button></span></div>
