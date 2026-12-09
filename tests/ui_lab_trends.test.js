@@ -418,6 +418,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.evaluate(() => { const m = window.flPool.get('nba'), x = m.players[0], l = x.lines.find(l => l.open); l.line = 0.5; x.all.forEach(g => { g.v[l.k] = 0 }) });
     await p.click('[data-sk="side"][data-v="under"]'); await p.waitForTimeout(150);
     assert.ok((await p.$$eval('.lt-row .lt-chart small', s => s.map(x => x.textContent))).some(x => /^0 in all \d+$/.test(x)));
+    // the shared chart's zero option: every 0 game is a stub with a "0" over it, even on a row's small chart
+    const z = await p.$$eval('.lt-row .lt-chart svg', ss => ss.map(s => [s.querySelectorAll('.bar.z').length, [...s.querySelectorAll('text.z0')].filter(t => t.textContent === '0').length]).filter(x => x[0]));
+    assert.ok(z.length && z.every(([a, b]) => a === b), JSON.stringify(z));
+    if (SHOTS) { await p.waitForTimeout(1500); const zr = await p.$('.lt-row:has(.bar.z)'); if (zr) await zr.screenshot({ path: path.join(SHOTS, 'lab-streaks-zero-row-after.png') }) }
     assert.deepStrictEqual(p.errors, []);
   });
 

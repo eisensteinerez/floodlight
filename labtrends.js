@@ -28,10 +28,10 @@
   /* ---------- small marks ---------- */
   // one-tap Watch and Add to slip for a row (labacts.js keeps them, in this browser and the account); nothing if that file is not on the page
   const acts = (p, k, line, side, m) => window.flLabActs?.html ? `<span class="lt-acts">${window.flLabActs.html({ sport: V.sport, name: p.name, team: p.team, teamName: p.teamName, opp: p.opp, photo: p.photo, k, label: statName(m, k), line, side, start: p.start }, { only: ['watch', 'slip'], size: 'sm' })}</span>` : '';
-  // a chart whose games are all 0 reads as empty: say so in words under it (the bars stay the kit's grey stubs)
-  const zeroNote = gs => { const xs = (gs || []).slice(0, 10); return xs.length && xs.every(g => +g.v === 0) ? `0 in all ${xs.length} · ` : '' };
+  // zero games are the kit's stubs with a "0" over each (zeros: 'label'); when every game is 0, say so in words under the chart too
+  const zeroNote = (gs, n = 10) => { const xs = (gs || []).slice(0, n); return xs.length && xs.every(g => +g.v === 0) ? `0 in all ${xs.length} · ` : '' };
   // every game chart on these pages is the kit's shared bar chart (flKit.bars, docs/components.md "Bar chart against the line")
-  const bars = (games, line, side, o = {}) => K().bars({ games, line, side, size: 'card', n: o.n || 10, w: o.w || 120, h: o.h || 34, hi: o.hi, values: true, stat: o.stat });
+  const bars = (games, line, side, o = {}) => K().bars({ games, line, side, size: 'card', n: o.n || 10, w: o.w || 120, h: o.h || 34, hi: o.hi, values: true, stat: o.stat, zeros: 'label' });
   const tone = r => K()?.tone ? K().tone(r) : '';
   const hitBig = (rec, side, line, extra = '') => `<span class="lt-hit ${tone(rec.rate)}" title="${esc(`${side === 'under' ? 'Under' : 'Over'} ${fmt(line)} in ${rec.hit} of the ${rec.dec} games that didn’t land on the line${rec.push ? ` (${rec.push} landed on it)` : ''}. Sample: ${gamesWord(rec.n)}.${extra}`)}"><b>${pc(rec.rate)}</b><small>${rec.hit} of ${rec.dec}</small></span>`;
 
@@ -236,7 +236,7 @@
       <span class="lt-prop"><small>${lineLbl(m)}</small><b>${word} ${fmt(r.line)}</b><small>${esc(statName(m, r.k))}</small></span>
       <span class="lt-run ${r.side === 'under' ? 'is-under' : 'is-over'}" title="${esc(`${word} ${fmt(r.line)} in each of the last ${r.n} games, out of ${r.total} on record`)}">${K().streak({ games: r.games, line: r.line, side: 'over', min: 1 })}<small>${r.side === 'under' ? 'Miss streak' : 'Hit streak'} · ${r.total} games</small></span>
       <span class="lt-l10" title="${esc(`Last 10 games: ${word.toLowerCase()} ${fmt(r.line)} in ${r.l10.hit} of ${r.l10.dec}`)}">${K().hr({ label: 'Last 10', short: 'L10', hit: r.l10.hit, dec: r.l10.dec, n: r.l10.n, push: r.l10.push, rate: r.l10.rate })}</span>
-      <span class="lt-chart">${bars(r.games, r.line, r.side, { n: 12, hi: r.n, w: 150 })}${zeroNote(r.games.slice(0, 12)) ? `<small>${zeroNote(r.games.slice(0, 12)).replace(/ · $/, '')}</small>` : ''}</span>
+      <span class="lt-chart">${bars(r.games, r.line, r.side, { n: 12, hi: r.n, w: 150 })}${zeroNote(r.games, 12) ? `<small>${zeroNote(r.games, 12).replace(/ · $/, '')}</small>` : ''}</span>
       <span class="lt-end">${acts(p, r.k, r.line, r.side, m)}</span></div></li>`;
   }
 
@@ -419,7 +419,7 @@
         ${splitCards(m, p, SL.stat, line, SL.side, name, gs)}
         ${tools.heat}
         <div class="lt-slg"><div class="lt-slt" id="lt-splits" tabindex="-1">${secHead('Every split', 'splits', `Each row counts ${esc(p.name)}’s games in that split against ${fmt(line)}: how many cleared it on the ${SL.side} side, out of the games that didn’t land on the line. Under 5 games a row shows its n but no rate.`)}<div class="lt-slw">${window.flSplits.table(gs, o)}</div></div>
-          <div class="lt-slc"><h3 class="lb">Last ${Math.min(20, gs.length)} games</h3>${K().bars({ games: gs, line, side: SL.side, stat: name, size: 'full', n: 20, w, switch: true })}</div></div>
+          <div class="lt-slc"><h3 class="lb">Last ${Math.min(20, gs.length)} games</h3>${K().bars({ games: gs, line, side: SL.side, stat: name, size: 'full', n: 20, w, switch: true, zeros: 'label' })}</div></div>
         ${tools.history}${tools.rest}${tools.mates}${tools.defense}</section>`;
     }
     el.innerHTML = frame('splits', `${bar}<section class="lt-res" aria-labelledby="${p ? 'ltSlH' : 'ltH'}" aria-busy="${!m && !st.err && !st.slow}">${res}</section>`, m);

@@ -69,7 +69,8 @@ sport ("Show NHL · 12 lines") instead of an empty table. Nothing is filled in.
 
 **Variety.** Trend Finder and Streaks keep at most 2 rows per player (`flTrend.vary(rows, { per: 2 })`); inside a run of
 equal rows, stats take turns, and an under 0.5 row whose games are all 0 goes last. A note under the list says how many
-are hidden, with a switch to show every one. A chart whose last games are all 0 says "0 in all 10" under it.
+are hidden, with a switch to show every one. Every game chart passes `zeros: 'label'` to `flKit.bars`, so a 0 is a
+short stub in its result's colour with "0" over it, and a chart whose games are all 0 also says "0 in all 10" under it.
 
 **Row actions.** Every Trend Finder and Streaks row has one-tap Watch and Add to slip (`flLabActs.html`, labacts.js),
 and every streak a why line with n: "Over 25.5 points in 10 straight, n = 40 on record, 16 of 20 on the road".
