@@ -192,7 +192,40 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
     assert.deepStrictEqual(p.errors, []);
+    // Next up comes first and starts above the fold; the one-game board drops the "in numbers" row
+    const nTop = await p.$eval('#gbBoard .gb-next', e => e.getBoundingClientRect().top + scrollY), rTop = await p.$eval('#gbBoard .gb-recent', e => e.getBoundingClientRect().top + scrollY);
+    assert.ok(nTop < rTop, 'Next up before Recent results'); if (w >= 1000) assert.ok(nTop < 900, 'Next up above the fold: ' + nTop);
+    assert.strictEqual(await p.locator('#gbBoard .gb-sum').count(), 0);
+    for (const sel of ['.gb-rc-t small', '.gb-nx-p .lb', '.gb-nx-w']) { const fs = await p.$eval(`#gbBoard ${sel}`, e => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs >= 13, `${sel} ${fs}px`) }
+    // chunky bars: 12 px, gold for Floodlight, neutral grey for the market
+    const bars = await p.$$eval('#gbBoard .gb-row .gb-bt', bs => bs.map(b => b.getBoundingClientRect().height)); assert.ok(bars.length && bars.every(h => h >= 11.5), 'bar heights ' + bars);
+    const mk = await p.$eval('#gbBoard .gb-bar.is-mkt .gb-bf', e => getComputedStyle(e).backgroundColor); const [r, g, b] = mk.match(/\d+/g).map(Number); assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 16, 'market bar is neutral grey: ' + mk);
     await shot(p, `pred-thin-${w}-after`, { full: true });
+    await p.context().close();
+  });
+
+  for (const w of [1440, 390]) await t(`${w}px Track record: game picks without prices draw wins minus losses, a summary that stays, the rest folded`, async () => {
+    const np = { ...F, rec: F.rec.map(e => ({ ...e, market: null, readings: (e.readings || []).map(r => ({ ...r, market: null })), first: e.first ? { ...e.first, market: null } : e.first })) };
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => routeAll(ctx, np) });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(1800); await p.evaluate(() => document.querySelector('#pg-history [data-hsdays="0"]').click()); await p.waitForTimeout(400);
+    assert.strictEqual(await p.getAttribute('#hsBody [data-hstu="prop"]', 'aria-checked'), 'true', 'opens on the kind with a units line');
+    await p.click('#hsBody [data-hstu="match"]'); await p.waitForTimeout(300);
+    assert.match(await p.locator('#trku-h').innerText(), /record over time/i);
+    assert.match(await p.locator('#hsBody .trku-hero').innerText(), /^\d+–\d+[\s\S]*wins minus losses \([+−]?\d+\)\. Units appear once prices are saved/);
+    await p.focus('#hsBody .trku-plot'); await p.keyboard.press('End'); await p.waitForTimeout(100);
+    assert.match(await p.locator('#hsBody .trku-tip').innerText(), /Record that day\s*\d+–\d+[\s\S]*Wins minus losses\s*[+−]?\d+/);
+    assert.doesNotMatch(await p.locator('#hsBody .trku-tip').innerText(), /units?/i, 'no invented units');
+    // the summary bar stays on screen; the detail sections wait behind Show more
+    const sb = p.locator('#hsBody .hs-sb'); assert.match(await sb.innerText(), /Game picks\s*\d+–\d+[\s\S]*Player props\s*\d+–\d+/);
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight / 2)); await p.waitForTimeout(300);
+    const top = await sb.evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= 0 && top < 160, 'summary sticks under the top bar: ' + top);
+    assert.ok(await p.locator('#hsBody [data-hsmore]').evaluate(d => !d.open)); assert.ok(await p.locator('#hsBody .hs-cal, #hsBody [aria-labelledby="hs-by-h"]').first().isHidden().catch(() => true));
+    await p.click('#hsBody [data-hsmore] > summary'); await p.waitForTimeout(200); assert.ok(await p.locator('#hsBody [data-hsmore]').evaluate(d => d.open));
+    await p.click('#hsBody [data-hsjump="hs-every-h"]'); await p.waitForTimeout(600); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'hs-every-h');
+    assert.ok((await p.locator('#hsBody .hs-list tbody tr').count()) <= 20, 'twenty picks first');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepStrictEqual(p.errors, []);
+    await p.evaluate(() => scrollTo(0, 0)); await shot(p, `record-wl-${w}-after`);
     await p.context().close();
   });
 
