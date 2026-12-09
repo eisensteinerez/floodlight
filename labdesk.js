@@ -380,8 +380,8 @@
   Wv.sort = (() => { try { const v = JSON.parse(localStorage.getItem('fl.labWatchSort') || '""'); return WSORT.some(x => x[0] === v) ? v : 'changed' } catch (e) { return 'changed' } })();
   const l10Of = p => { const g = (p.games || []).slice(0, 10).filter(x => x.v != null && x.v !== p.line); return g.length ? g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length / g.length : null };
   const bestOf = (r, f) => { const vs = r.n.lines.map(f).filter(v => v != null && isFinite(v)); return vs.length ? Math.max(...vs) : null };
-  function sortWatch(rows) {
-    const by = Wv.sort, key = r => by === 'edge' ? bestOf(r, p => p.sedge) : by === 'hit' ? bestOf(r, l10Of) : null;
+  function sortWatch(rows, by = Wv.sort) {
+    const key = r => by === 'edge' ? bestOf(r, p => p.sedge) : by === 'hit' ? bestOf(r, l10Of) : null;
     return rows.map(r => ({ r, k: key(r) })).sort((a, b) => {
       if (by === 'edge' || by === 'hit') return (b.k != null) - (a.k != null) || (b.k ?? 0) - (a.k ?? 0) || (b.r.w.at || 0) - (a.r.w.at || 0);
       if (by === 'new') return (b.r.w.at || 0) - (a.r.w.at || 0);
@@ -505,6 +505,15 @@
     });
     return { legs, gs: groups(legs) };
   }
+  /* per-leg warnings: the other legs from the same game (the same player, teammates or opponents), and a record under
+     MIN_N games (the larger of the L10 and season counts, pushes left out) */
+  function legWarn(legs) {
+    return legs.map((l, i) => {
+      const same = legs.map((m, j) => j !== i && (norm(m.name) === norm(l.name) || mates(m, l) || foes(m, l)) ? j : -1).filter(j => j >= 0);
+      const n = Math.max(l.ws?.[1]?.dec ?? 0, l.ws?.[4]?.dec ?? 0);
+      return { same, n, low: !!(l.games?.length) && n < MIN_N };
+    });
+  }
   function drawSlip() {
     const el = Sv.el; if (!el?.isConnected) return;
     const { legs, gs } = slipState(), a = document.activeElement, fid = a?.dataset?.fk;
@@ -512,11 +521,11 @@
     const loading = legs.some(l => l.st.state === 'loading');
     if (loading) slowGuard('s', el, drawSlip);
     // per-leg warnings: another leg in the same game (or the same player), and a record under 5 games
+    const warns = legWarn(legs);
     const legChips = (l, i) => {
-      const out = [], same = legs.filter((m, j) => j !== i && (norm(m.name) === norm(l.name) || mates(m, l) || foes(m, l)));
-      if (same.length) out.push(`<span class="ld-wc ld-wc-g" title="${esc(same.map(m => m.name).join(', '))}">${ic('help', 12)}Same game as ${same.map(m => legs.indexOf(m) + 1).join(', ')}</span>`);
-      const n = Math.max(l.ws[1]?.dec ?? 0, l.ws[4]?.dec ?? 0);
-      if (l.games.length && n < MIN_N) out.push(`<span class="ld-wc ld-wc-n">Low sample: ${n} ${n === 1 ? 'game' : 'games'}</span>`);
+      const w = warns[i], out = [];
+      if (w.same.length) out.push(`<span class="ld-wc ld-wc-g" title="${esc(w.same.map(j => legs[j].name).join(', '))}">${ic('help', 12)}Same game as ${w.same.map(j => j + 1).join(', ')}</span>`);
+      if (w.low) out.push(`<span class="ld-wc ld-wc-n">Low sample: ${w.n} ${w.n === 1 ? 'game' : 'games'}</span>`);
       return out.length ? `<span class="ld-wcs">${out.join('')}</span>` : '';
     };
     const legRow = (l, i) => {
@@ -547,7 +556,7 @@
         <p class="ld-jeach lb">${ls.map((l, i) => `${esc(l.name.split(' ').slice(-1)[0])} alone: ${J.n ? pc(J.each[i]) : '–'}`).join(' · ')}${J.n ? ' on these games' : ''}</p></section>`;
     };
     /* how the legs are linked, by the same rules of thumb the Parlays page uses (parlaycore.js flParlay.relate): the same
-       game, teammates, a quarterback and his receiver, two sides of one line. Words only; the counted record is beside it. */
+       game, teammates, a quarterback and a receiver, two sides of one line. Words only; the counted record is beside it. */
     const links = () => {
       const R = window.flParlay?.relate; if (!R || legs.length < 2) return '';
       const asLeg = l => ({ id: l.key, type: 'prop', lg: l.sport, sport: l.sport, player: l.name, team: l.team || l.teamName, opp: l.opp, k: l.k, label: l.label, line: l.line, side: l.side, yes: l.yes, start: l.start, gameKey: l.gameKey, text: l.text, short: `${l.name} ${l.side}` });
@@ -577,7 +586,7 @@
     const allLegs = () => {
       if (legs.length < 2) return '';
       if (gs.length === 1) return '';   // one group: its card above is the all-legs record
-      return `<section class="card ld-jg ld-ind"><h3>All ${legs.length} legs together</h3><p class="lb">No past game had all ${legs.length} legs playing, so there is no all-legs record to count. ${multi.length ? 'The legs that do share games are counted above; the rest have only their own record.' : 'Each leg’s own record is on the left.'}</p></section>`;
+      return `<section class="card ld-jg ld-ind"><h3>All ${legs.length} legs together</h3><p class="lb">No past game had all ${legs.length} legs playing, so there is no all-legs record to count. ${multi.length ? 'The legs that do share games are counted above; the rest have only their own record.' : 'No two legs share a game (different teams, different games). Each leg’s own record is on the left.'}</p></section>`;
     };
     el.querySelector('.ld-body').innerHTML = `<div class="ld-slip">
       <section class="card ld-legs" aria-labelledby="ldLegsH"><div class="ld-sec-h"><h2 id="ldLegsH">${legs.length} ${legs.length === 1 ? 'leg' : 'legs'}</h2><span class="ld-ctl-x"><button type="button" class="lk" data-lds="copy">${ic('share', 16)}Copy as text</button><button type="button" class="lk" data-lds="clear">${ic('trash', 16)}Clear slip</button></span></div>
@@ -586,7 +595,6 @@
       <div class="ld-joint" aria-label="How the legs have done together">
         ${legs.length === 1 ? `<section class="card ld-jg"><h3>Add another leg</h3><p class="lb">With two or more legs, this side shows how often they have hit together. Legs from the same player or team share past games, so their joint record can be counted.</p></section>` : ''}
         ${links()}${multi.map(groupCard).join('')}${allLegs()}
-        ${legs.length > 1 && !multi.length ? `<p class="ld-note card">${ic('help', 16)}No two legs share a game (different teams, different games), so there is no joint record to count. Each leg’s own record is on the left.</p>` : ''}
       </div></div>`;
     if (fid) el.querySelector(`[data-fk="${CSS.escape(fid)}"]`)?.focus({ preventScroll: true });
   }
@@ -736,5 +744,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch };
 })();

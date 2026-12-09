@@ -86,6 +86,10 @@ async function open(B, w, hash, o = {}) {
     const tops = await p.$$eval('.ld-smp .kit-gl-svg', ss => ss.map(s => [...s.querySelectorAll('text.ax')].map(t => +t.textContent).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), 0)));
     assert.strictEqual(new Set(tops).size, 1, 'the same scale in every chart');
     assert.match(await p.$eval('.ld-ct tr:has(th .la-q[data-latip="matchup"]) td', td => td.textContent), /games? v |No games v /, 'the matchup says how many games against the opponent');
+    for (const r of ['Opp rank', 'Average, last 10', 'Median, last 10', 'Minutes, last 5']) assert.ok(rows.includes(r), r);
+    for (const r of ['Average, last 10', 'Median, last 10']) assert.ok((await p.$$eval(`.ld-ct tbody tr`, (trs, r) => trs.filter(tr => tr.querySelector('th').textContent.replace('?', '').trim() === r).flatMap(tr => [...tr.querySelectorAll('td')].map(td => td.textContent)), r)).every(x => /\d+ games?|–/.test(x)), `${r}: every number carries its games`);
+    assert.match(await p.textContent('.ld-win-say'), /has the best number in \d+ of \d+ rows|No clear winner/, 'the winner is said in words');
+    assert.ok(await p.$('.ld-ct td.ld-best'), 'the best number in a row is marked');
     await p.click('.ld-ct tr.ld-er .la-q'); await p.waitForSelector('.la-bub:not([hidden])');
     assert.match(await p.textContent('.la-bub'), /Supported edge/);
     await p.keyboard.press('Escape'); assert.ok(await p.$eval('.la-bub', b => b.hidden));
