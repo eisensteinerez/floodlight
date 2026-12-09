@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.95 · 9 December 2026
+
+Nothing changes on screen: a search test now opens search the way phones do (the bottom bar), and the Dec 9
+regression sweep is written up.
+
+Pull requests: [#199](https://github.com/eisensteinerez/floodlight/pull/199)
+
 ## v1.94 · 9 December 2026
 
 NFL lines posted early in the week now show in the Lab: each is matched to the game of the week it was posted for.
