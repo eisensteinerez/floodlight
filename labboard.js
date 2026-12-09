@@ -348,9 +348,9 @@
   }
   const ordinal = B.ord;
   // Design's one bar chart (kit.js flKit.spark, drawn by flKit.bars; under 5 games it says so itself); boardcore's only if kit.js is missing
-  /* the row's last 10: the shared card chart (flKit.bars, size 'card'), tall enough for its own 12px value over each bar
-     and the line's pill, so the row reads without opening it (live review, msg-18: the 140 x 40 bars were too small to read) */
-  const spark = (r, o = {}) => window.flKit?.bars ? flKit.bars({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, size: 'card', zeros: 'label', w: o.w || (phone() ? 330 : 236), h: o.h || (phone() ? 56 : 52) }) : B.spark(r.last10, r.line, r.side, o);
+  /* the row's last 10: the shared card chart (flKit.bars, size 'card') with the line's pill and no number over each bar
+     (live review, msg-20: per-bar numbers were too small in a table row; the detail and the hover keep every value) */
+  const spark = (r, o = {}) => window.flKit?.bars ? flKit.bars({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, size: 'card', nums: false, w: o.w || (phone() ? 330 : 236), h: o.h || 48 }) : B.spark(r.last10, r.line, r.side, o);
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;

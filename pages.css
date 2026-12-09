@@ -3936,17 +3936,8 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 .hm-rec .kit-tag{vertical-align:1px}
 /* the best-edge card's figures (when the best plays are switched off): interface figures, so 63% never clips */
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
-/* the compact card (plays four and five): the same card, padding, figures and chart, shorter. The hit rate and the market
-   chip sit beside the chart instead of over it, and the big number is one step smaller. */
-.hm-bp.is-sm{grid-template-rows:auto auto auto}
-.hm-bp.is-sm .hm-bp-mid,.hm-bp.is-sm .hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(150px,auto) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:var(--k-5,20px);align-items:start}
-.hm-bp.is-sm .hm-bp-mid > .hm-bp-rate{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start}
-.hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:1;grid-row:2;justify-self:start;justify-items:start;align-self:start}
-.hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:2;grid-row:1/3;align-self:end}
-.hm-bp.is-sm .hm-bp-rate b{font-size:clamp(36px,3vw,44px)}
-@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}
-  .hm-bp.is-sm .hm-bp-mid,.hm-bp.is-sm .hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}
-  .hm-bp.is-sm .hm-bp-mid > .hm-bp-rate{flex-direction:row;align-items:baseline}.hm-bp.is-sm .hm-bp-mid > .hm-bp-edge{grid-column:2;grid-row:1;justify-self:end;justify-items:end;align-self:center}.hm-bp.is-sm .hm-bp-mid > .hm-mb{grid-column:1/-1;grid-row:auto}}
+/* plays four and five are the same card as one to three, two to a row: same chart height, the market chip over the chart (msg-20) */
+@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
 /* phones: every card in one column */
 @media (max-width:620px){
   .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
@@ -5079,6 +5070,8 @@ html:root[data-theme] .pb-t th > span{text-transform:inherit!important;letter-sp
 .pb-t th[aria-sort="descending"] .pb-ar::after{content:"▼"}
 .pb-t td{height:56px;max-height:56px;padding:0 4px;text-align:left;border-bottom:1px solid var(--k-hair);white-space:nowrap;vertical-align:middle}
 .pb-t td.n{text-align:right}
+/* calmer rows (msg-20): 6 px either side of every column, and the row chart has no numbers over its bars */
+.pb-t td:not(.pb-c-pl){padding:0 6px}.pb-t th:not(:first-child){padding:0 6px}
 .pb-t .pb-c-pl{position:sticky;left:0;z-index:1;background:var(--k-surface);padding-left:12px;min-width:168px;max-width:190px}
 .pb-t .pb-c-pl .pb-nm{max-width:150px}
 .pb-t th.pb-c-pl{z-index:3;background:var(--k-raised);padding-left:12px}
