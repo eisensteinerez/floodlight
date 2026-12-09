@@ -302,10 +302,15 @@
   const initials = s => { const w = String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '?' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[w.length - 1][0]).toUpperCase() };
   /* a headshot or a team logo in a circle, with the initials underneath: if the picture is missing or fails to load,
      the monogram is what shows, never a broken picture. o: { src, name, kind: 'player'|'team', size = 40, label } */
+  // Floodlight shows no purple: a team whose colour is violet or purple keeps the plain circle
+  const purple = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < .12) return false; const h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4), hue = (h + 360) % 360; return hue >= 245 && hue <= 335 };
   function face(o = {}) {
     const size = Math.max(16, +o.size || 40), kind = o.kind === 'team' ? 'team' : 'player';
     const name = o.label ? ` role="img" aria-label="${esc(o.label)}"` : ' aria-hidden="true"';
-    return `<span class="kit-face is-${kind}" style="--s:${size}px" data-mono="${esc(initials(o.name))}"${name}>${o.src ? `<img src="${esc(o.src)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
+    const c = /^#[0-9a-f]{6}$/i.test(o.color || '') && !purple(o.color) ? o.color : '', lum = c ? (([r, g, b]) => .2126 * r + .7152 * g + .0722 * b)([1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 })) : 0;
+    const tint = c ? ` has-c${lum > .18 ? ' is-light' : ''}" style="--s:${size}px;--face-c:${c}` : `" style="--s:${size}px`;   // initials on the team's colour; dark ink on a light colour
+    return `<span class="kit-face is-${kind}${tint}" data-mono="${esc(initials(o.name))}"${name}>${o.src ? `<img src="${esc(o.src)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
   }
   /* the current run on a line, newest game first: n straight over (or under) the line, or n straight misses. A push
      ends a run. Nothing below o.min (3) games, so a streak is never one or two games. o: { games, line, side, min } */
