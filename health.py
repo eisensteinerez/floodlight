@@ -11,6 +11,7 @@ The watcher (a background thread, every ten minutes) reads the main scoreboards 
   - a league in season has no games in the coming week
   - the player-team mismatch rate rises above 8 percent of the players checked
   - grading stops: props or forecasts older than a day still wait for a grade
+  - logging stops: the props record took in nothing new for 30 hours after logging in the last two weeks
   - a source that worked has not answered for three times its normal refresh
   - many players lose their headshots (pages report broken photos)
   - the same two teams appear twice on one day (duplicate games)
@@ -309,6 +310,13 @@ def watch(now=None):
             if len(waiting) >= 5:
                 if alert("grading:props", f"Grading looks stopped: {len(waiting)} props that started more than 30 hours ago still have no grade."):
                     raised.append("grading:props")
+            # logging stops: nothing new in the props record for 30 hours, after it was logging in the last two weeks
+            # (Nov 24 to Dec 8 nothing was logged while the schedule reads failed, and nothing said so)
+            last = max([(e.get("first") or {}).get("at") or 0 for e in pb() if not e.get("test")] or [0])
+            if now - 14 * 86400 < last < now - 30 * 3600:
+                if alert("logging:props", f"Props logging looks stopped: no prop has been recorded for {int((now - last) // 3600)} hours. "
+                                          "Predictions sends the props it shows; check that the boards list open lines (Data status)."):
+                    raised.append("logging:props")
         except Exception:
             pass
     with _lock:

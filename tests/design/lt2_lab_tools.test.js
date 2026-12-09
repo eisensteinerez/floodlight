@@ -73,7 +73,7 @@ async function open(B, w, hash, o = {}) {
 
   await t('Compare: sport pills with tonight’s line counts open on a sport that has lines; Edge and Matchup rows; a bar chart per player on one scale', async () => {
     const p = await open(B, 1440, '#/lab/compare', { cmp: { sport: 'wnba', k: '', players: [] }, wait: '.ld-page' });
-    await p.waitForFunction(() => document.querySelector('[data-ldsport][aria-checked="true"], .ld-sp-ui [aria-checked="true"]')?.textContent.match(/NBA|NHL|NFL/), null, { timeout: 8000 });
+    await p.waitForFunction(() => document.querySelector('.ld-sp-ui [aria-checked="true"]')?.textContent.match(/NBA|NHL|NFL/), null, { timeout: 8000 });
     assert.ok(await p.$('select.inp#ldCmpStat'), 'the stat picker is the shared pill dropdown');
     const nba = F.ROWS.nba.filter(r => r.k === 'pts').slice(0, 2).map(r => r.player);
     await p.evaluate(names => window.flLabActs.compare.set({ sport: 'nba', k: 'pts', players: names.map(name => ({ name })) }), nba);
@@ -86,6 +86,10 @@ async function open(B, w, hash, o = {}) {
     const tops = await p.$$eval('.ld-smp .kit-gl-svg', ss => ss.map(s => [...s.querySelectorAll('text.ax')].map(t => +t.textContent).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), 0)));
     assert.strictEqual(new Set(tops).size, 1, 'the same scale in every chart');
     assert.match(await p.$eval('.ld-ct tr:has(th .la-q[data-latip="matchup"]) td', td => td.textContent), /games? v |No games v /, 'the matchup says how many games against the opponent');
+    for (const r of ['Opp rank', 'Average, last 10', 'Median, last 10', 'Minutes, last 5']) assert.ok(rows.includes(r), r);
+    for (const r of ['Average, last 10', 'Median, last 10']) assert.ok((await p.$$eval(`.ld-ct tbody tr`, (trs, r) => trs.filter(tr => tr.querySelector('th').textContent.replace('?', '').trim() === r).flatMap(tr => [...tr.querySelectorAll('td')].map(td => td.textContent)), r)).every(x => /\d+ games?|–/.test(x)), `${r}: every number carries its games`);
+    assert.match(await p.textContent('.ld-win-say'), /has the best number in \d+ of \d+ rows|No clear winner/, 'the winner is said in words');
+    assert.ok(await p.$('.ld-ct td.ld-best'), 'the best number in a row is marked');
     await p.click('.ld-ct tr.ld-er .la-q'); await p.waitForSelector('.la-bub:not([hidden])');
     assert.match(await p.textContent('.la-bub'), /Supported edge/);
     await p.keyboard.press('Escape'); assert.ok(await p.$eval('.la-bub', b => b.hidden));

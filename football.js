@@ -139,7 +139,8 @@ function fbCard(e){
   const sit = e.state === 'in' && e.situation?.text ? `<div class="fb-sit">${e.situation.red ? '<b>RED ZONE</b> ' : ''}${esc(e.situation.text)}</div>` : '';
   // ESPN lists the away team first in American football; keep that convention
   const T = (t, lose, win) => ({ name: t.name, ab: t.abbr, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win });
-  return flCard({ id: e.id, attrs: `data-fbgame="${esc(e.id)}" data-fbl="${esc(e.lg)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail.replace(/ - /, ' '), final: e.detail,
+  let lean = {}; if (!post) try { lean = flGameLean(fbPredict(e), e, { first: 'away', lab: e.lg === 'nfl' ? 'nfl' : '' }) } catch (err) { window.flLog?.('football', err) }
+  return flCard({ gc: true, lg: FBL[e.lg]?.name, ...lean, id: e.id, attrs: `data-fbgame="${esc(e.id)}" data-fbl="${esc(e.lg)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail.replace(/ - /, ' '), final: e.detail,
     date: e.date, tv: (e.tv || '').split(',')[0], extra: sit + odds,
     label: `${e.away.full} at ${e.home.full}. ${e.state === 'pre' ? 'Kick-off ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${e.away.score} to ${e.home.score}, ${e.detail}`}${ml?.home ? `. Kalshi: ${e.home.name} ${pct(ml.home.p)} percent` : ''}${e.tv ? '. On ' + e.tv : ''}` });
 }
@@ -313,6 +314,7 @@ function fbHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(e.away.score)}<em>–</em>${esc(e.home.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}</div>`}</div>
       ${side(e.home, e.neutral ? 'Neutral' : 'Home')}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(fbPredict(e), e, { first: 'away', lab: e.lg === 'nfl' ? 'nfl' : '' }) } catch (err) { window.flLog?.('football', err); return '' } })()}
     ${e.state === 'in' && e.situation?.text ? `<div class="fb-sit hero-sit">${e.situation.red ? '<b>RED ZONE</b> ' : ''}${esc(e.situation.text)}${e.situation.last ? ` · <span>${esc(e.situation.last)}</span>` : ''}</div>` : ''}
     ${lines ? `<div class="tbl-wrap"><table class="qtr"><thead><tr><th></th>${lines.map((_, i) => `<th>${i < 4 ? 'Q' + (i + 1) : 'OT'}</th>`).join('')}<th>T</th></tr></thead><tbody>
       ${[e.away, e.home].map(t => `<tr><td class="t">${esc(t.abbr)}</td>${t.lines.map(x => `<td>${esc(x)}</td>`).join('')}<td class="pts">${esc(t.score)}</td></tr>`).join('')}</tbody></table></div>` : ''}

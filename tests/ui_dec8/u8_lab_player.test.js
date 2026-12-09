@@ -37,7 +37,7 @@ async function search(ctx) {
 }
 // the Lab's player lines live on the Prop Board (labboard.js, #/lab/explorer), which replaced the older explorer table
 const lab = async (w, nba, o = {}) => {
-  const p = await B.page(w, '#/lab/explorer', { tz: TZ, clock: NOW, before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('fl.labTour', '"done"')); await boards(ctx, nba, o.rest); await search(ctx); p0 = ctx } });
+  const p = await B.page(w, '#/lab/explorer', { tz: TZ, clock: NOW, before: async ctx => { await ctx.addInitScript(() => { localStorage.setItem('fl.labTour', '"done"'); if (!localStorage.getItem('fl.labSport')) localStorage.setItem('fl.labSport', '"all"') }); await boards(ctx, nba, o.rest); await search(ctx); p0 = ctx } });
   await p.waitForFunction(() => document.querySelector('#pbB tr.pb-r') || (document.getElementById('pbE') && !document.getElementById('pbE').hidden && document.getElementById('pbE').textContent.trim()), null, { timeout: 15000 }); await p.waitForTimeout(500);
   p.ctx = p0; return p;
 };

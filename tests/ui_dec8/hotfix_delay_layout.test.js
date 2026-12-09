@@ -43,11 +43,13 @@ let B;
       await p.context().close();
     });
   }
-  await t('1512: with the line hidden, the games sit beside the rail at the top, as before', async () => {
+  // since the matchday hub (d10) the league rail is pills above the list on a desktop, so the games take the full width
+  await t('1512: with the line hidden, the games take the page width under the league pills', async () => {
     const p = await B.page(1512, '#/soccer', { sport: 'soccer', tz: TZ, clock: et(12, 8, 9, 41), before: feeds(false) }); await p.waitForTimeout(3000);
     await p.evaluate(() => { const l = document.getElementById('flDelay'); if (l) l.hidden = true });
     const rail = await box(p, '#rail'), list = await box(p, '#list');
-    assert.ok(list.x >= rail.r && Math.abs(list.y - rail.y) <= 2, `list beside the rail (${JSON.stringify({ rail, list })})`);
+    const chips = await box(p, '#chips');
+    assert.ok(!rail && chips && list.w >= 1100, `no rail, pills shown, list at full width (${JSON.stringify({ rail, chips, list })})`);
     await p.context().close();
   });
   await done(B);
