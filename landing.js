@@ -31,7 +31,7 @@
   const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2 };
   const fmt1 = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, '');
   const hits = (s, line, n) => s.games.slice(-n).filter(x => x > line).length;
-  /* the same hit-rate tones as flKit.tone (kit.js is not in the landing bundle, so the five steps are repeated here) */
+  /* the same hit-rate tones as flKit.tone (repeated here so this file stands alone; kit.js is in the boot bundle for the charts) */
   const tone = r => r >= .7 ? 'is-hit2' : r >= .55 ? 'is-hit' : r > .45 ? 'is-even' : r > .3 ? 'is-miss' : 'is-miss2';
   const chip = (s, line, n) => { const h = hits(s, line, n); return `<span class="lp-hr ${tone(h / n)}"><b>${Math.round(h / n * 100)}%</b><small>${h}/${n}</small></span>` };
   const boardRow = s => { const line = EX.lines[s.id], on = s === EX.s;
@@ -91,10 +91,11 @@
     board: `<div class="lp-shot lp-mini-board" aria-hidden="true">
         ${SAMPLES.slice(0, 3).map(s => `<div class="lp-mb"><span class="lp-av">${s.ini}</span><span class="lp-who"><b>${s.name}</b><small>${s.stat} ${s.line}</small></span>${chip(s, s.line, 10)}</div>`).join('')}
         <p class="lp-shot-f">Books and pick’em apps on one screen</p></div>`,
-    rates: `<div class="lp-shot lp-mini-rates" aria-hidden="true">
+    get rates() { return `<div class="lp-shot lp-mini-rates" aria-hidden="true">
         <div class="lp-mr">${[5, 10, 20].map(n => { const h = hits(G, G.line, n); return `<span class="${tone(h / n)}"><small>L${n}</small><b>${Math.round(h / n * 100)}%</b><em>${h} of ${n}</em></span>` }).join('')}</div>
-        <div class="lp-mbars" style="--at:${(G.line / G.top * 100).toFixed(2)}%">${G.games.slice(-10).map(v => `<i class="${v > G.line ? 'ov' : ''}" style="--h:${(v / G.top * 100).toFixed(2)}%"></i>`).join('')}<span></span></div>
-        <p class="lp-shot-f">Sample guard, over ${G.line} points</p></div>`,
+        ${window.flKit?.bars ? `<div class="lp-mchart">${flKit.bars({ games: G.games.slice(-10).reverse().map(v => ({ v })), line: G.line, side: 'over', stat: G.stat, size: 'card', n: 10, w: 320, h: 84 })}</div>`   // the shared chart at card size, the one Home and the Lab draw
+          : `<div class="lp-mbars" style="--at:${(G.line / G.top * 100).toFixed(2)}%">${G.games.slice(-10).map(v => `<i class="${v > G.line ? 'ov' : ''}" style="--h:${(v / G.top * 100).toFixed(2)}%"></i>`).join('')}<span></span></div>`}
+        <p class="lp-shot-f">Sample guard, over ${G.line} points</p></div>` },   // drawn when asked: kit.js loads after this file in the boot bundle
     receipt: `<div class="lp-shot lp-receipt" aria-hidden="true">
         <div class="lp-shot-h"><b>Prediction receipt</b><span class="kit-tag">Example</span></div>
         <dl><div><dt>Pick</dt><dd>Sample guard over 24.5 points</dd></div>
