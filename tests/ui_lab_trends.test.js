@@ -399,6 +399,19 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
+  await t('Streaks: at most 2 per player by default, every one on request; a run of zeros says "0 in all" under its bars', async () => {
+    const p = await page('#/lab/streaks?sport=nba&min=2');
+    const per = await p.$$eval('.lt-row .lt-who b', b => b.reduce((m, x) => (m[x.textContent] = (m[x.textContent] || 0) + 1, m), {}));
+    assert.ok(Object.values(per).every(c => c <= 2), JSON.stringify(per));
+    if (await p.$('[data-lt="every"]')) { const before = await p.$$eval('.lt-row', r => r.length); await p.click('[data-lt="every"]'); await p.waitForTimeout(150);
+      assert.ok(await p.$$eval('.lt-row', r => r.length) > before); assert.match(await p.$eval('.lt-vary', x => x.textContent), /Showing every streak/) }
+    // a player who never got above 0: the chart is grey stubs, so the row says it in words
+    await p.evaluate(() => { const m = window.flPool.get('nba'), x = m.players[0], l = x.lines.find(l => l.open); l.line = 0.5; x.all.forEach(g => { g.v[l.k] = 0 }) });
+    await p.click('[data-sk="side"][data-v="under"]'); await p.waitForTimeout(150);
+    assert.ok((await p.$$eval('.lt-row .lt-chart small', s => s.map(x => x.textContent))).some(x => /^0 in all \d+$/.test(x)));
+    assert.deepStrictEqual(p.errors, []);
+  });
+
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {
     const p = await page('#/lab/trends', { hang: true });
     await p.waitForSelector('.lt-skel', { timeout: 8000 });
