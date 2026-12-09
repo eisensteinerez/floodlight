@@ -2,6 +2,59 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.91 · 9 December 2026
+
+A sleeping server no longer leaves a blank wait: the app opens at once from what your browser kept, then updates
+by itself when the server answers.
+
+Pull requests: [#195](https://github.com/eisensteinerez/floodlight/pull/195)
+
+## v1.90 · 9 December 2026
+
+More lines in the Lab: PrizePicks is no longer asked again right after it refuses us (its last good lines show meanwhile),
+and NFL lines posted early in the week for Sunday now show once they are confirmed to be for the next game.
+
+Pull requests: [#194](https://github.com/eisensteinerez/floodlight/pull/194)
+
+## v1.89 · 9 December 2026
+
+Phones get a faster first screen: the Lab's code no longer runs while Home draws (it runs at your first tap), the page
+no longer re-measures every chip row on each change, and the Lab no longer jumps while its code arrives.
+
+Pull requests: [#193](https://github.com/eisensteinerez/floodlight/pull/193)
+
+## v1.88 · 9 December 2026
+
+Phone pass on Stadium Gold: the lit tab shows its icon again, game tiles are one dark card in a single column with no
+team-colour stripes, no text is under 12 px, and Lab chips and filters are 44 px to press. Three more sideways rows fade
+at the edge with more to see. The phone audit now runs in Stadium Gold at 390, 375 and 360 px.
+
+Pull requests: [#190](https://github.com/eisensteinerez/floodlight/pull/190)
+
+Before: [mobile-sg-football-390-before.png](docs/releases/v1.88/mobile-sg-football-390-before.png), [mobile-sg-home-1440-before.png](docs/releases/v1.88/mobile-sg-home-1440-before.png), [mobile-sg-home-390-before.png](docs/releases/v1.88/mobile-sg-home-390-before.png), [mobile-sg-lab-props-390-before.png](docs/releases/v1.88/mobile-sg-lab-props-390-before.png), [mobile-sg-landing-390-before.png](docs/releases/v1.88/mobile-sg-landing-390-before.png)
+
+After: [mobile-sg-account-390-after.png](docs/releases/v1.88/mobile-sg-account-390-after.png), [mobile-sg-account-sheet-390-after.png](docs/releases/v1.88/mobile-sg-account-sheet-390-after.png), [mobile-sg-alerts-390-after.png](docs/releases/v1.88/mobile-sg-alerts-390-after.png), [mobile-sg-baseball-390-after.png](docs/releases/v1.88/mobile-sg-baseball-390-after.png), [mobile-sg-basketball-390-after.png](docs/releases/v1.88/mobile-sg-basketball-390-after.png), [mobile-sg-boxing-390-after.png](docs/releases/v1.88/mobile-sg-boxing-390-after.png), [mobile-sg-college-basketball-390-after.png](docs/releases/v1.88/mobile-sg-college-basketball-390-after.png), [mobile-sg-college-football-390-after.png](docs/releases/v1.88/mobile-sg-college-football-390-after.png), [mobile-sg-football-390-after.png](docs/releases/v1.88/mobile-sg-football-390-after.png), [mobile-sg-groups-390-after.png](docs/releases/v1.88/mobile-sg-groups-390-after.png), [mobile-sg-guide-390-after.png](docs/releases/v1.88/mobile-sg-guide-390-after.png), [mobile-sg-help-390-after.png](docs/releases/v1.88/mobile-sg-help-390-after.png), [mobile-sg-history-390-after.png](docs/releases/v1.88/mobile-sg-history-390-after.png), [mobile-sg-hockey-390-after.png](docs/releases/v1.88/mobile-sg-hockey-390-after.png), [mobile-sg-home-1440-after.png](docs/releases/v1.88/mobile-sg-home-1440-after.png), [mobile-sg-home-390-after.png](docs/releases/v1.88/mobile-sg-home-390-after.png), [mobile-sg-inbox-390-after.png](docs/releases/v1.88/mobile-sg-inbox-390-after.png), [mobile-sg-lab-390-after.png](docs/releases/v1.88/mobile-sg-lab-390-after.png), [mobile-sg-lab-compare-390-after.png](docs/releases/v1.88/mobile-sg-lab-compare-390-after.png), [mobile-sg-lab-explorer-390-after.png](docs/releases/v1.88/mobile-sg-lab-explorer-390-after.png), [mobile-sg-lab-matchup-390-after.png](docs/releases/v1.88/mobile-sg-lab-matchup-390-after.png), [mobile-sg-lab-props-390-after.png](docs/releases/v1.88/mobile-sg-lab-props-390-after.png), [mobile-sg-lab-trends-390-after.png](docs/releases/v1.88/mobile-sg-lab-trends-390-after.png), [mobile-sg-landing-390-after.png](docs/releases/v1.88/mobile-sg-landing-390-after.png), [mobile-sg-live-390-after.png](docs/releases/v1.88/mobile-sg-live-390-after.png), [mobile-sg-match-centre-390-after.png](docs/releases/v1.88/mobile-sg-match-centre-390-after.png), [mobile-sg-notfound-390-after.png](docs/releases/v1.88/mobile-sg-notfound-390-after.png), [mobile-sg-parlays-390-after.png](docs/releases/v1.88/mobile-sg-parlays-390-after.png), [mobile-sg-player-390-after.png](docs/releases/v1.88/mobile-sg-player-390-after.png), [mobile-sg-predictions-390-after.png](docs/releases/v1.88/mobile-sg-predictions-390-after.png), [mobile-sg-pricing-390-after.png](docs/releases/v1.88/mobile-sg-pricing-390-after.png), [mobile-sg-privacy-390-after.png](docs/releases/v1.88/mobile-sg-privacy-390-after.png), [mobile-sg-profile-390-after.png](docs/releases/v1.88/mobile-sg-profile-390-after.png), [mobile-sg-recap-390-after.png](docs/releases/v1.88/mobile-sg-recap-390-after.png), [mobile-sg-record-390-after.png](docs/releases/v1.88/mobile-sg-record-390-after.png), [mobile-sg-research-panel-390-after.png](docs/releases/v1.88/mobile-sg-research-panel-390-after.png), [mobile-sg-search-390-after.png](docs/releases/v1.88/mobile-sg-search-390-after.png), [mobile-sg-settings-390-after.png](docs/releases/v1.88/mobile-sg-settings-390-after.png), [mobile-sg-soccer-390-after.png](docs/releases/v1.88/mobile-sg-soccer-390-after.png), [mobile-sg-status-390-after.png](docs/releases/v1.88/mobile-sg-status-390-after.png), [mobile-sg-tennis-390-after.png](docs/releases/v1.88/mobile-sg-tennis-390-after.png), [mobile-sg-terms-390-after.png](docs/releases/v1.88/mobile-sg-terms-390-after.png), [mobile-sg-today-390-after.png](docs/releases/v1.88/mobile-sg-today-390-after.png), [mobile-sg-transfers-390-after.png](docs/releases/v1.88/mobile-sg-transfers-390-after.png), [mobile-sg-ufc-390-after.png](docs/releases/v1.88/mobile-sg-ufc-390-after.png)
+
+## v1.87 · 9 December 2026
+
+"Our prediction" no longer says the league table didn't load for matches from the all-competitions list: the table is now asked by the match's real league.
+On Stadium Gold the match scoreboard is the dark card with thin team-colour edges. Goals scored in the last five is a larger gold bar chart with values and opponents.
+Upcoming Soccer cards show team initials when there is no logo and Floodlight's chance wherever we have a prediction. An empty team-news panel is hidden.
+
+Pull requests: [#188](https://github.com/eisensteinerez/floodlight/pull/188)
+
+Before: [match-form-gold-1440-before.png](docs/releases/v1.87/match-form-gold-1440-before.png), [match-form-gold-390-before.png](docs/releases/v1.87/match-form-gold-390-before.png), [match-hero-gold-1440-before.png](docs/releases/v1.87/match-hero-gold-1440-before.png), [match-hero-gold-390-before.png](docs/releases/v1.87/match-hero-gold-390-before.png)
+
+After: [match-form-gold-1440-after.png](docs/releases/v1.87/match-form-gold-1440-after.png), [match-form-gold-390-after.png](docs/releases/v1.87/match-form-gold-390-after.png), [match-hero-gold-1440-after.png](docs/releases/v1.87/match-hero-gold-1440-after.png), [match-hero-gold-390-after.png](docs/releases/v1.87/match-hero-gold-390-after.png)
+
+## v1.86 · 9 December 2026
+
+The d12 check "a game's header fits the screen" opened the first live NBA game, so it failed whenever the live schedule had no NBA game or the feed couldn't be reached.
+It now runs on a fixed slate: one Lakers v Celtics game tonight, served by `_player_stub.js` only when a test asks for `slate: true`.
+Tests only. The app is unchanged.
+
+Pull requests: [#191](https://github.com/eisensteinerez/floodlight/pull/191)
+
 ## v1.85 · 9 December 2026
 
 Lab Trends, Streaks, Matchups and Splits open on a sport that has lines today. Sports with none are greyed, and picking

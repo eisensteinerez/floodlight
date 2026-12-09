@@ -23,7 +23,7 @@ const AT = Date.UTC(2026, 11, 8, 2, 41) / 1000;
   });
 
   await t('2b: a FotMob table from the last good copy says how old it is, and "Some data delayed" names it', async () => {
-    const p = await B.page(1280, '#/soccer', { sport: 'soccer', tz: 'America/New_York', before: ctx => ctx.route(/\/api\/fm\/league\?/, r => r.fulfill({ contentType: 'application/json', headers: { 'x-fl-stale': String(AT) },
+    const p = await B.page(1280, '#/soccer', { sport: 'soccer', tz: 'America/New_York', clock: AT * 1000 + 6e5, before: ctx => ctx.route(/\/api\/fm\/league\?/, r => r.fulfill({ contentType: 'application/json', headers: { 'x-fl-stale': String(AT) },
       body: JSON.stringify({ id: 127, name: 'Ligat HaAl', season: '2026/2027', table: [{ rank: 1, id: '1', name: 'Hapoel Beer Sheva', played: 12, wins: 9, draws: 2, losses: 1, goals: '25-8', gd: 17, pts: 29 }], legend: [], fixtures: [], fetched: AT, stale: AT }) })) });
     await p.evaluate(() => fetch('/api/fm/league?id=127')); await p.waitForTimeout(300);
     const r = await p.evaluate(() => { const s = window.flFeeds.list().find(x => x.id === 'api:fm'); return { bad: s?.bad, stale: s?.stale, good: s?.good, line: s && window.flFeeds.line(s) } });
