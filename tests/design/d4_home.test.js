@@ -41,7 +41,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     const p = await home(B, 1280, { record: graded(26, 14) });
     const r = await p.evaluate(() => { const sec = document.querySelector('.hm-today'), rows = [...document.querySelectorAll('.hm-play')];
       const first = [...sec.parentElement.children].find(x => !x.matches('header, .hm-stamp, script'));
-      return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector('[aria-label^="Last 10"]')?.getAttribute('aria-label')),
+      return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector(':is(.hm-bp-rate, .hm-play-h) [aria-label^="Last 10"], .hm-bp-rate[aria-label^="Last 10"]')?.getAttribute('aria-label')),
         grades: rows.map(b => b.querySelector('.kit-grade')?.firstChild?.textContent), edges: rows.map(b => b.querySelector('.hm-play-e b').textContent),
         rec: document.querySelector('.hm-rec')?.innerText.replace(/\s+/g, ' '), edgeCard: !!document.querySelector('.hm-c3 .hm-nums, [aria-label^="Best edge"]'), top: sec.getBoundingClientRect().top } });
     assert.ok(r.first, 'Top plays is the first section'); assert.strictEqual(r.n, 5);
@@ -137,6 +137,25 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await p.evaluate(() => document.querySelector('[data-hubsec="wire"]').click()); await p.waitForTimeout(200);
     assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('fl.homeOff'))), ['plays', '+standouts']);
     assert.deepStrictEqual(await clipped(p), []);
+    await p.context().close();
+  });
+  await t('#/home, an old link, opens Home: on a cold load and from another page; never "We can\'t find that page"', async () => {
+    const p = await B.page(1280, '#/home', { tz: TZ, clock: NOW }); await p.waitForTimeout(1500);
+    const look = () => p.evaluate(() => ({ hub: !!window.flHub.on(), page: window.flPages?.current?.() || '', hash: location.hash, nf: !!document.getElementById('nfH')?.getClientRects().length }));
+    assert.deepStrictEqual(await look(), { hub: true, page: '', hash: '', nf: false });
+    await p.evaluate(() => { location.hash = '#/predictions' }); await p.waitForTimeout(800);
+    assert.strictEqual((await look()).page, 'predictions');
+    await p.evaluate(() => { location.hash = '#/home' }); await p.waitForTimeout(800);
+    assert.deepStrictEqual(await look(), { hub: true, page: '', hash: '', nf: false });
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
+  await t('game tiles: no purple edge, even for a club whose colour is purple', async () => {
+    const p = await home(B, 1440);
+    const hues = await p.evaluate(() => [...document.querySelectorAll('.hm-cards .m.mx, .ftr')].flatMap(c => ['--hc', '--ac'].map(k => c.style.getPropertyValue(k).trim())).filter(v => /^#[0-9a-f]{6}$/i.test(v)).map(v => {
+      const n = parseInt(v.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < .08) return [v, -1];
+      const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [v, Math.round((h * 60 + 360) % 360)] }));
+    assert.ok(hues.length >= 2, 'no tile colours to check'); assert.deepStrictEqual(hues.filter(([, h]) => h >= 250 && h <= 335), [], 'a purple tile colour');
     await p.context().close();
   });
   await done(B);
