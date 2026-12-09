@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.108 · 9 December 2026
+
+On a priced soccer or NBA game, the chance we show is now the market's: in testing on past games, no mix of our model and the market beat the market alone. Our model's own number still shows on its own line.
+The calibration data now comes per sport and market, ready for a calibration chart on Predictions.
+docs/props-ranking-fields.md lists which prop numbers each page ranks by.
+
+Pull requests: [#205](https://github.com/eisensteinerez/floodlight/pull/205)
+
 ## v1.107 · 9 December 2026
 
 Phone fixes: the Lab's tab strip no longer cuts a tab at the edge (the fade and small arrows now follow where the strip
