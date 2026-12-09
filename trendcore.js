@@ -174,25 +174,31 @@
      A cell is that team against that group: the average the group put up, and the average against each player's own
      season average (so a cell full of stars isn't mistaken for a soft defense). Ranked 1 = allows the most above
      average. Cells on fewer than MIN_N games have no value and no rank. */
+  /* o.last: only each defense's last N games (distinct days a pooled player faced it), e.g. 10; default this season */
   function dvp(model, k, o = {}) {
-    const gl = groups(model.sport), cells = new Map(), teamsSeen = new Set();
-    const put = (team, grp, v, d, who) => { const key = team + '|' + grp; let c = cells.get(key); if (!c) cells.set(key, c = { team, grp, vals: [], diffs: [], who: new Set() }); c.vals.push(v); c.diffs.push(d); c.who.add(who) };
+    const gl = groups(model.sport), cells = new Map(), teamsSeen = new Set(), last = +o.last || 0;
+    const put = (team, grp, v, d, who, day) => { const key = team + '|' + grp; let c = cells.get(key); if (!c) cells.set(key, c = { team, grp, vals: [], diffs: [], who: new Set(), days: new Set() }); c.vals.push(v); c.diffs.push(d); c.who.add(who); c.days.add(day) };
+    let keep = null;
+    if (last) { const byOpp = new Map();
+      for (const p of model.players) for (const g of season(games(p, k))) if (g.opp) { let m = byOpp.get(g.opp); if (!m) byOpp.set(g.opp, m = new Map()); m.set(dayKey(g.t), g.t) }
+      keep = new Map([...byOpp].map(([opp, m]) => [opp, new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, last).map(x => x[0]))])) }
     for (const p of model.players) {
       const gs = season(games(p, k)); if (gs.length < 3) continue;
       const grp = p.grp; if (!grp) continue;
       const avg = mean(gs.map(g => g.v));
-      for (const g of gs) { if (!g.opp) continue; teamsSeen.add(g.opp); put(g.opp, grp, g.v, g.v - avg, p.name); put(g.opp, '*', g.v, g.v - avg, p.name) }
+      for (const g of gs) { if (!g.opp) continue; const day = dayKey(g.t); if (keep && !keep.get(g.opp)?.has(day)) continue;
+        teamsSeen.add(g.opp); put(g.opp, grp, g.v, g.v - avg, p.name, day); put(g.opp, '*', g.v, g.v - avg, p.name, day) }
     }
     const grps = [...gl.map(g => g[0]), '*'];
     const teams = [...teamsSeen].map(team => ({ team, cells: {} }));
     for (const gk of grps) {
       const list = teams.map(t => { const c = cells.get(t.team + '|' + gk); if (!c) return null; const n = c.vals.length;
-        const cell = { n, players: c.who.size, avg: n >= MIN_N ? r1(mean(c.vals)) : null, diff: n >= MIN_N ? r1(mean(c.diffs)) : null, rank: null }; t.cells[gk] = cell; return n >= MIN_N ? cell : null }).filter(Boolean);
+        const cell = { n, games: c.days.size, players: c.who.size, avg: n >= MIN_N ? r1(mean(c.vals)) : null, diff: n >= MIN_N ? r1(mean(c.diffs)) : null, rank: null }; t.cells[gk] = cell; return n >= MIN_N ? cell : null }).filter(Boolean);
       list.sort((a, b) => b.diff - a.diff || b.n - a.n).forEach((c, i) => { c.rank = i + 1; c.of = list.length });
     }
     const tonight = new Set(model.players.map(p => p.opp).concat(model.players.map(p => p.team)).filter(Boolean));
     teams.sort((a, b) => (a.cells['*']?.rank ?? 999) - (b.cells['*']?.rank ?? 999) || a.team.localeCompare(b.team));
-    return { k, groups: gl.map(g => ({ key: g[0], label: g[1] })), teams, tonight };
+    return { k, last, groups: gl.map(g => ({ key: g[0], label: g[1] })), teams, tonight };
   }
   // the props tonight a matchup cell touches: pooled players in that group whose opponent tonight is that team, with an open line on k
   function affected(model, team, grp, k) {
