@@ -5818,3 +5818,9 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 /* the Games board and drawer bars match flKit.versus: 13 px, the same gold and grey */
 #pg-predictions .gb-bt,#gbDrawer .gb-bt,#gbDrawer .kit-mvm-t,#pg-predictions .kit-mvm-t{height:13px;border-radius:7px}
 #pg-predictions .gb-bar.is-ours .gb-bf,#gbDrawer .gb-bar.is-ours .gb-bf,#gbDrawer .kit-mvm-r.is-ours .kit-mvm-t i{background:linear-gradient(90deg,color-mix(in oklab,var(--k-line) 78%,#000),var(--k-line))}
+/* the model's edge on a trend or streak row: shrunk hit rate minus the market's chance, with n (flTrend.edge) */
+.lt-prop .lt-edge{display:inline-flex;align-items:center;justify-self:start;align-self:start;width:max-content;margin-top:var(--k-1);padding:2px var(--k-2);border:1px solid var(--k-hair-2);border-radius:var(--k-r-pill,999px);font:var(--k-w-strong) var(--k-fs-xs)/1.3 var(--k-font);color:var(--k-ink-2);font-feature-settings:"tnum" 1;white-space:nowrap;cursor:help}
+.lt-prop .lt-edge.is-up{color:var(--k-hit-ink);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);background:color-mix(in oklab,var(--k-hit) 12%,transparent)}
+.lt-prop .lt-edge.is-dn{color:var(--k-miss-ink);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);background:color-mix(in oklab,var(--k-miss) 10%,transparent)}
+.lt-prop .lt-edge.is-none{border-style:dashed;font-weight:var(--k-w-reg)}
+.lt-prop .lt-edge:focus-visible{outline:none;box-shadow:var(--k-focus)}
