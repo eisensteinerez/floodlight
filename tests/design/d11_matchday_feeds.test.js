@@ -64,16 +64,18 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
     const p = await open(B, w, '#/soccer', { theme: 'stadium-gold' }); await p.waitForSelector('#groups .gc', { timeout: 15000 });
     const rgb = c => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
     const r = await p.evaluate(() => { const cs = (el, k) => getComputedStyle(el)[k], lead = document.querySelector('.md-lead .gc'), probe = document.createElement('i'); document.body.append(probe);
-      const tok = v => { probe.style.background = v; return cs(probe, 'backgroundColor') };
-      return { theme: document.documentElement.dataset.theme, bgs: [...document.querySelectorAll('#groups .gc')].map(x => cs(x, 'backgroundImage')), lead: cs(lead, 'backgroundImage'),
+      const tok = v => { probe.style.background = v; return cs(probe, 'backgroundColor') }; const kit = tone => { const d = document.createElement('div'); d.innerHTML = flKit.bar({ label: 'x', value: .5, tone }); document.body.append(d); const f = d.querySelector('.kit-bar-f'); return [cs(f, 'backgroundImage'), cs(f, 'backgroundColor')] }, both = el => [cs(el, 'backgroundImage'), cs(el, 'backgroundColor')], th = el => Math.round(el.parentElement.getBoundingClientRect().height);
+      const um = document.querySelector('#groups .md-bar.mdl u, #groups .gc-bar.mdl u'), uk = document.querySelector('#groups .md-bar.mkt u, #groups .gc-bar.mkt u');
+      return { ours: kit('is-lg is-ours'), mk: kit('is-lg is-mkt'), um: both(um), uk: both(uk), h: [th(um), th(uk)], theme: document.documentElement.dataset.theme, bgs: [...document.querySelectorAll('#groups .gc')].map(x => cs(x, 'backgroundImage')), lead: cs(lead, 'backgroundImage'),
         mdl: cs(document.querySelector('#groups .md-bar.mdl u, #groups .gc-bar.mdl u'), 'backgroundColor'), mkt: cs(document.querySelector('#groups .md-bar.mkt u, #groups .gc-bar.mkt u'), 'backgroundColor'),
         fill: tok('var(--accent-fill)'), grey: tok('var(--k-ink-3)') } });
     assert.strictEqual(r.theme, 'stadium-gold');
     assert.ok(!/linear-gradient\(1[0-9]{2}deg|linear-gradient\(2[0-9]{2}deg/.test(r.lead), 'the featured card still has a colour wash: ' + r.lead.slice(0, 120));
     // any team glow is faint: no stop stronger than a sixth of the colour
     for (const bg of r.bgs) for (const a of (bg.match(/(?:rgba|color)\([^)]*\)/g) || []).map(c => { const m = c.match(/[\d.]+/g) || []; return /^rgba/.test(c) ? +m[3] : c.includes('/') ? +m[m.length - 1] : 1 })) assert.ok(isNaN(a) || a <= .2 || a === 1, 'a strong team wash: ' + bg.slice(0, 160));
-    assert.deepStrictEqual(rgb(r.mdl), rgb(r.fill), 'Floodlight bar is not the accent fill'); assert.deepStrictEqual(rgb(r.mkt), rgb(r.grey), 'market bar is not the neutral grey');
-    for (const c of [r.mdl, r.mkt]) { const [R, G, Bl] = rgb(c); assert.ok(!(Bl > R + 20 && Bl > G + 20 && R > G), 'purple: ' + c) }
+    // the shared thick bar (flKit.bar is-lg, docs/components.md): 12 px, the gold Floodlight fill and the grey market fill
+    assert.strictEqual(r.um[0], r.ours[0], 'Floodlight bar is not the shared gold fill'); assert.strictEqual(r.uk[1], r.mk[1], 'market bar is not the shared grey'); assert.deepStrictEqual(r.h, [12, 12]);
+    for (const c of [(r.um[0].match(/rgba?\([^)]*\)/) || [r.mdl])[0], r.mkt]) { const [R, G, Bl] = rgb(c); assert.ok(!(Bl > R + 20 && Bl > G + 20 && R > G), 'purple: ' + c) }
     await shot(p, `soccer-hub-gold-${w}`, w === 1440);
     await p.context().close();
   });
@@ -82,15 +84,16 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
     const was = await p.evaluate(() => location.hash); assert.match(was, /^(#\/soccer)?$/);   // the list's own address (Soccer is the front page)
     await p.locator('#groups .gc-b', { hasText: 'Liverpool' }).first().click(); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await p.waitForTimeout(1500);
     assert.strictEqual(await p.evaluate(() => location.hash), '#/match/m-pl2');
-    const r = await p.evaluate(() => { const cs = (el, k) => getComputedStyle(el)[k], probe = document.createElement('i'); document.body.append(probe); const tok = v => { probe.style.background = v; return cs(probe, 'backgroundColor') };
+    const r = await p.evaluate(() => { const cs = (el, k) => getComputedStyle(el)[k], probe = document.createElement('i'); document.body.append(probe); const tok = v => { probe.style.background = v; return cs(probe, 'backgroundColor') }; const kit = tone => { const d = document.createElement('div'); d.innerHTML = flKit.bar({ label: 'x', value: .5, tone }); document.body.append(d); const f = d.querySelector('.kit-bar-f'); return [cs(f, 'backgroundImage'), cs(f, 'backgroundColor')] }, both = el => [cs(el, 'backgroundImage'), cs(el, 'backgroundColor')], th = el => Math.round(el.parentElement.getBoundingClientRect().height);
+      const um = document.querySelector('#sheet .md-pv-r.pick .md-bar.mdl u'), uk = document.querySelector('#sheet .md-pv-r .md-bar.mkt u');
       const box = s => document.querySelector(s).getBoundingClientRect(), ko = box('#sheet .md-sb-mid'), ts = [...document.querySelectorAll('#sheet .md-sb-t')].map(x => x.getBoundingClientRect()), sheet = box('#sheet');
       const tabs = document.querySelector('#sheet .md-stick .tabs'), tr = tabs.getBoundingClientRect();
-      return { mdl: cs(document.querySelector('#sheet .md-pv-r.pick .md-bar.mdl u'), 'backgroundColor'), mkt: cs(document.querySelector('#sheet .md-pv-r .md-bar.mkt u'), 'backgroundColor'), fill: tok('var(--accent-fill, var(--k-line))'), grey: tok('var(--k-ink-3)'),
+      return { ours: kit('is-lg is-ours'), mk: kit('is-lg is-mkt'), um: both(um), uk: both(uk), h: [th(um), th(uk)], mdl: cs(um, 'backgroundColor'), mkt: cs(document.querySelector('#sheet .md-pv-r .md-bar.mkt u'), 'backgroundColor'), fill: tok('var(--accent-fill, var(--k-line))'), grey: tok('var(--k-ink-3)'),
         labels: [...new Set([...document.querySelectorAll('#sheet .md-pv-r .md-bar em')].map(x => x.textContent))], charts: [...document.querySelectorAll('#sheet .mc-form .md-fm-g')].map(g => g.querySelector('small').textContent + ' / ' + (g.querySelector('.kit-bars svg')?.getAttribute('aria-label') || '')),
         clear: ts[0].right <= ko.left + 1 && ko.right <= ts[1].left + 1, inside: ts[0].left >= sheet.left - 1 && ts[1].right <= sheet.right + 1, over: document.documentElement.scrollWidth > innerWidth + 1,
         tabsIn: tr.left >= sheet.left - 1 && tr.right <= sheet.right + 1, ox: cs(tabs, 'overflowX'), tabH: Math.min(...[...tabs.querySelectorAll('.tab')].map(x => x.getBoundingClientRect().height)), n: tabs.querySelectorAll('.tab').length } });
     const rgb = c => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-    assert.deepStrictEqual(rgb(r.mdl), rgb(r.fill)); assert.deepStrictEqual(rgb(r.mkt), rgb(r.grey)); assert.deepStrictEqual(r.labels, ['Floodlight', 'Market']);
+    assert.strictEqual(r.um[0], r.ours[0], 'the shared gold fill'); assert.strictEqual(r.uk[1], r.mk[1], 'the shared grey'); assert.deepStrictEqual(r.h, [12, 12]); assert.deepStrictEqual(r.labels, ['Floodlight', 'Market']);
     assert.strictEqual(r.charts.length, 2); assert.match(r.charts[0], /^Goals scored, last 5 \/ Liverpool goals, last 5 games\. Oldest first: 2, 1, 1, 3, 2\./); assert.match(r.charts[1], /Chelsea goals, last 5 games\. Oldest first: 0, 1, 2, 2, 0\./);   // from the feed's results and scores, nothing estimated
     assert.ok(r.clear, 'the kick-off time runs under a crest'); assert.ok(r.inside, 'a team is cut off'); assert.ok(!r.over, 'the page scrolls sideways');
     assert.ok(r.tabsIn && /auto|scroll/.test(r.ox) && r.tabH >= 44 && r.n === 10, JSON.stringify([r.tabsIn, r.ox, r.tabH, r.n]));

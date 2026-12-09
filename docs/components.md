@@ -67,9 +67,11 @@ page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars b
 - **Bars**: rounded tops (up to 4 px), a gap about a third of a bar, filling the chart's height. Colour says the result:
   green when the side picked hit (over or under), muted red when it missed, grey for a push (exactly on the line), each
   with a soft top-to-bottom shade.
-- **Zero games** (built in, the default): a game of 0 is a short grey rounded stub (4 px) with a "0" over it, at every
-  size, so every game slot shows and a chart of an Under 0.5 never looks empty. The result is still in the tooltip,
-  the table and the label. `zeros: 'result'` colours the stub by the pick instead; `zeros: 'stub'` drops the "0".
+- **Zero games** (built in, the default): a game of 0 is a short grey rounded stub (4 px) at every size, so every game
+  slot shows and a chart of an Under 0.5 never looks empty. Full and card charts print a "0" over each stub; row-size
+  charts (under 48 px tall: `compact`, table cells) keep no labels at all, like their other values. The result is
+  still in the tooltip, the table and the label. `zeros: 'result'` colours the stub by the pick; `zeros: 'stub'` drops
+  the "0"; `zeros: 'label'` prints it even on a row-size chart.
 - **Key** (full size): "Hit", "Miss", "Push" (only when there is one) and "Line 0.5". The words never say over or
   under, so the key means the same thing on an Under pick. No purple, pink or rainbow: gold is only the line.
 - **Line**: a solid 1.5 px gold line with its value in a gold pill at the right end.
@@ -97,13 +99,13 @@ page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars b
 | `hi` | none | The newest `hi` games stay at full strength and the rest dim, to show a streak's run. |
 | `values` | `false` | Adds every game's number to the text alternative, oldest first. |
 | `still` | `false` | No grow-in. |
-| `zeros` | grey stub with "0" | `'result'` colours a 0 by the pick; `'stub'` leaves the "0" off. |
+| `zeros` | grey stub, "0" from 48 px tall | `'result'` colours a 0 by the pick; `'stub'` leaves the "0" off; `'label'` adds it on row-size charts. |
 
 `flKit.spark(o)` is `bars` at card size (90×30 by default) and `flKit.chart(o)` is `bars` at full size with the
 switch, so existing callers already get the new look. Defaults: L10 on cards, L10 with the switch on full views.
 
 **Compact: `flKit.compact(o)`** is the one size for table rows and cards: 140×40, bars coloured hit and miss for the
-pick, the gold line with no pill, no value labels, zero stubs with their "0". Same options as `bars`. Use it in place
+pick, the gold line with no pill, no labels, grey zero stubs. Same options as `bars`. Use it in place
 of any hand-drawn sparkline (the 60×14 strips with a dashed floor): Prop Board rows, Trends and Streaks rows, Home
 rows, the player page strip and the Lab strip.
 
