@@ -80,7 +80,7 @@ const HTML = read('index.html');
 const SCRIPT_RE = /<script src="([^"]+)"><\/script>\n/g, LINK_RE = /<link rel="stylesheet" href="([^"]+)"[^>]*>\n/g;
 const scripts = [...HTML.matchAll(SCRIPT_RE)].map(m => m[1]);
 const sheets = [...HTML.matchAll(LINK_RE)].map(m => m[1]);
-const SOURCES = ['index.html', 'sw.js', 'tools/build.mjs', ...new Set([...scripts, ...sheets])];
+const SOURCES = ['index.html', 'sw.js', 'offline.html', 'tools/build.mjs', ...new Set([...scripts, ...sheets])];
 
 function sourceHashes() { return Object.fromEntries(SOURCES.map(f => [f, sha(read(f)).slice(0, 16)])) }
 
@@ -206,7 +206,11 @@ function page(groups, lazy = []) {
   });
   return h.replace('<html lang="en">', '<html lang="en" data-build="' + BUILD + '">');
 }
-const BUILD = sha(Object.values(out.js).concat(Object.values(out.css)).map(x => x.file).join()).slice(0, 10);
+/* The build key names the service worker's cache. It covers the bundles (their names carry their contents) and the files
+   served outside them that a release can change on its own: the page, the service worker and the offline page. A
+   release that changes only one of those still gets a new sw.js, so a new worker installs and open tabs get "New
+   version ready" (tests/test_sw_build_key.py). */
+const BUILD = sha(Object.values(out.js).concat(Object.values(out.css)).map(x => x.file).concat(['index.html', 'sw.js', 'offline.html'].map(f => sha(read(f)))).join()).slice(0, 10);
 fs.writeFileSync(path.join(DIST, 'index.html'), page(GROUPS.map(g => g[0]), LAZY));
 fs.writeFileSync(path.join(DIST, 'landing.html'), page(LANDING));
 /* the service worker of this build: its own cache name, and the signed-out files kept at install */
