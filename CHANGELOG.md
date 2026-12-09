@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.65 · 9 December 2026
+
+Watchlist rows and Slip legs now show the last 10 games as mini bars against the line, drawn with the site's shared bar chart (green hit, muted red miss, gold line), beside the L10 and season rates.
+
+Pull requests: [#169](https://github.com/eisensteinerez/floodlight/pull/169)
+
+After: [lab-tools-bars-after-slip-1440.png](docs/releases/v1.65/lab-tools-bars-after-slip-1440.png), [lab-tools-bars-after-watchlist-390.png](docs/releases/v1.65/lab-tools-bars-after-watchlist-390.png)
+
 ## v1.64 · 9 December 2026
 
 Player charts are redrawn everywhere as one chart: chunkier rounded bars in green for a hit and muted red for a miss,
