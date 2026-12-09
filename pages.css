@@ -4099,7 +4099,8 @@ html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-col
 .gb-bar-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .gb-sports{min-width:0}
 .gb-n{margin-left:2px;padding:2px 6px;border-radius:var(--k-r-pill);background:var(--k-neutral-bg);font:var(--k-w-strong) var(--k-fs-2xs)/1.2 var(--k-font);font-feature-settings:var(--k-num)}
-.gb-sports .cx.is-zero{color:var(--k-ink-3)}
+.gb-sports .cx.is-zero:not([aria-checked="true"]){color:var(--k-ink-2)}   /* still 4.5:1: a sport with no games is quieter, not unreadable */
+.gb-n{color:var(--k-ink-2)}.cx[aria-checked="true"] .gb-n{color:inherit}
 .cx[aria-checked="true"] .gb-n{background:color-mix(in oklab,var(--pill-fg) 12%,transparent)}
 .gb-ctl{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .gb-sel{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 12px;border:1px solid var(--k-hair-2);border-radius:var(--k-r-pill);background:var(--k-surface)}
