@@ -4853,3 +4853,6 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 .pb-gsum{margin:12px 0 0;color:var(--k-ink-2);font-size:var(--k-fs-sm)}
 /* phones and touch: the sort headings are 44 px targets */
 @media (max-width:820px),(pointer:coarse){.pb-t th{height:48px}.pb-t th button,.pb-t th > span{height:44px}}
+
+/* UFC page header: the official site, at the end of the title row (live review 5:40, Dec 8) */
+.livebar .ufc-site{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}

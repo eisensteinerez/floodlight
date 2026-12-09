@@ -143,13 +143,17 @@
   /* Every scoreboard for one day. A dated scoreboard goes through the one schedule request (schedule.js), so Home counts a
      league's day exactly as its sport page does: same league id (FBS is group 80, Division I basketball group 50), same
      local day. Today's read also brings the UFC and boxing nights. The Next block reads later days with the same call. */
+  const FEED_MS = 20000;
   async function feeds(want, force, today) {
     const day = ymd(want); let err = 0;
     const group = f => f[1].includes('college') ? (f[0] === 'basketball' ? 50 : 80) : null;
     const dated = f => !(f[0] === 'ufc' || (f[0] === 'tennis' && today));
     const read = f => dated(f) && window.flSched ? window.flSched.day({ path: f[1], group: group(f), day }, force).then(r => r.status === 'error' ? Promise.reject(new Error(r.error)) : r.raw)
       : j(`${ESPN}${f[1]}/scoreboard${dated(f) ? `?dates=${day}` : ''}${group(f) ? `${dated(f) ? '&' : '?'}groups=${group(f)}` : ''}`);
-    const jobs = FEEDS.filter(f => today || f[0] !== 'ufc').map(f => read(f)
+    // each scoreboard gets 20 seconds: one that never answers can't hold the whole board on "Getting the latest…"
+    // (live review 3:50, Dec 8: "Scores as of 2:27 PM. Getting the latest…" was still up at 3:52)
+    const capped = f => Promise.race([read(f), new Promise((_, no) => setTimeout(() => no(new Error('slow')), FEED_MS))]);
+    const jobs = FEEDS.filter(f => today || f[0] !== 'ufc').map(f => capped(f)
       .then(d => f[0] === 'ufc' ? ((H.ufc = (d.events || []).map(ufcNorm)), []) : (d.events || []).flatMap(ev => norm(ev, f))).catch(() => { err++; return [] }));
     if (today) jobs.push(j('/api/box/cards').then(d => { H.box = d.events || []; return [] }).catch(() => []));
     return { all: (await Promise.all(jobs)).flat(), err };
@@ -220,6 +224,8 @@
   const ini = n => esc((n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${ini(name)}</span></span>`;
   const hm = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // how old the scores on screen are, once that is more than 5 minutes: " (1 h 25 min ago)"
+  const staleAge = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 5 ? '' : ` (${m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`} ago)` };
   const isToday = () => sameLocalDay(H.day);
   const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago` };
 
@@ -808,7 +814,7 @@
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
     sec.innerHTML = `
       <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="pg-sub hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })} · ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p></div><div class="hm-hr">${days()}${ready ? cmdRow(list) : ''}</div></header>
-      ${H.delay && ready && H.good ? `<p class="hm-stamp hm-stamp-top lb" role="status">${ico('clock', 16)}<span>Scores as of ${esc(hm(new Date(H.good)))}. ${H.loading ? 'Getting the latest…' : 'The scoreboards are slow to answer, so these may be behind.'}</span>${H.loading ? '' : retry('games')}</p>` : ''}
+      ${H.delay && ready && H.good ? `<p class="hm-stamp hm-stamp-top lb" role="status">${ico('clock', 16)}<span>Scores as of ${esc(hm(new Date(H.good)))}${staleAge(H.good)}. ${H.loading ? 'Getting the latest…' : 'The scoreboards are slow to answer, so these may be behind.'}</span>${H.loading ? '' : retry('games')}</p>` : ''}
       ${ord.map(k => part[k]()).join('\n')}`;
     if (keepAsk != null) { const a = $('hmAsk'); if (a) { a.value = keepAsk; a.focus() } } else if (keep) sec.querySelector(keep)?.focus({ preventScroll: true });
     { const dy = sec.querySelector('.hm-days'), on = dy?.querySelector('.on'); if (dy && on) dy.scrollLeft = on.offsetLeft - dy.offsetLeft - (dy.clientWidth - on.offsetWidth) / 2 }
