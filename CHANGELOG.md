@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.73 · 9 December 2026
+
+Prop Board rows use chunkier compact charts (96x30), and the detail pane's chart key sits above the bars so it stays in view.
+Players without a headshot show their initials on their team's colour, read from today's scoreboards; purple team colours keep the plain circle.
+Bars and hit-rate chips now follow one rule: green when the side picked hit, red when it missed.
+Game tiles whose team crest is missing show the team's initials in a quiet disc instead of a grey dot.
+
+Pull requests: [#177](https://github.com/eisensteinerez/floodlight/pull/177)
+
+Before: [propboard-1440-before.png](docs/releases/v1.73/propboard-1440-before.png), [propboard-390-before.png](docs/releases/v1.73/propboard-390-before.png), [propboard-rows-1440-before.png](docs/releases/v1.73/propboard-rows-1440-before.png), [tile-mono-1440-before.png](docs/releases/v1.73/tile-mono-1440-before.png), [tile-mono-390-before.png](docs/releases/v1.73/tile-mono-390-before.png)
+
+After: [propboard-1440-after.png](docs/releases/v1.73/propboard-1440-after.png), [propboard-390-after.png](docs/releases/v1.73/propboard-390-after.png), [propboard-rows-1440-after.png](docs/releases/v1.73/propboard-rows-1440-after.png), [tile-mono-1440-after.png](docs/releases/v1.73/tile-mono-1440-after.png), [tile-mono-390-after.png](docs/releases/v1.73/tile-mono-390-after.png)
+
 ## v1.72 · 9 December 2026
 
 When FotMob turns us away, the Soccer and match pages stay calm: the last good league table is kept for a week and shown with its time, and an empty Lineups panel is now one line ("Lineups appear about an hour before kick-off") or ESPN's lineups when it has them.
