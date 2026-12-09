@@ -49,16 +49,19 @@ const GROUPS = [
   ['lab', ['meter.js', 'market.js', 'labcore.js', 'edge.js', 'markets.js', 'marketfeed.js', 'trendcore.js', 'splits.js']],
   ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js', 'home.js', 'live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js', 'labacts.js']],
   ['labpage', ['labpage.js', 'labtools.js', 'propx.js', 'boardcore.js', 'labhub.js', 'labboard.js', 'labdesk.js', 'labtrends.js']],
-  ['picks', ['injuries.js', 'evidence.js', 'predictions.js', 'predboard.js', 'predrecord.js', 'history.js', 'parlaycore.js', 'parlays.js']],
+  ['picks', ['injuries.js']],
+  ['predpage', ['evidence.js', 'predictions.js', 'predboard.js', 'predrecord.js']],
+  ['record', ['history.js', 'parlaycore.js', 'parlays.js']],
   ['transfers', ['transfers.js']],
   ['members', ['members.js', 'palette.js', 'settings.js', 'onboard.js', 'me.js', 'guide.js', 'search.js', 'datastatus.js', 'support.js', 'referrals.js', 'owner.js', 'status.js', 'daily.js', 'compete.js', 'pwa.js', 'styleguide.js']],
 ];
 /* A signed-out visitor on the members-only site needs only these: the boot bundle (sign-in, the landing page, the
    address table) plus Plans and the policies, which it can open while signed out, and the installable-app script. */
 const LANDING = ['boot', 'public'];
-/* Loaded on first use, not with the page (pages.js flLazy): the Lab, Prop Explorer, the Lab tools and boards. Their bundle
-   is fetched when one of those pages opens, or once the browser is idle after the first screen. */
-const LAZY = ['labpage'];
+/* Loaded on first use, not with the page (pages.js flLazy): the Lab, Prop Explorer, the Lab tools and boards, and the
+   Predictions page (its Games board and evidence). Each bundle is fetched when one of those pages opens, or once the
+   browser is idle after the first screen. */
+const LAZY = ['labpage', 'predpage'];
 const PUBLIC = ['pricing.js', 'legal.js', 'pwa.js'];
 const CSS = [['base', ['heat.css', 'pages.css', 'base.css']], ['skin', ['theme.css', 'arena.css', 'tokens.css', 'themes.css']]];
 /* After the boot bundle: the theme sheet has the last word, as fx.js arranges on the full app. Here it matters for
@@ -69,7 +72,9 @@ const SKIN_LAST = "(function(){var n=document.getElementById('flTheme');if(n)doc
    DOMContentLoaded (states.js puts the "Some data delayed" button in the header only after shell.js has rearranged
    it, for example). So readyState answers "loading" until DOMContentLoaded, exactly as it did. */
 const STILL_LOADING = "(function(){var d=document;if(d.readyState==='loading')return;Object.defineProperty(d,'readyState',{configurable:true,get:function(){return 'loading'}});d.addEventListener('DOMContentLoaded',function(){delete d.readyState},{capture:true,once:true})})();";
-const BUDGET = { landingJsGz: 250 * 1024 };
+/* appFirstJsGz: what a member's browser loads before the first screen (everything but LAZY). 783 KB on Dec 9 after the
+   Predictions page moved to first use; the budget leaves room for about a week of work, then something must move to LAZY. */
+const BUDGET = { landingJsGz: 250 * 1024, appFirstJsGz: 850 * 1024 };
 
 const HTML = read('index.html');
 const SCRIPT_RE = /<script src="([^"]+)"><\/script>\n/g, LINK_RE = /<link rel="stylesheet" href="([^"]+)"[^>]*>\n/g;
@@ -235,9 +240,10 @@ for (const [k, v] of Object.entries(out.js)) console.log(`${(k + '.js').padEnd(1
 for (const [k, v] of Object.entries(out.css)) console.log(`${(k + '.css').padEnd(12)}${kb(v.raw)} ${kb(v.gz)} ${kb(v.br)}`);
 console.log(`\nsigned out (landing): JS ${kb(sizes.landing.jsGz)} gzip in ${sizes.landing.files} files (budget ${kb(BUDGET.landingJsGz)})`);
 console.log(`signed in (app):      JS ${kb(sizes.app.jsGz)} gzip in ${sizes.app.files} files`);
-console.log(`  first load:         JS ${kb(sizes.appFirst.jsGz)} gzip (${kb(sizes.appFirst.jsBr)} brotli) in ${sizes.appFirst.files} files`);
+console.log(`  first load (budget ${kb(BUDGET.appFirstJsGz)}):         JS ${kb(sizes.appFirst.jsGz)} gzip (${kb(sizes.appFirst.jsBr)} brotli) in ${sizes.appFirst.files} files`);
 console.log(`  on first use (${LAZY.join(', ')}): JS ${kb(sizes.lazy.jsGz)} gzip (${kb(sizes.lazy.jsBr)} brotli)`);
 console.log(`CSS:                     ${kb(sizes.css.gz)} gzip in ${sizes.css.files} files (${kb(sizes.css.raw)} raw)`);
 console.log(`wrapped in try/catch: ${wrapped.length} of ${flat.length} files`);
 if (notes.length) console.log('\nhoisting to check by hand:\n  ' + notes.join('\n  '));
+if (sizes.appFirst.jsGz > BUDGET.appFirstJsGz) { console.error(`\nOVER BUDGET: the app's first load is ${kb(sizes.appFirst.jsGz)} gzip, the budget is ${kb(BUDGET.appFirstJsGz)}. Move a page's scripts to LAZY in tools/build.mjs.`); process.exit(1) }
 if (sizes.landing.jsGz > BUDGET.landingJsGz) { console.error(`\nOVER BUDGET: the landing bundle is ${kb(sizes.landing.jsGz)} gzip, the budget is ${kb(BUDGET.landingJsGz)}`); process.exit(1) }

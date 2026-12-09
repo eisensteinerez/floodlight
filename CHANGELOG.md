@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.54 · 9 December 2026
+
+The app loads about 50 KB less before the first screen: the Predictions page now loads when you open it, or quietly
+once the first screen is up, like the Lab. Home scores 98 for speed on a phone.
+
+Pull requests: [#159](https://github.com/eisensteinerez/floodlight/pull/159)
+
 ## v1.53 · 9 December 2026
 
 The Lab's Splits page gains five player tools, each with a "?" and the sample size on every number: a hit-rate heatmap (stat by last 5/10/15/20/season), where tonight's line sits in the player's history, rest and travel splits, performance when a teammate sat, and the last 10 against soft or tough defenses.
