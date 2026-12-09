@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.56 · 9 December 2026
+
+Shared empty state (Erez's list, item 6): flKit.empty draws every empty list with a picture, a one-line reason and the
+next useful action (See today's games by default). 30 empty states in the sport lists, the UFC hub, the record
+list and the filtered views moved onto it; failed loads show the error state with Try again. kit.js now loads first.
+Test: tests/design/d15_empty_state.test.js (5 checks).
+
+Pull requests: [#156](https://github.com/eisensteinerez/floodlight/pull/156)
+
+Before: [empty-state-1440-before.png](docs/releases/v1.56/empty-state-1440-before.png), [empty-state-390-before.png](docs/releases/v1.56/empty-state-390-before.png)
+
+After: [empty-state-1440-after.png](docs/releases/v1.56/empty-state-1440-after.png), [empty-state-390-after.png](docs/releases/v1.56/empty-state-390-after.png)
+
 ## v1.55 · 9 December 2026
 
 A release that changes only the page now also shows "New version ready" in open tabs, and no one is left on an old copy.
