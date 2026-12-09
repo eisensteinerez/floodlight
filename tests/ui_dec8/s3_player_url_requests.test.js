@@ -61,5 +61,13 @@ const range = u => /dates=\d{8}-\d{8}/.test(u);
     assert.ok(hits.length >= 1, 'FotMob not asked on arriving at Soccer by its chip');
     await p.context().close();
   });
+  // live review of v1.75: Home with Soccer remembered asked FotMob on every first load (a 503 while FotMob rests us)
+  for (const h of ['', '#/']) await t(`1280: Home (${h || 'bare address'}) with Soccer remembered asks FotMob nothing`, async () => {
+    const hits = [];
+    const p = await B.page(1280, h, { sport: 'soccer', before: async ctx => { ctx.on('request', r => { if (/\/api\/fm\//.test(r.url())) hits.push(r.url()) }) } });
+    await p.waitForTimeout(4000);
+    assert.deepStrictEqual(hits, []);
+    await p.context().close();
+  });
   await done(B);
 })();
