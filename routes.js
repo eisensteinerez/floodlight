@@ -21,7 +21,7 @@
   const SPORT_ALIAS = { nfl: 'football', nba: 'basketball', mlb: 'baseball', nhl: 'hockey', mma: 'ufc', cfb: 'college-football', cbb: 'college-basketball', ncaaf: 'college-football', ncaab: 'college-basketball', 'american-football': 'football' };
   const PAGE_ALIAS = { record: 'history', 'track-record': 'history', trackrecord: 'history', 'pick-history': 'history', 'pick-record': 'history' };
   const LAB_TOOLS = ['props', 'explorer', 'compare', 'matchup', 'trends'];   // explorer: Prop Explorer with its filters, #/lab/explorer?sport=nba&stat=pts
-  const OWNED_ELSEWHERE = new Set(['go', 'join']);
+  const OWNED_ELSEWHERE = new Set(['go', 'join', 'search']);   // #/search/<name>: search.js
   const LG_KEY = { football: 'fl.fbLg', basketball: 'fl.bbLg' };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch(e) { /* storage blocked (private browsing): carry on without it */ } };
   const parse = (h = location.hash) => { const m = /^#\/([a-z0-9-]+)(?:\/([^?]*))?$/.exec(h || ''); return m ? { name: m[1], rest: m[2] ? decodeURIComponent(m[2]) : '' } : null };

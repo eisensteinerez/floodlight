@@ -14,6 +14,7 @@ same way, so the Lab costs nothing to run and calls no paid API.
   GET /api/lab/player              ?sport=&name=   a player's games with every stat, their posted lines and summary numbers
   GET /api/lab/team                ?sport=&name=   a team's results (scores, totals, margins), next game and its lines, season stats, roster
   GET /api/lab/board               ?sport=         today's posted lines ranked by recent hit rate
+  GET /api/lab/pool                ?sport=         the research pool: today's players with lines, their game logs and open lines (labtrends.py)
   GET /api/lab/img                 ?u=             player photos through this server (Discord's Activity sandbox blocks other hosts)
 """
 import base64
@@ -645,6 +646,9 @@ def handle(path, q, signed_in=False):
             return 200, team(sp, q.get("name") or "")
         if path == "board":
             return 200, board(sp)
+        if path == "pool":   # Trend Finder, Streaks, Matchups and the splits module (labtrends.py)
+            import labtrends
+            return 200, labtrends.pool(sp)
     except LookupError as e:
         return 404, {"error": str(e)}
     except Exception as e:

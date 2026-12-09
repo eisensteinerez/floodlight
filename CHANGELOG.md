@@ -2,6 +2,33 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.40 · 9 December 2026
+
+Search results open the row you pressed. Before, results that arrived late (the tennis lookup) could redraw the list between your press and release, so "Profile" on Lionel Messi opened the tennis player Lionel Noviski, or nothing at all. A link like #/search/Lionel Messi now opens search with that name filled in, instead of "We can't find that page".
+
+Pull requests: [#137](https://github.com/eisensteinerez/floodlight/pull/137)
+
+## v1.39 · 9 December 2026
+
+The shared component library: faces with monogram fallback, streak badges, the confidence pill, Floodlight against the market, the filter bar, a sortable virtual data table and tab bars that scroll with fades.
+Every piece is documented in docs/components.md and shown on #/styleguide; other threads build on it instead of copying it.
+
+Pull requests: [#140](https://github.com/eisensteinerez/floodlight/pull/140)
+
+After: [kit-dt-1440-after.png](docs/releases/v1.39/kit-dt-1440-after.png), [kit-dt-390-after.png](docs/releases/v1.39/kit-dt-390-after.png), [kit-fbar-1440-after.png](docs/releases/v1.39/kit-fbar-1440-after.png), [kit-fbar-390-after.png](docs/releases/v1.39/kit-fbar-390-after.png), [kit-mvm-1440-after.png](docs/releases/v1.39/kit-mvm-1440-after.png), [kit-mvm-390-after.png](docs/releases/v1.39/kit-mvm-390-after.png), [kit-states-1440-after.png](docs/releases/v1.39/kit-states-1440-after.png), [kit-states-390-after.png](docs/releases/v1.39/kit-states-390-after.png), [kit-v3-1440-after.png](docs/releases/v1.39/kit-v3-1440-after.png), [kit-v3-390-after.png](docs/releases/v1.39/kit-v3-390-after.png)
+
+## v1.38 · 9 December 2026
+
+The Lab's research pages each have their own address and link: Trend Finder, Streaks, Matchups and the new Splits page. Trend Finder results read as plain sentences ("Over 24.5 points in 8 of the last 10 games") with a minimum-games filter, Streaks carries hit and miss streak badges, and every Matchups cell shows its sample on hover or focus.
+Splits puts home and away, rest, the opponent and the last 5, 10 and 20 games in one table beside the game-log chart. Before lines post, every page shows the last slate, labelled with its date, instead of an empty page.
+The Matchup workspace no longer hangs on "Loading…": after 8 seconds it says the lookup is slow and offers Try again.
+
+Pull requests: [#142](https://github.com/eisensteinerez/floodlight/pull/142)
+
+Before: [lab-matchups-1440-before.png](docs/releases/v1.38/lab-matchups-1440-before.png), [lab-matchups-390-before.png](docs/releases/v1.38/lab-matchups-390-before.png), [lab-trends-1440-before.png](docs/releases/v1.38/lab-trends-1440-before.png), [lab-trends-390-before.png](docs/releases/v1.38/lab-trends-390-before.png)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.38/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.38/lab-matchups-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.38/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.38/lab-splits-390-after.png), [lab-streaks-1440-after.png](docs/releases/v1.38/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.38/lab-streaks-390-after.png), [lab-trends-1440-after.png](docs/releases/v1.38/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.38/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.38/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.38/lab-trends-splits-1440-after.png)
+
 ## v1.37 · 9 December 2026
 
 The prop board is a dense pro table: best line, a last-10 sparkline against the line, L5/L10/L20 chips, our lean with the chance, edge, grade.
