@@ -289,7 +289,7 @@
     openClassic({ ...o, sport: sport || o.sport, name });
   }
   function openLab(m, keepBoard) {
-    if (m.tab === 'board') return openTools('props', { sport: m.sport });   // the prop board is Prop Explorer, on the verified feed
+    if (m.tab === 'board') return openTools('props', { sport: m.sport, stat: m.stat });   // the prop board is Prop Explorer, on the verified feed
     if (!keepBoard) { L.board = null }
     setEngine('lab'); tool(m.tab === 'board' ? 'props' : m.kind === 'team' ? 'matchup' : m.mode === 'trend' ? 'trends' : null);
     const f = frame(); L.cur = null; drawHead(m.name || (m.tab === 'board' ? 'Prop explorer' : ''));
@@ -327,15 +327,29 @@
   function focusWs() { const ws = $('labWs'); if (!ws || L.kbTab) return; if (solo()) return setTimeout(() => { scrollTo({ top: 0 }); $('labWsT')?.focus({ preventScroll: true }) }, 60); setTimeout(() => { ws.scrollIntoView({ behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }); $('labWsT')?.focus({ preventScroll: true }) }, 60) }
   function runTool(k, o = {}) {
     const c = L.cur, sport = c?.sport || store.get('lab.sport', 'nba');
-    if (k === 'props') return openTools('props', { sport: o.sport || (c?.sport && L.engine === 'lab' ? c.sport : ''), filters: o.filters, sort: o.sort });
+    if (k === 'props') return openTools('props', { sport: o.sport || (c?.sport && L.engine === 'lab' ? c.sport : ''), filters: o.filters, sort: o.sort, board: o.board, stat: o.stat });
     if (k === 'trends') return c?.view === 'player' && L.engine === 'lab' ? openLab({ sport: c.sport, name: c.name, kind: 'player', stat: c.k, line: c.line, side: c.side, mode: 'trend' }, true) : openTools('trends', {});
     if (k === 'matchup') { const g = (window.flHub?.games?.() || []).filter(g => g.state !== 'post' && (['nba', 'nfl', 'nhl', 'mlb'].includes(String(g.lg)) || g.sport === 'soccer')).sort((a, b) => (b.state === 'in') - (a.state === 'in') || b.weight - a.weight)[0];
       return c?.view === 'team' ? openLab({ sport: c.sport, name: c.name, kind: 'team' }, true) : g ? openLab({ sport: g.sport === 'soccer' ? 'soccer' : g.lg, name: g.a.full || g.a.name, kind: 'team' }) : openLab({ sport, tab: 'team' }) }
     if (k === 'compare') return c?.view === 'player' && L.engine === 'lab' ? openTools('compare', { sport: c.sport, name: c.name, stat: c.k }) : openTools('compare', {});
   }
+  /* the Prop Board's address for an older way in: a saved Prop Board view (o.board, its own address), a Prop explorer view
+     saved before the board replaced it (its filters and sort, translated where the board has the same idea), or a sport
+     and a stat from search */
+  function boardQs(o) {
+    const BC = window.flBoardCore; if (o.board) return '?' + String(o.board).replace(/^\?/, '');
+    const f = o.filters || {}, side = f.side === 'over' || f.side === 'under' ? f.side : 'all';
+    const sort = { soon: ['start', 'asc'], hit: ['l10', 'desc'], edge: ['lean', 'desc'] }[o.sort] || null;
+    const want = { sport: o.sport || (f.sport && f.sport !== 'all' ? f.sport : 'all'), stat: o.stat || f.stat || 'all', side, ...(sort ? { sort: sort[0], dir: sort[1] } : {}) };
+    if (!BC) return want.sport !== 'all' ? '?sport=' + encodeURIComponent(want.sport) : '';
+    const q = BC.encode({ ...BC.DEFAULTS, ...want }); return q ? '?' + q : '';
+  }
   // Compare and Trends: their own tools in the workspace (labtools.js)
   function openTools(k, o) {
-    if (k === 'props' && SUBS.has('explorer')) { const q = o?.sport ? 'sport=' + encodeURIComponent(o.sport) : ''; location.hash = '#/lab/explorer' + (q ? '?' + q : ''); return }
+    if (k === 'props' && SUBS.has('explorer')) { location.hash = '#/lab/explorer' + boardQs(o || {}); return }
+    // from a Lab page (the Prop Board's research panel, say): the tool opens in the Lab's workspace, so leave the page,
+    // with a history entry so Back returns to it
+    if (SUB.key) { setSub(null); try { history.pushState(history.state, '', location.pathname + location.search + '#/lab') } catch (e) { flLog('labpage', e) } }
     L.board = null; L.cur = null; L.saving = false; setEngine(k); tool(k);
     const host = $('labTool'), api = { openPlayer: a => openLab({ kind: 'player', ...a, name: a.name || a.player }) };
     drawHead(k === 'props' ? 'Prop explorer' : k === 'compare' ? (o.who === 'one' && o.a ? `Compare: ${o.a}` : o.name ? `${o.name} and another player` : 'Compare') : 'Trends on today’s lines');

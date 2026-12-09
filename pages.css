@@ -4849,3 +4849,5 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 .pb-gone-b ul{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 10px;padding:0;list-style:none}
 .pb-gone-b li{display:inline-flex;gap:6px;align-items:baseline}
 .pb-gone-b small{color:var(--k-ink-3)}
+.pb-qf{display:contents}
+.pb-gsum{margin:12px 0 0;color:var(--k-ink-2);font-size:var(--k-fs-sm)}

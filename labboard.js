@@ -81,7 +81,7 @@
     X.el = el; X.f = f; X.sel = 0; X.selId = null;
     el.innerHTML = `<div class="pb">
       <header class="pb-head"><div><h1 class="pg-title" id="pbH" tabindex="-1">Prop Board</h1><p class="pb-sub" id="pbSub" role="status"></p></div>
-        <div class="pb-acts"><button type="button" class="bt ghost sm" data-pb="copy">${ic('share', 16)}Copy link</button><button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}Save view</button></div></header>
+        <div class="pb-acts"><button type="button" class="bt ghost sm" data-pb="copy">${ic('share', 16)}Copy link</button><button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}Save view</button>${window.flBoards?.offer ? `<button type="button" class="bt ghost sm" data-pb="board">${ic('star', 16)}Save to a board</button>` : ''}</div></header>
       <form class="pb-savef" id="pbSaveF" hidden><label class="fl-f" for="pbSaveN">Name this view</label><div class="pb-savef-r"><input class="inp" id="pbSaveN" name="view-name" maxlength="32" autocomplete="off" placeholder="For example: NBA overs, 70%+…" required><button class="bt sm" type="submit">Save view</button><button class="bt ghost sm" type="button" data-pb="cancelsave">Cancel</button></div></form>
       <div class="pb-slate" id="pbSlate" role="status" hidden></div>
       <p class="pb-note" id="pbNote" role="status" hidden></p>
@@ -119,7 +119,7 @@
         <div class="kit-chips is-scroll pb-chips" role="group" aria-label="Sport">${sports.map(([k, x]) => `<button type="button" class="kit-chip" data-pbsport="${esc(k)}" aria-pressed="${f.sport === k}">${esc(x.name)}<span class="kit-chip-n">${x.n}</span></button>`).join('')}</div>
         <div class="kit-chips is-scroll pb-chips pb-presets" role="group" aria-label="Presets and saved views">${B.PRESETS.map(([k, name, what]) => `<button type="button" class="kit-chip" data-pbpreset="${k}" aria-pressed="${preset === k}" data-tip="${esc(what)}">${esc(name)}</button>`).join('')}
           ${X.views.length ? `<span class="pb-vsep" aria-hidden="true"></span>${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === B.encode(f)}">${ic('save', 14)}${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}` : ''}</div>
-        <label class="pb-q">${ic('search', 18)}<span class="sr-only">Find a player or team</span><input class="inp" id="pbQ" type="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></div>
+        <form class="pb-qf" role="search" onsubmit="return false"><label class="pb-q">${ic('search', 18)}<span class="sr-only">Find a player or team</span><input class="inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form></div>
       <details class="pb-more"${wide() || keepOpen || nF ? ' open' : ''}><summary class="bt ghost sm">${ic('grid', 16)}Filters${nF ? ` <span class="kit-chip-n">${nF}</span>` : ''}</summary>
         <div class="pb-fs">
           ${sel('pbFStat', 'Prop type', [['all', 'Every prop'], ...o.stats.map(([k, x]) => [k, `${x.name} (${x.n})`])], f.stat)}
@@ -163,14 +163,17 @@
     }
     T.classList.remove('is-wait');
     const n = X.rows.length, at = X.at ? new Date(X.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines`}${at ? ` · checked ${at}` : ''}`;
+    sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines for your filters`}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
     const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
     notes();
     if (!n) {
       tb.innerHTML = ''; E.hidden = false;
       if (!total) { E.innerHTML = aheadHtml(); $('pbI').innerHTML = ''; return }
-      const why = !total ? null : emptyWhy();
+      const why = !total ? null : emptyWhy(), d = B.DEFAULTS, onlyQ = X.f.q && Object.keys(d).every(k => ['q', 'sport', 'sort', 'dir'].includes(k) || String(X.f[k]) === String(d[k]));
+      const pool = X.f.sport === 'all' ? total : X.all.filter(r => r.sport === X.f.sport).length;
+      // only the name emptied it: say so with the count, offer both ways back, and a way to hear when that player's line posts
+      if (onlyQ && pool) { E.innerHTML = `<div class="lb-ahead">${window.flKit.state({ kind: 'empty', icon: 'search', title: `0 lines for “${X.f.q}” in ${X.f.sport === 'all' ? 'All sports' : SPORT[X.f.sport] || X.f.sport}`, body: `${pool} open ${pool === 1 ? 'line is' : 'lines are'} hidden by the name.`, actions: [{ label: 'Clear the name', attrs: 'data-pb="clearq"' }, { label: `Show all ${pool} open ${pool === 1 ? 'line' : 'lines'}`, attrs: 'data-pb="clear"' }] })}${tellFor({ sport: X.f.sport, player: X.f.q.trim() })}</div>`; $('pbI').innerHTML = ''; return }
       E.innerHTML = window.flKit.state(!total ? { kind: 'empty', title: X.denied ? 'The Lab is switched off for your account' : 'No lines are open right now', body: X.denied ? 'Ask your admin to switch it on.' : 'Providers post most player lines on the morning of the game. This board fills as they do.' }
         : { kind: 'empty', title: 'No line matches these filters', body: why, actions: [{ label: 'Clear filters', attrs: 'data-pb="clear"' }] });
       $('pbI').innerHTML = ''; return;
@@ -207,7 +210,8 @@
     const groups = [...gone.reduce((m, p) => m.set(why(p), [...(m.get(why(p)) || []), p]), new Map())].sort((a, b) => b[1].length - a[1].length);
     // with nothing open and the lines really gone, that is the news, so the list starts open
     const lead = !X.all?.length && !waiting;
-    box.innerHTML = `<details class="card pb-gone"${lead ? ' open' : ''}><summary><span>${esc(say)}</span> <span class="lb">Show them</span></summary><div class="pb-gone-b">${groups.map(([w, ps]) => `<p class="lb">${esc(w)} (${ps.length})</p><ul>${ps.slice(0, 60).map(p => `<li><button type="button" class="lk" data-pbgone="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${esc(p.name)}</button> <small>${esc([p.label || p.k, p.line != null ? fmt(p.line) : ''].filter(Boolean).join(' '))}</small></li>`).join('')}</ul>`).join('')}</div></details>`;
+    const sum = lead ? `<p class="pb-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${groups.map(([w, ps]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${ps.length})`).join(', ')}.</p>` : '';
+    box.innerHTML = sum + `<details class="card pb-gone"${lead ? ' open' : ''}><summary><span>${esc(say)}</span> <span class="lb">Show them</span></summary><div class="pb-gone-b">${groups.map(([w, ps]) => `<p class="lb">${esc(w)} (${ps.length})</p><ul>${ps.slice(0, 60).map(p => `<li><button type="button" class="lk" data-pbgone="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${esc(p.name)}</button> <small>${esc([p.label || p.k, p.line != null ? fmt(p.line) : ''].filter(Boolean).join(' '))}</small></li>`).join('')}</ul>`).join('')}</div></details>`;
   }
 
   /* ---------- nothing open: when lines usually post, a way to be told, and the games ahead ---------- */
@@ -224,9 +228,16 @@
     return `${best.book} lines usually post around ${clock} ET ${day < 0 ? 'the day before the game' : 'on game day'} (last ${best.days} game days).`;
   }
   function failedSources() { const out = new Set(); for (const v of Object.values(X.by || {})) { if (v?.error) out.add('The line service'); for (const [k, x] of Object.entries(v?.providers || {})) if (x && x.ok === false) out.add(book(k)) } return [...out] }
+  // "Tell me when …": lines for a sport, or a player's first line (alerts.js watchPosts rings once when it appears)
+  function tellFor(o) {
+    const A = window.flAlerts; if (!A?.watchPosts) return '';
+    const what = o.player ? `${o.player}’s first line posts` : 'lines post', who = esc(o.player || '');
+    return A.postsFor?.(o) ? `<p class="lb pb-told" role="status">You’ll be told when ${esc(what)}. <button type="button" class="lk" data-pb="untell" data-pbwho="${who}">Turn off<span class="sr-only"> the alert for when ${esc(what)}</span></button></p>`
+      : `<button type="button" class="bt sm" data-pb="tell" data-pbwho="${who}">${ic('bell', 16)}Tell me when ${esc(what)}</button>`;
+  }
   function aheadHtml() {
     const bad = failedSources(), A = window.flAlerts, o = { sport: X.f.sport, player: '' };
-    const tell = A?.watchPosts ? (A.postsFor?.(o) ? `<p class="lb" role="status">You’ll be told when lines post. <button type="button" class="lk" data-pb="untell">Turn off</button></p>` : `<button type="button" class="bt sm" data-pb="tell">${ic('bell', 16)}Tell me when lines post</button>`) : '';
+    const tell = tellFor(o);
     const games = (window.flHub?.games?.() || []).filter(g => g.state === 'pre' && g.date && +g.date > Date.now()).sort((a, b) => +a.date - +b.date).slice(0, 12);
     const ttl = Math.max(0, ...Object.values(X.by || {}).map(v => +v?.ttl || 0));
     const head = window.flKit.state(bad.length ? { kind: 'error', title: `${bad.join(' and ')} didn’t answer`, body: 'So we can’t tell whether lines are posted. The reason is on Trust and data.', action: { label: 'Try again', attrs: 'data-pb="retry"' } }
@@ -289,7 +300,7 @@
       <div class="pb-ic">${chart}</div>
       <h3 class="pb-wh">Why this lean</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
-      <div class="pb-ia"><button type="button" class="bt sm" data-pb="open">${ic('lab', 16)}Open player page</button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel</button>` : ''}
+      <div class="pb-ia"><button type="button" class="bt sm" data-pb="open">${ic('lab', 16)}Open player page<span class="sr-only">: ${esc(r.name)}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
   }
   function select(i, o = {}) {
@@ -340,10 +351,14 @@
     if (a === 'clear') return setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir });
     if (a === 'open') return openRow(X.sel);
     if (a === 'panel') { const r = X.rows[X.sel]; if (r) { closeSheet(true); window.flPropX?.open(r.p, t.closest('[data-pb]')) } return }
-    if (a === 'tell' || a === 'untell') { const o = { sport: X.f.sport, player: '' }; window.flAlerts?.[a === 'tell' ? 'watchPosts' : 'unwatchPosts']?.(o); draw(); return X.el.querySelector(`[data-pb="${a === 'tell' ? 'untell' : 'tell'}"]`)?.focus() }
+    if (a === 'clearq') { const q = $('pbQ'); if (q) q.value = ''; return setF({ ...X.f, q: '' }) }
+    if (a === 'tell' || a === 'untell') { const o = { sport: X.f.sport, player: t.closest('[data-pb]').dataset.pbwho || '' }; window.flAlerts?.[a === 'tell' ? 'watchPosts' : 'unwatchPosts']?.(o); draw(); return X.el.querySelector(`[data-pb="${a === 'tell' ? 'untell' : 'tell'}"]`)?.focus() }
     if (a === 'closesheet') return closeSheet();
     if (a === 'copy' || a === 'link') { const url = a === 'link' && X.rows[X.sel] ? shareUrl(X.rows[X.sel]) : location.href;
       (navigator.clipboard?.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say(a === 'link' ? 'Link to this line copied.' : 'Link to this view copied. It opens the board with these filters.'), () => say(`Copy this link: ${url}`)); track('board_share'); return }
+    if (a === 'board') { const q = B.encode(X.f), sp = X.f.sport === 'all' ? 'All sports' : SPORT[X.f.sport] || X.f.sport, n = activeCount();
+      return window.flBoards?.offer?.({ kind: 'props', key: `board:${q}`, label: `Prop Board · ${sp}`, sub: [B.presetOf(X.f) ? (B.PRESETS.find(x => x[0] === B.presetOf(X.f)) || [])[1] : '', n ? `${n} ${n === 1 ? 'filter' : 'filters'}` : 'No filters'].filter(Boolean).join(' · '),
+        open: { lab: { tool: 'props', sport: X.f.sport === 'all' ? '' : X.f.sport, board: q } } }, t.closest('button')) }
     if (a === 'save') { const f = $('pbSaveF'), open = f.hidden; f.hidden = !open; t.closest('[data-pb]').setAttribute('aria-expanded', String(open)); if (open) $('pbSaveN').focus(); return }
     if (a === 'cancelsave') { $('pbSaveF').hidden = true; X.el.querySelector('[data-pb="save"]')?.setAttribute('aria-expanded', 'false'); return X.el.querySelector('[data-pb="save"]')?.focus() }
   });
