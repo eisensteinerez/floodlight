@@ -98,7 +98,7 @@ def from_prop(e):
             "type": f"{sp}:{e.get('k')}", "typeLabel": f"{PROP_SPORT.get(sp, sp.upper())} · {e.get('label') or e.get('k')}",
             "market": e.get("label") or e.get("k") or "Prop",
             "conf": _conf(e.get("conf")), "ours": _num(e.get("ours")), "mkt": _num(e.get("market")), "price": _num(first.get("price")),
-            "result": e.get("result"), "clv": None if open_ else clv.get("beat"), "move": move}
+            "result": e.get("result"), "clv": None if open_ else clv.get("beat"), "move": move, "side": e.get("side") or first.get("side")}
 
 
 def _graded(r, now):
@@ -240,3 +240,52 @@ def calibration(matches, props, now, days=0):
             "byPropType": by(lambda r: r["type"], lambda r: r["typeLabel"], [r for r in rows if r["kind"] == "prop"]),
             # one group per sport and market (Soccer · Match result, NBA · Moneyline, NHL · Goals ...): the calibration chart's series
             "bySportMarket": by(lambda r: f"{r['kind']}:{r['sport']}:{r['market']}", lambda r: f"{r['sport']} · {r['market']}", rows)}
+
+
+# prop types the board does not rank, and why (the same list as market.js UNRANKED; tests/test_prop_types.py checks)
+UNRANKED = {"nhl:goals": "NHL goal props lost money on our graded record (14 picks, 6 won, −5.6 units), so they are not ranked"}
+
+
+def _type_row(rs, now, key, label):
+    s = stats(rs, now, key, label)
+    g = [r for r in rs if _graded(r, now) and r["mkt"] is not None]
+    mkt = sum(r["mkt"] for r in g) / len(g) if g else None
+    shown = s["n"] >= EARLY
+    s.update(marketSaid=mkt if shown else None, marketN=len(g),
+             # how far the hit rate beat (or missed) the market's own chance on the same picks, in points
+             vsMarketPts=(s["rate"] - sum(r["mkt"] for r in g) / len(g)) * 100 if shown and g and s["rate"] is not None else None)
+    s.pop("clv", None)
+    return s
+
+
+def prop_types(props, now, days=0, sport=None):
+    """/api/stats/props: how each prop type has done on the graded record (Lab and Predictions show it beside a prop).
+    One row per sport and stat with the Track record's own arithmetic (stats(): n, won, lost, rate and its 95% range,
+    units at the saved price, ROI; rates and units null under 25 graded), the market's average chance on the same picks,
+    and over and under apart. ranked: false when the board leaves the type out (UNRANKED), with why."""
+    rows = [from_prop(e) for e in props or [] if not e.get("test")]
+    since = now - days * 86400 if days else None
+    rows = [r for r in rows if r["t"] is not None and (since is None or r["t"] >= since)]
+    if sport:
+        rows = [r for r in rows if r["type"].split(":")[0] == sport]
+    m = {}
+    for r in rows:
+        m.setdefault(r["type"], []).append(r)
+    out = []
+    for k, xs in m.items():
+        row = _type_row(xs, now, k, xs[0]["typeLabel"])
+        if not row["n"]:
+            continue
+        sp, _, stat = k.partition(":")
+        row.update(sport=sp, stat=stat, ranked=k not in UNRANKED, why=UNRANKED.get(k),
+                   sides=[_type_row([r for r in xs if r["side"] == sd], now, sd, sd.capitalize()) for sd in ("over", "under")])
+        row["sides"] = [x for x in row["sides"] if x["n"]]
+        out.append(row)
+    out.sort(key=lambda x: -x["n"])
+    return {"version": "prop-types-1", "now": int(now), "window": {"days": days, "from": int(since) if since else None, "sport": sport or None},
+            "tiers": {"early": EARLY, "full": FULL},
+            "basis": "Graded player props only (hits and misses whose start has passed), from the props record. Units: 1 unit a pick at "
+                     "the book's saved price, else at the market's no-vig chance. Rates, ranges, units, ROI and the market comparison "
+                     "are null under 25 graded picks; n, won and lost are always shown.",
+            "totals": _type_row(rows, now, "all", "All player props"), "types": out}
+

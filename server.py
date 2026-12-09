@@ -1416,6 +1416,18 @@ def record_stats(days=0, kind="all"):
 
 
 _CALSTATS = {}
+_PTYPES = {}
+
+
+def prop_type_stats(days=0, sport=None):
+    """/api/stats/props, kept for a minute per window: each prop type's graded record (recordstats.prop_types)."""
+    now = time.time()
+    hit = _PTYPES.get((days, sport))
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    out = recordstats.prop_types(propbook.entries(since=now - 120 * 86400, receipts=True), now, days, sport)
+    _PTYPES[(days, sport)] = (now, out)
+    return out
 
 
 def _report(name):
@@ -1486,7 +1498,7 @@ def service_for(path):
         return "profiles"
     if path.startswith(("/api/tm/transfers/", "/api/transfers/")):
         return "transfers"
-    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
+    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
         return "predictions"
     if path.startswith(("/api/dfs/", "/api/forecast/")):
         return "lab"
@@ -2858,7 +2870,7 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/props/record", "/api/grading/status")
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/grading/status")
 
     def do_GET(self):
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
@@ -3117,6 +3129,10 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path in ("/api/stats", "/api/stats/calibration"):   # calibration data for charts: live record and held-out backtests (read-only)
                 days = q.get("days", "0")
                 return self.send_json(calibration_stats(int(days) if days in ("0", "7", "30", "90", "365") else 0), max_age=60)
+            if u.path == "/api/stats/props":   # each prop type's graded record: hit rate, units, over and under (recordstats.prop_types)
+                days = q.get("days", "0")
+                sp = q.get("sport") if q.get("sport") in recordstats.PROP_SPORT else None
+                return self.send_json(prop_type_stats(int(days) if days in ("0", "7", "30", "90", "365") else 0, sp), max_age=60)
             if u.path == "/api/record/stats":   # the record in chart-ready shape (recordstats.py): by confidence, sport and prop type, units over time
                 days = q.get("days", "0")
                 days = int(days) if days in ("0", "7", "30", "90", "365") else 0

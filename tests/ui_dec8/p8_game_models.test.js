@@ -34,8 +34,17 @@ const CARDS = () => {
       for (const c of out) {
         // one set of numbers (Dec 2026): the published forecast against the market; the team model alone on its own line
         const pc = x => Math.round(x * 100), g = pc(c.split.shown) - pc(c.split.market), sg = g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
-        assert.strictEqual(c.text, `Floodlight ${pc(c.split.shown)}% · Market ${pc(c.split.market)}% · Gap ${sg}`, c.k);
-        if (pc(c.split.model) !== pc(c.split.shown)) assert.match(c.alone, new RegExp(`Our team model on its own: ${pc(c.split.model)}%`), c.k);
+        // the market's own chance shown (priced soccer and NBA, mix 0): the line says Market, the model has its own line
+        if (g === 0 && pc(c.split.model) !== pc(c.split.shown)) {
+          const d = pc(c.split.model) - pc(c.split.market);
+          assert.strictEqual(c.text, `Market ${pc(c.split.market)}% · the chance shown above`, c.k);
+          assert.match(c.alone, new RegExp(`^Floodlight model ${pc(c.split.model)}% · ${Math.abs(d)} pts? ${d > 0 ? 'above' : 'below'} the market`), c.k);
+          assert.ok(!/^Floodlight \d/.test(c.text), 'never "Floodlight" on the market’s number');
+        } else {
+          assert.strictEqual(c.text, `Floodlight ${pc(c.split.shown)}% · Market ${pc(c.split.market)}% · Gap ${sg}`, c.k);
+          if (pc(c.split.model) !== pc(c.split.shown)) assert.match(c.alone, new RegExp(`Floodlight model on its own: ${pc(c.split.model)}%`), c.k);
+        }
+        if (c.k !== 'nfl') assert.strictEqual(g, 0, `${c.k}: the market's chance is shown`);
         // soccer and the NBA use the blend that beat what was shown on held-out games (model/params/stack.json,
         // tools/market_blend.mjs: the market alone on a priced game); the NFL keeps its hand-set weights
         assert.strictEqual(c.blend, c.k === 'nfl' ? 'default' : 'fitted', `${c.k}: the shown chance's combination step`);
