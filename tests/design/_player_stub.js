@@ -6,7 +6,13 @@ const gamelog = { labels: ['MIN', 'FG', 'FG%', '3PT', 'PTS', 'REB', 'AST', 'STL'
   seasonTypes: [{ displayName: '2025-26 Regular Season', categories: [{ type: 'event', events: vals.map((v, i) => ({ eventId: 'g' + i, stats: [String(34 - (i % 4)), '10-19', '52.6', '2-6', String(v), '7', '8', '1', '1', '3'] })) }] }] };
 const stats = { categories: [{ name: 'averages', labels: ['GP', 'MIN', 'PTS', 'REB', 'AST'], names: ['gamesPlayed', 'avgMinutes', 'avgPoints', 'avgRebounds', 'avgAssists'], statistics: [{ season: { year: 2025, displayName: '2024-25' }, teamSlug: 'los-angeles-lakers', stats: ['70', '34.9', '24.4', '7.8', '8.2'] }, { season: { year: 2026, displayName: '2025-26' }, teamSlug: 'los-angeles-lakers', stats: ['15', '33.1', '25.2', '7.1', '8.0'] }] }] };
 const J = b => ({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
-async function stub(ctx) {
+const H = 36e5;
+// one open line for the player (Points over 24.5), as the verified board serves it
+const row = { player: 'LeBron James', team: 'LAL', opp: 'BOS', k: 'pts', label: 'Points', line: 24.5, side: 'over', start: new Date(NOW + 5 * H).toISOString(), photo: '', books: ['prizepicks'], offers: [{ book: 'prizepicks', line: 24.5 }],
+  games: vals.map((v, i) => [v, i % 2 === 0, 34, 'Celtics', 'BOS', new Date(NOW - (i + 2) * D).toISOString().slice(0, 10)]), l10: 0, teamOk: true, teamName: 'Lakers', mid: 'nba:LeBron James:pts', status: 'open', eventId: 'ev-LAL', verifiedAt: Math.round(NOW / 1000) - 60 };
+const board = rows => ({ at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, rows, removed: [], providers: { prizepicks: { ok: true } }, posts: {}, verified: true });
+async function stub(ctx, o = {}) {
+  if (o.line) await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(sp === 'nba' ? [row] : [])) }) });
   await ctx.route(/athletes\/1966\/gamelog/, r => r.fulfill(J(gamelog)));
   await ctx.route(/athletes\/1966\/stats/, r => r.fulfill(J(stats)));
   await ctx.route(/athletes\/1966\/splits/, r => r.fulfill(J({})));
