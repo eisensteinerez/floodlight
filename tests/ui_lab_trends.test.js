@@ -158,10 +158,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Matchups: a ranked table per position (each defense\'s last 10), rank chips easy to tough, n on every row, soft spots and the props they touch', async () => {
     const p = await page('#/lab/matchups');
     const groups = await p.$$eval('.lt-q [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
-    assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Teams']);
+    assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Colour for', 'Sort by', 'Teams']);
     assert.deepStrictEqual(await p.$$eval('[data-mu="grp"]', b => b.map(x => x.textContent)), ['Guards', 'Forwards', 'Centers', 'All positions']);
     assert.strictEqual(await p.getAttribute('[data-mu="win"][aria-checked="true"]', 'data-v'), '10');
-    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
+    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank↑', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
     const ranks = await p.$$eval('.lt-mutab tbody .lt-rk b', b => b.map(x => +x.textContent));
     assert.ok(ranks.length >= 1); for (let i = 1; i < ranks.length; i++) assert.ok(ranks[i] > ranks[i - 1], ranks.join(','));
     const labels = await p.$$eval('.lt-mut', bs => bs.map(b => b.getAttribute('aria-label')));
@@ -210,6 +210,29 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const rows = await p.$$eval('.lt-mutab tbody tr', rs => Object.fromEntries(rs.map(r => [r.querySelector('th b').textContent, r.querySelector('.lt-pbl')?.getAttribute('href') || r.querySelector('.lt-pbn')?.textContent || ''])));
     assert.match(rows.MEM || '', /team=MIN$/, JSON.stringify(rows)); assert.match(rows.LAL || '', /team=BOS$/, JSON.stringify(rows));
     assert.ok(Object.entries(rows).filter(([t]) => !['MEM', 'MIN', 'BOS', 'LAL'].includes(t)).every(([, v]) => /^No game/.test(v)), 'teams without a game say so');
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchups: heat colours Allowed and Vs own avg for the chosen side, and the sort is named, marked and kept in the address', async () => {
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0');
+    const read = () => p.$$eval('.lt-mutab tbody tr', rs => rs.map(r => { const st = r.querySelector('td.lt-mh .lt-mhv').getAttribute('style') || '';
+      return { team: r.querySelector('th b').textContent, rank: +r.querySelector('.lt-rk b').textContent, n: parseInt(r.querySelector('.lt-mun').textContent), d: parseFloat(r.querySelectorAll('td.lt-mh')[1].textContent.replace('−', '-').replace('±', '')), heat: /--k-hit/.test(st) ? 'g' : /--k-miss/.test(st) ? 'r' : '' } }));
+    let rows = await read();
+    assert.ok(rows.every(r => r.heat !== 'g' || r.d > 0) && rows.every(r => r.heat !== 'r' || r.d < 0) && rows.some(r => r.heat === 'g') && rows.some(r => r.heat === 'r'), JSON.stringify(rows));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].rank <= rows[i].rank, 'best for overs first');
+    assert.strictEqual(await p.$eval('.lt-mutab thead th[aria-sort]', th => th.textContent.trim() + ' ' + th.getAttribute('aria-sort')), 'Rank↑ ascending');
+    assert.match(await p.$eval('.lt-mutab caption', c => c.textContent), /Sorted best for overs first \(allows the most\); green helps an over, red hurts it\./);
+    // unders: the colours flip, the order flips, and the address keeps it
+    await p.click('[data-mu="side"][data-v="under"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /side=under/);
+    rows = await read();
+    assert.ok(rows.every(r => r.heat !== 'g' || r.d < 0) && rows.every(r => r.heat !== 'r' || r.d > 0), JSON.stringify(rows));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].rank >= rows[i].rank, 'best for unders first');
+    // most games first
+    await p.click('[data-mu="sort"][data-v="n"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /sort=n/);
+    rows = await read(); for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].n >= rows[i].n, rows.map(r => r.n).join(','));
+    assert.strictEqual(await p.$eval('.lt-mutab thead th[aria-sort]', th => th.getAttribute('aria-sort')), 'descending');
     assert.deepStrictEqual(p.errors, []);
   });
 

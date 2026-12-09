@@ -5888,3 +5888,8 @@ html:root .ld-today .ld-td-a{font-size:14px}
 /* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
 .pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}
 .lt-cards>.lt-few{grid-column:1/-1;margin:0}
+/* Matchups: the shared heat on Allowed and Vs own avg (green helps the chosen side, red hurts it), and the sorted column */
+.lt-mutab .lt-mhv{display:inline-block;min-width:56px;padding:var(--k-1) var(--k-2);border-radius:var(--k-r-sm);background:var(--lt-heat,transparent);color:var(--k-ink);text-align:right}
+@media (max-width:640px){.lt-mutab .lt-mhv{text-align:left;align-self:start}}
+.lt-mutab th .lt-sorted{margin-left:var(--k-1);color:var(--k-accent)}
+.lt-mutab th[aria-sort]{color:var(--k-ink)}

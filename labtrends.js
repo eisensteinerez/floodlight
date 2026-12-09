@@ -261,7 +261,7 @@
   }
 
   /* ---------- Matchups (defense vs position) ---------- */
-  const MU = { stat: '', tonight: true, cell: '', grp: '', win: '10' };
+  const MU = { stat: '', tonight: true, cell: '', grp: '', win: '10', side: 'over', sort: 'best' };
   const DVP_PREF = { nba: ['pts', 'reb', 'ast', '3pm', 'pra'], wnba: ['pts', 'reb', 'ast', '3pm', 'pra'], nfl: ['pyd', 'ryd', 'reyd', 'rec', 'td'], nhl: ['sog', 'pts', 'goals', 'sv'], mlb: ['pk', 'h', 'tb', 'hrr', 'pha'], soccer: ['shots', 'sot', 'goals', 'ga'] };
   function heat(c) {
     if (!c || !c.rank) return '';
@@ -269,7 +269,11 @@
     return a < 4 ? '' : `--lt-heat:color-mix(in oklab,var(${soft ? '--k-hit' : '--k-miss'}) ${a}%,transparent)`;
   }
   // a rank chip: the easiest third green, the toughest third red, the middle plain (always with the number and a word, never colour alone)
-  const rankTone = c => { const t = c.of > 1 ? (c.rank - 1) / (c.of - 1) : .5; return t <= 1 / 3 ? ['is-easy', 'Easy'] : t >= 2 / 3 ? ['is-tough', 'Tough'] : ['', 'Middle'] };
+  // rank 1 allows the most: easy for an over, tough for an under (MU.side flips the colour, never the rank)
+  const rankTone = c => { const r = c.of > 1 ? (c.rank - 1) / (c.of - 1) : .5, t = MU.side === 'under' ? 1 - r : r; return t <= 1 / 3 ? ['is-easy', 'Easy'] : t >= 2 / 3 ? ['is-tough', 'Tough'] : ['', 'Middle'] };
+  // the shared heat: green where the defense helps the chosen side, red where it hurts, stronger the further from even
+  const muHeat = (diff, max) => { const v = (MU.side === 'under' ? -1 : 1) * (diff || 0), a = max > 0 ? Math.round(Math.min(1, Math.abs(v) / max) * 42) : 0;
+    return a < 6 ? '' : `--lt-heat:color-mix(in oklab,var(${v > 0 ? '--k-hit' : '--k-miss'}) ${a}%,transparent)` };
   const rankChip = c => { const [cls, word] = rankTone(c); return `<span class="lt-rk ${cls}"><b class="num">${c.rank}</b><span class="sr-only"> of ${c.of}, ${word.toLowerCase()}</span></span>` };
   function matchupsPage(el) {
     const st = pool(), m = st.m;
@@ -287,6 +291,8 @@
       ${row('stat', 'Stat allowed', cols.map(k => [k, statName(m, k)]), MU.stat)}
       ${multi ? row('grp', 'Position', [...gl.map(g => [g[0], g[1]]), ['*', 'All positions']], MU.grp) : ''}
       ${row('win', 'Games', [['10', 'Each defense’s last 10'], ['season', 'This season']], MU.win)}
+      ${row('side', 'Colour for', [['over', 'Overs'], ['under', 'Unders']], MU.side)}
+      ${row('sort', 'Sort by', [['best', MU.side === 'under' ? 'Best for unders' : 'Best for overs'], ['n', 'Most games'], ['team', 'Team A–Z']], MU.sort)}
       ${tonightOpp.size ? row('tonight', 'Teams', [['1', m.slate ? `Opponents ${night(m)} (${tonightOpp.size})` : `Tonight’s opponents (${tonightOpp.size})`], ['0', 'Every team']], MU.tonight ? '1' : '0') : ''}
     </div></section>`;
     let res = '';
@@ -305,28 +311,36 @@
         const href = `#/lab/explorer?${new URLSearchParams({ sport: V.sport, stat: MU.stat, team: bt })}`;
         return `<a class="lt-pbl" href="${esc(href)}" aria-label="${esc(`Prop Board: ${bt} players’ ${lower} lines against ${t.team} ${night(m)}`)}">${esc(bt)} props ${ic('right', 14)}</a>` };
       const k = MU.grp, all = d.teams.filter(t => t.cells[k]), shownT = all.filter(t => !MU.tonight || !tonightOpp.size || tonightOpp.has(String(t.team).toUpperCase()));
-      const ranked = shownT.filter(t => t.cells[k].rank).sort((a, b) => a.cells[k].rank - b.cells[k].rank), few = shownT.filter(t => !t.cells[k].rank);
+      const un = MU.side === 'under', byBest = (a, b) => (un ? b.cells[k].rank - a.cells[k].rank : a.cells[k].rank - b.cells[k].rank);
+      const ranked = shownT.filter(t => t.cells[k].rank).sort(MU.sort === 'n' ? (a, b) => b.cells[k].n - a.cells[k].n || byBest(a, b) : MU.sort === 'team' ? (a, b) => a.team.localeCompare(b.team) : byBest), few = shownT.filter(t => !t.cells[k].rank);
+      const maxD = Math.max(0, ...ranked.map(t => Math.abs(t.cells[k].diff || 0)));
+      const sortSay = MU.sort === 'n' ? 'most player games first' : MU.sort === 'team' ? 'by team' : un ? 'best for unders first (allows the least)' : 'best for overs first (allows the most)';
+      const aria = col => (MU.sort === 'team' && col === 'team') ? 'ascending' : (MU.sort === 'n' && col === 'n') ? 'descending' : (MU.sort === 'best' && col === 'rank') ? (un ? 'descending' : 'ascending') : '';
+      const thS = (col, txt, cls = '') => `<th scope="col"${cls ? ` class="${cls}"` : ''}${aria(col) ? ` aria-sort="${aria(col)}"` : ''}>${txt}${aria(col) ? `<span class="lt-sorted" aria-hidden="true">${aria(col) === 'ascending' ? '↑' : '↓'}</span>` : ''}</th>`;
       const of = all.find(t => t.cells[k].rank)?.cells[k].of || 0, win = last ? 'in each defense’s last 10 games' : 'this season';
       // the softest spots tonight with the props they touch (in the chosen position)
       const soft = [];
-      for (const t of d.teams) if (tonightOpp.has(String(t.team).toUpperCase())) { const c = t.cells[k]; if (!c?.rank || c.rank > Math.max(3, Math.round(c.of / 6))) continue;
+      // for unders, the defenses that allow the least (the bottom of the ranking)
+      const near = c => { const cut = Math.max(3, Math.round(c.of / 6)); return un ? c.rank > c.of - cut : c.rank <= cut };
+      for (const t of d.teams) if (tonightOpp.has(String(t.team).toUpperCase())) { const c = t.cells[k]; if (!c?.rank || !near(c)) continue;
         const aff = T().affected(m, t.team, k, MU.stat); if (aff.length) soft.push({ t, k, c, aff }) }
-      soft.sort((a, b) => a.c.rank - b.c.rank || b.c.diff - a.c.diff);
-      const softHtml = soft.length ? `<section class="lt-soft" aria-labelledby="ltSoftH"><h2 class="lt-count" id="ltSoftH">Easiest matchups ${esc(night(m))}</h2><div class="lt-softg">${soft.slice(0, 4).map(s => `
+      soft.sort((a, b) => (un ? b.c.rank - a.c.rank || a.c.diff - b.c.diff : a.c.rank - b.c.rank || b.c.diff - a.c.diff));
+      const softHtml = soft.length ? `<section class="lt-soft" aria-labelledby="ltSoftH"><h2 class="lt-count" id="ltSoftH">${un ? 'Best matchups for unders' : 'Easiest matchups'} ${esc(night(m))}</h2><div class="lt-softg">${soft.slice(0, 4).map(s => `
         <button type="button" class="card lt-sc" data-mucell="${esc(s.t.team)}|${esc(s.k)}">${rankChip(s.c)}
-          <span class="lt-sc-t"><b>${esc(s.t.team)} allows the ${s.c.rank === 1 ? 'most' : `${T().ord(s.c.rank)}-most`} ${esc(lower)} to ${esc(label(s.k).toLowerCase())}</b>
-          <small>${sgn(s.c.diff)} above those players’ own average · n = ${s.c.n} player games in ${s.c.games} ${s.c.games === 1 ? 'game' : 'games'}</small>
+          <span class="lt-sc-t"><b>${esc(s.t.team)} allows the ${un ? (s.c.rank === s.c.of ? 'fewest' : `${T().ord(s.c.of - s.c.rank + 1)}-fewest`) : s.c.rank === 1 ? 'most' : `${T().ord(s.c.rank)}-most`} ${esc(lower)} to ${esc(label(s.k).toLowerCase())}</b>
+          <small>${sgn(s.c.diff)} against those players’ own average · n = ${s.c.n} player games in ${s.c.games} ${s.c.games === 1 ? 'game' : 'games'}</small>
           <small class="lt-sc-p">${s.aff.slice(0, 3).map(a => esc(a.p.name)).join(', ')}${s.aff.length > 3 ? ` +${s.aff.length - 3}` : ''} ${m.slate ? 'faced' : s.aff.length === 1 ? 'faces' : 'face'} them ${esc(night(m))}</small></span></button>`).join('')}</div></section>` : '';
       const trow = t => { const c = t.cells[k], on = MU.cell === `${t.team}|${k}`, tn = tonightOpp.has(String(t.team).toUpperCase()) && facing(t.team);
         const aria = `${t.team}: ${fmt(c.avg)} ${lower} a game to ${label(k).toLowerCase()}, ${sgn(c.diff)} against those players’ own average. Rank ${c.rank} of ${c.of}. n = ${c.n} player games in ${c.games} games.`;
         return `<tr class="${tn ? 'is-tonight' : ''}${on ? ' on' : ''}"><td>${rankChip(c)}</td><th scope="row"><button type="button" class="lt-mut" data-mucell="${esc(t.team)}|${esc(k)}" aria-pressed="${on}" aria-label="${esc(aria)}"><b>${esc(t.team)}</b>${tn ? `<small>vs ${esc(facing(t.team))} ${esc(night(m))}</small>` : ''}</button></th>
-          <td class="n num" data-l="Allowed">${fmt(c.avg)}</td><td class="n num ${c.diff > 0 ? 'is-up' : c.diff < 0 ? 'is-dn' : ''}" data-l="Vs own avg">${sgn(c.diff)}</td><td class="n num lt-mun" data-l="n">${c.n}<small> in ${c.games} g</small></td>
+          <td class="n num lt-mh" data-l="Allowed"><span class="lt-mhv" style="${muHeat(c.diff, maxD)}">${fmt(c.avg)}</span></td><td class="n num lt-mh" data-l="Vs own avg"><span class="lt-mhv" style="${muHeat(c.diff, maxD)}">${sgn(c.diff)}</span></td><td class="n num lt-mun" data-l="n">${c.n}<small> in ${c.games} g</small></td>
           <td class="lt-pbc" data-l="${esc(m.slate ? `Props ${night(m)}` : 'Props tonight')}">${tn ? pbLink(t) : `<span class="lt-pbn">No game ${esc(night(m))}</span>`}</td></tr>` };
-      const table = ranked.length ? `<div class="lt-hw"><table class="kit-table lt-mutab lt-stk"><caption class="lt-cap"><span>${esc(name)} allowed to ${esc(label(k).toLowerCase())} ${esc(win)}, ranked. 1 allows the most above each player’s own average.</span></caption>
+      const table = ranked.length ? `<div class="lt-hw"><table class="kit-table lt-mutab lt-stk"><caption class="lt-cap"><span>${esc(name)} allowed to ${esc(label(k).toLowerCase())} ${esc(win)}. 1 allows the most above each player’s own average. Sorted ${esc(sortSay)}; green helps ${un ? 'an under' : 'an over'}, red hurts it.</span></caption>
         <colgroup><col class="c-rk"><col class="c-tm"><col><col><col><col class="c-pb"></colgroup>
-        <thead><tr><th scope="col">Rank</th><th scope="col">Defense</th><th scope="col" class="n">Allowed</th><th scope="col" class="n">Vs own avg</th><th scope="col" class="n">n</th><th scope="col">${m.slate ? `Props ${esc(night(m))}` : 'Props tonight'}</th></tr></thead>
+        <thead><tr>${thS('rank', 'Rank')}${thS('team', 'Defense')}<th scope="col" class="n">Allowed</th><th scope="col" class="n">Vs own avg</th>${thS('n', 'n', 'n')}<th scope="col">${m.slate ? `Props ${esc(night(m))}` : 'Props tonight'}</th></tr></thead>
         <tbody>${ranked.map(trow).join('')}</tbody></table></div>
-        <div class="lt-legend"><span class="lt-rk is-easy"><b>1</b></span><span>Easy: top third</span><span class="lt-rk"><b>·</b></span><span>Middle</span><span class="lt-rk is-tough"><b>${of || 30}</b></span><span>Tough: bottom third</span>${few.length ? `<span class="lt-lgx">${few.length} ${few.length === 1 ? 'team' : 'teams'} under 5 player games, not ranked: ${few.map(t => `${esc(t.team)} (n = ${t.cells[k].n})`).join(', ')}</span>` : ''}</div>`
+        <div class="lt-legend">${un ? `<span class="lt-rk is-easy"><b>${of || 30}</b></span><span>Good for unders: bottom third</span><span class="lt-rk"><b>·</b></span><span>Middle</span><span class="lt-rk is-tough"><b>1</b></span><span>Bad for unders: top third</span>`
+          : `<span class="lt-rk is-easy"><b>1</b></span><span>Easy for overs: top third</span><span class="lt-rk"><b>·</b></span><span>Middle</span><span class="lt-rk is-tough"><b>${of || 30}</b></span><span>Tough: bottom third</span>`}${few.length ? `<span class="lt-lgx">${few.length} ${few.length === 1 ? 'team' : 'teams'} under 5 player games, not ranked: ${few.map(t => `${esc(t.team)} (n = ${t.cells[k].n})`).join(', ')}</span>` : ''}</div>`
         : `<div class="kit-state is-empty lt-none" role="status"><p><b>Not enough games to rank defenses against ${esc(label(k).toLowerCase())} in ${esc(lower)} ${esc(win)}.</b> Each team needs at least 5 player games from players with lines today${MU.tonight && tonightOpp.size ? ', and only tonight’s opponents are shown' : ''}.</p>${MU.tonight && tonightOpp.size ? '<button type="button" class="bt ghost sm" data-mu="tonight" data-v="0">Show every team</button>' : last ? '<button type="button" class="bt ghost sm" data-mu="win" data-v="season">Use this season</button>' : ''}</div>`;
       const [ct, ck] = MU.cell.split('|'), cRow = d.teams.find(t => t.team === ct), cc = cRow?.cells[ck];
       const detail = cc?.rank ? (() => { const aff = T().affected(m, ct, ck, MU.stat);
@@ -472,7 +486,7 @@
     if (sp && SPORT_OK.has(sp)) V.sport = sp;
     if (page === 'trends') { const f = T().fromQuery(qs); if ([...u.keys()].some(k => k !== 'sport')) TR.q = { ...Q0, ...f.q } }
     if (page === 'streaks') { for (const k of ['stat', 'side', 'who']) if (u.get(k)) SK[k] = u.get(k).slice(0, 12); SK.sort = u.get('sort') === 'edge' ? 'edge' : 'run'; if (u.get('min')) SK.min = Math.max(2, Math.min(20, parseInt(u.get('min')) || 4)) }
-    if (page === 'matchups') { if (u.get('stat')) MU.stat = u.get('stat').slice(0, 12); MU.grp = (u.get('pos') || '').slice(0, 4); MU.win = u.get('win') === 'season' ? 'season' : '10'; if (u.has('tonight')) MU.tonight = u.get('tonight') !== '0'; MU.cell = (u.get('cell') || '').slice(0, 16) }
+    if (page === 'matchups') { if (u.get('stat')) MU.stat = u.get('stat').slice(0, 12); MU.grp = (u.get('pos') || '').slice(0, 4); MU.side = u.get('side') === 'under' ? 'under' : 'over'; MU.sort = ['n', 'team'].includes(u.get('sort')) ? u.get('sort') : 'best'; MU.win = u.get('win') === 'season' ? 'season' : '10'; if (u.has('tonight')) MU.tonight = u.get('tonight') !== '0'; MU.cell = (u.get('cell') || '').slice(0, 16) }
     if (page === 'splits') { if (u.get('player')) SL.who = u.get('player').slice(0, 60); if (u.get('stat')) SL.stat = u.get('stat').slice(0, 12); SL.side = u.get('side') === 'under' ? 'under' : 'over';
       SL.line = u.has('line') && isFinite(parseFloat(u.get('line'))) ? String(Math.max(0, parseFloat(u.get('line')))) : ''; SL.mate = (u.get('mate') || '').slice(0, 60) }
   }
@@ -480,7 +494,7 @@
     if (page === 'trends') return T().toQuery(TR.q, V.sport);
     const u = new URLSearchParams({ sport: V.sport });
     if (page === 'streaks') { if (SK.stat !== 'all') u.set('stat', SK.stat); if (SK.side !== 'all') u.set('side', SK.side); if (SK.who !== 'all') u.set('who', SK.who); if (SK.sort === 'edge') u.set('sort', 'edge'); u.set('min', SK.min) }
-    if (page === 'matchups') { if (MU.stat) u.set('stat', MU.stat); if (MU.grp) u.set('pos', MU.grp); if (MU.win === 'season') u.set('win', 'season'); if (!MU.tonight) u.set('tonight', '0'); if (MU.cell) u.set('cell', MU.cell) }
+    if (page === 'matchups') { if (MU.stat) u.set('stat', MU.stat); if (MU.grp) u.set('pos', MU.grp); if (MU.win === 'season') u.set('win', 'season'); if (MU.side === 'under') u.set('side', 'under'); if (MU.sort !== 'best') u.set('sort', MU.sort); if (!MU.tonight) u.set('tonight', '0'); if (MU.cell) u.set('cell', MU.cell) }
     if (page === 'splits') { if (SL.who) u.set('player', SL.who); if (SL.stat) u.set('stat', SL.stat); if (SL.side !== 'over') u.set('side', SL.side); if (SL.line !== '') u.set('line', SL.line); if (SL.mate) u.set('mate', SL.mate) }
     return u.toString();
   }
