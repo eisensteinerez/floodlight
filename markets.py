@@ -59,6 +59,11 @@ FRESH = 30 * 60            # within this it is "current"; between FRESH and MAX_
 STALE_KEEP = 6 * 3600      # a provider that stops answering: its last good lines stay up, marked stale with their read time, this long
 SCHED_RETRY = 60          # a failed schedule read is tried again after this long, not on every board request
 SCHED_KEEP = 12 * 3600     # a league schedule that fails to load: its last good copy is used this long (started games still close)
+# cached-first (live review of v1.110: Lab pages took 2.5-5 s, a board up to 8 s, because every fifth minute a request
+# waited on twelve ESPN day reads): a schedule or injury report read this recently is used as it is; up to READ_STALE old
+# it is used at once while one fresh read runs behind it (D["spawn"]); older, or never read, the request reads it
+READ_FRESH = 240
+READ_STALE = 1800
 NO_START_HORIZON = 36 * 3600   # a line with no start time of its own binds only to a game this close
 # ... unless it was first seen after the team's last game began while we were already watching (so it can't belong to
 # that game): then it binds to the next game within a week, which is when weekly leagues post (NFL lines go up on
@@ -73,8 +78,10 @@ BOOK_NAME = {"prizepicks": "PrizePicks", "sleeper": "Sleeper", "underdog": "Unde
 # Hot: the one rule every page uses for "running hot" (Home, the Lab's start screen, Prop Explorer's Hot tag)
 HOT_L10, HOT_L5, HOT_N = .7, .6, 8   # the one Hot rule: the same numbers as market.js HOT; tests/core.test.js fails if they differ
 
-D = {"file": Path(__file__).resolve().parent / ".floodlight-cache" / "markets.json", "now": time.time, "schedule": None, "injuries": None}
+D = {"file": Path(__file__).resolve().parent / ".floodlight-cache" / "markets.json", "now": time.time, "schedule": None, "injuries": None,
+     "spawn": None}   # spawn(fn): runs fn in the background (the server passes a thread starter); None runs it in place
 S = {"markets": {}, "seen": {}, "watch": {}, "providers": {}, "schedules": {}, "injuries": {}, "posts": {}, "loaded": False, "saved": 0}
+_busy = set()   # the background reads running now ("schedule:nba", "injuries:nba", "save"): one of each at a time
 POSTS_DAYS = 14          # how far back "when lines usually post" looks
 POSTS_MIN = 3            # fewer game days than this and the page says nothing about it
 _lock = threading.RLock()
@@ -426,6 +433,46 @@ def setup(**deps):
     _load()
 
 
+def _behind(key, fn):
+    """Run fn behind the request (D["spawn"]), one at a time per key. True when it was started."""
+    sp = D.get("spawn")
+    if not sp:
+        return False
+    with _lock:
+        if key in _busy:
+            return True
+        _busy.add(key)
+
+    def run():
+        try:
+            fn()
+        except Exception as e:
+            print(f"markets: {key} failed behind the request: {type(e).__name__}: {e}")
+        finally:
+            with _lock:
+                _busy.discard(key)
+    try:
+        sp(run)
+    except Exception:
+        with _lock:
+            _busy.discard(key)
+        return False
+    return True
+
+
+def _cached_first(old, key, read):
+    """The cached-first rule for a schedule or injury report: old as it is when fresh, old at once with one fresh
+    read behind it when stale, else None (the caller reads now)."""
+    if not old or not old.get("ok") or old.get("error") or not old.get("at"):
+        return None
+    age = D["now"]() - old["at"]
+    if age < READ_FRESH:
+        return old
+    if age < READ_STALE and _behind(key, read):
+        return old
+    return None
+
+
 def _schedule(sport):
     if sport not in SCHED_SPORTS or not D.get("schedule"):
         return None
@@ -434,6 +481,11 @@ def _schedule(sport):
     # failing day reads (sweep, Dec 8: each board took 8 s while ESPN was unreachable)
     if old.get("error") and D["now"]() - (old.get("tried") or 0) < SCHED_RETRY:
         return old
+    have = _cached_first(old, f"schedule:{sport}", lambda: _read_schedule(sport))
+    return have if have is not None else _read_schedule(sport)
+
+
+def _read_schedule(sport):
     try:
         evs = D["schedule"](sport)
         v = {"ok": True, "at": D["now"](), "goodAt": D["now"](), "events": evs, "error": ""}
@@ -451,6 +503,11 @@ def _schedule(sport):
 def _injuries(sport):
     if not D.get("injuries"):
         return None
+    have = _cached_first(S["injuries"].get(sport), f"injuries:{sport}", lambda: _read_injuries(sport))
+    return have if have is not None else _read_injuries(sport)
+
+
+def _read_injuries(sport):
     try:
         v = {"ok": True, "at": D["now"](), "players": D["injuries"](sport) or {}}
     except Exception as e:
@@ -533,7 +590,9 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
                                 "line": m.get("line"), "side": m.get("side"), "books": [m.get("provider")], "status": m["status"], "statusLabel": LABEL.get(m["status"], m["status"]),
                                 "reason": m.get("removalReason") or "", "start": iso(m.get("start")), "eventId": m.get("eventId") or "", "verifiedAt": int(m.get("verifiedAt") or 0) or None,
                                 "message": m.get("removalMessage") or removal_message(m["status"], m.get("removalReason")), "eventStatus": m.get("eventStatus") or ""})
-    save()
+    # the record is written behind the request (the file, and the database when one is set up, can take seconds)
+    if D["now"]() - S["saved"] < 60 or not _behind("save", save):
+        save()
     counts = {}
     for x in removed:
         counts[x["status"]] = counts.get(x["status"], 0) + 1
