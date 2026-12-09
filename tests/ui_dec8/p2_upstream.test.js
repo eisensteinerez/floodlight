@@ -100,12 +100,14 @@ let B;
     await t(`${w}: PrizePicks is down but its last good line (2 hours old, marked stale) stays on the board with its time`, async () => {
       const kept = { ...row, mid: 'nba:lbj:pts:pp', books: ['prizepicks'], offers: [{ book: 'prizepicks', line: 24.5, stale: true, at: S - 2 * 3600 }], verifiedAt: S - 2 * 3600, stale: true };
       const p = await lab(w, board([kept], { prizepicks: { ok: false, at: S - 2 * 3600, error: 'HTTP 403' }, sleeper: { ok: true, at: S - 60 } }));
-      await p.waitForSelector('.px-stale', { timeout: 8000 });
+      await p.waitForSelector('#pbNote:not([hidden])', { timeout: 8000 });
       await shot(p, `p2-lab-kept-${w}`);
-      const note = (await p.locator('.px-stale').innerText()).trim();
+      const note = (await p.locator('#pbNote').innerText()).trim();
       assert.ok(/^PrizePicks didn’t answer just now\. Its lines below are from the last good reading at 12:41\sPM and may have moved\.$/.test(note), note);
-      const sum = await p.locator('.px-sum').innerText();
+      const sum = await p.locator('#pbSub').innerText();
       assert.ok(/^1 open line/.test(sum.trim()), sum);
+      // the kept row carries its read time
+      assert.match(await p.locator('#pbB tr.pb-r .pb-stale').first().innerText(), /^Read 12:41\sPM$/);
       assert.ok(await noOverflow(p), 'the page scrolls sideways');
       await p.context().close();
     });
