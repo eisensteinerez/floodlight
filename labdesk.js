@@ -533,13 +533,28 @@
         return `<li><a class="card ld-v" href="#/lab/explorer${v.qs ? '?' + esc(v.qs) : ''}"><b>${esc(v.name)}</b><small>${esc(viewWords(f, rows).join(' · '))}</small>
           <span class="ld-v-n">${n == null ? '<span class="lb" role="status">Counting tonight’s lines…</span>' : `<b class="num">${n}</b> ${n === 1 ? 'line matches' : 'lines match'} tonight`}${ic('right', 16)}</span></a></li>` }).join('')}</ul></section>`;
   }
+  /* one-click suggestions for an empty Watchlist or Slip, from tonight's open lines only: the biggest edges vs the market
+     (the board's Edge column) with 8+ decided games in the last 10, else the best last-10 records. One line per player. */
+  const SG = { rows: [] };
+  function suggestRows(max = 3) {
+    const B = window.flBoardCore; if (!B?.rows) return [];
+    const rows = B.rows(SPORTS.flatMap(([k]) => openNow(k))).filter(r => r.w?.l10 && r.w.l10.dec >= 8 && r.line != null && !r.yes);
+    const ed = rows.filter(r => typeof r.edgeM === 'number' && isFinite(r.edgeM) && r.edgeM > 0), pool = ed.length >= max ? ed : rows;
+    const seen = new Set();
+    return pool.slice().sort((x, y) => (pool === ed ? y.edgeM - x.edgeM : 0) || y.w.l10.rate - x.w.l10.rate || y.w.l10.dec - x.w.l10.dec || x.name.localeCompare(y.name))
+      .filter(r => !seen.has(r.sport + norm(r.name)) && seen.add(r.sport + norm(r.name))).slice(0, max);
+  }
+  function suggestHtml(to) {
+    const rs = SG.rows = suggestRows(3); if (!rs.length) return '';
+    const last = n => String(n).split(' ').slice(-1)[0], what = r => `${r.side === 'under' ? 'U' : 'O'}${fmt(r.line)} ${String(r.label || r.k).toLowerCase()}`;
+    return `<div class="ld-sugg ld-sgs"><span class="lb">From tonight’s board</span><div class="ld-sg">${rs.map((r, i) => `<button type="button" class="cx ld-sgx" data-ldsg="${to}" data-i="${i}" aria-label="${to === 'slip' ? 'Add' : 'Watch'} ${esc(r.name)}, ${esc(r.side)} ${fmt(r.line)} ${esc(String(r.label || r.k).toLowerCase())}">${ic(to === 'slip' ? 'plus' : 'star', 14)}<span>${to === 'slip' ? 'Add' : 'Watch'} ${esc(last(r.name))} ${esc(what(r))}</span><small class="num">${r.edgeM != null && r.edgeM > 0 ? `Edge ${sg(Math.round(r.edgeM * 10) / 10)} · ` : ''}L10 ${r.w.l10.hit}/${r.w.l10.dec}</small></button>`).join('')}</div></div>`;
+  }
+  // the shared empty state (flKit.empty), with a plain fallback if kit.js is missing
+  const emptyBox = o => Kit()?.empty ? Kit().empty(o) : `<div class="card emp">${ic(o.icon === 'star' ? 'star' : 'ticket', 28)}<b>${esc(o.title)}</b><p>${esc(o.body)}</p></div>`;
   function emptyWatch() {
-    const hot = (MK()?.hot?.(5) || []);
-    return `<div class="card emp ld-emp">${ic('star', 28)}<b>Your watchlist is empty</b>
-      <p>Star a player or a line with Watch anywhere in the Lab. Each visit, this page lists their lines tonight and what changed since you last looked: new lines, line moves and injury news.</p>
-      <p class="lb">Saved views: set the filters you check every night on the Prop Board and choose Save view. They are listed here under My views.</p>
-      <button type="button" class="bt" data-ldc="board">Browse the Prop Board</button>
-      ${hot.length ? `<div class="ld-sugg"><span class="lb">Or star one of the hot lines open now</span><ul class="ld-wlines">${hot.map(p => `<li data-la-host><span class="ld-wlt"><b>${esc(p.name)}</b><small>${esc(p.text)}</small></span>${A().html(p, { only: ['watch'], size: 'sm' })}</li>`).join('')}</ul></div>` : ''}</div>`;
+    return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'star', title: 'Your watchlist is empty', body: 'Star a player or a line with Watch anywhere in the Lab. Each visit, this page lists their lines tonight and what changed since you last looked.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
+      ${suggestHtml('watch')}
+      <p class="lb ld-emp-f">Saved views: set the filters you check every night on the Prop Board and choose Save view. They are listed here under My views.</p></div>`;
   }
 
   /* =====================================================================================================
@@ -768,10 +783,9 @@
     A().notice('Slip image saved');
   }
   function emptySlip() {
-    return `<div class="card emp ld-emp">${ic('ticket', 28)}<b>Your slip is empty</b>
-      <p>Add lines with Add to slip from any board in the Lab. Each leg shows its hit rates. Legs from the same player, teammates or the same game are flagged, and their record together is counted from the games they shared.</p>
-      <p class="lb">Research only: Floodlight doesn’t place bets or show payouts.</p>
-      <button type="button" class="bt" data-ldc="board">Browse the Prop Board</button></div>`;
+    return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'lines', title: 'Your slip is empty', body: 'Add lines with + or Add to slip anywhere in the Lab. Each leg shows its hit rates, legs from the same game are flagged, and the slip counts how often they hit together.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
+      ${suggestHtml('slip')}
+      <p class="lb ld-emp-f">Research only: Floodlight doesn’t place bets or show payouts.</p></div>`;
   }
 
   /* =====================================================================================================
@@ -879,7 +893,10 @@
   /* ---------- clicks, changes and submits on the three pages ---------- */
   const openPlayer = (api, a) => { if (api?.open) return api.open(a); window.flLab?.open?.({ kind: 'player', ...a }) };
   document.addEventListener('click', ev => {
-    const t = ev.target.closest?.('[data-ldc],[data-ldwin],[data-ldview],[data-ldw],[data-lds]'); if (!t || !t.closest('.ld-page')) return;
+    const t = ev.target.closest?.('[data-ldc],[data-ldwin],[data-ldview],[data-ldw],[data-lds],[data-ldsg]'); if (!t || !t.closest('.ld-page')) return;
+    if (t.dataset.ldsg) { const r = SG.rows[+t.dataset.i]; if (!r) return; const to = t.dataset.ldsg, it = { ...r.p, side: r.side, line: r.line };
+      const ok = to === 'slip' ? A().slip.toggle(it) : A().watch.toggle(it); if (ok === false) return;
+      A().notice(to === 'slip' ? `Added to slip: ${r.name}` : `Watching ${r.name}`); (to === 'slip' ? Sv : Wv).el?.querySelector('.ld-t,.lab-ph h1')?.focus({ preventScroll: true }); return }
     const S = A().compare.get();
     if (t.dataset.ldc === 'sport') { try { return UIS().set(t.dataset.v) } catch (e) { return cmpSport(t.dataset.v) } }
     if (t.dataset.ldwin) { C.win = +t.dataset.ldwin; return drawCompare() }
@@ -973,5 +990,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf, todayOf };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf, todayOf, suggestRows };
 })();

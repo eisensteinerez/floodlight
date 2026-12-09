@@ -5893,3 +5893,12 @@ html:root .ld-today .ld-td-a{font-size:14px}
 .ld-exn > span{flex:1 1 260px;min-width:0}
 .ld-exn b{color:var(--k-ink)}
 .ld-exn svg{color:var(--k-accent)}
+.ld-emp.ld-emp-k{display:grid;justify-items:center;gap:var(--k-4);padding:0}
+.ld-emp-k > .kit-state{width:100%}
+.ld-emp-f{max-width:560px;margin:0;text-align:center}
+.ld-sgs{max-width:760px}
+.ld-sgx{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;font-weight:var(--k-w-strong)}
+.ld-sgx svg{color:var(--k-accent);flex:none}
+.ld-sgx small{font-weight:var(--k-w-reg);color:var(--k-ink-3)}
+html:root[data-theme] .ld-sgx,html:root[data-theme] .ld-sgx span{font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important;text-transform:none!important}
+html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important}
