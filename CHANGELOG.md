@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.103 · 9 December 2026
+
+Compare has an "Edge vs market" row: the model's adjusted last-10 hit rate minus the market's chance, with the games it counts, and the best in gold.
+Each Slip leg shows its edge beside its L10 hit rate, or says why there is none (another line or side, or no two-sided price). Same-game legs keep their note. No odds or payouts.
+The Watchlist says whether each player is on tonight's board and how many lines are posted, with a link to their Prop Board row.
+
+Pull requests: [#206](https://github.com/eisensteinerez/floodlight/pull/206)
+
+After: [lab-tools-6-compare-after.png](docs/releases/v1.103/lab-tools-6-compare-after.png), [lab-tools-6-slip-after.png](docs/releases/v1.103/lab-tools-6-slip-after.png), [lab-tools-6-watchlist-after.png](docs/releases/v1.103/lab-tools-6-watchlist-after.png)
+
 ## v1.102 · 9 December 2026
 
 The Trends rows, the Watchlist and the Slip now draw their small last-10 charts with the site's one compact chart: green hits, red misses, the gold line.
