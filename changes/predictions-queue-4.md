@@ -12,3 +12,6 @@
 - **Readable small text.** "Had 1 · Yesterday" and "Our pick … v market" are 13 px in the secondary ink.
 - **A one-game day.** Next up runs full width straight under the board, with a larger heading, and the one-game board
   drops its "in numbers" row, so what's coming is above the fold. Recent results follows.
+- **Edge board cards use the shared `flKit.versus`** (PR 185): 13 px bars, gold for Floodlight and grey for the market,
+  and "No two-sided price posted" when there is no market. The old `.pd-bar` track rules are gone. The Games board and
+  the drawer bars match it: 13 px, the same gold gradient and grey.
