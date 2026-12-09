@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.69 · 9 December 2026
+
+The old address #/home opens Home again. Game tiles are one dark card with a thin team-colour edge, and their small
+print is larger and easier to read. On Home, plays four and five now show a small chart of the last 10 games.
+The sample card on the signed-out page uses the same bar chart as the rest of the site.
+
+Pull requests: [#175](https://github.com/eisensteinerez/floodlight/pull/175)
+
+Before: [gold-tiles-1440-before.png](docs/releases/v1.69/gold-tiles-1440-before.png), [gold-tiles-390-before.png](docs/releases/v1.69/gold-tiles-390-before.png), [home-rows-1440-before.png](docs/releases/v1.69/home-rows-1440-before.png), [home-rows-390-before.png](docs/releases/v1.69/home-rows-390-before.png), [landing-chart-1440-before.png](docs/releases/v1.69/landing-chart-1440-before.png), [landing-chart-390-before.png](docs/releases/v1.69/landing-chart-390-before.png)
+
+After: [gold-tiles-1440-after.png](docs/releases/v1.69/gold-tiles-1440-after.png), [gold-tiles-390-after.png](docs/releases/v1.69/gold-tiles-390-after.png), [home-rows-1440-after.png](docs/releases/v1.69/home-rows-1440-after.png), [home-rows-390-after.png](docs/releases/v1.69/home-rows-390-after.png), [landing-chart-1440-after.png](docs/releases/v1.69/landing-chart-1440-after.png), [landing-chart-390-after.png](docs/releases/v1.69/landing-chart-390-after.png)
+
 ## v1.68 · 9 December 2026
 
 Stadium Gold is now the one look for everyone, including anyone who had picked another theme. Settings shows it

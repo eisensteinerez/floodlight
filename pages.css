@@ -3152,12 +3152,8 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .lp-ex-top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--k-3,12px)}
 .lp-ex-av{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--k-neutral-bg);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font)}
 .lp-ex-top b{display:block;font:var(--k-w-strong) var(--k-fs-md)/1.2 var(--k-font);color:var(--k-ink)}.lp-ex-top div span{font-size:var(--k-fs-sm);color:var(--k-ink-3)}
-.lp-bars{position:relative;display:flex;align-items:flex-end;gap:3px;height:clamp(150px,17vw,200px);padding-top:8px;border-bottom:1px solid var(--k-hair)}
-.lp-bars i{flex:1 1 0;min-width:0;height:var(--h);border-radius:4px 4px 0 0;border:1.5px solid var(--k-under);border-bottom:0;background:var(--k-miss-bg);transform-origin:bottom;transition:background-color .2s var(--ease,ease),border-color .2s var(--ease,ease)}
-.lp-bars i.ov{background:var(--k-over);border-color:transparent}
-.lp-line{position:absolute;left:0;right:0;bottom:var(--at);border-top:var(--k-line-w) dashed var(--k-line);pointer-events:none;transition:bottom .15s var(--ease,ease)}
-.lp-line em{position:absolute;right:0;top:-30px;padding:3px 9px;border-radius:var(--k-r-sm);background:var(--k-surface);box-shadow:inset 0 0 0 1.5px var(--k-line);color:var(--k-ink);font:var(--k-w-fig) var(--k-fs-sm)/1.3 var(--k-font);font-style:normal;font-feature-settings:var(--k-num)}
-.lp-key{margin-top:calc(var(--k-2) * -1)}.lp-key i.o{background:var(--k-over)}.lp-key i.u{background:var(--k-miss-bg);box-shadow:inset 0 0 0 1.5px var(--k-under)}.lp-key i.l{height:0;border-radius:0;border-top:var(--k-line-w) dashed var(--k-line)}
+/* the game log in the sample card is the shared bar chart (kit.js bars); it only needs room */
+.lp-chart{min-width:0}.lp-chart .kit-bars{display:block}.lp-chart svg{display:block;width:100%;height:auto}
 .lp-slide{display:grid;gap:4px;font:600 14px/1.2 var(--font-body);color:var(--text-2)}
 .lp-slide input{width:100%;min-height:44px;accent-color:var(--k-line);cursor:pointer;touch-action:manipulation}
 .lp-slide input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
@@ -3171,7 +3167,6 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .lp-rates div:is(.is-hit,.is-hit2) b{color:var(--k-hit-ink)}.lp-rates div:is(.is-miss,.is-miss2) b{color:var(--k-miss-ink)}
 .lp-cap{font-size:var(--k-fs-sm);color:var(--k-ink-3);line-height:1.45}
 @media (prefers-reduced-motion:no-preference){
-  .lp-bars i{animation:lpRise .6s var(--k-ease,ease) both;animation-delay:var(--d)}
   .lp-win{animation:lpUp .8s cubic-bezier(.2,.8,.2,1) both}
 }
 @keyframes lpRise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
@@ -3343,7 +3338,7 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 @media (max-width:380px){.lp-brand span{font-size:16px}
   .obd-foot{gap:8px;padding-left:14px;padding-right:14px}.obd-nav{gap:6px}.obd-nav .bt{padding-left:16px;padding-right:16px}.obd-skip{padding-inline:4px}}
 @media (max-width:560px){.obd-demo-top{flex-wrap:wrap}}
-@media (forced-colors:active){.lp-bars i,.lp-mbars i{border-color:CanvasText}.lp-bars i.ov,.lp-mbars i.ov{background:CanvasText}.lp-line{border-top-color:CanvasText}.lp-rates div,.lp-hr{border:1px solid CanvasText}}
+@media (forced-colors:active){.lp-mbars i{border-color:CanvasText}.lp-mbars i.ov{background:CanvasText}.lp-line{border-top-color:CanvasText}.lp-rates div,.lp-hr{border:1px solid CanvasText}}
 /* ---------- Help center (support.js) ---------- */
 #pg-help,#pg-invite,#pg-owner{display:grid;gap:20px;align-content:start}
 #pg-help[hidden],#pg-invite[hidden],#pg-owner[hidden]{display:none}
@@ -3911,7 +3906,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}
 .hm-plays .hm-play-li{grid-column:1/-1}
 .hm-plays .hm-play-li + .hm-play-li{margin-top:calc(var(--k-4) * -1 + 8px)}
-.hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
+.hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 132px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
 .hm-play:hover{border-color:var(--border-2);transform:translateY(-1px);background:color-mix(in oklab,var(--surface) 70%,var(--surface-2))}
 .hm-play:active{transform:none}
 .hm-play:focus-visible{box-shadow:var(--k-focus)}
@@ -3924,6 +3919,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-play-f b{font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font);font-feature-settings:var(--k-num)}
 .hm-play-li .hm-play-h .kit-hr{width:100%;box-sizing:border-box}
 .hm-play-g{justify-self:end}
+.hm-play-mb{display:block;min-width:0;line-height:0}.hm-play-mb .kit-bars,.hm-play-mb svg{display:block;width:100%;height:auto}.hm-play-mb .kit-bars-few{font:var(--k-w-reg) var(--k-fs-2xs)/1.2 var(--k-font);color:var(--k-ink-3)}
 .hm-pl-foot{margin:var(--k-3) 0 0}
 /* a best-play card */
 .hm-play.hm-bp{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:stretch;gap:var(--k-4);height:100%;padding:20px;border-radius:var(--radius-card,16px)}
@@ -3963,10 +3959,10 @@ html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var
 @media (max-width:620px){
   .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
   .hm-plays .hm-play-li + .hm-play-li{margin-top:0}
-  .hm-play-li .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3";gap:var(--k-2) var(--k-4);padding:var(--k-3)}
+  .hm-play-li .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3" ". . mb mb mb mb";gap:var(--k-2) var(--k-4);padding:var(--k-3)}
   .hm-play-li .hm-play .avx{width:36px;height:36px}
   .hm-play-li .hm-play-n{grid-area:n}.hm-play-li .hm-play > .avx{grid-area:f}.hm-play-li .hm-play-who{grid-area:who}.hm-play-li .hm-play-g{grid-area:g}
-  .hm-play-li .hm-play-c{grid-area:c1}.hm-play-li .hm-play-e{grid-area:c2}.hm-play-li .hm-play-h{grid-area:c3;justify-self:start}
+  .hm-play-li .hm-play-mb{grid-area:mb;max-width:220px}.hm-play-li .hm-play-c{grid-area:c1}.hm-play-li .hm-play-e{grid-area:c2}.hm-play-li .hm-play-h{grid-area:c3;justify-self:start}
   .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
   .hm-play-li .hm-play-h .kit-hr{width:auto}
   .hm-play.hm-bp{padding:16px;gap:var(--k-3)}.hm-bp-stats{gap:var(--k-3)}
@@ -3987,6 +3983,10 @@ html:root[data-theme] .card.hm-rec{padding:0;overflow:hidden}
 .hm-rec-k small{font:var(--k-w-reg) var(--k-fs-sm)/1.45 var(--k-font);color:var(--k-ink-2)}
 .hm-rec-k b:not([data-count]):only-child,.hm-rec-k[data-rec] b.dim{color:var(--k-ink-3)}
 @media (max-width:620px){.hm-tick-h{padding-left:18px}.hm-rec-two{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-rec-k{padding:16px 18px 18px}.hm-rec > :not(.hm-tick-h,.hm-rec-two){margin-inline:18px}}
+/* Stadium Gold, Home's game tiles: the same dark panel for every game, each side's colour a thin rule on its own edge
+   (not a glow from each corner), and no print under 12 px */
+html:root[data-theme="stadium-gold"] .hm-cards .m.mx{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+html:root[data-theme="stadium-gold"] .hm-cards .m.mx :is(.mx-badge,.mx-lg,.mx-tv,.mx-mid small,.hm-why1,.mx-until){font-size:max(12px,1em)}
 /* no plays: one panel that says what is missing and when lines go up, with the ways into the Lab */
 .hm-noplays{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--k-3) var(--k-4)}
 .hm-noplays > svg{color:var(--k-ink-3)}
