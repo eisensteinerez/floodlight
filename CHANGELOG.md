@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.115 · 9 December 2026
+
+Top plays on Home now follow the Prop Board's Edge order, so a play with a +0.1 edge is no longer first; all five plays are the same card.
+"Updating scores…" goes as soon as the first scoreboard answers, and the shared schedule reader gives up on a request after 12 seconds.
+The sport pill row no longer jumps back to the start after the first swipe, and Home's figures row wraps on phones.
+
+Pull requests: [#221](https://github.com/eisensteinerez/floodlight/pull/221)
+
+After: [five-cards-1440-after.png](docs/releases/v1.115/five-cards-1440-after.png), [five-cards-390-after.png](docs/releases/v1.115/five-cards-390-after.png)
+
 ## v1.114 · 9 December 2026
 
 Compare opens on an example from tonight's board: the two biggest edges on one stat, marked as an example, with a Clear button. Once cleared, it offers up to three one-tap pairs.
