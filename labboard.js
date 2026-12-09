@@ -330,7 +330,7 @@
   }
   const ordinal = B.ord;
   // Design's one bar chart (kit.js flKit.spark, drawn by flKit.bars; under 5 games it says so itself); boardcore's only if kit.js is missing
-  const spark = (r, o = {}) => window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, zero: 'stub', w: o.w || (phone() ? 330 : 140), h: o.h || (phone() ? 48 : 40) }) : B.spark(r.last10, r.line, r.side, o);
+  const spark = (r, o = {}) => window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: o.w || (phone() ? 330 : 140), h: o.h || (phone() ? 48 : 40) }) : B.spark(r.last10, r.line, r.side, o);
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
@@ -379,7 +379,7 @@
     const chips = B.why(r), A = window.flLabActs || window.flLabActions;
     // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
     const games = r.p.games || [];
-    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300, zero: 'stub' }) : spark(r, { w: 300, h: 72 });
+    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300, zeros: 'label' }) : spark(r, { w: 300, h: 72 });
     box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
         ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>

@@ -452,7 +452,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close(); await cold.context().close();
   });
 
-  await t('A game of 0 is a grey stub on the row chart and a stub labelled 0 on the detail chart; row charts are 140x40 with no labels', async () => {
+  await t('A game of 0 is a stub on the row chart and a stub labelled 0 on the detail chart; row charts are 140x40 with no labels', async () => {
     const zeros = b => { const r = b.rows.find(x => x.player === 'Artemi Panarin'); if (r) { r.side = 'under'; r.line = 0.5; r.games = r.games.map((g, i) => [i === 3 ? 1 : 0, ...g.slice(1)]) } };
     const p = await open(B, 1440, '#/lab/explorer?sport=nhl&sort=l10', { mod: (b, sp) => sp === 'nhl' && zeros(b) });
     const i = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Artemi Panarin/.test(r.textContent) && /Under 0\.5/.test(r.textContent)));
@@ -460,10 +460,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const r = await p.evaluate(n => { const tr = document.querySelectorAll('#pbB tr.pb-r')[n], svg = tr.querySelector('.pb-c-sp svg'), b = svg.getBoundingClientRect();
       return { w: Math.round(b.width), h: Math.round(b.height), z: [...svg.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), labels: svg.querySelectorAll('text.vl').length, bars: svg.querySelectorAll('g.hit').length } }, i);
     assert.ok(r.w >= 140 && r.h >= 40, JSON.stringify(r)); assert.strictEqual(r.labels, 0); assert.strictEqual(r.bars, 10);
-    assert.ok(r.z.length >= 8 && r.z.every(h => h >= 4), JSON.stringify(r.z));
+    assert.ok(r.z.length >= 8 && r.z.every(h => h >= 3), JSON.stringify(r.z));
     await p.hover(`#pbr-${i}`); await p.waitForTimeout(300);
-    const d = await p.$eval('#pbI .kit-gl-svg', s => ({ z: [...s.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), zl: [...s.querySelectorAll('text.vl.z')].map(t => t.textContent) }));
-    assert.ok(d.z.length >= 8 && d.z.every(h => h >= 6), JSON.stringify(d)); assert.ok(d.zl.length >= 8 && d.zl.every(t => t === '0'), JSON.stringify(d));
+    const d = await p.$eval('#pbI .kit-gl-svg', s => ({ z: [...s.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), zl: [...s.querySelectorAll('text.vl')].map(t => t.textContent).filter(t => t === '0') }));
+    assert.ok(d.z.length >= 8 && d.z.every(h => h >= 4), JSON.stringify(d)); assert.strictEqual(d.zl.length, d.z.length, `every 0 is labelled: ${JSON.stringify(d)}`);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

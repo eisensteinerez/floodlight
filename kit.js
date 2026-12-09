@@ -7,8 +7,7 @@
      flKit.windows(games, o)          -> [{ key, label, short, hit, n, dec, rate }] for L5, L10, L20, vs opponent, season
      flKit.strip(wins)                -> the five windows side by side
      flKit.bar(o)                     -> a stat bar: { label, value, max, mark, tone, text, sub }
-     flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n, w, top, zero }
-                                         zero: 'stub' draws a game of 0 as a short grey stub labelled 0 (a card hides the label)
+     flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n, w, top }
      flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h, hi, values }
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
@@ -67,6 +66,15 @@
       <span class="kit-bar-v"${o.aria ? ' aria-hidden="true"' : ''}>${esc(o.text ?? fmt(o.value))}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></div>`;
   }
 
+  /* Floodlight against the market: two thick bars on one 0-100% scale, gold for ours and grey for the market, each with
+     its value. A missing market price says so in words instead of drawing a zero. o: { ours, market, oursLabel, marketLabel, none } */
+  function versus(o = {}) {
+    const one = (label, v, cls) => v == null || !isFinite(v)
+      ? `<div class="kit-bar is-lg ${cls} is-none"><span class="kit-bar-l">${esc(label)}</span><span class="kit-bar-n">${esc(o.none || 'No two-sided price posted')}</span></div>`
+      : bar({ label, value: Math.max(0, Math.min(1, +v)), text: pc(+v), tone: `is-lg ${cls}` });
+    return `<div class="kit-bars kit-vs">${one(o.oursLabel || 'Floodlight', o.ours, 'is-ours')}${one(o.marketLabel || 'Market', o.market, 'is-mkt')}</div>`;
+  }
+
   /* ---------- the game-log chart ---------- */
   const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p };
   // the game-log chart: the full-size bar chart (kept as chart() for every page that already calls it)
@@ -93,7 +101,7 @@
     const id = 'kb' + (++KB), W = Math.max(full ? 300 : 60, Math.round(o.w || (full ? 640 : 240)));
     const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
     const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
-    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? 2 : 18, padB = axis ? 38 : 1;
+    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? (o.zeros === 'label' ? 11 : 2) : 18, padB = axis ? 38 : 1;
     const iw = W - padL - padR, ih = H - padT - padB;
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
@@ -104,14 +112,14 @@
     const len = gs.map(g => fmt(g.v).length), room = i => ((len[i] + Math.max(len[i - 1] || 0, len[i + 1] || 0)) / 2) * 7.6 + 4 <= slot;   // a value label needs its own room: never two numbers touching
     const showV = !small && bw >= (full ? 13 : 10), axW = axis ? Math.max(...gs.map(g => Math.max(opp(g).length, md(g.date).length))) * 7.4 + 10 : 0, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;   // room for the widest "vs LAL" / "12/6" in any theme's face
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
-    const zh = o.zero === 'stub' ? (full ? 6 : 4) : 2;   // zero: a flat stub; zero: 'stub' (opt-in) makes it tall enough to see in every game
     const body = gs.map((g, i) => {
-      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - zh : y(g.v), h = padT + ih - yy;
-      const d = zero ? `M${x},${padT + ih - zh}h${bw}v${zh}h${-bw}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
+      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - (small ? 3 : 4) : y(g.v), h = padT + ih - yy;
+      const zr = Math.min(2, bw / 2), zb = padT + ih, zh = small ? 3 : 4;   // a game of 0: a grey stub 3-4 px tall with rounded ends, so a row of zeros still reads as games
+      const d = zero ? `M${x},${zb}V${zb - zh + zr}Q${x},${zb - zh} ${x + zr},${zb - zh}H${x + bw - zr}Q${x + bw},${zb - zh} ${x + bw},${zb - zh + zr}V${zb}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
       const ax = axis && (gs.length - 1 - i) % every === 0;
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
-        + `<path class="bar ${zero ? 'z' : k}"${zero ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`
-        + (showV && (room(i) || (o.zero === 'stub' && g.v <= 0)) ? `<text class="vl${g.v <= 0 ? ' z' : ''}" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')
+        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && k === 'n' ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a stub in the result's colour (grey with no line)
+        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && o.zeros === 'label' ? `<text class="vl z0" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // zeros: 'label' prints the 0 over its stub, even on a card
         + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
         + '</g>';
     }).join('');
@@ -134,10 +142,10 @@
       if (opts.length < 2) return '';
       return `<div class="kit-bars-win" role="group" aria-label="Games shown">${opts.map(([n, l]) => `<button type="button" class="kit-bars-w${String(n) === String(cur) ? ' on' : ''}" data-kb-n="${n}" aria-pressed="${String(n) === String(cur)}">${l}</button>`).join('')}</div>`;
     })();
-    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch, zero: o.zero }));
+    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch, zeros: o.zeros }));
     const rows = gs.slice().reverse().map(g => `<tr><td>${esc(md(g.date))} ${esc(opp(g))}</td><td class="n">${fmt(g.v)}</td>${g.min != null ? `<td class="n">${fmt(g.min)}</td>` : '<td></td>'}<td>${esc(word(kind(g)))}</td></tr>`).join('');
     return `<div class="kit-bars is-full" data-kb="${keep}">${win}<div class="kit-gl-wrap">${svg}<div class="kit-gl-tip" hidden role="status" aria-live="polite"></div></div>
-      ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>${over ? 'Over' : 'Under'} the line</li><li><i class="u"></i>${over ? 'Under' : 'Over'} the line</li><li><i class="l"></i>The line, ${lt}</li></ul>` : ''}
+      ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Hit</li><li><i class="u"></i>Miss</li>${pushes ? '<li><i class="p"></i>Push</li>' : ''}<li><i class="l"></i>Line ${lt}</li></ul>` : ''}
       <details class="kit-gl-tbl"><summary class="kit-meta">Show as a table</summary><table class="kit-table"><thead><tr><th scope="col">Game</th><th scope="col" class="n">${esc(stat)}</th><th scope="col" class="n">Min</th><th scope="col">${hasLine ? `Against ${lt}` : ''}</th></tr></thead><tbody>${rows}</tbody></table></details></div>`;
   }
   // L5 / L10 / L20 / Season: draw the same chart again with that many games
@@ -432,6 +440,6 @@
       requestAnimationFrame(step);
     });
   }
-  window.flKit = { tone, hr, windows, strip, bar, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
+  window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
 })();

@@ -65,8 +65,12 @@ The one bar chart for a player's games against a line, everywhere: Home cards, t
 page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars by hand.
 
 - **Bars**: rounded tops (up to 4 px), a gap about a third of a bar, filling the chart's height. Colour says the result:
-  green for a hit, muted red for a miss, grey for a push (exactly on the line), each with a soft top-to-bottom shade.
-  A game with 0 is a thin grey stub. No purple, pink or rainbow: gold is only the line.
+  green when the side picked hit (over or under), muted red when it missed, grey for a push (exactly on the line), each
+  with a soft top-to-bottom shade. A game with 0 is a 4 px rounded stub (3 px on cards) in its result's colour, grey
+  when there is no line, so a chart of a 0.5 line never looks empty. `zeros: 'label'` also prints "0" over each stub,
+  even on a card.
+- **Key** (full size): "Hit", "Miss", "Push" (only when there is one) and "Line 0.5". The words never say over or
+  under, so the key means the same thing on an Under pick. No purple, pink or rainbow: gold is only the line.
 - **Line**: a solid 1.5 px gold line with its value in a gold pill at the right end.
 - **Labels**: the value on top of each bar when it fits. Full size adds the opponent and date under the bars
   (`@DAL 12/6`, thinned when crowded). Four faint gridlines; no border, boxes or axis numbers.
@@ -135,6 +139,17 @@ flKit.mvm({ ours: 0.58, market: null })            // no gap, says why
 ## Stat bar: `flKit.bar(o)`
 
 `{ label, value, max = 1, mark, tone, text, sub, aria }`: a filled track with an optional mark on the same scale.
+Add `is-lg` to `tone` for the thick bar (13 px, rounded); `is-ours` fills it gold, `is-mkt` grey.
+
+## Floodlight against the market: `flKit.versus(o)`
+
+`{ ours, market, oursLabel = 'Floodlight', marketLabel = 'Market', none }`: two thick bars on one 0-100% scale, gold
+for ours and grey for the market, each with its value. A missing price prints `none` ("No two-sided price posted")
+instead of drawing a zero. Use it wherever our chance sits beside the market's.
+
+```js
+flKit.versus({ ours: p.ours, market: p.market, oursLabel: 'Floodlight chance', marketLabel: 'Market chance' })
+```
 
 ## Filter bar: `flKit.filterBar(o)`
 
@@ -248,3 +263,20 @@ Pick history and Predictions. Ranges under `min` (10) picks are drawn hollow and
 2. Show the change on the styleguide (`styleguide.js`) and check it in all six themes at 1440 and 390.
 3. Update this file.
 4. Run `node tools/build.mjs`, commit `dist/`, and run `tests/design/d10_kit.test.js`.
+
+## Quick add "+": `flLabActs.plus(p, o)` (labacts.js)
+
+A single "+" for a board row or card. It opens a small menu with two items, **Add to slip** and **Watch this line**.
+Each item toggles, so it reads "On your slip: take it off" or "Watching: stop" when the line is already there.
+Choosing an item shows the usual Lab toast with an Open link. No prices, no payouts.
+
+- `p` is a prop line: `{ sport, name, team, opp, k, label, line, side, start }`, the same shape as `flLabActs.html`.
+  Without `k` (a stat) it returns `''`.
+- `o.size: 'sm'` draws a 28 px button. On touch screens it is always 44 px.
+- Clicks are handled in the capture phase, so pressing "+" never opens or selects the row under it.
+  - Menu keys: arrows move, Esc closes and returns focus to "+", Tab closes.
+  - The menu follows its "+" when the page scrolls, and closes when the "+" leaves the screen, on resize, or on a page change.
+
+```js
+`<td class="pb-add">${window.flLabActs?.plus?.(row, { size: 'sm' }) || ''}</td>`
+```

@@ -140,7 +140,7 @@
         <span class="lh-who">${face(r.photo, r.name, 'av-md', r)}<span class="lh-nm"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(when(r.start))}` : ''}</small></span></span>
         <span class="lh-prop">${esc(propText(r))}</span>
         <span class="lh-fig"><b class="lh-pct">${B.pc(w.rate)}</b><small>${w.hit} of last ${w.dec}</small></span>
-        <span class="lh-spark">${window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, zero: 'stub', w: 240, h: 56 }) : B.spark(r.last10, r.line, r.side, { w: 240, h: 56 })}</span>
+        <span class="lh-spark">${window.flKit?.spark ? flKit.spark({ games: r.p.games || [], line: r.line, side: r.side, n: 10, w: 240, h: 56 }) : B.spark(r.last10, r.line, r.side, { w: 240, h: 56 })}</span>
         <span class="lh-lean">${lean.chance != null ? `<span>Our lean <b>${sideWord(r)} ${B.pc(lean.chance)}</b></span>` : `<span>Our lean <b>${sideWord(r)}</b></span>`}${lean.conf ? `<span class="lh-conf c-${lean.conf.toLowerCase()}">${esc(lean.conf)} confidence</span>` : ''}</span></button></li>` }).join('')}</ul>`;
     return true;
   }
