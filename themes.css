@@ -137,7 +137,7 @@ html[data-theme] body::after{display:none}
     border:1px solid var(--border-2);background:var(--surface);box-shadow:var(--shadow-pop);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
   .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:44px;font:600 12px/1 var(--font-body);color:var(--muted)}
   :root.bar-hide .flbar{transform:translateY(calc(100% + 12px + env(safe-area-inset-bottom,0px)))}
-  .flb-mark{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 10px/1.2 var(--font-body);font-style:normal;text-align:center}
+  .flb-mark{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 12px/1.2 var(--font-body);font-style:normal;text-align:center}
   .flb-mark.dot{min-width:0;width:9px;height:9px;padding:0;background:var(--live-fill)}.flb-mark[hidden]{display:none}
   .flb span{white-space:nowrap;letter-spacing:-.01em}   /* five fixed labels: never cut with "…"; "Predictions" may use a pixel of the gap on a 320 px phone */
   .flb.on{color:var(--accent)}
@@ -258,9 +258,9 @@ select.inp{appearance:none;padding-right:38px;background-image:linear-gradient(4
 .avx{flex:none;width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;overflow:hidden;border:1px solid var(--border-2);background:var(--surface-2);color:var(--accent);font:700 14px/1 var(--font-body)}
 .avx img{width:100%;height:100%;object-fit:cover}
 .avx.crest{background:var(--surface-2);border-color:var(--border)}.avx.crest img{width:66%;height:66%;object-fit:contain}
-.avx.av-sm{width:32px;height:32px;font-size:11px}.avx.av-lg{width:72px;height:72px;font-size:22px}.avx.av-xl{width:120px;height:120px;font-size:34px}
+.avx.av-sm{width:32px;height:32px;font-size:12px}.avx.av-lg{width:72px;height:72px;font-size:22px}.avx.av-xl{width:120px;height:120px;font-size:34px}
 /* a team crest that never loaded: the team's initials in the crest's own space (soccer.js crestInitials) */
-.crest-ini{flex:none;display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;border:1px solid var(--border-2);background:var(--surface-2);color:var(--muted);font:700 8px/1 var(--font-body);letter-spacing:.02em;vertical-align:middle;overflow:hidden}
+.crest-ini{flex:none;display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;border:1px solid var(--border-2);background:var(--surface-2);color:var(--muted);font:700 12px/1 var(--font-body);letter-spacing:.02em;vertical-align:middle;overflow:hidden}
 /* rows: a list of things inside a card, separated by hairlines */
 .rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--border);color:var(--text);text-align:left;width:100%}
 .rw:first-child{border-top:0}
@@ -689,6 +689,8 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 :root[data-theme="stadium-gold"] :is(.tbn.on,.tbs.on,.cx.on,.cx[aria-pressed="true"],.cx[aria-selected="true"],.cx[aria-checked="true"],.qf[aria-pressed="true"],.favbtn[aria-pressed="true"],.chip.on,.tb-members.on,.tb-dots[aria-expanded="true"],.lg.on,.tab.on,.shell .tab.on,.flsheet-i.on),
 :root[data-theme="stadium-gold"] .seg button:is(.on,[aria-checked="true"],[aria-selected="true"]){background:var(--gold-grad);border-color:transparent;color:var(--on-accent);font-weight:700;box-shadow:var(--gold-glow)}
 :root[data-theme="stadium-gold"] .tbn.on .tb-live{color:#5C0F05}
+/* the shared kit chip wears the same gold when chosen as every other filter chip (msg-18 sweep) */
+:root[data-theme="stadium-gold"] .kit-chip:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"]){background:var(--gold-grad);color:var(--on-accent);font-weight:700;box-shadow:var(--gold-glow)}
 :root[data-theme="stadium-gold"] .seg{background:var(--chip-bg);border-color:var(--chip-edge)}
 :root[data-theme="stadium-gold"] .seg button{font-weight:500;font-size:15px;color:var(--text)}
 :root[data-theme="stadium-gold"] .search input{background:var(--chip-bg);border-color:var(--chip-edge);font-size:16px}
@@ -902,7 +904,7 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 .gs-dest{flex:none;display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--font-body);color:var(--muted);white-space:nowrap}
 .gs-row.live .gs-dest{color:var(--live)}
 .gs-dot{width:7px;height:7px;border-radius:50%;background:var(--live-fill)}
-:is(.gs-dest,.gs-note) kbd{font:600 11px/1 var(--font-body);border:1px solid var(--border-2);border-radius:6px;padding:3px 5px;color:var(--text-2);background:transparent}
+:is(.gs-dest,.gs-note) kbd{font:600 12px/1 var(--font-body);border:1px solid var(--border-2);border-radius:6px;padding:3px 5px;color:var(--text-2);background:transparent}
 .gs-acts{display:flex;gap:4px;flex:none;padding-right:6px}
 .gs-act{min-height:34px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--border-2);color:var(--text);font:600 12px/1 var(--font-body);background:transparent;cursor:pointer}
 .gs-act:hover,.gs-act:focus-visible{border-color:var(--accent);background:var(--surface-2)}
@@ -1042,7 +1044,7 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
    three-dot menu and the menu button carries an "Admin" tag while it is on */
 html.own-bar-on body{padding-bottom:76px}
 .tb-dots{position:relative}
-.tb-dots.own-tagged::after{content:"Admin";position:absolute;right:-6px;bottom:-6px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--accent-fill,var(--accent));color:var(--on-accent,#111);font:700 9.5px/1.2 var(--font-body);letter-spacing:.02em;pointer-events:none}
+.tb-dots.own-tagged::after{content:"Admin";position:absolute;right:-6px;bottom:-6px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--accent-fill,var(--accent));color:var(--on-accent,#111);font:700 12px/1.2 var(--font-body);letter-spacing:.02em;pointer-events:none}
 .flm-own-sw[aria-checked="true"] em{color:var(--accent)}
 .flm-note{margin:0;padding:6px 14px 8px;font:500 12.5px/1.4 var(--font-body);color:var(--muted)}
 /* tablet landscape and small laptops: the header's sections, search, Members and the menu fit on one line */
@@ -1336,7 +1338,7 @@ a.kit-chip{text-decoration:none}
 :root[data-theme="floodlight"] .fld-d small{font-size:12px;font-weight:600;text-transform:uppercase!important;letter-spacing:.06em!important}
 
 /* a team logo or photo that will not load becomes a monogram in a circle (shell.js), never a broken picture */
-.fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 10px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
+.fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 12px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
 
 /* the sparkline (flKit.spark): bars against a dashed line, green over, red under, grey push */
 .kit-spark{display:block;overflow:visible}
@@ -1361,7 +1363,7 @@ a.kit-chip{text-decoration:none}
 /* confidence pill (flKit.conf): the chance, then the grade in a square */
 .kit-conf{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 3px 0 10px;border-radius:999px;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);font:700 13px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);white-space:nowrap}
 .kit-conf:not(:has(b)){padding-left:3px}
-.kit-conf i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 11px/1 var(--k-font);font-style:normal;background:var(--k-sunken);color:var(--k-ink-2)}
+.kit-conf i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 12px/1 var(--k-font);font-style:normal;background:var(--k-sunken);color:var(--k-ink-2)}
 .kit-conf.g-A i{background:var(--k-ink);color:var(--k-bg,var(--bg))}
 .kit-conf.g-B i{background:color-mix(in oklab,var(--k-ink) 22%,transparent);color:var(--k-ink)}
 .kit-conf.g-D i{background:none;box-shadow:inset 0 0 0 1px var(--k-hair-2);color:var(--k-ink-3)}
@@ -1703,11 +1705,11 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 /* Stadium Gold, every game header and match card: the same dark card, each side's colour a thin 3 px rule on its own
    edge. No team-colour wash or corner glow (the game page header, the match sheet hero, the lead match and the
    smaller match cards on every sport page), as Home's tiles already do */
-html:root[data-theme="stadium-gold"] .gx-head{background:linear-gradient(var(--hcs,var(--hc)),var(--hcs,var(--hc))) left/3px 100% no-repeat,linear-gradient(var(--acs,var(--ac)),var(--acs,var(--ac))) right/3px 100% no-repeat,var(--panel)}
-html:root[data-theme="stadium-gold"] .hero{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat,var(--panel)}
-html:root[data-theme="stadium-gold"] .ftr::before{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+html:root[data-theme="stadium-gold"] .gx-head{background:linear-gradient(var(--hcs,var(--hc)),var(--hcs,var(--hc))) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--acs,var(--ac)),var(--acs,var(--ac))) right 0 top 18px/2px 22px no-repeat,var(--panel)}
+html:root[data-theme="stadium-gold"] .hero{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat,var(--panel)}
+html:root[data-theme="stadium-gold"] .ftr::before{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
 html:root[data-theme="stadium-gold"] .ftr-panel{background:var(--inset)}
-html:root[data-theme="stadium-gold"] .m.mx{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+html:root[data-theme="stadium-gold"] .m.mx{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
 /* Stadium Gold, no print under 12 px at any width (the phone sizes in mobile.css already do this): match and game card
    tags, the Floodlight and Market bar labels, form letters, the form chart's caption, table heads, Home's record title */
 html:root[data-theme="stadium-gold"] :is(.hm-tick-h h2,.gc-tag,.md-tag,.gc-bar em,.md-bar em,.md-fm-g small,.md-wdl i,.md-fm i,.md-tb thead th,.md-tb td small,.shell.md-soccer .chips .chip b,.md-fm small,.mc-tbl th,#sheet .md-hero .md-wdl i){font-size:12px}
@@ -1722,3 +1724,67 @@ html:root[data-theme] :is(.gc-bar,.md-bar).mdl u{background:linear-gradient(90de
 html:root[data-theme] :is(.gc-bar,.md-bar){min-height:24px;font-size:12px}
 html:root[data-theme] :is(.gc-bar,.md-bar) b{font-size:14px}
 @media (prefers-reduced-motion:no-preference){html:root[data-theme] :is(.gc-bar,.md-bar) u{transition:width .3s var(--ease,ease)}}
+
+/* ---------- Text floor (Erez's v1.110 review, item 4) ----------
+   No text under 12 px anywhere (every stylesheet's smaller sizes were raised to 12 px), and tab labels at 13 px. These
+   selectors sit just above the old theme rules, so tabs a theme already draws larger (14 px) keep their size; a count
+   inside a tab ("Game picks 37") stays a 12 px figure. Monograms (a crest or a face that will not load) print their
+   initials at 12 px: the crest grows to 24 px so two letters fit, and a 16 px league mark keeps its disc without letters
+   (the league's name is always beside it). */
+html:root .seg button,html:root .seg a,html:root [role="tab"],html:root .flb,html:root .lab-nav a{font-size:13px}
+html:root[data-theme] .lab-nav a{font-size:max(13px,var(--k-fs-sm,13px))}
+html:root .crest-ini{inline-size:24px;block-size:24px;font-size:12px;letter-spacing:-.02em}
+html:root .gb-mono,html:root .gb-crest .fl-mono{width:28px;height:28px;font-size:12px;letter-spacing:-.03em}.gb-crest{width:28px;height:28px}
+html:root .gc-lg .fl-mono,html:root .gx-crest.sm .fl-mono{font-size:0!important;letter-spacing:0}
+:where(small){font-size:max(12px,.833em)}   /* the browser's own "smaller" never drops a caption under 12 px */
+@media (max-width:640px){html:root .sx-ring{width:120px;height:120px}}   /* the possession ring is drawn 120 wide: shown at 120 its 12 px words stay 12 px */
+
+/* ---------- Titles (Erez's v1.110 review, item 5) ----------
+   Two heading styles, used everywhere. The page title is Home's gold TODAY: the theme's poster face, italic, upper case,
+   one size on every page (--title-size; Home, every Lab tab, Predictions, Track record, Soccer and Settings). The section
+   title is the display face, italic 800, sentence case, one size (--t-sec), with no rule line after it on some sections
+   and not others. Card titles, card labels ("Our record") and list sub-heads keep their own smaller styles. */
+html:root[data-theme] :is(.pg-title,.livebar h2),html:root[data-theme] .flpage:not(#pg-lab) .pg-title{font-size:var(--title-size)!important}
+html:root[data-theme] :is(.sec-h > h2,.st-h h2,h2.gb-gh){font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)!important;text-transform:none!important;letter-spacing:-.015em!important}
+html:root[data-theme] .sec-h > h2::after{content:none!important}
+
+/* ---------- Stadium Gold colours (Erez's v1.110 review, item 6) ----------
+   Two teams compared: gold for the side with more, neutral grey for the other, never their club colours (the
+   possession ring was red against blue). Team colours stay as thin accents only (the short tick on a card's edge).
+   Form runs everywhere are one look on the shared --win / --draw / --loss tokens, with the letter on every square. */
+html:root[data-theme] .sx-poss{--sx-h:var(--chart-under-flat,#727987);--sx-a:var(--chart-under-flat,#727987)}
+html:root[data-theme] .sx-poss.h-lead{--sx-h:var(--accent-fill)}html:root[data-theme] .sx-poss.a-lead{--sx-a:var(--accent-fill)}
+html:root[data-theme] .sx-poss.level{--sx-h:var(--text-2)}
+html:root[data-theme] .sx-poss .sx-side.lead b{color:var(--accent)}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl,.gb-form) i{box-shadow:none;border-color:transparent}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-W,html:root[data-theme] .gb-form i.is-w,html:root[data-theme] .form i.W{background:var(--win);color:var(--on-accent);box-shadow:none}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-D,html:root[data-theme] .gb-form i:not(.is-w):not(.is-l),html:root[data-theme] .form i.D{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1.5px var(--draw)}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-L,html:root[data-theme] .gb-form i.is-l,html:root[data-theme] .form i.L{background:color-mix(in oklab,var(--loss) 26%,transparent);color:var(--loss);box-shadow:none}
+html:root[data-theme] .sx-poss{background:var(--panel,var(--surface));border-color:var(--border)}   /* no wash of the home side's colour behind the ring */
+html:root[data-theme] .gc-sliver .a{background:var(--accent-fill)}html:root[data-theme] .gc-sliver .d{background:color-mix(in oklab,var(--text) 22%,transparent)}html:root[data-theme] .gc-sliver .b{background:var(--chart-under-flat,#727987)}   /* home, draw, away: gold, faint, grey (the scoreboard's bar was red and blue) */
+
+/* ---------- Settings, Appearance (Erez's v1.110 review, item 9) ----------
+   One tidy column: every settings card is at most 760 px wide (no empty right half), and the one-theme Appearance card
+   opens on a preview as wide as the card, drawn in the theme's own tokens, with the name and words under it. */
+.st-card{max-width:760px}
+.st-one{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.st-one .st-tn{font-size:20px}
+.st-pv{position:relative;display:grid;grid-template-rows:auto auto 1fr;gap:14px;aspect-ratio:16/8;padding:18px 20px;border-radius:var(--radius-tile,12px);overflow:hidden;border:1px solid var(--border-2);
+  background:linear-gradient(90deg,var(--page,#07080A) 30%,color-mix(in oklab,var(--page,#07080A) 45%,transparent)),var(--stadium-wide,none) right top/cover no-repeat,var(--page,#07080A);color:var(--text);font:600 13px/1 var(--font-body)}
+.st-pv-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.st-pv-logo{display:inline-flex;align-items:center;gap:6px;font:italic 800 15px/1 var(--font-display)}.st-pv-logo i{width:7px;height:7px;border-radius:50%;background:var(--accent-fill)}
+.st-pv-nav{display:flex;gap:6px}.st-pv-nav b{padding:6px 10px;border-radius:999px;font:italic 600 12px/1 var(--font-body);color:var(--text-2)}.st-pv-nav b.on{background:var(--gold-grad,var(--accent-fill));color:var(--on-accent)}
+.st-pv-title{font:italic 900 clamp(34px,6vw,52px)/.9 var(--font-poster,var(--font-display))!important;text-transform:uppercase!important;letter-spacing:-.012em;background:var(--ivory-grad,var(--text));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.st-pv-row{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;min-height:0}
+.st-pv-card{display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0;padding:12px;border-radius:10px;background:var(--panel,var(--surface));border:1px solid var(--border)}
+.st-pv-h{width:46%;height:8px;border-radius:4px;background:var(--border-2)}
+.st-pv-bars{position:relative;display:flex;align-items:flex-end;gap:5px;min-height:0;border-bottom:1px solid var(--border)}
+.st-pv-bars i{flex:1;border-radius:3px 3px 0 0;background:var(--k-hit,#12A87A)}.st-pv-bars i.u{background:var(--k-miss,#F2594B)}
+.st-pv-bars em{position:absolute;left:0;right:0;top:42%;height:2px;background:var(--k-line,var(--accent))}
+.st-pv-pick{grid-template-rows:auto auto auto auto 1fr;gap:8px;align-content:start}
+.st-pv-chip{justify-self:start;padding:4px 8px;border-radius:6px;background:var(--gold-grad,var(--accent-fill));color:var(--on-accent);font:700 12px/1 var(--font-body)}
+.st-pv-big{width:56%;height:22px;border-radius:4px;background:var(--text)}
+.st-pv-l{width:88%;height:7px;border-radius:4px;background:var(--border-2)}.st-pv-l.s{width:60%}
+.st-pv-btn{align-self:end;justify-self:start;padding:6px 12px;border-radius:999px;border:1px solid var(--border-2);font:italic 600 12px/1 var(--font-body);color:var(--text)}
+@media (max-width:620px){.st-one{grid-template-columns:minmax(0,1fr)}.st-pv{aspect-ratio:auto;min-height:220px;padding:14px}.st-pv-nav b:nth-child(3){display:none}.st-pv-row{grid-template-columns:1fr}.st-pv-pick{display:none}}
+html:root[data-theme] .st-pv .st-pv-title{text-transform:uppercase!important}
