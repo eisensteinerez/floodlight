@@ -5579,7 +5579,7 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
   .pb-t thead{display:none}
   .pb-tw{box-shadow:none;background:none}
   .pb-t tr.pb-r{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"pl pl pl pr pr" "sp sp sp sp sp" "c3 c4 c5 c6 c7";
-    grid-template-rows:auto 48px auto;align-items:center;gap:8px 6px;height:176px;margin:0 0 8px;padding:12px;overflow:hidden;box-sizing:border-box;
+    grid-template-rows:auto 48px auto;align-items:center;gap:8px 6px;height:200px;margin:0 0 8px;padding:12px;overflow:hidden;box-sizing:border-box;
     border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
   .pb-t tr.pb-r > td{display:block;padding:0;border:0;min-width:0;background:none!important;height:auto}
   .pb-t tr.pb-r > td:nth-child(n+8):not(.pb-c-sp){display:none}
@@ -5596,7 +5596,7 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
   .pb-t tr.pb-r > td:nth-child(6){grid-area:c6}.pb-t tr.pb-r > td:nth-child(7){grid-area:c7}
   .pb-r.is-sel{box-shadow:inset 0 0 0 2px var(--k-ink)!important}
   .pb-r.is-sel .pb-c-pl{box-shadow:none}
-  .pb-t tr.pb-sk{display:block;height:176px;margin:0 0 8px;border-radius:var(--k-r-md,12px);background:var(--k-surface)}
+  .pb-t tr.pb-sk{display:block;height:200px;margin:0 0 8px;border-radius:var(--k-r-md,12px);background:var(--k-surface)}
   .pb-t tr.pb-sk td{display:none}
   .pb-t tr.pb-pad{display:block}
   .pb-t tr.pb-pad td{display:none}
@@ -5872,3 +5872,12 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 html:root .ld-today .ld-td-a{font-size:14px}
 .ld-ledge.is-na b{color:var(--k-ink-3)}
 .ld-ledge.is-na .kit-hr-f{max-width:9em;white-space:normal;line-height:1.2}
+@media (max-width:640px){
+  /* the card: Edge sits on its own line under the prop; the name gives way so the "+" stays inside the player's area */
+  .pb-t tr.pb-r > .pb-c-pr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
+  .pb-t tr.pb-r > .pb-c-pl .pb-pl{min-width:0;overflow:hidden}
+  .pb-t tr.pb-r > .pb-c-pl .pb-nm{flex:1 1 auto;min-width:0}
+  .pb-t tr.pb-r > .pb-c-pl .pb-plus{flex:none}
+}
+/* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
+.pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}

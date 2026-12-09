@@ -19,7 +19,7 @@
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
   const book = b => BOOK[b] || b;
   const { fmt, pc } = B;
-  const OVER = 8, CARD_H = 184, phone = () => matchMedia('(max-width: 640px)').matches;
+  const OVER = 8, CARD_H = 208, phone = () => matchMedia('(max-width: 640px)').matches;
   const rh = () => phone() ? CARD_H : 56;   // row height in px, fixed for the virtual list: a table row, or a card on phones (pages.css sets both)
   const wide = () => matchMedia('(min-width: 1100px)').matches;
   const reduce = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
