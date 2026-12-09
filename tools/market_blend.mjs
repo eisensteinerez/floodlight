@@ -13,7 +13,10 @@
      hand-set 30/70), saved as the sport's 'model+market' stack.
    - Soccer: the same per outcome (home, draw, away), renormalised, saved as soccer:<outcome> stacks; soccer.js uses them
      only when all three are present.
-   - Also reported: the best plain weight w on the training games for w·model + (1 − w)·market (the model's share).
+   - The plain mix w·model + (1 − w)·market, w from 0 to 1 in steps of 0.05 (w = 0 is the market alone), saved as
+     { mix: w }.
+   Which form goes forward is decided on the training games only (older 75% fits, newer 25% judges), then refitted on all
+   of them, so the held-out games judge exactly one blend per sport.
    Today: the stack in model/params/stack.json when there is one, otherwise the hand-set weights (basketball 70/30
    market/model, soccer 60/40).
    Adopted (with --write) only when, on the held-out games, the blend has a lower log loss AND a lower Brier than today,
@@ -53,6 +56,15 @@ export function bootstrap(rows, fa, fb, three, draws = 2000, seed = 7) {
 const bestW = (rows, mix, three) => { let best = null;
   for (let i = 0; i <= 20; i++) { const w = i / 20, s = score(rows, r => mix(r, w), three); if (!best || s.logLoss < best.logLoss) best = { w, logLoss: s.logLoss } }
   return best };
+// the form is chosen without looking at the held-out games: the training games are split again by date (older 75%
+// fits, newer 25% judges), the better form there is refitted on all the training games
+const INNER = .25;
+export function choose(train, forms, three) {
+  const s = byDate(train), cut = Math.floor(s.length * (1 - INNER)), a = s.slice(0, cut), v = s.slice(cut), inner = {};
+  for (const [name, fitF] of Object.entries(forms)) { const f = fitF(a); inner[name] = score(v, f, three) }
+  const name = Object.keys(inner).reduce((x, y) => inner[y].logLoss < inner[x].logLoss ? y : x);
+  return { name, inner };
+}
 const better = (a, b) => a.n > 0 && b.n > 0 && b.logLoss < a.logLoss && b.brier < a.brier;
 const notWorse = (a, b) => !a.n || a.n < MIN_OPEN || (b.logLoss <= a.logLoss + 1e-9 && b.brier <= a.brier + 1e-9);
 
@@ -66,9 +78,12 @@ export function basketball(rows, key, live, S = stackParams()) {
   out.weight = bestW(train, lin, false);
   out.scores = { model: score(test, r => r.model), market: score(test, r => r.market), today: score(test, r => today(r)) };
   if (train.length < MIN_TRAIN) { out.reason = `${train.length} training games; a blend needs ${MIN_TRAIN}`; out.adopt = false; return out }
-  const F = BL.fit(train, ['model', 'market'], { start: [0, 1 - HAND_BB, HAND_BB] }), bl = (r, mk = r.market) => BL.sig(F.b[0] + F.b[1] * BL.logit(clip(r.model)) + F.b[2] * BL.logit(clip(mk)));
-  out.fit = F.b.map(v => +v.toFixed(5));
-  out.scores.blend = score(test, r => bl(r)); out.scores.linear = score(test, r => lin(r, out.weight.w));
+  const fitStack = rows => { const F = BL.fit(rows, ['model', 'market'], { start: [0, 1 - HAND_BB, HAND_BB] }); return Object.assign((r, mk = r.market) => BL.sig(F.b[0] + F.b[1] * BL.logit(clip(r.model)) + F.b[2] * BL.logit(clip(mk))), { b: F.b }) };
+  const fitMix = rows => { const w = bestW(rows, lin, false).w; return Object.assign((r, mk = r.market) => w * r.model + (1 - w) * mk, { w }) };
+  out.choice = choose(train, { stack: fitStack, mix: fitMix }, false);
+  const st = fitStack(train), mx = fitMix(train), bl = out.choice.name === 'mix' ? mx : st;
+  out.chosen = out.choice.name; out.fit = st.b.map(v => +v.toFixed(5)); out.mix = mx.w;
+  out.scores.stack = score(test, r => st(r)); out.scores.linear = score(test, r => mx(r)); out.scores.blend = out.chosen === 'mix' ? out.scores.linear : out.scores.stack;
   out.boot = bootstrap(test, r => today(r), r => bl(r), false);
   const op = test.filter(r => typeof r.open === 'number');
   out.open = { n: op.length, market: score(op, r => r.open), today: score(op, r => today(r, r.open)), blend: score(op, r => bl(r, r.open)) };
@@ -89,10 +104,13 @@ export function soccer(rows, live, S = stackParams()) {
   out.weight = bestW(train, lin, true);
   out.scores = { model: score(test, r => r.m, true), market: score(test, r => r.market, true), today: score(test, r => today(r), true) };
   if (train.length < MIN_TRAIN) { out.reason = `${train.length} training games; a blend needs ${MIN_TRAIN}`; out.adopt = false; return out }
-  const F = Object.fromEntries(OUT3.map(o => [o, BL.fit(train.map(r => ({ model: clip(r.m[o]), market: clip(r.market[o]), y: r.y === o ? 1 : 0 })), ['model', 'market'], { start: [0, 1 - HAND_SO, HAND_SO] })]));
-  const bl = (r, mk = r.market) => norm(Object.fromEntries(OUT3.map(o => [o, BL.sig(F[o].b[0] + F[o].b[1] * BL.logit(clip(r.m[o])) + F[o].b[2] * BL.logit(clip(mk[o])))])));
-  out.fit = Object.fromEntries(OUT3.map(o => [o, F[o].b.map(v => +v.toFixed(5))]));
-  out.scores.blend = score(test, r => bl(r), true); out.scores.linear = score(test, r => lin(r, out.weight.w), true);
+  const fitStack = rows => { const F = Object.fromEntries(OUT3.map(o => [o, BL.fit(rows.map(r => ({ model: clip(r.m[o]), market: clip(r.market[o]), y: r.y === o ? 1 : 0 })), ['model', 'market'], { start: [0, 1 - HAND_SO, HAND_SO] })]));
+    return Object.assign((r, mk = r.market) => norm(Object.fromEntries(OUT3.map(o => [o, BL.sig(F[o].b[0] + F[o].b[1] * BL.logit(clip(r.m[o])) + F[o].b[2] * BL.logit(clip(mk[o])))]))), { b: Object.fromEntries(OUT3.map(o => [o, F[o].b])) }) };
+  const fitMix = rows => { const w = bestW(rows, lin, true).w; return Object.assign((r, mk = r.market) => lin({ m: r.m, market: mk }, w), { w }) };
+  out.choice = choose(train, { stack: fitStack, mix: fitMix }, true);
+  const st = fitStack(train), mx = fitMix(train), bl = out.choice.name === 'mix' ? mx : st;
+  out.chosen = out.choice.name; out.fit = Object.fromEntries(OUT3.map(o => [o, st.b[o].map(v => +v.toFixed(5))])); out.mix = mx.w;
+  out.scores.stack = score(test, r => st(r), true); out.scores.linear = score(test, r => mx(r), true); out.scores.blend = out.chosen === 'mix' ? out.scores.linear : out.scores.stack;
   out.boot = bootstrap(test, r => today(r), r => bl(r), true);
   const op = test.filter(r => r.open && OUT3.every(o => typeof r.open[o] === 'number'));
   out.open = { n: op.length, market: score(op, r => r.open, true), today: score(op, r => today(r, r.open), true), blend: score(op, r => bl(r, r.open), true) };
@@ -115,8 +133,9 @@ export function params(R, S = stackParams() || { version: BL.VERSION, stacks: {}
   for (const [k, X] of Object.entries(R.sports)) {
     if (!X.adopt) continue;
     const heldOut = { before: X.scores.today, after: X.scores.blend, logLossChange90: X.boot ? [+X.boot.lo.toFixed(5), +X.boot.hi.toFixed(5)] : null };
-    if (k === 'soccer') for (const o of OUT3) J.stacks['soccer:' + o] = { ...(J.stacks['soccer:' + o] || {}), 'model+market': { b: X.fit[o], n: X.train, heldOut, data } };
-    else J.stacks[k] = { ...(J.stacks[k] || {}), 'model+market': { b: X.fit, n: X.train, heldOut, data } };
+    const form = o => X.chosen === 'mix' ? { mix: X.mix } : { b: o ? X.fit[o] : X.fit };
+    if (k === 'soccer') for (const o of OUT3) J.stacks['soccer:' + o] = { ...(J.stacks['soccer:' + o] || {}), 'model+market': { ...form(o), n: X.train, heldOut, data } };
+    else J.stacks[k] = { ...(J.stacks[k] || {}), 'model+market': { ...form(), n: X.train, heldOut, data } };
     J.generated = date;
   }
   return J;
@@ -127,10 +146,10 @@ const f = (v, d = 4) => v == null ? '–' : (+v).toFixed(d), s2 = x => x && x.n 
 const sg = v => v == null ? '–' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(4)}`;
 export function markdown(R) {
   const L = ['# Market blend per sport', '',
-    `Priced games only. The newest ${R.held * 100}% by date is held out; the blend is fitted on the older games. Market: the no-vig closing line. Today: what the site shows on a priced game now. Each cell: log loss / Brier (soccer three-way). Lower is better. Adopted only when the held-out log loss AND Brier both beat today, and it is no worse at the opening line.`, '',
-    '| Sport and market | Training | Held out | Model alone | Market alone | Today | Fitted blend | Change in log loss (90% range) | Model share, plain mix | Adopted |',
-    '|---|---:|---:|---|---|---|---|---|---:|---|'];
-  for (const [k, X] of Object.entries(R.sports)) L.push(`| ${NAME[k]} | ${X.train} | ${X.held} | ${s2(X.scores.model)} | ${s2(X.scores.market)} | ${s2(X.scores.today)} | ${s2(X.scores.blend)} | ${X.boot ? `${sg(X.boot.mean)} (${sg(X.boot.lo)} to ${sg(X.boot.hi)})` : '–'} | ${X.weight ? `${Math.round(X.weight.w * 100)}%` : '–'} | ${X.adopt ? 'yes' : 'no'} |`);
+    `Priced games only. The newest ${R.held * 100}% by date is held out; the blend is fitted on the older games, and its form (fitted stack or plain mix) is chosen on those older games alone. Market: the no-vig closing line. Today: what the site shows on a priced game now. Each cell: log loss / Brier (soccer three-way). Lower is better. Adopted only when the held-out log loss AND Brier both beat today, and it is no worse at the opening line.`, '',
+    '| Sport and market | Training | Held out | Model alone | Market alone | Today | Fitted stack | Plain mix (model share) | Chosen on training games | Change in log loss vs today (90% range) | Adopted |',
+    '|---|---:|---:|---|---|---|---|---|---|---|---|'];
+  for (const [k, X] of Object.entries(R.sports)) L.push(`| ${NAME[k]} | ${X.train} | ${X.held} | ${s2(X.scores.model)} | ${s2(X.scores.market)} | ${s2(X.scores.today)} | ${s2(X.scores.stack)} | ${s2(X.scores.linear)}${X.mix != null ? ` (${Math.round(X.mix * 100)}%)` : ''} | ${X.chosen === 'mix' ? 'plain mix' : X.chosen === 'stack' ? 'stack' : '–'} | ${X.boot ? `${sg(X.boot.mean)} (${sg(X.boot.lo)} to ${sg(X.boot.hi)})` : '–'} | ${X.adopt ? 'yes' : 'no'} |`);
   L.push('', 'At the opening line (held-out games where the history kept one):', '', '| Sport | Games | Opening market | Today | Fitted blend |', '|---|---:|---|---|---|');
   for (const [k, X] of Object.entries(R.sports)) L.push(`| ${NAME[k]} | ${X.open?.n ?? 0} | ${s2(X.open?.market)} | ${s2(X.open?.today)} | ${s2(X.open?.blend)} |`);
   L.push('');

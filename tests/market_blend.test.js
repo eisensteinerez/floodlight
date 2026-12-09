@@ -39,5 +39,19 @@ const assert = require('assert'), path = require('path');
     assert.strictEqual(X.held, 480); assert.ok(X.fit.home && X.fit.draw && X.fit.away); assert.strictEqual(X.scores.blend.n, 480);
     assert.strictEqual(X.open.n, 0);
   });
+  t('a plain mix is saved as { mix } and blend.stack reads it (mix 0 = the market alone)', () => {
+    const R = { sports: { nba: { adopt: true, chosen: 'mix', mix: 0, fit: [0, .1, .9], train: 720, scores: { today: { n: 480 }, blend: { n: 480 } }, boot: null } } };
+    const J = M.params(R, { stacks: {} }, '2026-12-09'), g = J.stacks.nba['model+market'];
+    assert.strictEqual(g.mix, 0); assert.ok(!g.b);
+    const BL = require(path.join(__dirname, '..', 'model', 'blend.js'));
+    assert.deepStrictEqual(BL.stack('nba', { model: .62, market: .55 }, () => 9, J).p, .55);
+    assert.ok(Math.abs(BL.stack('nba', { model: .6, market: .5 }, () => 9, { stacks: { nba: { 'model+market': { mix: .2 } } } }).p - .52) < 1e-12);
+    assert.strictEqual(BL.stack('nba', { model: .6, market: .5, espn: .4 }, () => 9, J).blend, 'default', 'ESPN present: a different input set');
+  });
+  t('the form is chosen on the training games only', () => {
+    const X = M.basketball(rows, 'nba', false, { stacks: {} });
+    assert.ok(['stack', 'mix'].includes(X.chosen)); assert.strictEqual(X.choice.inner.stack.n, 180);
+    assert.deepStrictEqual(X.scores.blend, X.chosen === 'mix' ? X.scores.linear : X.scores.stack);
+  });
   console.log(`\n${n} passed, 0 failed`);
 })().catch(e => { console.error(e); process.exit(1) });
