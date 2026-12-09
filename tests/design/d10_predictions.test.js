@@ -59,6 +59,9 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.ok(await p.locator('#pdBoard').isVisible()); assert.ok(await p.locator('#pbBoard').isHidden());
     await p.focus('#pdTab-edges'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
     assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pdTab-games'); assert.strictEqual(await p.evaluate(() => location.hash), '#/predictions');
+    await p.click('#pg-predictions .pd-head .hlp-q'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.getAttribute('#pdTab-edges', 'aria-selected'), 'true', 'the ? explains the Edge board, so it opens there');
+    assert.ok(await p.locator('#pdPanel-edges .hlp').isVisible());
     await p.context().close();
     const q = await open(1440, 'predictions', 'edges');
     assert.strictEqual(await q.getAttribute('#pdTab-edges', 'aria-selected'), 'true'); await q.context().close();
