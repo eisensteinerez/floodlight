@@ -10,7 +10,8 @@ const { boot, t, done, ROOT } = require('../ui_dec8/harness');
 const FX = require('./fx_match');
 const SHOTS = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
 const shot = async (p, name, full) => { if (!SHOTS) return; const d = path.join(ROOT, 'docs', 'releases', 'next'); fs.mkdirSync(d, { recursive: true }); await p.screenshot({ path: path.join(d, `${name}-${SHOTS}.png`), fullPage: !!full }) };
-const open = async (B, w, hash, sport = 'soccer', fx = true) => { const p = await B.page(w, hash, { sport, tz: FX.TZ, clock: FX.NOW, before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')); if (fx) await FX.feeds(ctx) } }); await p.waitForTimeout(2500); return p };
+// the soccer stand-in feeds are pinned to a clock; the other sports' stand-in games follow the real one
+const open = async (B, w, hash, sport = 'soccer', fx = true) => { const p = await B.page(w, hash, { sport, tz: FX.TZ, ...(fx ? { clock: FX.NOW } : {}), before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')); if (fx) await FX.feeds(ctx) } }); await p.waitForTimeout(2500); return p };
 const scrollBody = (p, y) => p.evaluate(y => { const b = document.querySelector('#sheet .sheet-body'); if (b && b.scrollHeight > b.clientHeight + 40) b.scrollTop = y; else window.scrollTo(0, y) }, y);
 
 (async () => {
