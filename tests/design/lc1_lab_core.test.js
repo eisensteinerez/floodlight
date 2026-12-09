@@ -13,7 +13,7 @@ async function open(B, w, hash, o = {}) {
     if (o.views) await ctx.addInitScript(v => localStorage.setItem('fl.pbViews', JSON.stringify(v)), o.views);
     if (o.slate) await ctx.addInitScript(v => localStorage.setItem('fl.pbSlate', JSON.stringify(v)), o.slate);
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); const b = F.board(sp);
-      if (o.none) { b.rows = []; b.posts = { prizepicks: { median: 11 * 3600 + 20 * 60, days: 9 } } } r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) });
+      if (o.none) { b.rows = []; b.posts = { prizepicks: { median: 11 * 3600 + 20 * 60, days: 9 } } } if (o.mod) o.mod(b, sp); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) });
   } });
   if (!o.hang && !o.none) await p.waitForSelector(o.wait || (hash.startsWith('#/lab/') ? '#pbB tr.pb-r' : '.lh-card'), { timeout: 20000 });
   await p.waitForTimeout(300); return p;
@@ -210,6 +210,21 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(await e.$$eval('.lb-games li', l => l.length) >= 1, 'the games ahead');
     assert.ok(await e.$('[data-pb="tell"]'));
     await shot(e, 'prop-board-no-lines-1440');
+  });
+
+  await t('A source that missed its check is named with its last good reading; lines taken off the board are counted by reason; Enter in search opens a lone player', async () => {
+    const gone = (n, status, reason) => Array.from({ length: n }, (_, i) => ({ mid: `${status}${i}`, player: `Gone ${status} ${i}`, team: 'MIN', opp: 'MEM', k: 'pts', label: 'Points', line: 20.5, side: 'over', books: ['prizepicks'], status, reason, start: new Date(F.NOW - F.H).toISOString() }));
+    const p = await open(B, 1440, '#/lab/explorer', { mod: (b, sp) => { if (sp !== 'nba') return; b.providers.underdog = { ok: false, at: Math.round(F.NOW / 1000) - 1800 }; b.removed = [...gone(3, 'started', 'The game has started'), ...gone(1, 'player_out', 'Ruled out on the injury report')] } });
+    const note = await p.textContent('#pbNote');
+    assert.match(note, /^Underdog didn’t answer just now\. Its lines are off the board until it answers\. Last good reading: 2:11 PM\.$/);
+    assert.match(await p.textContent('.pb-gone summary'), /4 taken off the board, each with the reason/);
+    assert.strictEqual(await p.$eval('.pb-gone', d => d.open), false, 'with lines open the list starts closed');
+    await p.click('.pb-gone summary'); assert.match(await p.textContent('.pb-gone-b'), /\(3\)[\s\S]*\(1\)/);
+    await p.fill('#pbQ', 'Rudy Gob'); await p.press('#pbQ', 'Enter'); await p.waitForTimeout(500);
+    assert.ok(!(await hashQ(p)).startsWith('#/lab/explorer'), 'one player matched, so Enter opened that player');
+    await p.goBack(); await p.waitForSelector('#pbB tr.pb-r'); await p.waitForTimeout(800); await p.fill('#pbQ', 'MIN'); await p.press('#pbQ', 'Enter'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pbT', 'several players: the list takes the keys');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await done(B);

@@ -43,8 +43,13 @@ const MOVES = { props: [{ side: 'over', line: 25.5, readings: [{ at: Math.round(
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.deep = 0; p.on('request', r => { if (/\/rpdeep\.js/.test(r.url())) p.deep++ });
     await p.goto(base + '#/lab', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#labAsk', { timeout: 15000 }); await p.waitForTimeout(600); return p;
   };
-  const explorer = async p => { await p.click('[data-labtool="props"]'); await p.waitForSelector('.px-t tbody tr', { timeout: 20000 }); await p.waitForTimeout(300) };
-  const openP = async (p, who = 'Anthony Edwards') => { await p.locator('[data-pxopen]').filter({ hasText: who }).click(); await p.waitForSelector('#rpT'); await p.waitForSelector('#dpH1', { timeout: 10000 }); await p.waitForTimeout(400) };
+  // the Prop Board (labboard.js, #/lab/explorer) replaced the older explorer table: a row selects (hover on wide, the sheet
+  // on phones) and the inspector's Research panel opens the same panel
+  const explorer = async p => { await p.evaluate(() => { location.hash = '#/lab/explorer' }); await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 20000 }); await p.waitForTimeout(300) };
+  const openP = async (p, who = 'Anthony Edwards') => {
+    const row = p.locator('.pb-t tbody tr[data-pbi]').filter({ hasText: who }).first(); await row.scrollIntoViewIfNeeded();
+    if ((p.viewportSize()?.width || 1440) >= 1100) { await row.hover(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who) } else await row.click();
+    await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT'); await p.waitForSelector('#dpH1', { timeout: 10000 }); await p.waitForTimeout(400) };
   const shotSec = async (p, name) => { if (!SHOTS) return; const d = path.join(ROOT, 'docs', 'releases', 'next'); fs.mkdirSync(d, { recursive: true });
     await p.evaluate(() => document.getElementById('dpH1').scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await p.screenshot({ path: path.join(d, `${name}-${SHOTS}.png`) }) };
 

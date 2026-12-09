@@ -48,7 +48,7 @@
     if (X.loading) return; X.loading = true; X.err = ''; if (!X.all) { X.t0 = X.t0 || Date.now(); draw() }
     try {
       if (!window.flMarkets?.list) throw new Error('The verified lines did not load. Reload the page to try again.');
-      const r = await window.flMarkets.list({ force }); X.at = r.at || Date.now(); X.denied = !!r.denied; X.by = r.by || {}; setAll(r.markets || []); keepSlate(r.markets || []);
+      const r = await window.flMarkets.list({ force }); X.at = r.at || Date.now(); X.denied = !!r.denied; X.by = r.by || {}; X.removed = r.removed || []; setAll(r.markets || []); keepSlate(r.markets || []);
     } catch (e) { X.err = e.message || 'The lines did not load.'; X.all = X.all || null }
     finally { X.loading = false; if (X.el?.isConnected) { syncBar(); apply(true) } }
     for (const sp of new Set((X.all || []).map(r => r.sport))) window.flMatchups?.load?.(sp)?.then?.(() => { if (X.el?.isConnected && X.all) { setAll(window.flMarkets.open()); apply() } }).catch?.(() => {});
@@ -84,6 +84,7 @@
         <div class="pb-acts"><button type="button" class="bt ghost sm" data-pb="copy">${ic('share', 16)}Copy link</button><button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}Save view</button></div></header>
       <form class="pb-savef" id="pbSaveF" hidden><label class="fl-f" for="pbSaveN">Name this view</label><div class="pb-savef-r"><input class="inp" id="pbSaveN" name="view-name" maxlength="32" autocomplete="off" placeholder="For example: NBA overs, 70%+…" required><button class="bt sm" type="submit">Save view</button><button class="bt ghost sm" type="button" data-pb="cancelsave">Cancel</button></div></form>
       <div class="pb-slate" id="pbSlate" role="status" hidden></div>
+      <p class="pb-note" id="pbNote" role="status" hidden></p>
       <section class="pb-bar" id="pbBar" aria-label="Filters"></section>
       <div class="pb-main">
         <div class="pb-tw" id="pbTw">
@@ -94,6 +95,7 @@
         </div>
         <aside class="pb-insp" id="pbI" aria-label="Selected line"></aside>
       </div>
+      <div id="pbGone"></div>
       <p class="lb pb-foot">Hit rates describe past games, not the next one. Lines come from PrizePicks, Sleeper and Underdog through our verified feed. <span class="pb-keys">Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>Enter</kbd> opens, <kbd>/</kbd> searches.</span></p>
       <div class="pb-tip" id="pbTip" role="tooltip" hidden></div></div>`;
     $('pbTw').addEventListener('scroll', onScroll, { passive: true });
@@ -164,6 +166,7 @@
     sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines`}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
     const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
+    notes();
     if (!n) {
       tb.innerHTML = ''; E.hidden = false;
       if (!total) { E.innerHTML = aheadHtml(); $('pbI').innerHTML = ''; return }
@@ -180,6 +183,31 @@
     let best = null;
     for (const k of Object.keys(names)) { if (String(X.f[k]) === String(d[k])) continue; const n = B.filter(X.all, { ...X.f, [k]: d[k] }).length; if (!best || n > best.n) best = { k, n } }
     return best && best.n ? `Removing ${names[best.k]} would show ${best.n} ${best.n === 1 ? 'line' : 'lines'}.` : 'Try a wider set of filters.';
+  }
+
+  /* ---------- a source that missed its check, and lines taken off the board ---------- */
+  const list = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs[0] || '';
+  function notes() {
+    const sp = X.f.sport, inSp = s => sp === 'all' || s === sp, miss = new Map();
+    for (const [s, v] of Object.entries(X.by || {})) if (inSp(s)) for (const [k, x] of Object.entries(v?.providers || {})) if (x && x.ok === false && x.at && (!miss.has(book(k)) || miss.get(book(k)) < x.at)) miss.set(book(k), x.at);
+    const note = $('pbNote');
+    if (note) {
+      const names = [...miss.keys()], at = names.length ? Math.min(...miss.values()) * 1000 : 0, kept = (X.all || []).some(r => r.stale && inSp(r.sport)), many = names.length > 1;
+      note.hidden = !names.length || !X.all?.length || !!X.past;
+      // the server keeps a missed provider's last good lines (up to 6 h, never past the start), marked stale
+      if (!note.hidden) note.innerHTML = `${ic('help', 16)}<span>${esc(list(names))} didn’t answer just now. ${kept ? `${many ? 'Their' : 'Its'} lines below are from the last good reading at <time datetime="${new Date(at).toISOString()}">${esc(clockOf(at))}</time> and may have moved; they are marked with that time.` : `${many ? 'Their' : 'Its'} lines are off the board until ${many ? 'they answer' : 'it answers'}. Last good reading: <time datetime="${new Date(at).toISOString()}">${esc(clockOf(at))}</time>.`}</span>`;
+    }
+    const box = $('pbGone'); if (!box) return;
+    const MK = window.flMarket, gone = (X.removed || []).filter(p => inSp(p.sport));
+    if (!gone.length) { box.innerHTML = ''; return }
+    const why = p => p.message || MK?.removalMessage?.(p.status, p.removalReason || p.reason) || p.statusLabel || 'Removed';
+    const temp = p => ['provider_unavailable', 'awaiting_verification'].includes(p.status) || /temporar|did not load|not checked/i.test(`${why(p)} ${p.removalReason || ''}`);
+    const waiting = gone.filter(temp).length, off = gone.length - waiting;
+    const say = [waiting ? `${waiting} ${waiting === 1 ? 'line' : 'lines'} hidden until the source answers again` : '', off ? `${off} taken off the board, each with the reason` : ''].filter(Boolean).join(' · ');
+    const groups = [...gone.reduce((m, p) => m.set(why(p), [...(m.get(why(p)) || []), p]), new Map())].sort((a, b) => b[1].length - a[1].length);
+    // with nothing open and the lines really gone, that is the news, so the list starts open
+    const lead = !X.all?.length && !waiting;
+    box.innerHTML = `<details class="card pb-gone"${lead ? ' open' : ''}><summary><span>${esc(say)}</span> <span class="lb">Show them</span></summary><div class="pb-gone-b">${groups.map(([w, ps]) => `<p class="lb">${esc(w)} (${ps.length})</p><ul>${ps.slice(0, 60).map(p => `<li><button type="button" class="lk" data-pbgone="${esc(JSON.stringify({ sport: p.sport, name: p.name, stat: p.k }))}">${esc(p.name)}</button> <small>${esc([p.label || p.k, p.line != null ? fmt(p.line) : ''].filter(Boolean).join(' '))}</small></li>`).join('')}</ul>`).join('')}</div></details>`;
   }
 
   /* ---------- nothing open: when lines usually post, a way to be told, and the games ahead ---------- */
@@ -306,6 +334,7 @@
     const vw = t.closest('[data-pbview]'); if (vw) { const v = X.views.find(x => x.id === vw.dataset.pbview); if (v) { X.f = B.decode(v.qs); syncBar(); apply() } return }
     const ux = t.closest('[data-pbunview]'); if (ux) { const v = X.views.find(x => x.id === ux.dataset.pbunview); X.views = X.views.filter(x => x.id !== ux.dataset.pbunview); store.set('fl.pbViews', X.views); syncBar(); say(v ? `Deleted the saved view ${v.name}.` : ''); return $('pbQ')?.focus() }
     const tr = t.closest('tr[data-pbi]'); if (tr && !t.closest('a,button,select,input')) { const i = +tr.dataset.pbi; return wide() ? (select(i, { now: true }), openRow(i)) : openSheet(i) }
+    const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
     const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
     if (a === 'retry') { window.flSkel?.restart('lab:board'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
     if (a === 'clear') return setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir });
@@ -337,7 +366,7 @@
     if (!here() || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const t = ev.target, typing = t.matches?.('input,select,textarea,[contenteditable="true"]');
     if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
-    if (typing) { if (t.id === 'pbQ' && ev.key === 'ArrowDown' && X.rows.length) { ev.preventDefault(); $('pbT').focus(); select(X.sel, { force: true, scroll: true }) } else if (t.id === 'pbQ' && ev.key === 'Enter') { ev.preventDefault(); $('pbT').focus() } return }
+    if (typing) { if (t.id === 'pbQ' && ev.key === 'ArrowDown' && X.rows.length) { ev.preventDefault(); $('pbT').focus(); select(X.sel, { force: true, scroll: true }) } else if (t.id === 'pbQ' && ev.key === 'Enter') { ev.preventDefault(); clearTimeout(qT); X.f.q = t.value.slice(0, 60); apply(true); const who = new Set(X.rows.map(r => `${r.sport}:${r.name}`)); if (t.value.trim() && who.size === 1) { const r = X.rows[0]; return X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side }) } if (X.rows.length) { $('pbT').focus(); select(0, { force: true, scroll: true }) } } return }   // Enter: one player opens; several, the list takes the keys
     if (ev.key === '/') { ev.preventDefault(); return $('pbQ')?.focus() }
     if (t.closest?.('.pb-bar,.pb-insp,.pb-savef') && !['j', 'k'].includes(ev.key)) return;   // arrows and Enter keep their own job in the bar and the panel
     const inTable = t === $('pbT') || t.closest?.('#pbT tbody');
