@@ -12,6 +12,7 @@ async function open(B, w, hash, o = {}) {
     await ctx.addInitScript(sp => { localStorage.setItem('floodlight-theme', 'floodlight'); localStorage.setItem('fl.labTour', '"done"'); if (sp != null && !sessionStorage.getItem('lc.sp')) { sessionStorage.setItem('lc.sp', '1'); localStorage.setItem('fl.labSport', JSON.stringify(sp)) } }, o.labSport === undefined ? 'all' : o.labSport);
     if (o.views) await ctx.addInitScript(v => localStorage.setItem('fl.pbViews', JSON.stringify(v)), o.views);
     if (o.slate) await ctx.addInitScript(v => localStorage.setItem('fl.pbSlate', JSON.stringify(v)), o.slate);
+    if (o.init) await ctx.addInitScript(o.init[0], o.init[1]);
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); if (o.hangSport === sp) return; if (o.failFirst && !o.failed?.[sp]) { (o.failed = o.failed || {})[sp] = 1; return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"busy"}' }) } const b = F.board(sp);
       if (o.none) { b.rows = []; b.posts = { prizepicks: { median: 11 * 3600 + 20 * 60, days: 9 } } } if (o.mod) o.mod(b, sp); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) });
   } });
@@ -47,11 +48,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(g.map(x => x.k), ['lines', 'hit', 'run', 'gap']);
     assert.strictEqual(g[0].big, String(total)); assert.match(g[0].sub, /^\d+ games$/);
     assert.match(g[1].big, /^\d+%$/); assert.match(g[1].sub, / · \d+ of \d+$/, 'the best hit rate names its sample');
-    assert.match(g[2].big, /^\d+$/); assert.match(g[3].big, /^\+\d+/); assert.match(g[3].sub, /ours \d+%, market \d+%/);
-    assert.match(g[1].href, /^#\/lab\/explorer\?/); assert.match(g[1].href, /min=70/); assert.match(g[2].href, /streak=3/); assert.match(g[3].href, /sort=edge/);
+    assert.match(g[2].big, /^\d+$/); assert.match(g[3].big, /^\+\d+/); assert.match(g[3].sub, /L10 \d+% \(n = \d+\), market \d+%$/, 'the biggest edge: the shrunk L10 with its n against the market');
+    assert.match(g[1].href, /^#\/lab\/explorer\?/); assert.match(g[1].href, /min=70/); assert.match(g[2].href, /streak=3/); assert.ok(!/sort=(?!edge)/.test(g[3].href), g[3].href);   // Edge is the default order, so the address may leave it out
     await p.click('.lh-gl[data-lhgl="gap"]'); await p.waitForSelector('#pbB tr.pb-r');
     assert.strictEqual(await p.getAttribute('[data-pbset="sort"][data-v="edge"]', 'aria-pressed'), 'true', 'the gap tile opens the board sorted by edge');
-    assert.match(await p.textContent('#pbCount'), /sorted by edge$/);
+    assert.match(await p.textContent('#pbCount'), /sorted by edge against the market$/);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -71,7 +72,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const p = await open(B, 1440, '#/lab/explorer');
     assert.strictEqual(await p.title(), 'Prop Board · Floodlight');
     // the default, Best mix, keeps 2 lines a player; Hit rate shows every line
-    assert.match(await p.textContent('#pbCount'), /best mix, up to 2 lines a player$/);
+    assert.match(await p.textContent('#pbCount'), /sorted by edge against the market$/, 'Edge is the default order');
     await p.click('[data-pbset="sort"][data-v="l10"]'); await p.waitForTimeout(150);
     assert.match(await p.$eval('#pbSub', e => e.textContent), new RegExp(`^${total} open lines`));
     const drawn = await p.$$eval('#pbB tr.pb-r', rs => rs.length);
@@ -288,7 +289,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.reload(); await p.waitForSelector('#pbB tr.pb-r'); await p.waitForTimeout(200);
     v = await vis(); assert.ok(!v.includes('season') && !v.includes('best'), 'the choice is not kept');
     const cells = await p.$eval('#pbB tr.pb-r', tr => [...tr.children].filter(td => td.getClientRects().length).length); assert.strictEqual(cells, v.length, 'rows and headings disagree');
-    await p.click('.pb-colsd summary'); await p.click('[data-pb="allcols"]'); await p.waitForTimeout(100); assert.strictEqual((await vis()).length, 13);
+    await p.click('.pb-colsd summary'); await p.click('[data-pb="allcols"]'); await p.waitForTimeout(100); assert.strictEqual((await vis()).length, 14);
     // the side preview
     await p.hover('#pbr-0'); await p.waitForTimeout(250);
     assert.match(await p.textContent('#pbI .pb-isum'), /^(Cleared the line|Stayed under|Hit) in \d+ of the last 10, \d+ of the last \d+ and \d+ of \d+ this season\. Averages /);
@@ -421,8 +422,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Best mix, the default order: no player more than twice, no long run of one prop; Hit rate shows every line', async () => {
-    const p = await open(B, 1440, '#/lab/explorer');
+  await t('Best mix: no player more than twice, no long run of one prop; Hit rate shows every line', async () => {
+    const p = await open(B, 1440, '#/lab/explorer?sort=mix');
     assert.strictEqual(await p.getAttribute('[data-pbset="sort"][data-v="mix"]', 'aria-pressed'), 'true');
     await p.$eval('#pbTw', e => { e.style.height = '6000px' }).catch(() => {}); await p.evaluate(() => dispatchEvent(new Event('resize'))); await p.waitForTimeout(250);
     const rows = await p.evaluate(() => { const n = document.querySelectorAll('#pbB tr.pb-r').length; return [...document.querySelectorAll('#pbB tr.pb-r')].map(tr => [tr.querySelector('.pb-nm b').textContent, tr.querySelector('.pb-c-pr').textContent.replace(/[▲▼][\d.]+/, '').trim()]) });
@@ -431,7 +432,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(rows.length < total);
     await p.click('[data-pbset="sort"][data-v="l10"]'); await p.waitForTimeout(150);
     assert.strictEqual(await p.getAttribute('#pbT', 'aria-rowcount'), String(total + 1), 'Hit rate shows every line');
-    const q = await open(B, 1440, '#/lab/explorer?q=davis', { labSport: 'nba' });
+    const q = await open(B, 1440, '#/lab/explorer?q=davis&sort=mix', { labSport: 'nba' });
     assert.match(await q.textContent('#pbCount'), /sorted by hit rate$/, 'a search shows every line of the player it finds');
     assert.deepStrictEqual(p.errors, []); await p.context().close(); await q.context().close();
   });
@@ -471,6 +472,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     await p.hover('#pbr-0'); await p.waitForTimeout(250);
     const tipShown = () => p.$eval('#pbI .kit-gl-tip', t => !t.hidden);
+    await p.$eval('#pbI .kit-gl-svg', s => s.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);   // a scroll hides the tip, so none during the hovers
     await p.hover('#pbI .kit-gl-svg g.hit >> nth=1'); await p.waitForTimeout(400);   // the pointer crossed other rows on its way: let the pane settle
     await p.hover('#pbI .kit-gl-svg g.hit >> nth=2'); await p.waitForTimeout(80); assert.ok(await tipShown(), 'the tip shows on hover');
     await p.hover('#pbI h2'); await p.waitForTimeout(80); assert.ok(!(await tipShown()), 'pointer left the chart');
@@ -515,6 +517,47 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(!/taking longer|still being read/.test(t), t);
     assert.strictEqual(await p.isVisible('#labToday'), true);
     await p.context().close();
+  });
+
+  await t('Edge, the default order: the Edge column in green and red with its n, lines with no market price last; Why it ranks here above the detail chart; the bars\' key links to the Glossary', async () => {
+    const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
+    assert.strictEqual(await p.getAttribute('[data-pbset="sort"][data-v="edge"]', 'aria-pressed'), 'true');
+    assert.strictEqual(await p.getAttribute('th[data-col="edge"]', 'aria-sort'), 'descending');
+    const ed = await p.$$eval('#pbB tr.pb-r .pb-ed', es => es.map(e => ({ t: e.querySelector('b')?.textContent || e.textContent, cls: e.className, n: e.querySelector('small')?.textContent || '', tip: e.dataset.tip })));
+    const nums = ed.filter(e => !/is-none/.test(e.cls)).map(e => +e.t.replace('−', '-'));
+    assert.ok(nums.length >= 5, JSON.stringify(ed.slice(0, 4)));
+    assert.deepStrictEqual(nums, [...nums].sort((a, b) => b - a), 'highest edge first');
+    const firstNone = ed.findIndex(e => /is-none/.test(e.cls)); if (firstNone >= 0) assert.ok(ed.slice(firstNone).every(e => /is-none/.test(e.cls)), 'no market price sorts last');
+    for (const e of ed.filter(e => !/is-none/.test(e.cls))) { assert.match(e.n, /^n = \d+$/); assert.match(e.cls, nums.length && +e.t.replace('−', '-') > 0 ? /pos/ : /neg|pb-ed\s*$/); assert.match(e.tip, /minus the market’s \d+% .* points\. n = \d+ games\./) }
+    const col = await p.$eval('#pbB tr.pb-r .pb-ed.pos b', b => getComputedStyle(b).color), neg = await p.$eval('#pbB tr.pb-r .pb-ed.neg b', b => getComputedStyle(b).color);
+    assert.notStrictEqual(col, neg);
+    await p.hover('#pbr-0'); await p.waitForTimeout(300);
+    const why = await p.textContent('#pbI .pb-rank');
+    assert.match(why, /^Why it ranks here Edge [+−]?[\d.]+ \(\d+% against the market’s \d+%, n = \d+\) · L10 .+ \(\d+ of \d+, n = \d+\)/);
+    assert.ok(await p.$eval('#pbI', I => !!(I.querySelector('.pb-rank').compareDocumentPosition(I.querySelector('.pb-ic')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'above the chart');
+    const key = await p.$$eval('.pb-legend li', ls => ls.map(l => l.textContent)); assert.deepStrictEqual(key, ['Hit', 'Miss', 'A game of 0', 'The prop line']);
+    assert.strictEqual(await p.getAttribute('.pb-legend a', 'href'), '#/lab/glossary?t=hr');
+    await p.click('[data-pbset="sort"][data-v="l10"]'); await p.waitForTimeout(150); assert.match(await hashQ(p), /sort=l10/, 'Hit rate stays as another order');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('Phones: the card shows the Edge with its n under the prop', async () => {
+    const p = await open(B, 390, '#/lab/explorer', { labSport: 'nba' });
+    const e = await p.$eval('#pbB tr.pb-r .pb-c-pr .pb-ed.is-m', x => ({ t: x.textContent, vis: !!x.getClientRects().length }));
+    assert.ok(e.vis); assert.match(e.t, /^[+−]?[\d.]+n = \d+$|^—$/);
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0);
+    await p.context().close();
+  });
+
+  await t('Trend of the day is cached first: a kept copy for this sport shows at once with Updated x min ago', async () => {
+    const a = await open(B, 1440, '#/lab'); await a.waitForTimeout(1500);
+    const key = await a.evaluate(() => Object.keys(localStorage).find(x => x.startsWith('fl.cf.lab.today.'))); await a.context().close();
+    assert.ok(key, 'the overview keeps its Trend of the day');
+    const p = await open(B, 1440, '#/lab', { init: [([k, at]) => { localStorage.setItem(k, JSON.stringify({ at, data: { n: 1, html: '<ol class="lt-tod-g"><li class="kept">Kept card</li></ol>' } }));
+      const t = setInterval(() => { const td = document.getElementById('labToday'); if (td && /Kept card/.test(td.textContent)) { window.__kept = td.textContent; clearInterval(t) } }, 20) }, [key, F_NOW - 4 * 60000]] });
+    await p.waitForFunction(() => window.__kept, null, { timeout: 4000 });
+    assert.match(await p.evaluate(() => window.__kept), /Trend of the day.*4 min ago/s);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await done(B);
