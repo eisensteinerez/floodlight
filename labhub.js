@@ -193,7 +193,7 @@
       copy: `<button type="button" class="bt ghost sm" data-labui="copy">${ic('share', 16)}Copy link</button>`,
       glossary: `<a class="bt ghost sm" href="#/lab/glossary">${ic('book', 16)}Glossary</a>`,
       help: `<button type="button" class="bt ghost sm lab-ph-q" data-labui="help" aria-label="How the Lab works">?</button>` };
-    return `<header class="lab-ph"><div class="lab-ph-t"><p class="lab-ph-e">${esc(o.eyebrow || 'The Lab')}</p><h1 class="pg-title" id="${esc(o.id || 'labPhT')}" tabindex="-1">${esc(o.title || '')}</h1>${o.sub ? `<p class="lab-ph-s">${esc(o.sub)}</p>` : ''}
+    return `<header class="lab-ph"><div class="lab-ph-t"><div class="lab-ph-e">${esc(o.eyebrow || 'The Lab')}</div><h1 class="pg-title" id="${esc(o.id || 'labPhT')}" tabindex="-1">${esc(o.title || '')}</h1>${o.sub ? `<p class="lab-ph-s">${esc(o.sub)}</p>` : ''}
       <p class="lab-ph-n" role="status"${o.note ? '' : ' hidden'}>${esc(o.note || '')}</p></div><div class="lab-ph-a">${o.extra || ''}${acts.map(k => A[k] || '').join('')}</div></header>`;
   }
   // set the note line of a header already on the page (after pick() changes)
