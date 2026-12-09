@@ -4341,9 +4341,9 @@ html.gb-on{overflow:hidden}
 .trku-plot:focus-visible{box-shadow:var(--k-focus)}
 .trku-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .trku-g{stroke:var(--k-hair);stroke-width:1;vector-effect:non-scaling-stroke}
-.trku-0{stroke:var(--k-ink-3);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
-.trku-up{fill:var(--k-hit);opacity:.2}.trku-dn{fill:var(--k-miss);opacity:.3}
-.trku-ln{fill:none;stroke:var(--k-line,#E9B84B);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.trku-0{stroke:var(--k-ink-2);stroke-width:1.5;vector-effect:non-scaling-stroke}   /* the zero line: solid, the one line to read the rest against */
+.trku-ln{fill:none;stroke:var(--k-line,#E9B84B);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.trku-ln.is-dn{stroke:var(--k-miss-ink,var(--k-miss))}   /* below zero: the same line in the loss colour, never a filled block */
 .trku-x{stroke:var(--k-ink-2);stroke-width:1;stroke-dasharray:3 3;opacity:.7;vector-effect:non-scaling-stroke}
 .trku-dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k-line,#E9B84B);box-shadow:0 0 0 2px var(--k-surface);pointer-events:none}
 .trku-ax span{position:absolute;left:-40px;transform:translateY(-50%);width:32px;text-align:right;color:var(--k-ink-3);font:11px/1 var(--k-font);font-feature-settings:var(--k-num)}
@@ -4356,7 +4356,7 @@ html.gb-on{overflow:hidden}
 .trku-tip p:first-child{margin-bottom:6px;color:var(--k-ink-3)}
 .trku-tip b{color:var(--k-ink)}
 @media (max-width:640px){.trku-plot{height:200px}}
-@media (forced-colors:active){.trku-ln{stroke:CanvasText}.trku-up,.trku-dn{opacity:.15;fill:CanvasText}.trku-dot{background:CanvasText}}
+@media (forced-colors:active){.trku-ln,.trku-ln.is-dn{stroke:CanvasText}.trku-ln.is-dn{stroke-dasharray:6 3}.trku-dot{background:CanvasText}}
 .hs-act{white-space:nowrap}
 .hs-rb{position:relative;display:inline-block;width:64px;height:6px;margin-right:10px;vertical-align:middle;border-radius:var(--k-r-pill);background:var(--k-neutral-bg)}
 .hs-rb-f{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:color-mix(in oklab,var(--k-ink) 55%,transparent)}

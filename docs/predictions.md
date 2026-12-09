@@ -35,9 +35,10 @@ rate or units; 25 to 99 says "Limited sample". The two kinds are never added tog
 
 ## Colours
 
-Units over time uses `--lm-1` (game picks) and `--lm-2` (player props), the line-movement pair, which passes the dataviz
-validator on #111316 (lightness band, chroma, CVD ΔE 23.5, normal ΔE 26.0, contrast ≥ 3:1). Hit and miss are the
-kit's `--k-hit` / `--k-miss` with a word beside them. No purple.
+Units over time shows one kind at a time as a single running-total line against a solid zero line: gold (`--k-line`)
+above zero and the loss colour (`--k-miss-ink`) below it. There is no filled area, so a losing run reads as a line under
+zero, not a red block (Erez's v1.110 review). The hero number says the total in words and the table has every day.
+Hit and miss are the kit's `--k-hit` / `--k-miss` with a word beside them. No purple.
 
 ## Tests
 

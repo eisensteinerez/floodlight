@@ -387,7 +387,7 @@
     const nD = Math.min(5, P.length), dIdx = [...new Set(Array.from({ length: nD }, (_, i) => Math.round(i * (P.length - 1) / ((nD - 1) || 1))))];
     const short = t => new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const ln = P.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(val(p)).toFixed(1)}`).join(' ');
-    const area = `${ln} L${x(t1).toFixed(1)} ${y(0).toFixed(1)} L${x(t0).toFixed(1)} ${y(0).toFixed(1)} Z`, id = 'tu' + K;
+    const id = 'tu' + K;   // no filled area (a losing run drew a big red slab): one line, gold above the zero line and red below it (msg-18)
     const last = P[P.length - 1], lv = val(last), up = lv >= 0, roi = U && S.staked ? last.cum / S.staked : null;
     const say = U ? `${name}: ${signed(last.cum)} units after ${S.staked} priced picks over ${pts.length} days` : `${name}: ${S.W}–${S.L}, ${fmtV(lv)} wins over losses after ${S.n} settled picks over ${pts.length} days`;
     const data = esc(JSON.stringify({ L, R, W, t0, t1, n: name, u: U ? 1 : 0, p: P.filter(p => !p.start).map(p => [p.t, p.w, p.l, p.p, p.u, U ? p.cum : p.net, p.priced, +(y(val(p)) / H * 100).toFixed(2)]) }));
@@ -398,9 +398,8 @@
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs>
           <clipPath id="${id}-a"><rect x="0" y="0" width="${W}" height="${y(0).toFixed(1)}"/></clipPath><clipPath id="${id}-b"><rect x="0" y="${y(0).toFixed(1)}" width="${W}" height="${(H - y(0)).toFixed(1)}"/></clipPath></defs>
           ${ticks.filter(v => v !== 0).map(v => `<line class="trku-g" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`).join('')}
-          <path class="trku-up" clip-path="url(#${id}-a)" d="${area}"/><path class="trku-dn" clip-path="url(#${id}-b)" d="${area}"/>
           <line class="trku-0" x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>
-          <path class="trku-ln" d="${ln}"/>
+          <path class="trku-ln is-up" clip-path="url(#${id}-a)" d="${ln}"/><path class="trku-ln is-dn" clip-path="url(#${id}-b)" d="${ln}"/>
           <line class="trku-x" x1="0" x2="0" y1="${T}" y2="${H - B}" hidden/></svg>
         <span class="trku-dot" aria-hidden="true" hidden></span>
         <div class="trku-ax" aria-hidden="true">${ticks.map(v => `<span${v === 0 ? ' class="is-0"' : ''} style="top:${(y(v) / H * 100).toFixed(2)}%">${v === 0 ? '0' : U ? signed(v, step < 1 ? 1 : 0) : fmtV(v)}</span>`).join('')}</div>
