@@ -210,7 +210,7 @@
     const q = { ...p, v, start, eventId: v.event?.id || '' };
     if (p.type === 'prop') { q.smp = MK.sample(p.games, p.line, p.side, p.yes); q.av = MK.availability(inj.st, inj.ready, { uncertain: roleUncertain(p) }) }
     const S = MK.supported(q, { now, verdict: v, injury: inj.st, moved: moved(p) });
-    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength;
+    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength; q.confidence = S.confidence; q.agree = S.agree;
     return q;
   }
   const dayStart = (d, add = 0) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + add); return x };
