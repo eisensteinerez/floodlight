@@ -27,7 +27,7 @@ const openSearch = async (p, w) => { if (w < 900) await p.click('#tbSearch').cat
     await p.waitForResponse(/\/api\/tn\/search/, { timeout: 8000 }); await p.waitForTimeout(400);   // the late tennis results arrive while the row is pressed
     await p.mouse.up(); await p.waitForTimeout(1500);
     const h = decodeURIComponent(await p.evaluate(() => location.hash));
-    assert.match(h, /k=player&sp=soccer&id=45843/, `opened ${h}`);
+    assert.match(h, /k=player&sp=soccer&id=45843|^#\/player\/soccer\/(?:[a-z0-9-]+-)?45843$/, `opened ${h}`);
     assert.ok(!/tennis|Noviski/i.test(h), `opened the tennis player: ${h}`);
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
@@ -37,7 +37,7 @@ const openSearch = async (p, w) => { if (w < 900) await p.click('#tbSearch').cat
     await openSearch(p, w);
     await p.fill('#q', 'Lionel'); await p.waitForSelector('.gs-go:has-text("Lionel Noviski") >> nth=0', { timeout: 8000 }); await p.waitForTimeout(600);
     await p.locator('.gs-go', { hasText: 'Lionel Messi' }).filter({ hasText: 'Profile' }).first().click(); await p.waitForTimeout(1200);
-    assert.match(decodeURIComponent(await p.evaluate(() => location.hash)), /k=player&sp=soccer&id=45843/);
+    assert.match(decodeURIComponent(await p.evaluate(() => location.hash)), /k=player&sp=soccer&id=45843|^#\/player\/soccer\/(?:[a-z0-9-]+-)?45843$/);
     await p.context().close();
   });
   for (const w of [1280, 390]) await t(`${w}px: #/search/<name> opens search with that name, not "We can't find that page"`, async () => {
