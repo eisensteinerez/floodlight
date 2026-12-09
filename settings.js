@@ -64,6 +64,17 @@
     return `<span class="thp${g ? ' real' : ''}" data-theme-preview="${id}" aria-hidden="true"><span class="thp-h"><i></i><b></b><b></b><b class="on"></b><b></b></span><span class="thp-t"></span>
     <span class="thp-d"><i></i><i></i><i class="on"></i><i></i><i></i></span><span class="thp-m"><em class="a"${crestBg(g?.a)}></em><strong>${sc ? esc(g.a.score) : g ? '–' : 1}<small>:</small>${sc ? esc(g.b.score) : g ? '–' : 0}</strong><em class="b"${crestBg(g?.b)}></em></span><span class="thp-r"><i></i><i></i><i></i></span></span>` };
 
+  /* The Appearance card's preview (one theme; Erez's v1.110 review, item 9): a small drawing of the app in its own
+     tokens, the width of the card, so the look reads at a glance: the top bar, the gold page title, a chart card with its
+     line and a pick card with its chip. It is a picture of the look, not of any data: the bars have no numbers and
+     follow the text size and brightness set under it. */
+  const bigPreview = () => `<div class="st-pv" aria-hidden="true">
+      <div class="st-pv-top"><span class="st-pv-logo"><i></i>Floodlight</span><span class="st-pv-nav"><b class="on">Home</b><b>Lab</b><b>Predictions</b></span></div>
+      <div class="st-pv-title">Today</div>
+      <div class="st-pv-row"><div class="st-pv-card"><span class="st-pv-h"></span><span class="st-pv-bars">${[62, 40, 74, 55, 30, 80, 66, 48].map((h, i) => `<i class="${i === 4 || i === 1 ? 'u' : 'o'}" style="height:${h}%"></i>`).join('')}<em></em></span></div>
+        <div class="st-pv-card st-pv-pick"><span class="st-pv-chip">Lean</span><span class="st-pv-big"></span><span class="st-pv-l"></span><span class="st-pv-l s"></span><span class="st-pv-btn">Open</span></div></div>
+    </div>`;
+
   /* ---------- the live preview: the real page, with today's real games, in any theme ----------
      It is the app itself in a frame, started with ?flpreview=<theme>. A preview frame takes its theme from the address,
      saves nothing, and ignores clicks, so trying a theme here never changes yours. Changing the theme or the page sends
@@ -266,7 +277,7 @@
           : '<div><button type="button" class="bt ghost sm" data-streset="all">Restore all defaults…</button></div>'}</section>`;
     if (ONE) return `<div class="card feature st-card">
         ${head('stThemeH', 'Appearance')}
-        <div class="st-one">${preview(cur)}<div><b class="st-tn">${esc(nameOf(cur))}</b><p class="st-td">Floodlight’s look: a night stadium, gold for what matters, numbers you can read at a glance.</p></div></div>
+        <div class="st-one">${bigPreview()}<div><b class="st-tn">${esc(nameOf(cur))}</b><p class="st-td">Floodlight’s look: a night stadium, gold for what matters, numbers you can read at a glance.</p></div></div>
         ${looks(si, br)}
       </div>`;
     return `<div class="card feature st-card">
