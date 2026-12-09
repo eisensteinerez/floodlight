@@ -1,4 +1,4 @@
-PR: 0
+PR: 141
 Soccer opens on a matchday feed: date chips, league pills with logos (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1 and MLS first), then big team-colour cards, live first. Each card shows our lean, a confidence tag and Model % against Market %, and links to the props in the Lab. A Compact switch gives one row per match under its league.
 The match page has a team-colour scoreboard that shrinks to a mini-score as you scroll, tabs that scroll instead of clipping, and overview cards for key moments, our prediction, form, head to head and the table. Goal toasts sit clear of the header.
 Basketball, football, hockey and baseball use the same game card with their own model's pick, and every game page gets the team-colour scoreboard. A team colour that is purple is shown as blue.
