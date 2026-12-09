@@ -137,7 +137,7 @@ html[data-theme] body::after{display:none}
     border:1px solid var(--border-2);background:var(--surface);box-shadow:var(--shadow-pop);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
   .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:44px;font:600 12px/1 var(--font-body);color:var(--muted)}
   :root.bar-hide .flbar{transform:translateY(calc(100% + 12px + env(safe-area-inset-bottom,0px)))}
-  .flb-mark{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 10px/1.2 var(--font-body);font-style:normal;text-align:center}
+  .flb-mark{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 12px/1.2 var(--font-body);font-style:normal;text-align:center}
   .flb-mark.dot{min-width:0;width:9px;height:9px;padding:0;background:var(--live-fill)}.flb-mark[hidden]{display:none}
   .flb span{white-space:nowrap;letter-spacing:-.01em}   /* five fixed labels: never cut with "…"; "Predictions" may use a pixel of the gap on a 320 px phone */
   .flb.on{color:var(--accent)}
@@ -258,9 +258,9 @@ select.inp{appearance:none;padding-right:38px;background-image:linear-gradient(4
 .avx{flex:none;width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;overflow:hidden;border:1px solid var(--border-2);background:var(--surface-2);color:var(--accent);font:700 14px/1 var(--font-body)}
 .avx img{width:100%;height:100%;object-fit:cover}
 .avx.crest{background:var(--surface-2);border-color:var(--border)}.avx.crest img{width:66%;height:66%;object-fit:contain}
-.avx.av-sm{width:32px;height:32px;font-size:11px}.avx.av-lg{width:72px;height:72px;font-size:22px}.avx.av-xl{width:120px;height:120px;font-size:34px}
+.avx.av-sm{width:32px;height:32px;font-size:12px}.avx.av-lg{width:72px;height:72px;font-size:22px}.avx.av-xl{width:120px;height:120px;font-size:34px}
 /* a team crest that never loaded: the team's initials in the crest's own space (soccer.js crestInitials) */
-.crest-ini{flex:none;display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;border:1px solid var(--border-2);background:var(--surface-2);color:var(--muted);font:700 8px/1 var(--font-body);letter-spacing:.02em;vertical-align:middle;overflow:hidden}
+.crest-ini{flex:none;display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;border:1px solid var(--border-2);background:var(--surface-2);color:var(--muted);font:700 12px/1 var(--font-body);letter-spacing:.02em;vertical-align:middle;overflow:hidden}
 /* rows: a list of things inside a card, separated by hairlines */
 .rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--border);color:var(--text);text-align:left;width:100%}
 .rw:first-child{border-top:0}
@@ -902,7 +902,7 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 .gs-dest{flex:none;display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--font-body);color:var(--muted);white-space:nowrap}
 .gs-row.live .gs-dest{color:var(--live)}
 .gs-dot{width:7px;height:7px;border-radius:50%;background:var(--live-fill)}
-:is(.gs-dest,.gs-note) kbd{font:600 11px/1 var(--font-body);border:1px solid var(--border-2);border-radius:6px;padding:3px 5px;color:var(--text-2);background:transparent}
+:is(.gs-dest,.gs-note) kbd{font:600 12px/1 var(--font-body);border:1px solid var(--border-2);border-radius:6px;padding:3px 5px;color:var(--text-2);background:transparent}
 .gs-acts{display:flex;gap:4px;flex:none;padding-right:6px}
 .gs-act{min-height:34px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--border-2);color:var(--text);font:600 12px/1 var(--font-body);background:transparent;cursor:pointer}
 .gs-act:hover,.gs-act:focus-visible{border-color:var(--accent);background:var(--surface-2)}
@@ -1042,7 +1042,7 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
    three-dot menu and the menu button carries an "Admin" tag while it is on */
 html.own-bar-on body{padding-bottom:76px}
 .tb-dots{position:relative}
-.tb-dots.own-tagged::after{content:"Admin";position:absolute;right:-6px;bottom:-6px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--accent-fill,var(--accent));color:var(--on-accent,#111);font:700 9.5px/1.2 var(--font-body);letter-spacing:.02em;pointer-events:none}
+.tb-dots.own-tagged::after{content:"Admin";position:absolute;right:-6px;bottom:-6px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--accent-fill,var(--accent));color:var(--on-accent,#111);font:700 12px/1.2 var(--font-body);letter-spacing:.02em;pointer-events:none}
 .flm-own-sw[aria-checked="true"] em{color:var(--accent)}
 .flm-note{margin:0;padding:6px 14px 8px;font:500 12.5px/1.4 var(--font-body);color:var(--muted)}
 /* tablet landscape and small laptops: the header's sections, search, Members and the menu fit on one line */
@@ -1298,7 +1298,7 @@ a.kit-chip{text-decoration:none}
 /* the ⌘K hint in the search box (shell.js writes Ctrl K on Windows and Linux) */
 .kbd-k{display:none}
 @media (min-width:821px) and (pointer:fine){
-  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 11px/1 var(--font-body);pointer-events:none}
+  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 12px/1 var(--font-body);pointer-events:none}
   :root[data-theme] .top .search:focus-within .kbd-k,:root[data-theme] .top .search:has(#q:not(:placeholder-shown)) .kbd-k{display:none}
 }
 
@@ -1334,7 +1334,7 @@ a.kit-chip{text-decoration:none}
 :root[data-theme="floodlight"] .fld-d small{font-size:12px;font-weight:600;text-transform:uppercase!important;letter-spacing:.06em!important}
 
 /* a team logo or photo that will not load becomes a monogram in a circle (shell.js), never a broken picture */
-.fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 10px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
+.fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 12px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
 
 /* the sparkline (flKit.spark): bars against a dashed line, green over, red under, grey push */
 .kit-spark{display:block;overflow:visible}
@@ -1359,7 +1359,7 @@ a.kit-chip{text-decoration:none}
 /* confidence pill (flKit.conf): the chance, then the grade in a square */
 .kit-conf{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 3px 0 10px;border-radius:999px;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);font:700 13px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);white-space:nowrap}
 .kit-conf:not(:has(b)){padding-left:3px}
-.kit-conf i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 11px/1 var(--k-font);font-style:normal;background:var(--k-sunken);color:var(--k-ink-2)}
+.kit-conf i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 12px/1 var(--k-font);font-style:normal;background:var(--k-sunken);color:var(--k-ink-2)}
 .kit-conf.g-A i{background:var(--k-ink);color:var(--k-bg,var(--bg))}
 .kit-conf.g-B i{background:color-mix(in oklab,var(--k-ink) 22%,transparent);color:var(--k-ink)}
 .kit-conf.g-D i{background:none;box-shadow:inset 0 0 0 1px var(--k-hair-2);color:var(--k-ink-3)}
@@ -1720,3 +1720,18 @@ html:root[data-theme] :is(.gc-bar,.md-bar).mdl u{background:linear-gradient(90de
 html:root[data-theme] :is(.gc-bar,.md-bar){min-height:24px;font-size:12px}
 html:root[data-theme] :is(.gc-bar,.md-bar) b{font-size:14px}
 @media (prefers-reduced-motion:no-preference){html:root[data-theme] :is(.gc-bar,.md-bar) u{transition:width .3s var(--ease,ease)}}
+
+/* ---------- Text floor (Erez's v1.110 review, item 4) ----------
+   No text under 12 px anywhere (every stylesheet's smaller sizes were raised to 12 px), and tab labels at 13 px. These
+   selectors sit just above the old theme rules, so tabs a theme already draws larger (14 px) keep their size; a count
+   inside a tab ("Game picks 37") stays a 12 px figure. Monograms (a crest or a face that will not load) print their
+   initials at 12 px: the crest grows to 24 px so two letters fit, and a 16 px league mark keeps its disc without letters
+   (the league's name is always beside it). */
+html:root .seg button,html:root .seg a,html:root [role="tab"],html:root .flb,html:root .lab-nav a{font-size:13px}
+html:root[data-theme] .lab-nav a{font-size:max(13px,var(--k-fs-sm,13px))}
+html:root .crest-ini{inline-size:24px;block-size:24px;font-size:12px;letter-spacing:-.02em}
+html:root .gb-mono,html:root .gb-crest .fl-mono{width:28px;height:28px;font-size:12px;letter-spacing:-.03em}.gb-crest{width:28px;height:28px}
+html:root .gc-lg .fl-mono,html:root .gx-crest.sm .fl-mono{font-size:0!important;letter-spacing:0}
+:where(small){font-size:max(12px,.833em)}   /* the browser's own "smaller" never drops a caption under 12 px */
+@media (max-width:640px){html:root .sx-ring{width:120px;height:120px}}   /* the possession ring is drawn 120 wide: shown at 120 its 12 px words stay 12 px */
+
