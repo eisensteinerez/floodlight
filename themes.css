@@ -1666,3 +1666,15 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 .kit-bar.is-none{grid-template-columns:minmax(88px,auto) 1fr}.kit-bar-n{color:var(--k-ink-3);font-size:var(--k-fs-sm)}
 .kit-vs{gap:var(--k-2)}
 @media (prefers-reduced-motion:no-preference){.kit-bar.is-lg .kit-bar-f{transition:width .3s var(--ease,ease)}}
+
+/* sideways scrollers say there is more: a 28 px fade on the side that scrolls (kit.js fadeEdge sets the attributes) */
+:is(.fl-fadex,.lab-nav ul)[data-fl-r]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+:is(.fl-fadex,.lab-nav ul)[data-fl-l]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+:is(.fl-fadex,.lab-nav ul)[data-fl-l][data-fl-r]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+.lab-nav ul{scroll-snap-type:x proximity;scroll-padding-inline:16px}.lab-nav li{scroll-snap-align:start}
+/* the Prop Board table keeps its sticky player column sharp, so only its right edge fades */
+@media (max-width:1099px){.pb-tw[data-fl-r]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),rgba(0,0,0,.08));mask-image:linear-gradient(90deg,#000 calc(100% - 48px),rgba(0,0,0,.08))}}
+/* the Lab tabs on a phone: when more tabs sit off to the right, a small chevron says so */
+.lab-nav{position:relative}
+.lab-nav:has(ul[data-fl-r])::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:28px;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2);background:linear-gradient(90deg,transparent,var(--bg) 60%)}
+.lab-nav:has(ul[data-fl-l])::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:28px;z-index:1;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2);background:linear-gradient(270deg,transparent,var(--bg) 60%)}
