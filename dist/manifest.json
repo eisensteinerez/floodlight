@@ -1,7 +1,7 @@
 {
- "build": "ede8723e26",
+ "build": "de8d7c4246",
  "sources": {
-  "index.html": "dca3c67aa2f65b2b",
+  "index.html": "2dd42107d8e8799f",
   "sw.js": "900b179438e56335",
   "offline.html": "e5868a31e8270822",
   "tools/build.mjs": "a5b4d9cb89b2668e",

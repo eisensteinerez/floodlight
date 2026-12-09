@@ -154,9 +154,9 @@ from the test machine, so these are local figures, three runs each.
 
 | Page | Before | After | What moved |
 |---|---|---|---|
-| Home `#/` | 53–56 | 82–85 | LCP 11.2 s → 0.7 s |
-| Lab `#/lab` | 54–55 | 79–81 | LCP 11.2 s → 0.7 s; layout shift 0.13 → 0.08 |
-| Predictions `#/predictions` | 52–56 | 79–83 | LCP 10.2 s → 0.7 s |
+| Home `#/` | 53–56 | 84–87 (two of eight runs fell back to about 60, when a block of Home's own content outgrew the splash text) | LCP 11.2 s → 0.7 s |
+| Lab `#/lab` | 54–55 | 83–85 | LCP 11.2 s → 0.7 s; layout shift 0.13 → 0.08 |
+| Predictions `#/predictions` | 52–56 | 84–87 | LCP 10.2 s → 0.7 s |
 
 - **Why it was slow.** The page itself drew in about 0.6 s, but only after all 19 script bundles (about 1.5 MB) had
   arrived, so on a slow phone the first real text waited some ten seconds behind grey bars.
@@ -164,6 +164,8 @@ from the test machine, so these are local figures, three runs each.
   Predictions): its real title and its one-line description, in place of the grey heading bar. Copy only, no data.
   The first meaningful paint no longer waits for the scripts. Shared file, additive: `index.html` (splash style and
   one inline script).
+  Home's splash title and date landed on main from the Landing+Home thread while this was in review; theirs is kept
+  for Home, with one line of description added under its date, and this one covers the Lab and Predictions.
 - **Lab strip** holds its final height from the first paint (the "More" button made it 6 px taller a moment later and
   shifted the page three times).
 - **Shell sweep** (`shell.js`, scroll rows and wide tables) measures everything first and changes after. No score

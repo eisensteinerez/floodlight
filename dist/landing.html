@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="ede8723e26">
+<html lang="en" data-build="de8d7c4246">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -63,15 +63,12 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 .fl-splash .sp-main{max-width:1200px;margin:0 auto;padding:20px 16px;display:grid;gap:12px}
 .fl-splash .sp-h{width:180px;height:22px;border-radius:6px}
 .fl-splash .sp-card{height:92px;border-radius:14px}
-<<<<<<< HEAD
 html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;text-transform:uppercase!important}
 .fl-splash .sp-d{margin:0;max-width:30ch;font:500 24px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.82}
-=======
 .fl-splash .sp-home{margin:38px 0 4px;line-height:1.15}
 .fl-splash .sp-home b{font:italic 800 40px/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:uppercase;letter-spacing:-.01em}
 .fl-splash .sp-home span{display:inline-block;margin-top:8px;font-weight:600;font-size:16px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
 .fl-splash .is-home .sp-h{display:none}
->>>>>>> origin/main
 .fl-splash .sp-nav{display:none}
 .fl-splash .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .fl-splash .sp-slow{margin:8px 0 0;font-weight:500;font-size:14px;opacity:.8}
@@ -109,22 +106,20 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
   <div class="sp-nav" aria-hidden="true"><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i></div>
 </div>
 <script>
-<<<<<<< HEAD
-/* The splash names the page that is opening (Home, the Lab, Predictions): its real title and what it holds, in place
-   of the grey heading bar, so the first paint already says where you are while the scripts arrive. Copy only, no data;
-   the page's own header replaces it. Other addresses keep the plain skeleton. */
-(function(){var h=location.hash.replace(/[?].*$/,''),d=new Date(),c=null;
-if(h===''||h==='#'||h==='#/'||h==='#/home')c=[d.getHours()>=17||d.getHours()<4?'Tonight':'Today',d.toLocaleDateString([], {weekday:'long'})+' \u00b7 '+d.toLocaleDateString([], {month:'long',day:'numeric'})+'. Games, our plays and the record so far, with the numbers behind each one.'];
-else if(/^#\/lab(\/|$)/.test(h))c=['The Lab','Tonight\u2019s player lines, with the games behind every number.'];
-else if(/^#\/predictions(\/|$)/.test(h))c=['Predictions','Our forecast for every game, side by side with the market, and every result graded in public.'];
-var b=document.querySelector('#flGate .sp-h');if(!c||!b)return;var t=document.createElement('p'),p=document.createElement('p');t.className='sp-t';t.textContent=c[0];p.className='sp-d';p.textContent=c[1];b.replaceWith(t,p)})();
-=======
 /* Home (no address, or #/): its title and date are in the very first paint, where Home draws them a moment later, so
    the reader's first screen already says what day it is and the largest text never waits for the scripts. */
 (function(){var h=location.hash,n=document.getElementById('flSpHome');if(!n||(h&&h!=='#/')||window.FL_PREVIEW)return;var d=new Date(),t='';
 try{t=d.toLocaleDateString([],{weekday:'long'})+' \u00b7 '+d.toLocaleDateString([],{month:'long',day:'numeric'})}catch(e){ /* no date line */ }
 var b=document.createElement('b');b.textContent='Today';var s=document.createElement('span');s.textContent=t;n.appendChild(b);n.appendChild(document.createElement('br'));n.appendChild(s);n.hidden=false;n.parentNode.classList.add('is-home')})();
->>>>>>> origin/main
+/* The Lab and Predictions: the splash names the page that is opening, with its real title and what it holds, in place
+   of the grey heading bar, so the first paint already says where you are while the scripts arrive. Copy only, no data;
+   the page's own header replaces it. Home, drawn just above, gets one line of description under its date. Other
+   addresses keep the plain skeleton. (mobile pass, msg-21) */
+(function(){var h=location.hash.replace(/[?].*$/,''),c=null;if(window.FL_PREVIEW)return;
+if(/^#\/lab(\/|$)/.test(h))c=['The Lab','Tonight\u2019s player lines, with the games behind every number.'];
+else if(/^#\/predictions(\/|$)/.test(h))c=['Predictions','Our forecast for every game, side by side with the market, and every result graded in public.'];
+var hm=document.getElementById('flSpHome');if(hm&&!hm.hidden){var q=document.createElement('p');q.className='sp-d';q.textContent='Games, our plays and the record so far, with the numbers behind each one.';hm.after(q);return}   /* Home: one line under its title and date (above) */
+var b=document.querySelector('#flGate .sp-h');if(!c||!b)return;var t=document.createElement('p'),p=document.createElement('p');t.className='sp-t';t.textContent=c[0];p.className='sp-d';p.textContent=c[1];b.replaceWith(t,p)})();
 </script>
 <script>
 /* 12 seconds at most for the splash: after that it says so and offers Try again (a reload) */
