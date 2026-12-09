@@ -1415,13 +1415,59 @@ def record_stats(days=0, kind="all"):
     return out
 
 
+_CALSTATS = {}
+
+
+def _report(name):
+    """A committed backtest report (reports/<name>.json), read once per file change; None when it is not there."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports", name)
+    try:
+        mt = os.path.getmtime(p)
+    except OSError:
+        return None
+    hit = _CALSTATS.get(p)
+    if hit and hit[0] == mt:
+        return hit[1]
+    try:
+        with open(p) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None
+    _CALSTATS[p] = (mt, d)
+    return d
+
+
+def calibration_stats(days=0):
+    """/api/stats/calibration: how honest our chances are, from data already kept. live: the graded record
+    (recordstats.calibration); backtest: the held-out game and props reports committed in reports/ (their own dates)."""
+    now = time.time()
+    hit = _CALSTATS.get(("live", days))
+    if hit and now - hit[0] < 60:
+        live = hit[1]
+    else:
+        live = recordstats.calibration(record.entries(receipts=True), propbook.entries(since=now - 120 * 86400, receipts=True), now, days)
+        _CALSTATS[("live", days)] = (now, live)
+    g = _report("game-calibration-latest.json")
+    pr = _report("props-heldout-latest.json")
+    games = None if not g else {k: {"games": v.get("games"), "held": v.get("held"), "priced": v.get("priced"), "scores": v.get("scores"), "reliability": v.get("reliability"),
+                                    "switchedOn": bool(v.get("ship"))} for k, v in (g.get("sports") or {}).items()}
+    props = None if not pr else [{"key": r.get("key"), "n": r.get("n"), "held": r.get("held"), "bucket": r.get("bucket"), "side": r.get("side"), "role": r.get("role"),
+                                  "map": (r.get("fit") or {}).get("chosen"), "prior": {k: (r.get("prior") or {}).get(k) for k in ("k", "over", "under", "held", "under05")}}
+                                 for r in pr if not r.get("missing")]
+    return {"version": "calibration-stats-1", "now": int(now), "window": {"days": days},
+            "tiers": {"early": recordstats.EARLY, "full": recordstats.FULL, "reliabilityMin": recordstats.CAL_MIN},
+            "basis": "live: graded picks only, our chance against what happened, with n; vsMarket only where both chances were saved. "
+                     "backtest: held-out games and player-games from real box scores and ESPN results (reports/), the newest 40% by date.",
+            "live": live, "backtest": {"games": games, "props": props}}
+
+
 def service_for(path):
     """Which service an API path belongs to, for the paths this server answers itself."""
     if path in ("/api/awards", "/api/tm/player", "/api/fm/player", "/api/fm/playerstats", "/api/box/fighter"):
         return "profiles"
     if path.startswith(("/api/tm/transfers/", "/api/transfers/")):
         return "transfers"
-    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
+    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
         return "predictions"
     if path.startswith(("/api/dfs/", "/api/forecast/")):
         return "lab"
@@ -2793,7 +2839,7 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/props/record", "/api/grading/status")
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/props/record", "/api/grading/status")
 
     def do_GET(self):
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
@@ -3049,6 +3095,9 @@ class Handler(SimpleHTTPRequestHandler):
                 rc = q.get("receipts") == "1"
                 return self.send_json({"entries": record.entries(receipts=rc), "summary": record.summary(), "upcoming": record.upcoming() if rc else [],
                                        "now": int(time.time())}, max_age=60)
+            if u.path in ("/api/stats", "/api/stats/calibration"):   # calibration data for charts: live record and held-out backtests (read-only)
+                days = q.get("days", "0")
+                return self.send_json(calibration_stats(int(days) if days in ("0", "7", "30", "90", "365") else 0), max_age=60)
             if u.path == "/api/record/stats":   # the record in chart-ready shape (recordstats.py): by confidence, sport and prop type, units over time
                 days = q.get("days", "0")
                 days = int(days) if days in ("0", "7", "30", "90", "365") else 0
