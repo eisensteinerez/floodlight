@@ -1,5 +1,5 @@
 {
- "build": "d563feee65",
+ "build": "e9e2ce33bb",
  "sources": {
   "index.html": "0dc93fd5bd19057f",
   "sw.js": "900b179438e56335",
@@ -120,7 +120,7 @@
   "arena.css": "5eef23987e1462ee",
   "tokens.css": "d1dfe5c76d228a3b",
   "heat.css": "1fc652ef3d1aad1a",
-  "themes.css": "763f6ce34222aad7",
+  "themes.css": "e8b44fe889d15129",
   "mobile.css": "1a6e06205d559682",
   "pages.css": "71099ff7e144d808",
   "matchday.css": "084f562019a86b35",
@@ -173,8 +173,8 @@
   "public.a4e7712c14.js.map",
   "base.5f8034bea5.css",
   "base.5f8034bea5.css.map",
-  "skin.ee345806fd.css",
-  "skin.ee345806fd.css.map"
+  "skin.7c2d0742f2.css",
+  "skin.7c2d0742f2.css.map"
  ],
  "brotli": [
   "boot.fd15a6348b.js.br",
@@ -200,7 +200,7 @@
   "members.58d36b3678.js.br",
   "public.a4e7712c14.js.br",
   "base.5f8034bea5.css.br",
-  "skin.ee345806fd.css.br"
+  "skin.7c2d0742f2.css.br"
  ],
  "sw": "sw.js",
  "pages": [
@@ -233,13 +233,13 @@
  },
  "css": {
   "base": "base.5f8034bea5.css",
-  "skin": "skin.ee345806fd.css"
+  "skin": "skin.7c2d0742f2.css"
  },
  "landing": [
   "boot.fd15a6348b.js",
   "public.a4e7712c14.js",
   "base.5f8034bea5.css",
-  "skin.ee345806fd.css"
+  "skin.7c2d0742f2.css"
  ],
  "lazy": [
   "labpage.acd1b549d1.js",
@@ -271,9 +271,9 @@
    "files": 2
   },
   "css": {
-   "raw": 1057003,
-   "gz": 188300,
-   "br": 150106,
+   "raw": 1057119,
+   "gz": 188337,
+   "br": 150122,
    "files": 2
   }
  },
