@@ -165,4 +165,11 @@ t('the lineup filter keeps or drops players whose role is uncertain', () => {
   assert.deepEqual(L.filter([a, b], { ...L.defaults(), lineup: 'unsure' }, { now: NOW }).map(p => p.id), [a.id]);
 });
 
+t('Edge rank (the Prop Board and Home share it): biggest edge against the market first; no market price last, by the shrunk rate', () => {
+  const a = { id: 'a', edgeMkt: 4.2 }, b = { id: 'b', edgeMkt: 12 }, c = { id: 'c', edgeMkt: null, adj: { l10: { rate: .8 } } }, d = { id: 'd', adj: { l10: { rate: .6 } } }, e = { id: 'e', edgeMkt: -3 }, f = { id: 'f', edgeMkt: 4.2 };
+  assert.deepEqual(L.edgeRank([a, c, b, d, e, f]).map(x => x.id), ['b', 'a', 'f', 'e', 'c', 'd']);
+  assert.equal(L.edgeOf({ edgeM: 3 }), 3, 'a board row reads the same field');
+  assert.equal(L.edgeOf({ edgeMkt: NaN }), null);
+});
+
 console.log(`\n${n} tests passed`);

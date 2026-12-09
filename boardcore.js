@@ -152,6 +152,8 @@
   function sort(rs, key = 'l10', dir) {
     if (key === 'mix') return mix(rs);
     const get = KEY[key] || KEY.l10, d = (dir || (SORT_DIR[key] || 'desc')) === 'asc' ? 1 : -1;
+    // Edge, biggest first: labcore's edgeCmp, the one Home's Top plays uses too (no market price last, by the shrunk rate)
+    if (key === 'edge' && d < 0 && LC()?.edgeCmp) return rs.map((r, i) => [r, i]).sort((a, b) => LC().edgeCmp(a[0], b[0]) || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[1] - b[1]).map(x => x[0]);
     return rs.map((r, i) => [r, get(r), i]).sort((a, b) => {
       if (a[1] == null && b[1] == null) return key === 'edge' ? ((b[0].adj10?.rate ?? -1) - (a[0].adj10?.rate ?? -1)) || a[2] - b[2] : a[2] - b[2];   // no market price: the shrunk rate decides
       if (a[1] == null) return 1; if (b[1] == null) return -1;   // empty values last, either way

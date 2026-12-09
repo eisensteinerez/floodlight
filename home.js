@@ -448,7 +448,7 @@
   const hotRows = () => { const F = window.flFeed; if (!F || !HEAT.picks?.length || HEAT.denied || linesOver()) return ''; const hot = F.hot(3, HEAT.picks);
     return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Running hot</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
 
-  /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions). The first three are
+  /* Top plays: the five best open lines today by Edge against the market (the Prop Board's ranking). The first three are
      cards: the player, the pick, the last-10 hit rate against the line as the big number with those games drawn beside
      it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence grade. The other two are rows with the
      same figures. Under them the record from Pick history as a strip of figures, with its sample size said plainly.
@@ -456,7 +456,7 @@
      and the ways into the Lab. Nothing here is new data: the lines are the feed every page reads, the record is the
      graded ledger. */
   let PLAYS_NEW = true;
-  /* Which five. The order is still the feed's supported edge, with three rules on top so the block reads well:
+  /* Which five. The order is the Prop Board's Edge, with three rules on top so the block reads well:
      one play per player; no more than two of one stat, and no more than three from one sport when several are open;
      and a line whose last ten games draw as real bars comes before one whose log is mostly zeros (an "under 0.5"
      on a player who rarely scores draws an empty chart). Those zero-log lines still fill in when nothing else
@@ -466,7 +466,11 @@
   const statOf = p => String(p.k || p.label || p.stat || '').toLowerCase();
   function topPlays(list = HEAT.picks, n = 5) {
     const F = window.flFeed; if (!F || !list) return [];
-    const pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now()));
+    /* the Prop Board's Edge order (labcore edgeRank: the adjusted last-10 rate minus the market, from a two-sided price),
+       one shared function so Home's #1 is the board's #1. Lines above the market first, biggest edge first; then, as on
+       the board, lines no provider prices on both sides, by their adjusted rate, if the feed's supported edge is positive */
+    const LC = window.flLabCore, up = p => { const e = LC.edgeOf(p); return p.ours != null && !(p.start && p.start < Date.now()) && (e != null ? e > 0 : (F.edge(p) || 0) > 0) };
+    const pool = LC?.edgeRank ? LC.edgeRank(F.ranked(list)).filter(up) : F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now()));
     const out = [], who = new Set(), stat = {}, sport = {}, many = new Set(pool.map(p => p.sport)).size > 1;
     const take = ok => { for (const p of pool) { if (out.length >= n) return; const w = F.flat(p.name) || F.key(p), s = statOf(p); if (who.has(w) || !ok(p, s)) continue;
       who.add(w); stat[s] = (stat[s] || 0) + 1; sport[p.sport] = (sport[p.sport] || 0) + 1; out.push(p) } };
@@ -502,7 +506,7 @@
     if (top.length) setTimeout(() => { PLAYS_NEW = false }, 1200);
     const empty = !top.length;
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
-      ${top.length ? '<p class="lb hm-pl-foot">One play per player, ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
+      ${top.length ? '<p class="lb hm-pl-foot">One play per player, ranked by edge against the market, as on the Prop Board. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
   }
   // the same chart at row size for plays four and five: ten bars against the line with its value, the hit rate and n in the L10 chip
   const rowBars = p => p.line == null || !window.flKit?.bars ? '<span class="hm-play-mb"></span>' : `<span class="hm-play-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n: 10, size: 'card', w: 176, h: 56 })}</span>`;

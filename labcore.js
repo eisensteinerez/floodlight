@@ -252,7 +252,23 @@
       bySport: tally(c => c.legs.map(l => l.lg || l.sport).filter(Boolean)), bySize: tally(c => [sizeOf(c)]) };
   }
 
-  const api = { lens, lensRange, curve, snaps, roleUnsure, seasonLen, EXPLAIN, breakdown, kindOf, signed, grade, GRADE_WORD, GRADE_RANK, splits, median, defaults, filter, sort, SORTS, options, movement, injuryOf, card, countdown, history };
+  /* ---------- Edge: one ranking for the Prop Board and Home's Top plays ----------
+     edgeMkt (Model, propprior.py): the last-10 hit rate shrunk toward the stat's usual rate, minus the market's chance
+     from a two-sided price, in points. null where no provider prices both sides. edgeCmp orders the biggest edge first;
+     lines with no market price go last, ordered by their shrunk rate. Both the board (boardcore sort 'edge') and Home
+     call this, so the two can never rank the same lines differently. */
+  const edgeOf = p => { const e = p?.edgeMkt ?? p?.edgeM; return typeof e === 'number' && isFinite(e) ? e : null };
+  const adjOf = p => { const a = p?.adj?.l10 || p?.adj10; return a && typeof a.rate === 'number' ? a.rate : null };
+  function edgeCmp(a, b) {
+    const x = edgeOf(a), y = edgeOf(b);
+    if (x == null && y == null) return (adjOf(b) ?? -1) - (adjOf(a) ?? -1);
+    if (x == null) return 1; if (y == null) return -1;
+    return y - x;
+  }
+  // a stable copy of the list, biggest edge first (ties keep the list's order)
+  const edgeRank = list => (list || []).map((p, i) => [p, i]).sort((a, b) => edgeCmp(a[0], b[0]) || a[1] - b[1]).map(x => x[0]);
+
+  const api = { edgeOf, edgeCmp, edgeRank, lens, lensRange, curve, snaps, roleUnsure, seasonLen, EXPLAIN, breakdown, kindOf, signed, grade, GRADE_WORD, GRADE_RANK, splits, median, defaults, filter, sort, SORTS, options, movement, injuryOf, card, countdown, history };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flLabCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
