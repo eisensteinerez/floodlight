@@ -105,7 +105,7 @@
     // no sport in the address: the shared Lab sport (switched after the lines load if it has none)
     X.sportFrom = new URLSearchParams(qs || '').has('sport') ? 'url' : 'lab';
     if (X.sportFrom === 'lab') { const P = UI()?.sport.pick(); if (P && P.asked) f.sport = P.asked }
-    X.el = el; X.f = f; X.sel = 0; X.selId = null;
+    X.el = el; X.f = f; X.sel = 0; X.selId = null; X.drawer = false; document.documentElement.classList.remove('pb-drawer-on');
     el.innerHTML = `<div class="pb">
       ${UI() ? UI().head({ title: 'Prop Board', id: 'pbH', sub: 'Every open player line tonight, with the games behind each number.', extra: `<button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}<span class="lab-ph-tx">Save view</span></button>${window.flBoards?.offer ? `<button type="button" class="bt ghost sm" data-pb="board">${ic('star', 16)}<span class="lab-ph-tx">Save to a board</span></button>` : ''}` }) : `<header class="pb-head"><div><h1 class="pg-title" id="pbH" tabindex="-1">Prop Board</h1></div></header>`}
       <p class="pb-sub" id="pbSub" role="status"></p>
@@ -390,6 +390,16 @@
     const tip = `Our last-10 rate for the ${side(r).toLowerCase()}, ${pc(E.rate)}${E.hit != null && E.n ? ` (${E.hit} of ${E.n}, pulled toward the stat’s usual rate)` : ''}, minus the market’s ${pc(E.mkt)} from a two-sided price: ${sgn(E.e)} points.${E.n ? ` n = ${E.n} games.` : ''}`;
     return `<span class="pb-ed ${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}${cls}" data-tip="${esc(tip)}"><b>${sgn(E.e)}</b>${E.n ? `<small>n = ${E.n}</small>` : ''}</span>`;
   }
+  /* the projection beside the chart: our chance and the market's, the edge between them, and the last-10 average against
+     the line. Only what the row has; a figure with nothing behind it is left out */
+  function proj(r) {
+    const E = edgeOf(r), L = r.lean, items = [];
+    if (L.chance != null) items.push(['Our chance', pc(L.chance), L.conf ? `${L.conf} confidence` : `${r.n} games`]);
+    if (L.market != null) items.push(['Market', pc(L.market), 'two-sided price']);
+    if (E) items.push(['Edge', `<b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b>`, E.n ? `n = ${E.n}` : 'points']);
+    if (r.avg10 != null && r.n) items.push(['L10 average', fmt(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
+    return items.length ? `<dl class="pb-proj" aria-label="Projection">${items.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v.startsWith('<b') ? v : `<b>${v}</b>`}<small>${esc(n)}</small></dd></div>`).join('')}</dl>` : '';
+  }
   // "Why it ranks here": the three things the order reads, each with its sample
   function ranks(r) {
     const E = edgeOf(r), w = r.w.l10, rk = r.rank, bits = [];
@@ -417,14 +427,15 @@
     const chips = B.why(r), A = window.flLabActs || window.flLabActions;
     // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
     const games = r.p.games || [];
-    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: 300, zeros: 'label' }) : spark(r, { w: 300, h: 72 });
+    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: X.drawer ? 460 : 300, zeros: 'label' }) : spark(r, { w: 300, h: 72 });
     box.innerHTML = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>
-        ${X.sheet ? `<button type="button" class="ib" data-pb="closesheet" aria-label="Close">${ic('x', 18)}</button>` : ''}</div>
-      <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
+        ${X.sheet || X.drawer ? `<button type="button" class="ib" data-pb="${X.sheet ? 'closesheet' : 'closedrawer'}" aria-label="Close the detail">${ic('x', 18)}</button>` : ''}</div>
+      <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
+      <div class="pb-ic">${chart}</div>
+      ${proj(r)}
+      ${ranks(r)}
       <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', r.opp ? `vs ${r.opp}` : 'H2H', `Against ${r.opp || 'this opponent'}`]].filter(([k]) => r.w[k]?.n).map(([k, s, l]) => `<span class="pb-is"><small>${esc(s)}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>
       ${sumLine(r)}
-      ${ranks(r)}
-      <div class="pb-ic">${chart}</div>
       ${minis(r)}
       <h3 class="pb-wh">Why this lean</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
@@ -447,9 +458,23 @@
   const playerAddr = r => { const t = PAGE_OF[r.sport], id = r.p?.espnId; return t && id && window.flRoutes?.playerHref ? window.flRoutes.playerHref(t[0], id, t[1], r.name) : '' };
   function openRow(i) {
     const r = X.rows[i]; if (!r) return; track('board_row', { sport: r.sport, stat: r.k });
-    closeSheet(true);
+    closeSheet(true); closeDrawer(true);
     const href = playerAddr(r); if (href) { location.hash = href; return }
     X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side });
+  }
+  /* wide screens: the detail is a drawer on the right, about 500px, over the table's right-hand columns. A click or
+     Enter opens it on that line; j and k move it along the list; Esc or its close button put it away and give the
+     table back its focus. Full height, so the chart and why it ranks are in view at 1280 x 800 (live review, msg-18). */
+  addEventListener('hashchange', () => setTimeout(() => { if (X.drawer && !here()) { X.drawer = false; $('pbI')?.classList.remove('is-drawer'); document.documentElement.classList.remove('pb-drawer-on') } }, 0));
+  function openDrawer(i) {
+    hideTip(); select(i, { now: true, force: true }); X.drawer = true; inspect();
+    const I = $('pbI'); if (!I) return; I.classList.add('is-drawer'); I.setAttribute('role', 'region'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-drawer-on');
+    const h = $('pbIT'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+    track('board_detail', { sport: X.rows[i]?.sport });
+  }
+  function closeDrawer(silent) {
+    if (!X.drawer) return; X.drawer = false; const I = $('pbI'); I?.classList.remove('is-drawer'); I?.removeAttribute('role'); I?.removeAttribute('aria-labelledby'); document.documentElement.classList.remove('pb-drawer-on');
+    inspect(); if (!silent) $('pbT')?.focus({ preventScroll: true });
   }
   function openSheet(i) { select(i, { now: true }); X.sheet = true; inspect(); const I = $('pbI'); I.classList.add('is-sheet'); I.setAttribute('role', 'dialog'); I.setAttribute('aria-modal', 'true'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-sheet-on'); I.querySelector('[data-pb="closesheet"]')?.focus() }
   function closeSheet(silent) { if (!X.sheet) return; X.sheet = false; const I = $('pbI'); I?.classList.remove('is-sheet'); I?.removeAttribute('role'); I?.removeAttribute('aria-modal'); document.documentElement.classList.remove('pb-sheet-on'); inspect(); if (!silent) $('pbT')?.focus({ preventScroll: true }) }
@@ -489,9 +514,9 @@
     const ux = t.closest('[data-pbunview]'); if (ux) { const v = X.views.find(x => x.id === ux.dataset.pbunview); X.views = X.views.filter(x => x.id !== ux.dataset.pbunview); store.set('fl.pbViews', X.views); syncBar(); say(v ? `Deleted the saved view ${v.name}.` : ''); return $('pbQ')?.focus() }
     const nm = t.closest('[data-pbnm]'); if (nm && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button)) return;   // the name is a real link: Cmd, Ctrl or Shift opens the player's page in a new tab
     if (nm) ev.preventDefault();   // a plain click on the name does what a click on the row does
-    const tr = t.closest('tr[data-pbi]'); if (tr && (nm || !t.closest('a,button,select,input'))) { const i = +tr.dataset.pbi; return wide() ? (select(i, { now: true }), openRow(i)) : openSheet(i) }
+    const tr = t.closest('tr[data-pbi]'); if (tr && (nm || !t.closest('a,button,select,input'))) { const i = +tr.dataset.pbi; return wide() ? openDrawer(i) : openSheet(i) }
     const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
-    if (t.closest('[data-pbrow="open"]')) { track('board_row', { sport: X.rows[X.sel]?.sport, stat: X.rows[X.sel]?.k }); closeSheet(true); return }
+    if (t.closest('[data-pbrow="open"]')) { track('board_row', { sport: X.rows[X.sel]?.sport, stat: X.rows[X.sel]?.k }); closeSheet(true); closeDrawer(true); return }
     const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
     if (a === 'retry') { window.flSkel?.restart('lab:board'); window.flSkel?.restart('lab:board:again'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
     if (a === 'clear') return setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir });
@@ -502,6 +527,7 @@
     if (a === 'clearq') { const q = $('pbQ'); if (q) q.value = ''; return setF({ ...X.f, q: '' }) }
     if (a === 'tell' || a === 'untell') { const o = { sport: X.f.sport, player: t.closest('[data-pb]').dataset.pbwho || '' }; window.flAlerts?.[a === 'tell' ? 'watchPosts' : 'unwatchPosts']?.(o); draw(); return X.el.querySelector(`[data-pb="${a === 'tell' ? 'untell' : 'tell'}"]`)?.focus() }
     if (a === 'closesheet') return closeSheet();
+    if (a === 'closedrawer') return closeDrawer();
     if (a === 'copy' || a === 'link') { const url = a === 'link' && X.rows[X.sel] ? shareUrl(X.rows[X.sel]) : location.href;
       (navigator.clipboard?.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say(a === 'link' ? 'Link to this line copied.' : 'Link to this view copied. It opens the board with these filters.'), () => say(`Copy this link: ${url}`)); track('board_share'); return }
     if (a === 'board') { const q = B.encode(X.f), sp = X.f.sport === 'all' ? 'All sports' : SPORT[X.f.sport] || X.f.sport, n = activeCount();
@@ -532,7 +558,7 @@
     if (!here() || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const t = ev.target, typing = t.matches?.('input,select,textarea,[contenteditable="true"]');
     if (ev.key === 'Escape' && t.closest?.('.pb-more[open]')) { ev.preventDefault(); return closePop(true) }
-    if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (t.closest?.('.pb-insp')) { ev.preventDefault(); return $('pbT')?.focus({ preventScroll: true }) } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
+    if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (X.drawer) { ev.preventDefault(); return closeDrawer() } if (t.closest?.('.pb-insp')) { ev.preventDefault(); return $('pbT')?.focus({ preventScroll: true }) } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
     if (typing) { if (t.id === 'pbQ' && ev.key === 'ArrowDown' && X.rows.length) { ev.preventDefault(); $('pbT').focus(); select(X.sel, { force: true, scroll: true }) } else if (t.id === 'pbQ' && ev.key === 'Enter') { ev.preventDefault(); clearTimeout(qT); X.f.q = t.value.slice(0, 60); apply(true); const who = new Set(X.rows.map(r => `${r.sport}:${r.name}`)); if (t.value.trim() && who.size === 1) { const r = X.rows[0]; return X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side }) } if (X.rows.length) { $('pbT').focus(); select(0, { force: true, scroll: true }) } } return }   // Enter: one player opens; several, the list takes the keys
     if (ev.key === '/') { ev.preventDefault(); return $('pbQ')?.focus() }
     if (t.closest?.('.pb-bar,.pb-insp,.pb-savef') && !['j', 'k'].includes(ev.key)) return;   // arrows and Enter keep their own job in the bar and the panel
@@ -541,16 +567,16 @@
     if (ev.key === 'k' || (inTable && ev.key === 'ArrowUp')) { ev.preventDefault(); return select(X.sel - 1, { scroll: true }) }
     if (inTable && (ev.key === 'Home' || ev.key === 'End')) { ev.preventDefault(); return select(ev.key === 'Home' ? 0 : X.rows.length - 1, { scroll: true }) }
     if (inTable && (ev.key === 'PageDown' || ev.key === 'PageUp')) { ev.preventDefault(); const step = Math.max(1, Math.floor(($('pbTw').clientHeight - 48) / rh())); return select(X.sel + (ev.key === 'PageDown' ? step : -step), { scroll: true }) }
-    if (ev.key === 'Enter' && (inTable || t === document.body)) { ev.preventDefault(); if (!wide()) return openSheet(X.sel); const h = $('pbIT'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } return }
+    if (ev.key === 'Enter' && (inTable || t === document.body)) { ev.preventDefault(); if (!wide()) return openSheet(X.sel); openDrawer(X.sel); const h = $('pbIT'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } return }
   });
   // hover moves the selection on wide screens (the inspector follows), without scrolling
   let hT = 0;
   document.addEventListener('mouseover', ev => {
     if (!here()) return; const t = ev.target.closest?.('[data-tip]'); if (t && t !== tipFor && X.el.contains(t)) showTip(t); else if (!t && tipFor) hideTip();
-    const tr = ev.target.closest?.('tr[data-pbi]'); if (tr && wide() && !X.sheet) { clearTimeout(hT); hT = setTimeout(() => select(+tr.dataset.pbi), 90) }
+    
   });
   document.addEventListener('focusin', ev => { if (!here()) return; const t = ev.target.closest?.('[data-tip]'); if (t && X.el.contains(t)) showTip(t); else hideTip() });
-  addEventListener('resize', () => { if (here()) { hideTip(); paint(true); if (wide() && X.sheet) closeSheet(true) } });
+  addEventListener('resize', () => { if (here()) { hideTip(); paint(true); if (wide() && X.sheet) { closeSheet(true); openDrawer(X.sel) } else if (!wide() && X.drawer) closeDrawer(true) } });
   function say(text) { const s = $('pbSub'); if (!s) return; X.said = text; s.textContent = text; clearTimeout(X.sayT); X.sayT = setTimeout(() => { if ($('pbSub')) draw() }, 3500) }
 
   window.flLabSub?.add('explorer', { title: 'Prop Board', render, onLeave() { hideTip(); closeSheet(true) },
