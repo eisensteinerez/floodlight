@@ -85,12 +85,22 @@
     }
     return `<span class="gb-st"><b class="num">${esc(time(r.ko))}</b><small>${esc(B.day === 'today' ? until(r.ko) : dayName(r.ko))}</small></span>`;
   }
+  /* The picked side, Floodlight against the market, from the shared kit (flKit.mvm), and the team model on its own as
+     one ingredient of that number: the same set of numbers as the row, the match page and the record (Dec 2026). */
+  function pickMvm(r, snap, mk) {
+    const side = (d, k) => !d ? null : typeof d[k] === 'number' ? d[k] : typeof d.pH === 'number' && k !== 'draw' ? (k === 'home' ? d.pH : 1 - d.pH) : null;
+    const m = snap?.model, alone = side(m?.probabilities || m, r.pick), fpi = r.sport !== 'soccer' && typeof snap?.fpi === 'number' ? (r.pick === 'home' ? snap.fpi : 1 - snap.fpi) : null;
+    const bar = window.flKit?.mvm ? flKit.mvm({ ours: r.ours, market: r.mkt }) : '';
+    const parts = [alone == null ? '' : `our team model on its own ${pct(alone)}%`, r.mkt == null ? '' : `the market ${pct(r.mkt)}%`, fpi == null ? '' : `ESPN’s forecast ${pct(fpi)}%`].filter(Boolean);
+    const built = alone != null && parts.length > 1 ? `<p class="gb-built">Built from ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')} for ${esc(r.pickName)}.</p>` : '';
+    return bar || built ? `<div class="gb-mvm"><p class="gb-mvm-h">${esc(r.pickName)}${r.pick === 'draw' ? '' : ' to win'}</p>${bar}${built}</div>` : '';
+  }
   /* Model % against Market % as two bars on one 0–100 scale; the edge is the gap between their ends */
   function duel(r, big) {
     const o = Math.round(r.ours * 100), k = r.mkt == null ? null : Math.round(r.mkt * 100);
-    const say = k == null ? `Our chance ${o}%. No two-sided market price.` : `Our chance ${o}%, market ${k}%: ${r.edge > 0 ? `${r.edge} points above` : r.edge < 0 ? `${-r.edge} points below` : 'level with'} the market.`;
+    const say = k == null ? `Floodlight ${o}%. No two-sided market price.` : `Floodlight ${o}%, market ${k}%: ${r.edge > 0 ? `${r.edge} points above` : r.edge < 0 ? `${-r.edge} points below` : 'level with'} the market.`;
     return `<span class="gb-duel${big ? ' is-big' : ''}" role="img" aria-label="${esc(say)}">
-      <span class="gb-bar is-ours"><span class="gb-bl" aria-hidden="true">Model</span><span class="gb-bt" aria-hidden="true"><span class="gb-bf" style="width:${o}%"></span></span><b class="gb-bv num" aria-hidden="true">${o}%</b></span>
+      <span class="gb-bar is-ours"><span class="gb-bl" aria-hidden="true">Floodlight</span><span class="gb-bt" aria-hidden="true"><span class="gb-bf" style="width:${o}%"></span></span><b class="gb-bv num" aria-hidden="true">${o}%</b></span>
       <span class="gb-bar is-mkt"><span class="gb-bl" aria-hidden="true">Market</span><span class="gb-bt" aria-hidden="true">${k == null ? '' : `<span class="gb-bf" style="width:${k}%"></span>`}</span><b class="gb-bv num" aria-hidden="true">${k == null ? '–' : k + '%'}</b></span></span>`;
   }
   function edgeCell(r) {
@@ -144,7 +154,7 @@
     const body = !xs.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: 'No game forecasts yet', body: 'A game lands here once our model has made its forecast, usually a day before kickoff. Player props are on the Edge board.', action: { label: 'Open the Edge board', attrs: 'data-pdtab="edges"' } }) : '')
       : !L.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: anyFilter ? 'No games match these filters' : `No forecasts for ${B.day === 'week' ? 'the next 7 days' : B.day}`, body: anyFilter ? 'Widen the confidence or edge, or pick another sport.' : 'Try another day.', action: anyFilter ? { label: 'Clear filters', attrs: 'data-gbf="clear" data-v="1"' } : { label: 'Show the next 7 days', attrs: 'data-gbf="day" data-v="week"' } }) : '')
       : G.map(g => `<section class="gb-grp" aria-labelledby="gb-g-${g.sp}"><h2 class="gb-gh" id="gb-g-${g.sp}">${ic(SPORT_IC[g.sp], 18)}${esc(g.name)}<span class="gb-gn num">${g.n}</span></h2>
-          <div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Model vs market</span><span>Edge</span><span>Confidence</span><span></span></div>${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h3 class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h3>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
+          <div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Floodlight v market</span><span>Edge</span><span>Confidence</span><span></span></div>${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h3 class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h3>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
     return `${toolbar(xs)}${note}${L.length ? summary(L) : ''}<div class="gb-groups">${body}</div>
       <p class="gb-foot lb">Model is our chance for the pick; market is the book’s chance with its margin taken out. Edge is the gap in percentage points. Finished games are graded in the <button type="button" class="lk" data-page="history">track record</button>.</p>`;
   }
@@ -190,7 +200,7 @@
     const parts = src => keys.map(k => ({ name: nm(k), v: src?.[k] == null ? 0 : Math.round(src[k] * 100), cls: cls(k) }));
     const mk = snap?.market && typeof snap.market.home === 'number' ? snap.market : r.m.market;
     return `<section class="gb-sec" aria-labelledby="gbd-split"><h3 id="gbd-split">Win chances</h3>
-      <div class="gb-split"><span class="gb-split-l">Model</span>${segBar(parts(r.m.probs), 'Model')}</div>
+      ${pickMvm(r, snap, mk)}<div class="gb-split"><span class="gb-split-l">Floodlight</span>${segBar(parts(r.m.probs), 'Floodlight')}</div>
       <div class="gb-split"><span class="gb-split-l">Market</span>${mk ? segBar(parts(mk), 'Market') : '<span class="lb">No book posts both sides of this game yet.</span>'}</div>
       <ul class="gb-legend">${keys.map(k => `<li><i class="gb-key ${cls(k)}" aria-hidden="true"></i>${esc(nm(k))}<span class="num">${Math.round((r.m.probs?.[k] ?? 0) * 100)}%${mk?.[k] != null ? ` <small>v ${Math.round(mk[k] * 100)}%</small>` : ''}</span></li>`).join('')}</ul></section>`;
   }
@@ -215,10 +225,10 @@
     const when = t => new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
     return `<section class="gb-sec" aria-labelledby="gbd-mv"><h3 id="gbd-mv">How the number moved</h3>
       <figure class="gb-mv"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}">${ticks.map(v => `<line class="gb-gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="gb-tk" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${pct(v)}%</text>`).join('')}
-        ${line('k', 'is-mkt')}${line('o', 'is-ours')}${end(last.o, 'is-ours', 'Model')}${Math.abs((last.k ?? 9) - last.o) > .04 ? end(last.k, 'is-mkt', 'Market') : ''}
+        ${line('k', 'is-mkt')}${line('o', 'is-ours')}${end(last.o, 'is-ours', 'Floodlight')}${Math.abs((last.k ?? 9) - last.o) > .04 ? end(last.k, 'is-mkt', 'Market') : ''}
         <text class="gb-tk" x="${L}" y="${H - 6}">${esc(when(t0))}</text><text class="gb-tk" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(when(t1))}</text></svg>
         <figcaption class="lb">${esc(say)}</figcaption></figure>
-      <ul class="gb-legend is-lines"><li><i class="gb-lk is-ours" aria-hidden="true"></i>Model</li><li><i class="gb-lk is-mkt" aria-hidden="true"></i>Market</li></ul></section>`;
+      <ul class="gb-legend is-lines"><li><i class="gb-lk is-ours" aria-hidden="true"></i>Floodlight</li><li><i class="gb-lk is-mkt" aria-hidden="true"></i>Market</li></ul></section>`;
   }
   function facts(r, snap, f) {
     const chips = [], s = snap || {}, m = r.m;
@@ -272,9 +282,9 @@
         <h2 id="gbd-h" tabindex="-1">${esc(r.home)} <span class="gb-v">v</span> ${esc(r.away)}</h2></div>
         <button type="button" class="gb-x" data-gbx aria-label="Close">${ic('x', 20) || '×'}</button></header>`;
     const hero = `<div class="gb-hero"><div class="gb-hero-pk"><span class="lb">Our pick</span><b>${esc(r.pickName)}${r.pick === 'draw' ? '' : ' to win'}</b>${confTag(r.conf)}</div>
-        <div class="gb-hero-n"><b class="num">${pct(r.ours)}%</b><span class="lb">our chance</span></div>
+        <div class="gb-hero-n"><b class="num">${pct(r.ours)}%</b><span class="lb">Floodlight</span></div>
         <div class="gb-hero-n"><b class="num">${r.mkt == null ? '–' : pct(r.mkt) + '%'}</b><span class="lb">market</span></div>
-        <div class="gb-hero-n${r.edge > 0 ? ' is-pos' : ''}"><b class="num">${r.edge == null ? '–' : signed(r.edge)}</b><span class="lb">edge, pts</span></div></div>`;
+        <div class="gb-hero-n${r.edge > 0 ? ' is-pos' : ''}"><b class="num">${r.edge == null ? '–' : signed(r.edge)}</b><span class="lb">gap, pts</span></div></div>`;
     const wait = ev.wait ? `<p class="lb gb-wait" role="status">Loading the details…</p>` : ev.error ? `<p class="gb-err" role="status">The details didn’t load. ${esc(ev.error)} <button type="button" class="lk" data-gbretry="${esc(r.key)}">Try again</button></p>` : '';
     const why = (snap?.reasons || []).length ? `<details class="gb-sec gb-why"><summary>Every fact the forecast used</summary><ul>${snap.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '';
     const ver = snap?.version ? `Model ${esc(snap.version)}` : '', at = snap?.at || r.m.at;

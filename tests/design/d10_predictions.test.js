@@ -25,7 +25,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.deepStrictEqual(lgs, ['Premier League', 'LaLiga', 'Serie A', 'MLS', 'Israeli Premier League'], 'bigger leagues first');
     const ars = await p.locator('[data-gb="soccer:7001"]').innerText();
     assert.match(ars, /Arsenal[\s\S]*52%[\s\S]*47%[\s\S]*\+5/);
-    assert.match(await p.locator('[data-gb="soccer:7001"] .gb-duel').getAttribute('aria-label'), /Our chance 52%, market 47%: 5 points above the market/);
+    assert.match(await p.locator('[data-gb="soccer:7001"] .gb-duel').getAttribute('aria-label'), /Floodlight 52%, market 47%: 5 points above the market/);
     assert.match(await p.locator('[data-gb="soccer:7003"]').innerText(), /no price/, 'a game with no market price has no edge');
     assert.match(await p.locator('[data-gb="soccer:7005"]').innerText(), /Live/);
     assert.match(await p.locator('[data-gb="soccer:7004"]').innerText(), /Final[\s\S]*Hit/);
@@ -75,6 +75,9 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     const txt = await dlg.innerText();
     for (const re of [/Our pick\s*Arsenal to win/, /Win chances/, /Predicted score\s*2–1/, /Over 2.5 goals\s*55%/, /Last five/, /94%/, /Bukayo Saka/, /How the number moved/, /Model soccer-2\.3/])
       assert.match(txt, re);
+    // one set of numbers: Floodlight v the market from the shared kit, and the team model alone named as an ingredient
+    assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight 52%?, market 47%?, gap \+5\.0 points$/);
+    assert.match(txt, /Built from our team model on its own 48%( and|,) the market 47% for Arsenal/);
     assert.deepStrictEqual(await p.$$eval('#gbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
     assert.match(await p.locator('#gbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
     await shot(p, `pred-drawer-${w}-after`);

@@ -60,9 +60,19 @@
   /* the pick's three numbers kept apart (Prompt 8): what the model alone says, what the market says, and the gap in
      points. A "Model vs market" or "In line with the market" tag only when a threshold was fitted on graded games
      (model/blend.js gapTag); with none, no tag. o.split = { model, market, gap } for the picked side. */
-  const splitLine = o => { const s = o.split; if (!s || typeof s.model !== 'number' || o.final) return '';
-    const tag = s.gap != null && window.flModel?.blend ? window.flModel.blend.gapTag(o.splitKey || '', s.gap) : null, sg = g => g > 0 ? '+' + g : g < 0 ? '−' + -g : '0';
-    return `<p class="pr-note pr-split" title="Model: our numbers alone, before the market is blended in. Market: the betting market's chance with the margin removed. Gap: the difference in points.">Model ${pc(s.model)}% · ${typeof s.market === 'number' ? `Market ${pc(s.market)}% · Gap ${sg(s.gap)}` : 'No market price yet'}${tag ? ` · <b>${esc(tag)}</b>` : ''}</p>` };
+  /* Dec 2026 (Predictions queue, item 1): one set of numbers everywhere. The first line is the forecast we publish and
+     grade (the same chance as the pick above it, the Games board and the drawer) against the market, and the gap
+     between those two. The team model on its own is one ingredient of that forecast (blended with the market and,
+     in football, ESPN's forecast), so it gets its own quieter line and never sits beside the market as if it were the
+     pick's number. The gap tag still reads the model-alone gap, which is what its threshold was fitted on. */
+  const splitLine = o => { const s = o.split; if (!s || o.final) return '';
+    const sg = g => g > 0 ? '+' + g : g < 0 ? '−' + -g : '0', mk = typeof s.market === 'number' ? s.market : null;
+    const ours = typeof s.shown === 'number' ? s.shown : typeof s.model === 'number' ? s.model : null; if (ours == null) return '';
+    const tag = s.gap != null && window.flModel?.blend ? window.flModel.blend.gapTag(o.splitKey || '', s.gap) : null;
+    const gap = mk == null ? null : Math.round(ours * 100) - Math.round(mk * 100);
+    const alone = typeof s.model === 'number' && typeof s.shown === 'number' && Math.round(s.model * 100) !== Math.round(s.shown * 100)
+      ? `<small class="pr-alone">Our team model on its own: ${pc(s.model)}%. The forecast above blends it with the market${o.splitKey && !/soccer/.test(o.splitKey) ? ' and other forecasts' : ''}.${tag ? ` <b>${esc(tag)}</b>` : ''}</small>` : tag ? `<small class="pr-alone"><b>${esc(tag)}</b></small>` : '';
+    return `<p class="pr-note pr-split" title="Floodlight: the chance we publish and grade. Market: the betting market's chance with the margin removed. Gap: the difference in points.">Floodlight ${pc(ours)}% · ${mk != null ? `Market ${pc(mk)}% · Gap ${sg(gap)}` : 'No market price yet'}</p>${alone}` };
   window.flPred = function (o) {
     const three = o.probs.draw != null, sides = [['home', o.home.short || o.home.name, o.home.col || 'var(--muted)']].concat(three ? [['draw', 'Draw', 'var(--line-2)']] : [], [['away', o.away.short || o.away.name, o.away.col || 'var(--muted)']]);
     if (o.flip) sides.reverse();           // American sports list the away team first

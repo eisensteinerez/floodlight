@@ -29,7 +29,9 @@ function fixtures(nowMs = Date.now()) {
     const s1 = { stage: 'now', at: x.at, pick: x.pick, top: x.top, final: x.probs, market: x.market ? { book: 'DraftKings', ...x.market } : null, home: x.home, away: x.away, conf: x.conf, version: soccer ? 'soccer-2.3' : 'football-1.6',
       reasons: r, xg: x.xg, o25: x.o25, btts: x.btts, score: x.score, margin: x.margin, total: x.total,
       lineup: soccer ? { type: 'expected', home: { strength: .94, missing: [{ name: 'Bukayo Saka', why: 'Hamstring' }] }, away: { strength: .88, missing: [{ name: 'Reece James', why: 'Knee' }, { name: 'Wesley Fofana', why: 'Suspended' }] } } : undefined,
-      h2h: soccer ? [3, 1, 1] : undefined, weather: soccer ? undefined : { temp: 41, wind: 12, text: 'Cloudy' } };
+      h2h: soccer ? [3, 1, 1] : undefined, weather: soccer ? undefined : { temp: 41, wind: 12, text: 'Cloudy' },
+      // the team model on its own (the server's snap.model) and, in football, ESPN's forecast: ingredients of the shown chance
+      model: soccer ? { home: x.probs.home - .04, draw: x.probs.draw + .02, away: x.probs.away + .02 } : { pH: x.probs.home - .06, margin: x.margin, total: x.total }, fpi: soccer ? undefined : x.probs.home + .02 };
     snaps[x.key] = { tracked: true, snaps: [s0, s1] };
   }
   // graded record: 60 days of match forecasts and player props (with and without saved prices)
