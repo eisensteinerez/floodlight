@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.55 · 9 December 2026
+
+A release that changes only the page now also shows "New version ready" in open tabs, and no one is left on an old copy.
+
+Pull requests: [#160](https://github.com/eisensteinerez/floodlight/pull/160)
+
 ## v1.54 · 9 December 2026
 
 The app loads about 50 KB less before the first screen: the Predictions page now loads when you open it, or quietly
