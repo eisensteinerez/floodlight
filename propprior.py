@@ -15,6 +15,8 @@ import statistics
 
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "params", "props_prior.json")
 _P = {"stats": None, "mtime": None}
+# board stat keys that are the same count as a fitted stat: an anytime goal is goals at the 0.5 line
+ALIAS = {"nhl:g1": "nhl:goals"}
 
 
 def load(path=PATH):
@@ -34,7 +36,8 @@ def load(path=PATH):
 
 def prior(sport, stat, side, stats=None):
     S = load() if stats is None else stats
-    p = S.get(f"{sport}:{stat}")
+    key = f"{sport}:{stat}"
+    p = S.get(ALIAS.get(key, key))
     if p and isinstance(p.get(side), (int, float)) and p.get("k"):
         return float(p[side]), float(p["k"]), "fitted"
     ks = [float(v["k"]) for v in S.values() if isinstance(v, dict) and v.get("k")]

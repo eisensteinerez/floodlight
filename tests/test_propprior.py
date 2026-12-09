@@ -57,3 +57,8 @@ def test_the_shipped_prior_file_when_present_is_fitted_and_checked():
     for k, v in S.items():
         assert 0 < v["over"] < 1 and 0 < v["under"] < 1 and v["k"] > 0, k
         assert v["heldOut"]["shrunkLogLoss"] < v["heldOut"]["rawLogLoss"], k
+
+
+def test_anytime_goal_uses_the_goals_prior():
+    S = {"nhl:goals": {"k": 12, "over": 0.4, "under": 0.85}}
+    assert PP.prior("nhl", "g1", "under", S) == (0.85, 12.0, "fitted")
