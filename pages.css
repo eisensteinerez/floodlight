@@ -5887,3 +5887,11 @@ html:root .ld-today .ld-td-a{font-size:14px}
 }
 /* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
 .pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}
+/* the record strip sits in the page flow under the header, not floating beside it (msg-18) */
+.pd-rec-row{display:block;min-width:0;min-height:62px;margin-top:-4px}
+.pd-rec-row:empty{min-height:62px}
+.pd-rec-row .rc.rc-c{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 28px;padding:10px 16px}
+.pd-rec-row .rc-c .rc-k{flex-direction:row;align-items:baseline;gap:10px}
+.pd-rec-row .rc-c .rc-name{font-size:13px;color:var(--k-ink-2)}
+.pd-rec-row .rc-c .rc-more{margin-left:auto}
+@media (max-width:520px){.pd-rec-row,.pd-rec-row:empty{min-height:96px}.pd-rec-row .rc-c .rc-more{margin-left:0}}
