@@ -176,6 +176,26 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.context().close();
   });
 
+  for (const w of [1440, 390]) await t(`${w}px a thin day: Recent results with W/L chips and Next up, from data already loaded`, async () => {
+    const end = (() => { const d = new Date(T0); d.setHours(24, 0, 0, 0); return +d / 1000 })();
+    const thin = { ...F, matches: F.matches.filter(m => m.key === 'soccer:7002' || m.ko >= end) };
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, thin); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(2200);
+    assert.deepStrictEqual(await rows(p), ['soccer:7002'], 'one game today');
+    const rec = p.locator('#gbBoard .gb-recent'); assert.ok(await rec.isVisible());
+    const chips = await rec.locator('.gb-rc').count(); assert.ok(chips > 0 && chips <= 8, `${chips} chips`);
+    assert.match(await rec.innerText(), /\d+–\d+ game picks/);
+    assert.strictEqual(await rec.locator('.gb-rc .sr-only').first().textContent().then(x => /^(Hit|Miss)$/.test(x)), true, 'W/L read as Hit/Miss');
+    const nx = await p.$$eval('#gbBoard .gb-next [data-gb]', bs => bs.map(b => b.dataset.gb)); assert.ok(nx.length >= 1 && !nx.includes('soccer:7002'), 'next games, not the one on the board: ' + nx);
+    await p.click(`#gbBoard .gb-next [data-gb="${nx[0]}"]`); await p.waitForTimeout(500);
+    assert.ok(await p.locator('#gbDrawer').isVisible(), 'a next game opens its drawer');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+    assert.deepStrictEqual(p.errors, []);
+    await shot(p, `pred-thin-${w}-after`, { full: true });
+    await p.context().close();
+  });
+
   await t('Track record under 25 graded: counts only, no units chart, and why', async () => {
     const small = { ...F, rec: F.rec.slice(0, 6), props: F.props.slice(0, 8) };
     const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => routeAll(ctx, small) });

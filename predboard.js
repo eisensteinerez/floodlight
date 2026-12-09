@@ -139,6 +139,27 @@
     const tile = (v, l, s) => `<div class="gb-sum-t"><b class="num">${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
     return `<div class="gb-sum" role="group" aria-label="This board in numbers">${tile(xs.length, xs.length === 1 ? 'game' : 'games', live ? `${live} live now` : '')}${tile(pos.length, 'above the market', priced.length ? `of ${priced.length} with a price` : 'no prices yet')}${tile(pos.length ? signed(Math.max(...pos.map(r => r.edge))) : '–', 'biggest edge', 'points')}${tile(fin.length ? `${hit}–${fin.length - hit}` : '–', 'graded on this board', fin.length ? 'hits–misses' : 'after the finals')}</div>`;
   }
+  /* ---------- a thin day (supervisor review, Dec 9): the last three days' graded picks and the next games we have a
+     forecast for. Both read what is already loaded (the record and /api/forecast/list); nothing is fetched for them. ---------- */
+  const relDay = t => { const d = dayStart(new Date(t)), t0 = dayStart(); return d === t0 ? 'Today' : d === t0 - 864e5 ? 'Yesterday' : d === t0 + 864e5 ? 'Tomorrow' : new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) };
+  function recent() {
+    const H = window.flHistory; if (!H?.state || !H.all) return '';
+    if (!H.state.rows && !H.state.props) return `<section class="gb-strip gb-recent" aria-labelledby="gb-rec-h"><h2 class="gb-sh" id="gb-rec-h">Recent results</h2><p class="lb" role="status">Loading the last three days…</p></section>`;
+    const since = (dayStart() - 2 * 864e5) / 1000, now = Date.now() / 1000;
+    const xs = H.all(H.state.rows, H.state.props, []).filter(e => (e.result === 'won' || e.result === 'lost') && e.t >= since && e.t <= now).sort((a, b) => b.t - a.t);
+    const tally = k => { const ys = xs.filter(e => e.kind === k), w = ys.filter(e => e.result === 'won').length; return ys.length ? `<span class="gb-tally"><b class="num">${w}–${ys.length - w}</b> ${k === 'match' ? 'game picks' : 'player props'}</span>` : '' };
+    const chip = e => `<li class="gb-rc ${e.result === 'won' ? 'is-w' : 'is-l'}"><span class="gb-wl" aria-hidden="true">${e.result === 'won' ? 'W' : 'L'}</span><span class="gb-rc-t"><b>${esc(e.title)}</b><small>${esc([e.actual ? (e.kind === 'match' ? e.sub : `Had ${e.actual}`) : e.sub, relDay(e.t * 1000)].filter(Boolean).join(' · '))}</small></span><span class="sr-only">${e.result === 'won' ? 'Hit' : 'Miss'}</span></li>`;
+    const body = xs.length ? `<p class="gb-tallies">${tally('match')}${tally('prop')}<span class="lb">in the last three days</span></p><ul class="gb-rcs" role="list">${xs.slice(0, 8).map(chip).join('')}</ul>`
+      : `<p class="lb">No picks were graded in the last three days.</p>`;
+    return `<section class="gb-strip gb-recent" aria-labelledby="gb-rec-h"><div class="gb-sh-r"><h2 class="gb-sh" id="gb-rec-h">Recent results</h2><button type="button" class="lk" data-page="history">Full track record</button></div>${body}${xs.length > 8 ? `<p class="lb">${xs.length - 8} more in the track record.</p>` : ''}</section>`;
+  }
+  function nextUp(xs, shown) {
+    const keys = new Set(shown.map(r => r.key)), ys = xs.filter(r => r.st === 'pre' && !keys.has(r.key)).sort((a, b) => a.ko - b.ko).slice(0, 6);
+    if (!ys.length) return '';
+    return `<section class="gb-strip gb-next" aria-labelledby="gb-next-h"><h2 class="gb-sh" id="gb-next-h">Next up</h2><ul class="gb-nx" role="list">${ys.map(r => `<li><button type="button" class="gb-nxb" data-gb="${esc(r.key)}" aria-haspopup="dialog">
+      <span class="gb-nx-w">${ic(SPORT_IC[r.sport], 14)}${esc(r.league)} · ${esc(relDay(r.ko))} ${esc(time(r.ko))}</span><b>${esc(r.home)} v ${esc(r.away)}</b>
+      <span class="gb-nx-p">Our pick <b>${esc(r.pickName)}</b> <span class="num">${pct(r.ours)}%</span>${r.edge != null ? ` <span class="lb num">${signed(r.edge)} v market</span>` : ''}</span></button></li>`).join('')}</ul></section>`;
+  }
   function html() {
     const p = P(), xs = all(), wait = !p.matches && (p.loading || p.pending?.has?.('fc'));
     if (!p.matches || (!xs.length && wait)) {
@@ -155,7 +176,8 @@
       : !L.length ? (window.flKit?.state ? flKit.state({ kind: 'empty', title: anyFilter ? 'No games match these filters' : `No forecasts for ${B.day === 'week' ? 'the next 7 days' : B.day}`, body: anyFilter ? 'Widen the confidence or edge, or pick another sport.' : 'Try another day.', action: anyFilter ? { label: 'Clear filters', attrs: 'data-gbf="clear" data-v="1"' } : { label: 'Show the next 7 days', attrs: 'data-gbf="day" data-v="week"' } }) : '')
       : G.map(g => `<section class="gb-grp" aria-labelledby="gb-g-${g.sp}"><h2 class="gb-gh" id="gb-g-${g.sp}">${ic(SPORT_IC[g.sp], 18)}${esc(g.name)}<span class="gb-gn num">${g.n}</span></h2>
           <div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Floodlight v market</span><span>Edge</span><span>Confidence</span><span></span></div>${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h3 class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h3>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
-    return `${toolbar(xs)}${note}${L.length ? summary(L) : ''}<div class="gb-groups">${body}</div>
+    const thin = L.length < 4 && !anyFilter;   // a thin board gets the recent results and what comes next
+    return `${toolbar(xs)}${note}${L.length ? summary(L) : ''}<div class="gb-groups">${body}</div>${thin ? `<div class="gb-thin">${recent()}${nextUp(xs, L)}</div>` : ''}
       <p class="gb-foot lb">Floodlight is our chance for the pick, the number we publish and grade; market is the book’s chance with its margin taken out. Edge is the gap in percentage points. Finished games are graded in the <button type="button" class="lk" data-page="history">track record</button>.</p>`;
   }
   function draw() {
