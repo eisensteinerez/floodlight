@@ -27,6 +27,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 import discord_bot as bot
 import players
@@ -300,6 +301,7 @@ def _board_again(sport, count):
         b = _board_fetch(sport, count)
         with _BOARDS["lock"]:
             _BOARDS["read"][sport] = b
+        save_boards()
     except Exception as e:
         print(f"lab: board {sport} read failed: {type(e).__name__}: {e}")
     finally:
@@ -331,17 +333,58 @@ def board_read(sport, count=24, now=None, asked=True):
         b = _board_fetch(sport, count)
         with _BOARDS["lock"]:
             _BOARDS["read"][sport] = b
+        save_boards()
         return b
 
 
-def warm(sports=("nba", "nfl", "nhl"), every=600, first=45, sleep=time.sleep):
-    """Background loop: read the main leagues soon after start, then every 10 minutes read again each sport that was
-    asked for in the last 6 hours, so its board is never older than the 15 minutes the pages expect."""
+# The last read of each board is also kept on disk, so a restart (every deploy) serves it at once, dated by its own
+# "at", while warm() reads it again (live review of v1.75: Top plays sat on skeletons after deploys).
+BOARD_FILE = None
+SAVE_EVERY = 60
+_saved = {"at": 0}
+
+
+def save_boards(force=False):
+    if not BOARD_FILE or (not force and time.time() - _saved["at"] < SAVE_EVERY):
+        return
+    _saved["at"] = time.time()
+    with _BOARDS["lock"]:
+        d = dict(_BOARDS["read"])
+    try:
+        tmp = Path(BOARD_FILE).with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, separators=(",", ":"), default=str))
+        tmp.replace(BOARD_FILE)
+    except Exception as e:
+        print(f"lab: couldn't keep the boards ({type(e).__name__}: {e})")
+
+
+def load_boards():
+    if not BOARD_FILE:
+        return
+    try:
+        d = json.loads(Path(BOARD_FILE).read_text())
+    except FileNotFoundError:
+        return
+    except Exception as e:
+        print(f"lab: kept boards unreadable ({type(e).__name__}); starting cold")
+        return
+    now = time.time()
+    with _BOARDS["lock"]:
+        for sp, b in (d or {}).items():
+            if isinstance(b, dict) and sp in bot.SPORTS and now - (b.get("at") or 0) < BOARD_KEEP and sp not in _BOARDS["read"]:
+                _BOARDS["read"][sp] = b
+
+
+def warm(sports=None, every=600, first=2, sleep=time.sleep):
+    """Background loop: read every sport's board right after start (Home's Top plays asks them all), then every 10
+    minutes read again the main ones and each sport asked for in the last 6 hours, so a board is never older than the
+    15 minutes the pages expect and the first visitor after a deploy doesn't wait."""
+    sports = tuple(sports or bot.SPORTS)
     sleep(first)
     while True:
         now = time.time()
         with _BOARDS["lock"]:
-            want = [s for s, t in _BOARDS["asked"].items() if now - t < BOARD_KEEP] or list(sports)
+            want = list(dict.fromkeys([*sports, *(s for s, t in _BOARDS["asked"].items() if now - t < BOARD_KEEP)]))
         for sp in want:
             if sp not in bot.SPORTS:
                 continue
