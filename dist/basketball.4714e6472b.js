@@ -99,5 +99,5 @@ const BBE="https://site.api.espn.com/apis/site/v2/sports/basketball",BBE2="https
 .bb-pc{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:8px;align-items:center}.bb-pc .hi{color:var(--win)}.bb-pc .lo{color:var(--loss)}
 button.fx.bb-fx{width:100%;text-align:left}button.fx.bb-fx:hover{background:var(--surface-2)}
 @media (max-width:620px){ .bb-viz{grid-template-columns:1fr} .bb-bh,.bb-br{grid-template-columns:minmax(64px,1fr) 52px 52px minmax(70px,1fr) minmax(70px,1fr);gap:5px;font-size:12px} }
-</style>`),S.sport==="basketball"&&setTimeout(render,0),window.flSkel?.reopen("bbplayer",e=>openBbPlayer(e.id,e.lg,e.hint)),typeof STAGE<"u"&&["bbplayer","bbfsplayer"].forEach(e=>STAGE.add(e));
-//# sourceMappingURL=basketball.dc38f8c558.js.map
+</style>`),S.sport==="basketball"&&setTimeout(render,0),window.flSkel?.reopen("bbplayer",e=>openBbPlayer(e.id,e.lg,e.hint)),typeof STAGE<"u"&&["bbplayer","bbfsplayer","bbgame"].forEach(e=>STAGE.add(e));
+//# sourceMappingURL=basketball.4714e6472b.js.map
