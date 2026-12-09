@@ -119,6 +119,34 @@
     return `${word} ${fl(r.line)} ${String(label || '').toLowerCase()} in ${r.hit} of the last ${r.dec}${bits ? ' ' + bits : ''} ${r.dec === 1 ? 'game' : 'games'}${tail ? ' ' + tail : ''}`;
   }
 
+  /* the "why this trend" line: the trend in short, plus the one split from this season that backs it most, when that
+     split has 5+ decided games and clears at least 60% (and close to the trend's own rate). Splits the query already
+     narrows by are skipped. "Over 24.5 points in 8 of last 10, 5 of 5 at home"
+     -> { text, main, extra: { key, label, hit, dec, rate } | null } */
+  function why(r, label, q = {}, model = null) {
+    const word = r.side === 'under' ? 'Under' : 'Over', fl = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+    const main = sentence(r, label, q).replace(' of the last ', ' of last ').replace(/ of last (\d+) games?$/, ' of last $1');
+    const gs = season(games(r.p, r.k)), cand = [];
+    const add = (key, lbl, list) => { const x = record(list, r.line, r.side); if (x.dec >= MIN_N && x.rate != null) cand.push({ key, label: lbl, hit: x.hit, dec: x.dec, rate: x.rate }) };
+    if (!q.venue) { add('home', 'at home', gs.filter(g => g.home === true)); add('away', 'on the road', gs.filter(g => g.home === false)) }
+    if (!q.vs && r.p.opp) add('opp', `vs ${r.p.opp}`, gs.filter(g => g.opp === r.p.opp));
+    const last = gs[0];
+    if (!q.rest && r.p.start && last) { const rest = Math.max(0, Math.round((r.p.start - last.t) / DAY) - 1);
+      if (rest <= 30) { const b = rest === 0 ? ['0', 'on back-to-backs', g => g.rest === 0] : rest === 1 ? ['1', 'on 1 day of rest', g => g.rest === 1] : ['2+', 'on 2+ days of rest', g => g.rest != null && g.rest >= 2 && g.rest <= 30];
+        add('rest' + b[0], b[1], gs.filter(b[2])) } }
+    if (!q.def && model && r.p.opp) for (const w of ['soft', 'tough']) { const d = defTeams(model, r.k, r.p.grp, w); if (d && d.has(r.p.opp)) add(w, `vs ${w} defenses`, gs.filter(g => d.has(g.opp))) }
+    const floor = Math.max(.6, (r.rate ?? 0) - .1);
+    const extra = cand.filter(c => c.rate >= floor).sort((a, b) => b.rate - a.rate || b.dec - a.dec)[0] || null;
+    return { main, extra, text: extra ? `${main}, ${extra.hit} of ${extra.dec} ${extra.label}` : main };
+  }
+  /* Trend Finder's order: hit rate (default), sample size, or edge (the average's margin over the line on the chosen side) */
+  const SORTS = ['rate', 'n', 'edge'];
+  function sortRows(out, by = 'rate') {
+    const name = (a, b) => a.p.name.localeCompare(b.p.name), d = x => x.diff ?? -Infinity;
+    const f = by === 'n' ? (a, b) => b.dec - a.dec || b.rate - a.rate || name(a, b) : by === 'edge' ? (a, b) => d(b) - d(a) || b.rate - a.rate || name(a, b) : (a, b) => b.rate - a.rate || b.n - a.n || d(b) - d(a) || name(a, b);
+    const s = out.slice().sort(f); s.considered = out.considered; return s;
+  }
+
   /* ---------- Streaks: active runs against tonight's open line ---------- */
   function streak(gs, line) {
     if (!gs.length || gs[0].v === line) return null;
@@ -146,25 +174,31 @@
      A cell is that team against that group: the average the group put up, and the average against each player's own
      season average (so a cell full of stars isn't mistaken for a soft defense). Ranked 1 = allows the most above
      average. Cells on fewer than MIN_N games have no value and no rank. */
+  /* o.last: only each defense's last N games (distinct days a pooled player faced it), e.g. 10; default this season */
   function dvp(model, k, o = {}) {
-    const gl = groups(model.sport), cells = new Map(), teamsSeen = new Set();
-    const put = (team, grp, v, d, who) => { const key = team + '|' + grp; let c = cells.get(key); if (!c) cells.set(key, c = { team, grp, vals: [], diffs: [], who: new Set() }); c.vals.push(v); c.diffs.push(d); c.who.add(who) };
+    const gl = groups(model.sport), cells = new Map(), teamsSeen = new Set(), last = +o.last || 0;
+    const put = (team, grp, v, d, who, day) => { const key = team + '|' + grp; let c = cells.get(key); if (!c) cells.set(key, c = { team, grp, vals: [], diffs: [], who: new Set(), days: new Set() }); c.vals.push(v); c.diffs.push(d); c.who.add(who); c.days.add(day) };
+    let keep = null;
+    if (last) { const byOpp = new Map();
+      for (const p of model.players) for (const g of season(games(p, k))) if (g.opp) { let m = byOpp.get(g.opp); if (!m) byOpp.set(g.opp, m = new Map()); m.set(dayKey(g.t), g.t) }
+      keep = new Map([...byOpp].map(([opp, m]) => [opp, new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, last).map(x => x[0]))])) }
     for (const p of model.players) {
       const gs = season(games(p, k)); if (gs.length < 3) continue;
       const grp = p.grp; if (!grp) continue;
       const avg = mean(gs.map(g => g.v));
-      for (const g of gs) { if (!g.opp) continue; teamsSeen.add(g.opp); put(g.opp, grp, g.v, g.v - avg, p.name); put(g.opp, '*', g.v, g.v - avg, p.name) }
+      for (const g of gs) { if (!g.opp) continue; const day = dayKey(g.t); if (keep && !keep.get(g.opp)?.has(day)) continue;
+        teamsSeen.add(g.opp); put(g.opp, grp, g.v, g.v - avg, p.name, day); put(g.opp, '*', g.v, g.v - avg, p.name, day) }
     }
     const grps = [...gl.map(g => g[0]), '*'];
     const teams = [...teamsSeen].map(team => ({ team, cells: {} }));
     for (const gk of grps) {
       const list = teams.map(t => { const c = cells.get(t.team + '|' + gk); if (!c) return null; const n = c.vals.length;
-        const cell = { n, players: c.who.size, avg: n >= MIN_N ? r1(mean(c.vals)) : null, diff: n >= MIN_N ? r1(mean(c.diffs)) : null, rank: null }; t.cells[gk] = cell; return n >= MIN_N ? cell : null }).filter(Boolean);
+        const cell = { n, games: c.days.size, players: c.who.size, avg: n >= MIN_N ? r1(mean(c.vals)) : null, diff: n >= MIN_N ? r1(mean(c.diffs)) : null, rank: null }; t.cells[gk] = cell; return n >= MIN_N ? cell : null }).filter(Boolean);
       list.sort((a, b) => b.diff - a.diff || b.n - a.n).forEach((c, i) => { c.rank = i + 1; c.of = list.length });
     }
     const tonight = new Set(model.players.map(p => p.opp).concat(model.players.map(p => p.team)).filter(Boolean));
     teams.sort((a, b) => (a.cells['*']?.rank ?? 999) - (b.cells['*']?.rank ?? 999) || a.team.localeCompare(b.team));
-    return { k, groups: gl.map(g => ({ key: g[0], label: g[1] })), teams, tonight };
+    return { k, last, groups: gl.map(g => ({ key: g[0], label: g[1] })), teams, tonight };
   }
   // the props tonight a matchup cell touches: pooled players in that group whose opponent tonight is that team, with an open line on k
   function affected(model, team, grp, k) {
@@ -293,10 +327,10 @@
   }
 
   /* ---------- addresses: a query <-> ?sport=nba&stat=pts&side=over&need=8&of=10… ---------- */
-  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN', 'def'];
+  const QKEYS = ['stat', 'side', 'need', 'of', 'line', 'who', 'venue', 'vs', 'rest', 'after', 'min', 'mate', 'mateMode', 'minN', 'def', 'sort'];
   function toQuery(q, sport) {
     const u = new URLSearchParams(); if (sport) u.set('sport', sport);
-    for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate)) u.set(k, String(v)) }
+    for (const k of QKEYS) { const v = q[k]; if (v != null && v !== '' && v !== false && !(k === 'who' && v === 'all') && !(k === 'line' && v === 'posted') && !(k === 'mateMode' && !q.mate) && !(k === 'sort' && v === 'rate')) u.set(k, String(v)) }
     return u.toString();
   }
   function fromQuery(s) {
@@ -307,6 +341,7 @@
     if (q.minN) q.minN = Math.max(5, Math.min(20, parseInt(q.minN) || 5));
     if (q.side && !['over', 'under'].includes(q.side)) delete q.side;
     if (q.def && !['soft', 'tough'].includes(q.def)) delete q.def;
+    if (q.sort && !SORTS.includes(q.sort) || q.sort === 'rate') delete q.sort;
     if (q.line && q.line !== 'posted' && !isFinite(+q.line)) delete q.line;
     return { sport: (u.get('sport') || '').slice(0, 10), q };
   }
@@ -343,7 +378,7 @@
   // only the starters whose stat the pool has lines for (a starter that can never match is not offered)
   const starters = model => (STARTERS[model.sport] || []).filter(([, q]) => model.players.some(p => p.lines.some(l => l.k === q.stat && l.open)) && (!q.who || model.players.some(p => p.grp === q.who)));
 
-  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
+  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, why, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);
