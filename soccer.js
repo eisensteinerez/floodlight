@@ -220,7 +220,10 @@ function render(){
   if (leagueModeOn()) return renderLeagueSched();
   if (S.loading) return;
   if (!evs.length) {
-    $('groups').innerHTML = `<div class="empty-state"><strong>${S.filter==='live' ? (S.scope && LG[S.scope] ? `Nothing live in ${esc(LG[S.scope].name)}` : 'Nothing live right now') : S.filter==='fav' && S.scope ? `None of your teams play in ${esc(LG[S.scope].name)} today` : 'No matches'}</strong>${S.q ? `No matches on this day include “${esc(S.q)}”.<div style="margin-top:12px"><button class="btn ghost" data-act="clearq">Clear search and show all matches</button></div>` : S.filter==='live' ? 'Switch to All matches to see what kicks off later.' : 'Try another day or competition.'}</div>`;
+    $('groups').innerHTML = flKit.empty({ icon: S.q ? 'search' : S.filter==='live' ? 'live' : S.filter==='fav' ? 'star' : 'calendar',
+      title: S.filter==='live' ? (S.scope && LG[S.scope] ? `Nothing live in ${LG[S.scope].name}` : 'Nothing live right now') : S.filter==='fav' && S.scope ? `None of your teams play in ${LG[S.scope].name} today` : 'No matches',
+      body: S.q ? `No matches on this day include “${S.q}”.` : S.filter==='live' ? 'Switch to All matches to see what kicks off later.' : 'Try another day or competition.',
+      actions: S.q ? [{ label: 'Clear search and show all matches', attrs: 'data-act="clearq"' }] : S.filter==='live' ? [{ label: 'Show all matches', attrs: 'data-f="all"' }] : null });
     return;
   }
   mdForecasts();
@@ -2743,7 +2746,7 @@ function renderMarket(){
       <div class="tile"><b class="num">${biggest ? eur(biggest.feeValue) : '–'}</b><span>${biggest ? 'Biggest · ' + esc(biggest.name) : 'Biggest fee'}</span></div><div class="tile"><b class="num">${ages.length ? (ages.reduce((a,b)=>a+b,0)/ages.length).toFixed(1) : '–'}</b><span>Average age</span></div></div>
     ${m.err && !m.items.length ? (S.serverOK === false || /offline|Failed/.test(m.err) ? serverNote('values') : `<div class="note">Couldn't load transfers: ${esc(m.err)}</div>`) : ''}
     ${marketHeadlines(list)}
-    <div class="mk-list" role="list" aria-label="Transfers" style="--top:${Math.max(1, ...list.map(t => t.feeValue || 0))}">${list.slice(0, m.show).map(marketRow).join('') || (m.loading ? '<div class="skel" style="height:64px"></div><div class="skel" style="height:64px;margin-top:6px"></div>' : '<div class="empty-state"><strong>No transfers</strong>Nothing matches these filters. Try widening them.</div>')}</div>
+    <div class="mk-list" role="list" aria-label="Transfers" style="--top:${Math.max(1, ...list.map(t => t.feeValue || 0))}">${list.slice(0, m.show).map(marketRow).join('') || (m.loading ? '<div class="skel" style="height:64px"></div><div class="skel" style="height:64px;margin-top:6px"></div>' : flKit.empty({ icon: 'filter', title: 'No transfers', body: 'Nothing matches these filters. Try widening them.' }))}</div>
     <div class="pager">${list.length > m.show ? `<button class="btn ghost" data-act="mkshow">Show ${Math.min(150, list.length - m.show)} more</button>` : ''}
       ${m.mode === 'day' && m.loaded < m.pages ? `<button class="btn" data-act="mkall" ${m.loading ? 'disabled' : ''}>${m.loading ? `Loading page ${m.loaded} of ${m.pages}…` : `Load every transfer that day (${m.pages - m.loaded} more pages)`}</button>` : ''}</div>
     <p class="srcnote">Transfers from Transfermarkt. ${m.mode === 'latest' ? 'The latest list holds the most recent 100 moves and refreshes itself; new ones are marked.' : m.mode === 'day' ? 'Shows every registered move on the chosen day, including loans, free transfers and returning loanees.' : 'The 100 biggest fees of the window.'} Tap a player for their profile, value and full transfer history.</p>`;
@@ -3434,12 +3437,12 @@ function renderLeagueSched(){
   $('listTitle').textContent = LG[slug].name + (S.filter !== 'all' ? ' · ' + QUICK_LABEL[S.filter] : '');
   if (!sc || (!sc.loading && !sc.events && !sc.error) || (sc.at && Date.now() - sc.at > 120000)) { if (!sc?.loading) loadLeagueSched(slug, S.lgMode) }
   if (!sc || sc.loading) { $('listCount').textContent = S.lgMode === 'upcoming' ? 'Next matches' : 'Latest results'; $('groups').innerHTML = '<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; return }
-  if (sc.error) { $('groups').innerHTML = `<div class="empty-state"><strong>Couldn't load matches</strong>Check your connection and try again.</div>`; return }
+  if (sc.error) { $('groups').innerHTML = flKit.state({ kind: 'error', center: true, title: "Couldn't load matches", body: 'Check your connection and try again.', actions: [{ label: 'Try again', attrs: 'data-kit-reload' }] }); return }
   const q = S.q.trim().toLowerCase();
   const evs = sc.events.filter(e => quickOk(e) && (!q || `${e.home.full} ${e.away.full}`.toLowerCase().includes(q)));
   $('listCount').innerHTML = `${S.lgMode === 'upcoming' ? 'Next' : 'Last'} ${evs.length} match${evs.length === 1 ? '' : 'es'}`;
-  if (!evs.length && S.filter !== 'all') { $('groups').innerHTML = `<div class="empty-state"><strong>${S.filter === 'fav' ? `None of your teams in ${esc(LG[slug].name)}` : `No ${esc(QUICK_LABEL[S.filter])} matches`}</strong>${S.filter === 'fav' ? 'Follow a team from this league to see its matches here.' : `Nothing in ${esc(LG[slug].name)} matches this filter. Tap All to see every match.`}</div>`; return }
-  if (!evs.length) { $('groups').innerHTML = `<div class="empty-state"><strong>${S.lgMode === 'upcoming' ? 'No upcoming matches' : 'No recent results'}</strong>${S.lgMode === 'upcoming' ? 'Nothing is scheduled in the next three months. The season may be over or on a break.' : 'No finished matches in the last three months.'}</div>`; return }
+  if (!evs.length && S.filter !== 'all') { $('groups').innerHTML = flKit.empty({ icon: S.filter === 'fav' ? 'star' : 'filter', title: S.filter === 'fav' ? `None of your teams in ${LG[slug].name}` : `No ${QUICK_LABEL[S.filter]} matches`, body: S.filter === 'fav' ? 'Follow a team from this league to see its matches here.' : `Nothing in ${LG[slug].name} matches this filter.`, actions: [{ label: 'Show every match', attrs: 'data-f="all"' }] }); return }
+  if (!evs.length) { $('groups').innerHTML = flKit.empty({ title: S.lgMode === 'upcoming' ? 'No upcoming matches' : 'No recent results', body: S.lgMode === 'upcoming' ? 'Nothing is scheduled in the next three months. The season may be over or on a break.' : 'No finished matches in the last three months.' }); return }
   const days = new Map();
   for (const e of evs) { const k = e.date.toDateString(); if (!days.has(k)) days.set(k, []); days.get(k).push(e) }
   const today = new Date().toDateString(), tmrw = new Date(Date.now() + 864e5).toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
@@ -3996,7 +3999,7 @@ function renderPicks(){
           ${probBar(e, P.final)}
           <div class="pc-chips"><span><b class="num">${P.lh.toFixed(1)}–${P.la.toFixed(1)}</b>xG</span><span><b class="num">${pct(P.o25)}%</b>O2.5</span><span><b class="num">${pct(P.btts)}%</b>BTTS</span>${(() => { if (!P.market) return ''; const b = ['home', 'draw', 'away'].map(k => [k, P.model[k] - P.market[k]]).sort((x, y) => y[1] - x[1])[0]; return b[1] >= .04 ? `<span class="edge-c"><b class="num">+${pct(b[1])}</b>${esc(b[0] === 'draw' ? 'Draw' : e[b[0]].abbr || e[b[0]].name)} edge</span>` : '' })()}</div></div>
         <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(pickLabel(e, P.pick))}</b><small class="num">${P.score.join('–')} · ${pct(P.top)}%${S.picks.find(p => p.id === e.id) ? ' · ★ picked' : ''}</small><small class="pfx-lg">${esc(LG[e.slug] && e.slug !== 'all' ? LG[e.slug].name : e.league?.name || '')}</small>${P.lowConf ? '<small class="cp-tag low">Lower confidence</small>' : ''}${(() => { const sn = snapsOf(e).slice(-1)[0]; return sn && sn.stage !== 'early' ? `<small class="cp-tag ${sn.stage}">${sn.stage === 'final' ? 'Lineups in' : 'Day-before update'}</small>` : '' })()}</div></button>`).join('')
-      || (typeof PFX !== 'undefined' && PFX.empty('soccer', items.length)) || (pending ? '<div class="skel"></div><div class="skel"></div>' : `<div class="empty-state"><strong>No upcoming matches</strong>Pick another day with the date bar on the match list, or choose a different league.</div>`)}</div>
+      || (typeof PFX !== 'undefined' && PFX.empty('soccer', items.length)) || (pending ? '<div class="skel"></div><div class="skel"></div>' : flKit.empty({ icon: 'chart', title: 'No upcoming matches', body: 'Pick another day with the date bar on the match list, or choose a different league.' }))}</div>
     <p class="srcnote">The model uses each team's goals scored and conceded per game, points per game, recent form, home advantage and reported absences; where Kalshi trades a match, the prediction is 60% market, 40% model. Tap a match for the full explanation.</p>${RG}`;
 }
 

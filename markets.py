@@ -57,6 +57,7 @@ def removal_message(status, reason=""):
 MAX_AGE = 90 * 60          # a line its provider has not re-read for this long is no longer verified
 FRESH = 30 * 60            # within this it is "current"; between FRESH and MAX_AGE the page says "last verified"
 STALE_KEEP = 6 * 3600      # a provider that stops answering: its last good lines stay up, marked stale with their read time, this long
+SCHED_RETRY = 60          # a failed schedule read is tried again after this long, not on every board request
 SCHED_KEEP = 12 * 3600     # a league schedule that fails to load: its last good copy is used this long (started games still close)
 NO_START_HORIZON = 36 * 3600   # a line with no start time of its own binds only to a game this close
 TIME_SLACK = 12 * 3600     # provider start and schedule start may differ by this much (time zones, flex scheduling)
@@ -391,6 +392,11 @@ def setup(**deps):
 def _schedule(sport):
     if sport not in SCHED_SPORTS or not D.get("schedule"):
         return None
+    old = S["schedules"].get(sport) or {}
+    # a read that just failed is not tried again for a minute: every board request would otherwise wait on twelve
+    # failing day reads (sweep, Dec 8: each board took 8 s while ESPN was unreachable)
+    if old.get("error") and D["now"]() - (old.get("tried") or 0) < SCHED_RETRY:
+        return old
     try:
         evs = D["schedule"](sport)
         v = {"ok": True, "at": D["now"](), "goodAt": D["now"](), "events": evs, "error": ""}
@@ -400,7 +406,7 @@ def _schedule(sport):
         # the last good copy (kept on disk, so it outlives a restart) for SCHED_KEEP: a game that has since started
         # still closes on its start time, so an old copy can only keep a line up that is still before its game
         v = {"ok": bool(old.get("events")) and D["now"]() - good < SCHED_KEEP, "at": good or None, "goodAt": good or None, "events": old.get("events") or [],
-             "error": f"{type(e).__name__}: {e}"[:160]}
+             "error": f"{type(e).__name__}: {e}"[:160], "tried": D["now"]()}
     S["schedules"][sport] = v
     return v
 
@@ -728,14 +734,17 @@ def espn_schedule(get_json, espn_base, paths):
         now = D["now"]()
         days = [day_key(now + d * 86400).replace("-", "") for d in range(-3, 9)]
         evs, ok, first = {}, 0, None
-        for day in days:
-            try:
-                for ev in events_from(get_json(f"{espn_base}/{paths[sport]}/scoreboard?dates={day}", 300), sport):
-                    evs[ev["id"]] = ev
-                ok += 1
-            except Exception as e:
-                first = first or e
-                continue
+        # the twelve days at once (six at a time), not one after another
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            futs = [ex.submit(get_json, f"{espn_base}/{paths[sport]}/scoreboard?dates={day}", 300) for day in days]
+            for f in futs:
+                try:
+                    for ev in events_from(f.result(), sport):
+                        evs[ev["id"]] = ev
+                    ok += 1
+                except Exception as e:
+                    first = first or e
         if not ok:
             raise first
         return list(evs.values())

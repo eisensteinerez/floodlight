@@ -149,3 +149,37 @@ Until Design's `docs/components.md` exists, they are documented here:
 | Why this lean | `flBoardCore.why(row)` | `[{ t, tone: 'pos' | 'neg' | 'neu', tip }]` |
 | Hottest cards | `flLabHub.hottest(el, markets)` | the Lab home's six cards |
 | Headshot with monogram | `flLabHub.face(src, name, 'av-sm' | 'av-md')` | the `.avx` pattern from `themes.css` |
+
+## 6. Shared Lab pieces: `window.flLabUI` (labhub.js)
+
+Every Lab page uses these so the Lab reads as one product. labhub.js loads before labdesk.js and labtrends.js in the
+`labpage` bundle.
+
+**One Lab sport.** Stored in this browser as `fl.labSport`. Changing it anywhere fires `fl:labsport`
+(`{ detail: { sport } }`); re-render on it and refocus `[data-labsport="<sport>"]`.
+
+```js
+flLabUI.sport.pick({ single, sports, counts })  // -> { sport, asked, switched, note, counts }
+//   nothing stored: the sport with the most open verified lines (flMarkets.open())
+//   stored sport with no lines while another has some: that one, switched: true, note "No NBA lines yet, showing NHL."
+//   the stored choice is never overwritten by a switch. single: 'all' becomes the busiest sport. sports: what the page
+//   supports. counts: your own { sport: n } (a research pool, say) instead of open lines.
+flLabUI.sport.html({ value, all, sports, counts, label })  // a role=radiogroup of kit chips with counts; taps and arrows call set()
+flLabUI.sport.set(sport)                        // store and announce
+flLabUI.sport.counts()                          // { sport: open lines }
+```
+
+**One page header.**
+
+```js
+flLabUI.head({ title, sub, eyebrow = 'The Lab', id = 'labPhT', note, extra, actions = ['copy', 'glossary', 'help'] })
+// header.lab-ph: eyebrow, h1.pg-title (tabindex -1), a one-line subtitle, a role=status note line, and on the right
+// your own buttons (extra) then Copy link, Glossary and ?. flLabUI.note(el, text) sets or clears the note later.
+```
+
+**One content width.** `#pg-lab` sets it for every Lab page (wider than the rest of the site at 1300 px and up, for the
+Prop Board's table) and keeps the scrollbar's room. Pages add no width, padding or margin of their own.
+
+**Last-known numbers.** `flLabHub.keep(markets)` stores the open lines after each read; `flLabHub.cached()` returns the
+ones whose games have not started (read in the last 12 hours) so the Lab home paints at once, marked with their time,
+and refreshes when the feed answers.

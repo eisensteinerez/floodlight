@@ -71,7 +71,7 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
   // since the matchday pages (d10), a sport's game card is painted in the two teams' colours; the lift and the radius are the card's
   await t('1440 a game card lifts 1 px with a brighter hairline, in 150 ms', async () => {
     const p = await B.page(1440, '#/basketball', { before: fresh });
-    const c = p.locator('.cards .gc').first(); await c.waitFor({ timeout: 10000 });
+    const c = p.locator('.cards .gc:not(.is-live)').first(); await c.waitFor({ timeout: 10000 });   // a live card keeps its live border colour (the stand-in games follow the clock)
     const rest = await c.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundImage, dur: s.transitionDuration, bc: s.borderTopColor, radius: s.borderTopLeftRadius } });
     assert.match(rest.bg, /gradient/, 'team colours on the game card'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, '16px');
     await c.hover(); await p.waitForTimeout(400);

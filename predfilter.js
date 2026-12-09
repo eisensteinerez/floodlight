@@ -62,7 +62,7 @@ const PFX = {
       </div>
       <div class="pfx-foot"><span>Showing <b>${shown}</b> of ${items.length}</span>${this.active(f) ? `<button class="linkbtn" data-pfx="${sport}" data-k="_reset" data-v="1">Clear filters</button>` : ''}${f.value ? `<span class="pfx-hint">Games where our model and the market disagree by 5 points or more.</span>` : ''}</div></div>`;
   },
-  empty(sport, total){ return total && this.active(this.get(sport)) ? `<div class="empty-state"><strong>No predictions match these filters</strong><button class="btn ghost" data-pfx="${sport}" data-k="_reset" data-v="1" style="margin-top:10px">Clear filters</button></div>` : '' },
+  empty(sport, total){ return total && this.active(this.get(sport)) ? flKit.empty({ icon: 'filter', title: 'No predictions match these filters', body: 'The predictions are there; the filters hide them.', actions: [{ label: 'Clear filters', attrs: `data-pfx="${sport}" data-k="_reset" data-v="1"` }] }) : '' },
   confOf: top => top >= .72 ? 'Strong' : top >= .6 ? 'Lean' : 'Toss-up',
 };
 document.addEventListener('click', ev => {

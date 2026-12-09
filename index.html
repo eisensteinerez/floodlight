@@ -81,6 +81,7 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 </script>
 <script src="core.js"></script>
 <script src="recordmath.js"></script>
+<script src="recordcard.js"></script>
 <script src="states.js"></script>
 <script src="motion.js"></script>
 <script src="auth.js"></script>
@@ -147,12 +148,22 @@ document.addEventListener('error', ev => {
     </div>
   </aside>
 </main>
-<footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span><nav class="fl-foot-links" aria-label="Plans and policies"><a href="#/pricing" data-page="pricing">Plans</a><a href="#/legal/terms" data-page="legal" data-arg="terms">Terms</a><a href="#/legal/privacy" data-page="legal" data-arg="privacy">Privacy</a><a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refunds</a><a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Disclaimer</a><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a><a href="#/legal" data-page="legal">All policies</a></nav></footer>
+<footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span>
+<div class="fl-foot-in">
+  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span></div>
+  <nav class="fl-foot-links" aria-label="Site and policies">
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Research</h2><ul><li><a href="#/predictions" data-page="predictions">Predictions</a></li><li><a href="#/lab" data-page="lab">Lab</a></li><li><a href="#/history" data-page="history">Pick history</a></li></ul></div>
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Account</h2><ul><li><a href="#/pricing" data-page="pricing">Plans</a></li><li><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a></li></ul></div>
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Policies</h2><ul><li><a href="#/legal/terms" data-page="legal" data-arg="terms">Terms</a></li><li><a href="#/legal/privacy" data-page="legal" data-arg="privacy">Privacy</a></li><li><a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refunds</a></li><li><a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Disclaimer</a></li><li><a href="#/legal" data-page="legal">All policies</a></li></ul></div>
+  </nav>
+</div></footer>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <div class="drawer-scrim" id="profileScrim" hidden></div>
 <aside class="drawer" id="profile" role="dialog" aria-modal="true" aria-labelledby="profileTitle" tabindex="-1" hidden></aside>
 <nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
 
+<!-- first: the shared components (flKit) every page script draws with -->
+<script src="kit.js"></script>
 <script src="overlay.js"></script>
 <script src="players.js"></script>
 <script src="schedule.js"></script>
@@ -194,7 +205,6 @@ document.addEventListener('error', ev => {
 <script src="record.js"></script>
 <script src="fx.js"></script>
 <script src="heat.js"></script>
-<script src="kit.js"></script>
 <script src="profile.js"></script>
 <script src="linecard.js"></script>
 <script src="fighter.js"></script>
@@ -231,6 +241,7 @@ document.addEventListener('error', ev => {
 <script src="injuries.js"></script>
 <script src="evidence.js"></script>
 <script src="predictions.js"></script>
+<script src="predboard.js"></script>
 <script src="history.js"></script>
 <script src="parlaycore.js"></script>
 <script src="parlays.js"></script>

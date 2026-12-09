@@ -125,4 +125,58 @@ t('starters: ten per sport, only those the pool has open lines for', () => {
   assert.ok(st.length >= 3 && st.every(([, q]) => ['pts', 'reb'].includes(q.stat)));
 });
 
+t('heatmap: each open line against L5/L10/L15/L20/season; a window the log cannot fill is hidden', () => {
+  const m = T.parse(POOL), a = m.players[0], h = T.heatmap(a);
+  assert.deepStrictEqual(h.map(r => r.k), ['pts'], 'only open lines');
+  const c = Object.fromEntries(h[0].cells.map(x => [x.label, x]));
+  assert.strictEqual(c.L10.hit, 9); assert.strictEqual(c.L10.dec, 10); assert.strictEqual(c.L10.hidden, false);
+  assert.strictEqual(c.L15.n, 12); assert.strictEqual(c.L15.hidden, true, '12 games cannot fill an L15 window');
+});
+
+t('distribution: percentile counts games under the line (a game on it counts half) and bins every game', () => {
+  const gs = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28].map((v, i) => ({ v, t: base - i * 2 * D }));
+  const d = T.distribution(gs, 20);
+  assert.strictEqual(d.n, 10); assert.strictEqual(d.below, 5); assert.strictEqual(d.at, 1); assert.strictEqual(d.above, 4);
+  assert.strictEqual(d.pct, .55); assert.strictEqual(d.median, 19);
+  assert.strictEqual(d.bins.reduce((s, b) => s + b.c, 0), 10);
+  assert.strictEqual(T.distribution(gs.slice(0, 3), 20).hidden, true, 'under 5 games: hidden');
+});
+
+t('mateOut: games inside the teammate\'s record that they missed; under 5 is hidden, never rated', () => {
+  const m = T.parse(POOL), a = m.players[0];
+  const rows = T.mateOut(m, a, 'pts', 25.5);
+  assert.deepStrictEqual(rows.map(r => r.name), ['Rudy Gobert']);
+  assert.strictEqual(rows[0].out.n, 0); assert.strictEqual(rows[0].hidden, true);
+  assert.strictEqual(rows[0].in.n, 12);
+});
+
+t('restTravel: back-to-backs home and away, long rest, deep road trips, first game home', () => {
+  // newest first: a road trip of four (one back-to-back), then home after it
+  const day = i => base - i * D;
+  const gs = [
+    { v: 30, t: day(0), home: true }, { v: 20, t: day(2), home: false }, { v: 22, t: day(3), home: false }, { v: 24, t: day(5), home: false }, { v: 26, t: day(7), home: false },
+    { v: 28, t: day(11), home: true }, { v: 18, t: day(12), home: true }];
+  const r = Object.fromEntries(T.restTravel(gs, 25).map(x => [x.key, x]));
+  assert.strictEqual(r.b2ba.n, 1); assert.strictEqual(r.b2bh.n, 1);
+  assert.strictEqual(r.trip3.n, 2, 'the 3rd and 4th games of the trip');
+  assert.strictEqual(r.home1.n, 1); assert.strictEqual(r.r3.n, 1);
+  assert.ok(Object.values(r).every(x => x.hidden), 'every row is under 5 games here');
+});
+
+t('vsDefense and the def filter: soft and tough ends of the DvP ranking; too few teams ranked returns null', () => {
+  const m = T.parse(POOL);
+  assert.strictEqual(T.vsDefense(m, m.players[0], 'pts', 25.5), null, 'only a few teams in this pool');
+  assert.strictEqual(T.find(m, { stat: 'pts', side: 'over', need: 1, of: 10, def: 'soft' }).length, 0);
+  assert.deepStrictEqual(T.fromQuery('def=soft').q.def, 'soft'); assert.strictEqual(T.fromQuery('def=evil').q.def, undefined);
+});
+
+t('ofTheDay: one card per player from open lines, each with its n and a link', () => {
+  const m = T.parse(POOL), cards = T.ofTheDay(m, { n: 3 });
+  assert.ok(cards.length >= 1);
+  const c = cards[0];
+  assert.strictEqual(c.name, 'Anthony Edwards'); assert.ok(c.n >= 10 && c.dec >= 8 && c.hit >= 8, JSON.stringify(c));
+  assert.match(c.href, /^#\/lab\//); assert.strictEqual(c.values.length, 10);
+  assert.strictEqual(new Set(cards.map(x => x.name)).size, cards.length);
+});
+
 console.log(`${n} passed`);

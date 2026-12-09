@@ -12,6 +12,8 @@ const arg = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k)
 const THEMES = arg('--themes') || ['floodlight', 'night-match', 'stadium-gold', 'team-colors', 'members-club', 'aurora-glass', 'chrono'];
 const ROUTES = arg('--routes') || ['#/', '#/basketball', '#/lab/props', '#/predictions'];
 const OUT = process.argv[2] || '/tmp/fl-lh.json';
+// --desktop: Lighthouse's desktop preset (no phone throttling); the default is its slow-4G phone
+const DESKTOP = process.argv.includes('--desktop');
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
 const port = await freePort(), base = `http://127.0.0.1:${port}/`, data = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-lh-'));
 // --gated: the hosted members-only site, signed out, so '/' is the landing page with only its own scripts
@@ -26,10 +28,11 @@ for (const theme of THEMES) {
   const { chromium } = require('playwright'); const b = await chromium.connectOverCDP(`http://127.0.0.1:${chrome.port}`); const pg = await b.contexts()[0].newPage();
   await pg.goto(base); await pg.evaluate(t => { localStorage.setItem('floodlight-theme', t); localStorage.setItem('fl.themeV', '2'); localStorage.setItem('fl.onboarded', '1') }, theme); await pg.close(); await b.close();
   for (const r of ROUTES) {
-    const res = await lighthouse(base + r, { port: chrome.port, onlyCategories: ['performance', 'accessibility'], disableStorageReset: true, output: 'json', logLevel: 'error' });
+    const res = await lighthouse(base + r, { port: chrome.port, onlyCategories: ['performance', 'accessibility'], disableStorageReset: true, ...(DESKTOP ? { formFactor: 'desktop', screenEmulation: { mobile: false, width: 1440, height: 900, deviceScaleFactor: 1, disabled: false }, throttling: { rttMs: 40, throughputKbps: 10240, cpuSlowdownMultiplier: 1 } } : {}), output: 'json', logLevel: 'error' });
     const c = res.lhr.categories, fails = Object.values(res.lhr.audits).filter(a => a.score === 0 && c.accessibility.auditRefs.some(x => x.id === a.id)).map(a => a.id);
-    out.push({ theme, route: r, perf: Math.round(c.performance.score * 100), a11y: Math.round(c.accessibility.score * 100), lcp: Math.round(res.lhr.audits['largest-contentful-paint'].numericValue), tbt: Math.round(res.lhr.audits['total-blocking-time'].numericValue), cls: +res.lhr.audits['cumulative-layout-shift'].numericValue.toFixed(3), fails });
-    console.log(theme, r, out.at(-1).perf, out.at(-1).a11y, fails.join(','));
+    out.push({ theme, route: r, perf: Math.round(c.performance.score * 100), fcp: Math.round(res.lhr.audits['first-contentful-paint'].numericValue), a11y: Math.round(c.accessibility.score * 100), lcp: Math.round(res.lhr.audits['largest-contentful-paint'].numericValue), tbt: Math.round(res.lhr.audits['total-blocking-time'].numericValue), cls: +res.lhr.audits['cumulative-layout-shift'].numericValue.toFixed(3), fails });
+    if (process.env.LH_DUMP) fs.writeFileSync(process.env.LH_DUMP + '-' + r.replace(/[^a-z]/g,'') + '.json', JSON.stringify(res.lhr));
+    console.log(theme, r, 'perf', out.at(-1).perf, 'fcp', out.at(-1).fcp, 'lcp', out.at(-1).lcp, 'tbt', out.at(-1).tbt, 'cls', out.at(-1).cls, 'a11y', out.at(-1).a11y, fails.join(','));
     fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
   }
   await chrome.kill();
