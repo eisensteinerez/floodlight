@@ -9,6 +9,16 @@
      flKit.bar(o)                     -> a stat bar: { label, value, max, mark, tone, text, sub }
      flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n }
      flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h }
+     flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
+     flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
+     flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
+     flKit.mvm(o)                     -> Floodlight against the market, two bars and the gap: { ours, market, label }
+     flKit.filterBar(o)               -> search, sort and actions in one sticky row: { search, sort, actions, say, label }
+     flKit.table(el, o)               -> sortable table, virtual past 150 rows: { cols, rows, sort, rowKey, onRow, onSort } -> { set, sortBy }
+     flKit.tabs(o)                    -> a tab bar that scrolls sideways with fading edges: { items: [[key, label]], on, label, attr }
+     flKit.wait(el, o)                -> skeleton, then the slow state with Try again after 8 s; returns done()
+     flKit.countUp(root)              -> numbers marked data-kit-count count up once on first draw (not with reduced motion)
+   Full reference with examples: docs/components.md. The styleguide (#/styleguide) shows each one live.
      flKit.lineLab(el, o)             -> strip + chart + a line slider, wired: move the line and both follow
      flKit.skel(kind, n)              -> skeleton blocks the size of what will arrive
      flKit.state(o)                   -> empty, slow or failed: { kind, title, body, action: { label, attrs }, inline, center }
@@ -149,10 +159,15 @@
     empty: '<path d="M4 7h16M4 12h10M4 17h6"/>',
     slow: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     error: '<path d="M12 4 3 20h18L12 4z"/><path d="M12 10v4M12 17.5v.5"/>' };
+  // pictures an empty state can borrow (o.icon), so "no games today" and "no results" don't look the same
+  const GLYPH = { search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>', calendar: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/>',
+    chart: '<path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/>', lines: '<path d="M4 7h16M4 12h10M4 17h6"/>', star: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
+    filter: '<path d="M4 6h16l-6 7v5l-4 2v-7z"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' };
   function state(o = {}) {
     const k = ICON[o.kind] ? o.kind : 'empty', role = k === 'empty' ? '' : ' role="status"';
-    const act = (o.actions || (o.action ? [o.action] : [])).map((a, i) => `<button type="button" class="bt sm${i ? ' ghost' : ''}" ${a.attrs || ''}>${esc(a.label)}</button>`).join('');
-    return `<div class="kit-state is-${k}${o.inline ? ' is-inline' : ''}${o.center ? ' is-center' : ''}"${role}><span class="kit-state-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg></span>
+    // an action is a button (attrs) or a link (href); the first is the main one
+    const act = (o.actions || (o.action ? [o.action] : [])).map((a, i) => a.href ? `<a class="bt sm${i ? ' ghost' : ''}" href="${esc(a.href)}">${esc(a.label)}</a>` : `<button type="button" class="bt sm${i ? ' ghost' : ''}" ${a.attrs || ''}>${esc(a.label)}</button>`).join('');
+    return `<div class="kit-state is-${k}${o.inline ? ' is-inline' : ''}${o.center ? ' is-center' : ''}"${role}><span class="kit-state-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(k === 'empty' && GLYPH[o.icon]) || ICON[k]}</svg></span>
       <b>${esc(o.title || '')}</b>${o.body ? `<p>${esc(o.body)}</p>` : ''}${act ? `<div class="kit-state-a">${act}</div>` : ''}</div>`;
   }
 
@@ -224,5 +239,126 @@
     return `<svg class="kit-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${esc(say)}">${gs.map((g, i) => {
       const h = Math.max(2, g.v / top * (H - 2)); return `<rect class="${res(g)}" x="${((i + n - gs.length) * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>` }).join('')}<line x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
   }
-  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced, reliability, calGap, spark };
+  /* ---------- v3 shared pieces (Design owns them; every thread composes from these, see docs/components.md) ---------- */
+  const initials = s => { const w = String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '?' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[w.length - 1][0]).toUpperCase() };
+  /* a headshot or a team logo in a circle, with the initials underneath: if the picture is missing or fails to load,
+     the monogram is what shows, never a broken picture. o: { src, name, kind: 'player'|'team', size = 40, label } */
+  function face(o = {}) {
+    const size = Math.max(16, +o.size || 40), kind = o.kind === 'team' ? 'team' : 'player';
+    const name = o.label ? ` role="img" aria-label="${esc(o.label)}"` : ' aria-hidden="true"';
+    return `<span class="kit-face is-${kind}" style="--s:${size}px" data-mono="${esc(initials(o.name))}"${name}>${o.src ? `<img src="${esc(o.src)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
+  }
+  /* the current run on a line, newest game first: n straight over (or under) the line, or n straight misses. A push
+     ends a run. Nothing below o.min (3) games, so a streak is never one or two games. o: { games, line, side, min } */
+  function streakOf(o = {}) {
+    const line = +o.line, over = o.side !== 'under', gs = (o.games || []).filter(g => g && g.v != null && isFinite(g.v)); if (!gs.length || !isFinite(line)) return null;
+    const res = g => g.v === line ? 0 : (over ? g.v > line : g.v < line) ? 1 : -1, first = res(gs[0]); if (!first) return null;
+    let n = 0; for (const g of gs) { if (res(g) !== first) break; n++ }
+    return { n, hit: first > 0 };
+  }
+  function streak(o = {}) {
+    const s = streakOf(o), min = o.min || 3; if (!s || s.n < min) return '';
+    const word = o.side === 'under' ? 'under' : 'over', text = s.hit ? `${s.n} straight ${word}` : `Missed ${s.n} straight`;
+    return `<span class="kit-streak ${s.hit ? 'is-hit' : 'is-miss'}" title="${esc(`${s.hit ? 'Cleared' : 'Missed'} ${fmt(o.line)} in each of the last ${s.n} games`)}"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${s.hit ? '<path d="M2 9.5 6 2.5l4 7z"/>' : '<path d="M2 2.5h8L6 9.5z"/>'}</svg>${esc(text)}</span>`;
+  }
+  /* confidence: our chance with the evidence grade beside it, one pill. The grade's word goes in the label.
+     o: { p (0..1), grade: 'A'..'D', word } -> '' when there is neither */
+  const GRADE_WORD = { A: 'Strong', B: 'Good', C: 'Thin', D: 'Weak' };
+  function conf(o = {}) {
+    const g = /^[ABCD]$/.test(o.grade || '') ? o.grade : '', p = o.p == null || !isFinite(o.p) ? null : +o.p; if (!g && p == null) return '';
+    const word = o.word || GRADE_WORD[g] || '', say = [p == null ? '' : `Floodlight chance ${pc(p)}`, g ? `evidence ${g}${word ? ` (${word.toLowerCase()})` : ''}` : ''].filter(Boolean).join(', ');
+    return `<span class="kit-conf${g ? ` g-${g}` : ''}" role="img" aria-label="${esc(say)}">${p == null ? '' : `<b>${pc(p)}</b>`}${g ? `<i aria-hidden="true">${g}</i>` : ''}</span>`;
+  }
+  /* Floodlight against the market: two bars on one scale and the gap between them in points. Without a market price
+     it says so instead of drawing a gap. o: { ours, market, side, label = 'Floodlight' } (chances 0..1) */
+  function mvm(o = {}) {
+    const ours = o.ours == null || !isFinite(o.ours) ? null : +o.ours, mk = o.market == null || !isFinite(o.market) ? null : +o.market; if (ours == null) return '';
+    const edge = mk == null ? null : (ours - mk) * 100, sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+    const say = `${o.label || 'Floodlight'} ${pc(ours)}${mk == null ? ', no market price' : `, market ${pc(mk)}, gap ${sign(edge)} points`}`;
+    const row = (cls, name, v) => `<div class="kit-mvm-r ${cls}"><span class="kit-mvm-n">${esc(name)}</span><span class="kit-mvm-t"><i style="width:${(Math.max(0, Math.min(1, v)) * 100).toFixed(1)}%"></i></span><b class="kit-mvm-v">${pc(v)}</b></div>`;
+    return `<div class="kit-mvm" role="img" aria-label="${esc(say)}">${row('is-ours', o.label || 'Floodlight', ours)}${mk == null ? `<p class="kit-mvm-none">No market price, so no gap</p>` : row('is-mkt', 'Market', mk)}${mk == null ? '' : `<p class="kit-mvm-gap"><span>Gap</span><b>${sign(edge)}</b><small>pts</small></p>`}</div>`;
+  }
+  /* the filter bar: a search, a sort and any actions in one row that stays under the top bar while the list scrolls.
+     Put the bar and the list in the same parent: a sticky bar sticks only inside its parent.
+     o: { search: { id, label, placeholder, value }, sort: { id, label = 'Sort', options: [[value, text]], value }, actions (html), say } */
+  function filterBar(o = {}) {
+    const s = o.search, so = o.sort;
+    return `<div class="kit-fbar"${o.label ? ` role="group" aria-label="${esc(o.label)}"` : ''}>
+      ${s ? `<form class="kit-fbar-q" role="search" onsubmit="return false"><label class="sr-only" for="${esc(s.id)}">${esc(s.label || 'Search')}</label><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="${esc(s.id)}" class="inp" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(s.placeholder || '')}" value="${esc(s.value || '')}"></form>` : ''}
+      ${so ? `<label class="kit-fbar-s" for="${esc(so.id)}"><span>${esc(so.label || 'Sort')}</span><select class="inp" id="${esc(so.id)}">${so.options.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(so.value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : ''}
+      ${o.actions || ''}${o.say != null ? `<p class="kit-fbar-say" role="status" aria-live="polite">${esc(o.say)}</p>` : ''}</div>`;
+  }
+  /* a sortable table that draws only the rows on screen once it is long (virtual), so 2,000 rows scroll like 20.
+     o: { caption, cols: [{ key, label, num, sort: row -> value, cell: row -> html, cls }], rows, sort: { key, dir },
+          rowKey: row -> id, rowH = 52, virtualAfter = 150, onRow(row, ev), onSort({ key, dir }), empty: html }
+     -> { set(rows), sortBy(key, dir), destroy() }. Head buttons carry aria-sort; rows keep their order for screen readers. */
+  function table(el, o = {}) {
+    const T = { rows: o.rows || [], sort: o.sort || null, start: 0, end: 0 }, rowH = o.rowH || 52, VA = o.virtualAfter ?? 150, key = o.rowKey || ((r, i) => i);
+    const val = (c, r) => (c.sort ? c.sort(r) : r[c.key]);
+    const sorted = () => { if (!T.sort) return T.rows; const c = o.cols.find(x => x.key === T.sort.key); if (!c) return T.rows; const d = T.sort.dir === 'asc' ? 1 : -1;
+      return [...T.rows].sort((a, b) => { const x = val(c, a), y = val(c, b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d }) };
+    let list = [];
+    const head = () => `<thead><tr>${o.cols.map(c => { const on = T.sort?.key === c.key, dir = on ? (T.sort.dir === 'asc' ? 'ascending' : 'descending') : '';
+      const lab = c.abbr ? `<abbr title="${esc(c.abbr)}">${esc(c.label)}</abbr>` : esc(c.label);
+      return `<th scope="col" class="${c.num ? 'r ' : ''}${esc(c.cls || '')}"${dir ? ` aria-sort="${dir}"` : ''}>${c.sort || c.sortable ? `<button type="button" data-dt-sort="${esc(c.key)}">${lab}${on ? `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${T.sort.dir === 'asc' ? 'M1 7h8L5 2z' : 'M1 3h8L5 8z'}"/></svg>` : ''}</button>` : lab}</th>` }).join('')}</tr></thead>`;
+    const tr = (r, i) => `<tr data-dt-row="${esc(String(key(r, i)))}">${o.cols.map((c, j) => { const tag = j === 0 && o.rowHeader !== false ? 'th scope="row"' : 'td'; return `<${tag} class="${c.num ? 'r num ' : ''}${esc(c.cls || '')}"${c.label ? ` data-k="${esc(c.label)}"` : ''}>${c.cell ? c.cell(r) : esc(r[c.key] ?? '–')}</${tag.split(' ')[0]}>` }).join('')}</tr>`;
+    const virtual = () => list.length > VA;
+    const body = () => {
+      const tb = el.querySelector('tbody'); if (!tb) return;
+      if (!virtual()) { tb.innerHTML = list.map(tr).join(''); return }
+      const box = el.querySelector('table').getBoundingClientRect(), view = innerHeight, from = Math.max(0, Math.floor(-box.top / rowH) - 10), to = Math.min(list.length, from + Math.ceil(view / rowH) + 20);
+      if (from === T.start && to === T.end && tb.children.length) return; T.start = from; T.end = to;
+      const pad = (n, cls) => n > 0 ? `<tr class="kit-dt-pad ${cls}" aria-hidden="true"><td colspan="${o.cols.length}" style="height:${n * rowH}px"></td></tr>` : '';
+      tb.innerHTML = pad(from, 'top') + list.slice(from, to).map((r, i) => tr(r, from + i)).join('') + pad(list.length - to, 'bot');
+    };
+    const draw = () => {
+      list = sorted();
+      if (!list.length) { el.innerHTML = o.empty || (window.flKit ? state({ kind: 'empty', title: 'Nothing to show', body: 'Nothing matches yet.' }) : ''); return }
+      el.innerHTML = `<div class="kit-tw kit-dt-w"><table class="kit-table kit-dt"${virtual() ? ` aria-rowcount="${list.length + 1}"` : ''}>${o.caption ? `<caption class="sr-only">${esc(o.caption)}</caption>` : ''}${head()}<tbody></tbody></table></div>`;
+      T.start = T.end = -1; body();
+    };
+    let raf = 0; const onScroll = () => { if (!virtual() || raf) return; raf = requestAnimationFrame(() => { raf = 0; if (el.isConnected) body() }) };
+    const onClick = ev => {
+      const b = ev.target.closest('[data-dt-sort]'); if (b && el.contains(b)) { const k = b.dataset.dtSort, dir = T.sort?.key === k && T.sort.dir === 'desc' ? 'asc' : 'desc'; T.sort = { key: k, dir }; o.onSort?.(T.sort); draw(); el.querySelector(`[data-dt-sort="${CSS.escape(k)}"]`)?.focus(); return }
+      const row = ev.target.closest('[data-dt-row]'); if (row && o.onRow) { const id = row.dataset.dtRow, r = list.find((x, i) => String(key(x, i)) === id); if (r) o.onRow(r, ev) }
+    };
+    el.addEventListener('click', onClick); addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll, { passive: true });
+    draw();
+    return { set(rows) { T.rows = rows || []; draw() }, sortBy(k, dir = 'desc') { T.sort = k ? { key: k, dir } : null; draw() }, rows: () => list,
+      destroy() { el.removeEventListener('click', onClick); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll) } };
+  }
+  /* a loading panel that never hangs: a skeleton the size of what will arrive, then after 8 s the slow state with Try
+     again (states.js rules). Returns done(): call it when the data is in (it only stops the clock; draw as usual).
+     o: { kind, n, slowAfter = 8000, title, body, retry: () => void } */
+  function wait(el, o = {}) {
+    if (!el) return () => {};
+    el.setAttribute('aria-busy', 'true');
+    el.innerHTML = `<p class="sr-only" role="status">${esc(o.say || 'Loading')}</p>${skel(o.kind || 'line', o.n || 3)}`;
+    const t = setTimeout(() => {
+      if (!el.isConnected || el.getAttribute('aria-busy') !== 'true') return;
+      el.setAttribute('aria-busy', 'false');
+      el.innerHTML = state({ kind: 'slow', title: o.title || 'This is taking longer than usual', body: o.body || 'It usually arrives in a few seconds.', action: o.retry ? { label: 'Try again', attrs: 'data-kit-retry' } : null });
+      if (o.retry) el.querySelector('[data-kit-retry]')?.addEventListener('click', () => o.retry(), { once: true });
+    }, o.slowAfter ?? 8000);
+    return () => { clearTimeout(t); el.setAttribute('aria-busy', 'false') };
+  }
+  /* a tab bar that scrolls sideways when the tabs do not fit, with a fade on the side that has more (shell.js keeps the
+     fades and brings the chosen tab into view). o: { items: [[key, label]], on, label, attr = 'data-tab', id } */
+  function tabs(o = {}) {
+    const attr = o.attr || 'data-tab';
+    return `<div class="kit-tabs" role="tablist"${o.label ? ` aria-label="${esc(o.label)}"` : ''}${o.id ? ` id="${esc(o.id)}"` : ''}>${(o.items || []).map(([k, l]) => `<button type="button" role="tab" class="kit-tab${k === o.on ? ' on' : ''}" aria-selected="${k === o.on}" ${attr}="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
+  }
+  /* a number that counts up to its value once, the first time it is drawn (never again, never with reduced motion).
+     Put data-kit-count="62.5" (and data-kit-dec="1", data-kit-suffix="%") on an element whose text is the final value. */
+  function countUp(root = document) {
+    if (reduced()) return;
+    root.querySelectorAll?.('[data-kit-count]:not([data-kit-counted])').forEach(n => {
+      n.dataset.kitCounted = '1'; const to = +n.dataset.kitCount, dec = +n.dataset.kitDec || 0, suf = n.dataset.kitSuffix || '', pre = n.dataset.kitPrefix || ''; if (!isFinite(to)) return;
+      const final = n.textContent, t0 = performance.now(), D = 600;
+      const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); n.textContent = k >= 1 ? final : pre + (to * e).toFixed(dec) + suf; if (k < 1 && n.isConnected) requestAnimationFrame(step) };
+      requestAnimationFrame(step);
+    });
+  }
+  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced, reliability, calGap, spark,
+    face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
 })();
