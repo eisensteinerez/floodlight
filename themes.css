@@ -1532,3 +1532,16 @@ a.kit-chip{text-decoration:none}
   .fl-foot-col ul{display:flex;flex-wrap:wrap;column-gap:20px}
 }
 @media (prefers-reduced-motion:reduce){:root[data-theme] .fl-foot-col a{transition:none}}
+
+/* ---------- Empty states (Erez's list, item 6) ----------
+   Lists and sections draw flKit.empty(): a picture, the reason in one line and the next useful thing to do. Markup
+   still written the old way (.empty-state: a <strong> title and a line of text) gets the same card and a picture, so
+   nothing reads as a hollow box while it moves over. */
+:root[data-theme] .empty-state{display:grid;justify-items:center;gap:6px;padding:40px 20px;text-align:center;border:0;border-radius:var(--k-r-lg,14px);
+  background:var(--k-surface,var(--surface));box-shadow:inset 0 0 0 1px var(--k-hair,var(--line));color:var(--k-ink-2,var(--text-2));font:400 14px/1.5 var(--font-body)}
+:root[data-theme] .empty-state::before{content:"";width:44px;height:44px;border-radius:12px;margin-bottom:6px;background:var(--k-raised,var(--surface-2)) no-repeat center/22px;
+  box-shadow:inset 0 0 0 1px var(--k-hair-2,var(--line));
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9BEC7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5.5' width='16' height='14' rx='2'/%3E%3Cpath d='M4 10h16M9 3.5v4M15 3.5v4'/%3E%3C/svg%3E")}
+:root[data-theme] .empty-state strong{font:600 16px/1.3 var(--font-body);letter-spacing:0;text-transform:none;color:var(--text);margin:0}
+:root[data-theme] .kit-state.is-center{padding:40px 20px}
+:root[data-theme] .kit-state.is-center p{max-width:56ch}

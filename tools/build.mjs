@@ -34,7 +34,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 /* The bundles, in page order. Every classic script in index.html appears exactly once, in its current place. */
 const GROUPS = [
   ['boot', ['core.js', 'recordmath.js', 'recordcard.js', 'states.js', 'motion.js', 'auth.js', 'analytics.js', 'landing.js', 'access.js', 'plan.js', 'routes.js']],
-  ['core', ['overlay.js', 'players.js', 'schedule.js', 'dates.js', 'cards.js', 'soccerrank.js', 'predict.js', 'whatif.js', 'sportfx.js', 'fmt.js', 'admin.js', 'statfx.js', 'morph.js', 'broadcast.js']],
+  ['core', ['kit.js', 'overlay.js', 'players.js', 'schedule.js', 'dates.js', 'cards.js', 'soccerrank.js', 'predict.js', 'whatif.js', 'sportfx.js', 'fmt.js', 'admin.js', 'statfx.js', 'morph.js', 'broadcast.js']],
   ['model', ['model/base.js', 'model/blend.js', 'model/soccer.js', 'model/basketball.js', 'model/football.js', 'model/baseball.js', 'model/hockey.js', 'model/tennis.js', 'model/fight.js', 'model/props.js', 'model/calibrate.js']],
   ['soccer', ['soccer.js']],
   ['slate', ['predfilter.js', 'slate.js']],
@@ -45,7 +45,7 @@ const GROUPS = [
   ['tennis', ['tennis.js']],
   ['fight', ['boxing.js', 'ufc.js']],
   ['research', ['forecast.js', 'books.js', 'research.js', 'record.js']],
-  ['look', ['fx.js', 'heat.js', 'kit.js', 'profile.js', 'linecard.js', 'fighter.js']],
+  ['look', ['fx.js', 'heat.js', 'profile.js', 'linecard.js', 'fighter.js']],
   ['lab', ['meter.js', 'market.js', 'labcore.js', 'edge.js', 'markets.js', 'marketfeed.js', 'trendcore.js', 'splits.js']],
   ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js', 'home.js', 'live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js', 'labacts.js']],
   ['labpage', ['labpage.js', 'labtools.js', 'propx.js', 'boardcore.js', 'labhub.js', 'labboard.js', 'labdesk.js', 'labtrends.js']],
@@ -80,7 +80,7 @@ const HTML = read('index.html');
 const SCRIPT_RE = /<script src="([^"]+)"><\/script>\n/g, LINK_RE = /<link rel="stylesheet" href="([^"]+)"[^>]*>\n/g;
 const scripts = [...HTML.matchAll(SCRIPT_RE)].map(m => m[1]);
 const sheets = [...HTML.matchAll(LINK_RE)].map(m => m[1]);
-const SOURCES = ['index.html', 'sw.js', 'tools/build.mjs', ...new Set([...scripts, ...sheets])];
+const SOURCES = ['index.html', 'sw.js', 'offline.html', 'tools/build.mjs', ...new Set([...scripts, ...sheets])];
 
 function sourceHashes() { return Object.fromEntries(SOURCES.map(f => [f, sha(read(f)).slice(0, 16)])) }
 
@@ -206,7 +206,11 @@ function page(groups, lazy = []) {
   });
   return h.replace('<html lang="en">', '<html lang="en" data-build="' + BUILD + '">');
 }
-const BUILD = sha(Object.values(out.js).concat(Object.values(out.css)).map(x => x.file).join()).slice(0, 10);
+/* The build key names the service worker's cache. It covers the bundles (their names carry their contents) and the files
+   served outside them that a release can change on its own: the page, the service worker and the offline page. A
+   release that changes only one of those still gets a new sw.js, so a new worker installs and open tabs get "New
+   version ready" (tests/test_sw_build_key.py). */
+const BUILD = sha(Object.values(out.js).concat(Object.values(out.css)).map(x => x.file).concat(['index.html', 'sw.js', 'offline.html'].map(f => sha(read(f)))).join()).slice(0, 10);
 fs.writeFileSync(path.join(DIST, 'index.html'), page(GROUPS.map(g => g[0]), LAZY));
 fs.writeFileSync(path.join(DIST, 'landing.html'), page(LANDING));
 /* the service worker of this build: its own cache name, and the signed-out files kept at install */

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="c47a597e3f">
+<html lang="en" data-build="06a9070dcb">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -66,28 +66,28 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/dist/base.ae865bc9a1.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.b717c65598.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.ae865bc9a1.css"><link rel="stylesheet" href="/dist/skin.b717c65598.css"></noscript>
+<link rel="stylesheet" href="/dist/base.9960e92f2b.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.57f44614e5.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.9960e92f2b.css"><link rel="stylesheet" href="/dist/skin.57f44614e5.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script>window.FL_LAZY={"labpage":"/dist/labpage.0f1a0c4518.js","predpage":"/dist/predpage.6319731084.js"}</script>
+<script>window.FL_LAZY={"labpage":"/dist/labpage.8bfd0b5e8a.js","predpage":"/dist/predpage.6319731084.js"}</script>
 <script defer src="/dist/boot.6895f5f2b6.js"></script>
-<script defer src="/dist/core.830654756c.js"></script>
+<script defer src="/dist/core.63e3c1946e.js"></script>
 <script defer src="/dist/model.ac73347f45.js"></script>
-<script defer src="/dist/soccer.4c4d866c6d.js"></script>
-<script defer src="/dist/slate.89cd160ae9.js"></script>
-<script defer src="/dist/football.ef415f8760.js"></script>
-<script defer src="/dist/basketball.dc38f8c558.js"></script>
-<script defer src="/dist/baseball.6a868849c0.js"></script>
-<script defer src="/dist/hockey.dd7e17ee16.js"></script>
-<script defer src="/dist/tennis.cda230249d.js"></script>
-<script defer src="/dist/fight.42c7d5ad13.js"></script>
-<script defer src="/dist/research.5a4f9da34c.js"></script>
-<script defer src="/dist/look.2c9d55b25d.js"></script>
+<script defer src="/dist/soccer.dfdce5a60f.js"></script>
+<script defer src="/dist/slate.8786fd5ecc.js"></script>
+<script defer src="/dist/football.5241208413.js"></script>
+<script defer src="/dist/basketball.0da6c291e9.js"></script>
+<script defer src="/dist/baseball.3213830779.js"></script>
+<script defer src="/dist/hockey.bcde804fa9.js"></script>
+<script defer src="/dist/tennis.d1f74fad51.js"></script>
+<script defer src="/dist/fight.a219c22df8.js"></script>
+<script defer src="/dist/research.f5d0594e72.js"></script>
+<script defer src="/dist/look.40e1260adc.js"></script>
 <script defer src="/dist/lab.d8a01350cc.js"></script>
 <script defer src="/dist/pages.5faa225997.js"></script>
 <script defer src="/dist/picks.3206045d39.js"></script>
@@ -166,6 +166,7 @@ document.addEventListener('error', ev => {
 <aside class="drawer" id="profile" role="dialog" aria-modal="true" aria-labelledby="profileTitle" tabindex="-1" hidden></aside>
 <nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
 
+<!-- first: the shared components (flKit) every page script draws with -->
 <script type="module">
 // Predicted lineups: Claude researches recent team news with web search, using the viewer's own API key.
 // The SDK is only downloaded the first time someone asks for a predicted lineup.

@@ -22,6 +22,8 @@
      flKit.lineLab(el, o)             -> strip + chart + a line slider, wired: move the line and both follow
      flKit.skel(kind, n)              -> skeleton blocks the size of what will arrive
      flKit.state(o)                   -> empty, slow or failed: { kind, title, body, action: { label, attrs }, inline, center }
+     flKit.empty(o)                   -> the empty state for a list or a section, never hollow: a picture (o.icon), the
+                                         reason in one line, and the next useful thing to do (o.actions; Today otherwise)
      flKit.reliability(buckets, o)    -> the reliability diagram (said vs won per range, gap stems, a table): { id, min, table }
      flKit.calGap(S, buckets, o)      -> the calibration gap tiles: overall gap, average gap per range, a computed verdict
    games: newest first, { v, opp, oppAbbr, date, home, min } as the market feed and labcore use. */
@@ -163,14 +165,28 @@
   // pictures an empty state can borrow (o.icon), so "no games today" and "no results" don't look the same
   const GLYPH = { search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>', calendar: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/>',
     chart: '<path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/>', lines: '<path d="M4 7h16M4 12h10M4 17h6"/>', star: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
-    filter: '<path d="M4 6h16l-6 7v5l-4 2v-7z"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' };
+    filter: '<path d="M4 6h16l-6 7v5l-4 2v-7z"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    live: '<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>' };
   function state(o = {}) {
-    const k = ICON[o.kind] ? o.kind : 'empty', role = k === 'empty' ? '' : ' role="status"';
+    const k = ICON[o.kind] ? o.kind : 'empty', role = k === 'empty' ? '' : (o.alert ? ' role="alert"' : ' role="status"');
     // an action is a button (attrs) or a link (href); the first is the main one
     const act = (o.actions || (o.action ? [o.action] : [])).map((a, i) => a.href ? `<a class="bt sm${i ? ' ghost' : ''}" href="${esc(a.href)}">${esc(a.label)}</a>` : `<button type="button" class="bt sm${i ? ' ghost' : ''}" ${a.attrs || ''}>${esc(a.label)}</button>`).join('');
     return `<div class="kit-state is-${k}${o.inline ? ' is-inline' : ''}${o.center ? ' is-center' : ''}"${role}><span class="kit-state-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(k === 'empty' && GLYPH[o.icon]) || ICON[k]}</svg></span>
-      <b>${esc(o.title || '')}</b>${o.body ? `<p>${esc(o.body)}</p>` : ''}${act ? `<div class="kit-state-a">${act}</div>` : ''}</div>`;
+      <b>${esc(o.title || '')}</b>${o.bodyHtml ? `<p>${o.bodyHtml}</p>` : o.body ? `<p>${esc(o.body)}</p>` : ''}${act ? `<div class="kit-state-a">${act}</div>` : ''}</div>`;
   }
+  /* the empty state every list and section uses (Erez's list, item 6). Never hollow: it always has a picture, a reason
+     and a next step. o: { icon, title, body | bodyHtml (already escaped), actions: [{ label, attrs | href }], inline }.
+     Without actions it offers the most useful way on: Today across every sport, or the Lab when Today is the page. A
+     failed load is not empty: use state({ kind: 'error' }) or flFeeds.inline for that. */
+  const onToday = () => { const h = location.hash.replace(/^#\/?/, ''); return document.documentElement.classList.contains('hub-on') || !h || h === 'home' || h === 'today' };
+  const NEXT = () => onToday() ? [{ label: 'Open the Lab', attrs: 'data-page="lab"' }] : [{ label: "See today's games", attrs: 'data-shell="home"' }];
+  function empty(o = {}) {
+    const acts = o.actions || (o.action ? [o.action] : []);
+    return state({ kind: 'empty', center: !o.inline, inline: o.inline, icon: o.icon || 'calendar', title: o.title, body: o.body, bodyHtml: o.bodyHtml, actions: acts.length ? acts : NEXT() });
+  }
+  // the failed-load state's "Try again": wake the resting sources and load the page again
+  document.addEventListener('click', e => { if (!e.target.closest?.('[data-kit-reload]')) return; window.flFeeds?.wake?.(); location.reload() });
 
   function skel(kind = 'line', n = 1, w) {
     return Array.from({ length: n }, (_, i) => `<span class="kit-skel is-${kind}" aria-hidden="true"${w ? ` style="width:${Array.isArray(w) ? w[i % w.length] : w}"` : ''}></span>`).join('');
@@ -362,6 +378,6 @@
       requestAnimationFrame(step);
     });
   }
-  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced, reliability, calGap, spark,
+  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
 })();
