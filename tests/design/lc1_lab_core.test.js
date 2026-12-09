@@ -11,9 +11,11 @@ async function open(B, w, hash, o = {}) {
   const p = await B.page(w, hash, { tz: TZ, clock: F.NOW, before: async ctx => {
     await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight'));
     if (o.views) await ctx.addInitScript(v => localStorage.setItem('fl.pbViews', JSON.stringify(v)), o.views);
-    await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(F.board(sp)) }) });
+    if (o.slate) await ctx.addInitScript(v => localStorage.setItem('fl.pbSlate', JSON.stringify(v)), o.slate);
+    await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); const b = F.board(sp);
+      if (o.none) { b.rows = []; b.posts = { prizepicks: { median: 11 * 3600 + 20 * 60, days: 9 } } } r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) });
   } });
-  if (!o.hang) await p.waitForSelector(hash.startsWith('#/lab/') ? '#pbB tr.pb-r' : '.lh-card', { timeout: 20000 });
+  if (!o.hang && !o.none) await p.waitForSelector(o.wait || (hash.startsWith('#/lab/') ? '#pbB tr.pb-r' : '.lh-card'), { timeout: 20000 });
   await p.waitForTimeout(300); return p;
 }
 const hashQ = p => p.evaluate(() => location.hash);
@@ -168,6 +170,46 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     if (SHOTS) { await p.click('#pbr-1'); await p.goBack(); await p.waitForSelector('#pbB tr.pb-r'); await p.hover('#pbr-2'); await p.waitForTimeout(200); await shot(p, 'prop-board-1440') }
     const w = await open(B, 1440, '#/lab', {}); await w.evaluate(() => { location.hash = '#/lab/watchlist' }); await w.waitForTimeout(600);
     assert.ok(['#/boards', '#/lab/watchlist'].includes(await hashQ(w)));
+  });
+
+  await t('One Lab navigation on every Lab page: real links, the current page marked, and an unknown Lab address lands on the Lab index', async () => {
+    const p = await open(B, 1440, '#/lab');
+    const nav = await p.$$eval('#labNav a', as => as.map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]));
+    assert.deepStrictEqual(nav.map(x => x[0]), ['Overview', 'Prop Board', 'Trends', 'Streaks', 'Matchups', 'Compare', 'Watchlist', 'Slip', 'Glossary']);
+    assert.ok(nav.every(x => x[1].startsWith('#/lab')));
+    assert.strictEqual(nav[0][2], 'page');
+    await p.click('#labNav a[href="#/lab/explorer"]'); await p.waitForSelector('#pbB tr.pb-r');
+    assert.strictEqual(await p.$eval('#labNav [aria-current="page"]', a => a.textContent), 'Prop Board');
+    assert.ok(await p.isVisible('#labNav'));
+    await p.click('#labNav a[href="#/lab/glossary"]'); await p.waitForSelector('.lg-list');
+    assert.ok(await p.$$eval('.lg-list dt', d => d.length) >= 12);
+    const q = await open(B, 1440, '#/lab/tools', { wait: '.lh-card' });
+    await q.waitForSelector('#labUnk:not([hidden])', { timeout: 5000 });
+    assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);
+    assert.strictEqual(await hashQ(q), '#/lab');
+    assert.strictEqual(await q.$$eval('.lh-tile', t => t.length), 6);
+    assert.strictEqual(await q.$$eval('.lab-more', m => m.length), 1);
+    assert.strictEqual(await q.$eval('.lab-more', d => d.open), false, 'More tools is closed by default');
+  });
+
+  await t('No open lines: the board shows the last slate with its date; with no slate kept, when lines usually post and the games ahead', async () => {
+    const markets = await (async () => { const p = await open(B, 1440, '#/lab/explorer'); await p.waitForTimeout(200); return p.evaluate(() => JSON.parse(localStorage.getItem('fl.pbSlate'))) })();
+    assert.ok(markets?.markets?.length >= 40, 'the board keeps the last slate');
+    const p = await open(B, 1440, '#/lab/explorer', { none: true, slate: markets });
+    await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 });
+    assert.match(await p.$eval('#pbSlate', e => e.hidden ? '' : e.textContent), /No lines are open right now\. Showing the last slate we saw, from \w+, \w+ \d+/);
+    assert.match(await p.$eval('#pbSub', e => e.textContent), /^No lines open/);
+    assert.ok(await p.$('#pbB tr.pb-r.is-past'));
+    await shot(p, 'prop-board-last-slate-1440');
+    const h = await open(B, 1440, '#/lab', { none: true, slate: markets }); await h.waitForSelector('.lh-card', { timeout: 15000 });
+    assert.match(await h.$eval('.lab-start .sec-h', e => e.textContent), /Hottest on the last slate.*have closed/);
+    const e = await open(B, 1440, '#/lab/explorer', { none: true }); await e.waitForSelector('.lb-ahead', { timeout: 15000 });
+    const txt = await e.$eval('.lb-ahead', x => x.textContent);
+    assert.match(txt, /No lines are posted yet/); assert.match(txt, /PrizePicks lines usually post around 11:30 AM ET on game day/);
+    await e.waitForSelector('.lb-games li', { timeout: 8000 });
+    assert.ok(await e.$$eval('.lb-games li', l => l.length) >= 1, 'the games ahead');
+    assert.ok(await e.$('[data-pb="tell"]'));
+    await shot(e, 'prop-board-no-lines-1440');
   });
 
   await done(B);

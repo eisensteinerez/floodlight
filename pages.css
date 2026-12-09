@@ -224,7 +224,7 @@ html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--fo
 .lab-tool[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow-card)}
 .lab-ws{display:grid;gap:14px;scroll-margin-top:12px;min-width:0}
 /* Prop Explorer on its own page (#/lab/explorer): the Lab's sections step aside, so it is one page with a way back */
-#pg-lab.lab-solo > :not(.lab-ws){display:none!important}
+#pg-lab.lab-solo > :not(.lab-ws):not(.lab-nav){display:none!important}
 .lab-back{justify-self:start;min-height:44px}
 .lab-ws[hidden],.lab-frame[hidden],.lab-classic[hidden],.lab-toolws[hidden],.lab-start[hidden]{display:none}
 .lab-ws-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
@@ -4604,7 +4604,7 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 /* ---------- Lab Core (docs/lab-spec.md): the Lab home hub, Tonight's hottest and the Prop Board ----------
    Built on the kit tokens (--k-*). Colour lives in the data: hit-rate chips, the spark bars and the line (--k-line).
    A Lab page registered with flLabSub opens in #labSub; the Lab's own sections step aside. */
-#pg-lab.lab-sub-on > :not(.lab-sub){display:none!important}
+#pg-lab.lab-sub-on > :not(.lab-sub):not(.lab-nav){display:none!important}
 .lab-sub{display:grid;gap:var(--k-3,12px)}
 .lab-sub .lab-back{justify-self:start;min-height:36px;padding-inline:10px 14px}
 /* the hub: sport pills, then six ways in */
@@ -4796,3 +4796,42 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
   .pb-acts .bt{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){.lh-tile,.lh-card{transition:none}}
+
+/* the Lab's own navigation: on every Lab page, one row of real links; the current page carries an ink underline */
+.lab-nav{margin:0 0 calc(-1 * var(--k-2,8px));border-bottom:1px solid var(--k-hair)}
+.lab-nav ul{list-style:none;margin:0;padding:0;display:flex;gap:var(--k-1,4px);overflow-x:auto;scrollbar-width:none}
+.lab-nav ul::-webkit-scrollbar{display:none}
+.lab-nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 var(--k-3,12px);border-radius:var(--k-r-sm,8px) var(--k-r-sm,8px) 0 0;color:var(--k-ink-3);font:var(--k-w-strong,650) var(--k-fs-md,14px)/1 var(--k-font,inherit);text-decoration:none;white-space:nowrap}
+.lab-nav a:hover{color:var(--k-ink);background:var(--k-surface)}
+.lab-nav a[aria-current="page"]{color:var(--k-ink)}
+.lab-nav a[aria-current="page"]::after{content:"";position:absolute;left:var(--k-3,12px);right:var(--k-3,12px);bottom:-1px;height:2px;border-radius:2px;background:var(--k-ink)}
+.lab-nav a:focus-visible{outline:2px solid var(--k-line);outline-offset:-2px}
+.lab-unk{margin:0;padding:var(--k-3,12px) var(--k-4,16px);border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair);font-size:var(--k-fs-sm,13px);color:var(--k-ink-2)}
+/* More tools: one closed panel with a one-line subtitle */
+.lab-more > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer}
+.lab-more > summary::-webkit-details-marker{display:none}
+.lab-more > summary::after{content:"";width:8px;height:8px;margin-right:4px;border-right:2px solid var(--k-ink-3);border-bottom:2px solid var(--k-ink-3);transform:rotate(45deg) translateY(-2px);transition:transform var(--k-t1,150ms) var(--k-ease)}
+.lab-more[open] > summary::after{transform:rotate(-135deg)}
+.lab-more-t{display:grid;gap:2px}
+.lab-more-t b{font-size:var(--k-fs-base,16px)}
+.lab-more[open] > .cx-row{margin-top:var(--k-3,12px)}
+.lab-more > summary:focus-visible{outline:2px solid var(--k-line);outline-offset:4px;border-radius:6px}
+/* no open lines: the last slate (dated) or the games ahead, never a hollow page */
+.pb-slate{display:flex;align-items:flex-start;gap:var(--k-3,12px);padding:var(--k-3,12px) var(--k-4,16px);border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 3px 0 0 var(--k-line),inset 0 0 0 1px var(--k-hair);font-size:var(--k-fs-sm,13px);color:var(--k-ink-2)}
+.pb-slate b{color:var(--k-ink)}
+.pb-slate .bt{margin-left:auto;flex:none}
+.pb-r.is-past{cursor:pointer}
+.pb-r.is-past td:not(.pb-c-pl){opacity:.82}
+.lb-ahead{display:grid;gap:var(--k-3,12px)}
+.lb-games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--k-2,8px)}
+.lb-games li{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:var(--k-r-sm,8px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair);font-size:var(--k-fs-sm,13px)}
+.lb-games small{color:var(--k-ink-3);font-feature-settings:var(--k-num);white-space:nowrap}
+/* the glossary */
+.lg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--k-3,12px);margin:0}
+.lg-list > div{padding:var(--k-4,16px);border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.lg-list dt{font-weight:var(--k-w-strong,650);margin-bottom:4px}
+.lg-list dd{margin:0;font-size:var(--k-fs-sm,13px);line-height:1.5;color:var(--k-ink-2)}
+.pb-ln small.pb-mk{font-size:var(--k-fs-2xs,11px);color:var(--k-ink-3)}
+.pb-ln .pb-mk b{font-weight:var(--k-w-strong,650);color:var(--k-ink-2)}
+.pb-ln .pb-mk .pos{color:var(--k-hit-ink)}.pb-ln .pb-mk .neg{color:var(--k-miss-ink)}
+@media (hover:none){.pb-foot .pb-keys{display:none}}

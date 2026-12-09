@@ -58,17 +58,22 @@
   /* Tonight's hottest: the six best last-10 hit rates on 8+ games, one card per player */
   function hottest(box, markets, o = {}) {
     if (!box) return false;
-    const all = rowsOf(markets || []), sp = sportNow(all), rows = sp === 'all' ? all : all.filter(r => r.sport === sp), hot = B.hottest(rows, 6);
-    const head = `<div class="sec-h"><h2>Tonight’s hottest</h2><span class="lb">Best hit rate over the last 10 games, 8 or more games played</span></div>`;
+    let all = rowsOf(markets || []), past = null;
+    // nothing open: the last slate this browser saw (the Prop Board keeps it), clearly dated, never a hollow page
+    if (!all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { all = B.rows(sl.markets); past = sl.at } }
+    const sp = sportNow(all), rows = sp === 'all' ? all : all.filter(r => r.sport === sp), hot = B.hottest(rows, 6);
+    const day = t => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    const head = past ? `<div class="sec-h"><h2>Hottest on the last slate</h2><span class="lb">No lines are open now. These are from ${esc(day(past))} and have closed.</span></div>`
+      : `<div class="sec-h"><h2>Tonight’s hottest</h2><span class="lb">Best hit rate over the last 10 games, 8 or more games played</span></div>`;
     if (!hot.length) { box.innerHTML = head + (window.flKit ? flKit.state({ kind: 'empty', title: o.denied ? 'The Lab is switched off for your account' : rows.length ? 'No line has 8 or more games behind it yet' : 'No lines are open right now',
-      body: o.denied ? 'Ask your admin to switch it on.' : rows.length ? 'The Prop Board lists every open line with the games it has.' : 'Providers post most player lines on the morning of the game. Check back then.',
+      body: o.denied ? 'Ask your admin to switch it on.' : rows.length ? 'The Prop Board lists every open line with the games it has.' : 'Providers post most player lines on the morning of the game. The Prop Board says when they usually post and can tell you when they do.',
       action: o.denied ? null : { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''); return true }
     box.innerHTML = head + `<ul class="lh-hot">${hot.map(r => { const w = r.w.l10, lean = r.lean;
       return `<li><button type="button" class="lh-card" data-labopen="${esc(JSON.stringify({ sport: r.sport, player: r.name, stat: r.k, line: r.line, side: r.side }))}" aria-label="${esc(`${r.name}, ${propText(r)}: ${w.hit} of last ${w.dec}. Open the player page`)}">
         <span class="lh-who">${face(r.photo, r.name, 'av-md')}<span class="lh-nm"><b>${esc(r.name)}</b><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(when(r.start))}` : ''}</small></span></span>
         <span class="lh-prop">${esc(propText(r))}</span>
         <span class="lh-fig"><b class="lh-pct">${B.pc(w.rate)}</b><small>${w.hit} of last ${w.dec}</small></span>
-        <span class="lh-spark">${B.spark(r.last10, r.line, r.side, { w: 132, h: 40 })}</span>
+        <span class="lh-spark">${(window.flKit?.spark ? flKit.spark({ games: r.p.games, line: r.line, side: r.side, n: 10, w: 132, h: 40 }) : '') || B.spark(r.last10, r.line, r.side, { w: 132, h: 40 })}</span>
         <span class="lh-lean">${lean.chance != null ? `<span>Our lean <b>${sideWord(r)} ${B.pc(lean.chance)}</b></span>` : `<span>Our lean <b>${sideWord(r)}</b></span>`}${lean.conf ? `<span class="lh-conf c-${lean.conf.toLowerCase()}">${esc(lean.conf)} confidence</span>` : ''}</span></button></li>` }).join('')}</ul>`;
     return true;
   }
@@ -78,5 +83,29 @@
     const s = ev.target.closest('[data-lhsport]'); if (s) { store.set('fl.labSport', s.dataset.lhsport); document.dispatchEvent(new CustomEvent('fl:labsport', { detail: { sport: s.dataset.lhsport } })); return }
     const g = ev.target.closest('[data-lhgo]'); if (g) { location.hash = '#/lab/' + g.dataset.lhgo }
   });
+  /* the Lab glossary (#/lab/glossary): every word the Lab's numbers use, in one place. Registered only if no other Lab
+     file has registered a glossary of its own (Lab Tools may), so theirs wins. */
+  const TERMS = [
+    ['L5, L10, L20', 'Hit rate over the player’s last 5, 10 or 20 games: how often the stat finished on the lean side of tonight’s line. Pushes (exactly on the line) are left out and the count, like 8/10, is always shown.'],
+    ['Season', 'The same hit rate over this season’s games.'],
+    ['H2H', 'Head to head: the hit rate in games against tonight’s opponent. Under 5 games we show only the count, never a percentage.'],
+    ['Avg', 'The average over the last 10 games, and how far it sits above or below the line.'],
+    ['Last 10', 'The last 10 games as bars against the line, oldest to newest. Green finished on the lean side, red did not, grey landed on the line.'],
+    ['Streak', 'Games in a row, newest first, that finished on the lean side.'],
+    ['Opp rank', 'How much tonight’s opponent allows in this stat, compared with each player’s own average, from the games of every player on tonight’s board. 1 allows the most. Not split by position.'],
+    ['DvP', 'Defense against position: the same idea split by position. Shown where the Matchups page has the positions to do it.'],
+    ['Lean', 'The side our meter prefers, over or under, from the player’s games. It is not a pick and not advice.'],
+    ['Our chance', 'The meter’s chance for the lean side, calibrated on graded picks where that made it more accurate.'],
+    ['Market chance', 'The chance a provider’s two-sided price implies, with its margin taken out. Shown only where a provider posts both sides.'],
+    ['Edge', 'Our chance minus the market’s, in percentage points.'],
+    ['Confidence', 'High, Medium or Low, from how many games stand behind our number.'],
+    ['Best line', 'The friendliest line any provider posts for the lean side: the lowest for an over, the highest for an under.'],
+    ['CLV', 'Closing line value: whether the line moved toward a pick after it was made. Shown on the track record where we have the closing line.'],
+    ['Hot', 'A line the player cleared in 7 of the last 10 and 3 of the last 5, with 8 or more games.'],
+  ];
+  setTimeout(() => { if (window.flLabSub && !window.flLabSub.has('glossary')) window.flLabSub.add('glossary', { title: 'Lab glossary',
+    render(el) { el.innerHTML = `<header class="pb-head"><div><h1 class="pg-title" tabindex="-1">Glossary</h1><p class="pb-sub">What every number in the Lab means. Hit rates describe past games, not the next one.</p></div></header>
+      <dl class="lg-list">${TERMS.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>` } }) }, 0);
+
   window.flLabHub = { draw, hottest, TILES, rowsOf, propText, when, face };
 })();
