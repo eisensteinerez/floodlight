@@ -176,7 +176,9 @@
      its box changes size, it is drawn again at the width it really shows at: text at its real size, a line 2 px thick.
      Charts with their own resize (the line lab) and row-size charts (no text) are left alone. o.fit === false opts out. */
   const fitBorn = new WeakMap();
-  function fitOne(box) {
+  /* In two steps, so several charts landing together (Home's five) cost one layout, not one each: measuring a chart
+     after the one before it was redrawn made the browser lay the whole page out again every time. */
+  function fitMeasure(box) {
     if (!box.isConnected || box.closest('[data-kit-ll]')) return;
     const svg = box.querySelector('svg.kit-bars-svg'); if (!svg) return;
     // whole pixels, rounded down: a chart a fraction wider than its box is scaled down and its 12 px labels drawn at 11.9
@@ -186,16 +188,19 @@
     let o; try { o = JSON.parse(full ? box.dataset.kb : box.dataset.kfit) } catch { return }
     const on = full && box.querySelector('.kit-bars-w.on')?.dataset.kbN, n = on ? (on === 'season' ? 'season' : +on) : o.n;
     const still = svg.classList.contains('still') || performance.now() - (fitBorn.get(box) || 0) > 120;   // drawn again just as it landed: let it grow in once
-    const t = document.createElement('div'); t.innerHTML = bars({ ...o, n, w: want, still });
-    const next = t.querySelector('svg.kit-bars-svg'); if (next) svg.replaceWith(next);
+    return { svg, o: { ...o, n, w: want, still } };
   }
+  function fitDraw(job) { const t = document.createElement('div'); t.innerHTML = bars(job.o); const next = t.querySelector('svg.kit-bars-svg'); if (next) job.svg.replaceWith(next) }
+  const fitAll = boxes => boxes.map(fitMeasure).filter(Boolean).forEach(fitDraw);
   if (window.ResizeObserver && window.MutationObserver) {
     const q = new Set(); let raf = 0;
-    const run = () => { raf = 0; const all = [...q]; q.clear(); all.forEach(fitOne) };
+    const run = () => { raf = 0; const all = [...q]; q.clear(); fitAll(all) };
     const ro = new ResizeObserver(es => { es.forEach(e => q.add(e.target)); raf ||= requestAnimationFrame(run) });
-    const seen = new WeakSet(), watch = el => { if (seen.has(el)) return; seen.add(el); fitBorn.set(el, performance.now()); fitOne(el); ro.observe(el) };   // fitted as it lands, before it is painted
+    let born = [];
+    const seen = new WeakSet(), watch = el => { if (seen.has(el)) return; seen.add(el); fitBorn.set(el, performance.now()); born.push(el); ro.observe(el) };
+    const land = () => { const b = born; born = []; if (b.length) fitAll(b) };   // fitted as they land, before they are painted
     const scan = n => { if (n.nodeType !== 1) return; if (n.matches('.kit-bars[data-kb], .kit-bars[data-kfit]')) watch(n); n.querySelectorAll?.('.kit-bars[data-kb], .kit-bars[data-kfit]').forEach(watch) };
-    const start = () => { scan(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }) };
+    const start = () => { scan(document.body); land(); new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(scan)); land() }).observe(document.body, { childList: true, subtree: true }) };
     document.body ? start() : document.addEventListener('DOMContentLoaded', start);
   }
 
