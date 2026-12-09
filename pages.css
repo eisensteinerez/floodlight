@@ -5967,3 +5967,33 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 /* a priced soccer or NBA row where the market's chance is the one shown (predboard.js duel(), msg-19): Market first */
 #pg-predictions .gb-duel.is-mktled .gb-bar.is-main .gb-bl,#pg-predictions .gb-duel.is-mktled .gb-bar.is-main .gb-bv{color:var(--k-ink);font-weight:var(--k-w-strong,700)}
 #gbBoard .gb-edge.is-mktled b{color:var(--k-ink-2)}
+/* #/history: player props with a positive edge, a view apart (history.js posEdge, msg-19) */
+.hs-pe-sw{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 8px;border:1px solid var(--k-hair-2,var(--k-hair));border-radius:999px;background:transparent;color:var(--k-ink);font:var(--k-w-strong,600) 14px/1 var(--k-font);cursor:pointer}
+.hs-pe-sw:focus-visible{outline:none;box-shadow:var(--k-focus)}
+.hs-pe-k{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:color-mix(in oklab,var(--k-ink) 14%,transparent);transition:background var(--t-fast,.15s)}
+.hs-pe-k::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--k-ink-2);transition:transform var(--t-fast,.15s),background var(--t-fast,.15s)}
+.hs-pe-sw[aria-checked="true"] .hs-pe-k{background:var(--k-line,#E9B84B)}
+.hs-pe-sw[aria-checked="true"] .hs-pe-k::after{transform:translateX(14px);background:var(--k-bg,#0B0B0C)}
+@media (prefers-reduced-motion:reduce){.hs-pe-k,.hs-pe-k::after{transition:none}}
+.hs-pe-off{margin:0;font-size:14px;color:var(--k-ink-2)}
+.hs-pe-lead{margin:0 0 12px;font-size:14px;color:var(--k-ink-2)}
+.hs-pe-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:10px}
+.hs-pe-c{padding:14px 16px;border:1px solid var(--k-hair);border-radius:var(--k-r-md,12px)}
+.hs-pe-c.is-on{border-color:color-mix(in oklab,var(--k-line,#E9B84B) 55%,var(--k-hair))}
+.hs-pe-c h3{margin:0 0 8px;font:var(--k-w-strong,700) 15px/1.3 var(--k-font);color:var(--k-ink)}
+.hs-pe-c dl{display:grid;gap:8px;margin:0}
+.hs-pe-c dl > div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--k-hair);padding-top:8px}
+.hs-pe-c dl > div:first-child{border-top:0;padding-top:0}
+.hs-pe-c dt{font-size:13px;color:var(--k-ink-2)}
+.hs-pe-c dd{margin:0;text-align:right;font-size:18px;font-weight:var(--k-w-fig,800);color:var(--k-ink);font-feature-settings:var(--k-num)}
+.hs-pe-c dd small{display:block;font-size:12px;font-weight:var(--k-w-reg,400)}
+.hs-pe-c dd.is-up{color:var(--k-hit-ink,var(--k-ink))}.hs-pe-c dd.is-dn{color:var(--k-miss-ink,var(--k-ink))}
+.hs-pe-c dd .lb{font-size:13px;font-weight:var(--k-w-reg,400)}
+/* #/history: calibration by sport and market on the shared reliability chart (history.js calSport, msg-19) */
+.hs-cs-q{margin:-4px 0 12px;font-size:14px}
+.hs-cs-g{margin-bottom:12px}
+.hs-cs-s{margin:0 0 10px;font-size:14px;color:var(--k-ink-2)}
+.hs-cs-s b{color:var(--k-ink)}
+.hs-cs .kit-rel{max-width:420px}
+.hs-cs-b{display:grid;gap:12px}
+@media (min-width:900px){.hs-cs-b{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;align-items:start}.hs-cs-t{padding-top:12px}}
