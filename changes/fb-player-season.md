@@ -1,0 +1,3 @@
+PR: 0
+An NFL player with no stats yet this season (a backup quarterback, say) opens on last season without an error behind
+the scenes.
