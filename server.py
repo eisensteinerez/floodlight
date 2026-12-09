@@ -581,6 +581,29 @@ def fm_find_match(date, home, away):
 
 
 def fm_lineup(date, home, away):
+    """Lineups through a shelf (relay.py): a good answer is kept for LINEUP_KEEP and served, marked stale, while FotMob
+    fails; a 401 or 403 rests every FotMob shelf for 30 minutes, so the page gets one plain 503 and no request goes out."""
+    fm_rest_together()
+    try:
+        d, at, stale = FM_LINEUP_SHELF.get(f"{date}|{home}|{away}", (date, home, away))
+    finally:
+        fm_rest_together()
+    return {**d, "stale": int(at)} if stale and not d.get("error") else d
+
+
+def fm_rest_together():
+    """FotMob turns away our whole address, not one page: a rest one shelf was given holds for the other too."""
+    shelves = (FM_LEAGUES_SHELF, FM_LINEUP_SHELF)
+    until = max(s.rest_until for s in shelves)
+    refused = next((s.refused for s in shelves if s.refused), None)
+    for s in shelves:
+        if s.rest_until < until:
+            s.rest_until = until
+            s.refused = s.refused or refused
+
+
+def _fm_lineup(key):
+    date, home, away = key
     best = fm_find_match(date, home, away)
     if not best:
         return {"error": "match not found on FotMob"}
@@ -739,11 +762,19 @@ def fm_league_fixtures(lid, season=""):
 
 
 # FotMob tables: kept a minute, served from the last good copy (up to 12 hours) when FotMob fails (relay.py)
-FM_LEAGUES_SHELF = relay.Shelf("FotMob", 60, 12 * 3600, lambda lid: _fetch(f"{FM}/api/data/leagues?id={lid}", 0, as_json=True))
+# The last good table and fixture list are kept for a week (marked stale, with their time) and a lineup for two days:
+# when FotMob turns us away the page shows the last reading instead of nothing (live review, 2:50 AM ET Dec 9).
+FM_KEEP, LINEUP_KEEP = 7 * 86400, 2 * 86400
+FM_LEAGUES_SHELF = relay.Shelf("FotMob", 60, FM_KEEP, lambda lid: _fetch(f"{FM}/api/data/leagues?id={lid}", 0, as_json=True))
+FM_LINEUP_SHELF = relay.Shelf("FotMob", 300, LINEUP_KEEP, lambda key: _fm_lineup(key), limit=300)
 
 
 def fm_league(lid):
-    d, at, stale = FM_LEAGUES_SHELF.get(f"league:{lid}", lid)
+    fm_rest_together()
+    try:
+        d, at, stale = FM_LEAGUES_SHELF.get(f"league:{lid}", lid)
+    finally:
+        fm_rest_together()
     d = d or {}
     tbl = ((d.get("table") or [{}])[0].get("data") or {})
     rows = ((tbl.get("table") or {}).get("all")) or []
@@ -3112,7 +3143,8 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/fm/lineup":
                 if not re.fullmatch(r"\d{8}", q.get("date", "")):
                     return self.send_json({"error": "date must be YYYYMMDD"}, 400)
-                return self.send_json(fm_lineup(q["date"], q.get("home", ""), q.get("away", "")), max_age=300)
+                lu = fm_lineup(q["date"], q.get("home", ""), q.get("away", ""))
+                return self.send_json(lu, max_age=300, headers={"X-FL-Stale": str(lu["stale"])} if lu.get("stale") else None)
         except relay.Refused as e:
             # the source turned us away (an expired or missing key on its side): say so plainly, and when to ask again
             return self.send_json({"error": "unavailable", "detail": str(e), "retryAfter": e.wait}, 503, headers={"Retry-After": str(e.wait)})
@@ -3374,6 +3406,8 @@ if __name__ == "__main__":
                  send=health.discord_sender(lambda m, p_, pl=None: discord_bot.discord(m, p_, pl, token=os.environ.get("DISCORD_BOT_TOKEN"))))
     threading.Thread(target=_player_upkeep, daemon=True, name="player-upkeep").start()
     threading.Thread(target=_market_watch, daemon=True, name="market-watch").start()
+    if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":   # the Lab board, read ahead so the first visitor doesn't wait (lab.warm)
+        threading.Thread(target=lab.warm, daemon=True, name="lab-board-warm").start()
     grading_handoff()   # before the port opens, so the public address still reaches the server being replaced
     threading.Thread(target=grading_restore, daemon=True, name="grading-restore").start()
     if discord_bot.enabled():

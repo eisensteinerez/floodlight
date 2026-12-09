@@ -701,7 +701,7 @@ function mdPredCard(e){
   const actual = post ? (+e.home.score > +e.away.score ? 'home' : +e.home.score < +e.away.score ? 'away' : 'draw') : null;
   const mk = P.market && ['home','away'].every(k => ok(P.market[k])) ? P.market : null, gap = mk && ok(mk[P.pick]) ? Math.round((probs[P.pick] - mk[P.pick]) * 100) : null;
   const rows = ['home','draw','away'].filter(k => ok(probs[k])).map(k => `<div class="md-pv-r${k === P.pick ? ' pick' : ''}"><span class="md-pv-n">${esc(name(k))}${actual === k ? ' <em class="md-tag hit">Result</em>' : ''}</span>
-      <span class="md-bar mdl"><em>Model</em><i><u style="width:${Math.max(2, pct(probs[k]))}%"></u></i><b class="num">${pct(probs[k])}%</b></span>
+      <span class="md-bar mdl"><em>Floodlight</em><i><u style="width:${Math.max(2, pct(probs[k]))}%"></u></i><b class="num">${pct(probs[k])}%</b></span>
       ${mk && ok(mk[k]) ? `<span class="md-bar mkt"><em>Market</em><i><u style="width:${Math.max(2, pct(mk[k]))}%"></u></i><b class="num">${pct(mk[k])}%</b></span>` : ''}</div>`).join('');
   const said = `Our prediction: ${name(P.pick)}, ${conf[0].toLowerCase()}. ` + ['home','draw','away'].filter(k => ok(probs[k])).map(k => `${name(k)}: model ${pct(probs[k])} percent${mk && ok(mk[k]) ? `, market ${pct(mk[k])} percent` : ''}`).join('. ') + '.';
   return `<div class="md-pv"><div class="md-pv-top"><span class="md-tag ${conf[1]}">${conf[0]}</span>${post ? `<span class="md-tag ${actual === P.pick ? 'hit' : 'miss'}">${actual === P.pick ? 'Hit' : 'Miss'}</span>` : ''}<b class="md-pv-pick">${esc(pickLabel(e, P.pick))}</b>
@@ -736,10 +736,22 @@ function mdPerformers(e, s){
   return cols ? `<div class="md-pf-g">${cols}</div>` : '';
 }
 // form: each side's last five as W, D or L chips (newest first), with the score and the opponent under each
+/* Goals a game on the shared bar chart (flKit.bars, docs/components.md). A side's goals come from the result and the
+   score the feed sent ("2-1" and a win is 2), so nothing is estimated; a game whose score does not read that way, or
+   fewer than five games, and there is no chart. Both sides share one scale so the two charts compare. */
+const mdGoals = g => { const m = /^\s*(\d+)\D+(\d+)\s*$/.exec(g.score || ''); if (!m) return null; const a = +m[1], b = +m[2];
+  return g.gameResult === 'W' && a !== b ? Math.max(a, b) : g.gameResult === 'L' && a !== b ? Math.min(a, b) : g.gameResult === 'D' && a === b ? a : null };
+const mdGoalsOf = evs => { const gs = evs.map(g => ({ v: mdGoals(g), date: g.gameDate, opp: g.opponent?.displayName || '', oppAbbr: g.opponent?.abbreviation || '', home: g.atVs ? g.atVs !== '@' : undefined }));
+  return gs.length >= 5 && gs.every(g => g.v != null) ? gs : null };
+const mdGoalsTop = l5 => Math.max(0, ...l5.flatMap(b => mdGoalsOf((b.events || []).filter(g => /^[WDL]$/.test(g.gameResult || '')).slice(0, 5)) || []).map(g => g.v)) * 1.12 || undefined;
+function mdGoalsChart(t, evs, top){
+  const gs = window.flKit?.bars && mdGoalsOf(evs); if (!gs) return '';
+  return `<div class="md-fm-g"><small>Goals scored, last ${gs.length}</small>${flKit.bars({ games: gs, stat: `${t.name} goals`, n: gs.length, w: 240, h: 64, top, values: true })}</div>`;
+}
 function mdFormCard(e, s){
-  const l5 = s.lastFiveGames || [], row = side => { const t = e[side], blk = l5.find(x => String(x.team?.id) === String(t.id)) || l5.find(x => teamSide(x.team) === side), evs = (blk?.events || []).filter(g => /^[WDL]$/.test(g.gameResult || '')).slice(0, 5);
+  const l5 = s.lastFiveGames || [], top = mdGoalsTop(l5), row = side => { const t = e[side], blk = l5.find(x => String(x.team?.id) === String(t.id)) || l5.find(x => teamSide(x.team) === side), evs = (blk?.events || []).filter(g => /^[WDL]$/.test(g.gameResult || '')).slice(0, 5);
     if (!evs.length) return '';
-    return `<div class="md-fm-r"><span class="md-fm-t">${mdCrest(t)}<b>${esc(t.name)}</b></span><ol class="md-fm" aria-label="${esc(t.name)}, last ${evs.length}, newest first">${evs.map(g => `<li><i class="r-${g.gameResult}" aria-hidden="true">${g.gameResult}</i><span class="sr-only">${g.gameResult === 'W' ? 'Won' : g.gameResult === 'L' ? 'Lost' : 'Drew'} </span><b class="num">${esc(g.score || '')}</b><small>${g.atVs === '@' ? '@' : 'v'} ${esc(g.opponent?.abbreviation || g.opponent?.displayName || '')}</small></li>`).join('')}</ol></div>` };
+    return `<div class="md-fm-r"><span class="md-fm-t">${mdCrest(t)}<b>${esc(t.name)}</b></span><ol class="md-fm" aria-label="${esc(t.name)}, last ${evs.length}, newest first">${evs.map(g => `<li><i class="r-${g.gameResult}" aria-hidden="true">${g.gameResult}</i><span class="sr-only">${g.gameResult === 'W' ? 'Won' : g.gameResult === 'L' ? 'Lost' : 'Drew'} </span><b class="num">${esc(g.score || '')}</b><small>${g.atVs === '@' ? '@' : 'v'} ${esc(g.opponent?.abbreviation || g.opponent?.displayName || '')}</small></li>`).join('')}</ol>${mdGoalsChart(t, evs, top)}</div>` };
   return row('home') + row('away');
 }
 // head to head: the tally and the last three meetings (the H2H tab has them all)
@@ -919,7 +931,7 @@ function keyEventsList(e, s){
 /* lineups */
 function lineupsPane(e, s){
   const rs = s.rosters || [];
-  if (!rs.some(r=>r.roster?.length)) return `<div class="note">Lineups are usually confirmed about an hour before kick-off.</div>`;
+  if (!rs.some(r=>r.roster?.length)) return lineupWait(e);
   const col = side => side === 'home' ? e.hc : e.ac;
   const sorted = ['home','away'].map(h=>rs.find(r=>r.homeAway===h)).filter(Boolean);
   const pitch = xiPitch(sorted.map(r => ({ side: r.homeAway, col: col(r.homeAway), name: r.team?.displayName, formation: r.formation, players: xiFromRoster(e, r) })), 'Starting lineups');
@@ -2402,7 +2414,11 @@ function pMatchesPane(v){
       <span class="rtc">${played ? rtChip(m.rating) : ''}</span>`;
     return played ? `<button class="pm-m" data-act="pmopen" data-to="${esc(m.id)}" aria-label="${esc(label + '. Open match stats')}">${inner}</button>` : `<div class="pm-m off" aria-label="${esc(label)}" role="group">${inner}</div>`;
   }).join('');
-  return `<div class="sub-h" style="margin-top:0"><h5>Recent matches</h5><small>Tap one for that match's stats</small></div><div class="pm-list">${rows}</div>
+  // match ratings on the shared bar chart (flKit.chart): only matches played and rated, never a filled-in gap
+  const rated = f.recent.filter(m => m.played !== false && m.minutes > 0 && isFinite(+m.rating) && +m.rating > 0)
+    .map(m => ({ v: +m.rating, date: m.utc, opp: m.opponent || '', home: m.home, min: m.minutes }));
+  const chart = rated.length && window.flKit?.chart ? `<div class="sub-h" style="margin-top:0"><h5>Match ratings</h5><small>${rated.length} rated match${rated.length === 1 ? '' : 'es'}, FotMob</small></div><div class="pm-chart">${flKit.chart({ games: rated, stat: 'Match rating', n: 10 })}</div>` : '';
+  return `${chart}<div class="sub-h" style="margin-top:${chart ? 22 : 0}px"><h5>Recent matches</h5><small>Tap one for that match's stats</small></div><div class="pm-list">${rows}</div>
     <p class="srcnote">All competitions, from <a href="${esc(f.url)}" target="_blank" rel="noopener">FotMob</a>.</p>`;
 }
 const yr = d => d ? new Date(d).getFullYear() : '';
@@ -2559,7 +2575,27 @@ function fmTransfersFallback(v, notFound){
 
 /* predicted lineups from FotMob */
 const FM_LABEL = { predicted: 'Predicted lineup', lastStarting11: 'Last starting XI', standard: 'Confirmed lineup', confirmed: 'Confirmed lineup' };
-function fmLineup(home, away, date){ return cjT(`/api/fm/lineup?date=${ymd(date)}&home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`, 5 * 60e3).then(d => { S.serverOK = true; return d }) }
+/* One reader for every lineup. When FotMob turns the server away (503 "unavailable" with Retry-After) the rest is kept
+   with the league's (fmRest), so no lineup or table asks again until then; a lineup the server kept from before the
+   refusal arrives marked stale and is shown with its time. */
+function fmLineup(home, away, date, fresh){
+  if (fmDown()?.refused) return Promise.reject(new Error('FotMob is resting'));
+  const url = `/api/fm/lineup?date=${ymd(date)}&home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`, hit = timed.get(url);
+  if (!fresh && hit && Date.now() - hit.t < 5 * 60e3) return hit.p;
+  const p = fetch(url + (fresh ? '&t=' + Date.now() : '')).then(async r => {
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 503 && d.error === 'unavailable') { const ra = +r.headers.get('retry-after') || 0; fmRest({ until: Date.now() + (ra ? ra * 1000 : FM_WAIT), refused: true, at: Date.now() }) }
+    if (!r.ok || d.error) throw new Error(d.error || String(r.status));
+    S.serverOK = true; return d;
+  });
+  timed.set(url, { t: Date.now(), p }); p.catch(() => timed.delete(url));
+  return p;
+}
+// "3:40 PM", or "Dec 8, 3:40 PM" for a copy from another day
+const fmWhen = sec => { const d = new Date(sec * 1000), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return sameDay(d, new Date()) ? t : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${t}` };
+// the one calm line where a lineup would have been (never a blank box)
+const lineupWait = e => `<p class="md-calm" role="status">${e.state === 'pre' ? 'Lineups appear about an hour before kick-off.' : 'No lineups were published for this match.'}</p>`;
 function fmUnavailable(t){
   const u = t?.unavailable || []; if (!u.length) return '';
   return `<small style="display:block;margin-top:6px;color:var(--muted)">Out: ${u.map(x => `${esc(x.name)}${x.expectedReturn && x.expectedReturn !== 'Unknown' ? ` (${esc(x.expectedReturn)})` : ''}`).join(', ')}</small>`;
@@ -2571,10 +2607,15 @@ function matchFMBlock(e){
       .finally(() => { if (S.sel === e.id && S.stack[S.stack.length-1]?.type === 'match' && ['lineups','pitch'].includes(S.tab)) renderSheet() }) }
   const f = e.fm;
   if (f.loading) return `<div class="skel" style="height:240px"></div>`;
-  if (f.error || !f.home) return `<div class="note">No predicted lineup published yet. FotMob usually posts one a day or two before kick-off.</div>`;
+  if (f.error || !f.home) {
+    // FotMob has nothing (or is turning us away): the lineups ESPN sent with the match, when it has them, else one line
+    const s = e.src !== 'fm' && S.sel === e.id ? S.summary : null;
+    return (s?.rosters || []).some(r => r.roster?.length) ? lineupsPane(e, s) : lineupWait(e);
+  }
   const label = FM_LABEL[f.type] || 'Lineup';
   const showSubs = e.src === 'fm' && e.state !== 'pre';
   return `<div class="sub-h" style="margin-top:0"><h5>${label}</h5><small>${f.type === 'predicted' ? 'Projected from team news' : f.type === 'lastStarting11' ? 'Predictions not out yet' : ''} · <a href="${esc(f.url)}" target="_blank" rel="noopener" style="color:inherit">FotMob ↗</a></small></div>
+    ${f.stale ? `<p class="md-calm" role="status" data-fl-stale>FotMob isn’t answering right now, so this is the lineup from ${esc(fmWhen(f.stale))}.</p>` : ''}
     ${xiPitch(['home','away'].map(side => ({ side, col: side === 'home' ? e.hc : e.ac, name: f[side]?.name || e[side].name, formation: f[side]?.formation, players: xiFromFM(f[side], e[side].full || e[side].name, e) })), label)}
     <div class="bench lu">${['home','away'].map(side => { const t = f[side]; if (!t) return '<div></div>';
       const club = e[side].full || e[side].name;
@@ -2929,14 +2970,17 @@ function teamLogos(v){
 }
 function leaguePane(v){
   leagueData(v);
-  if (FM_SOURCE[v.id] && (v.tab === 'table' || v.tab === 'fixtures')) {
+  // FotMob has nothing and is resting: ESPN's table for the same league, when ESPN has one (it is asked for every league)
+  const espnRows = d => !!d && !d.error && (d.children?.length ? d.children : d.standings ? [d] : []).some(g => g.standings?.entries?.length);
+  const viaEspn = FM_SOURCE[v.id] && v.tab === 'table' && !S.fmLeague?.[v.id] && fmDown() && (!v.table || espnRows(v.table));
+  if (FM_SOURCE[v.id] && !viaEspn && (v.tab === 'table' || v.tab === 'fixtures')) {
     const L = S.fmLeague?.[v.id];
     if (!L && fmDown()) return fmDownLine(v.tab === 'table' ? 'league table' : 'fixture list');
     if (!L) { loadFMDay(v.id).catch(() => {}).finally(() => S.stack[0] === v && renderSheet()); return `<div class="skel" style="height:320px"></div>` }
     if (v.tab === 'table') return fmTableHTML(L);
     const rounds = new Map(); for (const f of L.fixtures) { const k = f.round || '–'; if (!rounds.has(k)) rounds.set(k, []); rounds.get(k).push(f) }
     const nextRound = (L.fixtures.find(f => !f.finished && !f.cancelled) || {}).round;
-    return [...rounds].map(([r, list]) => `<div class="sub-h" ${r === nextRound ? 'id="nextRound"' : ''}><h5>Round ${esc(r)}${r === nextRound ? ' · next' : ''}</h5><small>${esc(fmtDate(new Date(list[0].utc)))}</small></div>${list.map(f => fmFixtureRow(f)).join('')}`).join('')
+    return (L.stale ? `<p class="md-calm" role="status" data-fl-stale>FotMob isn’t answering right now, so this is the fixture list from ${esc(fmWhen(L.stale))}. Scores since then are missing.</p>` : '') + [...rounds].map(([r, list]) => `<div class="sub-h" ${r === nextRound ? 'id="nextRound"' : ''}><h5>Round ${esc(r)}${r === nextRound ? ' · next' : ''}</h5><small>${esc(fmtDate(new Date(list[0].utc)))}</small></div>${list.map(f => fmFixtureRow(f)).join('')}`).join('')
       + `<p class="srcnote">All ${L.fixtures.length} fixtures of ${esc(L.season || '')}, from FotMob. Tap any match for its lineups, stats and timeline.</p>`;
   }
   if (v.tab === 'table') {
@@ -2945,7 +2989,7 @@ function leaguePane(v){
     if (d.error) return window.flFeeds?.inline('League table unavailable right now.', 'data-lgtblretry') || '<div class="note">League table unavailable right now.</div>';
     if (!groups.length) return `<div class="note">No table for ${esc(seasonName(v.season, v.id))}. Cup competitions don't have one.</div>`;
     const fav = { home: { id: S.fav[0]?.id }, away: { id: S.fav[1]?.id } };
-    return leagueTableRich(v, groups) + `<p class="srcnote">Tap a team for its page, or a column heading to re-order the table. Your followed teams are highlighted.</p>`;
+    return leagueTableRich(v, groups) + `<p class="srcnote">${viaEspn ? 'From ESPN while FotMob, our usual source for this league, isn’t answering. ' : ''}Tap a team for its page, or a column heading to re-order the table. Your followed teams are highlighted.</p>`;
   }
   if (v.tab === 'scorers' || v.tab === 'assists') {
     const d = v.leaders; if (!d) return `<div class="skel" style="height:320px"></div>`;
@@ -3243,8 +3287,16 @@ function fmWanted(){
 // (a typed or linked address fires hashchange; the sport chips, Back and Forward change it with history, fl:address and popstate)
 const fmArrive = () => setTimeout(() => { if (fmWanted() && !fmDown() && Object.keys(FM_SOURCE).some(s => !S.fmLeague?.[s])) loadDay(Object.keys(FM_SOURCE)) }, 0);
 addEventListener('hashchange', fmArrive); addEventListener('popstate', fmArrive); document.addEventListener('fl:address', fmArrive);
+/* The last good table and fixture list are also kept on this device for a week. The server keeps its own copy, but only
+   in memory: after a restart while FotMob is refusing it has nothing, and the page used to lose the league (live review,
+   2:50 AM ET Dec 9). A kept copy is always marked stale with the time it was read, never passed off as current. */
+const FM_KEEP = 7 * 864e5;
+const fmKept = slug => { try { const v = JSON.parse(localStorage.getItem('fl.fmLg.' + slug) || 'null');
+  return v && v.d?.table && Date.now() - v.at < FM_KEEP ? { ...v.d, stale: v.d.stale || Math.floor(v.at / 1000) } : null } catch { return null } };
+const fmKeep = (slug, d) => { try { localStorage.setItem('fl.fmLg.' + slug, JSON.stringify({ at: (d.stale || d.fetched) * 1000 || Date.now(), d })) } catch { /* storage full or blocked */ } };
 async function fmLeague(slug){
-  if (fmDown()) throw new Error('FotMob is resting');
+  const kept = () => { const k = fmKept(slug); if (k) return k; throw new Error('FotMob is resting') };
+  if (fmDown()) return kept();
   const url = `/api/fm/league?id=${FM_SOURCE[slug]}`, hit = timed.get(url);
   if (hit && Date.now() - hit.t < 55000) return hit.p;
   const p = fetch(url).then(async r => {
@@ -3252,10 +3304,10 @@ async function fmLeague(slug){
     if (!r.ok || d.error) {
       const ra = +r.headers.get('retry-after') || 0;
       fmRest({ until: Date.now() + (ra ? ra * 1000 : FM_WAIT), refused: d.error === 'unavailable', at: Date.now() });
-      throw new Error(d.error || String(r.status));
+      return kept();
     }
-    if (S.fmDown) fmRest(null); return d;
-  }, e => { fmRest({ until: Date.now() + FM_WAIT, refused: false, at: Date.now() }); throw e });   // no answer at all: same wait
+    if (S.fmDown) fmRest(null); fmKeep(slug, d); return d;
+  }, () => { fmRest({ until: Date.now() + FM_WAIT, refused: false, at: Date.now() }); return kept() });   // no answer at all: same wait
   timed.set(url, { t: Date.now(), p }); p.catch(() => timed.delete(url));
   return p;
 }
@@ -3269,7 +3321,10 @@ function fmDownLine(what){
 async function loadFMDay(slug){
   const L = await fmLeague(slug); S.serverOK = true;
   S.fmLeague ??= {}; S.fmLeague[slug] = L;
-  for (const f of L.fixtures || []) { if (!f.utc || f.tbd) continue; const d = new Date(f.utc); if (sameDay(d, S.date)) S.events.set('fm' + f.id, normFM(f, slug)) }
+  for (const f of L.fixtures || []) { if (!f.utc || f.tbd) continue; const d = new Date(f.utc);
+    // from a kept copy, a match that has kicked off since (or was live then) is in a state we no longer know: leave it out
+    if (L.stale && !f.finished && !f.cancelled && (f.started || d <= Date.now())) continue;
+    if (sameDay(d, S.date)) S.events.set('fm' + f.id, normFM(f, slug)) }
 }
 async function fmSummary(e){
   const d = await getJSON(`/api/fm/match?id=${e.fmId}`); if (d.error) throw new Error(d.error);
@@ -3290,7 +3345,7 @@ function fmTableHTML(L, hl = []){
       <td class="t"><img src="${esc(r.logo)}" alt="" loading="lazy"><button class="linkbtn" data-team="fm${esc(r.id)}">${esc(r.name)}</button></td>
       <td>${esc(r.played)}</td><td>${esc(r.wins)}</td><td>${esc(r.draws)}</td><td>${esc(r.losses)}</td><td>${esc(r.goals)}</td><td>${r.gd > 0 ? '+' : ''}${esc(r.gd)}</td><td class="pts">${esc(r.pts)}</td></tr>`).join('')}</tbody></table></div>
     ${L.legend?.length ? `<div class="notes">${L.legend.map(x => `<span><i style="background:${esc(x.color)}"></i>${esc(x.title)}</span>`).join('')}</div>` : ''}
-    <p class="srcnote"${L.stale ? ' data-fl-stale' : ''}>${L.stale ? `FotMob isn’t answering right now, so this is the table from ${esc(new Date(L.stale * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}. ` : ''}${esc(L.season || '')} table from <a href="https://www.fotmob.com/leagues/${esc(L.id)}" target="_blank" rel="noopener">FotMob</a>.</p>`;
+    <p class="srcnote"${L.stale ? ' data-fl-stale' : ''}>${L.stale ? `FotMob isn’t answering right now, so this is the table from ${esc(fmWhen(L.stale))}. ` : ''}${esc(L.season || '')} table from <a href="https://www.fotmob.com/leagues/${esc(L.id)}" target="_blank" rel="noopener">FotMob</a>.</p>`;
 }
 function fmFixtureRow(f, teamFm){
   const done = f.finished, mine = teamFm && String(f.away.id) === String(teamFm) ? 'away' : 'home';
@@ -3535,8 +3590,8 @@ async function ensureTeamNews(e, fresh){
       .then(d => { if (!d.error) e.news[side] = d; else e.news[side] = e.news[side] || { error: true } }).catch(() => { e.news[side] = e.news[side] || { error: true } }));
   }
   if (e.src === 'fm') { if (fresh) jobs.push(fmSummary(e).then(d => { if (S.sel === e.id) S.summary = d }).catch(() => {})) }
-  else if (fresh || !e.fm || e.fm.error) jobs.push(getJSON(`/api/fm/lineup?date=${ymd(e.date)}&home=${encodeURIComponent(e.home.full || e.home.name)}&away=${encodeURIComponent(e.away.full || e.away.name)}${fresh ? '&t=' + Date.now() : ''}`)
-    .then(d => { if (!d.error) e.fm = d; else if (!e.fm) e.fm = { error: true } }).catch(() => { if (!e.fm) e.fm = { error: true } }));
+  else if (fresh || !e.fm || e.fm.error) jobs.push(fmLineup(e.home.full || e.home.name, e.away.full || e.away.name, e.date, fresh)
+    .then(d => { e.fm = d }).catch(() => { if (!e.fm) e.fm = { error: true } }));
   if (KX[e.slug]) jobs.push(loadMatchOdds(e).catch(() => {}));
   await Promise.allSettled(jobs);
 }

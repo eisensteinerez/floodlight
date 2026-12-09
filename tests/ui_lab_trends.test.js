@@ -358,7 +358,9 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const bad = []; let AXE = ''; try { AXE = fs.readFileSync(path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') } catch { /* axe not installed: sizes and navs are still checked */ }
     for (const w of [1440, 390]) for (const h of ['#/lab/trends', '#/lab/streaks', '#/lab/matchups', '#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts']) {
       const p = await page(h, { w });
-      await p.evaluate(() => window.flApplyTheme ? window.flApplyTheme('stadium-gold') : (document.documentElement.dataset.theme = 'stadium-gold')); await p.waitForTimeout(200);
+      // contrast is measured on the finished screen: the shared bar chart fades its value labels in for about a second, so motion is turned off first
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      await p.evaluate(() => window.flApplyTheme ? window.flApplyTheme('stadium-gold') : (document.documentElement.dataset.theme = 'stadium-gold')); await p.waitForTimeout(400);
       const small = await p.$$eval('#labSubB *', els => els.filter(e => e.offsetParent && !e.closest('.sr-only,[hidden],svg') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
         .map(e => [parseFloat(getComputedStyle(e).fontSize), (e.className.baseVal ?? e.className) + ': ' + e.textContent.trim().slice(0, 24)]).filter(x => x[0] < 12).map(x => x[0] + 'px ' + x[1]));
       bad.push(...small.map(x => `${h} ${w}: ${x}`));

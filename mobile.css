@@ -17,7 +17,7 @@
     background:color-mix(in srgb,var(--bg) 96%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
     isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   html:root.bar-hide .flbar{transform:translateY(100%)}
-  .flbar .flb{height:56px;min-height:44px;gap:4px;padding:0 2px;border-radius:var(--radius-tile);font:600 11px/1 var(--font-body);letter-spacing:0;color:var(--muted);
+  .flbar .flb{height:56px;min-height:44px;gap:4px;padding:0 2px;border-radius:var(--radius-tile);font:600 12px/1 var(--font-body);letter-spacing:0;color:var(--muted);
     -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:color var(--t-fast,.15s) var(--ease,ease)}
   .flbar .flb svg{position:relative;z-index:1;width:24px;height:24px;flex:none;transition:transform .15s var(--ease,ease)}
   .flbar .flb span{position:relative;z-index:1}

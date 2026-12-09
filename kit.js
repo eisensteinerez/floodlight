@@ -83,7 +83,8 @@
   function bars(o = {}) {
     const full = o.size === 'full', over = o.side !== 'under', line = +o.line, hasLine = o.line != null && isFinite(line);
     const all = (o.games || []).filter(g => g && g.v != null && isFinite(g.v));
-    const N = o.n === 'season' ? all.length : Math.max(1, +o.n || 10), gs = all.slice(0, N).reverse();   // oldest on the left
+    const asked = Math.max(1, +o.n || 10), snap = o.size === 'full' && o.switch !== false && o.n !== 'season' && ![5, 10, 20].includes(asked);   // a full chart with the switch shows one of its windows
+    const N = o.n === 'season' ? all.length : snap ? (asked <= 7 ? 5 : asked <= 15 ? 10 : 20) : asked, gs = all.slice(0, N).reverse();   // oldest on the left
     const stat = o.stat || 'value', MIN = 5;
     if (gs.length < MIN) return full   // too few to read a pattern from: say so instead of drawing it
       ? `<p class="kit-bars-few">${gs.length ? `Only ${gs.length} game${gs.length === 1 ? '' : 's'} on record so far` : 'No games on record yet'}. The chart shows from ${MIN} games.</p>`
@@ -99,7 +100,8 @@
     const opp = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase());
     const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0;
     const len = gs.map(g => fmt(g.v).length), room = i => ((len[i] + Math.max(len[i - 1] || 0, len[i + 1] || 0)) / 2) * 7.6 + 4 <= slot;   // a value label needs its own room: never two numbers touching
-    const showV = !small && bw >= (full ? 13 : 10), every = full ? Math.ceil(36 / slot) : 0;
+    const showV = !small && bw >= (full ? 13 : 10), axW = full ? Math.max(...gs.map(g => Math.max(opp(g).length, md(g.date).length))) * 7.4 + 10 : 0, every = full ? Math.max(1, Math.ceil(axW / slot)) : 0;   // room for the widest "vs LAL" / "12/6" in any theme's face
+    const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
     const body = gs.map((g, i) => {
       const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 2 : y(g.v), h = padT + ih - yy;
       const d = zero ? `M${x},${padT + ih - 2}h${bw}v2h${-bw}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
@@ -107,7 +109,7 @@
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
         + `<path class="bar ${zero ? 'z' : k}"${zero ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`
         + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')
-        + (ax ? `<text class="ax" x="${(x + bw / 2).toFixed(1)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
+        + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
         + '</g>';
     }).join('');
     const grid = small ? '' : [1, 2, 3, 4].map(q => `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(top * q / 4).toFixed(1)}" y2="${y(top * q / 4).toFixed(1)}"/>`).join('') + `<line class="base" x1="${padL}" x2="${W - padR}" y1="${padT + ih}" y2="${padT + ih}"/>`;
@@ -300,10 +302,15 @@
   const initials = s => { const w = String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '?' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[w.length - 1][0]).toUpperCase() };
   /* a headshot or a team logo in a circle, with the initials underneath: if the picture is missing or fails to load,
      the monogram is what shows, never a broken picture. o: { src, name, kind: 'player'|'team', size = 40, label } */
+  // Floodlight shows no purple: a team whose colour is violet or purple keeps the plain circle
+  const purple = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < .12) return false; const h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4), hue = (h + 360) % 360; return hue >= 245 && hue <= 335 };
   function face(o = {}) {
     const size = Math.max(16, +o.size || 40), kind = o.kind === 'team' ? 'team' : 'player';
     const name = o.label ? ` role="img" aria-label="${esc(o.label)}"` : ' aria-hidden="true"';
-    return `<span class="kit-face is-${kind}" style="--s:${size}px" data-mono="${esc(initials(o.name))}"${name}>${o.src ? `<img src="${esc(o.src)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
+    const c = /^#[0-9a-f]{6}$/i.test(o.color || '') && !purple(o.color) ? o.color : '', lum = c ? (([r, g, b]) => .2126 * r + .7152 * g + .0722 * b)([1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 })) : 0;
+    const tint = c ? ` has-c${lum > .18 ? ' is-light' : ''}" style="--s:${size}px;--face-c:${c}` : `" style="--s:${size}px`;   // initials on the team's colour; dark ink on a light colour
+    return `<span class="kit-face is-${kind}${tint}" data-mono="${esc(initials(o.name))}"${name}>${o.src ? `<img src="${esc(o.src)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
   }
   /* the current run on a line, newest game first: n straight over (or under) the line, or n straight misses. A push
      ends a run. Nothing below o.min (3) games, so a streak is never one or two games. o: { games, line, side, min } */

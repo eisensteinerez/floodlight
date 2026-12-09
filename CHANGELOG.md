@@ -2,6 +2,73 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.75 · 9 December 2026
+
+The Prop Board opens faster: each sport's lines are kept warm on the server, each sport shows as soon as it arrives, and a first failure is asked again quietly before any message. Clicking a row opens the player's own page at its own address, so Back returns to the board.
+The Lab home has a flat hero with the Ask the Lab search and tonight's numbers in it, and Tonight's hottest shows five players with the shared bar chart and how many games stand behind each.
+Prop Board headings are larger, the Last 10 chart has more room, and names show a hover title only when they are cut short.
+
+Pull requests: [#170](https://github.com/eisensteinerez/floodlight/pull/170)
+
+Before: [lc3-lab-home-1440-before.png](docs/releases/v1.75/lc3-lab-home-1440-before.png), [lc3-lab-home-390-before.png](docs/releases/v1.75/lc3-lab-home-390-before.png), [lc3-prop-board-1440-before.png](docs/releases/v1.75/lc3-prop-board-1440-before.png), [lc3-prop-board-390-before.png](docs/releases/v1.75/lc3-prop-board-390-before.png)
+
+After: [lc3-lab-home-1440-after.png](docs/releases/v1.75/lc3-lab-home-1440-after.png), [lc3-lab-home-390-after.png](docs/releases/v1.75/lc3-lab-home-390-after.png), [lc3-prop-board-1440-after.png](docs/releases/v1.75/lc3-prop-board-1440-after.png), [lc3-prop-board-390-after.png](docs/releases/v1.75/lc3-prop-board-390-after.png)
+
+## v1.74 · 9 December 2026
+
+What changed: Lab trends contrast check measures with motion off.
+
+Pull requests: [#178](https://github.com/eisensteinerez/floodlight/pull/178)
+
+## v1.73 · 9 December 2026
+
+Prop Board rows use chunkier compact charts (96x30), and the detail pane's chart key sits above the bars so it stays in view.
+Players without a headshot show their initials on their team's colour, read from today's scoreboards; purple team colours keep the plain circle.
+Bars and hit-rate chips now follow one rule: green when the side picked hit, red when it missed.
+Game tiles whose team crest is missing show the team's initials in a quiet disc instead of a grey dot.
+
+Pull requests: [#177](https://github.com/eisensteinerez/floodlight/pull/177)
+
+Before: [propboard-1440-before.png](docs/releases/v1.73/propboard-1440-before.png), [propboard-390-before.png](docs/releases/v1.73/propboard-390-before.png), [propboard-rows-1440-before.png](docs/releases/v1.73/propboard-rows-1440-before.png), [tile-mono-1440-before.png](docs/releases/v1.73/tile-mono-1440-before.png), [tile-mono-390-before.png](docs/releases/v1.73/tile-mono-390-before.png)
+
+After: [propboard-1440-after.png](docs/releases/v1.73/propboard-1440-after.png), [propboard-390-after.png](docs/releases/v1.73/propboard-390-after.png), [propboard-rows-1440-after.png](docs/releases/v1.73/propboard-rows-1440-after.png), [tile-mono-1440-after.png](docs/releases/v1.73/tile-mono-1440-after.png), [tile-mono-390-after.png](docs/releases/v1.73/tile-mono-390-after.png)
+
+## v1.72 · 9 December 2026
+
+When FotMob turns us away, the Soccer and match pages stay calm: the last good league table is kept for a week and shown with its time, and an empty Lineups panel is now one line ("Lineups appear about an hour before kick-off") or ESPN's lineups when it has them.
+Back from a match returns to the list you opened it from. On phones the kick-off time no longer runs under the team crests.
+Floodlight against the market uses the shared gold and grey bars, and Form shows goals scored in the last five on the shared bar chart.
+
+Pull requests: [#176](https://github.com/eisensteinerez/floodlight/pull/176)
+
+Before: [match-gold-1440-before.png](docs/releases/v1.72/match-gold-1440-before.png), [match-gold-390-before.png](docs/releases/v1.72/match-gold-390-before.png), [soccer-gold-hub-1440-before.png](docs/releases/v1.72/soccer-gold-hub-1440-before.png), [soccer-gold-hub-390-before.png](docs/releases/v1.72/soccer-gold-hub-390-before.png)
+
+After: [match-gold-1440-after.png](docs/releases/v1.72/match-gold-1440-after.png), [match-gold-390-after.png](docs/releases/v1.72/match-gold-390-after.png), [soccer-gold-hub-1440-after.png](docs/releases/v1.72/soccer-gold-hub-1440-after.png), [soccer-gold-hub-390-after.png](docs/releases/v1.72/soccer-gold-hub-390-after.png)
+
+## v1.71 · 9 December 2026
+
+Player workspace chart follows the shared chart rules: green bars for games that hit the side picked, muted red misses, grey pushes, a solid gold line with its value pill.
+The 5-game average and its curve are off by default; a "5-game average" button in the key turns them on and is remembered.
+Hit-rate rings, the "Last 12" spark and the Every prop chips use the same green and red. On phones the line pill gets its own gutter.
+
+Pull requests: [#174](https://github.com/eisensteinerez/floodlight/pull/174)
+
+Before: [workspace-chart-1440-before.png](docs/releases/v1.71/workspace-chart-1440-before.png), [workspace-chart-390-before.png](docs/releases/v1.71/workspace-chart-390-before.png), [workspace-rings-1440-before.png](docs/releases/v1.71/workspace-rings-1440-before.png), [workspace-rings-390-before.png](docs/releases/v1.71/workspace-rings-390-before.png)
+
+After: [workspace-chart-1440-after.png](docs/releases/v1.71/workspace-chart-1440-after.png), [workspace-chart-390-after.png](docs/releases/v1.71/workspace-chart-390-after.png), [workspace-rings-1440-after.png](docs/releases/v1.71/workspace-rings-1440-after.png), [workspace-rings-390-after.png](docs/releases/v1.71/workspace-rings-390-after.png)
+
+## v1.70 · 9 December 2026
+
+Stadium Gold is calmer: the stadium photo is darker and sits only behind the heading, every card shares one look,
+and gold is kept for what matters. Labels are larger and brighter, the sport and date buttons are tighter, and the
+plays under the top three show their last ten games.
+
+Pull requests: [#173](https://github.com/eisensteinerez/floodlight/pull/173)
+
+Before: [sg-home-1440-before.png](docs/releases/v1.70/sg-home-1440-before.png), [sg-home-390-before.png](docs/releases/v1.70/sg-home-390-before.png), [sg-player-1440-before.png](docs/releases/v1.70/sg-player-1440-before.png), [sg-player-390-before.png](docs/releases/v1.70/sg-player-390-before.png), [sg-predictions-1440-before.png](docs/releases/v1.70/sg-predictions-1440-before.png), [sg-predictions-390-before.png](docs/releases/v1.70/sg-predictions-390-before.png), [sg-propboard-1440-before.png](docs/releases/v1.70/sg-propboard-1440-before.png), [sg-propboard-390-before.png](docs/releases/v1.70/sg-propboard-390-before.png)
+
+After: [sg-home-1440-after.png](docs/releases/v1.70/sg-home-1440-after.png), [sg-home-390-after.png](docs/releases/v1.70/sg-home-390-after.png), [sg-player-1440-after.png](docs/releases/v1.70/sg-player-1440-after.png), [sg-player-390-after.png](docs/releases/v1.70/sg-player-390-after.png), [sg-predictions-1440-after.png](docs/releases/v1.70/sg-predictions-1440-after.png), [sg-predictions-390-after.png](docs/releases/v1.70/sg-predictions-390-after.png), [sg-propboard-1440-after.png](docs/releases/v1.70/sg-propboard-1440-after.png), [sg-propboard-390-after.png](docs/releases/v1.70/sg-propboard-390-after.png)
+
 ## v1.69 · 9 December 2026
 
 The old address #/home opens Home again. Game tiles are one dark card with a thin team-colour edge, and their small

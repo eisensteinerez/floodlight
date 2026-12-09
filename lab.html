@@ -474,7 +474,8 @@ const pc = x => x == null ? '–' : Math.round(x * 100) + '%';
 const avg = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 const pcls = x => x == null ? '' : x >= .6 ? 'hi' : x <= .4 ? 'lo' : '';
 const hitCls = (v, line, side) => v === line ? 'push' : (side === 'over' ? v > line : v < line) ? 'hit' : 'miss';
-const heatBg = x => x == null ? 'transparent' : `color-mix(in oklab,${flHeat.css(x * 100)} ${Math.round(18 + Math.abs(x - .5) * 60)}%,transparent)`;
+// hit-rate chips follow the shared chart rules: green when the over clears more than 55%, muted red under 45%, grey between
+const heatBg = x => x == null ? 'transparent' : `color-mix(in oklab,var(${x > .55 ? '--k-hit' : x < .45 ? '--k-miss' : '--k-ink-3'}) ${Math.round(22 + Math.abs(x - .5) * 50)}%,transparent)`;
 const american = p => p == null || p <= 0 || p >= 1 ? '–' : p >= .5 ? '−' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p);
 const quant = (xs, q) => { if (!xs.length) return null; const a = [...xs].sort((x, y) => x - y), i = (a.length - 1) * q, lo = Math.floor(i); return a[lo] + (a[Math.min(a.length - 1, lo + 1)] - a[lo]) * (i - lo) };
 const nice = x => { const p = 10 ** Math.floor(Math.log10(x || 1)), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p };
@@ -869,9 +870,9 @@ function chart(games) {
   const key = [S.p.name, k, S.range, S.venue, S.comp, S.res, S.opp, S.minMin, S.maxMin, S.season, S.rest, n].join('|'), fresh = key !== S.chartKey && !S.drag; S.chartKey = key;
   const roll = vals.map((_, i) => avg(vals.slice(Math.max(0, i - 4), i + 1)));
   const over = yes ? 'Yes' : 'Over', under = yes ? 'No' : 'Under', lab = label(k);
-  return `<div class="card chart${fresh ? ' fresh' : ''}${n > 22 ? ' dense' : n > 12 ? ' mid' : ''}${S.mode === 'trend' && !yes ? ' trend' : ''}">
+  return `<div class="card chart${fresh ? ' fresh' : ''}${n > 22 ? ' dense' : n > 12 ? ' mid' : ''}${S.mode === 'trend' && !yes ? ' trend' : ''}${S.avg ? ' show-avg' : ''}">
     <div class="chh"><b>${esc(lab)}</b><span>last ${n} game${n === 1 ? '' : 's'}, oldest to newest</span>
-      <span class="key"><i class="ov"></i>${over}<i class="un"></i>${under}${n > 2 && !yes ? '<i class="avg"></i>5-game average' : ''}</span></div>
+      <span class="key"><i class="ov hit"></i>${S.side === 'under' ? under : over}, a hit<i class="un miss"></i>${S.side === 'under' ? over : under}, a miss${n > 2 && !yes ? `<button type="button" class="avg-t" data-avg aria-pressed="${!!S.avg}"><i class="avg"></i>5-game average</button>` : ''}</span></div>
     ${backBar(n)}
     ${S.mode === 'table' && !yes ? `<div class="scroll" style="max-height:340px"><table class="tbl num"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>${esc(lab)}</th><th>vs line ${lineTxt(S.line)}</th><th>5-game avg</th></tr></thead><tbody>${[...gs].reverse().map((g, j) => { const i = n - 1 - j, v = vals[i], c = hitCls(v, S.line, S.side), d = Math.round((v - S.line) * 100) / 100; return `<tr><td>${esc(day(g.date))}</td><td style="text-align:left">${g.home === false ? '@ ' : 'vs '}${esc(g.opp)}</td><td>${esc(g.res)} ${esc(g.score)}</td><td class="${c === 'hit' ? 'cell-h' : c === 'miss' ? 'cell-m' : ''}"><b>${fmt(v)}</b></td><td>${c === 'push' ? 'push' : (c === 'hit' ? '✓ ' : '✕ ') + (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</td><td>${f1(roll[i])}</td></tr>` }).join('')}</tbody></table></div>` : ''}
     <div class="bars" style="--n:${n}" data-max="${max}" data-min="${min}"${S.mode === 'table' && !yes ? ' hidden' : ''}>
@@ -1107,6 +1108,7 @@ document.addEventListener('click', e => {
   const st = t.closest('[data-step]'); if (st) return setLine(S.line + .5 * +st.dataset.step);
   const sd = t.closest('[data-side]'); if (sd) { S.side = sd.dataset.side; return render() }
   const bb = t.closest('[data-back]'); if (bb) return setBack(+bb.dataset.back);
+  const av = t.closest('[data-avg]'); if (av) { S.avg = !S.avg; store.set('lab.avg', S.avg); return render() }
   const md = t.closest('[data-mode]'); if (md) { S.mode = md.dataset.mode; store.set('lab.mode', S.mode); return render() }
   const rg = t.closest('[data-r]'); if (rg) { S.range = rg.dataset.r; render(); if (S.range === 'h2h' && !S.opp) document.querySelector('[data-f="opp"]')?.focus(); return }
   const bk = t.closest('[data-line]'); if (bk) return setLine(+bk.dataset.line);
@@ -1149,7 +1151,7 @@ document.addEventListener('pointermove', e => {
 });
 const endDrag = () => { if (!S.drag) return; cancelAnimationFrame(S.drag.raf); S.drag = null; document.documentElement.classList.remove('dragging'); render() };
 document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
-S.mode = store.get('lab.mode', 'bars');
+S.mode = store.get('lab.mode', 'bars'); S.avg = store.get('lab.avg', false);   // the 5-game average: off unless the reader turns it on
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.brow')) { e.preventDefault(); e.target.click() } });
 document.addEventListener('keydown', e => { if (!e.target.matches || !e.target.matches('.ln[data-drag]')) return; const d = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const y = scrollY; setLine(S.line + .5 * d); scrollTo(0, y); document.querySelector('.ln[data-drag]')?.focus() });
 const setCb = on => { document.documentElement.toggleAttribute('data-cb', on); $('#cb').setAttribute('aria-pressed', on); store.set('lab.cb', on) };

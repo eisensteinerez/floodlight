@@ -282,13 +282,85 @@ def player(sport, name, stat="", q_team=""):
             "seasonStart": bot.season_start(sport).isoformat(), "stats": stats, "games": games, "lines": lines, "linesGone": gone[:12], "at": int(time.time())}
 
 
+# ---------- the board, kept warm ----------
+# Reading the books and every player's recent games takes several seconds on a cold start. Each sport's last read is
+# kept here: under 15 minutes old it is handed back as is; older (up to 6 hours) it is handed back at once, dated by
+# its own "at", while one fresh read runs behind it. Only a sport never read waits. warm() keeps the sports people
+# have asked for (and the main leagues at start) read ahead of time, so the first visitor doesn't wait either.
+BOARD_TTL, BOARD_KEEP = 900, 6 * 3600
+_BOARDS = {"read": {}, "busy": set(), "asked": {}, "locks": {}, "lock": threading.Lock()}
+
+
+def _board_fetch(sport, count):
+    return dict(bot.props_board(sport, None, count, None if sport == "soccer" else _deeper), at=int(time.time()))
+
+
+def _board_again(sport, count):
+    try:
+        b = _board_fetch(sport, count)
+        with _BOARDS["lock"]:
+            _BOARDS["read"][sport] = b
+    except Exception as e:
+        print(f"lab: board {sport} read failed: {type(e).__name__}: {e}")
+    finally:
+        with _BOARDS["lock"]:
+            _BOARDS["busy"].discard(sport)
+
+
+def board_read(sport, count=24, now=None, asked=True):
+    """The raw board for a sport (see the note above): fresh, the last read while a new one runs, or a read now."""
+    now = now or time.time()
+    with _BOARDS["lock"]:
+        if asked:
+            _BOARDS["asked"][sport] = now
+        b = _BOARDS["read"].get(sport)
+        age = now - b["at"] if b else None
+        if b and age < BOARD_TTL:
+            return b
+        if b and age < BOARD_KEEP:
+            if sport not in _BOARDS["busy"]:
+                _BOARDS["busy"].add(sport)
+                threading.Thread(target=_board_again, args=(sport, count), daemon=True, name=f"lab-board-{sport}").start()
+            return b
+        lk = _BOARDS["locks"].setdefault(sport, threading.Lock())
+    with lk:   # one cold read per sport: a second visitor waits for the first read instead of starting another
+        with _BOARDS["lock"]:
+            b = _BOARDS["read"].get(sport)
+        if b and time.time() - b["at"] < BOARD_TTL:
+            return b
+        b = _board_fetch(sport, count)
+        with _BOARDS["lock"]:
+            _BOARDS["read"][sport] = b
+        return b
+
+
+def warm(sports=("nba", "nfl", "nhl"), every=600, first=45, sleep=time.sleep):
+    """Background loop: read the main leagues soon after start, then every 10 minutes read again each sport that was
+    asked for in the last 6 hours, so its board is never older than the 15 minutes the pages expect."""
+    sleep(first)
+    while True:
+        now = time.time()
+        with _BOARDS["lock"]:
+            want = [s for s, t in _BOARDS["asked"].items() if now - t < BOARD_KEEP] or list(sports)
+        for sp in want:
+            if sp not in bot.SPORTS:
+                continue
+            with _BOARDS["lock"]:
+                b = _BOARDS["read"].get(sp)
+                if sp in _BOARDS["busy"] or (b and now - b["at"] < every):
+                    continue
+                _BOARDS["busy"].add(sp)
+            _board_again(sp, 24)
+        sleep(every)
+
+
 def board(sport, count=24, tz=None):
     """The board every page reads: the posted lines ranked by recent hit rate, checked by the verified market service
     (markets.py). Only open markets are in rows; the rest are in removed with their status and reason."""
     if sport not in bot.SPORTS:
         raise LookupError("Pick a sport.")
     # "at" is when the books were actually read; the board is kept for 15 minutes, and the pages show its age
-    b = bot.memo(("labboard", sport), 900, lambda: dict(bot.props_board(sport, None, count, None if sport == "soccer" else _deeper), at=int(time.time())))
+    b = board_read(sport, count)
     rows = board_rows(sport, b)
     v = markets.refresh(sport, rows, fetched=b.get("fetched") or b.get("at"), errors=b.get("errors"), tz=tz or markets.LEAGUE_TZ)
     return {"sport": sport, "rows": v["rows"], "removed": v["removed"], "counts": v["counts"], "providers": v["providers"], "schedule": v["schedule"],
@@ -327,6 +399,8 @@ def _who(sport, r):
         return out
     codes, note = players.check_row(sport, rec, book, r.get("team"), r.get("opp"))
     v = players.view(rec)
+    # the ESPN athlete id, so the Prop Board can open the player's own page (#/player/<league>/<name>-<id>)
+    out["espnId"] = str(v.get("pid") or "") if v.get("provider") == "espn" else ""
     out.update(team=v["teamAbbr"] or out["team"], teamName=v["teamName"], teamStatus=v["status"], rosterAt=v["rosterAt"], prev=v["prev"],
                flags=codes, hold=v["status"] == "checking" or any(c in players.ROW_HOLD for c in codes))
     if note:
