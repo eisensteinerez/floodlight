@@ -2,6 +2,20 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.101 · 9 December 2026
+
+### Predictions: every pair bar at 12 px
+
+- The Games board and drawer bars now match the shared thick bar (flKit.bar is-lg / flKit.versus, 12 px since PR 200).
+  That covers Floodlight v market, and the drawer's team comparison bars (home in gold, away in neutral grey, rounded,
+  with the value at the end).
+
+Also: Predictions: board and drawer pair bars at 12 px.
+
+Pull requests: [#201](https://github.com/eisensteinerez/floodlight/pull/201)
+
+After: [pred-drawer-1440-after.png](docs/releases/v1.101/pred-drawer-1440-after.png), [pred-drawer-390-after.png](docs/releases/v1.101/pred-drawer-390-after.png), [pred-games-1440-after.png](docs/releases/v1.101/pred-games-1440-after.png), [pred-games-390-after.png](docs/releases/v1.101/pred-games-390-after.png), [pred-record-1440-after.png](docs/releases/v1.101/pred-record-1440-after.png), [pred-record-390-after.png](docs/releases/v1.101/pred-record-390-after.png), [pred-thin-1440-after.png](docs/releases/v1.101/pred-thin-1440-after.png), [pred-thin-390-after.png](docs/releases/v1.101/pred-thin-390-after.png), [record-1440-after.png](docs/releases/v1.101/record-1440-after.png), [record-390-after.png](docs/releases/v1.101/record-390-after.png), [record-wl-1440-after.png](docs/releases/v1.101/record-wl-1440-after.png), [record-wl-390-after.png](docs/releases/v1.101/record-wl-390-after.png)
+
 ## v1.100 · 9 December 2026
 
 On the match page and the game cards, the Floodlight and Market bars now look like the shared horizontal bar: 12 px, rounded, gold for Floodlight, grey for the market, with the value at the end.
