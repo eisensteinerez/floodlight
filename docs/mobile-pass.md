@@ -24,7 +24,8 @@ clock, and fails a screen when:
 - a table wider than the screen does not scroll in its own box with its first column held in place;
 - a dialog floats in the middle instead of being a sheet or a full screen;
 - the tab bar is missing, a tab is under 44 px, or something pressable at the end of the page sits under the bar;
-- a text field is under 16 px.
+- a text field is under 16 px;
+- any reading text is under 12 px, or anything pressed with a thumb is under 44 px in either direction.
 
 It also compares each screen with its baseline in `tests/mobile/baseline/` and says "look" when more than 3% of the
 pixels moved. `--update` writes the baselines again; `--out DIR` saves full-page screenshots.
@@ -38,3 +39,33 @@ Run it again after another thread's pages merge, fix what it reports in `mobile.
 - `shell.js`: the five tabs, their actions (`data-shell="props|games|search|signup"`), the sheet's first row, and which tab is lit.
 - `search.js`: one selector (`[data-sport]` to `button[data-sport]`). The page's root element carries `data-sport`, so every press outside the search counted as "a sport was chosen" and reopened it.
 - `fx.js`, `tools/build.mjs`, `server.py`, `index.html`: `mobile.css` joins the stylesheets, last.
+- `shell.js` (Dec 9): `.hm-uptabs`, `.ufc-years` and `.lt-fc` join the list of rows that get a fade on the side with more to see.
+
+## Stadium Gold pass (Dec 9)
+
+The audit now runs in Stadium Gold, the one theme, at 390, 375 and 360 px. What it found and `mobile.css` section 6 fixes:
+
+- the lit tab was a solid gold pill that covered its icon; it is a faint gold pad with a gold icon and label again;
+- game tiles on a phone are one dark card in a single column, with no team-colour stripes;
+- 44 selectors set text at 9 to 11 px; on a phone they are 12 px (initials inside crests, count badges and form dots are left alone);
+- Lab chips, selects, segment buttons and "More filters" are 44 px tall on touch screens;
+- three sideways rows (Home's game filter, UFC years, Trend Finder filters) had no fade edge;
+- player names in Running hot and Lab tool descriptions wrap instead of ending in "…".
+
+## Lighthouse on a phone (local server, slow-4G preset, Dec 9)
+
+| Page | Performance | Blocking time | Largest paint |
+|---|---|---|---|
+| Home | 84 | 561 ms | 2.3 s |
+| Predictions | 83 | 605 ms | 2.2 s |
+| Lab | 77 | 775 ms | 2.8 s |
+
+Not at 90 yet. The page itself is small (about 1,000 elements); the time goes to shared code that every route runs:
+
+- about 1 MB of stylesheets (12,000 rules, six retired themes still in them), so every redraw during load costs a full style pass;
+- two "something changed" sweeps that measure the page on every frame while it loads (`shell.js` rows, `states.js` notice);
+- the soccer day loader runs on pages that do not show soccer;
+- the route change calls `scrollTo` mid-draw, which forces a layout.
+
+Putting both sweeps on a timer was tried and moved the score by less than run-to-run noise, so it was not kept.
+These belong to Main and Design; nothing here was changed in their files.
