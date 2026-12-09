@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.136 · 9 December 2026
+
+Games board: on a priced soccer or NBA game where the chance shown is the market's own, the row puts Market first and gives the Floodlight model its own bar, as match pages do. The drawer and Next up say the same.
+Track record: a "Positive edge only" switch shows just the props published with a positive supported edge, apart from the record, which still counts every graded prop.
+Track record: a calibration chart by sport and market (game picks and props apart), with the count on every range.
+
+Pull requests: [#227](https://github.com/eisensteinerez/floodlight/pull/227)
+
 ## v1.135 · 9 December 2026
 
 Home and the Lab answer faster: the league moves lists and the checked Lab boards are shown at once from the last reading and updated behind it.
