@@ -834,7 +834,7 @@
   }
   const SPORT_KEY = { NBA: 'nba', WNBA: 'wnba', NFL: 'nfl', NHL: 'nhl', MLB: 'mlb', Soccer: 'soccer' };
   const sportKey = e => SPORT_KEY[e.sport] || 'cfb';
-  function resultsCard() { return window.flHistory ? window.flHistory.widget(e => P.sport === 'all' || sportKey(e) === P.sport) : '' }
+  function resultsCard() { return window.flHistory ? window.flHistory.widget(e => P.sport === 'all' || sportKey(e) === P.sport, P.kind) : '' }
   document.addEventListener('fl:record', () => { if (window.flPages.current() === 'predictions' && $('pdSide')) draw() });   // draw() keeps the keyboard's place and passes the lists drawSide needs
   function fadeCard(L) {
     const cold = window.flEdge ? window.flEdge.cold((L.open || []).filter(p => p.type === 'prop'), 3) : [];

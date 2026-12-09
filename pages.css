@@ -5393,3 +5393,4 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 /* the record card's place is kept from the first paint, so the tabs and the board don't move when it fills (CLS) */
 .pd-rec-slot{min-height:146px;min-width:162px;display:flex;align-items:center}
 .pd-rec-slot:empty{border-radius:var(--k-r-lg);background:var(--k-raised)}
+.hw-kind{margin:0 0 12px;width:max-content;max-width:100%}
