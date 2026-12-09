@@ -120,14 +120,13 @@ const CHECKS = [
   { id: 'pr71-invite', pr: 'PR71', title: 'An invite link opens in a private window', run: async () => manual('Needs an invite made by the owner.') },
 
   /* PR 73 · Lab research hub */
-  { id: 'pr73-lab-opens-explorer', pr: 'PR73', title: 'The Lab opens on Prop Explorer and its count matches Predictions',
-    async run(h) { await h.go('#/lab'); await h.wait(() => /open line/.test(document.querySelector('.px-sum')?.textContent || ''), 25000);
-      const sel = await h.js(() => document.querySelector('.lab-tool[role=tab][aria-selected="true"]')?.textContent?.trim() || ''); const lab = await h.js(() => +(document.querySelector('.px-sum b')?.textContent || NaN));
-      if (!/Prop Explorer/i.test(sel)) return fail(sel ? `opens on "${sel.split('\n')[0]}"` : 'opens on the Lab start screen, no tool selected'); const xs = await openLines(h); if (!xs?.length) return idle('no open lines');
+  { id: 'pr73-lab-opens-explorer', pr: 'PR73', title: 'The Prop Board lists every open line and its count matches Predictions',
+    async run(h) { await h.go('#/lab/explorer'); await h.wait(() => /open lines?|lines? for your filters|No lines/.test(document.getElementById('pbSub')?.textContent || '') || document.querySelector('#pbB tr.pb-r'), 25000);
+      const lab = await h.js(() => (window.flBoard?.state?.all || []).filter(r => !r.past).length); const xs = await openLines(h); if (!xs?.length) return idle('no open lines');
       return lab === xs.length ? pass(`${lab} lines in both`) : fail(`Lab ${lab} vs feed ${xs.length}`) } },
   { id: 'pr73-breakdown', pr: 'PR73', title: 'Research panel: breakdown rows add up to the supported edge',
-    async run(h) { await h.go('#/lab'); await h.wait(() => document.querySelector('.px-row, [data-pxopen]'), 25000);
-      const opened = await h.js(() => { const r = document.querySelector('[data-pxopen], .px-row button'); r?.click(); return !!r }); if (!opened) return idle('no line to open');
+    async run(h) { await h.go('#/lab/explorer'); await h.wait(() => document.querySelector('#pbB tr.pb-r'), 25000);
+      const opened = await h.js(() => { const r = document.querySelector('#pbI [data-pb="panel"]'); r?.click(); return !!r }); if (!opened) return idle('no line to open');
       await h.page.waitForTimeout(3000); const t = await h.text('[role=dialog]'); return /Supported edge/i.test(t) ? pass('breakdown shown') : fail('no breakdown in the panel') } },
   { id: 'pr73-board-moved', pr: 'PR73', title: 'A saved board shows "Line moved to …"', run: async () => manual('Needs a saved line that later moves; check a test-account board the next day.') },
   { id: 'pr73-share', pr: 'PR73', title: 'A shared board link opens read-only in a private window', run: async () => manual('Share a test-account board, open the link signed out.') },

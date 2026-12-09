@@ -15,7 +15,8 @@ steps aside as soon as the real one exists.
 
 Trend Finder results each carry a plain-English line, "Over 24.5 points in 8 of the last 10 home games after a loss"
 (`flTrend.sentence`), and a minimum-games filter (5, 8, 10, 15, 20). The mini bar charts are the shared kit's
-`flKit.miniBars(games, line, side, o)`.
+`flKit.spark` (with `hi` for a streak's run and `values: true`), the streak badges `flKit.streak`, and faces `flKit.face`
+(docs/components.md).
 
 **No lines yet.** When no line is open (the morning before lines post, or after the last game started), the pool is the
 most recent slate in the verified market record, each prop at its last line before the game, and the response says
@@ -69,7 +70,6 @@ flSplits.mount(el, { sport, name, stat, line, side, opp, games? })
                                               // is spent. Arrow keys move along the tabs.
 flSplits.html(games, o)                       // the markup only
 flSplits.table(games, o)                      // every split in one compact table, a heading row per group (the Splits page)
-flKit.miniBars(games, line, side, o)          // (kit.js) the small bar chart of the last games against the line
 flTrend.*                                     // the pure maths: parse, find, streaks, dvp, affected, split, toQuery/fromQuery
 ```
 

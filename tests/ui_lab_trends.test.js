@@ -41,7 +41,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(rows[0], ['Anthony Edwards', '100%', 'n = 10']);
     assert.ok(rows.every(r => /^n = \d+|^Only \d+ games? match/.test(r[2])));
     // each mini chart is an image with the values in words
-    assert.match(await p.getAttribute('.lt-row .kit-mb', 'aria-label'), /^Last 10 games against 25\.5: over in 10 of 10\./);
+    assert.match(await p.getAttribute('.lt-row .kit-spark', 'aria-label'), /^Last 10 games: over 25\.5 in 10 of 10\. Oldest first: /);
     await shot(p, 'lab-trends-1440-after', true);
     assert.deepStrictEqual(p.errors, []);
   });
@@ -92,11 +92,12 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
 
   await t('Streaks: longest first, the minimum is a radio group, the address keeps it', async () => {
     const p = await page('#/lab/streaks');
-    const runs = await p.$$eval('.lt-run .lt-badge', bs => bs.map(b => parseInt(b.textContent)));
-    assert.ok((await p.$$eval('.lt-badge', bs => bs.map(b => b.textContent))).every(x => /^\d+-game (hit|miss) streak$/.test(x)));
-    assert.ok(runs.length && runs.every((v, i) => !i || v <= runs[i - 1]) && runs.every(v => v >= 4), runs.join());
+    const num = t => +String(t).match(/\d+/)[0];
+    const runs = await p.$$eval('.lt-run .kit-streak', bs => bs.map(b => b.textContent));
+    assert.ok(runs.every(x => /^(\d+ straight over|Missed \d+ straight)$/.test(x)), runs.join());
+    const ns = runs.map(num); assert.ok(ns.length && ns.every((v, i) => !i || v <= ns[i - 1]) && ns.every(v => v >= 4), runs.join());
     await p.click('[data-sk="min"][data-v="8"]'); await p.waitForTimeout(100);
-    assert.ok((await p.$$eval('.lt-run .lt-badge', bs => bs.map(b => parseInt(b.textContent)))).every(v => v >= 8));
+    assert.ok((await p.$$eval('.lt-run .kit-streak', bs => bs.map(b => b.textContent))).every(t => num(t) >= 8));
     assert.match(await p.evaluate(() => location.hash), /min=8/);
     await p.click('[data-sk="side"][data-v="under"]'); await p.waitForTimeout(100);
     assert.ok(/No streaks that long|active streak/.test(await count(p)));
@@ -155,8 +156,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
 
   await t('Streak badges and heat-table tooltips: words for each run, and n behind every cell on hover and focus', async () => {
     let p = await page('#/lab/streaks');
-    const b = await p.$$eval('.lt-run', rs => rs.map(r => [r.className, r.querySelector('.lt-badge').textContent]));
-    assert.ok(b.every(([c, t]) => c.includes('is-over') ? / hit streak$/.test(t) : / miss streak$/.test(t)), JSON.stringify(b));
+    const b = await p.$$eval('.lt-run', rs => rs.map(r => [r.className, r.querySelector('.kit-streak').className + ' ' + r.querySelector('.kit-streak').textContent]));
+    assert.ok(b.every(([c, t]) => c.includes('is-over') ? /is-hit \d+ straight over$/.test(t) : /is-miss Missed \d+ straight$/.test(t)), JSON.stringify(b));
     p = await page('#/lab/matchups');
     const cell = p.locator('.lt-cell').first(); await cell.hover(); await p.waitForTimeout(100);
     const tip = await p.$eval('#ltTip', t => [t.hidden, t.textContent]);
