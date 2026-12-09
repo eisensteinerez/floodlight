@@ -62,7 +62,7 @@
   function arm() {
     clearTimeout(F.timer); const now = Date.now();
     const starts = [...F.open.values()].map(p => +p.start).filter(t => t > now);
-    const ages = [...F.open.values()].map(p => p.verifiedAt ? p.verifiedAt + MK.MAX_AGE : 0).filter(t => t > now);
+    const ages = [...F.open.values()].map(p => p.verifiedAt ? p.verifiedAt + (p.stale ? MK.STALE_KEEP : MK.MAX_AGE) : 0).filter(t => t > now);
     const mid = now + MK.toMidnight(now, F.tz) + 500, next = Math.min(...starts, ...ages, mid);
     const why = next === mid ? 'midnight' : starts.includes(next) ? 'start' : 'stale';
     F.timer = setTimeout(() => rebuild(why), Math.max(1000, Math.min(next - now + 250, 2 ** 31 - 1)));

@@ -48,7 +48,7 @@ const GROUPS = [
   ['look', ['fx.js', 'heat.js', 'kit.js', 'profile.js', 'linecard.js', 'fighter.js']],
   ['lab', ['meter.js', 'market.js', 'labcore.js', 'edge.js', 'markets.js', 'marketfeed.js', 'trendcore.js', 'splits.js']],
   ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js', 'home.js', 'live.js', 'linemove.js', 'share.js', 'inbox.js', 'alerts.js', 'matchcentre.js', 'labacts.js']],
-  ['labpage', ['labpage.js', 'labtools.js', 'propx.js', 'labdesk.js', 'labtrends.js']],
+  ['labpage', ['labpage.js', 'labtools.js', 'propx.js', 'boardcore.js', 'labhub.js', 'labboard.js', 'labdesk.js', 'labtrends.js']],
   ['picks', ['injuries.js', 'evidence.js', 'predictions.js', 'predboard.js', 'history.js', 'parlaycore.js', 'parlays.js']],
   ['transfers', ['transfers.js']],
   ['members', ['members.js', 'palette.js', 'settings.js', 'onboard.js', 'me.js', 'guide.js', 'search.js', 'datastatus.js', 'support.js', 'referrals.js', 'owner.js', 'status.js', 'daily.js', 'compete.js', 'pwa.js', 'styleguide.js']],

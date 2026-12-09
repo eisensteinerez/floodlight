@@ -41,62 +41,19 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     await p.goto(base + '#/lab', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#labAsk', { timeout: 15000 }); await p.waitForTimeout(600); return p;
   };
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: false }) };
-  const explorer = async p => { await p.click('[data-labtool="props"]'); await p.waitForSelector('.px-t tbody tr', { timeout: 20000 }); await p.waitForTimeout(300) };
-
-  await t('Lab tools are a tablist: tabs with aria-selected, never pressed toggles, arrow keys move and open', async () => {
-    const p = await page();
-    const roles = await p.$$eval('.lab-tool', bs => bs.map(b => [b.getAttribute('role'), b.getAttribute('aria-selected'), b.hasAttribute('aria-pressed')]));
-    assert.deepStrictEqual(roles, Array(4).fill(['tab', 'false', false]));
-    assert.strictEqual(await p.getAttribute('.lab-tools', 'role'), 'tablist');
-    // arrow keys move along the tabs and open each tool in the workspace below them (a click on Prop Explorer opens
-    // its own page instead, see tests/ui_dec8/q2_explorer_page.test.js)
-    await p.focus('#labTab-props'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300);
-    assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'labTab-compare');
-    assert.strictEqual(await p.getAttribute('#labTab-compare', 'aria-selected'), 'true');
-    assert.deepStrictEqual(await p.evaluate(() => [document.getElementById('labWs').getAttribute('role'), document.getElementById('labWs').getAttribute('aria-labelledby')]), ['tabpanel', 'labTab-compare']);
-    assert.deepStrictEqual(p.errors, []);
-  });
-
-  await t('Prop Explorer lists every open line from the feed, with L5/L10/L20, supported edge and an evidence letter', async () => {
-    const p = await page(); await explorer(p); await shot(p, 'explorer-1440');
-    const names = await p.$$eval('.px-t tbody .px-open .px-nm', bs => bs.map(b => b.textContent));
-    assert.deepStrictEqual(names.slice().sort(), ['Anthony Edwards', 'Ja Morant', 'Jalen Hurts', 'Rudy Gobert']);
-    const g = await p.$$eval('.px-g b', bs => bs.map(b => b.textContent)); assert.ok(g.every(x => /^[ABCD]$/.test(x)), g.join());
-    // the count beside each rate, so colour is never the only signal
-    assert.ok(await p.$$eval('td[data-k="Last 10"] small', s => s.length > 0 && s.every(x => /^\d+\/\d+$/.test(x.textContent))));
-    assert.match(await p.textContent('.px-sum'), /4 open lines across 2 sports/);
-    assert.deepStrictEqual(p.errors, []);
-  });
-
-  await t('filters: sport chips, player search, a filter chip that removes itself, and an empty state that clears', async () => {
-    const p = await page(); await explorer(p);
-    await p.click('[data-pxsport="nfl"]'); await p.waitForTimeout(200);
-    assert.deepStrictEqual(await p.$$eval('.px-t tbody .px-open .px-nm', bs => bs.map(b => b.textContent)), ['Jalen Hurts']);
-    await p.click('[data-pxsport="all"]'); await p.fill('#pxQ', 'gob'); await p.waitForTimeout(400);
-    assert.deepStrictEqual(await p.$$eval('.px-t tbody .px-open .px-nm', bs => bs.map(b => b.textContent)), ['Rudy Gobert']);
-    await p.click('[data-pxdrop="q"]'); await p.waitForTimeout(200);
-    assert.strictEqual(await p.$$eval('.px-t tbody tr', r => r.length), 4);
-    await p.click('[data-px="filters"]'); await p.selectOption('#pxSide', { label: 'Under only' }); await p.waitForTimeout(200);
-    assert.deepStrictEqual(await p.$$eval('.px-t tbody .px-open .px-nm', bs => bs.map(b => b.textContent)), ['Rudy Gobert']);
-    await p.selectOption('#pxL5', { label: '100%' }); await p.waitForTimeout(200); await shot(p, 'explorer-empty-1440');
-    assert.ok(await p.isVisible('text=No lines match these filters'));
-    await p.click('.emp [data-px="clear"]'); await p.waitForTimeout(200);
-    assert.strictEqual(await p.$$eval('.px-t tbody tr', r => r.length), 4);
-  });
-
-  await t('sorts: starting soon puts the NBA game first; highest hit rate leads with a 100% or the best rate', async () => {
-    const p = await page(); await explorer(p);
-    await p.selectOption('#pxSort', 'soon'); await p.waitForTimeout(200);
-    assert.notStrictEqual(await p.textContent('.px-t tbody tr:first-child .px-open .px-nm'), 'Jalen Hurts');
-    await p.selectOption('#pxSort', 'hit'); await p.waitForTimeout(200);
-    const rates = await p.$$eval('td[data-k="Last 10"] b', bs => bs.map(b => parseInt(b.textContent)));
-    assert.deepStrictEqual(rates, rates.slice().sort((a, b) => b - a));
-  });
+  // the Lab's open lines are on the Prop Board (labboard.js, #/lab/explorer); its list, filters, sorts, phone layout and
+  // the Lab navigation are covered by tests/design/lc1_lab_core.test.js. A row selects (hover on wide screens, the sheet
+  // on phones) and the inspector's Research panel opens the panel these tests read.
+  const explorer = async p => { await p.evaluate(() => { localStorage.setItem('fl.labTour', '"done"'); location.hash = '#/lab/explorer' }); await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 20000 }); await p.waitForTimeout(300) };
+  const openP = async (p, who) => {
+    const row = p.locator('.pb-t tbody tr[data-pbi]').filter({ hasText: who }).first(); await row.scrollIntoViewIfNeeded();
+    if ((p.viewportSize()?.width || 1440) >= 1100) { await row.hover(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who) } else await row.click();
+    await p.click('#pbI [data-pb="panel"]') };
 
   await t('research panel: a named dialog with the numbers, breakdown, grade, splits, chart summary and game log; Escape returns focus', async () => {
     for (const [w, h] of [[1440, 900], [390, 844]]) {
       const p = await page(w, h); await explorer(p);
-      const btn = p.locator('[data-pxopen]').filter({ hasText: 'Anthony Edwards' }); await btn.focus(); await btn.click(); await p.waitForSelector('#rpT'); await p.waitForTimeout(400);
+      await openP(p, 'Anthony Edwards'); await p.waitForSelector('#rpT'); await p.waitForTimeout(400);
       await shot(p, `panel-${w}`);
       const d = await p.evaluate(() => { const s = document.querySelector('.rp-sheet'); return [s.getAttribute('role'), s.getAttribute('aria-modal'), document.getElementById('rpT').textContent] });
       assert.deepStrictEqual(d, ['dialog', 'true', 'Anthony Edwards']);
@@ -120,7 +77,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
   await t('Line Lens: the slider and a drag recount the games, provider lines are snap points, the posted line comes back', async () => {
     for (const [w, h] of [[1440, 900], [390, 844]]) {
       const p = await page(w, h); await explorer(p);
-      await p.locator('[data-pxopen]').filter({ hasText: 'Jalen Hurts' }).click(); await p.waitForSelector('#llR'); await p.waitForTimeout(300);
+      await openP(p, 'Jalen Hurts'); await p.waitForSelector('#llR'); await p.waitForTimeout(300);
       // two open lines, each a snap point with its provider and when it was verified; the posted one is pressed
       const chips = await p.$$eval('[data-llsnap]', bs => bs.map(b => [b.dataset.llsnap, b.getAttribute('aria-pressed'), b.textContent]));
       assert.deepStrictEqual(chips.map(c => c[0]), ['215.5', '224.5']); assert.strictEqual(chips[0][1], 'true');
@@ -162,7 +119,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
       await p.context().route(/\/api\/lab\/player\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sport: 'nfl', name: 'Jalen Hurts', team: 'Eagles', photo: '', pos: 'QB',
         seasonStart: new Date(now - 200 * D).toISOString(), stats: [{ k: 'pyds', l: 'Passing yards', n: 12 }, { k: 'ryds', l: 'Rushing yards', n: 12 }], games, lines: [{ k: 'pyds', line: 215.5, book: 'prizepicks', kind: 'standard' }], at: Math.round(now / 1000) }) }));
       await explorer(p);   // loads the verified feed, where Hurts has PrizePicks 215.5 and Sleeper 224.5 open
-      await p.locator('[data-pxopen]').filter({ hasText: 'Jalen Hurts' }).click(); await p.waitForSelector('[data-rp="compare"]');
+      await openP(p, 'Jalen Hurts'); await p.waitForSelector('[data-rp="compare"]');
       await p.click('[data-rp="compare"]'); await p.waitForSelector('[data-cmpone]', { timeout: 15000 }); await p.waitForTimeout(300);
       assert.strictEqual(await p.getAttribute('[data-cmpwho="one"]', 'aria-checked'), 'true');
       // two lines: the posted line and the next open one
@@ -230,7 +187,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
 
   await t('Add to Prediction Card puts the line on the Predictions slip', async () => {
     const p = await page(); await explorer(p);
-    await p.locator('[data-pxopen]').filter({ hasText: 'Rudy Gobert' }).click(); await p.waitForSelector('#rpT');
+    await openP(p, 'Rudy Gobert'); await p.waitForSelector('#rpT');
     await p.click('[data-rp="card"]'); await p.waitForTimeout(200);
     assert.strictEqual(await p.getAttribute('[data-rp="card"]', 'aria-pressed'), 'true');
     assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('fl.slip') || '[]').some(l => l.name === 'Rudy Gobert')));
@@ -238,7 +195,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
 
   await t('Prediction Card: average evidence, the weakest pick, a countdown to the first start, a moved line, and no promise', async () => {
     const p = await page(); await explorer(p);
-    await p.evaluate(() => { for (const r of window.flPropX.rows().slice(0, 2)) window.flPredictions.slip.toggle(r.p);
+    await p.evaluate(() => { for (const m of window.flMarkets.open().slice(0, 2)) window.flPredictions.slip.toggle(m);
       const s = JSON.parse(localStorage.getItem('fl.slip')); s[0].line0 = s[0].line - 1; localStorage.setItem('fl.slip', JSON.stringify(s)) });
     await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForSelector('.pd-slip.has', { timeout: 20000 }); await p.waitForTimeout(500);
     const txt = await p.textContent('.pd-slip');
@@ -303,22 +260,27 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     assert.deepStrictEqual(p.errors, []);
   });
 
-  await t('saved boards: a Prop Explorer view keeps its filters and sort, and reopens exactly as it was', async () => {
+  await t('saved boards: a Prop Board view keeps its filters and sort, and reopens exactly as it was', async () => {
     const p = await page(); await explorer(p);
-    await p.click('[data-pxsport="nba"]'); await p.selectOption('#pxSort', 'soon'); await p.click('[data-px="filters"]'); await p.selectOption('#pxSide', { label: 'Under only' }); await p.waitForTimeout(200);
-    await p.click('[data-px="saveview"]'); await p.waitForSelector('[data-boform], [data-bo]');
+    await p.click('[data-pbsport="nba"]'); await p.waitForTimeout(150); await p.click('[data-pbside="under"]'); await p.waitForTimeout(150); await p.click('[data-pbsort="player"]'); await p.waitForTimeout(150);
+    await p.click('[data-pb="board"]'); await p.waitForSelector('[data-boform], [data-bo]');
     await p.fill('#boN', 'Best unders'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
     const saved = await p.evaluate(() => window.flBoards.all().find(b => b.name === 'Best unders').items[0]);
-    assert.strictEqual(saved.kind, 'props'); assert.strictEqual(saved.open.lab.filters.side, 'under'); assert.strictEqual(saved.open.lab.sort, 'soon'); assert.strictEqual(saved.open.lab.filters.sport, 'nba');
-    // change everything, then open the saved view: the filters and sort come back
-    await p.evaluate(() => { localStorage.setItem('fl.px', '{}'); localStorage.setItem('fl.pxSort', '"edge"') });
-    await p.evaluate(it => window.flRecent.open(it), saved); await p.waitForSelector('.px-t tbody tr, .px-cards', { timeout: 15000 }); await p.waitForTimeout(300);
-    assert.strictEqual(await p.inputValue('#pxSort'), 'soon');
-    const rows = await p.$$eval('[data-pxopen]', bs => bs.map(b => b.textContent));
+    assert.strictEqual(saved.kind, 'props'); assert.match(saved.open.lab.board, /sport=nba/); assert.match(saved.open.lab.board, /side=under/); assert.match(saved.open.lab.board, /sort=player/);
+    // go elsewhere, then open the saved view: the filters and sort come back
+    await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(400);
+    await p.evaluate(it => window.flRecent.open(it), saved); await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 15000 }); await p.waitForTimeout(300);
+    assert.strictEqual(await p.getAttribute('[data-pbside="under"]', 'aria-pressed'), 'true');
+    assert.strictEqual(await p.getAttribute('#pbT th[data-col="player"]', 'aria-sort'), 'ascending');
+    const rows = await p.$$eval('.pb-t tbody tr[data-pbi] .pb-nm b', bs => bs.map(b => b.textContent));
     assert.ok(rows.length && rows.every(r => /Rudy Gobert/.test(r)), 'only the NBA under is left: ' + rows.join(' | '));
+    // a Prop explorer view saved before the board replaced it opens the board with the same sport, side and sort
+    await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(400);
+    await p.evaluate(() => window.flRecent.open({ kind: 'props', key: 'props:old', label: 'Prop explorer · NBA', open: { lab: { tool: 'props', sport: 'nba', filters: { sport: 'nba', side: 'under' }, sort: 'soon' } } }));
+    await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 15000 }); await p.waitForTimeout(300);
+    const h = await p.evaluate(() => location.hash); assert.match(h, /sport=nba/); assert.match(h, /side=under/); assert.match(h, /sort=start/);
     assert.deepStrictEqual(p.errors, []);
   });
-
   await t('saved boards: the free plan keeps one board and says how to get more', async () => {
     const p = await page();
     await p.evaluate(() => { window.flPlan = { can: f => f !== 'boards_unlimited' }; window.flBoards.make('Favorite players') });
@@ -364,13 +326,6 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     await p.evaluate(() => { location.hash = '#/inbox' }); await p.waitForTimeout(400);
     assert.match(await p.textContent('#main, body'), /back on the board/);
     assert.deepStrictEqual(p.errors, []);
-  });
-
-  await t('phone: the explorer folds into cards, nothing runs off the screen', async () => {
-    for (const w of [320, 390]) {
-      const p = await page(w, 800); await explorer(p); await p.evaluate(() => document.querySelector('.px-sum').scrollIntoView()); await shot(p, `explorer-${w}`);
-      const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 1, `${over}px of sideways scroll at ${w}`);
-    }
   });
 
   await browser.close(); srv.kill();

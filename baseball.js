@@ -1292,3 +1292,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 @media (max-width:620px){ .bs-sps{grid-template-columns:1fr} .bs-rl{display:none} }
 </style>`);
 if (S.sport === 'baseball') { S.stack = []; const sh = $('sheet'); if (sh && !sh.querySelector('.sheet-empty')) { sh.innerHTML = emptySheet(); sh.classList.remove('open') } setTimeout(render, 0) }
+// a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
+if (typeof STAGE !== 'undefined') STAGE.add('bsbplayer');

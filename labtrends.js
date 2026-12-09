@@ -14,8 +14,7 @@
   const SPORTS = [['nba', 'NBA', 'basketball'], ['wnba', 'WNBA', 'basketball'], ['nfl', 'NFL', 'football'], ['nhl', 'NHL', 'hockey'], ['mlb', 'MLB', 'baseball'], ['soccer', 'Soccer', 'soccer']];
   const SPORT_OK = new Set(SPORTS.map(s => s[0]));
   const PAGES = [['trends', 'Trend Finder', 'trend'], ['streaks', 'Streaks', 'bars'], ['matchups', 'Matchups', 'versus'], ['splits', 'Splits', 'grid']];
-  const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
-  const face = (src, name) => `<span class="lt-face" aria-hidden="true">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span>${initials(name)}</span></span>`;
+  const face = (src, name) => K().face({ src, name, size: 44 }).replace('class="kit-face', 'class="lt-face kit-face');   // the kit's face, monogram underneath
   const when = t => { if (!t) return ''; const d = new Date(t), now = new Date(), same = d.toDateString() === now.toDateString();
     return (same ? '' : d.toLocaleDateString([], { weekday: 'short' }) + ' ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) };
   const statName = (m, k) => m?.labels?.[k] || k;
@@ -27,7 +26,7 @@
   const slateNote = m => m?.slate ? `<div class="kit-banner lt-slate" role="note">${ic('clock', 16)}<p><b>No lines are posted yet today.</b> Showing the last slate, ${esc(slateDay(m))}, with each line as it stood before the game. Today’s lines replace it as soon as they post.</p></div>` : '';
 
   /* ---------- small marks ---------- */
-  const bars = (gs, line, side, o) => K().miniBars(gs, line, side, o);   // the kit's mini bar chart (kit.js)
+  const bars = (games, line, side, o = {}) => K().spark({ games, line, side, n: o.n || 10, w: o.w || 120, h: 34, hi: o.hi, values: true });   // the kit's sparkline (docs/components.md)
   const tone = r => K()?.tone ? K().tone(r) : '';
   const hitBig = (rec, side, line, extra = '') => `<span class="lt-hit ${tone(rec.rate)}" title="${esc(`${side === 'under' ? 'Under' : 'Over'} ${fmt(line)} in ${rec.hit} of the ${rec.dec} games that didn’t land on the line${rec.push ? ` (${rec.push} landed on it)` : ''}. Sample: ${gamesWord(rec.n)}.${extra}`)}"><b>${pc(rec.rate)}</b><small>${rec.hit} of ${rec.dec}</small></span>`;
 
@@ -157,7 +156,7 @@
       ${face(p.photo, p.name)}
       <button type="button" class="lt-who" data-ltopen="${esc(key)}" data-line="${r.line}" data-side="${r.side}"><b>${esc(p.name)}</b><small>${esc([p.team && p.opp ? `${p.team} vs ${p.opp}` : p.team, start ? when(start) : ''].filter(Boolean).join(' · '))}</small><span class="sr-only">, open the prop page</span></button>
       <span class="lt-prop"><small>${lineLbl(m)}</small><b>${word} ${fmt(r.line)}</b><small>${esc(statName(m, r.k))}</small></span>
-      <span class="lt-run ${r.side === 'under' ? 'is-under' : 'is-over'}" title="${esc(`${word} ${fmt(r.line)} in each of the last ${r.n} games, out of ${r.total} on record`)}"><span class="lt-badge">${ic(r.side === 'under' ? 'down' : 'up', 14)}${r.n}-game ${r.side === 'under' ? 'miss' : 'hit'} streak</span><small>${r.n} straight ${r.side === 'under' ? 'unders' : 'overs'}</small></span>
+      <span class="lt-run ${r.side === 'under' ? 'is-under' : 'is-over'}" title="${esc(`${word} ${fmt(r.line)} in each of the last ${r.n} games, out of ${r.total} on record`)}">${K().streak({ games: r.games, line: r.line, side: 'over', min: 1 })}<small>${r.side === 'under' ? 'Miss streak' : 'Hit streak'} · ${r.total} games</small></span>
       <span class="lt-l10" title="${esc(`Last 10 games: ${word.toLowerCase()} ${fmt(r.line)} in ${r.l10.hit} of ${r.l10.dec}`)}">${K().hr({ label: 'Last 10', short: 'L10', hit: r.l10.hit, dec: r.l10.dec, n: r.l10.n, push: r.l10.push, rate: r.l10.rate })}</span>
       <span class="lt-chart">${bars(r.games, r.line, r.side, { n: 12, hi: r.n, w: 150 })}</span></div></li>`;
   }
