@@ -18,7 +18,7 @@ const ROWS = [row({ player: 'LeBron James', team: 'LAL', opp: 'BOS', teamName: '
   row({ player: 'Anthony Edwards', line: 26.5, pOver: .52, vals: [31, 24, 29, 33, 22, 28, 35, 27, 30, 25, 26, 29] }),
   row({ player: 'Rudy Gobert', k: 'reb', label: 'Rebounds', line: 11.5, pOver: .5, vals: [12, 14, 9, 13, 11, 15, 10, 12, 13, 14, 9, 12] }),
   row({ player: 'Ja Morant', team: 'MEM', opp: 'MIN', teamName: 'Grizzlies', k: 'ast', label: 'Assists', line: 7.5, pOver: .48, vals: [8, 9, 6, 10, 7, 8, 9, 5, 8, 11, 7, 9] }),
-  row({ player: 'Jayson Tatum', team: 'BOS', opp: 'LAL', teamName: 'Celtics', line: 27.5, pOver: .5, vals: [25, 31, 22, 28, 30, 26, 24, 33, 21, 29, 27, 28] })];
+  row({ player: 'Jayson Tatum', team: 'BOS', opp: 'LAL', teamName: 'Celtics', line: 27.5, pOver: .57,   /* edge 10: above the NBA minimum of 7 (market.js MIN_EDGE), still the smallest of the five */ vals: [25, 31, 22, 28, 30, 26, 24, 33, 21, 29, 27, 28] })];
 const board = rows => ({ at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, rows, removed: [], providers: { prizepicks: { ok: true }, sleeper: { ok: true } }, posts: {}, verified: true });
 const graded = (won, lost) => [...Array(won + lost)].map((_, i) => ({ key: 'nba:r' + i, sport: 'nba', player: 'P' + i, team: 'NY', opp: 'BOS', k: 'pts', label: 'Points', line: 20.5, side: 'over',
   start: NOW / 1000 - (i + 2) * 86400, ours: .6, market: .52, edge: 8, books: ['prizepicks'], state: i < won ? 'won' : 'lost', result: i < won ? 'won' : 'lost', actual: '25' }));
@@ -247,9 +247,10 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     const p = await home(B, 1440, { rows });
     const r = await p.evaluate(() => { const BC = window.flBoardCore, open = window.flFeed.now();
       return { names: [...document.querySelectorAll('.hm-play .hm-play-who b')].map(e => e.textContent), chips: [...document.querySelectorAll('.hm-bp-edge b')].map(e => e.textContent),
-        board: BC.sort(BC.rows(open), 'edge').filter(x => x.edgeM > 0).map(x => x.name), foot: document.querySelector('.hm-pl-foot').textContent } });
-    assert.deepEqual(r.names, ['Jayson Tatum', 'Rudy Gobert', 'LeBron James', 'Ja Morant']); assert.deepEqual(r.names, r.board, 'the same order as the Prop Board’s Edge sort');
-    assert.deepEqual(r.chips, ['+14.2', '+9.5', '+6.1', '+0.1']); assert.match(r.foot, /Prop Board’s Edge order/);
+        board: BC.sort(BC.rows(open), 'edge').filter(x => x.edgeM > 0 && !(typeof x.p.sedge === 'number' && x.p.sedge <= 0)).map(x => x.name), foot: document.querySelector('.hm-pl-foot').textContent } });
+    // Morant's +0.1 against the market leaves a supported edge of 0, so it is not a Top play (msg-21, home.js edgePool)
+    assert.deepEqual(r.names, ['Jayson Tatum', 'Rudy Gobert', 'LeBron James']); assert.deepEqual(r.names, r.board, 'the same order as the Prop Board’s Edge sort');
+    assert.deepEqual(r.chips, ['+14.2', '+9.5', '+6.1']); assert.match(r.foot, /Prop Board’s Edge order/);
     await p.context().close();
   });
 
