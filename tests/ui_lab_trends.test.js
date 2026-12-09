@@ -21,7 +21,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const w = o.w || 1440, ctx = await browser.newContext({ viewport: { width: w, height: 900 }, hasTouch: w < 600, isMobile: w < 600 }); await stub(ctx);
     let asked = 0;
     await ctx.route(/\/api\/lab\/pool\?/, async r => { asked++; if (o.hang) return; if (o.fail) return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"A data source didn\'t answer. Try again in a minute."}' });
-      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(pool()) }) });
+      const P = pool(); if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(P) }) });
     await ctx.route(/\/api\/(lab\/board|markets)\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
     await ctx.addInitScript(() => { localStorage.setItem('fl.onboarded', '1'); localStorage.removeItem('fl.ltSport') });
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.asked = () => asked;
@@ -40,7 +41,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(rows[0], ['Anthony Edwards', '100%', 'n = 10']);
     assert.ok(rows.every(r => /^n = \d+|^Only \d+ games? match/.test(r[2])));
     // each mini chart is an image with the values in words
-    assert.match(await p.getAttribute('.lt-row .lt-bars', 'aria-label'), /^Last 10 games against 25\.5: over in 10 of 10\./);
+    assert.match(await p.getAttribute('.lt-row .kit-mb', 'aria-label'), /^Last 10 games against 25\.5: over in 10 of 10\./);
     await shot(p, 'lab-trends-1440-after', true);
     assert.deepStrictEqual(p.errors, []);
   });
@@ -91,10 +92,11 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
 
   await t('Streaks: longest first, the minimum is a radio group, the address keeps it', async () => {
     const p = await page('#/lab/streaks');
-    const runs = await p.$$eval('.lt-run b', bs => bs.map(b => +b.textContent));
+    const runs = await p.$$eval('.lt-run .lt-badge', bs => bs.map(b => parseInt(b.textContent)));
+    assert.ok((await p.$$eval('.lt-badge', bs => bs.map(b => b.textContent))).every(x => /^\d+-game (hit|miss) streak$/.test(x)));
     assert.ok(runs.length && runs.every((v, i) => !i || v <= runs[i - 1]) && runs.every(v => v >= 4), runs.join());
     await p.click('[data-sk="min"][data-v="8"]'); await p.waitForTimeout(100);
-    assert.ok((await p.$$eval('.lt-run b', bs => bs.map(b => +b.textContent))).every(v => v >= 8));
+    assert.ok((await p.$$eval('.lt-run .lt-badge', bs => bs.map(b => parseInt(b.textContent)))).every(v => v >= 8));
     assert.match(await p.evaluate(() => location.hash), /min=8/);
     await p.click('[data-sk="side"][data-v="under"]'); await p.waitForTimeout(100);
     assert.ok(/No streaks that long|active streak/.test(await count(p)));
@@ -121,8 +123,70 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
-  await t('Phones: no sideways scroll on any of the three pages, and the sport row is a radio group', async () => {
-    for (const h of ['#/lab/trends', '#/lab/streaks', '#/lab/matchups']) {
+  await t('Splits page: one player, every split in one table with n, plus the game-log chart; the address holds the choice', async () => {
+    const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts');
+    assert.strictEqual(await p.$eval('#ltSlH', h => h.textContent), 'Anthony Edwards');
+    assert.deepStrictEqual(await p.$$eval('.sp-all .sp-gh th', t => t.map(x => x.textContent)), ['Recent', 'Home and away', 'vs MEM', 'By rest', 'Teammate']);
+    const rows = await p.$$eval('.sp-all .sp-r', rs => rs.map(r => r.textContent.replace(/\s+/g, ' ').trim()));
+    assert.ok(rows.some(r => /^Last 10 ?10 /.test(r)), rows.join(' | '));
+    assert.ok(await p.$('.lt-slc .kit-gl-svg'), 'the game-log chart is drawn');
+    assert.match(await p.getAttribute('.lt-slc .kit-gl-svg', 'aria-label'), /against a line of 25\.5/);
+    await p.fill('[data-slq="line"]', '30.5'); await p.press('[data-slq="line"]', 'Enter'); await p.dispatchEvent('[data-slq="line"]', 'change'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /line=30\.5/);
+    await p.click('[data-sl="side"][data-v="under"]'); await p.waitForTimeout(100);
+    assert.match(await p.evaluate(() => location.hash), /side=under/);
+    assert.match(await p.$eval('.sp-all thead', h => h.textContent), /Under 30\.5/);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('No lines yet: the last slate is shown, labelled with its date, and every page still works', async () => {
+    for (const h of ['#/lab/trends', '#/lab/streaks', '#/lab/matchups', '#/lab/splits']) {
+      const p = await page(h, { slate: '2026-12-08' });
+      const note = await p.$eval('.lt-slate', n => n.textContent);
+      assert.match(note, /No lines are posted yet today\. Showing the last slate, Tue, Dec 8/);
+      if (h.endsWith('trends')) { assert.match(await count(p), /players? match/); assert.match(await p.$eval('.lt-row .lt-prop small', s => s.textContent), /Line, Tue, Dec 8/) }
+      if (h.endsWith('streaks')) assert.match(await count(p), /active streak/);
+      if (h.endsWith('matchups')) assert.match(await p.$eval('#ltSoftH', s => s.textContent), /Soft spots on Tue, Dec 8/);
+      if (h === '#/lab/trends') await shot(p, 'lab-trends-slate-1440-after', false);
+      assert.deepStrictEqual(p.errors, []);
+    }
+  });
+
+  await t('Streak badges and heat-table tooltips: words for each run, and n behind every cell on hover and focus', async () => {
+    let p = await page('#/lab/streaks');
+    const b = await p.$$eval('.lt-run', rs => rs.map(r => [r.className, r.querySelector('.lt-badge').textContent]));
+    assert.ok(b.every(([c, t]) => c.includes('is-over') ? / hit streak$/.test(t) : / miss streak$/.test(t)), JSON.stringify(b));
+    p = await page('#/lab/matchups');
+    const cell = p.locator('.lt-cell').first(); await cell.hover(); await p.waitForTimeout(100);
+    const tip = await p.$eval('#ltTip', t => [t.hidden, t.textContent]);
+    assert.ok(!tip[0] && /n = \d+ games, \d+ players/.test(tip[1]), JSON.stringify(tip));
+    await p.mouse.move(5, 5); await p.waitForTimeout(50);
+    assert.strictEqual(await p.$eval('#ltTip', t => t.hidden), true);
+    await p.focus('.lt-hc.is-few span[data-lttip]').catch(() => {});
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchup workspace: a frame that never answers ends its skeleton at 8 seconds with Try again', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); await stub(ctx);
+    let frames = 0; await ctx.route(/\/lab\?embed=/, () => { frames++ });   // never answered
+    await ctx.addInitScript(() => localStorage.setItem('fl.onboarded', '1'));
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.goto(base + '#/lab', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800);
+    await p.evaluate(() => window.flLab?.open?.({ sport: 'nba', name: 'Boston Celtics', team: true }));
+    await p.waitForSelector('#labSkl:not([hidden])', { timeout: 5000 });
+    assert.match(await p.$eval('#labSklT', s => s.textContent), /Loading Boston Celtics…/);
+    await p.waitForSelector('#labSlow', { timeout: 10000 });
+    assert.match(await p.$eval('#labSlow', s => s.textContent), /Boston Celtics is taking longer than usual[\s\S]*Try again/);
+    assert.strictEqual(await p.$eval('#labSkl', s => s.hidden), true);
+    const before = frames; await p.click('#labSlow [data-labframe="retry"]'); await p.waitForTimeout(400);
+    assert.ok(frames > before, 'Try again reloads the workspace');
+    assert.strictEqual(await p.$('#labSlow'), null);
+    assert.deepStrictEqual(errs, []);
+    await ctx.close();
+  });
+
+  await t('Phones: no sideways scroll on any of the four pages, and the sport row is a radio group', async () => {
+    for (const h of ['#/lab/trends', '#/lab/streaks', '#/lab/matchups', '#/lab/splits']) {
       const p = await page(h, { w: 390 });
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(over <= 1, `${h} scrolls sideways by ${over}px`);
