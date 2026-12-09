@@ -3492,7 +3492,8 @@ if __name__ == "__main__":
     # the verified market service: every page's lines are checked against the league schedule and injury report here
     markets.setup(file=CACHE_DIR / "markets.json",
                   schedule=markets.espn_schedule(discord_bot.get_json, discord_bot.ESPN, discord_bot.ESPN_PATH),
-                  injuries=markets.espn_injuries(discord_bot.get_json, discord_bot.ESPN, discord_bot.ESPN_PATH, markets.injury_level))
+                  injuries=markets.espn_injuries(discord_bot.get_json, discord_bot.ESPN, discord_bot.ESPN_PATH, markets.injury_level),
+                  spawn=lambda fn: threading.Thread(target=fn, daemon=True, name="markets-behind").start())   # cached-first reads (markets._cached_first)
     atexit.register(lambda: markets.save(True))
     health.setup(fetch=fetch, file=CACHE_DIR / "health.json", players=roster, propbook=lambda: list(propbook.BOOK.values()),
                  send=health.discord_sender(lambda m, p_, pl=None: discord_bot.discord(m, p_, pl, token=os.environ.get("DISCORD_BOT_TOKEN"))))
@@ -3502,6 +3503,11 @@ if __name__ == "__main__":
     lab.load_boards()
     if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":   # the Lab board, read ahead so the first visitor doesn't wait (lab.warm)
         threading.Thread(target=lab.warm, daemon=True, name="lab-board-warm").start()
+    import labtrends
+    labtrends.POOL_FILE = CACHE_DIR / "lab-pools.json"   # the Lab's research pool, cached-first across a deploy (labtrends.read)
+    labtrends.load()
+    if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":
+        threading.Thread(target=labtrends.warm, daemon=True, name="lab-pool-warm").start()
     grading_handoff()   # before the port opens, so the public address still reaches the server being replaced
     threading.Thread(target=grading_restore, daemon=True, name="grading-restore").start()
     if discord_bot.enabled():
