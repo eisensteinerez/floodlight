@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.51 · 9 December 2026
+
+The market boards answer in about 2 seconds again when ESPN's schedule is unreachable (they took about 8). The Lab home no longer
+asks for a research pool that does not exist when All sports is picked. A regression sweep now covers every page.
+
+Pull requests: [#154](https://github.com/eisensteinerez/floodlight/pull/154)
+
 ## v1.50 · 9 December 2026
 
 Predictions opens on a Games board: every game we have a forecast for, grouped by sport and league (bigger leagues first), with our chance and the market's as two bars, the edge in points, a confidence tag and a Hit or Miss once it is final. A row opens the facts behind the number: win chances, form, records, lineups, expected goals and how the number moved. The Edge board keeps its own tab at #/predictions/edges.
