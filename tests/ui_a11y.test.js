@@ -36,7 +36,7 @@ const UNNAMED = () => {
   const browser = await chromium.launch();
   const page = async (w = 390, h = 844, touch = false, hash = '') => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && w < 900 }); await stub(ctx);
-    await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.onboarded', '1') });
+    await ctx.addInitScript(h => { localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.onboarded', '1'); if (/settings/.test(h)) localStorage.setItem('fl.allThemes', '1') }, hash);   // the theme preview is behind the all-themes flag since Stadium Gold became the one theme
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.goto(base + hash, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.flHub?.games?.().length > 0, null, { timeout: 15000 }).catch(() => {});
     await p.waitForTimeout(800); return p;
@@ -86,7 +86,7 @@ const UNNAMED = () => {
     assert.strictEqual(await p.evaluate(() => document.querySelectorAll('[inert]').length), 0);
     await p.context().close();
   });
-  await t('13 full-screen theme preview: corner close button, page behind inert, Escape exits', async () => {
+  await t('13 full-screen theme preview (all-themes flag): corner close button, page behind inert, Escape exits', async () => {
     const p = await page(390, 844, true, '#/settings/appearance'); await p.waitForSelector('[data-pvfull]');
     await p.click('[data-pvfull]'); await p.waitForTimeout(500);
     assert.ok(await p.locator('.pv-x').isVisible(), 'close button in the corner');

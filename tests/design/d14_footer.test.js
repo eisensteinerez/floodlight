@@ -7,7 +7,7 @@ const { boot, t, done } = require('../ui_dec8/harness');
 const open = (B, w, hash) => B.page(w, hash, { role: 'member', before: async ctx => ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')) });
 const FOOT = () => {
   const f = document.querySelector('.fl-foot'), r = f.getBoundingClientRect(), a = f.querySelector('.fl-foot-col a'), s = getComputedStyle(a);
-  return { top: r.top + scrollY, bottom: r.bottom + scrollY, doc: document.documentElement.scrollHeight, vh: innerHeight, color: s.color, deco: s.textDecorationLine, minH: parseFloat(s.minHeight),
+  return { top: r.top + scrollY, bottom: r.bottom + scrollY, doc: document.documentElement.scrollHeight, vh: innerHeight, color: s.color, ink2: (() => { const i = document.createElement('i'); i.style.color = 'var(--text-2)'; f.append(i); const c = getComputedStyle(i).color; i.remove(); return c })(), deco: s.textDecorationLine, minH: parseFloat(s.minHeight),
     heads: [...f.querySelectorAll('.fl-foot-h')].map(h => h.textContent), links: [...f.querySelectorAll('.fl-foot-col a')].map(x => x.textContent),
     cols: new Set([...f.querySelectorAll('.fl-foot-col')].map(c => Math.round(c.getBoundingClientRect().left))).size,
     line: f.querySelector('.fl-foot-line').textContent };
@@ -18,7 +18,7 @@ const FOOT = () => {
   for (const w of [1440, 390]) {
     await t(`${w}: muted links, labelled columns, the disclaimer unchanged`, async () => {
       const p = await open(B, w, '#/basketball'); const f = await p.evaluate(FOOT);
-      assert.strictEqual(f.color, 'rgb(185, 190, 199)', 'links use the second ink, not the accent');
+      assert.strictEqual(f.color, f.ink2, 'links use the second ink, not the accent');
       assert.strictEqual(f.deco, 'none', 'no underline until hover');
       assert.ok(f.minH >= 44, '44 px targets');
       assert.deepStrictEqual(f.heads, ['Research', 'Account', 'Policies']);
