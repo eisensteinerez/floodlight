@@ -409,7 +409,7 @@ function renderQuick(){
   $('quick').innerHTML = b('all', 'All') + b('live', `Live${live ? ' · ' + live : ''}`, '<span class="dot"></span>') + b('tv', 'On TV') + b('fav', `★ My teams${S.fav.length ? ' · ' + S.fav.length : ''}`)
     + (S.view === 'rows' ? `<button class="qf" data-act="sort" aria-pressed="${S.sort==='time'}">${S.sort==='time' ? 'By time' : 'By league'}</button>` : '')
     + `<button class="qf" data-act="picks" aria-pressed="${S.page==='picks'}">% Predictions</button>`
-    + `<button class="qf" data-act="tables" aria-label="${esc(`League table: ${LG[mdTableLeague()]?.name || 'Premier League'}`)}">Tables</button>`
+    + `<button class="qf" data-act="tables" aria-label="${esc(`Tables: ${LG[mdTableLeague()]?.name || 'Premier League'}`)}">Tables</button>`
     + `<button class="qf" data-act="tc">Transfers</button>`
     + `<span class="md-view" role="group" aria-label="Layout"><button type="button" class="qf" data-act="mdview" data-v="cards" aria-pressed="${S.view!=='rows'}">Cards</button><button type="button" class="qf" data-act="mdview" data-v="rows" aria-pressed="${S.view==='rows'}">Compact</button></span>`;
   const ic = { m: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>',

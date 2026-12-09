@@ -119,7 +119,7 @@ const scrollBody = (p, y) => p.evaluate(y => { const b = document.querySelector(
   });
   for (const w of [1440, 390]) await t(`soccer at ${w}: Tables opens a league table as a page`, async () => {
     const p = await open(B, w, '#/soccer'); await p.waitForSelector('[data-act="tables"]', { timeout: 15000 });
-    const b = p.locator('[data-act="tables"]').first(); await b.scrollIntoViewIfNeeded(); assert.match(await b.getAttribute('aria-label'), /^League table: Premier League/);
+    const b = p.locator('[data-act="tables"]').first(); await b.scrollIntoViewIfNeeded(); assert.match(await b.getAttribute('aria-label'), /^Tables: Premier League/);
     await b.click(); await p.waitForTimeout(2000);
     const r = await p.evaluate(() => { const s = document.querySelector('#sheet'), b = s.getBoundingClientRect(); return { open: s.classList.contains('open'), w: b.width, name: s.querySelector('h3')?.textContent, tab: s.querySelector('.tab.on')?.textContent.trim(), rows: s.querySelectorAll('.pane tr, .pane [role="row"], .pane li').length } });
     assert.ok(r.open && r.w >= Math.min(w, 900) - 40, JSON.stringify(r)); assert.strictEqual(r.name, 'Premier League'); assert.strictEqual(r.tab, 'Table'); assert.ok(r.rows >= 4, 'table rows: ' + r.rows);

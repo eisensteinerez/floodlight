@@ -424,3 +424,4 @@ html:root[data-theme] #sheet .sheet-body > .tabs > .tab:last-child{margin-right:
   html:root[data-theme] .shell.stage-game{grid-template-columns:minmax(0,1fr)!important}
   html:root[data-theme] .shell.stage-game > .rail{display:none}
 }
+.gc.is-live:hover{border-color:color-mix(in oklab,var(--live) 70%,var(--border-2))}
