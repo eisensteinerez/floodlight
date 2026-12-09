@@ -4218,7 +4218,7 @@ html.gb-on{overflow:hidden}
 .gb-legend .num{color:var(--k-ink);font-weight:var(--k-w-strong)}
 .gb-legend small{color:var(--k-ink-3);font-weight:var(--k-w-reg)}
 .gb-key{display:inline-block;width:10px;height:10px;border-radius:3px}
-.gb-key.is-h{background:var(--accent)}.gb-key.is-a{background:color-mix(in oklab,var(--k-ink) 48%,var(--k-surface))}
+.gb-key.is-h{background:var(--k-line)}.gb-key.is-a{background:var(--pr-mkt,#8E939B)}
 .gb-lk{display:inline-block;width:14px;height:2px;border-radius:1px}
 .gb-lk.is-ours{background:var(--pr-ours)}.gb-lk.is-mkt{background:var(--pr-mkt)}
 .gb-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
@@ -4244,12 +4244,12 @@ html.gb-on{overflow:hidden}
 .gb-miss .gb-chip span{font-size:var(--k-fs-xs)}
 .gb-pairs{display:flex;flex-direction:column;gap:12px;margin-top:4px}
 .gb-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-.gb-pair-l{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+.gb-pair-l{color:var(--k-ink-2);font-size:12px}
 .gb-pair-r{display:grid;grid-template-columns:1fr 44px;align-items:center;gap:8px}
 .gb-pair-r b{text-align:right;font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font);font-feature-settings:var(--k-num)}
-.gb-pt{height:8px}
-.gb-pf{display:block;height:100%;border-radius:0 4px 4px 0}
-.gb-pf.is-h{background:var(--accent)}.gb-pf.is-a{background:color-mix(in oklab,var(--k-ink) 48%,var(--k-surface))}
+.gb-pt{display:block;height:12px;border-radius:6px;background:color-mix(in oklab,var(--k-ink) 8%,transparent);overflow:hidden}
+.gb-pf{display:block;height:100%;border-radius:6px}
+.gb-pf.is-h{background:linear-gradient(90deg,color-mix(in oklab,var(--k-line) 78%,#000),var(--k-line))}.gb-pf.is-a{background:var(--pr-mkt,#8E939B)}
 .gb-mv{margin:0}
 .gb-mv svg{display:block;width:100%;max-width:480px;height:auto;overflow:visible}
 .gb-gl{stroke:var(--k-hair);stroke-width:1}
@@ -5815,5 +5815,5 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .pb-plus{display:inline-flex;vertical-align:middle;margin-inline-start:6px}
 .pd-vs{margin:2px 0 10px}
 /* the Games board and drawer bars match flKit.versus: 13 px, the same gold and grey */
-#pg-predictions .gb-bt,#gbDrawer .gb-bt,#gbDrawer .kit-mvm-t,#pg-predictions .kit-mvm-t{height:13px;border-radius:7px}
+#pg-predictions .gb-bt,#gbDrawer .gb-bt,#gbDrawer .kit-mvm-t,#pg-predictions .kit-mvm-t{height:12px;border-radius:6px}
 #pg-predictions .gb-bar.is-ours .gb-bf,#gbDrawer .gb-bar.is-ours .gb-bf,#gbDrawer .kit-mvm-r.is-ours .kit-mvm-t i{background:linear-gradient(90deg,color-mix(in oklab,var(--k-line) 78%,#000),var(--k-line))}
