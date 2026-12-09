@@ -189,7 +189,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
 
   await t('Predictions: Prop Explorer’s player filters narrow the same markets, a line-movement sort, and Clear brings everything back', async () => {
     const p = await page(); await explorer(p);
-    await p.evaluate(() => window.flPages.show('predictions')); await p.waitForSelector('#pg-predictions article[data-pk]', { timeout: 20000 });
+    await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForSelector('#pg-predictions article[data-pk]', { timeout: 20000 });
     await p.selectOption('[data-pdsel="when"]', 'week'); await p.waitForTimeout(200);
     const names = () => p.$$eval('#pg-predictions #pdBoard article[data-pk]', as => [...new Set(as.map(a => a.querySelector('h3, .pd-name, b')?.textContent.trim()))]);
     assert.ok((await p.$$eval('[data-pdsel="sort"] option', os => os.map(o => o.textContent))).includes('Biggest line movement'));
@@ -240,7 +240,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     const p = await page(); await explorer(p);
     await p.evaluate(() => { for (const r of window.flPropX.rows().slice(0, 2)) window.flPredictions.slip.toggle(r.p);
       const s = JSON.parse(localStorage.getItem('fl.slip')); s[0].line0 = s[0].line - 1; localStorage.setItem('fl.slip', JSON.stringify(s)) });
-    await p.evaluate(() => window.flPages.show('predictions')); await p.waitForSelector('.pd-slip.has', { timeout: 20000 }); await p.waitForTimeout(500);
+    await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForSelector('.pd-slip.has', { timeout: 20000 }); await p.waitForTimeout(500);
     const txt = await p.textContent('.pd-slip');
     for (const s of ['Your Prediction Card', 'Average evidence quality', 'Strongest pick', 'Weakest pick', 'Closes in', 'Share', 'Save card', 'don’t guarantee']) assert.ok(txt.includes(s), `the card is missing “${s}”`);
     await p.evaluate(() => document.querySelector('.pd-slip').scrollIntoView()); await p.waitForTimeout(200); await shot(p, 'prediction-card-1440');

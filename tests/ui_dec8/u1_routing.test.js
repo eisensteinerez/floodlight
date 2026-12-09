@@ -26,7 +26,7 @@ const read = p => p.evaluate(() => {
     ['#/college-football', r => r.hash === '#/college-football' && r.sport === 'football' && !r.page, 'College football'],
     ['#/lab/props', r => r.page === 'lab' && r.tool === 'props' && r.hash === '#/lab/props', 'the Lab on Prop explorer'],
     ['#/record', r => r.page === 'history' && r.hash === '#/history', 'Pick history at its canonical address'],
-    ['#/track-record', r => r.page === 'history' && r.hash === '#/history' && /Pick history/.test(r.title), 'Pick history at its canonical address'],
+    ['#/track-record', r => r.page === 'history' && r.hash === '#/history' && /Track record/.test(r.title), 'Track record at its canonical address'],
     ['#/predictions', r => r.page === 'predictions', 'Predictions'],
     ['#/members', r => r.page === 'members', 'Members'],
     ['#/no-such-page', r => r.page === 'notfound' && r.heading === "We can't find that page" && r.title === 'Page not found · Floodlight' && r.focus === 'nfH', 'a not-found page, focus on its heading'],
