@@ -282,13 +282,13 @@
   /* Two views of one page: Games (predboard.js, every game we have a forecast for, grouped by sport and league) and the
      Edge board (every prop and match where our number differs from the market, ranked by supported edge). The view is
      in the address: #/predictions is Games, #/predictions/edges the Edge board. */
-  const TABS = [['games', 'Games'], ['edges', 'Edge board']];
+  const TABS = [['games', 'Games'], ['edges', 'Edge board'], ['record', 'Track record']];
   P.tab = 'games';
   function setTab(t, push) {
-    P.tab = t === 'edges' ? 'edges' : 'games';
+    P.tab = TABS.some(x => x[0] === t) ? t : 'games';
     const el = $('pg-predictions'); if (!el) return;
     for (const [k] of TABS) { const b = el.querySelector(`[data-pdtab="${k}"][role="tab"]`), pn = $('pdPanel-' + k); if (b) { b.setAttribute('aria-selected', String(k === P.tab)); b.tabIndex = k === P.tab ? 0 : -1 } if (pn) pn.hidden = k !== P.tab }
-    if (push) { const want = '#/predictions' + (P.tab === 'edges' ? '/edges' : ''); if (location.hash !== want) try { history.replaceState(history.state, '', location.pathname + location.search + want) } catch (e) { /* the address can't change here (a sandboxed frame) */ } }
+    if (push) { const want = '#/predictions' + (P.tab === 'games' ? '' : '/' + P.tab); if (location.hash !== want) try { history.replaceState(history.state, '', location.pathname + location.search + want) } catch (e) { /* the address can't change here (a sandboxed frame) */ } }
     draw();
   }
   function render(el) {
@@ -305,6 +305,9 @@
       <div class="g2 pd-cols"><div class="vst pd-board" id="pdBoard" aria-live="polite"></div><aside class="vst pd-side" id="pdSide" aria-label="Your slip and our results"></aside></div>
       <p class="lb pd-note">These are estimates from past games and posted prices, not guarantees. <a class="lk" href="#/guide/predictions" data-page="guide" data-arg="predictions">How we work out an edge</a></p>
       ${window.flHelp?.panel ? '' : `<details class="pd-defs"><summary>What the numbers on a pick mean</summary>${DEFS}</details>`}</div>
+      <div class="vst pd-panel" id="pdPanel-record" role="tabpanel" aria-labelledby="pdTab-record"${P.tab === 'record' ? '' : ' hidden'}>
+        <p class="pd-tabsub lb">How our picks have done: every number from graded picks only, with its sample size. Game picks and player props are kept apart.</p>
+        <div id="prrBoard" class="prr"></div></div>
       <section class="card pd-more" aria-label="More prediction tools"><div class="sec-h"><h2>More prediction tools</h2></div>
         <div class="cx-row"><button type="button" class="cx" data-pd="soccer">${ic('soccer', 18)}Soccer picks, match by match</button><button type="button" class="cx" data-page="history">${ic('trophy', 18)}Track record: every hit and miss</button><button type="button" class="cx" data-page="injuries">${ic('help', 18)}Injuries and lineups</button><button type="button" class="cx" data-shell="lab">${ic('lab', 18)}Open the Lab</button></div></section>
     </div>`;
@@ -315,7 +318,7 @@
     if (k) { const b = [...document.querySelectorAll('#pg-predictions [data-fk]')].find(x => x.dataset.fk === k); b?.focus({ preventScroll: true }) }
   }
   let pubT = 0;
-  function draw() { if (!$('pdBoard')) return; window.flPredBoard?.draw(); window.flRecordCard?.mount($('pdRecord'), { compact: true }); keep(() => { let L = lists(); if (autoWhen(L)) L = lists(); drawFilters(L); drawFresh(); drawBoard(L); drawSide(L); restoreTried(); arm(L) }); clearTimeout(pubT); pubT = setTimeout(publish, 1500) }
+  function draw() { if (!$('pdBoard')) return; window.flPredBoard?.draw(); if (P.tab === 'record') window.flPredRecord?.draw(); window.flRecordCard?.mount($('pdRecord'), { compact: true }); keep(() => { let L = lists(); if (autoWhen(L)) L = lists(); drawFilters(L); drawFresh(); drawBoard(L); drawSide(L); restoreTried(); arm(L) }); clearTimeout(pubT); pubT = setTimeout(publish, 1500) }
   /* The Date filter: a choice the reader makes is kept for the visit. Until then, when nothing is left today but
      tomorrow has picks, the board opens on tomorrow and says so (slate.js has the rule Home uses too). */
   const WHEN_SET = 'fl.pdWhenSet';
@@ -872,7 +875,7 @@
   document.addEventListener('click', e => { const t = e.target.closest?.('#pg-predictions [data-pdtab]'); if (!t) return; setTab(t.dataset.pdtab, true); if (t.getAttribute('role') !== 'tab') $('pdTab-' + P.tab)?.focus() });
   document.addEventListener('keydown', e => {   // the two tabs move with the arrow keys
     const t = e.target.closest?.('#pg-predictions [role="tab"][data-pdtab]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-    e.preventDefault(); const k = e.key === 'Home' ? TABS[0][0] : e.key === 'End' ? TABS[TABS.length - 1][0] : P.tab === 'games' ? 'edges' : 'games'; setTab(k, true); $('pdTab-' + k)?.focus() });
+    e.preventDefault(); const i = TABS.findIndex(x => x[0] === P.tab), k = e.key === 'Home' ? TABS[0][0] : e.key === 'End' ? TABS[TABS.length - 1][0] : TABS[(i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length][0]; setTab(k, true); $('pdTab-' + k)?.focus() });
   document.addEventListener('click', e => {
     const pg = e.target.closest('#pg-predictions'); if (!pg) return;
     const t = e.target.closest('button, a, article'); if (!t) return;
@@ -928,7 +931,7 @@
     if (merged.length !== P.slips.length) { P.slips = merged; saveSlips(); draw() } });
 
   window.flPages.add('predictions', { title: 'Predictions', render,
-    onShow(el, arg) { setTab(arg === 'edges' ? 'edges' : 'games'); load(); P.timer?.stop(); P.timer = flSchedule.every('predictions:page', 60000, () => { if (window.flPages.current() !== 'predictions') return; if (Date.now() - P.at > 5 * 60000) load(true); else if (!document.activeElement?.closest?.('#pg-predictions select')) draw() }) },
+    onShow(el, arg) { setTab(TABS.some(x => x[0] === arg) ? arg : 'games'); load(); P.timer?.stop(); P.timer = flSchedule.every('predictions:page', 60000, () => { if (window.flPages.current() !== 'predictions') return; if (Date.now() - P.at > 5 * 60000) load(true); else if (!document.activeElement?.closest?.('#pg-predictions select')) draw() }) },
     onHide() { P.timer?.stop(); P.timer = null; clearTimeout(P.retryT) } });
   window.flPredictions = { combine, state: P, picks: allPicks, sources, load };   // not flPred: that is the match prediction card in predict.js
   // the Lab's research panel adds to the Prediction Card (the slip) and follows picks with the same lists this page keeps

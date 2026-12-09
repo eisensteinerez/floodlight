@@ -5262,3 +5262,70 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 .pd-note-s h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;color:var(--k-ink);font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)}
 .pd-note-s h3 .num{color:var(--k-ink-3);font-weight:var(--k-w-reg)}
 .pd-note-s > .lb{margin:0 0 8px}
+
+/* ---------- Predictions · Track record tab (predrecord.js), Dec 2026 ----------
+   Big numbers first, then the plain read of what they rest on, then time, breakdowns and calibration. Up and down use
+   the kit's hit and miss inks with a sign, never colour alone. */
+.prr{display:flex;flex-direction:column;gap:20px}
+.prr-ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.prr-body{display:flex;flex-direction:column;gap:28px}
+.prr-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;border:1px solid var(--k-hair);border-radius:var(--k-r-lg);overflow:hidden;background:var(--k-hair)}
+.prr-t{display:flex;flex-direction:column;gap:8px;padding:18px 20px;background:var(--k-raised);min-width:0}
+.prr-tl{color:var(--k-ink-3);font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font)}
+.prr-tv{font:var(--k-w-fig) var(--k-fs-fig)/1 var(--k-font);letter-spacing:-.03em;color:var(--k-ink);font-feature-settings:var(--k-num)}
+.prr-tv span{font-size:var(--k-fs-2xl)}
+.prr-ts{color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-xs)/1.4 var(--k-font);font-feature-settings:var(--k-num)}
+.prr-t.is-up .prr-tv{color:var(--k-hit-ink)}.prr-t.is-down .prr-tv{color:var(--k-miss-ink)}
+.prr-t.is-quiet .prr-tv{color:var(--k-ink-3)}
+.prr-hero.is-skel .prr-t i{display:block;height:14px;width:50%;border-radius:var(--k-r-xs)}.prr-hero.is-skel .prr-t i + i{height:36px;width:70%}
+.prr-ctx{max-width:72ch;display:flex;flex-direction:column;gap:8px}
+.prr-ctx p{margin:0;color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-md)/1.6 var(--k-font)}
+.prr-h3{margin:0 0 4px;color:var(--k-ink);font:var(--k-w-fig) var(--k-fs-lg)/1.25 var(--k-font)}
+.prr-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
+.prr-lead{margin:0;max-width:68ch;color:var(--k-ink-2);font-size:var(--k-fs-sm)}
+.prr-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.prr-fig{margin:0;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border:1px solid var(--k-hair);border-radius:var(--k-r-lg);min-width:0}
+.prr-fc{display:flex;flex-direction:column;gap:2px}.prr-fc span{font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font);color:var(--k-ink)}.prr-fc small{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+.prr-plot{position:relative;height:180px;border-radius:var(--k-r-sm);outline:none}
+.prr-plot:focus-visible{box-shadow:var(--k-focus)}
+.prr-plot svg{display:block;width:100%;height:100%;overflow:visible}
+.prr-ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.prr-ln.is-units{stroke:var(--accent-fill,var(--k-line))}.prr-ln.is-hit{stroke:var(--lm-2,#3590D0)}
+.prr-ref{stroke:var(--k-ink-3);stroke-width:1}.prr-ref.is-said{stroke-dasharray:4 4}
+.prr-x{stroke:var(--k-ink-2);stroke-width:1}
+.prr-ax,.prr-reflab{position:absolute;left:0;transform:translateY(-50%);padding:0 4px;border-radius:var(--k-r-xs);background:color-mix(in oklab,var(--k-surface) 80%,transparent);color:var(--k-ink-3);font:var(--k-w-reg) var(--k-fs-2xs)/1.4 var(--k-font);pointer-events:none}
+.prr-reflab{left:auto;right:0;color:var(--k-ink-2)}
+.prr-tip{position:absolute;top:-6px;transform:translate(-50%,-100%);white-space:nowrap;padding:6px 10px;border-radius:var(--k-r-sm);background:var(--k-raised);box-shadow:var(--k-e2,0 4px 14px rgba(0,0,0,.3));color:var(--k-ink);font:var(--k-w-strong) var(--k-fs-xs)/1.3 var(--k-font);font-feature-settings:var(--k-num);pointer-events:none}
+.prr-tip.is-end{transform:translate(-100%,-100%)}
+.prr-xl{display:flex;justify-content:space-between;gap:12px;color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+.prr-tbl summary{min-height:32px;display:inline-flex;align-items:center;cursor:pointer;color:var(--k-ink-2);font-size:var(--k-fs-xs)}
+.prr-tbl .kit-table{margin-top:8px}
+.prr-grid{display:grid;grid-template-columns:1fr;gap:28px}
+.prr-tw{overflow-x:auto;border:1px solid var(--k-hair);border-radius:var(--k-r-lg)}
+.prr-table{width:100%;border-collapse:collapse;font-feature-settings:var(--k-num)}
+.prr-table th,.prr-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--k-hair);font-size:var(--k-fs-sm);white-space:nowrap}
+.prr-table thead th{color:var(--k-ink-3);font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font)}
+.prr-table thead th small{font-weight:var(--k-w-reg)}
+.prr-table tbody tr:last-child > *{border-bottom:0}
+.prr-table .n{text-align:right}
+.prr-table td.is-up{color:var(--k-hit-ink)}.prr-table td.is-down{color:var(--k-miss-ink)}
+.prr-table th[scope="row"]{font-weight:var(--k-w-strong);color:var(--k-ink);background:none}
+.prr-table th[scope="row"] .prr-tag{margin-left:8px}
+.prr-table th,.prr-table td{background:none}
+.prr-table th:first-child{width:32%}
+.prr-hr{display:inline-grid;grid-template-columns:40px 72px auto;align-items:center;gap:8px}
+.prr-rel{max-width:560px}
+.prr-hr small{color:var(--k-ink-3);font-size:var(--k-fs-2xs)}
+.prr-bar{position:relative;height:6px;border-radius:var(--k-r-pill);background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.prr-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--k-ink-2)}
+.prr-bar u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--accent-fill,var(--k-line))}
+.prr-dim{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+.prr-tag{padding:2px 7px;border-radius:var(--k-r-xs);background:var(--k-neutral-bg);color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-2xs)/1.4 var(--k-font)}
+.prr-tag.is-early{color:var(--k-ink-3)}
+.prr-foot{margin:0;color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+@media (max-width:760px){
+  .prr-grid{grid-template-columns:1fr}.prr-charts{grid-template-columns:1fr}
+  .prr-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.prr-t{padding:14px 16px}.prr-tv{font-size:var(--k-fs-3xl)}
+  .prr-ctl{flex-direction:column;align-items:stretch}.prr-seg{overflow-x:auto}
+}
+@media (forced-colors:active){.prr-bar i{background:CanvasText}.prr-ln{stroke:CanvasText}}
