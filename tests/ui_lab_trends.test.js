@@ -35,6 +35,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.asked = () => asked; p.ctx = ctx; p.seen = () => seen;
     await p.goto(base + hash, { waitUntil: 'domcontentloaded' });
     if (!o.hang && !o.fail) await p.waitForSelector('.lt-page .lt-res:not([aria-busy="true"])', { timeout: 15000 });
+    if (!o.hang && !o.fail) await p.waitForTimeout(400);   // the shell moves focus to the new screen's heading 300 ms after it lands: a reader can't act sooner
     return p;
   };
   const shot = async (p, name, full) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: !!full }) };
@@ -243,6 +244,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.evaluate(() => { const d = document.createElement('div'); d.id = 'todT'; document.querySelector('.lt-page').prepend(d); return window.flLabTrends.renderToday(d, { sport: 'nba', n: 3 }) });
     assert.strictEqual(await p.$$eval('#todT .lt-tod-c', a => a.length), cards.length);
     assert.match(await p.$eval('#todT .lt-tod-c', a => a.textContent), /n = \d+/);
+    if (SHOTS) { await p.$eval('#todT', x => x.scrollIntoView()); await p.locator('#todT').screenshot({ path: path.join(SHOTS, 'lab-trend-of-the-day-1440-after.png') }) }
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -272,7 +274,6 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.strictEqual(await p.$('.lt-head'), null, 'no second header');
     assert.match(await p.$eval('.lt-page', x => x.textContent), /No NBA lines yet today, so this shows NHL/);
     assert.deepStrictEqual(p.seen().filter(Boolean)[0], 'nhl');
-    await p.waitForTimeout(500);   // let the shell's own move-to-the-heading on arrival settle first
     await p.click('[data-labsport="mlb"]'); await p.evaluate(() => window.flLabUI.sport.set('mlb')); await p.waitForTimeout(300);
     assert.strictEqual(await p.getAttribute('[data-labsport="mlb"]', 'aria-checked'), 'true');
     assert.strictEqual(await p.evaluate(() => document.activeElement?.dataset.labsport), 'mlb', 'focus stays on the chosen chip');
