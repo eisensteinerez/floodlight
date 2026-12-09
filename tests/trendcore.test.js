@@ -179,4 +179,29 @@ t('ofTheDay: one card per player from open lines, each with its n and a link', (
   assert.strictEqual(new Set(cards.map(x => x.name)).size, cards.length);
 });
 
+t('why: the trend in short plus the split that backs it most (5+ decided games); a filtered split is not repeated', () => {
+  const m = T.parse(POOL), out = T.find(m, { stat: 'pts', side: 'over', need: 8, of: 10, line: 'posted' }), r = out.find(x => x.p.name === 'Anthony Edwards');
+  const w = T.why(r, 'Points', {}, m);
+  assert.match(w.main, /^Over 25\.5 points in \d+ of last 10$/);
+  assert.ok(w.extra && w.extra.dec >= 5 && w.extra.rate >= .6, JSON.stringify(w.extra));
+  assert.strictEqual(w.text, `${w.main}, ${w.extra.hit} of ${w.extra.dec} ${w.extra.label}`);
+  const h = T.why(r, 'Points', { venue: 'home' }, m);
+  assert.ok(!h.extra || !['home', 'away'].includes(h.extra.key), 'home/away is not repeated when the query already filters by it');
+  // a split under 5 decided games is never used
+  const few = T.why({ ...r, p: { ...r.p, all: r.p.all.slice(0, 4) } }, 'Points', {}, m);
+  assert.strictEqual(few.extra, null); assert.strictEqual(few.text, few.main);
+});
+
+t('sortRows: hit rate, sample size or edge; sort travels in the address', () => {
+  const m = T.parse(POOL), out = T.find(m, { stat: 'pts', side: 'over', need: 1, of: 10, line: 'posted' });
+  assert.ok(out.length >= 2);
+  const byN = T.sortRows(out, 'n'); for (let i = 1; i < byN.length; i++) assert.ok(byN[i - 1].dec >= byN[i].dec);
+  const byE = T.sortRows(out, 'edge'); for (let i = 1; i < byE.length; i++) assert.ok((byE[i - 1].diff ?? -1e9) >= (byE[i].diff ?? -1e9));
+  assert.strictEqual(byN.considered, out.considered);
+  assert.match(T.toQuery({ stat: 'pts', sort: 'edge' }, 'nba'), /sort=edge/);
+  assert.doesNotMatch(T.toQuery({ stat: 'pts', sort: 'rate' }, 'nba'), /sort=/);
+  assert.strictEqual(T.fromQuery('sort=bogus').q.sort, undefined);
+  assert.strictEqual(T.fromQuery('sort=n').q.sort, 'n');
+});
+
 console.log(`${n} passed`);

@@ -2,6 +2,48 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.67 · 9 December 2026
+
+When there are no plays yet, Home shows one panel that says when lines usually go up, instead of three empty cards.
+Home is shorter and in one order: top plays, the record, the featured game, today's games, the Lab.
+The plays block is called "Top plays" everywhere. The transfer wire and standout lines can be switched on in "Edit your Home".
+
+Pull requests: [#164](https://github.com/eisensteinerez/floodlight/pull/164)
+
+Before: [home-noplays-1440-before.png](docs/releases/v1.67/home-noplays-1440-before.png), [home-noplays-390-before.png](docs/releases/v1.67/home-noplays-390-before.png), [home-order-1440-before.png](docs/releases/v1.67/home-order-1440-before.png), [home-order-390-before.png](docs/releases/v1.67/home-order-390-before.png)
+
+After: [home-noplays-1440-after.png](docs/releases/v1.67/home-noplays-1440-after.png), [home-noplays-390-after.png](docs/releases/v1.67/home-noplays-390-after.png), [home-order-1440-after.png](docs/releases/v1.67/home-order-1440-after.png), [home-order-390-after.png](docs/releases/v1.67/home-order-390-after.png)
+
+## v1.66 · 9 December 2026
+
+Trend Finder's filters are now pill chips (stat, side, last N games, hit rate, home or away, rest, sample) with a result count, three sorts (hit rate, sample, edge) and a "why this trend" line on every row, such as "Over 25.5 points in 9 of last 10, 16 of 20 on the road".
+Matchups ranks every defense per position over its last 10 games, with green (easy) to red (tough) rank chips and n on each row, and says plainly when there are too few games to rank.
+The Splits page opens with compact cards: last 5 vs season, home and away, rest, and tough vs soft defenses.
+
+Pull requests: [#166](https://github.com/eisensteinerez/floodlight/pull/166)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.66/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.66/lab-matchups-390-after.png), [lab-matchups-stadium-gold-1440-after.png](docs/releases/v1.66/lab-matchups-stadium-gold-1440-after.png), [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.66/lab-matchups-stadium-gold-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.66/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.66/lab-splits-390-after.png), [lab-splits-stadium-gold-1440-after.png](docs/releases/v1.66/lab-splits-stadium-gold-1440-after.png), [lab-splits-stadium-gold-390-after.png](docs/releases/v1.66/lab-splits-stadium-gold-390-after.png), [lab-splits-tools-1440-after.png](docs/releases/v1.66/lab-splits-tools-1440-after.png), [lab-streaks-1440-after.png](docs/releases/v1.66/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.66/lab-streaks-390-after.png), [lab-streaks-stadium-gold-1440-after.png](docs/releases/v1.66/lab-streaks-stadium-gold-1440-after.png), [lab-streaks-stadium-gold-390-after.png](docs/releases/v1.66/lab-streaks-stadium-gold-390-after.png), [lab-trend-of-the-day-1440-after.png](docs/releases/v1.66/lab-trend-of-the-day-1440-after.png), [lab-trends-1440-after.png](docs/releases/v1.66/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.66/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.66/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.66/lab-trends-splits-1440-after.png), [lab-trends-stadium-gold-1440-after.png](docs/releases/v1.66/lab-trends-stadium-gold-1440-after.png), [lab-trends-stadium-gold-390-after.png](docs/releases/v1.66/lab-trends-stadium-gold-390-after.png)
+
+## v1.65 · 9 December 2026
+
+Watchlist rows and Slip legs now show the last 10 games as mini bars against the line, drawn with the site's shared bar chart (green hit, muted red miss, gold line), beside the L10 and season rates.
+
+Pull requests: [#169](https://github.com/eisensteinerez/floodlight/pull/169)
+
+After: [lab-tools-bars-after-slip-1440.png](docs/releases/v1.65/lab-tools-bars-after-slip-1440.png), [lab-tools-bars-after-watchlist-390.png](docs/releases/v1.65/lab-tools-bars-after-watchlist-390.png)
+
+## v1.64 · 9 December 2026
+
+Player charts are redrawn everywhere as one chart: chunkier rounded bars in green for a hit and muted red for a miss,
+a solid gold line with its value, the number on each bar, and the opponent and date underneath on full views. Hover
+or tap a bar for the date, opponent, minutes and result. Full views switch between L5, L10, L20 and Season.
+
+Pull requests: [#168](https://github.com/eisensteinerez/floodlight/pull/168)
+
+Before: [bars-home-1440-before.png](docs/releases/v1.64/bars-home-1440-before.png), [bars-home-390-before.png](docs/releases/v1.64/bars-home-390-before.png), [bars-player-1440-before.png](docs/releases/v1.64/bars-player-1440-before.png), [bars-player-390-before.png](docs/releases/v1.64/bars-player-390-before.png), [bars-propboard-1440-before.png](docs/releases/v1.64/bars-propboard-1440-before.png)
+
+After: [bars-home-1440-after.png](docs/releases/v1.64/bars-home-1440-after.png), [bars-home-390-after.png](docs/releases/v1.64/bars-home-390-after.png), [bars-player-1440-after.png](docs/releases/v1.64/bars-player-1440-after.png), [bars-player-390-after.png](docs/releases/v1.64/bars-player-390-after.png), [bars-player-tooltip-after.png](docs/releases/v1.64/bars-player-tooltip-after.png), [bars-propboard-1440-after.png](docs/releases/v1.64/bars-propboard-1440-after.png)
+
 ## v1.63 · 9 December 2026
 
 Players and games are full pages (new queue, item 1). Every game, in every sport, gets an address
