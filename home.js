@@ -217,7 +217,10 @@
   const liveGames = () => H.games.filter(g => g.state === 'in');
 
   /* ---------- pieces ---------- */
-  const facts = g => ({ id: g.key, hc: g.a.color || '', ac: g.b.color || '',   // no colour in the feed: the card falls back to the theme's own pair
+  // no purple on the site, team colours included: the tile's two edge colours go through the game card's own rule
+  // (cards.js turns a violet or magenta club colour to the nearest blue)
+  const tileCols = (hc, ac) => { const m = /--hc:([^;]*);--ac:([^;]*)/.exec(window.flGameColours?.({ hc, ac }) || ''); return m && hc && ac ? [m[1], m[2]] : [hc, ac] };
+  const facts = g => ({ id: g.key, ...(([hc, ac]) => ({ hc, ac }))(tileCols(g.a.color || '', g.b.color || '')),   // no colour in the feed: the card falls back to the theme's own pair
     label: `${g.a.full || g.a.name} ${g.state === 'pre' ? 'v' : g.a.score + ' to ' + g.b.score} ${g.b.full || g.b.name}, ${g.short}`, state: g.state, lg: g.lgName || g.short, tv: g.tv,
     a: { name: g.a.name, ab: g.a.ab, logo: g.a.logo, score: g.a.score, rank: g.a.rank, lose: g.state === 'post' && g.b.winner, win: g.a.winner }, b: { name: g.b.name, ab: g.b.ab, logo: g.b.logo, score: g.b.score, rank: g.b.rank, lose: g.state === 'post' && g.a.winner, win: g.b.winner },
     clock: g.clock, final: g.final, note: g.note, date: g.date });
@@ -397,11 +400,6 @@
   /* a player's last games against the line, as bars: oldest on the left, solid for a hit, outlined for a miss, the line
      drawn across. A picture of the count beside it (the hit rate carries the words), so it is hidden from readers. */
   // the last 10 games against tonight's line: the shared bar chart, card size (kit.js bars; docs/components.md)
-  // rows 4 and on: the same ten games as a thin strip beside the name, so a row carries its evidence like a card does
-  function rowBars(p) {
-    if (p.line == null || !window.flKit?.bars || !(p.games || []).length) return '<span class="hm-play-sp" aria-hidden="true"></span>';
-    return `<span class="hm-play-sp" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, n: 10, size: 'card', w: 168, h: 36 })}</span>`;
-  }
   function miniBars(p, n = 10) {
     if (p.line == null || !window.flKit?.bars) return '';
     return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', w: 360, h: 104 })}</span>`;
@@ -440,6 +438,8 @@
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
       ${top.length ? '<p class="lb hm-pl-foot">Ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
   }
+  // the same chart at row size for plays four and five: ten bars against the line, no labels (the L10 chip says the count)
+  const rowBars = p => p.line == null || !window.flKit?.bars ? '<span class="hm-play-mb"></span>' : `<span class="hm-play-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n: 10, size: 'card', w: 132, h: 40 })}</span>`;
   function playRow(p, i) {
     const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p), ed = F.edge(p);
     const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], [l5, l10, l20] = ws;
