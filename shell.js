@@ -331,7 +331,7 @@
      brought into view (sideways only, the page never jumps). */
   const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs,.hm-uptabs,.ufc-years,.lt-fc';
   function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
-  function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => edges(row), { passive: true }) }
+  function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => { edges(row); row._sw = row.scrollWidth + 'x' + row.clientWidth }, { passive: true }) }   // the reader is scrolling: a width change noticed now must not pull the row back to the chosen chip
   function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'); if (!on) return;
     // again when the row's width changes (a tab added late, a font arriving), not on every scroll the reader makes
     const sw = row.scrollWidth + 'x' + row.clientWidth; if (on === row._on && sw === row._sw) return; row._on = on; row._sw = sw;
