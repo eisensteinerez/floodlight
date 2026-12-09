@@ -45,5 +45,5 @@ jobs:
           fi
       - name: Report
         run: |
-          python3 tools/props_record.py --props props.json --out reports > /dev/null
+          python3 tools/props_record.py --props props.json --out reports --since 1796838200 > /dev/null   # since: Release v1.117 (the agreed edge score)
           echo "=====REPORT====="; cat reports/props-record.md; echo "=====JSON====="; cat reports/props-record.json; echo "=====END====="

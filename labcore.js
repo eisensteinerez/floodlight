@@ -27,23 +27,26 @@
     ['sample', /available games?|no games on record|gap since the last appearance|days since the last appearance|gap in appearances|more than two months old/i],
     ['avail', /injury report|role changed|minutes vary|lineup|ruled out|listed out/i],
     ['move', /line moved/i],
+    // Model (market.js supported(), PR 213): the agreement cap. The edge counts only as far as the player's own last-10
+    // record beats the price, and NHL goal props carry a 0 for their graded record
+    ['own', /own last 10 games|NHL goal props/i],
   ];
   const kindOf = why => (KIND_RX.find(([, rx]) => rx.test(why)) || ['data'])[0];
-  const STEPS = [['sample', 'Sample-size adjustment'], ['avail', 'Availability adjustment'], ['data', 'Data-quality adjustment'], ['move', 'Line-movement adjustment']];
+  const STEPS = [['sample', 'Sample-size adjustment'], ['avail', 'Availability adjustment'], ['own', 'Own-record check'], ['data', 'Data-quality adjustment'], ['move', 'Line-movement adjustment']];
   /* raw: the raw edge in whole points. cuts: [[factor, reason], ...] as market.js supported() makes them.
      -> { raw, edge, rows: [{ key, label, pts, reasons }], text } where raw + the sum of pts is exactly edge.
      The cuts are applied one kind at a time and each step is rounded, so the rounding never leaves a stray point. */
   function breakdown(raw, cuts) {
     if (raw == null || isNaN(raw)) return null;
     raw = Math.round(+raw);
-    const by = { sample: [], avail: [], data: [], move: [] };
+    const by = { sample: [], avail: [], own: [], data: [], move: [] };
     for (const c of cuts || []) { const [f, why] = Array.isArray(c) ? c : [c.f ?? c.factor, c.why ?? c.reason]; if (f == null || isNaN(f)) continue; by[kindOf(String(why || ''))].push([+f, String(why || '')]) }
     let v = raw, shown = raw;
     const rows = [];
     for (const [key, label] of STEPS) {
       const f = by[key].reduce((a, [x]) => a * x, 1); v *= f;
       const now = Math.round(v), pts = now - shown; shown = now;
-      if (key === 'move' && !by.move.length) continue;   // a line that hasn't moved gets no row
+      if ((key === 'move' || key === 'own') && !by[key].length) continue;   // a line that hasn't moved, or has no own-record cut, gets no row
       rows.push({ key, label, pts, reasons: by[key].sort((a, b) => a[0] - b[0]).map(x => x[1]) });
     }
     return { raw, edge: shown, rows, text: EXPLAIN };
@@ -252,7 +255,23 @@
       bySport: tally(c => c.legs.map(l => l.lg || l.sport).filter(Boolean)), bySize: tally(c => [sizeOf(c)]) };
   }
 
-  const api = { lens, lensRange, curve, snaps, roleUnsure, seasonLen, EXPLAIN, breakdown, kindOf, signed, grade, GRADE_WORD, GRADE_RANK, splits, median, defaults, filter, sort, SORTS, options, movement, injuryOf, card, countdown, history };
+  /* ---------- Edge: one ranking for the Prop Board and Home's Top plays ----------
+     edgeMkt (Model, propprior.py): the last-10 hit rate shrunk toward the stat's usual rate, minus the market's chance
+     from a two-sided price, in points. null where no provider prices both sides. edgeCmp orders the biggest edge first;
+     lines with no market price go last, ordered by their shrunk rate. Both the board (boardcore sort 'edge') and Home
+     call this, so the two can never rank the same lines differently. */
+  const edgeOf = p => { const e = p?.edgeMkt ?? p?.edgeM; return typeof e === 'number' && isFinite(e) ? e : null };
+  const adjOf = p => { const a = p?.adj?.l10 || p?.adj10; return a && typeof a.rate === 'number' ? a.rate : null };
+  function edgeCmp(a, b) {
+    const x = edgeOf(a), y = edgeOf(b);
+    if (x == null && y == null) return (adjOf(b) ?? -1) - (adjOf(a) ?? -1);
+    if (x == null) return 1; if (y == null) return -1;
+    return y - x;
+  }
+  // a stable copy of the list, biggest edge first (ties keep the list's order)
+  const edgeRank = list => (list || []).map((p, i) => [p, i]).sort((a, b) => edgeCmp(a[0], b[0]) || a[1] - b[1]).map(x => x[0]);
+
+  const api = { edgeOf, edgeCmp, edgeRank, lens, lensRange, curve, snaps, roleUnsure, seasonLen, EXPLAIN, breakdown, kindOf, signed, grade, GRADE_WORD, GRADE_RANK, splits, median, defaults, filter, sort, SORTS, options, movement, injuryOf, card, countdown, history };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flLabCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
