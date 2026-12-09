@@ -68,8 +68,7 @@ html[data-theme] body::after{display:none}
 /* no backdrop blur in this browser: nothing may show through the bar */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-theme] .top.stuck{background:var(--bg)}}
 :root[data-chrome="bare"] .tb-row2,:root[data-chrome="menu"] .tb-row2{display:none}
-.tb-sp-w{position:relative;display:none}
-:root[data-chrome="menu"] .tb-sp-w{display:inline-flex}
+.tb-sp-w{position:relative;display:inline-flex}   /* one nav: the Sports menu is in the bar on every page (shell.js) */
 .tb-spbtn svg{transition:transform var(--t-fast)}
 .tb-spbtn[aria-expanded="true"] svg{transform:rotate(180deg)}
 .tb-sppop{position:absolute;z-index:60;left:0;top:calc(100% + 8px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(380px,calc(100vw - 2*var(--pad)));padding:10px;border-radius:var(--radius-tile);background:var(--surface);border:1px solid var(--border-2);box-shadow:var(--shadow-pop)}

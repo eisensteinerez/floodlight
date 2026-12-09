@@ -76,8 +76,9 @@
     <div class="flmenu" id="flMenu" role="menu" aria-labelledby="flDots" hidden></div>`);
   /* The sport chips sit in their own row under the bar, outside it, so only the bar itself (about 70px) stays at the top
      while scrolling. Home, Live and the sport pages show the row; Predictions and the Lab have their own sport filters,
-     so the row is left out there and while a player profile is open; every other page folds it into a Sports menu in the
-     bar (data-chrome on <html>: full, bare or menu). */
+     so the row is left out there and while a player profile is open, and every other page leaves it out too
+     (data-chrome on <html>: full, bare or menu). The bar itself is the same on every page: Home, Live, Lab,
+     Predictions, Parlays and the Sports menu, so the nav never changes under the reader. */
   const row = document.createElement('div'); row.className = 'tb-row2';
   row.innerHTML = `<div class="tb-sports" id="tbSports" role="toolbar" aria-label="Sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${l}</button>`).join('')}</div>`;
   top.after(row); if (syncEl) row.appendChild(syncEl);
@@ -262,9 +263,9 @@
     const profile = !!v && /player$/.test(v.type || '') && !!shEl?.classList.contains('open') && shEl.getClientRects().length > 0 && !root.classList.contains('hub-on');
     const early = !pg && (/^#\/(lab|predictions)(\/|\?|$)/.exec(location.hash) || [])[1];   // before the page has opened: the address decides (index.html sets the same)
     const chrome = profile || pg === 'predictions' || pg === 'lab' || early ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
-    if (root.dataset.chrome !== chrome) { root.dataset.chrome = chrome; if (chrome !== 'menu') spOpen(false) }
-    spBtn.classList.toggle('on', chrome === 'menu' && onSport);
+    if (root.dataset.chrome !== chrome) { root.dataset.chrome = chrome; spOpen(false) }
     mark([...el('tbNav').querySelectorAll('.tbn')], el('tbNav').querySelector(`.tbn[data-k="${k}"]`));
+    spBtn.classList.toggle('on', onSport);   // after mark(), which clears every other section
     const chip = onSport ? el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) : null; mark([...el('tbSports').querySelectorAll('.tbs')], chip);
     el('tbMembers').classList.toggle('on', k === 'members');
     const lv = el('tbLive'); lv.hidden = !n; lv.textContent = n; lv.setAttribute('aria-label', `${n} live`);
