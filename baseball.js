@@ -157,7 +157,8 @@ function bsCard(e){
   else if (post && e.dec?.w) extra = `<div class="bs-sp">W ${esc(e.dec.w.fullName)}${e.dec.l ? ` · L ${esc(e.dec.l.fullName)}` : ''}${e.dec.s ? ` · SV ${esc(e.dec.s.fullName)}` : ''}</div>`;
   const ser = e.series || e.seriesStatus ? `<div class="bs-ser">${esc([e.series, e.seriesStatus].filter(Boolean).join(' · '))}</div>` : '';
   const T = (t, lose, win) => ({ name: t.name, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win, onerr: bsLogoErr });
-  return flCard({ id: e.id, cls: 'bs', attrs: `data-bsgame="${esc(e.id)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail, final: e.detail,
+  let lean = {}; if (!post) try { lean = flGameLean(bsPredict(e, null), e, { first: 'away', lab: e.lg === 'mlb' ? 'mlb' : '' }) } catch (err) { window.flLog?.('baseball', err) }
+  return flCard({ gc: true, lg: BSL[e.lg]?.name, ...lean, id: e.id, cls: 'bs', attrs: `data-bsgame="${esc(e.id)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail, final: e.detail,
     note: e.state === 'pre' && /postpon|cancel|delay|suspend/i.test(e.detail) ? e.detail : '', date: e.date, tv: (e.tv || '').split(',')[0], extra: ser + extra + odds,
     label: `${e.away.full} at ${e.home.full}. ${e.state === 'pre' ? 'First pitch ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${e.away.score} to ${e.home.score}, ${e.detail}`}${ml?.home ? `. Kalshi: ${e.home.name} ${pct(ml.home.p)} percent` : ''}${e.tv ? '. On ' + e.tv : ''}` });
 }

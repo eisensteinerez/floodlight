@@ -123,7 +123,8 @@ function bbCard(e){
   // US leagues list the away team first; everywhere else the home team comes first
   const us = e.src === 'espn' && e.lg !== 'nbl', [A, B, la, lb] = us ? [e.away, e.home, al, hl] : [e.home, e.away, hl, al];
   const T = (t, lose, win) => ({ name: t.name, ab: t.abbr, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win, onerr: `onerror="this.style.visibility='hidden'"` });
-  return flCard({ id: e.id, attrs: `data-bbgame="${esc(e.id)}"`, hc: us ? e.ac : e.hc, ac: us ? e.hc : e.ac, state: e.state, a: T(A, la, lb), b: T(B, lb, la), clock: e.detail.replace(/ - /, ' '), final: e.detail,
+  const lean = e.state !== 'post' ? flGameLean(P, e, { first: us ? 'away' : 'home', lab: e.lg === 'nba' || e.lg === 'wnba' ? e.lg : '' }) : {};
+  return flCard({ gc: true, lg: BBL[e.lg]?.name, ...lean, id: e.id, attrs: `data-bbgame="${esc(e.id)}"`, hc: us ? e.ac : e.hc, ac: us ? e.hc : e.ac, state: e.state, a: T(A, la, lb), b: T(B, lb, la), clock: e.detail.replace(/ - /, ' '), final: e.detail,
     note: e.state === 'pre' && /postpon|cancel|delay/i.test(e.detail) ? e.detail : '', date: e.date, tv: (e.tv || '').split(',')[0], extra: odds,
     label: `${A.full} ${us ? 'at' : 'versus'} ${B.full}. ${e.state === 'pre' ? 'Tip-off ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${A.score} to ${B.score}, ${e.detail}`}` });
 }

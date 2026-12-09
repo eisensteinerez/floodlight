@@ -38,6 +38,17 @@
   const colours = o => { const h = safe(o.hc); let a = safe(o.ac); if (h && a && near(h, a)) { const a2 = safe(o.ac2); a = a2 && !near(h, a2) ? a2 : null }
     return `--hc:${o.hc || 'var(--muted)'};--ac:${o.ac || 'var(--muted)'};--hcs:${h || 'var(--team-a)'};--acs:${a || 'var(--team-b)'}` };
   window.flTeamColours = colours;
+  // No purple on the site, team colours included: a violet or magenta club colour is turned to the nearest blue
+  // (same lightness and strength) before the game card and the scoreboard paint with it.
+  const noPurple = h => { const c = rgb(h); if (!c) return h;
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < .08) return h;
+    let hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue = (hue * 60 + 360) % 360;
+    if (hue < 250 || hue > 335) return h;
+    const l = (mx + mn) / 2, sat = d / (1 - Math.abs(2 * l - 1)), H = hue > 300 ? 350 : 222, C = (1 - Math.abs(2 * l - 1)) * sat, X = C * (1 - Math.abs((H / 60) % 2 - 1)), m = l - C / 2;
+    const [R, G, B] = H >= 300 ? [C, 0, X] : [0, X, C];
+    return '#' + [R, G, B].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('') };
+  const gameColours = o => colours({ ...o, hc: noPurple(o.hc), ac: noPurple(o.ac), ac2: noPurple(o.ac2) });
+  window.flGameColours = gameColours;
   // the watch dial some themes draw around the featured score: 60 ticks, 12 longer ones, and an arc for the minutes played
   const dial = o => { const m = /^(\d+)(?:\+\d+)?'/.exec(o.clock || ''), p = o.progress != null ? o.progress : o.state === 'post' ? 1 : o.state !== 'in' ? 0 : /^HT/i.test(o.clock || '') ? .5 : m ? Math.min(1, +m[1] / 90) : 0;
     return `<svg class="mx-dial" viewBox="0 0 300 300" aria-hidden="true"><circle class="d-min" cx="150" cy="150" r="140"/><circle class="d-maj" cx="150" cy="150" r="140"/><circle class="d-ring" cx="150" cy="150" r="122"/>${p > 0 ? `<circle class="d-arc" cx="150" cy="150" r="122" pathLength="100" stroke-dasharray="${(p * 100).toFixed(1)} 100" transform="rotate(-90 150 150)"/>` : ''}</svg>` };
@@ -97,12 +108,27 @@
       mid = `<span class="gc-mid pre"><b class="gc-time num">${o.time ? esc(o.time) : o.date ? time(o.date) : ''}</b>${cd ? `<small class="num" data-cd="${+o.date}">${cd}</small>` : `<small>${esc(o.sub || (o.date ? o.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''))}</small>`}</span>` }
     else if (o.spoil) mid = `<span class="gc-mid"><span class="gc-sc num" aria-hidden="true"><b>–</b><i>:</i><b>–</b></span><small>Score hidden<span class="sr-only"> by spoiler-free mode</span></small></span>`;
     else { const [fa, fb] = o.state === 'in' ? bump(o.id, String(o.a.score), String(o.b.score)) : [false, false];
-      mid = `<span class="gc-mid"><span class="gc-sc num"><b class="${o.a.lose ? 'lose' : ''}${fa ? ' bump' : ''}">${esc(o.a.score)}</b><i>:</i><b class="${o.b.lose ? 'lose' : ''}${fb ? ' bump' : ''}">${esc(o.b.score)}</b></span>${o.under ? `<small>${esc(o.under)}</small>` : ''}</span>` }
-    return `<div class="gc ${st}${o.cls ? ' ' + o.cls : ''}${o.pick ? ' has-pick' : ''}" style="${colours(o)}"><button type="button" class="gc-b" ${o.attrs || ''}>${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
+      mid = `<span class="gc-mid"><span class="gc-sc num${String(o.a.score).length + String(o.b.score).length > 4 ? ' long' : ''}"><b class="${o.a.lose ? 'lose' : ''}${fa ? ' bump' : ''}">${esc(o.a.score)}</b><i>:</i><b class="${o.b.lose ? 'lose' : ''}${fb ? ' bump' : ''}">${esc(o.b.score)}</b></span>${o.under ? `<small>${esc(o.under)}</small>` : ''}</span>` }
+    return `<div class="gc ${st}${o.cls ? ' ' + o.cls : ''}${o.pick ? ' has-pick' : ''}" style="${gameColours(o)}"><button type="button" class="gc-b" ${o.attrs || ''}>${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
       <span class="gc-top"${hide}>${top}${o.lg ? `<span class="gc-lg">${o.lgLogo ? `<img src="${esc(o.lgLogo)}" alt="" data-name="${esc(o.lg)}">` : ''}${esc(o.lg)}</span>` : ''}${o.tv ? `<span class="gc-tv" title="${esc(o.tv)}">${TV}<span>${esc(o.tv)}</span></span>` : ''}</span>
       <span class="gc-main"${hide}>${team(o.a)}${mid}${team(o.b)}</span>${o.extra ? `<span class="gc-x">${o.extra}</span>` : ''}${sliver(o)}</button>${pickStrip(o.pick)}</div>`;
   }
   window.flGamePick = pickStrip;
+  /* The pick strip and win-chance sliver for a two-way game, from that sport's own forecast P ({pH, pick, top, conf,
+     market}: the home side's chance, the side picked, and the market's reading of the home side when there is one).
+     o.first is the side the card draws on the left, o.lab the Lab's name for the sport when it has props for it.
+     Nothing is worked out here: a forecast that is not ready gives no strip. */
+  const LEAN = { Strong: ['Strong lean', 'hi'], Lean: ['Lean', 'mid'], 'Toss-up': ['Toss-up', 'lo'] };
+  window.flGameLean = (P, e, o = {}) => {
+    if (!P || P.ready === false || !(P.pH > 0 && P.pH < 1) || !e?.[P.pick]) return {};
+    const home = P.pick === 'home', t = e[P.pick], tag = LEAN[P.conf] || ['Lean', 'mid'], model = P.top ?? (home ? P.pH : 1 - P.pH);
+    const market = P.market != null && P.market > 0 && P.market < 1 ? (home ? P.market : 1 - P.market) : null, vs = `${e.away.name} at ${e.home.name}`;
+    const left = o.first === 'home' ? P.pH : 1 - P.pH;
+    return { sliver: { a: left, b: 1 - left, title: 'Our win chance' },
+      pick: { name: t.name, tag: tag[0], tone: tag[1], model, market,
+        said: `Floodlight’s lean: ${t.name}, ${tag[0].toLowerCase()}, model ${pc(model)} percent${market != null ? `, market ${pc(market)} percent` : ''}`,
+        href: o.lab ? `#/lab/explorer?sport=${o.lab}&q=${encodeURIComponent(t.name)}` : '', hrefLabel: `Open the props for ${vs} in the Lab` } };
+  };
   // a big crest that will not load becomes the team's initials (the shell's monogram only covers pictures up to 72px;
   // fx.js leaves a grey dot once its own retry has failed, and that dot is what this replaces)
   const mono = img => {
