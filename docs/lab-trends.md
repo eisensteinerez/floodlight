@@ -25,6 +25,25 @@ and every "tonight" becomes "on Tue, Dec 8". The pages are never empty while any
 
 Every address holds the whole state, so Copy link and Back reproduce the screen exactly.
 
+**Trend Finder filters.** Pill chips, one radio group per question: Stat (each with how many players have that line),
+Side, Last (5/10/15/20 games), Hit at least (the counts that window allows, e.g. 3, 4 or 5 of 5), Where, Rest and Sample
+(the minimum games). Player group, a custom line, opponent, after a win or loss, minutes, teammate and defense sit under
+"More filters", which counts the ones that are on. A sentence under the pills says what the list answers. Results sort
+by hit rate (default), sample (decided games) or edge (the average's margin past the line), `sort=n|edge` in the address.
+Each row has a why line (`flTrend.why`): the trend in short plus the one season split that backs it most, only when that
+split has 5+ decided games and clears 60%: "Over 25.5 points in 9 of last 10, 16 of 20 on the road".
+
+**Matchups.** One ranked table per position (`pos=`), for each defense's last 10 games (default; a game is a day a pooled
+player faced that team) or this season (`win=season`), tonight's opponents or every team. Rank chips: top third green
+(easy), bottom third red (tough), the middle plain, each with its rank in words for screen readers. Every row shows the
+average allowed, the margin over those players' own average and n (player games in g games). Teams under 5 player games
+are listed under the table as not ranked. With nothing to rank it says so in a sentence and offers every team or the
+season. `flMatchups.table(sport, stat, { last: 10 })`; `rank()` keeps reading this season.
+
+**Split cards.** At the top of a player's splits: Last 5 vs season, Home and away, Rest (back-to-back, 1 day, 2+ days)
+and Vs defenses (last 10 against the toughest and the softest third, up to 10 teams each). Each row: rate with hit of
+decided and n, or n alone under 5 games, and its last games as bars.
+
 **Player tools on the Splits page.** Under the splits table, five sections, each with a "?" that says how it is counted
 and n on every number. Chips at the top jump to each one.
 
