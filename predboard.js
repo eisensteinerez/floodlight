@@ -156,7 +156,7 @@
   function nextUp(xs, shown) {
     const keys = new Set(shown.map(r => r.key)), ys = xs.filter(r => r.st === 'pre' && !keys.has(r.key)).sort((a, b) => a.ko - b.ko).slice(0, 6);
     if (!ys.length) return '';
-    return `<section class="gb-strip gb-next" aria-labelledby="gb-next-h"><h2 class="gb-sh" id="gb-next-h">Next up</h2><ul class="gb-nx" role="list">${ys.map(r => `<li><button type="button" class="gb-nxb" data-gb="${esc(r.key)}" aria-haspopup="dialog">
+    return `<section class="gb-strip gb-next" aria-labelledby="gb-next-h"><h2 class="gb-sh gb-sh-lg" id="gb-next-h">Next up <span class="lb">${ys.length === 1 ? 'the next game we have a forecast for' : `the next ${ys.length} games we have a forecast for`}</span></h2><ul class="gb-nx" role="list">${ys.map(r => `<li><button type="button" class="gb-nxb" data-gb="${esc(r.key)}" aria-haspopup="dialog">
       <span class="gb-nx-w">${ic(SPORT_IC[r.sport], 14)}${esc(r.league)} · ${esc(relDay(r.ko))} ${esc(time(r.ko))}</span><b>${esc(r.home)} v ${esc(r.away)}</b>
       <span class="gb-nx-p">Our pick <b>${esc(r.pickName)}</b> <span class="num">${pct(r.ours)}%</span>${r.edge != null ? ` <span class="lb num">${signed(r.edge)} v market</span>` : ''}</span></button></li>`).join('')}</ul></section>`;
   }
@@ -177,7 +177,9 @@
       : G.map(g => `<section class="gb-grp" aria-labelledby="gb-g-${g.sp}"><h2 class="gb-gh" id="gb-g-${g.sp}">${ic(SPORT_IC[g.sp], 18)}${esc(g.name)}<span class="gb-gn num">${g.n}</span></h2>
           <div class="gb-head" aria-hidden="true"><span>${B.day === 'today' ? 'Kickoff' : 'Start'}</span><span>Game</span><span>Our pick</span><span>Floodlight v market</span><span>Edge</span><span>Confidence</span><span></span></div>${g.leagues.map(l => `${g.leagues.length > 1 || g.sp === 'soccer' || g.sp === 'cfb' ? `<h3 class="gb-lh">${esc(l.name)}<span class="num">${l.rows.length}</span></h3>` : ''}<ul class="gb-list">${l.rows.map(gameRow).join('')}</ul>`).join('')}</section>`).join('');
     const thin = L.length < 4 && !anyFilter;   // a thin board gets the recent results and what comes next
-    return `${toolbar(xs)}${note}${L.length ? summary(L) : ''}<div class="gb-groups">${body}</div>${thin ? `<div class="gb-thin">${recent()}${nextUp(xs, L)}</div>` : ''}
+    // one game (or none) needs no "in numbers" row; on a thin day Next up runs full width straight under the board,
+    // so the page shows what's coming above the fold, and Recent results follows
+    return `${toolbar(xs)}${note}${L.length > 1 ? summary(L) : ''}<div class="gb-groups">${body}</div>${thin ? `<div class="gb-thin">${nextUp(xs, L)}${recent()}</div>` : ''}
       <p class="gb-foot lb">Floodlight is our chance for the pick, the number we publish and grade; market is the book’s chance with its margin taken out. Edge is the gap in percentage points. Finished games are graded in the <button type="button" class="lk" data-page="history">track record</button>.</p>`;
   }
   function draw() {
