@@ -7,8 +7,10 @@
      #/lab/props #/lab/compare #/lab/matchup #/lab/trends   (pages.js passes the tool to the Lab page)
      #/lab/explorer?sport=nba&stat=pts…   Prop Explorer with its filters (propx.js)
      #/match/<id> (a soccer match) · #/match/<sport>/<id> (a game in the match centre)
+     #/player/<league>/<name>-<id>   a player's full page: #/player/nba/lebron-james-1966, #/player/soccer/…, #/player/ufc/…
      #/record #/track-record #/trackrecord #/pick-history  ->  #/history (Pick history, what the app's own links use)
    Addresses owned elsewhere are left alone: #/go/… (search.js), #/join/… (access.js), #/lab?px=… (propx.js).
+   #/player/… is written here and opened by search.js, the same way as a search result, so Back and Close behave alike.
    flRoutes.table lists every row: { address, opens, nav, title, shareable, access }. */
 (function () {
   const SPORTS = {   // address -> [sport, league chosen first, the sport-bar chip, title]
@@ -21,7 +23,7 @@
   const SPORT_ALIAS = { nfl: 'football', nba: 'basketball', mlb: 'baseball', nhl: 'hockey', mma: 'ufc', cfb: 'college-football', cbb: 'college-basketball', ncaaf: 'college-football', ncaab: 'college-basketball', 'american-football': 'football' };
   const PAGE_ALIAS = { record: 'history', 'track-record': 'history', trackrecord: 'history', 'pick-history': 'history', 'pick-record': 'history' };
   const LAB_TOOLS = ['props', 'explorer', 'compare', 'matchup', 'trends'];   // explorer: Prop Explorer with its filters, #/lab/explorer?sport=nba&stat=pts
-  const OWNED_ELSEWHERE = new Set(['go', 'join', 'search']);   // #/search/<name>: search.js
+  const OWNED_ELSEWHERE = new Set(['go', 'join', 'search', 'player']);   // #/search/<name>: search.js; #/player/…: written below, opened by search.js
   const LG_KEY = { football: 'fl.fbLg', basketball: 'fl.bbLg' };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch(e) { /* storage blocked (private browsing): carry on without it */ } };
   const parse = (h = location.hash) => { const m = /^#\/([a-z0-9-]+)(?:\/([^?]*))?$/.exec(h || ''); return m ? { name: m[1], rest: m[2] ? decodeURIComponent(m[2]) : '' } : null };
@@ -86,6 +88,69 @@
     title('Match'); return true;
   }
 
+  /* a player's page has a clean address: #/player/<league>/<name>-<id>. The league says which sport's page opens it
+     (each sport's own file: basketball.js, football.js, …); the id at the end is what loads; the name is for people.
+     A player opened from anywhere gets the address; closing the player puts back the address it was opened from. */
+  const PLAYER_TYPES = {   // sheet view type -> [sport, the attribute that opens it, the league attribute]
+    bbplayer: ['basketball', 'bbplayer', 'bbl'], fbplayer: ['football', 'fbplayer', 'fbl'], hkplayer: ['hockey', 'hkplayer', 'hkl'],
+    bsbplayer: ['baseball', 'bsplayer', 'bsl'], player: ['soccer', 'player', null], ufcfighter: ['ufc', 'ufcfighter', null] };
+  const LEAGUES_OF = () => ({ basketball: window.BBL || (typeof BBL !== 'undefined' ? BBL : {}), football: typeof FBL !== 'undefined' ? FBL : {}, hockey: typeof HKL !== 'undefined' ? HKL : {}, baseball: typeof BSL !== 'undefined' ? BSL : {} });
+  const slug = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  const isPlayerAddr = h => /^#\/player\//.test(h || '');
+  function playerHref(type, id, lg, name) {
+    const T = PLAYER_TYPES[type]; if (!T || !id || !/^[a-z0-9]+$/i.test(String(id))) return '';
+    const seg = T[0] === 'soccer' || T[0] === 'ufc' ? T[0] : lg; if (!seg) return '';
+    const s = slug(name); return `#/player/${seg}/${s ? s + '-' : ''}${encodeURIComponent(id)}`;
+  }
+  // a search result -> its address, or '' to keep #/go/
+  function playerHrefOf(it) {
+    const a = it?.attrs || {};
+    for (const [type, [sp, attr, lgAttr]] of Object.entries(PLAYER_TYPES)) if (it.sp === sp && a[attr] != null && (!lgAttr || a[lgAttr])) return playerHref(type, a[attr], lgAttr ? a[lgAttr] : '', it.title);
+    return '';
+  }
+  // #/player/nba/lebron-james-1966 -> the item search.js opens: { kind, sp, id, title, attrs }
+  function playerItem(h) {
+    const m = /^#\/player\/([a-z0-9.-]+)\/(?:(.*)-)?([a-z0-9]+)$/i.exec(h || ''); if (!m) return null;
+    const [, seg, name, id] = m, L = LEAGUES_OF(), title = (name || '').split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+    if (seg === 'soccer') return { kind: 'player', sp: 'soccer', id, title, attrs: { player: id } };
+    if (seg === 'ufc') return { kind: 'fighter', sp: 'ufc', id, title, attrs: { ufcfighter: id } };
+    for (const [type, [sp, attr, lgAttr]] of Object.entries(PLAYER_TYPES)) if (lgAttr && L[sp]?.[seg]) return { kind: 'player', sp, id, title, attrs: { [attr]: id, [lgAttr]: seg } };
+    return null;
+  }
+  // the sheet drew a view (soccer.js syncStage): a player gets its address as a step in history, so Back closes the
+  // player; anything else puts back the address from before. A search result has already written the address.
+  let beforePlayer = null, pushed = false, shownT = 0;
+  const leave = () => { const back = beforePlayer; beforePlayer = null; if (pushed && history.state?.flPlayer) { pushed = false; history.back() } else { pushed = false; replace(back || '') } };
+  function sheetShown(v) {
+    clearTimeout(shownT);
+    shownT = setTimeout(() => {   // after the draw, so the name on the page is the one in the address
+      if (!v || !PLAYER_TYPES[v.type]) { if (isPlayerAddr(location.hash) && beforePlayer != null && !S.stack?.some(x => PLAYER_TYPES[x.type])) leave(); return }
+      if (!S.stack?.includes(v)) return;
+      const shown = document.querySelector('#sheet .pfh-name, #sheet .hero h3, #sheet h1')?.textContent?.trim() || '';
+      const name = v.bio?.displayName || v.data?.name || (/^Loading|^\s*$/.test(shown) ? '' : shown) || v.hint || '';
+      const h = playerHref(v.type, v.id, v.lg, name); if (!h) return;
+      if (name) title(name);
+      if (location.hash === h) return;
+      if (isPlayerAddr(location.hash) || OWNED_ELSEWHERE.has((parse() || {}).name)) return replace(h);
+      beforePlayer = location.hash || ''; pushed = true;
+      try { history.pushState({ flPlayer: 1 }, '', location.pathname + location.search + h) } catch (e) { pushed = false; replace(h) }
+    }, 0);
+  }
+  function playerClosed() {
+    clearTimeout(shownT);
+    if (!isPlayerAddr(location.hash) || beforePlayer == null) return;   // opened from a search result: search.js steps back
+    leave();
+  }
+  // Back from a player we gave an address: close the player (quietly: the address is already right)
+  addEventListener('popstate', () => {
+    if (!pushed || isPlayerAddr(location.hash)) return;
+    pushed = false; beforePlayer = null;
+    try {   // one step: back to the match or team the player was opened from, or the page under it
+      const st = S.stack || [], top = st[st.length - 1]; if (!top || !PLAYER_TYPES[top.type]) return;
+      if (st.length > 1 && typeof goBack === 'function') goBack(); else if (typeof closeSheet === 'function') closeSheet(true);
+    } catch (e) { flLog('routes', e) }
+  });
+
   /* 2. what pages.js asks when an address names no page of its own. true = handled. */
   function handle(name, rest) {
     if (OWNED_ELSEWHERE.has(name)) return false;
@@ -131,6 +196,7 @@
     ...Object.entries(SPORTS).map(([k, [sp, lg, chip, label]]) => ({ address: '#/' + k, opens: `${label} (the ${chip} chip${lg ? `, ${lg} league first` : ''})`, nav: chip, title: label + ' · Floodlight', shareable: true, access: 'live' })),
     { address: '#/match/<id>', opens: 'A soccer match, open (ESPN event id)', nav: 'soccer', title: 'Match · Floodlight', shareable: true, access: 'live' },
     { address: '#/match/<sport>/<id>', opens: 'A game in the match centre', nav: '', title: 'Match · Floodlight', shareable: true, access: 'live' },
+    { address: '#/player/<league>/<name>-<id>', opens: "A player's full page (basketball, football, hockey, baseball, soccer, UFC)", nav: '', title: '<name> · Floodlight', shareable: true, access: 'live' },
     ...LAB_TOOLS.map(t => ({ address: '#/lab/' + t, opens: `The Lab, ${t} tool`, nav: 'lab', title: 'The Lab · Floodlight', shareable: true, access: 'lab' })),
     ...Object.keys(PAGE_ALIAS).map(a => ({ address: '#/' + a, opens: 'Pick history (#/history)', nav: 'pred', title: 'Pick history · Floodlight', shareable: true, access: 'predictions' })),
     { address: '#/<anything else>', opens: 'Not found page', nav: '', title: 'Page not found · Floodlight', shareable: false, access: 'everyone' },
@@ -138,5 +204,5 @@
   // Back to an empty address: Home, the same as opening the site
   function home() { try { if (window.flHub && !window.flHub.on() && JSON.parse(localStorage.getItem('fl.hubLanding') ?? 'true') !== false) window.flHub.show() } catch(e) { /* storage blocked (private browsing): carry on without it */ } }
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => { const H = window.flHub; if (!H || H._routed) return; const s = H.show; H.show = function () { const r = s.apply(this, arguments); homeShown(); return r }; H._routed = true }, 0));
-  window.flRoutes = { home, table, handle, matchShown, matchClosed, parse, sportOf, sportChosen, homeShown, sportAddress, LAB_TOOLS, SPORTS, PAGE_ALIAS };
+  window.flRoutes = { home, table, handle, matchShown, matchClosed, sheetShown, playerClosed, playerHref, playerHrefOf, playerItem, isPlayerAddr, parse, sportOf, sportChosen, homeShown, sportAddress, LAB_TOOLS, SPORTS, PAGE_ALIAS };
 })();

@@ -103,5 +103,5 @@ const SA="https://statsapi.mlb.com/api/v1",SA11="https://statsapi.mlb.com/api/v1
 @media (max-width:1180px){ .bs-lgsel{display:block} }
 .bs-dpick{position:relative}.bs-dpick input{position:absolute;inset:0;opacity:0;cursor:pointer}
 @media (max-width:620px){ .bs-sps{grid-template-columns:1fr} .bs-rl{display:none} }
-</style>`),S.sport==="baseball"){S.stack=[];const s=$("sheet");s&&!s.querySelector(".sheet-empty")&&(s.innerHTML=emptySheet(),s.classList.remove("open")),setTimeout(render,0)}
-//# sourceMappingURL=baseball.6e6d6aceb8.js.map
+</style>`),S.sport==="baseball"){S.stack=[];const s=$("sheet");s&&!s.querySelector(".sheet-empty")&&(s.innerHTML=emptySheet(),s.classList.remove("open")),setTimeout(render,0)}typeof STAGE<"u"&&STAGE.add("bsbplayer");
+//# sourceMappingURL=baseball.6a868849c0.js.map
