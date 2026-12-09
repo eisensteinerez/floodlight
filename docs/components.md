@@ -169,6 +169,27 @@ const t = flKit.table(el, { caption: 'Game log', rows: games, sort: { key: 'date
 with a fade on the side that has more, and the chosen tab is centred so the fade never sits on it (shell.js does this for every
 `.kit-tabs` and the older `.tabs`). The page wires the clicks and keeps `aria-selected` up to date.
 
+## Empty lists and sections: `flKit.empty(o)`
+
+Every list or section with nothing to show draws `flKit.empty`, never its own box. It is never hollow: a picture, the
+reason in one line and the next useful thing to do.
+
+`empty({ icon, title, body | bodyHtml, actions, inline })`
+
+- `title` says what is missing ("No games"), `body` says why or where to look in one line. `bodyHtml` is for text
+  that is already escaped (a list of dates with `<br>`).
+- `icon`: `calendar` (a day or week with nothing on it, the default), `filter` (filters hide everything), `search`
+  (no results), `live` (nothing live), `star` (no followed teams), `chart` (no stats or picks), `trophy` (fight cards
+  and events), `lines`, `lock`.
+- `actions` is the way on: Clear filters, Show all, Clear search. Without one it offers **See today's games** (Home,
+  every sport), or **Open the Lab** when Today is the page already.
+- A failed load is not empty. Use `state({ kind: 'error', center: true, title, body, actions: [{ label: 'Try again',
+  attrs: 'data-kit-reload' }] })`: `data-kit-reload` wakes the resting sources and loads the page again. Where the
+  data sits inside a page that did load, use `flFeeds.inline(...)` instead.
+- Old markup (`<div class="empty-state"><strong>…</strong>…</div>`) still gets the same card and a picture from
+  themes.css, so nothing reads as a hollow box, but it has no action: move it to `flKit.empty`.
+- kit.js loads first (the core bundle), so any page script can call it while drawing.
+
 ## Empty, slow and failed: `flKit.state(o)`, `flKit.skel`, `flKit.wait`
 
 `state({ kind: 'empty' | 'slow' | 'error', icon, title, body, action, actions, inline, center })`

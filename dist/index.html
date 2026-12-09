@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="86d9ec8fdb">
+<html lang="en" data-build="365ee1830a">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -67,8 +67,8 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/dist/base.27f3b150ca.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.b81046b80a.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.27f3b150ca.css"><link rel="stylesheet" href="/dist/skin.b81046b80a.css"></noscript>
+<link rel="stylesheet" href="/dist/skin.b49f056c17.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.27f3b150ca.css"><link rel="stylesheet" href="/dist/skin.b49f056c17.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
@@ -76,18 +76,18 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 </script>
 <script>window.FL_LAZY={"labpage":"/dist/labpage.0f1a0c4518.js","predpage":"/dist/predpage.4a5d387c2d.js"}</script>
 <script defer src="/dist/boot.7282083687.js"></script>
-<script defer src="/dist/core.e02c1424f4.js"></script>
+<script defer src="/dist/core.9815f25f8e.js"></script>
 <script defer src="/dist/model.ac73347f45.js"></script>
-<script defer src="/dist/soccer.24ab257611.js"></script>
-<script defer src="/dist/slate.89cd160ae9.js"></script>
-<script defer src="/dist/football.9763ef6d0a.js"></script>
-<script defer src="/dist/basketball.4714e6472b.js"></script>
-<script defer src="/dist/baseball.1737f2ce33.js"></script>
-<script defer src="/dist/hockey.be106e8ce5.js"></script>
-<script defer src="/dist/tennis.52d03aed58.js"></script>
-<script defer src="/dist/fight.42c7d5ad13.js"></script>
-<script defer src="/dist/research.5a4f9da34c.js"></script>
-<script defer src="/dist/look.2c9d55b25d.js"></script>
+<script defer src="/dist/soccer.08366fd0a9.js"></script>
+<script defer src="/dist/slate.8786fd5ecc.js"></script>
+<script defer src="/dist/football.10854e515c.js"></script>
+<script defer src="/dist/basketball.f2cceddfc0.js"></script>
+<script defer src="/dist/baseball.385573267f.js"></script>
+<script defer src="/dist/hockey.8e14483f97.js"></script>
+<script defer src="/dist/tennis.eb58ef9f35.js"></script>
+<script defer src="/dist/fight.a219c22df8.js"></script>
+<script defer src="/dist/research.f5d0594e72.js"></script>
+<script defer src="/dist/look.40e1260adc.js"></script>
 <script defer src="/dist/lab.d8a01350cc.js"></script>
 <script defer src="/dist/pages.5faa225997.js"></script>
 <script defer src="/dist/picks.3206045d39.js"></script>
@@ -166,6 +166,7 @@ document.addEventListener('error', ev => {
 <aside class="drawer" id="profile" role="dialog" aria-modal="true" aria-labelledby="profileTitle" tabindex="-1" hidden></aside>
 <nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
 
+<!-- first: the shared components (flKit) every page script draws with -->
 <script type="module">
 // Predicted lineups: Claude researches recent team news with web search, using the viewer's own API key.
 // The SDK is only downloaded the first time someone asks for a predicted lineup.
