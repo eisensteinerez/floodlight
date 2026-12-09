@@ -28,6 +28,9 @@
 
   // the fallback lives in a data attribute: BLANK holds quotes, which broke the inline handler ("Unexpected identifier 'http'")
   const logo = (t, cls) => `<img class="${cls}" src="${esc(t.logo || BLANK)}" alt="" loading="lazy" decoding="async" data-fb="${esc(BLANK)}" ${t.onerr || `onerror="this.onerror=null;this.src=this.dataset.fb"`}>`;
+  // a team with no logo at all gets its initials badge straight away (the same badge a failed picture becomes)
+  const ini = (name, cls) => { const w = String(name || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+    return `<span class="fl-mono ${cls}" aria-hidden="true">${esc(!w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase())}</span>` };
   const badge = (o) => o.state === 'in' ? '<span class="mx-badge live"><i></i>Live</span>' : o.state === 'post' ? '<span class="mx-badge">Final</span>' : `<span class="mx-badge">${esc(o.note || 'Upcoming')}</span>`;
   const time = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?([AP]M)$/i, '<small>$1</small>');
   // Team Colors paints a card in the two teams' own colours: each is darkened until white type on it passes 4.5:1,
@@ -103,7 +106,7 @@
   function gameCard(o, hide) {
     const st = o.state === 'in' ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre';
     const top = o.state === 'in' ? `<span class="gc-live"><i></i>${esc(o.spoil ? 'Live' : o.clock || 'Live')}</span>` : o.state === 'post' ? `<span class="gc-st">${esc(o.final || 'Final')}</span>` : `<span class="gc-st">${esc(o.note || 'Upcoming')}</span>`;
-    const team = t => `<span class="gc-t${t.lose ? ' lose' : ''}">${logo({ ...t, onerr: `data-name="${esc(t.name)}"` }, 'gc-logo')}<span class="gc-n">${t.rank ? `<em class="mx-rk">#${esc(String(t.rank).replace(/^#/, ''))}</em>` : ''}${esc(t.name)}</span>${t.record ? `<small class="gc-rec">${esc(t.record)}</small>` : ''}</span>`;
+    const team = t => `<span class="gc-t${t.lose ? ' lose' : ''}">${t.logo ? logo({ ...t, onerr: `data-name="${esc(t.name)}"` }, 'gc-logo') : ini(t.name, 'gc-logo')}<span class="gc-n">${t.rank ? `<em class="mx-rk">#${esc(String(t.rank).replace(/^#/, ''))}</em>` : ''}${esc(t.name)}</span>${t.record ? `<small class="gc-rec">${esc(t.record)}</small>` : ''}</span>`;
     let mid;
     if (o.state === 'pre') { const cd = o.date && !o.note ? untilText(+o.date) : '';
       mid = `<span class="gc-mid pre"><b class="gc-time num">${o.time ? esc(o.time) : o.date ? time(o.date) : ''}</b>${cd ? `<small class="num" data-cd="${+o.date}">${cd}</small>` : `<small>${esc(o.sub || (o.date ? o.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''))}</small>`}</span>` }
@@ -146,7 +149,7 @@
     img.replaceWith(m);
   };
   const big = img => img instanceof HTMLImageElement && img.matches('.gc-logo, .mx-logo, .md-sb-crest, #sheet .hero > .board .side > img');
-  document.addEventListener('load', ev => { const img = ev.target; if (big(img) && /^data:image\/svg/.test(img.getAttribute('src') || '')) mono(img) }, true);
+  document.addEventListener('load', ev => { const img = ev.target; if (big(img) && (/^data:image\/svg/.test(img.getAttribute('src') || '') || img.naturalWidth <= 1)) mono(img) }, true);   // the grey dot, or the 1 px blank a missing logo falls back to
   document.addEventListener('error', ev => {
     const img = ev.target; if (!big(img)) return; const src = img.getAttribute('src');
     setTimeout(() => { if (img.getAttribute('src') === src && !(img.complete && img.naturalWidth)) mono(img) }, 80);
