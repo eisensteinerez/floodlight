@@ -1,0 +1,108 @@
+// Matchday, Dec 9: what the match and Soccer pages do when FotMob turns the server away, and the Stadium Gold look.
+// A refused lineup is asked for once, then rests; where it would have been there is one calm line (or the lineups ESPN
+// sent with the match), never an empty box. The league keeps its last good table on the device and says when it is
+// from. Floodlight against the market draws with the shared chart tokens (accent for Floodlight, grey for the market).
+// On Stadium Gold the game card is the standard dark card: no colour wash. Form shows goals on the shared bar chart.
+// Run: node tests/design/d11_matchday_feeds.test.js [--shots before|after]
+const path = require('path'), fs = require('fs'), assert = require('assert');
+const { boot, t, done, ROOT } = require('../ui_dec8/harness');
+const FX = require('./fx_match');
+const SHOTS = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
+const shot = async (p, name, full) => { if (!SHOTS) return; const d = path.join(ROOT, 'docs', 'releases', 'next'); fs.mkdirSync(d, { recursive: true }); await p.screenshot({ path: path.join(d, `${name}-${SHOTS}.png`), fullPage: !!full }) };
+const json = (r, body, status = 200, headers = {}) => r.fulfill({ status, contentType: 'application/json', headers, body: JSON.stringify(body) });
+const open = async (B, w, hash, o = {}) => { const p = await B.page(w, hash, { sport: 'soccer', tz: FX.TZ, clock: FX.NOW, before: async ctx => {
+  await ctx.addInitScript(([th, ls]) => { localStorage.setItem('floodlight-theme', th); for (const [k, v] of Object.entries(ls || {})) localStorage.setItem(k, v) }, [o.theme || 'floodlight', o.ls]);
+  await FX.feeds(ctx); if (o.routes) await o.routes(ctx) } }); await p.waitForTimeout(1200); return p };
+const REFUSED = { error: 'unavailable', detail: 'FotMob refused our requests (HTTP 401)', retryAfter: 1800 };
+const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText: name }).first().click(); await p.waitForTimeout(900) };
+
+(async () => {
+  const B = await boot();
+  for (const w of [1440, 390]) await t(`a refused lineup at ${w}: asked once, one calm line, no empty box`, async () => {
+    const asked = [];
+    const p = await open(B, w, '#/match/m-pl2', { routes: ctx => ctx.route('**/api/fm/lineup**', r => { asked.push(r.request().url()); return json(r, REFUSED, 503, { 'retry-after': '1800' }) }) });
+    await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await tab(p, 'Lineups');
+    const r = await p.evaluate(() => { const pane = document.querySelector('#pane'); return { calm: [...pane.querySelectorAll('.md-calm')].map(x => x.textContent.trim()), text: pane.innerText,
+      skel: pane.querySelectorAll('.skel').length, empty: [...pane.querySelectorAll('.note')].filter(x => !x.textContent.trim()).length, rest: (v => !!v && v.refused && v.until > Date.now())(JSON.parse(localStorage.getItem('fl.fmDown') || 'null')) } });
+    assert.deepStrictEqual(r.calm, ['Lineups appear about an hour before kick-off.']); assert.ok(!/No predicted lineup|FotMob usually/.test(r.text), r.text.slice(0, 200));
+    assert.strictEqual(r.skel, 0, 'a skeleton is still showing'); assert.strictEqual(r.empty, 0);
+    assert.ok(r.rest, 'the rest was not kept');
+    await shot(p, `match-lineups-refused-${w}`);
+    // looking again (the other tabs and back, the overview card) sends nothing more
+    const n = asked.length; await tab(p, 'Overview'); await tab(p, 'Lineups'); await tab(p, 'Pitch');
+    assert.strictEqual(asked.length, n, 'asked again while resting: ' + asked.length); assert.ok(n >= 1 && n <= 3, 'requests: ' + n);   // states.js may retry a 503 twice, never more
+    await p.context().close();
+  });
+  await t('FotMob refuses and ESPN has the lineups: they are shown instead', async () => {
+    const p = await open(B, 1440, '#/match/m-pl1', { routes: ctx => ctx.route('**/api/fm/lineup**', r => json(r, REFUSED, 503, { 'retry-after': '1800' })) });
+    await p.waitForSelector('#sheet .md-hero', { timeout: 15000 });
+    const has = await p.evaluate(() => (S.summary?.rosters || []).some(r => r.roster?.length));
+    await tab(p, 'Lineups');
+    const r = await p.evaluate(() => ({ calm: document.querySelectorAll('#pane .md-calm').length, xi: document.querySelectorAll('#pane .xi-h, #pane .xi-v, #pane .lu').length }));
+    if (has) { assert.ok(r.xi > 0, 'no lineup from the match feed'); assert.strictEqual(r.calm, 0) } else assert.strictEqual(r.calm, 1);
+    await p.context().close();
+  });
+  await t('the league keeps its last good table on this device and says when it is from', async () => {
+    const at = FX.NOW - 26 * 3600e3;
+    const kept = { at, d: { id: 127, name: 'Ligat ha’Al', season: '2026/2027', fetched: Math.floor(at / 1000), legend: [], fixtures: [],
+      table: [{ rank: 1, id: '8208', name: 'Maccabi Tel Aviv', played: 12, wins: 9, draws: 2, losses: 1, goals: '27-9', gd: 18, pts: 29 }, { rank: 2, id: '6182', name: 'Hapoel Be’er Sheva', played: 12, wins: 8, draws: 2, losses: 2, goals: '22-11', gd: 11, pts: 26 }] } };
+    let asked = 0;
+    const p = await open(B, 1440, '#/soccer', { ls: { 'fl.fmLg.isr.1': JSON.stringify(kept) }, routes: ctx => ctx.route('**/api/fm/league**', r => { asked++; return json(r, REFUSED, 503, { 'retry-after': '1800' }) }) });
+    await p.waitForSelector('#groups .gc', { timeout: 15000 });
+    await p.evaluate(() => openLeague('isr.1')); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => ({ rows: document.querySelectorAll('#pane table tbody tr').length, note: document.querySelector('#pane [data-fl-stale]')?.textContent || '', text: document.querySelector('#pane').innerText }));
+    assert.strictEqual(r.rows, 2, r.text.slice(0, 200)); assert.match(r.note, /this is the table from Dec 7, \d/); assert.ok(asked >= 1 && asked <= 3, 'requests: ' + asked);
+    await p.context().close();
+    // with nothing kept: one line saying so, and when we look again
+    const q = await open(B, 1440, '#/soccer', { routes: ctx => ctx.route('**/api/fm/league**', r => json(r, REFUSED, 503, { 'retry-after': '1800' })) });
+    await q.waitForSelector('#groups .gc', { timeout: 15000 }); await q.evaluate(() => openLeague('isr.1')); await q.waitForTimeout(1500);
+    const text = await q.evaluate(() => document.querySelector('#pane').innerText);
+    assert.match(text, /isn’t available right now.*We’ll check again at \d/s); assert.strictEqual(await q.evaluate(() => document.querySelectorAll('#pane .skel').length), 0);
+    await q.context().close();
+  });
+  for (const w of [1440, 390]) await t(`Stadium Gold at ${w}: the standard dark card, gold Floodlight bar, grey market bar`, async () => {
+    const p = await open(B, w, '#/soccer', { theme: 'stadium-gold' }); await p.waitForSelector('#groups .gc', { timeout: 15000 });
+    const rgb = c => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const r = await p.evaluate(() => { const cs = (el, k) => getComputedStyle(el)[k], lead = document.querySelector('.md-lead .gc'), probe = document.createElement('i'); document.body.append(probe);
+      const tok = v => { probe.style.background = v; return cs(probe, 'backgroundColor') };
+      return { theme: document.documentElement.dataset.theme, bgs: [...document.querySelectorAll('#groups .gc')].map(x => cs(x, 'backgroundImage')), lead: cs(lead, 'backgroundImage'),
+        mdl: cs(document.querySelector('#groups .md-bar.mdl u, #groups .gc-bar.mdl u'), 'backgroundColor'), mkt: cs(document.querySelector('#groups .md-bar.mkt u, #groups .gc-bar.mkt u'), 'backgroundColor'),
+        fill: tok('var(--accent-fill)'), grey: tok('var(--k-ink-3)') } });
+    assert.strictEqual(r.theme, 'stadium-gold');
+    assert.ok(!/linear-gradient\(1[0-9]{2}deg|linear-gradient\(2[0-9]{2}deg/.test(r.lead), 'the featured card still has a colour wash: ' + r.lead.slice(0, 120));
+    // any team glow is faint: no stop stronger than a sixth of the colour
+    for (const bg of r.bgs) for (const a of (bg.match(/(?:rgba|color)\([^)]*\)/g) || []).map(c => { const m = c.match(/[\d.]+/g) || []; return /^rgba/.test(c) ? +m[3] : c.includes('/') ? +m[m.length - 1] : 1 })) assert.ok(isNaN(a) || a <= .2 || a === 1, 'a strong team wash: ' + bg.slice(0, 160));
+    assert.deepStrictEqual(rgb(r.mdl), rgb(r.fill), 'Floodlight bar is not the accent fill'); assert.deepStrictEqual(rgb(r.mkt), rgb(r.grey), 'market bar is not the neutral grey');
+    for (const c of [r.mdl, r.mkt]) { const [R, G, Bl] = rgb(c); assert.ok(!(Bl > R + 20 && Bl > G + 20 && R > G), 'purple: ' + c) }
+    await shot(p, `soccer-hub-gold-${w}`, w === 1440);
+    await p.context().close();
+  });
+  for (const w of [1440, 390]) await t(`match page at ${w}: shared bar tokens, goals on the shared chart, the hero fits, Back returns to Soccer`, async () => {
+    const p = await open(B, w, '#/soccer'); await p.waitForSelector('#groups .gc', { timeout: 15000 });
+    const was = await p.evaluate(() => location.hash); assert.match(was, /^(#\/soccer)?$/);   // the list's own address (Soccer is the front page)
+    await p.locator('#groups .gc-b', { hasText: 'Liverpool' }).first().click(); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await p.waitForTimeout(1500);
+    assert.strictEqual(await p.evaluate(() => location.hash), '#/match/m-pl2');
+    const r = await p.evaluate(() => { const cs = (el, k) => getComputedStyle(el)[k], probe = document.createElement('i'); document.body.append(probe); const tok = v => { probe.style.background = v; return cs(probe, 'backgroundColor') };
+      const box = s => document.querySelector(s).getBoundingClientRect(), ko = box('#sheet .md-sb-mid'), ts = [...document.querySelectorAll('#sheet .md-sb-t')].map(x => x.getBoundingClientRect()), sheet = box('#sheet');
+      const tabs = document.querySelector('#sheet .md-stick .tabs'), tr = tabs.getBoundingClientRect();
+      return { mdl: cs(document.querySelector('#sheet .md-pv-r.pick .md-bar.mdl u'), 'backgroundColor'), mkt: cs(document.querySelector('#sheet .md-pv-r .md-bar.mkt u'), 'backgroundColor'), fill: tok('var(--accent-fill, var(--k-line))'), grey: tok('var(--k-ink-3)'),
+        labels: [...new Set([...document.querySelectorAll('#sheet .md-pv-r .md-bar em')].map(x => x.textContent))], charts: [...document.querySelectorAll('#sheet .mc-form .md-fm-g')].map(g => g.querySelector('small').textContent + ' / ' + (g.querySelector('.kit-bars svg')?.getAttribute('aria-label') || '')),
+        clear: ts[0].right <= ko.left + 1 && ko.right <= ts[1].left + 1, inside: ts[0].left >= sheet.left - 1 && ts[1].right <= sheet.right + 1, over: document.documentElement.scrollWidth > innerWidth + 1,
+        tabsIn: tr.left >= sheet.left - 1 && tr.right <= sheet.right + 1, ox: cs(tabs, 'overflowX'), tabH: Math.min(...[...tabs.querySelectorAll('.tab')].map(x => x.getBoundingClientRect().height)), n: tabs.querySelectorAll('.tab').length } });
+    const rgb = c => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    assert.deepStrictEqual(rgb(r.mdl), rgb(r.fill)); assert.deepStrictEqual(rgb(r.mkt), rgb(r.grey)); assert.deepStrictEqual(r.labels, ['Floodlight', 'Market']);
+    assert.strictEqual(r.charts.length, 2, 'a goals chart a side'); assert.deepStrictEqual(r.charts, ['Goals scored, last 5 / Last 5 games. Oldest first: 2, 1, 1, 3, 2', 'Goals scored, last 5 / Last 5 games. Oldest first: 0, 1, 2, 2, 0']);   // from the feed's results and scores, nothing estimated
+    assert.ok(r.clear, 'the kick-off time runs under a crest'); assert.ok(r.inside, 'a team is cut off'); assert.ok(!r.over, 'the page scrolls sideways');
+    assert.ok(r.tabsIn && /auto|scroll/.test(r.ox) && r.tabH >= 44 && r.n === 10, JSON.stringify([r.tabsIn, r.ox, r.tabH, r.n]));
+    // every tab can be reached at this width
+    await p.evaluate(() => [...document.querySelectorAll('#sheet .md-stick .tabs .tab')].pop().scrollIntoView({ inline: 'end', block: 'nearest' })); await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(() => { const t = [...document.querySelectorAll('#sheet .md-stick .tabs .tab')].pop().getBoundingClientRect(), s = document.querySelector('#sheet').getBoundingClientRect(); return t.right <= s.right + 1 && t.left >= s.left - 1 }), 'the last tab cannot be reached');
+    await shot(p, `match-page-${w}`);
+    await p.goBack(); await p.waitForTimeout(900);
+    assert.strictEqual(await p.evaluate(() => location.hash), was, 'Back went somewhere else'); assert.ok(await p.evaluate(() => !document.querySelector('#sheet .md-hero') && !!document.querySelector('#groups .gc')), 'Back did not return to the list');
+    await p.goForward(); await p.waitForTimeout(1500);
+    assert.strictEqual(await p.evaluate(() => location.hash), '#/match/m-pl2'); assert.ok(await p.evaluate(() => !!document.querySelector('#sheet .md-hero')), 'Forward did not reopen the match');
+    await p.context().close();
+  });
+  await done(B);
+})();
