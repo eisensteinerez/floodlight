@@ -77,5 +77,10 @@ async function routeAll(ctx, F, o = {}) {
   await ctx.route('**/api/record', J({ entries: o.noRecord ? [] : F.rec, upcoming: [], now: F.NOW }));
   await ctx.route('**/api/props/record*', J({ entries: o.noRecord ? [] : F.props, now: F.NOW }));
   await ctx.route('**/api/grading/status*', J({ matches: {}, props: {}, lastGraded: F.NOW - 1800, storage: 'database' }));
+  // /api/stats/calibration's live half from the real recordstats.calibration on the same stand-in picks
+  const cal = {}, realCal = days => cal[days] ??= JSON.parse(require('child_process').execFileSync('python3', ['-c',
+    'import json,sys; sys.path.insert(0, "."); import recordstats as R; d = json.load(sys.stdin); print(json.dumps({"version": "calibration-stats-1", "window": {"days": d["days"]}, "tiers": {"early": R.EARLY, "full": R.FULL, "reliabilityMin": R.CAL_MIN}, "live": R.calibration(d["m"], d["p"], d["now"], d["days"]), "backtest": {}}))'],
+    { cwd: require('path').join(__dirname, '..', '..'), input: JSON.stringify({ m: o.noRecord ? [] : F.rec, p: o.noRecord ? [] : F.props, now: F.NOW, days }) }).toString());
+  await ctx.route('**/api/stats/calibration*', r => o.calFail ? r.fulfill({ status: 503, body: 'down' }) : J(realCal(+(new URL(r.request().url()).searchParams.get('days') || 0)))(r));
 }
 module.exports = { fixtures, routeAll };
