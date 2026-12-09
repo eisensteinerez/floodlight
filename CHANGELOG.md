@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.34 · 9 December 2026
+
+Home's grey loading bars now give way within 8 seconds. Before, "Our record" beside Top plays stayed grey for more than 13 seconds when its source was slow. After 8 seconds, each block says what's late and offers Try again, in a box the same height so nothing below jumps.
+
+Pull requests: [#135](https://github.com/eisensteinerez/floodlight/pull/135)
+
 ## v1.33 · 9 December 2026
 
 New report: our model against the closing market on held-out soccer, NBA and college basketball games, and on our own published picks.
