@@ -1,8 +1,8 @@
-// Home "Today" (premium pass): today's best plays first (the same ranking as Predictions). The first three are cards
+// Home "Today": top plays first (the same ranking as Predictions). The first three are cards
 // with the last-10 hit rate as the big number and those games drawn beside it; the other two are rows. Each carries
 // Floodlight's chance, the edge and the grade. Under them the record as a strip of figures with its sample said
-// plainly (units only when prices were saved), then trending props, then today's games. The best-edge card is not
-// repeated; numbers count up once; nothing clips at 1280 or 390.
+// plainly (units only when prices were saved), then the featured game, today's games and the Lab in one panel. With no
+// play to show there is one panel, not a stack of empty cards. Numbers count up once; nothing clips at 1280 or 390.
 // Run: node tests/design/d4_home.test.js [--shots before|after]
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const { boot, t, done, ROOT } = require('../ui_dec8/harness');
@@ -25,12 +25,12 @@ async function home(B, w, o = {}) {
   const p = await B.page(w, '#/', { tz: TZ, clock: NOW, before: async ctx => {
     if (SHOTS) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.continue());
     await ctx.addInitScript(([t, off]) => { localStorage.setItem('floodlight-theme', t); if (off) localStorage.setItem('fl.homeOff', JSON.stringify(off)) }, [o.theme || 'night-match', o.off || null]);
-    await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(sp === 'nba' ? ROWS : [])) }) });
+    await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(sp === 'nba' && !o.none ? ROWS : [])) }) });
     await ctx.route(/\/api\/record\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entries: [], upcoming: [] }) }));
     await ctx.route(/\/api\/props\/record\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entries: o.record || [] }) }));
   } });
   await p.evaluate(() => { window.flPages?.hide?.(); window.flHub.show() });
-  await p.waitForSelector('.hm-play', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
+  await p.waitForSelector(o.none ? '.hm-noplays' : '.hm-play', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
   return p;
 }
 const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b, .hm-play small, .hm-play .kit-hr, .hm-rec-big, .hm-rec-k b, .hm-nums .fig')].filter(e => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis').map(e => e.className + ':' + e.textContent));
@@ -67,15 +67,36 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await shot(p, 'home-1440');
     await p.context().close();
   });
-  await t('the record is a strip of figures: units only when prices were saved, then trending props, then up to eight of today’s games', async () => {
+  await t('one clear order: top plays, the record, the featured game, today’s games, the Lab; the name is "Top plays" everywhere', async () => {
     const p = await home(B, 1440, { record: graded(26, 14) });
-    const r = await p.evaluate(() => { const rec = document.querySelector('.hm-rec'), heat = document.querySelector('.hm-heat'), y = e => e.getBoundingClientRect().top + scrollY;
-      return { cells: [...rec.querySelectorAll('.hm-rec-k')].map(c => c.dataset.rec), units: rec.querySelector('[data-rec="units"]')?.innerText.replace(/\s+/g, ' '), order: y(document.querySelector('.hm-plays')) < y(rec) && y(rec) < y(heat) && y(heat) < y(document.querySelector('.hm-ftr, .hm-empty')),
-        heatH: heat.querySelector('h2').textContent, games: document.querySelectorAll('#hmUp .hm-cards > *').length, gamesH: document.getElementById('hmUpH').textContent.trim(), logos: document.querySelectorAll('#hmUp .hm-cards img, #hmUp .hm-cards .fl-mono').length } });
+    const r = await p.evaluate(() => { const rec = document.querySelector('.hm-rec'), y = e => e.getBoundingClientRect().top + scrollY, q = s => document.querySelector(s);
+      return { cells: [...rec.querySelectorAll('.hm-rec-k')].map(c => c.dataset.rec), units: rec.querySelector('[data-rec="units"]')?.innerText.replace(/\s+/g, ' '),
+        ys: ['.hm-plays', '.hm-rec', '.hm-ftr, .hm-empty', '#hmUp', '.hm-lab'].map(s => q(s) ? Math.round(y(q(s))) : -1), h2: [...document.querySelectorAll('#hub h2')].map(h => h.textContent.trim()),
+        text: document.getElementById('hub').innerText, hot: document.querySelectorAll('.hm-lab .hm-lab-hot .hm-tr').length, links: [...document.querySelectorAll('.hm-lab-go')].map(a => a.getAttribute('href') || a.dataset.shell),
+        games: document.querySelectorAll('#hmUp .hm-cards > *').length, gamesH: document.getElementById('hmUpH').textContent.trim(), logos: document.querySelectorAll('#hmUp .hm-cards img, #hmUp .hm-cards .fl-mono').length } });
     assert.deepStrictEqual(r.cells.slice(0, 2), ['match', 'prop']); assert.ok(r.cells.includes('units'));
     assert.match(r.units, /Units \+[\d.]+ 1 unit a pick · ROI \+[\d.]+% over 40 priced · Limited sample/);
-    assert.ok(r.order, 'plays, record, trending, featured game'); assert.strictEqual(r.heatH, 'Trending props');
+    assert.ok(r.ys.every(v => v >= 0), 'a block is missing: ' + r.ys); assert.deepStrictEqual(r.ys, [...r.ys].sort((a, b) => a - b), 'order: ' + r.ys);
+    assert.deepStrictEqual(r.h2, ['Top plays today', 'Our record', 'Today’s games', 'The Lab'], 'the headings, top to bottom');
+    assert.doesNotMatch(r.text, /best plays|Trending props|Transfer wire|Standout lines|in 60 seconds|Good (morning|afternoon|evening)/i);
+    assert.ok(r.hot >= 1 && r.hot <= 3, 'running hot rows in the Lab panel: ' + r.hot); assert.deepStrictEqual(r.links, ['#/lab/explorer', '#/lab/trends', 'pred']);
     assert.ok(r.games >= 4 && r.games <= 8, 'games shown: ' + r.games); assert.match(r.gamesH, /Today’s games/); assert.ok(r.logos >= r.games, 'every game card has its logos');
+    await p.context().close();
+  });
+  for (const w of [1440, 390]) await t(`${w}px no plays: one panel that says when lines go up, then the record, the games and the Lab; no stack of empty cards`, async () => {
+    const p = await home(B, w, { none: true, record: graded(26, 14) });
+    const r = await p.evaluate(() => { const hub = document.getElementById('hub'), pl = document.querySelector('.hm-pl');
+      return { h: pl.querySelector('h2').textContent, text: pl.innerText.replace(/\s+/g, ' '), acts: [...pl.querySelectorAll('.hm-noplays-a .bt')].map(b => b.textContent.trim()),
+        empties: [...hub.querySelectorAll('.hm-state, .hm-noplays, .emp')].filter(e => e.getClientRects().length).length, retry: hub.querySelectorAll('[data-hubretry]').length, all: hub.innerText,
+        rec: !!document.querySelector('.hm-rec [data-rec="prop"] b'), games: document.querySelectorAll('#hmUp .hm-cards > *').length, lab: !!document.querySelector('.hm-lab #hmAsk'), hot: !!document.querySelector('.hm-lab-hot'),
+        over: document.documentElement.scrollWidth > innerWidth } });
+    assert.strictEqual(r.h, 'Top plays today'); assert.match(r.text, /No top plays yet/); assert.match(r.text, /Lines usually go up in the morning of game day/);
+    assert.deepStrictEqual(r.acts, ['Open the Lab', 'Predictions']);
+    assert.strictEqual(r.empties, 1, 'empty panels on Home: ' + r.empties); assert.strictEqual(r.retry, 0, 'nothing failed, so nothing to try again');
+    assert.doesNotMatch(r.all, /No hot reads|No standout|No qualifying markets|Trending props/);
+    assert.ok(r.rec, 'the record still shows'); assert.ok(r.games >= 4, 'the games still show'); assert.ok(r.lab, 'the Lab panel still shows'); assert.ok(!r.hot, 'no empty "running hot" list');
+    assert.ok(!r.over, 'the page scrolls sideways'); assert.deepStrictEqual(p.errors, []);
+    await shot(p, `home-noplays-${w}`);
     await p.context().close();
   });
   await t('numbers count up once: a redraw leaves them alone; reduced motion never counts', async () => {
@@ -106,9 +127,15 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.match(await p.textContent('.hm-rec'), /No graded picks yet/);
     await p.context().close();
   });
-  await t('Top plays switched off: the best-edge card comes back, its figures in the interface face', async () => {
-    const p = await home(B, 1280, { off: ['plays'] });
-    assert.ok(!(await p.$('.hm-today'))); await p.waitForSelector('[aria-label^="Best edge"] .hm-nums', { timeout: 8000 });
+  await t('extras are off until switched on; Top plays can be switched off', async () => {
+    const p = await home(B, 1280, { off: ['plays', '+wire', '+standouts'] });
+    assert.ok(!(await p.$('.hm-today'))); await p.waitForSelector('[aria-label="Transfer wire"]', { timeout: 8000 });
+    assert.ok(await p.$('[aria-label^="Standout"]'), 'standout lines, switched on');
+    await p.evaluate(() => document.querySelector('[data-hubmy="edit"]').click()); await p.waitForSelector('[data-hubsec="wire"]');
+    const sw = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-hubsec]')].map(i => [i.dataset.hubsec, i.checked])));
+    assert.deepStrictEqual(sw, { plays: false, live: true, brief: true, lab: true, back: true, fights: true, wire: true, standouts: true });
+    await p.evaluate(() => document.querySelector('[data-hubsec="wire"]').click()); await p.waitForTimeout(200);
+    assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('fl.homeOff'))), ['plays', '+standouts']);
     assert.deepStrictEqual(await clipped(p), []);
     await p.context().close();
   });
