@@ -98,7 +98,7 @@ html:root[data-theme] .hm-head .pg-title{font-size:calc(var(--title-size) * .66)
 .hm-cmd-i:hover{border-color:var(--border-2);color:var(--text)}
 .hm-cmd-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:1100px){.hm-hr{justify-items:start;width:100%}.hm-cmd{justify-content:flex-start}}
-@media (max-width:640px){.hm-cmd{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;padding:3px;margin:-3px}.hm-cmd::-webkit-scrollbar{display:none}.hm-cmd-i{flex:none}}
+@media (max-width:640px){.hm-cmd{flex-wrap:wrap;width:100%}.hm-cmd-i{flex:none;max-width:100%}}   /* phones: the figures wrap to a second line instead of running off the screen */
 html:root[data-theme="stadium-gold"] .hm-cmd-i{font-style:italic;background:var(--chip-bg);border-color:var(--chip-edge)}
 html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--font-display)}
 :root[data-theme] .hub{display:flex;flex-direction:column;gap:var(--gap);grid-column:1/-1;min-width:0;padding:0;background:none;border:0}
@@ -3877,7 +3877,9 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-today{display:grid;gap:var(--k-4);grid-template-columns:minmax(0,1fr)}
 .hm-pl .sec-h{margin-bottom:var(--k-3)}
 .hm-pl:not(.card) .sec-h h2{font-size:clamp(20px,2vw,24px)}
-.hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}
+.hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}
+/* five cards of one kind: three across, then two */
+.hm-plays .hm-bp-li{grid-column:span 2}.hm-plays .hm-bp-li:nth-child(n+4){grid-column:span 3}.hm-plays .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}
 .hm-plays .hm-play-li{grid-column:1/-1}
 .hm-plays .hm-play-li + .hm-play-li{margin-top:calc(var(--k-4) * -1 + 8px)}
 .hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 176px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
@@ -3936,10 +3938,10 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
 /* rows four and five: labels are read out with each row but not drawn; the chip names its own window */
 @media (min-width:621px){.hm-play-li .hm-play-f small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays .hm-bp-li:nth-child(3){grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
+@media (max-width:1100px){.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4){grid-column:span 3}.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
 /* phones: the cards in one column; in a row, rank, face, who and grade on top; chance, edge and the L10 chip underneath */
 @media (max-width:620px){
-  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
+  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4),.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
   .hm-plays .hm-play-li + .hm-play-li{margin-top:0}
   .hm-play-li .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3" ". . mb mb mb mb";gap:var(--k-2) var(--k-4);padding:var(--k-3)}
   .hm-play-li .hm-play .avx{width:36px;height:36px}
@@ -5971,3 +5973,34 @@ html:root[data-theme] .lh-gl[data-lhgl="lines"] .lh-glb{color:var(--k-accent)}
 @media (prefers-reduced-motion:reduce){.lh-glk svg{transition:none}}
 .lab-hero-s.is-top{order:-1}
 .lab-hero-s.is-top .lh-glance{padding:0 0 var(--k-5,20px);border-top:0;border-bottom:1px solid var(--k-hair)}
+/* ---------- Lab Tools round 7: Compare's example note, the shared empty state with suggestions, the slip summary ---------- */
+.ld-exn{flex-wrap:wrap;margin-bottom:var(--k-3);box-shadow:inset 3px 0 0 var(--k-accent),inset 0 0 0 1px var(--k-hair)}
+.ld-exn > span{flex:1 1 260px;min-width:0}
+.ld-exn b{color:var(--k-ink)}
+.ld-exn svg{color:var(--k-accent)}
+.ld-emp.ld-emp-k{display:grid;justify-items:center;gap:var(--k-4);padding:0}
+.ld-emp-k > .kit-state{width:100%}
+.ld-emp-f{max-width:560px;margin:0;text-align:center}
+.ld-sgs{max-width:760px}
+.ld-sgx{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;font-weight:var(--k-w-strong)}
+.ld-sgx svg{color:var(--k-accent);flex:none}
+.ld-sgx small{font-weight:var(--k-w-reg);color:var(--k-ink-3)}
+.ld-sum{display:grid;gap:var(--k-3);padding:var(--k-4);border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.ld-sum-h{display:grid;gap:2px}
+.ld-sum-h h3{margin:0;font-size:var(--k-fs-lg,18px);line-height:1.2}
+.ld-sum-h small{font-size:var(--k-fs-xs);color:var(--k-ink-3)}
+.ld-sm-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ld-sm-c{display:grid;justify-items:center;gap:2px;padding:var(--k-2) 4px;border-radius:var(--k-r-sm,8px);background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);text-align:center;min-width:0}
+.ld-sm-c small{display:inline-flex;align-items:center;gap:4px;font-size:var(--k-fs-xs);color:var(--k-ink-3)}
+.ld-sm-c b{font-size:var(--k-fs-xl,22px);line-height:1.1;color:var(--k-ink)}
+.ld-sm-c > span{font-size:var(--k-fs-xs);color:var(--k-ink-2);overflow-wrap:anywhere}
+.ld-sm-c.is-hit b{color:var(--k-hit)}
+.ld-sm-c.is-miss b{color:var(--k-miss)}
+.ld-sm-n{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.ld-sm-n li{padding:6px 10px;border-radius:var(--k-r-sm,8px);font-size:var(--k-fs-xs);line-height:1.3;background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);color:var(--k-ink-2)}
+.ld-sm-n li.t-pos{box-shadow:inset 3px 0 0 var(--k-hit),inset 0 0 0 1px var(--k-hair)}
+.ld-sm-n li.t-neg{box-shadow:inset 3px 0 0 var(--k-miss),inset 0 0 0 1px var(--k-hair)}
+.ld-sum .ld-foot{margin:0}
+.la-tour-go{display:inline-flex;align-items:center;gap:4px;margin-top:var(--k-3);font-size:var(--k-fs-sm)}
+html:root[data-theme] .ld-sgx,html:root[data-theme] .ld-sgx span{font:var(--k-w-strong) var(--k-fs-sm)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important;text-transform:none!important}
+html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important}
