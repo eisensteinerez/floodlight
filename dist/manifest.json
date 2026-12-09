@@ -1,5 +1,5 @@
 {
- "build": "88410cb996",
+ "build": "2e8f806834",
  "sources": {
   "index.html": "0dc93fd5bd19057f",
   "sw.js": "900b179438e56335",
@@ -62,7 +62,7 @@
   "linecard.js": "77750f0a28c15fa2",
   "fighter.js": "a6441fae609a9617",
   "meter.js": "56e353a0084d860c",
-  "market.js": "05fb5c76422efa68",
+  "market.js": "21b654aa08eaf6ba",
   "labcore.js": "b55a09bb18c30cb1",
   "boardcore.js": "6530ab4077f169f4",
   "edge.js": "1179e607451e8fc8",
@@ -153,8 +153,8 @@
   "research.92feca6a19.js.map",
   "look.4f4cd2caac.js",
   "look.4f4cd2caac.js.map",
-  "lab.953236a4b8.js",
-  "lab.953236a4b8.js.map",
+  "lab.e6e5df0aa2.js",
+  "lab.e6e5df0aa2.js.map",
   "pages.17fef2ca25.js",
   "pages.17fef2ca25.js.map",
   "labpage.acd1b549d1.js",
@@ -190,7 +190,7 @@
   "fight.a219c22df8.js.br",
   "research.92feca6a19.js.br",
   "look.4f4cd2caac.js.br",
-  "lab.953236a4b8.js.br",
+  "lab.e6e5df0aa2.js.br",
   "pages.17fef2ca25.js.br",
   "labpage.acd1b549d1.js.br",
   "picks.3206045d39.js.br",
@@ -221,7 +221,7 @@
   "fight": "fight.a219c22df8.js",
   "research": "research.92feca6a19.js",
   "look": "look.4f4cd2caac.js",
-  "lab": "lab.953236a4b8.js",
+  "lab": "lab.e6e5df0aa2.js",
   "pages": "pages.17fef2ca25.js",
   "labpage": "labpage.acd1b549d1.js",
   "picks": "picks.3206045d39.js",
@@ -253,15 +253,15 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 3019516,
-   "jsGz": 1034059,
-   "jsBr": 879993,
+   "jsRaw": 3020072,
+   "jsGz": 1034356,
+   "jsBr": 880185,
    "files": 21
   },
   "appFirst": {
-   "jsRaw": 2438573,
-   "jsGz": 836305,
-   "jsBr": 715459,
+   "jsRaw": 2439129,
+   "jsGz": 836602,
+   "jsBr": 715651,
    "files": 19
   },
   "lazy": {
