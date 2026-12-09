@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.37 · 9 December 2026
+
+The prop board is a dense pro table: best line, a last-10 sparkline against the line, L5/L10/L20 chips, our lean with the chance, edge, grade.
+The filter bar stays under the top bar while the board scrolls; phones get compact cards.
+Shared flKit.spark; no layout shift on the Lab and Predictions.
+
+Pull requests: [#138](https://github.com/eisensteinerez/floodlight/pull/138)
+
+Before: [board-props-1440-before.png](docs/releases/v1.37/board-props-1440-before.png), [board-props-390-before.png](docs/releases/v1.37/board-props-390-before.png)
+
+After: [board-props-1440-after.png](docs/releases/v1.37/board-props-1440-after.png), [board-props-1440-scrolled-after.png](docs/releases/v1.37/board-props-1440-scrolled-after.png), [board-props-390-after.png](docs/releases/v1.37/board-props-390-after.png)
+
 ## v1.36 · 9 December 2026
 
 The signed-out page is rebuilt: a bigger opening, a working sample of the prop board and a player's game log, the record

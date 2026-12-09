@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="2a0731d3ef">
+<html lang="en" data-build="cd7194fb23">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -26,6 +26,8 @@ var l=document.getElementById('flFonts');if(!T[id][2]){if(l)l.remove();return id
 var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap';
 if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='flFonts';document.head.appendChild(l)}if(l.getAttribute('href')!==href)l.setAttribute('href',href);return id};
 window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright
+/* the Lab and Predictions have no sports row: say so before the first paint, so the row never shows and then goes (layout shift) */
+if(/^#\/(lab|predictions)(\/|\?|$)/.test(location.hash))r.dataset.chrome='bare'
 /* nothing shows until access.js has asked who is signed in (it removes fl-gating); set here because the scripts load with defer */
 r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g);
 /* the splash (#flGate.fl-splash below) takes the theme's own background before any stylesheet arrives */
@@ -64,9 +66,9 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/dist/base.8513d4e03e.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.a13903637d.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.8513d4e03e.css"><link rel="stylesheet" href="/dist/skin.a13903637d.css"></noscript>
+<link rel="stylesheet" href="/dist/base.18f3699a66.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.f44f6fae78.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.18f3699a66.css"><link rel="stylesheet" href="/dist/skin.f44f6fae78.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
