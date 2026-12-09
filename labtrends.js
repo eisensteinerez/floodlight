@@ -356,7 +356,8 @@
   document.addEventListener('fl:pool', e => { if (V.host?.isConnected && e.detail?.sport === V.sport && !V.host.closest('[hidden]')) redraw() });
 
   /* ---------- live counts for the Lab hub's tiles ---------- */
-  function counted(sport, fn) { const m = window.flPool.get(sport); if (!m) { window.flPool.load(sport).catch(() => {}); return null } try { return fn(m) } catch (e) { return null } }
+  // the research pool is per sport: with All sports picked a tile has no count (it asked /api/lab/pool?sport=all, a 404)
+  function counted(sport, fn) { if (!sport || sport === 'all') return null; const m = window.flPool.get(sport); if (!m) { window.flPool.load(sport).catch(() => {}); return null } try { return fn(m) } catch (e) { return null } }
   const hot = m => m.players.reduce((n, p) => n + p.lines.filter(l => { if (!l.open) return false; const gs = T().games(p, l.k).slice(0, 10); if (gs.length < 10) return false; const o = T().record(gs, +l.line, 'over'), u = T().record(gs, +l.line, 'under'); return Math.max(o.rate ?? 0, u.rate ?? 0) >= .8 }).length, 0);
   const DEFS = {
     trends: { title: 'Trend Finder', tile: { line: 'Players on a run, in plain words', icon: 'trend' }, render: render('trends'),
