@@ -136,7 +136,7 @@
   }
   function fromProp(e) {
     const over = e.side === 'over', what = e.yes ? `${e.label}: ${over ? 'Yes' : 'No'}` : `${over ? 'Over' : 'Under'} ${fmt(e.line)} ${String(e.label).toLowerCase()}`;
-    return { kind: 'prop', key: e.key, t: e.start, made: e.made || null, move: propMove(e), sedge: e.sedge ?? null, sport: PROP_SPORT[e.sport] || e.sport, league: PROP_SPORT[e.sport] || e.sport, evidence: e.evidence || e.receipt?.evidence || null, providers: (e.books || []).map(b => BOOK[b] || b).filter(Boolean), market: e.label,
+    return { kind: 'prop', key: e.key, t: e.start, made: e.made || null, move: propMove(e), sedge: e.sedge ?? null, rec: typeof e.rec === 'boolean' ? e.rec : null, sport: PROP_SPORT[e.sport] || e.sport, league: PROP_SPORT[e.sport] || e.sport, evidence: e.evidence || e.receipt?.evidence || null, providers: (e.books || []).map(b => BOOK[b] || b).filter(Boolean), market: e.label,
       ours: e.ours, mkt: e.market, edge: e.edge, conf: e.conf || '', result: e.result || null, state: e.state || (e.result || 'pending'), price: e.first?.price ?? null,
       clv: e.clv && e.clv.beat != null && !['published', 'locked'].includes(e.state) ? e.clv : null, clvNote: e.clv?.moved || '',   // the close is only known after the lock
       title: `${e.player} ${what.charAt(0).toLowerCase() + what.slice(1)}`, sub: [e.team, e.opp].filter(Boolean).join(' v '), actual: e.actual || '', why: e.why || '', raw: e };
@@ -441,8 +441,11 @@
     const sw = `<button type="button" class="hs-pe-sw" role="switch" aria-checked="${Hs.pos}" data-hs="pos" data-fk="pos"><span class="hs-pe-k" aria-hidden="true"></span>Positive edge only</button>`;
     const head = body => `<section class="card hs-card hs-pe" aria-labelledby="hs-pe-h"><div class="sec-h"><h2 id="hs-pe-h">Player props with a positive edge</h2>${sw}</div>${body}</section>`;
     if (!Hs.pos) return head(`<p class="lb hs-pe-off">Turn on <b>Positive edge only</b> to see, apart from the record above, just the props published with a supported edge above 0. The record above always counts every graded prop.</p>`);
-    const g = ps.filter(graded), pos = ps.filter(e => typeof e.sedge === 'number' && e.sedge > 0);
-    const low = g.filter(e => typeof e.sedge === 'number' && e.sedge <= 0).length, none = g.filter(e => typeof e.sedge !== 'number').length;
+    // in: the prop cleared its market's minimum edge when published (rec, from Dec 9, 2026); before that mark existed,
+    // its supported edge at publish was above 0. Nothing is re-graded or re-dated.
+    const isPos = e => e.rec != null ? e.rec : typeof e.sedge === 'number' && e.sedge > 0, known = e => e.rec != null || typeof e.sedge === 'number';
+    const g = ps.filter(graded), pos = ps.filter(e => known(e) && isPos(e)), nRec = g.filter(e => e.rec != null).length;
+    const low = g.filter(e => known(e) && !isPos(e)).length, none = g.filter(e => !known(e)).length;
     const A = kindRecord(ps, 'prop').S, P = kindRecord(pos, 'prop');
     const col = (S, iv, name, cls) => { const rated = S.n >= EARLY;
       return `<div class="hs-pe-c${cls}"><h3>${name}</h3><dl>
@@ -452,7 +455,7 @@
     const allIv = A.n >= EARLY ? RM.wilson(A.won, A.n) : null;
     return head(`<p class="hs-pe-lead">A separate view: these picks are also in the record above, which counts every graded prop.</p>
       <div class="hs-pe-g">${col(P.S, P.iv, 'Positive edge only', ' is-on')}${col(A, allIv, 'Every graded prop', '')}</div>
-      <p class="lb">Positive edge: the supported edge saved when the prop was published was above 0. Left out of this view: ${low} graded ${low === 1 ? 'prop' : 'props'} with a supported edge of 0 or below${none ? ` and ${none} saved before the supported edge was recorded` : ''}.${P.S.n && P.S.n < FULL ? ` ${P.S.n} graded is a small sample; read it as a first look.` : ''}</p>`);
+      <p class="lb">Positive edge: ${nRec ? `the prop cleared its market’s minimum edge when it was published (marked from Dec 9, ${nRec} graded so far); before that mark, ` : ''}the supported edge saved when the prop was published was above 0. Left out of this view: ${low} graded ${low === 1 ? 'prop' : 'props'} ${nRec ? 'below that bar' : 'with a supported edge of 0 or below'}${none ? ` and ${none} saved before the supported edge was recorded` : ''}.${P.S.n && P.S.n < FULL ? ` ${P.S.n} graded is a small sample; read it as a first look.` : ''}</p>`);
   }
   /* ---------- player props by market (Erez, msg-20 4c): which prop types are strong, from the Model thread's
      /api/stats/props. Under 25 graded the API gives counts only, and so does this table: "6 of 14 won", early sample. ---------- */
@@ -467,21 +470,25 @@
     const head = body => `<section class="card hs-card hs-mk" aria-labelledby="hs-mk-h"><div class="sec-h"><h2 id="hs-mk-h">Player props by market</h2><span class="lb">Which prop types have been strong</span></div>${body}</section>`;
     if (M.wait) return head('<p class="lb" role="status">Loading the record by market…</p>');
     if (M.err) return head(`<p class="lb">The record by market didn’t load. <button type="button" class="lk" data-hs="mkretry" data-fk="mkretry">Try again</button></p>`);
-    const ts = (M.data.types || []).filter(t => t && t.n);
+    const per = Array.isArray(M.data.markets) && M.data.markets.length, SMALL = typeof M.data.smallSample === 'number' ? M.data.smallSample : 30;
+    const ts = (per ? M.data.markets : M.data.types || []).filter(t => t && t.n);
     if (!ts.length) return head('<p class="lb">No graded props in this period yet.</p>');
-    const v = x => x == null ? '<span class="lb">–</span>' : x;
+    const v = x => x == null ? '<span class="lb">–</span>' : x, sg = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x))} pts`;
+    const vsm = t => typeof t.vsMarketPts === 'number' ? t.vsMarketPts : t.rate != null && typeof t.marketSaid === 'number' ? (t.rate - t.marketSaid) * 100 : null;
     const sideTxt = t => (t.sides || []).filter(x => x.n).map(x => `${esc(x.label || x.key || '')} ${x.won}–${x.lost}${x.units != null ? ` (${signed(x.units)}u)` : ''}`).join(' · ');
-    const row = t => { const early = t.rate == null;
-      return `<tr><th scope="row"><b>${esc(t.label)}</b>${t.ranked === false ? ` <span class="hs-mk-tag" title="${esc(t.why || '')}">Not ranked on the board</span>` : ''}${sideTxt(t) ? `<small class="lb">${esc(sideTxt(t))}</small>` : ''}${t.ranked === false && t.why ? `<small class="lb">${esc(t.why)}</small>` : ''}</th>
+    const recTxt = t => { const R = t.recommended; return !R || !R.n ? '' : `Cleared the minimum edge: ${R.won}–${R.lost}${R.units != null ? `, ${signed(R.units)}u` : ''}` };
+    const row = t => { const early = t.rate == null, small = per ? !!t.smallSample : t.n < EARLY, x = vsm(t);
+      const notes = [sideTxt(t), typeof t.minEdge === 'number' ? `Recommended from ${sg(t.minEdge).replace(' pts', '')} pts edge` : '', recTxt(t), t.ranked === false && t.why ? t.why : ''].filter(Boolean);
+      return `<tr><th scope="row"><b>${esc(t.label)}</b>${small ? ' <span class="hs-mk-tag is-small">Small sample</span>' : ''}${t.ranked === false ? ` <span class="hs-mk-tag" title="${esc(t.why || '')}">Not ranked on the board</span>` : ''}${notes.map(n => `<small class="lb">${esc(n)}</small>`).join('')}</th>
         <td class="r num">${t.n}</td><td class="r num">${t.won}–${t.lost}</td>
-        <td class="r num">${early ? `<span class="lb">${t.won} of ${t.n} won · early sample</span>` : `${pc(t.rate)}${t.ci ? ` <small class="lb">likely ${pc(t.ci[0])}–${pc(t.ci[1])}</small>` : ''}`}</td>
-        <td class="r num">${early || t.vsMarketPts == null ? v(null) : `${t.vsMarketPts > 0 ? '+' : t.vsMarketPts < 0 ? '−' : ''}${Math.abs(Math.round(t.vsMarketPts))} pts`}</td>
+        <td class="r num">${early ? `<span class="lb">${t.won} of ${t.n} won</span>` : `${pc(t.rate)}${t.ci ? ` <small class="lb">likely ${pc(t.ci[0])}–${pc(t.ci[1])}</small>` : ''}`}</td>
+        <td class="r num">${early || x == null ? v(null) : sg(x)}</td>
         <td class="r num ${early || t.units == null ? '' : t.units >= 0 ? 'hs-up' : 'hs-dn'}">${early || t.units == null ? v(null) : `${signed(t.units)}u`}</td>
         <td class="r num">${early || t.roi == null ? v(null) : `${signed(t.roi * 100)}%`}</td></tr>` };
-    const T = M.data.totals;
-    return head(`<div class="tbx-wrap"><table class="tbx hs-tbl hs-mk-t"><caption class="sr-only">Player props by market: graded picks, record, hit rate, against the market's chance, units and ROI</caption><thead><tr><th scope="col">Market</th><th scope="col" class="r">Graded</th><th scope="col" class="r">Won–lost</th><th scope="col" class="r">Hit rate</th><th scope="col" class="r">v market</th><th scope="col" class="r">Units</th><th scope="col" class="r">ROI</th></tr></thead>
-      <tbody>${ts.map(row).join('')}</tbody>${T && T.n ? `<tfoot><tr><th scope="row">Every graded prop</th><td class="r num">${T.n}</td><td class="r num">${T.won}–${T.lost}</td><td class="r num">${T.rate == null ? v(null) : pc(T.rate)}</td><td class="r num">${T.vsMarketPts == null ? v(null) : `${T.vsMarketPts > 0 ? '+' : T.vsMarketPts < 0 ? '−' : ''}${Math.abs(Math.round(T.vsMarketPts))} pts`}</td><td class="r num ${T.units == null ? '' : T.units >= 0 ? 'hs-up' : 'hs-dn'}">${T.units == null ? v(null) : `${signed(T.units)}u`}</td><td class="r num">${T.roi == null ? v(null) : `${signed(T.roi * 100)}%`}</td></tr></tfoot>` : ''}</table></div>
-      <p class="lb">v market: the hit rate minus the market’s average chance on the same picks, so above 0 means these picks beat the price. Hit rate, units and ROI show from ${EARLY} graded picks; under that, the count only. Units: 1 unit a pick at the saved price, else at the market’s chance. For the period chosen above${Hs.sport !== 'all' ? ` and ${esc(Hs.sport)}` : ''}.</p>`);
+    const T = M.data.totals, tx = T ? vsm(T) : null;
+    return head(`<div class="tbx-wrap"><table class="tbx hs-tbl hs-mk-t"><caption class="sr-only">Player props by market${per ? ' and line' : ''}: graded picks, record, hit rate, against the market's chance, units and ROI</caption><thead><tr><th scope="col">Market${per ? ' and line' : ''}</th><th scope="col" class="r">Graded</th><th scope="col" class="r">Won–lost</th><th scope="col" class="r">Hit rate</th><th scope="col" class="r">v market</th><th scope="col" class="r">Units</th><th scope="col" class="r">ROI</th></tr></thead>
+      <tbody>${ts.map(row).join('')}</tbody>${T && T.n ? `<tfoot><tr><th scope="row">Every graded prop</th><td class="r num">${T.n}</td><td class="r num">${T.won}–${T.lost}</td><td class="r num">${T.rate == null ? v(null) : pc(T.rate)}</td><td class="r num">${tx == null ? v(null) : sg(tx)}</td><td class="r num ${T.units == null ? '' : T.units >= 0 ? 'hs-up' : 'hs-dn'}">${T.units == null ? v(null) : `${signed(T.units)}u`}</td><td class="r num">${T.roi == null ? v(null) : `${signed(T.roi * 100)}%`}</td></tr></tfoot>` : ''}</table></div>
+      <p class="lb">${per ? `One row per market and line. Small sample: fewer than ${SMALL} graded picks, so the figures can swing a lot. ` : `Hit rate, units and ROI show from ${EARLY} graded picks; under that, the count only. `}v market: the hit rate minus the market’s average chance on the same picks, so above 0 means these picks beat the price. Units: 1 unit a pick at the saved price, else at the market’s chance. For the period chosen above${Hs.sport !== 'all' ? ` and ${esc(Hs.sport)}` : ''}.</p>`);
   }
   /* ---------- calibration by sport and market (Erez, msg-19), from the Model thread's live buckets
      (/api/stats/calibration, live.bySportMarket: game picks and props never mixed), on the shared reliability chart.

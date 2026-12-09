@@ -263,17 +263,18 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.context().close();
   });
 
-  for (const w of [1440, 390]) await t(`${w}px Track record: player props by market, counts only under 25 graded, from /api/stats/props`, async () => {
+  for (const w of [1440, 390]) await t(`${w}px Track record: player props by market and line, Small sample under 30, from /api/stats/props`, async () => {
     const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
     await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2500);
     await p.click('[data-hsdays="0"]'); await p.waitForTimeout(1500);   // all time: some types pass 25 graded
     const rows = await p.$$eval('#hsBody .hs-mk-t tbody tr', rs => rs.map(r => [...r.children].map(c => c.innerText.trim())));
     assert.ok(rows.length >= 3, 'a row per prop type: ' + rows.length);
+    // per market and line (msg-21): hit rate and units always, "Small sample" under 30 graded
     for (const r of rows) {
       const n = +r[1], [won, lost] = r[2].split('–').map(Number); assert.strictEqual(won + lost, n, r[0]);
-      if (n < 25) { assert.match(r[3], new RegExp(`^${won} of ${n} won · early sample$`)); assert.deepStrictEqual(r.slice(4), ['–', '–', '–'], 'no rate or units under 25: ' + r[0]) }
-      else { assert.match(r[3], /^\d+%/); assert.match(r[5], /^[+−]\d+\.\du$/) }
-      assert.match(r[0], /Over \d+–\d+|Under \d+–\d+/, 'over and under apart');
+      assert.match(r[0], /· [^\n]+ (0\.5|1\.5|2\.5–4\.5|5\.5–9\.5|10–19\.5|20\+)/, 'a line bucket: ' + r[0]);
+      assert.strictEqual(/Small sample/.test(r[0]), n < 30, 'small sample under 30: ' + r[0]);
+      assert.match(r[3], /^\d+%/); assert.match(r[5], /^[+−]\d+\.\du$/);
     }
     assert.match(await p.locator('#hsBody .hs-mk-t tfoot').innerText(), /Every graded prop/);
     // a game-picks view has no props table

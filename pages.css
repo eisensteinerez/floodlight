@@ -6103,3 +6103,4 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .hs-mk-t td.hs-up{color:var(--k-hit-ink,var(--k-ink))}.hs-mk-t td.hs-dn{color:var(--k-miss-ink,var(--k-ink))}
 .hs-mk-t tfoot th,.hs-mk-t tfoot td{border-top:2px solid var(--k-hair-2,var(--k-hair));font-weight:var(--k-w-strong,700)}
 .hs-mk-tag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:var(--k-w-strong,600);color:var(--k-ink-2);box-shadow:inset 0 0 0 1px var(--k-hair-2,var(--k-hair))}
+.hs-mk-tag.is-small{color:var(--k-ink);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-line,#E9B84B) 55%,var(--k-hair))}
