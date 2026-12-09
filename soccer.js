@@ -250,7 +250,7 @@ function render(){
   const over = !evs.some(e => e.state !== 'post'), because = lead ? flSoccerRank.why(lead, evs, o) : '';
   const spot = lead ? `<section class="md-lead" aria-label="${over ? 'Top result' : 'Featured match'}">${over ? `<h3 class="md-sec-h">${sameDay(S.date, new Date()) ? 'Today’s results' : 'Results'}</h3>` : ''}${mdCard(lead, 'gc-lead')}${because ? `<p class="md-why">Featured because ${esc(because)}</p>` : ''}${over ? nextUpHTML() : ''}</section>` : '';
   const by = (st, cmp) => evs.filter(e => e.state === st && e !== lead).sort(cmp);
-  $('groups').innerHTML = spot
+  $('groups').innerHTML = (S.filter === 'all' && !S.q ? mdEdges(evs) : '') + spot
     + sec('Live now', by('in', (a, b) => rank(a) - rank(b) || (matchMinute(b) ?? 0) - (matchMinute(a) ?? 0)), 'live')
     + sec('Upcoming', by('pre', (a, b) => a.date - b.date || rank(a) - rank(b)))
     + sec('Final', by('post', (a, b) => rank(a) - rank(b) || b.date - a.date));
@@ -332,7 +332,7 @@ function mdPick(e){
   const L = mdLean(e); if (!L) return null;
   const name = L.pick === 'draw' ? 'Draw' : e[L.pick].name;
   const said = `${L.conf ? `Floodlight’s lean, made before kick-off: ${name}, ${MD_CONF[L.conf][0].toLowerCase()}, model ${pct(L.model)} percent` : `Market favourite: ${name}`}${L.market != null ? `, market ${pct(L.market)} percent` : ''}${L.hit == null ? '' : L.hit ? '. It hit' : '. It missed'}`;
-  return { name, tag: L.conf ? MD_CONF[L.conf][0] : 'Market favourite', tone: L.conf ? MD_CONF[L.conf][1] : 'lo', model: L.model, market: L.market, label: 'Floodlight', hit: L.hit, said,
+  return { name, tag: L.conf ? MD_CONF[L.conf][0] : 'Market favourite', tone: L.conf ? MD_CONF[L.conf][1] : 'lo', model: L.model, market: L.market, label: 'Floodlight', hit: L.hit, said, ...(L.conf && L.model != null && e.state === 'pre' ? { note: `Our prediction ${pct(L.model)}%` } : {}),
     href: `#/lab/explorer?sport=soccer&q=${encodeURIComponent(e.home.name)}`, hrefLabel: `Open the props for ${e.home.name} v ${e.away.name} in the Lab` };
 }
 // the win chance along the bottom of a card: the model's three-way split, or the market's when there is no forecast
@@ -344,6 +344,22 @@ function mdSliver(e){
   if (Number.isFinite(own?.probs.home) && Number.isFinite(own?.probs.away)) return { a: own.probs.home, d: own.probs.draw || 0, b: own.probs.away, title: 'Win chance, Floodlight model' };
   if (kx?.home && kx?.away) return { a: kx.home.p, d: kx.draw?.p || 0, b: kx.away.p, title: 'Win chance, market' };
   return null;
+}
+/* Best edges today: the upcoming matches where Floodlight's own chance for its pick is furthest above the market's
+   price for the same result. Ours is the model's number (the forecast list, or the page's own prediction); the market
+   is only what it is measured against. Under two points is noise and is left out; with no market price there is no
+   edge to state. The line under the strip says how many matches were compared. */
+function mdEdges(evs){
+  const pre = evs.filter(e => e.state === 'pre'), both = pre.map(e => ({ e, L: mdLean(e) })).filter(x => x.L?.conf && x.L.model != null && x.L.market != null);
+  const top = both.map(x => ({ ...x, gap: (x.L.model - x.L.market) * 100 })).filter(x => x.gap >= 2).sort((a, b) => b.gap - a.gap).slice(0, 3);
+  if (!top.length) return '';
+  return `<section class="md-edges" aria-label="Best edges today"><h3 class="md-edges-h">Best edges ${sameDay(S.date, new Date()) ? 'today' : 'this day'}<span class="num">${top.length}</span></h3>
+    <div class="md-edges-l">${top.map(({ e, L, gap }) => { const name = L.pick === 'draw' ? 'Draw' : e[L.pick].name;
+      return `<button type="button" class="md-edge" data-ev="${esc(e.id)}" aria-label="${esc(`${e.home.name} v ${e.away.name}: ${name}, Floodlight ${pct(L.model)} percent, market ${pct(L.market)} percent, ${gap.toFixed(1)} points above the market. Open the match`)}">
+        <span class="md-edge-m">${esc(e.home.name)} v ${esc(e.away.name)}<small>${esc(e.league.name || '')} · ${esc(e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</small></span>
+        <span class="md-edge-p"><span class="gc-tag ${MD_CONF[L.conf][1]}">${MD_CONF[L.conf][0]}</span><b>${esc(name)}</b></span>
+        ${window.flKit?.mvm ? flKit.mvm({ ours: L.model, market: L.market }) : ''}</button>` }).join('')}</div>
+    <p class="md-why">Floodlight’s model against the market price, ${both.length} upcoming match${both.length === 1 ? '' : 'es'} with both compared. A research estimate, not a guarantee.</p></section>`;
 }
 function mdCard(e, lead = ''){
   const f = cardFacts(e), g = (e.goals || []).slice(-3).map(x => `${x.who} ${x.min}`).join(' · ');
@@ -662,6 +678,17 @@ function pane(e){
 }
 
 /* head-to-head: the last meetings of these two sides, with a tally on top */
+/* The last five meetings as result chips, from the home side's point of view (W: they won that meeting), newest
+   first, each with its score and date, under one line that says what the five add up to and how many that is. */
+function h2hChips(e, rows){
+  const H = String(e.home.id), last = rows.slice(0, 5), n = last.length; if (!n) return '';
+  const res = r => { const mine = r.hid === H ? r.hs : r.as, theirs = r.hid === H ? r.as : r.hs; return { k: mine > theirs ? 'W' : mine < theirs ? 'L' : 'D', mine, theirs, home: r.hid === H } };
+  const rs = last.map(res), c = k => rs.filter(x => x.k === k).length, pl = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`;
+  const word = { W: 'won', D: 'drew', L: 'lost' };
+  return `<div class="md-h2h"><p class="md-h2h-s">${esc(e.home.name)}: ${pl(c('W'), 'win')}, ${pl(c('D'), 'draw')}, ${pl(c('L'), 'loss').replace('losss', 'losses')} in the last ${n === 1 ? 'meeting' : n + ' meetings'} <span class="num">(n = ${n})</span></p>
+    <ol class="md-fm md-h2h-c" aria-label="${esc(`${e.home.name} against ${e.away.name}, last ${n}, newest first`)}">${last.map((r, i) => { const x = rs[i];
+      return `<li><i class="r-${x.k}" aria-hidden="true">${x.k}</i><span class="sr-only">${esc(e.home.name)} ${word[x.k]} </span><b class="num">${x.mine}-${x.theirs}</b><small>${r.d ? esc(r.d.toLocaleDateString([], { month: 'short', year: 'numeric' })) : ''}</small></li>` }).join('')}</ol></div>`;
+}
 function h2hPane(e, s){
   const rows = [], seen = new Set();
   for (const g of s.headToHeadGames || []) { const tid = String(g.team?.id || '');
@@ -682,6 +709,7 @@ function h2hPane(e, s){
     <div class="h2h-top"><div class="h2h-n"><b class="num">${w}</b><span>${esc(e.home.name)} wins</span></div><div class="h2h-n mid"><b class="num">${d}</b><span>Draws</span></div><div class="h2h-n"><b class="num">${l}</b><span>${esc(e.away.name)} wins</span></div></div>
     <div class="h2h-bar" role="img" aria-label="${w} ${esc(e.home.name)} wins, ${d} draws, ${l} ${esc(e.away.name)} wins">${seg(w,'var(--hc)')}${seg(d,'var(--line-2)')}${seg(l,'var(--ac)')}</div>
     <div class="h2h-sub">Last ${n} meeting${n>1?'s':''} · goals <b class="num">${gf}</b> – <b class="num">${ga}</b></div>
+    ${h2hChips(e, rows)}
     <div class="h2h-list">${rows.map(r => { const a = nm(r.hid), b = nm(r.hid === H ? '_' : H); const hw = r.hs > r.as, aw = r.as > r.hs;
       return `<div class="h2h-r"><time>${r.d ? esc(r.d.toLocaleDateString([], { day:'numeric', month:'short', year:'numeric' })) : ''}${r.lg ? `<small>${esc(r.lg)}</small>` : ''}</time>
         <span class="h2h-t${aw?' lose':''}">${esc(a.name)}${crest(a)}</span><b class="h2h-s num"><i class="${aw?'lose':''}">${r.hs}</i>:<i class="${hw?'lose':''}">${r.as}</i></b><span class="h2h-t r${hw?' lose':''}">${crest(b)}${esc(b.name)}</span></div>` }).join('')}</div></div>`;
@@ -873,17 +901,19 @@ function statsPane(e, s, lite){
       <svg class="sx-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="${e.ac}" stroke-width="11"/><circle class="sx-arc" cx="60" cy="60" r="52" fill="none" stroke="${e.hc}" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${arc.toFixed(1)} ${C.toFixed(1)}" style="--len:${arc.toFixed(1)}" transform="rotate(-90 60 60) scale(1 -1) translate(0 -120)"/>
         <circle cx="60" cy="8" r="2.4" fill="var(--surface)"/><text x="60" y="56" text-anchor="middle">BALL</text><text x="60" y="72" text-anchor="middle">POSSESSION</text></svg>
       <div class="sx-side a${pa > ph ? ' lead' : ''}">${crest('away')}<b class="num">${pa}<i>%</i></b><span>${esc(e.away.name)}</span></div></div>`;
-  const KEYS = ['totalShots','shotsOnTarget','wonCorners','passPct'], rows = STAT_ROWS.filter(([k]) => H[k] != null || A[k] != null);
-  const val = (M, k) => parseFloat(M[k]) || 0, fmt = (v, pc) => pc ? Math.round(v * 100) + '%' : v;
-  const keys = rows.filter(([k]) => KEYS.includes(k)), rest = rows.filter(([k]) => !KEYS.includes(k));
-  if (keys.length) html += `<div class="sx-keys">${keys.map(([k, label, pc], i) => { const h = val(H, k), a = val(A, k);
-    return `<div class="sx-key" style="--i:${i}"><span>${label}</span><div class="sx-kn"><b class="num${h >= a && h > 0 ? ' lead h' : ''}">${fmt(h, pc)}</b><b class="num${a > h ? ' lead a' : ''}">${fmt(a, pc)}</b></div>
-      <div class="sx-split"><i style="flex-grow:${Math.max(h, .001)};background:${e.hc}"></i><i style="flex-grow:${Math.max(a, .001)};background:${e.ac}"></i></div></div>` }).join('')}</div>`;
-  if (rest.length && !lite) html += `<div class="sx-rows">${rest.map(([k, label, pc], i) => { const h = val(H, k), a = val(A, k), max = pc ? 1 : Math.max(h, a, 1);
-    return `<div class="sx-row" style="--i:${i}"><b class="num${h >= a && h > 0 ? ' lead' : ''}">${fmt(h, pc)}</b>
-      <span class="sx-b l${h >= a && h > 0 ? ' lead' : ''}"><i style="width:${(h / max * 100).toFixed(1)}%;background:${e.hc}"></i></span><em>${label}</em>
-      <span class="sx-b r${a >= h && a > 0 ? ' lead' : ''}"><i style="width:${(a / max * 100).toFixed(1)}%;background:${e.ac}"></i></span>
-      <b class="num${a >= h && a > 0 ? ' lead' : ''}">${fmt(a, pc)}</b></div>` }).join('')}</div>`;
+  /* Team comparison, FotMob-style: one row a stat, each side's value at its own end and a bar from the middle on the
+     shared bar track (themes.css .kit-bar-t / .kit-bar-f). The side with more is gold; level, and neither is. Fouls,
+     offsides and cards are counted, not led, so neither side is gold there. The overview card shows the first four. */
+  const KEYS = ['totalShots','shotsOnTarget','wonCorners','passPct'], NO_LEAD = ['foulsCommitted','offsides','yellowCards','redCards'];
+  const val = (M, k) => M[k] == null || isNaN(parseFloat(M[k])) ? null : parseFloat(M[k]), fmt = (v, pc) => v == null ? '–' : pc ? Math.round(v * 100) + '%' : String(v);
+  const all = STAT_ROWS.filter(([k]) => val(H, k) != null || val(A, k) != null), rows = lite ? all.filter(([k]) => KEYS.includes(k)) : all;
+  const side = k => `<span class="md-cmp-s ${k}">${k === 'home' ? crest(k) : ''}<b>${esc(e[k].name)}</b>${k === 'away' ? crest(k) : ''}</span>`;
+  if (rows.length) html += `<div class="md-cmp${lite ? ' lite' : ''}"><div class="md-cmp-h" aria-hidden="true">${side('home')}${side('away')}</div>${rows.map(([k, label, pc], i) => {
+    const h = val(H, k), a = val(A, k), max = pc ? 1 : Math.max(h || 0, a || 0, 1), lead = NO_LEAD.includes(k) || h == null || a == null || h === a ? '' : h > a ? 'h' : 'a';
+    const bar = (v, cls, on) => `<span class="kit-bar-t md-cmp-t ${cls}${on ? ' lead' : ''}" aria-hidden="true"><span class="kit-bar-f" style="width:${(Math.max(0, v || 0) / max * 100).toFixed(1)}%"></span></span>`;
+    return `<div class="md-cmp-r" style="--i:${i}" role="img" aria-label="${esc(`${label}: ${e.home.name} ${fmt(h, pc)}, ${e.away.name} ${fmt(a, pc)}`)}">
+      <b class="num${lead === 'h' ? ' lead' : ''}" aria-hidden="true">${fmt(h, pc)}</b>${bar(h, 'l', lead === 'h')}<em aria-hidden="true">${label}</em>${bar(a, 'r', lead === 'a')}<b class="num${lead === 'a' ? ' lead' : ''}" aria-hidden="true">${fmt(a, pc)}</b></div>` }).join('')}
+    ${lite ? '' : `<p class="md-cmp-n">Gold marks the side with more. ${rows.length} stats from the match feed.</p>`}</div>`;
   return html + `</div>`;
 }
 function preview(e, s){
