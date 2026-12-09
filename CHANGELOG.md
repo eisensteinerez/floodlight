@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.126 · 9 December 2026
+
+The chart's "Show as a table" toggle is easier to tap on a touch screen. The rest is test upkeep: every browser suite
+passes on main again.
+
+Pull requests: [#232](https://github.com/eisensteinerez/floodlight/pull/232)
+
 ## v1.125 · 9 December 2026
 
 NHL player props at a 0.5 line now rank only when the edge is 20 points or more, because our chance ran about 20 points high on them in the graded record. Players with few games on record get less confidence: full weight now needs 20 games.
