@@ -87,7 +87,7 @@
     ['started', 'Game started', 'Being played'], ['pending', 'Pending result', 'Over, waiting for the box score or final'], ['won', 'Hit', ''], ['lost', 'Miss', ''],
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
-  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 20, by: 'sport', open: new Set(), more: false, pos: false, cal: null, calKind: '', calKey: '' };
+  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 20, by: 'sport', open: new Set(), more: false, pos: false, cal: null, calKind: '', calKey: '', mk: null };
   const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
@@ -454,6 +454,35 @@
       <div class="hs-pe-g">${col(P.S, P.iv, 'Positive edge only', ' is-on')}${col(A, allIv, 'Every graded prop', '')}</div>
       <p class="lb">Positive edge: the supported edge saved when the prop was published was above 0. Left out of this view: ${low} graded ${low === 1 ? 'prop' : 'props'} with a supported edge of 0 or below${none ? ` and ${none} saved before the supported edge was recorded` : ''}.${P.S.n && P.S.n < FULL ? ` ${P.S.n} graded is a small sample; read it as a first look.` : ''}</p>`);
   }
+  /* ---------- player props by market (Erez, msg-20 4c): which prop types are strong, from the Model thread's
+     /api/stats/props. Under 25 graded the API gives counts only, and so does this table: "6 of 14 won", early sample. ---------- */
+  function loadMk() {
+    const sp = Object.keys(PROP_SPORT).find(k => PROP_SPORT[k] === Hs.sport) || '', key = `${Hs.days}|${sp}`; if (Hs.mk && Hs.mk.key === key) return;
+    Hs.mk = { key, wait: true };
+    get(`/api/stats/props?days=${Hs.days}${sp ? `&sport=${sp}` : ''}`).then(x => { if (Hs.mk?.key === key) Hs.mk = { key, data: x || {} } }, e => { if (Hs.mk?.key === key) Hs.mk = { key, err: e?.message || 'It did not answer.' } }).then(() => draw());
+  }
+  function byMarket() {
+    if (Hs.kind === 'match') return '';
+    loadMk(); const M = Hs.mk;
+    const head = body => `<section class="card hs-card hs-mk" aria-labelledby="hs-mk-h"><div class="sec-h"><h2 id="hs-mk-h">Player props by market</h2><span class="lb">Which prop types have been strong</span></div>${body}</section>`;
+    if (M.wait) return head('<p class="lb" role="status">Loading the record by market…</p>');
+    if (M.err) return head(`<p class="lb">The record by market didn’t load. <button type="button" class="lk" data-hs="mkretry" data-fk="mkretry">Try again</button></p>`);
+    const ts = (M.data.types || []).filter(t => t && t.n);
+    if (!ts.length) return head('<p class="lb">No graded props in this period yet.</p>');
+    const v = x => x == null ? '<span class="lb">–</span>' : x;
+    const sideTxt = t => (t.sides || []).filter(x => x.n).map(x => `${esc(x.label || x.key || '')} ${x.won}–${x.lost}${x.units != null ? ` (${signed(x.units)}u)` : ''}`).join(' · ');
+    const row = t => { const early = t.rate == null;
+      return `<tr><th scope="row"><b>${esc(t.label)}</b>${t.ranked === false ? ` <span class="hs-mk-tag" title="${esc(t.why || '')}">Not ranked on the board</span>` : ''}${sideTxt(t) ? `<small class="lb">${esc(sideTxt(t))}</small>` : ''}${t.ranked === false && t.why ? `<small class="lb">${esc(t.why)}</small>` : ''}</th>
+        <td class="r num">${t.n}</td><td class="r num">${t.won}–${t.lost}</td>
+        <td class="r num">${early ? `<span class="lb">${t.won} of ${t.n} won · early sample</span>` : `${pc(t.rate)}${t.ci ? ` <small class="lb">likely ${pc(t.ci[0])}–${pc(t.ci[1])}</small>` : ''}`}</td>
+        <td class="r num">${early || t.vsMarketPts == null ? v(null) : `${t.vsMarketPts > 0 ? '+' : t.vsMarketPts < 0 ? '−' : ''}${Math.abs(Math.round(t.vsMarketPts))} pts`}</td>
+        <td class="r num ${early || t.units == null ? '' : t.units >= 0 ? 'hs-up' : 'hs-dn'}">${early || t.units == null ? v(null) : `${signed(t.units)}u`}</td>
+        <td class="r num">${early || t.roi == null ? v(null) : `${signed(t.roi * 100)}%`}</td></tr>` };
+    const T = M.data.totals;
+    return head(`<div class="tbx-wrap"><table class="tbx hs-tbl hs-mk-t"><caption class="sr-only">Player props by market: graded picks, record, hit rate, against the market's chance, units and ROI</caption><thead><tr><th scope="col">Market</th><th scope="col" class="r">Graded</th><th scope="col" class="r">Won–lost</th><th scope="col" class="r">Hit rate</th><th scope="col" class="r">v market</th><th scope="col" class="r">Units</th><th scope="col" class="r">ROI</th></tr></thead>
+      <tbody>${ts.map(row).join('')}</tbody>${T && T.n ? `<tfoot><tr><th scope="row">Every graded prop</th><td class="r num">${T.n}</td><td class="r num">${T.won}–${T.lost}</td><td class="r num">${T.rate == null ? v(null) : pc(T.rate)}</td><td class="r num">${T.vsMarketPts == null ? v(null) : `${T.vsMarketPts > 0 ? '+' : T.vsMarketPts < 0 ? '−' : ''}${Math.abs(Math.round(T.vsMarketPts))} pts`}</td><td class="r num ${T.units == null ? '' : T.units >= 0 ? 'hs-up' : 'hs-dn'}">${T.units == null ? v(null) : `${signed(T.units)}u`}</td><td class="r num">${T.roi == null ? v(null) : `${signed(T.roi * 100)}%`}</td></tr></tfoot>` : ''}</table></div>
+      <p class="lb">v market: the hit rate minus the market’s average chance on the same picks, so above 0 means these picks beat the price. Hit rate, units and ROI show from ${EARLY} graded picks; under that, the count only. Units: 1 unit a pick at the saved price, else at the market’s chance. For the period chosen above${Hs.sport !== 'all' ? ` and ${esc(Hs.sport)}` : ''}.</p>`);
+  }
   /* ---------- calibration by sport and market (Erez, msg-19), from the Model thread's live buckets
      (/api/stats/calibration, live.bySportMarket: game picks and props never mixed), on the shared reliability chart.
      It follows the period buttons; a range under the API's minimum is drawn hollow with its count. ---------- */
@@ -597,6 +626,7 @@
       ${ticker(rows)}
       ${unitsChart(rows)}
       ${posEdge(rows)}
+      ${byMarket()}
       ${calSport()}
       ${overdueList(rows)}
       <details class="hs-more" data-hsmore${Hs.more ? ' open' : ''}><summary data-fk="more-sec"><span>${Hs.more ? 'Show less' : 'Show more'}</span><small>How we expected to do, each kind’s record in detail, calibration and the breakdowns</small></summary>
@@ -624,9 +654,9 @@
     const t = ev.target.closest?.('#pg-history [data-hs],#pg-history [data-hssport],#pg-history [data-hsdays],#pg-history [data-hsres],#pg-history [data-hskind],#pg-history [data-hsby],#pg-history [data-hsrc],#pg-history [data-hstu],#pg-history [data-hscalk],#pg-history [data-hscal]'); if (!t) return; const d = t.dataset;
     if (d.hssport) { Hs.sport = d.hssport; Hs.shown = 20 } else if (d.hsdays != null) { Hs.days = +d.hsdays; Hs.shown = 20 } else if (d.hsres) { Hs.res = d.hsres; Hs.shown = 20 }
     else if (d.hskind) { Hs.kind = d.hskind; Hs.shown = 20 } else if (d.hsby) Hs.by = d.hsby; else if (d.hstu) Hs.tuKind = d.hstu
-    else if (d.hscalk) Hs.calKind = d.hscalk; else if (d.hscal) Hs.calKey = d.hscal; else if (d.hs === 'pos') Hs.pos = !Hs.pos; else if (d.hs === 'calretry') Hs.cal = null
+    else if (d.hscalk) Hs.calKind = d.hscalk; else if (d.hscal) Hs.calKey = d.hscal; else if (d.hs === 'pos') Hs.pos = !Hs.pos; else if (d.hs === 'calretry') Hs.cal = null; else if (d.hs === 'mkretry') Hs.mk = null
     else if (d.hsrc) { Hs.open.has(d.hsrc) ? Hs.open.delete(d.hsrc) : Hs.open.add(d.hsrc) }
-    else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') { Hs.cal = null; return load(true) } else if (d.hs === 'share') return shareRecord(t);
+    else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') { Hs.cal = null; Hs.mk = null; return load(true) } else if (d.hs === 'share') return shareRecord(t);
     draw();
   });
   // the "Show more" fold keeps its state across redraws; the summary bar's buttons scroll to their section

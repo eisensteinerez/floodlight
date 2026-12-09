@@ -81,6 +81,11 @@ async function routeAll(ctx, F, o = {}) {
   const cal = {}, realCal = days => cal[days] ??= JSON.parse(require('child_process').execFileSync('python3', ['-c',
     'import json,sys; sys.path.insert(0, "."); import recordstats as R; d = json.load(sys.stdin); print(json.dumps({"version": "calibration-stats-1", "window": {"days": d["days"]}, "tiers": {"early": R.EARLY, "full": R.FULL, "reliabilityMin": R.CAL_MIN}, "live": R.calibration(d["m"], d["p"], d["now"], d["days"]), "backtest": {}}))'],
     { cwd: require('path').join(__dirname, '..', '..'), input: JSON.stringify({ m: o.noRecord ? [] : F.rec, p: o.noRecord ? [] : F.props, now: F.NOW, days }) }).toString());
+  // /api/stats/props from the real recordstats.prop_types on the same stand-in props
+  const pt = {}, realPt = (days, sport) => pt[days + sport] ??= JSON.parse(require('child_process').execFileSync('python3', ['-c',
+    'import json,sys,inspect; sys.path.insert(0, "."); import recordstats as R; d = json.load(sys.stdin); f = R.prop_types; a = inspect.signature(f).parameters; kw = {k: v for k, v in (("days", d["days"]), ("sport", d["sport"] or None)) if k in a}; print(json.dumps(f(d["p"], d["now"], **kw)))'],
+    { cwd: require('path').join(__dirname, '..', '..'), input: JSON.stringify({ p: o.noRecord ? [] : F.props, now: F.NOW, days, sport }) }).toString());
+  await ctx.route('**/api/stats/props*', r => { const q = new URL(r.request().url()).searchParams; return o.mkFail ? r.fulfill({ status: 503, body: 'down' }) : J(realPt(+(q.get('days') || 0), q.get('sport') || ''))(r) });
   await ctx.route('**/api/stats/calibration*', r => o.calFail ? r.fulfill({ status: 503, body: 'down' }) : J(realCal(+(new URL(r.request().url()).searchParams.get('days') || 0)))(r));
 }
 module.exports = { fixtures, routeAll };
