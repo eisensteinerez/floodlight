@@ -60,6 +60,11 @@ STALE_KEEP = 6 * 3600      # a provider that stops answering: its last good line
 SCHED_RETRY = 60          # a failed schedule read is tried again after this long, not on every board request
 SCHED_KEEP = 12 * 3600     # a league schedule that fails to load: its last good copy is used this long (started games still close)
 NO_START_HORIZON = 36 * 3600   # a line with no start time of its own binds only to a game this close
+# ... unless it was first seen after the team's last game began while we were already watching (so it can't belong to
+# that game): then it binds to the next game within a week, which is when weekly leagues post (NFL lines go up on
+# Tuesday for Sunday; live review Dec 9, 50 Sleeper NFL lines were dropped on a Wednesday)
+NO_START_POSTED = 8 * 86400
+WATCH_GAP = 30 * 60           # boards are read every 10 minutes (lab.warm): a longer silence means we weren't watching
 TIME_SLACK = 12 * 3600     # provider start and schedule start may differ by this much (time zones, flex scheduling)
 KEEP = 3 * 86400           # records are kept this long after their game
 LEAGUE_TZ = "America/New_York"   # the day a market belongs to, for the record (pages show it in the viewer's zone)
@@ -69,7 +74,7 @@ BOOK_NAME = {"prizepicks": "PrizePicks", "sleeper": "Sleeper", "underdog": "Unde
 HOT_L10, HOT_L5, HOT_N = .7, .6, 8   # the one Hot rule: the same numbers as market.js HOT; tests/core.test.js fails if they differ
 
 D = {"file": Path(__file__).resolve().parent / ".floodlight-cache" / "markets.json", "now": time.time, "schedule": None, "injuries": None}
-S = {"markets": {}, "seen": {}, "providers": {}, "schedules": {}, "injuries": {}, "posts": {}, "loaded": False, "saved": 0}
+S = {"markets": {}, "seen": {}, "watch": {}, "providers": {}, "schedules": {}, "injuries": {}, "posts": {}, "loaded": False, "saved": 0}
 POSTS_DAYS = 14          # how far back "when lines usually post" looks
 POSTS_MIN = 3            # fewer game days than this and the page says nothing about it
 _lock = threading.RLock()
@@ -183,6 +188,20 @@ def last_started(team_names, events, now):
     mine = {_n(x) for x in team_names if x}
     ts_ = [e["start"] for e in events or [] if e["start"] and e["start"] <= now and e["status"] in ("live", "final") and any(t["names"] & mine for t in e["teams"])]
     return max(ts_) if ts_ else None
+
+
+def _posted_after_last(offers, names, sched, ctx, now, ev):
+    """True when every provider id of a line with no start time was first seen after the team's last game began, while
+    this sport was already being watched before that game, and the next game is within NO_START_POSTED: the line can
+    only be for the next game."""
+    if ev["start"] - now > NO_START_POSTED:
+        return False
+    last, since = last_started(names, sched.get("events"), now), ctx.get("watchFrom")
+    if not last or not since or since >= last:
+        return False
+    seen = ctx.get("seen") or {}
+    firsts = [(seen.get(o.get("mid") or "") or {}).get("first") for o in offers]
+    return bool(firsts) and all(f and f > last for f in firsts)
 
 
 def implied(o, side):
@@ -312,7 +331,7 @@ def evaluate(row, ctx):
             return done(_verdict("missing_matchup", "The provider's start time doesn't match the league schedule"))
         if pstart and day_key(pstart) != day_key(ev["start"]) and abs(ev["start"] - pstart) > 3 * 3600:
             return done(_verdict("missing_matchup", "The provider's date doesn't match the game's date"))
-        if not pstart and ev["start"] - now > NO_START_HORIZON:
+        if not pstart and ev["start"] - now > NO_START_HORIZON and not _posted_after_last(offers, names, sched, ctx, now, ev):
             return done(_verdict("missing_matchup", f"No start time from the provider, and the next {me['name'] or 'team'} game is more than a day and a half away"))
         popp = row.get("opp") or next((o.get("opp") for o in offers if o.get("opp")), "")
         if popp and _n(popp) not in op["names"] and not any(_n(popp) in n or n in _n(popp) for n in op["names"] if len(n) > 2):
@@ -355,6 +374,7 @@ def _load():
         S["markets"] = saved.get("markets") or {}
         S["seen"] = saved.get("seen") or {}
         S["posts"] = saved.get("posts") or {}
+        S["watch"] = saved.get("watch") or {}
         # the last good league schedules, so a restart (every deploy) during an ESPN outage still has the matchups
         S["schedules"] = {k: {"ok": True, "at": v.get("at"), "goodAt": v.get("at"), "error": "", "events": [_ev_in(e) for e in v["events"]]}
                           for k, v in (saved.get("schedules") or {}).items() if v.get("events")}
@@ -375,7 +395,7 @@ def save(force=False):
         for k in [k for k in S["posts"] if k.rsplit("|", 1)[-1] < pcut]:
             S["posts"].pop(k, None)
         good = {k: {"at": v.get("goodAt") or v.get("at"), "events": [_ev_out(e) for e in v["events"]]} for k, v in S["schedules"].items() if v.get("events") and now - (v.get("goodAt") or v.get("at") or 0) < SCHED_KEEP}
-        data = {"markets": S["markets"], "seen": S["seen"], "posts": S["posts"], "schedules": good}
+        data = {"markets": S["markets"], "seen": S["seen"], "posts": S["posts"], "schedules": good, "watch": S["watch"]}
         S["saved"] = now
     try:
         storage.save(D["file"], data)
@@ -444,7 +464,13 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
             kept = max((ts(o.get("at")) or 0 for r in rows for o in r.get("offers") or [] if o.get("book") == b), default=0)
             at = fetched if ok and fetched else max(old.get("at") or 0, kept) or None
             provs[b] = S["providers"][key] = {"ok": ok, "at": at, "error": errors.get(b, ""), "checked": now}
-        ctx = {"now": now, "sport": sport, "schedule": sched, "injuries": inj, "providers": provs, "seen": S["seen"]}
+        # since when this sport's lines have been read without a gap (a read where every provider failed is a gap)
+        w = S["watch"].get(sport) or {}
+        if any(b not in errors for b in books):
+            w = {"from": now, "to": now} if not w or now - (w.get("to") or 0) > WATCH_GAP or now < (w.get("from") or 0) else dict(w, to=now)
+            S["watch"][sport] = w
+        ctx = {"now": now, "sport": sport, "schedule": sched, "injuries": inj, "providers": provs, "seen": S["seen"],
+               "watchFrom": w.get("from") if w and now - (w.get("to") or 0) <= WATCH_GAP else None}
         out, removed, live_ids = [], [], set()
         injp = (inj or {}).get("players") or {}
         for r in _dedupe(rows):

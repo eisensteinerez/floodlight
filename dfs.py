@@ -13,6 +13,7 @@ import json
 import re
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -50,12 +51,35 @@ def _note(source, sport, ok, detail):
         pass
 
 
+# PrizePicks answers 429 (too many requests) or 403 when we read too often. Every sport is a separate read from one
+# host, so after a refusal all reads stop for a while (the Retry-After it sends, else these) and the last good lines are
+# shown, marked with their time; asking again at once only keeps the refusal going (live review, Dec 9).
+PP_REST = {429: 10 * 60, 403: 30 * 60}
+PP = {"until": 0, "code": 0}
+
+
+class Resting(Exception):
+    pass
+
+
 def prizepicks(sport):
     lid = PP_LEAGUES.get(sport)
     if not lid:
         return []
-    d = _get(f"https://api.prizepicks.com/projections?league_id={lid}&per_page=1000&single_stat=true&game_mode=pickem", 120,
-             {"Origin": "https://app.prizepicks.com", "Referer": "https://app.prizepicks.com/"})
+    now = time.time()
+    if now < PP["until"]:
+        raise Resting(f"PrizePicks refused our reads (HTTP {PP['code']}); not asking again until {time.strftime('%H:%M', time.gmtime(PP['until']))} UTC")
+    try:
+        d = _get(f"https://api.prizepicks.com/projections?league_id={lid}&per_page=1000&single_stat=true&game_mode=pickem", 120,
+                 {"Origin": "https://app.prizepicks.com", "Referer": "https://app.prizepicks.com/"})
+    except urllib.error.HTTPError as e:
+        if e.code in PP_REST:
+            try:
+                wait = int(e.headers.get("Retry-After") or 0)
+            except (TypeError, ValueError, AttributeError):
+                wait = 0
+            PP.update(until=time.time() + min(max(wait, PP_REST[e.code]), 3600), code=e.code)
+        raise
     people = {}
     for x in d.get("included") or []:
         if x.get("type") in ("new_player", "player"):
