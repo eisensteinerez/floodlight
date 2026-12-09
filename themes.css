@@ -1798,3 +1798,23 @@ html:root[data-theme="stadium-gold"] :is(#pg-predictions,#gbDrawer,body) :is(.ki
 html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-mkt .kit-bar-f,.gb-bar.is-mkt .gb-bf,.kit-mvm-r.is-mkt .kit-mvm-t i,.gc-bar:not(.mdl) u,.md-bar:not(.mdl) u){background:var(--k-market-hi,#A9AEB6)}
 html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.gb-bv,.kit-mvm-v){font-size:max(13px,1em)}html:root[data-theme] .gb-edge small{font-size:max(12px,1em)}
 @media (forced-colors:active){html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-ours .kit-bar-f,.gb-bar.is-ours .gb-bf,.kit-mvm-r.is-ours .kit-mvm-t i){background:CanvasText}html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-mkt .kit-bar-f,.gb-bar.is-mkt .gb-bf,.kit-mvm-r.is-mkt .kit-mvm-t i){background:GrayText}}
+
+/* The live dot's pulse (Dec 9, Home speed work). It was a box-shadow animation, which the browser cannot hand to the
+   compositor: every frame restyled and repainted on the main thread, about 60 times a second, on every screen with a
+   live game. The same ring is now its own layer that only scales and fades (transform and opacity). Same look and
+   timing; the 9px spread of an 8px dot is a scale of 3.25. */
+.pl.live i,.dot-live{position:relative;animation:none}
+.pl.live i::after,.dot-live::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;opacity:0;pointer-events:none;will-change:transform,opacity;animation:flPulseRing 1.6s infinite}
+@keyframes flPulseRing{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(3.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pl.live i::after,.dot-live::after{animation:none}}
+
+/* Phones: the sport row's fade is wider (Dec 9 review: at about 400px a pill that happened to end at the row's edge
+   looked cut off, not scrollable). 72px dissolves the last pill across its name, which reads as "more this way". The left fade stays 32px, and a pill
+   snaps just inside it, so the one you scrolled to is never under a fade.
+   (.tb-sports twice: the shared rule above counts as two classes because of .cx-row.scroll inside its :is().) */
+@media (max-width:640px){
+  :root[data-theme] .tb-sports.tb-sports.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent calc(100% - 4px));mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent calc(100% - 4px))}
+  :root[data-theme] .tb-sports.tb-sports.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+  :root[data-theme] .tb-sports.tb-sports.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px));mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px))}
+  :root[data-theme] .tb-sports.tb-sports.tb-sports{scroll-padding-inline:36px 76px}
+}

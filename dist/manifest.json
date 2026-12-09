@@ -1,10 +1,10 @@
 {
- "build": "ce3698db22",
+ "build": "c3a0ce816b",
  "sources": {
-  "index.html": "0dc93fd5bd19057f",
+  "index.html": "b7480e11e6c55b50",
   "sw.js": "900b179438e56335",
   "offline.html": "e5868a31e8270822",
-  "tools/build.mjs": "99e9e0eddd5db5e3",
+  "tools/build.mjs": "a5b4d9cb89b2668e",
   "core.js": "edabb73cebc33cbc",
   "recordmath.js": "a32d76f9e7aa13d5",
   "recordcard.js": "2675dc3e0d92ba23",
@@ -16,7 +16,7 @@
   "access.js": "4da8cb23f302f568",
   "plan.js": "c1b11fe19f344b8b",
   "routes.js": "02969f917545a3ff",
-  "kit.js": "488aad16ff3049fe",
+  "kit.js": "13ef019432c82a51",
   "overlay.js": "c30dd2c1ae9c6553",
   "players.js": "6763a5ee7d6be5cd",
   "schedule.js": "76ecd108639d65f1",
@@ -76,7 +76,7 @@
   "legal.js": "d0fb96a75fdddea9",
   "shell.js": "cfc41195875b60bb",
   "recent.js": "7a5ae1ea2fcaa121",
-  "home.js": "209eb4804e83aa4d",
+  "home.js": "169a99bd9e5c3da1",
   "live.js": "d483292385b7c15d",
   "linemove.js": "82a580dd7281aa00",
   "share.js": "75870f51086811fe",
@@ -120,15 +120,15 @@
   "arena.css": "7c9b4fd36e45a63d",
   "tokens.css": "33dffe4781875538",
   "heat.css": "1fc652ef3d1aad1a",
-  "themes.css": "585c09dd4171b5dc",
+  "themes.css": "32625754a245789a",
   "mobile.css": "1bbc9fb2c62fb32b",
-  "pages.css": "314303cdaa4ad13d",
+  "pages.css": "0c0711bebf04178e",
   "matchday.css": "c9b56d6b2364d170",
   "base.css": "681aa95956ef3dd9"
  },
  "files": [
-  "boot.0fa9cabda9.js",
-  "boot.0fa9cabda9.js.map",
+  "boot.9541f35022.js",
+  "boot.9541f35022.js.map",
   "core.b100395ea0.js",
   "core.b100395ea0.js.map",
   "model.9b43cfcf64.js",
@@ -155,8 +155,12 @@
   "look.4f4cd2caac.js.map",
   "lab.e6e5df0aa2.js",
   "lab.e6e5df0aa2.js.map",
-  "pages.a13b486e1d.js",
-  "pages.a13b486e1d.js.map",
+  "pages.73c9fc3cac.js",
+  "pages.73c9fc3cac.js.map",
+  "home.9eb02ccaaa.js",
+  "home.9eb02ccaaa.js.map",
+  "pages2.73d2a5181b.js",
+  "pages2.73d2a5181b.js.map",
   "labpage.f4a6dd5ea8.js",
   "labpage.f4a6dd5ea8.js.map",
   "picks.3206045d39.js",
@@ -171,13 +175,13 @@
   "members.f55ff65a8d.js.map",
   "public.a4e7712c14.js",
   "public.a4e7712c14.js.map",
-  "base.5ccbe93c72.css",
-  "base.5ccbe93c72.css.map",
-  "skin.a10a3610e5.css",
-  "skin.a10a3610e5.css.map"
+  "base.e57b42eb14.css",
+  "base.e57b42eb14.css.map",
+  "skin.beaa1f53ec.css",
+  "skin.beaa1f53ec.css.map"
  ],
  "brotli": [
-  "boot.0fa9cabda9.js.br",
+  "boot.9541f35022.js.br",
   "core.b100395ea0.js.br",
   "model.9b43cfcf64.js.br",
   "soccer.074a5a912b.js.br",
@@ -191,7 +195,9 @@
   "research.92feca6a19.js.br",
   "look.4f4cd2caac.js.br",
   "lab.e6e5df0aa2.js.br",
-  "pages.a13b486e1d.js.br",
+  "pages.73c9fc3cac.js.br",
+  "home.9eb02ccaaa.js.br",
+  "pages2.73d2a5181b.js.br",
   "labpage.f4a6dd5ea8.js.br",
   "picks.3206045d39.js.br",
   "predpage.a0901c8659.js.br",
@@ -199,8 +205,8 @@
   "transfers.4be51bbf60.js.br",
   "members.f55ff65a8d.js.br",
   "public.a4e7712c14.js.br",
-  "base.5ccbe93c72.css.br",
-  "skin.a10a3610e5.css.br"
+  "base.e57b42eb14.css.br",
+  "skin.beaa1f53ec.css.br"
  ],
  "sw": "sw.js",
  "pages": [
@@ -208,7 +214,7 @@
   "landing.html"
  ],
  "js": {
-  "boot": "boot.0fa9cabda9.js",
+  "boot": "boot.9541f35022.js",
   "core": "core.b100395ea0.js",
   "model": "model.9b43cfcf64.js",
   "soccer": "soccer.074a5a912b.js",
@@ -222,7 +228,9 @@
   "research": "research.92feca6a19.js",
   "look": "look.4f4cd2caac.js",
   "lab": "lab.e6e5df0aa2.js",
-  "pages": "pages.a13b486e1d.js",
+  "pages": "pages.73c9fc3cac.js",
+  "home": "home.9eb02ccaaa.js",
+  "pages2": "pages2.73d2a5181b.js",
   "labpage": "labpage.f4a6dd5ea8.js",
   "picks": "picks.3206045d39.js",
   "predpage": "predpage.a0901c8659.js",
@@ -232,14 +240,14 @@
   "public": "public.a4e7712c14.js"
  },
  "css": {
-  "base": "base.5ccbe93c72.css",
-  "skin": "skin.a10a3610e5.css"
+  "base": "base.e57b42eb14.css",
+  "skin": "skin.beaa1f53ec.css"
  },
  "landing": [
-  "boot.0fa9cabda9.js",
+  "boot.9541f35022.js",
   "public.a4e7712c14.js",
-  "base.5ccbe93c72.css",
-  "skin.a10a3610e5.css"
+  "base.e57b42eb14.css",
+  "skin.beaa1f53ec.css"
  ],
  "lazy": [
   "labpage.f4a6dd5ea8.js",
@@ -247,22 +255,22 @@
  ],
  "sizes": {
   "landing": {
-   "jsRaw": 168544,
-   "jsGz": 61459,
-   "jsBr": 53156,
+   "jsRaw": 168768,
+   "jsGz": 61561,
+   "jsBr": 53277,
    "files": 2
   },
   "app": {
-   "jsRaw": 3031570,
-   "jsGz": 1037847,
-   "jsBr": 882922,
-   "files": 21
+   "jsRaw": 3030054,
+   "jsGz": 1039111,
+   "jsBr": 887845,
+   "files": 23
   },
   "appFirst": {
-   "jsRaw": 2448549,
-   "jsGz": 839598,
-   "jsBr": 718049,
-   "files": 19
+   "jsRaw": 2447033,
+   "jsGz": 840862,
+   "jsBr": 722972,
+   "files": 21
   },
   "lazy": {
    "jsRaw": 583021,
@@ -271,9 +279,9 @@
    "files": 2
   },
   "css": {
-   "raw": 1073949,
-   "gz": 191059,
-   "br": 152216,
+   "raw": 1075452,
+   "gz": 191297,
+   "br": 152354,
    "files": 2
   }
  },
