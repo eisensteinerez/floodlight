@@ -68,40 +68,81 @@
 
   /* ---------- the game-log chart ---------- */
   const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p };
-  const day = d => { const t = d ? new Date(d) : null; return t && !isNaN(t) ? t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '' };
-  function chart(o) {
-    const over = o.side !== 'under', line = +o.line, N = Math.min(o.n || 15, 20);
-    const gs = (o.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, N).reverse();   // oldest on the left
-    if (!gs.length) return `<p class="kit-meta">No games on record yet.</p>`;
-    const W = Math.max(300, Math.round(o.w || 640)), H = W < 480 ? 200 : 220, padL = 32, padR = 44, padT = 18, padB = 34, iw = W - padL - padR, ih = H - padT - padB;
-    // o.top: one scale for several charts side by side (small multiples), so equal bars mean equal numbers
-    const top = o.top > 0 ? o.top : niceMax(Math.max(line || 0, ...gs.map(g => g.v)) * 1.08), y = v => padT + ih - (v / top) * ih;
-    const slot = iw / gs.length, bw = Math.min(24, Math.max(6, slot * .62));
-    const ticks = [0, top / 2, top];
-    const kind = g => g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u';
-    const word = k => k === 'p' ? 'on the line' : k === 'o' ? (over ? 'over, a hit' : 'under, a hit') : (over ? 'under, a miss' : 'over, a miss');
-    const stat = o.stat || 'value';
-    const lab = g => `${g.home === false ? 'at' : 'vs'} ${g.oppAbbr || g.opp || 'opponent'}${g.date ? ', ' + day(g.date) : ''}`;
-    const show = new Set([gs.length - 1, gs.reduce((b, g, i) => g.v > gs[b].v ? i : b, 0)]);   // label the latest game and the best one, not every bar
-    const bars = gs.map((g, i) => {
-      const x = padL + slot * i + (slot - bw) / 2, yy = y(Math.max(g.v, 0)), h = Math.max(2, padT + ih - yy), k = kind(g), r = Math.min(4, bw / 2);
-      const path = `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
-      const every = Math.ceil(gs.length / Math.max(4, Math.floor(iw / 56))), showAx = (gs.length - 1 - i) % every === 0;
-      return `<g class="hit" data-i="${i}"><rect class="hb" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${ih}"/><path class="bar ${k}" d="${h <= 2 ? `M${x},${padT + ih - 2}h${bw}v2h-${bw}Z` : path}"/>
-        ${show.has(i) ? `<text class="vl" x="${x + bw / 2}" y="${yy - 6}" text-anchor="middle">${fmt(g.v)}</text>` : ''}
-        ${showAx ? `<text class="ax" x="${x + bw / 2}" y="${H - 18}" text-anchor="middle">${esc(g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase())}</text><text class="ax" x="${x + bw / 2}" y="${H - 5}" text-anchor="middle">${esc(day(g.date))}</text>` : ''}</g>`;
+  // the game-log chart: the full-size bar chart (kept as chart() for every page that already calls it)
+  function chart(o = {}) { return bars({ ...o, size: 'full', n: o.n || 10, switch: o.switch ?? !(o.top > 0) }) }
+  /* ---------- the bar chart: one component for every game-log-against-the-line chart (Home cards, the Prop Board,
+     the player page, the Lab). bars(o) -> SVG, crisp at any size.
+     o: { games (newest first: { v, opp, oppAbbr, date, home, min }), line, side: 'over'|'under', stat, n = 10,
+          size: 'card' | 'full', w, h, top, hi (dim all but the newest hi), switch: true for L5/L10/L20/Season (full) }
+     Chunky rounded bars, coloured by result (hit green, miss muted red, push grey) with a soft top-to-bottom
+     gradient; the line is a solid gold 1.5 px rule with its value in a pill at the right; values on the bars; on the
+     full size the opponent and date under each bar, a tooltip (date, opponent, value, minutes, result), a table view.
+     Fewer than 5 games: no chart, a line that says so. */
+  let KB = 0;
+  const md = d => { const t = d ? new Date(d) : null; return t && !isNaN(t) ? `${t.getMonth() + 1}/${t.getDate()}` : '' };
+  function bars(o = {}) {
+    const full = o.size === 'full', over = o.side !== 'under', line = +o.line, hasLine = o.line != null && isFinite(line);
+    const all = (o.games || []).filter(g => g && g.v != null && isFinite(g.v));
+    const N = o.n === 'season' ? all.length : Math.max(1, +o.n || 10), gs = all.slice(0, N).reverse();   // oldest on the left
+    const stat = o.stat || 'value', MIN = 5;
+    if (gs.length < MIN) return full   // too few to read a pattern from: say so instead of drawing it
+      ? `<p class="kit-bars-few">${gs.length ? `Only ${gs.length} game${gs.length === 1 ? '' : 's'} on record so far` : 'No games on record yet'}. The chart shows from ${MIN} games.</p>`
+      : `<span class="kit-bars-few is-card">${gs.length ? `${gs.length} game${gs.length === 1 ? '' : 's'} so far` : 'No games yet'}</span>`;
+    const id = 'kb' + (++KB), W = Math.max(full ? 300 : 60, Math.round(o.w || (full ? 640 : 240)));
+    const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
+    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? 2 : 18, padB = full ? 38 : 1;
+    const iw = W - padL - padR, ih = H - padT - padB;
+    const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
+    const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
+    const kind = g => !hasLine ? 'n' : g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u';
+    const word = k => k === 'p' ? 'Push, on the line' : k === 'o' ? (over ? 'Over, a hit' : 'Under, a hit') : k === 'u' ? (over ? 'Under, a miss' : 'Over, a miss') : '';
+    const opp = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase());
+    const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0;
+    const showV = !small && bw >= (full ? 13 : 10), every = full ? Math.ceil(36 / slot) : 0;
+    const body = gs.map((g, i) => {
+      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 2 : y(g.v), h = padT + ih - yy;
+      const d = zero ? `M${x},${padT + ih - 2}h${bw}v2h${-bw}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
+      const ax = full && (gs.length - 1 - i) % every === 0;
+      return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
+        + `<path class="bar ${zero ? 'z' : k}"${zero ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`
+        + (showV ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')
+        + (ax ? `<text class="ax" x="${(x + bw / 2).toFixed(1)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
+        + '</g>';
     }).join('');
-    const ly = y(line);
-    const lineEl = isFinite(line) ? `<line class="ln" x1="${padL - 4}" x2="${W - padR + 4}" y1="${ly}" y2="${ly}"/><rect class="lnbg" x="${W - padR + 6}" y="${ly - 9}" width="${padR - 6}" height="18" rx="4"/><text class="lnl" x="${W - padR + 8}" y="${ly + 4}">${fmt(line)}</text>` : '';
-    const grid = ticks.map(t => `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${padL - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('');
+    const grid = small ? '' : [1, 2, 3, 4].map(q => `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(top * q / 4).toFixed(1)}" y2="${y(top * q / 4).toFixed(1)}"/>`).join('') + `<line class="base" x1="${padL}" x2="${W - padR}" y1="${padT + ih}" y2="${padT + ih}"/>`;
+    const ly = hasLine ? y(line) : 0, lt = fmt(line);
+    const lineEl = !hasLine ? '' : `<line class="ln" x1="${padL}" x2="${W - padR + (pill ? 2 : 0)}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/>`
+      + (pill ? `<rect class="lnbg" x="${W - padR + 3}" y="${(ly - 9).toFixed(1)}" width="${padR - 3}" height="18" rx="9"/><text class="lnl" x="${W - padR / 2 + 1.5}" y="${(ly + 4).toFixed(1)}" text-anchor="middle">${lt}</text>` : '');
+    const defs = ['o', 'u', 'p', 'n'].map(k => `<linearGradient id="${id}-${k}" x1="0" y1="0" x2="0" y2="1"><stop class="g-${k} t" offset="0"/><stop class="g-${k} b" offset="1"/></linearGradient>`).join('');
     const hits = gs.filter(g => kind(g) === 'o').length, pushes = gs.filter(g => kind(g) === 'p').length;
-    const sum = `${stat}, last ${gs.length} games, against a line of ${fmt(line)}: ${over ? 'over' : 'under'} in ${hits} of ${gs.length - pushes}${pushes ? `, ${pushes} on the line` : ''}.`;
-    const rows = gs.slice().reverse().map(g => `<tr><td>${esc(lab(g))}</td><td>${fmt(g.v)}</td><td>${word(kind(g))}</td></tr>`).join('');
-    return `<div class="kit-gl" data-kit-chart><div class="kit-gl-wrap"><svg class="kit-gl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sum)} Use the arrow keys to read each game." tabindex="0" focusable="true" data-games='${esc(JSON.stringify(gs.map(g => [g.v, lab(g), kind(g)])))}' data-line="${line}" data-over="${over ? 1 : 0}" data-stat="${esc(stat)}">
-        <title>${esc(sum)}</title>${grid}${bars}${lineEl}</svg><div class="kit-gl-tip" hidden role="status" aria-live="polite"></div></div>
-      <ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>${over ? 'Over' : 'Under'} the line</li><li><i class="u"></i>${over ? 'Under' : 'Over'} the line</li><li><i class="l"></i>The line, ${fmt(line)}</li></ul>
-      <details class="kit-gl-tbl"><summary class="kit-meta">Show as a table</summary><table class="kit-table"><thead><tr><th scope="col">Game</th><th scope="col" class="n">${esc(stat)}</th><th scope="col">Against ${fmt(line)}</th></tr></thead><tbody>${rows.replace(/<td>(\d[\d.]*)<\/td>/g, '<td class="n">$1</td>')}</tbody></table></details></div>`;
+    const sum = (!full   // cards keep the short label the old sparkline had: "Last 10 games: over 24.5 in 7 of 10"
+      ? (hasLine ? `Last ${gs.length} games: ${over ? 'over' : 'under'} ${lt} in ${hits} of ${gs.length - pushes}` : `Last ${gs.length} games`) + (o.values ? `. Oldest first: ${gs.map(g => fmt(g.v)).join(', ')}` : '')
+      : (hasLine ? `${stat}, last ${gs.length} games, against a line of ${lt}: ${over ? 'over' : 'under'} in ${hits} of ${gs.length - pushes}${pushes ? `, ${pushes} on the line` : ''}.` : `${stat}, last ${gs.length} games.`) + (o.values ? ` Oldest first: ${gs.map(g => fmt(g.v)).join(', ')}.` : ''));
+    const data = esc(JSON.stringify(gs.map(g => [g.v, opp(g), kind(g), md(g.date), g.min ?? null])));
+    const svg = `<svg class="kit-bars-svg${full ? ' is-full kit-gl-svg' : ' is-card kit-spark'}${o.still ? ' still' : ''}" viewBox="0 0 ${W} ${H}"${full ? '' : ` width="${W}" height="${H}"`} role="img" aria-label="${esc(sum)}${full ? ' Use the arrow keys to read each game.' : ''}"${full ? ' tabindex="0" focusable="true"' : ''} data-games="${data}" data-stat="${esc(stat)}" data-line="${hasLine ? line : ''}"><title>${esc(sum)}</title><defs>${defs}</defs>${grid}${body}${lineEl}</svg>`;
+    if (!full) return `<span class="kit-bars is-card">${svg}<span class="kit-gl-tip" hidden role="status" aria-live="polite"></span></span>`;
+    const win = o.switch === false ? '' : (() => {
+      // A window shows only when it adds games the smaller one doesn't (no L20 or Season button that draws the same bars as L10)
+      const cur = o.n === 'season' ? 'season' : N, more = { 5: 0, 10: 5, 20: 10, season: 20 };
+      const opts = [[5, 'L5'], [10, 'L10'], [20, 'L20'], ['season', 'Season']].filter(([n]) => String(n) === String(cur) || all.length > more[n]);
+      if (opts.length < 2) return '';
+      return `<div class="kit-bars-win" role="group" aria-label="Games shown">${opts.map(([n, l]) => `<button type="button" class="kit-bars-w${String(n) === String(cur) ? ' on' : ''}" data-kb-n="${n}" aria-pressed="${String(n) === String(cur)}">${l}</button>`).join('')}</div>`;
+    })();
+    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch }));
+    const rows = gs.slice().reverse().map(g => `<tr><td>${esc(md(g.date))} ${esc(opp(g))}</td><td class="n">${fmt(g.v)}</td>${g.min != null ? `<td class="n">${fmt(g.min)}</td>` : '<td></td>'}<td>${esc(word(kind(g)))}</td></tr>`).join('');
+    return `<div class="kit-bars is-full" data-kb="${keep}">${win}<div class="kit-gl-wrap">${svg}<div class="kit-gl-tip" hidden role="status" aria-live="polite"></div></div>
+      ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>${over ? 'Over' : 'Under'} the line</li><li><i class="u"></i>${over ? 'Under' : 'Over'} the line</li><li><i class="l"></i>The line, ${lt}</li></ul>` : ''}
+      <details class="kit-gl-tbl"><summary class="kit-meta">Show as a table</summary><table class="kit-table"><thead><tr><th scope="col">Game</th><th scope="col" class="n">${esc(stat)}</th><th scope="col" class="n">Min</th><th scope="col">${hasLine ? `Against ${lt}` : ''}</th></tr></thead><tbody>${rows}</tbody></table></details></div>`;
   }
+  // L5 / L10 / L20 / Season: draw the same chart again with that many games
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('[data-kb-n]'); if (!b) return; const box = b.closest('.kit-bars[data-kb]'); if (!box) return;
+    let o; try { o = JSON.parse(box.dataset.kb) } catch { return }
+    const n = b.dataset.kbN === 'season' ? 'season' : +b.dataset.kbN, html = bars({ ...o, n });
+    const t = document.createElement('div'); t.innerHTML = html; const next = t.firstElementChild; box.replaceWith(next);
+    next.querySelector(`[data-kb-n="${b.dataset.kbN}"]`)?.focus();
+  });
+
   /* the tooltip and the arrow keys: one listener for every chart on the page */
   function tip(svg, i) {
     const tipEl = svg.parentElement.querySelector('.kit-gl-tip'); if (!tipEl) return;
@@ -110,20 +151,22 @@
     const g = gs[i]; if (!g) return;
     const node = svg.querySelector(`.hit[data-i="${i}"]`), r = node.querySelector('.bar').getBoundingClientRect(), box = svg.parentElement.getBoundingClientRect();
     svg.querySelectorAll('.hit.on').forEach(x => x.classList.remove('on')); node.classList.add('on');
-    const word = g[2] === 'p' ? 'On the line' : g[2] === 'o' ? 'Over' : 'Under';
-    tipEl.innerHTML = `<b>${fmt(g[0])}</b> ${esc(svg.dataset.stat)} · ${esc(g[1])} · ${word}`;
+    const word = g[2] === 'p' ? 'Push' : g[2] === 'o' ? 'Over' : g[2] === 'u' ? 'Under' : '', ln = svg.dataset.line;
+    tipEl.innerHTML = svg.classList.contains('kit-bars-svg')
+      ? `<span class="t-d">${esc([g[3], g[1]].filter(Boolean).join(' · '))}</span><span class="t-v"><b>${fmt(g[0])}</b> ${esc(String(svg.dataset.stat).toLowerCase())}${g[4] != null ? ` <span class="t-m">· ${fmt(g[4])} min</span>` : ''}</span>${word ? `<span class="t-r is-${g[2]}">${word}${ln !== '' ? ` ${fmt(+ln)}` : ''}</span>` : ''}`
+      : `<b>${fmt(g[0])}</b> ${esc(svg.dataset.stat)} · ${esc(g[1])} · ${word === 'Push' ? 'On the line' : word}`;
     tipEl.hidden = false; tipEl.style.left = Math.max(60, Math.min(box.width - 60, r.left - box.left + r.width / 2)) + 'px'; tipEl.style.top = (r.top - box.top) + 'px';
     svg.dataset.at = i;
   }
-  document.addEventListener('pointerover', e => { const h = e.target.closest?.('.kit-gl-svg .hit'); if (h) tip(h.ownerSVGElement, +h.dataset.i) });
-  document.addEventListener('pointerout', e => { const s = e.target.closest?.('.kit-gl-svg'); if (s && !s.contains(e.relatedTarget)) tip(s, null) });
+  document.addEventListener('pointerover', e => { const h = e.target.closest?.(':is(.kit-gl-svg,.kit-bars-svg) .hit'); if (h) tip(h.ownerSVGElement, +h.dataset.i) });
+  document.addEventListener('pointerout', e => { const s = e.target.closest?.('.kit-gl-svg,.kit-bars-svg'); if (s && !s.contains(e.relatedTarget)) tip(s, null) });
   document.addEventListener('keydown', e => {
-    const s = e.target.closest?.('.kit-gl-svg'); if (!s) return;
+    const s = e.target.closest?.('.kit-gl-svg,.kit-bars-svg'); if (!s) return;
     const n = s.querySelectorAll('.hit').length, at = s.dataset.at == null ? n : +s.dataset.at;
     const to = e.key === 'ArrowLeft' ? Math.max(0, at - 1) : e.key === 'ArrowRight' ? Math.min(n - 1, at >= n ? n - 1 : at + 1) : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'Escape' ? null : undefined;
     if (to === undefined) return; e.preventDefault(); tip(s, to);
   });
-  document.addEventListener('focusout', e => { const s = e.target.closest?.('.kit-gl-svg'); if (s) tip(s, null) });
+  document.addEventListener('focusout', e => { const s = e.target.closest?.('.kit-gl-svg,.kit-bars-svg'); if (s) tip(s, null) });
 
   /* ---------- the line lab: strip, chart and a slider that moves the line ---------- */
   function lineLab(el, o) {
@@ -142,7 +185,8 @@
     const draw = v => {
       const ws = windows(gs, { ...o, line: v });
       el.querySelector('[data-kl="strip"]').innerHTML = strip(ws);
-      const ch = el.querySelector('[data-kl="chart"]'); ch.innerHTML = chart({ ...o, games: gs, line: v, w: ch.clientWidth || o.w });
+      const ch = el.querySelector('[data-kl="chart"]'), cur = ch.querySelector('.kit-bars-w.on')?.dataset.kbN;   // keep the L5/L10/L20/Season the reader chose
+      ch.innerHTML = chart({ ...o, n: cur ? (cur === 'season' ? 'season' : +cur) : o.n, games: gs, line: v, w: ch.clientWidth || o.w, still: !!ch.firstChild });   // grows in once, not on every move of the line
       out.textContent = fmt(v);
       note.innerHTML = v === base ? `The posted line is ${fmt(base)}. Hit rates describe past games, not the next one.` : `Showing ${fmt(v)} instead of the posted ${fmt(base)}. <button type="button" class="kit-reset" data-kl="reset">Back to ${fmt(base)}</button>`;
       o.onLine?.(v, ws);
@@ -249,15 +293,8 @@
      o: { games (newest first), line, side, n = 10, w = 90, h = 30, hi, values } -> SVG markup, or '' with fewer than 3 games
        hi: the newest hi games stay at full strength and the rest dim (a streak's run); values: true adds every game's
        number to the label, oldest first ("…: 18, 22, 31"), for a list where the numbers matter */
-  function spark(o = {}) {
-    const n = o.n || 10, W = o.w || 90, H = o.h || 30, line = +o.line, over = o.side !== 'under';
-    const gs = (o.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, n).reverse(); if (gs.length < 3 || !isFinite(line)) return '';
-    const top = Math.max(line * 1.35, ...gs.map(g => g.v)) || 1, bw = W / n, res = g => g.v === line ? 'push' : (over ? g.v > line : g.v < line) ? 'hit' : 'miss';
-    const hit = gs.filter(g => res(g) === 'hit').length, dec = gs.filter(g => res(g) !== 'push').length, ly = (H - line / top * (H - 2)).toFixed(1);
-    const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0, say = `Last ${gs.length} games: ${over ? 'over' : 'under'} ${fmt(line)} in ${hit} of ${dec}${o.values ? `. Oldest first: ${gs.map(g => fmt(g.v)).join(', ')}` : ''}`;
-    return `<svg class="kit-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${esc(say)}">${gs.map((g, i) => {
-      const h = Math.max(2, g.v / top * (H - 2)); return `<rect class="${res(g)}${hi && i < gs.length - hi ? ' dim' : ''}" x="${((i + n - gs.length) * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>` }).join('')}<line x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
-  }
+  // the card-size chart (kept as spark() for every card and table cell that already calls it)
+  function spark(o = {}) { return bars({ ...o, size: 'card', n: o.n || 10, w: o.w || 90, h: o.h || 30 }) }
   /* ---------- v3 shared pieces (Design owns them; every thread composes from these, see docs/components.md) ---------- */
   const initials = s => { const w = String(s || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '?' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[w.length - 1][0]).toUpperCase() };
   /* a headshot or a team logo in a circle, with the initials underneath: if the picture is missing or fails to load,
@@ -378,6 +415,6 @@
       requestAnimationFrame(step);
     });
   }
-  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
+  window.flKit = { tone, hr, windows, strip, bar, bars, chart, lineLab, skel, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
 })();

@@ -58,27 +58,46 @@ decided games.
 
 Screen readers hear `L10: 70%, 7 of 10, 1 on the line`.
 
-## Sparkline: `flKit.spark(o)`
+## Bar chart against the line: `flKit.bars(o)` (and `spark`, `chart`)
 
-A row-sized bar sparkline of the last games against the line. Oldest on the left; green bars cleared the line, red
-fell short, grey is a push; the dashed rule is the line.
+The one bar chart for a player's games against a line, everywhere: Home cards, the Prop Board, Trends, the player
+page and the Lab. SVG, oldest game on the left. Use it instead of drawing bars by hand.
+
+- **Bars**: rounded tops (up to 4 px), a gap about a third of a bar, filling the chart's height. Colour says the result:
+  green for a hit, muted red for a miss, grey for a push (exactly on the line), each with a soft top-to-bottom shade.
+  A game with 0 is a thin grey stub. No purple, pink or rainbow: gold is only the line.
+- **Line**: a solid 1.5 px gold line with its value in a gold pill at the right end.
+- **Labels**: the value on top of each bar when it fits. Full size adds the opponent and date under the bars
+  (`@DAL 12/6`, thinned when crowded). Four faint gridlines; no border, boxes or axis numbers.
+- **Tooltip** on hover, tap and arrow keys: date, opponent, value, minutes when known, and the result against the line.
+- **Motion**: bars rise from 0 over 300 ms, staggered, only when the reader allows motion. `still: true` skips it
+  (for redraws such as moving the line).
+- **Too few games**: under 5 it draws nothing and says so ("Only 3 games on record so far. The chart shows from 5 games.";
+  on cards "3 games so far").
 
 | Option | Default | |
 |---|---|---|
-| `games` | | Newest first. |
-| `line` | | Required. |
+| `games` | | Newest first: `{ v, date, opp, oppAbbr, home, min }`. |
+| `line` | none | Without it the bars are neutral and there is no line. |
 | `side` | `'over'` | `'under'` flips which bars count as hits. |
-| `n` | `10` | Games shown. |
-| `w`, `h` | `90`, `30` | Size in px. |
+| `stat` | `'value'` | Used in the label and tooltip ("Points"). |
+| `size` | `'card'` | `'full'` adds opponent and date, the table view, the key and the window switch. |
+| `n` | `10` | Games shown: a number or `'season'`. |
+| `switch` | `true` (full) | L5 / L10 / L20 / Season. Only windows that add games are offered. |
+| `w`, `h` | card 240×72, full 640×260 (220 under 480 px) | Card charts under 48 px tall drop the pill and values (table cells). |
+| `top` | none | A shared top value, for small multiples that must compare. Turns the switch off. |
 | `hi` | none | The newest `hi` games stay at full strength and the rest dim, to show a streak's run. |
-| `values` | `false` | Adds every game's number to the label, oldest first, for lists where the numbers matter. |
+| `values` | `false` | Adds every game's number to the text alternative, oldest first. |
+| `still` | `false` | No grow-in. |
 
-Returns `''` with fewer than 3 games. Label: `Last 10 games: over 24.5 in 7 of 10`.
+`flKit.spark(o)` is `bars` at card size (90×30 by default) and `flKit.chart(o)` is `bars` at full size with the
+switch, so existing callers already get the new look. Defaults: L10 on cards, L10 with the switch on full views.
 
-## Game-log chart against the line: `flKit.chart(o)` and `flKit.lineLab(el, o)`
+Accessibility: the SVG is `role="img"` with a sentence label ("Points, last 10 games, against a line of 24.5: over in 7
+of 10."). Full charts take focus and read each game with the arrow keys; "Show as a table" lists every game.
+Forced-colours mode keeps the bars and line visible.
 
-`chart({ games, line, side, stat, n = 15, w })` is the full game-log bar chart with the line drawn across it, opponent
-and date under each bar, and a text alternative. Up to 20 games.
+## The line slider: `flKit.lineLab(el, o)`
 
 `lineLab(el, { games, line, side, stat, opp, oppAbbr, n, step = 0.5 })` mounts the strip, the chart and a
 "Move the line" slider (with − / + buttons) wired together: move the line and the rates and bars follow.
