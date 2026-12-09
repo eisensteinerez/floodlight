@@ -159,7 +159,7 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
       return { bg: cs(hero, 'backgroundImage'), size: cs(hero, 'backgroundSize'), kb: getComputedStyle(svg).getPropertyValue('--kb-n').trim(), full: svg.classList.contains('is-full'), label: svg.getAttribute('aria-label'),
         vals: [...svg.querySelectorAll('text.vl')].map(x => x.textContent), ax: [...svg.querySelectorAll('text.ax:not(.d)')].map(x => x.textContent), w: svg.getBoundingClientRect().width, fill: tok('var(--accent-fill)'), over: document.documentElement.scrollWidth > innerWidth + 1,
         stop: cs(svg.querySelector('stop.g-n.t'), 'stopColor') } });
-    assert.match(r.size, /^3px 100%, 3px 100%/, 'no thin team-colour edges: ' + r.size); assert.ok(!/color-mix|, transparent|rgba\(0, 0, 0, 0\)/.test(r.bg.split('), linear-gradient').slice(0, 2).join('')), 'a colour wash: ' + r.bg.slice(0, 160));
+    assert.match(r.size, /^2px 22px, 2px 22px/, 'team colours only as a short thin tick on each edge (v1.110 review): ' + r.size); assert.ok(!/color-mix|, transparent|rgba\(0, 0, 0, 0\)/.test(r.bg.split('), linear-gradient').slice(0, 2).join('')), 'a colour wash: ' + r.bg.slice(0, 160));
     assert.ok(r.full, 'not the full chart'); assert.match(r.label, /^Liverpool goals, last 5 games\. Oldest first: 2, 1, 1, 3, 2\./);
     assert.deepStrictEqual(r.vals, ['2', '1', '1', '3', '2']); assert.strictEqual(r.ax.length, 5, 'an opponent under each bar: ' + r.ax.join()); assert.ok(r.w >= 240, 'chart width ' + r.w); assert.ok(!r.over);
     const n = (r.stop.match(/-?[\d.]+/g) || []).map(Number), gold = /^oklab/.test(r.stop) ? n[0] > .6 && Math.abs(n[1]) < .06 && n[2] > .07 : n[0] > 150 && n[1] > 110 && n[2] < n[1] - 30;   // light, warm, no red or blue lean

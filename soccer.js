@@ -893,12 +893,12 @@ function statsPane(e, s, lite){
   const H = get('home'), A = get('away');
   if (!Object.keys(H).length || (e.state==='pre')) return `<div class="note">${e.state==='pre' ? 'Live team stats appear here from kick-off.' : 'No team stats published for this match.'}</div>${e.state==='pre'?preview(e,s):''}`;
   const ph = parseFloat(H.possessionPct)||0, pa = parseFloat(A.possessionPct)||0;
-  const crest = k => e[k].logo ? `<img src="${esc(e[k].logo)}" alt="" loading="lazy">` : '';
+  const crest = k => e[k].logo ? `<img src="${esc(e[k].logo)}" alt="" data-name="${esc(e[k].name || '')}" loading="lazy">` : '';   // the name, so a crest that will not load shows the team's initials, not the first digit of its share
   const C = 2 * Math.PI * 52, arc = ph / Math.max(1, ph + pa) * C;
   let html = `<div class="sx">`;
-  if (ph || pa) html += `<div class="sx-poss" role="img" aria-label="${esc(`Possession: ${e.home.name} ${ph} percent, ${e.away.name} ${pa} percent`)}">
+  if (ph || pa) html += `<div class="sx-poss ${ph > pa ? 'h-lead' : pa > ph ? 'a-lead' : 'level'}" role="img" aria-label="${esc(`Possession: ${e.home.name} ${ph} percent, ${e.away.name} ${pa} percent`)}">
       <div class="sx-side h${ph >= pa ? ' lead' : ''}">${crest('home')}<b class="num">${ph}<i>%</i></b><span>${esc(e.home.name)}</span></div>
-      <svg class="sx-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="${e.ac}" stroke-width="11"/><circle class="sx-arc" cx="60" cy="60" r="52" fill="none" stroke="${e.hc}" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${arc.toFixed(1)} ${C.toFixed(1)}" style="--len:${arc.toFixed(1)}" transform="rotate(-90 60 60) scale(1 -1) translate(0 -120)"/>
+      <svg class="sx-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="sx-a" cx="60" cy="60" r="52" fill="none" stroke="${e.ac}" style="stroke:var(--sx-a,${e.ac})" stroke-width="11"/><circle class="sx-arc" cx="60" cy="60" r="52" fill="none" stroke="${e.hc}" style="stroke:var(--sx-h,${e.hc})" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${arc.toFixed(1)} ${C.toFixed(1)}" style="--len:${arc.toFixed(1)}" transform="rotate(-90 60 60) scale(1 -1) translate(0 -120)"/>
         <circle cx="60" cy="8" r="2.4" fill="var(--surface)"/><text x="60" y="56" text-anchor="middle">BALL</text><text x="60" y="72" text-anchor="middle">POSSESSION</text></svg>
       <div class="sx-side a${pa > ph ? ' lead' : ''}">${crest('away')}<b class="num">${pa}<i>%</i></b><span>${esc(e.away.name)}</span></div></div>`;
   /* Team comparison, FotMob-style: one row a stat, each side's value at its own end and a bar from the middle on the

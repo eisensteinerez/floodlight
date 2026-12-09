@@ -1701,11 +1701,11 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 /* Stadium Gold, every game header and match card: the same dark card, each side's colour a thin 3 px rule on its own
    edge. No team-colour wash or corner glow (the game page header, the match sheet hero, the lead match and the
    smaller match cards on every sport page), as Home's tiles already do */
-html:root[data-theme="stadium-gold"] .gx-head{background:linear-gradient(var(--hcs,var(--hc)),var(--hcs,var(--hc))) left/3px 100% no-repeat,linear-gradient(var(--acs,var(--ac)),var(--acs,var(--ac))) right/3px 100% no-repeat,var(--panel)}
-html:root[data-theme="stadium-gold"] .hero{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat,var(--panel)}
-html:root[data-theme="stadium-gold"] .ftr::before{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+html:root[data-theme="stadium-gold"] .gx-head{background:linear-gradient(var(--hcs,var(--hc)),var(--hcs,var(--hc))) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--acs,var(--ac)),var(--acs,var(--ac))) right 0 top 18px/2px 22px no-repeat,var(--panel)}
+html:root[data-theme="stadium-gold"] .hero{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat,var(--panel)}
+html:root[data-theme="stadium-gold"] .ftr::before{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
 html:root[data-theme="stadium-gold"] .ftr-panel{background:var(--inset)}
-html:root[data-theme="stadium-gold"] .m.mx{background:linear-gradient(var(--hc),var(--hc)) left/3px 100% no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right/3px 100% no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+html:root[data-theme="stadium-gold"] .m.mx{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
 /* Stadium Gold, no print under 12 px at any width (the phone sizes in mobile.css already do this): match and game card
    tags, the Floodlight and Market bar labels, form letters, the form chart's caption, table heads, Home's record title */
 html:root[data-theme="stadium-gold"] :is(.hm-tick-h h2,.gc-tag,.md-tag,.gc-bar em,.md-bar em,.md-fm-g small,.md-wdl i,.md-fm i,.md-tb thead th,.md-tb td small,.shell.md-soccer .chips .chip b,.md-fm small,.mc-tbl th,#sheet .md-hero .md-wdl i){font-size:12px}
@@ -1743,3 +1743,18 @@ html:root .gc-lg .fl-mono,html:root .gx-crest.sm .fl-mono{font-size:0!important;
 html:root[data-theme] :is(.pg-title,.livebar h2),html:root[data-theme] .flpage:not(#pg-lab) .pg-title{font-size:var(--title-size)!important}
 html:root[data-theme] :is(.sec-h > h2,.st-h h2,h2.gb-gh){font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)!important;text-transform:none!important;letter-spacing:-.015em!important}
 html:root[data-theme] .sec-h > h2::after{content:none!important}
+
+/* ---------- Stadium Gold colours (Erez's v1.110 review, item 6) ----------
+   Two teams compared: gold for the side with more, neutral grey for the other, never their club colours (the
+   possession ring was red against blue). Team colours stay as thin accents only (the short tick on a card's edge).
+   Form runs everywhere are one look on the shared --win / --draw / --loss tokens, with the letter on every square. */
+html:root[data-theme] .sx-poss{--sx-h:var(--chart-under-flat,#727987);--sx-a:var(--chart-under-flat,#727987)}
+html:root[data-theme] .sx-poss.h-lead{--sx-h:var(--accent-fill)}html:root[data-theme] .sx-poss.a-lead{--sx-a:var(--accent-fill)}
+html:root[data-theme] .sx-poss.level{--sx-h:var(--text-2)}
+html:root[data-theme] .sx-poss .sx-side.lead b{color:var(--accent)}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl,.gb-form) i{box-shadow:none;border-color:transparent}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-W,html:root[data-theme] .gb-form i.is-w,html:root[data-theme] .form i.W{background:var(--win);color:var(--on-accent);box-shadow:none}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-D,html:root[data-theme] .gb-form i:not(.is-w):not(.is-l),html:root[data-theme] .form i.D{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1.5px var(--draw)}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-L,html:root[data-theme] .gb-form i.is-l,html:root[data-theme] .form i.L{background:color-mix(in oklab,var(--loss) 22%,transparent);color:var(--text-2);box-shadow:none}
+html:root[data-theme] .sx-poss{background:var(--panel,var(--surface));border-color:var(--border)}   /* no wash of the home side's colour behind the ring */
+html:root[data-theme] .gc-sliver .a{background:var(--accent-fill)}html:root[data-theme] .gc-sliver .d{background:color-mix(in oklab,var(--text) 22%,transparent)}html:root[data-theme] .gc-sliver .b{background:var(--chart-under-flat,#727987)}   /* home, draw, away: gold, faint, grey (the scoreboard's bar was red and blue) */
