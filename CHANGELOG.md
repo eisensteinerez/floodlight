@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.94 · 9 December 2026
+
+NFL lines posted early in the week now show in the Lab: each is matched to the game of the week it was posted for.
+
+Pull requests: [#197](https://github.com/eisensteinerez/floodlight/pull/197)
+
 ## v1.93 · 9 December 2026
 
 ### Predictions and Track record: the 5:40 AM review (Dec 9)
