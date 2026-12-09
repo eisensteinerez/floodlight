@@ -1729,3 +1729,14 @@ html:root[data-theme] :is(.gc-bar,.md-bar) b{font-size:14px}
 .pl.live i::after,.dot-live::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;opacity:0;pointer-events:none;will-change:transform,opacity;animation:flPulseRing 1.6s infinite}
 @keyframes flPulseRing{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(3.25);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pl.live i::after,.dot-live::after{animation:none}}
+
+/* Phones: the sport row's fade is wider (Dec 9 review: at about 400px a pill that happened to end at the row's edge
+   looked cut off, not scrollable). 72px dissolves the last pill across its name, which reads as "more this way". The left fade stays 32px, and a pill
+   snaps just inside it, so the one you scrolled to is never under a fade.
+   (.tb-sports twice: the shared rule above counts as two classes because of .cx-row.scroll inside its :is().) */
+@media (max-width:640px){
+  :root[data-theme] .tb-sports.tb-sports.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent calc(100% - 4px));mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent calc(100% - 4px))}
+  :root[data-theme] .tb-sports.tb-sports.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+  :root[data-theme] .tb-sports.tb-sports.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px));mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px))}
+  :root[data-theme] .tb-sports.tb-sports.tb-sports{scroll-padding-inline:36px 76px}
+}
