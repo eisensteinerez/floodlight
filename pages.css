@@ -98,7 +98,17 @@ html:root[data-theme] .hm-head .pg-title{font-size:calc(var(--title-size) * .66)
 .hm-cmd-i:hover{border-color:var(--border-2);color:var(--text)}
 .hm-cmd-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:1100px){.hm-hr{justify-items:start;width:100%}.hm-cmd{justify-content:flex-start}}
-@media (max-width:640px){.hm-cmd{flex-wrap:wrap;width:100%}.hm-cmd-i{flex:none;max-width:100%}}   /* phones: the figures wrap to a second line instead of running off the screen */
+/* phones: the figures stay on one line that scrolls sideways (shell.js fades the edge that has more). One line is always
+   the same height, so Top plays below never jumps when a figure arrives; .hm-cmd-wait holds that height until they do. */
+@media (max-width:640px){.hm-cmd{flex-wrap:nowrap;width:100%;overflow-x:auto;scroll-padding-inline:12px 40px}.hm-cmd-i{flex:none}.hm-cmd:not(.hm-cmd-wait)::after{content:"";flex:0 0 22px}}
+.hm-cmd-wait{min-height:44px}
+/* phones: only the first card's chart is on the first screen, so only it grows in. The other four are drawn finished:
+   an SVG bar cannot animate off the main thread, and four charts doing it out of sight held up the first second. */
+@media (max-width:620px){.hm-plays .hm-bp-li:nth-child(n+2) .kit-bars-svg :is(.bar,.vl){animation:none}}
+/* below the first screen the browser skips the work of rendering a piece until it is about to scroll into view; each
+   keeps the room it will need (and remembers its real size once drawn), so the page's length does not change */
+@media (max-width:620px){.hm-plays .hm-bp-li:nth-child(n+2){content-visibility:auto;contain-intrinsic-size:auto 410px}}
+#hub > :is(.hm-live,.hm-top,.hm-fights,.hm-banner){content-visibility:auto;contain-intrinsic-size:auto 480px}
 html:root[data-theme="stadium-gold"] .hm-cmd-i{font-style:italic;background:var(--chip-bg);border-color:var(--chip-edge)}
 html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--font-display)}
 :root[data-theme] .hub{display:flex;flex-direction:column;gap:var(--gap);grid-column:1/-1;min-width:0;padding:0;background:none;border:0}
@@ -3927,7 +3937,8 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 @media (prefers-reduced-motion:no-preference){.hm-plays.is-new .hm-mb i{animation:lpRise .5s var(--k-ease,ease) both;animation-delay:var(--d)}
   .hm-plays.is-new > li{animation:hmIn .5s cubic-bezier(.2,.8,.2,1) both}.hm-plays.is-new > li:nth-child(2){animation-delay:60ms}.hm-plays.is-new > li:nth-child(3){animation-delay:120ms}.hm-plays.is-new > li:nth-child(n+4){animation-delay:180ms}}
 @keyframes hmIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
-.hm-bp-load{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{height:236px;border-radius:var(--radius-card,16px)}
+/* the waiting cards take the room the five real ones will (same grid, same height), so nothing below moves when they arrive */
+.hm-bp-load{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{grid-column:span 2;height:410px;border-radius:var(--radius-card,16px)}.hm-bp-skl:nth-child(n+4){grid-column:span 3}
 .hm-rec-big{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--k-2)}
 .hm-rec-big b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hm-rec-big small{font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink-2)}
@@ -3938,10 +3949,10 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
 /* rows four and five: labels are read out with each row but not drawn; the chip names its own window */
 @media (min-width:621px){.hm-play-li .hm-play-f small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-@media (max-width:1100px){.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4){grid-column:span 3}.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
+@media (max-width:1100px){.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4){grid-column:span 3}.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:1/-1}.hm-bp-load .hm-bp-skl{grid-column:span 3}.hm-bp-load .hm-bp-skl:last-child{grid-column:1/-1}}
 /* phones: the cards in one column; in a row, rank, face, who and grade on top; chance, edge and the L10 chip underneath */
 @media (max-width:620px){
-  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4),.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
+  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays .hm-bp-li,.hm-plays .hm-bp-li:nth-child(n+4),.hm-plays .hm-bp-li:last-child:nth-child(odd){grid-column:auto}.hm-bp-load .hm-bp-skl,.hm-bp-load .hm-bp-skl:last-child{grid-column:auto}
   .hm-plays .hm-play-li + .hm-play-li{margin-top:0}
   .hm-play-li .hm-play{grid-template-columns:16px 36px max-content max-content minmax(0,1fr) auto;grid-template-areas:"n f who who who g" ". . c1 c2 c3 c3" ". . mb mb mb mb";gap:var(--k-2) var(--k-4);padding:var(--k-3)}
   .hm-play-li .hm-play .avx{width:36px;height:36px}
