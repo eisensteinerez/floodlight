@@ -2,6 +2,37 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.62 · 9 December 2026
+
+Search puts a team first when you type its nickname whole ("Lakers"), on every page. Switching to Soccer with its chip now
+loads the Israeli league straight away.
+
+Pull requests: [#167](https://github.com/eisensteinerez/floodlight/pull/167)
+
+## v1.61 · 9 December 2026
+
+Every prediction card now shows one set of numbers: Floodlight's chance (the one we publish and grade) against the market and the gap between them. The team model on its own sits on a quieter line below it as one ingredient of that chance. The Vikings at Patriots card showed "65%" over "Model 49%": both were real, but they read as a contradiction.
+The track record has its own Predictions tab at #/predictions/record. It shows big numbers with their sample sizes, a plain read of what a losing or winning record rests on, units and hit rate over time, a breakdown by sport, confidence and prop type, and calibration. Game picks and props are never added together, and the Edge board's "How we have done" follows the same rule.
+The Edge board opens on tomorrow when today is empty, without waiting on the slowest source. Grey cards stop at 8 seconds. "Checking 3 sources…" and the amber "Some sources delayed" are replaced by a quiet status dot, and the three collapsed lists are now one small "Data notes" link. The page moves much less while it loads (layout shift 0.21 to 0.03).
+
+Pull requests: [#165](https://github.com/eisensteinerez/floodlight/pull/165)
+
+Before: [p8-split-nfl-1280-before.png](docs/releases/v1.61/p8-split-nfl-1280-before.png), [p8-split-nfl-390-before.png](docs/releases/v1.61/p8-split-nfl-390-before.png), [pred-edges-1440-before.png](docs/releases/v1.61/pred-edges-1440-before.png), [pred-edges-390-before.png](docs/releases/v1.61/pred-edges-390-before.png), [pred-record-1440-before.png](docs/releases/v1.61/pred-record-1440-before.png), [pred-record-390-before.png](docs/releases/v1.61/pred-record-390-before.png)
+
+After: [p8-split-nfl-1280-after.png](docs/releases/v1.61/p8-split-nfl-1280-after.png), [p8-split-nfl-390-after.png](docs/releases/v1.61/p8-split-nfl-390-after.png), [pred-edges-1440-after.png](docs/releases/v1.61/pred-edges-1440-after.png), [pred-edges-390-after.png](docs/releases/v1.61/pred-edges-390-after.png), [pred-record-1440-after.png](docs/releases/v1.61/pred-record-1440-after.png), [pred-record-390-after.png](docs/releases/v1.61/pred-record-390-after.png)
+
+## v1.60 · 9 December 2026
+
+On a phone, Floodlight now has an app-style tab bar along the bottom: Home, Props, Games, Search and Account. Account opens a sheet with your profile, Predictions, Live, Parlays and the rest; Predictions and Live moved there from the bar.
+Text fields no longer make an iPhone zoom in, and wide tables in the research panel keep their first column in place while you scroll them.
+Installed to the home screen, it opens full screen with a new icon and a launch screen in the Floodlight colours.
+
+Pull requests: [#150](https://github.com/eisensteinerez/floodlight/pull/150)
+
+Before: [mobile-account-390-before.png](docs/releases/v1.60/mobile-account-390-before.png), [mobile-basketball-1440-before.png](docs/releases/v1.60/mobile-basketball-1440-before.png), [mobile-basketball-390-before.png](docs/releases/v1.60/mobile-basketball-390-before.png), [mobile-home-1440-before.png](docs/releases/v1.60/mobile-home-1440-before.png), [mobile-home-390-before.png](docs/releases/v1.60/mobile-home-390-before.png), [mobile-props-1440-before.png](docs/releases/v1.60/mobile-props-1440-before.png), [mobile-props-390-before.png](docs/releases/v1.60/mobile-props-390-before.png), [mobile-search-390-before.png](docs/releases/v1.60/mobile-search-390-before.png)
+
+After: [mobile-account-390-after.png](docs/releases/v1.60/mobile-account-390-after.png), [mobile-basketball-1440-after.png](docs/releases/v1.60/mobile-basketball-1440-after.png), [mobile-basketball-390-after.png](docs/releases/v1.60/mobile-basketball-390-after.png), [mobile-home-1440-after.png](docs/releases/v1.60/mobile-home-1440-after.png), [mobile-home-390-after.png](docs/releases/v1.60/mobile-home-390-after.png), [mobile-props-1440-after.png](docs/releases/v1.60/mobile-props-1440-after.png), [mobile-props-390-after.png](docs/releases/v1.60/mobile-props-390-after.png), [mobile-search-390-after.png](docs/releases/v1.60/mobile-search-390-after.png)
+
 ## v1.59 · 9 December 2026
 
 Soccer opens on a matchday feed: date chips, league pills with logos (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1 and MLS first), then big team-colour cards, live first. Each card shows our lean, a confidence tag and Model % against Market %, and links to the props in the Lab. A Compact switch gives one row per match under its league.

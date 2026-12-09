@@ -40,3 +40,14 @@ hours after logging in the last two weeks.
 
 The Prop Board keeps its lines when reads fail: `tests/ui_dec8/s11_prop_board_last_good.test.js` (a good read, then 502s:
 the three lines stay after a forced re-read and on the next visit).
+
+## Search and stale tests (Dec 9)
+
+| Found | Kind | Status |
+|---|---|---|
+| "Lakers" listed Lakers FC above the Los Angeles Lakers on Soccer and Hockey | Search ranking | 🟢 Fixed: a nickname typed whole counts as exact (`s12_search_exact_first`, 8 pages at 1440 and 390) |
+| The Soccer chip never read FotMob (Israeli league) when arriving from another sport: `pushState` fires no `hashchange` | Runtime | 🟢 Fixed: `fl:address` from `routes.js`, plus `popstate` (`s3_player_url_requests`) |
+| `r5_search_profile` failed 4 cases on main: it expected `#/go/` player addresses | Stale test | 🟢 Accepts `#/player/soccer/<name>-<id>` |
+| `u2_states` "Some data delayed" case failed on main: the notice is now page-scoped | Stale test | 🟢 Runs on `#/basketball` |
+| `u4_board_record` failed 3 cases on main | Stale test (Predictions) | 🟠 Fixed on the Predictions branch (19/0 there) |
+| `u7_mobile` bottom-bar size failed 1 case on main | UI | 🟠 To check with the owner of the bottom bar |

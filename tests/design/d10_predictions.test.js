@@ -25,7 +25,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.deepStrictEqual(lgs, ['Premier League', 'LaLiga', 'Serie A', 'MLS', 'Israeli Premier League'], 'bigger leagues first');
     const ars = await p.locator('[data-gb="soccer:7001"]').innerText();
     assert.match(ars, /Arsenal[\s\S]*52%[\s\S]*47%[\s\S]*\+5/);
-    assert.match(await p.locator('[data-gb="soccer:7001"] .gb-duel').getAttribute('aria-label'), /Our chance 52%, market 47%: 5 points above the market/);
+    assert.match(await p.locator('[data-gb="soccer:7001"] .gb-duel').getAttribute('aria-label'), /Floodlight 52%, market 47%: 5 points above the market/);
     assert.match(await p.locator('[data-gb="soccer:7003"]').innerText(), /no price/, 'a game with no market price has no edge');
     assert.match(await p.locator('[data-gb="soccer:7005"]').innerText(), /Live/);
     assert.match(await p.locator('[data-gb="soccer:7004"]').innerText(), /Final[\s\S]*Hit/);
@@ -75,6 +75,9 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     const txt = await dlg.innerText();
     for (const re of [/Our pick\s*Arsenal to win/, /Win chances/, /Predicted score\s*2–1/, /Over 2.5 goals\s*55%/, /Last five/, /94%/, /Bukayo Saka/, /How the number moved/, /Model soccer-2\.3/])
       assert.match(txt, re);
+    // one set of numbers: Floodlight v the market from the shared kit, and the team model alone named as an ingredient
+    assert.match(await p.locator('#gbDrawer .gb-mvm .kit-mvm').getAttribute('aria-label'), /^Floodlight 52%?, market 47%?, gap \+5\.0 points$/);
+    assert.match(txt, /Built from our team model on its own 48%( and|,) the market 47% for Arsenal/);
     assert.deepStrictEqual(await p.$$eval('#gbDrawer .gb-form', fs => fs.map(f => [...f.querySelectorAll('i')].map(i => i.textContent).join(''))), ['WWDWL', 'LDWWL'], 'form read from the forecast’s own words');
     assert.match(await p.locator('#gbDrawer .gb-mv svg').getAttribute('aria-label'), /Our chance for Arsenal went from 49% to 52%/);
     await shot(p, `pred-drawer-${w}-after`);
@@ -112,6 +115,38 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.match(await p.locator('#gbBoard').innerText(), /No game forecasts yet/);
     await p.click('#gbBoard [data-pdtab="edges"]'); await p.waitForTimeout(200);
     assert.strictEqual(await p.getAttribute('#pdTab-edges', 'aria-selected'), 'true');
+    await p.context().close();
+  });
+
+  /* Dec 2026 queue, item 4: the track record as a Predictions tab at #/predictions/record, from /api/record/stats */
+  for (const w of [1440, 390]) await t(`${w}px #/predictions/record: big numbers with n, the honest read, time, breakdowns, calibration`, async () => {
+    const p = await open(w, 'predictions', 'record'); await p.waitForTimeout(600);
+    assert.strictEqual(await p.getAttribute('#pdTab-record', 'aria-selected'), 'true'); assert.ok(await p.locator('#pdPanel-games').isHidden());
+    assert.match(await p.evaluate(() => location.hash), /#\/predictions\/record$/);
+    const hero = await p.locator('#prrBoard .prr-hero').innerText();
+    for (const re of [/Record/, /\d+–\d+/, /graded picks/, /Hit rate/, /Likely between \d+% and \d+% · n \d+/, /Units/, /priced picks/]) assert.match(hero, re);
+    const ctx = await p.locator('#prrBoard .prr-ctx').innerText();
+    assert.match(ctx, /We gave our picks \d+% on average and won \d+% of them \(\d+ of \d+\)/); assert.match(ctx, /Last 30 days:/);
+    for (const h of ['By sport', 'By confidence', 'When we say 70%, how often do we win?']) assert.ok(await p.getByRole('heading', { name: h }).count(), h);
+    assert.ok(await p.locator('#prrBoard .prr-fig').count() >= 1, 'a chart over time');
+    // never both kinds at once: switching shows the props record and its prop types
+    await p.click('#prrBoard [data-prrkind="prop"]'); await p.waitForTimeout(700);
+    assert.ok(await p.getByRole('heading', { name: 'By prop type' }).count());
+    assert.match(await p.locator('#prrBoard .prr-table').last().innerText(), /NBA · Points|NHL · Shots on goal/);
+    // keyboard: the window radios move with the arrows and the chart reads a point
+    await p.focus('#prrBoard [data-prrdays="0"]'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700);
+    assert.strictEqual(await p.getAttribute('#prrBoard [data-prrdays="90"]', 'aria-checked'), 'true');
+    await p.locator('#prrBoard .prr-plot').first().focus(); await p.keyboard.press('Home');
+    assert.match(await p.locator('#prrBoard .prr-tip').first().innerText(), /: [+−]?\d/);
+    await p.focus('#prrBoard [data-prrdays="90"]'); await p.keyboard.press('Home'); await p.waitForTimeout(700);
+    await p.click('#prrBoard [data-prrkind="match"]'); await p.waitForTimeout(600);
+    await shot(p, `pred-record-${w}-after`, { full: true });
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+  await t('#/predictions/record with nothing graded: a plain empty state, no rate', async () => {
+    const p = await open(1440, 'predictions', 'record', { noRecord: true }); await p.waitForTimeout(600);
+    const txt = await p.locator('#prrBoard').innerText(); assert.match(txt, /No graded game picks yet/); assert.doesNotMatch(txt, /\d+%/);
     await p.context().close();
   });
 
