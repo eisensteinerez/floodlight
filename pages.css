@@ -4670,7 +4670,7 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 .pb-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--k-3,12px);flex-wrap:wrap}
 .pb-head .pg-title{margin:0}
 .pb-sub{margin:4px 0 0;font-size:var(--k-fs-sm,13px);color:var(--k-ink-3);font-feature-settings:var(--k-num);min-height:1.4em}
-.pb-acts{display:flex;gap:8px}
+.pb-acts{display:flex;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
 .pb-savef{display:grid;gap:6px;max-width:520px}
 .pb-savef-r{display:flex;gap:8px;flex-wrap:wrap}
 .pb-savef-r .inp{flex:1 1 220px}
