@@ -157,7 +157,9 @@ def build(sport, budget=None):
     d = bot.dfs_lines(sport)
     ctx = _ctx(sport, d)
     out = _assemble(sport, _rows(sport, d.get("lines")), ctx, budget=budget)
-    base = {"sport": sport, "at": int(time.time()), "fetched": d.get("fetched"), "errors": sorted((d.get("errors") or {}).keys())}
+    import lab
+    errs, _, fb = lab.fallback(d.get("errors"), {})   # PrizePicks blocked while Sleeper answers: not a page warning (lab.fallback)
+    base = {"sport": sport, "at": int(time.time()), "fetched": d.get("fetched"), "errors": sorted(errs.keys()), **({"fallback": fb} if fb else {})}
     if any(ln["open"] for p in out["players"] for ln in p["lines"]):
         return dict(base, **out)
     # nothing open: the most recent slate on record, labelled with its date
