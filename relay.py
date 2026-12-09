@@ -18,6 +18,7 @@
 No new provider, no paid service: these are the same addresses the server already read.
 """
 import hashlib
+import json
 import threading
 import time
 import urllib.error
@@ -61,8 +62,11 @@ class Refused(Stale):
 REFUSED_REST = 1800   # 30 minutes
 
 
+SAVE_EVERY = 60   # a shelf with a file writes it at most once a minute (and at once when the provider refuses us)
+
+
 class Shelf:
-    def __init__(self, name, ttl, keep, fetch, limit=500):
+    def __init__(self, name, ttl, keep, fetch, limit=500, file=None):
         self.name, self.ttl, self.keep, self.fetch, self.limit = name, ttl, keep, fetch, limit
         self.copies = {}       # key -> (saved_at, data)
         self.flight = {}       # key -> threading.Event while one request is out
@@ -71,6 +75,39 @@ class Shelf:
         self.refused = None    # (status, at) while the provider is turning us away
         self.lock = threading.Lock()
         self.stats = {"hit": 0, "stale": 0, "fetch": 0, "joined": 0, "failed": 0, "rested": 0}
+        # file: the copies and the rest are kept on disk, so a restart (every deploy) still has the last good copy and
+        # doesn't ask a provider that turned us away again at once (FotMob, live review of v1.75, Dec 9)
+        self.file, self.saved = (Path(file) if file else None), 0
+        self._load()
+
+    def _load(self):
+        if not self.file:
+            return
+        try:
+            d = json.loads(self.file.read_text())
+            now = _now()
+            self.copies = {k: (float(at), data) for k, at, data in d.get("copies") or [] if now - float(at) < self.keep}
+            self.rest_until = float(d.get("rest_until") or 0)
+            self.refused = tuple(d["refused"]) if d.get("refused") and self.rest_until > now else None
+        except FileNotFoundError:
+            pass
+        except Exception as e:   # a broken file: start empty, as before
+            print(f"relay: {self.name} shelf file unreadable ({type(e).__name__}); starting empty", flush=True)
+
+    def save(self, force=False):
+        if not self.file or (not force and _now() - self.saved < SAVE_EVERY):
+            return
+        self.saved = _now()
+        with self.lock:
+            d = {"copies": [[k, at, data] for k, (at, data) in self.copies.items()], "rest_until": self.rest_until,
+                 "refused": list(self.refused) if self.refused else None}
+        try:
+            self.file.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(d, separators=(",", ":")))
+            tmp.replace(self.file)
+        except Exception as e:
+            print(f"relay: couldn't save the {self.name} shelf ({type(e).__name__}: {e})", flush=True)
 
     def _store(self, key, data):
         with self.lock:
@@ -78,6 +115,7 @@ class Shelf:
             if len(self.copies) > self.limit:   # drop the oldest copies past the limit
                 for k, _ in sorted(self.copies.items(), key=lambda kv: kv[1][0])[: len(self.copies) - self.limit]:
                     self.copies.pop(k, None)
+        self.save()
 
     def _go(self, key, arg):
         """One request for key; whoever else asks meanwhile waits on it. Returns data or raises."""
@@ -95,6 +133,7 @@ class Shelf:
                 self.refused = (e.code, now)
                 self.rest_until = max(self.rest_until, now + REFUSED_REST)
                 self.errors[key] = e
+                self.save(force=True)
                 print(f"relay: {self.name} refused us (HTTP {e.code}); not asking again for {REFUSED_REST // 60} minutes", flush=True)
                 raise Refused(f"{self.name} refused our requests (HTTP {e.code})", self.rest_until - now) from e
             ra = _retry_after(e) if isinstance(e, urllib.error.HTTPError) and e.code in (429, 503) else None
