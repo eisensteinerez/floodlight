@@ -37,3 +37,36 @@ def test_unranked_matches_the_board():
     src = open(os.path.join(os.path.dirname(HERE), "market.js")).read()
     js = dict(re.findall(r"'([a-z]+:[a-z0-9]+)': '([^']+)'", re.search(r"const UNRANKED = \{(.*?)\};", src).group(1)))
     assert js == RS.UNRANKED
+
+
+def test_markets_by_sport_stat_and_line_bucket_with_small_sample_flag_and_recommended():
+    ps = ([{**prop(i, "won" if i < 20 else "lost", market=0.5, price=-110), "line": 24.5, "first": {"price": -110, "market": 0.5, "line": 24.5, "side": "over"}, "rec": i % 2 == 0}
+           for i in range(32)]
+          + [{**prop(100 + i, "won" if i < 5 else "lost", sport="nhl", k="sog", label="Shots on goal", market=0.6), "line": .5,
+              "first": {"market": 0.6, "line": .5, "side": "under"}} for i in range(12)])
+    d = RS.prop_types(ps, NOW)
+    m = {x["key"]: x for x in d["markets"]}
+    nba, nhl = m["nba:pts:20+"], m["nhl:sog:0.5"]
+    assert (nba["n"], nba["won"], nba["smallSample"]) == (32, 20, False) and abs(nba["rate"] - 20 / 32) < 1e-12
+    assert abs(nba["units"] - (20 * 100 / 110 - 12)) < 1e-3 and nba["label"] == "NBA · Points 20+"
+    assert nba["recommended"]["n"] == 16 and nba["minEdgeFrom"] in ("nba", "all", None)
+    # under 30 graded: shown, flagged small sample; no rec marks at all: recommended is null (history before the minimums)
+    assert (nhl["n"], nhl["won"], nhl["smallSample"], nhl["recommended"]) == (12, 5, True, None) and nhl["rate"] is not None
+    assert d["smallSample"] == 30
+
+
+def test_a_new_prop_is_marked_recommended_from_its_supported_edge():
+    import tempfile
+    import propbook as PB
+    from test_grading_flow import BOARD, NOW as T0, prop as pb_prop
+    PB.BOOK.clear()
+    PB.setup(cache_dir=tempfile.mkdtemp(), board=lambda s: BOARD.get(s, {"rows": []}), grade=lambda g, s: (None, ""), mlb=lambda g, s: (None, ""), loop=False)
+    PB.seen([pb_prop(sedge=0)], now=T0)
+    e = list(PB.BOOK.values())[0]
+    assert e["rec"] is False and PB.entries(now=T0)[0]["rec"] is False
+    PB.seen([pb_prop(sedge=9)], now=T0 + 600)            # a later reading never changes the mark
+    assert e["rec"] is False
+    PB.BOOK.clear()
+    PB.seen([pb_prop()], now=T0)                        # no supported edge sent: no mark
+    assert "rec" not in list(PB.BOOK.values())[0]
+    PB.BOOK.clear()

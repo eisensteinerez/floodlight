@@ -213,6 +213,17 @@ def markdown(R):
         L += ["", "Written after the first run was read (so the newer picks were already seen; a guide, not a clean test):", "",
               "| Rule | Older: kept | units | ROI | Newer: kept | units | ROI | All: kept | units |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         L += [f"| {x['rule']} | {x['old']['n']} | {fmt_u(x['old']['units'])} | {pc(x['old']['roi'])} | {x['new']['n']} | {fmt_u(x['new']['units'])} | {pc(x['new']['roi'])} | {x['all']['n']} | {fmt_u(x['all']['units'])} |" for x in F["after"]]
+    H = R.get("thresholds")
+    if H:
+        hr = lambda u: pc(u["won"] / u["n"]) if u["n"] else "–"
+        L += ["", f"## Last {H['days']} days: old rules against new (msg-21)", "",
+              f"{H['picks']} graded props in the window. Minimum edge per market: " + ", ".join(f"{k} {v}" for k, v in H["table"].items()) + ".", "",
+              "| Rule | Picks | Won | Hit rate | Units | ROI |", "|---|---:|---:|---:|---:|---:|"]
+        L += [f"| {x['rule']} | {x['n']} | {x['won']} | {hr(x)} | {fmt_u(x['units'])} | {pc(x['roi'])} |" for x in H["rows"]]
+        O = H["heldOut"]
+        L += ["", f"Held out: minimums fitted on the older {O['older']} picks only (" + ", ".join(f"{k} {v}" for k, v in H["tableOlder"].items()) +
+              f"), then applied to the newer {O['newer']}:", "", "| Rule | Picks | Won | Hit rate | Units | ROI |", "|---|---:|---:|---:|---:|---:|"]
+        L += [f"| {x['rule']} | {x['n']} | {x['won']} | {hr(x)} | {fmt_u(x['units'])} | {pc(x['roi'])} |" for x in O["rows"]]
     C = R.get("calibration")
     if C:
         L += ["", "## Said against won: NHL at a 0.5 line and the rest", "",
@@ -237,17 +248,40 @@ def markdown(R):
 
 def calib(rs, now):
     """Said against won (the Track record's reliability buckets) for NHL props at a 0.5 line and every other prop: the
-    evidence behind market.js HALF_LINE_MIN."""
+    evidence behind market.js MIN_EDGE (tools/prop_min_edge.py)."""
     half = lambda r: r["sp"] == "nhl" and r["line"] == .5
     return {name: {"units": units(g), "buckets": RS.reliability(g, now)}
             for name, g in (("NHL, line 0.5", [r for r in rs if half(r)]), ("every other prop", [r for r in rs if not half(r)]))}
+
+
+def thresholds(rs, now, days=30):
+    """msg-21: the graded props of the last `days` days under the old and the new rules, on the same picks.
+    old: recommended as published (the supported edge saved with the pick above 0). new: that, and today's rules
+    replayed from the saved readings: NHL goals unranked, the agreed edge above 0, and the raw edge at or above its
+    market's minimum (tools/prop_min_edge.py). Held out: the minimums fitted on the older 60% of all graded picks only,
+    applied to the newer 40%. The sample-size and absence cuts need each player's game log, which the record doesn't keep."""
+    import prop_min_edge as PM
+    win = [r for r in rs if r["t"] >= now - days * 86400]
+    T = PM.table(rs, now)
+    old_ok = lambda r: (r["sedge"] or 0) > 0
+    new_ok = lambda T_: lambda r: old_ok(r) and r["type"] not in UNRANKED and (r["agreed"] or 0) > 0 and (r["edge"] or 0) >= PM.lookup(T_, r["sp"], r["k"], r["line"])[1]
+    cut = int(len(rs) * (1 - HELD))
+    older, newer = rs[:cut], rs[cut:]
+    T_old = PM.table(older, now)
+    return {"days": days, "picks": len(win), "table": {k: v["min"] for k, v in T.items()}, "tableOlder": {k: v["min"] for k, v in T_old.items()},
+            "rows": [{"rule": "every graded prop (what the record counts)", **units(win)},
+                     {"rule": "old: recommended as published (supported edge > 0)", **units([r for r in win if old_ok(r)])},
+                     {"rule": "new: also NHL goals unranked, agreed edge > 0, raw edge at or above the market's minimum", **units([r for r in win if new_ok(T)(r)])}],
+            "heldOut": {"older": len(older), "newer": len(newer),
+                        "rows": [{"rule": "every graded prop", **units(newer)}, {"rule": "old", **units([r for r in newer if old_ok(r)])},
+                                 {"rule": "new, minimums from the older picks only", **units([r for r in newer if new_ok(T_old)(r)])}]}}
 
 
 def run(E, now=None, since=None):
     now = now or time.time()
     rs = rows(E, now)
     return {"now": int(now), "overall": units(rs), "tables": table(rs), "filters": test_filters(rs), "top": top_daily(rs, TOP, since),
-            "calibration": calib(rs, now)}
+            "calibration": calib(rs, now), "thresholds": thresholds(rs, now)}
 
 
 if __name__ == "__main__":

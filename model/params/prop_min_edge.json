@@ -1,0 +1,46 @@
+{
+ "version": "prop-min-edge-1",
+ "generated": "2026-12-09",
+ "graded": 98,
+ "source": "tools/prop_min_edge.py on the graded props record (/api/props/record): said against won in the reliability buckets",
+ "rule": "min = max(0, round(said - won)) in points over the reliability buckets; a level needs 30+ graded picks, else the market falls back to sport and line bucket, sport, then all props without a level of their own",
+ "markets": {
+  "all": {
+   "min": 0,
+   "gap": 22.8,
+   "n": 6,
+   "graded": 6,
+   "said": 0.7277,
+   "won": 0.5,
+   "level": "all",
+   "small": true
+  },
+  "nba": {
+   "min": 7,
+   "gap": 6.7,
+   "n": 31,
+   "graded": 31,
+   "said": 0.6478,
+   "won": 0.5806,
+   "level": "sport"
+  },
+  "nhl": {
+   "min": 20,
+   "gap": 19.5,
+   "n": 61,
+   "graded": 61,
+   "said": 0.7362,
+   "won": 0.541,
+   "level": "sport"
+  },
+  "nhl:0.5": {
+   "min": 21,
+   "gap": 20.9,
+   "n": 54,
+   "graded": 54,
+   "said": 0.746,
+   "won": 0.537,
+   "level": "sportLine"
+  }
+ }
+}
