@@ -275,10 +275,20 @@
    the Prop Board's "How to read a chart", the record page's Chart / Table switch). */
 @media (max-width:820px) and (hover:none) and (pointer:coarse){
   html:root[data-theme] .kit-step{min-width:44px;min-height:44px}
-  html:root[data-theme] .lnc-more > summary{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
+  html:root[data-theme] .lc2 .lnc-more > summary,html:root[data-theme] .lnc-more > summary{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
   html:root[data-theme] .hs-sb-j{min-height:44px}
   html:root[data-theme] .pb a[href*="glossary"]{display:inline-flex;align-items:center;min-height:44px}
 }
 @media (max-width:820px){
   html:root[data-theme] .rp th small{font-size:12px}
+}
+/* Player page on a phone: the "Tonight's line" card keeps to the screen. Its one column could not shrink below its
+   widest row, so "Supported edge" and the Season box ran past the card's edge at 375 and 390 px. The three figures
+   wrap, the five hit-rate boxes and the header's action row scroll sideways inside the card. */
+@media (max-width:620px){
+  html:root[data-theme] .lnc.lc2{grid-template-columns:minmax(0,1fr)}
+  html:root[data-theme] .lnc.lc2 > *{min-width:0}
+  html:root[data-theme] .lc2 .lc2-sum{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));justify-content:stretch}
+  html:root[data-theme] .pfh-main{grid-template-columns:auto minmax(0,1fr)}
+  html:root[data-theme] .pfh-main > *{min-width:0}
 }
