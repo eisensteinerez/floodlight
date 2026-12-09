@@ -1004,6 +1004,7 @@ function rsPlayerHTML(){
   const tiles = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', p.games.some(g => g.date >= rsSeasonStart(p.sport)) ? 'Season' : 'Last season'],
     ['h2h', oppName ? 'vs ' + (p.games.find(g => rsSameOpp(g, r.opp))?.oppAbbr || oppName) : 'H2H'], ['all', p.sport === 'soccer' ? 'All' : 'Career']].map(([k, l]) => {
     const gsK = rsRangeGames(p, pool, k), R = rsRate(gsK, def, r.line, r.side);
+    if (!R.n && r.range !== k && !(k === 'h2h' && !r.opp) && k !== 'l10') return '';   // a window with no games is left out, not shown as "vs MIN, no games" (live review, msg-18)
     return `<button class="rs-tile ${rsPctCls(R.pct)}" data-rs="range" data-to="${k}" aria-pressed="${r.range === k}"><span>${esc(l)}</span><span class="rs-ring">${rsRing(gsK, def, r.line, r.side, R, /^l\d/.test(k))}<b class="num">${rsPctTxt(R.pct)}</b></span><small>${R.n ? `${R.hit}/${R.n - R.push}${R.push ? ` · ${R.push} push` : ''}` : k === 'h2h' && !r.opp ? (p.sport === 'tennis' ? 'pick an opponent' : 'pick a team') : 'no games'}</small></button>` }).join('');
   const shown = rsRangeGames(p, pool, r.range).filter(g => def.get(g) != null);
   const R = rsRate(shown, def, r.line, r.side);
