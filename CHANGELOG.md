@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.89 · 9 December 2026
+
+Phones get a faster first screen: the Lab's code no longer runs while Home draws (it runs at your first tap), the page
+no longer re-measures every chip row on each change, and the Lab no longer jumps while its code arrives.
+
+Pull requests: [#193](https://github.com/eisensteinerez/floodlight/pull/193)
+
 ## v1.88 · 9 December 2026
 
 Phone pass on Stadium Gold: the lit tab shows its icon again, game tiles are one dark card in a single column with no
