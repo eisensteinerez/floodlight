@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.42 · 9 December 2026
+
+ESPN started refusing date-range scoreboard requests (HTTP 400), so the date strip and the owner's schedule check now ask one day at a time, and opening a player profile by its address no longer triggers the error. The FotMob league (Israeli Premier League) is read only on the Soccer page, and not again while the server says it is resting, even after a reload. Typing in the header search on Soccer no longer filters the match list, and an exact team abbreviation such as LAL, BOS or NYK lists those teams first. The Lab's Matchup tool says a slow team lookup is slow after 8 seconds, with Try again, and the lookup's ESPN reads now run at once.
+
+Pull requests: [#146](https://github.com/eisensteinerez/floodlight/pull/146)
+
 ## v1.41 · 9 December 2026
 
 Prop Explorer and Home are no longer empty when a source fails. ESPN started refusing date-range schedule requests (HTTP 400), so every NBA, NFL, NHL and MLB line was held as "waiting for the schedule"; the schedule is now read one day at a time and its last good copy is kept for 12 hours, across restarts. When PrizePicks or Sleeper doesn't answer, their last good lines stay up for up to 6 hours (never past the start), marked stale with the time they were read, and the page says they may have moved.
