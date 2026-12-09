@@ -77,7 +77,7 @@
     ['started', 'Game started', 'Being played'], ['pending', 'Pending result', 'Over, waiting for the box score or final'], ['won', 'Hit', ''], ['lost', 'Miss', ''],
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
-  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 40, by: 'sport', open: new Set() };
+  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 40, by: 'sport', open: new Set() };
   const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
@@ -351,61 +351,84 @@
     };
     return `<section class="trk" aria-label="The record at a glance">${kinds.map(line).join('')}</section>`;
   }
-  /* ---------- units over time: one line per kind, 1 unit a priced pick, from the first graded pick in this view ---------- */
-  function unitSeries(rows) {
-    return TWO.filter(([k]) => Hs.kind === 'all' || Hs.kind === k).map(([k, name]) => {
-      const xs = rows.filter(e => e.kind === k && graded(e)).map(e => ({ t: e.t, d: dec(e.price, e.mkt), won: e.result === 'won' })).filter(x => x.d).sort((a, b) => a.t - b.t);
-      let u = 0; return { k, name, pts: xs.map(x => ({ t: x.t, u: (u += x.won ? x.d - 1 : -1) })) };
-    }).filter(s => s.pts.length);
+  /* ---------- units over time (supervisor review, Dec 9): one kind at a time, a gold running-total line from a zero
+     line, green where it stands above zero and red below, one point a day. Game picks and props are never added
+     together, so they get a switch, not a shared axis. Under TU_MIN settled picks the chart says why it waits. ---------- */
+  const TU_MIN = 10;
+  const dayKey = t => { const d = new Date(t * 1000); d.setHours(12, 0, 0, 0); return Math.round(+d / 1000) };   // noon local: one stamp a day
+  function unitDays(rows, k) {
+    const xs = rows.filter(e => e.kind === k && (graded(e) || (e.result === 'push' && e.t && e.t * 1000 <= Date.now()))).sort((a, b) => a.t - b.t), by = new Map();
+    for (const e of xs) { const d = dayKey(e.t), o = by.get(d) || { t: d, w: 0, l: 0, p: 0, u: 0, priced: 0 }; by.set(d, o);
+      if (e.result === 'push') { o.p++; continue }
+      e.result === 'won' ? o.w++ : o.l++; const dd = dec(e.price, e.mkt); if (dd) { o.priced++; o.u += e.result === 'won' ? dd - 1 : -1 } }
+    let cum = 0, staked = 0; const days = [...by.values()].map(o => { cum += o.u; staked += o.priced; return { ...o, u: +o.u.toFixed(3), cum: +cum.toFixed(3), staked } });
+    return { k, n: xs.filter(graded).length, days, staked, units: days.length ? days[days.length - 1].cum : 0 };
   }
   function unitsChart(rows) {
-    if (Hs.early) return '';
-    const S = unitSeries(rows); if (!S.length || S.every(s => s.pts.length < 5)) return '';
-    const W = 720, H = 240, L = 48, R = 120, T = 16, B = 30, all = S.flatMap(s => s.pts), t0 = Math.min(...all.map(p => p.t)), t1 = Math.max(...all.map(p => p.t));
-    const lo = Math.min(0, ...all.map(p => p.u)), hi = Math.max(0, ...all.map(p => p.u)), span = hi - lo || 1;
-    const step = [1, 2, 5, 10, 20, 25, 50, 100].find(s => span / s <= 5) || 200, y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
-    const x = t => L + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - L - R), y = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B);
-    const ticks = []; for (let v = y0; v <= y1 + 1e-9; v += step) ticks.push(v);
-    const day = t => new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
-    const ends = S.map(s => ({ s, y: y(s.pts[s.pts.length - 1].u) })), apart = ends.length < 2 || Math.abs(ends[0].y - ends[1].y) >= 16;
-    const say = S.map(s => `${s.name}: ${signed(s.pts[s.pts.length - 1].u)} units over ${s.pts.length} priced picks`).join('; ');
-    const data = esc(JSON.stringify({ L, R, W, t0, t1, s: S.map(s => ({ n: s.name, k: s.k, p: s.pts.map(p => [p.t, +p.u.toFixed(2)]) })) }));
-    const weeks = new Map(); for (const s of S) for (const p of s.pts) { const d = new Date(p.t * 1000); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const w = +d; const o = weeks.get(w) || {}; o[s.k] = p.u; weeks.set(w, o) }
-    return `<section class="card hs-card tu" aria-labelledby="trku-h"><div class="sec-h"><h2 id="trku-h">Units over time</h2><span class="lb">1 unit on each priced pick, at the saved price</span></div>
-      <figure class="trku-fig" data-trku="${data}"><div class="trku-plot" tabindex="0" role="img" aria-label="${esc(say)}. Use the arrow keys to read the line day by day.">
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-          ${ticks.map(v => `<line class="trku-g${v === 0 ? ' is-0' : ''}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}
-          ${S.map(s => `<path class="trku-area trku-${s.k}" d="M${x(s.pts[0].t).toFixed(1)} ${y(0).toFixed(1)} ${s.pts.map(p => `L${x(p.t).toFixed(1)} ${y(p.u).toFixed(1)}`).join(' ')} L${x(s.pts[s.pts.length - 1].t).toFixed(1)} ${y(0).toFixed(1)} Z"/><path class="trku-ln trku-${s.k}" d="${s.pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.u).toFixed(1)}`).join(' ')}"/>`).join('')}
+    const kinds = TWO.filter(([k]) => (Hs.kind === 'all' || Hs.kind === k) && rows.some(e => e.kind === k)); if (!kinds.length) return '';
+    const sets = Object.fromEntries(kinds.map(([k]) => [k, unitDays(rows, k)]));
+    if (!kinds.some(([k]) => Hs.tuKind === k)) Hs.tuKind = (kinds.find(([k]) => sets[k].n >= TU_MIN) || kinds[0])[0];
+    const K = Hs.tuKind, name = kinds.find(([k]) => k === K)[1], S = sets[K];
+    const tabs = kinds.length > 1 ? `<div class="seg trku-kind" role="radiogroup" aria-label="Which record">${kinds.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === K}" class="${k === K ? 'on' : ''}" tabindex="${k === K ? 0 : -1}" data-hstu="${k}" data-fk="tu-${k}">${esc(l)} <small class="num">${sets[k].n}</small></button>`).join('')}</div>` : '';
+    const head = body => `<section class="card hs-card tu" aria-labelledby="trku-h"><div class="sec-h"><h2 id="trku-h">Units over time</h2>${tabs}</div>${body}</section>`;
+    const pts = S.days.filter(d => d.staked);
+    if (S.n < TU_MIN || pts.length < 2) return head(`<p class="trku-wait">${S.n < TU_MIN
+      ? `${esc(name)}: ${S.n} settled ${S.n === 1 ? 'pick' : 'picks'} so far. The chart starts at ${TU_MIN}, so a couple of early results don’t read as a trend.`
+      : `${esc(name)}: ${S.n} settled picks, but fewer than two days with a saved price, so there is no line to draw yet.`}</p>`);
+    // the line starts at zero the day before the first priced day, so it never opens with a jump at the left edge
+    const P = [{ t: pts[0].t - 86400, cum: 0, start: true }, ...pts], W = 720, H = 240, L = 4, R = 6, T = 14, B = 10;
+    const t0 = P[0].t, t1 = P[P.length - 1].t, lo = Math.min(0, ...P.map(p => p.cum)), hi = Math.max(0, ...P.map(p => p.cum)), span = hi - lo || 1;
+    const step = [.5, 1, 2, 5, 10, 20, 25, 50, 100].find(s => span / s <= 5) || 200, y0 = Math.floor(lo / step) * step, y1 = Math.max(Math.ceil(hi / step) * step, y0 + step);
+    const x = t => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    const ticks = []; for (let v = y0; v <= y1 + 1e-9; v += step) ticks.push(+v.toFixed(2));
+    const nD = Math.min(5, P.length), dIdx = [...new Set(Array.from({ length: nD }, (_, i) => Math.round(i * (P.length - 1) / ((nD - 1) || 1))))];
+    const short = t => new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    const ln = P.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.cum).toFixed(1)}`).join(' ');
+    const area = `${ln} L${x(t1).toFixed(1)} ${y(0).toFixed(1)} L${x(t0).toFixed(1)} ${y(0).toFixed(1)} Z`, id = 'tu' + K;
+    const last = P[P.length - 1], up = last.cum >= 0, roi = S.staked ? last.cum / S.staked : null;
+    const say = `${name}: ${signed(last.cum)} units after ${S.staked} priced picks over ${pts.length} days`;
+    const data = esc(JSON.stringify({ L, R, W, t0, t1, n: name, p: P.filter(p => !p.start).map(p => [p.t, p.w, p.l, p.p, p.u, p.cum, p.priced, +(y(p.cum) / H * 100).toFixed(2)]) }));
+    return head(`<div class="trku-hero"><b class="num ${up ? 'is-up' : 'is-dn'}">${signed(last.cum)}u</b><span>${esc(name)} · ${S.staked} priced ${S.staked === 1 ? 'pick' : 'picks'}${roi == null ? '' : ` · ROI ${signed(roi * 100)}%`} · 1 unit each at the saved price</span></div>
+      <figure class="trku-fig" data-trku="${data}"><div class="trku-plot" tabindex="0" role="img" aria-label="${esc(say)}. Use the arrow keys to read it day by day."><div class="trku-in">
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs>
+          <clipPath id="${id}-a"><rect x="0" y="0" width="${W}" height="${y(0).toFixed(1)}"/></clipPath><clipPath id="${id}-b"><rect x="0" y="${y(0).toFixed(1)}" width="${W}" height="${(H - y(0)).toFixed(1)}"/></clipPath></defs>
+          ${ticks.filter(v => v !== 0).map(v => `<line class="trku-g" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`).join('')}
+          <path class="trku-up" clip-path="url(#${id}-a)" d="${area}"/><path class="trku-dn" clip-path="url(#${id}-b)" d="${area}"/>
+          <line class="trku-0" x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>
+          <path class="trku-ln" d="${ln}"/>
           <line class="trku-x" x1="0" x2="0" y1="${T}" y2="${H - B}" hidden/></svg>
-        <div class="trku-ax" aria-hidden="true">${ticks.map(v => `<span style="top:${(y(v) / H * 100).toFixed(2)}%">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</span>`).join('')}</div>
-        <div class="trku-ends" aria-hidden="true">${ends.map(({ s, y: yy }) => `<span class="trku-end trku-${s.k}" style="top:${(yy / H * 100).toFixed(2)}%;left:${((W - R) / W * 100).toFixed(2)}%"><i></i>${apart ? `<b>${signed(s.pts[s.pts.length - 1].u)}u</b>` : ''}</span>`).join('')}</div>
-        <div class="trku-dates" aria-hidden="true"><span>${esc(day(t0))}</span><span>${esc(day(t1))}</span></div>
-        <div class="trku-tip" hidden></div></div>
-        <figcaption class="trku-leg">${S.map(s => `<span><i class="trku-key trku-${s.k}" aria-hidden="true"></i>${esc(s.name)} <b class="num">${signed(s.pts[s.pts.length - 1].u)}u</b> <small class="lb">over ${s.pts.length} priced</small></span>`).join('')}</figcaption></figure>
-      <details class="hw-d"><summary data-fk="trku-tbl">Show as a table</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">Week of</th>${S.map(s => `<th scope="col" class="r">${esc(s.name)}, units to date</th>`).join('')}</tr></thead>
-        <tbody>${[...weeks].sort((a, b) => b[0] - a[0]).map(([w, o]) => `<tr><th scope="row" class="num">${esc(new Date(w).toLocaleDateString([], { day: 'numeric', month: 'short' }))}</th>${S.map(s => `<td class="r num">${o[s.k] == null ? '–' : signed(o[s.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>`;
+        <span class="trku-dot" aria-hidden="true" hidden></span>
+        <div class="trku-ax" aria-hidden="true">${ticks.map(v => `<span${v === 0 ? ' class="is-0"' : ''} style="top:${(y(v) / H * 100).toFixed(2)}%">${v === 0 ? '0' : signed(v, step < 1 ? 1 : 0)}</span>`).join('')}</div>
+        <div class="trku-tip" hidden></div></div></div>
+        <div class="trku-dates" aria-hidden="true">${dIdx.map(i => `<span style="left:${(x(P[i].t) / W * 100).toFixed(2)}%">${esc(short(P[i].t))}</span>`).join('')}</div></figure>
+      <details class="hw-d"><summary data-fk="trku-tbl">Show as a table</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">Day</th><th scope="col" class="r">Record that day</th><th scope="col" class="r">Units that day</th><th scope="col" class="r">Running total</th></tr></thead>
+        <tbody>${[...S.days].reverse().slice(0, 90).map(d => `<tr><th scope="row" class="num">${esc(short(d.t))}</th><td class="r num">${d.w}–${d.l}${d.p ? ` <small class="lb">${d.p} push</small>` : ''}</td><td class="r num">${d.priced ? signed(d.u) : '–'}</td><td class="r num">${signed(d.cum)}</td></tr>`).join('')}</tbody></table></div></details>`);
   }
-  // the crosshair: the pointer or the arrow keys pick a day; the tip lists every line's units on it
-  function tuRead(fig, frac) {
-    const D = JSON.parse(fig.dataset.trku), plot = fig.querySelector('.trku-plot'), tip = fig.querySelector('.trku-tip'), xl = fig.querySelector('.trku-x');
-    const days = [...new Set(D.s.flatMap(s => s.p.map(p => p[0])))].sort((a, b) => a - b); if (!days.length) return;
-    const tx = D.t0 + Math.max(0, Math.min(1, frac)) * (D.t1 - D.t0), i = days.reduce((b, t, j) => Math.abs(t - tx) < Math.abs(days[b] - tx) ? j : b, 0), t = days[i];
-    fig.dataset.trkui = i;
-    const at = s => { let v = null; for (const p of s.p) { if (p[0] <= t) v = p[1]; else break } return v };
-    const px = D.L + (D.t1 === D.t0 ? 0 : (t - D.t0) / (D.t1 - D.t0)) * (D.W - D.L - D.R);
+  // the crosshair: the pointer or the arrow keys pick a day; the tip gives that day's record and the running total
+  function tuRead(fig, i) {
+    const D = JSON.parse(fig.dataset.trku), plot = fig.querySelector('.trku-plot'), tip = fig.querySelector('.trku-tip'), xl = fig.querySelector('.trku-x'), dot = fig.querySelector('.trku-dot');
+    i = Math.max(0, Math.min(D.p.length - 1, i)); fig.dataset.trkui = i;
+    const [t, w, l, ps, u, cum, priced, yp] = D.p[i], px = D.L + (t - D.t0) / ((D.t1 - D.t0) || 1) * (D.W - D.L - D.R), fx = px / D.W * 100;
     xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.hidden = false;
-    tip.hidden = false; tip.style.left = `${(px / D.W * 100).toFixed(2)}%`;
-    tip.innerHTML = `<p>${esc(new Date(t * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}</p>${D.s.map(s => { const v = at(s); return `<p><i class="trku-key trku-${s.k}" aria-hidden="true"></i><b class="num">${v == null ? '–' : signed(v) + 'u'}</b> ${esc(s.n)}</p>` }).join('')}`;
-    plot.setAttribute('aria-label', `${new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'long' })}: ${D.s.map(s => `${s.n} ${at(s) == null ? 'no picks yet' : signed(at(s)) + ' units'}`).join(', ')}`);
+    dot.hidden = false; dot.style.left = `${fx.toFixed(2)}%`; dot.style.top = `${yp}%`;
+    tip.hidden = false; tip.style.left = `${Math.max(14, Math.min(86, fx)).toFixed(2)}%`;
+    const date = new Date(t * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }), rec = `${w}–${l}${ps ? `, ${ps} push` : ''}`;
+    tip.innerHTML = `<p>${esc(date)}</p><p><span>Record that day</span><b class="num">${rec}</b></p><p><span>Units that day</span><b class="num">${priced ? signed(u) : '–'}</b></p><p><span>Running total</span><b class="num">${signed(cum)}u</b></p>`;
+    plot.setAttribute('aria-label', `${date}: ${D.n} ${rec} that day, ${priced ? signed(u) + ' units' : 'no priced pick'}; running total ${signed(cum)} units`);
   }
-  document.addEventListener('pointermove', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot) return; const r = plot.getBoundingClientRect(), D = JSON.parse(plot.closest('.trku-fig').dataset.trku);
-    tuRead(plot.closest('.trku-fig'), ((ev.clientX - r.left) / r.width * D.W - D.L) / (D.W - D.L - D.R)) });
-  document.addEventListener('pointerout', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot || plot.contains(ev.relatedTarget) || plot === document.activeElement) return; plot.querySelector('.trku-tip').hidden = true; plot.querySelector('.trku-x').hidden = true });
+  const tuHide = plot => { for (const s of ['.trku-tip', '.trku-x', '.trku-dot']) { const e = plot.querySelector(s); if (e) e.hidden = true } };
+  document.addEventListener('pointermove', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot) return; const fig = plot.closest('.trku-fig'), r = (plot.querySelector('.trku-in') || plot).getBoundingClientRect(), D = JSON.parse(fig.dataset.trku);
+    const tx = D.t0 + ((ev.clientX - r.left) / r.width * D.W - D.L) / (D.W - D.L - D.R) * (D.t1 - D.t0);
+    tuRead(fig, D.p.reduce((b, p, j) => Math.abs(p[0] - tx) < Math.abs(D.p[b][0] - tx) ? j : b, 0)) });
+  document.addEventListener('pointerout', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot || plot.contains(ev.relatedTarget) || plot === document.activeElement) return; tuHide(plot) });
   document.addEventListener('keydown', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return; ev.preventDefault();
-    const fig = plot.closest('.trku-fig'), D = JSON.parse(fig.dataset.trku), days = [...new Set(D.s.flatMap(s => s.p.map(p => p[0])))].sort((a, b) => a - b);
-    const i = fig.dataset.trkui == null ? days.length - 1 : +fig.dataset.trkui, n = ev.key === 'Home' ? 0 : ev.key === 'End' ? days.length - 1 : Math.max(0, Math.min(days.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));
-    tuRead(fig, (days[n] - D.t0) / ((D.t1 - D.t0) || 1)) });
-  document.addEventListener('focusout', ev => { const plot = ev.target.closest?.('.trku-plot'); if (plot) { plot.querySelector('.trku-tip').hidden = true; plot.querySelector('.trku-x').hidden = true } });
+    const fig = plot.closest('.trku-fig'), D = JSON.parse(fig.dataset.trku), i = fig.dataset.trkui == null ? D.p.length : +fig.dataset.trkui;
+    tuRead(fig, ev.key === 'Home' ? 0 : ev.key === 'End' ? D.p.length - 1 : i + (ev.key === 'ArrowRight' ? 1 : -1)) });
+  document.addEventListener('focusout', ev => { const plot = ev.target.closest?.('.trku-plot'); if (plot) tuHide(plot) });
+  // the Game picks / Player props switch moves with the arrow keys, like every radio group
+  document.addEventListener('keydown', ev => { const b = ev.target.closest?.('#pg-history [data-hstu]'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return; ev.preventDefault();
+    const bs = [...b.parentElement.querySelectorAll('[data-hstu]')], i = bs.indexOf(b), n = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+    bs[n].click(); document.querySelector(`#pg-history [data-hstu="${bs[n].dataset.hstu}"]`)?.focus() });
   function shareRecord(btn) {
     const every = all(Hs.rows, Hs.props, Hs.upcoming), m = kindRecord(every, 'match'), p = kindRecord(every, 'prop');
     const val = r => r.S.n >= EARLY ? pc(r.S.rate) : r.S.n ? 'Early' : '–';
@@ -499,9 +522,9 @@
     if (act) [...document.querySelectorAll('#pg-history [data-fk]')].find(x => x.dataset.fk === act)?.focus({ preventScroll: true });
   }
   document.addEventListener('click', ev => {
-    const t = ev.target.closest?.('#pg-history [data-hs],#pg-history [data-hssport],#pg-history [data-hsdays],#pg-history [data-hsres],#pg-history [data-hskind],#pg-history [data-hsby],#pg-history [data-hsrc]'); if (!t) return; const d = t.dataset;
+    const t = ev.target.closest?.('#pg-history [data-hs],#pg-history [data-hssport],#pg-history [data-hsdays],#pg-history [data-hsres],#pg-history [data-hskind],#pg-history [data-hsby],#pg-history [data-hsrc],#pg-history [data-hstu]'); if (!t) return; const d = t.dataset;
     if (d.hssport) { Hs.sport = d.hssport; Hs.shown = 40 } else if (d.hsdays != null) { Hs.days = +d.hsdays; Hs.shown = 40 } else if (d.hsres) { Hs.res = d.hsres; Hs.shown = 40 }
-    else if (d.hskind) { Hs.kind = d.hskind; Hs.shown = 40 } else if (d.hsby) Hs.by = d.hsby
+    else if (d.hskind) { Hs.kind = d.hskind; Hs.shown = 40 } else if (d.hsby) Hs.by = d.hsby; else if (d.hstu) Hs.tuKind = d.hstu
     else if (d.hsrc) { Hs.open.has(d.hsrc) ? Hs.open.delete(d.hsrc) : Hs.open.add(d.hsrc) }
     else if (d.hs === 'more') Hs.shown += 40; else if (d.hs === 'reload') return load(true); else if (d.hs === 'share') return shareRecord(t);
     draw();
