@@ -400,6 +400,7 @@ function bsHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(e.away.score)}<em>–</em>${esc(e.home.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}${e.detail ? '<br>' + esc(e.detail) : ''}</div>`}</div>
       ${side(e.home, 'Home')}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(bsPredict(e, null), e, { first: 'away', lab: e.lg === 'mlb' ? 'mlb' : '' }) } catch (err) { window.flLog?.('baseball', err); return '' } })()}
     ${e.seriesStatus ? `<div class="hero-sit bs-ser">${esc(e.seriesStatus)}</div>` : ''}
     ${e.state === 'in' && e.sit ? `<div class="hero-sit bs-sit big">${bsBases(e.sit, 38)}${bsOuts(e.sit.outs)}<span class="num">${e.sit.balls}-${e.sit.strikes}</span>${e.sit.batter ? `<span>At bat: <b>${esc(e.sit.batter)}</b> · Pitching: <b>${esc(e.sit.pitcher)}</b></span>` : ''}</div>` : ''}
     ${lines ? `<div class="tbl-wrap"><table class="qtr bs-line"><thead><tr><th></th>${[...Array(n)].map((_, i) => `<th>${i + 1}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr></thead><tbody>${lineRow(e.away)}${lineRow(e.home)}</tbody></table></div>` : ''}

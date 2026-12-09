@@ -252,6 +252,12 @@ function render(){
    and two bars: the model's chance for that lean beside the market's. The lean is the forecast the Predictions page
    lists (/api/forecast/list), made before kick-off; the market is that forecast's own reading, or Kalshi's price for
    the match. A match with neither shows neither: nothing is estimated here. */
+// the table the Tables button opens: the league picked in the pills, else the biggest league with a match on the day shown, else the Premier League
+function mdTableLeague(){
+  if (S.scope && LG[S.scope] && S.scope !== 'all') return S.scope;
+  const on = new Set([...S.events.values()].map(e => e.slug));
+  return hubLeagues().map(l => l.slug).find(sl => on.has(sl) && LG[sl]) || 'eng.1';
+}
 const HUB_TOP = ['eng.1','uefa.champions','esp.1','ita.1','ger.1','fra.1','usa.1'];   // the bigger leagues lead the pills and the list
 const hubLeagues = () => [...HUB_TOP.map(sl => LG[sl]), ...LEAGUES.filter(l => !HUB_TOP.includes(l.slug))];
 const MDF = { list: null, at: 0, busy: false };
@@ -340,7 +346,7 @@ function card(e){ return flCard({ ...cardFacts(e), cls: S.sel === e.id ? 'sel' :
 // The marquee: the day's headline matches, big, lit in both teams' colours. A match of one of your teams first,
 // then whatever is live, then the next to kick off. The first is the main stage; two more stand beside it.
 const matchMinute = e => { const m = String(e.clock || '').match(/(\d+)(?:'?\s*\+\s*(\d+))?/); return /half/i.test(e.detail || '') ? 45 : m ? +m[1] + (+m[2] || 0) : null };
-const kickIn = d => { const m = Math.round((d - Date.now()) / 60000); return m <= 0 || m > 20 * 60 ? '' : m < 60 ? `in ${m}m` : `in ${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` };
+const kickIn = d => { const m = Math.round((d - Date.now()) / 60000); return m <= 0 || m > 20 * 60 ? '' : m < 60 ? `in ${m}m` : `in ${Math.floor(m / 60)}h ${m % 60}m` };
 /* The order comes from soccerrank.js (league tiers live there): live, to come, finished; then your teams and leagues,
    the bigger league, and the minute, the kick-off or the finish. When nothing is live or to come, the hero is the
    day's top result under "Today's results", and a Next up tile names the best match of the next day. */
@@ -403,6 +409,7 @@ function renderQuick(){
   $('quick').innerHTML = b('all', 'All') + b('live', `Live${live ? ' · ' + live : ''}`, '<span class="dot"></span>') + b('tv', 'On TV') + b('fav', `★ My teams${S.fav.length ? ' · ' + S.fav.length : ''}`)
     + (S.view === 'rows' ? `<button class="qf" data-act="sort" aria-pressed="${S.sort==='time'}">${S.sort==='time' ? 'By time' : 'By league'}</button>` : '')
     + `<button class="qf" data-act="picks" aria-pressed="${S.page==='picks'}">% Predictions</button>`
+    + `<button class="qf" data-act="tables" aria-label="${esc(`League table: ${LG[mdTableLeague()]?.name || 'Premier League'}`)}">Tables</button>`
     + `<button class="qf" data-act="tc">Transfers</button>`
     + `<span class="md-view" role="group" aria-label="Layout"><button type="button" class="qf" data-act="mdview" data-v="cards" aria-pressed="${S.view!=='rows'}">Cards</button><button type="button" class="qf" data-act="mdview" data-v="rows" aria-pressed="${S.view==='rows'}">Compact</button></span>`;
   const ic = { m: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>',
@@ -1815,6 +1822,7 @@ function act(a, el, ev){
   if (a === 'closesheet') return closeSheet();
   if (a === 'retrysum') { S.summary = null; renderSheet(); return loadSummary() }
   if (a === 'dprev' || a === 'dnext') { leaveMarket(); const d = new Date(S.date); d.setDate(d.getDate() + (a === 'dnext' ? 1 : -1)); return goToDate(d) }
+  if (a === 'tables') { openLeague(mdTableLeague(), true); if (S.stack[0]?.type === 'league') { S.stack[0].full = true; renderSheet(); $('sheet').classList.add('open') } return }
   if (a === 'tc') return openMarket();
   if (a === 'picks') { if (S.page === 'transfers') leaveMarket(); return openPicks() }
   if (a === 'mypick') return setMyPick(S.events.get(S.sel), el.dataset.to);
@@ -2781,15 +2789,20 @@ function openLeague(slug, show){
   if (show) $('sheet').classList.add('open');
   $('sheet').querySelector('.sheet-body')?.scrollTo(0, 0);
 }
-const STAGE = new Set(['team', 'fmteam', 'player', 'tc', 'match']);
+const STAGE = new Set(['team', 'fmteam', 'player', 'tc', 'match', 'fbgame', 'bbgame', 'hkgame', 'bsbgame']);
+// a game in another sport opens as a full page with its own address, #/match/<sport>/<id>, the same as a soccer match
+const GAME_SPORT = { fbgame: 'football', bbgame: 'basketball', hkgame: 'hockey', bsbgame: 'baseball' };
 // Team, player and transfer-centre pages take the whole stage; matches and a league beside its fixtures stay as a side panel.
 function syncStage(){
-  const v = S.stack[S.stack.length - 1], sh = document.querySelector('.shell'), auto = !!v && STAGE.has(v.type) && matchMedia('(min-width:821px)').matches;
+  const v = S.stack[S.stack.length - 1], sh = document.querySelector('.shell'), auto = !!v && (STAGE.has(v.type) || !!v.full) && matchMedia('(min-width:821px)').matches;   // v.full: a league table opened from the Tables button
   // a game opened from a long schedule takes over the page; closing it puts the reader back where they were in the list
   const was = sh.classList.contains('stage'), will = (!!S.big || auto) && !!v;
   if (!was && will) S.listY = window.scrollY;
   if (was && !will && S.listY != null) { const y = S.listY; S.listY = null; requestAnimationFrame(() => window.scrollTo({ top: y })) }
   sh.classList.toggle('sheet-wide', !!S.big || auto); sh.classList.toggle('stage', (!!S.big || auto) && !!v); sh.classList.toggle('stage-match', auto && v.type === 'match'); sh.classList.toggle('stage-auto', auto);
+  const gs = v && GAME_SPORT[v.type];
+  sh.classList.toggle('stage-game', auto && !!gs);
+  if (gs) { window.flRoutes?.matchShown?.(gs, v.id); S.gameAddr = true } else if (!v && S.gameAddr) { S.gameAddr = false; window.flRoutes?.matchClosed?.() }
   window.flRoutes?.sheetShown?.(v);   // a player's page gets its own address, #/player/<league>/<name>-<id> (routes.js)
 }
 function setBig(on){

@@ -16,12 +16,13 @@
     return h ? [h.a, h.b] : [false, false];
   }
 
-  /* countdown text for a start time: hours and minutes far out, a ticking clock inside the last hour */
+  /* countdown text for a start time: hours and minutes far out, minutes inside the last hour */
   function untilText(ts) {
     const s = Math.round((ts - Date.now()) / 1000); if (s <= 0) return 'Starting';
     if (s >= 86400) return '';
-    if (s >= 3600) return `in ${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m`;
-    return `in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    // one format everywhere: "in 2h 46m", and "in 31m" inside the last hour
+    if (s >= 3600) return `in ${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`;
+    return `in ${Math.max(1, Math.ceil(s / 60))}m`;
   }
   setInterval(() => { if (document.hidden) return; document.querySelectorAll('[data-cd]').forEach(el => { const t = untilText(+el.dataset.cd); if (t && el.textContent !== t) el.textContent = t }) }, 1000);
 
@@ -95,7 +96,7 @@
     if (!p) return '';
     const bar = (label, v, k) => v == null ? '' : `<span class="gc-bar ${k}"><em>${label}</em><i><u style="width:${Math.max(2, Math.min(100, pc(v)))}%"></u></i><b class="num">${pc(v)}%</b></span>`;
     const res = p.hit == null ? '' : `<span class="gc-tag ${p.hit ? 'hit' : 'miss'}">${p.hit ? 'Hit' : 'Miss'}</span>`;
-    const body = `<span class="gc-pk"><span class="gc-tag ${esc(p.tone || 'lo')}">${esc(p.tag || 'Pick')}</span>${res}<b>${esc(p.name || '')}</b></span><span class="gc-mm">${bar('Model', p.model, 'mdl')}${bar('Market', p.market, 'mkt')}</span>`;
+    const body = `<span class="gc-pk"><span class="gc-tag ${esc(p.tone || 'lo')}">${esc(p.tag || 'Pick')}</span>${res}<b>${esc(p.name || '')}</b>${p.note ? `<small class="gc-note num">${esc(p.note)}</small>` : ''}</span><span class="gc-mm">${bar(p.label || 'Model', p.model, 'mdl')}${bar('Market', p.market, 'mkt')}</span>`;
     return p.href ? `<a class="gc-pick" href="${esc(p.href)}">${body}<span class="sr-only">. ${esc(p.hrefLabel || 'Open the props for this game in the Lab')}</span><span class="gc-go" aria-hidden="true">Props<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`
       : `<div class="gc-pick"${p.said ? ` role="note" aria-label="${esc(p.said)}"` : ''}>${body}</div>`;
   }
@@ -119,27 +120,33 @@
      o.first is the side the card draws on the left, o.lab the Lab's name for the sport when it has props for it.
      Nothing is worked out here: a forecast that is not ready gives no strip. */
   const LEAN = { Strong: ['Strong lean', 'hi'], Lean: ['Lean', 'mid'], 'Toss-up': ['Toss-up', 'lo'] };
+  // the same strip for a game page's scoreboard, with the forecast's predicted score when it gives one ([home, away])
+  window.flGameHero = (P, e, o = {}) => {
+    const L = window.flGameLean(P, e, o); if (!L.pick) return '';
+    const sc = Array.isArray(P.score) && P.score.every(v => Number.isFinite(+v)) ? P.score : null;
+    return pickStrip({ ...L.pick, note: sc ? `Predicted score: ${e.home.abbr || e.home.name} ${sc[0]}, ${e.away.abbr || e.away.name} ${sc[1]}` : '' });
+  };
   window.flGameLean = (P, e, o = {}) => {
     if (!P || P.ready === false || !(P.pH > 0 && P.pH < 1) || !e?.[P.pick]) return {};
     const home = P.pick === 'home', t = e[P.pick], tag = LEAN[P.conf] || ['Lean', 'mid'], model = P.top ?? (home ? P.pH : 1 - P.pH);
     const market = P.market != null && P.market > 0 && P.market < 1 ? (home ? P.market : 1 - P.market) : null, vs = `${e.away.name} at ${e.home.name}`;
     const left = o.first === 'home' ? P.pH : 1 - P.pH;
     return { sliver: { a: left, b: 1 - left, title: 'Our win chance' },
-      pick: { name: t.name, tag: tag[0], tone: tag[1], model, market,
+      pick: { name: t.name, tag: tag[0], tone: tag[1], model, market, label: 'Floodlight',   // one chance: the forecast's own final figure
         said: `Floodlight’s lean: ${t.name}, ${tag[0].toLowerCase()}, model ${pc(model)} percent${market != null ? `, market ${pc(market)} percent` : ''}`,
         href: o.lab ? `#/lab/explorer?sport=${o.lab}&q=${encodeURIComponent(t.name)}` : '', hrefLabel: `Open the props for ${vs} in the Lab` } };
   };
   // a big crest that will not load becomes the team's initials (the shell's monogram only covers pictures up to 72px;
   // fx.js leaves a grey dot once its own retry has failed, and that dot is what this replaces)
   const mono = img => {
-    const w = String(img.alt || img.dataset.name || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+    const w = String(img.alt || img.dataset.name || img.parentElement?.querySelector('strong')?.textContent.replace(/^#\d+\s+/, '') || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
     if (!w.length || !img.isConnected) return;
     const m = document.createElement('span'); m.className = 'fl-mono ' + img.className; m.setAttribute('aria-hidden', 'true');
     m.textContent = w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase();
     img.replaceWith(m);
   };
-  const big = img => img instanceof HTMLImageElement && img.matches('.gc-logo, .md-sb-crest');
-  document.addEventListener('load', ev => { const img = ev.target; if (big(img) && /^data:image\/svg/.test(img.getAttribute('src') || '') && img.dataset.name) mono(img) }, true);
+  const big = img => img instanceof HTMLImageElement && img.matches('.gc-logo, .md-sb-crest, #sheet .hero > .board .side > img');
+  document.addEventListener('load', ev => { const img = ev.target; if (big(img) && /^data:image\/svg/.test(img.getAttribute('src') || '')) mono(img) }, true);
   document.addEventListener('error', ev => {
     const img = ev.target; if (!big(img)) return; const src = img.getAttribute('src');
     setTimeout(() => { if (img.getAttribute('src') === src && !(img.complete && img.naturalWidth)) mono(img) }, 80);

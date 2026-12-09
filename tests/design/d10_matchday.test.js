@@ -37,7 +37,7 @@ const scrollBody = (p, y) => p.evaluate(y => { const b = document.querySelector(
       assert.deepStrictEqual(r.view, ['Cards', 'Compact']); assert.ok(!r.over, 'the page scrolls sideways');
       await shot(p, `soccer-hub-${w}`); await shot(p, `soccer-hub-full-${w}`, w === 1440);
       // the compact view: one row per match under its league, the same pick beside it
-      await p.click('.md-view [data-v="rows"]'); await p.waitForSelector('#groups .md-lg .md-row', { timeout: 5000 });
+      await p.evaluate(() => { const b = document.querySelector('.md-view [data-v="rows"]'); b.scrollIntoView({ inline: 'end', block: 'nearest' }); b.click() });   // on a phone it is at the end of the scrolling filter row await p.waitForSelector('#groups .md-lg .md-row', { timeout: 5000 });
       const c = await p.evaluate(() => ({ rows: document.querySelectorAll('#groups .md-row').length, heads: [...document.querySelectorAll('#groups .md-lg-h h3')].map(x => x.textContent), over: document.documentElement.scrollWidth > innerWidth + 1 }));
       assert.strictEqual(c.rows, FX.DAY.length); assert.strictEqual(c.heads[0], 'Premier League'); assert.ok(!c.over);
       await shot(p, `soccer-hub-compact-${w}`);
@@ -95,20 +95,56 @@ const scrollBody = (p, y) => p.evaluate(y => { const b = document.querySelector(
       const r = await p.evaluate(() => ({ cards: document.querySelectorAll('.cards .gc').length, old: document.querySelectorAll('.cards .mx').length, over: document.documentElement.scrollWidth > innerWidth + 1,
         clip: [...document.querySelectorAll('.cards .gc .gc-main')].some(m => m.scrollWidth > m.clientWidth + 1), picks: [...document.querySelectorAll('.cards .gc-pick')].map(x => x.textContent.replace(/\s+/g, ' ').trim()) }));
       assert.ok(r.cards >= 1 && !r.old, JSON.stringify(r)); assert.ok(!r.over && !r.clip, 'a card is cut off at ' + w);
-      assert.ok(r.picks.every(x => /Model\s*\d+%/.test(x)), r.picks.join('|'));
+      assert.ok(r.picks.every(x => /Floodlight\s*\d+%/.test(x)), r.picks.join('|'));
       await shot(p, `${sp}-hub-${w}`);
       await p.context().close();
     }
   });
   await t('game page (any sport): team-colour scoreboard with crests and the sections nav inside the sheet', async () => {
     for (const w of [1440, 390]) {
-      const p = await open(B, w, '#/match/basketball/401001', 'basketball', false); await p.waitForSelector('#gxTitle', { timeout: 15000 }); await p.waitForTimeout(1200);
+      // the match-centre overlay, as Home and Live open it
+      const p = await open(B, w, '#/basketball', 'basketball', false); await p.evaluate(() => window.flMC.open({ sport: 'basketball', id: '401001' }, document.querySelector('button'))); await p.waitForSelector('#gxTitle', { timeout: 15000 }); await p.waitForTimeout(1200);
       const r = await p.evaluate(() => { const h = document.querySelector('.gx-head'), nav = h.querySelector('.gx-nav ul'), s = document.querySelector('.gx-sheet').getBoundingClientRect(), n = nav?.getBoundingClientRect();
         return { bg: getComputedStyle(h).backgroundImage, crests: h.querySelectorAll('.gx-title .gx-crest :is(img,.fl-mono)').length, inside: !n || (n.left >= s.left - 1 && n.right <= s.right + 1), over: document.documentElement.scrollWidth > innerWidth + 1 } });
       assert.ok(/gradient/.test(r.bg), 'no team colours on the scoreboard'); assert.strictEqual(r.crests, 2); assert.ok(r.inside && !r.over);
       await shot(p, `game-basketball-${w}`);
       await p.context().close();
     }
+  });
+  await t('one countdown format on the cards: "in 2h 46m" or "in 31m", never a ticking mm:ss', async () => {
+    const p = await open(B, 1440, '#/soccer'); await p.waitForSelector('#groups .gc [data-cd]', { timeout: 15000 });
+    const cds = await p.evaluate(() => [...document.querySelectorAll('#groups [data-cd]')].map(x => x.textContent.trim()).filter(Boolean));
+    assert.ok(cds.length >= 4, 'countdowns: ' + cds.length); assert.ok(cds.every(c => /^(in \d+h \d+m|in \d+m|Starting)$/.test(c)), cds.join('|'));
+    await p.context().close();
+  });
+  for (const w of [1440, 390]) await t(`soccer at ${w}: Tables opens a league table as a page`, async () => {
+    const p = await open(B, w, '#/soccer'); await p.waitForSelector('[data-act="tables"]', { timeout: 15000 });
+    const b = p.locator('[data-act="tables"]').first(); await b.scrollIntoViewIfNeeded(); assert.match(await b.getAttribute('aria-label'), /^League table: Premier League/);
+    await b.click(); await p.waitForTimeout(2000);
+    const r = await p.evaluate(() => { const s = document.querySelector('#sheet'), b = s.getBoundingClientRect(); return { open: s.classList.contains('open'), w: b.width, name: s.querySelector('h3')?.textContent, tab: s.querySelector('.tab.on')?.textContent.trim(), rows: s.querySelectorAll('.pane tr, .pane [role="row"], .pane li').length } });
+    assert.ok(r.open && r.w >= Math.min(w, 900) - 40, JSON.stringify(r)); assert.strictEqual(r.name, 'Premier League'); assert.strictEqual(r.tab, 'Table'); assert.ok(r.rows >= 4, 'table rows: ' + r.rows);
+    await shot(p, `soccer-tables-${w}`);
+    await p.context().close();
+  });
+  for (const w of [1440, 390]) await t(`football game at ${w}: its own address, a full page, the scoreboard with our pick and predicted score, tabs that scroll`, async () => {
+    const p = await open(B, w, '#/football', 'football', false); await p.waitForSelector('.cards .gc-b', { timeout: 15000 });
+    await p.locator('.cards .gc-b').first().click(); await p.waitForTimeout(2000);
+    const r = await p.evaluate(() => { const s = document.querySelector('#sheet'), b = s.getBoundingClientRect(), tabs = s.querySelector('.sheet-body > .tabs'), tr = tabs.getBoundingClientRect(), hero = s.querySelector('.hero');
+      return { hash: location.hash, w: b.width, rail: !!document.querySelector('.shell > .rail')?.offsetParent, bg: getComputedStyle(hero).backgroundImage, crests: hero.querySelectorAll('.board .side :is(img,.fl-mono,.crest-ini)').length,
+        pick: hero.querySelector('.gc-pick')?.textContent.replace(/\s+/g, ' ').trim() || '', bars: hero.querySelectorAll('.gc-pick .gc-bar').length, inside: tr.left >= b.left - 1 && tr.right <= b.right + 1, ox: getComputedStyle(tabs).overflowX,
+        tabH: Math.min(...[...tabs.querySelectorAll('.tab')].map(x => x.getBoundingClientRect().height)), over: document.documentElement.scrollWidth > innerWidth + 1, rec: [...hero.querySelectorAll('.side .rec')].map(x => x.textContent.trim()) } });
+    assert.match(r.hash, /^#\/match\/football\/\d+$/); assert.ok(r.w >= Math.min(w, 1200) - 80, 'not a full page: ' + r.w); if (w > 820) assert.ok(!r.rail, 'the league rail is still beside the game');
+    assert.match(r.bg, /gradient/); assert.strictEqual(r.crests, 2); assert.ok(r.rec.every(x => /\d/.test(x)), 'records: ' + r.rec.join('|'));
+    assert.match(r.pick, /(Strong lean|Lean|Toss-up).+Predicted score: \S+ \d+, \S+ \d+.*Floodlight ?\d+%/); assert.ok(r.bars >= 1 && r.bars <= 2, 'one chance of ours, and the market at most: ' + r.bars);
+    assert.ok(!/Model/.test(r.pick), 'two chances of ours side by side');
+    assert.ok(r.inside && /auto|scroll/.test(r.ox) && r.tabH >= 44 && !r.over, JSON.stringify(r));
+    await shot(p, `football-game-${w}`);
+    await p.evaluate(() => closeSheet()); await p.waitForTimeout(400); assert.strictEqual(await p.evaluate(() => location.hash), '#/football');
+    await p.context().close();
+    // the address opens the same page on its own
+    const q = await open(B, w, r.hash, 'football', false); await q.waitForSelector('#sheet .hero > .board', { timeout: 15000 });
+    assert.strictEqual(await q.evaluate(() => S.stack[0]?.type), 'fbgame'); assert.strictEqual(await q.evaluate(() => location.hash), r.hash);
+    await q.context().close();
   });
   await done(B);
 })();

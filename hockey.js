@@ -405,6 +405,7 @@ function hkHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(L.score)}<em>–</em>${esc(R.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}</div>`}</div>
       ${side(R, rt)}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(S.hk.pred.get(e.id) || hkPredict(e), e, { first: us ? 'away' : 'home', lab: e.lg === 'nhl' ? 'nhl' : '' }) } catch (err) { window.flLog?.('hockey', err); return '' } })()}
     ${lines ? `<div class="tbl-wrap"><table class="qtr"><thead><tr><th></th>${lines.map((_, i) => `<th>${hkPerLabel(i, lines.length, e.lg)}</th>`).join('')}<th>T</th></tr></thead><tbody>
       ${[L, R].map(t => `<tr><td class="t">${esc(t.abbr || t.name)}</td>${(t.lines || []).map(x => `<td>${esc(x)}</td>`).join('')}<td class="pts">${esc(t.score)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="meta-row">${e.venue ? `<span>${esc(e.venue)}${e.city ? ', ' + esc(e.city) : ''}</span>` : ''}${e.tv ? `<span>TV: ${esc(e.tv)}</span>` : ''}${e.line?.details ? `<span>Line: ${esc(e.line.details)}${e.line.ou ? ` · O/U ${esc(e.line.ou)}` : ''}</span>` : ''}</div></div>`;

@@ -314,6 +314,7 @@ function fbHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(e.away.score)}<em>–</em>${esc(e.home.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}</div>`}</div>
       ${side(e.home, e.neutral ? 'Neutral' : 'Home')}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(fbPredict(e), e, { first: 'away', lab: e.lg === 'nfl' ? 'nfl' : '' }) } catch (err) { window.flLog?.('football', err); return '' } })()}
     ${e.state === 'in' && e.situation?.text ? `<div class="fb-sit hero-sit">${e.situation.red ? '<b>RED ZONE</b> ' : ''}${esc(e.situation.text)}${e.situation.last ? ` · <span>${esc(e.situation.last)}</span>` : ''}</div>` : ''}
     ${lines ? `<div class="tbl-wrap"><table class="qtr"><thead><tr><th></th>${lines.map((_, i) => `<th>${i < 4 ? 'Q' + (i + 1) : 'OT'}</th>`).join('')}<th>T</th></tr></thead><tbody>
       ${[e.away, e.home].map(t => `<tr><td class="t">${esc(t.abbr)}</td>${t.lines.map(x => `<td>${esc(x)}</td>`).join('')}<td class="pts">${esc(t.score)}</td></tr>`).join('')}</tbody></table></div>` : ''}
