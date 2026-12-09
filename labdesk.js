@@ -433,7 +433,7 @@
     else if (!Wv.mk && !Wv.err) { body = slowGuard.slow.w ? slowState('Tonight’s lines are taking longer than usual', 'data-ldw="retry"') : `<div class="card">${skel(5)}</div>`; slowGuard('w', el, drawWatch) }
     else {
       const mk = Wv.mk || [];
-      const rows = sortWatch(list.map(w => { const n = nowOf(w, mk); return { w, n, ch: Wv.mk ? changesOf(w, n) : [] } }));
+      const rows = sortWatch(list.map(w => { const n = nowOf(w, mk); return { w, n, ch: Wv.mk ? changesOf(w, n) : [], t: Wv.mk ? todayOf(w, mk) : null } }));
       const tally = { new: 0, move: 0, gone: 0, status: 0 }; rows.forEach(r => r.ch.forEach(c => tally[c.kind]++));
       const lastSeen = Math.max(0, ...[...Wv.base.values()].map(s => s?.at || 0));
       const parts = [[tally.new, 'new line', 'new lines'], [tally.move, 'line move', 'line moves'], [tally.gone, 'line taken down', 'lines taken down'], [tally.status, 'status change', 'status changes']].filter(p => p[0]).map(([n, one, many]) => `<b class="num">${n}</b> ${n === 1 ? one : many}`);
@@ -463,7 +463,22 @@
     return on ? `<p class="ld-told" role="status">${ic('check', 16)}<span>You’ll be told when ${esc(w.name)}’s first line posts.</span> <button type="button" class="lk" data-ldw="tell" data-on="0" data-key="${esc(w.key)}">Turn off<span class="sr-only"> the alert for ${esc(w.name)}</span></button></p>`
       : `<button type="button" class="bt ghost sm" data-ldw="tell" data-on="1" data-key="${esc(w.key)}">${ic('bell', 16)}Tell me when it posts<span class="sr-only">: ${esc(w.name)}</span></button>`;
   }
-  function watchRow({ w, n, ch }) {
+  /* today's status for a watched player, from tonight's lines only (no schedule is read): with a line posted, the game
+     (opponent and start) and how many lines; with none, it says so rather than guessing whether the player plays */
+  function todayOf(w, mk) {
+    const all = (mk || []).filter(p => p.sport === w.sport && norm(p.name) === norm(w.name) && p.line != null);
+    const first = all.slice().sort((a, b) => (+a.start || 9e15) - (+b.start || 9e15))[0] || null;
+    const own = w.kind === 'prop' ? all.filter(p => p.k === w.k) : all;
+    return { posted: all.length, own: own.length, opp: first?.opp || '', start: first?.start ? +first.start : null, k: w.kind === 'prop' ? w.k : '' };
+  }
+  function todayHtml(w, t) {
+    const B = window.flBoardCore, q = B?.encode ? B.encode({ ...B.DEFAULTS, sport: w.sport, q: w.name, ...(t.k ? { stat: t.k } : {}) }) : '', href = '#/lab/explorer' + (q ? '?' + q : '');
+    const when = t.start ? new Date(t.start).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const what = !t.posted ? 'No line posted yet today' : w.kind === 'prop' && !t.own ? `No ${esc(String(w.label || 'line').toLowerCase())} line yet · ${t.posted} other ${t.posted === 1 ? 'line' : 'lines'} posted` : `${t.own} ${t.own === 1 ? 'line' : 'lines'} posted`;
+    return `<p class="ld-today"><span class="ld-td ${t.posted ? 'is-on' : 'is-off'}">${ic(t.posted ? 'check' : 'clock', 14)}${t.posted ? `On tonight’s board${t.opp ? ` v ${esc(t.opp)}` : ''}${when ? ` · ${esc(when)}` : ''}` : 'No line posted yet today'}</span>
+      ${t.posted ? `<span class="ld-td-n">${what}</span>` : ''}${t.posted ? `<a class="lk ld-td-a" href="${esc(href)}">Prop Board row${ic('right', 14)}</a>` : ''}</p>`;
+  }
+  function watchRow({ w, n, ch, t }) {
     const st = n.st && n.st.lv !== 'active' ? `<span class="ld-st ld-st-${esc(n.st.lv)}">${esc(n.st.name)}</span>` : '';
     const lines = n.lines.length ? `<ul class="ld-wlines">${n.lines.map(p => { const g = (p.games || []).slice(0, 10).filter(x => x.v != null && x.v !== p.line), h = g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length;
         const mv = LC()?.movement?.(p), st = sinceStar(w, p);
@@ -476,6 +491,7 @@
     return `<li class="card ld-wi${ch.length ? ' has-ch' : ''}">
       <div class="ld-wh">${face(w.photo || n.lines[0]?.photo, w.name)}<span class="ld-wn"><b>${esc(w.name)}</b><small>${esc([SPORT[w.sport], w.teamName || w.team, w.kind === 'prop' ? `Watching ${String(w.label || 'one line').toLowerCase()}` : 'Watching every line'].filter(Boolean).join(' · '))}</small></span>${st}
         <span class="ld-wa"><button type="button" class="lk" data-ldw="open" data-key="${esc(w.key)}">Player page</button><button type="button" class="ib ld-x" data-ldw="remove" data-key="${esc(w.key)}" aria-label="Stop watching ${esc(w.name)}${w.kind === 'prop' ? ', ' + esc(w.label || '') : ''}">${ic('x', 16)}</button></span></div>
+      ${t ? todayHtml(w, t) : ''}
       ${ch.length ? `<ul class="ld-ch" aria-label="Changed since your last visit">${ch.map(c => `<li class="ld-ch-${c.kind}">${ic(c.kind === 'move' ? (c.up ? 'up' : 'down') : c.kind === 'new' ? 'plus' : c.kind === 'gone' ? 'minus' : 'help', 14)}${esc(c.text)}</li>`).join('')}</ul>` : ''}
       ${lines}</li>`;
   }
@@ -935,5 +951,5 @@
     document.addEventListener('fl:page', ev => { const n = ev.detail?.name, k = Object.keys(NAME).find(x => NAME[x] === n); if (k && !location.hash.startsWith('#/lab/' + k)) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab/' + k) } catch (e) { flCore.flLog('labdesk', e) } });
     if (/^#\/lab\/(compare|watchlist|slip|glossary)\b/.test(location.hash) && window.flPages?.current?.() === 'lab') { const sub = /^#\/lab\/(\w+)/.exec(location.hash)[1]; window.flPages.show(NAME[sub], undefined, { fromHash: true }) }
   }
-  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf };
+  window.flLabDesk = { PAGES, joint, groups, readOf, sinceStar, GL_GROUPS, legWarn, sortWatch, viewWords, savedViews, slipRows, slipImage, starters, recentList, legEdgeOf, todayOf };
 })();
