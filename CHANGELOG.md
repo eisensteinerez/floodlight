@@ -2,6 +2,15 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.39 · 9 December 2026
+
+The shared component library: faces with monogram fallback, streak badges, the confidence pill, Floodlight against the market, the filter bar, a sortable virtual data table and tab bars that scroll with fades.
+Every piece is documented in docs/components.md and shown on #/styleguide; other threads build on it instead of copying it.
+
+Pull requests: [#140](https://github.com/eisensteinerez/floodlight/pull/140)
+
+After: [kit-dt-1440-after.png](docs/releases/v1.39/kit-dt-1440-after.png), [kit-dt-390-after.png](docs/releases/v1.39/kit-dt-390-after.png), [kit-fbar-1440-after.png](docs/releases/v1.39/kit-fbar-1440-after.png), [kit-fbar-390-after.png](docs/releases/v1.39/kit-fbar-390-after.png), [kit-mvm-1440-after.png](docs/releases/v1.39/kit-mvm-1440-after.png), [kit-mvm-390-after.png](docs/releases/v1.39/kit-mvm-390-after.png), [kit-states-1440-after.png](docs/releases/v1.39/kit-states-1440-after.png), [kit-states-390-after.png](docs/releases/v1.39/kit-states-390-after.png), [kit-v3-1440-after.png](docs/releases/v1.39/kit-v3-1440-after.png), [kit-v3-390-after.png](docs/releases/v1.39/kit-v3-390-after.png)
+
 ## v1.38 · 9 December 2026
 
 The Lab's research pages each have their own address and link: Trend Finder, Streaks, Matchups and the new Splits page. Trend Finder results read as plain sentences ("Over 24.5 points in 8 of the last 10 games") with a minimum-games filter, Streaks carries hit and miss streak badges, and every Matchups cell shows its sample on hover or focus.
