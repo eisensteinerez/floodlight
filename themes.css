@@ -1653,3 +1653,5 @@ html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px
 /* a game tile whose crest is missing or fails: the team's initials in a quiet disc, never a grey dot (Erez, Dec 9) */
 .fl-mono.mx-logo{width:44px;height:44px;font:700 15px/1 var(--font-body);letter-spacing:.02em;color:var(--text);background:color-mix(in oklab,var(--text) 9%,transparent);box-shadow:inset 0 0 0 1px var(--border-2)}
 .ftr .fl-mono.mx-logo{font-size:22px}
+/* zero: 'stub' (Lab): a game of 0 is a short grey stub, labelled 0 on charts that show values */
+.kit-bars-svg .vl.z{fill:var(--k-ink-2)}
