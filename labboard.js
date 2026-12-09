@@ -35,6 +35,7 @@
     ['l20', 'L20', 'Hit rate on the lean side over the last 20 games.', 'n'],
     ['season', 'Season', 'Hit rate on the lean side this season.', 'n'],
     ['h2h', 'H2H', 'Hit rate on the lean side in games against tonight’s opponent. Under 5 games only the count is shown.', 'n'],
+    ['edge', 'Edge', 'Our last-10 hit rate on this side, pulled toward the stat’s usual rate so 10 of 10 is not read as certain, minus the market’s chance from a two-sided price, in points. Green is above the market, red below; n is the games behind the rate. Blank where no provider prices both sides.', 'n'],
     ['avg', 'Avg', 'Average over the last 10 games, and how far it sits from the line.', 'n'],
     ['l10g', 'Last 10', 'The last 10 games against the line, oldest to newest. Green finished on the lean side.', 'pb-c-sp', true],
     ['streak', 'Streak', 'Games in a row, newest first, that finished on the lean side.', 'n'],
@@ -72,7 +73,7 @@
     if (!X.all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { X.all = B.rows(sl.markets).map(r => ({ ...r, past: true })); X.past = sl.at } } };
   /* the last slate with open lines, kept in this browser (trimmed), so a board with nothing open shows it, dated,
      instead of an empty page. Real lines from the verified feed, marked as closed. */
-  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'espnId', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey'];
+  const KEEP = ['adj', 'edgeMkt', 'id', 'mid', 'type', 'sport', 'name', 'espnId', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey'];
   function keepSlate(ms) {
     if (!ms.length) return;
     const markets = ms.slice(0, 300).map(p => { const o = {}; for (const k of KEEP) if (p[k] != null) o[k] = p[k]; o.start = p.start ? +new Date(p.start) : null; o.games = (p.games || []).slice(0, 30).map(g => ({ v: g.v, home: g.home, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })); return o });
@@ -108,6 +109,7 @@
     el.innerHTML = `<div class="pb">
       ${UI() ? UI().head({ title: 'Prop Board', id: 'pbH', sub: 'Every open player line tonight, with the games behind each number.', extra: `<button type="button" class="bt ghost sm" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${ic('save', 16)}<span class="lab-ph-tx">Save view</span></button>${window.flBoards?.offer ? `<button type="button" class="bt ghost sm" data-pb="board">${ic('star', 16)}<span class="lab-ph-tx">Save to a board</span></button>` : ''}` }) : `<header class="pb-head"><div><h1 class="pg-title" id="pbH" tabindex="-1">Prop Board</h1></div></header>`}
       <p class="pb-sub" id="pbSub" role="status"></p>
+      <div class="pb-legend"><span class="pb-legend-k">The bars:</span><ul class="kit-gl-key" aria-label="How to read the bars"><li><i class="o"></i>Hit</li><li><i class="u"></i>Miss</li><li><i class="z"></i>A game of 0</li><li><i class="l"></i>The prop line</li></ul><a href="#/lab/glossary?t=hr">How to read a chart</a></div>
       <form class="pb-savef" id="pbSaveF" hidden><label class="fl-f" for="pbSaveN">Name this view</label><div class="pb-savef-r"><input class="inp" id="pbSaveN" name="view-name" maxlength="32" autocomplete="off" placeholder="For example: NBA overs, 70%+…" required><button class="bt sm" type="submit">Save view</button><button class="bt ghost sm" type="button" data-pb="cancelsave">Cancel</button></div></form>
       <div class="pb-slate" id="pbSlate" role="status" hidden></div>
       <p class="pb-note" id="pbNote" role="status" hidden></p>
@@ -133,7 +135,7 @@
 
   /* ---------- the filter bar ---------- */
   const RATES = [[0, 'Any'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
-  const SORTS = [['mix', 'Best mix'], ['l10', 'Hit rate'], ['edge', 'Edge'], ['games', 'Sample']];
+  const SORTS = [['edge', 'Edge'], ['mix', 'Best mix'], ['l10', 'Hit rate'], ['games', 'Sample']];
   // one row of pill chips per filter: [value, label, count?]; pressing one sets that filter (data-pbset)
   const chipRow = (label, key, list, cur) => `<div class="pb-cg${list.length > 6 ? ' is-wide' : ''}" role="group" aria-label="${esc(label)}"><span class="pb-cgl" aria-hidden="true">${esc(label)}</span>
     <div class="kit-chips is-scroll">${list.map(([v, l, n]) => `<button type="button" class="kit-chip" data-pbset="${key}" data-v="${esc(String(v))}" aria-pressed="${String(cur) === String(v)}">${esc(l)}${n != null ? `<span class="kit-chip-n">${n}</span>` : ''}</button>`).join('')}</div></div>`;
@@ -219,7 +221,7 @@
     if (X.cachedAt) sub.textContent = `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines${activeCount() || X.f.q ? ' for your filters' : ''}`} · updated ${ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
     else sub.textContent = X.past ? `No lines open · ${n === total ? `${total} lines` : `${n} of ${total} lines`} from the last slate${at ? ` · checked ${at}` : ''}` : `${n === total ? `${total} open ${total === 1 ? 'line' : 'lines'}` : `${n} of ${total} lines${activeCount() || X.f.q ? ' for your filters' : ''}`}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
-    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'edge', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
+    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'edge against the market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
     X.countText = `${n !== total ? `${n} of ${total}` : n} ${total === 1 ? 'line' : 'lines'}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
     if (cnt) cnt.textContent = X.countText;
     const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
@@ -336,9 +338,10 @@
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
     return `<tr id="pbr-${i}" class="pb-r${on ? ' is-sel' : ''}${r.past ? ' is-past' : ''}" aria-rowindex="${i + 2}" aria-selected="${on}" data-pbi="${i}">
       <td class="pb-c-pl"><span class="pb-pl">${H()?.face(r.photo, r.name, 'av-sm', r) || ''}<span class="pb-nm" data-full="${esc(`${r.name}, ${r.gameLabel}${r.start ? ' · ' + (H()?.when(r.start) || '') : ''}`)}">${playerAddr(r) ? `<a class="pb-nml" href="${esc(playerAddr(r))}" tabindex="-1" data-pbnm><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`}<small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></span>${window.flLabActs?.plus ? `<span class="pb-plus">${window.flLabActs.plus(r.p || { sport: r.sport, name: r.name, team: r.team, opp: r.opp, k: r.k, label: r.label, line: r.line, side: r.side, start: r.start }, { size: 'sm' }) || ''}</span>` : ''}</span></td>
-      <td class="pb-c-pr"><span class="pb-pr"><b>${esc(side(r))} ${r.yes ? '' : fmt(r.line)}</b><small>${esc(r.label)}${mv ? ` <span class="pb-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : ''}</small></span></td>
+      <td class="pb-c-pr"><span class="pb-pr"><b>${esc(side(r))} ${r.yes ? '' : fmt(r.line)}</b><small>${esc(r.label)}${mv ? ` <span class="pb-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : ''}</small></span>${phone() ? edgeCell(r, ' is-m') : ''}</td>
       <td class="n" data-l="L5">${hr(r.w.l5, 'Last 5', r)}</td><td class="n" data-l="L10">${hr(r.w.l10, 'Last 10', r)}</td><td class="n" data-l="L20">${hr(r.w.l20, 'Last 20', r)}</td><td class="n" data-l="Season">${hr(r.w.season, 'This season', r)}</td>
       <td class="n" data-l="H2H">${hr(r.w.h2h, `Against ${r.opp || 'this opponent'}`, r)}</td>
+      <td class="n">${edgeCell(r)}</td>
       <td class="n"><span class="pb-avg" data-tip="${esc(r.avg10 == null ? 'No games on record' : `Average ${fmt(r.avg10)} over the last ${Math.min(10, r.n)} games, ${fmt(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the ${fmt(r.line)} line.`)}"><b>${fmt(r.avg10)}</b>${r.diff != null ? `<small class="${dGood ? 'pos' : r.diff === 0 ? '' : 'neg'}">${B.signed(r.diff)}</small>` : ''}</span></td>
       <td class="pb-c-sp" data-tip="${esc(r.last10.length ? `Last ${r.last10.length}, oldest first: ${r.last10.join(', ')}. Line ${fmt(r.line)}.` : 'No games on record')}">${spark(r)}</td>
       <td class="n"><span class="pb-stk${r.streak >= 5 ? ' is-long' : ''}" data-tip="${esc(r.streak ? `${side(r)} ${fmt(r.line)} in each of the last ${r.streak} games.` : `The last game did not finish ${side(r).toLowerCase()} ${fmt(r.line)}.`)}">${r.streak ? `<b>${r.streak}</b><small>in a row</small>` : '<b class="dim">0</b>'}</span></td>
@@ -360,6 +363,23 @@
   }
   /* three small cards under the chart, each from numbers already on the row, each with its n (review, 4:10 AM):
      the matchup (tonight's opponent against this stat), home and away, and the last 5 against the season */
+  // Edge (Model, propprior.py): the shrunk last-10 rate minus the market's chance, in points, with its n
+  const edgeOf = r => { const a = r.adj10, e = r.edgeM; if (e == null || !a || a.rate == null) return null; return { e, rate: a.rate, mkt: Math.max(0, Math.min(1, a.rate - e / 100)), n: a.n ?? null, hit: a.hit ?? null } };
+  const sgn = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(Math.round(x * 10) / 10))}`;
+  function edgeCell(r, cls = '') {
+    const E = edgeOf(r);
+    if (!E) return `<span class="pb-ed is-none${cls}" data-tip="No provider prices both sides of this line, so there is no market chance to set the hit rate against.">—</span>`;
+    const tip = `Our last-10 rate for the ${side(r).toLowerCase()}, ${pc(E.rate)}${E.hit != null && E.n ? ` (${E.hit} of ${E.n}, pulled toward the stat’s usual rate)` : ''}, minus the market’s ${pc(E.mkt)} from a two-sided price: ${sgn(E.e)} points.${E.n ? ` n = ${E.n} games.` : ''}`;
+    return `<span class="pb-ed ${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}${cls}" data-tip="${esc(tip)}"><b>${sgn(E.e)}</b>${E.n ? `<small>n = ${E.n}</small>` : ''}</span>`;
+  }
+  // "Why it ranks here": the three things the order reads, each with its sample
+  function ranks(r) {
+    const E = edgeOf(r), w = r.w.l10, rk = r.rank, bits = [];
+    bits.push(E ? `Edge <b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b> (${pc(E.rate)} against the market’s ${pc(E.mkt)}${E.n ? `, n = ${E.n}` : ''})` : 'No market price, so no edge');
+    bits.push(w && w.dec ? `L10 <b>${w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`}</b> (${w.hit} of ${w.dec}, n = ${w.dec})` : 'L10: no games yet');
+    if (rk && rk.of) bits.push(`${esc(r.opp || 'Opponent')} rank <b>${ordinal(rk.r)} of ${rk.of}</b>${rk.games ? ` (n = ${rk.games} games)` : ''}`);
+    return `<p class="pb-rank"><span class="pb-rank-k">Why it ranks here</span> ${bits.join('<span aria-hidden="true"> · </span>')}</p>`;
+  }
   function minis(r) {
     const L = window.flLabCore, gs = (r.p.games || []).filter(g => g && g.v != null && !isNaN(g.v)); if (!L?.splits) return '';
     const S = L.splits(gs, { line: r.line, side: r.side, yes: r.yes }), word = side(r).toLowerCase(), cards = [];
@@ -385,6 +405,7 @@
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
       <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', 'H2H', `Against ${r.opp || 'this opponent'}`]].map(([k, s, l]) => `<span class="pb-is"><small>${s}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>
       ${sumLine(r)}
+      ${ranks(r)}
       <div class="pb-ic">${chart}</div>
       ${minis(r)}
       <h3 class="pb-wh">Why this lean</h3>
