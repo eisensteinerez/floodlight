@@ -1,5 +1,6 @@
-// The service worker after a deploy (sw.js): the page always comes from the network, a slow server never hands back an
-// old kept copy, the kept copy is used only with no connection, and a new build tells open pages it took over.
+// The service worker after a deploy (sw.js): the page comes from the network; the kept copy is used with no connection,
+// and for the home address while a sleeping server wakes (live review Dec 9), after which the page is told whether it
+// changed; a sign-in or invite link always waits for the network; a new build tells open pages it took over.
 // Runs sw.js in a stand-in worker (vm) with fake caches, fetch and clients. node tests/sw_update.test.js
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const SRC = fs.readFileSync(path.join(__dirname, '..', process.argv[2] || 'sw.js'), 'utf8');
@@ -22,7 +23,7 @@ function worker({ fetchImpl, active = false } = {}) {
     addEventListener: (t, fn) => { on[t] = fn },
     skipWaiting: async () => {},
     registration: { active: active ? {} : null, showNotification() {} },
-    clients: { claim: async () => {}, matchAll: async () => [{ postMessage: m => posted.push(m) }], openWindow: async () => {} },
+    clients: { claim: async () => {}, matchAll: async () => [{ postMessage: m => posted.push(m) }], get: async () => ({ postMessage: m => posted.push(m) }), openWindow: async () => {} },
   };
   ctx.self = ctx;
   vm.runInNewContext(SRC, ctx);
@@ -35,10 +36,37 @@ const later = (ms, body) => new Promise(r => setTimeout(() => r(Object.assign(ne
 const tests = [];
 const t = (name, fn) => tests.push([name, fn]);
 
-t('a slow server still gives the new page, not the kept old one', async () => {
+t('a sleeping server: the kept home page at once, then the page hears it woke and that the page changed', async () => {
   const w = worker({ fetchImpl: () => later(30, 'new page') });
   await w.fire('install', {});
   await (await w.ctx.caches.open([...w.stores.keys()][0])).put('/', new Response('old page'));
+  const ev = nav('https://fl.test/'); ev.resultingClientId = 'c1';
+  const res = await w.fire('fetch', ev);
+  assert.strictEqual(await res.text(), 'old page');
+  await new Promise(r => setTimeout(r, 80));
+  assert.strictEqual(JSON.stringify(w.posted), JSON.stringify([{ type: 'fl-awake', changed: true }]));
+});
+t('a sleeping server with the same page: the page hears it woke, unchanged', async () => {
+  const w = worker({ fetchImpl: () => later(30, 'same page') });
+  await w.fire('install', {});
+  await (await w.ctx.caches.open([...w.stores.keys()][0])).put('/', new Response('same page'));
+  const ev = nav('https://fl.test/?from=app'); ev.resultingClientId = 'c1';
+  assert.strictEqual(await (await w.fire('fetch', ev)).text(), 'same page');
+  await new Promise(r => setTimeout(r, 80));
+  assert.strictEqual(JSON.stringify(w.posted), JSON.stringify([{ type: 'fl-awake', changed: false }]));
+});
+t('a sign-in or invite link waits for the network, never the kept page', async () => {
+  for (const u of ['https://fl.test/auth/callback?code=1', 'https://fl.test/join/abc']) {
+    const w = worker({ fetchImpl: () => later(30, 'fresh') });
+    await w.fire('install', {});
+    await (await w.ctx.caches.open([...w.stores.keys()][0])).put('/', new Response('old page'));
+    assert.strictEqual(await (await w.fire('fetch', nav(u))).text(), 'fresh');
+    assert.deepStrictEqual(w.posted, []);
+  }
+});
+t('a sleeping server and nothing kept yet: the page waits for the network', async () => {
+  const w = worker({ fetchImpl: () => later(30, 'new page') });
+  await (await w.ctx.caches.open('x')).put('/nothing', new Response(''));
   const res = await w.fire('fetch', nav('https://fl.test/'));
   assert.strictEqual(await res.text(), 'new page');
 });
