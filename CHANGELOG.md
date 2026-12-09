@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.91 · 9 December 2026
+
+A sleeping server no longer leaves a blank wait: the app opens at once from what your browser kept, then updates
+by itself when the server answers.
+
+Pull requests: [#195](https://github.com/eisensteinerez/floodlight/pull/195)
+
 ## v1.90 · 9 December 2026
 
 More lines in the Lab: PrizePicks is no longer asked again right after it refuses us (its last good lines show meanwhile),
