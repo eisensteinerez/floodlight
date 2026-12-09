@@ -1,7 +1,7 @@
 // /api/record/stats (recordstats.py) agrees with Pick history: the same fixture gives the same graded counts, hits and
 // misses, units and closing-line count by sport and by confidence label, and the same headline. Run: node tests/ui_dec8/r6_record_stats.test.js
 const path = require('path'), fs = require('fs'), os = require('os'), assert = require('assert'), { execFileSync } = require('child_process');
-const { boot, t, done, ROOT } = require('./harness');
+const { boot, t, done, ROOT, openMore } = require('./harness');
 const JSONR = body => r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
 const NOW = Math.round(Date.now() / 1000), H = 3600;
 // 133 graded: NHL and NBA props (priced at the market), NFL with 7 priced games, college football unpriced; two confidence words
@@ -32,7 +32,7 @@ const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
   const page = async by => { const p = await B.page(1440, '', { role: 'admin', before: async ctx => {
       await ctx.route('**/api/record?*', JSONR({ entries: F.matches, upcoming: [] })); await ctx.route('**/api/props/record?*', JSONR({ entries: F.props }));
       await ctx.route('**/api/grading/status*', JSONR({ matches: {}, props: {} })) } });
-    await p.evaluate(() => window.flPages.show('history')); await p.waitForSelector('#hs-by table', { timeout: 15000 }); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => window.flPages.show('history')); await openMore(p); await p.waitForSelector('#hs-by table', { timeout: 15000 }); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300);
     if (by) { await p.click(`[data-hsby="${by}"]`); await p.waitForTimeout(200) }
     const rows = await p.$$eval('#hs-by tbody tr', trs => trs.map(r => [...r.children].map(c => c.innerText.trim())));
     return { p, rows } };
