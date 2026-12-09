@@ -290,13 +290,13 @@
     el.innerHTML = `<div class="vst pd">
       <header class="pg-head pd-head"><div><h1 class="pg-title" tabindex="-1">Predictions</h1><p class="pg-sub">Our forecast for every game, side by side with the market, and every result graded in public.</p></div>
         <div class="pd-head-r"><div id="pdRecord" class="pd-rec-slot"></div>${window.flHelp?.button ? window.flHelp.button('predictions') : ''}</div></header>
-      ${window.flHelp?.panel ? window.flHelp.panel('predictions', 'What the numbers on a pick mean', DEFS) : ''}
       <div class="pd-tabs" role="tablist" aria-label="Predictions view">${TABS.map(([k, l]) => `<button type="button" role="tab" id="pdTab-${k}" aria-controls="pdPanel-${k}" aria-selected="${P.tab === k}" tabindex="${P.tab === k ? 0 : -1}" data-pdtab="${k}">${esc(l)}</button>`).join('')}</div>
       <div class="vst pd-panel" id="pdPanel-games" role="tabpanel" aria-labelledby="pdTab-games"${P.tab === 'games' ? '' : ' hidden'}><div id="pbBoard" class="gb" aria-live="polite"></div></div>
       <div class="vst pd-panel" id="pdPanel-edges" role="tabpanel" aria-labelledby="pdTab-edges"${P.tab === 'edges' ? '' : ' hidden'}>
       <p class="pd-tabsub lb">Where our numbers disagree with the market, props and games together, ranked by supported edge.</p>
       <div class="pd-filters" id="pdFilters"></div>
       <div class="pd-fresh" id="pdFresh" hidden></div>
+      ${window.flHelp?.panel ? window.flHelp.panel('predictions', 'What the numbers on a pick mean', DEFS) : ''}
       <div class="g2 pd-cols"><div class="vst pd-board" id="pdBoard" aria-live="polite"></div><aside class="vst pd-side" id="pdSide" aria-label="Your slip and our results"></aside></div>
       <p class="lb pd-note">These are estimates from past games and posted prices, not guarantees. <a class="lk" href="#/guide/predictions" data-page="guide" data-arg="predictions">How we work out an edge</a></p>
       ${window.flHelp?.panel ? '' : `<details class="pd-defs"><summary>What the numbers on a pick mean</summary>${DEFS}</details>`}</div>
@@ -843,6 +843,10 @@
     const go = () => { try { S.picksTab = tab; openPicks() } catch (e) { flLog('predictions', e) } };
     if (window.S?.sport !== 'soccer') { document.querySelector('.tbs[data-sport="soccer"], .fsn[data-sport="soccer"]')?.click(); setTimeout(go, 250) } else go();
   }
+  document.addEventListener('click', e => { if (P.tab !== 'games' || !e.target.closest?.('#pg-predictions .pd-head .hlp-q')) return;
+    setTab('edges', true);
+    // already open (a first visit opens it): show it rather than close it
+    if (window.flHelp?.isOpen?.('predictions')) { e.stopPropagation(); $('hlp-predictions-h')?.focus({ preventScroll: false }) } }, true);
   document.addEventListener('click', e => { const t = e.target.closest?.('#pg-predictions [data-pdtab]'); if (!t) return; setTab(t.dataset.pdtab, true); if (t.getAttribute('role') !== 'tab') $('pdTab-' + P.tab)?.focus() });
   document.addEventListener('keydown', e => {   // the two tabs move with the arrow keys
     const t = e.target.closest?.('#pg-predictions [role="tab"][data-pdtab]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
