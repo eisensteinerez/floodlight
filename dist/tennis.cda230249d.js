@@ -145,5 +145,5 @@ td.tn-l{text-align:left!important;white-space:nowrap}td.tn-tn{white-space:normal
       <div class="tn-h-s"><span><b class="num">${c.length}</b>matches today</span>${r.length?`<span class="live"><b class="num">${r.length}</b>live now</span>`:""}</div>
       <button class="btn tn-h-btn" data-tntour="${esc(a)}">Open tournament${/group|round robin/i.test(i.stage||"")?"":" & draw"}</button></div>
     ${n?`<button class="tn-h-r" data-tngame="${esc(n.id)}"><span class="tn-h-tag">${n.state==="in"?"<i></i>Live":n.state==="pre"?"Next up · "+n.date.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"Final"}</span>
-      <span class="tn-h-vs">${l("home")}<span class="tn-h-sc num">${n.state==="pre"?"VS":`${n.home.sets??0}<i>–</i>${n.away.sets??0}`}</span>${l("away")}</span></button>`:""}</section>`}
-//# sourceMappingURL=tennis.6322ffe5a2.js.map
+      <span class="tn-h-vs">${l("home")}<span class="tn-h-sc num">${n.state==="pre"?"VS":`${n.home.sets??0}<i>–</i>${n.away.sets??0}`}</span>${l("away")}</span></button>`:""}</section>`}typeof STAGE<"u"&&STAGE.add("tnplayer");
+//# sourceMappingURL=tennis.cda230249d.js.map

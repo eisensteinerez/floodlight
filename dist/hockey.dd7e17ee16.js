@@ -71,5 +71,5 @@ const HKE="https://site.api.espn.com/apis/site/v2/sports/hockey",HKE2="https://s
 .hk-tlogo{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:6px}
 tr.hk-minor td{color:var(--muted)}
 td.hk-l{text-align:left!important;white-space:nowrap}td.hk-l small{color:var(--muted);font-size:12px;margin-left:4px}
-</style>`),S.sport==="hockey"){S.stack=[];const e=$("sheet");e&&!e.querySelector(".sheet-empty")&&(e.innerHTML=emptySheet(),e.classList.remove("open")),setTimeout(render,0)}window.flSkel?.reopen("hkplayer",e=>openHkPlayer(e.id,e.lg,e.hint));
-//# sourceMappingURL=hockey.9165d8333e.js.map
+</style>`),S.sport==="hockey"){S.stack=[];const e=$("sheet");e&&!e.querySelector(".sheet-empty")&&(e.innerHTML=emptySheet(),e.classList.remove("open")),setTimeout(render,0)}window.flSkel?.reopen("hkplayer",e=>openHkPlayer(e.id,e.lg,e.hint)),typeof STAGE<"u"&&["hkplayer","hkfsplayer"].forEach(e=>STAGE.add(e));
+//# sourceMappingURL=hockey.dd7e17ee16.js.map
