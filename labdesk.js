@@ -188,7 +188,6 @@
     const bar = `<div class="ld-ctl card" role="group" aria-label="Compare settings">
       ${sportPick(S.sport || 'nba')}
       <label class="ld-f lt-sel"><span class="lb">Stat</span><select class="inp sm" id="ldCmpStat" data-ldc="stat"${stats.length ? '' : ' disabled'}>${stats.length ? stats.map(s => `<option value="${esc(s.k)}"${s.k === S.k ? ' selected' : ''}>${esc(s.l)}</option>`).join('') : `<option>${n ? 'Loading stats…' : 'Add a player first'}</option>`}</select></label>
-      <div class="ld-f"><span class="lb" id="ldWinL">Games</span><div class="ld-seg" role="radiogroup" aria-labelledby="ldWinL">${[[5, 'L5'], [10, 'L10'], [20, 'L20']].map(([w, t]) => `<button type="button" role="radio" aria-checked="${C.win === w}" data-ldwin="${w}">${t}</button>`).join('')}</div></div>
       <form class="ld-add" data-ldc="add"${need ? '' : ' hidden'}><label class="ld-f"><span class="lb">Add a player (${n} of 4)</span><span class="ld-addr"><input id="ldCmpQ" list="ldCmpL" placeholder="Type a name…" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="submit" class="bt sm">${ic('plus', 16)}Add</button></span></label>
         <datalist id="ldCmpL">${pool.slice(0, 300).map(p => `<option value="${esc(p.name)}">${esc([p.team, p.text].filter(Boolean).join(' · '))}</option>`).join('')}</datalist></form>
       ${n ? `<div class="ld-ctl-x"><button type="button" class="lk" data-ldc="share">${ic('share', 16)}Copy link</button><button type="button" class="lk" data-ldc="clear">${ic('trash', 16)}Clear</button></div>` : ''}</div>`;
@@ -318,6 +317,8 @@
   }
   const nice = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p };
   // two ways to see the game logs: a bar chart per player (the default), or every player on one chart
+  // one L5 / L10 / L20 switch with the charts: it drives every player's chart at once
+  const winSeg = () => `<div class="ld-seg ld-seg-sm ld-winseg" role="radiogroup" aria-label="Games in every chart">${[[5, 'L5'], [10, 'L10'], [20, 'L20']].map(([w, t]) => `<button type="button" role="radio" aria-checked="${C.win === w}" data-ldwin="${w}" id="ldWin${w}">${t}</button>`).join('')}</div>`;
   const viewSeg = () => `<div class="ld-seg ld-seg-sm" role="radiogroup" aria-label="Chart view">${[['bars', 'By player'], ['lines', 'Together']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${C.view === v}" data-ldview="${v}">${t}</button>`).join('')}</div>`;
   const chartWait = rows => rows.some(r => r.st.state === 'loading') ? `<section class="card ld-chart">${slowGuard.slow.cmp ? slowState('The game logs are taking longer than usual', 'data-ldc="retry"') : skel(4)}</section>` : '';
   /* small multiples: the kit's game-log bar chart (flKit.chart) once per player, all on one scale so equal bars are equal
@@ -347,7 +348,7 @@
     };
     const lineCtl = `<div class="ld-oneline" role="group" aria-label="Line the charts use"><span class="ld-seg ld-seg-sm" role="radiogroup" aria-label="Measure against">${[[1, 'One line'], [0, 'Each player’s own']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${+C.one === v}" data-ldc="one" data-v="${v}">${t}</button>`).join('')}</span>
       ${C.one ? `<label class="ld-f ld-ol"><span class="lb">Line</span><input class="inp sm num" id="ldOneLine" type="number" inputmode="decimal" step="0.5" min="0" value="${one ?? ''}" data-ldc="oneline" aria-label="One line for every chart"></label>` : ''}</div>`;
-    return `<section class="card ld-chart ld-bars" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, last ${N} side by side</h2>${viewSeg()}</div>
+    return `<section class="card ld-chart ld-bars" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, last ${N} side by side</h2><span class="ld-ch-ctl">${winSeg()}${viewSeg()}</span></div>
       ${lineCtl}
       <div class="ld-smk"><p class="lb">${C.one && one != null ? `Every player against the same line, ${fmt(one)}${same ? '' : ` (${esc(rows.find(x => x.line === one)?.name || 'first player')}’s line; change it above)`}, oldest game on the left, on one scale.` : `Last ${N} games of each player against their own line, oldest on the left, on one scale.`}</p><ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Beat the line</li><li><i class="u"></i>Missed it</li><li><i class="l"></i>${C.one ? 'The line' : 'Their line'}</li></ul></div>
       <div class="ld-sm" style="--cols:${cols}">${rows.map(panel).join('')}</div></section>`;
@@ -380,7 +381,7 @@
     const table = `<details class="ld-tbl"${C.tableOpen ? ' open' : ''}><summary>Show the games as a table</summary><div class="tbx-wrap"><table class="tbx"><caption class="sr-only">${esc(label)} by game, newest first</caption>
       <thead><tr><th scope="col">Games ago</th>${live.map(r => `<th scope="col" class="r">${esc(r.name)}</th>`).join('')}</tr></thead>
       <tbody>${Array.from({ length: N }, (_, j) => `<tr><th scope="row" class="num">${j === 0 ? 'Last game' : j + 1}</th>${live.map(r => { const g = r.games[j]; return `<td class="r num">${g ? `${fmt(g.v)} <small>${esc(g.oppAbbr || g.opp || '')}${g.date ? ', ' + esc(shortDate(g.date)) : ''}</small>` : '–'}</td>` }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
-    return `<section class="card ld-chart" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, game by game</h2>${legend}${viewSeg()}</div>
+    return `<section class="card ld-chart" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, game by game</h2>${legend}<span class="ld-ch-ctl">${winSeg()}${viewSeg()}</span></div>
       <div class="ld-svgw">${svg}<div class="ld-tt" data-ldtt hidden role="presentation"></div></div>${table}</section>`;
   }
   // the crosshair and the tooltip: the nearest game under the pointer, every player's value for it

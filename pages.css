@@ -6090,3 +6090,5 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .ld-mv.is-easier{color:var(--k-hit)}
 .ld-mv.is-harder{color:var(--k-miss)}
 .ld-mv.is-flat{font-weight:var(--k-w-reg);color:var(--k-ink-3)}
+/* Compare: the games switch and the view switch sit together with the charts */
+.ld-ch-ctl{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--k-2)}
