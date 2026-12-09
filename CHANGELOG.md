@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.130 · 9 December 2026
+
+On a phone, a Prop Board line opens as a bottom sheet with the chart first; swipe down to close it.
+The research panel no longer scrolls sideways, and the Watchlist fits a 360px screen.
+All 48 phone screens re-checked at 390, 375 and 360px with fixture data.
+
+Pull requests: [#233](https://github.com/eisensteinerez/floodlight/pull/233)
+
+Before: [mobile-home-1440-before.png](docs/releases/v1.130/mobile-home-1440-before.png), [mobile-sheet-390-before.png](docs/releases/v1.130/mobile-sheet-390-before.png)
+
+After: [mobile-home-1440-after.png](docs/releases/v1.130/mobile-home-1440-after.png), [mobile-research-panel-360-after.png](docs/releases/v1.130/mobile-research-panel-360-after.png), [mobile-sheet-360-after.png](docs/releases/v1.130/mobile-sheet-360-after.png), [mobile-sheet-390-after.png](docs/releases/v1.130/mobile-sheet-390-after.png), [mobile-watchlist-360-after.png](docs/releases/v1.130/mobile-watchlist-360-after.png)
+
 ## v1.129 · 9 December 2026
 
 Predictions' Games tab opens at once: the forecasts no longer wait behind the player lines, and the last list shows while
