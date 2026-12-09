@@ -543,7 +543,7 @@
     go(it);
   });
   // switching sport keeps the results open (and re-ranks them for the new sport)
-  document.addEventListener('click', ev => { if (G.open && input.value.trim() && ev.target.closest?.('[data-sport]') && !box.contains(ev.target)) G.keepT = Date.now() }, true);
+  document.addEventListener('click', ev => { if (G.open && input.value.trim() && ev.target.closest?.('button[data-sport]') && !box.contains(ev.target)) G.keepT = Date.now() }, true);
   document.addEventListener('click', () => { if (G.keepT && Date.now() - G.keepT < 800) { G.keepT = 0; setTimeout(() => { if (G.res) draw(G.res); else run(input.value, true); document.querySelector('.top')?.classList.add('search-open') }, 0) } });
   // a sport switched from anywhere re-ranks open results
   if (typeof setSport === 'function') { const _set = setSport; window.setSport = setSport = function (sp) { const r = _set.apply(this, arguments); if (G.res && !box.hidden) setTimeout(() => draw(G.res), 0); return r } }

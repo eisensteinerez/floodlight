@@ -1,11 +1,22 @@
 <!doctype html>
-<html lang="en" data-build="2368fd5867">
+<html lang="en" data-build="8778c964a1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Floodlight</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!-- iPhone launch screens: the page colour with the logo, one per screen size (make_icons.py draws them) -->
+<link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-828x1792.png" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1125x2436.png" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1179x2556.png" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1206x2622.png" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1242x2688.png" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1284x2778.png" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1320x2868.png" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -67,8 +78,8 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/dist/base.cf9ec23244.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.57f44614e5.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.cf9ec23244.css"><link rel="stylesheet" href="/dist/skin.57f44614e5.css"></noscript>
+<link rel="stylesheet" href="/dist/skin.ed04fd3eed.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.cf9ec23244.css"><link rel="stylesheet" href="/dist/skin.ed04fd3eed.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
@@ -87,13 +98,13 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 <script defer src="/dist/tennis.d1f74fad51.js"></script>
 <script defer src="/dist/fight.a219c22df8.js"></script>
 <script defer src="/dist/research.f5d0594e72.js"></script>
-<script defer src="/dist/look.40e1260adc.js"></script>
+<script defer src="/dist/look.32ce176fc1.js"></script>
 <script defer src="/dist/lab.d8a01350cc.js"></script>
-<script defer src="/dist/pages.76a08d6b32.js"></script>
+<script defer src="/dist/pages.cb03b864da.js"></script>
 <script defer src="/dist/picks.3206045d39.js"></script>
 <script defer src="/dist/record.530c68cfca.js"></script>
 <script defer src="/dist/transfers.4be51bbf60.js"></script>
-<script defer src="/dist/members.d3bb1f18d2.js"></script>
+<script defer src="/dist/members.fa338de6c6.js"></script>
 </head>
 <body>
 <div id="flGate" class="fl-splash">
