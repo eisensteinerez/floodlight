@@ -10,6 +10,8 @@
      flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n }
      flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h }
      flKit.lineLab(el, o)             -> strip + chart + a line slider, wired: move the line and both follow
+     flKit.miniBars(games, line, side, o) -> a small bar chart of the last games against the line (cards and table rows):
+                                         o: { n: 10, w: 120, h: 34, hi: games drawn at full strength (a streak) }
      flKit.skel(kind, n)              -> skeleton blocks the size of what will arrive
      flKit.state(o)                   -> empty, slow or failed: { kind, title, body, action: { label, attrs }, inline, center }
      flKit.reliability(buckets, o)    -> the reliability diagram (said vs won per range, gap stems, a table): { id, min, table }
@@ -142,6 +144,23 @@
     if (window.ResizeObserver) { let lw = 0; new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (Math.abs(w - lw) > 24) { lw = w; draw(+inp.value) } }).observe(el.querySelector('[data-kl="chart"]')) }
   }
 
+  /* ---------- the mini bar chart: the last games against the line, small enough for a card or a table row ----------
+     Oldest on the left. A bar that cleared the side is the hit colour, one that didn't the miss colour, one on the line
+     neutral; the line is a dashed rule in the line colour. o.hi draws only the newest hi bars at full strength (a streak).
+     An image with every value in its label, so it never says anything by colour alone. */
+  function miniBars(games, line, side = 'over', o = {}) {
+    const xs = (games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, o.n || 10).reverse(); if (!xs.length) return '';
+    line = +line;
+    const W = o.w || 120, H = o.h || 34, gap = 2, bw = Math.max(3, (W - gap * (xs.length - 1)) / xs.length), top = Math.max(line, ...xs.map(g => g.v)) * 1.1 || 1;
+    const y = v => H - Math.max(1.5, (v / top) * H), over = side !== 'under', hi = o.hi ?? xs.length;
+    let hits = 0;
+    const marks = xs.map((g, i) => { const k = g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u'; if (k === 'o') hits++;
+      const yy = y(Math.max(0, g.v)); return `<rect class="kit-mb-b ${k}${xs.length - i > hi ? ' dim' : ''}" x="${(i * (bw + gap)).toFixed(1)}" y="${yy.toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - yy).toFixed(1)}" rx="1.5"/>` }).join('');
+    const dec = xs.filter(g => g.v !== line).length;
+    const label = `Last ${xs.length} games against ${fmt(line)}: ${over ? 'over' : 'under'} in ${hits} of ${dec}. Values, oldest first: ${xs.map(g => fmt(g.v)).join(', ')}.`;
+    return `<svg class="kit-mb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${marks}<line class="kit-mb-l" x1="0" x2="${W}" y1="${y(line).toFixed(1)}" y2="${y(line).toFixed(1)}"/></svg>`;
+  }
+
 
   /* states: one component each for empty, slow and failed. It replaces the content it describes (never stacks above
      content that loaded). kind: 'empty' | 'slow' | 'error'; title says what happened, body why and when; one action. */
@@ -224,5 +243,5 @@
     return `<svg class="kit-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${esc(say)}">${gs.map((g, i) => {
       const h = Math.max(2, g.v / top * (H - 2)); return `<rect class="${res(g)}" x="${((i + n - gs.length) * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>` }).join('')}<line x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
   }
-  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced, reliability, calGap, spark };
+  window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced, reliability, calGap, spark, miniBars };
 })();
