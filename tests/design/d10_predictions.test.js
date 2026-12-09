@@ -153,7 +153,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
   for (const w of [1440, 390]) await t(`${w}px Track record: a ticker per kind, units over time with a readable crosshair`, async () => {
     const p = await open(w, 'history');
     await p.click('[data-hsdays="0"]'); await p.waitForTimeout(400);
-    assert.strictEqual(await p.locator('#pg-history .pg-title').innerText(), 'Track record');
+    assert.strictEqual((await p.locator('#pg-history .pg-title').textContent()).trim(), 'Track record');
     const tk = await p.$$eval('#hsBody .trk-row', rs => rs.map(r => r.dataset.trk)); assert.deepStrictEqual(tk, ['match', 'prop'], 'two records, never added together');
     assert.match(await p.locator('#hsBody .trk-row[data-trk="prop"]').innerText(), /Hit rate\s*\d+%\s*likely \d+%–\d+%/);
     assert.strictEqual(await p.locator('#hsBody .trku-fig').count(), 1);

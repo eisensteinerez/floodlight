@@ -317,9 +317,13 @@
     requestAnimationFrame(() => { el.classList.add('is-in'); if (!el.contains(document.activeElement)) head() });
   }
   function close() {
-    const el = document.getElementById('gbDrawer'); if (!el || el.hidden) return; B.open = null;
+    const el = document.getElementById('gbDrawer'); if (!el || el.hidden) return; const key = B.open; B.open = null;
     el.classList.remove('is-in'); el.hidden = true; document.documentElement.classList.remove('gb-on');
     if (window.flOverlay) window.flOverlay.close(el); else B.from?.focus?.({ preventScroll: true });
+    // the board may have redrawn while the drawer was open (a late source landed): the row that opened it is then a new
+    // element, so focus goes to the row with the same game rather than being lost on the page
+    const act = document.activeElement;
+    if (key && (!act || act === document.body || el.contains(act))) document.querySelector(`#gbBoard [data-gb="${CSS.escape(String(key))}"]`)?.focus({ preventScroll: true });
   }
 
   /* ---------- events ---------- */
