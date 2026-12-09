@@ -2,6 +2,30 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.38 · 9 December 2026
+
+The Lab's research pages each have their own address and link: Trend Finder, Streaks, Matchups and the new Splits page. Trend Finder results read as plain sentences ("Over 24.5 points in 8 of the last 10 games") with a minimum-games filter, Streaks carries hit and miss streak badges, and every Matchups cell shows its sample on hover or focus.
+Splits puts home and away, rest, the opponent and the last 5, 10 and 20 games in one table beside the game-log chart. Before lines post, every page shows the last slate, labelled with its date, instead of an empty page.
+The Matchup workspace no longer hangs on "Loading…": after 8 seconds it says the lookup is slow and offers Try again.
+
+Pull requests: [#142](https://github.com/eisensteinerez/floodlight/pull/142)
+
+Before: [lab-matchups-1440-before.png](docs/releases/v1.38/lab-matchups-1440-before.png), [lab-matchups-390-before.png](docs/releases/v1.38/lab-matchups-390-before.png), [lab-trends-1440-before.png](docs/releases/v1.38/lab-trends-1440-before.png), [lab-trends-390-before.png](docs/releases/v1.38/lab-trends-390-before.png)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.38/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.38/lab-matchups-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.38/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.38/lab-splits-390-after.png), [lab-streaks-1440-after.png](docs/releases/v1.38/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.38/lab-streaks-390-after.png), [lab-trends-1440-after.png](docs/releases/v1.38/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.38/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.38/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.38/lab-trends-splits-1440-after.png)
+
+## v1.37 · 9 December 2026
+
+The prop board is a dense pro table: best line, a last-10 sparkline against the line, L5/L10/L20 chips, our lean with the chance, edge, grade.
+The filter bar stays under the top bar while the board scrolls; phones get compact cards.
+Shared flKit.spark; no layout shift on the Lab and Predictions.
+
+Pull requests: [#138](https://github.com/eisensteinerez/floodlight/pull/138)
+
+Before: [board-props-1440-before.png](docs/releases/v1.37/board-props-1440-before.png), [board-props-390-before.png](docs/releases/v1.37/board-props-390-before.png)
+
+After: [board-props-1440-after.png](docs/releases/v1.37/board-props-1440-after.png), [board-props-1440-scrolled-after.png](docs/releases/v1.37/board-props-1440-scrolled-after.png), [board-props-390-after.png](docs/releases/v1.37/board-props-390-after.png)
+
 ## v1.36 · 9 December 2026
 
 The signed-out page is rebuilt: a bigger opening, a working sample of the prop board and a player's game log, the record

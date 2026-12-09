@@ -20,6 +20,8 @@
      flKit.countUp(root)              -> numbers marked data-kit-count count up once on first draw (not with reduced motion)
    Full reference with examples: docs/components.md. The styleguide (#/styleguide) shows each one live.
      flKit.lineLab(el, o)             -> strip + chart + a line slider, wired: move the line and both follow
+     flKit.miniBars(games, line, side, o) -> a small bar chart of the last games against the line (cards and table rows):
+                                         o: { n: 10, w: 120, h: 34, hi: games drawn at full strength (a streak) }
      flKit.skel(kind, n)              -> skeleton blocks the size of what will arrive
      flKit.state(o)                   -> empty, slow or failed: { kind, title, body, action: { label, attrs }, inline, center }
      flKit.reliability(buckets, o)    -> the reliability diagram (said vs won per range, gap stems, a table): { id, min, table }
@@ -150,6 +152,23 @@
       if (k === 'up') set(+inp.value + step); else if (k === 'dn') set(+inp.value - step); else if (k === 'reset') { set(base); inp.focus() } });
     draw(base);
     if (window.ResizeObserver) { let lw = 0; new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (Math.abs(w - lw) > 24) { lw = w; draw(+inp.value) } }).observe(el.querySelector('[data-kl="chart"]')) }
+  }
+
+  /* ---------- the mini bar chart: the last games against the line, small enough for a card or a table row ----------
+     Oldest on the left. A bar that cleared the side is the hit colour, one that didn't the miss colour, one on the line
+     neutral; the line is a dashed rule in the line colour. o.hi draws only the newest hi bars at full strength (a streak).
+     An image with every value in its label, so it never says anything by colour alone. */
+  function miniBars(games, line, side = 'over', o = {}) {
+    const xs = (games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, o.n || 10).reverse(); if (!xs.length) return '';
+    line = +line;
+    const W = o.w || 120, H = o.h || 34, gap = 2, bw = Math.max(3, (W - gap * (xs.length - 1)) / xs.length), top = Math.max(line, ...xs.map(g => g.v)) * 1.1 || 1;
+    const y = v => H - Math.max(1.5, (v / top) * H), over = side !== 'under', hi = o.hi ?? xs.length;
+    let hits = 0;
+    const marks = xs.map((g, i) => { const k = g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u'; if (k === 'o') hits++;
+      const yy = y(Math.max(0, g.v)); return `<rect class="kit-mb-b ${k}${xs.length - i > hi ? ' dim' : ''}" x="${(i * (bw + gap)).toFixed(1)}" y="${yy.toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - yy).toFixed(1)}" rx="1.5"/>` }).join('');
+    const dec = xs.filter(g => g.v !== line).length;
+    const label = `Last ${xs.length} games against ${fmt(line)}: ${over ? 'over' : 'under'} in ${hits} of ${dec}. Values, oldest first: ${xs.map(g => fmt(g.v)).join(', ')}.`;
+    return `<svg class="kit-mb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${marks}<line class="kit-mb-l" x1="0" x2="${W}" y1="${y(line).toFixed(1)}" y2="${y(line).toFixed(1)}"/></svg>`;
   }
 
 
@@ -362,5 +381,5 @@
     });
   }
   window.flKit = { tone, hr, windows, strip, bar, chart, lineLab, skel, state, pc, fmt, reduced, reliability, calGap, spark,
-    face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
+    face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs, miniBars };
 })();
