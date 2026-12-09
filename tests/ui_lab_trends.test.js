@@ -378,6 +378,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Splits: compact cards for last 5 vs season, home and away, rest, and tough vs soft defenses, each row with n', async () => {
     const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts', { shared: true });
     assert.deepStrictEqual(await p.$$eval('.lt-card .lt-ct', h => h.map(x => x.textContent)), ['Last 5 vs season', 'Home and away', 'Rest', 'Vs defenses (last 10 each)']);
+    // each card's point in one plain line, ending with the games it rests on
+    const takes = await p.$$eval('.lt-card', cs => cs.map(c => c.querySelector('.lt-ct + .lt-take')?.textContent || ''));
+    assert.ok(takes.every(x => /, n = \d+(\/\d+)+\.$|^Too few games to compare yet: n = [\d/]+ \(5 each needed\)\.$/.test(x)), takes.join(' | '));
+    assert.match(takes[1], /^(More points (at home|on the road)|About the same home and away): [\d.]+ vs [\d.]+ points, n = \d+\/\d+\.$/);
     const rows = await p.$$eval('.lt-cr', r => r.map(x => x.querySelector('.lt-crr').textContent.replace(/\s+/g, ' ').trim()));
     assert.ok(rows.length >= 8 && rows.every(x => /n = \d+/.test(x)), rows.join(' | '));
     assert.ok(rows.every(x => /^\d+%/.test(x) ? / of \d+/.test(x) : /too few to rate/.test(x)), 'a rate always with hit of decided; under 5 games no rate');

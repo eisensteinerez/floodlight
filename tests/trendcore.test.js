@@ -240,4 +240,18 @@ t('edge: the hit rate shrunk toward the stat’s prior, minus the market’s cha
   assert.deepStrictEqual(T.sortRows([d, c, a, b], 'edge', model).map(r => r.p.name), ['B', 'A', 'C', 'D']);
 });
 
+t('takeaway: one plain line per split card from its own rows, with n; about the same unless 10% apart; too few says so', () => {
+  const R = (avg, n) => ({ avg, n, hit: 0, dec: n, rate: 0 });
+  assert.deepStrictEqual(T.takeaway('venue', [['Home', R(.9, 12)], ['Away', R(.4, 11)]], 'Goals'), { text: 'More goals at home: 0.9 vs 0.4 goals, n = 12/11.', tone: '' });
+  assert.strictEqual(T.takeaway('venue', [['Home', R(24, 20)], ['Away', R(28, 18)]], 'Points').text, 'More points on the road: 28 vs 24 points, n = 18/20.');
+  assert.strictEqual(T.takeaway('venue', [['Home', R(27.1, 20)], ['Away', R(26.8, 18)]], 'Points').text, 'About the same home and away: 27.1 vs 26.8 points, n = 20/18.');
+  assert.deepStrictEqual(T.takeaway('form', [['Last 5', R(31.2, 5)], ['Season', R(27.4, 40)]], 'Points'), { text: 'Up lately: 31.2 points in the last 5 vs 27.4 this season, n = 5/40.', tone: 'up' });
+  assert.strictEqual(T.takeaway('form', [['Last 5', R(20, 5)], ['Season', R(27.4, 40)]], 'Points').tone, 'dn');
+  assert.strictEqual(T.takeaway('rest', [['Back-to-back', R(25, 6)], ['1 day', R(27, 20)], ['2+ days', R(29.1, 14)]], 'Points').text, 'Best on 2+ days of rest: 29.1 vs 25 points on a back-to-back, n = 14/6.');
+  assert.strictEqual(T.takeaway('rest', [['Back-to-back', R(25, 3)], ['1 day', R(27, 20)], ['2+ days', R(27.5, 14)]], 'Points').text, 'Rest makes little difference: 27 to 27.5 points, n = 20/14.');
+  assert.strictEqual(T.takeaway('def', [['10 toughest', R(24.1, 10)], ['10 softest', R(30.2, 10)]], 'Points').text, 'More points against soft defenses: 30.2 vs 24.1 points against tough ones, n = 10/10.');
+  assert.strictEqual(T.takeaway('venue', [['Home', R(1, 4)], ['Away', R(.4, 11)]], 'Goals').text, 'Too few games to compare yet: n = 4/11 (5 each needed).');
+  assert.strictEqual(T.takeaway('def', null, 'Points'), null);
+});
+
 console.log(`${n} passed`);

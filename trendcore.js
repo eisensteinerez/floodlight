@@ -212,6 +212,34 @@
     return { rows: out, hidden };
   }
 
+  /* ---------- Splits: one plain line per card ----------
+     takeaway(kind, rows, stat) -> { text, tone: 'up'|'dn'|'' } from the card's own rows ([label, record] pairs), never
+     beyond them: two averages are "about the same" unless they differ by at least 10% of the larger one (and by 0.1).
+     Every line ends with the games each side rests on, n = a/b. Under MIN_N games on a side, it says so instead. */
+  function takeaway(kind, rows, stat) {
+    const fl = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1), st = String(stat || '').toLowerCase();
+    const ok = (rows || []).filter(([, r]) => r && r.n >= MIN_N && r.avg != null), nn = xs => 'n = ' + xs.map(([, r]) => r ? r.n : 0).join('/');
+    const apart = (a, b) => Math.abs(a - b) >= Math.max(.1, Math.max(Math.abs(a), Math.abs(b)) * .1);
+    if (!rows || !rows.length) return null;
+    if (ok.length < 2) return { text: `Too few games to compare yet: ${nn(rows)} (${MIN_N} each needed).`, tone: '' };
+    if (kind === 'rest') {
+      const hi = ok.reduce((x, y) => y[1].avg > x[1].avg ? y : x), lo = ok.reduce((x, y) => y[1].avg < x[1].avg ? y : x);
+      const name = l => l === 'Back-to-back' ? 'on a back-to-back' : l === '1 day' ? 'on 1 day of rest' : `on ${l} of rest`;
+      if (!apart(hi[1].avg, lo[1].avg)) return { text: `Rest makes little difference: ${fl(lo[1].avg)} to ${fl(hi[1].avg)} ${st}, ${nn(ok)}.`, tone: '' };
+      return { text: `Best ${name(hi[0])}: ${fl(hi[1].avg)} vs ${fl(lo[1].avg)} ${st} ${name(lo[0])}, n = ${hi[1].n}/${lo[1].n}.`, tone: '' };
+    }
+    const [[, a], [, b]] = ok, n2 = `n = ${a.n}/${b.n}`, vs = `${fl(a.avg)} vs ${fl(b.avg)} ${st}`;
+    const same = !apart(a.avg, b.avg), more = a.avg > b.avg;
+    if (kind === 'form') return same ? { text: `In line with the season: ${fl(a.avg)} ${st} in the last 5 vs ${fl(b.avg)}, ${n2}.`, tone: '' }
+      : { text: `${more ? 'Up' : 'Down'} lately: ${fl(a.avg)} ${st} in the last 5 vs ${fl(b.avg)} this season, ${n2}.`, tone: more ? 'up' : 'dn' };
+    if (kind === 'venue') return same ? { text: `About the same home and away: ${vs}, ${n2}.`, tone: '' }
+      : { text: `More ${st} ${more ? 'at home' : 'on the road'}: ${more ? vs : `${fl(b.avg)} vs ${fl(a.avg)} ${st}`}, ${more ? n2 : `n = ${b.n}/${a.n}`}.`, tone: '' };
+    if (kind === 'def') return same ? { text: `About the same against tough and soft defenses: ${vs}, ${n2}.`, tone: '' }
+      : more ? { text: `More ${st} against tough defenses than soft ones: ${vs}, ${n2}.`, tone: '' }
+        : { text: `More ${st} against soft defenses: ${fl(b.avg)} vs ${fl(a.avg)} ${st} against tough ones, n = ${b.n}/${a.n}.`, tone: '' };
+    return null;
+  }
+
   /* ---------- Matchups: defense vs position ----------
      For one stat, every game this season of every pooled player in a position group, against the team they faced.
      A cell is that team against that group: the average the group put up, and the average against each player's own
@@ -421,7 +449,7 @@
   // only the starters whose stat the pool has lines for (a starter that can never match is not offered)
   const starters = model => (STARTERS[model.sport] || []).filter(([, q]) => model.players.some(p => p.lines.some(l => l.k === q.stat && l.open)) && (!q.who || model.players.some(p => p.grp === q.who)));
 
-  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, shrink, edge, why, vary, floor0, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
+  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, shrink, edge, takeaway, why, vary, floor0, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);

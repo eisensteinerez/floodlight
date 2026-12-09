@@ -5836,3 +5836,7 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
   .lt-mutab.lt-stk tr>td.lt-pbc::before{display:none}
   .lt-mutab.lt-stk .lt-pbl{justify-content:center;width:100%}
 }
+/* Split cards: the card's point in one plain line under its title (flTrend.takeaway), the n it rests on at the end */
+.lt-card .lt-take{margin:var(--k-1) 0 var(--k-2);font:var(--k-w-strong) var(--k-fs-sm)/1.4 var(--k-font);color:var(--k-ink);text-wrap:pretty}
+.lt-card .lt-take.is-up{color:var(--k-hit-ink)}
+.lt-card .lt-take.is-dn{color:var(--k-miss-ink)}
