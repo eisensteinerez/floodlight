@@ -22,7 +22,9 @@ const AUDIT = () => {
     const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') continue;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) continue;
     let op = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity; if (op < .2) continue;   // fading in or out
-    const fs = parseFloat(s.fontSize), fg = parse(s.color), a = (fg[3] ?? 1) * op, bg = bgOf(el);
+    const clip = /text/.test(s.backgroundClip || s.webkitBackgroundClip || '') && /gradient/.test(s.backgroundImage);   // metal display type: the gradient is the ink
+    const stops = clip ? (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(parse) : [];
+    const fs = parseFloat(s.fontSize), fg = stops.length ? [0, 1, 2].map(i => stops.reduce((t, x) => t + x[i], 0) / stops.length).concat(1) : parse(s.color), a = (fg[3] ?? 1) * op, bg = clip ? bgOf(el.parentElement) : bgOf(el);
     const where = `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} in .${(el.parentElement?.className || '').toString().split(' ')[0]}`;
     if (fs < 11.95) bad.push(`${where}: ${fs}px "${txt.slice(0, 30)}"`);
     else if (el.tagName === 'P' && fs < 12.95 && !el.closest('.kit-fbar,.kit-state,.la-tour,.flb,.fl-foot')) bad.push(`${where}: paragraph at ${fs}px "${txt.slice(0, 30)}"`);
