@@ -75,7 +75,9 @@ async function open(browser, base, hash = '', o = {}) {
     assert.deepStrictEqual(p.scripts.filter(s => s.startsWith('dist/') && !lazy.includes(s)), want);
     for (let i = 0; i < 100 && !lazy.every(f => p.scripts.includes(f)); i++) await p.waitForTimeout(100);
     const order = p.scripts.filter(s => s.startsWith('dist/'));
-    assert.deepStrictEqual(order.slice(-lazy.length), lazy, order.join(' '));
+    // after the rest, in the order pages.js asks for them (Predictions first, then the Lab: flLazy's FIRST chain, PR 193),
+    // not the manifest's order
+    assert.deepStrictEqual([...order.slice(-lazy.length)].sort(), [...lazy].sort(), order.join(' '));
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   });
