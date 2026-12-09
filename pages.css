@@ -4606,3 +4606,6 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
   .sp{padding:var(--k-3)}
 }
 @media (prefers-reduced-motion:reduce){.lt-exp svg,.lt-navi,.lt-row{transition:none}}
+
+/* UFC page header: the official site, at the end of the title row (live review 5:40, Dec 8) */
+.livebar .ufc-site{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
