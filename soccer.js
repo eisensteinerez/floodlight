@@ -990,7 +990,7 @@ function xiPlayer(p, side, col, half){
   const pos = half ? { vx: clampPct(x * 100), vy: depth, hx: clampPct(x * 100), hy: depth }
     : side === 'home' ? { vx: clampPct((1 - x) * 100), vy: depth, hx: depth, hy: clampPct(x * 100) }
     : { vx: clampPct(x * 100), vy: 100 - depth, hx: 100 - depth, hy: clampPct((1 - x) * 100) };
-  const ink = lum(col) > .45 ? '#111' : '#fff';
+  const L = lum(col), ink = (L + .05) / .0556 > 1.05 / (L + .05) ? '#111' : '#fff';   // the shirt number takes whichever ink reads better on the shirt (dark from about 18% luminance up)
   const g = +p.goals || 0;
   const badges = (g ? `<i class="xp-g" aria-hidden="true">${g > 1 ? `<b>${g}</b>` : ''}</i>` : '')
     + (p.rc ? '<i class="xp-c r" aria-hidden="true"></i>' : p.yc ? '<i class="xp-c" aria-hidden="true"></i>' : '')

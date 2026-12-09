@@ -5556,14 +5556,14 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 .pb-c-sp .fl-spark,.pb-c-sp svg{width:128px;height:auto}
 /* the Lab home hero (live review, 2:35 AM): flat, a plain headline, the search front and centre, then tonight's numbers.
    No picture, no tilt, no texture: it holds only what it says. */
-.lab-hero{position:relative;display:grid;gap:var(--k-4,16px);padding:var(--k-6,28px) var(--k-6,28px) var(--k-5,24px);border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.lab-hero{position:relative;display:grid;gap:var(--k-4,16px);padding:var(--card-pad,28px);border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
 html:root[data-theme] .lab-hero{transform:none;background:var(--k-surface)}
 .lab-hero::before,.lab-hero::after{content:none!important}
 .lab-hero-h{margin:0;max-width:30ch;font:var(--k-w-strong,650) clamp(20px,2.2vw,28px)/1.2 var(--k-font-display,var(--k-font,inherit));letter-spacing:-.01em;color:var(--k-ink);text-wrap:balance}
 html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:normal}
 .lab-hero-s:empty{display:none}
 .lab-hero-s .lh-glance{padding-top:var(--k-4,16px);border-top:1px solid var(--k-hair)}
-@media (max-width:640px){.lab-hero{padding:var(--k-4,16px);gap:var(--k-3,12px)}}
+@media (max-width:640px){.lab-hero{padding:var(--card-pad-sm,16px);gap:var(--k-3,12px)}}
 /* Tonight's hottest: five cards in one row on wide screens; the shared chart takes the card's full width */
 .lh-card{grid-template-columns:1fr;grid-template-areas:"who" "prop" "fig" "spark" "lean"}
 .lh-spark{align-self:stretch}
