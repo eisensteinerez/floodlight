@@ -30,6 +30,7 @@ function small(floor) {
     if (!n.nodeValue.trim()) continue;
     const e = n.parentElement; if (!e || seen.has(e) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION|TITLE)$/.test(e.tagName)) continue; seen.add(e);
     if (hidden(e) || srOnly(e)) continue;
+    if (e.matches('.fl-mono, .gb-mono, .crest-ini') && e.closest('[aria-hidden="true"]')) continue;   // a club's initials standing in for its crest: a picture, hidden from readers
     const r = e.getClientRects(); if (!r.length) continue;
     let px = parseFloat(getComputedStyle(e).fontSize);
     if (e instanceof SVGElement) { const m = e.getScreenCTM?.(); if (m) px *= Math.hypot(m.a, m.b) }   // SVG text at the size it is drawn
