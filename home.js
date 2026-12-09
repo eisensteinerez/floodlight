@@ -191,7 +191,7 @@
   async function load(force) {
     if (noLive()) { H.games = []; H.ufc = []; H.box = []; H.at = Date.now(); H.shown = ymd(H.day); return paint() }   // live scores are switched off for this member
     if (H.loading || (!force && Date.now() - H.at < 25000 && H.shown === ymd(H.day))) return;
-    H.loading = true; H.err = 0; if (!H.at) { H.t0 = Date.now(); wakeSlow() }
+    H.loading = true; H.part = false; H.err = 0; if (!H.at) { H.t0 = Date.now(); wakeSlow() }
     const want = H.day, day = ymd(want), today = sameLocalDay(want);
     if (today && !H.at) { kept(day); if (H.at && root.classList.contains('hub-on')) paint() }   // the last scoreboard this device saw today draws at once, marked with its time
     /* A kept board on screen is refreshed feed by feed: each scoreboard's games replace its kept ones the moment it
@@ -200,7 +200,7 @@
     const todayPick = (all, now = Date.now()) => all.filter(g => g.state === 'in' || Math.abs(+g.date - now) < 20 * 36e5 && sameLocalDay(g.date) || (g.state === 'post' && now - g.date < 12 * 36e5));
     const fresh = new Map(); let partT = 0;
     const onPart = today && H.delay && H.games.length ? (fk, gs) => {
-      if (+want !== +H.day) return; fresh.set(fk, gs);
+      if (+want !== +H.day) return; fresh.set(fk, gs); H.part = true;
       const got = [...fresh.values()].flat(), keys = new Set(got.map(g => g.key));
       H.games = [...todayPick(got), ...H.games.filter(g => !fresh.has(g.fk) && !keys.has(g.key))];
       clearTimeout(partT); partT = setTimeout(() => { if (H.loading && root.classList.contains('hub-on')) paint() }, 250);
@@ -258,7 +258,7 @@
   const STALE_MS = 10 * 60000;
   const staleNote = ready => { if (!(H.delay && ready && H.good) || Date.now() - H.good <= STALE_MS) return '';
     return H.missed ? `<p class="hm-stamp hm-stamp-top lb" role="status">${ico('clock', 16)}<span>Scores as of ${esc(hm(new Date(H.good)))}${staleAge(H.good)}. The scoreboards did not answer, so these may be behind.</span><button type="button" class="bt ghost sm" data-hubretry="games">Retry</button></p>`
-      : H.loading ? '<p class="hm-stamp hm-upd lb" role="status">Updating scores…</p>' : '' };
+      : H.loading && !H.part ? '<p class="hm-stamp hm-upd lb" role="status">Updating scores…</p>' : '' };   // gone once the first scoreboard has answered: the scores on screen are then this visit's
   const staleAge = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 5 ? '' : ` (${m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`} ago)` };
   const isToday = () => sameLocalDay(H.day);
   const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago` };
@@ -464,9 +464,22 @@
   const logOf = p => (p.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, 10);
   const readable = p => { const gs = logOf(p); return gs.length >= 5 && gs.filter(g => g.v > 0).length * 2 > gs.length };
   const statOf = p => String(p.k || p.label || p.stat || '').toLowerCase();
+  /* The order is the Prop Board's own Edge sort (boardcore.js sort(rows, 'edge'): the shrunk last-10 rate minus the
+     market's chance, highest first), so Home's first play is the board's first Edge row once the variety rules are
+     applied. Only plays with an edge above zero; a line with no two-sided price comes after every priced one. A board from an older server with no market edge on any line falls
+     back to the feed's supported edge. */
+  let TP = { list: null, at: 0, pool: [], mkt: false };
+  function edgePool(list) {
+    if (TP.list === list && Date.now() - TP.at < 30000) return TP;
+    const F = window.flFeed, BC = window.flBoardCore, now = Date.now(), open = list.filter(p => p && !(p.start && +new Date(p.start) < now) && (!p.status || p.status === 'open'));
+    let pool = [], mkt = false;
+    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
+    if (!mkt) pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < now));
+    return (TP = { list, at: now, pool, mkt });
+  }
   function topPlays(list = HEAT.picks, n = 5) {
     const F = window.flFeed; if (!F || !list) return [];
-    const pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < Date.now()));
+    const pool = edgePool(list).pool;
     const out = [], who = new Set(), stat = {}, sport = {}, many = new Set(pool.map(p => p.sport)).size > 1;
     const take = ok => { for (const p of pool) { if (out.length >= n) return; const w = F.flat(p.name) || F.key(p), s = statOf(p); if (who.has(w) || !ok(p, s)) continue;
       who.add(w); stat[s] = (stat[s] || 0) + 1; sport[p.sport] = (sport[p.sport] || 0) + 1; out.push(p) } };
@@ -502,7 +515,7 @@
     if (top.length) setTimeout(() => { PLAYS_NEW = false }, 1200);
     const empty = !top.length;
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
-      ${top.length ? '<p class="lb hm-pl-foot">One play per player, ranked by supported edge. Hit rates describe past games, not the next one.</p>' : ''}</div>${recordCard()}</section>`;
+      ${top.length ? `<p class="lb hm-pl-foot">One play per player, ${TP.mkt ? 'in the Prop Board’s Edge order (hit rate against the market’s chance)' : 'ranked by supported edge'}. Hit rates describe past games, not the next one.</p>` : ''}</div>${recordCard()}</section>`;
   }
   /* All five plays are the same card (Erez's v1.110 review, item 3): plays four and five are its compact size, with the
      same padding, the same figures and the same chart with its opponent and date labels, only shorter, with the rate

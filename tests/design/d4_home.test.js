@@ -54,14 +54,15 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await shot(p, 'home-1280');
     await p.context().close();
   });
-  await t('the first three plays are cards: the last-10 hit rate as the big number, its ten games drawn beside it, L5 and L20 under it', async () => {
+  await t('all five plays are cards of one kind, three across then two: the last-10 hit rate as the big number, its ten games drawn beside it, L5 and L20 under it', async () => {
     const p = await home(B, 1440, { record: graded(26, 14) });
-    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp:not(.is-sm)')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb .kit-bars-svg .bar')];
+    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb .kit-bars-svg .bar')];
       const cs = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const x = getComputedStyle(d).color; d.remove(); return x };
-      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-bp-li.is-sm .hm-play.hm-bp').length, big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
+      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li').length, same: new Set(cards.map(x => [...x.children].map(k => k.className).join('|'))).size, w45: cards.slice(3).map(x => Math.round(x.getBoundingClientRect().width)), right: [cards[2], cards[4]].map(x => Math.round(x.getBoundingClientRect().right)), big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
         label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('o')).length, hitFill: c.querySelector('.hm-mb .bar.o').getAttribute('fill'), pill: c.querySelector('.hm-mb .lnl')?.textContent,
         chips: [...c.querySelectorAll('.hm-bp-stats .kit-hr')].map(x => x.getAttribute('aria-label').split(':')[0]), face: !!c.querySelector('.hm-bp-face'), mbHidden: c.querySelector('.hm-mb').getAttribute('aria-hidden') } });
-    assert.strictEqual(r.n, 3); assert.strictEqual(r.cols, 1, 'three cards on one row at 1440'); assert.strictEqual(r.rows, 2);
+    assert.strictEqual(r.n, 5); assert.strictEqual(r.cols, 2, 'three cards, then two, at 1440'); assert.strictEqual(r.rows, 0, 'no row variant'); assert.strictEqual(r.same, 1, 'every card has the same parts');
+    assert.strictEqual(r.w45[0], r.w45[1]); assert.strictEqual(r.right[0], r.right[1], 'both rows of cards end at the same edge');
     assert.strictEqual(r.big, '70%'); assert.ok(r.size >= 44, 'the hit rate is the big number: ' + r.size); assert.strictEqual(r.label, 'Last 10: 70%, 7 of 10');
     assert.strictEqual(r.bars, 10); assert.strictEqual(r.over, 7, 'seven green bars for 7 of 10'); assert.match(r.hitFill, /^url\(#kb\d+-o\)$/, 'the shared chart, shaded'); assert.ok(r.pill, 'the line with its value');
     assert.deepStrictEqual(r.chips, ['Last 5', 'Last 20']); assert.ok(r.face); assert.strictEqual(r.mbHidden, 'true');
@@ -177,16 +178,13 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await q.context().close();
   });
 
-  await t('cards say who each game was against and when, under the bars; plays four and five are the same card, compact, with the same labelled chart; captions are 12px or more', async () => {
+  await t('cards say who each game was against and when, under the bars; captions are 12px or more', async () => {
     const p = await home(B, 1440);
     const r = await p.evaluate(() => { const px = e => parseFloat(getComputedStyle(e).fontSize), box = e => e.getBoundingClientRect();
       return { ax: [...document.querySelector('.hm-bp .kit-bars-svg').querySelectorAll('text.ax')].map(e => e.textContent),
-        row: (b => [Math.round(b.width), Math.round(b.height)])(box(document.querySelector('.hm-bp.is-sm .hm-mb svg'))), rowLine: !!document.querySelector('.hm-bp.is-sm .hm-mb .lnl'),
-        chip: document.querySelector('.hm-bp.is-sm .hm-bp-rate').getAttribute('aria-label'), rowAx: [...document.querySelectorAll('.hm-bp.is-sm .kit-bars-svg text.ax')].map(e => e.textContent),
         small: [...document.querySelectorAll('.hm-plays small, .hm-plays .kit-hr-f, .hm-pl-foot')].filter(e => e.offsetWidth > 1).map(px) } });
     assert.ok(r.ax.some(x => /^(vs |@)?[A-Z]{2,4}$/.test(x)), 'opponent: ' + r.ax); assert.ok(r.ax.some(x => /^\d{1,2}\/\d{1,2}$/.test(x)), 'date: ' + r.ax);
-    assert.ok(r.row[0] >= 240 && r.row[1] >= 100, 'compact card chart size ' + r.row); assert.ok(r.rowLine, 'the compact chart names its line');
-    assert.match(r.chip, /^Last 10: \d+%, \d+ of 10/); assert.ok(r.rowAx.some(x => /^(vs |@)?[A-Z]{2,4}$/.test(x)), 'the compact card labels its bars too: ' + r.rowAx); assert.ok(Math.min(...r.small) >= 12, 'smallest caption ' + Math.min(...r.small));
+    assert.ok(Math.min(...r.small) >= 12, 'smallest caption ' + Math.min(...r.small));
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
   });
@@ -215,15 +213,13 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         stats: c.querySelector('.hm-bp-stats .hm-play-e small').textContent } }));
     const by = Object.fromEntries(r.map(x => [x.who, x]));
     assert.match(by['Ja Morant'].chip, /^EDGE VS MARKET \+9\.1/i); assert.match(by['Ja Morant'].cls, /is-pos/); assert.ok(by['Ja Morant'].beside, 'the chip sits beside the hit rate'); assert.equal(by['Ja Morant'].stats, 'Model edge');
-    assert.match(by['Anthony Edwards'].chip, /−2/); assert.match(by['Anthony Edwards'].cls, /is-neg/);
+    assert.equal(by['Anthony Edwards'], undefined, 'a line the market prices above our hit rate is not a top play'); assert.equal(r[0].who, 'Ja Morant', 'priced lines come first');
     const bare = r.find(x => !['Ja Morant', 'Anthony Edwards'].includes(x.who)); assert.equal(bare.chip, null, 'no market price, no chip'); assert.equal(bare.stats, 'Edge');
-    // the order is still the supported edge, highest first
-    const edges = await p.evaluate(() => [...document.querySelectorAll('.hm-play .hm-play-e b')].map(e => +e.textContent)); assert.deepEqual(edges, edges.slice().sort((a, b) => b - a));
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
   });
 
-  await t('400px phone: top plays cards, their chips, the compact rows and the game cards fit; nothing clipped, no text under 12px', async () => {
+  await t('400px phone: the five top plays cards, their chips, the figures row and the game cards fit; nothing clipped, no text under 12px', async () => {
     const p = await home(B, 400, { rows: ROWS.map((r, i) => i < 4 ? { ...r, edgeMkt: 12.5 - i } : r), record: graded(26, 14) });
     const r = await p.evaluate(() => { const vw = innerWidth, vis = e => e.offsetWidth > 1 && e.offsetHeight > 1 && !e.closest('.sr-only') && !e.classList.contains('sr-only');
       const scope = [...document.querySelectorAll('.hm-today, #hmUp, .hm-top')];
@@ -234,12 +230,24 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         smallSvg: svgText.filter(e => e.getBoundingClientRect().height < 11).map(e => `${e.getAttribute('class')}:${e.textContent}:${Math.round(e.getBoundingClientRect().height)}`),
         out: scope.flatMap(s => [...s.querySelectorAll('.hm-play, .hm-play *, .hm-cards > *, .hm-cards .m *')]).filter(e => vis(e) && !e.closest('.scroll,.hm-uptabs') && (e.getBoundingClientRect().right > vw + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className).slice(0, 6),
         cut: scope.flatMap(s => [...s.querySelectorAll('.hm-bp-edge *, .hm-play-f *, .kit-hr, .kit-hr *, .hm-bp-rate *')]).filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).display !== 'inline').map(e => e.className + ':' + e.textContent.trim()).slice(0, 6),
-        cards: document.querySelectorAll('.hm-bp:not(.is-sm)').length, rows: document.querySelectorAll('.hm-bp.is-sm').length, chips: document.querySelectorAll('.hm-bp-edge').length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
-        rowChart: (b => [Math.round(b.width), Math.round(b.height)])(document.querySelector('.hm-bp.is-sm .hm-mb svg').getBoundingClientRect()) } });
-    assert.equal(r.cards, 3); assert.equal(r.rows, 2); assert.equal(r.chips, 4, 'every card with a market price shows its chip, compact ones too'); assert.ok(r.games >= 1);
+        cards: document.querySelectorAll('.hm-bp').length, cmd: (c => c ? [...c.children].every(x => x.getBoundingClientRect().right <= innerWidth && x.getBoundingClientRect().left >= 0) && c.scrollWidth <= c.clientWidth + 1 : null)(document.querySelector('.hm-cmd')), chips: document.querySelectorAll('.hm-bp-edge').length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
+        } });
+    assert.equal(r.cards, 5); assert.equal(r.chips, 4); assert.equal(r.cmd, true, 'the figures row (live, games today, best prediction) wraps inside the screen'); assert.ok(r.games >= 1);
     assert.equal(r.over, false, 'no sideways scroll'); assert.deepEqual(r.out, [], 'nothing runs off the screen'); assert.deepEqual(r.cut, [], 'no figure or chip is cut');
     assert.deepEqual(r.small, [], 'text under 12px'); assert.deepEqual(r.smallSvg, [], 'chart text under 12px');
-    assert.ok(r.rowChart[0] >= 140 && r.rowChart[1] >= 40, 'compact chart ' + r.rowChart);
+    await p.context().close();
+  });
+
+  await t('with market edges on the board, top plays follow the Prop Board’s Edge order (boardcore sort), positive edges only; a tiny edge is not first', async () => {
+    // model edge (pOver) and market edge disagree on purpose: Tatum has the smallest model edge and the largest market edge
+    const em = { 'Jayson Tatum': 14.2, 'Rudy Gobert': 9.5, 'LeBron James': 6.1, 'Ja Morant': 0.1, 'Anthony Edwards': -3 };
+    const rows = ROWS.map(r => ({ ...r, edgeMkt: em[r.player] }));
+    const p = await home(B, 1440, { rows });
+    const r = await p.evaluate(() => { const BC = window.flBoardCore, open = window.flFeed.now();
+      return { names: [...document.querySelectorAll('.hm-play .hm-play-who b')].map(e => e.textContent), chips: [...document.querySelectorAll('.hm-bp-edge b')].map(e => e.textContent),
+        board: BC.sort(BC.rows(open), 'edge').filter(x => x.edgeM > 0).map(x => x.name), foot: document.querySelector('.hm-pl-foot').textContent } });
+    assert.deepEqual(r.names, ['Jayson Tatum', 'Rudy Gobert', 'LeBron James', 'Ja Morant']); assert.deepEqual(r.names, r.board, 'the same order as the Prop Board’s Edge sort');
+    assert.deepEqual(r.chips, ['+14.2', '+9.5', '+6.1', '+0.1']); assert.match(r.foot, /Prop Board’s Edge order/);
     await p.context().close();
   });
 

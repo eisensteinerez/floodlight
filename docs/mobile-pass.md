@@ -96,3 +96,33 @@ player.
 Predictions and the Lab are at 90 or above. Home is held back by one thing: its largest element paints 5 to 6 s in
 (render delay, not download). Outside feeds are blocked on the test machine, so this may be the delayed-data state
 arriving late; it needs a check against the live site by someone who can reach it.
+
+## Pass on v1.110 (Dec 9, msg-18): checked with data
+
+The audit now runs **with the repo's fixtures by default** (`tests/fixtures/lab_board.js`, `tests/design/pred_fixtures.js`,
+`tests/design/_player_stub.js`): 46 player lines, forecasts, graded picks with the units chart, a player game log.
+`--empty` keeps the old run (baselines in `tests/mobile/baseline-empty/`). There is no NHL player fixture in the repo, so
+`#/player/nhl/…` still opens with the stand-in player.
+
+Found with data in the screens, fixed in `mobile.css`:
+
+- **#/history was 670 px too wide.** Hidden screen-reader labels inside the wide picks table were positioned against the card, not the table's scroll box.
+- **Predictions record card** ("Game picks / Player props") was a fixed 162 px box; a long figure was cut. It takes the full row, the two records side by side.
+- **Player page line card** ran past its edge at 375 and 390 ("Supported edge", the Season box).
+- **Lab tabs**: the strip ends in a **More** button that lists every Lab page (`shell.js`, additive).
+- **Home stats row** ("3 live · 4 games today · …") scrolled with no fade; it joins the fade list.
+- 44 px: line stepper, "Details", "How to read a chart", Chart / Table switch. 12 px: the research panel's table note.
+
+### Home on Lighthouse: why it is not at 90, and whose fix it is
+
+Home's largest block is not in its first draw. It arrives after the data requests (the Top plays box or the record
+card's text). Lighthouse's phone preset simulates the network, and charges that block with every request and script
+that ran before it: 0.6 s observed becomes 5 to 12 s simulated. Predictions scores 99 because its largest block (the
+subtitle) is in the first draw.
+
+Tried from the phone side: skipping the rendering of everything below the fold (`content-visibility`) moved the score
+by 0 to 2 points, inside the noise, so it was not kept.
+
+What would fix it (Home's own code, Landing+Home / Main): put Home's largest block in the first draw, for example the
+Top plays box's final frame from the last good lines kept on the device, or a fixed-size header block, and fill the
+figures in place. Then nothing later is larger and the largest paint is the first one.

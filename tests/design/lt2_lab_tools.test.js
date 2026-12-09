@@ -16,6 +16,7 @@ function playerOf(sport, name) {
 }
 async function open(B, w, hash, o = {}) {
   const p = await B.page(w, hash, { tz: TZ, clock: F.NOW, before: async ctx => {
+    if (o.ls) await ctx.addInitScript(ls => { for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, JSON.stringify(v)) }, o.ls);
     await ctx.addInitScript(([tour, cmp, watch, views]) => { if (views) localStorage.setItem('fl.pbViews', JSON.stringify(views)); localStorage.setItem('floodlight-theme', 'floodlight'); if (tour) localStorage.setItem('fl.labTour', tour); else localStorage.removeItem('fl.labTour');
       if (cmp) localStorage.setItem('fl.labCompare', JSON.stringify(cmp)); if (watch) localStorage.setItem('fl.labWatch', JSON.stringify(watch)) }, [o.tour === undefined ? '"done"' : o.tour, o.cmp || null, o.watch || null, o.views || null]);
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(F.board(sp)) }) });
@@ -121,9 +122,9 @@ async function open(B, w, hash, o = {}) {
   });
 
   await t('Round 5: Compare offers tonight’s top-2 starters and recent players; the Glossary chart draws at once from the kept example; an empty Watchlist explains saved views; the "+" adds to the slip', async () => {
-    const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: '', players: [] } });
+    const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: '', players: [] }, ls: { 'fl.labCmpEx': 'cleared' } });
     await p.waitForSelector('.ld-st', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ plays/);
+    assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ (plays|edges)/);
     await p.click('.ld-st'); await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 });
     assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 2);
     assert.ok((await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labCmpRecent') || '[]').length)) >= 2, 'the pair is remembered');
@@ -134,7 +135,7 @@ async function open(B, w, hash, o = {}) {
     assert.ok(await p.$('#ldHrEx .kit-bars-svg'), 'drawn at once from the kept example, before the board answers');
     assert.match(await p.textContent('#ldHrEx .ld-foot'), /From the board you last loaded/);
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-emp'), /^Star a player or a line to follow it here\.\s*Browse the Prop Board$/, 'one empty state: icon, one line, one action (v1.110 review)'); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
+    assert.match(await p.textContent('.ld-emp'), /Saved views/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
     const leg = F.ROWS.nba.find(r => r.k === 'pts');
     await p.evaluate(r => { const d = document.createElement('div'); d.id = 'plusHost'; d.innerHTML = window.flLabActs.plus({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }); document.querySelector('.ld-page').prepend(d) }, leg);
     await p.click('#plusHost [data-laplus]'); await p.waitForSelector('.la-pm [role="menuitem"]');
@@ -158,7 +159,7 @@ async function open(B, w, hash, o = {}) {
     const em = await p.$$eval('.ld-ct tbody tr', trs => { const tr = trs.find(x => x.querySelector('th').textContent.replace('?', '').trim() === 'Edge vs market'); return tr ? [...tr.querySelectorAll('td')].map(td => td.textContent) : null });
     assert.ok(em, 'an Edge vs market row');
     assert.match(em[0], /\+12\.3/); assert.match(em[0], /6\/10 games/, 'the edge carries its games');
-    assert.match(em[1], /no two-sided price|only for tonight/, 'no edge is said in words, never made up');
+    assert.match(em[1], /^[+−±]\d[\d.]* ?adjusted L10 \d+% \(\d+\/\d+ games\)|no two-sided price|only for tonight/, 'an edge with its games, or the reason there is none in words');
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), a);
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line + 5, side: 'over' }), b);
     await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-ledge', { timeout: 8000 });
@@ -173,6 +174,46 @@ async function open(B, w, hash, o = {}) {
     assert.ok(href.startsWith('#/lab/explorer?') && /q=/.test(href), 'a link to the Prop Board row');
     const over = await p.evaluate(() => [...document.querySelectorAll('.ld-page *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && !e.closest('.ld-vl,.lab-sports,.kit-chips,.sr-only')).length);
     assert.strictEqual(over, 0, 'nothing runs off a 400px screen');
+    assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
+  });
+
+  await t('Round 7: Compare opens on an example pair with Clear; empty Watchlist and Slip use the shared empty state with one-click lines from tonight; the slip summary counts real L10 games; the tour has 3 steps', async () => {
+    const p = await open(B, 1440, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: '', players: [] } });
+    await p.waitForSelector('.ld-exn', { timeout: 8000 });
+    assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 2, 'two players from tonight’s board');
+    assert.match(await p.textContent('.ld-exn'), /example from tonight’s board/i);
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labCmpRecent') || '[]').length), 0, 'the example is not a recent comparison');
+    await p.click('.ld-exn [data-ldc="clear"]'); await p.waitForSelector('.ld-st', { timeout: 8000 });
+    assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 0);
+    assert.ok((await p.$$('.ld-st')).length >= 1 && (await p.$$('.ld-st')).length <= 3, 'one to three one-tap pairs');
+    await p.reload(); await p.waitForSelector('.ld-st', { timeout: 8000 });
+    assert.strictEqual(await p.$('.ld-exn'), null, 'once cleared, the example stays away');
+
+    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp .kit-state', { timeout: 8000 });
+    await p.waitForSelector('.ld-sgx', { timeout: 8000 });
+    const wl = await p.$$eval('.ld-sgx', b => b.map(x => x.textContent));
+    assert.ok(wl.length >= 1 && wl.length <= 3); assert.ok(wl.every(x => /^Watch \S+ [OU]\d/.test(x) && /L10 \d+\/\d+/.test(x)), wl.join(' | '));
+    await p.click('.ld-sgx'); assert.strictEqual(await p.evaluate(() => window.flLabActs.watch.list().length), 1);
+    assert.match(await p.textContent('#toasts'), /Watching/);
+
+    await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-emp .kit-state', { timeout: 8000 });
+    await p.waitForSelector('.ld-sgx', { timeout: 8000 });
+    assert.match(await p.textContent('.ld-sgx'), /^Add \S+ [OU]\d/);
+    await p.click('.ld-sgx'); assert.strictEqual(await p.evaluate(() => window.flLabActs.slip.list().length), 1);
+    const leg = F.ROWS.nba.filter(r => r.k === 'pts')[3];
+    await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), leg);
+    await p.waitForSelector('.ld-sum', { timeout: 8000 }); await p.waitForFunction(() => /leg-games/.test(document.querySelector('.ld-sum')?.textContent || ''), null, { timeout: 8000 });
+    const sum = await p.textContent('.ld-sum');
+    assert.match(sum, /Combined L10/); assert.match(sum, /\d+\/\d+ leg-games/); assert.match(sum, /Weakest leg/);
+    assert.ok(!/odds|payout|\$/i.test(sum.replace('no payouts', '')), 'no odds or payouts');
+
+    const q = await open(B, 400, '#/lab', { tour: null, settle: 1600 }); await q.waitForSelector('.la-tour', { timeout: 4000 });
+    assert.match(await q.textContent('.la-tour-n'), /1 of 3/); assert.strictEqual(await q.textContent('#laTourT'), 'Prop Board');
+    assert.strictEqual(await q.getAttribute('.la-tour-go', 'href'), '#/lab/explorer');
+    await q.click('[data-latour="next"]'); assert.strictEqual(await q.textContent('#laTourT'), 'Trends');
+    await q.click('[data-latour="next"]'); assert.strictEqual(await q.textContent('#laTourT'), 'Slip');
+    await q.click('[data-latour="next"]'); assert.strictEqual(await q.$('.la-tour'), null);
+    assert.strictEqual(await q.evaluate(() => localStorage.getItem('fl.labTour')), '"done"', 'gone for good');
     assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
   });
 

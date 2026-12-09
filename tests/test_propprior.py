@@ -62,3 +62,12 @@ def test_the_shipped_prior_file_when_present_is_fitted_and_checked():
 def test_anytime_goal_uses_the_goals_prior():
     S = {"nhl:goals": {"k": 12, "over": 0.4, "under": 0.85}}
     assert PP.prior("nhl", "g1", "under", S) == (0.85, 12.0, "fitted")
+
+
+def test_both_sides_get_their_own_record_against_their_own_price():
+    S = {"nhl:pts": {"k": 16, "over": 0.53, "under": 0.73}}
+    r = {"side": "over", "k": "pts", "line": .5, "l10": {"hit": 7, "n": 10, "push": 0}, "offers": [{"pOver": .7, "line": .5}]}
+    b = PP.row_fields("nhl", r, S)["bySide"]
+    assert b["over"]["adj10"]["hit"] == 7 and b["under"]["adj10"]["hit"] == 3
+    assert b["over"]["pMkt"] == .7 and abs(b["under"]["pMkt"] - .3) < 1e-9
+    assert b["over"]["edgeMkt"] == PP.row_fields("nhl", r, S)["edgeMkt"]
