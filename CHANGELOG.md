@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.79 · 9 December 2026
+
+Members shows "taking longer than expected" with Try again after 8 seconds instead of an empty grey box. Home no longer asks
+FotMob, and when FotMob turns us away the site rests it for 30 minutes and keeps showing the last good tables, even after a deploy.
+
+Pull requests: [#181](https://github.com/eisensteinerez/floodlight/pull/181)
+
 ## v1.78 · 9 December 2026
 
 Top plays on Home now shows one play per player, mixes stats and sports, and puts lines with a readable game log ahead of "under 0.5" lines whose charts were empty.
