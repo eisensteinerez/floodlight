@@ -108,7 +108,8 @@ const measure = () => {
   /* 5. dialogs: a sheet from the bottom or a full screen, never a box floating in the middle */
   const dialogs = [...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].filter(shown).map(d => {
     const b = d.getBoundingClientRect(); if (b.width < 40 || b.height < 40) return null;
-    const full = b.width >= vw - 2 && b.height >= vh * .9, sheet = b.width >= vw - 2 && b.bottom >= vh - 2, top = b.width >= vw - 2 && b.top <= 2;
+    const barTop = (() => { const f = document.querySelector('.flbar'); return f && f.getClientRects().length ? f.getBoundingClientRect().top : vh })();   /* a sheet may rest on the tab bar */
+    const full = b.width >= vw - 2 && b.height >= vh * .9, sheet = b.width >= vw - 2 && (b.bottom >= vh - 2 || Math.abs(b.bottom - barTop) <= 2), top = b.width >= vw - 2 && b.top <= 2;
     return full || sheet || top ? null : `${name(d)} floats: ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}×${Math.round(b.height)}`;
   }).filter(Boolean);
 

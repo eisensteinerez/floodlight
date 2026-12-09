@@ -104,6 +104,8 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "tokens.css", "themes.css", "mobile.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
                 "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
+PUBLIC_FILES |= {"labacts.js", "labdesk.js"}   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
+PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
 PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
 PUBLIC_FILES |= {"recordmath.js", "model/changelog.json"}   # the record's arithmetic and the model changelog (Prompt 9)
@@ -112,7 +114,7 @@ PUBLIC_FILES |= {"marketfeed.js", "inbox.js", "daily.js", "compete.js", "pwa.js"
 PUBLIC_FILES |= {"model/base.js", "model/soccer.js", "model/basketball.js", "model/football.js", "model/baseball.js", "model/hockey.js", "model/tennis.js", "model/fight.js", "model/props.js", "model/params/props.json", "model/calibrate.js", "model/params/calibration.json", "model/blend.js", "model/params/stack.json", "model/params/flags.json"}   # the model package (model/README.md)
 PUBLIC_FILES |= {"plan.js", "auth.js", "account.js", "pricing.js", "legal.js"}
 PUBLIC_FILES |= {"soccer.js", "base.css"}   # the soccer app and the match-centre styles, moved out of index.html (Prompt 4)
-PUBLIC_FILES |= {"routes.js", "states.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
+PUBLIC_FILES |= {"routes.js", "states.js", "motion.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
 # plans.json, entitlements.py and ratelimit.py stay private: the browser reads the plans from /api/plans
 ROOT = Path(__file__).resolve().parent
 
@@ -1064,7 +1066,8 @@ _acct_lock = threading.Lock()
 SESSION_DAYS = 30
 PREF_KEYS = {"favTeams": list, "favPlayers": list, "favLeagues": list, "picks": list, "color": str, "bio": str, "display": str, "theme": str,
              "boards": list, "slips": list, "favSports": list, "tz": str, "follows": list, "favThemes": list,
-             "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list}   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
+             "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list,
+             "labWatch": list, "labSlip": list}   # Lab Tools: the Lab watchlist (players and props) and the research slip   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
 
 
 _users = storage.load(USERS_FILE, {})

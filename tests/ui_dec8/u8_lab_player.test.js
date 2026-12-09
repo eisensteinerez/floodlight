@@ -58,7 +58,7 @@ const player = async (w, nba, o = {}) => {
   } });
   await p.evaluate(() => window.flEdge.board('nba')); await p.waitForTimeout(300);
   await p.evaluate(() => openBbPlayer('1966', 'nba')); await p.waitForTimeout(2500);
-  if (w >= 900) { await p.click('[data-act="expand"]'); await p.waitForTimeout(800) }   // the full player page, as "Open full player page" shows it
+  if (w >= 900) await p.waitForSelector('.shell.stage', { timeout: 5000 });   // a player is a full page on a wide screen
   return p;
 };
 let B;

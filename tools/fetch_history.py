@@ -77,6 +77,30 @@ def moneylines(odds):
     return None, None, None
 
 
+def opening(odds):
+    """(home, draw, away) American opening prices from ESPN's odds block (moneyline.<side>.open), or Nones. Kept
+    beside the closing line so tools/model_vs_market.mjs can ask whether the close moved toward the model's side."""
+    for o in odds or []:
+        if not isinstance(o, dict):
+            continue
+        ml = o.get("moneyline") or {}
+        pick = lambda side: american(((ml.get(side) or {}).get("open") or {}).get("odds"))
+        h, d, a = pick("home"), pick("draw"), pick("away")
+        if h and a:
+            return h, d, a
+    return None, None, None
+
+
+def no_vig(h, d, a, three_way):
+    if three_way and h and d and a:
+        ps = [p_of(h), p_of(d), p_of(a)]
+        return {"home": ps[0] / sum(ps), "draw": ps[1] / sum(ps), "away": ps[2] / sum(ps)}
+    if not three_way and h and a:
+        ph, pa = p_of(h), p_of(a)
+        return ph / (ph + pa)
+    return None
+
+
 def rank(c):
     r = (c.get("curatedRank") or {}).get("current")
     return r if isinstance(r, int) and 1 <= r <= 25 else None
@@ -96,7 +120,7 @@ def parse(ev, lg, three_way):
         return None
     g = {"date": (ev.get("date") or "")[:10], "lg": lg, "id": str(ev.get("id")), "home": str((H.get("team") or {}).get("id") or H.get("id")),
          "away": str((A.get("team") or {}).get("id") or A.get("id")), "hs": hs, "as": as_, "neutral": bool(comp.get("neutralSite")),
-         "rankH": rank(H), "rankA": rank(A), "market": None,
+         "rankH": rank(H), "rankA": rank(A), "market": None, "marketOpen": None,
          "abbrH": (H.get("team") or {}).get("abbreviation"), "abbrA": (A.get("team") or {}).get("abbreviation")}
     o0 = next((o for o in comp.get("odds") or [] if isinstance(o, dict)), {})
     sp = o0.get("spread")
@@ -112,6 +136,7 @@ def parse(ev, lg, three_way):
     elif not three_way and h and a:
         ph, pa = p_of(h), p_of(a)
         g["market"] = ph / (ph + pa)
+    g["marketOpen"] = no_vig(*opening(comp.get("odds")), three_way)
     return g
 
 
@@ -163,7 +188,8 @@ def add_pickcenter(games, path, three_way=False):
         elif not three_way and h and a:
             ph, pa = p_of(h), p_of(a)
             g["market"] = ph / (ph + pa)
-    todo = [g for g in games if g["market"] is None]
+        g["marketOpen"] = g.get("marketOpen") or no_vig(*opening([pc]), three_way)
+    todo = [g for g in games if g["market"] is None or g.get("marketOpen") is None]
     with ThreadPoolExecutor(max_workers=12) as ex:
         for i, _ in enumerate(ex.map(one, todo)):
             if i % 1000 == 999:
@@ -210,7 +236,7 @@ def main():
         with open(os.path.join(o.out, f"{k}.json"), "w") as f:
             json.dump({"_note": f"ESPN scoreboards, fetched {stamp} by tools/fetch_history.py. Real results; market is null where ESPN lists no moneyline.",
                        "games": games}, f)
-        print(f"{k}: {len(games)} games, {sum(1 for g in games if g['market'] is not None)} with a moneyline, {sum(1 for g in games if g.get('spread') is not None)} with a spread", file=sys.stderr)
+        print(f"{k}: {len(games)} games, {sum(1 for g in games if g['market'] is not None)} with a moneyline, {sum(1 for g in games if g.get('marketOpen') is not None)} with an opening line, {sum(1 for g in games if g.get('spread') is not None)} with a spread", file=sys.stderr)
         print(f"{k} odds sample: {json.dumps(SAMPLE[k])[:1500]}", file=sys.stderr)
 
 

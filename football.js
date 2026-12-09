@@ -921,3 +921,5 @@ document.documentElement.dataset.sport = S.sport;
 if (S.sport === 'football') setTimeout(render, 0);
 // "Try again" on a player that didn't load opens it again (states.js)
 window.flSkel?.reopen('fbplayer', v => openFbPlayer(v.id, v.lg, v.hint));
+// a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
+if (typeof STAGE !== 'undefined') STAGE.add('fbplayer');

@@ -1268,7 +1268,7 @@ a.kit-chip{text-decoration:none}
 
 /* the top bar: slim, a hairline under it, the nav as quiet pills */
 :root[data-theme="floodlight"] .top{background:var(--bg)}   /* solid: nothing scrolls through the bar */
-:root[data-theme="floodlight"] .top.stuck{box-shadow:0 1px 0 var(--border)}
+:root[data-theme="floodlight"] .top.stuck{background:var(--bg);box-shadow:0 1px 0 var(--border)}
 :root[data-theme="floodlight"] .top-in{padding:10px var(--pad)}
 :root[data-theme="floodlight"] .tb-row2{padding:12px var(--pad)}
 :root[data-theme="floodlight"] .top:has(.tb-row2:not([hidden])) .top-in{padding-bottom:0}
@@ -1346,3 +1346,98 @@ a.kit-chip{text-decoration:none}
 
 /* a team logo or photo that will not load becomes a monogram in a circle (shell.js), never a broken picture */
 .fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 10px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
+
+/* the sparkline (flKit.spark): bars against a dashed line, green over, red under, grey push */
+.kit-spark{display:block;overflow:visible}
+.kit-spark rect.hit{fill:var(--k-hit)}.kit-spark rect.miss{fill:var(--k-miss)}.kit-spark rect.push{fill:var(--k-ink-3)}
+.kit-spark line{stroke:var(--k-ink);stroke-width:1.25;stroke-dasharray:3 2;opacity:.8}
+.kit-spark rect.dim{opacity:.38}
+@media (forced-colors:active){.kit-spark rect{fill:CanvasText}.kit-spark rect.miss{fill:GrayText}.kit-spark line{stroke:CanvasText}}
+
+/* ================= Shared components v3 (kit.js; docs/components.md). Every theme reads them from the --k-* tokens. ================= */
+/* headshot or logo with a monogram underneath (flKit.face) */
+.kit-face{--s:40px;position:relative;flex:none;display:inline-grid;place-items:center;width:var(--s);height:var(--s);border-radius:50%;overflow:hidden;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);vertical-align:middle}
+.kit-face::before{content:attr(data-mono);font:700 calc(var(--s) * .36)/1 var(--k-font);letter-spacing:.02em;color:var(--k-ink-2)}
+.kit-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.kit-face.is-team img{inset:14%;width:72%;height:72%;object-fit:contain}
+.kit-face:has(img)::before{opacity:0}
+
+/* streak badge (flKit.streak): a run of 3 or more on the line */
+.kit-streak{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font:650 11px/1 var(--k-font);font-feature-settings:var(--k-num);text-transform:uppercase!important;letter-spacing:.05em!important;white-space:nowrap}
+.kit-streak svg{fill:currentColor;flex:none}
+.kit-streak.is-hit{color:var(--k-hit-ink);background:color-mix(in oklab,var(--k-hit) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-hit) 34%,transparent)}
+.kit-streak.is-miss{color:var(--k-miss-ink);background:color-mix(in oklab,var(--k-miss) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-miss) 34%,transparent)}
+
+/* confidence pill (flKit.conf): the chance, then the grade in a square */
+.kit-conf{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 3px 0 10px;border-radius:999px;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);font:700 13px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);white-space:nowrap}
+.kit-conf:not(:has(b)){padding-left:3px}
+.kit-conf i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 11px/1 var(--k-font);font-style:normal;background:var(--k-sunken);color:var(--k-ink-2)}
+.kit-conf.g-A i{background:var(--k-ink);color:var(--k-bg,var(--bg))}
+.kit-conf.g-B i{background:color-mix(in oklab,var(--k-ink) 22%,transparent);color:var(--k-ink)}
+.kit-conf.g-D i{background:none;box-shadow:inset 0 0 0 1px var(--k-hair-2);color:var(--k-ink-3)}
+
+/* model against market (flKit.mvm): two bars on one scale and the gap */
+.kit-mvm{display:grid;gap:8px;min-width:0}
+.kit-mvm-r{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;align-items:center;gap:10px}
+.kit-mvm-n{font:600 11px/1.2 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-mvm-t{position:relative;height:8px;border-radius:999px;background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);overflow:hidden}
+.kit-mvm-t i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--k-ink-3)}
+.kit-mvm-r.is-ours .kit-mvm-t i{background:var(--accent-fill,var(--k-line))}
+.kit-mvm-v{font:700 14px/1 var(--k-font);font-feature-settings:var(--k-num);text-align:right;color:var(--k-ink)}
+.kit-mvm-r.is-mkt .kit-mvm-v{color:var(--k-ink-2);font-weight:600}
+.kit-mvm-gap{display:flex;align-items:baseline;gap:6px;margin:2px 0 0 86px}
+.kit-mvm-gap span{font:600 11px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-mvm-gap b{font:700 20px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-mvm-gap small{font:500 12px/1 var(--k-font);color:var(--k-ink-3)}
+.kit-mvm-none{margin:0 0 0 86px;font:500 12px/1.3 var(--k-font);color:var(--k-ink-3)}
+@media (prefers-reduced-motion:no-preference){.kit-mvm-t i{transition:width .4s cubic-bezier(.2,.8,.2,1)}}
+@media (forced-colors:active){.kit-mvm-t i{background:CanvasText!important}.kit-mvm-r.is-mkt .kit-mvm-t i{background:GrayText!important}}
+
+/* filter bar (flKit.filterBar): one row, sticky under the top bar on wide screens */
+.kit-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-2)}
+.kit-fbar-q{position:relative;flex:1 1 240px;min-width:0;display:flex;align-items:center}
+.kit-fbar-q svg{position:absolute;left:14px;color:var(--k-ink-3);pointer-events:none}
+.kit-fbar-q .inp{width:100%;padding-left:40px}
+.kit-fbar-s{display:flex;align-items:center;gap:8px;font:600 11px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-fbar-s .inp{width:auto;min-width:180px;text-transform:none!important;letter-spacing:0!important}
+.kit-fbar-say{flex:1 1 100%;margin:0;font:500 13px/1.4 var(--k-font);color:var(--k-ink-2)}.kit-fbar-say:empty{display:none}
+@media (min-width:821px){.kit-fbar{position:sticky;top:calc(var(--top-h,0px) + 8px);z-index:6;padding:8px;margin:-8px;border-radius:var(--k-r-md);background:var(--bg)}}
+
+/* sortable, virtual table (flKit.table): the kit table plus sort arrows and spacer rows */
+.kit-dt thead th button{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 2px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.kit-dt thead th.r button{justify-content:flex-end}
+.kit-dt thead th[aria-sort] button{color:var(--k-ink)}
+.kit-dt thead th button svg{fill:currentColor}
+.kit-dt tbody tr[data-dt-row]{transition:background-color .15s ease}
+.kit-dt tbody tr[data-dt-row]:hover{background:color-mix(in oklab,var(--k-ink) 4%,transparent)}
+.kit-dt .kit-dt-pad td{padding:0!important;border:0!important}
+/* a row header (the first cell) reads as data, not as a column heading */
+.kit-dt tbody th{position:static;z-index:auto;background:none;font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink);text-transform:none;letter-spacing:normal;padding:10px var(--k-3);border-bottom:1px solid var(--k-hair);white-space:normal}
+.kit-dt tbody tr:last-child th{border-bottom:0}
+/* a value that cleared (or missed) the line, for game logs: colour plus weight, and the page says the line in a caption */
+.kit-dt .is-hit-v{color:var(--k-hit-ink);font-weight:var(--k-w-strong)}
+.kit-dt .is-miss-v{color:var(--k-miss-ink)}
+@media (pointer:coarse),(max-width:820px){.kit-dt thead th button{min-height:44px;min-width:44px}}
+
+/* tab bars (flKit.tabs, and every .tabs bar): one row that scrolls sideways, fading on the side with more */
+.kit-tabs{display:flex;min-width:0;max-width:100%;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:4px;margin:-4px;border-bottom:1px solid var(--k-hair)}
+.kit-tabs::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.kit-tab{flex:none;position:relative;min-height:40px;padding:0 14px;border:0;background:none;color:var(--k-ink-2);font:600 14px/1 var(--k-font);white-space:nowrap;cursor:pointer;scroll-snap-align:start;transition:color .15s ease}
+.kit-tab:hover{color:var(--k-ink)}
+.kit-tab.on{color:var(--k-ink)}
+.kit-tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-5px;height:2px;border-radius:2px;background:var(--accent-fill,var(--k-line))}
+.kit-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+@media (pointer:coarse),(max-width:820px){.kit-tab{min-height:44px}}
+:root[data-theme] .tabs{flex-wrap:nowrap;scroll-snap-type:x proximity}
+:root[data-theme] .tabs > *{flex:none;scroll-snap-align:start}
+:root[data-theme] :is(.tabs,.kit-tabs).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+:root[data-theme] :is(.tabs,.kit-tabs).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+:root[data-theme] :is(.tabs,.kit-tabs).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+
+/* empty, slow and failed (flKit.state): never hollow. A quiet icon tile, one line of reason, the next useful action */
+.kit-state{background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.kit-state.is-center .kit-state-i{width:44px;height:44px;border-radius:12px;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+.kit-state.is-center .kit-state-i svg{width:22px;height:22px}
+.kit-state.is-center b{font-size:16px}
+.kit-state p{font-size:14px;line-height:1.5;color:var(--k-ink-2)}
+.kit-state.is-center .kit-state-a{justify-content:center;margin-top:var(--k-3)}

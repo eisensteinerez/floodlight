@@ -1,0 +1,39 @@
+# Model against market on held-out games, and where the model beats the closing line (tools/model_vs_market.mjs).
+# ESPN's scoreboards and summaries are fetched here because the cloud sessions' proxy blocks ESPN; the report is
+# printed to the log between =====REPORT===== and =====END=====. Runs on a pull request that changes the tool or the
+# fetcher, or by hand.
+name: Model vs market
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/model_vs_market.mjs
+      - tools/fetch_history.py
+      - .github/workflows/model-market.yml
+permissions:
+  contents: read
+concurrency:
+  group: model-market-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache@v4
+        with:
+          path: history/
+          key: model-market-history-${{ hashFiles('tools/fetch_history.py') }}
+      - name: Fetch past games
+        run: test -f history/nba.json || python3 tools/fetch_history.py --out history
+      - name: Report
+        run: |
+          node tools/model_vs_market.mjs --dir history --out reports > /dev/null
+          echo "=====REPORT====="; cat reports/model-vs-market.md; echo "=====END====="

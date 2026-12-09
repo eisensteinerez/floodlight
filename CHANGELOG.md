@@ -2,6 +2,118 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.45 · 9 December 2026
+
+The UFC page header has an "Official site" link to ufc.com. Goal notifications show two at most and sit below the header instead of stacking over it. Home's "Scores as of" banner says how old the scores are (for example "1 h 25 min ago"), and a scoreboard that never answers no longer keeps it on "Getting the latest…": after 20 seconds it says the scoreboards are slow, with Try again.
+
+Pull requests: [#147](https://github.com/eisensteinerez/floodlight/pull/147)
+
+## v1.44 · 9 December 2026
+
+The Lab's research pages now use the shared design components: sparklines, streak badges and player faces come from the kit, so they match the Prop Board and player pages.
+
+Pull requests: [#148](https://github.com/eisensteinerez/floodlight/pull/148)
+
+After: [lab-streaks-1440-after.png](docs/releases/v1.44/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.44/lab-streaks-390-after.png), [lab-trends-1440-after.png](docs/releases/v1.44/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.44/lab-trends-390-after.png)
+
+## v1.43 · 9 December 2026
+
+A player opens as a full page with a clean address, #/player/<league>/<name>-<id> (for example #/player/nba/lebron-james-1966), instead of a side drawer behind a long #/go/ address.
+Back and Close return to where the player was opened; the address works when shared or loaded cold.
+
+Pull requests: [#145](https://github.com/eisensteinerez/floodlight/pull/145)
+
+Before: [player-page-1440-before.png](docs/releases/v1.43/player-page-1440-before.png), [player-page-390-before.png](docs/releases/v1.43/player-page-390-before.png)
+
+After: [player-page-1440-after.png](docs/releases/v1.43/player-page-1440-after.png), [player-page-390-after.png](docs/releases/v1.43/player-page-390-after.png)
+
+## v1.42 · 9 December 2026
+
+ESPN started refusing date-range scoreboard requests (HTTP 400), so the date strip and the owner's schedule check now ask one day at a time, and opening a player profile by its address no longer triggers the error. The FotMob league (Israeli Premier League) is read only on the Soccer page, and not again while the server says it is resting, even after a reload. Typing in the header search on Soccer no longer filters the match list, and an exact team abbreviation such as LAL, BOS or NYK lists those teams first. The Lab's Matchup tool says a slow team lookup is slow after 8 seconds, with Try again, and the lookup's ESPN reads now run at once.
+
+Pull requests: [#146](https://github.com/eisensteinerez/floodlight/pull/146)
+
+## v1.41 · 9 December 2026
+
+Prop Explorer and Home are no longer empty when a source fails. ESPN started refusing date-range schedule requests (HTTP 400), so every NBA, NFL, NHL and MLB line was held as "waiting for the schedule"; the schedule is now read one day at a time and its last good copy is kept for 12 hours, across restarts. When PrizePicks or Sleeper doesn't answer, their last good lines stay up for up to 6 hours (never past the start), marked stale with the time they were read, and the page says they may have moved.
+
+Pull requests: [#144](https://github.com/eisensteinerez/floodlight/pull/144)
+
+## v1.40 · 9 December 2026
+
+Search results open the row you pressed. Before, results that arrived late (the tennis lookup) could redraw the list between your press and release, so "Profile" on Lionel Messi opened the tennis player Lionel Noviski, or nothing at all. A link like #/search/Lionel Messi now opens search with that name filled in, instead of "We can't find that page".
+
+Pull requests: [#137](https://github.com/eisensteinerez/floodlight/pull/137)
+
+## v1.39 · 9 December 2026
+
+The shared component library: faces with monogram fallback, streak badges, the confidence pill, Floodlight against the market, the filter bar, a sortable virtual data table and tab bars that scroll with fades.
+Every piece is documented in docs/components.md and shown on #/styleguide; other threads build on it instead of copying it.
+
+Pull requests: [#140](https://github.com/eisensteinerez/floodlight/pull/140)
+
+After: [kit-dt-1440-after.png](docs/releases/v1.39/kit-dt-1440-after.png), [kit-dt-390-after.png](docs/releases/v1.39/kit-dt-390-after.png), [kit-fbar-1440-after.png](docs/releases/v1.39/kit-fbar-1440-after.png), [kit-fbar-390-after.png](docs/releases/v1.39/kit-fbar-390-after.png), [kit-mvm-1440-after.png](docs/releases/v1.39/kit-mvm-1440-after.png), [kit-mvm-390-after.png](docs/releases/v1.39/kit-mvm-390-after.png), [kit-states-1440-after.png](docs/releases/v1.39/kit-states-1440-after.png), [kit-states-390-after.png](docs/releases/v1.39/kit-states-390-after.png), [kit-v3-1440-after.png](docs/releases/v1.39/kit-v3-1440-after.png), [kit-v3-390-after.png](docs/releases/v1.39/kit-v3-390-after.png)
+
+## v1.38 · 9 December 2026
+
+The Lab's research pages each have their own address and link: Trend Finder, Streaks, Matchups and the new Splits page. Trend Finder results read as plain sentences ("Over 24.5 points in 8 of the last 10 games") with a minimum-games filter, Streaks carries hit and miss streak badges, and every Matchups cell shows its sample on hover or focus.
+Splits puts home and away, rest, the opponent and the last 5, 10 and 20 games in one table beside the game-log chart. Before lines post, every page shows the last slate, labelled with its date, instead of an empty page.
+The Matchup workspace no longer hangs on "Loading…": after 8 seconds it says the lookup is slow and offers Try again.
+
+Pull requests: [#142](https://github.com/eisensteinerez/floodlight/pull/142)
+
+Before: [lab-matchups-1440-before.png](docs/releases/v1.38/lab-matchups-1440-before.png), [lab-matchups-390-before.png](docs/releases/v1.38/lab-matchups-390-before.png), [lab-trends-1440-before.png](docs/releases/v1.38/lab-trends-1440-before.png), [lab-trends-390-before.png](docs/releases/v1.38/lab-trends-390-before.png)
+
+After: [lab-matchups-1440-after.png](docs/releases/v1.38/lab-matchups-1440-after.png), [lab-matchups-390-after.png](docs/releases/v1.38/lab-matchups-390-after.png), [lab-splits-1440-after.png](docs/releases/v1.38/lab-splits-1440-after.png), [lab-splits-390-after.png](docs/releases/v1.38/lab-splits-390-after.png), [lab-streaks-1440-after.png](docs/releases/v1.38/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.38/lab-streaks-390-after.png), [lab-trends-1440-after.png](docs/releases/v1.38/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.38/lab-trends-390-after.png), [lab-trends-slate-1440-after.png](docs/releases/v1.38/lab-trends-slate-1440-after.png), [lab-trends-splits-1440-after.png](docs/releases/v1.38/lab-trends-splits-1440-after.png)
+
+## v1.37 · 9 December 2026
+
+The prop board is a dense pro table: best line, a last-10 sparkline against the line, L5/L10/L20 chips, our lean with the chance, edge, grade.
+The filter bar stays under the top bar while the board scrolls; phones get compact cards.
+Shared flKit.spark; no layout shift on the Lab and Predictions.
+
+Pull requests: [#138](https://github.com/eisensteinerez/floodlight/pull/138)
+
+Before: [board-props-1440-before.png](docs/releases/v1.37/board-props-1440-before.png), [board-props-390-before.png](docs/releases/v1.37/board-props-390-before.png)
+
+After: [board-props-1440-after.png](docs/releases/v1.37/board-props-1440-after.png), [board-props-1440-scrolled-after.png](docs/releases/v1.37/board-props-1440-scrolled-after.png), [board-props-390-after.png](docs/releases/v1.37/board-props-390-after.png)
+
+## v1.36 · 9 December 2026
+
+The signed-out page is rebuilt: a bigger opening, a working sample of the prop board and a player's game log, the record
+in four figures, three features, how it works, plans and questions. Plans and prices are unchanged.
+Home now opens on today's three best plays as cards with the last-10 hit rate and those ten games drawn beside it, then
+the record as a strip of figures, trending props and today's games. A block still empty after 8 seconds offers "Try again".
+
+Pull requests: [#139](https://github.com/eisensteinerez/floodlight/pull/139)
+
+Before: [premium-home-1440-before.png](docs/releases/v1.36/premium-home-1440-before.png), [premium-home-390-before.png](docs/releases/v1.36/premium-home-390-before.png), [premium-landing-1440-before.png](docs/releases/v1.36/premium-landing-1440-before.png), [premium-landing-390-before.png](docs/releases/v1.36/premium-landing-390-before.png)
+
+After: [premium-home-1440-after.png](docs/releases/v1.36/premium-home-1440-after.png), [premium-home-390-after.png](docs/releases/v1.36/premium-home-390-after.png), [premium-landing-1440-after.png](docs/releases/v1.36/premium-landing-1440-after.png), [premium-landing-390-after.png](docs/releases/v1.36/premium-landing-390-after.png)
+
+## v1.35 · 9 December 2026
+
+The Lab has three new pages. Compare lines up 2 to 4 players on one stat with their game logs on one chart. Watchlist shows tonight's lines for the players you starred and what changed since your last visit. Slip Builder (research only) shows how your legs have done alone and, when they share games, together.
+Every line can be compared, watched, added to the slip or shared from its quick actions, and a glossary, keyboard shortcuts ("?") and a short first-visit tour explain the Lab's numbers.
+
+Pull requests: [#136](https://github.com/eisensteinerez/floodlight/pull/136)
+
+After: [lab-compare-1440-after.png](docs/releases/v1.35/lab-compare-1440-after.png), [lab-glossary-1440-after.png](docs/releases/v1.35/lab-glossary-1440-after.png), [lab-slip-1440-after.png](docs/releases/v1.35/lab-slip-1440-after.png), [lab-slip-390-after.png](docs/releases/v1.35/lab-slip-390-after.png), [lab-watchlist-1440-after.png](docs/releases/v1.35/lab-watchlist-1440-after.png)
+
+## v1.34 · 9 December 2026
+
+Home's grey loading bars now give way within 8 seconds. Before, "Our record" beside Top plays stayed grey for more than 13 seconds when its source was slow. After 8 seconds, each block says what's late and offers Try again, in a box the same height so nothing below jumps.
+
+Pull requests: [#135](https://github.com/eisensteinerez/floodlight/pull/135)
+
+## v1.33 · 9 December 2026
+
+New report: our model against the closing market on held-out soccer, NBA and college basketball games, and on our own published picks.
+The market scores better everywhere; the model's soccer and college leans are priced in by the close more often than not (56% and 53%).
+Nothing was switched on.
+
+Pull requests: [#134](https://github.com/eisensteinerez/floodlight/pull/134)
+
 ## v1.32 · 8 December 2026
 
 New /api/record/stats gives the track record in a shape pages can chart: hit rate by confidence tag, sport and prop type, a reliability table and units over time.

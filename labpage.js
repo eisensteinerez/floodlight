@@ -260,9 +260,24 @@
       const q = new URLSearchParams({ embed: 'page', theme: root.dataset.theme || 'night-match' });
       if (m.sport) q.set('sport', m.sport); if (m.name) q.set(m.kind === 'team' ? 'team' : 'player', m.name); if (m.stat) q.set('stat', m.stat);
       if (m.line != null && m.line !== '' && !isNaN(m.line)) q.set('line', m.line); if (m.side) q.set('side', m.side); if (m.tab) q.set('tab', m.tab); if (m.mode) q.set('mode', m.mode);
-      f.src = '/lab?' + q }
+      f.src = '/lab?' + q; armSkl(m.name || '') }
     focusWs();
   }
+  /* the workspace's skeleton waits 8 seconds at most: then it says the lookup is slow and offers Try again, which reloads
+     the workspace. A frame that answers later still replaces the message. */
+  function armSkl(name) {
+    clearTimeout(L.sklT); $('labSlow')?.remove();
+    L.sklT = setTimeout(() => {
+      const sk = $('labSkl'), box = $('labFrameBox'); if (!sk || sk.hidden || !box || box.hidden) return;
+      sk.hidden = true;
+      const el = document.createElement('div'); el.id = 'labSlow'; el.className = 'lab-slow';
+      el.innerHTML = window.flKit?.state ? window.flKit.state({ kind: 'slow', title: name ? `${name} is taking longer than usual` : 'The workspace is taking longer than usual', body: 'The data source hasn’t answered yet. Try again, or come back in a minute.', action: { label: 'Try again', attrs: 'data-labframe="retry"' } })
+        : `<div class="card emp" role="status"><b>This is taking longer than usual.</b><p>The data source hasn’t answered yet.</p><button type="button" class="bt sm" data-labframe="retry">Try again</button></div>`;
+      box.prepend(el); L.slowName = name;
+    }, 8000);
+  }
+  document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-labframe="retry"]')) return; const f = frame(); if (!f) return;
+    $('labSlow')?.remove(); $('labSkl').hidden = false; L.ready = false; const u = f.src; f.src = 'about:blank'; f.src = u; armSkl(L.slowName || ''); $('labSkl')?.focus?.() });
   function openClassic(o) {
     L.board = null; setEngine('classic'); tool(o.compare ? 'compare' : null);
     const host = $('labClassic');
@@ -369,7 +384,7 @@
   addEventListener('message', ev => {
     const f = frame(); if (!f || ev.origin !== location.origin || ev.source !== f.contentWindow || !ev.data) return;
     const d = ev.data;
-    if (d.lab === 'height') { f.style.height = Math.max(320, d.h + 8) + 'px'; $('labSkl').hidden = true; if (!scrollF) scrollF = requestAnimationFrame(tellScroll) }
+    if (d.lab === 'height') { f.style.height = Math.max(320, d.h + 8) + 'px'; $('labSkl').hidden = true; clearTimeout(L.sklT); $('labSlow')?.remove(); if (!scrollF) scrollF = requestAnimationFrame(tellScroll) }
     if (d.lab === 'ready') { L.ready = true; f.contentWindow.postMessage({ flTheme: root.dataset.theme, flMotion: root.dataset.motion || '' }, location.origin) }
     if (d.lab === 'scrollTo') { const r = f.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top + (+d.y || 0) - siteTop()), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return }
     if (d.lab === 'loaded') remember(d.name, { sport: d.sport, name: d.name, team: d.kind === 'team' });

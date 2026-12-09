@@ -285,7 +285,8 @@
     // a player profile counts only while it is on screen: one left behind Home or a page must not keep the sports row away
     const shEl = document.getElementById('sheet');
     const profile = !!v && /player$/.test(v.type || '') && !!shEl?.classList.contains('open') && shEl.getClientRects().length > 0 && !root.classList.contains('hub-on');
-    const chrome = profile || pg === 'predictions' || pg === 'lab' ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
+    const early = !pg && (/^#\/(lab|predictions)(\/|\?|$)/.exec(location.hash) || [])[1];   // before the page has opened: the address decides (index.html sets the same)
+    const chrome = profile || pg === 'predictions' || pg === 'lab' || early ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
     if (root.dataset.chrome !== chrome) { root.dataset.chrome = chrome; if (chrome !== 'menu') spOpen(false) }
     spBtn.classList.toggle('on', chrome === 'menu' && onSport);
     mark([...el('tbNav').querySelectorAll('.tbn')], el('tbNav').querySelector(`.tbn[data-k="${k}"]`));
@@ -328,10 +329,10 @@
     document.addEventListener('focusin', () => { if (typing()) root.classList.remove('bar-hide') }) }
   /* Rows of chips that scroll sideways: a fade on the side with more to see, snap to the chips, and the chosen chip
      brought into view (sideways only, the page never jumps). */
-  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days';
+  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs';
   function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
   function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => edges(row), { passive: true }) }
-  function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"]'); if (!on || on === row._on) return; row._on = on;
+  function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'); if (!on || on === row._on) return; row._on = on;
     if (row.scrollWidth <= row.clientWidth) return; const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
     if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left - b.left - 24 }
   /* A table too wide for its box scrolls inside it; keyboard users reach it with Tab and scroll it with the arrow keys,
@@ -340,7 +341,7 @@
     if (over && !w.dataset.sc) { w.dataset.sc = '1'; w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', `${(w.querySelector('caption')?.textContent || w.querySelector('th')?.textContent || 'Table').trim().replace(/\s+/g, ' ').slice(0, 80)}, scrolls sideways`) }
     else if (!over && w.dataset.sc) { delete w.dataset.sc; w.removeAttribute('tabindex'); w.removeAttribute('role'); w.removeAttribute('aria-label') } }
   let rowT = 0; const rows = () => { rowT = 0; document.querySelectorAll(ROWS).forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); document.querySelectorAll('.tbx-wrap').forEach(w => { if (w.offsetParent) tableScroll(w) }) };
-  new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed'] }); addEventListener('resize', rows); rows();
+  new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed', 'aria-selected'] }); addEventListener('resize', rows); rows();
   // the page redraws through render(); follow it, and anything else that changes what is showing
   if (typeof window.render === 'function') { const r = window.render; window.render = function () { const out = r.apply(this, arguments); queueMicrotask(sync); return out } }
   document.addEventListener('click', () => setTimeout(sync, 0));

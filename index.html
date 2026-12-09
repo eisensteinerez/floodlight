@@ -37,6 +37,8 @@ var l=document.getElementById('flFonts');if(!T[id][2]){if(l)l.remove();return id
 var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap';
 if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='flFonts';document.head.appendChild(l)}if(l.getAttribute('href')!==href)l.setAttribute('href',href);return id};
 window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright
+/* the Lab and Predictions have no sports row: say so before the first paint, so the row never shows and then goes (layout shift) */
+if(/^#\/(lab|predictions)(\/|\?|$)/.test(location.hash))r.dataset.chrome='bare'
 /* nothing shows until access.js has asked who is signed in (it removes fl-gating); set here because the scripts load with defer */
 r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g);
 /* the splash (#flGate.fl-splash below) takes the theme's own background before any stylesheet arrives */
@@ -91,6 +93,7 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 <script src="core.js"></script>
 <script src="recordmath.js"></script>
 <script src="states.js"></script>
+<script src="motion.js"></script>
 <script src="auth.js"></script>
 <script src="analytics.js"></script>
 <script src="landing.js"></script>
@@ -212,6 +215,8 @@ document.addEventListener('error', ev => {
 <script src="edge.js"></script>
 <script src="markets.js"></script>
 <script src="marketfeed.js"></script>
+<script src="trendcore.js"></script>
+<script src="splits.js"></script>
 <script src="pages.js"></script>
 <script src="pricing.js"></script>
 <script src="account.js"></script>
@@ -225,9 +230,12 @@ document.addEventListener('error', ev => {
 <script src="inbox.js"></script>
 <script src="alerts.js"></script>
 <script src="matchcentre.js"></script>
+<script src="labacts.js"></script>
 <script src="labpage.js"></script>
 <script src="labtools.js"></script>
 <script src="propx.js"></script>
+<script src="labdesk.js"></script>
+<script src="labtrends.js"></script>
 <script src="injuries.js"></script>
 <script src="evidence.js"></script>
 <script src="predictions.js"></script>

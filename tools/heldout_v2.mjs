@@ -61,7 +61,7 @@ export function soccerRows(games) {
         const ml = g.market ? { home: { p: g.market.home }, draw: { p: g.market.draw }, away: { p: g.market.away } } : null;
         const run = v2 => SO.model({ H, A, rows, formH: form[g.home], formA: form[g.away], ml, v2 });
         const a = run(false), b = run(true);
-        out.push({ date: g.date, lg: g.lg, y, market: g.market, v1: a.model, v2: b.model, v1f: a.final, v2f: b.final });
+        out.push({ date: g.date, lg: g.lg, id: g.id, y, market: g.market, open: g.marketOpen || null, v1: a.model, v2: b.model, v1f: a.final, v2f: b.final });
       }
       for (const g of todays) { add(g.home, g.hs, g.as); add(g.away, g.as, g.hs) }
     }
@@ -103,7 +103,7 @@ export function basketballRows(games, key) {
         const x = { H, A, M: { pH: null, spread: null, total: null }, l, neutral: !!g.neutral, rows, espnP: null, rankH: g.rankH, rankA: g.rankA };
         const a = BB.model({ ...x }), b = BB.model({ ...x, v2: true });
         const mk = marketOf(g, l);
-        out.push({ date: g.date, lg: key, y: g.hs > g.as ? 1 : 0, market: mk.p, marketFrom: mk.from, v1: a.pModel, v2: b.pModel,
+        out.push({ date: g.date, lg: key, id: g.id, y: g.hs > g.as ? 1 : 0, market: mk.p, marketFrom: mk.from, open: typeof g.marketOpen === 'number' ? g.marketOpen : null, v1: a.pModel, v2: b.pModel,
           ranked: !!(g.rankH || g.rankA), early: Math.min(H?.gp || 0, A?.gp || 0) < 10 });
       }
       for (const g of todays) for (const [id, f, a] of [[g.home, g.hs, g.as], [g.away, g.as, g.hs]]) { const t = T[id] ||= { gp: 0, pf: 0, pa: 0 }; t.gp++; t.pf += f; t.pa += a }

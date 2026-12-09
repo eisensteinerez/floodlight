@@ -95,3 +95,18 @@
   .tbx-wrap[data-sc] .tbx tr > :first-child{position:sticky;left:0;z-index:1;background:var(--tbx-stick,var(--bg));box-shadow:1px 0 0 var(--border)}
   :is(.card,.tile,.ftr,.st-card,.pg-card) .tbx-wrap{--tbx-stick:var(--surface)}
 }
+/* The Lab's welcome tour is a sheet resting on the tab bar, not a card floating over the page (Lab pages, v1.44). */
+@media (max-width:820px){
+  .la-tour{left:0;right:0;width:auto;bottom:calc(56px + env(safe-area-inset-bottom,0px));z-index:46;border-radius:var(--radius-card) var(--radius-card) 0 0;border-left:0;border-right:0;border-bottom:0;
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  html:root:has(.la-tour) .flbar{transform:none}   /* the bar it rests on stays while the tour is open */
+}
+/* Landing page: a sample player's name wraps onto a second line on a narrow phone instead of ending in "…". */
+@media (max-width:400px){
+  .lp-who b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;line-height:1.15}
+}
+/* A section heading and its note stack on a phone, so the heading is never squeezed into two lines beside it. */
+@media (max-width:480px){
+  .ufc-past .group-h{flex-wrap:wrap;row-gap:6px}
+  .ufc-past .group-h strong{white-space:nowrap}
+}
