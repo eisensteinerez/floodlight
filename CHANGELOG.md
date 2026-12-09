@@ -2,6 +2,60 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.85 · 9 December 2026
+
+Lab Trends, Streaks, Matchups and Splits open on a sport that has lines today. Sports with none are greyed, and picking
+one says "No NBA lines logged yet today" with a one-tap jump to the busiest sport, instead of an empty table.
+Trend and streak lists keep at most 2 rows per player, every row has Watch and Add to slip, and every streak says why
+with its sample size. On phones the Splits and Matchups tables become stacked cards with nothing cut off.
+
+Pull requests: [#189](https://github.com/eisensteinerez/floodlight/pull/189)
+
+After: [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.85/lab-matchups-stadium-gold-390-after.png), [lab-splits-stadium-gold-390-after.png](docs/releases/v1.85/lab-splits-stadium-gold-390-after.png), [lab-streaks-zero-row-after.png](docs/releases/v1.85/lab-streaks-zero-row-after.png), [lab-trends-no-lines-after.png](docs/releases/v1.85/lab-trends-no-lines-after.png), [lab-trends-stadium-gold-390-after.png](docs/releases/v1.85/lab-trends-stadium-gold-390-after.png)
+
+## v1.84 · 9 December 2026
+
+The address "#/" now opens Home with Top plays on it; before, it fell through to the last sport's scoreboard.
+The chips under a game card (win chance, moneyline, O/U) are 12.5px in the brighter secondary colour on Stadium Gold.
+On wide screens, leagues with a single game sit side by side instead of leaving the rest of the row empty.
+On phones, the sport pills and filter chips keep room after the last pill so it ends clear of the fade.
+
+Pull requests: [#186](https://github.com/eisensteinerez/floodlight/pull/186)
+
+Before: [home-root-1440-before.png](docs/releases/v1.84/home-root-1440-before.png), [home-root-390-before.png](docs/releases/v1.84/home-root-390-before.png), [scoreboard-1440-before.png](docs/releases/v1.84/scoreboard-1440-before.png)
+
+After: [home-root-1440-after.png](docs/releases/v1.84/home-root-1440-after.png), [home-root-390-after.png](docs/releases/v1.84/home-root-390-after.png), [scoreboard-1440-after.png](docs/releases/v1.84/scoreboard-1440-after.png)
+
+## v1.83 · 9 December 2026
+
+Shared chart: a game of 0 draws a 4 px rounded stub in its result's colour, and `zeros: 'label'` prints the 0 even on cards. The key reads Hit / Miss / Push / Line 0.5, so green means the pick hit on Over and Under alike (Prop Board, player page, Lab workspace).
+New `flKit.versus` and thick `flKit.bar` (13 px, gold v grey) for Floodlight against the market.
+On phones the Lab tabs fade at the right with a chevron, and the Prop Board table fades at its right edge.
+
+Pull requests: [#185](https://github.com/eisensteinerez/floodlight/pull/185)
+
+Before: [followup-pbdetail-1440-before.png](docs/releases/v1.83/followup-pbdetail-1440-before.png), [followup-pbnav-390-before.png](docs/releases/v1.83/followup-pbnav-390-before.png), [followup-pbtbl-390-before.png](docs/releases/v1.83/followup-pbtbl-390-before.png), [followup-zero-1440-before.png](docs/releases/v1.83/followup-zero-1440-before.png), [followup-zero-390-before.png](docs/releases/v1.83/followup-zero-390-before.png)
+
+After: [followup-pbdetail-1440-after.png](docs/releases/v1.83/followup-pbdetail-1440-after.png), [followup-pbnav-390-after.png](docs/releases/v1.83/followup-pbnav-390-after.png), [followup-pbtbl-390-after.png](docs/releases/v1.83/followup-pbtbl-390-after.png), [followup-zero-1440-after.png](docs/releases/v1.83/followup-zero-1440-after.png), [followup-zero-390-after.png](docs/releases/v1.83/followup-zero-390-after.png)
+
+## v1.82 · 9 December 2026
+
+An empty Compare offers one-tap starters from tonight's Prop Board, such as "Compare tonight's top 2 points plays" with each player's L10 record, plus the players you compared recently.
+The Glossary's chart example draws at once from the last real example kept in your browser, then refreshes from tonight's board.
+An empty Watchlist has a Browse the Prop Board button and a line explaining saved views.
+A "+" on Prop Board rows and cards adds a line to your slip or watchlist with a short confirmation.
+
+Pull requests: [#184](https://github.com/eisensteinerez/floodlight/pull/184)
+
+After: [lab-tools-5-after-c5-1440.png](docs/releases/v1.82/lab-tools-5-after-c5-1440.png), [lab-tools-5-after-c5-400.png](docs/releases/v1.82/lab-tools-5-after-c5-400.png), [lab-tools-5-after-plus-400.png](docs/releases/v1.82/lab-tools-5-after-plus-400.png), [lab-tools-5-after-w5-400.png](docs/releases/v1.82/lab-tools-5-after-w5-400.png)
+
+## v1.81 · 9 December 2026
+
+Home's Top plays fills in right away: it no longer waits for the scoreboards, and the server reads every sport's lines
+right after a deploy and keeps them between deploys.
+
+Pull requests: [#182](https://github.com/eisensteinerez/floodlight/pull/182)
+
 ## v1.80 · 9 December 2026
 
 On phones the Prop Board shows each line as a card with the last 10 games as bars, and the Lab tabs scroll with a fade. Filters are one-tap chips (prop, team, side, hit rate, games, confidence, sort by hit rate, edge or sample) with a count of what is shown. The detail adds Matchup, Home and away and Last 5 against the season, each with its games. The Lab overview tiles open the board already filtered, and j, k, Enter, / and Esc work on the board.

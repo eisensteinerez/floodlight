@@ -5698,3 +5698,87 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
   .ld-pch .ld-key{margin-top:3px}
   .ld-pca{flex-wrap:wrap;row-gap:4px}
 }
+
+/* Lab Trends v5: a sport with no lines today stays pickable (its last slate) but reads as empty */
+.lt-sports [data-zero]:not([aria-checked="true"]){background:transparent;border-style:dashed;color:var(--k-ink-2)}
+.lt-sports [data-zero]:not([aria-checked="true"]) svg{opacity:.7}
+.lt-nolines .bt{justify-self:start}
+/* each row: one-tap Watch and Add to slip (labacts.js), then the splits toggle */
+.lt-end{display:flex;align-items:center;justify-content:flex-end;gap:var(--k-1)}
+.lt-acts .la{display:inline-flex;gap:var(--k-1)}
+.lt-acts .la-b{min-width:40px;min-height:40px}
+.lt-rw{grid-template-columns:28px 44px minmax(160px,1fr) 136px 96px 104px 128px auto}
+.lt-rw.is-streak{grid-template-columns:44px minmax(160px,1fr) 136px 172px 104px 158px auto}
+.lt-rw.is-streak .lt-say{display:block}
+@media (max-width:1100px){
+  .lt-rw > .lt-end{grid-area:x}
+  .lt-rw.is-streak{grid-template-columns:44px minmax(0,1fr) auto auto auto;grid-template-areas:"f w w h e" "f p l c c"}
+  .lt-rw.is-streak > .lt-end{grid-area:e}
+}
+@media (max-width:640px){
+  /* the name gets the whole first line; the run badge its own; the actions sit beside tonight's line */
+  .lt-rw.is-streak{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"f w w" "h h h" "p p e" "l c c"}
+  .lt-rw.is-streak > .lt-run{justify-self:start;display:flex;align-items:center;gap:var(--k-2)}
+  .lt-rw.is-streak > .lt-end{justify-self:end}
+  .lt-rw .lt-who b{white-space:normal;overflow:visible;text-overflow:clip}
+}
+@media (max-width:640px){
+  /* a Trend Finder row as a card: who and why on top, tonight's line beside the rate, the bars full width, then the average and the actions */
+  .lt-rw:not(.is-streak){grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"f w w" "p p h" "c c c" "a a x"}
+  .lt-rw:not(.is-streak) > .lt-chart{justify-self:stretch}
+  .lt-rw:not(.is-streak) > .lt-end{grid-area:x;justify-self:end}
+}
+@media (max-width:640px){
+  /* phones: the Lab Trends tables become stacked cards, like the Prop Board. The row's name takes the first line; each
+     value sits under its own small label (data-l), so no column is ever clipped */
+  .lt-stk,.lt-stk tbody{display:block;width:100%}
+  .lt-stk colgroup{display:none}
+  .lt-stk thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lt-stk>caption.lt-cap{display:block}
+  .lt-stk tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--k-2) var(--k-3);align-items:start;padding:var(--k-3) var(--k-2);border-bottom:1px solid var(--k-hair)}
+  .lt-stk tr>th{grid-column:1/-1;padding:0;border:0;text-align:left}
+  .lt-stk tr>td{display:flex;flex-direction:column;gap:2px;padding:0;border:0;text-align:left;min-width:0}
+  .lt-stk tr>td[data-l]::before{content:attr(data-l);font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-2);letter-spacing:.04em;text-transform:uppercase}
+  .lt-stk tr>td.n{text-align:left}
+  .lt-stk tr>td.lt-wide{grid-column:2/-1}
+  /* Matchups: rank chip and defense on one line, the three numbers under them */
+  .lt-mutab.lt-stk tr{grid-template-columns:auto minmax(0,1fr) auto auto}
+  .lt-mutab.lt-stk tr>td:first-child{grid-row:1;grid-column:1;align-self:center}
+  .lt-mutab.lt-stk tr>th{grid-row:1;grid-column:2/-1;align-self:center}
+  .lt-mutab.lt-stk tr>td:nth-child(3){grid-column:1/3}
+  .lt-mun small{display:inline}
+  /* the heatmap: each stat a card, its five windows side by side under it */
+  .lt-hm,.lt-hm tbody,.lt-hm thead{display:block;width:100%}
+  .lt-hm colgroup{display:none}
+  .lt-hm tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+  .lt-hm thead th:first-child{display:none}
+  .lt-hm tbody tr{margin-top:var(--k-2)}
+  .lt-hm tbody th{grid-column:1/-1;width:auto}
+  .lt-hm .lt-hm-k{width:auto}
+}
+/* ---------- Lab quick-add "+" (labacts.js flLabActs.plus) and its two-item menu ---------- */
+.la-plus{display:inline-flex;flex:none}
+.la-pb{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--k-hair-2);border-radius:999px;background:transparent;color:var(--accent);cursor:pointer;transition:background var(--k-t-fast,.15s),border-color var(--k-t-fast,.15s)}
+.la-pb:hover,.la-pb[aria-expanded="true"]{background:color-mix(in oklab,var(--accent) 14%,transparent);border-color:var(--accent)}
+.la-pb:focus-visible{outline:0;box-shadow:var(--k-focus)}
+.la-sm .la-pb{width:28px;height:28px}
+@media (pointer:coarse){.la-pb,.la-sm .la-pb{width:44px;height:44px}}
+.la-pm{position:fixed;z-index:80;display:grid;min-width:196px;padding:6px;border:1px solid var(--k-hair-2);border-radius:var(--k-r-md,12px);background:var(--surface);box-shadow:var(--k-e3,0 12px 32px rgba(0,0,0,.4))}
+.la-pm button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:var(--k-r-sm);background:transparent;color:var(--k-ink);font:var(--k-w-reg) var(--k-fs-sm)/1.2 var(--k-font);text-align:left;cursor:pointer}
+.la-pm button svg{color:var(--accent);flex:none}
+.la-pm button:hover,.la-pm button:focus-visible{outline:0;background:color-mix(in oklab,var(--accent) 12%,transparent)}
+@media (forced-colors:active){.la-pm{border:1px solid CanvasText}.la-pm button:focus-visible{outline:2px solid Highlight}}
+
+/* ---------- Compare starters and recent players (labdesk.js) ---------- */
+.ld-starts{display:grid;gap:var(--k-2);width:100%;max-width:760px;margin:var(--k-2) auto 0;text-align:left}
+.ld-starts > .lb{text-align:center}
+.ld-st-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--k-3)}
+.ld-st{display:grid;gap:4px;padding:var(--k-3) var(--k-4);border:1px solid var(--k-hair-2);color:var(--k-ink);text-align:left;cursor:pointer;font:inherit;transition:border-color var(--k-t-fast,.15s),background var(--k-t-fast,.15s)}
+.ld-st:hover{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 6%,var(--surface))}
+.ld-st:focus-visible{outline:0;box-shadow:var(--k-focus)}
+html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font)!important;font-style:normal!important;letter-spacing:0!important;text-transform:none!important;color:var(--accent)}
+.ld-st span{font-size:var(--k-fs-sm);color:var(--k-ink)}
+.ld-st span small{font-size:var(--k-fs-xs);color:var(--k-ink-2)}
+.ld-st > small{font-size:var(--k-fs-xs);color:var(--k-ink-3)}
+.ld-recent .cx svg{color:var(--k-ink-3)}
+.pb-plus{display:inline-flex;vertical-align:middle;margin-inline-start:6px}
