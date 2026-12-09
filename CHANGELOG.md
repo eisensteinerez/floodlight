@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.82 · 9 December 2026
+
+An empty Compare offers one-tap starters from tonight's Prop Board, such as "Compare tonight's top 2 points plays" with each player's L10 record, plus the players you compared recently.
+The Glossary's chart example draws at once from the last real example kept in your browser, then refreshes from tonight's board.
+An empty Watchlist has a Browse the Prop Board button and a line explaining saved views.
+A "+" on Prop Board rows and cards adds a line to your slip or watchlist with a short confirmation.
+
+Pull requests: [#184](https://github.com/eisensteinerez/floodlight/pull/184)
+
+After: [lab-tools-5-after-c5-1440.png](docs/releases/v1.82/lab-tools-5-after-c5-1440.png), [lab-tools-5-after-c5-400.png](docs/releases/v1.82/lab-tools-5-after-c5-400.png), [lab-tools-5-after-plus-400.png](docs/releases/v1.82/lab-tools-5-after-plus-400.png), [lab-tools-5-after-w5-400.png](docs/releases/v1.82/lab-tools-5-after-w5-400.png)
+
 ## v1.81 · 9 December 2026
 
 Home's Top plays fills in right away: it no longer waits for the scoreboards, and the server reads every sport's lines
