@@ -31,6 +31,14 @@
   const sportOf = name => SPORTS[name] ? name : SPORT_ALIAS[name] || null;
   const replace = h => { if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch(e) { /* the address can't change here (a sandboxed frame): the page still works */ } };
 
+  /* 0. "#/" is Home, the same as no hash at all. Left as it was it matched no route, so the last sport's scoreboard
+     showed with no Home on it (live review of v1.81). Cleared before anything else reads the address; later, a link
+     or a typed "#/" opens Home. */
+  const bare = () => location.hash === '#/';
+  if (bare()) replace('');
+  addEventListener('hashchange', () => { if (!bare()) return; replace('');
+    try { window.flPages?.current?.() && window.flPages.hide({ fromHash: true }); title(''); window.flHub?.show?.() } catch (e) { flLog('routes', e) } });
+
   /* 1. before anything else reads it: a sport address decides the sport */
   const first = parse();
   const firstSport = first && sportOf(first.name);
