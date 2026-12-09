@@ -1127,7 +1127,7 @@ html.own-bar-on body{padding-bottom:76px}
 .kit-gl-key{display:flex;gap:var(--k-4);flex-wrap:wrap;align-items:center;font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);margin:0;padding:0;list-style:none}
 .kit-gl-key li{display:inline-flex;align-items:center;gap:6px}
 .kit-gl-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
-.kit-gl-key .o{background:var(--k-over)} .kit-gl-key .u{background:var(--k-under)} .kit-gl-key .l{height:2px;width:14px;border-radius:1px;background:var(--k-line)}
+.kit-gl-key .o{background:var(--k-over)} .kit-gl-key .u{background:var(--k-under)} .kit-gl-key .p{background:var(--k-push)} .kit-gl-key .z{height:4px;border-radius:2px;background:var(--k-ink-3)} .kit-gl-key .l{height:2px;width:14px;border-radius:1px;background:var(--k-line)}
 .kit-gl-tip{position:absolute;pointer-events:none;z-index:5;padding:6px 10px;border-radius:var(--k-r-sm);background:var(--k-raised);box-shadow:var(--k-e2);
   font:var(--k-w-reg) var(--k-fs-xs)/1.35 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);white-space:nowrap;transform:translate(-50%,calc(-100% - 8px))}
 .kit-gl-tip b{font-weight:var(--k-w-fig)}
@@ -1547,7 +1547,7 @@ a.kit-chip{text-decoration:none}
 .kit-bars-svg .g-o.t{stop-color:color-mix(in oklab,var(--kb-o) 78%,#fff)}.kit-bars-svg .g-o.b{stop-color:color-mix(in oklab,var(--kb-o) 82%,#000)}
 .kit-bars-svg .g-u.t{stop-color:color-mix(in oklab,var(--kb-u) 85%,#fff)}.kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--kb-u) 82%,#000)}
 .kit-bars-svg .g-p.t,.kit-bars-svg .g-n.t{stop-color:color-mix(in oklab,var(--kb-p) 85%,#fff)}.kit-bars-svg .g-p.b,.kit-bars-svg .g-n.b{stop-color:color-mix(in oklab,var(--kb-p) 70%,#000)}
-.kit-bars-svg .bar.z{fill:var(--k-ink-3);opacity:.55}
+.kit-bars-svg .bar.z.z-n{fill:var(--k-ink-3);opacity:.85}
 .kit-bars-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
 .kit-bars-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
 .kit-bars-svg .ln{stroke:var(--k-line);stroke-width:1.5}

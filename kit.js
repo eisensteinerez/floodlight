@@ -103,11 +103,12 @@
     const showV = !small && bw >= (full ? 13 : 10), axW = full ? Math.max(...gs.map(g => Math.max(opp(g).length, md(g.date).length))) * 7.4 + 10 : 0, every = full ? Math.max(1, Math.ceil(axW / slot)) : 0;   // room for the widest "vs LAL" / "12/6" in any theme's face
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
     const body = gs.map((g, i) => {
-      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 2 : y(g.v), h = padT + ih - yy;
-      const d = zero ? `M${x},${padT + ih - 2}h${bw}v2h${-bw}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
+      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - (small ? 3 : 4) : y(g.v), h = padT + ih - yy;
+      const zr = Math.min(2, bw / 2), zb = padT + ih, zh = small ? 3 : 4;   // a game of 0: a grey stub 3-4 px tall with rounded ends, so a row of zeros still reads as games
+      const d = zero ? `M${x},${zb}V${zb - zh + zr}Q${x},${zb - zh} ${x + zr},${zb - zh}H${x + bw - zr}Q${x + bw},${zb - zh} ${x + bw},${zb - zh + zr}V${zb}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
       const ax = full && (gs.length - 1 - i) % every === 0;
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
-        + `<path class="bar ${zero ? 'z' : k}"${zero ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`
+        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && k === 'n' ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a stub in the result's colour (grey with no line)
         + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : '')
         + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
         + '</g>';
@@ -134,7 +135,7 @@
     const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch }));
     const rows = gs.slice().reverse().map(g => `<tr><td>${esc(md(g.date))} ${esc(opp(g))}</td><td class="n">${fmt(g.v)}</td>${g.min != null ? `<td class="n">${fmt(g.min)}</td>` : '<td></td>'}<td>${esc(word(kind(g)))}</td></tr>`).join('');
     return `<div class="kit-bars is-full" data-kb="${keep}">${win}<div class="kit-gl-wrap">${svg}<div class="kit-gl-tip" hidden role="status" aria-live="polite"></div></div>
-      ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>${over ? 'Over' : 'Under'} the line</li><li><i class="u"></i>${over ? 'Under' : 'Over'} the line</li><li><i class="l"></i>The line, ${lt}</li></ul>` : ''}
+      ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Hit</li><li><i class="u"></i>Miss</li>${pushes ? '<li><i class="p"></i>Push</li>' : ''}<li><i class="l"></i>Line ${lt}</li></ul>` : ''}
       <details class="kit-gl-tbl"><summary class="kit-meta">Show as a table</summary><table class="kit-table"><thead><tr><th scope="col">Game</th><th scope="col" class="n">${esc(stat)}</th><th scope="col" class="n">Min</th><th scope="col">${hasLine ? `Against ${lt}` : ''}</th></tr></thead><tbody>${rows}</tbody></table></details></div>`;
   }
   // L5 / L10 / L20 / Season: draw the same chart again with that many games
