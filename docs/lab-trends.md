@@ -14,8 +14,8 @@ steps aside as soon as the real one exists.
 | `#/lab/splits?sport=nba&player=Jayson%20Tatum&stat=pts&line=27.5&side=under&mate=Jaylen%20Brown` | Splits: one player and one stat, every split in one compact table (last 5/10/20 and season, home and away, vs tonight's opponent, by rest, with or without a teammate) next to the game-log chart of the last 20 games. The line is tonight's, or one the reader types. |
 
 Trend Finder results each carry a plain-English line, "Over 24.5 points in 8 of the last 10 home games after a loss"
-(`flTrend.sentence`), and a minimum-games filter (5, 8, 10, 15, 20). The mini bar charts are the shared kit's
-`flKit.spark` (with `hi` for a streak's run and `values: true`), the streak badges `flKit.streak`, and faces `flKit.face`
+(`flTrend.sentence`), and a minimum-games filter (5, 8, 10, 15, 20). Every game chart is the kit's shared bar chart,
+`flKit.bars` (`size: 'card'` in rows and cards, `size: 'full'` on the Splits page; `hi` marks a streak's run), the streak badges `flKit.streak`, and faces `flKit.face`
 (docs/components.md).
 
 **No lines yet.** When no line is open (the morning before lines post, or after the last game started), the pool is the

@@ -5508,8 +5508,6 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 .lt-sc .lt-rk{align-self:start}
 @media (max-width:640px){ .lt-mutab col.c-rk{width:52px} .lt-mutab col.c-tm{width:34%} }
 
-/* the streak badge reads at the 12px floor on the Lab trend pages (the kit draws it at 11px) */
-.lt-page .kit-streak{font-size:var(--k-fs-xs)}
 .lt-mutab>caption{caption-side:top;text-align:left;padding:var(--k-3) var(--k-3) var(--k-2)}
 
 /* Splits v4: compact split cards above the tools */
@@ -5526,3 +5524,4 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 .lt-crr.is-few{font-size:var(--k-fs-sm);color:var(--k-ink-2);flex-direction:column;align-items:flex-end;gap:0}
 .lt-crc{grid-area:c;min-height:0}
 .lt-crc:empty{display:none}
+.lt-crc svg{display:block;width:100%;height:auto}
