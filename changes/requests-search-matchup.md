@@ -1,2 +1,2 @@
-PR: 0
+PR: 146
 ESPN started refusing date-range scoreboard requests (HTTP 400), so the date strip and the owner's schedule check now ask one day at a time, and opening a player profile by its address no longer triggers the error. The FotMob league (Israeli Premier League) is read only on the Soccer page, and not again while the server says it is resting, even after a reload. Typing in the header search on Soccer no longer filters the match list, and an exact team abbreviation such as LAL, BOS or NYK lists those teams first. The Lab's Matchup tool says a slow team lookup is slow after 8 seconds, with Try again, and the lookup's ESPN reads now run at once.
