@@ -59,4 +59,48 @@ def test_warm_reads_the_main_leagues_then_what_was_asked(monkeypatch):
         lab.warm(sports=("nba", "nhl"), every=600, first=0, sleep=sleep)
     except SystemExit:
         pass
-    assert reads == ["nba", "nhl", "mlb"]
+    # the main leagues stay warm after another sport is asked for (live review of v1.75: Home's Top plays waited on cold boards)
+    assert reads == ["nba", "nhl", "nba", "nhl", "mlb"]
+
+
+def test_warm_starts_within_seconds_and_covers_every_sport_home_reads(monkeypatch):
+    # Home's Top plays asks every sport's board (edge.js SPORTS); a sport left cold made the first visitor after a
+    # deploy wait on skeletons. warm() now starts at once and reads them all.
+    reads = []
+    _reset(monkeypatch, reads)
+    slept = []
+    def sleep(s):   # the first sleep is the wait after start; the second ends the loop
+        slept.append(s)
+        if len(slept) > 1:
+            raise SystemExit
+    try:
+        lab.warm(sleep=sleep)
+    except SystemExit:
+        pass
+    assert slept[0] <= 5, f"the first read waits {slept[0]} s after start"
+    assert set(reads) == set(lab.bot.SPORTS), reads
+
+
+def test_boards_are_kept_on_disk_and_read_back_after_a_restart(monkeypatch, tmp_path):
+    reads = []
+    _reset(monkeypatch, reads)
+    f = tmp_path / "boards.json"
+    monkeypatch.setattr(lab, "BOARD_FILE", f)
+    b = lab.board_read("nba")
+    lab.save_boards(force=True)
+    assert f.exists()
+    monkeypatch.setattr(lab, "_BOARDS", {"read": {}, "busy": set(), "asked": {}, "locks": {}, "lock": threading.Lock()})
+    lab.load_boards()
+    assert lab._BOARDS["read"]["nba"]["at"] == b["at"]
+    assert lab.board_read("nba")["n"] == b["n"] and reads == ["nba"]     # served from the kept read, no new read
+
+
+def test_a_kept_board_older_than_six_hours_is_not_read_back(monkeypatch, tmp_path):
+    import json
+    reads = []
+    _reset(monkeypatch, reads)
+    f = tmp_path / "boards.json"
+    f.write_text(json.dumps({"nhl": {"sport": "nhl", "rows": [], "at": int(time.time()) - 7 * 3600}}))
+    monkeypatch.setattr(lab, "BOARD_FILE", f)
+    lab.load_boards()
+    assert "nhl" not in lab._BOARDS["read"]

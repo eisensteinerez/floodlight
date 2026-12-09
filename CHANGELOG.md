@@ -2,6 +2,23 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.81 · 9 December 2026
+
+Home's Top plays fills in right away: it no longer waits for the scoreboards, and the server reads every sport's lines
+right after a deploy and keeps them between deploys.
+
+Pull requests: [#182](https://github.com/eisensteinerez/floodlight/pull/182)
+
+## v1.80 · 9 December 2026
+
+On phones the Prop Board shows each line as a card with the last 10 games as bars, and the Lab tabs scroll with a fade. Filters are one-tap chips (prop, team, side, hit rate, games, confidence, sort by hit rate, edge or sample) with a count of what is shown. The detail adds Matchup, Home and away and Last 5 against the season, each with its games. The Lab overview tiles open the board already filtered, and j, k, Enter, / and Esc work on the board.
+
+Pull requests: [#183](https://github.com/eisensteinerez/floodlight/pull/183)
+
+Before: [lab-core-4-lab-home-1440-before.png](docs/releases/v1.80/lab-core-4-lab-home-1440-before.png), [lab-core-4-lab-home-390-before.png](docs/releases/v1.80/lab-core-4-lab-home-390-before.png), [lab-core-4-prop-board-1440-before.png](docs/releases/v1.80/lab-core-4-prop-board-1440-before.png), [lab-core-4-prop-board-390-before.png](docs/releases/v1.80/lab-core-4-prop-board-390-before.png), [lab-core-4-prop-board-390-cards-before.png](docs/releases/v1.80/lab-core-4-prop-board-390-cards-before.png), [lab-core-4-prop-board-390-sheet-before.png](docs/releases/v1.80/lab-core-4-prop-board-390-sheet-before.png)
+
+After: [lab-core-4-lab-home-1440-after.png](docs/releases/v1.80/lab-core-4-lab-home-1440-after.png), [lab-core-4-lab-home-390-after.png](docs/releases/v1.80/lab-core-4-lab-home-390-after.png), [lab-core-4-prop-board-1440-after.png](docs/releases/v1.80/lab-core-4-prop-board-1440-after.png), [lab-core-4-prop-board-390-after.png](docs/releases/v1.80/lab-core-4-prop-board-390-after.png), [lab-core-4-prop-board-390-cards-after.png](docs/releases/v1.80/lab-core-4-prop-board-390-cards-after.png), [lab-core-4-prop-board-390-sheet-after.png](docs/releases/v1.80/lab-core-4-prop-board-390-sheet-after.png)
+
 ## v1.79 · 9 December 2026
 
 Members shows "taking longer than expected" with Try again after 8 seconds instead of an empty grey box. Home no longer asks
