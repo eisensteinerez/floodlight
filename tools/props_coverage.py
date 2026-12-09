@@ -2,7 +2,7 @@
 
   python3 tools/props_coverage.py [--sports nba,nfl,nhl,mlb,wnba,soccer]
 
-Read-only, the board's own sources (dfs.lines: PrizePicks and Sleeper) and its own steps (discord_bot.props_board).
+Read-only (a scratch cache folder), the board's own sources (dfs.lines: PrizePicks and Sleeper) and its own steps (discord_bot.props_board).
 Prints counts only, never the lines themselves: per book, lines read and lines with both sides priced (pOver); stat
 names the board doesn't know (they never reach it); board rows, and rows with a two-sided price at the row's own line
 (only those can have an edge in edge.js), per stat.
@@ -18,6 +18,13 @@ import dfs  # noqa: E402
 import discord_bot as bot  # noqa: E402
 
 
+def _wire():
+    """The server's own loaders, as server.py hands them to the bot when it starts (no Discord, no port)."""
+    import server
+    bot.D.update(fetch=server.fetch, similar=server.similar, fm_player=server.fm_player, fm_matchstats=server.fm_matchstats,
+                 fm_lineup=server.fm_lineup, odds=server.odds, dfs=server.dfs, fm_team=server.fm_team)
+
+
 def sport_report(sport, count=24):
     d = dfs.lines(sport)
     L = d.get("lines") or []
@@ -28,9 +35,21 @@ def sport_report(sport, count=24):
     out = {"sport": sport, "errors": d.get("errors"), "stale": d.get("stale"), "lines": len(L), "byBook": dict(books), "pricedByBook": dict(priced),
            "unknownStats": dict(unknown.most_common(25)), "knownStats": dict(known.most_common(25))}
     try:
-        b = bot.props_board(sport, count=count)
+        import lab
+        b = lab._board_fetch(sport, count)
     except Exception as e:
         out["board"] = {"error": f"{type(e).__name__}: {e}"[:200]}
+        b = None
+    try:
+        import labtrends
+        t = labtrends.build(sport)
+        L2 = [ln for p in t.get("players") or [] for ln in p["lines"]]
+        out["trends"] = {"players": len(t.get("players") or []), "lines": len(L2), "open": sum(1 for x in L2 if x["open"]),
+                         "pOver": sum(1 for x in L2 if x.get("pOver") is not None), "slate": t.get("slate"), "fallback": t.get("fallback"),
+                         "closedWhy": dict(collections.Counter((x.get("why") or "")[:60] for x in L2 if not x["open"]).most_common(6))}
+    except Exception as e:
+        out["trends"] = {"error": f"{type(e).__name__}: {e}"[:200]}
+    if b is None:
         return out
     rows = b.get("rows") or []
     at_line = lambda r: [o for o in r.get("offers") or [] if o.get("pOver") is not None and o.get("line") == r.get("line")]
@@ -52,6 +71,7 @@ def sport_report(sport, count=24):
 
 
 if __name__ == "__main__":
+    _wire()
     a = argparse.ArgumentParser()
     a.add_argument("--sports", default="nba,nfl,nhl,mlb,wnba,soccer")
     a.add_argument("--count", type=int, default=24)
