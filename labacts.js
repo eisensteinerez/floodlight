@@ -396,7 +396,7 @@
     drawTour(); TR.el.querySelector('#laTourT')?.focus({ preventScroll: true }); say(`${TOUR[TR.i][0]}. Step ${TR.i + 1} of ${TOUR.length}.`);
   });
   // Esc closes it for good wherever focus is, unless a dialog or a tip is open (Esc belongs to that first)
-  document.addEventListener('keydown', ev => { if (TR.el && ev.key === 'Escape' && !G.el && !(TP.btn && !TP.el?.hidden)) { ev.preventDefault(); const was = TR.el.contains(document.activeElement); endTour('skipped'); if (was) document.querySelector('.ld-t,#labNav a[aria-current="page"]')?.focus({ preventScroll: true }) } });
+  document.addEventListener('keydown', ev => { if (TR.el && ev.key === 'Escape' && !G.el && !(TP.btn && !TP.el?.hidden)) { ev.preventDefault(); const was = TR.el.contains(document.activeElement); endTour('skipped'); if (was) document.querySelector('.lab-ph h1,#labNav a[aria-current="page"]')?.focus({ preventScroll: true }) } });
   // the tour belongs to the Lab: another page closes it (it was already counted as seen)
   document.addEventListener('fl:page', ev => { if (TR.el && (ev.detail?.name || here()) !== 'lab') { TR.el.remove(); TR.el = null } });
 

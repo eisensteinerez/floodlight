@@ -73,7 +73,7 @@ async function open(B, w, hash, o = {}) {
 
   await t('Compare: sport pills with tonight’s line counts open on a sport that has lines; Edge and Matchup rows; a bar chart per player on one scale', async () => {
     const p = await open(B, 1440, '#/lab/compare', { cmp: { sport: 'wnba', k: '', players: [] }, wait: '.ld-page' });
-    await p.waitForFunction(() => document.querySelector('[data-ldsport][aria-checked="true"], .ld-sp-ui [aria-checked="true"]')?.textContent.match(/NBA|NHL|NFL/), null, { timeout: 8000 });
+    await p.waitForFunction(() => document.querySelector('.ld-sp-ui [aria-checked="true"]')?.textContent.match(/NBA|NHL|NFL/), null, { timeout: 8000 });
     assert.ok(await p.$('select.inp#ldCmpStat'), 'the stat picker is the shared pill dropdown');
     const nba = F.ROWS.nba.filter(r => r.k === 'pts').slice(0, 2).map(r => r.player);
     await p.evaluate(names => window.flLabActs.compare.set({ sport: 'nba', k: 'pts', players: names.map(name => ({ name })) }), nba);

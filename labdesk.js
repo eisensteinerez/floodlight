@@ -84,25 +84,19 @@
   const slowState = (title, attrs) => Kit()?.state ? Kit().state({ kind: 'slow', title, body: 'This usually takes a few seconds.', action: { label: 'Try again', attrs } }) : `<p role="status">${esc(title)} <button type="button" class="bt ghost sm" ${attrs}>Try again</button></p>`;
 
   /* ---------- page frame ---------- */
-  // the Lab's page header, the same markup as Trend Finder, Streaks and Matchups (labtrends.js): eyebrow, title, line, actions
+  // the page header is Lab Core's shared one (labhub.js flLabUI.head); a page opened outside the Lab menu gets a way back
   function head(title, sub, key, fb) {
-    // Lab Core's shared header (labhub.js flLabUI.head) when it is there: one header for every Lab page
-    if (!fb && window.flLabUI?.head) try { return window.flLabUI.head({ title, sub, id: 'ldH', actions: key === 'glossary' ? ['copy', 'help'] : ['copy', 'glossary', 'help'] }) } catch (e) { flCore.flLog('labdesk', e) }
-    sub = esc(sub);
-    return `${fb ? `<a class="lk ld-back" href="#/lab">${ic('left', 16)}Back to the Lab</a>` : ''}<header class="pg-head lt-head ld-h"><div><p class="lb lt-eyebrow">The Lab</p><h1 class="pg-title ld-t" tabindex="-1">${esc(title)}</h1><p class="pg-sub">${sub}</p></div>
-      <div class="pg-acts">${key === 'glossary' ? '' : `<button type="button" class="bt ghost sm" data-lagloss="" aria-label="Open the Lab glossary">${ic('book', 16)}Glossary</button>`}<button type="button" class="bt ghost sm ld-kb" data-lad="keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><span aria-hidden="true">?</span></button></div></header>`;
+    const back = fb ? `<a class="lk ld-back" href="#/lab">${ic('left', 16)}Back to the Lab</a>` : '';
+    try { return back + window.flLabUI.head({ title, sub, id: 'ldH', actions: key === 'glossary' ? ['copy', 'help'] : ['copy', 'glossary', 'help'] }) }
+    catch (e) { flCore.flLog('labdesk', e); return `${back}<h1 class="pg-title" id="ldH" tabindex="-1">${esc(title)}</h1>` }
   }
-  /* the sport picker: the Lab's pill radiogroup (the Trends pages' .lt-sports), each pill with tonight's open lines;
-     a sport with none is still there but quiet, so nothing is hidden and nothing is guessed */
   const linesIn = sp => openNow(sp).length;
-  const sportPills = (name, cur, label = 'Sport') => `<div class="ld-f"><span class="lb" id="${name}L">${label}</span><div class="lt-sports ld-sports" role="radiogroup" aria-labelledby="${name}L">${SPORTS.map(([k, n]) => { const c = linesIn(k);
-      return `<button type="button" class="cx sm lt-sp${c ? '' : ' is-quiet'}" role="radio" aria-checked="${k === cur}" tabindex="${k === cur ? 0 : -1}" data-ldsport="${name}" data-v="${k}">${n}${c ? `<small class="num">${c}</small>` : ''}<span class="sr-only">, ${c ? `${c} open ${c === 1 ? 'line' : 'lines'}` : 'no open lines'}</span></button>` }).join('')}</div></div>`;
-  // Lab Core's shared sport chips (labhub.js flLabUI.sport) when they are there; a tap fires 'fl:labsport'
+  const countsNow = () => Object.fromEntries(SPORTS.map(([k]) => [k, linesIn(k)]));
+  // the sport picker is Lab Core's shared one (labhub.js flLabUI.sport): chips with tonight's open lines; a tap fires 'fl:labsport'
   const UIS = () => window.flLabUI?.sport;
-  // the shared chips list the sports with open lines, plus the one this compare is in
-  const sportPick = cur => { const U = UIS(); if (U?.html) try { return `<div class="ld-f ld-sp-ui"><span class="lb" aria-hidden="true">Sport</span>${U.html({ value: cur, sports: [cur], counts: Object.fromEntries(SPORTS.map(([k]) => [k, linesIn(k)])), label: 'Sport' })}</div>` } catch (e) { flCore.flLog('labdesk', e) } return sportPills('cmp', cur) };
-  // the first sport with open lines tonight, for a page that would otherwise open on an empty one
-  const liveSport = (pref) => linesIn(pref) ? pref : (SPORTS.find(([k]) => linesIn(k)) || [pref])[0];
+  const sportPick = cur => { try { return `<div class="ld-f ld-sp-ui"><span class="lb" aria-hidden="true">Sport</span>${UIS().html({ value: cur, sports: [cur], counts: countsNow(), label: 'Sport' })}</div>` } catch (e) { flCore.flLog('labdesk', e); return '' } };
+  // the Lab's one sport (the stored choice, or the sport with the most open lines), with the note it gives when it switched
+  const labSport = pref => { try { return UIS().pick({ single: true, sports: SPORTS.map(s => s[0]), counts: countsNow() }) } catch (e) { return { sport: pref, note: '' } } };
   // players with an open line tonight in a sport, for the add boxes (typed names not on the list are looked up anyway)
   const namesIn = sport => [...new Map(openNow(sport).map(p => [norm(p.name), p])).values()].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -137,9 +131,7 @@
     slowGuard.slow.cmp = false; loadCompare(); drawCompare();
     // an empty compare opens on a sport that has lines tonight (every sport's open lines come from the one feed)
     if (!A().compare.get().players.length && MK()?.list) MK().list({}).then(() => { const S = A().compare.get(); if (S.players.length) return drawCompare();
-      const U = UIS(); let sp = liveSport(S.sport || 'nba');
-      // the Lab's one sport: the stored choice, or the sport with the most lines, with a note when it had to switch
-      if (U?.pick) try { const pk = U.pick({ single: true, sports: SPORTS.map(s => s[0]), counts: Object.fromEntries(SPORTS.map(([k]) => [k, linesIn(k)])) }); sp = pk?.sport || sp; window.flLabUI.note?.(C.el, pk?.note || '') } catch (e) { flCore.flLog('labdesk', e) }
+      const pk = labSport(S.sport || 'nba'), sp = pk.sport || S.sport || 'nba'; window.flLabUI?.note?.(C.el, pk.note || '');
       if (sp !== S.sport) A().compare.set({ sport: sp, k: '' }); loadCompare(); drawCompare() }).catch(e => flCore.flLog('labdesk', e));
     el.querySelector('.ld-t,.lab-ph h1')?.focus({ preventScroll: true });
   }
@@ -148,7 +140,7 @@
     const S = A().compare.get(); if (!v || v === S.sport) return;
     if (S.players.length) { const was = S; A().compare.set({ sport: v, k: '', players: [] }); A().notice(`Started a new ${SPORT[v]} compare`, { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
     else A().compare.set({ sport: v, k: '' });
-    loadCompare(); drawCompare(); C.el.querySelector(`[data-ldsport="cmp"][data-v="${v}"]`)?.focus({ preventScroll: true });
+    loadCompare(); drawCompare(); C.el.querySelector(`[data-labsport="${v}"]`)?.focus({ preventScroll: true });
   }
   function compareState() {
     const S = A().compare.get();
@@ -198,7 +190,7 @@
     const hot = (MK()?.hot?.(6, { sport }) || []).filter((p, i, xs) => xs.findIndex(x => norm(x.name) === norm(p.name)) === i).slice(0, 4);
     return `<div class="card emp ld-emp">${ic('compare', 28)}<b>Line up 2 to 4 players on one stat</b>
       <p>Their hit rates, averages, splits and game logs sit side by side, against each player’s own line tonight. Add players with the box above, or with Compare on any line in the Lab.</p>
-      ${hot.length ? `<div class="ld-sugg"><span class="lb">Open ${esc(SPORT[sport] || '')} lines with a hot run tonight</span><div class="ld-sg">${hot.map(p => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(p.name)}" data-k="${esc(p.k)}">${face(p.photo, p.name, 'avx av-xs')}${esc(p.name)}<small>${esc(p.text)}</small></button>`).join('')}</div></div>` : pool.length ? '' : (() => { const alt = SPORTS.find(([k]) => k !== sport && linesIn(k)); return `<p class="lb">No open ${esc(SPORT[sport] || '')} lines right now. You can still type any player’s name.</p>${alt ? `<button type="button" class="bt ghost sm" data-ldsport="cmp" data-v="${alt[0]}">Switch to ${esc(alt[1])}, ${linesIn(alt[0])} open lines</button>` : ''}` })()}
+      ${hot.length ? `<div class="ld-sugg"><span class="lb">Open ${esc(SPORT[sport] || '')} lines with a hot run tonight</span><div class="ld-sg">${hot.map(p => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(p.name)}" data-k="${esc(p.k)}">${face(p.photo, p.name, 'avx av-xs')}${esc(p.name)}<small>${esc(p.text)}</small></button>`).join('')}</div></div>` : pool.length ? '' : (() => { const alt = SPORTS.find(([k]) => k !== sport && linesIn(k)); return `<p class="lb">No open ${esc(SPORT[sport] || '')} lines right now. You can still type any player’s name.</p>${alt ? `<button type="button" class="bt ghost sm" data-ldc="sport" data-v="${alt[0]}">Switch to ${esc(alt[1])}, ${linesIn(alt[0])} open lines</button>` : ''}` })()}
       <button type="button" class="bt ghost" data-ldc="board">Browse the Prop Board</button></div>`;
   }
   /* tonight's matchup, in numbers we keep: where the game is, the player's games against this opponent (n always shown),
@@ -391,9 +383,8 @@
   function drawWatch() {
     const el = Wv.el; if (!el?.isConnected) return;
     const list = A().watch.list(), a = document.activeElement, fid = a?.id;
-    const sport = (list[0]?.sport) || liveSport('nba'), pool = Wv.mk ? [...new Map(Wv.mk.map(p => [p.sport + norm(p.name), p])).values()].filter(p => !list.some(w => w.kind === 'player' && w.sport === p.sport && norm(w.name) === norm(p.name))) : [];
-    const add = `<form class="ld-add ld-ctl card" data-ldw="add"><label class="ld-f"><span class="lb">Watch a player</span><span class="ld-addr"><input id="ldWQ" list="ldWL" placeholder="Type a name…" autocomplete="off" spellcheck="false" enterkeyhint="go">
-      <select class="inp sm" id="ldWS" aria-label="Sport">${SPORTS.map(([k, n]) => `<option value="${k}"${k === sport ? ' selected' : ''}>${n}</option>`).join('')}</select><button type="submit" class="bt sm">${ic('star', 16)}Watch</button></span></label>
+    const pool = Wv.mk ? [...new Map(Wv.mk.map(p => [p.sport + norm(p.name), p])).values()].filter(p => !list.some(w => w.kind === 'player' && w.sport === p.sport && norm(w.name) === norm(p.name))) : [];
+    const add = `<form class="ld-add ld-ctl card" data-ldw="add"><label class="ld-f"><span class="lb">Watch a player</span><span class="ld-addr"><input id="ldWQ" list="ldWL" placeholder="Type a name…" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="submit" class="bt sm">${ic('star', 16)}Watch</button></span></label>
       <datalist id="ldWL">${pool.slice(0, 300).map(p => `<option value="${esc(p.name)}">${esc([SPORT[p.sport], p.team].filter(Boolean).join(' · '))}</option>`).join('')}</datalist></form>`;
     let body;
     if (!list.length) body = emptyWatch();
@@ -646,9 +637,9 @@
   /* ---------- clicks, changes and submits on the three pages ---------- */
   const openPlayer = (api, a) => { if (api?.open) return api.open(a); window.flLab?.open?.({ kind: 'player', ...a }) };
   document.addEventListener('click', ev => {
-    const t = ev.target.closest?.('[data-ldc],[data-ldsport],[data-ldwin],[data-ldview],[data-ldw],[data-lds]'); if (!t || !t.closest('.ld-page')) return;
+    const t = ev.target.closest?.('[data-ldc],[data-ldwin],[data-ldview],[data-ldw],[data-lds]'); if (!t || !t.closest('.ld-page')) return;
     const S = A().compare.get();
-    if (t.dataset.ldsport === 'cmp') return cmpSport(t.dataset.v);
+    if (t.dataset.ldc === 'sport') { try { return UIS().set(t.dataset.v) } catch (e) { return cmpSport(t.dataset.v) } }
     if (t.dataset.ldwin) { C.win = +t.dataset.ldwin; return drawCompare() }
     if (t.dataset.ldview) { C.view = t.dataset.ldview; drawCompare(); return C.el.querySelector(`[data-ldview="${C.view}"]`)?.focus({ preventScroll: true }) }
     const c = t.dataset.ldc, w = t.dataset.ldw, s = t.dataset.lds;
@@ -677,12 +668,6 @@
     if (s === 'copy') { const txt = ['Floodlight research slip (not a bet)', ...A().slip.list().map((l, i) => `${i + 1}. ${l.name}: ${l.text}`)].join('\n');
       navigator.clipboard?.writeText(txt).then(() => A().notice('Slip copied as text'), () => A().notice('Copying was blocked by the browser')); return }
   });
-  // the sport pills are one radio group: the arrow keys move along them and choose
-  document.addEventListener('keydown', ev => {
-    const b = ev.target.closest?.('[data-ldsport]'); if (!b || !/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End)$/.test(ev.key)) return;
-    const all = [...b.parentElement.querySelectorAll('[data-ldsport]')], i = all.indexOf(b), n = all.length;
-    const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : (i + (/Right|Down/.test(ev.key) ? 1 : -1) + n) % n; ev.preventDefault(); all[j].click();
-  });
   document.addEventListener('change', ev => {
     const t = ev.target; if (!t.closest?.('.ld-page')) return;
     if (t.dataset.ldw === 'sort') { Wv.sort = t.value; try { localStorage.setItem('fl.labWatchSort', JSON.stringify(t.value)) } catch (e) { /* storage blocked: the sort lasts this visit */ } drawWatch(); return Wv.el.querySelector('#ldWSort')?.focus({ preventScroll: true }) }
@@ -695,7 +680,7 @@
       const S = A().compare.get(), sport = S.sport || 'nba', mk = namesIn(sport).find(p => norm(p.name) === norm(name));
       const r = A().compare.add(mk ? { ...mk, k: S.k || mk.k } : { sport, name, k: S.k }); if (r === 'full') A().notice('Compare holds 4 players. Remove one to add another.');
       q.value = ''; loadCompare(); drawCompare(); say(r === 'there' ? `${name} is already in Compare.` : `Added ${mk?.name || name}.`); C.el.querySelector('#ldCmpQ')?.focus(); return }
-    if (f.dataset.ldw === 'add') { ev.preventDefault(); const q = f.querySelector('#ldWQ'), name = q.value.trim(), sport = f.querySelector('#ldWS').value; if (!name) return q.focus();
+    if (f.dataset.ldw === 'add') { ev.preventDefault(); const q = f.querySelector('#ldWQ'), name = q.value.trim(), sport = labSport('nba').sport; if (!name) return q.focus();
       const mk = (Wv.mk || []).find(p => p.sport === sport && norm(p.name) === norm(name)) || (Wv.mk || []).find(p => norm(p.name) === norm(name));
       const it = mk ? { sport: mk.sport, name: mk.name, team: mk.team, teamName: mk.teamName, photo: mk.photo } : { sport, name };
       if (!A().watch.has(it, 'player')) A().watch.toggle(it, 'player'); q.value = ''; Wv.base.set(A().watch.key(it, 'player'), null); loadWatch(); drawWatch(); say(`Watching ${it.name}.`); Wv.el.querySelector('#ldWQ')?.focus() }
@@ -714,13 +699,13 @@
 
   /* ---------- the three pages, in the Lab's registry (or on their own until it exists) ---------- */
   const PAGES = {
-    compare: { title: 'Compare', sub: 'Up to 4 players on one stat, side by side. Every number is counted from their game logs, against each player’s own line.', render: compareRender, tile: { line: 'Players side by side on one stat', icon: 'compare' },
+    compare: { title: 'Compare', sub: 'Up to 4 players on one stat, side by side, against each player’s own line.', render: compareRender, tile: { line: 'Players side by side on one stat', icon: 'compare' },
       count: () => { const n = A().compare.get().players.length; return { n, label: n === 1 ? 'player picked' : 'players picked' } } },
-    watchlist: { title: 'Watchlist', sub: 'Players and lines you starred: tonight’s lines and what changed since your last visit.', render: watchRender, tile: { line: 'What moved for the players you follow', icon: 'star' },
+    watchlist: { title: 'Watchlist', sub: 'Players and lines you starred, and what changed since your last visit.', render: watchRender, tile: { line: 'What moved for the players you follow', icon: 'star' },
       count: ctx => { const ws = A().watch.list(), mk = ctx?.markets || openNow(); const n = ws.filter(w => mk.some(p => p.sport === w.sport && norm(p.name) === norm(w.name))).length; return ws.length ? { n, label: n === 1 ? 'with a line tonight' : 'with lines tonight' } : { n: 0, label: 'watched' } } },
-    slip: { title: 'Slip Builder', sub: 'Research only. See how your legs have done, alone and together, counted from their shared games. Floodlight doesn’t place bets.', render: slipRender, tile: { line: 'Check legs together before you commit', icon: 'ticket' },
+    slip: { title: 'Slip Builder', sub: 'Research only: how your legs have done, alone and in shared games.', render: slipRender, tile: { line: 'Check legs together before you commit', icon: 'ticket' },
       count: () => { const n = A().slip.list().length; return { n, label: n === 1 ? 'leg' : 'legs' } } },
-    glossary: { title: 'Glossary', sub: 'What each number in the Lab means. Every rate shows how many games stand behind it, and a “?” beside a term opens its meaning right there.', render: glossRender, tile: { line: 'What L10, H2H, DvP and edge mean', icon: 'book' },
+    glossary: { title: 'Glossary', sub: 'What each number in the Lab means, and how many games stand behind it.', render: glossRender, tile: { line: 'What L10, H2H, DvP and edge mean', icon: 'book' },
       count: () => { const n = Object.keys(A().TERMS).length; return { n, label: 'terms' } } },
   };
   const frame = (el, key, fb) => { el.innerHTML = `<div class="ld-page ld-p-${key}">${head(PAGES[key].title, PAGES[key].sub, key, fb)}<div class="ld-body"></div></div>`; return el.querySelector('.ld-page') };
