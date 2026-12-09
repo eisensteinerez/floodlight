@@ -55,7 +55,13 @@ def _note(source, sport, ok, detail):
 # host, so after a refusal all reads stop for a while (the Retry-After it sends, else these) and the last good lines are
 # shown, marked with their time; asking again at once only keeps the refusal going (live review, Dec 9).
 PP_REST = {429: 10 * 60, 403: 30 * 60}
-PP = {"until": 0, "code": 0}
+PP = {"until": 0, "code": 0, "since": 0}   # since: the first of an unbroken run of 403 refusals (a block, not a busy minute)
+
+
+def blocked():
+    """When PrizePicks has refused this server with HTTP 403 on every read since: that time, else 0. The pages then show
+    Sleeper's lines without a warning on every visit; Trust and data and the owner monitor keep the refusal itself."""
+    return PP["since"] if PP["code"] == 403 else 0
 
 
 class Resting(Exception):
@@ -79,7 +85,10 @@ def prizepicks(sport):
             except (TypeError, ValueError, AttributeError):
                 wait = 0
             PP.update(until=time.time() + min(max(wait, PP_REST[e.code]), 3600), code=e.code)
+            if e.code == 403 and not PP["since"]:
+                PP["since"] = time.time()
         raise
+    PP.update(code=0, since=0)
     people = {}
     for x in d.get("included") or []:
         if x.get("type") in ("new_player", "player"):

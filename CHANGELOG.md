@@ -2,6 +2,24 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.114 · 9 December 2026
+
+Compare opens on an example from tonight's board: the two biggest edges on one stat, marked as an example, with a Clear button. Once cleared, it offers up to three one-tap pairs.
+Empty Watchlist and Slip pages use the shared empty state, with one-click lines from tonight's board such as "Add Edwards O25.5 points" (each with its edge and L10 record).
+The Slip has a summary card: combined L10 from each leg's real last 10 games, the weakest leg, and the all-legs record when the legs share games.
+A three-step Lab tour (Prop Board, Trends, Slip) shows on a first visit and can be dismissed for good.
+
+Pull requests: [#216](https://github.com/eisensteinerez/floodlight/pull/216)
+
+After: [lab-tools-7-compare-after.png](docs/releases/v1.114/lab-tools-7-compare-after.png), [lab-tools-7-slip-after.png](docs/releases/v1.114/lab-tools-7-slip-after.png), [lab-tools-7-slipe-after.png](docs/releases/v1.114/lab-tools-7-slipe-after.png), [lab-tools-7-tour-after.png](docs/releases/v1.114/lab-tools-7-tour-after.png)
+
+## v1.113 · 9 December 2026
+
+PrizePicks refuses our server, so player lines come from Sleeper. The Lab and Predictions no longer warn that
+PrizePicks "didn't answer" on every visit; Trust and data still shows the refusal.
+
+Pull requests: [#219](https://github.com/eisensteinerez/floodlight/pull/219)
+
 ## v1.112 · 9 December 2026
 
 An NFL player with no stats yet this season (a backup quarterback, say) opens on last season without an error behind
