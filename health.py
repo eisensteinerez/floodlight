@@ -274,14 +274,17 @@ def watch(now=None):
         for lg, (path, months) in SEASONS.items():
             if month not in months:
                 continue
-            start = time.strftime("%Y%m%d", time.gmtime(now))
-            end = time.strftime("%Y%m%d", time.gmtime(now + 7 * 86400))
-            q = f"dates={start}-{end}&limit=400" + ("&groups=80" if lg == "cfb" else "")
-            try:
-                d = fetch(f"{ESPN}/{path}/scoreboard?{q}", 900, as_json=True)
-            except Exception:
+            # one day per request: ESPN answers a date range (dates=A-B) with HTTP 400 (Dec 8)
+            evs, read = [], 0
+            for i in range(8):
+                q = f"dates={time.strftime('%Y%m%d', time.gmtime(now + i * 86400))}&limit=400" + ("&groups=80" if lg == "cfb" else "")
+                try:
+                    evs += (fetch(f"{ESPN}/{path}/scoreboard?{q}", 900, as_json=True) or {}).get("events") or []
+                    read += 1
+                except Exception:
+                    continue
+            if not read:
                 continue
-            evs = d.get("events") or []
             if not evs:
                 if alert(f"zero:{lg}", f"{SPORT_NAME[lg]} returned no games for the next seven days, in season. The schedule feed may be broken."):
                     raised.append(f"zero:{lg}")

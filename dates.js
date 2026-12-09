@@ -28,8 +28,11 @@
     const k = sport + '|' + (scope || ''); if (Date.now() - (asked.get(k) || 0) < 600000 || !days.length) return k;
     asked.set(k, Date.now());
     const from = days[0], to = days[days.length - 1], path = sport === 'soccer' ? (scope ? 'soccer/' + scope : null) : MAIN[sport];
-    if (path) get(`${API}${path}/scoreboard?dates=${ymd(from)}-${ymd(to)}&limit=500`).then(d => { count(k, d.events, from, to); tell(k) }).catch(() => {});
-    else if (sport === 'soccer') days.forEach((d, i) => setTimeout(() => get(`${API}soccer/all/scoreboard?dates=${ymd(d)}`).then(r => { count(k, r.events, d, d); tell(k) }).catch(() => {}), 1500 + i * 220));
+    // one request per day: ESPN now answers a date range (dates=A-B) with HTTP 400 (live review 5:40, Dec 8: opening a
+    // player profile by its address showed the 400), so every sport asks day by day, spaced out, as Soccer already did
+    const each = p => days.forEach((d, i) => setTimeout(() => get(`${API}${p}/scoreboard?dates=${ymd(d)}`).then(r => { count(k, r.events, d, d); tell(k) }).catch(() => {}), 1500 + i * 220));
+    if (path) each(path);
+    else if (sport === 'soccer') each('soccer/all');
     return k;
   }
   // a sport that has just loaded a day can say so, which also covers leagues the request above does not

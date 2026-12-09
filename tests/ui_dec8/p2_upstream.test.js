@@ -38,10 +38,12 @@ const row = { player: 'LeBron James', team: 'LAL', opp: 'BOS', k: 'pts', label: 
   books: ['sleeper'], offers: [{ book: 'sleeper', line: 24.5, pOver: .5 }], games: Array.from({ length: 12 }, (_, i) => [22 + (i % 5), i % 2 === 0, 33, 'Celtics', 'BOS', new Date(NOW - (i + 1) * 2 * 864e5).toISOString().slice(0, 10)]), l10: 0, teamOk: true, teamName: 'Lakers', mid: 'nba:lbj:pts', status: 'open', eventId: 'ev1', verifiedAt: S - 60 };
 const board = (rows, providers) => ({ at: S - 60, checked: 40, ttl: 900, rows, removed: [], providers, posts: {}, verified: true });
 const lab = async (w, nba) => {
-  const p = await B.page(w, '#/lab', { tz: TZ, clock: NOW, before: async ctx => {
+  // the Lab's open lines are on the Prop Board (labboard.js, #/lab/explorer), which replaced Prop Explorer's table
+  const p = await B.page(w, '#/lab/explorer', { tz: TZ, clock: NOW, before: async ctx => {
+    await ctx.addInitScript(() => localStorage.setItem('fl.labTour', '"done"'));
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); json(r, sp === 'nba' ? nba : board([], { prizepicks: { ok: true }, sleeper: { ok: true } })) });
   } });
-  await p.waitForSelector('[data-labtool="props"]', { timeout: 15000 }); await p.click('[data-labtool="props"]'); await p.waitForSelector('#pxBody[aria-busy="false"]', { timeout: 15000 }); await p.waitForTimeout(500);
+  await p.waitForFunction(() => document.querySelector('#pbB tr.pb-r') || (document.getElementById('pbE') && !document.getElementById('pbE').hidden && document.getElementById('pbE').textContent.trim()), null, { timeout: 15000 }); await p.waitForTimeout(500);
   return p;
 };
 
@@ -80,23 +82,39 @@ let B;
     await t(`${w}: the Lab says PrizePicks is unavailable, its lines are off and when it last answered`, async () => {
       const p = await lab(w, board([row], { prizepicks: { ok: false, at: S - 1800, error: 'HTTP 403' }, sleeper: { ok: true, at: S - 60 } }));
       await shot(p, `p2-lab-stale-${w}`);
-      const note = await p.locator('.px-stale').innerText();
-      assert.ok(/^PrizePicks is unavailable from our server right now, so its lines are off the board until it answers\. Last good reading: 2:11\sPM\.$/.test(note.trim()), note);
-      assert.strictEqual(await p.locator('.px-stale').getAttribute('role'), 'status');
+      const note = await p.locator('#pbNote').innerText();
+      assert.ok(/^PrizePicks didn’t answer just now\. Its lines are off the board until it answers\. Last good reading: 2:11\sPM\.$/.test(note.trim()), note);
+      assert.strictEqual(await p.locator('#pbNote').getAttribute('role'), 'status');
       assert.ok(await noOverflow(p), 'the page scrolls sideways');
       await p.context().close();
     });
   }
   await t('1280: with no lines left the Lab names the provider and its last good reading', async () => {
     const p = await lab(1280, board([], { prizepicks: { ok: false, at: S - 1800 }, sleeper: { ok: true, at: S - 60 } }));
-    const txt = (await p.locator('.px-none').innerText()).replace(/\s+/g, ' ');
+    const txt = (await p.locator('#pbE').innerText()).replace(/\s+/g, ' ');
     assert.ok(/PrizePicks didn’t answer/.test(txt) && /The last good reading was at 2:11\sPM\./.test(txt), txt);
-    assert.strictEqual(await p.locator('.px-stale').count(), 0);
+    assert.ok(await p.locator('#pbNote').isHidden());
     await p.context().close();
   });
+  for (const w of [1280, 390]) {
+    await t(`${w}: PrizePicks is down but its last good line (2 hours old, marked stale) stays on the board with its time`, async () => {
+      const kept = { ...row, mid: 'nba:lbj:pts:pp', books: ['prizepicks'], offers: [{ book: 'prizepicks', line: 24.5, stale: true, at: S - 2 * 3600 }], verifiedAt: S - 2 * 3600, stale: true };
+      const p = await lab(w, board([kept], { prizepicks: { ok: false, at: S - 2 * 3600, error: 'HTTP 403' }, sleeper: { ok: true, at: S - 60 } }));
+      await p.waitForSelector('#pbNote:not([hidden])', { timeout: 8000 });
+      await shot(p, `p2-lab-kept-${w}`);
+      const note = (await p.locator('#pbNote').innerText()).trim();
+      assert.ok(/^PrizePicks didn’t answer just now\. Its lines below are from the last good reading at 12:41\sPM and may have moved\.$/.test(note), note);
+      const sum = await p.locator('#pbSub').innerText();
+      assert.ok(/^1 open line/.test(sum.trim()), sum);
+      // the kept row carries its read time
+      assert.match(await p.locator('#pbB tr.pb-r .pb-stale').first().innerText(), /^Read 12:41\sPM$/);
+      assert.ok(await noOverflow(p), 'the page scrolls sideways');
+      await p.context().close();
+    });
+  }
   await t('1280: when every provider answers there is no notice', async () => {
     const p = await lab(1280, board([row], { prizepicks: { ok: true, at: S - 60 }, sleeper: { ok: true, at: S - 60 } }));
-    assert.strictEqual(await p.locator('.px-stale').count(), 0);
+    assert.ok(await p.locator('#pbNote').isHidden());
     await p.context().close();
   });
   await done(B);

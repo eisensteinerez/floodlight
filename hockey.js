@@ -938,3 +938,5 @@ td.hk-l{text-align:left!important;white-space:nowrap}td.hk-l small{color:var(--m
 if (S.sport === 'hockey') { S.stack = []; const sh = $('sheet'); if (sh && !sh.querySelector('.sheet-empty')) { sh.innerHTML = emptySheet(); sh.classList.remove('open') } setTimeout(render, 0) }
 // "Try again" on a player that didn't load opens it again (states.js)
 window.flSkel?.reopen('hkplayer', v => openHkPlayer(v.id, v.lg, v.hint));
+// a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
+if (typeof STAGE !== 'undefined') ['hkplayer', 'hkfsplayer'].forEach(t => STAGE.add(t));

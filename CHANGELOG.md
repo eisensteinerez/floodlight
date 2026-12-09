@@ -2,6 +2,55 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.46 · 9 December 2026
+
+The Lab is one organized product: a Lab navigation on every Lab page (Overview, Prop Board, Trends, Streaks, Matchups, Splits, Compare, Watchlist, Slip, Glossary), each a real #/lab/<tool> link, a Lab home with sport pills, six tool tiles with live counts and Tonight's hottest, and an index for any unknown Lab address. More tools appears once, closed.
+The Prop Board at #/lab/explorer replaces Prop Explorer's table: one dense sortable row per line with L5, L10, L20, season and head-to-head hit-rate chips with their counts, the average against the line, a last-10 sparkline, the streak, the opponent's rank, our chance against the market's and the best line. Presets, filters, saved views and the address all hold the view; j and k move, Enter opens the player.
+No hollow pages: with no lines open the board shows the last slate, dated, or when lines usually post with the games ahead; a source that missed its check is named with its last good reading.
+
+Pull requests: [#149](https://github.com/eisensteinerez/floodlight/pull/149)
+
+Before: [lab-1440-before.png](docs/releases/v1.46/lab-1440-before.png), [lab-390-before.png](docs/releases/v1.46/lab-390-before.png), [lab-explorer-1440-before.png](docs/releases/v1.46/lab-explorer-1440-before.png), [lab-explorer-390-before.png](docs/releases/v1.46/lab-explorer-390-before.png)
+
+After: [lab-1440-after.png](docs/releases/v1.46/lab-1440-after.png), [lab-390-after.png](docs/releases/v1.46/lab-390-after.png), [lab-explorer-1440-after.png](docs/releases/v1.46/lab-explorer-1440-after.png), [lab-explorer-390-after.png](docs/releases/v1.46/lab-explorer-390-after.png)
+
+## v1.45 · 9 December 2026
+
+The UFC page header has an "Official site" link to ufc.com. Goal notifications show two at most and sit below the header instead of stacking over it. Home's "Scores as of" banner says how old the scores are (for example "1 h 25 min ago"), and a scoreboard that never answers no longer keeps it on "Getting the latest…": after 20 seconds it says the scoreboards are slow, with Try again.
+
+Pull requests: [#147](https://github.com/eisensteinerez/floodlight/pull/147)
+
+## v1.44 · 9 December 2026
+
+The Lab's research pages now use the shared design components: sparklines, streak badges and player faces come from the kit, so they match the Prop Board and player pages.
+
+Pull requests: [#148](https://github.com/eisensteinerez/floodlight/pull/148)
+
+After: [lab-streaks-1440-after.png](docs/releases/v1.44/lab-streaks-1440-after.png), [lab-streaks-390-after.png](docs/releases/v1.44/lab-streaks-390-after.png), [lab-trends-1440-after.png](docs/releases/v1.44/lab-trends-1440-after.png), [lab-trends-390-after.png](docs/releases/v1.44/lab-trends-390-after.png)
+
+## v1.43 · 9 December 2026
+
+A player opens as a full page with a clean address, #/player/<league>/<name>-<id> (for example #/player/nba/lebron-james-1966), instead of a side drawer behind a long #/go/ address.
+Back and Close return to where the player was opened; the address works when shared or loaded cold.
+
+Pull requests: [#145](https://github.com/eisensteinerez/floodlight/pull/145)
+
+Before: [player-page-1440-before.png](docs/releases/v1.43/player-page-1440-before.png), [player-page-390-before.png](docs/releases/v1.43/player-page-390-before.png)
+
+After: [player-page-1440-after.png](docs/releases/v1.43/player-page-1440-after.png), [player-page-390-after.png](docs/releases/v1.43/player-page-390-after.png)
+
+## v1.42 · 9 December 2026
+
+ESPN started refusing date-range scoreboard requests (HTTP 400), so the date strip and the owner's schedule check now ask one day at a time, and opening a player profile by its address no longer triggers the error. The FotMob league (Israeli Premier League) is read only on the Soccer page, and not again while the server says it is resting, even after a reload. Typing in the header search on Soccer no longer filters the match list, and an exact team abbreviation such as LAL, BOS or NYK lists those teams first. The Lab's Matchup tool says a slow team lookup is slow after 8 seconds, with Try again, and the lookup's ESPN reads now run at once.
+
+Pull requests: [#146](https://github.com/eisensteinerez/floodlight/pull/146)
+
+## v1.41 · 9 December 2026
+
+Prop Explorer and Home are no longer empty when a source fails. ESPN started refusing date-range schedule requests (HTTP 400), so every NBA, NFL, NHL and MLB line was held as "waiting for the schedule"; the schedule is now read one day at a time and its last good copy is kept for 12 hours, across restarts. When PrizePicks or Sleeper doesn't answer, their last good lines stay up for up to 6 hours (never past the start), marked stale with the time they were read, and the page says they may have moved.
+
+Pull requests: [#144](https://github.com/eisensteinerez/floodlight/pull/144)
+
 ## v1.40 · 9 December 2026
 
 Search results open the row you pressed. Before, results that arrived late (the tennis lookup) could redraw the list between your press and release, so "Profile" on Lionel Messi opened the tennis player Lionel Noviski, or nothing at all. A link like #/search/Lionel Messi now opens search with that name filled in, instead of "We can't find that page".

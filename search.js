@@ -190,7 +190,10 @@
   function score(it, qn) {
     const t = norm(it.title), words = qn.split(' ').filter(Boolean);
     let s = 40 - (it.rank || 0) * 2;
-    if (t === qn) s += 50; else if (t.startsWith(qn)) s += 26; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
+    if (t === qn) s += 50; else if (t.startsWith(qn)) s += 26;
+    // a team abbreviation typed exactly ("LAL", "BOS", "NYK") puts those teams above every partial match, such as
+    // LALIGA or a soccer club whose name starts with the letters (live review 5:40, Dec 8)
+    if (it.kind === 'team' && ABBR[qn.replace(/\s/g, '')]?.some(x => norm(x.name) === t)) s += 70; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
     if (it.sp === S.sport) s += window.flHub?.on?.() ? 6 : 18;   // on a sport's page its results come first; on Home only a nudge
     if (it.sp === 'soccer' && it.kind === 'team' && it.lgKey && !LG[it.lgKey]) s -= 8;   // a league Floodlight does not list
     if ((store.get('fl.favSports', []) || []).includes(it.sp)) s += 6;
@@ -283,8 +286,11 @@
   const addr = it => { const a = it.attrs || {}, q = new URLSearchParams({ k: it.kind, sp: it.sp || '', id: it.id, t: it.title || '' });
     for (const [k, v] of Object.entries(a)) q.set('a.' + k, v);
     if (it.kind === 'game' && it.g) q.set('g', `${it.g.sport}|${it.g.lg || ''}|${it.g.id}`);
-    return '#/go/' + q };
+    return (it.kind === 'player' || it.kind === 'fighter') && window.flRoutes?.playerHrefOf?.(it) || '#/go/' + q };
+  // a result's address: #/go/… or, for a player, the player's own page address #/player/<league>/<name>-<id> (routes.js)
+  const isGo = h => /^#\/(go|player)\//.test(h || '');
   function fromAddr(h) {
+    if (/^#\/player\//.test(h)) return window.flRoutes?.playerItem?.(h) || {};
     const q = new URLSearchParams(h.replace(/^#\/go\/?/, '')), attrs = {};
     for (const [k, v] of q) if (k.startsWith('a.')) attrs[k.slice(2)] = v;
     const g = q.get('g'), [sport, lg, id] = (g || '').split('|');
@@ -372,9 +378,9 @@
   // any other click outside the bar and the search box: the reader has moved on, so the bar goes (the address stays)
   document.addEventListener('click', ev => { const bar = document.getElementById('gsBack'); if (!bar || bar.contains(ev.target) || box.contains(ev.target) || label?.contains(ev.target)) return; retireBack({ type: 'click' }) });
   // the address a result gave: Back closes what it opened and returns to where you were; a shared link opens it again
-  let atGo = location.hash.startsWith('#/go/');
+  let atGo = isGo(location.hash);
   addEventListener('popstate', ev => {
-    retireBack(ev); const was = atGo; atGo = location.hash.startsWith('#/go/');
+    retireBack(ev); const was = atGo; atGo = isGo(location.hash);
     if (atGo) return replay();
     if (!was) return;
     try { if (S.stack?.length && typeof closeSheet === 'function') closeSheet(true) } catch (e) { flLog('search', e) }
@@ -383,17 +389,17 @@
     if (!location.hash && (f?.hub || !f) && window.flHub && !window.flPages?.current?.()) window.flHub.show();
   });
   function replay() { const it = fromAddr(location.hash); if (it.kind) go(it, { replay: true }) }
-  if (location.hash.startsWith('#/go/')) { let n = 0; const t = setInterval(() => { if (++n > 50 || (it => it.kind !== 'game' || window.flHub?.at?.())(fromAddr(location.hash))) { clearInterval(t); replay() } }, 200) }
+  if (isGo(location.hash)) { let n = 0; const t = setInterval(() => { if (++n > 50 || (it => it.kind !== 'game' || window.flHub?.at?.())(fromAddr(location.hash))) { clearInterval(t); replay() } }, 200) }
   // closing what a result opened goes back a step in history, so the address matches the screen again
-  if (typeof closeSheet === 'function') { const _close = closeSheet; window.closeSheet = closeSheet = function (quiet) { const r = _close.apply(this, arguments); if (!S.stack?.length) retireBack(); if (!quiet && location.hash.startsWith('#/go/') && history.state?.flGo) history.back(); else if (!quiet && location.hash.startsWith('#/go/')) { history.replaceState(null, '', location.pathname + location.search); atGo = false } return r } }
+  if (typeof closeSheet === 'function') { const _close = closeSheet; window.closeSheet = closeSheet = function (quiet) { const r = _close.apply(this, arguments); if (!S.stack?.length) retireBack(); if (!quiet && isGo(location.hash) && history.state?.flGo) history.back(); else if (!quiet && isGo(location.hash)) { history.replaceState(null, '', location.pathname + location.search); atGo = false } return r } }
   // the match centre closed (its X, Esc or the backdrop) after a result opened it: step back, and the result is over.
   // Home coming back is a route change too, and retires the bar.
   let hubWas = document.documentElement.classList.contains('hub-on');
   new MutationObserver(() => { const cl = document.documentElement.classList, on = cl.contains('gx-on'), hub = cl.contains('hub-on');
     if (!on && G.gx && atGo) { G.gx = false; retireBack(); if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } }
     if (hub && !hubWas) retireBack({ type: 'hub' }); hubWas = hub;
-    G.gx = on && location.hash.startsWith('#/go/') }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  if (typeof goBack === 'function') { const _back = goBack; window.goBack = goBack = function () { const r = _back.apply(this, arguments); if (!S.stack.length) retireBack(); if (!S.stack.length && location.hash.startsWith('#/go/')) { if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } } return r } }
+    G.gx = on && isGo(location.hash) }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  if (typeof goBack === 'function') { const _back = goBack; window.goBack = goBack = function () { const r = _back.apply(this, arguments); if (!S.stack.length) retireBack(); if (!S.stack.length && isGo(location.hash)) { if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } } return r } }
   function follow(it, btn) {
     const sp = it.sp, a = it.attrs || {};
     const entry = sp === 'soccer' ? { id: it.id, name: it.title, logo: it.img, lg: a.lg || '' }

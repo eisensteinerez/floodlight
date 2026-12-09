@@ -341,7 +341,7 @@ def _row(sport, r):
              # what the site's own pages need to show the same heat reading the Lab shows for this player and line:
              # the games behind the hit rates (value, home or away, minutes), newest first, and every posted price
              "games": [[_r(v), None if h is None else int(bool(h)), _r(m, 1), o, oa, (d[0] or "") if d else ""] for v, h, m, o, oa, *d in r.get("recent") or []],
-             "offers": [{"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"), "mid": x.get("mid") or "", "status": x.get("status") or ""} for x in r["offers"]],
+             "offers": [{"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"), "mid": x.get("mid") or "", "status": x.get("status") or "", "at": x.get("at")} for x in r["offers"]],
              "start": next((x.get("start") for x in r["offers"] if x.get("start")), None), "photo": img_url(r.get("photo")),
              "n": r["l10"].get("n"), "hit": r["l10"].get("hit"),
              # the book's team against the team of the player whose games were read (None: can't tell)
@@ -383,6 +383,26 @@ def _pick(cands, name):
     return best
 
 
+def _all(reads):
+    """{key: (url, ttl)} -> {key: json}, read at once; a read that fails is left out."""
+    from concurrent.futures import ThreadPoolExecutor
+    stale = getattr(bot._reads, "stale_ok", False) if hasattr(bot, "_reads") else False
+
+    def one(u):
+        if stale:
+            bot._reads.stale_ok = True
+        return bot.get_json(*u)
+    out = {}
+    with ThreadPoolExecutor(max_workers=len(reads) or 1) as ex:
+        futs = {k: ex.submit(one, u) for k, u in reads.items()}
+        for k, f in futs.items():
+            try:
+                out[k] = f.result()
+            except Exception:
+                pass
+    return out
+
+
 def _espn_team(sport, name):
     path = bot.ESPN_PATH[sport]
     d = bot.get_json(f"{bot.ESPN}/{path}/teams", 86400)
@@ -392,17 +412,16 @@ def _espn_team(sport, name):
         raise LookupError(f"Couldn't find a {bot.SPORTS[sport]} team called {name}.")
     t, tid = c[2], c[0]
     logo = ((t.get("logos") or [{}])[0]).get("href") or ""
-    info = {}
-    try:
-        info = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}", 3600).get("team") or {}
-    except Exception:
-        pass
     y = bot.cur_season(sport)
+    # the five ESPN reads at once instead of one after another (live review 5:40, Dec 8: the Matchup tool's team lookup
+    # sat past 30 seconds when ESPN was slow); each one that fails is left out, as before
+    got = _all({"info": (f"{bot.ESPN}/{path}/teams/{tid}", 3600), "s0": (f"{bot.ESPN}/{path}/teams/{tid}/schedule?season={y}", 1800),
+                "s1": (f"{bot.ESPN}/{path}/teams/{tid}/schedule?season={y - 1}", 1800), "roster": (f"{bot.ESPN}/{path}/teams/{tid}/roster", 6 * 3600),
+                "stats": (f"{bot.ESPN}/{path}/teams/{tid}/statistics", 6 * 3600)})
+    info = (got.get("info") or {}).get("team") or {}
     games, upcoming = [], []
-    for yr in (y, y - 1):
-        try:
-            sch = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}/schedule?season={yr}", 1800)
-        except Exception:
+    for sch in (got.get("s0"), got.get("s1")):
+        if sch is None:
             continue
         for ev in sch.get("events") or []:
             c0 = (ev.get("competitions") or [{}])[0]
@@ -423,7 +442,7 @@ def _espn_team(sport, name):
                 upcoming.append({"date": ev.get("date"), "opp": ot.get("displayName") or "", "home": us.get("homeAway") == "home"})
     roster = []
     try:
-        r = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}/roster", 6 * 3600)
+        r = got.get("roster") or {}
         ath = r.get("athletes") or []
         flat = [a for grp in ath for a in (grp.get("items") or [])] if ath and "items" in ath[0] else ath
         for a in flat:
@@ -434,8 +453,8 @@ def _espn_team(sport, name):
         pass
     stats, season_label = [], ""
     try:
-        sd = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}/statistics", 6 * 3600)
-        stats, season_label = _espn_team_stats(sd)
+        if got.get("stats") is not None:
+            stats, season_label = _espn_team_stats(got["stats"])
     except Exception:
         pass
     rec = ((info.get("record") or {}).get("items") or [{}])[0].get("summary") or ""

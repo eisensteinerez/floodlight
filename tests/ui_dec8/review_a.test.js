@@ -72,29 +72,30 @@ let B;
     await shot(p, `review-a-lab-start-empty-${w}`); assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  /* 3. Prop Explorer: 156 held lines are one line, opened on request; a row opens the player; no stale name; an address */
-  await t('1280 Prop Explorer with 156 lines held back: one friendly line, closed; a row opens the player', async () => {
-    const p = await B.page(1280, '#/lab/explorer?sport=nba', { role: 'admin', clock: NOW, before: heldBoard });
-    await p.waitForSelector('.px-gone', { timeout: 15000 }); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => { const d = document.querySelector('.px-gone'); return { open: d.open, sum: d.querySelector('summary').innerText, reasons: (document.getElementById('pxBody').innerText.match(/league schedule did not load/g) || []).length } });
+  /* 3. the Prop Board (labboard.js, which replaced Prop Explorer's table): 156 held lines are one line, opened on
+     request; a row opens the player; no stale name; an address */
+  await t('1280 Prop Board with 156 lines held back: one friendly line, closed; a row opens the player', async () => {
+    const p = await B.page(1280, '#/lab/explorer?sport=nba', { role: 'admin', clock: NOW, before: async ctx => { await heldBoard(ctx); await ctx.addInitScript(() => localStorage.setItem('fl.labTour', '"done"')) } });
+    await p.waitForSelector('.pb-gone', { timeout: 15000 }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const d = document.querySelector('.pb-gone'); return { open: d.open, sum: d.querySelector('summary').innerText, reasons: (document.getElementById('pbGone').innerText.match(/league schedule did not load/g) || []).length } });
     assert.strictEqual(r.open, false, 'the list of held lines is open by itself');
     assert.match(r.sum, /156 lines hidden while schedules reload/);
     assert.ok(r.reasons <= 1, `the reason is repeated ${r.reasons} times`);
     await shot(p, 'review-a-explorer-held-1280');
-    await p.locator('.px-gone summary').click(); await p.waitForTimeout(200);
-    assert.ok(await p.evaluate(() => document.querySelector('.px-gone').open), 'the summary does not open the list');
-    await p.locator('[data-pxgone]').first().click(); await p.waitForTimeout(800);
+    await p.locator('.pb-gone summary').click(); await p.waitForTimeout(200);
+    assert.ok(await p.evaluate(() => document.querySelector('.pb-gone').open), 'the summary does not open the list');
+    await p.locator('[data-pbgone]').first().click(); await p.waitForTimeout(800);
     assert.match(await p.locator('#labWsT').innerText(), /Held Player 0/, 'the row did not open its player');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
-  await t('1280 Prop Explorer: a typed player name is not kept for the next visit, and the address carries the view', async () => {
+  await t('1280 Prop Board: a typed player name is not kept for the next visit, and the address carries the view', async () => {
     const p = await B.page(1280, '#/lab/explorer?sport=nba&stat=%22pts%22&side=over', { role: 'admin', clock: NOW, before: async ctx => { await heldBoard(ctx);
-      await ctx.addInitScript(() => { if (!sessionStorage.getItem('px.seeded')) { sessionStorage.setItem('px.seeded', '1'); localStorage.setItem('fl.px', JSON.stringify({ sport: 'nba', q: 'Old Search Name' })) } }) } });
-    await p.waitForSelector('#pxQ', { timeout: 15000 }); await p.waitForTimeout(500);
-    assert.strictEqual(await p.inputValue('#pxQ'), '', 'an old player name came back');
-    assert.ok(!/Old Search Name/.test(await p.evaluate(() => document.getElementById('px').innerText)), 'a chip for the old name');
-    const f = await p.evaluate(() => window.flPropX.state.f); assert.strictEqual(f.side, 'over'); assert.strictEqual(f.sport, 'nba');
-    await p.locator('[data-px="filters"]').click(); await p.locator('#pxSide').selectOption({ label: 'Under only' }); await p.waitForTimeout(300);
+      await ctx.addInitScript(() => { localStorage.setItem('fl.labTour', '"done"'); if (!sessionStorage.getItem('px.seeded')) { sessionStorage.setItem('px.seeded', '1'); localStorage.setItem('fl.px', JSON.stringify({ sport: 'nba', q: 'Old Search Name' })) } }) } });
+    await p.waitForSelector('#pbQ', { timeout: 15000 }); await p.waitForTimeout(500);
+    assert.strictEqual(await p.inputValue('#pbQ'), '', 'an old player name came back');
+    assert.ok(!/Old Search Name/.test(await p.evaluate(() => document.querySelector('.pb').innerText)), 'a chip for the old name');
+    const f = await p.evaluate(() => window.flBoard.state.f); assert.strictEqual(f.side, 'over'); assert.strictEqual(f.sport, 'nba'); assert.strictEqual(f.stat, 'pts');
+    await p.locator('[data-pbside="under"]').click(); await p.waitForTimeout(300);
     assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?.*side=under/);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
