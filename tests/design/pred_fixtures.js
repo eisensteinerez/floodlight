@@ -67,7 +67,12 @@ async function routeAll(ctx, F, o = {}) {
     let u = 0; const pts = g.filter(x => x.d).map(x => ({ cumUnits: +(u += x.r === 'won' ? x.d - 1 : -1).toFixed(3) }));
     const tier = n < 25 ? 'early' : n < 100 ? 'small' : 'full';
     return { version: 'record-stats-1', totals: { n, won, lost: n - won, tier, rate: tier === 'early' ? null : won / n, units: tier === 'early' ? null : u, roi: tier === 'early' || !pts.length ? null : u / pts.length, staked: pts.length }, unitsOverTime: pts } };
-  await ctx.route('**/api/record/stats*', r => J(statsOf(new URL(r.request().url()).searchParams.get('kind')))(r));
+  // the real recordstats.py on the same stand-in picks (o.simpleStats keeps the old hand-made totals)
+  const real = {}, realStats = (kind, days) => real[kind + days] ??= JSON.parse(require('child_process').execFileSync('python3', ['-c',
+    'import json,sys; sys.path.insert(0, "."); import recordstats as R; d = json.load(sys.stdin); print(json.dumps(R.build(d["m"], d["p"], d["now"], d["days"], d["kind"])))'],
+    { cwd: require('path').join(__dirname, '..', '..'), input: JSON.stringify({ m: o.noRecord ? [] : F.rec, p: o.noRecord ? [] : F.props, now: F.NOW, days, kind }) }).toString());
+  await ctx.route('**/api/record/stats*', r => { const q = new URL(r.request().url()).searchParams;
+    return J(o.simpleStats ? statsOf(q.get('kind')) : realStats(q.get('kind') || 'all', +(q.get('days') || 0)))(r) });
   await ctx.route('**/api/record?*', J({ entries: o.noRecord ? [] : F.rec, upcoming: [], now: F.NOW }));
   await ctx.route('**/api/record', J({ entries: o.noRecord ? [] : F.rec, upcoming: [], now: F.NOW }));
   await ctx.route('**/api/props/record*', J({ entries: o.noRecord ? [] : F.props, now: F.NOW }));
