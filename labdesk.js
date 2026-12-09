@@ -724,7 +724,7 @@
     if (X.state === 'none') { box.innerHTML = `<p class="lb">No line is open right now, so there is no live example to show. It appears here when tonight’s lines post.</p>`; return }
     const { p, games } = X, side = p.side === 'under' ? 'under' : 'over', label = String(p.label || p.k || '');
     const g20 = games.slice(0, 20), push = g20.filter(x => x.v === p.line).length;
-    let chart = ''; try { chart = Kit()?.bars ? Kit().bars({ games, line: p.line, side, stat: label, size: 'full', n: 10 }) : '' } catch (e) { flCore.flLog('labdesk', e) }
+    let chart = ''; try { const bw = box.clientWidth || 640, w = Math.max(280, bw < 760 ? bw : Math.round(bw * .6)); chart = Kit()?.bars ? Kit().bars({ games, line: p.line, side, stat: label, size: 'full', n: 10, w }) : '' } catch (e) { flCore.flLog('labdesk', e) }
     box.innerHTML = `<p class="ld-hr-who"><b>${esc(p.name)}</b> · ${esc(side === 'under' ? 'Under' : 'Over')} ${fmt(p.line)} ${esc(label.toLowerCase())} tonight${p.opp ? ` v ${esc(p.opp)}` : ''} <span class="lb">· ${games.length} ${games.length === 1 ? 'game' : 'games'} on record</span></p>
       <div class="ld-hr-c">${chart}</div>
       <ul class="ld-hr-key">

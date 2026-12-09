@@ -4520,7 +4520,8 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .ld-addr{display:flex;gap:var(--k-2)}
 .ld-addr input{flex:1;min-width:0}
 .ld-addr .bt{display:inline-flex;align-items:center;gap:6px;height:40px}
-.ld-ctl-x{display:flex;gap:var(--k-4);margin-left:auto;align-self:center}
+.ld-ctl-x{display:flex;flex-wrap:wrap;gap:var(--k-1) var(--k-4);margin-left:auto;align-self:center;min-width:0}
+@media (max-width:520px){.ld-sec-h .ld-ctl-x{margin-left:0;gap:var(--k-1) var(--k-3)}}
 .ld-ctl-x .lk,.ld-sec-h .lk{display:inline-flex;align-items:center;gap:6px}
 .ld-seg{display:inline-flex;padding:3px;gap:2px;border-radius:var(--k-r-sm);background:var(--k-sunken);border:1px solid var(--k-hair)}
 .ld-seg button{height:32px;min-width:44px;padding:0 10px;border:0;border-radius:var(--k-r-xs);background:transparent;color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-sm)/1 var(--k-font);cursor:pointer}
@@ -5590,3 +5591,21 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 .ld-v-n{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:var(--k-fs-sm);color:var(--k-ink-2)}
 .ld-v-n b{color:var(--accent)}
 .ld-v-n svg{margin-inline-start:auto;color:var(--accent)}
+
+/* Compare on a phone (about 400px): two players fit beside the row names without scrolling; three or four scroll
+   sideways with the row names pinned. Row names wrap inside their own column instead of running under the numbers. */
+@media (max-width:480px){
+  .ld-ct{min-width:calc(88px + var(--cols) * 112px)}
+  .ld-ct tbody th,.ld-ct .ld-c0{width:88px;padding-inline:var(--k-2) 6px;font-size:var(--k-fs-xs);overflow-wrap:anywhere;hyphens:auto}
+  .ld-ct th,.ld-ct td{padding-inline:var(--k-2)}
+  .ld-ct td{font-size:var(--k-fs-sm)}
+  .ld-ct tbody th .la-tip{display:inline;white-space:normal}
+  .ld-ct thead .la{flex:0 1 auto;max-width:100%;flex-wrap:wrap;gap:0;justify-content:flex-start}
+  .ld-ct thead th.ld-pc{position:relative}
+  .ld-pch{padding-top:36px;align-items:flex-start}
+  .ld-pch .ld-x,.ld-pch .ib{position:absolute;top:6px;right:4px;width:32px;height:32px;min-width:32px}
+  .ld-pcn b,.ld-pcn small{white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none}
+  .ld-pcn b{font-size:var(--k-fs-sm)}
+  .ld-pch .ld-key{margin-top:3px}
+  .ld-pca{flex-wrap:wrap;row-gap:4px}
+}
