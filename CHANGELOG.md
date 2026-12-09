@@ -2,6 +2,39 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.114 · 9 December 2026
+
+Compare opens on an example from tonight's board: the two biggest edges on one stat, marked as an example, with a Clear button. Once cleared, it offers up to three one-tap pairs.
+Empty Watchlist and Slip pages use the shared empty state, with one-click lines from tonight's board such as "Add Edwards O25.5 points" (each with its edge and L10 record).
+The Slip has a summary card: combined L10 from each leg's real last 10 games, the weakest leg, and the all-legs record when the legs share games.
+A three-step Lab tour (Prop Board, Trends, Slip) shows on a first visit and can be dismissed for good.
+
+Pull requests: [#216](https://github.com/eisensteinerez/floodlight/pull/216)
+
+After: [lab-tools-7-compare-after.png](docs/releases/v1.114/lab-tools-7-compare-after.png), [lab-tools-7-slip-after.png](docs/releases/v1.114/lab-tools-7-slip-after.png), [lab-tools-7-slipe-after.png](docs/releases/v1.114/lab-tools-7-slipe-after.png), [lab-tools-7-tour-after.png](docs/releases/v1.114/lab-tools-7-tour-after.png)
+
+## v1.113 · 9 December 2026
+
+PrizePicks refuses our server, so player lines come from Sleeper. The Lab and Predictions no longer warn that
+PrizePicks "didn't answer" on every visit; Trust and data still shows the refusal.
+
+Pull requests: [#219](https://github.com/eisensteinerez/floodlight/pull/219)
+
+## v1.112 · 9 December 2026
+
+An NFL player with no stats yet this season (a backup quarterback, say) opens on last season without an error behind
+the scenes.
+
+Pull requests: [#215](https://github.com/eisensteinerez/floodlight/pull/215)
+
+## v1.111 · 9 December 2026
+
+Lab Matchups, Trends and the splits module open on the last research read at once, even right after an update, while
+a fresh read runs behind it, so "Today's update didn't load" no longer shows after a deploy. Lab boards answer faster:
+the league schedule and injury report are no longer read again while a page waits.
+
+Pull requests: [#214](https://github.com/eisensteinerez/floodlight/pull/214)
+
 ## v1.110 · 9 December 2026
 
 The Prop Board now ranks lines by Edge: our last-10 hit rate, adjusted so a short hot streak isn't taken at face value, against the market's chance, shown in green or red with the games behind it. Hit rate is still one tap away. Each line's detail says why it ranks where it does, the board has a key for its bar charts with a link to How to read a chart, and the Lab overview's Trend of the day shows its last cards at once while it refreshes.

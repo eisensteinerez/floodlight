@@ -160,4 +160,19 @@ t('watchlist today: lines posted tonight for the player, the watched stat counte
   assert.deepStrictEqual(D.todayOf({ sport: 'nba', name: 'Anthony Edwards', kind: 'prop', k: 'ast' }, mk), { posted: 2, own: 0, opp: 'MEM', start: 2e12, k: 'ast' });
   assert.deepStrictEqual(D.todayOf({ sport: 'nba', name: 'Rudy Gobert', kind: 'player' }, mk), { posted: 0, own: 0, opp: '', start: null, k: '' });
 });
+t('compare starters rank by the model edge when a stat has two players with one, and say so', () => {
+  const R = (name, k, hit, dec, edgeM) => ({ sport: 'nba', name, k, label: 'Points', w: { l10: { hit, dec, rate: hit / dec } }, edgeM });
+  const st = D.starters([R('A', 'pts', 9, 10, 2), R('B', 'pts', 6, 10, 12.5), R('C', 'pts', 7, 10, 8), R('D', 'pts', 10, 10, null)]);
+  assert.deepStrictEqual(st.map(x => [x.by, x.rows.map(r => r.name)]), [['edge', ['B', 'C']]]);
+  assert.strictEqual(D.starters([R('A', 'pts', 9, 10, 2), R('B', 'pts', 6, 10, null)])[0].by, 'l10', 'one edge is not a ranking');
+});
+t('slip summary: L10 records pooled, the weakest leg, an all-legs record only when every leg played the same games', () => {
+  const w = (hit, dec) => ({ hit, dec, rate: hit / dec });
+  const L = (name, team, h, d) => ({ name, team, opp: 'X', games: [], ws: [null, w(h, d)] });
+  const legs = [L('Anthony Edwards', 'MIN', 8, 10), L('Ja Morant', 'MEM', 3, 10), L('Jalen Brunson', 'NYK', 6, 10)];
+  const X = D.slipSummary(legs, [[0], [1], [2]]);
+  assert.deepStrictEqual(X.pooled, { hit: 17, dec: 30, rate: 17 / 30 }); assert.deepStrictEqual(X.weak, { name: 'Ja Morant', hit: 3, dec: 10, rate: 0.3 });
+  assert.strictEqual(X.together, null, 'different teams: no all-legs record, nothing multiplied');
+  assert.strictEqual(D.slipSummary([{ name: 'A', games: [], ws: [] }], [[0]]).pooled, null, 'no games yet: no number');
+});
 console.log(`\n${n} passed`);

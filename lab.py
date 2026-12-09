@@ -398,6 +398,20 @@ def warm(sports=None, every=600, first=2, sleep=time.sleep):
         sleep(every)
 
 
+def fallback(errors, providers):
+    """PrizePicks refusing this server (HTTP 403 on every read since dfs.blocked()) while Sleeper answers: the pages get
+    the lines without PrizePicks in errors or providers, and fallback says so once ({from, to, since}), so no page warns
+    "PrizePicks didn't answer" on every visit (live review of v1.110). The verified market record, Trust and data and the
+    owner monitor still have the refusal. -> (errors, providers, fallback or None)"""
+    errors, providers = errors or {}, providers or {}
+    d = bot.D.get("dfs")
+    since = d.blocked() if d is not None and hasattr(d, "blocked") else 0
+    if not since or "prizepicks" not in errors or "sleeper" in errors:
+        return errors, providers, None
+    return ({k: v for k, v in errors.items() if k != "prizepicks"}, {k: v for k, v in providers.items() if k != "prizepicks"},
+            {"from": "prizepicks", "to": "sleeper", "since": int(since)})
+
+
 def board(sport, count=24, tz=None):
     """The board every page reads: the posted lines ranked by recent hit rate, checked by the verified market service
     (markets.py). Only open markets are in rows; the rest are in removed with their status and reason."""
@@ -407,9 +421,13 @@ def board(sport, count=24, tz=None):
     b = board_read(sport, count)
     rows = board_rows(sport, b)
     v = markets.refresh(sport, rows, fetched=b.get("fetched") or b.get("at"), errors=b.get("errors"), tz=tz or markets.LEAGUE_TZ)
-    return {"sport": sport, "rows": v["rows"], "removed": v["removed"], "counts": v["counts"], "providers": v["providers"], "schedule": v["schedule"],
-            "injuries": v["injuries"], "checked": b["lines"], "errors": b["errors"], "at": b.get("at"), "fetched": b.get("fetched"), "ttl": 900, "verified": True,
-            "posts": v.get("posts") or {}}
+    errors, providers, fb = fallback(b["errors"], v["providers"])
+    out = {"sport": sport, "rows": v["rows"], "removed": v["removed"], "counts": v["counts"], "providers": providers, "schedule": v["schedule"],
+           "injuries": v["injuries"], "checked": b["lines"], "errors": errors, "at": b.get("at"), "fetched": b.get("fetched"), "ttl": 900, "verified": True,
+           "posts": v.get("posts") or {}}
+    if fb:
+        out["fallback"] = fb
+    return out
 
 
 def board_rows(sport, b):

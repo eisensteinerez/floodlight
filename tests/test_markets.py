@@ -474,6 +474,7 @@ def test_a_failed_schedule_uses_its_last_good_copy_after_a_restart_and_drops_it_
         M.S.update(markets={}, seen={}, providers={}, schedules={}, loaded=False)
         M.D["schedule"] = bad
         M._load()
+        M.S["schedules"]["nfl"]["at"] -= M.READ_STALE   # older than cached-first serves, so the restart reads it again
         s = M._schedule("nfl")
         assert s["ok"] and len(s["events"]) == 2 and s["error"].startswith("RuntimeError") and calls["n"] == 1
         v = M.refresh("nfl", [row()], fetched=NOW - 60, injuries=NOINJ, now=NOW)
@@ -586,3 +587,40 @@ def test_the_schedule_reader_asks_the_days_at_once():
     finally:
         M.D["now"] = old
     assert took < 1.2, f"twelve 0.3 s reads took {took:.1f} s"
+
+
+def test_cached_first_schedule_and_injuries():
+    """Live review of v1.110: a board waited up to 8 s on twelve ESPN day reads every fifth minute. A recent read is used
+    as it is; a stale one comes back at once while one fresh read runs behind it; a very old one is read now."""
+    tmp = tempfile.mkdtemp()
+    fresh(tmp)
+    t = {"now": NOW}
+    reads, spawned = [], []
+
+    def good(sport):
+        reads.append(sport)
+        return TODAY["events"]
+    M.D.update(schedule=good, injuries=lambda sport: reads.append("inj") or {}, now=lambda: t["now"], spawn=spawned.append)
+    try:
+        M._schedule("nfl")
+        M._injuries("nfl")
+        assert reads == ["nfl", "inj"]
+        t["now"] = NOW + M.READ_FRESH - 1
+        M._schedule("nfl")
+        M._injuries("nfl")
+        assert reads == ["nfl", "inj"] and not spawned, "fresh: used as it is"
+        t["now"] = NOW + M.READ_FRESH + 1
+        s = M._schedule("nfl")
+        assert s["at"] == NOW and reads == ["nfl", "inj"] and len(spawned) == 1, "stale: the old copy at once, one read behind it"
+        M._schedule("nfl")
+        assert len(spawned) == 1, "one background read at a time"
+        spawned.pop()()
+        assert reads == ["nfl", "inj", "nfl"] and M.S["schedules"]["nfl"]["at"] == t["now"]
+        assert not M._busy - {"injuries:nfl"}
+        t["now"] = NOW + M.READ_STALE + 10
+        M.S["injuries"]["nfl"]["at"] = NOW
+        M._injuries("nfl")
+        assert reads[-1] == "inj" and M.S["injuries"]["nfl"]["at"] == t["now"], "too old: read now"
+    finally:
+        M._busy.clear()
+        M.D.update(schedule=None, injuries=None, spawn=None, now=__import__("time").time)
