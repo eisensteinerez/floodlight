@@ -106,8 +106,9 @@ small label (`data-l`), so no column is clipped at 390px. Tables that stack carr
 with this page's "?" in its `extra` slot; otherwise the page draws the same pieces itself. The page's own tab row is
 gone: the Lab's sub-navigation covers it.
 
-**Loading the pool.** `/api/lab/pool` is fresh for 15 minutes. An older pool (up to 6 hours) is answered at once while a
-full read runs behind it; a loop re-reads every sport asked for in the last 6 hours every 10 minutes; a cold read answers
+**Loading the pool.** `/api/lab/pool` is fresh for 15 minutes. An older pool (up to 6 hours, kept on disk across a restart)
+is answered at once while one full read runs behind it; a loop re-reads every sport asked for in the last 6 hours every 10
+minutes (`labtrends.read`, `warm`); a cold read with nothing kept answers
 within 25 seconds with the players read so far (`partial: {read, of}`, the page says "Read 28 of 40 players so far" and
 asks again 40 seconds later). A failed re-read keeps the last good pool. The browser's saved copy is for a failed request
 only, and the failure's own text goes to the console (`[lab pool]`).
