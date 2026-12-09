@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.67 · 9 December 2026
+
+When there are no plays yet, Home shows one panel that says when lines usually go up, instead of three empty cards.
+Home is shorter and in one order: top plays, the record, the featured game, today's games, the Lab.
+The plays block is called "Top plays" everywhere. The transfer wire and standout lines can be switched on in "Edit your Home".
+
+Pull requests: [#164](https://github.com/eisensteinerez/floodlight/pull/164)
+
+Before: [home-noplays-1440-before.png](docs/releases/v1.67/home-noplays-1440-before.png), [home-noplays-390-before.png](docs/releases/v1.67/home-noplays-390-before.png), [home-order-1440-before.png](docs/releases/v1.67/home-order-1440-before.png), [home-order-390-before.png](docs/releases/v1.67/home-order-390-before.png)
+
+After: [home-noplays-1440-after.png](docs/releases/v1.67/home-noplays-1440-after.png), [home-noplays-390-after.png](docs/releases/v1.67/home-noplays-390-after.png), [home-order-1440-after.png](docs/releases/v1.67/home-order-1440-after.png), [home-order-390-after.png](docs/releases/v1.67/home-order-390-after.png)
+
 ## v1.66 · 9 December 2026
 
 Trend Finder's filters are now pill chips (stat, side, last N games, hit rate, home or away, rest, sample) with a result count, three sorts (hit rate, sample, edge) and a "why this trend" line on every row, such as "Over 25.5 points in 9 of last 10, 16 of 20 on the road".
