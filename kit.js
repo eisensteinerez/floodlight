@@ -142,7 +142,7 @@
       if (opts.length < 2) return '';
       return `<div class="kit-bars-win" role="group" aria-label="Games shown">${opts.map(([n, l]) => `<button type="button" class="kit-bars-w${String(n) === String(cur) ? ' on' : ''}" data-kb-n="${n}" aria-pressed="${String(n) === String(cur)}">${l}</button>`).join('')}</div>`;
     })();
-    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch }));
+    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch, zeros: o.zeros }));
     const rows = gs.slice().reverse().map(g => `<tr><td>${esc(md(g.date))} ${esc(opp(g))}</td><td class="n">${fmt(g.v)}</td>${g.min != null ? `<td class="n">${fmt(g.min)}</td>` : '<td></td>'}<td>${esc(word(kind(g)))}</td></tr>`).join('');
     return `<div class="kit-bars is-full" data-kb="${keep}">${win}<div class="kit-gl-wrap">${svg}<div class="kit-gl-tip" hidden role="status" aria-live="polite"></div></div>
       ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Hit</li><li><i class="u"></i>Miss</li>${pushes ? '<li><i class="p"></i>Push</li>' : ''}<li><i class="l"></i>Line ${lt}</li></ul>` : ''}
@@ -158,9 +158,10 @@
   });
 
   /* the tooltip and the arrow keys: one listener for every chart on the page */
+  let tipOn = null;   // the chart whose tooltip shows
   function tip(svg, i) {
     const tipEl = svg.parentElement.querySelector('.kit-gl-tip'); if (!tipEl) return;
-    if (i == null) { tipEl.hidden = true; svg.querySelectorAll('.hit.on').forEach(g => g.classList.remove('on')); return }
+    if (i == null) { tipEl.hidden = true; svg.querySelectorAll('.hit.on').forEach(g => g.classList.remove('on')); if (tipOn === svg) tipOn = null; return }
     let gs; try { gs = JSON.parse(svg.dataset.games) } catch { return }
     const g = gs[i]; if (!g) return;
     const node = svg.querySelector(`.hit[data-i="${i}"]`), r = node.querySelector('.bar').getBoundingClientRect(), box = svg.parentElement.getBoundingClientRect();
@@ -169,7 +170,7 @@
     tipEl.innerHTML = svg.classList.contains('kit-bars-svg')
       ? `<span class="t-d">${esc([g[3], g[1]].filter(Boolean).join(' · '))}</span><span class="t-v"><b>${fmt(g[0])}</b> ${esc(String(svg.dataset.stat).toLowerCase())}${g[4] != null ? ` <span class="t-m">· ${fmt(g[4])} min</span>` : ''}</span>${word ? `<span class="t-r is-${g[2]}">${word}${ln !== '' ? ` ${fmt(+ln)}` : ''}</span>` : ''}`
       : `<b>${fmt(g[0])}</b> ${esc(svg.dataset.stat)} · ${esc(g[1])} · ${word === 'Push' ? 'On the line' : word}`;
-    tipEl.hidden = false; tipEl.style.left = Math.max(60, Math.min(box.width - 60, r.left - box.left + r.width / 2)) + 'px'; tipEl.style.top = (r.top - box.top) + 'px';
+    tipOn = svg; tipEl.hidden = false; tipEl.style.left = Math.max(60, Math.min(box.width - 60, r.left - box.left + r.width / 2)) + 'px'; tipEl.style.top = (r.top - box.top) + 'px';
     svg.dataset.at = i;
   }
   document.addEventListener('pointerover', e => { const h = e.target.closest?.(':is(.kit-gl-svg,.kit-bars-svg) .hit'); if (h) tip(h.ownerSVGElement, +h.dataset.i) });
@@ -181,6 +182,11 @@
     if (to === undefined) return; e.preventDefault(); tip(s, to);
   });
   document.addEventListener('focusout', e => { const s = e.target.closest?.('.kit-gl-svg,.kit-bars-svg'); if (s) tip(s, null) });
+  // a tooltip never stays behind: the pointer over anything outside its chart, a tap elsewhere, a scroll or leaving the window hides it
+  const away = e => { if (tipOn && !(e?.target?.closest?.('.kit-gl-svg,.kit-bars-svg') === tipOn)) tip(tipOn, null) };
+  document.addEventListener('pointerover', away, { passive: true }); document.addEventListener('pointerdown', away, { passive: true });
+  addEventListener('scroll', () => { if (tipOn) tip(tipOn, null) }, { passive: true, capture: true });
+  document.documentElement.addEventListener('pointerleave', () => { if (tipOn) tip(tipOn, null) }); addEventListener('blur', () => { if (tipOn) tip(tipOn, null) });
 
   /* ---------- the line lab: strip, chart and a slider that moves the line ---------- */
   function lineLab(el, o) {

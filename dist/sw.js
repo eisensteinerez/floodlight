@@ -13,7 +13,7 @@
    - Pressing a notification opens Floodlight on what it is about (the link travels in the notification's data).
    - The built files (/dist/name.hash.js|css) never change at an address, so a kept copy is used first. The files a
      signed-out visit needs are kept at install, and each new build gets a new cache (the old one is removed). */
-const BUILD = {"build":"c272641810","shell":["/dist/boot.c1a5d93abf.js","/dist/public.a4e7712c14.js","/dist/base.0a4a19e125.css","/dist/skin.6ff473c555.css"]};   // tools/build.mjs writes { build, shell } here in dist/sw.js; null when the files are served unbundled
+const BUILD = {"build":"f7e3a5ac0a","shell":["/dist/boot.0c9bc7c469.js","/dist/public.a4e7712c14.js","/dist/base.ac34c653f2.css","/dist/skin.6ff473c555.css"]};   // tools/build.mjs writes { build, shell } here in dist/sw.js; null when the files are served unbundled
 const V = 'fl-app-' + (BUILD ? BUILD.build : '1'), FONTS = 'fl-fonts-1';
 const SHELL = ['/', 'offline.html', 'manifest.webmanifest', 'icons/icon-192.png', ...(BUILD ? BUILD.shell : [])];
 
