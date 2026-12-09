@@ -4086,6 +4086,56 @@ html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-col
 .dp-spark{width:160px;height:36px;overflow:visible}.dp-spark path{fill:none;stroke:var(--k-line);stroke-width:var(--k-line-w);stroke-linejoin:round}.dp-spark circle{fill:var(--k-line)}
 @media (forced-colors:active){.dp-svg :is(.dp-ov,.dp-un,.dp-push){forced-color-adjust:none}.dp-px li.best{border:2px solid CanvasText}}
 
+/* ---------- Prop board, premium page 2: a dense pro table ----------
+   Headshot and player, the prop, the best line (big), a sparkline of the last 10 games against the line, three
+   hit-rate chips, our lean with the Floodlight chance, the supported edge, the evidence grade and the start. The
+   filter bar stays on screen while the table scrolls. Colours: green and red for hits and misses only. */
+html:root[data-theme] .px-t.kit-table thead th{font-size:11px;font-weight:650;text-transform:uppercase!important;letter-spacing:.06em!important;white-space:nowrap}
+html:root[data-theme] .px-t.kit-table thead th :is(button,abbr){text-transform:uppercase!important;letter-spacing:.06em!important;font-size:11px}
+html:root[data-theme] .px-t.kit-table td,html:root[data-theme] .px-t.kit-table tbody th{padding:10px 12px}
+html:root[data-theme] .px-t tbody tr{transition:background-color var(--t-fast,.15s) ease}
+html:root[data-theme] .px-t tbody tr:hover{background:color-mix(in oklab,var(--k-ink) 4%,transparent)}
+html:root[data-theme] .px-t .px-who{min-width:220px}
+html:root[data-theme] .px-t .px-open .avx{width:36px;height:36px;flex:none}
+html:root[data-theme] .px-t .px-mk b{font-weight:600}
+html:root[data-theme] .px-t .px-mk small{margin-top:2px}
+html:root[data-theme] .px-t .px-ln b{font:700 20px/1 var(--k-font);font-feature-settings:var(--k-num);letter-spacing:-.01em;color:var(--k-ink)}
+html:root[data-theme] .px-t .px-ln small{margin-top:4px;white-space:nowrap}
+.px-t .px-of{color:var(--k-ink-3)}
+.px-t .px-sp{width:104px;padding-right:4px}
+.px-side{display:inline-flex;align-items:center;gap:6px;font:700 12px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink)}
+.px-side svg{fill:currentColor;flex:none}
+html:root[data-theme] .px-t .px-lean small{margin-top:4px;font-size:12px;color:var(--k-ink-2);white-space:nowrap}
+html:root[data-theme] .px-t .px-when{white-space:nowrap}
+html:root[data-theme] .px-t .px-nm{color:var(--k-ink)}
+html:root[data-theme] .px-t .px-open .avx > span{color:var(--k-ink-2)}
+/* sport, statistic and provider chips share one line when there is room; the search bar gets its own */
+@media (min-width:1100px){
+  html:root[data-theme] .px-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-2) var(--k-5)}
+  html:root[data-theme] .px-top > :is(.px-bar,.px-say){flex:1 1 100%}
+  html:root[data-theme] .px-top > :is(.px-sports,.px-quick){flex:0 1 auto;min-width:0;margin:0}
+}
+/* the filter bar stays in reach while the board scrolls */
+@media (min-width:821px){
+  html:root[data-theme] #pxHead:not(:has(.px-panel:not([hidden]))){position:sticky;top:calc(var(--top-h,0px) + var(--px-lift,0px) + 8px);z-index:6;padding-block:8px;margin-block:-8px;background:var(--bg)}
+}
+/* phones: each line a compact card: who and grade; prop and best line; trend, lean and edge; three chips; the start */
+@media (max-width:760px){
+  html:root[data-theme] .px-t.kit-table tbody tr{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"who who who gc" "mk mk bk bk" "l5 l10 l20 se" "lean when when sp";row-gap:8px;padding:10px 14px}
+  html:root[data-theme] .px-t.kit-table tbody tr > *{padding:0}
+  html:root[data-theme] .px-t .px-open .avx{width:36px;height:36px}
+  .px-t .px-sp{grid-area:sp;width:auto;align-self:center}.px-t .px-lean{grid-area:lean;align-self:center}
+  .px-t .px-bk{grid-area:bk;align-self:center}.px-t .px-mk{align-self:center}.px-t .px-se{align-self:start}
+  .px-t .px-when{align-self:center;text-align:center}
+  html:root[data-theme] .px-t td:is(.px-lean,.px-sp,.px-bk,.px-when,.px-mk)::before{display:none}
+  .px-t .kit-spark{width:100%;height:30px}
+  .px-t .px-hr .kit-hr{flex-wrap:nowrap;column-gap:4px;padding:4px 6px}
+  html:root[data-theme] .px-t .px-bk{grid-area:bk;text-align:right;justify-self:end;display:grid;justify-items:end}
+  html:root[data-theme] .px-t .px-when{font-size:12px;color:var(--k-ink-3)}
+  html:root[data-theme] .px-t .px-ln b{font-size:22px}
+}
+/* "Hot" is a small tag beside the name, not a button-sized pill, so the name line stays one line tall */
+html:root[data-theme] .px-t .px-hot{display:inline-flex;align-items:center;min-height:0;height:18px;padding:0 6px;margin-left:6px;border-radius:5px;font:700 10px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;vertical-align:1px}
 /* ---------- Lab Tools: quick actions, the Lab dock, glossary and shortcuts, the tour (labacts.js) ----------
    Quiet chrome: muted icons on 32 px targets (44 px on touch), the accent only on what is switched on. */
 .la{display:inline-flex;align-items:center;gap:2px;flex:none}
