@@ -8,7 +8,7 @@
      #/lab/explorer?sport=nba&stat=pts…   Prop Explorer with its filters (propx.js)
      #/match/<id> (a soccer match) · #/match/<sport>/<id> (a game in the match centre)
      #/player/<league>/<name>-<id>   a player's full page: #/player/nba/lebron-james-1966, #/player/soccer/…, #/player/ufc/…
-     #/record #/track-record #/trackrecord #/pick-history  ->  #/history (Pick history, what the app's own links use)
+     #/record #/track-record #/trackrecord #/pick-history  ->  #/history (Track record, what the app's own links use)
    Addresses owned elsewhere are left alone: #/go/… (search.js), #/join/… (access.js), #/lab?px=… (propx.js).
    #/player/… is written here and opened by search.js, the same way as a search result, so Back and Close behave alike.
    flRoutes.table lists every row: { address, opens, nav, title, shareable, access }. */
@@ -198,7 +198,7 @@
     { address: '#/match/<sport>/<id>', opens: 'A game in the match centre', nav: '', title: 'Match · Floodlight', shareable: true, access: 'live' },
     { address: '#/player/<league>/<name>-<id>', opens: "A player's full page (basketball, football, hockey, baseball, soccer, UFC)", nav: '', title: '<name> · Floodlight', shareable: true, access: 'live' },
     ...LAB_TOOLS.map(t => ({ address: '#/lab/' + t, opens: `The Lab, ${t} tool`, nav: 'lab', title: 'The Lab · Floodlight', shareable: true, access: 'lab' })),
-    ...Object.keys(PAGE_ALIAS).map(a => ({ address: '#/' + a, opens: 'Pick history (#/history)', nav: 'pred', title: 'Pick history · Floodlight', shareable: true, access: 'predictions' })),
+    ...Object.keys(PAGE_ALIAS).map(a => ({ address: '#/' + a, opens: 'Track record (#/history)', nav: 'pred', title: 'Track record · Floodlight', shareable: true, access: 'predictions' })),
     { address: '#/<anything else>', opens: 'Not found page', nav: '', title: 'Page not found · Floodlight', shareable: false, access: 'everyone' },
   ];
   // Back to an empty address: Home, the same as opening the site

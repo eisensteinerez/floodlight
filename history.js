@@ -181,6 +181,8 @@
   const groupRate = (r, by) => by === 'sport' && r.n < EARLY ? `<span class="lb" title="${r.won} of ${r.n} graded">Early results</span>` : rateCell(r);
   // the 95% range for a hit rate (Wilson), shown once there are enough picks to rate; under 25 it says limited
   const ivCell = (k, n, min = EARLY) => { if (!n || n < min) return '<span class="lb">–</span>'; const iv = wilson(k, n); return `${pct(iv[0])}–${pct(iv[1])}%${n < EARLY ? ' <small class="lb">limited</small>' : ''}` };
+  // the actual hit rate as a short bar on 0–100%, with what we expected marked on it; only once a row can be rated
+  const rateBar = (r, by) => r.n < (by === 'sport' ? EARLY : 10) || Hs.early || r.rate == null ? '' : `<span class="hs-rb${r.rate >= r.said ? ' is-up' : ''}" role="img" aria-label="${esc(`Hit rate ${pct(r.rate)}%, we expected ${pct(r.said)}%`)}"><span class="hs-rb-f" style="width:${(r.rate * 100).toFixed(1)}%"></span><i style="left:${(r.said * 100).toFixed(1)}%"></i></span>`;
   const rateCell = r => r.n >= 10 && !Hs.early ? `<b>${pct(r.rate)}%</b>` : r.n ? `<span class="lb" title="${r.n} graded: too few to rate">${r.won} of ${r.n}</span>` : '–';
   const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago` };
   const when = t => new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -205,10 +207,10 @@
     }
     const rows = all(Hs.rows, Hs.props, Hs.upcoming).filter(ok), S = summary(rows);
     const waiting = Hs.rows ? S.waiting : waitingFromStatus(Hs.status) || 0;
-    const link = `<button type="button" class="lk" data-page="history" data-fk="hist">Open Pick history</button>`;
+    const link = `<button type="button" class="lk" data-page="history" data-fk="hist">Open the track record</button>`;
     if (!S.n) return `<section class="card pd-res-card hw hw-zero" aria-labelledby="hw-h">${head}<p class="hw-big">No graded picks yet</p>
       <p>${waiting ? `${waiting} ${waiting === 1 ? 'prediction is' : 'predictions are'} currently locked.` : 'Each prediction is saved with its original numbers when it is published.'} Results will appear after ${waiting === 1 ? 'its game finishes' : 'their games finish'}.</p>
-      ${S.push || S.void || S.unknown ? `<p class="lb">${[S.push && `${S.push} push`, S.void && `${S.void} void`, S.unknown && `${S.unknown} not graded`].filter(Boolean).join(', ')}: listed in Pick history, never counted as hits or misses.</p>` : ''}${waiting || rows.length ? link : ''}</section>`;
+      ${S.push || S.void || S.unknown ? `<p class="lb">${[S.push && `${S.push} push`, S.void && `${S.void} void`, S.unknown && `${S.unknown} not graded`].filter(Boolean).join(', ')}: listed in the track record, never counted as hits or misses.</p>` : ''}${waiting || rows.length ? link : ''}</section>`;
     const rateOk = S.n >= MIN_RATE, by = WBY.find(x => x[0] === Hs.wBy) ? Hs.wBy : 'sport', groups = BY[by][1](rows).slice(0, 6);
     const cell = (k, v, sub) => `<div class="tile inset"><span class="lb">${k}</span><b class="fig num">${v}</b>${sub ? `<small class="lb">${sub}</small>` : ''}</div>`;
     if (tier(S.n) === 'early') return `<section class="card pd-res-card hw" aria-labelledby="hw-h">${head}${tierNote(S.n, true)}
@@ -237,7 +239,7 @@
     const tabs = Object.entries(BY).map(([k, [l]]) => `<button type="button" role="tab" id="hs-tab-${k}" aria-selected="${Hs.by === k}" aria-controls="hs-by" tabindex="${Hs.by === k ? 0 : -1}" class="cx" data-hsby="${k}" data-fk="by-${k}">${esc(l)}</button>`).join('');
     return `<section class="card hs-card" aria-labelledby="hs-by-h"><div class="sec-h"><h2 id="hs-by-h">Record by</h2><div class="cx-row scroll" role="tablist" aria-label="Group the record by">${tabs}</div></div>
       <div id="hs-by" role="tabpanel" aria-labelledby="hs-tab-${Hs.by}">${xs.length ? `<div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">${esc(first)}</th><th scope="col" class="r">Graded</th><th scope="col" class="r">Hit–miss</th><th scope="col" class="r">Expected</th><th scope="col" class="r">Actual</th><th scope="col" class="r">Likely range</th><th scope="col" class="r">Units</th><th scope="col" class="r">ROI</th><th scope="col" class="r">Beat the close</th></tr></thead>
-        <tbody>${xs.map(r => `<tr><th scope="row">${esc(r.k)}${r.n >= EARLY && r.n < FULL ? ' <small class="lb hs-lim">limited sample</small>' : ''}</th><td class="r num">${r.n}</td><td class="r num">${r.won}–${r.lost}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num">${groupRate(r, Hs.by)}</td><td class="r num">${Hs.early ? '–' : ivCell(r.won, r.n)}</td><td class="r num">${unitsCell(r)}</td><td class="r num">${r.roi == null ? '–' : signed(r.roi * 100) + '%'}</td><td class="r num">${r.clvN ? `${pct(r.clv)}% <small class="lb">of ${r.clvN}</small>` : '<span class="lb">–</span>'}</td></tr>`).join('')}</tbody></table></div>
+        <tbody>${xs.map(r => `<tr><th scope="row">${esc(r.k)}${r.n >= EARLY && r.n < FULL ? ' <small class="lb hs-lim">limited sample</small>' : ''}</th><td class="r num">${r.n}</td><td class="r num">${r.won}–${r.lost}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num hs-act">${rateBar(r, Hs.by)}${groupRate(r, Hs.by)}</td><td class="r num">${Hs.early ? '–' : ivCell(r.won, r.n)}</td><td class="r num">${unitsCell(r)}</td><td class="r num">${r.roi == null ? '–' : signed(r.roi * 100) + '%'}</td><td class="r num">${r.clvN ? `${pct(r.clv)}% <small class="lb">of ${r.clvN}</small>` : '<span class="lb">–</span>'}</td></tr>`).join('')}</tbody></table></div>
         <p class="lb">${Hs.by === 'sport' ? `A sport with fewer than ${EARLY} graded picks shows Early results; expected is the average chance we gave its picks.` : 'A row with fewer than 10 graded picks shows the count, not a percentage.'} Likely range: the 95% range for the hit rate with that many picks, shown from ${EARLY}; a row under ${FULL} is a limited sample.${Hs.by === 'provider' ? ' A prop posted on more than one app is counted under each of them.' : ''}${Hs.by === 'lead' ? ' Time before start is when the pick was first published.' : ''}${Hs.by === 'evidence' ? ' The grade is the one locked in the receipt when the pick was published. Match forecasts and picks published before grades were saved show as Not recorded.' : ''}</p>` : '<p class="lb">Nothing graded in this view yet.</p>'}</div></section>`;
   }
 
@@ -323,6 +325,79 @@
       <p class="lb">Two kinds of pick, two records: their hit rates are never added together. Ranges are 95% ranges for this many picks (Wilson for the hit rate, a bootstrap of the priced picks for ROI) and show from ${EARLY}.</p>
       <div class="hs-two-g">${kinds.map(card).join('')}</div></section>`;
   }
+  /* ---------- the hero: one line per kind of pick, never added together ----------
+     Record, hit rate with its 95% range, units and ROI over the priced picks, the closing line and the last 30 days.
+     A figure the sample can't carry yet says so in place of a number. */
+  function ticker(rows) {
+    const kinds = TWO.filter(([k]) => Hs.kind === 'all' || Hs.kind === k);
+    const cell = (label, v, sub, cls = '') => `<div class="trk-c${cls}"><span class="trk-l">${label}</span><b class="trk-v num">${v}</b>${sub ? `<small class="trk-s">${sub}</small>` : ''}</div>`;
+    const line = ([k, name]) => {
+      const { S, iv, roll } = kindRecord(rows, k), t = tier(S.n), rated = S.n >= EARLY;
+      const tag = !S.n ? '' : t === 'early' ? '<span class="trk-tag">Early results</span>' : t === 'small' ? '<span class="trk-tag">Limited sample</span>' : '';
+      return `<div class="trk-row" data-trk="${k}" role="group" aria-labelledby="trk-${k}"><div class="trk-name"><h2 id="trk-${k}">${esc(name)}</h2>${tag}</div>
+        ${cell('Record', S.n ? `${S.won}–${S.lost}` : '–', S.n ? `${nPicks(S.n)} graded${S.push ? ` · ${S.push} push` : ''}` : 'nothing graded yet')}
+        ${cell('Hit rate', rated ? pc(S.rate) : '–', rated ? `likely ${pc(iv[0])}–${pc(iv[1])}` : S.n ? `shown from ${EARLY} graded` : '', rated ? ' is-key' : '')}
+        ${cell('Units', S.units == null || !rated ? '–' : `${signed(S.units)}u`, S.units == null ? 'no price saved' : !rated ? `shown from ${EARLY} graded` : `ROI ${signed(S.roi * 100)}% · ${S.staked} priced`, rated && S.units != null ? (S.units >= 0 ? ' is-up' : ' is-dn') : '')}
+        ${cell('Beat the close', S.clvN && rated ? pc(S.clv) : '–', S.clvN ? `of ${S.clvN} where the line moved` : 'once a line moves')}
+        ${cell('Last 30 days', roll.n ? `${roll.won}–${roll.lost}` : '–', roll.n ? (roll.n >= EARLY ? `${pc(roll.rate)} of ${roll.n}` : `${nPicks(roll.n)}`) : 'nothing graded')}</div>`;
+    };
+    return `<section class="trk" aria-label="The record at a glance">${kinds.map(line).join('')}</section>`;
+  }
+  /* ---------- units over time: one line per kind, 1 unit a priced pick, from the first graded pick in this view ---------- */
+  function unitSeries(rows) {
+    return TWO.filter(([k]) => Hs.kind === 'all' || Hs.kind === k).map(([k, name]) => {
+      const xs = rows.filter(e => e.kind === k && graded(e)).map(e => ({ t: e.t, d: dec(e.price, e.mkt), won: e.result === 'won' })).filter(x => x.d).sort((a, b) => a.t - b.t);
+      let u = 0; return { k, name, pts: xs.map(x => ({ t: x.t, u: (u += x.won ? x.d - 1 : -1) })) };
+    }).filter(s => s.pts.length);
+  }
+  function unitsChart(rows) {
+    if (Hs.early) return '';
+    const S = unitSeries(rows); if (!S.length || S.every(s => s.pts.length < 5)) return '';
+    const W = 720, H = 240, L = 48, R = 120, T = 16, B = 30, all = S.flatMap(s => s.pts), t0 = Math.min(...all.map(p => p.t)), t1 = Math.max(...all.map(p => p.t));
+    const lo = Math.min(0, ...all.map(p => p.u)), hi = Math.max(0, ...all.map(p => p.u)), span = hi - lo || 1;
+    const step = [1, 2, 5, 10, 20, 25, 50, 100].find(s => span / s <= 5) || 200, y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
+    const x = t => L + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - L - R), y = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B);
+    const ticks = []; for (let v = y0; v <= y1 + 1e-9; v += step) ticks.push(v);
+    const day = t => new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    const ends = S.map(s => ({ s, y: y(s.pts[s.pts.length - 1].u) })), apart = ends.length < 2 || Math.abs(ends[0].y - ends[1].y) >= 16;
+    const say = S.map(s => `${s.name}: ${signed(s.pts[s.pts.length - 1].u)} units over ${s.pts.length} priced picks`).join('; ');
+    const data = esc(JSON.stringify({ L, R, W, t0, t1, s: S.map(s => ({ n: s.name, k: s.k, p: s.pts.map(p => [p.t, +p.u.toFixed(2)]) })) }));
+    const weeks = new Map(); for (const s of S) for (const p of s.pts) { const d = new Date(p.t * 1000); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const w = +d; const o = weeks.get(w) || {}; o[s.k] = p.u; weeks.set(w, o) }
+    return `<section class="card hs-card tu" aria-labelledby="trku-h"><div class="sec-h"><h2 id="trku-h">Units over time</h2><span class="lb">1 unit on each priced pick, at the saved price</span></div>
+      <figure class="trku-fig" data-trku="${data}"><div class="trku-plot" tabindex="0" role="img" aria-label="${esc(say)}. Use the arrow keys to read the line day by day.">
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+          ${ticks.map(v => `<line class="trku-g${v === 0 ? ' is-0' : ''}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}
+          ${S.map(s => `<path class="trku-area trku-${s.k}" d="M${x(s.pts[0].t).toFixed(1)} ${y(0).toFixed(1)} ${s.pts.map(p => `L${x(p.t).toFixed(1)} ${y(p.u).toFixed(1)}`).join(' ')} L${x(s.pts[s.pts.length - 1].t).toFixed(1)} ${y(0).toFixed(1)} Z"/><path class="trku-ln trku-${s.k}" d="${s.pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.u).toFixed(1)}`).join(' ')}"/>`).join('')}
+          <line class="trku-x" x1="0" x2="0" y1="${T}" y2="${H - B}" hidden/></svg>
+        <div class="trku-ax" aria-hidden="true">${ticks.map(v => `<span style="top:${(y(v) / H * 100).toFixed(2)}%">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</span>`).join('')}</div>
+        <div class="trku-ends" aria-hidden="true">${ends.map(({ s, y: yy }) => `<span class="trku-end trku-${s.k}" style="top:${(yy / H * 100).toFixed(2)}%;left:${((W - R) / W * 100).toFixed(2)}%"><i></i>${apart ? `<b>${signed(s.pts[s.pts.length - 1].u)}u</b>` : ''}</span>`).join('')}</div>
+        <div class="trku-dates" aria-hidden="true"><span>${esc(day(t0))}</span><span>${esc(day(t1))}</span></div>
+        <div class="trku-tip" hidden></div></div>
+        <figcaption class="trku-leg">${S.map(s => `<span><i class="trku-key trku-${s.k}" aria-hidden="true"></i>${esc(s.name)} <b class="num">${signed(s.pts[s.pts.length - 1].u)}u</b> <small class="lb">over ${s.pts.length} priced</small></span>`).join('')}</figcaption></figure>
+      <details class="hw-d"><summary data-fk="trku-tbl">Show as a table</summary><div class="tbx-wrap"><table class="tbx hs-tbl"><thead><tr><th scope="col">Week of</th>${S.map(s => `<th scope="col" class="r">${esc(s.name)}, units to date</th>`).join('')}</tr></thead>
+        <tbody>${[...weeks].sort((a, b) => b[0] - a[0]).map(([w, o]) => `<tr><th scope="row" class="num">${esc(new Date(w).toLocaleDateString([], { day: 'numeric', month: 'short' }))}</th>${S.map(s => `<td class="r num">${o[s.k] == null ? '–' : signed(o[s.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>`;
+  }
+  // the crosshair: the pointer or the arrow keys pick a day; the tip lists every line's units on it
+  function tuRead(fig, frac) {
+    const D = JSON.parse(fig.dataset.trku), plot = fig.querySelector('.trku-plot'), tip = fig.querySelector('.trku-tip'), xl = fig.querySelector('.trku-x');
+    const days = [...new Set(D.s.flatMap(s => s.p.map(p => p[0])))].sort((a, b) => a - b); if (!days.length) return;
+    const tx = D.t0 + Math.max(0, Math.min(1, frac)) * (D.t1 - D.t0), i = days.reduce((b, t, j) => Math.abs(t - tx) < Math.abs(days[b] - tx) ? j : b, 0), t = days[i];
+    fig.dataset.trkui = i;
+    const at = s => { let v = null; for (const p of s.p) { if (p[0] <= t) v = p[1]; else break } return v };
+    const px = D.L + (D.t1 === D.t0 ? 0 : (t - D.t0) / (D.t1 - D.t0)) * (D.W - D.L - D.R);
+    xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.hidden = false;
+    tip.hidden = false; tip.style.left = `${(px / D.W * 100).toFixed(2)}%`;
+    tip.innerHTML = `<p>${esc(new Date(t * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}</p>${D.s.map(s => { const v = at(s); return `<p><i class="trku-key trku-${s.k}" aria-hidden="true"></i><b class="num">${v == null ? '–' : signed(v) + 'u'}</b> ${esc(s.n)}</p>` }).join('')}`;
+    plot.setAttribute('aria-label', `${new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'long' })}: ${D.s.map(s => `${s.n} ${at(s) == null ? 'no picks yet' : signed(at(s)) + ' units'}`).join(', ')}`);
+  }
+  document.addEventListener('pointermove', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot) return; const r = plot.getBoundingClientRect(), D = JSON.parse(plot.closest('.trku-fig').dataset.trku);
+    tuRead(plot.closest('.trku-fig'), ((ev.clientX - r.left) / r.width * D.W - D.L) / (D.W - D.L - D.R)) });
+  document.addEventListener('pointerout', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot || plot.contains(ev.relatedTarget) || plot === document.activeElement) return; plot.querySelector('.trku-tip').hidden = true; plot.querySelector('.trku-x').hidden = true });
+  document.addEventListener('keydown', ev => { const plot = ev.target.closest?.('.trku-plot'); if (!plot || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return; ev.preventDefault();
+    const fig = plot.closest('.trku-fig'), D = JSON.parse(fig.dataset.trku), days = [...new Set(D.s.flatMap(s => s.p.map(p => p[0])))].sort((a, b) => a - b);
+    const i = fig.dataset.trkui == null ? days.length - 1 : +fig.dataset.trkui, n = ev.key === 'Home' ? 0 : ev.key === 'End' ? days.length - 1 : Math.max(0, Math.min(days.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));
+    tuRead(fig, (days[n] - D.t0) / ((D.t1 - D.t0) || 1)) });
+  document.addEventListener('focusout', ev => { const plot = ev.target.closest?.('.trku-plot'); if (plot) { plot.querySelector('.trku-tip').hidden = true; plot.querySelector('.trku-x').hidden = true } });
   function shareRecord(btn) {
     const every = all(Hs.rows, Hs.props, Hs.upcoming), m = kindRecord(every, 'match'), p = kindRecord(every, 'prop');
     const val = r => r.S.n >= EARLY ? pc(r.S.rate) : r.S.n ? 'Early' : '–';
@@ -359,7 +434,7 @@
   }
 
   function render(el) {
-    el.innerHTML = `<div class="vst hs"><header class="pg-head"><div><h1 class="pg-title" tabindex="-1">Pick history</h1><p class="pg-sub">Every pick we published, saved with its original numbers, locked before the start and graded on its own. Misses stay on the list.</p></div>
+    el.innerHTML = `<div class="vst hs"><header class="pg-head"><div><h1 class="pg-title" tabindex="-1">Track record</h1><p class="pg-sub">Every pick we publish is saved with its numbers, locked before the start and graded from the official result. Misses stay on the list.</p></div>
       <button type="button" class="bt ghost" data-page="predictions">${ic('pred', 18)}Back to Predictions</button></header><div id="hsBody" class="vst" aria-live="polite"></div></div>`;
     draw();
   }
@@ -393,13 +468,8 @@
         <div class="pd-ctl">${seg('kind', 'Kind of pick', KINDS, Hs.kind)}${seg('days', 'Period', RANGE, Hs.days)}<label class="fl-f hs-ver"><span>Model version</span><select class="inp" data-hsver data-fk="ver"><option value="all">All versions</option>${vers.map(([v, n]) => `<option value="${esc(v)}"${Hs.ver === v ? ' selected' : ''}>${esc(v === RM.BEFORE ? 'Before versioning' : v)} (${n})</option>`).join('')}</select></label><span class="lb hs-at">${Hs.loading ? 'Checking…' : `Record read ${new Date(Hs.at || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}${Hs.err ? ' · the last check failed, showing the earlier reading' : ''}${Hs.propErr ? ' · the props record did not load' : ''}</span><button type="button" class="bt ghost sm" data-hs="reload" data-fk="reload"${Hs.loading ? ' disabled' : ''}>Refresh</button></div></div>
       ${rows.length ? (S.n ? tierNote(S.n) : zeroNote(rows.filter(isWaiting).length)) : ''}
       ${!rows.length ? `<div class="card emp">${ic('bars', 28) || ic('trophy', 28)}<b>No picks in this period</b><p>A pick lands here the moment it is published: a match forecast when the model first makes it, a player prop the first time the Predictions page shows it. Widen the period or choose another sport.</p></div>` : `
-      <div class="hs-tiles">
-        <div class="tile inset"><span class="lb">Record</span><b class="fig num">${S.won}–${S.lost}${S.push ? `–${S.push}` : ''}</b><small class="lb">hits–misses${S.push ? '–pushes' : ''}${S.void ? ` · ${S.void} void` : ''}${S.unknown ? ` · ${S.unknown} not graded` : ''}</small></div>
-        <div class="tile inset"><span class="lb">Hit rate</span><b class="fig num">${rateOk ? pct(S.rate) + '%' : '–'}</b><small class="lb">${rateOk ? `we expected ${pct(S.said)}%${small ? ' · small sample' : ''}` : S.n ? `${S.n} graded; shown from ${MIN_RATE}` : 'nothing graded yet'}</small></div>
-        ${early ? '' : `<div class="tile inset"><span class="lb">Units</span><b class="fig num">${S.units == null ? '–' : signed(S.units)}</b><small class="lb">${S.units == null ? 'Units: not tracked, no price saved' : `1 unit a pick, ROI ${signed(S.roi * 100)}% over ${S.staked} priced`}</small></div>
-        <div class="tile inset"><span class="lb">Beat the closing line</span><b class="fig num">${S.clvN ? pct(S.clv) + '%' : '–'}</b><small class="lb">${S.clvN ? `of ${S.clvN} where the line or price moved` : 'once a line moves before the start'}</small></div>
-        <div class="tile inset"><span class="lb">Average edge</span><b class="fig num">${S.edge == null ? '–' : signed(S.edge)}</b><small class="lb">${S.edge == null ? 'no market price saved' : 'points over the market, graded picks'}</small></div>
-        <div class="tile inset"><span class="lb">Against the market</span><b class="fig num">${rateOk ? signed(S.vs) : '–'}</b><small class="lb">${S.vs == null ? 'no prices saved with these picks' : rateOk ? `points of hit rate, ${S.priced} priced` : 'shown with the hit rate'}</small></div>`}</div>
+      ${ticker(rows)}
+      ${unitsChart(rows)}
       ${early ? '' : basis(S) + expectation(S)}
       ${twoRecords(rows)}
       ${overdueList(rows)}
@@ -444,6 +514,6 @@
         msg.textContent = d.changed ? 'Saved. The correction is in the history and the public log.' : 'Nothing changed.'; window.flAdmin?.say?.('Grade corrected.'); load(true) })
       .catch(() => { msg.textContent = 'It wasn’t saved. Check the connection and try again.' });
   });
-  window.flPages?.add('history', { title: 'Pick history', render, onShow() { load() } });
+  window.flPages?.add('history', { title: 'Track record', render, onShow() { load() } });
   window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, overdueList, changelog, statusLine };
 })();

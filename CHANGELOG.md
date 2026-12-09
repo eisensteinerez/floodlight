@@ -2,6 +2,45 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.51 · 9 December 2026
+
+The market boards answer in about 2 seconds again when ESPN's schedule is unreachable (they took about 8). The Lab home no longer
+asks for a research pool that does not exist when All sports is picked. A regression sweep now covers every page.
+
+Pull requests: [#154](https://github.com/eisensteinerez/floodlight/pull/154)
+
+## v1.50 · 9 December 2026
+
+Predictions opens on a Games board: every game we have a forecast for, grouped by sport and league (bigger leagues first), with our chance and the market's as two bars, the edge in points, a confidence tag and a Hit or Miss once it is final. A row opens the facts behind the number: win chances, form, records, lineups, expected goals and how the number moved. The Edge board keeps its own tab at #/predictions/edges.
+Pick history is now the Track record: one line per kind of pick (never added together) with hit rate, units, ROI and closing line, units over time, and hit-rate bars in Record by. A small "Our record" card sits beside Predictions and can be reused on Home and the landing page.
+
+Pull requests: [#143](https://github.com/eisensteinerez/floodlight/pull/143)
+
+Before: [pred-games-1440-before.png](docs/releases/v1.50/pred-games-1440-before.png), [pred-games-390-before.png](docs/releases/v1.50/pred-games-390-before.png), [record-1440-before.png](docs/releases/v1.50/record-1440-before.png), [record-390-before.png](docs/releases/v1.50/record-390-before.png)
+
+After: [pred-drawer-1440-after.png](docs/releases/v1.50/pred-drawer-1440-after.png), [pred-drawer-390-after.png](docs/releases/v1.50/pred-drawer-390-after.png), [pred-games-1440-after.png](docs/releases/v1.50/pred-games-1440-after.png), [pred-games-390-after.png](docs/releases/v1.50/pred-games-390-after.png), [record-1440-after.png](docs/releases/v1.50/record-1440-after.png), [record-390-after.png](docs/releases/v1.50/record-390-after.png)
+
+## v1.49 · 9 December 2026
+
+The Lab has a Glossary page, and a small "?" beside each stat term on Compare, Watchlist and Slip says what it means.
+Compare draws a bar chart per player on one scale and adds an Edge row and a Matchup row (games against the opponent, defense rank). Watchlist shows how far a line moved since you starred it and can tell you when a first line posts. Slip flags legs from the same game or team and counts how often they hit together.
+The Lab tour shows once and only in the Lab, and the floating Lab dock no longer covers pages.
+
+Pull requests: [#153](https://github.com/eisensteinerez/floodlight/pull/153)
+
+After: [lab-compare-v2-1440-after.png](docs/releases/v1.49/lab-compare-v2-1440-after.png), [lab-compare-v2-390-after.png](docs/releases/v1.49/lab-compare-v2-390-after.png), [lab-glossary-1440-after.png](docs/releases/v1.49/lab-glossary-1440-after.png), [lab-glossary-390-after.png](docs/releases/v1.49/lab-glossary-390-after.png), [lab-slip-v2-1440-after.png](docs/releases/v1.49/lab-slip-v2-1440-after.png), [lab-slip-v2-390-after.png](docs/releases/v1.49/lab-slip-v2-390-after.png), [lab-term-tip-1440-after.png](docs/releases/v1.49/lab-term-tip-1440-after.png), [lab-tour-1440-after.png](docs/releases/v1.49/lab-tour-1440-after.png), [lab-watchlist-v2-1440-after.png](docs/releases/v1.49/lab-watchlist-v2-1440-after.png), [lab-watchlist-v2-390-after.png](docs/releases/v1.49/lab-watchlist-v2-390-after.png)
+
+## v1.48 · 9 December 2026
+
+The player game log's columns line up with their headings again, and every stat table has a heading row that stays put, row dividers and a faint zebra.
+With a line open tonight, the game log highlights each game that cleared it and says the count ("cleared in 8 of 15 games").
+
+Pull requests: [#152](https://github.com/eisensteinerez/floodlight/pull/152)
+
+Before: [stat-gamelog-1440-before.png](docs/releases/v1.48/stat-gamelog-1440-before.png), [stat-gamelog-390-before.png](docs/releases/v1.48/stat-gamelog-390-before.png)
+
+After: [stat-gamelog-1440-after.png](docs/releases/v1.48/stat-gamelog-1440-after.png), [stat-gamelog-390-after.png](docs/releases/v1.48/stat-gamelog-390-after.png)
+
 ## v1.47 · 9 December 2026
 
 Tab bars centre the chosen tab so the edge fade never covers it.

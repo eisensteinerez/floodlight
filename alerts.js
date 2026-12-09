@@ -138,7 +138,7 @@
           else if (now !== s.inj) { if (A.pkInjury && pickPref(f, 'injury') && (!st || sevOk(st.lv))) send('injury', `${f.name}: ${now ? `now ${now}` : 'off the injury report'}`, `${f.text}. ${st?.what ? st.what + '. ' : ''}From the league injury report.`, { link: { page: 'injuries', arg: f.sport }, tag: `pi-${f.k}-${now}` }); s.inj = now; ch = true }
         }
         const e = !s.told && f.start && Date.now() - f.start > 3 * 3600e3 ? window.flDaily?.graded?.(f) : null;
-        if (e) { s.told = 1; ch = true; if (A.pkResult && pickPref(f, 'result')) send('graded', `${f.name}: ${{ won: 'hit', lost: 'missed', push: 'push', void: 'void' }[e.result]}${e.actual != null && e.actual !== '' ? ` (${e.actual})` : ''}`, `${f.text}. Graded from the game log; the receipt is in Pick history.`, { link: { page: 'history' }, tag: 'gr-' + f.k }) }
+        if (e) { s.told = 1; ch = true; if (A.pkResult && pickPref(f, 'result')) send('graded', `${f.name}: ${{ won: 'hit', lost: 'missed', push: 'push', void: 'void' }[e.result]}${e.actual != null && e.actual !== '' ? ` (${e.actual})` : ''}`, `${f.text}. Graded from the game log; the receipt is in the track record.`, { link: { page: 'history' }, tag: 'gr-' + f.k }) }
       }
       // players you follow
       for (const p of (store.get('fl.follows', []) || []).filter(x => x && x.k === 'player' && x.name)) {
@@ -207,7 +207,7 @@
     start: ['start', 'Lakers v Celtics has started', 'NBA · ESPN'], score: ['score', 'Lakers 88–90 Celtics', 'NBA · Q4 4:12'], final: ['final', 'Final: Lakers 110–104 Celtics', 'NBA'],
     lineup: ['lineup', 'Lineups confirmed: Arsenal v Chelsea', '4-3-3 v 4-2-3-1'], injury: ['injury', 'LeBron James: now Questionable', 'Ankle. From the league injury report.'],
     line: ['line', 'LeBron James: points line 24.5 → 25.5', 'Lakers v Celtics. A player you follow.'], removed: ['removed', 'Jalen Brunson: taken off the board', 'Over 26.5 points. The player was ruled out.'], reopened: ['reopened', 'Jalen Brunson: back on the board', 'Over 26.5 points at 27.5. The market is open again.'],
-    graded: ['graded', 'Jalen Brunson: hit (31)', 'Over 26.5 points. The receipt is in Pick history.'], edge: ['edge', 'Anthony Edwards: Over 25.5 points, supported edge +12', 'Timberwolves v Grizzlies'],
+    graded: ['graded', 'Jalen Brunson: hit (31)', 'Over 26.5 points. The receipt is in the track record.'], edge: ['edge', 'Anthony Edwards: Over 25.5 points, supported edge +12', 'Timberwolves v Grizzlies'],
     summary: ['summary', 'Your day on Floodlight', '3 games with your teams · 2 followed players with lines · best supported edge +12'], weekly: ['weekly', 'Your week on Floodlight', 'You researched 18 players, followed 7 predictions and your followed predictions finished 5–2.'] };
   function preview(k) { const p = PREVIEW[k]; if (!p) return; window.flNotify ? window.flNotify(p[0], `Preview · ${p[1]}`, p[2], { preview: true }) : null }
 

@@ -30,7 +30,7 @@ const overlap = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top 
   });
 
   /* 2. help panels */
-  for (const w of [1280, 390]) for (const [pg, open] of [['predictions', () => window.flPages.show('predictions')], ['members', () => window.flPages.show('members')]]) await t(`${w}px ${pg} help panel uses the card's width (${w > 700 ? '2+ columns' : 'one column'})`, async () => {
+  for (const w of [1280, 390]) for (const [pg, open] of [['predictions', () => window.flPages.show('predictions', 'edges')], ['members', () => window.flPages.show('members')]]) await t(`${w}px ${pg} help panel uses the card's width (${w > 700 ? '2+ columns' : 'one column'})`, async () => {
     // the member list in the shape members_view() returns (server.py), so the page draws without a real admin session
     const MEMBERS = { members: [{ username: 'u', display: 'U', email: '', color: '', photo: 0, rank: 'owner', status: 'active', off: [], created: 0, seen: 0, fixed: false },
       { username: 'sam', display: 'Sam', email: '', color: '', photo: 0, rank: 'member', status: 'active', off: [], created: 0, seen: 0, fixed: false }],
