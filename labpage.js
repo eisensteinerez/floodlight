@@ -166,10 +166,21 @@
     if (L.picks && !L.picks.length) { td.dataset.sport = ''; td.hidden = false; clearTimeout(td._lcT); td.innerHTML = todayNote(null, 0); return }
     if (td.dataset.sport === sp) return;
     td.dataset.sport = sp; td.hidden = false;
-    try { const asked = Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })); let done = false;
-      asked.then(cards => { done = true; if (Array.isArray(cards) && !cards.length && td.dataset.sport === sp) td.hidden = true }, () => { done = true });
-      // no cards after 8 seconds: what the board knows (the lines open tonight, the providers that refused), and the way to every run
-      clearTimeout(td._lcT); td._lcT = setTimeout(() => { if (done || td.dataset.sport !== sp || !td.isConnected) return; td.innerHTML = todayNote(sp, n) }, 8200) } catch (e) { td.hidden = true; flLog('labpage', e) }
+    // cached first (flKit.cacheFirst): the last cards for this sport, day, account and plan show at once with "Updated x
+    // min ago", and Lab Trends' renderToday refreshes them behind; with nothing kept, its skeleton for 8 seconds at most
+    const head = '<h2 class="lt-tod-h">Trend of the day</h2>', K = window.flKit, me = window.S?.me || null;
+    const key = `lab.today.${sp}.${new Date().toLocaleDateString('en-CA')}.${me?.id || 'anon'}.${window.flPlan?.info?.()?.plan || (window.flPlan?.paid?.() ? 'paid' : 'free')}`;
+    let done = false; clearTimeout(td._lcT);
+    const load = () => { const tmp = document.createElement('div'); return Promise.resolve(T.renderToday(tmp, { sport: sp, n: 3, title: false })).then(cards => Array.isArray(cards) ? { n: cards.length, html: tmp.innerHTML } : Promise.reject(new Error('Today’s trends did not load'))) };
+    const draw = (d, m) => { if (td.dataset.sport !== sp || !td.isConnected) return; if (!d.n) { if (!m.cached) td.hidden = true; return }
+      td.hidden = false; td.classList.add('lt-tod'); td.innerHTML = `<div class="lab-today-h">${head}${m.tag || ''}</div>${d.html}` };
+    try {
+      const run = K?.cacheFirst ? K.cacheFirst({ key, fresh: 10 * 60000, load, render: draw, skeleton: () => { td.classList.add('lt-tod'); td.innerHTML = `${head}<div aria-busy="true"><p class="sr-only" role="status">Finding today’s trends…</p><div class="lt-tod-g lt-tod-sk">${K.skel ? K.skel('bar', 3) : ''}</div></div>` } })
+        : Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })).then(cards => { if (Array.isArray(cards) && !cards.length) td.hidden = true });
+      run.then(() => { done = true }, () => { done = true; if (td.dataset.sport === sp) td.innerHTML = todayNote(sp, n) });
+      // nothing kept and no cards after 8 seconds: what the board knows (the lines open tonight, the providers that refused), and the way to every run
+      td._lcT = setTimeout(() => { if (done || td.dataset.sport !== sp || !td.isConnected || !td.querySelector('[aria-busy="true"]')) return; td.innerHTML = todayNote(sp, n) }, 8000);
+    } catch (e) { td.hidden = true; flLog('labpage', e) }
   }
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
   function refused() {   // providers that refused tonight's read, from the board's answer

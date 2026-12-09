@@ -21,8 +21,13 @@ const BOOKS = ['prizepicks', 'sleeper', 'underdog'];
 function row(sport, o, i) {
   const books = BOOKS.slice(0, 1 + (i % 3));
   const line = o.line, offers = books.map((b, j) => ({ book: b, line: j === 2 ? line + 1 : line, ...(b !== 'prizepicks' ? { pOver: .44 + (i % 7) * .02 } : {}) }));
+  const games = log(o.mean, o.sd, o.n || 30, o.team, o.bias || 0);
+  // the server's shrunk rates and the market's chance (propprior.py row_fields), worked the same way on this stand-in log
+  const shrink = w => { const gs = games.slice(0, w).filter(g => g[0] !== line), h = gs.filter(g => g[0] > line).length, n = gs.length, k = 6, m = .55; return n ? { rate: Math.round((h + k * m) / (n + k) * 1e4) / 1e4, hit: h, n, k, m, prior: 'stand-in' } : null };
+  const adj = { l5: shrink(5), l10: shrink(10), l20: shrink(20) }, ps = offers.filter(f => f.pOver != null && f.line === line).map(f => f.pOver);
+  const pMkt = ps.length ? Math.round(ps.reduce((a, x) => a + x, 0) / ps.length * 1e4) / 1e4 : null, edgeMkt = pMkt == null || !adj.l10 ? null : Math.round((adj.l10.rate - pMkt) * 1000) / 10;
   return { player: o.player, team: o.team, opp: o.opp, k: o.k, label: o.label, line, side: 'over', start: new Date(NOW + (o.h || 4) * H).toISOString(), photo: '',
-    books, offers, games: log(o.mean, o.sd, o.n || 30, o.team, o.bias || 0), l10: 0, teamOk: true, teamName: o.teamName,
+    books, offers, games, l10: 0, adj, pMkt, edgeMkt, teamOk: true, teamName: o.teamName,
     mid: `${sport}:${o.player}:${o.k}`, status: 'open', eventId: `ev-${[o.team, o.opp].sort().join('-')}`, verifiedAt: Math.round(NOW / 1000) - 60, home: i % 2 === 0,
     ...(o.from != null ? { lineFrom: o.from, openLine: o.from } : {}) };
 }

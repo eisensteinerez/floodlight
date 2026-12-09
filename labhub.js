@@ -44,7 +44,7 @@
 
   /* the last-known open lines, kept in this browser after every read (trimmed), so the Lab home paints its numbers at
      once and refreshes when the feed answers; and, with nothing open, the last slate (dated) */
-  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'espnId', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey', 'stale', 'verifiedAt'];
+  const KEEP = ['id', 'mid', 'type', 'sport', 'name', 'espnId', 'team', 'opp', 'oppName', 'k', 'label', 'line', 'side', 'yes', 'ours', 'conf', 'market', 'edge', 'offers', 'books', 'photo', 'lineFrom', 'openLine', 'gameKey', 'stale', 'verifiedAt', 'adj', 'edgeMkt'];
   function keep(ms) {
     if (!ms?.length) return;
     const markets = ms.slice(0, 300).map(p => { const o = {}; for (const k of KEEP) if (p[k] != null) o[k] = p[k]; o.start = p.start ? +new Date(p.start) : null; o.games = (p.games || []).slice(0, 30).map(g => ({ v: g.v, home: g.home, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })); return o });
@@ -93,13 +93,13 @@
     const q = o => { const s = B.encode({ ...B.DEFAULTS, sport: sp, ...o }); return '#/lab/explorer' + (s ? '?' + s : '') };
     const games = new Set(src.map(r => r.game)).size, top = B.hottest(src, 1)[0];
     const run = src.filter(r => r.streak >= 3).sort((a, b) => b.streak - a.streak || (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0))[0];
-    const gap = src.filter(r => r.lean.market != null && r.lean.edge != null && r.lean.edge > 0).sort((a, b) => b.lean.edge - a.lean.edge)[0];
+    const gap = src.filter(r => r.edgeM != null && r.edgeM > 0 && r.adj10?.rate != null).sort((a, b) => b.edgeM - a.edgeM)[0];   // Edge: the shrunk L10 rate minus the market (Model, propprior.py)
     const who = r => `${r.name} · ${propText(r)}`;
     const items = [
       { k: 'lines', big: String(src.length), what: past ? `lines on the last slate` : src.length === 1 ? 'line open tonight' : 'lines open tonight', sub: `${games} ${games === 1 ? 'game' : 'games'}${sp === 'all' ? '' : ' · ' + (SPORT[sp] || sp.toUpperCase())}`, href: q({}) },
       top && { k: 'hit', big: B.pc(top.w.l10.rate), what: 'best L10 hit rate', sub: `${who(top)} · ${top.w.l10.hit} of ${top.w.l10.dec}`, href: q({ min: 70, sort: 'l10', dir: 'desc' }) },
       run && { k: 'run', big: String(run.streak), what: 'games in a row, the longest run', sub: who(run), href: q({ streak: 3, sort: 'streak', dir: 'desc' }) },
-      gap && { k: 'gap', big: `+${gap.lean.edge}`, what: 'points over the market, the widest gap', sub: `${who(gap)} · ours ${B.pc(gap.lean.chance)}, market ${B.pc(gap.lean.market)}`, href: q({ sort: 'edge', dir: 'desc' }) },
+      gap && { k: 'gap', big: `+${B.fmt(gap.edgeM)}`, what: 'points over the market, the biggest edge', sub: `${who(gap)} · L10 ${B.pc(gap.adj10.rate)}${gap.adj10.n ? ` (n = ${gap.adj10.n})` : ''}, market ${B.pc(Math.max(0, gap.adj10.rate - gap.edgeM / 100))}`, href: q({ sort: 'edge', dir: 'desc' }) },
     ].filter(Boolean);
     const day = past ? new Date(past).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
     return `<section class="lh-glance" aria-labelledby="lhGlT"><${h} class="lh-glt" id="lhGlT">${past ? `The last slate at a glance <span class="lb">${esc(day)}, closed</span>` : 'Tonight at a glance'}</${h}>

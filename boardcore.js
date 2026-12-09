@@ -49,6 +49,8 @@
       w: { l5, l10, l20, season, h2h: win(S.vsOpp) }, n: gs.length, avg10, diff: avg10 == null ? null : Math.round((avg10 - p.line) * 10) / 10,
       last10: last10.slice().reverse().map(g => g.v), streak: streak(gs, +p.line, side),
       lean: { side, chance: p.ours ?? null, conf: confOf(p.conf), market: p.market ?? null, edge: p.edge ?? null },
+      // Edge (Model, propprior.py): the last-10 rate shrunk toward the stat's usual rate, minus the market's chance from a two-sided price, in points; null with no such price
+      edgeM: typeof p.edgeMkt === 'number' ? p.edgeMkt : null, adj10: p.adj?.l10 || null,
       best: best({ ...p, side }), move: move && move.d ? move : null, rank: null, oppRaw: p.opp || '',
       // stale: the provider missed its last read, so this is its last good line (kept up to 6 h, never past the start); at: that read
       stale: !!p.stale, at: ms(p.verifiedAt) || ms(p.at) || null };
@@ -108,7 +110,7 @@
   }
 
   /* ---------- filters, sorts, presets, the address ---------- */
-  const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'mix', dir: 'desc' };
+  const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'edge', dir: 'desc' };
   const PRESETS = [
     ['hot', 'Hot overs', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
     ['fade', 'Fade candidates', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
@@ -126,7 +128,7 @@
   const CONF_N = { High: 3, Medium: 2, Low: 1 };
   const KEY = { player: r => r.name.toLowerCase(), prop: r => `${r.label} ${r.line}`.toLowerCase(), line: r => r.line, l5: r => rate(r.w.l5), l10: r => rate(r.w.l10), l20: r => rate(r.w.l20),
     season: r => rate(r.w.season), h2h: r => rate(r.w.h2h), avg: r => r.diff == null ? null : r.side === 'under' ? -r.diff : r.diff, streak: r => r.streak, rank: r => r.rank?.fav ?? null,
-    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.lean.edge ?? null, mix: r => rate(r.w.l10) };
+    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, mix: r => rate(r.w.l10) };
   const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc' };
   /* the default order, "Best mix": the best last-10 hit rates, at most 2 lines a player, and the same prop (say Under 0.5
      goals) never twice in a row while another is within the next 8. Hit rate, or any column, shows every line. */
@@ -146,7 +148,8 @@
     if (key === 'mix') return mix(rs);
     const get = KEY[key] || KEY.l10, d = (dir || (SORT_DIR[key] || 'desc')) === 'asc' ? 1 : -1;
     return rs.map((r, i) => [r, get(r), i]).sort((a, b) => {
-      if (a[1] == null && b[1] == null) return a[2] - b[2]; if (a[1] == null) return 1; if (b[1] == null) return -1;   // empty values last, either way
+      if (a[1] == null && b[1] == null) return key === 'edge' ? ((b[0].adj10?.rate ?? -1) - (a[0].adj10?.rate ?? -1)) || a[2] - b[2] : a[2] - b[2];   // no market price: the shrunk rate decides
+      if (a[1] == null) return 1; if (b[1] == null) return -1;   // empty values last, either way
       return (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) * d || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[2] - b[2];
     }).map(x => x[0]);
   }
