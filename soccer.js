@@ -3886,7 +3886,9 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'pfAddP') profileSearch('player', ev.target.value);
 });
 let mkT; document.addEventListener('input', ev => { if (ev.target.id !== 'mkQ') return; clearTimeout(mkT); mkT = setTimeout(() => { S.mk.q = ev.target.value; S.mk.show = 150; renderMarket() }, 200) });
-let qT; $('q').addEventListener('input', ev => { clearTimeout(qT); qT = setTimeout(()=>{ S.q = ev.target.value; render(); searchAll(ev.target.value) }, 220) });
+// the header box is the global search on every page (search.js): it never filters the Soccer list (live review 5:40,
+// Dec 8: typing on #/soccer left "No matches" under the box)
+let qT; $('q').addEventListener('input', ev => { clearTimeout(qT); qT = setTimeout(() => searchAll(ev.target.value), 220) });
 $('q').addEventListener('focus', ev => { if (ev.target.value.trim().length > 1) searchAll(ev.target.value) });
 $('q').addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { hideResults(); return }
