@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - tools/model_vs_market.mjs
+      - tools/game_calibration.mjs
       - tools/fetch_history.py
       - .github/workflows/model-market.yml
 permissions:
@@ -37,3 +38,7 @@ jobs:
         run: |
           node tools/model_vs_market.mjs --dir history --out reports > /dev/null
           echo "=====REPORT====="; cat reports/model-vs-market.md; echo "=====END====="
+      - name: Game calibration
+        run: |
+          node tools/game_calibration.mjs --dir history --out reports --write > /dev/null
+          echo "=====GAMECAL====="; cat reports/game-calibration.md; echo "=====GAMECALJSON====="; cat reports/game-calibration.json; echo "=====CAL====="; cat model/params/calibration.json; echo "=====FLAGS====="; cat model/params/flags.json; echo "=====END2====="
