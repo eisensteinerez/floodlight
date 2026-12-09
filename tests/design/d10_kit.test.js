@@ -30,13 +30,13 @@ const open = (B, w) => B.page(w, '#/styleguide', { role: 'admin', before: async 
     assert.strictEqual(r.mono, 'SG'); assert.strictEqual(r.one, 'BO'); assert.ok(!r.img, 'the broken picture should be removed'); assert.strictEqual(r.hidden, 'true');
   });
 
-  await t('sparkline and streak need 3 games; a push ends a streak; under flips the sides', async () => {
+  await t('the sparkline says how few games under 5, the streak needs 3; a push ends a streak; under flips the sides', async () => {
     const s = await p.evaluate(() => { const G = vs => vs.map(v => ({ v })); return {
       short: flKit.spark({ games: G([30, 20]), line: 24.5 }), spark: flKit.spark({ games: G([30, 20, 26, 28, 10]), line: 24.5 }),
       two: flKit.streak({ games: G([30, 28, 10]), line: 24.5 }), four: flKit.streak({ games: G([30, 28, 26, 25, 10]), line: 24.5 }),
       miss: flKit.streak({ games: G([20, 22, 21, 30]), line: 24.5 }), under: flKit.streak({ games: G([20, 22, 21, 30]), line: 24.5, side: 'under' }),
       push: flKit.streakOf({ games: G([30, 24.5, 30, 30]), line: 24.5 }), hi: flKit.spark({ games: G([30, 28, 26, 20, 27]), line: 24.5, hi: 3, values: true }) } });
-    assert.strictEqual(s.short, ''); assert.match(s.spark, /aria-label="Last 5 games: over 24.5 in 3 of 5"/);
+    assert.match(s.short, /kit-bars-few is-card">2 games so far</); assert.doesNotMatch(s.short, /<svg/); assert.match(s.spark, /aria-label="Last 5 games: over 24.5 in 3 of 5"/);
     assert.strictEqual(s.two, ''); assert.match(s.four, />4 straight over</); assert.match(s.miss, />Missed 3 straight</); assert.match(s.under, />3 straight under</);
     assert.deepStrictEqual(s.push, { n: 1, hit: true });
     assert.strictEqual((s.hi.match(/ dim"/g) || []).length, 2, 'all but the newest 3 games dim'); assert.match(s.hi, /Oldest first: 27, 20, 26, 28, 30"/);

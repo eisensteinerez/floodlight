@@ -396,11 +396,12 @@
   const linesOver = () => isToday() && HEAT.picks?.length > 0 && HEAT.picks.every(p => p.start && p.start < Date.now());
   /* a player's last games against the line, as bars: oldest on the left, solid for a hit, outlined for a miss, the line
      drawn across. A picture of the count beside it (the hit rate carries the words), so it is hidden from readers. */
+  // the last 10 games against tonight's line: the shared bar chart, card size (kit.js bars; docs/components.md)
   function miniBars(p, n = 10) {
-    const gs = (p.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, n).reverse(); if (gs.length < 3 || p.line == null) return '';
-    const line = +p.line, over = p.side !== 'under', top = Math.max(line, ...gs.map(g => g.v)) * 1.1 || 1;
-    return `<span class="hm-mb" style="--at:${(line / top * 100).toFixed(1)}%" aria-hidden="true">${gs.map((g, i) => `<i class="${g.v === line ? 'pu' : (g.v > line) === over ? 'ov' : ''}" style="--h:${Math.max(4, g.v / top * 100).toFixed(1)}%;--d:${i * 28}ms"></i>`).join('')}<em></em></span>`;
+    if (p.line == null || !window.flKit?.bars) return '';
+    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', w: 360, h: 104 })}</span>`;
   }
+
   const heatRow = p => `<button type="button" class="rw hm-tr" data-hublab="${esc(JSON.stringify(window.flFeed.labArgs(p)))}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(p.label || '')].filter(Boolean).join(' · ')}</small></span>${window.flHeat.badge(p.heat)}</button>`;
   // who is running hot on today's open lines (the Lab's own rule): up to three rows for the Lab panel, none when nobody is
   const hotRows = () => { const F = window.flFeed; if (!F || !HEAT.picks?.length || HEAT.denied || linesOver()) return ''; const hot = F.hot(3, HEAT.picks);

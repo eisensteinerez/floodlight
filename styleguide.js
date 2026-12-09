@@ -101,7 +101,7 @@
         { key: 'n', label: 'Player', cell: r => `<span class="kit-who">${k.face({ name: r.n, size: 32 })}<b>${esc(r.n)}</b></span>`, sort: r => r.n },
         { key: 'st', label: 'Prop', cell: r => esc(r.st) }, { key: 'ln', label: 'Line', num: true, sort: r => r.ln, cell: r => k.fmt(r.ln) },
         { key: 'l10', label: 'L10', num: true, sort: r => r.l10, cell: r => k.pc(r.l10) }, { key: 'p', label: 'Confidence', sort: r => r.p, cell: r => k.conf({ p: r.p, grade: r.g }) }] }) }
-    k.lineLab(el.querySelector('#sgLab'), { games: GAMES, line: 24.5, side: 'over', stat: 'Points', opp: 'Boston', oppAbbr: 'BOS', n: 15 });
+    k.lineLab(el.querySelector('#sgLab'), { games: GAMES, line: 24.5, side: 'over', stat: 'Points', opp: 'Boston', oppAbbr: 'BOS', n: 10 });
     el.querySelector('#sgTheme').addEventListener('change', e => preview(el, e.target.value));
     el.querySelectorAll('[data-sgjump]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); const t = document.getElementById(a.dataset.sgjump); t?.scrollIntoView({ block: 'start', behavior: K().reduced() ? 'auto' : 'smooth' }); t?.setAttribute('tabindex', '-1'); t?.focus({ preventScroll: true }) }));
   }

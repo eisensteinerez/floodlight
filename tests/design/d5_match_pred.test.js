@@ -27,7 +27,7 @@ const match = async (B, w) => { const p = await open(B, w, '#/basketball'); awai
 (async () => {
   const B = await boot();
   await t('predictions card: L5/L10/L20 chips with counts, the kit grade, an interface edge figure', async () => {
-    const p = await open(B, 1280, '#/predictions'); await p.waitForSelector('.pd-pk .pd-hrc .kit-hr', { timeout: 15000 }); await p.waitForTimeout(400);
+    const p = await open(B, 1280, '#/predictions/edges'); await p.waitForSelector('.pd-pk .pd-hrc .kit-hr', { timeout: 15000 }); await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const c = [...document.querySelectorAll('.pd-pk')].find(x => /Morant/.test(x.textContent));
       return { chips: [...c.querySelectorAll('.pd-hrc .kit-hr')].map(h => h.getAttribute('aria-label')), grade: c.querySelector('.pd-eg .kit-grade')?.textContent,
         edgeFont: getComputedStyle(c.querySelector('.pd-edge b')).fontFamily, display: getComputedStyle(document.documentElement).getPropertyValue('--font-display') } });
@@ -35,7 +35,7 @@ const match = async (B, w) => { const p = await open(B, w, '#/basketball'); awai
     assert.ok(/^[ABCD]$/.test(r.grade)); assert.ok(!r.edgeFont.includes(r.display.split(',')[0].trim().replace(/"/g, '')), 'edge is not in the display face: ' + r.edgeFont);
     await shot(p, 'pred-card-1280', '.pd-pk');
     await p.context().close();
-    const q = await open(B, 1280, '#/predictions', 'stadium-gold'); await q.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
+    const q = await open(B, 1280, '#/predictions/edges', 'stadium-gold'); await q.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
     const sg = await q.evaluate(() => [getComputedStyle(document.querySelector('.pd-edge b')).fontFamily, getComputedStyle(document.documentElement).getPropertyValue('--font-display')]);
     assert.ok(sg[0].includes(sg[1].split(',')[0].trim().replace(/"/g, '')), 'Stadium Gold keeps its display figures: ' + sg.join(' | '));
     await q.context().close();

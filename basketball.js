@@ -123,7 +123,8 @@ function bbCard(e){
   // US leagues list the away team first; everywhere else the home team comes first
   const us = e.src === 'espn' && e.lg !== 'nbl', [A, B, la, lb] = us ? [e.away, e.home, al, hl] : [e.home, e.away, hl, al];
   const T = (t, lose, win) => ({ name: t.name, ab: t.abbr, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win, onerr: `onerror="this.style.visibility='hidden'"` });
-  return flCard({ id: e.id, attrs: `data-bbgame="${esc(e.id)}"`, hc: us ? e.ac : e.hc, ac: us ? e.hc : e.ac, state: e.state, a: T(A, la, lb), b: T(B, lb, la), clock: e.detail.replace(/ - /, ' '), final: e.detail,
+  const lean = e.state !== 'post' ? flGameLean(P, e, { first: us ? 'away' : 'home', lab: e.lg === 'nba' || e.lg === 'wnba' ? e.lg : '' }) : {};
+  return flCard({ gc: true, lg: BBL[e.lg]?.name, ...lean, id: e.id, attrs: `data-bbgame="${esc(e.id)}"`, hc: us ? e.ac : e.hc, ac: us ? e.hc : e.ac, state: e.state, a: T(A, la, lb), b: T(B, lb, la), clock: e.detail.replace(/ - /, ' '), final: e.detail,
     note: e.state === 'pre' && /postpon|cancel|delay/i.test(e.detail) ? e.detail : '', date: e.date, tv: (e.tv || '').split(',')[0], extra: odds,
     label: `${A.full} ${us ? 'at' : 'versus'} ${B.full}. ${e.state === 'pre' ? 'Tip-off ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${A.score} to ${B.score}, ${e.detail}`}` });
 }
@@ -358,6 +359,7 @@ function bbHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(L.score)}<em>–</em>${esc(R.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}</div>`}</div>
       ${side(R, rt)}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(S.bb.pred?.get(e.id) || bbPredict(e), e, { first: us ? 'away' : 'home', lab: e.lg === 'nba' || e.lg === 'wnba' ? e.lg : '' }) } catch (err) { window.flLog?.('basketball', err); return '' } })()}
     ${lines ? `<div class="tbl-wrap"><table class="qtr"><thead><tr><th></th>${lines.map((_, i) => { const per = e.lg === 'cbb' ? 2 : 4; return `<th>${i < per ? (per === 2 ? 'H' : 'Q') + (i + 1) : 'OT' + (i > per ? i - per + 1 : '')}</th>` }).join('')}<th>T</th></tr></thead><tbody>
       ${[L, R].map(t => `<tr><td class="t">${esc(t.abbr || t.name)}</td>${(t.lines || []).map(x => `<td>${esc(x)}</td>`).join('')}<td class="pts">${esc(t.score)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="meta-row">${e.venue ? `<span>${esc(e.venue)}${e.city ? ', ' + esc(e.city) : ''}</span>` : ''}${e.tv ? `<span>TV: ${esc(e.tv)}</span>` : ''}${e.line?.details ? `<span>Line: ${esc(e.line.details)}${e.line.ou ? ` · O/U ${esc(e.line.ou)}` : ''}</span>` : ''}</div></div>`;
@@ -988,4 +990,4 @@ if (S.sport === 'basketball') setTimeout(render, 0);
 // "Try again" on a player that didn't load opens it again (states.js)
 window.flSkel?.reopen('bbplayer', v => openBbPlayer(v.id, v.lg, v.hint));
 // a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
-if (typeof STAGE !== 'undefined') ['bbplayer', 'bbfsplayer'].forEach(t => STAGE.add(t));
+if (typeof STAGE !== 'undefined') ['bbplayer', 'bbfsplayer', 'bbgame'].forEach(t => STAGE.add(t));

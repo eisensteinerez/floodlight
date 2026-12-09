@@ -193,7 +193,9 @@
     if (t === qn) s += 50; else if (t.startsWith(qn)) s += 26;
     // a team abbreviation typed exactly ("LAL", "BOS", "NYK") puts those teams above every partial match, such as
     // LALIGA or a soccer club whose name starts with the letters (live review 5:40, Dec 8)
-    if (it.kind === 'team' && ABBR[qn.replace(/\s/g, '')]?.some(x => norm(x.name) === t)) s += 70; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
+    // a team's nickname typed whole ("Lakers", "Red Sox") counts as exact too, above a club whose name only starts with
+    // it ("Lakers FC" on Soccer, Dec 9)
+    if (it.kind === 'team' && ABBR[qn.replace(/\s/g, '')]?.some(x => norm(x.name) === t)) s += 70; else if (it.kind === 'team' && t !== qn && t.endsWith(' ' + qn)) s += 66; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
     if (it.sp === S.sport) s += window.flHub?.on?.() ? 6 : 18;   // on a sport's page its results come first; on Home only a nudge
     if (it.sp === 'soccer' && it.kind === 'team' && it.lgKey && !LG[it.lgKey]) s -= 8;   // a league Floodlight does not list
     if ((store.get('fl.favSports', []) || []).includes(it.sp)) s += 6;
@@ -543,7 +545,7 @@
     go(it);
   });
   // switching sport keeps the results open (and re-ranks them for the new sport)
-  document.addEventListener('click', ev => { if (G.open && input.value.trim() && ev.target.closest?.('[data-sport]') && !box.contains(ev.target)) G.keepT = Date.now() }, true);
+  document.addEventListener('click', ev => { if (G.open && input.value.trim() && ev.target.closest?.('button[data-sport]') && !box.contains(ev.target)) G.keepT = Date.now() }, true);
   document.addEventListener('click', () => { if (G.keepT && Date.now() - G.keepT < 800) { G.keepT = 0; setTimeout(() => { if (G.res) draw(G.res); else run(input.value, true); document.querySelector('.top')?.classList.add('search-open') }, 0) } });
   // a sport switched from anywhere re-ranks open results
   if (typeof setSport === 'function') { const _set = setSport; window.setSport = setSport = function (sp) { const r = _set.apply(this, arguments); if (G.res && !box.hidden) setTimeout(() => draw(G.res), 0); return r } }

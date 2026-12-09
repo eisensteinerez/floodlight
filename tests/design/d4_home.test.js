@@ -55,14 +55,14 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
   });
   await t('the first three plays are cards: the last-10 hit rate as the big number, its ten games drawn beside it, L5 and L20 under it', async () => {
     const p = await home(B, 1440, { record: graded(26, 14) });
-    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb i')];
+    const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb .kit-bars-svg .bar')];
       const cs = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const x = getComputedStyle(d).color; d.remove(); return x };
       return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li .hm-play').length, big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
-        label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('ov')).length, hitBg: getComputedStyle(c.querySelector('.hm-mb i.ov')).backgroundColor, hit: cs('--k-over'),
+        label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('o')).length, hitFill: c.querySelector('.hm-mb .bar.o').getAttribute('fill'), pill: c.querySelector('.hm-mb .lnl')?.textContent,
         chips: [...c.querySelectorAll('.hm-bp-stats .kit-hr')].map(x => x.getAttribute('aria-label').split(':')[0]), face: !!c.querySelector('.hm-bp-face'), mbHidden: c.querySelector('.hm-mb').getAttribute('aria-hidden') } });
     assert.strictEqual(r.n, 3); assert.strictEqual(r.cols, 1, 'three cards on one row at 1440'); assert.strictEqual(r.rows, 2);
     assert.strictEqual(r.big, '70%'); assert.ok(r.size >= 44, 'the hit rate is the big number: ' + r.size); assert.strictEqual(r.label, 'Last 10: 70%, 7 of 10');
-    assert.strictEqual(r.bars, 10); assert.strictEqual(r.over, 7, 'seven solid bars for 7 of 10'); assert.strictEqual(r.hitBg, r.hit);
+    assert.strictEqual(r.bars, 10); assert.strictEqual(r.over, 7, 'seven green bars for 7 of 10'); assert.match(r.hitFill, /^url\(#kb\d+-o\)$/, 'the shared chart, shaded'); assert.ok(r.pill, 'the line with its value');
     assert.deepStrictEqual(r.chips, ['Last 5', 'Last 20']); assert.ok(r.face); assert.strictEqual(r.mbHidden, 'true');
     await shot(p, 'home-1440');
     await p.context().close();

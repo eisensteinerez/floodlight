@@ -2,6 +2,108 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.65 · 9 December 2026
+
+Watchlist rows and Slip legs now show the last 10 games as mini bars against the line, drawn with the site's shared bar chart (green hit, muted red miss, gold line), beside the L10 and season rates.
+
+Pull requests: [#169](https://github.com/eisensteinerez/floodlight/pull/169)
+
+After: [lab-tools-bars-after-slip-1440.png](docs/releases/v1.65/lab-tools-bars-after-slip-1440.png), [lab-tools-bars-after-watchlist-390.png](docs/releases/v1.65/lab-tools-bars-after-watchlist-390.png)
+
+## v1.64 · 9 December 2026
+
+Player charts are redrawn everywhere as one chart: chunkier rounded bars in green for a hit and muted red for a miss,
+a solid gold line with its value, the number on each bar, and the opponent and date underneath on full views. Hover
+or tap a bar for the date, opponent, minutes and result. Full views switch between L5, L10, L20 and Season.
+
+Pull requests: [#168](https://github.com/eisensteinerez/floodlight/pull/168)
+
+Before: [bars-home-1440-before.png](docs/releases/v1.64/bars-home-1440-before.png), [bars-home-390-before.png](docs/releases/v1.64/bars-home-390-before.png), [bars-player-1440-before.png](docs/releases/v1.64/bars-player-1440-before.png), [bars-player-390-before.png](docs/releases/v1.64/bars-player-390-before.png), [bars-propboard-1440-before.png](docs/releases/v1.64/bars-propboard-1440-before.png)
+
+After: [bars-home-1440-after.png](docs/releases/v1.64/bars-home-1440-after.png), [bars-home-390-after.png](docs/releases/v1.64/bars-home-390-after.png), [bars-player-1440-after.png](docs/releases/v1.64/bars-player-1440-after.png), [bars-player-390-after.png](docs/releases/v1.64/bars-player-390-after.png), [bars-player-tooltip-after.png](docs/releases/v1.64/bars-player-tooltip-after.png), [bars-propboard-1440-after.png](docs/releases/v1.64/bars-propboard-1440-after.png)
+
+## v1.63 · 9 December 2026
+
+Players and games are full pages (new queue, item 1). Every game, in every sport, gets an address
+(#/match/<sport>/<id>; soccer keeps #/match/<id>) that reopens it on reload and goes back to the list on close.
+On wide screens the competitions rail steps aside, and the match centre fills the window.
+Test: tests/design/d16_full_pages.test.js (6 checks).
+
+Pull requests: [#161](https://github.com/eisensteinerez/floodlight/pull/161)
+
+Before: [game-page-1440-before.png](docs/releases/v1.63/game-page-1440-before.png), [game-page-390-before.png](docs/releases/v1.63/game-page-390-before.png)
+
+After: [game-page-1440-after.png](docs/releases/v1.63/game-page-1440-after.png), [game-page-390-after.png](docs/releases/v1.63/game-page-390-after.png)
+
+## v1.62 · 9 December 2026
+
+Search puts a team first when you type its nickname whole ("Lakers"), on every page. Switching to Soccer with its chip now
+loads the Israeli league straight away.
+
+Pull requests: [#167](https://github.com/eisensteinerez/floodlight/pull/167)
+
+## v1.61 · 9 December 2026
+
+Every prediction card now shows one set of numbers: Floodlight's chance (the one we publish and grade) against the market and the gap between them. The team model on its own sits on a quieter line below it as one ingredient of that chance. The Vikings at Patriots card showed "65%" over "Model 49%": both were real, but they read as a contradiction.
+The track record has its own Predictions tab at #/predictions/record. It shows big numbers with their sample sizes, a plain read of what a losing or winning record rests on, units and hit rate over time, a breakdown by sport, confidence and prop type, and calibration. Game picks and props are never added together, and the Edge board's "How we have done" follows the same rule.
+The Edge board opens on tomorrow when today is empty, without waiting on the slowest source. Grey cards stop at 8 seconds. "Checking 3 sources…" and the amber "Some sources delayed" are replaced by a quiet status dot, and the three collapsed lists are now one small "Data notes" link. The page moves much less while it loads (layout shift 0.21 to 0.03).
+
+Pull requests: [#165](https://github.com/eisensteinerez/floodlight/pull/165)
+
+Before: [p8-split-nfl-1280-before.png](docs/releases/v1.61/p8-split-nfl-1280-before.png), [p8-split-nfl-390-before.png](docs/releases/v1.61/p8-split-nfl-390-before.png), [pred-edges-1440-before.png](docs/releases/v1.61/pred-edges-1440-before.png), [pred-edges-390-before.png](docs/releases/v1.61/pred-edges-390-before.png), [pred-record-1440-before.png](docs/releases/v1.61/pred-record-1440-before.png), [pred-record-390-before.png](docs/releases/v1.61/pred-record-390-before.png)
+
+After: [p8-split-nfl-1280-after.png](docs/releases/v1.61/p8-split-nfl-1280-after.png), [p8-split-nfl-390-after.png](docs/releases/v1.61/p8-split-nfl-390-after.png), [pred-edges-1440-after.png](docs/releases/v1.61/pred-edges-1440-after.png), [pred-edges-390-after.png](docs/releases/v1.61/pred-edges-390-after.png), [pred-record-1440-after.png](docs/releases/v1.61/pred-record-1440-after.png), [pred-record-390-after.png](docs/releases/v1.61/pred-record-390-after.png)
+
+## v1.60 · 9 December 2026
+
+On a phone, Floodlight now has an app-style tab bar along the bottom: Home, Props, Games, Search and Account. Account opens a sheet with your profile, Predictions, Live, Parlays and the rest; Predictions and Live moved there from the bar.
+Text fields no longer make an iPhone zoom in, and wide tables in the research panel keep their first column in place while you scroll them.
+Installed to the home screen, it opens full screen with a new icon and a launch screen in the Floodlight colours.
+
+Pull requests: [#150](https://github.com/eisensteinerez/floodlight/pull/150)
+
+Before: [mobile-account-390-before.png](docs/releases/v1.60/mobile-account-390-before.png), [mobile-basketball-1440-before.png](docs/releases/v1.60/mobile-basketball-1440-before.png), [mobile-basketball-390-before.png](docs/releases/v1.60/mobile-basketball-390-before.png), [mobile-home-1440-before.png](docs/releases/v1.60/mobile-home-1440-before.png), [mobile-home-390-before.png](docs/releases/v1.60/mobile-home-390-before.png), [mobile-props-1440-before.png](docs/releases/v1.60/mobile-props-1440-before.png), [mobile-props-390-before.png](docs/releases/v1.60/mobile-props-390-before.png), [mobile-search-390-before.png](docs/releases/v1.60/mobile-search-390-before.png)
+
+After: [mobile-account-390-after.png](docs/releases/v1.60/mobile-account-390-after.png), [mobile-basketball-1440-after.png](docs/releases/v1.60/mobile-basketball-1440-after.png), [mobile-basketball-390-after.png](docs/releases/v1.60/mobile-basketball-390-after.png), [mobile-home-1440-after.png](docs/releases/v1.60/mobile-home-1440-after.png), [mobile-home-390-after.png](docs/releases/v1.60/mobile-home-390-after.png), [mobile-props-1440-after.png](docs/releases/v1.60/mobile-props-1440-after.png), [mobile-props-390-after.png](docs/releases/v1.60/mobile-props-390-after.png), [mobile-search-390-after.png](docs/releases/v1.60/mobile-search-390-after.png)
+
+## v1.59 · 9 December 2026
+
+Soccer opens on a matchday feed: date chips, league pills with logos (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1 and MLS first), then big team-colour cards, live first. Each card shows our lean, a confidence tag and Model % against Market %, and links to the props in the Lab. A Compact switch gives one row per match under its league.
+The match page has a team-colour scoreboard that shrinks to a mini-score as you scroll, tabs that scroll instead of clipping, and overview cards for key moments, our prediction, form, head to head and the table. Goal toasts sit clear of the header.
+Basketball, football, hockey and baseball use the same game card with their own model's pick, and every game page gets the team-colour scoreboard. A team colour that is purple is shown as blue.
+A game in any sport opens as a full page with its own address (#/match/<sport>/<id>), with logos, records, kick-off time, our pick and predicted score in the header. Countdowns use one format ("in 2h 46m"), Soccer has a Tables button, and each pick shows one Floodlight chance beside the market.
+
+Pull requests: [#141](https://github.com/eisensteinerez/floodlight/pull/141)
+
+Before: [matchday-mc-basketball-1440-before.png](docs/releases/v1.59/matchday-mc-basketball-1440-before.png), [matchday-mc-basketball-390-before.png](docs/releases/v1.59/matchday-mc-basketball-390-before.png), [matchday-mc-hockey-1440-before.png](docs/releases/v1.59/matchday-mc-hockey-1440-before.png), [matchday-mc-hockey-390-before.png](docs/releases/v1.59/matchday-mc-hockey-390-before.png), [matchday-soccer-hub-1440-before.png](docs/releases/v1.59/matchday-soccer-hub-1440-before.png), [matchday-soccer-hub-390-before.png](docs/releases/v1.59/matchday-soccer-hub-390-before.png), [matchday-soccer-hub-full-1440-before.png](docs/releases/v1.59/matchday-soccer-hub-full-1440-before.png), [matchday-soccer-match-live-1440-before.png](docs/releases/v1.59/matchday-soccer-match-live-1440-before.png), [matchday-soccer-match-live-390-before.png](docs/releases/v1.59/matchday-soccer-match-live-390-before.png), [matchday-soccer-match-pre-1440-before.png](docs/releases/v1.59/matchday-soccer-match-pre-1440-before.png), [matchday-soccer-match-pre-390-before.png](docs/releases/v1.59/matchday-soccer-match-pre-390-before.png)
+
+After: [matchday-basketball-hub-1440-after.png](docs/releases/v1.59/matchday-basketball-hub-1440-after.png), [matchday-basketball-hub-390-after.png](docs/releases/v1.59/matchday-basketball-hub-390-after.png), [matchday-football-game-1440-after.png](docs/releases/v1.59/matchday-football-game-1440-after.png), [matchday-football-game-390-after.png](docs/releases/v1.59/matchday-football-game-390-after.png), [matchday-football-hub-1440-after.png](docs/releases/v1.59/matchday-football-hub-1440-after.png), [matchday-football-hub-390-after.png](docs/releases/v1.59/matchday-football-hub-390-after.png), [matchday-hockey-hub-1440-after.png](docs/releases/v1.59/matchday-hockey-hub-1440-after.png), [matchday-hockey-hub-390-after.png](docs/releases/v1.59/matchday-hockey-hub-390-after.png), [matchday-mc-basketball-1440-after.png](docs/releases/v1.59/matchday-mc-basketball-1440-after.png), [matchday-mc-basketball-390-after.png](docs/releases/v1.59/matchday-mc-basketball-390-after.png), [matchday-mc-hockey-1440-after.png](docs/releases/v1.59/matchday-mc-hockey-1440-after.png), [matchday-mc-hockey-390-after.png](docs/releases/v1.59/matchday-mc-hockey-390-after.png), [matchday-soccer-hub-1440-after.png](docs/releases/v1.59/matchday-soccer-hub-1440-after.png), [matchday-soccer-hub-390-after.png](docs/releases/v1.59/matchday-soccer-hub-390-after.png), [matchday-soccer-hub-full-1440-after.png](docs/releases/v1.59/matchday-soccer-hub-full-1440-after.png), [matchday-soccer-match-live-1440-after.png](docs/releases/v1.59/matchday-soccer-match-live-1440-after.png), [matchday-soccer-match-live-390-after.png](docs/releases/v1.59/matchday-soccer-match-live-390-after.png), [matchday-soccer-match-live-y1300-1440-after.png](docs/releases/v1.59/matchday-soccer-match-live-y1300-1440-after.png), [matchday-soccer-match-live-y1300-390-after.png](docs/releases/v1.59/matchday-soccer-match-live-y1300-390-after.png), [matchday-soccer-match-pre-1440-after.png](docs/releases/v1.59/matchday-soccer-match-pre-1440-after.png), [matchday-soccer-match-pre-390-after.png](docs/releases/v1.59/matchday-soccer-match-pre-390-after.png), [matchday-soccer-tables-1440-after.png](docs/releases/v1.59/matchday-soccer-tables-1440-after.png), [matchday-soccer-tables-390-after.png](docs/releases/v1.59/matchday-soccer-tables-390-after.png)
+
+## v1.58 · 9 December 2026
+
+Compare, Watchlist, Slip and Glossary now use the Lab's shared header and sport picker, each with a one-line subtitle.
+Compare adds opponent rank, minutes trend, the game count beside every number, and marks the best number in each row in gold with a one-line verdict.
+Slip legs show L10 and season hit rates with "Same game" and "Low sample" warnings; an all-legs record appears only when the legs actually shared games.
+Watchlist sorts by what changed, best edge, best L10 hit rate or newest star, has Remove all with Undo, and keeps the L10 rate visible on phones.
+
+Pull requests: [#163](https://github.com/eisensteinerez/floodlight/pull/163)
+
+After: [lab-tools-3-after-compare-1440.png](docs/releases/v1.58/lab-tools-3-after-compare-1440.png), [lab-tools-3-after-compare-390.png](docs/releases/v1.58/lab-tools-3-after-compare-390.png), [lab-tools-3-after-glossary-1440.png](docs/releases/v1.58/lab-tools-3-after-glossary-1440.png), [lab-tools-3-after-slip-1440.png](docs/releases/v1.58/lab-tools-3-after-slip-1440.png), [lab-tools-3-after-slip-390.png](docs/releases/v1.58/lab-tools-3-after-slip-390.png), [lab-tools-3-after-watchlist-1440.png](docs/releases/v1.58/lab-tools-3-after-watchlist-1440.png), [lab-tools-3-after-watchlist-390.png](docs/releases/v1.58/lab-tools-3-after-watchlist-390.png)
+
+## v1.57 · 9 December 2026
+
+The Lab opens on the sport with the most open lines, remembers the one you pick, and says so when it switches ("No NBA lines yet, showing NHL"). Every Lab page shares one header and one width.
+The Lab home shows a tile for every tool and "Tonight at a glance", with the last numbers seen painted at once instead of grey boxes.
+The Prop Board shows full player names, adds quick filters (Overs only, L10 70%+, 10+ games), a column chooser and a side preview with a Full page link.
+
+The owner now gets an alert if props stop being recorded for 30 hours (they silently stopped from Nov 24 to Dec 8).
+
+Pull requests: [#158](https://github.com/eisensteinerez/floodlight/pull/158), [#162](https://github.com/eisensteinerez/floodlight/pull/162)
+
+Before: [lab-core-lab-home-1440-before.png](docs/releases/v1.57/lab-core-lab-home-1440-before.png), [lab-core-lab-home-390-before.png](docs/releases/v1.57/lab-core-lab-home-390-before.png), [lab-core-prop-board-1440-before.png](docs/releases/v1.57/lab-core-prop-board-1440-before.png), [lab-core-prop-board-390-before.png](docs/releases/v1.57/lab-core-prop-board-390-before.png)
+
+After: [lab-core-lab-home-1440-after.png](docs/releases/v1.57/lab-core-lab-home-1440-after.png), [lab-core-lab-home-390-after.png](docs/releases/v1.57/lab-core-lab-home-390-after.png), [lab-core-prop-board-1440-after.png](docs/releases/v1.57/lab-core-prop-board-1440-after.png), [lab-core-prop-board-390-after.png](docs/releases/v1.57/lab-core-prop-board-390-after.png)
+
 ## v1.56 · 9 December 2026
 
 Shared empty state (Erez's list, item 6): flKit.empty draws every empty list with a picture, a one-line reason and the

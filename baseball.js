@@ -157,7 +157,8 @@ function bsCard(e){
   else if (post && e.dec?.w) extra = `<div class="bs-sp">W ${esc(e.dec.w.fullName)}${e.dec.l ? ` · L ${esc(e.dec.l.fullName)}` : ''}${e.dec.s ? ` · SV ${esc(e.dec.s.fullName)}` : ''}</div>`;
   const ser = e.series || e.seriesStatus ? `<div class="bs-ser">${esc([e.series, e.seriesStatus].filter(Boolean).join(' · '))}</div>` : '';
   const T = (t, lose, win) => ({ name: t.name, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win, onerr: bsLogoErr });
-  return flCard({ id: e.id, cls: 'bs', attrs: `data-bsgame="${esc(e.id)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail, final: e.detail,
+  let lean = {}; if (!post) try { lean = flGameLean(bsPredict(e, null), e, { first: 'away', lab: e.lg === 'mlb' ? 'mlb' : '' }) } catch (err) { window.flLog?.('baseball', err) }
+  return flCard({ gc: true, lg: BSL[e.lg]?.name, ...lean, id: e.id, cls: 'bs', attrs: `data-bsgame="${esc(e.id)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail, final: e.detail,
     note: e.state === 'pre' && /postpon|cancel|delay|suspend/i.test(e.detail) ? e.detail : '', date: e.date, tv: (e.tv || '').split(',')[0], extra: ser + extra + odds,
     label: `${e.away.full} at ${e.home.full}. ${e.state === 'pre' ? 'First pitch ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${e.away.score} to ${e.home.score}, ${e.detail}`}${ml?.home ? `. Kalshi: ${e.home.name} ${pct(ml.home.p)} percent` : ''}${e.tv ? '. On ' + e.tv : ''}` });
 }
@@ -400,6 +401,7 @@ function bsHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(e.away.score)}<em>–</em>${esc(e.home.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}${e.detail ? '<br>' + esc(e.detail) : ''}</div>`}</div>
       ${side(e.home, 'Home')}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(bsPredict(e, null), e, { first: 'away', lab: e.lg === 'mlb' ? 'mlb' : '' }) } catch (err) { window.flLog?.('baseball', err); return '' } })()}
     ${e.seriesStatus ? `<div class="hero-sit bs-ser">${esc(e.seriesStatus)}</div>` : ''}
     ${e.state === 'in' && e.sit ? `<div class="hero-sit bs-sit big">${bsBases(e.sit, 38)}${bsOuts(e.sit.outs)}<span class="num">${e.sit.balls}-${e.sit.strikes}</span>${e.sit.batter ? `<span>At bat: <b>${esc(e.sit.batter)}</b> · Pitching: <b>${esc(e.sit.pitcher)}</b></span>` : ''}</div>` : ''}
     ${lines ? `<div class="tbl-wrap"><table class="qtr bs-line"><thead><tr><th></th>${[...Array(n)].map((_, i) => `<th>${i + 1}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr></thead><tbody>${lineRow(e.away)}${lineRow(e.home)}</tbody></table></div>` : ''}
@@ -1224,7 +1226,7 @@ async function bsSearch(q){
     renderBaseball(); bsTicker();
   };
   const _sheet = renderSheet;
-  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('bsb')) return bsRenderSheet(v); return _sheet.apply(this, arguments) };
+  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('bsb')) { if (typeof syncStage === 'function') syncStage(); return bsRenderSheet(v) } return _sheet.apply(this, arguments) };
   const _search = searchAll;
   searchAll = function(q){ if (S.sport === 'baseball') return bsSearch(q); return _search.apply(this, arguments) };
   const _openLeague = openLeague;
@@ -1294,4 +1296,4 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 if (S.sport === 'baseball') { S.stack = []; const sh = $('sheet'); if (sh && !sh.querySelector('.sheet-empty')) { sh.innerHTML = emptySheet(); sh.classList.remove('open') } setTimeout(render, 0) }
 // a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
-if (typeof STAGE !== 'undefined') STAGE.add('bsbplayer');
+if (typeof STAGE !== 'undefined') ['bsbplayer', 'bsbgame'].forEach(t => STAGE.add(t));   // full pages: a player, a game

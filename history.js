@@ -77,7 +77,7 @@
     ['started', 'Game started', 'Being played'], ['pending', 'Pending result', 'Over, waiting for the box score or final'], ['won', 'Hit', ''], ['lost', 'Miss', ''],
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
-  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 40, by: 'sport', open: new Set() };
+  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 40, by: 'sport', open: new Set() };
   const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
@@ -198,9 +198,14 @@
     return { ...S, waiting: rows.filter(isWaiting).length, cal };
   }
   const waitingFromStatus = st => !st ? null : ['matches', 'props'].reduce((a, k) => a + [...WAIT].reduce((b, x) => b + ((st[k] || {})[x] || 0), 0), 0);
-  // ok: (row) -> bool, the Predictions page's sport filter. Returns the section's HTML.
-  function widget(ok = () => true) {
-    const head = `<div class="sec-h"><h2 id="hw-h">How we have done</h2></div>`;
+  // ok: (row) -> bool, the Predictions page's sport filter; kind: 'match' | 'prop' | 'all' (the board's own Kind filter).
+  // Game picks and player props are never added together (Dec 2026): with both on the list, a switch picks one.
+  function widget(ok = () => true, kind = 'all') {
+    const both = ['match', 'prop'].filter(k => all(Hs.rows || [], Hs.props || [], []).some(e => e.kind === k && ok(e)));
+    const K = kind === 'match' || kind === 'prop' ? kind : both.includes(Hs.wKind) ? Hs.wKind : both[0] || 'match';
+    const sw = kind !== 'match' && kind !== 'prop' && both.length > 1 ? `<div class="seg hw-kind" role="radiogroup" aria-label="Kind of pick">${[['match', 'Game picks'], ['prop', 'Player props']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${K === k}" tabindex="${K === k ? 0 : -1}" data-hwkind="${k}" data-fk="hw-kind-${k}">${l}</button>`).join('')}</div>` : '';
+    const head = `<div class="sec-h"><h2 id="hw-h">How we have done</h2></div>${sw}`;
+    const ok0 = ok; ok = e => ok0(e) && e.kind === K;
     if (!Hs.rows && !Hs.status) {
       if (Hs.loading || inflight || !Hs.err) return `<section class="card pd-res-card hw" aria-labelledby="hw-h" aria-busy="true">${head}<i class="skl" style="height:18px;width:80%;display:block"></i></section>`;
       return `<section class="card pd-res-card hw" aria-labelledby="hw-h">${head}<p class="lb" role="status">We couldn’t reach the pick record just now. The record itself is safe on the server and on GitHub.</p><button type="button" class="bt sm ghost" data-hw="reload" data-fk="hw-retry">Try again</button></section>`;
@@ -231,6 +236,9 @@
           <tbody>${groups.map(r => `<tr><th scope="row">${esc(r.k)}</th><td class="r num">${r.won}–${r.lost}</td><td class="r num">${r.n ? pct(r.said) + '%' : '–'}</td><td class="r num">${groupRate(r, by)}</td><td class="r num">${unitsCell(r)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lb">Nothing graded in this group yet.</p>'}</div>
       <p class="lb">${S.waiting ? `${S.waiting} published ${S.waiting === 1 ? 'pick is' : 'picks are'} locked, waiting for ${S.waiting === 1 ? 'its game' : 'their games'} to finish, and not counted yet. ` : ''}Only finished games are graded.</p>${link}</section>`;
   }
+  document.addEventListener('keydown', ev => { const b = ev.target.closest?.('[data-hwkind]'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+    ev.preventDefault(); const o = b.parentElement.querySelector(`[data-hwkind]:not([data-hwkind="${b.dataset.hwkind}"])`); o?.click(); requestAnimationFrame(() => document.querySelector(`[data-hwkind="${o?.dataset.hwkind}"]`)?.focus()) });
+  document.addEventListener('click', ev => { const b = ev.target.closest?.('[data-hwkind]'); if (!b) return; Hs.wKind = b.dataset.hwkind; try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) { globalThis.flLog?.('history', e) } });
   document.addEventListener('change', ev => { const sel = ev.target.closest?.('[data-hwby]'); if (!sel) return; Hs.wBy = sel.value; try { document.dispatchEvent(new CustomEvent('fl:record')) } catch (e) { globalThis.flLog?.('history', e) } });
   document.addEventListener('click', ev => { if (ev.target.closest?.('[data-hw="reload"]')) load(true) });
 

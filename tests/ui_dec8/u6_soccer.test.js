@@ -31,9 +31,11 @@ async function feeds(ctx, list) {
   await ctx.route('**/api/fm/**', r => r.fulfill({ contentType: 'application/json', body: '{}' }));
 }
 const soccer = async (w, clock, list, o = {}) => { const p = await B.page(w, '#/soccer', { sport: 'soccer', tz: TZ, clock, before: async ctx => { if (o.theme) await ctx.addInitScript(th => localStorage.setItem('floodlight-theme', th), o.theme); await feeds(ctx, list) } }); await p.waitForTimeout(2500); return p };
-const hero = p => p.evaluate(() => { const b = document.querySelector('#groups .bento'); if (!b) return null;
-  return { hero: b.querySelector(':scope > .ftr')?.getAttribute('aria-label') || '', side: [...b.querySelectorAll('.bento-side > *')].map(x => x.getAttribute('aria-label') || x.innerText.replace(/\s+/g, ' ')), why: b.querySelector('.ftr-why')?.textContent || '',
-    head: document.querySelector('#groups .spot-h')?.textContent || '' } });
+// since the matchday hub (d10): the lead match is one wide game card in .md-lead, Next up sits under it, and the rest follow in the feed
+const hero = p => p.evaluate(() => { const b = document.querySelector('#groups .md-lead'); if (!b) return null;
+  const said = c => c?.querySelector('.gc-b .sr-only')?.textContent || '', nx = b.querySelector('.spot-next');
+  return { hero: said(b.querySelector('.gc')), side: [...(nx ? [nx.innerText.replace(/\s+/g, ' ')] : []), ...[...document.querySelectorAll('#groups .md-feed .gc')].map(said)], why: b.querySelector('.md-why')?.textContent || '',
+    head: b.querySelector('.md-sec-h')?.textContent || '' } });
 
 /* (a) Tuesday: five Bolivian finals and one Eredivisie final; Wednesday 3 PM: Arsenal v Bayern in the Champions League */
 const A = [...[1, 2, 3, 4, 5].map(n => match('b' + n, 'all', ...bol(n), 'post', et(12, 8, 18 + n % 3), [0, 2], { season: BOL })),
@@ -50,7 +52,7 @@ let B;
   for (const w of [1280, 390]) await t(`${w}px (a) every match over: the best tier leads under "Today's results", with Next up: tomorrow's Champions League match`, async () => {
     const p = await soccer(w, et(12, 8, 23, 30), A);
     await p.waitForFunction(() => !document.querySelector('.spot-next[role="status"]'), null, { timeout: 8000 }).catch(() => {});
-    const h = await hero(p); await shot(p, `u6-soccer-today-final-${w}`, '#groups .bento');
+    const h = await hero(p); await shot(p, `u6-soccer-today-final-${w}`, '#groups .md-lead');
     assert.match(h.hero, /Ajax/); assert.match(h.head, /Today’s results/);
     assert.match(h.side[0], /Next up Tomorrow · Champions League · 3:00 PM Arsenal v Bayern See tomorrow/);
     assert.match(h.why, /^Featured because /);
@@ -122,9 +124,9 @@ let B;
   /* design v2 re-check: in Stadium Gold the side card's narrow name column broke "Blooming 2" inside the word */
   for (const w of [1280, 390]) await t(`${w}px Stadium Gold: no team name in the Today cards breaks inside a word`, async () => {
     const p = await soccer(w, et(12, 8, 23, 30), A, { theme: 'stadium-gold' }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
-    const r = await p.evaluate(() => { const out = []; for (const e of document.querySelectorAll('#groups .bento .mx-n')) { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
+    const r = await p.evaluate(() => { const out = []; for (const e of document.querySelectorAll('#groups .gc-n')) { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
       while ((n = tw.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(n.data))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
-        if (new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) out.push(m[0]) } } } return { out, n: document.querySelectorAll('#groups .bento .mx-n').length } });
+        if (new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) out.push(m[0]) } } } return { out, n: document.querySelectorAll('#groups .gc-n').length } });
     assert.ok(r.n >= 4, 'names drawn: ' + r.n); assert.deepStrictEqual(r.out, []); await p.context().close();
   });
 
