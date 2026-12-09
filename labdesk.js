@@ -438,12 +438,12 @@
   }
   /* sorting: what changed first (the default), the best supported edge or L10 hit rate among a row's open lines, or the
      newest star. Rows with no open line keep their order at the end. The choice is kept in this browser. */
-  const WSORT = [['changed', 'What changed'], ['edge', 'Best edge'], ['hit', 'Best L10 hit rate'], ['new', 'Newest star']];
+  const WSORT = [['changed', 'What changed'], ['edge', 'Edge now'], ['hit', 'Best L10 hit rate'], ['new', 'Newest star']];
   Wv.sort = (() => { try { const v = JSON.parse(localStorage.getItem('fl.labWatchSort') || '""'); return WSORT.some(x => x[0] === v) ? v : 'changed' } catch (e) { return 'changed' } })();
   const l10Of = p => { const g = (p.games || []).slice(0, 10).filter(x => x.v != null && x.v !== p.line); return g.length ? g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length / g.length : null };
   const bestOf = (r, f) => { const vs = r.n.lines.map(f).filter(v => v != null && isFinite(v)); return vs.length ? Math.max(...vs) : null };
   function sortWatch(rows, by = Wv.sort) {
-    const key = r => by === 'edge' ? bestOf(r, p => p.sedge) : by === 'hit' ? bestOf(r, l10Of) : null;
+    const key = r => by === 'edge' ? bestOf(r, p => p.edgeMkt) : by === 'hit' ? bestOf(r, l10Of) : null;
     return rows.map(r => ({ r, k: key(r) })).sort((a, b) => {
       if (by === 'edge' || by === 'hit') return (b.k != null) - (a.k != null) || (b.k ?? 0) - (a.k ?? 0) || (b.r.w.at || 0) - (a.r.w.at || 0);
       if (by === 'new') return (b.r.w.at || 0) - (a.r.w.at || 0);
@@ -478,6 +478,16 @@
     if (fid && el.querySelector('#' + CSS.escape(fid))) el.querySelector('#' + CSS.escape(fid)).focus({ preventScroll: true });
   }
   /* the line now against the line when it was starred (labacts.js keeps both); easier means the move helps the side shown */
+  // the line's move since the player was added: an arrow and the change, or "no move" when it is where it was
+  function moveChip(w, p, st) {
+    if (st) return `<span class="ld-mv ${st.easier ? 'is-easier' : 'is-harder'}" title="Was ${fmt(st.from)} when you starred it ${esc(st.when)}">${ic(st.d > 0 ? 'up' : 'down', 14)}<span>${st.d > 0 ? '+' : '−'}${fmt(Math.abs(st.d))} since added</span><span class="sr-only">: ${st.d > 0 ? 'up' : 'down'} from ${fmt(st.from)} ${esc(st.when)}, ${st.easier ? 'easier' : 'harder'} for this side</span></span>`;
+    const from = w.first?.[p.k] ?? (w.kind === 'prop' && w.k === p.k ? w.line : null);
+    return from != null && p.line != null ? `<span class="ld-mv is-flat">${ic('minus', 14)}<span>No move since added</span></span>` : '';
+  }
+  // Edge now: the board's Edge for this line and side (edgeMkt), or why there is none
+  const edgeNow = p => { const e = p.edgeMkt;
+    return e == null || !isFinite(e) ? `<span class="kit-hr ld-ledge is-na" role="img" aria-label="Edge now: none, no two-sided price"><small aria-hidden="true">Edge now</small><b aria-hidden="true">–</b><span class="kit-hr-f" aria-hidden="true">no price</span></span>`
+      : `<span class="kit-hr ld-ledge ${e >= 5 ? 'is-hit' : e <= 0 ? 'is-miss' : ''}" role="img" aria-label="Edge now ${sg(Math.round(e * 10) / 10)} points"><small aria-hidden="true">Edge now</small><b aria-hidden="true">${sg(Math.round(e * 10) / 10)}</b><span class="kit-hr-f" aria-hidden="true">pts</span></span>` };
   function sinceStar(w, p) {
     const from = w.first?.[p.k] ?? (w.kind === 'prop' && w.k === p.k ? w.line : null);
     if (from == null || p.line == null || from === p.line) return null;
@@ -548,9 +558,10 @@
     const lines = n.lines.length ? `<ul class="ld-wlines">${n.lines.map(p => { const g = (p.games || []).slice(0, 10).filter(x => x.v != null && x.v !== p.line), h = g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length;
         const mv = LC()?.movement?.(p), st = sinceStar(w, p);
         return `<li data-la-host><span class="ld-wlt"><b>${esc(p.text)}</b><small>${esc(p.opp ? `v ${p.opp}` : '')}${mv?.d ? ` · <span class="${mv.easier > 0 ? 'ld-up' : 'ld-dn'}">opened ${fmt(mv.from)}</span>` : ''}</small>
-          ${st ? `<small class="ld-ss ${st.easier ? 'ld-up' : 'ld-dn'}">${ic(st.d > 0 ? 'up' : 'down', 14)}${st.d > 0 ? 'Up' : 'Down'} ${fmt(Math.abs(st.d))} since you starred ${esc(st.when)} (was ${fmt(st.from)})</small>` : ''}</span>
+          ${moveChip(w, p, st)}</span>
           ${miniBars(p.games || [], p.line, p.side, p.label)}
           ${g.length ? `<span class="kit-hr ${Kit()?.tone?.(h / g.length) || ''}" role="img" aria-label="Last 10: ${pc(h / g.length)}, ${h} of ${g.length}"><small aria-hidden="true">L10</small><b aria-hidden="true">${pc(h / g.length)}</b><span class="kit-hr-f" aria-hidden="true">${h}/${g.length}</span></span>` : ''}
+          ${edgeNow(p)}
           ${A().html(p, { only: ['compare', 'slip', 'link'], size: 'sm' })}</li>` }).join('')}</ul>`
       : `<div class="ld-wnone"><p class="lb">${w.kind === 'prop' ? `No open ${esc(String(w.label || 'line').toLowerCase())} line tonight` : 'No open line tonight'}</p>${tellBtn(w)}</div>${lastTen(w)}`;
     return `<li class="card ld-wi${ch.length ? ' has-ch' : ''}">
@@ -599,7 +610,7 @@
   // the shared empty state (flKit.empty), with a plain fallback if kit.js is missing
   const emptyBox = o => Kit()?.empty ? Kit().empty(o) : `<div class="card emp">${ic(o.icon === 'star' ? 'star' : 'ticket', 28)}<b>${esc(o.title)}</b><p>${esc(o.body)}</p></div>`;
   function emptyWatch() {
-    return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'star', title: 'Your watchlist is empty', body: 'Star a player or a line with Watch anywhere in the Lab. Each visit, this page lists their lines tonight and what changed since you last looked.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
+    return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'star', title: 'Your watchlist is empty', body: 'Tap Watch (☆) on any player or line in the Lab, and this page shows their lines tonight and what moved since.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
       ${suggestHtml('watch')}
       <p class="lb ld-emp-f">Saved views: set the filters you check every night on the Prop Board and choose Save view. They are listed here under My views.</p></div>`;
   }

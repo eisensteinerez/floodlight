@@ -6085,3 +6085,8 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .ld-mo-w2 svg,.ld-sgw svg{flex:none;margin-top:2px;color:var(--k-miss)}
 .ld-mo-w2 b,.ld-sgw b{color:var(--k-ink)}
 .ld-sgw{margin:0 0 var(--k-3)}
+/* Watchlist: the line's move since it was added, and Edge now */
+.ld-mv{display:inline-flex;align-items:center;gap:4px;width:max-content;margin-top:4px;padding:2px 8px;border-radius:var(--k-r-pill,999px);font-size:var(--k-fs-xs);font-weight:var(--k-w-strong);background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);color:var(--k-ink-2)}
+.ld-mv.is-easier{color:var(--k-hit)}
+.ld-mv.is-harder{color:var(--k-miss)}
+.ld-mv.is-flat{font-weight:var(--k-w-reg);color:var(--k-ink-3)}

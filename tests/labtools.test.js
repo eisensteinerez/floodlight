@@ -117,7 +117,7 @@ t('slip warnings: same-game legs name each other, and a record under 5 games is 
 });
 t('watchlist sort: best edge or best L10 hit rate first, rows with no open line last, newest star breaks ties', () => {
   const g = (v, i) => ({ v, date: day(i) });
-  const line = (sedge, hits) => ({ sedge, line: 10.5, side: 'over', games: Array.from({ length: 10 }, (_, i) => g(i < hits ? 12 : 8, i)) });
+  const line = (sedge, hits) => ({ sedge, edgeMkt: sedge, line: 10.5, side: 'over', games: Array.from({ length: 10 }, (_, i) => g(i < hits ? 12 : 8, i)) });
   const row = (name, at, lines) => ({ w: { name, at }, n: { lines }, ch: [] });
   const rows = [row('A', 1, [line(0.02, 9)]), row('B', 2, [line(0.08, 5)]), row('C', 3, []), row('D', 4, [line(0.08, 7), line(-0.01, 2)])];
   assert.deepStrictEqual(D.sortWatch(rows, 'edge').map(r => r.w.name), ['D', 'B', 'A', 'C']);
