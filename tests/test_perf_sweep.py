@@ -78,28 +78,32 @@ def test_tennis_ranks_answer_old_readings_at_once_and_keep_them_across_a_deploy(
     assert set(tennis._rank_cache) == {"abcdef12", "zzzzzz99"}
 
 
-def test_the_checked_board_is_worked_out_once_per_read(monkeypatch):
+def test_the_checked_board_is_worked_out_once_per_read_and_again_behind_the_answer(monkeypatch):
     b1, b2 = {"at": 1, "rows": [], "errors": {}, "lines": 0}, {"at": 2, "rows": [], "errors": {}, "lines": 0}
     cur = {"b": b1}
-    monkeypatch.setattr(lab, "board_read", lambda sport, count=24: cur["b"])
-    work = []
+    monkeypatch.setattr(lab, "board_read", lambda sport, count=24, asked=True: cur["b"])
+    work, later = [], []
     monkeypatch.setattr(lab, "_board_checked", lambda sport, b, tz: work.append(b["at"]) or {"sport": sport, "at": b["at"]})
-    monkeypatch.setattr(lab, "_OUT", {"done": {}, "locks": {}, "lock": threading.Lock()})
+    monkeypatch.setattr(lab, "_OUT", {"done": {}, "locks": {}, "busy": set(), "lock": threading.Lock()})
+    monkeypatch.setattr(lab, "SPAWN", lambda fn: later.append(fn))
     out = [lab.board("nba") for _ in range(6)]
-    assert work == [1] and all(o is out[0] for o in out)
+    assert work == [1] and all(o is out[0] for o in out)   # the first reader works it out; the next five share it
     cur["b"] = b2   # a new read of the books lands
-    assert lab.board("nba")["at"] == 2 and work == [1, 2]
+    assert lab.board("nba")["at"] == 1 and work == [1] and len(later) == 1   # the last checked board at once
+    assert lab.board("nba")["at"] == 1 and len(later) == 1   # one check behind the answer, not one per reader
+    later.pop()()
+    assert work == [1, 2] and lab.board("nba")["at"] == 2
+    monkeypatch.setattr(lab, "OUT_KEEP", 0)   # too old to show: the reader waits for the check
     monkeypatch.setattr(lab, "OUT_TTL", 0)
-    lab.board("nba")
-    assert work == [1, 2, 2]
+    assert lab.board("nba")["at"] == 2 and work == [1, 2, 2]
 
 
 def test_six_readers_at_once_share_one_working_out(monkeypatch):
     b = {"at": 1, "rows": [], "errors": {}, "lines": 0}
-    monkeypatch.setattr(lab, "board_read", lambda sport, count=24: b)
+    monkeypatch.setattr(lab, "board_read", lambda sport, count=24, asked=True: b)
     work = []
     monkeypatch.setattr(lab, "_board_checked", lambda sport, bb, tz: work.append(1) or time.sleep(0.3) or {"ok": True})
-    monkeypatch.setattr(lab, "_OUT", {"done": {}, "locks": {}, "lock": threading.Lock()})
+    monkeypatch.setattr(lab, "_OUT", {"done": {}, "locks": {}, "busy": set(), "lock": threading.Lock()})
     ts = [threading.Thread(target=lab.board, args=("nba",)) for _ in range(6)]
     [t.start() for t in ts]
     [t.join(5) for t in ts]
@@ -118,3 +122,29 @@ def test_data_answers_carry_server_timing_and_member_reads_skip_the_queue():
             assert "app;dur=" in (r.headers.get("Server-Timing") or "")
     finally:
         httpd.shutdown()
+
+
+def test_league_moves_answer_the_last_good_list_and_read_again_behind(monkeypatch):
+    reads, later = [], []
+    state = {"n": 0, "fail": False}
+
+    def read(lg):
+        state["n"] += 1
+        reads.append(lg)
+        if state["fail"]:
+            return {"league": lg, "moves": [], "error": "The moves list did not answer."}
+        return {"league": lg, "source": "ESPN", "moves": [{"n": state["n"]}]}
+    monkeypatch.setattr(server, "_league_moves", read)
+    monkeypatch.setattr(server, "_moves", {"done": {}, "busy": set(), "lock": threading.Lock()})
+    monkeypatch.setattr(server, "MOVES_SPAWN", lambda fn: later.append(fn))
+    a = server.league_moves("nba")
+    assert a["moves"] == [{"n": 1}] and server.league_moves("nba") is a and reads == ["nba"]
+    server._moves["done"]["nba"] = (time.time() - server.MOVES_TTL - 1, a)   # past its time
+    assert server.league_moves("nba") is a and len(later) == 1   # at once; one read behind the answer
+    assert server.league_moves("nba") is a and len(later) == 1
+    state["fail"] = True
+    later.pop()()   # the read behind fails: the last good list stays
+    assert server._moves["done"]["nba"][1] is a and not server._moves["busy"]
+    state["fail"] = False
+    server._moves["done"]["nba"] = (time.time() - server.MOVES_KEEP - 1, a)   # too old to show: read now
+    assert server.league_moves("nba")["moves"] == [{"n": 3}]
