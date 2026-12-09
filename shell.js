@@ -343,8 +343,15 @@
   function tableScroll(w) { const over = w.scrollWidth > w.clientWidth + 1;
     if (over && !w.dataset.sc) { w.dataset.sc = '1'; w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', `${(w.querySelector('caption')?.textContent || w.querySelector('th')?.textContent || 'Table').trim().replace(/\s+/g, ' ').slice(0, 80)}, scrolls sideways`) }
     else if (!over && w.dataset.sc) { delete w.dataset.sc; w.removeAttribute('tabindex'); w.removeAttribute('role'); w.removeAttribute('aria-label') } }
-  let rowT = 0; const rows = () => { rowT = 0; document.querySelectorAll(ROWS).forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); document.querySelectorAll('.tbx-wrap').forEach(w => { if (w.offsetParent) tableScroll(w) }) };
-  new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed', 'aria-selected'] }); addEventListener('resize', rows); rows(); document.fonts?.ready?.then(() => requestAnimationFrame(rows));
+  /* Only the rows and tables a change touched are looked at again (the whole page on load, a resize or fonts arriving).
+     Looking at every row on every change cost a phone a quarter of a second of layout while a page drew (Lighthouse, Dec 9). */
+  let rowT = 0, rowAll = true; const rowHit = new Set();
+  const near = (n, sel, into) => { if (!n?.isConnected || n.nodeType !== 1) return; const c = n.closest(sel); if (c) into.add(c); n.querySelectorAll(sel).forEach(x => into.add(x)) };
+  const rows = () => { rowT = 0; const scope = rowAll ? [document.body] : [...rowHit]; rowAll = false; rowHit.clear();
+    const rs = new Set(), ws = new Set(); for (const n of scope) { near(n, ROWS, rs); near(n, '.tbx-wrap', ws) }
+    rs.forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); ws.forEach(w => { if (w.offsetParent) tableScroll(w) }) };
+  const rowsAll = () => { rowAll = true; rows() };
+  new MutationObserver(recs => { if (!rowAll) for (const m of recs) { rowHit.add(m.target); for (const a of m.addedNodes) if (a.nodeType === 1) rowHit.add(a) } if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed', 'aria-selected'] }); addEventListener('resize', rowsAll); rows(); document.fonts?.ready?.then(() => requestAnimationFrame(rowsAll));
   // the page redraws through render(); follow it, and anything else that changes what is showing
   if (typeof window.render === 'function') { const r = window.render; window.render = function () { const out = r.apply(this, arguments); queueMicrotask(sync); return out } }
   document.addEventListener('click', () => setTimeout(sync, 0));
@@ -357,7 +364,8 @@
   /* Drawn icons are decoration: an <svg> with no role, label or <title> is hidden from screen readers, so a reader never
      hears "image" or a blank name between a control's words. Charts that mean something carry role="img" and a label. */
   const quiet = rootEl => { for (const s of (rootEl.querySelectorAll ? rootEl.querySelectorAll('svg:not([aria-hidden]):not([role]):not([aria-label])') : [])) if (!s.querySelector('title')) s.setAttribute('aria-hidden', 'true') };
-  let qT = 0; new MutationObserver(() => { if (qT) return; qT = requestAnimationFrame(() => { qT = 0; quiet(document.body) }) }).observe(document.body, { childList: true, subtree: true });
+  // only what was added since the last frame is looked at
+  let qT = 0; const qNew = new Set(); new MutationObserver(recs => { for (const m of recs) for (const a of m.addedNodes) if (a.nodeType === 1) qNew.add(a); if (qT || !qNew.size) return; qT = requestAnimationFrame(() => { qT = 0; const ns = [...qNew]; qNew.clear(); for (const n of ns) if (n.isConnected) { if (n.matches('svg:not([aria-hidden]):not([role]):not([aria-label])') && !n.querySelector('title')) n.setAttribute('aria-hidden', 'true'); quiet(n) } }) }).observe(document.body, { childList: true, subtree: true });
   quiet(document.body);
   /* A new screen (a link, Back or Forward, or a typed address): once it has drawn, focus moves to its heading and a
      polite line names it, so a screen reader hears where it landed and Tab starts from the top of the new content.
