@@ -10,7 +10,10 @@ const STUB = require('./_player_stub');
 const AUDIT = () => {
   const parse = c => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 1] };
   const lum = ([r, g, b]) => [r, g, b].map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
-  const bgOf = el => { let n = el; const stack = []; while (n && n.nodeType === 1) { const s = getComputedStyle(n); if (s.backgroundImage !== 'none' && !/gradient/.test(s.backgroundImage)) return null; const c = parse(s.backgroundColor); if (c[3] === undefined) c[3] = 1; if (c[3] > 0) { stack.push(c); if (c[3] >= .99) break } n = n.parentElement }
+  const bgOf = el => { let n = el; const stack = []; while (n && n.nodeType === 1) { const s = getComputedStyle(n); if (s.backgroundImage !== 'none' && !/gradient/.test(s.backgroundImage)) return null;
+    const stops = /gradient/.test(s.backgroundImage) ? (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(parse).filter(x => (x[3] ?? 1) >= .99) : [];   // an opaque gradient fill (a gold pill): its average colour
+    if (stops.length) { stack.push([0, 1, 2].map(i => stops.reduce((t, x) => t + x[i], 0) / stops.length).concat(1)); break }
+    const c = parse(s.backgroundColor); if (c[3] === undefined) c[3] = 1; if (c[3] > 0) { stack.push(c); if (c[3] >= .99) break } n = n.parentElement }
     let base = [10, 11, 13]; for (const c of stack.reverse()) base = base.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); return base };
   const bad = [];
   for (const el of document.querySelectorAll('body *')) {
