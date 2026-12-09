@@ -106,7 +106,7 @@
     return [q && `the search “${q}”`, f && `the ${f} filter`].filter(Boolean).join(' and ');
   }
   function filteredEmpty(total, sportKey, filter, when = 'on this day') {
-    return `<div class="empty-state"><strong>None of the ${total} game${total === 1 ? '' : 's'} ${escH(when)} match ${escH(filterText(filter) || 'these filters')}</strong>The games are there; the filter hides them.<div style="margin-top:12px"><button class="btn ghost" data-schedclear="${escH(sportKey)}">Show all ${total} games</button></div></div>`;
+    return flKit.empty({ icon: 'filter', title: `None of the ${total} game${total === 1 ? '' : 's'} ${when} match ${filterText(filter) || 'these filters'}`, body: 'The games are there; the filter hides them.', actions: [{ label: `Show all ${total} games`, attrs: `data-schedclear="${escH(sportKey)}"` }] });
   }
   document.addEventListener('click', ev => {
     const b = ev.target.closest?.('[data-schedclear]'); if (!b || typeof S === 'undefined') return;

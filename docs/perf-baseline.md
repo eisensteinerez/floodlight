@@ -62,3 +62,30 @@ FLOODLIGHT_BUNDLES=0 node tests/perf/measure.js landing   # after Prompt 4: the 
 lighthouse http://127.0.0.1:<port>/ --only-categories=performance --form-factor=mobile \
   --chrome-flags="--headless=new --no-sandbox --host-resolver-rules='MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'"
 ```
+
+## Dec 9, 2026 (main at v1.51): Predictions moved to first use, a first-load budget
+
+The Predictions page (`evidence.js`, `predictions.js`, `predboard.js`) is now a `LAZY` bundle like the Lab: it loads
+when Predictions opens, or once the browser is idle after the first screen. The Lab's charts were already in the lazy
+Lab bundle (there is no chart library; charts are drawn as SVG by `labdesk.js`, `labtools.js` and `propx.js`).
+`tools/build.mjs` now fails the build when the first load passes 850 KB gzip.
+
+| | Before (v1.51) | After |
+|---|---|---|
+| First load, JS | 829.9 KB gzip, 18 files | 783.3 KB gzip, 19 files |
+| On first use (Lab, Predictions) | 112.2 KB gzip | 159.9 KB gzip |
+
+Lighthouse 13, `node tests/audit/lh.mjs OUT --routes '#/,#/lab,#/predictions' --themes floodlight [--desktop]`, local
+server, outside feeds unreachable. Phone is Lighthouse's simulated slow 4G with a 4x slower CPU.
+
+| | Phone before | Phone after (2 runs) | Desktop after |
+|---|---|---|---|
+| Home `#/` score | 92, 96 | **98, 98** | **100** |
+| Home first contentful paint | 0.64 s | 0.65 s | 0.18 s |
+| `#/lab` score | 99, 99 | **96, 98** | **92** |
+| `#/lab` first contentful paint | 0.64 to 0.71 s | 0.79 s | 0.16 s |
+| `#/predictions` score | 82 | 79, 79, 82 | 97 |
+
+`#/predictions` on a phone loses most of its points to a layout shift in the Games panel (`#pdPanel-games`, CLS 0.1 to
+0.29), the same before and after the split. Filed with the Predictions thread. `#/lab` on desktop scores 92 because its
+largest paint (1.8 s) waits for the market boards.

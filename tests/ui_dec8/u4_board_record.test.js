@@ -17,7 +17,7 @@ const board = (w, o = {}) => B.page(w, '', { role: 'admin', tz: 'America/New_Yor
   await ctx.route('**/api/forecast/list*', JSONR({ matches: o.matches ?? NFL }));
   if (o.down) for (const u of ['**/api/forecast/list*', '**/api/props*', '**/api/markets*', '**/api/lab/props*']) await ctx.route(u, r => r.fulfill({ status: 503, body: '{}' }));
   if (o.empty) for (const u of ['**/api/markets*', '**/api/lab/props*']) await ctx.route(u, JSONR({ picks: [], at: Math.round(T0 / 1000) }));
-  if (o.before) await o.before(ctx) } }).then(async p => { await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(3200); return p });
+  if (o.before) await o.before(ctx) } }).then(async p => { await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3200); return p });
 // every row the board shows for the current filters, with "Show all" opened
 const rows = async p => { const all = p.locator('#pdBoard [data-pd="all"]'); if (await all.count() && /Show all/.test(await all.first().innerText())) { await all.first().click(); await p.waitForTimeout(250) }
   return p.evaluate(() => document.querySelectorAll('#pdBoard section[aria-label="The edge board"] .pd-list > *, #pdBoard section[aria-label="Picks with no market price"] .pd-list > *').length) };
@@ -77,7 +77,7 @@ let B;
 
   await t('the reader\'s Date choice is kept for the visit: a reload does not switch it back', async () => {
     const p = await board(1280);
-    await choose(p, 'when', 'week'); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800); await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(3000);
+    await choose(p, 'when', 'week'); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800); await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3000);
     assert.strictEqual(await p.evaluate(() => document.querySelector('[data-pdsel="when"]').value), 'week');
     assert.strictEqual(await p.locator('#pdBoard .pd-auto').count(), 0); await p.context().close();
   });

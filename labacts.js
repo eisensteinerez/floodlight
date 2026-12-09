@@ -5,7 +5,8 @@
    - What is kept: the watchlist (players and props), the research slip (legs) and the compare set (2 to 4 players on one
      stat). Each is kept in this browser and, for a signed-in member, in the account (prefs labWatch, labSlip), merged
      on sign-in with the newest copy of each item winning.
-   - The Lab dock: Compare, Watchlist and Slip with their counts, and the "?" that opens the glossary, on every Lab page.
+   - The Lab dock: Compare, Watchlist and Slip with their counts, and the "?" that opens the glossary, on saved boards and on
+     these pages when they open on their own. The Lab itself has its own menu (labpage.js), so the dock steps aside there.
    - The glossary drawer (L10, H2H, DvP, CLV, confidence, edge and the rest), keyboard shortcuts help (press ?), and a
      four-step first visit tour that can be skipped and is remembered.
    Nothing here fetches a number or makes one up. The pages (labdesk.js) read the verified market feed and /api/lab/player.
@@ -74,13 +75,18 @@
       const it = item(p); if (!it?.name) return false; const key = watch.key(it, kind);
       if (T.watch.some(w => w.key === key)) { watch.remove(key); return false }
       T.gone = T.gone.filter(g => g.key !== key);
-      T.watch.unshift({ key, kind: key.startsWith('p:') ? 'player' : 'prop', ...it, at: Date.now(), seen: { at: Date.now(), lines: it.k && it.line != null ? { [it.k]: it.line } : {}, st: null } });
+      // the lines open at the moment of starring, so the watchlist can say what moved since: this line, or every open line of a player
+      const isPlayer = key.startsWith('p:'), open = isPlayer ? (window.flMarkets?.open?.(it.sport) || []).filter(p => norm(p.name) === norm(it.name)) : [];
+      const lines = isPlayer ? Object.fromEntries(open.map(p => [p.k, p.line])) : it.k && it.line != null ? { [it.k]: it.line } : {};
+      T.watch.unshift({ key, kind: isPlayer ? 'player' : 'prop', ...it, at: Date.now(), first: lines, seen: { at: Date.now(), lines, st: null } });
       track('lab_watch', { sport: it.sport }); save('watch'); return true;
     },
     remove(key) { const was = T.watch.find(w => w.key === key); T.watch = T.watch.filter(w => w.key !== key); T.gone.push({ key, at: Date.now() }); save('watch'); return was },
     restore(w) { if (!w || T.watch.some(x => x.key === w.key)) return; T.gone = T.gone.filter(g => g.key !== w.key); T.watch.unshift(w); save('watch') },
     // what the watchlist page saw on this visit, so the next visit can say what changed
-    seen(key, snap) { const w = T.watch.find(x => x.key === key); if (w) w.seen = { ...snap, at: Date.now() } },
+    seen(key, snap) { const w = T.watch.find(x => x.key === key); if (!w) return; w.seen = { ...snap, at: Date.now() };
+      // a line first seen after starring (none was open then) becomes that line's starting point
+      w.first = { ...(snap.lines || {}), ...(w.first || {}) } },
     commit() { save('watch') },
   };
   const slip = {
@@ -186,19 +192,75 @@
     ['hit', 'Hit rate', 'How often the player beat the line.', 'The share of games in a window where the player finished on the side we show (over or under) of tonight’s line. Pushes are left out, and the count beside it (7/10) is always the sample.'],
     ['l10', 'L5, L10, L20', 'The last 5, 10 or 20 games.', 'Hit rate over the player’s most recent 5, 10 or 20 games against tonight’s line, newest first. L5 shows current form, L20 is steadier. “Season” is every game this season.'],
     ['n', 'Sample size (n)', 'How many games stand behind a number.', 'Every rate in the Lab shows its sample: 7/10 means 7 hits in 10 games that counted. Small samples swing a lot, so 3/3 says far less than 14/20. Where a split has fewer than 5 games, the Lab hides the rate and shows only n.'],
-    ['h2h', 'H2H', 'Head to head: games against tonight’s opponent.', 'Hit rate in the player’s games against the team he faces tonight, from the games on record (this season and last). Often a small sample: read it with its n.'],
-    ['dvp', 'DvP', 'Defense vs position.', 'How much an opponent allows to players at one position for one stat, ranked from 1 (allows the most, the softest matchup) to 30 (allows the least). Counted from the game logs Floodlight stores.'],
-    ['avg', 'Average vs line', 'The player’s average, set against tonight’s line.', 'The mean of the games in the window minus the line. +3.2 means he has averaged 3.2 more than tonight’s number. Averages can be pulled by one big game, so the median sits beside it on the player page.'],
+    ['h2h', 'H2H', 'Head to head: games against tonight’s opponent.', 'Hit rate in the player’s games against tonight’s opponent, from the games on record (this season and last). Often a small sample: read it with its n.'],
+    ['dvp', 'DvP', 'Defense vs position.', 'How much an opponent allows to players at one position for one stat, against those players’ own averages. Rank 1 allows the most (the softest matchup). Counted from the game logs Floodlight stores, and only from 5 games up.'],
+    ['avg', 'Average vs line', 'The player’s average, set against tonight’s line.', 'The mean of the games in the window minus the line. +3.2 means the player has averaged 3.2 more than tonight’s number. One big game can pull an average, so the median sits beside it.'],
     ['streak', 'Streak', 'Games in a row on one side of the line.', 'How many of the player’s latest games in a row finished over (or under) tonight’s line, counting back from the most recent.'],
     ['lean', 'Our lean', 'The side Floodlight’s numbers prefer.', 'Over or under: the side our own estimate says is more likely than not, from the player’s games. It is chosen before looking at any price, so a lean can disagree with the market.'],
     ['conf', 'Confidence', 'How much evidence stands behind a lean.', 'A grade from the amount of evidence, not the size of the edge: games on record, whether the recent windows agree, how the matchup and price were checked, and availability. A big edge on thin evidence still reads low.'],
     ['edge', 'Edge', 'Our chance minus the market’s.', 'In percentage points: our estimate for a side minus the chance the provider’s price implies, with the provider’s margin taken out. Supported edge is what is left after cuts for a small sample, injuries, a moving line and data quality. No price, no edge.'],
     ['clv', 'CLV', 'Closing line value.', 'How a line compared with where the market closed just before the game. Beating the closing line (taking 24.5 when it closed at 25.5 on an over) is the best long-run sign that a read was sharp, whatever the single result.'],
+    ['season', 'Season', 'Every game this season.', 'The hit rate over all of the player’s games this season against tonight’s line. The steadiest window, but slow to show a change in role or form.'],
+    ['split', 'Home and away', 'Games at home, and games on the road.', 'The hit rate in home games and in away games, each against tonight’s line. A split with fewer than 5 games shows only its count.'],
+    ['median', 'Median', 'The middle game.', 'Half of the games were above it and half below. Unlike the average, one huge night barely moves it.'],
+    ['mins', 'Minutes', 'Playing time, averaged.', 'The player’s average minutes over the last 5 games. Fewer minutes than usual is often the first sign of a changed role.'],
+    ['matchup', 'Matchup notes', 'Tonight’s opponent, in numbers we keep.', 'Where tonight’s game is, how the player has done against this opponent before (with the number of games), and the opponent’s defense-vs-position rank when there are enough games to rank it.'],
+    ['sedge', 'Supported edge', 'The edge that survives our doubts.', 'Our edge after cuts for a small sample, injuries, lineup doubt, a moving line and data quality, in percentage points. It needs a posted price: no price, no edge. The letter beside it is the evidence grade.'],
+    ['push', 'Push', 'A game that landed exactly on the line.', 'Neither over nor under. Pushes are left out of every hit rate, so 7/9 can come from 10 games.'],
+    ['best', 'Best line', 'The friendliest line any provider posts.', 'For the lean side: the lowest line for an over, the highest for an under. Where providers disagree, the Prop Board shows which one posts it.'],
+    ['hot', 'Hot', 'A line the player keeps clearing.', 'Cleared in 7 of the last 10 games and 3 of the last 5, with 8 or more games on record. A description of past games, not a prediction.'],
+    ['opprank', 'Opp rank', 'How much tonight’s opponent allows in this stat.', 'Compared with each player’s own average, from the games of every player on tonight’s board. 1 allows the most. Not split by position: DvP is the same idea by position.'],
+    ['chance', 'Our chance', 'Our estimate for the lean side.', 'The meter’s chance that the lean side lands, from the player’s games, calibrated on graded picks where that made it more accurate. It is an estimate, not a promise.'],
+    ['mkt', 'Market chance', 'What the price implies.', 'The chance a provider’s two-sided price implies, with its margin taken out. Shown only where a provider posts both sides.'],
     ['move', 'Line move', 'The line changed since it was first posted.', 'The difference between the line a provider posts now and the line it opened at. “Moved for” means the move made our side easier; “moved against” means harder.'],
-    ['joint', 'Joint hit rate', 'How often legs hit together.', 'On the slip: of the past games where every leg in a group played (same player or same team on the same date), how many saw all of them hit. Shown only from 5 shared games up, always with the count.'],
-    ['corr', 'Correlation', 'Legs that rise and fall together.', 'Two legs are correlated when one hitting makes the other more (or less) likely, such as a point guard’s assists and his teammate’s points. The slip compares how often the legs hit together with what you would expect if they were unrelated.'],
+    ['joint', 'Joint hit rate', 'How often legs hit together.', 'On the slip: of the past games where every leg in a group played (the same player, or teammates on the same date), how many saw all of them hit. Shown only from 5 shared games up, always with the count.'],
+    ['corr', 'Correlation', 'Legs that rise and fall together.', 'Two legs are correlated when one hitting makes the other more (or less) likely, such as a point guard’s assists and a teammate’s points. The slip compares how often the legs hit together with what you would expect if they were unrelated.'],
   ];
   const TERM = Object.fromEntries(TERMS.map(([k, name, short, long]) => [k, { key: k, name, short, long }]));
+  /* ---------- the "?" beside a stat term: what it means, on the spot ----------
+     flLabActs.tip(key, label) -> the label with a small "?" toggletip. Click (or Enter) pins the meaning open, hovering shows
+     it, Esc or a click elsewhere closes it. Any element on a page marked data-laterm="key" gets the same "?" after its
+     text, so another Lab file opts in with one attribute and no import. The full list is the glossary (#/lab/glossary). */
+  function tip(k, label) {
+    const t = TERM[k], l = label ?? t?.name ?? k; if (!t) return esc(l);
+    return l ? `<span class="la-tip">${esc(l)}${qBtn(k, l)}</span>` : qBtn(k, t.name);   // an empty label: the "?" alone, named for the term
+  }
+  const qBtn = (k, l) => `<button type="button" class="la-q" data-latip="${esc(k)}" aria-expanded="false" aria-label="What ${esc(l)} means"><span aria-hidden="true">?</span></button>`;
+  const TP = { el: null, btn: null, pin: false, t: 0 };
+  function showTip(btn, pin) {
+    const t = TERM[btn.dataset.latip]; if (!t) return;
+    clearTimeout(TP.t);
+    if (TP.btn && TP.btn !== btn) hideTip();
+    let el = TP.el; if (!el || !el.isConnected) { el = TP.el = document.createElement('div'); el.className = 'la-bub'; el.id = 'laBub'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el) }
+    el.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-l">${esc(t.long)}</span>`;
+    TP.btn = btn; TP.pin = TP.pin || !!pin; btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-describedby', 'laBub'); el.hidden = false;
+    const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); el.style.width = w + 'px';
+    const h = el.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
+    el.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))) + 'px';
+    el.style.top = Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px';
+    el.dataset.at = below ? 'below' : 'above';
+  }
+  function hideTip() { clearTimeout(TP.t); if (TP.el) TP.el.hidden = true; if (TP.btn) { TP.btn.setAttribute('aria-expanded', 'false'); TP.btn.removeAttribute('aria-describedby') } TP.btn = null; TP.pin = false }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest?.('[data-latip]');
+    if (b) { ev.preventDefault(); ev.stopPropagation(); if (TP.btn === b && TP.pin) return hideTip(); TP.pin = false; return showTip(b, true) }
+    if (TP.btn && !ev.target.closest?.('.la-bub')) hideTip();
+  }, true);
+  document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const b = ev.target.closest?.('[data-latip]'); if (!b || TP.pin) return; clearTimeout(TP.t); TP.t = setTimeout(() => showTip(b, false), 120) });
+  document.addEventListener('pointerout', ev => { const b = ev.target.closest?.('[data-latip]'); if (!b) return; clearTimeout(TP.t); if (!TP.pin && TP.btn === b) TP.t = setTimeout(hideTip, 100) });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && TP.btn && !TP.el?.hidden) { const b = TP.btn; hideTip(); b.focus?.(); ev.stopPropagation() } }, true);
+  addEventListener('scroll', () => { if (TP.btn && !TP.el?.hidden) hideTip() }, { passive: true, capture: true });
+  addEventListener('resize', () => { if (TP.btn) hideTip() });
+  // data-laterm="key": the "?" goes after the element's text, or after the element when it is a button or a link itself
+  function decorate(rootEl = document) {
+    for (const el of rootEl.querySelectorAll('[data-laterm]:not([data-laterm-on])')) {
+      const k = el.dataset.laterm; el.setAttribute('data-laterm-on', ''); if (!TERM[k]) continue;
+      const label = (el.textContent || TERM[k].name).trim(), tmp = document.createElement('span'); tmp.innerHTML = qBtn(k, label); const b = tmp.firstChild;
+      const host = el.closest('button,a,summary,label'); if (host) host.after(b); else el.appendChild(b);
+    }
+  }
+  let decT = 0;
+  if (typeof MutationObserver === 'function' && document.documentElement) new MutationObserver(() => { if (decT) return; decT = requestAnimationFrame(() => { decT = 0; decorate() }) }).observe(document.documentElement, { childList: true, subtree: true });
   const G = { el: null, from: null };
   function glossary(focusTerm) {
     if (G.el) closeDrawer(true);
@@ -244,7 +306,7 @@
     el.innerHTML = `<div class="la-scrim" data-lad="close"></div><section class="la-sheet la-keys" role="dialog" aria-modal="true" aria-labelledby="laKyT">
       <header class="la-sh"><div><h2 id="laKyT">Keyboard shortcuts</h2><p class="lb">They work while you’re not typing in a box</p></div><button type="button" class="ib" data-lad="close" aria-label="Close keyboard shortcuts">${ic('x', 18)}</button></header>
       <div class="la-kb">${groups.map(g => `<section><h3>${esc(g)}</h3><dl>${KEYS.filter(k => k.where === g).map(k => `<div><dt>${kb(k)}</dt><dd>${esc(k.what)}</dd></div>`).join('')}</dl></section>`).join('')}</div>
-      <footer class="la-sfoot"><button type="button" class="lk" data-lad="gloss">${ic('book', 16)}Open the glossary</button></footer></section>`;
+      <footer class="la-sfoot"><button type="button" class="lk" data-lad="gloss">${ic('book', 16)}Open the glossary</button><button type="button" class="lk" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></footer></section>`;
     document.body.appendChild(el); G.el = el; root.classList.add('la-open');
     el.querySelector('.ib').focus();
   }
@@ -283,29 +345,38 @@
 
   /* ---------- the Lab dock: what you've gathered, and help, on every Lab page ---------- */
   let dk = null;
+  /* only when it holds something, and it folds down to one small pill (remembered on this browser) */
   function dock() {
-    const on = isLab(here()) && !root.classList.contains('lab-embed');
+    const n = { c: T.cmp.players.length, w: T.watch.length, s: T.slip.length }, total = n.c + n.w + n.s;
+    const on = isLab(here()) && here() !== 'lab' && !root.classList.contains('lab-embed') && total > 0;
     if (!on) { if (dk) dk.hidden = true; return }
     if (!dk) { dk = document.createElement('nav'); dk.className = 'la-dock'; dk.setAttribute('aria-label', 'Your Lab tools'); document.body.appendChild(dk) }
-    const pg = ({ compare: 'labcompare', watchlist: 'labwatch', slip: 'labslip' })[(/^#\/lab\/(compare|watchlist|slip)\b/.exec(location.hash) || [])[1]] || '', n = { c: T.cmp.players.length, w: T.watch.length, s: T.slip.length };
-    const a = (href, page, icon, label, count) => `<a href="${href}" class="la-dk${pg === page ? ' on' : ''}"${pg === page ? ' aria-current="page"' : ''}>${ic(icon, 16)}<span class="la-dk-t">${label}</span>${count ? `<b class="num" aria-label="${count} ${label === 'Watchlist' ? 'watched' : label === 'Slip' ? (count === 1 ? 'leg' : 'legs') : 'players'}">${count}</b>` : ''}</a>`;
-    dk.innerHTML = `${a('#/lab/compare', 'labcompare', 'compare', 'Compare', n.c)}${a('#/lab/watchlist', 'labwatch', 'star', 'Watchlist', n.w)}${a('#/lab/slip', 'labslip', 'ticket', 'Slip', n.s)}<button type="button" class="la-dk la-dk-q" data-lagloss="" aria-label="Open the Lab glossary" title="Glossary (press ? for shortcuts)"><span aria-hidden="true">?</span></button>`;
+    const pg = ({ compare: 'labcompare', watchlist: 'labwatch', slip: 'labslip' })[(/^#\/lab\/(compare|watchlist|slip)\b/.exec(location.hash) || [])[1]] || '';
+    const min = store.get('fl.labDock', '') === 'min', hadFocus = dk.contains(document.activeElement);
+    const a = (href, page, icon, label, count) => !count ? '' : `<a href="${href}" class="la-dk${pg === page ? ' on' : ''}"${pg === page ? ' aria-current="page"' : ''}>${ic(icon, 16)}<span class="la-dk-t">${label}</span><b class="num" aria-label="${count} ${label === 'Watchlist' ? 'watched' : label === 'Slip' ? (count === 1 ? 'leg' : 'legs') : 'players'}">${count}</b></a>`;
+    const tog = `<button type="button" class="la-dk la-dk-m" data-ladock aria-expanded="${!min}" aria-label="${min ? `Show your Lab tools (${total} kept)` : 'Fold your Lab tools away'}">${min ? `${ic('grid', 16)}<b class="num" aria-hidden="true">${total}</b>` : ic('down', 16)}</button>`;
+    dk.classList.toggle('is-min', min);
+    dk.innerHTML = min ? tog : `${a('#/lab/compare', 'labcompare', 'compare', 'Compare', n.c)}${a('#/lab/watchlist', 'labwatch', 'star', 'Watchlist', n.w)}${a('#/lab/slip', 'labslip', 'ticket', 'Slip', n.s)}${tog}`;
     dk.hidden = false;
+    if (hadFocus) dk.querySelector('[data-ladock]')?.focus({ preventScroll: true });
   }
+  document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-ladock]')) return; store.set('fl.labDock', store.get('fl.labDock', '') === 'min' ? '' : 'min'); dock() });
   addEventListener('hashchange', () => dock());
-  document.addEventListener('fl:page', () => { dock(); if (isLab(here())) setTimeout(() => tour(), 900) });
+  document.addEventListener('fl:page', () => { dock(); if (here() === 'lab') setTimeout(() => tour(), 900) });
 
   /* ---------- the first-visit tour: four short cards, skippable, remembered ---------- */
   const TOUR = [
     ['This is the Lab', 'Every open player line tonight, with how often each player has beaten it. Start on the Prop Board, or open one of tonight’s hottest lines.'],
-    ['Read a line in seconds', '“L10 70% 7/10” means he went over in 7 of his last 10 games. The small number is the sample: 14/20 says more than 3/3. Focus or hover any number to see what it means.'],
+    ['Read a line in seconds', '“L10 70% 7/10” means the player went over in 7 of the last 10 games. The small number is the sample: 14/20 says more than 3/3. The small ? beside a term says what it means.'],
     ['Keep what you find', 'Every line has four quick actions. Compare puts players side by side, Watch flags line moves on your next visit, Add to slip checks legs together, and Copy link shares it.'],
-    ['Help is one key away', 'Press ? for keyboard shortcuts. The ? in the corner opens the glossary, where L10, H2H, DvP, CLV and edge are explained.'],
+    ['Help is one key away', 'Press ? for keyboard shortcuts. Glossary, in the Lab menu at the top, explains L10, H2H, DvP, CLV and edge in plain words.'],
   ];
   const TR = { el: null, i: 0 };
   function tour(force) {
     if (TR.el) return;
-    if (!force && (store.get('fl.labTour', '') || !isLab(here()) || root.classList.contains('lab-embed') || G.el)) return;
+    // once per browser, on a Lab page only: it counts as seen the moment it shows, so leaving the page never brings it back
+    if (!force && (store.get('fl.labTour', '') || here() !== 'lab' || root.classList.contains('lab-embed') || G.el)) return;
+    if (!force) store.set('fl.labTour', 'shown');
     TR.i = 0; const el = document.createElement('section'); el.className = 'la-tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'laTourT');
     document.body.appendChild(el); TR.el = el; drawTour(); track('lab_tour', { step: 1 });
     // opened by the reader (from the glossary): focus moves to it; shown on a first visit, it waits beside the page and is announced
@@ -313,7 +384,7 @@
   }
   function drawTour() {
     const [h, p] = TOUR[TR.i], last = TR.i === TOUR.length - 1;
-    TR.el.innerHTML = `<p class="la-tour-n lb">${TR.i + 1} of ${TOUR.length}</p><h2 id="laTourT" tabindex="-1">${esc(h)}</h2><p>${esc(p)}</p>
+    TR.el.innerHTML = `<button type="button" class="ib la-tour-x" data-latour="skip" aria-label="Close the tour">${ic('x', 16)}</button><p class="la-tour-n lb">${TR.i + 1} of ${TOUR.length}</p><h2 id="laTourT" tabindex="-1">${esc(h)}</h2><p>${esc(p)}</p>
       <div class="la-tour-dots" aria-hidden="true">${TOUR.map((_, i) => `<i class="${i === TR.i ? 'on' : ''}"></i>`).join('')}</div>
       <div class="la-tour-a"><button type="button" class="lk" data-latour="skip">${last ? 'Close' : 'Skip tour'}</button><span>${TR.i ? '<button type="button" class="bt ghost sm" data-latour="back">Back</button>' : ''}<button type="button" class="bt sm" data-latour="next">${last ? 'Done' : 'Next'}</button></span></div>`;
   }
@@ -324,9 +395,12 @@
     if (a === 'next') { if (TR.i === TOUR.length - 1) return endTour('done'); TR.i++ } else if (a === 'back') TR.i = Math.max(0, TR.i - 1);
     drawTour(); TR.el.querySelector('#laTourT')?.focus({ preventScroll: true }); say(`${TOUR[TR.i][0]}. Step ${TR.i + 1} of ${TOUR.length}.`);
   });
-  document.addEventListener('keydown', ev => { if (TR.el && ev.key === 'Escape' && TR.el.contains(document.activeElement)) { ev.preventDefault(); endTour('skipped') } });
+  // Esc closes it for good wherever focus is, unless a dialog or a tip is open (Esc belongs to that first)
+  document.addEventListener('keydown', ev => { if (TR.el && ev.key === 'Escape' && !G.el && !(TP.btn && !TP.el?.hidden)) { ev.preventDefault(); const was = TR.el.contains(document.activeElement); endTour('skipped'); if (was) document.querySelector('.ld-t,#labNav a[aria-current="page"]')?.focus({ preventScroll: true }) } });
+  // the tour belongs to the Lab: another page closes it (it was already counted as seen)
+  document.addEventListener('fl:page', ev => { if (TR.el && (ev.detail?.name || here()) !== 'lab') { TR.el.remove(); TR.el = null } });
 
-  window.flLabActs = { item, html, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, term: k => TERM[k] || null, norm,
+  window.flLabActs = { item, html, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
     counts: () => ({ compare: T.cmp.players.length, watch: T.watch.length, slip: T.slip.length }) };
   // the Prop Board's inspector (labpage.js, Lab Core) calls these with a verified market; each says what it did
   window.flLabActions = { compare: p => act('compare', item(p)), watch: p => act('watch', item(p)), slip: p => act('slip', item(p)), link: p => act('link', item(p)),
