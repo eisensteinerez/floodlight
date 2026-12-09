@@ -467,13 +467,14 @@
   /* The order is the Prop Board's own Edge sort (boardcore.js sort(rows, 'edge'): the shrunk last-10 rate minus the
      market's chance, highest first), so Home's first play is the board's first Edge row once the variety rules are
      applied. Only plays with an edge above zero; a line with no two-sided price comes after every priced one. A board from an older server with no market edge on any line falls
-     back to the feed's supported edge. */
+     back to the feed's supported edge. A play whose supported edge is 0 (below its market's minimum edge, market.js
+     MIN_EDGE, or not ranked) is not a Top play (msg-21), though the Lab still shows it. */
   let TP = { list: null, at: 0, pool: [], mkt: false };
   function edgePool(list) {
     if (TP.list === list && Date.now() - TP.at < 30000) return TP;
     const F = window.flFeed, BC = window.flBoardCore, now = Date.now(), open = list.filter(p => p && !(p.start && +new Date(p.start) < now) && (!p.status || p.status === 'open'));
     let pool = [], mkt = false;
-    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
+    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).filter(r => !(typeof r.p.sedge === 'number' && r.p.sedge <= 0)).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
     if (!mkt) pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < now));
     return (TP = { list, at: now, pool, mkt });
   }

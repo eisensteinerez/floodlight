@@ -1221,7 +1221,48 @@ def _espn_teams(path):
 
 SOURCE_LINK = {"nba": "https://www.espn.com/nba/transactions", "nfl": "https://www.espn.com/nfl/transactions", "mlb": "https://www.mlb.com/transactions"}
 
+MOVES_TTL, MOVES_KEEP = 600, 6 * 3600
+_moves = {"done": {}, "busy": set(), "lock": threading.Lock()}
+MOVES_SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="moves").start()
+
+
 def league_moves(lg):
+    """Cached first (perf sweep, msg-21: the NBA list took 10 s to read and sort on Render, on Home): a good list up to
+    MOVES_KEEP old is answered at once and read again behind the answer once it is past MOVES_TTL. A failed read keeps
+    the last good list."""
+    now = time.time()
+    with _moves["lock"]:
+        hit = _moves["done"].get(lg)
+        if hit and now - hit[0] < MOVES_TTL:
+            return hit[1]
+        if hit and now - hit[0] < MOVES_KEEP:
+            if lg not in _moves["busy"]:
+                _moves["busy"].add(lg)
+                MOVES_SPAWN(lambda: _moves_again(lg))
+            return hit[1]
+    return _moves_again(lg, sync=True)
+
+
+def _moves_again(lg, sync=False):
+    try:
+        out = _league_moves(lg)
+        if not out.get("error"):
+            with _moves["lock"]:
+                _moves["done"][lg] = (time.time(), out)
+        elif not sync:
+            return None
+        else:
+            with _moves["lock"]:
+                hit = _moves["done"].get(lg)
+            return hit[1] if hit else out
+        return out
+    finally:
+        if not sync:
+            with _moves["lock"]:
+                _moves["busy"].discard(lg)
+
+
+def _league_moves(lg):
     src, path = MOVE_SRC[lg]
     if not src:
         return {"league": lg, "source": "", "moves": []}
