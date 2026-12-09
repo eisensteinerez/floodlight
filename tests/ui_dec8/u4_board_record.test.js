@@ -15,7 +15,9 @@ const KO = Math.round((T0 + 36 * 3600e3) / 1000);               // Thursday 12:3
 const NFL = Array.from({ length: 15 }, (_, i) => ({ key: 'nfl-' + i, sport: 'football', lg: 'nfl', home: 'Home ' + i, away: 'Away ' + i, pick: 'home', probs: { home: .6, away: .4 }, market: { home: .52 + i / 200, away: .48 - i / 200 }, top: .6, conf: 'lean', ko: KO }));
 const board = (w, o = {}) => B.page(w, '', { role: 'admin', tz: 'America/New_York', clock: o.clock ?? T0, before: async ctx => {
   await ctx.route('**/api/forecast/list*', JSONR({ matches: o.matches ?? NFL }));
-  if (o.down) for (const u of ['**/api/forecast/list*', '**/api/props*', '**/api/markets*', '**/api/lab/props*']) await ctx.route(u, r => r.fulfill({ status: 503, body: '{}' }));
+  // the player lines come from /api/lab/board (edge.js); every sport's board answers at once here, empty unless a test says otherwise
+  if (o.down) for (const u of ['**/api/forecast/list*', '**/api/props*', '**/api/markets*', '**/api/lab/props*', '**/api/lab/board*']) await ctx.route(u, r => r.fulfill({ status: 503, body: '{}' }));
+  else await ctx.route('**/api/lab/board*', JSONR({ rows: [], at: Math.round((o.clock ?? T0) / 1000) }));
   if (o.empty) for (const u of ['**/api/markets*', '**/api/lab/props*']) await ctx.route(u, JSONR({ picks: [], at: Math.round(T0 / 1000) }));
   if (o.before) await o.before(ctx) } }).then(async p => { await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3200); return p });
 // every row the board shows for the current filters, with "Show all" opened
@@ -117,6 +119,32 @@ let B;
   await t('every source failing: the "did not load" card, never an empty board', async () => {
     const p = await board(1280, { down: true }); await p.waitForTimeout(2500);
     const b = await text(p, '#pdBoard'); assert.match(b, /The picks did not load/); assert.doesNotMatch(b, /No picks (yet|for)/); await p.context().close();
+  });
+
+  /* Dec 2026 queue: one slow source holds nothing back. The NBA board never answers here (routes added last match first). */
+  const hang = ctx => ctx.route('**/api/lab/board?sport=nba*', () => {});
+  await t('one source never answers: the board still opens on Tomorrow with its 15 picks, and the status is a quiet dot', async () => {
+    const p = await B.page(1280, '', { role: 'admin', tz: 'America/New_York', clock: T0, before: async ctx => {
+      await ctx.route('**/api/forecast/list*', JSONR({ matches: NFL })); await ctx.route('**/api/lab/board*', JSONR({ rows: [], at: Math.round(T0 / 1000) })); await hang(ctx) } });
+    await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3000);
+    assert.strictEqual(await p.evaluate(() => document.querySelector('[data-pdsel="when"]').value), 'tomorrow');
+    assert.strictEqual(await rows(p), 15);
+    const st = await p.locator('#pdStat .pd-stat').innerText();
+    assert.doesNotMatch(st, /Checking|sources? delayed/i, st);
+    assert.ok(await p.locator('#pdStat .pd-dot.is-busy').count(), 'a soft dot while the last source is read');
+    assert.match(await p.locator('#pdStat .pd-stat').getAttribute('title'), /Reading 1 source: NBA/);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+  await t('nothing has answered after 8 s: a slow state with Try again, never more grey cards', async () => {
+    const p = await B.page(1280, '', { role: 'admin', tz: 'America/New_York', clock: T0, before: async ctx => {
+      await ctx.route('**/api/forecast/list*', () => {}); await ctx.route('**/api/lab/board*', () => {}) } });
+    await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(2000);
+    assert.ok(await p.locator('#pdBoard .pd-skl').count(), 'cards are grey at first');
+    await p.waitForTimeout(7500);
+    assert.strictEqual(await p.locator('#pdBoard .pd-skl').count(), 0);
+    const txt = await p.locator('#pdBoard').innerText();
+    assert.match(txt, /taking longer than usual/); assert.match(txt, /Try again/);
+    await p.context().close();
   });
 
   await t('the supported-edge help says it in short, with the working under "How it is calculated"', async () => {
