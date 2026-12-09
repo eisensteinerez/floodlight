@@ -427,7 +427,8 @@
     t.innerHTML = `<span><b>${esc(title)}</b><small>${esc(body)}</small></span>`; t.addEventListener('click', () => t.remove());
     host.appendChild(t); setTimeout(() => t.classList.add('out'), 9500); setTimeout(() => t.remove(), 10000);
   }
-  document.addEventListener('fl:board', () => { gather(); sight(P.props?.picks || []); checkAlerts(); if (window.flPages.current() === 'predictions') redraw() });
+  const onBoard = () => { gather(); sight(P.props?.picks || []); checkAlerts(); if (window.flPages.current() === 'predictions') redraw() };
+  document.addEventListener('fl:board', onBoard);
   // an open evidence panel fills in its line history and injury report once they arrive (evidence.js, injuries.js)
   let evT = 0;
   const evRedraw = () => { if (!P.open.size || !$('pdBoard')) return; clearTimeout(evT); evT = setTimeout(draw, 60) };
@@ -901,9 +902,13 @@
   // a schedule changed (a start, a delay, a final) or a provider answered: check again
   document.addEventListener('fl:schedule', () => { if (window.flPages.current() === 'predictions') redraw() });
   // saved slips follow the account
-  document.addEventListener('fl:me', () => { const mine = window.S?.me?.prefs?.slips; if (!Array.isArray(mine)) return;
+  const onMe = () => { const mine = window.S?.me?.prefs?.slips; if (!Array.isArray(mine)) return;
     const have = new Set(P.slips.map(s => s.id)); const merged = [...P.slips, ...mine.filter(s => s && s.id && Array.isArray(s.legs) && !have.has(s.id))].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30);
-    if (merged.length !== P.slips.length) { P.slips = merged; saveSlips(); draw() } });
+    if (merged.length !== P.slips.length) { P.slips = merged; saveSlips(); draw() } };
+  document.addEventListener('fl:me', onMe);
+  /* This page's code loads on first use or once the browser is idle (tools/build.mjs LAZY), so the account and the
+     boards may have arrived before it: catch up once on what was missed. */
+  setTimeout(() => { try { if (window.S?.me) onMe(); if (LAB_SPORTS().some(k => window.flEdge?.have(k))) onBoard() } catch (e) { globalThis.flLog?.('predictions', e) } }, 0);
 
   window.flPages.add('predictions', { title: 'Predictions', render,
     onShow(el, arg) { setTab(arg === 'edges' ? 'edges' : 'games'); load(); P.timer?.stop(); P.timer = flSchedule.every('predictions:page', 60000, () => { if (window.flPages.current() !== 'predictions') return; if (Date.now() - P.at > 5 * 60000) load(true); else if (!document.activeElement?.closest?.('#pg-predictions select')) draw() }) },
