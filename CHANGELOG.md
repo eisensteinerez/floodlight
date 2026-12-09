@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.135 · 9 December 2026
+
+Home and the Lab answer faster: the league moves lists and the checked Lab boards are shown at once from the last reading and updated behind it.
+
+Pull requests: [#241](https://github.com/eisensteinerez/floodlight/pull/241)
+
 ## v1.134 · 9 December 2026
 
 Each prop market (sport, stat and line, e.g. NHL shots on goal 0.5) now has its own graded record with hit rate, units and sample size, flagged "small sample" under 30 picks. A prop whose edge is below its market's minimum, set from how far our chances ran above results, still shows in the Lab but is no longer a Top play or a recommended pick. Players back from a two-week absence get less confidence.
