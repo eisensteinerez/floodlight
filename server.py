@@ -154,6 +154,7 @@ _lock = threading.Lock()
 # and after a "too many requests" answer everything waits a few minutes instead of retrying.
 _tm_gate = threading.Semaphore(2)
 _tm_state = {"last": 0.0, "cool_until": 0.0}
+TM_COOL = 180
 _tm_lock = threading.Lock()
 
 
@@ -207,8 +208,10 @@ def _fetch(url, ttl, as_json=False):
                 with urllib.request.urlopen(req, timeout=20) as r:
                     body = _read(r)
             except urllib.error.HTTPError as e:
-                if e.code in (429, 403):
-                    _tm_state["cool_until"] = time.time() + 180
+                # 405 is how Transfermarkt's bot wall answers a plain GET it has decided to block (live review of v1.122,
+                # Dec 9): asking again at once gets the same answer, so it rests like a 429 or 403
+                if e.code in (429, 403, 405):
+                    _tm_state["cool_until"] = time.time() + TM_COOL
                 raise
     else:
         fm = url.startswith("https://www.fotmob.com/")
@@ -529,7 +532,8 @@ def feed_rows(page, day=None):
     return out
 
 
-def tm_feed(kind, day, page_no):
+def _tm_feed(arg):
+    kind, day, page_no = arg
     if kind == "day":
         url = f"{TM}/transfers/transfertagedetail/statistik/top/land_id_ab//land_id_zu//leihe//datum/{day}/plus/1/galerie/0/page/{page_no}"
         ttl = 600 if day >= time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400)) else 7 * 86400
@@ -540,6 +544,19 @@ def tm_feed(kind, day, page_no):
     pages = max([int(n) for n in re.findall(r'/page/(\d+)', page)] + [page_no])
     return {"kind": kind, "day": day, "page": page_no, "pages": pages, "transfers": feed_rows(page, day if kind == "day" else None),
             "fetched": int(time.time())}
+
+
+# The transfer feed through a shelf (relay.py): the last good page is kept on disk for TM_FEED_KEEP, so when Transfermarkt
+# blocks us (a 405 from its bot wall, live review of v1.122) Home's wire and the Soccer transfers page still show the last
+# good list, marked with its age, instead of a 502 on every page load.
+TM_FEED_KEEP = 2 * 86400
+TM_FEED_SHELF = relay.Shelf("Transfermarkt", 120, TM_FEED_KEEP, _tm_feed, limit=80, file=CACHE_DIR / "tm-feed.json")
+
+
+def tm_feed(kind, day, page_no):
+    """(data, stale_at): stale_at is when the copy shown was read, when it is older than it should be, else 0."""
+    d, at, stale = TM_FEED_SHELF.get(f"{kind}|{day}|{page_no}", (kind, day, page_no))
+    return d, int(at) if stale else 0
 
 
 def tm_text(x):
@@ -3212,7 +3229,16 @@ class Handler(SimpleHTTPRequestHandler):
                 day = q.get("day", "")
                 if kind == "day" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
                     return self.send_json({"error": "day must be YYYY-MM-DD"}, 400)
-                return self.send_json(tm_feed(kind, day, max(1, min(200, int(q.get("page", "1"))))))
+                try:
+                    d, old = tm_feed(kind, day, max(1, min(200, int(q.get("page", "1")))))
+                except Exception as e:
+                    # nothing kept to show: one quiet answer that says when to ask again, so the page's fetch watch
+                    # (states.js) rests instead of retrying, and the upstream's own words stay in the server log
+                    print(f"tm feed: {type(e).__name__}: {str(e)[:160]}", flush=True)
+                    wait = max(60, int(_tm_state["cool_until"] - time.time()), getattr(e, "wait", 0)) + 1
+                    return self.send_json({"error": "busy", "detail": "Transfermarkt isn't answering right now"}, 503,
+                                          headers={"Retry-After": str(max(wait, TM_COOL))})
+                return self.send_json(d, headers={"X-FL-Stale": str(old)} if old else None)
             if u.path == "/api/tm/transfers/player":
                 return self.send_json(tm_player_transfers(q.get("name", ""), q.get("club", "")), max_age=3600)
             if u.path == "/api/fm/team":
