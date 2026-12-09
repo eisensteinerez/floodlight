@@ -23,6 +23,12 @@ def _wire():
     import server
     bot.D.update(fetch=server.fetch, similar=server.similar, fm_player=server.fm_player, fm_matchstats=server.fm_matchstats,
                  fm_lineup=server.fm_lineup, odds=server.odds, dfs=server.dfs, fm_team=server.fm_team)
+    import tempfile
+    from pathlib import Path
+    import markets
+    markets.setup(file=Path(tempfile.mkdtemp()) / "markets.json",
+                  schedule=markets.espn_schedule(bot.get_json, bot.ESPN, bot.ESPN_PATH),
+                  injuries=markets.espn_injuries(bot.get_json, bot.ESPN, bot.ESPN_PATH, markets.injury_level))
 
 
 def sport_report(sport, count=24):
