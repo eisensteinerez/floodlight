@@ -158,19 +158,30 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.match(await p.locator('#hsBody .trk-row[data-trk="prop"]').innerText(), /Hit rate\s*\d+%\s*likely \d+%–\d+%/);
     assert.strictEqual(await p.locator('#hsBody .trku-fig').count(), 1);
     await p.focus('#hsBody .trku-plot'); await p.keyboard.press('End'); await p.waitForTimeout(100);
-    assert.match(await p.locator('#hsBody .trku-plot').getAttribute('aria-label'), /Game picks [+−]\d+\.\d units, Player props [+−]\d+\.\d units/);
+    // one kind at a time: the last day's record that day and the running total, in the tip and the label
+    assert.match(await p.locator('#hsBody .trku-plot').getAttribute('aria-label'), /: Game picks \d+–\d+(, \d+ push)? that day, .*running total [+−]?\d+\.\d units$/);
     assert.ok(await p.locator('#hsBody .trku-tip').isVisible());
+    assert.match(await p.locator('#hsBody .trku-tip').innerText(), /Record that day\s*\d+–\d+[\s\S]*Running total\s*[+−]?\d+\.\du/);
+    const ln = await p.$eval('#hsBody .trku-ln', e => getComputedStyle(e).stroke); assert.doesNotMatch(ln, /rgb\((\d+), (\d+), (2[0-9]{2}|1[5-9][0-9])\)/, 'the line is gold, not blue: ' + ln);
+    assert.strictEqual(await p.locator('#hsBody .trku-0').count(), 1, 'a zero line');
+    assert.ok((await p.locator('#hsBody .trku-dates span').count()) >= 2, 'date ticks');
+    // the switch: Player props redraws the same chart for props only
+    await p.click('#hsBody [data-hstu="prop"]'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.getAttribute('#hsBody [data-hstu="prop"]', 'aria-checked'), 'true');
+    assert.match(await p.locator('#hsBody .trku-plot').getAttribute('aria-label'), /^Player props: [+−]?\d+\.\d units after \d+ priced picks/);
+    assert.match(await p.locator('#hsBody .trku-hero').innerText(), /Player props · \d+ priced picks/);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepStrictEqual(p.errors, []);
     await shot(p, `record-${w}-after`);
     await p.context().close();
   });
 
-  await t('Track record under 25 graded: counts only, no units chart', async () => {
+  await t('Track record under 25 graded: counts only, no units chart, and why', async () => {
     const small = { ...F, rec: F.rec.slice(0, 6), props: F.props.slice(0, 8) };
     const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => routeAll(ctx, small) });
     await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(1500); await p.click('[data-hsdays="0"]'); await p.waitForTimeout(300);
     assert.strictEqual(await p.locator('#hsBody .trku-fig').count(), 0);
+    assert.match(await p.locator('#hsBody .trku-wait').innerText(), /settled picks? so far\. The chart starts at 10/);
     const tk = await p.locator('#hsBody .trk').innerText(); assert.match(tk, /Early results/); assert.doesNotMatch(tk, /\d+%/);
     await p.context().close();
   });
