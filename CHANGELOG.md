@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.45 · 9 December 2026
+
+The UFC page header has an "Official site" link to ufc.com. Goal notifications show two at most and sit below the header instead of stacking over it. Home's "Scores as of" banner says how old the scores are (for example "1 h 25 min ago"), and a scoreboard that never answers no longer keeps it on "Getting the latest…": after 20 seconds it says the scoreboards are slow, with Try again.
+
+Pull requests: [#147](https://github.com/eisensteinerez/floodlight/pull/147)
+
 ## v1.44 · 9 December 2026
 
 The Lab's research pages now use the shared design components: sparklines, streak badges and player faces come from the kit, so they match the Prop Board and player pages.
