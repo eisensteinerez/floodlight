@@ -41,7 +41,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     const p = await home(B, 1280, { record: graded(26, 14) });
     const r = await p.evaluate(() => { const sec = document.querySelector('.hm-today'), rows = [...document.querySelectorAll('.hm-play')];
       const first = [...sec.parentElement.children].find(x => !x.matches('header, .hm-stamp, script'));
-      return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector('[aria-label^="Last 10"]')?.getAttribute('aria-label')),
+      return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector('[aria-label^="Last 10:"]')?.getAttribute('aria-label')),
         grades: rows.map(b => b.querySelector('.kit-grade')?.firstChild?.textContent), edges: rows.map(b => b.querySelector('.hm-play-e b').textContent),
         rec: document.querySelector('.hm-rec')?.innerText.replace(/\s+/g, ' '), edgeCard: !!document.querySelector('.hm-c3 .hm-nums, [aria-label^="Best edge"]'), top: sec.getBoundingClientRect().top } });
     assert.ok(r.first, 'Top plays is the first section'); assert.strictEqual(r.n, 5);
