@@ -169,6 +169,25 @@
     return out.sort((a, b) => b.n - a.n || (b.l10.rate ?? 0) - (a.l10.rate ?? 0) || a.p.name.localeCompare(b.p.name));
   }
 
+  /* variety for a ranked list: at most `per` rows per player (the strongest kept), and inside each run of equal strength
+     (o.key, default the run length n) the stats take turns, with "never above 0" rows (under 0.5, every game 0) last.
+     -> { rows, hidden } where hidden counts the rows dropped by the per-player cap */
+  const floor0 = r => r.side === 'under' && +r.line <= .5 && (r.games || []).length > 0 && r.games.every(g => +g.v === 0);
+  function vary(rows, o = {}) {
+    const per = o.per || 2, key = o.key || (r => r.n), seen = new Map(), kept = [];
+    let hidden = 0;
+    for (const r of rows) { const c = seen.get(r.p.name) || 0; if (c >= per) { hidden++; continue } seen.set(r.p.name, c + 1); kept.push(r) }
+    const out = [];
+    for (let i = 0; i < kept.length;) {
+      let j = i; while (j < kept.length && key(kept[j]) === key(kept[i])) j++;
+      const grp = kept.slice(i, j), plain = grp.filter(r => !floor0(r)), low = grp.filter(floor0), byK = new Map();
+      for (const r of plain) { if (!byK.has(r.k)) byK.set(r.k, []); byK.get(r.k).push(r) }
+      const qs = [...byK.values()]; while (qs.some(q => q.length)) for (const q of qs) if (q.length) out.push(q.shift());
+      out.push(...low); i = j;
+    }
+    return { rows: out, hidden };
+  }
+
   /* ---------- Matchups: defense vs position ----------
      For one stat, every game this season of every pooled player in a position group, against the team they faced.
      A cell is that team against that group: the average the group put up, and the average against each player's own
@@ -378,7 +397,7 @@
   // only the starters whose stat the pool has lines for (a starter that can never match is not offered)
   const starters = model => (STARTERS[model.sport] || []).filter(([, q]) => model.players.some(p => p.lines.some(l => l.k === q.stat && l.open)) && (!q.who || model.players.some(p => p.grp === q.who)));
 
-  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, why, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
+  const api = { MIN_N, GROUPS, groups, grpOf, parse, games, openLine, season, narrow, mateOk, record, find, sortRows, SORTS, why, vary, floor0, streak, streaks, sentence, dvp, defTeams, vsDefense, heatmap, WINDOWS, distribution, mateOut, restTravel, ofTheDay, affected, ord, split, toQuery, fromQuery, STARTERS, starters, hasMinutes, hasResults, nm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -204,4 +204,19 @@ t('sortRows: hit rate, sample size or edge; sort travels in the address', () => 
   assert.strictEqual(T.fromQuery('sort=n').q.sort, 'n');
 });
 
+t('vary: at most 2 rows per player, stats take turns inside equal runs, all-zero under 0.5 rows last', () => {
+  const P = n => ({ name: n }), g0 = Array.from({ length: 6 }, () => ({ v: 0 })), g1 = Array.from({ length: 6 }, () => ({ v: 2 }));
+  const rows = [
+    { p: P('A'), k: 'goals', n: 6, side: 'under', line: .5, games: g0 }, { p: P('A'), k: 'pts', n: 6, side: 'over', line: .5, games: g1 },
+    { p: P('A'), k: 'sog', n: 6, side: 'over', line: 1.5, games: g1 }, { p: P('B'), k: 'goals', n: 6, side: 'under', line: .5, games: g0 },
+    { p: P('C'), k: 'goals', n: 6, side: 'over', line: .5, games: g1 }, { p: P('D'), k: 'pts', n: 4, side: 'over', line: .5, games: g1 } ];
+  const v = T.vary(rows, { per: 2 });
+  assert.strictEqual(v.hidden, 1, 'A’s third row is dropped');
+  assert.ok(Object.values(v.rows.reduce((m, r) => (m[r.p.name] = (m[r.p.name] || 0) + 1, m), {})).every(c => c <= 2));
+  const six = v.rows.filter(r => r.n === 6);
+  assert.deepStrictEqual(six.slice(-2).map(r => T.floor0(r)), [true, true], 'never-above-0 rows close their run');
+  assert.notStrictEqual(six[0].k, six[1].k, 'stats alternate');
+  assert.strictEqual(v.rows[v.rows.length - 1].p.name, 'D', 'a shorter run still comes after');
+});
+
 console.log(`${n} passed`);
