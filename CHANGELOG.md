@@ -2,6 +2,22 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.156 · 10 December 2026
+
+The version line in the footer of every page now spells the name "Floodlight", the same as the logo above it.
+Before, it read "FloodLight".
+
+Settings on a wide screen now has its sections in a list on the left (Appearance, Alerts, Home, Data, Accessibility,
+About, Advanced), each with an icon and a line saying what is inside, and the open section beside it. A new About
+section shows the version that is live and links to your profile, Trust and data, the guide and help. Phones keep
+the row of pills.
+
+Pull requests: [#263](https://github.com/eisensteinerez/floodlight/pull/263), [#264](https://github.com/eisensteinerez/floodlight/pull/264)
+
+Before: [footer-name-1440-before.png](docs/releases/v1.156/footer-name-1440-before.png), [footer-name-390-before.png](docs/releases/v1.156/footer-name-390-before.png), [settings-sections-1440-before.png](docs/releases/v1.156/settings-sections-1440-before.png), [settings-sections-390-before.png](docs/releases/v1.156/settings-sections-390-before.png)
+
+After: [footer-name-1440-after.png](docs/releases/v1.156/footer-name-1440-after.png), [footer-name-390-after.png](docs/releases/v1.156/footer-name-390-after.png), [settings-about-1440-after.png](docs/releases/v1.156/settings-about-1440-after.png), [settings-about-390-after.png](docs/releases/v1.156/settings-about-390-after.png), [settings-sections-1440-after.png](docs/releases/v1.156/settings-sections-1440-after.png), [settings-sections-390-after.png](docs/releases/v1.156/settings-sections-390-after.png)
+
 ## v1.155 · 10 December 2026
 
 Lab Tools round 9. The Slip shows each leg's mini chart, the slip's model chance next to the market's (leg by leg and
