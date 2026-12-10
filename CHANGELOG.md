@@ -2,6 +2,13 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.154 · 10 December 2026
+
+Trend Finder and Streaks rows show all 10 games in their chart again. The chart's bigger 13 px numbers had made it drop a
+game at 300 px, so the chart column is now 320 px wide.
+
+Pull requests: [#258](https://github.com/eisensteinerez/floodlight/pull/258)
+
 ## v1.153 · 10 December 2026
 
 The Lab Overview is now a hub: top edges tonight across sports, the biggest streaks, and quick links to the Prop Board, Trends and the tools, each with a mini chart.
