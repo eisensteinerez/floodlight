@@ -388,5 +388,22 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.context().close();
   });
 
+  await t('390px: the record strip is one aligned line per kind with full labels, and the day switch is one row', async () => {
+    const p = await open(390);
+    const r = await p.evaluate(() => { const row = document.querySelector('.pd-rec-row'), ks = [...row.querySelectorAll('.rc-k')];
+      const col = sel => ks.map(k => Math.round(k.querySelector(sel).getBoundingClientRect().right));
+      const seg = document.querySelector('#gbBoard .gb-seg') || document.querySelector('.gb-seg');
+      return { names: ks.map(k => { const n = k.querySelector('.rc-name'); return [n.textContent, n.scrollWidth <= n.clientWidth] }), tops: ks.map(k => Math.round(k.getBoundingClientRect().top)),
+        big: col('.rc-big'), sub: col('.rc-sub'), u: col('.rc-u'), nums: getComputedStyle(row.querySelector('.rc-line')).fontVariantNumeric,
+        seg: [...seg.children].map(b => [Math.round(b.getBoundingClientRect().height), b.scrollWidth <= b.clientWidth]), segFits: seg.scrollWidth <= seg.clientWidth, over: document.documentElement.scrollWidth - innerWidth } });
+    assert.deepStrictEqual(r.names, [['Game picks', true], ['Player props', true]], 'no cut labels');
+    assert.ok(r.tops[1] > r.tops[0], 'one kind per line');
+    for (const k of ['big', 'sub', 'u']) assert.strictEqual(r[k][0], r[k][1], `${k} column lines up`);
+    assert.match(r.nums, /tabular-nums/);
+    assert.ok(r.seg.every(([h, fits]) => h >= 44 && h <= 48 && fits) && r.segFits, 'day switch: one row, 44 px targets, nothing cut');
+    assert.ok(r.over <= 0, 'no sideways scroll'); assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
+
   await done(B);
 })();
