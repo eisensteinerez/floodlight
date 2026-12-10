@@ -3889,7 +3889,18 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-pl .sec-h{margin-bottom:var(--k-3)}
 .hm-pl:not(.card) .sec-h h2{font-size:clamp(20px,2vw,24px)}
 .hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}
-.hm-plays > .hm-bp-li{grid-column:span 2}.hm-plays > .hm-bp-li:nth-child(4){grid-column:2/span 2}.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:3/span 2}   /* all five are one card, one size: three across, then two centred under them (msg-21) */
+.hm-plays > .hm-bp-li{grid-column:span 2}
+/* no half-empty row (v1.148 review, item 1): three across; a row of two (two plays, four, or the last two of five)
+   shares the row as two wider cards; one play sits beside a card that opens the Prop Board */
+@media (min-width:1101px){.hm-plays > .hm-bp-li:first-child:nth-last-child(2),.hm-plays > .hm-bp-li:first-child:nth-last-child(2) ~ .hm-bp-li,
+.hm-plays > .hm-bp-li:first-child:nth-last-child(4),.hm-plays > .hm-bp-li:first-child:nth-last-child(4) ~ .hm-bp-li,
+.hm-plays > .hm-bp-li:first-child:nth-last-child(5) ~ .hm-bp-li:nth-child(n+4){grid-column:span 3}}
+.hm-more{display:flex}
+.hm-more-a{flex:1;display:grid;align-content:center;justify-items:start;gap:10px;padding:28px;border:1px dashed var(--border-2);border-radius:var(--radius-card);color:var(--text);text-decoration:none;background:color-mix(in oklab,var(--text) 3%,transparent)}
+.hm-more-a > svg{color:var(--accent)}
+.hm-more-a b{font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)}
+.hm-more-a small{font-size:13px;color:var(--text-2);max-width:36ch}
+.hm-more-a:hover{border-color:var(--accent)}.hm-more-a:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px}
 .hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 176px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
 .hm-play:hover{border-color:var(--border-2);transform:translateY(-1px);background:color-mix(in oklab,var(--surface) 70%,var(--surface-2))}
 .hm-play:active{transform:none}
@@ -3955,7 +3966,7 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 /* the best-edge card's figures (when the best plays are switched off): interface figures, so 63% never clips */
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
 /* plays four and five are the same card as one to three, two to a row: same chart height, the market chip over the chart (msg-20) */
-@media (max-width:1100px){.hm-plays{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li:nth-child(4){grid-column:span 2}.hm-plays > .hm-bp-li:nth-child(odd):last-child{grid-column:2/span 2}.hm-bp-load .hm-bp-skl{grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
+@media (max-width:1100px){.hm-plays{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li:nth-child(n):nth-child(n){grid-column:span 2}.hm-plays > .hm-bp-li:nth-child(odd):last-child:nth-child(n){grid-column:1/-1}.hm-bp-load .hm-bp-skl{grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
 /* phones: every card in one column */
 @media (max-width:620px){
   .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(n):nth-child(n){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}

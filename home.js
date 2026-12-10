@@ -527,6 +527,12 @@
     return `<div class="hm-ls"><div class="hm-ls-h"><h3>Last graded slate · ${esc(when)}</h3><span class="lb"><b class="num">${won} of ${xs.length}</b> hit</span><button type="button" class="lk" data-page="history">Open Pick history</button></div>
       <ol class="hm-ls-l">${xs.slice(0, 6).map(card).join('')}</ol>${xs.length > 6 ? `<p class="lb">${xs.length - 6} more in Pick history.</p>` : ''}</div>`;
   }
+  /* one play alone would leave most of the row empty (v1.148 review, item 1): a card beside it opens the Prop Board,
+     with the count of open lines read from the same board (nothing when the count is not known) */
+  function morePlays() {
+    let n = 0; try { n = (HEAT.picks || []).filter(p => p && (!p.status || p.status === 'open') && !(p.start && +new Date(p.start) < Date.now())).length } catch (e) { globalThis.flLog?.('home', e) }
+    return `<li class="hm-bp-li hm-more"><a class="hm-more-a" href="#/lab/explorer">${ico('grid', 22)}<b>More plays on the Prop Board</b><small>${n > 1 ? `<span class="num">${n}</span> open lines, each with its hit rates and the games behind them.` : 'Every open line, each with its hit rates and the games behind them.'}</small><span class="bt sm">Open the Prop Board</span></a></li>`;
+  }
   function plays() {
     if (isOff('plays')) return '';
     const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
@@ -545,7 +551,7 @@
       : last ? last.html
       : linesOver() ? none(`${isNight() ? 'Tonight' : 'Today'}’s plays have started`, 'Every priced line is in play. Tomorrow’s lines go up in the morning.', tomorrow)
       : !top.length ? none('No top plays yet', `A play needs an open line priced on both sides with a positive supported edge. ${isToday() ? POSTS : 'Lines are posted on the day of the games.'}`, tomorrow) + lastSlate()
-      : `<ol class="hm-plays">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
+      : `<ol class="hm-plays">${top.map(playRow).join('')}${top.length === 1 ? morePlays() : ''}</ol>${stamp('heat')}`;
     const empty = !top.length && !last;
     const dayName = later ? (later - dayStart(Date.now()) <= 864e5 * 1.5 ? 'tomorrow' : new Date(later).toLocaleDateString([], { weekday: 'long' })) : now;
     const dayNote = later ? `<p class="lb hm-pl-day">For ${esc(new Date(later).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}. ${over || HEAT.picks?.some(p => p.start && +new Date(p.start) < Date.now()) ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play` : `No lines are open for ${now}`}, so these are the earliest open ones.</p>` : '';
@@ -598,24 +604,27 @@
   /* All five plays are the same card at the same size (msg-21): the rate, its ten games on the shared chart with
      opponent and date labels, the figures under them. No compact variant. */
   function playRow(p, i) {
-    const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p), ed = F.edge(p);
+    const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p);
     const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], [l5, l10, l20] = ws;
     const who = `<span class="rw-t hm-play-who"><b>${esc(p.name)}</b><small>${esc(p.text)}${p.game ? ' · ' + esc(p.game) : ''}</small></span>`;
     const chance = `<span class="hm-play-f hm-play-c"><small>Floodlight chance</small><b class="num">${Math.round(p.ours * 100)}%</b></span>`;
-    const edge = `<span class="hm-play-f hm-play-e"><small>Edge</small><b class="num">${ed > 0 ? '+' : ''}${ed}</b></span>`;
     const grade = `<span class="hm-play-g">${g ? `<span class="kit-grade g-${esc(g.grade)}" title="${esc(g.word || '')}">${esc(g.grade)}<span class="sr-only">, ${esc(g.word || 'evidence grade')}</span></span>` : ''}</span>`;
     const args = esc(JSON.stringify(F.labArgs(p)));
-    /* the board's edge against the market (propprior.py, PR 198): the last-10 hit rate, shrunk toward the stat's own
-       prior so 10 of 10 is not read as certain, minus the market's chance for this side, in points. Only when a
-       book prices both sides; otherwise there is no chip. */
-    const em = p.edgeMkt != null && isFinite(p.edgeMkt) ? +p.edgeMkt : null, emT = em == null ? '' : `${em > 0 ? '+' : em < 0 ? '−' : ''}${Math.abs(em).toFixed(1).replace(/\.0$/, '')}`;
-    const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="Last-10 hit rate, adjusted for the small sample, minus the market’s chance"><small>Edge vs market</small><b class="num">${emT}</b><span class="sr-only"> points</span></span>`;
+    /* One edge per card (v1.148 review, item 2, agreed with the Model thread): Edge is Floodlight's chance minus the
+       market's chance, in points (flMarket.edge; null when no book prices both sides, and then there is no box). The
+       last-10 figure, "Hit rate vs market" (flMarket.hitVsMarket: the shrunk last-10 rate minus the market's chance),
+       is only in the box's tooltip, never a second number on the card. */
+    const M = window.flMarket, em0 = M?.edge ? M.edge(p) : p.edge, hv0 = M?.hitVsMarket ? M.hitVsMarket(p) : p.edgeMkt;
+    const em = em0 != null && isFinite(em0) ? Math.round(+em0) : null, hv = hv0 != null && isFinite(hv0) ? +hv0 : null;
+    const sgn = (x, dp = 0) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(dp).replace(/\.0$/, '')}`;
+    const tip = `Floodlight’s chance minus the market’s chance, in points.${hv != null ? ` Hit rate vs market: ${sgn(hv, 1)} (the last-10 hit rate, adjusted for the small sample, minus the market’s chance).` : ''}`;
+    const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="${esc(tip)}"><small>Edge</small><b class="num">${sgn(em)}</b><span class="sr-only"> points. ${esc(tip)}</span></span>`;
     const has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
     return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
       <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
           <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, 140)}</span>
-      <span class="hm-bp-stats">${has ? chance : ''}${mkt ? edge.replace('<small>Edge</small>', '<small>Model edge</small>') : edge}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
+      <span class="hm-bp-stats">${has ? chance : ''}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
   }
   let REC_T0 = 0;
   /* The record, as Pick history keeps it, as a strip of figures: a hit rate only from 25 graded picks of that kind,
