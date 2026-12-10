@@ -45,8 +45,9 @@
   // every game chart on these pages is the kit's shared bar chart (flKit.bars, docs/components.md "Bar chart against the line")
   // Trend Finder, Streaks and the trend-of-the-day cards draw it at card size with its axis (Dec 9: green hit and red miss
   // bars, the solid gold line with its value pill, the opponent and date under the bars at 12 px); o.row keeps the old
-  // row-size chart (no text) for the split cards' many small rows
-  const bars = (games, line, side, o = {}) => K().bars({ games, line, side, size: 'card', n: o.n || 10, w: o.w || (o.row ? 120 : 300), h: o.h || (o.row ? 34 : 104), axis: !o.row, hi: o.hi, values: true, stat: o.stat, zeros: 'label' });
+  // row-size chart (no text) for the split cards' many small rows. 320 px wide: with the kit's 13 px numbers (v1.152) a
+  // 10-game chart and its "25.5" pill need about 302 px, and a narrower one drops games instead of shrinking its text
+  const bars = (games, line, side, o = {}) => K().bars({ games, line, side, size: 'card', n: o.n || 10, w: o.w || (o.row ? 120 : 320), h: o.h || (o.row ? 34 : 104), axis: !o.row, hi: o.hi, values: true, stat: o.stat, zeros: 'label' });
   const tone = r => K()?.tone ? K().tone(r) : '';
   const hitBig = (rec, side, line, extra = '') => `<span class="lt-hit ${tone(rec.rate)}" title="${esc(`${side === 'under' ? 'Under' : 'Over'} ${fmt(line)} in ${rec.hit} of the ${rec.dec} games that didn’t land on the line${rec.push ? ` (${rec.push} landed on it)` : ''}. Sample: ${gamesWord(rec.n)}.${extra}`)}"><b>${pc(rec.rate)}</b><small>${rec.hit} of ${rec.dec}</small></span>`;
 
