@@ -6159,6 +6159,34 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .la-bub-g{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
 /* the Lab tour card sits bottom right, where the open detail drawer's buttons are: it steps aside while the drawer is open */
 @media (min-width:1100px){html.pb-drawer-on .la-tour{visibility:hidden}}
+
+/* ---------- Lab Tools round 9: the slip's model chance vs market, the same-game warning ---------- */
+.ld-sm-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ld-mo-l{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:var(--k-fs-sm)}
+.ld-mo-l li{display:grid;grid-template-columns:24px minmax(0,1fr) 64px minmax(64px,auto);align-items:center;gap:var(--k-2);padding:6px 4px;border-bottom:1px solid var(--k-hair)}
+.ld-mo-l li:last-child{border-bottom:0}
+.ld-mo-l .ld-mo-hd{font-size:var(--k-fs-xs);color:var(--k-ink-3);padding-top:0}
+.ld-mo-l .num{text-align:right;color:var(--k-ink)}
+.ld-mo-l .lb{text-align:right;font-size:var(--k-fs-xs)}
+.ld-mo-n{color:var(--k-accent);font-weight:var(--k-w-strong)}
+.ld-mo-w small{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+.ld-mo-w2,.ld-sgw{display:flex;align-items:flex-start;gap:var(--k-2);margin:0;padding:var(--k-3);border-radius:var(--k-r-sm,8px);background:var(--k-sunken);box-shadow:inset 3px 0 0 var(--k-miss),inset 0 0 0 1px var(--k-hair);font-size:var(--k-fs-sm);line-height:1.45;color:var(--k-ink-2)}
+.ld-mo-w2 svg,.ld-sgw svg{flex:none;margin-top:2px;color:var(--k-miss)}
+.ld-mo-w2 b,.ld-sgw b{color:var(--k-ink)}
+.ld-sgw{margin:0 0 var(--k-3)}
+/* Watchlist: the line's move since it was added, and Edge now */
+.ld-mv{display:inline-flex;align-items:center;gap:4px;width:max-content;margin-top:4px;padding:2px 8px;border-radius:var(--k-r-pill,999px);font-size:var(--k-fs-xs);font-weight:var(--k-w-strong);background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);color:var(--k-ink-2)}
+.ld-mv.is-easier{color:var(--k-hit)}
+.ld-mv.is-harder{color:var(--k-miss)}
+.ld-mv.is-flat{font-weight:var(--k-w-reg);color:var(--k-ink-3)}
+/* Compare: the games switch and the view switch sit together with the charts */
+.ld-ch-ctl{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--k-2)}
+/* Lab tooltips link to the Glossary (msg-21): the bubble takes the pointer so its link can be clicked */
+.la-bub:not([hidden]){pointer-events:auto}
+a.la-bub-g{justify-self:start;margin-top:2px;color:var(--k-accent);font:var(--k-w-strong) var(--k-fs-xs)/1.4 var(--k-font);text-decoration:underline;text-underline-offset:2px;border-radius:4px}
+a.la-bub-g:hover{color:var(--k-ink)}
+a.la-bub-g:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
+.la-bub-k{color:var(--k-ink-3);font-weight:var(--k-w-reg);text-decoration:none}
 /* #/history: player props by market (history.js byMarket, msg-20) */
 .hs-mk-t th[scope="row"] b{display:block;color:var(--k-ink);font-size:14px}
 .hs-mk-t th[scope="row"] small{display:block;margin-top:2px;font-size:12px;font-weight:var(--k-w-reg,400)}
@@ -6401,3 +6429,47 @@ html:root[data-theme] .lh-xr.is-lead{grid-template-columns:20px 48px minmax(0,1f
 @media (max-width:640px){html:root[data-theme] .lh-xr.is-lead{grid-template-columns:16px 48px minmax(0,1fr) auto;padding:12px 10px 12px 14px}.lh-xr.is-lead .lh-xvs{grid-column:2/-1;grid-row:2}.lh-xr.is-lead .lh-xc{grid-column:2/-1;grid-row:3;width:100%;max-width:220px}}
 .lh-xr.is-lead .lh-xvs{padding-right:12px}
 @media (max-width:640px){.lh-xr.is-lead .lh-xvs{padding-right:0}}
+/* Slip, model v market per leg (premium blitz, Dec 10): a track per leg, fill = model, tick = market; numbers in tabular figures */
+.ld-mo-l li{grid-template-columns:24px minmax(0,1.1fr) minmax(72px,1fr) 52px minmax(52px,auto)}
+.ld-mo-l,.ld-sm-c b,.ld-mv,.ld-ledge b{font-variant-numeric:tabular-nums}
+.ld-mo-l .ld-mo-t{display:block;min-height:0;grid-template-columns:none;width:100%}
+.ld-mo-t .kit-bar-t{display:block;height:6px;border-radius:3px}
+.ld-mo-t .kit-bar-f{border-radius:3px;transform-origin:left center;animation:ld-mo-grow 180ms var(--k-ease) both}
+.ld-mo-t .kit-bar-m{top:-5px;bottom:-5px}
+.ld-mo-k{display:inline-flex;align-items:center;gap:6px}
+.ld-mo-kf{display:inline-block;width:14px;height:6px;border-radius:3px;background:var(--k-ink-3)}
+.ld-mo-km{display:inline-block;width:var(--k-line-w,2px);height:14px;margin-left:6px;border-radius:1px;background:var(--k-line)}
+@keyframes ld-mo-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.ld-mo-t .kit-bar-f{animation:none}}
+@media (max-width:520px){.ld-mo-l li{grid-template-columns:24px minmax(0,1fr) 52px minmax(52px,auto);row-gap:6px}.ld-mo-t,.ld-mo-k{grid-column:2/-1;grid-row:2}.ld-mo-l .ld-mo-hd .ld-mo-k{grid-row:2}}
+
+/* ---------- Settings: a section list on the left (wide screens), the row of pills on phones; the About section ---------- */
+.st-tabs .cx svg,.st-tabs .st-nh{display:none}
+.st-about{display:grid;gap:16px}
+.st-ab-v{display:grid;gap:8px}
+.st-ab-v small{font:600 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.st-ab-v b{font:700 clamp(18px,5.2vw,24px)/1.15 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--text);text-wrap:balance}
+.st-about p{margin:0;max-width:60ch}
+.st-lks{display:grid;border:1px solid var(--border);border-radius:var(--radius-tile);overflow:hidden}
+.st-lk{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;padding:8px 16px;text-align:left;color:var(--text);background:none;border:0;border-top:1px solid var(--border);transition:background-color var(--t-fast,.15s)}
+.st-lk:first-child{border-top:0}
+.st-lk b{display:block;font:600 15px/1.3 var(--font-body)}
+.st-lk small{display:block;margin-top:2px;font:500 13px/1.35 var(--font-body);color:var(--muted)}
+.st-lk svg{flex:none;color:var(--muted)}
+.st-lk:hover,.st-lk:focus-visible{background:var(--surface-2)}
+.st-lk:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (min-width:960px){
+  #pg-settings #stMain{display:grid;grid-template-columns:264px minmax(0,1fr);column-gap:32px;align-items:start}
+  #pg-settings #stMain>*{grid-column:1/-1}
+  #pg-settings #stMain>.st-tabs{grid-column:1;position:sticky;top:calc(var(--top-h,0px) + 16px);display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0;padding:8px;overflow:visible;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);-webkit-mask-image:none!important;mask-image:none!important;scroll-snap-type:none}
+  #pg-settings #stMain>.st-panel{grid-column:2;min-width:0}
+  #pg-settings>.pv-card,#pg-settings>#stA11y{margin-left:296px}
+  html:root[data-theme] #pg-settings .st-tabs .cx{display:grid!important;grid-template-columns:20px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;justify-items:start;flex:none;width:100%;min-height:56px;height:auto;padding:8px 12px!important;border:0!important;border-radius:10px!important;background:none!important;box-shadow:none!important;color:var(--text-2)!important;text-align:left;white-space:normal;font:600 15px/1.25 var(--font-body)!important;letter-spacing:0!important;text-transform:none!important;transform:none!important;scroll-snap-align:none;transition:background-color var(--t-fast,.15s)}
+  #pg-settings .st-tabs .cx svg{display:block;grid-row:1/3;color:var(--muted)}
+  #pg-settings .st-tabs .cx .st-nl{grid-column:2}
+  #pg-settings .st-tabs .cx .st-nh{display:block;grid-column:2;font:500 13px/1.3 var(--font-body);color:var(--muted)}
+  html:root[data-theme] #pg-settings .st-tabs .cx:hover{background:var(--surface-2)!important;color:var(--text)!important}
+  html:root[data-theme] #pg-settings .st-tabs .cx[aria-selected="true"]{background:var(--surface-2)!important;color:var(--text)!important;box-shadow:inset 2px 0 0 var(--accent-fill)!important}
+  #pg-settings .st-tabs .cx[aria-selected="true"] svg{color:var(--accent)}
+  html:root[data-theme] #pg-settings .st-tabs .cx:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+}
