@@ -617,8 +617,8 @@
     const M = window.flMarket, em0 = M?.edge ? M.edge(p) : p.edge, hv0 = M?.hitVsMarket ? M.hitVsMarket(p) : p.edgeMkt;
     const em = em0 != null && isFinite(em0) ? Math.round(+em0) : null, hv = hv0 != null && isFinite(hv0) ? +hv0 : null;
     const sgn = (x, dp = 0) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(dp).replace(/\.0$/, '')}`;
-    const tip = `Floodlight’s chance minus the market’s chance, in points.${hv != null ? ` Hit rate vs market: ${sgn(hv, 1)} (the last-10 hit rate, adjusted for the small sample, minus the market’s chance).` : ''}`;
-    const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="${esc(tip)}"><small>Edge</small><b class="num">${sgn(em)}</b><span class="sr-only"> points. ${esc(tip)}</span></span>`;
+    const tip = `Floodlight’s chance minus the market’s chance, in points.${hv != null ? ` ${M?.HIT_VS_MARKET_LABEL || 'Hit rate vs market'}: ${sgn(hv, 1)} (the last-10 hit rate, adjusted for the small sample, minus the market’s chance).` : ''}`;
+    const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="${esc(tip)}"><small>${esc(M?.EDGE_LABEL || 'Edge')}</small><b class="num">${sgn(em)}</b><span class="sr-only"> points. ${esc(tip)}</span></span>`;
     const has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
     return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
       <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
