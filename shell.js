@@ -53,6 +53,9 @@
     ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     trend: '<path d="M3 17l6-6 4 4 8-8"/>', bars: '<path d="M5 20V10M10 20V4M15 20v-7M20 20v-11"/>', filter: '<path d="M4 6h16M7 12h10M10 18h4"/>', share: '<path d="M12 4v11M7.5 8.500L12 4l4.500 4.500M5 13v6h14v-6"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', versus: '<path d="M4 6l4 12 4-12M14 8.500c0-1.400 1.200-2.500 3-2.500s3 1 3 2.300c0 3-6 1.700-6 5 0 1.500 1.300 2.700 3.200 2.700 1.800 0 2.800-1 2.800-2.300"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    news: '<path d="M4 21h15a2 2 0 0 0 2-2V5a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v14a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-8h3"/><path d="M11 8h7M11 12h7M11 16h4"/>',
+    shield: '<path d="M12 21s7-3.500 7-9.500V5.500L12 3 5 5.500v6c0 6 7 9.500 7 9.500z"/><path d="m9 12 2 2 4-4"/>',
   };
   const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
   // sport chips: [key, label, sport the page knows, league to choose first]
@@ -120,14 +123,25 @@
   const mi = (icon, label, attrs, extra = '', cls = '') => `<button class="flm-i${cls}" role="menuitem" tabindex="-1" ${attrs}>${ic(icon, 18)}<span>${label}</span>${extra}</button>`;
   // starred themes, one press away. The one in use is left out: it is already named beside Theme
   const favThemes = () => { const T = window.flTheme, cur = T?.get?.(); return (T?.favs?.() || []).filter(id => id !== cur).map(id => { const t = T.list.find(x => x[0] === id); return t ? mi('star', `Switch to ${esc(t[1])}`, `data-theme-use="${id}"`, '', ' flm-fav') : '' }).join('') };
+  /* The menu in four labelled groups, each a role="group" named by its heading, with a hairline between them:
+     Account (you and your things), Preferences, Help, About. Pages a member opens from here and nowhere else (Your day,
+     Your week, Transfers) sit with Account under "Your pages". Staff tools (flAdmin.menu) and Sign out close the list. */
+  const grp = (id, title, body) => body ? `<div class="flm-g" role="group" aria-labelledby="flmG-${id}"><div class="flm-h" id="flmG-${id}" aria-hidden="true">${title}</div>${body}</div>` : '';
+  const staff = u => !!u && ['admin', 'owner', 'manager'].includes(u.role);
   function drawMenu() {
     const u = me(), theme = window.flTheme?.name?.() || '';
-    menu.innerHTML = (u ? `<div class="flm-me"><span class="flm-av${u.prefs?.photo ? ' has-pic' : ''}" style="--av:${esc(u.prefs?.color || 'var(--accent-fill)')}">${initials(u.display)}${u.prefs?.photo ? `<img class="av-pic" src="/api/avatar?u=${encodeURIComponent(u.username)}&amp;v=${+u.prefs.photo}" alt="" decoding="async" onerror="this.remove()">` : ''}</span><span><b>${esc(u.display)}</b><small>${accessLine(u)}</small></span></div>`
-        : `<div class="flm-auth">${mi('profile', 'Sign in', 'data-menu="signin"')}${mi('plus', 'Create account', 'data-menu="signup"')}</div>`)
-      + `<div class="flm-g">${u ? mi('profile', 'My profile', 'data-page="profile"') + mi('edit', 'Edit profile', 'data-menu="edit"') : ''}${mi('ticket', 'My parlays', 'data-shell="parlays"')}${mi('members', 'Members', 'data-shell="members"', '', ' flm-narrow')}
-        ${mi('sun', 'Your day', 'data-page="today"')}${mi('week', 'Your week', 'data-page="recap"')}${mi('bell', 'Alerts', 'data-page="inbox"')}${mi('trophy', 'Private competitions', 'data-page="groups"')}${mi('transfers', 'Transfers', 'data-shell="transfers"')}
-        ${mi('gear', 'Settings', 'data-page="settings"')}${window.flTheme?.one ? '' : mi('palette', 'Theme', 'data-page="settings" data-arg="theme"', `<em>${esc(theme)}</em>`) + favThemes()}
-        ${mi('book', 'How to use Floodlight', 'data-page="guide"')}${mi('spark', 'What’s new', 'data-page="guide" data-arg="new"')}${mi('help', 'Help center', 'data-page="help"')}${u ? mi('members', 'Invite friends', 'data-page="invite"') : ''}${mi('clock', 'Trust and data', 'data-page="status"')}${window.flApp?.canInstall?.() ? mi('install', 'Install Floodlight', 'data-install') : ''}</div>`
+    const head = u ? `<div class="flm-me"><span class="flm-av${u.prefs?.photo ? ' has-pic' : ''}" style="--av:${esc(u.prefs?.color || 'var(--accent-fill)')}">${initials(u.display)}${u.prefs?.photo ? `<img class="av-pic" src="/api/avatar?u=${encodeURIComponent(u.username)}&amp;v=${+u.prefs.photo}" alt="" decoding="async" onerror="this.remove()">` : ''}</span><span><b>${esc(u.display)}</b><small>${accessLine(u)}</small></span></div>`
+      : `<div class="flm-auth">${mi('profile', 'Sign in', 'data-menu="signin"')}${mi('plus', 'Create account', 'data-menu="signup"')}</div>`;
+    menu.innerHTML = head
+      + grp('acc', 'Account', (u ? mi('profile', 'My profile', 'data-page="profile"') + mi('edit', 'Edit profile', 'data-menu="edit"') : '')
+        + mi('bell', 'Alerts', 'data-page="inbox"') + mi('ticket', 'My parlays', 'data-shell="parlays"') + mi('trophy', 'Private competitions', 'data-page="groups"')
+        + (u ? mi('members', 'Invite friends', 'data-page="invite"') : '') + (staff(u) ? mi('members', 'Members', 'data-shell="members"', '', ' flm-narrow') : ''))
+      + grp('pages', 'Your pages', mi('sun', 'Your day', 'data-page="today"') + mi('week', 'Your week', 'data-page="recap"') + mi('transfers', 'Transfers', 'data-shell="transfers"'))
+      + grp('pref', 'Preferences', mi('gear', 'Settings', 'data-page="settings"')
+        + (window.flTheme?.one ? '' : mi('palette', 'Theme', 'data-page="settings" data-arg="theme"', `<em>${esc(theme)}</em>`) + favThemes())
+        + (window.flApp?.canInstall?.() ? mi('install', 'Install Floodlight', 'data-install') : ''))
+      + grp('help', 'Help', mi('book', 'How to use Floodlight', 'data-page="guide"') + mi('help', 'Help center', 'data-page="help"'))
+      + grp('about', 'About', mi('news', 'What’s new', 'data-page="guide" data-arg="new"') + mi('shield', 'Trust and data', 'data-page="status"'))
       + (window.flAdmin?.menu?.(mi) || '')
       + (u ? `<div class="flm-g flm-end">${mi('out', 'Sign out', 'data-act="logout"', '', ' danger')}</div>` : '');
   }
