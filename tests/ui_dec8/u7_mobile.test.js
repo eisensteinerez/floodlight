@@ -46,7 +46,7 @@ let B;
     console.log('   bar', JSON.stringify(r));
     await shot(p, 'u7-home-390');
     assert.ok(r.h <= 56, `bar is ${r.h}px tall`); assert.ok(r.share <= 0.08, `bar takes ${(r.share * 100).toFixed(1)}%`);
-    assert.deepStrictEqual(r.items, ['Home', 'Props', 'Games', 'Search', 'Account']); assert.strictEqual(r.small, 0); assert.strictEqual(r.label, '12px');   // the 12 px floor for labels (Design, Readability, Dec 9)
+    assert.deepStrictEqual(r.items, ['Home', 'Props', 'Games', 'Search', 'Account']); assert.strictEqual(r.small, 0); assert.ok(parseFloat(r.label) >= 12, `label is ${r.label}`);   // the 12 px floor for labels (Design, Readability, Dec 9); tabs, the bar included, are 13 px (d62d32f)
     assert.deepStrictEqual(r.clipped, [], 'a label is cut: ' + r.clipped);
     assert.ok(await noOverflow(p)); await p.context().close();
   });
