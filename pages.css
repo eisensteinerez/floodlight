@@ -5871,7 +5871,7 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .pb-ed small{font-size:max(12px,var(--k-fs-2xs,11px));color:var(--k-ink-2)}
 .pb-ed.is-none{color:var(--k-ink-3)}
 .pb-ed.is-m{display:inline-flex;align-items:baseline;gap:6px;margin-top:2px}
-.pb-ed.is-m::before{content:"Edge";font-size:12px;color:var(--k-ink-2)}
+.pb-ed.is-m::before{content:"vs market";font-size:12px;color:var(--k-ink-2)}
 /* the chart's key under the count, with the way to the Glossary */
 .pb-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:2px 0 var(--k-2);font-size:max(12px,var(--k-fs-xs,12px));color:var(--k-ink-2)}
 .pb-legend .kit-gl-key{gap:4px 12px;color:var(--k-ink-2);font-size:inherit}
@@ -6238,6 +6238,85 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .hm-ls-i.is-hit .hm-ls-r{background:color-mix(in oklab,var(--k-hit) 22%,transparent);color:var(--k-hit-ink)}
 .hm-ls-i.is-miss .hm-ls-r{background:color-mix(in oklab,var(--k-miss) 22%,transparent);color:var(--k-miss-ink)}
 .hm-ls-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-2)}.hm-ls-n b{color:var(--text)}
+
+/* ---- Lab Core round 9 (queue 9, item 1): the Lab Overview is a hub ----
+   "Tonight in the Lab": three cards on one row at 1440 (Top edges, Biggest streaks, Quick links), one column on a phone.
+   Every row has the shared compact chart (last 10 against the line) and its sample; the Prop Board link has lines by
+   sport as shared stat bars. The cards wear the one Stadium Gold card (16 px corners, ivory hairline, card gradient). */
+.lab-top:empty{display:none}
+.lab-top{margin:0 0 var(--k-6,24px)}
+.lh-x{gap:var(--k-4,16px)}
+html:root[data-theme] h2.lh-glt{margin:0;font:italic 800 var(--t-sec,24px)/1.1 var(--font-display);letter-spacing:-.015em;text-transform:none;color:var(--text)}
+.lh-xg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--k-4,16px);align-items:stretch}
+.lh-xcard{display:flex;flex-direction:column;gap:var(--k-3,12px);min-width:0;padding:var(--k-5,20px);border:1px solid var(--border);border-radius:var(--radius-card,16px);background:var(--sg-card,var(--surface));box-shadow:var(--shadow-card,none)}
+.lh-xh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3,12px)}
+.lh-xh h3{margin:0;font:var(--k-w-strong,650) 18px/1.2 var(--font-display,inherit);color:var(--text)}
+html:root[data-theme] .lh-xgo{display:inline-flex;align-items:center;gap:2px;min-height:32px;font-size:13px;font-weight:650;color:var(--k-accent);text-decoration:none;white-space:nowrap}
+.lh-xgo:hover{text-decoration:underline;text-underline-offset:3px}
+.lh-xgo svg{width:14px;height:14px}
+.lh-xs{margin:-6px 0 0;font-size:13px;line-height:1.4;color:var(--text-2)}
+.lh-xl{list-style:none;margin:0;padding:0;display:grid}
+.lh-xl li+li{border-top:1px solid var(--k-hair)}
+html:root[data-theme] .lh-xr{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;align-items:center;gap:var(--k-3,12px);padding:10px 8px;margin:0 -8px;border-radius:10px;color:var(--text);text-decoration:none}
+.lh-xr:hover{background:var(--k-raised)}
+.lh-xr:focus-visible,.lh-xqa:focus-visible,.lh-xgo:focus-visible{outline:2px solid var(--k-line);outline-offset:2px}
+.lh-xw{display:grid;gap:2px;min-width:0}
+.lh-xw b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-xw small{font-size:13px;color:var(--text-2);line-height:1.35}
+.lh-xw small.lh-xn{font-size:12px;color:var(--text-3,var(--text-2))}
+.lh-xt{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:12px;font-weight:650;letter-spacing:.02em;line-height:18px;color:var(--text-2)}
+.lh-xc{display:block;width:120px}
+.lh-xc svg{display:block;width:100%;height:auto}
+.lh-xv{display:grid;justify-items:end;text-align:right}
+html:root[data-theme] .lh-xv .lh-glb{font-size:26px;line-height:1}
+html:root[data-theme] .lh-xcard.is-edge .lh-xv .lh-glb{color:var(--k-hit-ink)}
+.lh-xv small{font-size:12px;color:var(--text-2);white-space:nowrap}
+.lh-x0{display:grid;gap:4px;padding:var(--k-4,16px) 0;font-size:13px;color:var(--text-2)}
+.lh-x0 b{font-size:15px;color:var(--text)}
+.lh-xq{display:grid;gap:8px;padding:12px 0}
+.lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}
+html:root[data-theme] .lh-xqa{display:grid;gap:2px;color:var(--text);text-decoration:none;border-radius:8px}
+.lh-xqt{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
+.lh-xqt svg{width:14px;height:14px;transition:transform var(--k-t1,150ms) var(--k-ease,ease)}
+.lh-xqa:hover .lh-xqt{color:var(--text)}
+.lh-xqa:hover .lh-xqt svg{transform:translateX(2px)}
+.lh-xqn{font-size:14px;color:var(--text)}
+html:root[data-theme] .lh-xqn .lh-glb{font-size:24px;line-height:1.1;margin-right:4px}
+.lh-xq .lh-xc{width:150px}
+.lh-xqf{font-size:12px;line-height:1.35;color:var(--text-2)}
+.lh-xb{gap:4px}
+.lh-xb .kit-bar{min-height:22px;font-size:12px}
+.lh-xtools{display:flex;flex-wrap:wrap;gap:6px}
+.lh-xtools .cx{min-height:36px;padding:0 12px;font-size:13px}
+@media (max-width:1180px){.lh-xg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lh-xcard.is-links{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--k-4,16px)}.lh-xcard.is-links .lh-xh{grid-column:1/-1}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:0}}
+@media (max-width:760px){.lh-xg{grid-template-columns:minmax(0,1fr)}.lh-xcard.is-links{display:flex}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}}
+@media (max-width:640px){.lh-xcard{padding:var(--k-4,16px)}.lh-xr{grid-template-columns:minmax(0,1fr) 96px 56px}.lh-xc{width:96px}.lh-xq .lh-xc{width:150px}html:root[data-theme] .lh-xv .lh-glb{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.lh-xqt svg{transition:none}}
+@media (max-width:640px){.lh-xl li:nth-child(n+4){display:none}}   /* a phone shows the top 3 of each list */
+
+/* ---- Lab Core round 9 (queue 9, item 2): the Prop Board's bar and header row stay in view; Last 10 reads at a glance ----
+   Wide screens: the filter bar pins under the site header and the table fills the screen under it (its header row is
+   sticky inside it), so both stay in view while the lines scroll. --pb-barh is the bar's height (labboard.js pin()).
+   Phones keep the bar in the page flow (round 6) and its pinned Filters button. Last 10 is 28 px wider (a 196 px chart)
+   and a miss is the full miss red, not the muted one, so hits and misses part at a glance. */
+@media (min-width:641px){
+  html:root[data-theme] .pb-bar{position:sticky;top:var(--top-h,64px);z-index:6;background:var(--k-bg,var(--bg));box-shadow:0 1px 0 var(--k-hair)}
+  html:root[data-theme] .pb-tw{max-height:calc(100dvh - var(--top-h,64px) - var(--pb-barh,140px) - 16px);min-height:360px}
+}
+.pb-t .pb-c-sp{min-width:208px;width:208px}
+.pb-c-sp .kit-bars-svg,.pb-c-sp svg{width:196px;height:40px}
+html:root[data-theme] :is(.pb-t,.pb-insp,.lh-xc) .kit-bars-svg{--kb-u:var(--k-miss)}
+html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.t{stop-color:var(--k-miss)}
+html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--k-miss) 90%,#000)}
+/* Saved views as a chip row in the bar (queue 9, item 4): the same label column as Prop and Sort */
+.pb-views{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--k-3,12px);min-width:0}
+.pb-views .pb-cgl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pb-views .pb-cgl svg{width:14px;height:14px}
+html:root[data-theme] .pb-vadd{border-style:dashed;background:transparent;color:var(--k-ink-2)}
+.pb-vadd svg{width:14px;height:14px;margin-right:4px}
+@media (max-width:640px){.pb-views{grid-template-columns:minmax(0,1fr);gap:4px}}
+/* the one Edge (Model, msg-22): the board's measure is "Hit rate vs market"; its header wraps to two short lines */
+.pb-t th.pb-c-ed{white-space:normal;line-height:1.15;min-width:84px;max-width:96px}
 /* Home's play cards read from across the room (v1.148 review, item 3): the chart's numbers and opponent labels at 13 px
    bold, the date at 12 px, and the L5 and L20 chips at 13 px. The chart already makes room for them (kit.js). */
 .hm-plays .kit-bars-svg .vl{font-size:13px;font-weight:800}.hm-plays .kit-bars-svg .ax{font-size:13px;font-weight:650}.hm-plays .kit-bars-svg .ax.d{font-size:12px}

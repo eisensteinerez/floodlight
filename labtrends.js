@@ -30,13 +30,15 @@
   const acts = (p, k, line, side, m) => window.flLabActs?.html ? `<span class="lt-acts">${window.flLabActs.html({ sport: V.sport, name: p.name, team: p.team, teamName: p.teamName, opp: p.opp, photo: p.photo, k, label: statName(m, k), line, side, start: p.start }, { only: ['watch', 'slip'], size: 'sm' })}</span>` : '';
   // the model's edge as a chip (flTrend.edge): shrunk hit rate minus the market's chance for the side, in points, with n;
   // a line no book prices both ways says so instead of a number
+  // labelled Hit rate vs market (Model, v1.149): the Edge is our chance minus the market's, a different number
+  const HVM = window.flMarket?.HIT_VS_MARKET_LABEL || 'Hit rate vs market';
   function edgeChip(r, m) {
     const e = r.edge || T().edge(m, r); if (!e?.adj) return '';
     const word = r.side === 'under' ? 'under' : 'over', stat = statName(m, r.k).toLowerCase(), a = e.adj;
     const base = `${pc(a.rate)} shrunk hit rate: ${a.hit} of ${a.dec}, weighed with the ${pc(a.m)} that ${stat} ${word}s ${a.fitted ? 'clear across every player’s games' : 'are given when the stat has no fitted record (a neutral 50%)'}`;
-    if (e.pts == null) return `<span class="lt-edge is-none" data-lttip="${esc(`No book prices both sides of ${word} ${fmt(r.line)}, so there is no market chance to measure an edge against. ${base}. n = ${e.n}.`)}" tabindex="0">No price · n ${e.n}</span>`;
+    if (e.pts == null) return `<span class="lt-edge is-none" data-lttip="${esc(`No book prices both sides of ${word} ${fmt(r.line)}, so there is no market chance to set the hit rate against. ${base}. n = ${e.n}.`)}" tabindex="0">No price · n ${e.n}</span>`;
     const t = e.pts >= 2 ? 'is-up' : e.pts <= -2 ? 'is-dn' : '';
-    return `<span class="lt-edge ${t}" data-lttip="${esc(`Edge ${sgn(e.pts)} points: ${base}, minus the market’s ${pc(e.mkt)} for ${word} ${fmt(r.line)}. n = ${e.n}.`)}" tabindex="0"><span class="sr-only">Edge against the market: </span>Edge ${sgn(e.pts)} · n ${e.n}</span>`;
+    return `<span class="lt-edge ${t}" data-lttip="${esc(`${HVM} ${sgn(e.pts)} points: ${base}, minus the market’s ${pc(e.mkt)} for ${word} ${fmt(r.line)}. n = ${e.n}.`)}" tabindex="0"><span class="sr-only">${HVM}: </span>vs market ${sgn(e.pts)} · n ${e.n}</span>`;
   }
   // zero games are the kit's stubs with a "0" over each (zeros: 'label'); when every game is 0, say so in words under the chart too
   const zeroNote = (gs, n = 10) => { const xs = (gs || []).slice(0, n); return xs.length && xs.every(g => +g.v === 0) ? `0 in all ${xs.length} · ` : '' };
@@ -110,7 +112,7 @@
   // "How to read this": one line at the top of each page, in the Prop Board's legend style, with the bar key where the
   // page draws bars (Dec 9)
   const HOWTO = {
-    trends: 'Each row is a player who cleared tonight’s line often enough. % is the hit rate, n the games counted, Edge our rate minus the market’s.',
+    trends: 'Each row is a player who cleared tonight’s line often enough. % is the hit rate, n the games counted, vs market our rate minus the market’s (not the Edge).',
     streaks: 'Each row is a run of games in a row on one side of tonight’s line, newest back. L5, L10 and L20 are hit rates over those games; n is games counted.',
     matchups: 'Each row is what a defense allows to a position against its usual. Green helps the side you colour for, red hurts it; n is player games.',
     splits: 'Each card is one split against the line. % is games over (or under), n the games counted; splits under 5 games are left out.' };
@@ -219,7 +221,7 @@
       // the default order is the model's edge with variety (at most 2 rows per player; never-above-0 unders last in a tie)
       const v = by === 'edge' ? T().vary(found, { per: 2, key: r => r.edge?.pts == null ? 'none' : Math.round(r.edge.pts) }) : { rows: found, hidden: 0 };
       const out = Object.assign(v.rows, { considered: found.considered }), shown = out.slice(0, TR.shown), sname = statName(m, q.stat);
-      const sorts = [['edge', 'Edge'], ['rate', 'Hit rate'], ['n', 'Sample'], ['avg', 'Avg vs line']];
+      const sorts = [['edge', 'vs market'], ['rate', 'Hit rate'], ['n', 'Sample'], ['avg', 'Avg vs line']];
       const head = `<div class="lt-rh"><div><h2 class="lt-count" id="ltRc">${out.length ? `${out.length} ${out.length === 1 ? 'player matches' : 'players match'}` : 'No players match'}</h2><p class="kit-meta">out of ${out.considered} ${out.considered === 1 ? 'player' : 'players'} with ${custom ? 'games' : `a ${esc(sname.toLowerCase())} line ${night(m)}`}</p></div>
         <div class="lt-sort"><span class="lt-fl" id="ltSortL">Sort by</span><div class="lt-fc" role="radiogroup" aria-labelledby="ltSortL">${sorts.map(([v, l]) => `<button type="button" class="kit-chip lt-chip" role="radio" aria-checked="${v === by}" tabindex="${v === by ? 0 : -1}" data-tc="sort" data-v="${v}" title="${v === 'edge' ? 'Shrunk hit rate minus the market’s chance, biggest first' : v === 'avg' ? 'How far the average in these games clears the line' : v === 'n' ? 'Most decided games first' : 'Highest hit rate first'}">${l}</button>`).join('')}</div>${why('Sort', 'Edge (the default): the hit rate shrunk toward how often this stat’s side usually clears, so 10 of 10 is never read as certain, minus the market’s no-vig chance for the same line, in points. Lines no book prices both ways come after, by shrunk rate. Hit rate: the share of the games that cleared the line (a game on the line doesn’t count). Sample: how many games the rate rests on. Avg vs line: how far the average in those games is past the line, in the stat’s own units.')}</div></div>`;
       res = head + (out.length ? `<ol class="lt-list">${shown.map((r, i) => trendRow(r, i, m)).join('')}</ol>${out.length > shown.length ? `<button type="button" class="bt ghost sm lt-more" data-lt="more">Show ${Math.min(30, out.length - shown.length)} more</button>` : ''}`
@@ -244,7 +246,7 @@
 
   /* ---------- Streaks ---------- */
   const SK = { stat: 'all', side: 'all', min: 4, who: 'all', sort: 'run', win: 10, rate: '', shown: 30 };
-  const SK_SORTS = [['run', 'Longest run'], ['edge', 'Edge'], ['rate', 'Hit rate']];
+  const SK_SORTS = [['run', 'Longest run'], ['edge', 'vs market'], ['rate', 'Hit rate']];
   function streaksPage(el) {
     const st = pool(), m = st.m;
     const stats = m ? statsWithLines(m) : [], groups = T().groups(V.sport).filter(g => g[0] !== 'ALL');
@@ -269,7 +271,7 @@
       const byEdge = SK.sort === 'edge', byRate = SK.sort === 'rate', run = T().streaks(m, { ...SK, rate: +SK.rate || 0 });
       const all = byEdge ? T().sortRows(run, 'edge', m) : (run.forEach(r => { r.edge = T().edge(m, r) }), byRate ? run.sort((a, b) => (b.hr.rate ?? -1) - (a.hr.rate ?? -1) || b.hr.dec - a.hr.dec || b.n - a.n) : run);
       const v = SK.every ? { rows: all, hidden: 0 } : T().vary(all, byEdge ? { per: 2, key: r => r.edge?.pts == null ? 'none' : Math.round(r.edge.pts) } : byRate ? { per: 2, key: r => r.hr.rate == null ? 'none' : Math.round(r.hr.rate * 20) } : { per: 2 }), out = v.rows, shown = out.slice(0, SK.shown);
-      res = `<div class="lt-rh"><h2 class="lt-count" id="ltRc">${out.length ? `${out.length} active ${out.length === 1 ? 'streak' : 'streaks'}` : 'No streaks that long'}</h2><p class="kit-meta">of ${SK.min}+ games in a row against the line ${esc(night(m))} · ${SK.rate ? `hit ${Math.round(SK.rate * 100)}%+ of the last ${SK.win} · ` : ''}${byEdge ? 'biggest edge first' : byRate ? `best L${SK.win} hit rate first` : 'longest first'} · bars show the last 12 games, the run in full colour</p></div>`
+      res = `<div class="lt-rh"><h2 class="lt-count" id="ltRc">${out.length ? `${out.length} active ${out.length === 1 ? 'streak' : 'streaks'}` : 'No streaks that long'}</h2><p class="kit-meta">of ${SK.min}+ games in a row against the line ${esc(night(m))} · ${SK.rate ? `hit ${Math.round(SK.rate * 100)}%+ of the last ${SK.win} · ` : ''}${byEdge ? 'biggest hit rate vs market first' : byRate ? `best L${SK.win} hit rate first` : 'longest first'} · bars show the last 12 games, the run in full colour</p></div>`
         + (v.hidden || SK.every ? `<p class="kit-meta lt-vary">${SK.every ? 'Showing every streak.' : `Up to 2 streaks per player, so more players get a turn: ${v.hidden} more hidden.`} <button type="button" class="lk" data-lt="every">${SK.every ? 'Up to 2 per player' : 'Show every streak'}</button></p>` : '')
         + (out.length ? `<ol class="lt-list is-streaks">${shown.map((r, i) => streakRow(r, i, m)).join('')}</ol>${out.length > shown.length ? `<button type="button" class="bt ghost sm lt-more" data-lt="more">Show ${Math.min(30, out.length - shown.length)} more</button>` : ''}`
         : empty('No run that long right now', `Lower the minimum to ${Math.max(3, SK.min - 2)} games, or choose both sides.`, { label: 'Show runs of 3 or more', attrs: 'data-sk="min" data-v="3"' }));

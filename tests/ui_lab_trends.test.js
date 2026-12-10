@@ -87,10 +87,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     // the default order is the model's edge: biggest first, each row's chip with its n, unpriced lines after
     assert.strictEqual(await p.getAttribute('[data-tc="sort"][data-v="edge"]', 'aria-checked'), 'true');
     assert.doesNotMatch(await p.evaluate(() => location.hash), /sort=/, 'the default stays out of the address');
-    const chips = await p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Edge against the market: /, '')));
+    const chips = await p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Hit rate vs market: /, '')));
     assert.strictEqual(chips.length, await p.$$eval('.lt-row', r => r.length), 'every row has an edge chip');
-    assert.ok(chips.every(x => /^(Edge [+−±][\d.]+|No price) · n \d+$/.test(x)), chips.join(' | '));
-    const ev = chips.map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(5).replace('−', '-').replace('±', '')));
+    assert.ok(chips.every(x => /^(vs market [+−±][\d.]+|No price) · n \d+$/.test(x)), chips.join(' | '));
+    const ev = chips.map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(10).replace('−', '-').replace('±', '')));
     for (let i = 1; i < ev.length; i++) assert.ok(ev[i - 1] >= ev[i], chips.join(','));
     assert.ok(ev.some(x => x > -Infinity), 'the fixture has priced lines');
     assert.match(await p.$eval('.lt-row .lt-edge', x => x.dataset.lttip), /shrunk hit rate: \d+ of \d+, weighed with the \d+% that points overs clear .+ minus the market’s \d+% for over [\d.]+\. n = \d+\.$/);
@@ -497,16 +497,16 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
-  await t('Streaks: an Edge chip with n on every row, and Sort by Edge puts the biggest first and goes in the address', async () => {
+  await t('Streaks: a Hit rate vs market chip with n on every row, and sorting by it puts the biggest first and goes in the address', async () => {
     const p = await page('#/lab/streaks');
-    const chip = () => p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Edge against the market: /, '')));
+    const chip = () => p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Hit rate vs market: /, '')));
     const a = await chip();
-    assert.ok(a.length === await p.$$eval('.lt-row', r => r.length) && a.every(x => /^(Edge [+−±][\d.]+|No price) · n \d+$/.test(x)), a.join(' | '));
+    assert.ok(a.length === await p.$$eval('.lt-row', r => r.length) && a.every(x => /^(vs market [+−±][\d.]+|No price) · n \d+$/.test(x)), a.join(' | '));
     assert.strictEqual(await p.getAttribute('[data-sk="sort"][data-v="run"]', 'aria-checked'), 'true', 'longest run first by default');
     await p.click('[data-sk="sort"][data-v="edge"]'); await p.waitForTimeout(150);
     assert.match(await p.evaluate(() => location.hash), /sort=edge/);
-    assert.match(await p.$eval('.lt-rh .kit-meta', x => x.textContent), /biggest edge first/);
-    const ev = (await chip()).map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(5).replace('−', '-').replace('±', '')));
+    assert.match(await p.$eval('.lt-rh .kit-meta', x => x.textContent), /biggest hit rate vs market first/);
+    const ev = (await chip()).map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(10).replace('−', '-').replace('±', '')));
     for (let i = 1; i < ev.length; i++) assert.ok(ev[i - 1] >= ev[i], ev.join(','));
     assert.deepStrictEqual(p.errors, []);
   });
