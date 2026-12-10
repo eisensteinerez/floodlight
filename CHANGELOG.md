@@ -2,6 +2,15 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.157 · 10 December 2026
+
+The three-dots menu is now in labelled groups (Account, Your pages, Preferences, Help, About) with a hairline between them, and it scrolls inside the window on short screens.
+Create account has its icon back, Members shows only for staff, and What's new and Trust and data have their own icons instead of a sparkle and a clock.
+
+Pull requests: [#261](https://github.com/eisensteinerez/floodlight/pull/261)
+
+After: [menu-1440-after.png](docs/releases/v1.157/menu-1440-after.png), [menu-390-after.png](docs/releases/v1.157/menu-390-after.png)
+
 ## v1.156 · 10 December 2026
 
 The version line in the footer of every page now spells the name "Floodlight", the same as the logo above it.
