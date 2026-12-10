@@ -179,12 +179,28 @@
               ${chipRow('L10 hit rate', 'min', RATES, f.min)}
               ${chipRow('Games played', 'games', GAMES, f.games)}
               ${chipRow('Confidence', 'conf', CONFS, f.conf)}
-              ${X.views.length ? `<div class="pb-cg is-wide" role="group" aria-label="Saved views"><span class="pb-cgl" aria-hidden="true">Saved views</span><div class="kit-chips is-scroll pb-presets">${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === B.encode(f)}">${ic('save', 14)}${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}</div></div>` : ''}
               <div class="pb-pop-f"><button type="button" class="bt ghost sm" data-pb="reset"${nP ? '' : ' disabled'}>Reset${nP ? ` ${nP} ${nP === 1 ? 'filter' : 'filters'}` : ''}</button><button type="button" class="bt sm" data-pb="done">Show ${X.rows.length} ${X.rows.length === 1 ? 'line' : 'lines'}</button></div>
             </div></details>
           ${colsHtml()}</div></div>
+      ${viewsRow()}
       <div class="pb-res"><p class="pb-count" id="pbCount" aria-hidden="true">${esc(X.countText || '')}</p></div>`;
     if (keepCols) bar.querySelector('.pb-colsd').open = true;
+  }
+  /* Saved views, one tap away (Erez, queue 9, item 4): a chip row in the bar, under the filters. A view keeps the sport,
+     prop, sort, every filter and the columns; the chip for the view on screen is pressed; x deletes one; "Save this
+     view" at the end opens the name form (the header's Save view does the same). Kept in this browser (fl.pbViews). */
+  function viewsRow() {
+    if (!X.views.length) return '';
+    const now = B.encode(X.f), same = X.views.some(v => v.qs === now);
+    return `<div class="pb-views" role="group" aria-label="Your saved views"><span class="pb-cgl" aria-hidden="true">${ic('save', 14)}Your views</span>
+      <div class="kit-chips is-scroll pb-presets">${X.views.map(v => `<span class="pb-view"><button type="button" class="kit-chip" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === now}" data-tip="${esc(viewWhat(v))}">${esc(v.name)}</button><button type="button" class="pb-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${ic('x', 14)}</button></span>`).join('')}
+      ${same ? '' : `<button type="button" class="kit-chip pb-vadd" data-pb="save" aria-controls="pbSaveF">${ic('plus', 14)}Save this view</button>`}</div></div>`;
+  }
+  // what a view holds, in words, for its chip's tip: "NBA · Points · sorted by hit rate · 2 filters · 9 columns"
+  function viewWhat(v) {
+    const f = B.decode(v.qs), n = POP.filter(k => String(f[k]) !== String(B.DEFAULTS[k])).length, srt = (SORTS.find(x => x[0] === f.sort) || [])[1];
+    return [f.sport === 'all' ? 'All sports' : String(f.sport).toUpperCase(), f.stat === 'all' ? 'Every prop' : (X.all ? (opts().stats.find(x => x[0] === f.stat)?.[1]?.name || f.stat) : f.stat),
+      srt ? `sorted by ${srt.toLowerCase()}` : '', n ? `${n} ${n === 1 ? 'filter' : 'filters'}` : '', f.q ? `“${f.q}”` : '', Array.isArray(v.cols) ? `${v.cols.length} columns` : ''].filter(Boolean).join(' · ');
   }
   // one-tap filters: [filter key, label, what it does, value]. Pressed again, the filter goes back to its default.
   const QUICK = [['side', 'Overs only', 'Only lines where we lean over', 'over'], ['min', 'L10 70%+', 'Lines that hit 70% or more of the last 10 games', 70], ['games', '10+ games', 'Only players with 10 or more games behind the numbers', 10]];
@@ -632,7 +648,7 @@
     const qs = B.encode(X.f), id = 'v' + Date.now().toString(36);
     X.views = [{ id, name, qs, cols: shownCols(), at: Date.now() }, ...X.views.filter(v => v.name.toLowerCase() !== name.toLowerCase())].slice(0, 12); store.set('fl.pbViews', X.views);
     $('pbSaveF').hidden = true; $('pbSaveN').value = ''; X.el.querySelector('[data-pb="save"]')?.setAttribute('aria-expanded', 'false');
-    syncBar(); say(`Saved the view ${name}, with its filters and columns. Open it from Filters.`); track('board_view_save');
+    syncBar(); say(`Saved the view ${name}, with its filters and columns. It is in Your views, under the filters.`); track('board_view_save');
   });
   document.addEventListener('change', ev => {
     if (!here()) return;

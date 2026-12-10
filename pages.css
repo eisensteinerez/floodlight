@@ -6297,3 +6297,10 @@ html:root[data-theme] .lh-xqn .lh-glb{font-size:24px;line-height:1.1;margin-righ
 html:root[data-theme] :is(.pb-t,.pb-insp,.lh-xc) .kit-bars-svg{--kb-u:var(--k-miss)}
 html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.t{stop-color:var(--k-miss)}
 html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--k-miss) 90%,#000)}
+/* Saved views as a chip row in the bar (queue 9, item 4): the same label column as Prop and Sort */
+.pb-views{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--k-3,12px);min-width:0}
+.pb-views .pb-cgl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pb-views .pb-cgl svg{width:14px;height:14px}
+html:root[data-theme] .pb-vadd{border-style:dashed;background:transparent;color:var(--k-ink-2)}
+.pb-vadd svg{width:14px;height:14px;margin-right:4px}
+@media (max-width:640px){.pb-views{grid-template-columns:minmax(0,1fr);gap:4px}}
