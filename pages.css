@@ -6386,7 +6386,6 @@ html:root[data-theme="stadium-gold"] .pb-insp{border-radius:var(--radius-card,16
 html:root[data-theme="stadium-gold"] .pb-insp.is-drawer{background:var(--sg-card,var(--k-surface));box-shadow:-24px 0 48px rgba(0,0,0,.45),inset 0 0 0 1px var(--border)}
 html:root[data-theme="stadium-gold"] .pb-insp.is-drawer .pb-ih{background:var(--sg-card-top,var(--k-surface))}
 html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){border:1px solid var(--border);border-radius:var(--radius-tile,12px);background:var(--k-sunken);box-shadow:none}
-<<<<<<< HEAD
 /* Lab Trends rows, premium pass (Dec 10): every stat in tabular lining figures so columns line up row to row; the two
    micro labels in bold at 12 px; the hit rate is the row's one big number; the top-ranked trend carries the page's
    single gold mark; a 150 ms hover lift. No blur, no glow, no new colour, and no motion when the reader asks for none. */
@@ -6403,7 +6402,6 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
   .lt-rw:not(.is-streak) .lt-hit b{font-size:var(--k-fs-3xl);letter-spacing:-.03em}
 }
 @media (prefers-reduced-motion:reduce){.lt-row{transition:none}.lt-row:hover{transform:none}}
-=======
 /* Slip, model v market per leg (premium blitz, Dec 10): a track per leg, fill = model, tick = market; numbers in tabular figures */
 .ld-mo-l li{grid-template-columns:24px minmax(0,1.1fr) minmax(72px,1fr) 52px minmax(52px,auto)}
 .ld-mo-l,.ld-sm-c b,.ld-mv,.ld-ledge b{font-variant-numeric:tabular-nums}
@@ -6417,4 +6415,3 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
 @keyframes ld-mo-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){.ld-mo-t .kit-bar-f{animation:none}}
 @media (max-width:520px){.ld-mo-l li{grid-template-columns:24px minmax(0,1fr) 52px minmax(52px,auto);row-gap:6px}.ld-mo-t,.ld-mo-k{grid-column:2/-1;grid-row:2}.ld-mo-l .ld-mo-hd .ld-mo-k{grid-row:2}}
->>>>>>> origin/main
