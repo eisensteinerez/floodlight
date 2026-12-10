@@ -2322,14 +2322,16 @@ button.gx-evb{cursor:pointer}
 .gx-verdict{margin:12px 0 0;padding:10px 12px;border-radius:var(--radius-tile,12px);border:1px solid var(--border-2);border-left:4px solid var(--good);font-size:14px;line-height:1.45}
 .gx-verdict.no{border-left-color:var(--bad)}
 .gx-verdict b{display:block;color:var(--text)}
-.gx-pnote{margin:10px 0 0}
-/* the Prediction card's Model-vs-Market bars (flKit.mvm): close to the pick, never wider than the numbers can be read against */
+.gx-pnote{margin:12px 0 0}
+/* the Prediction card's Model-vs-Market bars (flKit.mvm): close to the pick, never wider than the numbers can be read
+   against. Every block in the card sits 12 px under the one before it. The bars grow in once when the card arrives, on
+   the kit's own curve and its 200 ms step (tokens.css --k-ease, --k-t2); a redraw keeps the same bars, so it never replays. */
 .gx-mvm{margin-top:12px;max-width:520px}
 .gx-mvm .kit-mvm-none{font-size:13px}   /* a sentence, so it reads at the 13 px the page keeps for notes (the kit sets it at 12) */
-.gx-built{margin:10px 0 0;max-width:62ch}
+.gx-built{margin:12px 0 0;max-width:62ch}
 @media (prefers-reduced-motion:no-preference){
-  html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-t i{transform-origin:left center;animation:gxGrow .2s cubic-bezier(.2,.8,.2,1) both}
-  html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-r.is-mkt .kit-mvm-t i{animation-delay:.06s}
+  html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-t i{transform-origin:left center;animation:gxGrow var(--k-t2,.2s) var(--k-ease,cubic-bezier(.2,.8,.2,1)) both}
+  html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-r.is-mkt .kit-mvm-t i{animation-delay:60ms}
 }
 @keyframes gxGrow{from{transform:scaleX(0)}to{transform:none}}
 /* headings that receive focus when a view opens (match centre, profiles, pages): the reader moves there; no ring on a heading */
