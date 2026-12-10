@@ -94,7 +94,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const p = await open(B, 1440, '#/lab/explorer'); await allCols(p);
     assert.strictEqual(await p.title(), 'Prop Board · Floodlight');
     // the default, Best mix, keeps 2 lines a player; Hit rate shows every line
-    assert.match(await p.textContent('#pbCount'), /sorted by edge against the market$/, 'Edge is the default order');
+    assert.match(await p.textContent('#pbCount'), /sorted by hit rate vs market$/, 'hit rate vs market is the default order');
     await p.click('[data-pbset="sort"][data-v="l10"]'); await p.waitForTimeout(150);
     assert.match(await p.$eval('#pbSub', e => e.textContent), new RegExp(`^${total} open lines`));
     const drawn = await p.$$eval('#pbB tr.pb-r', rs => rs.length);
@@ -497,7 +497,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(i >= 0, 'the zero line is on the board');
     const r = await p.evaluate(n => { const tr = document.querySelectorAll('#pbB tr.pb-r')[n], svg = tr.querySelector('.pb-c-sp svg'), b = svg.getBoundingClientRect();
       return { w: Math.round(b.width), h: Math.round(b.height), z: [...svg.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), labels: svg.querySelectorAll('text.vl').length, bars: svg.querySelectorAll('g.hit').length, pill: svg.querySelector('text.lnl')?.textContent, pillPx: parseFloat(getComputedStyle(svg.querySelector('text.lnl') || svg).fontSize) } }, i);
-    assert.ok(r.w >= 160 && r.w <= 176 && r.h === 40, JSON.stringify(r)); assert.strictEqual(r.labels, 0, `no number on each bar: ${JSON.stringify(r)}`); assert.strictEqual(r.bars, 10);
+    assert.ok(r.w >= 190 && r.w <= 200 && r.h === 40, JSON.stringify(r));   // 196 px since queue 9 assert.strictEqual(r.labels, 0, `no number on each bar: ${JSON.stringify(r)}`); assert.strictEqual(r.bars, 10);
     assert.strictEqual(r.pill, '0.5', `the gold line pill: ${JSON.stringify(r)}`); assert.ok(r.pillPx >= 12, JSON.stringify(r));
     assert.ok(r.z.length >= 8 && r.z.every(h => h >= 2), JSON.stringify(r.z));
     await p.click(`#pbr-${i} td.pb-c-pr`); await p.waitForTimeout(400);
@@ -662,10 +662,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
 
   /* ---------- round 8 (live review, msg-21) ---------- */
-  await t('Seven columns by default (Player, Prop, Line, Edge, Hit rate L10, Last 10, Model v market) in 52px rows; Model v market reads at 12px or more', async () => {
+  await t('Seven columns by default (Player, Prop, Line, Hit rate vs market, Hit rate L10, Last 10, Model v market) in 52px rows; Model v market reads at 12px or more', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     const v = await p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.textContent.replace(/[▲▼]/g, '').trim()));
-    assert.deepStrictEqual(v, ['Player', 'Prop', 'Line', 'Edge', 'Hit rate L10', 'Last 10', 'Model v market']);
+    assert.deepStrictEqual(v, ['Player', 'Prop', 'Line', 'Hit rate vs market', 'Hit rate L10', 'Last 10', 'Model v market']);
     const r = await p.$eval('#pbB tr.pb-r', tr => ({ h: Math.round(tr.getBoundingClientRect().height), cells: [...tr.children].filter(td => td.getClientRects().length).length,
       px: [...tr.querySelectorAll('.pb-c-ln *')].filter(e => e.textContent.trim()).map(e => parseFloat(getComputedStyle(e).fontSize)) }));
     assert.strictEqual(r.h, 52, JSON.stringify(r)); assert.strictEqual(r.cells, 7); assert.ok(r.px.length && r.px.every(x => x >= 12), `Model v market sizes: ${r.px}`);
@@ -729,15 +729,16 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
       link: document.querySelector('#pbI .pb-ih .pb-full')?.textContent, above: document.querySelector('#pbI .pb-full').getBoundingClientRect().bottom <= document.querySelector('#pbI .pb-ic').getBoundingClientRect().top }));
     assert.ok(d.top >= d.bar, JSON.stringify(d)); assert.match(d.link, /^Open full player page/); assert.ok(d.above, 'the link sits above the chart');
     await p.evaluate(() => scrollBy(0, 600)); await p.waitForTimeout(250);
-    const top2 = await p.$eval('#pbI', e => e.getBoundingClientRect().top), th = await p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0);
-    assert.ok(top2 <= th + 12, `with the bar scrolled away the drawer moves up under the header: ${top2} vs ${th}`);
+    // the bar is pinned while the page scrolls (queue 9): the drawer stays under it, never over it
+    const g = await p.evaluate(() => ({ top: document.getElementById('pbI').getBoundingClientRect().top, bar: document.querySelector('#pbBar .pb-row2').getBoundingClientRect().bottom }));
+    assert.ok(g.top >= g.bar && g.top <= g.bar + 24, `with the page scrolled the drawer sits right under the pinned bar: ${JSON.stringify(g)}`);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await t('Lab home: "How to use the Lab" shows three steps with their links; hidden, it stays hidden after a reload and comes back from its link', async () => {
     const p = await open(B, 1440, '#/lab');
     const steps = await p.$$eval('#labHow .lab-how-s', ls => ls.map(l => [l.querySelector('b').textContent, l.querySelector('a').getAttribute('href')]));
-    assert.deepStrictEqual(steps, [['Filter', '#/lab/explorer'], ['Find the edge', '#/lab/explorer?sort=edge'], ['Add to slip', '#/lab/slip']]);
+    assert.deepStrictEqual(steps, [['Filter', '#/lab/explorer'], ['Beat the price', '#/lab/explorer?sort=edge'], ['Add to slip', '#/lab/slip']]);
     await p.click('#labHow [data-labhow="hide"]'); await p.waitForTimeout(100);
     assert.ok(!(await p.isVisible('#labHow'))); assert.ok(await p.isVisible('#labHowAgain button'));
     assert.strictEqual(await p.evaluate(() => document.activeElement?.textContent), 'How to use the Lab', 'focus goes to the way back');

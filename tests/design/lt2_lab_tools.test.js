@@ -124,7 +124,7 @@ async function open(B, w, hash, o = {}) {
   await t('Round 5: Compare offers tonight’s top-2 starters and recent players; the Glossary chart draws at once from the kept example; an empty Watchlist explains saved views; the "+" adds to the slip', async () => {
     const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: '', players: [] }, ls: { 'fl.labCmpEx': 'cleared' } });
     await p.waitForSelector('.ld-st', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ (plays|edges)/);
+    assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ (plays|lines vs the market)/);
     await p.click('.ld-st'); await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 });
     assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 2);
     assert.ok((await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labCmpRecent') || '[]').length)) >= 2, 'the pair is remembered');
@@ -156,8 +156,8 @@ async function open(B, w, hash, o = {}) {
       bd.rows = bd.rows.map(x => x.player === a.player && x.k === 'pts' ? { ...x, edgeMkt: 12.3, pMkt: 0.5, adj: { l10: { rate: 0.62, hit: 6, n: 10, k: 5, m: 0.5, prior: 0.5 } } } : x);
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(bd) }) }) });
     await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 });
-    const em = await p.$$eval('.ld-ct tbody tr', trs => { const tr = trs.find(x => x.querySelector('th').textContent.replace('?', '').trim() === 'Edge vs market'); return tr ? [...tr.querySelectorAll('td')].map(td => td.textContent) : null });
-    assert.ok(em, 'an Edge vs market row');
+    const em = await p.$$eval('.ld-ct tbody tr', trs => { const tr = trs.find(x => x.querySelector('th').textContent.replace('?', '').trim() === 'Hit rate vs market'); return tr ? [...tr.querySelectorAll('td')].map(td => td.textContent) : null });
+    assert.ok(em, 'a Hit rate vs market row');
     assert.match(em[0], /\+12\.3/); assert.match(em[0], /6\/10 games/, 'the edge carries its games');
     assert.match(em[1], /^[+−±]\d[\d.]* ?adjusted L10 \d+% \(\d+\/\d+ games\)|no two-sided price|only for tonight/, 'an edge with its games, or the reason there is none in words');
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), a);
