@@ -1,5 +1,12 @@
 # Player props: the ranking fields
 
+**The one Edge (msg-22).** Wherever a pick shows one edge number, it is **Edge = Floodlight chance − market chance**, in
+whole points (each chance rounded to a whole percent first), null with no two-sided price. Field `edge` on every pick
+(edge.js, predictions.js) and in the record (propbook `first.edge`, the same rounding); read it with `flMarket.edge(p)`
+and label it `flMarket.EDGE_LABEL` ("Edge"). The last-10 measure `edgeMkt` is **"Hit rate vs market"**
+(`flMarket.hitVsMarket(p)`, `HIT_VS_MARKET_LABEL`), never called Edge. `sedge` is the supported edge: the Edge after the
+cuts below, the ranking score, shown as "Supported edge" where it is shown at all.
+
 Which numbers rank a prop, where each comes from, and what each page uses today (checked on main, v1.100). Owned by
 the Model thread (`edge.js`, `market.js` `supported()`, `propprior.py`, `model/calibrate.js`); the pages that sort are
 named per row. Method and evidence: `reports/sharpness-2026-12-09.md`.

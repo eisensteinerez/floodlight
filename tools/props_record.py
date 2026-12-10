@@ -271,7 +271,7 @@ def thresholds(rs, now, days=30):
     return {"days": days, "picks": len(win), "table": {k: v["min"] for k, v in T.items()}, "tableOlder": {k: v["min"] for k, v in T_old.items()},
             "rows": [{"rule": "every graded prop (what the record counts)", **units(win)},
                      {"rule": "old: recommended as published (supported edge > 0)", **units([r for r in win if old_ok(r)])},
-                     {"rule": "new: also NHL goals unranked, agreed edge > 0, raw edge at or above the market's minimum", **units([r for r in win if new_ok(T)(r)])}],
+                     {"rule": "new: also NHL goals unranked, agreed edge > 0, Edge at or above the market's minimum", **units([r for r in win if new_ok(T)(r)])}],
             "heldOut": {"older": len(older), "newer": len(newer),
                         "rows": [{"rule": "every graded prop", **units(newer)}, {"rule": "old", **units([r for r in newer if old_ok(r)])},
                                  {"rule": "new, minimums from the older picks only", **units([r for r in newer if new_ok(T_old)(r)])}]}}
@@ -297,4 +297,7 @@ if __name__ == "__main__":
         os.makedirs(x.out, exist_ok=True)
         open(os.path.join(x.out, "props-record.md"), "w").write(md)
         json.dump(R, open(os.path.join(x.out, "props-record.json"), "w"), indent=1)
+        # the old-against-new summary alone, for /api/stats/props "backtest" (aggregates only, no picks)
+        json.dump({"generated": time.strftime("%Y-%m-%d", time.gmtime(R["now"])), **R["thresholds"]},
+                  open(os.path.join(x.out, "props-thresholds-latest.json"), "w"), indent=1, ensure_ascii=False)
     sys.stdout.write(md)

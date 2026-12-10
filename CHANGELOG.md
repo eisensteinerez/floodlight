@@ -2,6 +2,20 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.150 · 10 December 2026
+
+The Prop Board and Top plays no longer make an occasional visitor wait 4 to 6 seconds while the lines are checked:
+a checked board is kept for the same 15 minutes the pages already allow, so the check made in the background is
+always ready. Started games still drop off at once.
+
+Pull requests: [#253](https://github.com/eisensteinerez/floodlight/pull/253)
+
+## v1.149 · 10 December 2026
+
+Every page now means the same thing by "Edge": Floodlight's chance minus the market's chance. The player's recent hit rate against the price is called "Hit rate vs market". The Track record can show the last 30 days of props under the old and new rules.
+
+Pull requests: [#252](https://github.com/eisensteinerez/floodlight/pull/252)
+
 ## v1.148 · 10 December 2026
 
 Tests only: the phone bottom-bar test now checks the labels are at least 12 px, since tabs moved to 13 px on Dec 9.

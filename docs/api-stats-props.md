@@ -52,4 +52,11 @@ One row per sport, stat and line bucket (`0.5`, `1.5`, `2.5–4.5`, `5.5–9.5`,
 
 Top-level `minEdge` says when the minimums were last fitted and on how many graded picks.
 
+## `backtest`
+
+The last 30 days of graded props under the old rules and the new (msg-21), from `reports/props-thresholds-latest.json`
+(`tools/props_record.py --out reports`, with its own `generated` date): `rows[]` (every graded prop, old, new: `n`,
+`won`, `units`, `roi`), `table` (the minimums), and `heldOut` (minimums fitted on the older picks only, applied to the
+newer). Aggregates only. `null` when the report is missing. For the "30-day backtest" summary on #/record.
+
 Shape check: `tests/test_prop_types.py`.

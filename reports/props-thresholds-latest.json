@@ -1,0 +1,84 @@
+{
+ "generated": "2026-12-09",
+ "days": 30,
+ "picks": 98,
+ "table": {
+  "all": 0,
+  "nba": 7,
+  "nhl": 20,
+  "nhl:0.5": 21
+ },
+ "tableOlder": {
+  "all": 0,
+  "nhl": 22,
+  "nhl:0.5": 24
+ },
+ "rows": [
+  {
+   "rule": "every graded prop (what the record counts)",
+   "n": 98,
+   "won": 54,
+   "staked": 98,
+   "units": -11.21,
+   "roi": -0.1144,
+   "said": 0.7077,
+   "market": 0.6225
+  },
+  {
+   "rule": "old: recommended as published (supported edge > 0)",
+   "n": 94,
+   "won": 54,
+   "staked": 94,
+   "units": -7.21,
+   "roi": -0.0767,
+   "said": 0.7129,
+   "market": 0.6239
+  },
+  {
+   "rule": "new: also NHL goals unranked, agreed edge > 0, Edge at or above the market's minimum",
+   "n": 20,
+   "won": 12,
+   "staked": 20,
+   "units": 0.78,
+   "roi": 0.0388,
+   "said": 0.7172,
+   "market": 0.5709
+  }
+ ],
+ "heldOut": {
+  "older": 58,
+  "newer": 40,
+  "rows": [
+   {
+    "rule": "every graded prop",
+    "n": 40,
+    "won": 20,
+    "staked": 40,
+    "units": -7.39,
+    "roi": -0.1847,
+    "said": 0.7099,
+    "market": 0.6099
+   },
+   {
+    "rule": "old",
+    "n": 37,
+    "won": 20,
+    "staked": 37,
+    "units": -4.39,
+    "roi": -0.1186,
+    "said": 0.7169,
+    "market": 0.6082
+   },
+   {
+    "rule": "new, minimums from the older picks only",
+    "n": 11,
+    "won": 4,
+    "staked": 11,
+    "units": -3.81,
+    "roi": -0.3468,
+    "said": 0.7141,
+    "market": 0.5485
+   }
+  ]
+ }
+}
