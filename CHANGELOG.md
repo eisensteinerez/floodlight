@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.148 · 10 December 2026
+
+Tests only: the phone bottom-bar test now checks the labels are at least 12 px, since tabs moved to 13 px on Dec 9.
+
+Pull requests: [#251](https://github.com/eisensteinerez/floodlight/pull/251)
+
 ## v1.147 · 10 December 2026
 
 Every Lab Trends page now says when its numbers were read ("Updated 8:41 PM"), and Matchups shows when a team plays next
