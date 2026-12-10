@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.146 · 10 December 2026
+
+Cards: the Lab hottest cards, the Prop Board frame, the empty state and the Games summary use the one Stadium Gold card; card titles use the section-title style.
+Charts: opponent and date labels in brighter ink; a game of 0 is an 8 px miss block with a red 0; the line pill sits inside the right edge.
+Home: with no top plays, the last graded slate shows as Hit and Miss cards, with See tomorrow.
+The phone backdrop has no stripes.
+
+Pull requests: [#248](https://github.com/eisensteinerez/floodlight/pull/248)
+
+Before: [m21-home-1440-before.png](docs/releases/v1.146/m21-home-1440-before.png), [m21-home-390-before.png](docs/releases/v1.146/m21-home-390-before.png), [m21-lab-1440-before.png](docs/releases/v1.146/m21-lab-1440-before.png), [m21-match-1440-before.png](docs/releases/v1.146/m21-match-1440-before.png), [m21-predictions-1440-before.png](docs/releases/v1.146/m21-predictions-1440-before.png), [m21-settings-1440-before.png](docs/releases/v1.146/m21-settings-1440-before.png)
+
+After: [m21-home-1440-after.png](docs/releases/v1.146/m21-home-1440-after.png), [m21-home-390-after.png](docs/releases/v1.146/m21-home-390-after.png), [m21-home-noplays-1440-after.png](docs/releases/v1.146/m21-home-noplays-1440-after.png), [m21-home-noplays-390-after.png](docs/releases/v1.146/m21-home-noplays-390-after.png), [m21-lab-1440-after.png](docs/releases/v1.146/m21-lab-1440-after.png), [m21-match-1440-after.png](docs/releases/v1.146/m21-match-1440-after.png), [m21-predictions-1440-after.png](docs/releases/v1.146/m21-predictions-1440-after.png), [m21-settings-1440-after.png](docs/releases/v1.146/m21-settings-1440-after.png)
+
 ## v1.145 · 10 December 2026
 
 Top plays on Home is never an empty box: when today has no open line it shows the earliest later day's plays, named by their date, and otherwise how the last graded slate went ("Last night: 6–3") as hit and miss cards from the record.
