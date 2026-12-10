@@ -46,8 +46,19 @@ for the side at that exact line (the pool sends `pOver` per line, books averaged
 Trend Finder rows use the trend's own games; a streak uses its last 10 at tonight's line, the same as the board's
 `edgeMkt`. Every Trend Finder and Streaks row shows an Edge chip with n ("Edge +6.1 · n 10", green at +2 or more,
 red at −2 or less), its tooltip spelling out both numbers. A line no book prices both ways, or a line the reader typed,
-shows "No price · n 10" and sorts after the priced ones by shrunk rate. Streaks sort by longest run (default) or edge
-(`sort=edge`).
+shows "No price · n 10" and sorts after the priced ones by shrunk rate. Streaks sort by longest run (default), edge
+(`sort=edge`) or hit rate (`sort=rate`, the chosen window's rate, most decided games next).
+
+**Chips.** The filters are the Prop Board's chips (`kit-chip`, one labelled row per question, a radio group each with one
+tab stop and arrow keys). Trend Finder: Prop (with a count of players per prop), Side, Hit rate over (L5, L10, L15,
+L20), Hit at least, Where, Rest, Sample, then Sort by above the results. Streaks: Prop (every prop, or one, with its line
+count), Streak length (3+ to 10+), Hit rate over (L5, L10, L20: `win=5|20`, default 10; each row's rate badge follows it),
+Hit rate at least (Any, 60%, 70%, 80%: `rate=0.6|0.7|0.8`, counted only with 5 or more decided games in the window),
+Streak, Position, Sort by. The sport pills are the Lab's own (Lab Core's `flLabUI`), the same on every Lab page.
+
+**How to read this.** One line at the top of each page (`.lt-howto`, the Prop Board legend's look): what a row or card
+is and what %, n and Edge mean, then the bar key (Hit, Miss, The line) and "How to read a chart" (the Glossary's live
+example) on the pages that draw bars.
 
 **Matchups.** One ranked table per position (`pos=`), for each defense's last 10 games (default; a game is a day a pooled
 player faced that team) or this season (`win=season`), tonight's opponents or every team. Rank chips: top third green

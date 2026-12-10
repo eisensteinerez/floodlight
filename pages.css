@@ -5456,7 +5456,6 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 .lt-fl{font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);letter-spacing:.06em;text-transform:uppercase;color:var(--k-ink-2)}
 .lt-fc{display:flex;flex-wrap:wrap;gap:var(--k-2);min-width:0}
 .lt-chip{min-height:36px;gap:var(--k-2);font-size:var(--k-fs-sm)}
-.lt-chip[aria-checked="true"]{background:var(--k-accent);border-color:var(--k-accent);color:var(--k-on-accent,#111)}
 .lt-chip:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
 .lt-cn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--k-r-pill);background:color-mix(in oklab,currentColor 14%,transparent);font:var(--k-w-strong) var(--k-fs-2xs)/1 var(--k-font)}
 .lt-morefil{border-top:1px solid var(--k-hair);padding-top:var(--k-3)}
@@ -5883,6 +5882,15 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .lt-upd{display:flex;align-items:center;gap:var(--k-2);margin:0 0 var(--k-3)}
 .lt-upd>svg{flex:none;color:var(--k-ink-3)}
 .lt-upd.is-old>svg{color:var(--k-accent)}
+/* "How to read this" (Dec 9): the Prop Board legend's look (.pb-legend), one line at the top of each page */
+.lt-howto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 var(--k-3);font:var(--k-w-reg) var(--k-fs-xs)/1.4 var(--k-font);color:var(--k-ink-2)}
+.lt-howto-k{font-weight:var(--k-w-strong);color:var(--k-ink)}
+.lt-howto > span:not(.lt-howto-k){text-wrap:pretty}
+.lt-howto .kit-gl-key{gap:4px 12px;color:var(--k-ink-2);font-size:inherit}
+.lt-howto a{color:var(--k-accent);font-weight:var(--k-w-strong);text-underline-offset:3px}
+/* the filter chips are the Prop Board's (kit-chip); the group labels match its .pb-cgl */
+.lt-q .lt-fl{font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);letter-spacing:0;text-transform:none;color:var(--k-ink-3)}
+.lt-q .kit-chip.lt-chip,.lt-sort .kit-chip.lt-chip{min-height:36px;font-size:var(--k-fs-sm)}
 @media (max-width:640px){
   .lt-mutab.lt-stk tr>td.lt-pbc{grid-column:1/-1}
   .lt-mutab.lt-stk tr>td.lt-pbc::before{display:none}

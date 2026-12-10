@@ -76,7 +76,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Trend Finder: filters are pill chips with a count, edge first by default with a chip and n on every row, four sorts, and a why line', async () => {
     const p = await page('#/lab/trends');
     const groups = await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
-    assert.deepStrictEqual(groups, ['Stat', 'Side', 'Last', 'Hit at least', 'Where', 'Rest', 'Sample']);
+    assert.deepStrictEqual(groups, ['Prop', 'Side', 'Hit rate over', 'Hit at least', 'Where', 'Rest', 'Sample']);
+    assert.ok(await p.$$eval('.lt-fbar [role="radio"]', b => b.every(x => x.classList.contains('kit-chip'))), 'the Prop Board\'s chips');
     assert.match(await p.$eval('[data-tc="stat"][aria-checked="true"]', b => b.textContent), /^Points\d+$/, 'each stat chip says how many players have that line');
     assert.strictEqual(await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.filter(x => x.querySelectorAll('[tabindex="0"]').length !== 1).length), 0, 'one tab stop per group');
     // every row: a why line that starts with the trend's own count
@@ -587,6 +588,37 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       }
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${pg} ${w}: no sideways scroll`);
       if (SHOTS && w === 1440) await p.locator('.lt-list').screenshot({ path: path.join(SHOTS, `lab-${pg}-rows-1440-after.png`) });
+      assert.deepStrictEqual(p.errors, []);
+    }
+  });
+
+  await t('Streaks: Prop Board chips for prop, streak length, hit rate over L5/L10/L20 and its floor; the choice is in the address', async () => {
+    const p = await page('#/lab/streaks');
+    const groups = await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
+    assert.deepStrictEqual(groups, ['Prop', 'Streak length', 'Hit rate over', 'Hit rate at least', 'Streak', 'Position', 'Sort by']);
+    assert.ok(await p.$$eval('.lt-fbar [role="radio"]', b => b.every(x => x.classList.contains('kit-chip'))));
+    assert.strictEqual(await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.filter(x => x.querySelectorAll('[tabindex="0"]').length !== 1).length), 0, 'one tab stop per group');
+    const all = await count(p);
+    await p.click('[data-sk="win"][data-v="20"]'); await p.waitForTimeout(150);
+    assert.ok(await p.$$eval('.lt-row .lt-l10 .kit-hr', h => h.length && h.every(x => /L20/.test(x.textContent))), 'each row shows its L20 rate');
+    await p.click('[data-sk="rate"][data-v="0.8"]'); await p.waitForTimeout(150);
+    const rates = await p.$$eval('.lt-row .lt-l10 .kit-hr b', b => b.map(x => parseInt(x.textContent)));
+    assert.ok(rates.every(r => r >= 80), JSON.stringify(rates)); assert.ok(parseInt(await count(p)) < parseInt(all), `${all} -> ${await count(p)}`);
+    await p.click('[data-sk="sort"][data-v="rate"]'); await p.waitForTimeout(150);
+    const sorted = await p.$$eval('.lt-row .lt-l10 .kit-hr b', b => b.map(x => parseInt(x.textContent)));
+    assert.deepStrictEqual(sorted, sorted.slice().sort((a, b) => b - a), 'best hit rate first');
+    assert.match(decodeURIComponent(await p.evaluate(() => location.hash)), /^#\/lab\/streaks\?sport=nba&sort=rate&min=4&win=20&rate=0\.8$/);
+    const q = await page(await p.evaluate(() => location.hash));
+    assert.strictEqual(await count(q), await count(p), 'the same address shows the same streaks');
+    assert.deepStrictEqual(p.errors.concat(q.errors), []);
+  });
+
+  await t('How to read this: one line at the top of every page, with the bar key where the page draws bars', async () => {
+    for (const pg of ['trends', 'streaks', 'matchups', 'splits']) {
+      const p = await page('#/lab/' + pg);
+      const h = await p.$eval('.lt-howto', x => ({ k: x.querySelector('.lt-howto-k').textContent, key: [...x.querySelectorAll('.kit-gl-key li')].map(l => l.textContent), a: x.querySelector('a')?.getAttribute('href') || '', top: x.getBoundingClientRect().top, res: document.querySelector('.lt-res').getBoundingClientRect().top }));
+      assert.strictEqual(h.k, 'How to read this:'); assert.ok(h.top < h.res, pg + ': above the results');
+      if (pg === 'matchups') assert.deepStrictEqual(h.key, []); else { assert.deepStrictEqual(h.key, ['Hit', 'Miss', 'The line']); assert.strictEqual(h.a, '#/lab/glossary?t=hr') }
       assert.deepStrictEqual(p.errors, []);
     }
   });

@@ -181,14 +181,17 @@
   }
   /* o: { min: shortest run shown, side, stat, who } -> [{ p, k, line, n, side, l10: record, games }] longest first */
   function streaks(model, o = {}) {
-    const out = [], min = Math.max(2, +o.min || 3);
+    // o.win (5, 10 or 20): the window each row's hit rate is counted over (hr); o.rate: keep rows whose rate there is at
+    // least this share (0.6 = 60%), counted only with 5 or more decided games in the window
+    const out = [], min = Math.max(2, +o.min || 3), win = [5, 10, 20].includes(+o.win) ? +o.win : 10, rate = +o.rate || 0;
     for (const p of model.players) {
       if (o.who && o.who !== 'all' && p.grp !== o.who && p.team !== o.who) continue;
       for (const l of p.lines || []) {
         if (!l.open || (o.stat && o.stat !== 'all' && l.k !== o.stat)) continue;
         const gs = games(p, l.k), s = streak(gs, +l.line); if (!s || s.n < min) continue;
         if (o.side && o.side !== 'all' && s.side !== o.side) continue;
-        out.push({ p, k: l.k, line: +l.line, lineInfo: l, ...s, l10: record(gs.slice(0, 10), +l.line, s.side), total: gs.length, games: gs.slice(0, Math.max(12, s.n + 2)) });
+        const hr = record(gs.slice(0, win), +l.line, s.side); if (rate && !(hr.dec >= MIN_N && hr.rate >= rate - 1e-9)) continue;
+        out.push({ p, k: l.k, line: +l.line, lineInfo: l, ...s, l10: record(gs.slice(0, 10), +l.line, s.side), hr: { ...hr, win }, total: gs.length, games: gs.slice(0, Math.max(12, s.n + 2)) });
       }
     }
     return out.sort((a, b) => b.n - a.n || (b.l10.rate ?? 0) - (a.l10.rate ?? 0) || a.p.name.localeCompare(b.p.name));
