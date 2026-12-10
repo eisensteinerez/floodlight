@@ -142,7 +142,7 @@ function goal(e, side){
 }
 function setSync(busy){
   $('sync').classList.toggle('busy', busy);
-  $('syncTxt').textContent = busy ? 'Updating…' : (S.lastSync ? 'Updated ' + S.lastSync.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : '');
+  $('syncTxt').textContent = busy ? 'Updating' : (S.lastSync ? 'Live · ' + S.lastSync.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '');
 }
 
 /* ---------- list rendering ---------- */
@@ -184,7 +184,7 @@ function render(){
   renderDates(); renderRail(); renderTicker(); renderQuick();
   const evs = visibleEvents();
   const groups = new Map();
-  const order = lgOrder();   // starred leagues first, then the big ones (lgOrder), then the rest
+  const order = [...S.favLeagues, ...LEAGUES.map(l=>l.slug).filter(sl => !S.favLeagues.includes(sl)), 'all'];   // starred leagues first
   evs.sort((a,b) => order.indexOf(a.slug) - order.indexOf(b.slug) || stateRank(a.state) - stateRank(b.state) || a.date - b.date);
   if (S.sort === 'time') evs.sort((a,b) => stateRank(a.state) - stateRank(b.state) || a.date - b.date);
   for (const e of evs) { const k = S.sort === 'time' ? 'time' : e.slug + '|' + e.league.name; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e) }
@@ -208,8 +208,8 @@ function render(){
   const favHTML = favNow.length ? `<div class="group"><div class="group-h"><strong>★ My teams</strong><span>· ${favNow.length} match${favNow.length>1?'es':''}</span></div><div class="cards">${favNow.map(card).join('')}</div></div>` : '';
   $('groups').innerHTML = spotlightHTML(evs) + dayPulseHTML(evs) + favHTML + liveHTML + [...groups.values()].map(list => {
     if (S.sort === 'time') return `<div class="group"><div class="group-h"><strong>By kick-off time</strong></div><div class="cards">${list.map(card).join('')}</div></div>`;
-    const lg = list[0].league, lv = list.filter(e => e.state === 'in').length;
-    return `<div class="group"><div class="group-h">${lgCrest(lg, 'lp-c gh-c')}<strong>${esc(lg.name)}</strong><span>· ${esc(lg.area)}</span><em class="gh-n num">${lv ? `<span class="gh-live">${lv} live</span> · ` : ''}${list.length} match${list.length === 1 ? '' : 'es'}</em></div>
+    const lg = list[0].league;
+    return `<div class="group"><div class="group-h">${lg.logo ? `<img src="${esc(lg.logo)}" alt="">` : ''}<strong>${esc(lg.name)}</strong><span>· ${esc(lg.area)}</span></div>
       <div class="cards">${list.map(card).join('')}</div></div>`;
   }).join('');
 }
@@ -219,41 +219,20 @@ function cardFacts(e){
   return { id: e.id, attrs: `data-ev="${esc(e.id)}"`, hc: e.hc, ac: e.ac, label: spoken(e), state: e.state, a: t(e.home, hl, al), b: t(e.away, al, hl),
     clock: /half/i.test(e.detail) ? 'HT' : e.clock, final: e.detail.replace('Full Time', 'FT'), note: e.state === 'pre' && /postpon|cancel|delay/i.test(e.detail) ? e.detail : '', date: e.date, tv: (e.broadcast || '').split(',')[0] };
 }
-function card(e){ return flCard({ ...cardFacts(e), cls: S.sel === e.id ? 'sel' : '', extra: leanRow(e) || oddRow(e) }) }
-/* Our lean on a match card: the pick, its confidence tag, and the model's chance beside the market's (Kalshi) as two
-   bars on one scale, with the gap in points. The same numbers as the match's Prediction tab (predict + the forecast
-   list), for a league we model and a match not yet over. No prediction yet (the table is still loading, or the inputs
-   are missing): nothing is shown, and the card keeps its plain market prices if there are any. */
-function leanOf(e){
-  if (e.state === 'post' || e.src === 'fm' || !LG[e.slug] || e.slug === 'all') return null;
-  try { let P = predict(e); if (!P?.ready) return null; if (typeof fcApplySoccer === 'function') P = fcApplySoccer(e, P); return P?.final && P.pick ? P : null } catch (err) { window.flLog?.('soccer', err); return null }
-}
-const CONF_CLS = { Strong: 'c-strong', Lean: 'c-lean', 'Toss-up': 'c-toss' };
-function leanRow(e, big){
-  const P = leanOf(e); if (!P) return '';
-  const k = P.pick, toss = P.conf === 'Toss-up', name = k === 'draw' ? 'Draw' : e[k].name;
-  const model = P.model?.[k] ?? P.final[k], market = P.market?.[k], gap = market != null ? Math.round((model - market) * 100) : null;
-  const head = toss ? `Slight lean: ${name}` : pickLabel(e, k);
-  const bar = (cls, label, v) => `<span class="mvm-r ${cls}"><small>${label}</small><span class="mvm-t"><i style="width:${Math.max(2, Math.min(100, v * 100)).toFixed(1)}%"></i></span><b class="num">${pct(v)}%</b></span>`;
-  const said = `${toss ? 'Too close to call. ' : 'Our lean: '}${head}, ${P.conf}. Model ${pct(model)} percent${market != null ? `, market ${pct(market)} percent, ${gap > 0 ? 'plus ' : gap < 0 ? 'minus ' : ''}${Math.abs(gap)} points` : ', no market price yet'}.`;
-  return `<span class="lean${big ? ' lean-big' : ''}" role="img" aria-label="${esc(said)}"><span class="lean-h" aria-hidden="true"><span class="lean-l">${toss ? 'Too close to call' : 'Our lean'}</span><b>${esc(head)}</b><span class="conf-tag ${CONF_CLS[P.conf] || ''}">${esc(P.conf)}</span></span>
-    <span class="mvm" aria-hidden="true">${bar('m-model', 'Model', model)}${market != null ? bar('m-mkt', 'Market', market) : `<span class="mvm-r m-none"><small>Market</small><span class="mvm-na">No price yet</span></span>`}</span>
-    ${gap != null ? `<span class="lean-gap num ${gap >= 3 ? 'up' : gap <= -3 ? 'down' : ''}" aria-hidden="true">${gap > 0 ? '+' : gap < 0 ? '−' : '±'}${Math.abs(gap)} pts <small>vs market</small></span>` : ''}</span>`;
-}
+function card(e){ return flCard({ ...cardFacts(e), cls: S.sel === e.id ? 'sel' : '', extra: oddRow(e) }) }
 // The marquee: the day's headline matches, big, lit in both teams' colours. A match of one of your teams first,
 // then whatever is live, then the next to kick off. The first is the main stage; two more stand beside it.
 const matchMinute = e => { const m = String(e.clock || '').match(/(\d+)(?:'?\s*\+\s*(\d+))?/); return /half/i.test(e.detail || '') ? 45 : m ? +m[1] + (+m[2] || 0) : null };
 const kickIn = d => { const m = Math.round((d - Date.now()) / 60000); return m <= 0 || m > 20 * 60 ? '' : m < 60 ? `in ${m}m` : `in ${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` };
 function spotHTML(e, mini, because, over){
-  if (mini) return flCard({ ...cardFacts(e), cls: S.sel === e.id ? 'sel' : '', lg: e.league.name, extra: leanRow(e) || oddRow(e) });
+  if (mini) return flCard({ ...cardFacts(e), cls: S.sel === e.id ? 'sel' : '', lg: e.league.name, extra: oddRow(e) });
   const live = e.state === 'in', ml = !e.completed && S.odds.get(e.id)?.ml, min = live ? matchMinute(e) : null, f = cardFacts(e);
   const under = (t, k) => `${t.form ? `<span class="form" aria-hidden="true">${[...t.form].slice(-5).map(c => `<i class="${esc(c)}">${esc(c)}</i>`).join('')}</span>` : ''}${(g => g.length ? `<span class="ftr-g">${g.slice(0, 4).map(x => `<span>${esc(x.who)} <b>${esc(x.min)}</b>${x.pen ? ' (pen)' : x.og ? ' (og)' : ''}</span>`).join('')}</span>` : '')((e.goals || []).filter(x => x.t === String(t.id)))}`;
   f.a.under = under(e.home); f.b.under = under(e.away);
   const prob = ml && ml.home && ml.away ? `<span class="ftr-prob" aria-label="Win chances"><i style="flex:${ml.home.p};background:var(--hc)"><b>${pct(ml.home.p)}%</b></i>${ml.draw ? `<i class="d" style="flex:${ml.draw.p}"><b>Draw ${pct(ml.draw.p)}%</b></i>` : ''}<i style="flex:${ml.away.p};background:var(--ac)"><b>${pct(ml.away.p)}%</b></i></span>` : '';
   const clock = min != null ? `<span class="ftr-clock" aria-hidden="true"><i style="width:${Math.min(100, min / 90 * 100)}%"></i>${[15, 30, 45, 60, 75].map(t => `<u style="left:${t / 90 * 100}%"></u>`).join('')}${(e.goals || []).map(g => { const gm = parseInt(g.min) || 0; return `<s class="${g.t === String(e.home.id) ? 'h' : 'a'}" style="left:${Math.min(100, gm / 90 * 100)}%"></s>` }).join('')}<em>0'</em><em>HT</em><em>90'</em></span>` : '';
   const why = because ? `<span class="ftr-why">Featured because ${esc(because)}</span>` : '';
-  const lean = leanRow(e, true);
-  return flFeature({ ...f, cls: S.sel === e.id ? 'sel' : '', label: (over ? 'Top result. ' : 'Featured match. ') + spoken(e) + (because ? ` Featured because ${because}.` : ''), lg: e.league.name, lgLogo: e.league.logo, venue: e.venue, below: why + clock + (lean || prob), foot: 'Pitch view, live stats, momentum and lineups' });
+  return flFeature({ ...f, cls: S.sel === e.id ? 'sel' : '', label: (over ? 'Top result. ' : 'Featured match. ') + spoken(e) + (because ? ` Featured because ${because}.` : ''), lg: e.league.name, lgLogo: e.league.logo, venue: e.venue, below: why + clock + prob, foot: 'Pitch view, live stats, momentum and lineups' });
 }
 /* The order comes from soccerrank.js (league tiers live there): live, to come, finished; then your teams and leagues,
    the bigger league, and the minute, the kick-off or the finish. When nothing is live or to come, the hero is the
@@ -359,15 +338,6 @@ function renderDates(){
     attr: d => `data-date="${isoDay(d)}"`, prev: 'data-act="dprev"', next: 'data-act="dnext"',
     cal: flDates.cal(`id="datePick" min="2001-01-01" max="${isoDay(new Date(today.getFullYear() + 1, 11, 31))}" value="${isoDay(S.date)}"`, 'Open a calendar to jump to any date back to 2001') });
 }
-/* Bigger leagues first, wherever leagues are listed for a day (the pills and the grouped list): your starred leagues,
-   then these in this order, then every other competition in LEAGUES order, then "Other competitions". */
-const LG_FIRST = ['eng.1', 'uefa.champions', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'usa.1'];
-function lgOrder(){ const fav = S.favLeagues.filter(sl => LG[sl]);
-  return [...fav, ...LG_FIRST.filter(sl => !fav.includes(sl)), ...LEAGUES.map(l => l.slug).filter(sl => !fav.includes(sl) && !LG_FIRST.includes(sl)), 'all'] }
-/* a league's mark when ESPN sends no logo (or it fails to load): two or three letters under the image */
-const LG_MONO = { 'eng.1': 'PL', 'uefa.champions': 'UCL', 'esp.1': 'LL', 'ita.1': 'SA', 'ger.1': 'BL', 'fra.1': 'L1', 'usa.1': 'MLS', 'uefa.europa': 'UEL', 'uefa.europa.conf': 'UECL', 'eng.2': 'EFL', 'all': '+' };
-const lgMono = l => LG_MONO[l.slug] || (l.name || '').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase();
-const lgCrest = (l, cls = 'lp-c') => `<span class="${cls}" aria-hidden="true"><span>${esc(lgMono(l))}</span>${l.logo ? `<img src="${esc(l.logo)}" alt="" width="20" height="20" loading="lazy" decoding="async">` : ''}</span>`;
 function counts(){
   const c = {}; for (const e of S.events.values()) { c[e.slug] ??= {n:0,live:0}; c[e.slug].n++; if (e.state==='in') c[e.slug].live++ } return c;
 }
@@ -398,15 +368,10 @@ function renderRail(){
     html += `<button class="lg${S.scope===l.key&&S.page!=='transfers'?' on':''}${k?'':' empty'}" data-f="${l.key}">${lgIcon(l)}<span>${esc(l.name)}</span>${k?badge(k.n,k.live):''}</button>`;
   }
   $('rail').innerHTML = html;
-  const active = lgOrder().map(sl => LG[sl]).filter((l, i, a) => l && c[l.slug] && a.indexOf(l) === i);
-  const pills = `<button class="chip${!S.scope?' on':''}" data-f="all" data-global aria-pressed="${!S.scope}">All leagues <span class="lp-n num">${S.events.size}</span></button>` +
-    active.map(l=>{ const sh = lgShort(l), lv = c[l.slug].live, n = c[l.slug].n, on = S.scope===l.key;
-      return `<button class="chip lp${on?' on':''}" data-f="${l.key}" aria-pressed="${on}" aria-label="${esc(l.name)}, ${n} match${n===1?'':'es'}${lv?`, ${lv} live`:''}" title="${esc(l.name)}">${lgCrest(l)}${sh!==l.name?`<span class="lg-full">${esc(l.name)}</span><span class="lg-short" aria-hidden="true">${esc(sh)}</span>`:esc(l.name)}${lv?` <b>${lv}</b>`:` <span class="lp-n num" aria-hidden="true">${n}</span>`}</button>` }).join('');
-  $('chips').innerHTML = pills;
-  // wide screens: the same pills above the day's list (the rail beside it stays the full directory of competitions)
-  let wide = $('lgPills');
-  if (!wide && $('list')) { wide = document.createElement('div'); wide.id = 'lgPills'; wide.className = 'chips lp-wide'; wide.setAttribute('role', 'group'); wide.setAttribute('aria-label', 'Leagues playing on this day'); $('list').prepend(wide) }
-  if (wide) wide.innerHTML = pills;
+  const active = [...favLeagueList(), ...[...LEAGUES, OTHER].filter(l => !S.favLeagues.includes(l.slug))].filter(l=>c[l.slug]);
+  $('chips').innerHTML = `<button class="chip${!S.scope?' on':''}" data-f="all" data-global>All leagues</button>` +
+    active.map(l=>{ const sh = lgShort(l), lv = c[l.slug].live;
+      return `<button class="chip${S.scope===l.key?' on':''}" data-f="${l.key}"${sh!==l.name?` aria-label="${esc(l.name)}${lv?`, ${lv} live`:''}" title="${esc(l.name)}"`:''}>${l.logo?`<img src="${esc(l.logo)}" alt="">`:''}${sh!==l.name?`<span class="lg-full">${esc(l.name)}</span><span class="lg-short" aria-hidden="true">${esc(sh)}</span>`:esc(l.name)}${lv?` <b>${lv}</b>`:''}</button>` }).join('');
 }
 
 /* ---------- match sheet ---------- */
@@ -470,8 +435,7 @@ function refreshSheetHero(){ if (S.stack[S.stack.length-1]?.type !== 'match') re
 
 function hero(e){
   const sum = S.summary; const showScore = e.state !== 'pre';
-  const WORD = { W: 'win', D: 'draw', L: 'loss' };
-  const form = f => f ? `<div class="form" role="img" aria-label="${esc(`Last ${[...f.slice(-5)].length}, oldest first: ${[...f.slice(-5)].map(x => WORD[x] || x).join(', ')}`)}">${[...f.slice(-5)].map(x=>`<i class="${esc(x)}" aria-hidden="true">${esc(x)}</i>`).join('')}</div>` : '';
+  const form = f => f ? `<div class="form">${[...f.slice(-5)].map(x=>`<i class="${esc(x)}">${esc(x)}</i>`).join('')}</div>` : '';
   const status = e.state === 'in' ? `<span class="pill live">${esc(/half/i.test(e.detail) ? 'Half time' : e.clock)}</span>`
     : e.state === 'post' ? `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.desc || e.detail)}</span>` : '';
   const scorers = side => (sum?.keyEvents || []).filter(k => k.scoringPlay && teamSide(k.team) === side)
@@ -484,20 +448,15 @@ function hero(e){
     <div class="hero-top"><div class="lgname">${e.league.logo?`<img src="${esc(e.league.logo)}" width="16" height="16" alt="">`:''}<span>${esc(e.league.name)}${e.note?' · '+esc(e.note):''}</span></div>
       <button class="icon-btn expand" data-act="expand" aria-label="${S.big ? 'Shrink match centre' : 'Expand match centre'}" title="${S.big ? 'Shrink match centre' : 'Expand match centre'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${S.big ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button><button class="icon-btn close" id="closeBtn" aria-label="Close match centre" title="Close match centre"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="board">
-      <div class="side">${teamCrest(e.home)}<strong><button class="linkbtn" data-team="${esc(e.home.id)}" data-lg="${esc(e.summarySlug||e.slug)}">${esc(e.home.full||e.home.name)}</button></strong>${form(e.home.form)}</div>
+      <div class="side">${e.home.logo?`<img src="${esc(e.home.logo)}" alt="">`:''}<strong><button class="linkbtn" data-team="${esc(e.home.id)}" data-lg="${esc(e.summarySlug||e.slug)}">${esc(e.home.full||e.home.name)}</button></strong>${form(e.home.form)}</div>
       <div class="score">${showScore
         ? `<div class="big num">${esc(e.home.score)}<em>–</em>${esc(e.away.score)}</div>${e.home.shootout!=null?`<div class="sub">Pens ${esc(e.home.shootout)}–${esc(e.away.shootout)}</div>`:''}<div class="status">${status}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div><div class="sub">${esc(e.date.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'}))}${countdown?'<br>'+countdown:''}</div>`}</div>
-      <div class="side">${teamCrest(e.away)}<strong><button class="linkbtn" data-team="${esc(e.away.id)}" data-lg="${esc(e.summarySlug||e.slug)}">${esc(e.away.full||e.away.name)}</button></strong>${form(e.away.form)}</div>
+      <div class="side">${e.away.logo?`<img src="${esc(e.away.logo)}" alt="">`:''}<strong><button class="linkbtn" data-team="${esc(e.away.id)}" data-lg="${esc(e.summarySlug||e.slug)}">${esc(e.away.full||e.away.name)}</button></strong>${form(e.away.form)}</div>
     </div>
     ${sh||sa ? `<div class="scorers"><div>${sh}</div><div>${sa}</div></div>` : ''}
     <div class="meta-row">${e.venue?`<span>${esc(e.venue)}${e.city?', '+esc(e.city):''}</span>`:''}${sum?.gameInfo?.attendance?`<span>Att. ${(+sum.gameInfo.attendance).toLocaleString()}</span>`:''}${e.broadcast?`<span>TV: ${esc(e.broadcast)}</span>`:''}</div>
   </div>`;
-}
-/* a crest that never shows a broken image: the team's letters sit under the logo, and a logo that fails is removed */
-function teamCrest(t, cls = 'mh-c'){
-  const ab = (t.abbr || (t.name || '').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('')).slice(0, 3).toUpperCase();
-  return `<span class="${cls}" aria-hidden="true"><span>${esc(ab)}</span>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
 }
 function kickoffIn(d){
   const ms = d - Date.now(); if (ms <= 0) return ''; const h = Math.floor(ms/36e5), m = Math.floor(ms%36e5/6e4);
@@ -574,7 +533,7 @@ function pane(e){
 }
 
 /* head-to-head: the last meetings of these two sides, with a tally on top */
-function h2hRows(e, s){
+function h2hPane(e, s){
   const rows = [], seen = new Set();
   for (const g of s.headToHeadGames || []) { const tid = String(g.team?.id || '');
     for (const m of g.events || []) { if (!m || seen.has(m.id)) continue; seen.add(m.id);
@@ -584,18 +543,13 @@ function h2hRows(e, s){
       if (hs == null || as == null) continue;
       rows.push({ d: m.gameDate ? new Date(m.gameDate) : null, hid, aid, hs: +hs, as: +as, lg: m.leagueName || m.leagueAbbreviation || '' }) } }
   rows.sort((a, b) => (b.d || 0) - (a.d || 0));
-  return rows;
-}
-function h2hPane(e, s, mini){
-  const rows = h2hRows(e, s).slice(0, mini ? 3 : 99);
-  if (!rows.length) return mini ? '' : `<div class="note">No previous meetings on record for these two sides.</div>`;
-  const all = mini ? h2hRows(e, s) : rows;
+  if (!rows.length) return `<div class="note">No previous meetings on record for these two sides.</div>`;
   const H = String(e.home.id), nm = id => id === H ? e.home : e.away;
   let w = 0, d = 0, l = 0, gf = 0, ga = 0;
-  for (const r of all) { const mine = r.hid === H ? r.hs : r.as, theirs = r.hid === H ? r.as : r.hs; gf += mine; ga += theirs; mine > theirs ? w++ : mine < theirs ? l++ : d++ }
-  const n = all.length, seg = (v, c) => v ? `<i style="flex:${v};background:${c}"></i>` : '';
+  for (const r of rows) { const mine = r.hid === H ? r.hs : r.as, theirs = r.hid === H ? r.as : r.hs; gf += mine; ga += theirs; mine > theirs ? w++ : mine < theirs ? l++ : d++ }
+  const n = rows.length, seg = (v, c) => v ? `<i style="flex:${v};background:${c}"></i>` : '';
   const crest = t => t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : '';
-  return `<div class="h2h${mini ? ' h2h-mini' : ''}" style="--hc:${e.hc};--ac:${e.ac}">
+  return `<div class="h2h" style="--hc:${e.hc};--ac:${e.ac}">
     <div class="h2h-top"><div class="h2h-n"><b class="num">${w}</b><span>${esc(e.home.name)} wins</span></div><div class="h2h-n mid"><b class="num">${d}</b><span>Draws</span></div><div class="h2h-n"><b class="num">${l}</b><span>${esc(e.away.name)} wins</span></div></div>
     <div class="h2h-bar" role="img" aria-label="${w} ${esc(e.home.name)} wins, ${d} draws, ${l} ${esc(e.away.name)} wins">${seg(w,'var(--hc)')}${seg(d,'var(--line-2)')}${seg(l,'var(--ac)')}</div>
     <div class="h2h-sub">Last ${n} meeting${n>1?'s':''} · goals <b class="num">${gf}</b> – <b class="num">${ga}</b></div>
@@ -608,70 +562,20 @@ function h2hPane(e, s, mini){
 function centrePane(e){
   const s = S.summary, go = (tab, label) => `<button class="mc-go" data-tab="${tab}">${label} <span aria-hidden="true">→</span></button>`;
   const card = (cls, title, tab, label, body) => body ? `<section class="mc-c mc-${cls}"><header><h5>${title}</h5>${tab ? go(tab, label) : ''}</header><div class="mc-b">${body}</div></section>` : '';
-  const predBody = insightPane(e, true);
-  const pred = card('pred', 'Prediction', 'insight', 'Why, what if and markets', predBody && !/class="skel"/.test(predBody) ? predBody + mvmChart(e) : predBody);
+  const pred = card('pred', 'Prediction', 'insight', 'Why, what if and markets', insightPane(e, true));
   if (e.src === 'fm') return `<div class="mc">${pred}</div>`;
-  const extra = () => !ok ? '' : card('form', 'Form', '', '', formCard(e, s)) + card('h2h', 'Head-to-head', 'h2h', 'All meetings', h2hPane(e, s, true)) + card('table', 'Table', 'table', 'Full table', tableSnip(e, s));
   const wait = `<div class="skel" style="height:220px"></div>`, ok = s && !s.error, pre = e.state === 'pre';
   if (s?.error) return `<div class="mc">${pred}<section class="mc-c mc-wide"><div class="note">Couldn't load the live data for this match. It retries on the next refresh.</div></section></div>`;
   const feedTop = () => { const c = (s.commentary || []).slice().reverse().slice(0, 7); if (!c.length) return '';
     return `<ol class="fd">${c.map((x, i) => { const k = feedKind(x.play?.type?.type), side = teamSide(x.play?.team), t = x.play?.type?.type || '', big = ['goal','red','yellow','sub','pen'].includes(k);
       return `<li class="fd-i ${k || 'plain'}" style="--c:${side === 'home' ? e.hc : side === 'away' ? e.ac : 'var(--muted)'};--i:${i}"><span class="fd-min num">${esc(x.time?.displayValue || '')}</span><span class="fd-ico" aria-hidden="true">${big && icon(t) ? icon(t) : `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${FEED_ICO[k] ?? FEED_ICO['']}</svg>`}</span><div class="fd-b"><p>${esc(x.text)}</p></div></li>` }).join('')}</ol>` };
-  if (pre) return `<div class="mc pre">${pred}${card('pitch', 'Lineups and team news', 'lineups', 'Full lineups', ok ? matchFMBlock(e) + matchNewsBlock(e) : wait)}${extra()}</div>`;
+  if (pre) return `<div class="mc pre">${pred}${card('pitch', 'Lineups and team news', 'lineups', 'Full lineups', ok ? matchFMBlock(e) + matchNewsBlock(e) : wait)}${ok ? card('form', 'Recent form', 'table', 'League table', preview(e, s)) : ''}</div>`;
   const stats = ok ? statsPane(e, s) : wait, hasStats = ok && !/class="note"/.test(stats);
   return `<div class="mc">${pred}
     ${card('pitch', 'On the pitch', 'pitch', 'Shot map and formations', ok ? pitchPane(e, s) : wait)}
     ${card('stats', 'Match stats', 'stats', 'All stats', hasStats || !ok ? stats : '')}
     ${card('flow', 'Momentum and key moments', 'flow', 'Full timeline', ok ? flowPane(e, s) : wait)}
-    ${ok ? card('feed', 'Latest', 'feed', 'All commentary', feedTop()) : ''}${extra()}</div>`;
-}
-
-/* Model vs market for the three results: our model's chance (the bar) and the market's (Kalshi, the line across it),
-   with the gap in points. The same numbers as the Prediction tab's "Model vs market" table. No market price: the
-   model's bars alone, and a line that says so. */
-function mvmChart(e){
-  let P; try { P = predict(e); if (!P?.ready) return ''; if (typeof fcApplySoccer === 'function') P = fcApplySoccer(e, P) } catch (err) { window.flLog?.('soccer', err); return '' }
-  const model = P.model || P.final, market = P.market; if (!model) return '';
-  const rows = ['home', 'draw', 'away'].map(k => { const m = model[k], q = market?.[k], gap = q != null ? Math.round((m - q) * 100) : null, name = k === 'draw' ? 'Draw' : e[k].name;
-    return `<li class="${k === P.pick ? 'is-pick' : ''}" aria-label="${esc(`${name}: model ${pct(m)} percent${q != null ? `, market ${pct(q)} percent, gap ${gap > 0 ? 'plus ' : gap < 0 ? 'minus ' : ''}${Math.abs(gap)} points` : ''}`)}">
-      <span class="mvc-n" aria-hidden="true">${k === 'draw' ? '<i class="mvc-d"></i>' : `<i style="background:${k === 'home' ? e.hc : e.ac}"></i>`}${esc(name)}</span>
-      <span class="mvc-t" aria-hidden="true"><i class="mvc-f" style="width:${(m * 100).toFixed(1)}%"></i>${q != null ? `<i class="mvc-m" style="left:${(q * 100).toFixed(1)}%"></i>` : ''}</span>
-      <span class="mvc-v num" aria-hidden="true"><b>${pct(m)}%</b>${q != null ? `<small>${pct(q)}%</small>` : ''}</span>
-      <span class="mvc-g num ${gap >= 3 ? 'up' : gap <= -3 ? 'down' : ''}" aria-hidden="true">${gap == null ? '' : `${gap > 0 ? '+' : gap < 0 ? '−' : '±'}${Math.abs(gap)}`}</span></li>` }).join('');
-  return `<div class="mvc"><div class="mvc-h"><h6>Model vs market</h6><span class="mvc-k" aria-hidden="true"><span><i class="k-f"></i>Model</span>${market ? `<span><i class="k-m"></i>Market (Kalshi)</span><span>Gap, pts</span>` : ''}</span></div>
-    <ul class="mvc-l" role="list">${rows}</ul>${market ? '' : `<p class="mvc-na">No market price for this match yet, so there is nothing to compare against.</p>`}</div>`;
-}
-/* the last five results of each side, newest first: a W, D or L chip with the score and opponent on hover and to a
-   screen reader. From the match summary's recent games; a side with none is left out. */
-function formCard(e, s){
-  const l5 = s.lastFiveGames?.length ? s.lastFiveGames : s.boxscore?.form || [];
-  const rows = [['home', e.home], ['away', e.away]].map(([k, t]) => { const g = l5.find(x => String(x.team?.id) === String(t.id)); const evs = (g?.events || []).slice(0, 5); if (!evs.length) return '';
-    const one = x => { const r = String(x.gameResult || '').toUpperCase().slice(0, 1), when = x.gameDate ? new Date(x.gameDate).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
-      const said = `${r === 'W' ? 'Won' : r === 'L' ? 'Lost' : r === 'D' ? 'Drew' : r} ${x.score || ''} ${x.atVs === '@' ? 'at' : 'against'} ${x.opponent?.displayName || ''}${when ? ', ' + when : ''}`.replace(/\s+/g, ' ').trim();
-      return `<li class="wdl-${esc(r || 'x')}" title="${esc(said)}"><span aria-hidden="true">${esc(r || '–')}</span><span class="sr-only">${esc(said)}</span></li>` };
-    const pts = evs.reduce((a, x) => a + ({ W: 3, D: 1 }[String(x.gameResult).toUpperCase()[0]] || 0), 0);
-    return `<div class="fm-row"><span class="fm-t">${teamCrest(t, 'fm-c')}<b>${esc(t.name)}</b></span><ol class="wdl" aria-label="${esc(t.name)}, last ${evs.length}, newest first">${evs.map(one).join('')}</ol><span class="fm-p num" title="Points from these ${evs.length} games">${pts}<small>/${evs.length * 3} pts</small></span></div>` }).join('');
-  return rows ? `<div class="fm">${rows}<p class="fm-k">Last ${l5[0]?.events?.length >= 5 ? 5 : 'few'} games, newest first, in all competitions.</p></div>` : '';
-}
-/* the table around these two sides: each team with the place above and below it, from the table that came with the
-   match summary (no extra request). Gaps between the two windows are marked. */
-function tableSnip(e, s){
-  const groups = (s.standings?.groups || []).filter(g => g.standings?.entries?.length); if (!groups.length) return '';
-  const has = g => g.standings.entries.some(x => [e.home.id, e.away.id].includes(String(x.team?.id || x.id || '')));
-  const g = groups.find(has); if (!g) return '';
-  const v = (x, n) => { const st = (x.stats || []).find(z => z.name === n || z.type === n); return st ? (st.displayValue ?? st.value) : '' };
-  const rows = g.standings.entries.slice().sort((a, b) => (+v(a, 'rank') || 0) - (+v(b, 'rank') || 0));
-  const at = rows.map((x, i) => [e.home.id, e.away.id].includes(String(x.team?.id || x.id || '')) ? i : -1).filter(i => i >= 0);
-  const keep = new Set(at.flatMap(i => [i - 1, i, i + 1]).filter(i => i >= 0 && i < rows.length));
-  let last = -1, out = '';
-  for (const i of [...keep].sort((a, b) => a - b)) {
-    if (last >= 0 && i > last + 1) out += `<li class="ts-gap" aria-hidden="true"><span>…</span></li>`;
-    const x = rows[i], t = x.team || {}, id = String(t.id || x.id || ''), side = id === String(e.home.id) ? 'home' : id === String(e.away.id) ? 'away' : '';
-    const gd = v(x, 'pointDifferential');
-    out += `<li class="${side ? 'ts-me ' + side : ''}" style="${side ? `--c:${side === 'home' ? e.hc : e.ac}` : ''}"><span class="ts-rk num">${esc(v(x, 'rank') || i + 1)}</span><span class="ts-t">${esc(t.shortDisplayName || t.displayName || '')}</span><span class="num">${esc(v(x, 'gamesPlayed'))}</span><span class="num ts-gd">${esc(gd)}</span><b class="num">${esc(v(x, 'points'))}</b></li>`;
-    last = i;
-  }
-  return `<div class="ts"><div class="ts-h" aria-hidden="true"><span>#</span><span>Team</span><span>P</span><span>GD</span><span>Pts</span></div><ol class="ts-l" aria-label="${esc((g.header || 'League table') + ', the places around these two sides')}">${out}</ol></div>`;
+    ${ok ? card('feed', 'Latest', 'feed', 'All commentary', feedTop()) : ''}</div>`;
 }
 
 /* pitch */
@@ -3546,7 +3450,6 @@ function recentFor(id){
 // Safety net: however many loads finish, the open match redraws at most a few times a second.
 let rrT, rrLast = 0; function rerenderPredictions(){ clearTimeout(rrT); rrT = setTimeout(() => { rrLast = Date.now();
   if (S.page === 'picks') renderPicks();
-  else if (S.sport === 'soccer' && S.page !== 'transfers' && !$('list')?.hidden) render();
   if (S.sel && (S.tab === 'insight' || S.tab === 'centre') && S.stack[S.stack.length-1]?.type === 'match') renderSheet();
 }, Math.max(60, 400 - (Date.now() - rrLast))) }
 const formPts = flModel.soccer.formPts;
