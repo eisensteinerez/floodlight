@@ -122,6 +122,12 @@ html[data-theme] body::after{display:none}
 .flm-av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--accent-fill);background:var(--surface-2);color:var(--accent);font:700 15px/1 var(--font-body)}
 .flm-auth{display:grid;gap:2px;padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:6px}
 .flm-g{display:grid;gap:2px}
+/* the menu's groups (Account, Your pages, Preferences, Help, About): a label each and a hairline between them, and the
+   whole list scrolls inside the window when it is taller than the screen */
+.flmenu{max-height:calc(100dvh - 88px);overflow-y:auto;overscroll-behavior:contain}
+.flm-g + .flm-g{border-top:1px solid var(--border);margin-top:6px;padding-top:6px}
+.flm-h{padding:8px 12px 4px;font:650 12px/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+@media (pointer:fine){.flm-i{min-height:40px}}
 .flm-end{border-top:1px solid var(--border);margin-top:6px;padding-top:6px}
 .flm-i{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:14px;font:600 15px/1.2 var(--font-body);color:var(--text);text-align:left}
 .flm-i svg{flex:none;color:var(--text-2)}
