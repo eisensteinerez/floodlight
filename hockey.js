@@ -234,7 +234,8 @@ function hkCard(e){
   const odds = e.state !== 'post' && (P || books.length || e.line?.details) ? `<div class="oddrow" aria-hidden="true">${P && e.state === 'pre' ? `<span class="${P.pH >= .5 ? 'fav' : ''}">${ab(e.home)} ${pct(P.pH)}%</span><span class="${P.pH < .5 ? 'fav' : ''}">${ab(e.away)} ${pct(1 - P.pH)}%</span>` : ''}${best('home') && best('away') ? `<span class="bb-ml" title="Best moneyline">${ab(e.home)} ${decAm(best('home'))} · ${ab(e.away)} ${decAm(best('away'))}</span>` : e.line?.details ? `<span>${esc(e.line.details)}</span>` : ''}${to ? `<span>O/U ${esc(to.line)}</span>` : e.line?.ou ? `<span>O/U ${esc(e.line.ou)}</span>` : ''}</div>` : '';
   const us = hkUS(e), [A, B, la, lb] = us ? [e.away, e.home, al, hl] : [e.home, e.away, hl, al];
   const T = (t, lose, win) => ({ name: t.name, ab: t.abbr, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win, onerr: hkErr });
-  return flCard({ id: e.id, attrs: `data-hkgame="${esc(e.id)}"`, hc: us ? e.ac : e.hc, ac: us ? e.hc : e.ac, state: e.state, a: T(A, la, lb), b: T(B, lb, la), clock: e.detail.replace(/ - /, ' '), final: e.detail,
+  const lean = e.state !== 'post' ? flGameLean(P, e, { first: us ? 'away' : 'home', lab: e.lg === 'nhl' ? 'nhl' : '' }) : {};
+  return flCard({ gc: true, lg: HKL[e.lg]?.name, ...lean, id: e.id, attrs: `data-hkgame="${esc(e.id)}"`, hc: us ? e.ac : e.hc, ac: us ? e.hc : e.ac, state: e.state, a: T(A, la, lb), b: T(B, lb, la), clock: e.detail.replace(/ - /, ' '), final: e.detail,
     note: e.state === 'pre' && /postpon|cancel|delay/i.test(e.detail) ? e.detail : '', date: e.date, tv: (e.tv || '').split(',')[0], extra: odds,
     label: `${A.full} ${us ? 'at' : 'versus'} ${B.full}. ${e.state === 'pre' ? 'Puck drop ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${A.score} to ${B.score}, ${e.detail}`}` });
 }
@@ -261,7 +262,8 @@ async function renderHockey(){
     const lgBtn = key !== 'all' ? `<button class="btn ghost lginfo" data-hkact="league">Standings, ${key === 'nhl' ? 'leaders, ' : ''}results & fixtures</button>` : '';
     el.innerHTML = hkDateBar(off) + chips + `<div class="livebar"><h2>${esc(key === 'all' ? (off === 0 ? 'Today' : day.toLocaleDateString([], { weekday: 'long' })) : HKL[key].name)}</h2><span class="count">${list.length} game${list.length === 1 ? '' : 's'}${live ? ` · <span class="pill live">${live} live</span>` : ''}</span>${lgBtn}</div>`
       + (list.length ? [...groups].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, l]) => `<div class="group"><div class="group-h">${hkLogo(k) ? `<img src="${esc(hkLogo(k))}" alt="">` : ''}<strong>${esc(HKL[k].name)}</strong><span>· ${esc(HKL[k].area)}</span>${key === 'all' ? `<button class="linkbtn bb-more" data-hklg="${k}">All ${esc(hkName(k))} games ›</button>` : ''}</div><div class="cards">${l.map(hkCard).join('')}</div></div>`).join('')
-        : (() => { const n = d.events.filter(e => key === 'all' || e.lg === key).length; return n && window.flSched ? window.flSched.filteredEmpty(n, 'hk', S.hk.filter) : '' })() || `<div class="empty-state"><strong>${d.fsDown && d.espnDown ? "Couldn't load games" : 'No games'}</strong>${d.fsDown && d.espnDown ? 'Check your connection and try again.' : key !== 'all' ? `${esc(HKL[key].name)} has no games on this day. Use the arrows, or open standings, results & fixtures.${key === 'wjc' || key === 'spengler' ? ' It runs in late December.' : key === 'wch' ? ' It runs in May.' : key === 'olympics' ? ' The next Winter Olympics are in 2030.' : ''}` : 'Try another day.'}</div>`)
+        : (() => { const n = d.events.filter(e => key === 'all' || e.lg === key).length; return n && window.flSched ? window.flSched.filteredEmpty(n, 'hk', S.hk.filter) : '' })() || (d.fsDown && d.espnDown ? flKit.state({ kind: 'error', center: true, title: "Couldn't load games", body: 'Check your connection and try again.', actions: [{ label: 'Try again', attrs: 'data-kit-reload' }] })
+          : flKit.empty({ title: 'No games', bodyHtml: key !== 'all' ? `${esc(HKL[key].name)} has no games on this day. Use the arrows, or open standings, results & fixtures.${key === 'wjc' || key === 'spengler' ? ' It runs in late December.' : key === 'wch' ? ' It runs in May.' : key === 'olympics' ? ' The next Winter Olympics are in 2030.' : ''}` : 'Nothing scheduled on this day. Use the arrows to change day.' })))
       + (d.fsDown ? `<p class="srcnote">Showing the NHL and college hockey. Other leagues are delayed and will be back shortly.</p>` : '');
   };
   if (S.hk.days[off]) paint(); else el.innerHTML = hkDateBar(off) + '<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
@@ -298,7 +300,7 @@ async function renderHkPicks(){
         <div class="tms"><div class="tm"><img src="${esc(A.logo)}" alt="" loading="lazy" ${hkErr}><span>${A.rank ? `<em class="rk">${A.rank}</em>` : ''}${esc(A.name)}</span></div><div class="tm"><img src="${esc(B.logo)}" alt="" loading="lazy" ${hkErr}><span>${B.rank ? `<em class="rk">${B.rank}</em>` : ''}${esc(B.name)}</span></div>
           <div class="pbar"><i style="flex-grow:${pA};background:${ca}"><span>${pct(pA)}%</span></i><i style="flex-grow:${1 - pA};background:${cb}"><span>${pct(1 - pA)}%</span></i></div></div>
         <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(e[P.pick].name)}</b><small class="num">${us ? P.score[1] + '–' + P.score[0] : P.score.join('–')} · ${pct(P.top)}% · O/U ${P.ou.line}</small><small class="pfx-lg">${esc(hkName(e.lg))}</small></div></button>` }).join('')
-        || PFX.empty('hockey', items.length) || (loading ? '<div class="skel"></div><div class="skel"></div>' : '<div class="empty-state"><strong>No upcoming games</strong>Nothing left to play today or tomorrow.</div>')}</div>
+        || PFX.empty('hockey', items.length) || (loading ? '<div class="skel"></div><div class="skel"></div>' : flKit.empty({ icon: 'chart', title: 'No upcoming games', body: 'Nothing left to play today or tomorrow.' }))}</div>
       <p class="srcnote">Expected goals from each team's goals for and against this season, with home ice; ties after 60 minutes go to overtime. Where bookmakers, Kalshi or ESPN price the game, the market carries 65%.</p>${RG}`;
   };
   if (S.hk.days[0] || S.hk.days[1]) paint(); else el.innerHTML = '<div class="skel" style="height:300px"></div>';
@@ -332,8 +334,8 @@ async function renderHkStats(){
   el.innerHTML = head + hkLoading(400);
   let d; try { d = await hkLoadStats(tab, ss.k, ss.dir, tab === 'skaters' || tab === 'realtime' ? pos : '') } catch { d = null }
   if (S.sport !== 'hockey' || S.hk.view !== 'stats' || S.hk.statTab !== tab) return;
-  if (!d) { el.innerHTML = head + `<div class="empty-state"><strong>Couldn't load NHL stats</strong>The full stat tables are delayed. Try again in a minute. Box scores, rosters and player pages still work.</div>`; return }
-  if (!d.rows.length) { el.innerHTML = head + `<div class="empty-state"><strong>No stats yet</strong>The regular season hasn't started.</div>`; return }
+  if (!d) { el.innerHTML = head + flKit.state({ kind: 'error', center: true, title: "Couldn't load NHL stats", body: 'The full stat tables are delayed. Box scores, rosters and player pages still work.', actions: [{ label: 'Try again', attrs: 'data-kit-reload' }] }); return }
+  if (!d.rows.length) { el.innerHTML = head + flKit.empty({ icon: 'chart', title: 'No stats yet', body: "The regular season hasn't started." }); return }
   const shot = r => { const ab = String(r.teamAbbrevs || '').split(',').pop().trim(); return r.playerId && ab ? `https://assets.nhle.com/mugs/nhl/${hkSeason()}/${ab}/${r.playerId}.png` : SIL };
   const nameCell = r => tab === 'teams' ? `<td class="t"><img src="https://assets.nhle.com/logos/nhl/svg/${esc(hkAbbrOf(r.teamFullName))}_light.svg" alt="" class="hk-tlogo" ${hkErr}><button class="linkbtn" data-hkteamname="${esc(r.teamFullName)}">${esc(r.teamFullName)}</button></td>`
     : `<td class="t"><img src="${esc(shot(r))}" alt="" class="bb-face" ${hkFaceErr}><button class="linkbtn" data-hknhlp="${esc(r.playerId)}">${esc(r[T.name])}</button><small>${esc([r.positionCode, r.teamAbbrevs].filter(Boolean).join(' · '))}</small></td>`;
@@ -404,6 +406,7 @@ function hkHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(L.score)}<em>–</em>${esc(R.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}</div>`}</div>
       ${side(R, rt)}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(S.hk.pred.get(e.id) || hkPredict(e), e, { first: us ? 'away' : 'home', lab: e.lg === 'nhl' ? 'nhl' : '' }) } catch (err) { window.flLog?.('hockey', err); return '' } })()}
     ${lines ? `<div class="tbl-wrap"><table class="qtr"><thead><tr><th></th>${lines.map((_, i) => `<th>${hkPerLabel(i, lines.length, e.lg)}</th>`).join('')}<th>T</th></tr></thead><tbody>
       ${[L, R].map(t => `<tr><td class="t">${esc(t.abbr || t.name)}</td>${(t.lines || []).map(x => `<td>${esc(x)}</td>`).join('')}<td class="pts">${esc(t.score)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="meta-row">${e.venue ? `<span>${esc(e.venue)}${e.city ? ', ' + esc(e.city) : ''}</span>` : ''}${e.tv ? `<span>TV: ${esc(e.tv)}</span>` : ''}${e.line?.details ? `<span>Line: ${esc(e.line.details)}${e.line.ou ? ` · O/U ${esc(e.line.ou)}` : ''}</span>` : ''}</div></div>`;
@@ -875,7 +878,7 @@ async function hkSearch(q){
     renderHockey(); hkTicker();
   };
   const _sheet = renderSheet;
-  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('hk')) return hkRenderSheet(v); return _sheet.apply(this, arguments) };
+  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('hk')) { if (typeof syncStage === 'function') syncStage(); return hkRenderSheet(v) } return _sheet.apply(this, arguments) };
   const _search = searchAll;
   searchAll = function(q){ if (S.sport === 'hockey') return hkSearch(q); return _search.apply(this, arguments) };
   const _openLeague = openLeague;
@@ -937,3 +940,5 @@ td.hk-l{text-align:left!important;white-space:nowrap}td.hk-l small{color:var(--m
 if (S.sport === 'hockey') { S.stack = []; const sh = $('sheet'); if (sh && !sh.querySelector('.sheet-empty')) { sh.innerHTML = emptySheet(); sh.classList.remove('open') } setTimeout(render, 0) }
 // "Try again" on a player that didn't load opens it again (states.js)
 window.flSkel?.reopen('hkplayer', v => openHkPlayer(v.id, v.lg, v.hint));
+// a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
+if (typeof STAGE !== 'undefined') ['hkplayer', 'hkfsplayer', 'hkgame'].forEach(t => STAGE.add(t));

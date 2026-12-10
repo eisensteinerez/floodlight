@@ -8,7 +8,8 @@
      A fitted stack is p = s(b0 + b1 logit(model) + b2 logit(market) + b3 logit(espn)), saved per key and per set of
      inputs present ('model+market', 'model+market+espn', ...) in model/params/stack.json by tools/fit_stack.mjs, only
      when held-out picks show it beats the hand-set weights on log loss AND Brier without a worse calibration error.
-     With no saved fit (the shipped file is empty) the fallback runs, so every number is exactly what it was:
+     A saved { mix: w } instead of { b } is the plain mix w·model + (1 − w)·market (model+market only), from
+     tools/market_blend.mjs when that predicted the held-out games better. With no saved fit the fallback runs, so every number is exactly what it was:
      blend: 'default'.
 
    split(model, market, shown) -> { model, market, shown, gap } for the card: "Model 58% · Market 54% · Gap +4".
@@ -31,6 +32,10 @@
 
   function stack(key, inputs, fallback, P = PARAMS) {
     const have = present(inputs || {}), set = have.join('+'), g = P && P.stacks && P.stacks[key] && P.stacks[key][set];
+    // a plain weighted mix of the model and the market (tools/market_blend.mjs): p = mix·model + (1 − mix)·market;
+    // mix 0 is the market's chance alone
+    if (g && typeof g.mix === 'number' && set === 'model+market' && g.mix >= 0 && g.mix <= 1)
+      return { p: g.mix * inputs.model + (1 - g.mix) * inputs.market, blend: 'fitted', key, inputs: set, mix: g.mix };
     if (g && Array.isArray(g.b) && g.b.length === have.length + 1) {
       const z = g.b[0] + have.reduce((a, n, i) => a + g.b[i + 1] * lg(inputs[n]), 0);
       return { p: sig(z), blend: 'fitted', key, inputs: set };

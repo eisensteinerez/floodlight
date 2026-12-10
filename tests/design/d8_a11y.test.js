@@ -23,7 +23,11 @@ const BOARD = { at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, removed:
 const board = ctx => ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
 const theme = th => ctx => ctx.addInitScript(x => localStorage.setItem('floodlight-theme', x), th);
 const both = (...fs) => async ctx => { for (const f of fs) await f(ctx) };
-const openPanel = async p => { await p.waitForSelector('[data-pxopen]', { timeout: 15000 }); await p.locator('[data-pxopen]').first().click(); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(700) };
+// the Prop Board (labboard.js) replaced Prop Explorer's table: a row opens its detail (a drawer on wide screens, the sheet on phones)
+// and the inspector's Research panel opens the panel
+const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.labTour', '"done"')); await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 }); const row = p.locator('#pbB tr.pb-r').first();
+  if ((p.viewportSize()?.width || 1280) >= 1100) { await row.locator('td.pb-c-pr').click(); await p.waitForSelector('#pbI.is-drawer') } else { await row.click(); await p.waitForSelector('#pbI.is-sheet') }   // wide: a click opens the detail drawer
+  await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(700) };
 
 (async () => {
   const B = await boot();
@@ -50,8 +54,8 @@ const openPanel = async p => { await p.waitForSelector('[data-pxopen]', { timeou
     for (let i = 0; i < 35; i++) { await p.keyboard.press('Tab'); const inside = await p.evaluate(() => !!document.activeElement.closest('.rp-sheet')); assert.ok(inside, `Tab ${i + 1} left the panel`) }
     for (let i = 0; i < 5; i++) { await p.keyboard.press('Shift+Tab'); assert.ok(await p.evaluate(() => !!document.activeElement.closest('.rp-sheet')), 'Shift+Tab left the panel') }
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
-    const r = await p.evaluate(() => ({ open: !!document.querySelector('.rp-sheet'), back: !!document.activeElement.closest('[data-pxopen]') || document.activeElement.matches('[data-pxopen]') }));
-    assert.ok(!r.open, 'the panel closed'); assert.ok(r.back, 'focus is back on the row'); await p.context().close();
+    const r = await p.evaluate(() => ({ open: !!document.querySelector('.rp-sheet'), back: !!document.activeElement.closest('[data-pb="panel"], tr.pb-r') }));
+    assert.ok(!r.open, 'the panel closed'); assert.ok(r.back, 'focus is back on what opened it'); await p.context().close();
   });
 
   await t('names begin with what is on screen: date pills, game cards, play rows; the search box is a combobox', async () => {
@@ -75,8 +79,8 @@ const openPanel = async p => { await p.waitForSelector('[data-pxopen]', { timeou
   });
 
   await t('390 px: chips, the sort headers and small selects are at least 44 px tall', async () => {
-    const p = await B.page(390, '#/lab/props', { before: both(board, theme('night-match')) }); await p.waitForSelector('.px-t tbody tr, .px-none', { timeout: 15000 });
-    const small = await p.evaluate(() => [...document.querySelectorAll('.kit-chip, .px-t thead th button, .cx.sm, .tbs, .hub-chip')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map(e => `${e.className} “${e.textContent.trim().slice(0, 20)}” ${Math.round(e.getBoundingClientRect().height)}`));
+    const p = await B.page(390, '#/lab/props', { before: both(board, theme('night-match')) }); await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 });
+    const small = await p.evaluate(() => [...document.querySelectorAll('.kit-chip, .pb-t thead th button, .cx.sm, .tbs, .hub-chip')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map(e => `${e.className} “${e.textContent.trim().slice(0, 20)}” ${Math.round(e.getBoundingClientRect().height)}`));
     assert.deepStrictEqual(small, []); await shot(p, 'a11y-targets-390'); await p.context().close();
     const q = await B.page(390, '#/predictions', { before: theme('night-match') }); await q.waitForTimeout(800);
     // a select inside its <label> is pressed anywhere on the label

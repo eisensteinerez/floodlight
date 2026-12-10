@@ -126,7 +126,7 @@
         : `<div class="flm-auth">${mi('profile', 'Sign in', 'data-menu="signin"')}${mi('plus', 'Create account', 'data-menu="signup"')}</div>`)
       + `<div class="flm-g">${u ? mi('profile', 'My profile', 'data-page="profile"') + mi('edit', 'Edit profile', 'data-menu="edit"') : ''}${mi('ticket', 'My parlays', 'data-shell="parlays"')}${mi('members', 'Members', 'data-shell="members"', '', ' flm-narrow')}
         ${mi('sun', 'Your day', 'data-page="today"')}${mi('week', 'Your week', 'data-page="recap"')}${mi('bell', 'Alerts', 'data-page="inbox"')}${mi('trophy', 'Private competitions', 'data-page="groups"')}${mi('transfers', 'Transfers', 'data-shell="transfers"')}
-        ${mi('gear', 'Settings', 'data-page="settings"')}${mi('palette', 'Theme', 'data-page="settings" data-arg="theme"', `<em>${esc(theme)}</em>`)}${favThemes()}
+        ${mi('gear', 'Settings', 'data-page="settings"')}${window.flTheme?.one ? '' : mi('palette', 'Theme', 'data-page="settings" data-arg="theme"', `<em>${esc(theme)}</em>`) + favThemes()}
         ${mi('book', 'How to use Floodlight', 'data-page="guide"')}${mi('spark', 'What’s new', 'data-page="guide" data-arg="new"')}${mi('help', 'Help center', 'data-page="help"')}${u ? mi('members', 'Invite friends', 'data-page="invite"') : ''}${mi('clock', 'Trust and data', 'data-page="status"')}${window.flApp?.canInstall?.() ? mi('install', 'Install Floodlight', 'data-install') : ''}</div>`
       + (window.flAdmin?.menu?.(mi) || '')
       + (u ? `<div class="flm-g flm-end">${mi('out', 'Sign out', 'data-act="logout"', '', ' danger')}</div>` : '');
@@ -179,7 +179,7 @@
       const name = img.alt || img.dataset.name || img.title || near(img.nextSibling).trim().split(/[\s–-]+/)[0] || near(img.previousSibling).trim().split(/[\s–-]+/).pop();
       const m = document.createElement('span');
       m.className = 'fl-mono ' + img.className; m.textContent = monoText(name);
-      m.style.width = m.style.height = size + 'px'; m.style.fontSize = Math.max(8, Math.round(size * .4)) + 'px';
+      m.style.width = m.style.height = size + 'px'; m.style.fontSize = size < 24 ? '0' : Math.max(12, Math.round(size * .4)) + 'px';   // no letters under 12 px: a mark under 24 px keeps its disc, its name is beside it
       if (img.alt) { m.setAttribute('role', 'img'); m.setAttribute('aria-label', img.alt) } else m.setAttribute('aria-hidden', 'true');
       img.replaceWith(m);
     }, 0);
@@ -209,6 +209,16 @@
     if (a === 'live') { if (pages()?.show('live')) return; if (soccer) clickAttr('data-f', 'live'); else firstRail(); return scrollTo({ top: 0 }) }
     if (a === 'fav') { if (soccer) clickAttr('data-f', 'fav'); else typeof openProfile === 'function' && openProfile(); return }
     if (a === 'sports') return openSheetUI();
+    /* the phone tab bar (mobile pass): Props is the prop board, Games is the sport you last had open (the same press as
+       its chip in the sports row), Search opens the search the top bar has, and a second press closes it */
+    if (a === 'props') { if (pages()?.current() === 'lab' && /^#\/lab\/(explorer|props)/.test(location.hash)) return scrollTo({ top: 0 }); location.hash = '#/lab/explorer'; return }   // the Prop Board's own address
+    if (a === 'games') { if (root.classList.contains('sport-on')) return scrollTo({ top: 0 }); const chip = el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) || el('tbSports').querySelector('.tbs'); return chip?.click() }
+    if (a === 'search') { if (top.classList.contains('search-open') || searchWas) { searchWas = false; top.classList.remove('search-open'); el('tbSearch').setAttribute('aria-expanded', 'false'); document.getElementById('q')?.blur();
+        if (searchFromHome && !pages()?.current() && !root.classList.contains('hub-on')) window.flHub?.show?.();   // back to Home, where the search was opened
+        searchFromHome = false; return sync() }
+      searchFromHome = root.classList.contains('hub-on') || homeWas;
+      if (window.flSearch?.open) window.flSearch.open(); else el('tbSearch').click(); return sync() }
+    if (a === 'signup') { try { S.prof.mode = 'signup' } catch (e) { flLog('shell', e) } return typeof openProfile === 'function' && openProfile() }
   });
   // run one of the page's own filter clicks without drawing a second button for it
   function clickAttr(attr, v) { const b = document.createElement('button'); b.setAttribute(attr, v); b.setAttribute('data-global', ''); b.hidden = true; document.body.appendChild(b); b.click(); b.remove() }
@@ -217,22 +227,37 @@
   /* ---------- bottom bar and the More sheet (phones) ---------- */
   const bar = document.createElement('nav'); bar.id = 'flBar'; bar.className = 'flbar'; bar.setAttribute('aria-label', 'Sections');
   const tab = (k, icon, label, attrs, extra = '') => `<button class="flb" data-k="${k}" ${attrs}>${ic(icon, 22)}<span>${label}</span>${extra}</button>`;
-  bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('live', 'live', 'Live', 'data-shell="live"', '<b class="num" id="flBarLive" hidden></b>')}${tab('lab', 'lab', 'Lab', 'data-shell="lab"')}${tab('pred', 'pred', 'Predictions', 'data-shell="pred"')}${tab('more', 'more', 'More', 'data-shell="sports" aria-haspopup="dialog"')}`;
+  /* Five tabs, the way a phone app has them: Home, Props, Games, Search, Account. Games wears the icon of the sport it
+     opens and the count of live games; Account opens the sheet with the member's own pages, the rest of the app and
+     the sports. */
+  bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('props', 'bars', 'Props', 'data-shell="props"')}${tab('games', 'soccer', 'Games', 'data-shell="games"', '<b class="num" id="flBarLive" hidden></b>')}${tab('search', 'search', 'Search', 'data-shell="search" aria-expanded="false"')}${tab('account', 'profile', 'Account', 'data-shell="sports" aria-haspopup="dialog" aria-expanded="false"')}`;
   document.body.appendChild(bar);
+  // was the search open when the Search tab was touched? (a press outside the search closes it before the click arrives)
+  let searchWas = false, searchFromHome = false, homeWas = false;
+  bar.addEventListener('pointerdown', ev => { const s = !!ev.target.closest('.flb[data-k="search"]'); searchWas = s && top.classList.contains('search-open'); homeWas = s && root.classList.contains('hub-on') }, true);
   /* More: Parlays and Members first (Members only for owners and admins, who are the only ones it serves), then the
      record, the rest of the app, and the member's own pages. Order only: what each opens is unchanged. */
-  const MORE = [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['trophy', 'Track record', 'data-page="history"'],
+  const MORE = [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['pred', 'Predictions', 'data-shell="pred"', 'pred'], ['live', 'Live', 'data-shell="live"', 'live'], ['trophy', 'Track record', 'data-page="history"'],
     ['transfers', 'Transfers', 'data-shell="transfers"'], ['bell', 'Alerts', 'data-page="inbox"'], ['gear', 'Settings', 'data-page="settings"'], ['book', 'How to use', 'data-page="guide"'],
     ['profile', 'My profile', 'data-page="profile"'], ['sun', 'Your day', 'data-page="today"'], ['trophy', 'Competitions', 'data-page="groups"'], ['week', 'Your week', 'data-page="recap"'],
-    ['fav', 'Favorites', 'data-shell="fav"'], ['clock', 'Trust and data', 'data-page="status"']];
+    ['fav', 'Favorites', 'data-shell="fav"'], ['help', 'Help center', 'data-page="help"'], ['clock', 'Trust and data', 'data-page="status"']];
   const sheet = document.createElement('div'); sheet.id = 'flSheet'; sheet.className = 'flsheet-bg'; sheet.hidden = true;
-  sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-label="More"><h4>Sports</h4>
-    <div class="flsheet-grid">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k)}<span>${l}</span></button>`).join('')}</div>
-    <h4>More</h4><div class="flsheet-grid" id="flSheetMore">${MORE.map(([icon, label, attrs, k]) => `<button class="flsheet-i" ${attrs}${k ? ` data-more="${k}"` : ''}>${ic(icon)}<span>${label}</span>${k === 'parlays' ? '<b class="flsheet-n num" hidden></b>' : ''}</button>`).join('')}</div></div>`;
+  sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-label="Account and more"><div class="flsheet-me" id="flSheetMe"></div>
+    <h4>More</h4><div class="flsheet-grid" id="flSheetMore">${MORE.map(([icon, label, attrs, k]) => `<button class="flsheet-i" ${attrs}${k ? ` data-more="${k}"` : ''}>${ic(icon)}<span>${label}</span>${k === 'parlays' || k === 'live' ? '<b class="flsheet-n num" hidden></b>' : ''}</button>`).join('')}</div>
+    <h4>Sports</h4><div class="flsheet-grid">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k)}<span>${l}</span></button>`).join('')}</div></div>`;
   document.body.appendChild(sheet);
-  function openSheetUI() { sheet.hidden = false; sheet.querySelector('.flsheet-i')?.focus({ preventScroll: true }); sync() }
+  /* the sheet's first row is the member: who is signed in and the way to their profile, or the two ways in */
+  function drawSheetMe() {
+    const u = me(), box = el('flSheetMe'); if (!box) return;
+    box.innerHTML = u ? `<button class="flsheet-who" data-page="profile"><span class="flm-av${u.prefs?.photo ? ' has-pic' : ''}" style="--av:${esc(u.prefs?.color || 'var(--accent-fill)')}">${initials(u.display)}${u.prefs?.photo ? `<img class="av-pic" src="/api/avatar?u=${encodeURIComponent(u.username)}&amp;v=${+u.prefs.photo}" alt="" decoding="async" onerror="this.remove()">` : ''}</span><span class="flsheet-id"><b>${esc(u.display)}</b><small>${accessLine(u)}</small></span>${ic('right', 18)}</button>
+        <div class="flsheet-acts"><button class="flsheet-i" data-page="account">${ic('ticket')}<span>Account and plan</span></button><button class="flsheet-i danger" data-act="logout">${ic('out')}<span>Sign out</span></button></div>`
+      : `<div class="flsheet-guest"><b>You're browsing as a guest</b><small>Log in to keep your picks, parlays and favorites on every device.</small></div>
+        <div class="flsheet-acts"><button class="flsheet-i primary" data-shell="profile">${ic('profile')}<span>Log in</span></button><button class="flsheet-i" data-shell="signup">${ic('plus')}<span>Create account</span></button></div>`;
+  }
+  document.addEventListener('fl:me', () => { if (!sheet.hidden) drawSheetMe() });
+  function openSheetUI() { drawSheetMe(); sheet.hidden = false; sheet.querySelector('.flsheet-who,.flsheet-i')?.focus({ preventScroll: true }); sync() }
   function closeSheetUI() { if (!sheet.hidden) { sheet.hidden = true; sync() } }
-  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('.flsheet-i')) setTimeout(closeSheetUI, 0) });
+  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('.flsheet-i,.flsheet-who')) setTimeout(closeSheetUI, 0) });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheetUI() });
 
   /* ---------- keep the highlight on what is showing ---------- */
@@ -260,16 +285,23 @@
     // a player profile counts only while it is on screen: one left behind Home or a page must not keep the sports row away
     const shEl = document.getElementById('sheet');
     const profile = !!v && /player$/.test(v.type || '') && !!shEl?.classList.contains('open') && shEl.getClientRects().length > 0 && !root.classList.contains('hub-on');
-    const chrome = profile || pg === 'predictions' || pg === 'lab' ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
+    const early = !pg && (/^#\/(lab|predictions)(\/|\?|$)/.exec(location.hash) || [])[1];   // before the page has opened: the address decides (index.html sets the same)
+    const chrome = profile || pg === 'predictions' || pg === 'lab' || early ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
     if (root.dataset.chrome !== chrome) { root.dataset.chrome = chrome; if (chrome !== 'menu') spOpen(false) }
     spBtn.classList.toggle('on', chrome === 'menu' && onSport);
     mark([...el('tbNav').querySelectorAll('.tbn')], el('tbNav').querySelector(`.tbn[data-k="${k}"]`));
     const chip = onSport ? el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) : null; mark([...el('tbSports').querySelectorAll('.tbs')], chip);
     el('tbMembers').classList.toggle('on', k === 'members');
     const lv = el('tbLive'); lv.hidden = !n; lv.textContent = n; lv.setAttribute('aria-label', `${n} live`);
-    const which = !sheet.hidden ? 'more' : ['home', 'live', 'lab', 'pred'].includes(k) ? k : 'more';
+    // the tab that is lit: the sheet and the search while they are open, then Home, Props for the Lab, Games for a
+    // sport, a match or Live, and Account for every other page (they are all reached from its sheet)
+    const searching = top.classList.contains('search-open');
+    const which = !sheet.hidden ? 'account' : searching ? 'search' : k === 'home' ? 'home' : k === 'lab' ? 'props' : onSport || k === 'live' ? 'games' : 'account';
     mark([...bar.querySelectorAll('.flb')], bar.querySelector(`.flb[data-k="${which}"]`));
-    const bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n;
+    bar.querySelector('.flb[data-k="search"]').setAttribute('aria-expanded', searching); bar.querySelector('.flb[data-k="account"]').setAttribute('aria-expanded', !sheet.hidden);
+    const gb = bar.querySelector('.flb[data-k="games"]'), sk = chipKey(); if (gb.dataset.sp !== sk) { gb.dataset.sp = sk; gb.querySelector('svg').outerHTML = ic(sk, 22) }
+    const bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n; gb.setAttribute('aria-label', n ? `Games, ${n} live` : 'Games');
+    const sl = sheet.querySelector('[data-more="live"] .flsheet-n'); if (sl) { sl.hidden = !n; sl.textContent = n || ''; sl.setAttribute('aria-label', `${n} live`) }
     moreMarks();
     sheet.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('on', onSport && b.dataset.k === chipKey()));
     document.dispatchEvent(new CustomEvent('fl:shell', { detail: { view: k, live: n } }));
@@ -281,10 +313,10 @@
     const legs = (() => { try { return window.flParlays?.state?.draft?.legs?.length || 0 } catch (e) { return 0 } })(), unread = (() => { try { return window.flInbox?.unread?.() || 0 } catch (e) { return 0 } })();
     const pn = sheet.querySelector('[data-more="parlays"] .flsheet-n'); if (pn) { pn.hidden = !legs; pn.textContent = legs || ''; pn.setAttribute('aria-label', `${legs} in your slip`) }
     const mem = sheet.querySelector('[data-more="members"]'); if (mem) mem.hidden = (() => { try { return S.me?.role !== 'admin' } catch (e) { return true } })();
-    const mb = bar.querySelector('.flb[data-k="more"]'); if (!mb) return;
+    const mb = bar.querySelector('.flb[data-k="account"]'); if (!mb) return;
     let tag = mb.querySelector('.flb-mark'); if (!tag) { tag = document.createElement('i'); tag.className = 'flb-mark'; mb.appendChild(tag) }
     tag.hidden = !legs && !unread; tag.textContent = legs || ''; tag.classList.toggle('dot', !legs && !!unread);
-    mb.setAttribute('aria-label', `More${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
+    mb.setAttribute('aria-label', `Account${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
   }
   /* The bar steps out of the way while you scroll down and comes back when you scroll up. Never while the More sheet,
      a text field or the keyboard is in use, and not at all with reduced motion. */
@@ -297,31 +329,61 @@
     document.addEventListener('focusin', () => { if (typing()) root.classList.remove('bar-hide') }) }
   /* Rows of chips that scroll sideways: a fade on the side with more to see, snap to the chips, and the chosen chip
      brought into view (sideways only, the page never jumps). */
-  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days';
+  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs,.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd';
   function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
-  function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => edges(row), { passive: true }) }
-  function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"]'); if (!on || on === row._on) return; row._on = on;
-    if (row.scrollWidth <= row.clientWidth) return; const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
-    if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left - b.left - 24 }
+  function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => { edges(row); row._sw = row.scrollWidth + 'x' + row.clientWidth }, { passive: true }) }   // the reader is scrolling: a width change noticed now must not pull the row back to the chosen chip
   /* A table too wide for its box scrolls inside it; keyboard users reach it with Tab and scroll it with the arrow keys,
      and a screen reader hears what it is. Only while it actually overflows. */
-  function tableScroll(w) { const over = w.scrollWidth > w.clientWidth + 1;
+  function tableScroll(w, known) { const over = known ?? w.scrollWidth > w.clientWidth + 1;
     if (over && !w.dataset.sc) { w.dataset.sc = '1'; w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', `${(w.querySelector('caption')?.textContent || w.querySelector('th')?.textContent || 'Table').trim().replace(/\s+/g, ' ').slice(0, 80)}, scrolls sideways`) }
     else if (!over && w.dataset.sc) { delete w.dataset.sc; w.removeAttribute('tabindex'); w.removeAttribute('role'); w.removeAttribute('aria-label') } }
-  let rowT = 0; const rows = () => { rowT = 0; document.querySelectorAll(ROWS).forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); document.querySelectorAll('.tbx-wrap').forEach(w => { if (w.offsetParent) tableScroll(w) }) };
-  new MutationObserver(() => { if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed'] }); addEventListener('resize', rows); rows();
+  /* Only the rows and tables a change touched are looked at again (the whole page on load, a resize or fonts arriving).
+     Looking at every row on every change cost a phone a quarter of a second of layout while a page drew (Lighthouse, Dec 9). */
+  let rowT = 0, rowAll = true; const rowHit = new Set();
+  const near = (n, sel, into) => { if (!n?.isConnected || n.nodeType !== 1) return; const c = n.closest(sel); if (c) into.add(c); n.querySelectorAll(sel).forEach(x => into.add(x)) };
+  const rows = () => { rowT = 0; const scope = rowAll ? [document.body] : [...rowHit]; rowAll = false; rowHit.clear();
+    const rs = new Set(), ws = new Set(); for (const n of scope) { near(n, ROWS, rs); near(n, '.tbx-wrap', ws) }
+    /* measured first, changed after: reading a row's width right after changing the one before made the browser lay the
+       page out again for every row (0.2 s on a slow phone while a page drew; Lighthouse, mobile pass msg-21) */
+    const live = [...rs].filter(r => r.offsetParent), tabs = [...ws].filter(w => w.offsetParent);
+    const m = live.map(r => { const sw = r.scrollWidth, cw = r.clientWidth; let sl = r.scrollLeft, move = false;
+      const on = r.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'), key = sw + 'x' + cw;
+      if (on && !(on === r._on && key === r._sw)) { r._on = on; r._sw = key;
+        if (sw > cw) { const a = on.getBoundingClientRect(), b = r.getBoundingClientRect(); if (a.left < b.left + 40 || a.right > b.right - 40) { sl = Math.max(0, Math.min(sw - cw, sl + (a.left + a.width / 2) - (b.left + b.width / 2))); move = true } } }
+      return { r, sl, move, l: sl > 2, rt: sl + cw < sw - 2 } });
+    const over = tabs.map(w => w.scrollWidth > w.clientWidth + 1);
+    m.forEach(x => { wire(x.r); if (x.move) x.r.scrollLeft = x.sl; x.r.classList.toggle('more-l', x.l); x.r.classList.toggle('more-r', x.rt) });
+    tabs.forEach((w, i) => tableScroll(w, over[i])); labMore() };
+  /* Phones: the Lab's ten tabs never fit, so the strip ends in a "More" button that lists them all (mobile.css shows it
+     under 820 px). labpage.js redraws the strip on every Lab page, so the button is put back whenever it is missing. */
+  function labMore() { const nav = document.getElementById('labNav'); if (!nav || !nav.firstElementChild || nav.querySelector('.lab-more')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lab-more'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'labMorePop');
+    b.innerHTML = `<span>More</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+    const pop = document.createElement('div'); pop.className = 'lab-more-pop'; pop.id = 'labMorePop'; pop.hidden = true; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'All Lab pages');
+    const shut = back => { if (pop.hidden) return; pop.hidden = true; b.setAttribute('aria-expanded', 'false'); if (back) b.focus() };
+    b.addEventListener('click', () => { if (!pop.hidden) return shut();
+      pop.innerHTML = [...nav.querySelectorAll('ul a')].map(a => `<a href="${a.getAttribute('href')}"${a.hasAttribute('aria-current') ? ' aria-current="page"' : ''}>${a.textContent}</a>`).join('');
+      pop.hidden = false; b.setAttribute('aria-expanded', 'true') });
+    pop.addEventListener('click', e => { if (e.target.closest('a')) shut() });
+    nav.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); shut(true) } });
+    document.addEventListener('pointerdown', e => { if (!pop.hidden && pop.isConnected && !nav.contains(e.target)) shut() });
+    nav.append(b, pop) }
+  const rowsAll = () => { rowAll = true; rows() };
+  new MutationObserver(recs => { if (!rowAll) for (const m of recs) { rowHit.add(m.target); for (const a of m.addedNodes) if (a.nodeType === 1) rowHit.add(a) } if (!rowT) rowT = requestAnimationFrame(rows) }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'aria-pressed', 'aria-selected'] }); addEventListener('resize', rowsAll); rows(); document.fonts?.ready?.then(() => requestAnimationFrame(rowsAll));
   // the page redraws through render(); follow it, and anything else that changes what is showing
   if (typeof window.render === 'function') { const r = window.render; window.render = function () { const out = r.apply(this, arguments); queueMicrotask(sync); return out } }
   document.addEventListener('click', () => setTimeout(sync, 0));
   document.addEventListener('fl:me', () => { if (!menu.hidden) drawMenu() });
   if (rail) new MutationObserver(() => { tidyRail(); queueMicrotask(sync) }).observe(rail, { childList: true });
   { const sh = document.getElementById('sheet'); if (sh) new MutationObserver(() => queueMicrotask(sync)).observe(sh, { attributes: true, attributeFilter: ['class'] }) }
+  new MutationObserver(() => queueMicrotask(sync)).observe(top, { attributes: true, attributeFilter: ['class'] });   // the search opening or closing lights or dims its tab
   addEventListener('resize', sync);
   sync();
   /* Drawn icons are decoration: an <svg> with no role, label or <title> is hidden from screen readers, so a reader never
      hears "image" or a blank name between a control's words. Charts that mean something carry role="img" and a label. */
   const quiet = rootEl => { for (const s of (rootEl.querySelectorAll ? rootEl.querySelectorAll('svg:not([aria-hidden]):not([role]):not([aria-label])') : [])) if (!s.querySelector('title')) s.setAttribute('aria-hidden', 'true') };
-  let qT = 0; new MutationObserver(() => { if (qT) return; qT = requestAnimationFrame(() => { qT = 0; quiet(document.body) }) }).observe(document.body, { childList: true, subtree: true });
+  // only what was added since the last frame is looked at
+  let qT = 0; const qNew = new Set(); new MutationObserver(recs => { for (const m of recs) for (const a of m.addedNodes) if (a.nodeType === 1) qNew.add(a); if (qT || !qNew.size) return; qT = requestAnimationFrame(() => { qT = 0; const ns = [...qNew]; qNew.clear(); for (const n of ns) if (n.isConnected) { if (n.matches('svg:not([aria-hidden]):not([role]):not([aria-label])') && !n.querySelector('title')) n.setAttribute('aria-hidden', 'true'); quiet(n) } }) }).observe(document.body, { childList: true, subtree: true });
   quiet(document.body);
   /* A new screen (a link, Back or Forward, or a typed address): once it has drawn, focus moves to its heading and a
      polite line names it, so a screen reader hears where it landed and Tab starts from the top of the new content.
@@ -332,7 +394,8 @@
       for (const sel of ['h1', '.pg-title', 'h2']) { const h = [...scope.querySelectorAll(sel)].find(x => x.offsetParent && !x.closest('[hidden],[aria-hidden="true"],.sr-only')); if (h) return h } return null };
     const settle = () => { const a = document.activeElement, main = document.querySelector('main.shell');
       if ([...document.querySelectorAll('[role="dialog"]:not([hidden]), dialog[open]')].some(d => d.offsetParent || d.getClientRects().length)) return;
-      const kept = a && a !== document.body && main?.contains(a) && !a.closest('[data-page],.tb-sports,.flmenu');
+      const kept = a && a !== document.body && main?.contains(a) && !a.closest('body [data-page],.tb-sports,.flmenu');
+      // 'body [data-page]': <html> carries data-page too (the page name), and matching it would never keep any focus
       if (!kept) { const h = heading(); if (h) { if (!h.hasAttribute('tabindex')) { h.setAttribute('tabindex', '-1'); h.dataset.routeFocus = '' } h.focus({ preventScroll: true }) } }
       const name = document.title.replace(/\s*·\s*Floodlight$/, '').trim() || 'Home'; say.textContent = ''; setTimeout(() => { say.textContent = `${name} page` }, 40) };
     const moved = () => { if (location.hash === was) return; was = location.hash; if (/^#\/(go|join|match)\//.test(was)) return; clearTimeout(t); t = setTimeout(settle, 300) };
@@ -347,4 +410,21 @@
     ev.preventDefault(); bs[j].focus(); bs[j].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   });
   window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu };
+})();
+
+/* Phone sheets close on a downward swipe (mobile pass, msg-19). The drag starts on the sheet's header, or anywhere
+   in the sheet while it is scrolled to its top; a sideways drag (a chip row, a table) is left alone. Past 96px, or
+   on a quick flick, the sheet's own Close button is pressed, so the page that owns the sheet closes it its own way. */
+(function sheetSwipe() {
+  const SEL = '.pb-insp.is-sheet'; let s = null;
+  const end = (el, shut) => { el.classList.remove('is-drag'); el.classList.add('is-settle'); el.style.transform = shut ? 'translateY(100%)' : '';
+    setTimeout(() => { el.classList.remove('is-settle'); el.style.transform = ''; if (shut) el.querySelector('[data-pb="closesheet"],[data-close]')?.click() }, shut ? 180 : 200) };
+  addEventListener('touchstart', ev => { const el = ev.target.closest?.(SEL); s = null; if (!el || ev.touches.length !== 1) return;
+    const head = !!ev.target.closest('.pb-ih'); if (!head && el.scrollTop > 0) return; if (ev.target.closest('button,a,input,select') && !head) return;
+    const t = ev.touches[0]; s = { el, x: t.clientX, y: t.clientY, t: Date.now(), on: false, dy: 0 } }, { passive: true });
+  addEventListener('touchmove', ev => { if (!s) return; const t = ev.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (!s.on) { if (Math.abs(dx) > Math.abs(dy) || dy < 0) { if (Math.abs(dx) > 8 || dy < -8) s = null; return } if (dy < 8) return; s.on = true; s.el.classList.add('is-drag') }
+    if (ev.cancelable) ev.preventDefault(); s.dy = Math.max(0, dy); s.el.style.transform = 'translateY(' + s.dy + 'px)' }, { passive: false });
+  const up = () => { if (!s) return; const c = s; s = null; if (!c.on) return; end(c.el, c.dy > 96 || (c.dy > 32 && c.dy / Math.max(1, Date.now() - c.t) > .5)) };
+  addEventListener('touchend', up); addEventListener('touchcancel', up);
 })();

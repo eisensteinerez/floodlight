@@ -144,6 +144,17 @@
     const fits = (x, t) => { const n = nm(x); return !!n && names(t).some(m => m === n || (m.length > 3 && (m.includes(n) || n.includes(m)))) };
     return FC.list.find(m => (!m.sport || m.sport === g.sport) && ((fits(m.home, A) && fits(m.away, B)) || (fits(m.home, B) && fits(m.away, A)))) || null;
   }
+  /* Our pick under the scoreboard: the same forecast the Prediction card reads, as the game card's strip (confidence
+     tag, Model % against Market %, and a way into the Lab's props where the Lab covers the league). */
+  const LAB = { nba: 'nba', wnba: 'wnba', nfl: 'nfl', nhl: 'nhl', mlb: 'mlb' }, TAG = { Strong: ['Strong lean', 'hi'], Lean: ['Lean', 'mid'], 'Toss-up': ['Toss-up', 'lo'] };
+  function leanStrip(g, d, hide) {
+    const m = fcFor(g, d); if (!m || !m.pick || !window.flGamePick) return '';
+    const name = m.pick === 'draw' ? 'Draw' : m.pick === 'home' ? m.home : m.away, t = TAG[m.conf] || ['Lean', 'mid'], lab = g.sport === 'soccer' ? 'soccer' : LAB[String(g.short || g.league || g.lg || '').toLowerCase()];
+    const model = m.probs?.[m.pick] ?? m.top ?? null, market = m.market?.[m.pick] ?? null, pc = v => Math.round(v * 100);
+    return window.flGamePick({ name, tag: t[0], tone: t[1], model, market,
+      said: `Floodlight’s lean, made before the start: ${name}, ${t[0].toLowerCase()}${model != null ? `, model ${pc(model)} percent` : ''}${market != null ? `, market ${pc(market)} percent` : ''}`,
+      href: lab ? `#/lab/explorer?sport=${lab}&q=${encodeURIComponent(m.home)}` : '', hrefLabel: `Open the props for ${m.home} v ${m.away} in the Lab` });
+  }
   function predBlock(g, d, hide) {
     const m = fcFor(g, d); if (!m || !m.pick) return '';
     const state = d?.state || g.state, A = d?.a || g.a, B = d?.b || g.b;
@@ -229,7 +240,8 @@
     : d.halves && n <= 2 ? `${ord(n)} half` : d.halves ? 'overtime' : n > 4 ? 'overtime' : `${ord(n)} quarter`;
   const perShort = (d, n) => d.sport === 'soccer' ? (n === 1 ? '1H' : n === 2 ? '2H' : 'ET') : d.sport === 'baseball' ? String(n) : d.sport === 'hockey' ? (n > 3 ? 'OT' : 'P' + n) : d.halves ? (n <= 2 ? 'H' + n : 'OT') : n > 4 ? 'OT' : 'Q' + n;
   const when = (d, p) => p ? [d.sport === 'soccer' ? '' : perShort(d, p.period), p.clock].filter(Boolean).join(' ') : '';
-  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
+  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" data-name="${esc(t.name || t.full || '')}" loading="lazy" decoding="async">` : `<span class="fl-mono" aria-hidden="true" data-ini="${esc(ini(t.name || t.full))}"></span>`}</span>`;
+  const ini = n => { const w = String(n || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase() };
   const sideOf = (d, id) => id === d.a.id ? d.a : id === d.b.id ? d.b : null;
   const units = (d, n) => `${n} ${UNIT[d.sport][n === 1 ? 0 : 1]}`;
 
@@ -313,13 +325,14 @@
       <div class="gx-flow" tabindex="0" role="group" aria-label="Game flow graph. ${esc(sum)} Left and right arrows step through each score." data-gxflow>
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(sum)}">
           <defs><clipPath id="gxTop"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="gxBot"><rect x="0" y="${mid}" width="${W}" height="${H - mid}"/></clipPath></defs>
-          ${marks.map(m => `<line class="gx-per" x1="${m.x.toFixed(1)}" x2="${m.x.toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/><text class="gx-pl" x="${(m.x + 4).toFixed(1)}" y="${H - 6}">${esc(m.l)}</text>`).join('')}
+          ${marks.map(m => `<line class="gx-per" x1="${m.x.toFixed(1)}" x2="${m.x.toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/>`).join('')}
           <path class="gx-area a" d="${area}" clip-path="url(#gxTop)"/><path class="gx-area b" d="${area}" clip-path="url(#gxBot)"/>
           <line class="gx-zero" x1="${PAD.l}" x2="${W - PAD.r}" y1="${mid}" y2="${mid}"/><path class="gx-line" d="${path}"/>
           ${few && !wp ? d.pts.slice(1).map(q => `<circle class="gx-pt${q.play.id === M.sel ? ' on' : ''}" cx="${x(q.i).toFixed(1)}" cy="${y(q.m).toFixed(1)}" r="4"/>`).join('') : ''}
           ${sel ? `<line class="gx-cur" x1="${selX.toFixed(1)}" x2="${selX.toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/><circle class="gx-pt on" cx="${selX.toFixed(1)}" cy="${selY.toFixed(1)}" r="5.5"/>` : ''}
-          <text class="gx-ax" x="2" y="${PAD.t + 9}">${lab[0]}</text><text class="gx-ax" x="2" y="${mid + 4}">${lab[1]}</text><text class="gx-ax" x="2" y="${H - PAD.b - 2}">${lab[2]}</text>
-        </svg></div>
+        </svg>
+        <div class="gx-lbls" aria-hidden="true">${marks.map(m => { const end = m.x > W * .9;   // a period starting near the right edge is labelled to the left of its line, inside the graph
+          return `<span class="gx-pl${end ? ' is-end' : ''}" style="left:${((end ? m.x - 4 : m.x + 4) / W * 100).toFixed(2)}%;top:${H - 6}px">${esc(m.l)}</span>` }).join('')}<span class="gx-ax" style="left:2px;top:${PAD.t + 9}px">${lab[0]}</span><span class="gx-ax" style="left:2px;top:${mid + 4}px">${lab[1]}</span><span class="gx-ax" style="left:2px;top:${H - PAD.b - 2}px">${lab[2]}</span></div></div>
       <div class="gx-leg" aria-hidden="true"><span><i class="a"></i>${esc(d.a.name)} ${wp ? 'favoured' : 'ahead'}</span><span><i class="b"></i>${esc(d.b.name)} ${wp ? 'favoured' : 'ahead'}</span>${wp ? '<span class="lb">Win chance is ESPN\'s, not ours</span>' : ''}</div>
       <p class="gx-say" aria-live="polite">${said}</p>`;
   }
@@ -365,12 +378,13 @@
     const status = state === 'pre' ? `${day(d?.date || g.date)} · ${hm(d?.date || g.date)}` : hide ? (live ? 'In play' : 'Finished') : (d?.detail || g.clock || '');
     const lines = d && !hide && state !== 'pre' && d.periods > 1 && d.periods <= 12 ? `<table class="gx-lines"><thead><tr><th scope="col"><span class="sr-only">Team</span></th>${Array.from({ length: d.periods }, (_, i) => `<th scope="col">${perShort(d, i + 1)}</th>`).join('')}<th scope="col">T</th></tr></thead>
       <tbody>${[a, b].map(t => `<tr><th scope="row">${esc(t.abbr || t.name)}</th>${Array.from({ length: d.periods }, (_, i) => `<td class="num">${esc(t.lines[i] ?? '–')}</td>`).join('')}<td class="num"><b>${esc(t.score)}</b></td></tr>`).join('')}</tbody></table>` : '';
-    return `<header class="gx-head" data-gxk="head" style="${window.flTeamColours ? window.flTeamColours({ hc: a.color, ac: b.color }) : ''}">
+    return `<header class="gx-head" data-gxk="head" style="${(window.flGameColours || window.flTeamColours)?.({ hc: a.color, ac: b.color }) || ''}">
       <div class="gx-bar"><span class="gx-lg">${live ? '<span class="pl live"><i></i>Live</span>' : state === 'post' ? '<span class="pl">Final</span>' : '<span class="pl">Upcoming</span>'}<span class="lb">${esc(g.lgName || g.short || '')}</span></span>
         <span class="gx-tools">${window.flShare ? `<button type="button" class="bt ghost sm gx-share" data-gx="share">${window.flShare.ICON}<span class="gx-tl">Share</span></button>` : ''}${window.flHome && state !== 'post' ? `<button type="button" class="bt ghost sm" data-gx="watch" aria-pressed="${window.flHome.watching(g.key)}" aria-label="${window.flHome.watching(g.key) ? `Following ${esc(a.full || a.name)} v ${esc(b.full || b.name)}. Stop following` : `Follow game: ${esc(a.full || a.name)} v ${esc(b.full || b.name)}`}">${window.flHome.watching(g.key) ? 'Following' : 'Follow game'}</button>` : ''}${state === 'pre' ? '' : `<button type="button" class="bt ghost sm" data-gx="${hide ? 'reveal' : 'hide'}" aria-label="${esc(`${hide ? 'Reveal score' : 'Hide score'}: ${a.full || a.name} v ${b.full || b.name}`)}">${hide ? 'Reveal score' : 'Hide score'}</button>`}<button type="button" class="ib" data-gx="close" aria-label="Close match centre">${ic('x', 18) || '×'}</button></span></div>
       <h2 class="gx-title" id="gxTitle" tabindex="-1"><span class="sr-only">${esc(state === 'pre' ? `${a.full || a.name} v ${b.full || b.name}, ${status}` : hide ? `${a.full || a.name} v ${b.full || b.name}, score hidden by spoiler-free mode, ${status}` : `${a.full || a.name} ${a.score}, ${b.full || b.name} ${b.score}, ${state === 'post' ? 'final' : clockWords({ sport: g.sport, detail: status }) || status}`)}</span><span class="gx-tv" aria-hidden="true"><span class="gx-team">${crest(a)}<span><span class="gx-full">${esc(a.full || a.name)}</span><span class="gx-short">${esc(a.name || a.full)}</span></span>${has(a)}${a.record ? `<small class="lb">${esc(a.record)}</small>` : ''}</span>
         <span class="gx-mid">${state === 'pre' ? `<b class="gx-vs">v</b>` : `${sc(a)}<i aria-hidden="true">:</i><span class="sr-only"> to </span>${sc(b)}`}<small class="${live ? 'on' : ''}">${esc(status)}</small></span>
         <span class="gx-team">${crest(b)}<span><span class="gx-full">${esc(b.full || b.name)}</span><span class="gx-short">${esc(b.name || b.full)}</span></span>${has(b)}${b.record ? `<small class="lb">${esc(b.record)}</small>` : ''}</span></span></h2>
+      ${leanStrip(g, d, hide)}
       ${N.line ? `<p class="gx-now"><span class="lb">Latest</span> ${esc(N.line.slice(0, 220))}</p>` : ''}
       ${lines}
       ${secs.length > 2 ? `<nav class="gx-nav" aria-label="Sections of this game"><ul>${secs.map(([k, l], i) => `<li><a href="#gxs-${k}" data-gxgo="${k}" aria-label="${esc(l)}, jump to section"${i === 0 ? ' aria-current="true"' : ''}>${esc(l)}</a></li>`).join('')}</ul></nav>` : ''}

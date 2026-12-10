@@ -28,7 +28,7 @@
     const q = { ...p, v, start: v.start ? new Date(v.start) : p.start || null, eventId: p.eventId || v.event?.id || '' };
     if (p.type === 'prop') { q.smp = MK.sample(p.games, p.line, p.side, p.yes); q.av = MK.availability(inj.st, inj.ready, { uncertain: false }) }
     const S = MK.supported(q, { now, verdict: v, injury: inj.st, moved: p.lineFrom != null && p.lineFrom !== p.line ? { kind: 'line', from: p.lineFrom, to: p.line } : null });
-    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength; q.cuts = S.cuts || [];
+    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength; q.confidence = S.confidence; q.agree = S.agree; q.cuts = S.cuts || [];
     q.status = v.state === 'open' ? 'open' : v.status || (p.status && p.status !== 'open' ? p.status : 'awaiting_verification');
     q.statusLabel = MK.STATUS_LABEL[q.status] || q.status;
     if (q.status !== 'open') q.removalReason = v.text || p.removalReason || '';
@@ -62,7 +62,7 @@
   function arm() {
     clearTimeout(F.timer); const now = Date.now();
     const starts = [...F.open.values()].map(p => +p.start).filter(t => t > now);
-    const ages = [...F.open.values()].map(p => p.verifiedAt ? p.verifiedAt + MK.MAX_AGE : 0).filter(t => t > now);
+    const ages = [...F.open.values()].map(p => p.verifiedAt ? p.verifiedAt + (p.stale ? MK.STALE_KEEP : MK.MAX_AGE) : 0).filter(t => t > now);
     const mid = now + MK.toMidnight(now, F.tz) + 500, next = Math.min(...starts, ...ages, mid);
     const why = next === mid ? 'midnight' : starts.includes(next) ? 'start' : 'stale';
     F.timer = setTimeout(() => rebuild(why), Math.max(1000, Math.min(next - now + 250, 2 ** 31 - 1)));

@@ -134,6 +134,12 @@ def _clean(p, now):
             **_extra(p)}
 
 
+def _pct(x):
+    """A chance as a whole percent, half up (JavaScript's Math.round), so the record's Edge equals the page's."""
+    import math
+    return int(math.floor(x * 100 + .5))
+
+
 def _ident(v, n=40):
     v = str(v or "").strip()[:n]
     return v if v and re.fullmatch(r"[A-Za-z0-9:._\- ]+", v) else None
@@ -214,7 +220,8 @@ def seen(picks, now=None):
             continue
         p["books"] = sorted({b for b in (lines.get(p["line"]) or set()) if b in BOOKS} | set(p["books"]))
         key = f"{p['sport']}:{game_day(p['start'])}:{norm(p['player'])}:{p['k']}"
-        edge = None if p["market"] is None else round((p["ours"] - p["market"]) * 100)
+        # the Edge (market.js edge): each chance rounded to a whole percent, half up as the page does, then the difference
+        edge = None if p["market"] is None else _pct(p["ours"]) - _pct(p["market"])
         read = {"line": p["line"], "side": p["side"], "ours": p["ours"], "market": p["market"], "edge": edge, "at": int(now), "books": p["books"],
                 "price": p["price"], "proj": p["proj"], "hit": p["hit"], "n": p["n"]}
         read = {a: b for a, b in read.items() if b is not None or a in ("market", "edge")}
@@ -232,6 +239,10 @@ def seen(picks, now=None):
                                  published_market_prob=p["market"], published_blended_prob=p["blendedProb"] if p.get("blendedProb") is not None else p["ours"])}
                 if p.get("event"):
                     BOOK[key]["event"] = p["event"]
+                # recommended (msg-21): the prop cleared its market's minimum edge when it was first published (the page's
+                # supported edge above 0). Set on new entries only, so older entries, published before the minimums, keep no mark
+                if p.get("sedge") is not None:
+                    BOOK[key]["rec"] = p["sedge"] > 0
                 new += 1
             elif not e.get("result") and now < e["start"] - gradebook.LOCK_BEFORE:
                 e["close"] = read
@@ -396,7 +407,7 @@ def entries(limit=2000, since=None, receipts=False, tests=False, now=None):
                         "ours": f.get("ours"), "market": f.get("market"), "edge": f.get("edge"), "books": f.get("books") or [],
                         "result": e.get("result"), "actual": e.get("actual"), "why": e.get("why"), "clv": clv(e),
                         "sedge": (e.get("receipt") or {}).get("supportedEdge"), "evidence": (e.get("receipt") or {}).get("evidence"),
-                        "event": e.get("event")})
+                        "event": e.get("event"), **({"rec": e["rec"]} if "rec" in e else {})})
         return out
 
 

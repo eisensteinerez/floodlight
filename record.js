@@ -104,7 +104,7 @@ function recHistory(rows){
   return `<div class="sub-h"><h5>History</h5><small>Locked at kick-off, graded at full time</small></div>
     <div class="rc-filters" role="group" aria-label="Filter results">${[['all', 'All'], ['won', 'Won'], ['lost', 'Lost'], ['pending', 'Pending']].map(([k, l]) =>
       `<button class="qf" data-rec="filter" data-to="${k}" aria-pressed="${f === k}">${l} <span class="num">${counts[k]}</span></button>`).join('')}</div>
-    <div class="rc-list">${items || `<div class="empty-state"><strong>Nothing here yet</strong>${f === 'pending' ? 'No matches are waiting on a result.' : 'Try another filter or a longer time range.'}</div>`}</div>
+    <div class="rc-list">${items || flKit.empty({ icon: 'filter', title: 'Nothing here yet', body: f === 'pending' ? 'No matches are waiting on a result.' : 'Try another filter or a longer time range.' })}</div>
     ${list.length > R.show ? `<div style="text-align:center;margin-top:10px"><button class="btn ghost" data-rec="more">Show ${Math.min(20, list.length - R.show)} more</button></div>` : ''}`;
 }
 

@@ -1,0 +1,150 @@
+{
+ "version": "props-prior-1",
+ "generated": "2026-12-09",
+ "source": "tools/props_heldout.mjs: Beta prior per stat and side, fitted on the older 60% of real box scores at reference lines; kept only where it beats the raw last-10 rate on the newer 40%",
+ "stats": {
+  "nba:pts": {
+   "k": 100,
+   "over": 0.5608,
+   "under": 0.5995,
+   "n": 13719,
+   "heldOut": {
+    "n": 9147,
+    "rawLogLoss": 0.6931,
+    "shrunkLogLoss": 0.6786
+   }
+  },
+  "mlb:pk": {
+   "k": 40,
+   "over": 0.5836,
+   "under": 0.6209,
+   "n": 3845,
+   "heldOut": {
+    "n": 2564,
+    "rawLogLoss": 0.6977,
+    "shrunkLogLoss": 0.6636
+   }
+  },
+  "soccer:shots": {
+   "k": 8,
+   "over": 0.6068,
+   "under": 0.6712,
+   "n": 42152,
+   "heldOut": {
+    "n": 28102,
+    "rawLogLoss": 0.7067,
+    "shrunkLogLoss": 0.6244
+   }
+  },
+  "soccer:sot": {
+   "k": 8,
+   "over": 0.5416,
+   "under": 0.7961,
+   "n": 42152,
+   "heldOut": {
+    "n": 28102,
+    "rawLogLoss": 0.7288,
+    "shrunkLogLoss": 0.5023
+   }
+  },
+  "nba:reb": {
+   "k": 100,
+   "over": 0.5621,
+   "under": 0.6086,
+   "n": 13719,
+   "heldOut": {
+    "n": 9147,
+    "rawLogLoss": 0.689,
+    "shrunkLogLoss": 0.6659
+   }
+  },
+  "nba:ast": {
+   "k": 40,
+   "over": 0.5674,
+   "under": 0.6299,
+   "n": 13719,
+   "heldOut": {
+    "n": 9147,
+    "rawLogLoss": 0.6985,
+    "shrunkLogLoss": 0.6606
+   }
+  },
+  "nba:3pm": {
+   "k": 5,
+   "over": 0.57,
+   "under": 0.6994,
+   "n": 13719,
+   "heldOut": {
+    "n": 9147,
+    "rawLogLoss": 0.6679,
+    "shrunkLogLoss": 0.6124
+   }
+  },
+  "nba:stl": {
+   "k": 16,
+   "over": 0.5488,
+   "under": 0.6749,
+   "n": 13719,
+   "heldOut": {
+    "n": 9147,
+    "rawLogLoss": 0.7082,
+    "shrunkLogLoss": 0.6255
+   }
+  },
+  "nba:blk": {
+   "k": 16,
+   "over": 0.5336,
+   "under": 0.7419,
+   "n": 13719,
+   "heldOut": {
+    "n": 9147,
+    "rawLogLoss": 0.7125,
+    "shrunkLogLoss": 0.5643
+   }
+  },
+  "nhl:goals": {
+   "k": 12,
+   "over": 0.3977,
+   "under": 0.8458,
+   "n": 30807,
+   "heldOut": {
+    "n": 20538,
+    "rawLogLoss": 0.6719,
+    "shrunkLogLoss": 0.4164
+   }
+  },
+  "nhl:ast": {
+   "k": 20,
+   "over": 0.4804,
+   "under": 0.7737,
+   "n": 30807,
+   "heldOut": {
+    "n": 20538,
+    "rawLogLoss": 0.7543,
+    "shrunkLogLoss": 0.5311
+   }
+  },
+  "nhl:pts": {
+   "k": 16,
+   "over": 0.5347,
+   "under": 0.7283,
+   "n": 30807,
+   "heldOut": {
+    "n": 20538,
+    "rawLogLoss": 0.7251,
+    "shrunkLogLoss": 0.5883
+   }
+  },
+  "nhl:sog": {
+   "k": 30,
+   "over": 0.5832,
+   "under": 0.6578,
+   "n": 30807,
+   "heldOut": {
+    "n": 20538,
+    "rawLogLoss": 0.6958,
+    "shrunkLogLoss": 0.6463
+   }
+  }
+ }
+}

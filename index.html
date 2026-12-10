@@ -5,7 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Floodlight</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!-- iPhone launch screens: the page colour with the logo, one per screen size (make_icons.py draws them) -->
+<link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-828x1792.png" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1125x2436.png" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1179x2556.png" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1206x2622.png" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1242x2688.png" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1284x2778.png" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1320x2868.png" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,19 +24,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0A0B0D">
 <script id="flBoot">
-/* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Floodlight. */
+/* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Stadium Gold. */
 (function(){var T={'floodlight':['dark','#0A0B0D','','Floodlight'],'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#07080A','Barlow+Condensed:ital,wght@1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Syne:wght@800','Stadium Gold']};
 var r=document.documentElement,t=null,p={};try{t=localStorage.getItem('floodlight-theme');p=JSON.parse(localStorage.getItem('fl.look')||'{}')||{}}catch(e) { /* storage blocked (private browsing): carry on without it */ }
 var pv=/[?&]flpreview=([a-z-]+)/.exec(location.search);if(pv&&window.parent!==window){t=pv[1];window.FL_PREVIEW=true;r.classList.add('fl-preview')}   /* the theme preview in Settings: this theme, nothing saved */
-/* Dec 2026: Floodlight became the look for everyone, once; a theme picked after that is kept */
-try{if(!pv&&localStorage.getItem('fl.themeV')!=='2'){localStorage.setItem('fl.themeV','2');if(t){localStorage.setItem('floodlight-theme','floodlight')}t='floodlight'}}catch(e){ /* storage blocked: the default below */ }
-if(!Object.prototype.hasOwnProperty.call(T,t))t='floodlight';
-window.FL_THEMES=T;window.flApplyTheme=function(id){if(!Object.prototype.hasOwnProperty.call(T,id))id='floodlight';r.dataset.theme=id;r.dataset.scheme=T[id][0];
+/* Dec 9 2026 (Erez): Stadium Gold is the one theme, for everyone, saved choices included. The other themes stay in the
+   code behind a flag: FL_ONE_THEME below, or localStorage fl.allThemes = '1' on one device for design work. */
+var ONE='stadium-gold',all=false;try{all=localStorage.getItem('fl.allThemes')==='1'}catch(e){ /* storage blocked: one theme */ }
+window.FL_ONE_THEME=all?'':ONE;window.FL_THEMES_ALL=T;if(window.FL_ONE_THEME){var o={};o[ONE]=T[ONE];T=o}
+try{if(!pv&&localStorage.getItem('fl.themeV')!=='3'){localStorage.setItem('fl.themeV','3');if(t){localStorage.setItem('floodlight-theme',ONE)}t=ONE}}catch(e){ /* storage blocked: the default below */ }
+if(!Object.prototype.hasOwnProperty.call(T,t))t=ONE;
+window.FL_THEMES=T;window.flApplyTheme=function(id){if(!Object.prototype.hasOwnProperty.call(T,id))id=ONE;r.dataset.theme=id;r.dataset.scheme=T[id][0];
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=T[id][1];
 var l=document.getElementById('flFonts');if(!T[id][2]){if(l)l.remove();return id}   /* Floodlight's face is self-hosted (tokens.css) */
 var href='https://fonts.googleapis.com/css2?family='+T[id][2]+'&display=swap';
 if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='flFonts';document.head.appendChild(l)}if(l.getAttribute('href')!==href)l.setAttribute('href',href);return id};
 window.flApplyTheme(t);if(p.bright==='dim'||p.bright==='bright')r.dataset.bright=p.bright
+/* the Lab and Predictions have no sports row: say so before the first paint, so the row never shows and then goes (layout shift) */
+if(/^#\/(lab|predictions)(\/|\?|$)/.test(location.hash))r.dataset.chrome='bare'
 /* nothing shows until access.js has asked who is signed in (it removes fl-gating); set here because the scripts load with defer */
 r.classList.add('fl-gating');var g=document.createElement('style');g.textContent='html.fl-gating body>*:not(#flGate){display:none!important}';document.head.appendChild(g);
 /* the splash (#flGate.fl-splash below) takes the theme's own background before any stylesheet arrives */
@@ -35,6 +51,7 @@ r.style.setProperty('--fl-boot-bg',T[t][1])})();
 /* The app shell that paints before any stylesheet or script: logo, a skeleton header, a few skeleton cards.
    access.js replaces it (signed out: the landing page) or removes it (signed in) once the stylesheets are in. */
 html{background:var(--fl-boot-bg,#0A0D12)}
+body{margin:0}   /* before the stylesheet lands too: the opening screen must not move 8px when it does (a moved line is counted as a new, late largest paint) */
 .fl-splash{min-height:100vh;min-height:100dvh;background:var(--fl-boot-bg,#0A0D12);color:#E8ECF2;font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 [data-scheme=light] .fl-splash{color:#141A24}
 .fl-splash .sp-top{display:flex;align-items:center;gap:16px;height:60px;padding:0 max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
@@ -47,6 +64,12 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 .fl-splash .sp-main{max-width:1200px;margin:0 auto;padding:20px 16px;display:grid;gap:12px}
 .fl-splash .sp-h{width:180px;height:22px;border-radius:6px}
 .fl-splash .sp-card{height:92px;border-radius:14px}
+html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;text-transform:uppercase!important}
+.fl-splash .sp-d{margin:0;max-width:30ch;font:500 24px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.82}
+.fl-splash .sp-home{margin:38px 0 4px;line-height:1.15}
+.fl-splash .sp-home b{font:italic 800 40px/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.fl-splash .sp-home span{display:inline-block;margin-top:8px;font-weight:600;font-size:16px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.fl-splash .is-home .sp-h{display:none}
 .fl-splash .sp-nav{display:none}
 .fl-splash .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .fl-splash .sp-slow{margin:8px 0 0;font-weight:500;font-size:14px;opacity:.8}
@@ -69,7 +92,9 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="stylesheet" href="tokens.css" id="flTokens">
 <link rel="stylesheet" href="heat.css">
 <link rel="stylesheet" href="themes.css" id="flThemes">
+<link rel="stylesheet" href="mobile.css" id="flMobile">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="matchday.css">
 <link rel="stylesheet" href="base.css">
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
@@ -78,7 +103,9 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 </script>
 <script src="core.js"></script>
 <script src="recordmath.js"></script>
+<script src="recordcard.js"></script>
 <script src="states.js"></script>
+<script src="motion.js"></script>
 <script src="auth.js"></script>
 <script src="analytics.js"></script>
 <script src="landing.js"></script>
@@ -90,10 +117,26 @@ window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-f
 <div id="flGate" class="fl-splash">
   <div class="sp-top"><div class="sp-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="12" width="3" height="18" rx="1" fill="currentColor"/><rect x="5" y="3" width="22" height="10" rx="2" fill="currentColor"/><g fill="var(--fl-boot-bg,#0A0D12)"><circle cx="9.5" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>Floodlight</div>
     <div class="sp-pills" aria-hidden="true"><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i></div><i class="sp-s sp-search" aria-hidden="true"></i></div>
-  <div class="sp-main"><i class="sp-s sp-h" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i>
+  <div class="sp-main"><div class="sp-home" id="flSpHome" aria-hidden="true" hidden></div><i class="sp-s sp-h" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i>
     <p class="sp-slow" id="flSplashSlow" role="status"><span class="sr-only">Loading Floodlight</span></p></div>
   <div class="sp-nav" aria-hidden="true"><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i></div>
 </div>
+<script>
+/* Home (no address, or #/): its title and date are in the very first paint, where Home draws them a moment later, so
+   the reader's first screen already says what day it is and the largest text never waits for the scripts. */
+(function(){var h=location.hash,n=document.getElementById('flSpHome');if(!n||(h&&h!=='#/')||window.FL_PREVIEW)return;var d=new Date(),t='';
+try{t=d.toLocaleDateString([],{weekday:'long'})+' \u00b7 '+d.toLocaleDateString([],{month:'long',day:'numeric'})}catch(e){ /* no date line */ }
+var b=document.createElement('b');b.textContent='Today';var s=document.createElement('span');s.textContent=t;n.appendChild(b);n.appendChild(document.createElement('br'));n.appendChild(s);n.hidden=false;n.parentNode.classList.add('is-home')})();
+/* The Lab and Predictions: the splash names the page that is opening, with its real title and what it holds, in place
+   of the grey heading bar, so the first paint already says where you are while the scripts arrive. Copy only, no data;
+   the page's own header replaces it. Home, drawn just above, gets one line of description under its date. Other
+   addresses keep the plain skeleton. (mobile pass, msg-21) */
+(function(){var h=location.hash.replace(/[?].*$/,''),c=null;if(window.FL_PREVIEW)return;
+if(/^#\/lab(\/|$)/.test(h))c=['The Lab','Tonight\u2019s player lines, with the games behind every number.'];
+else if(/^#\/predictions(\/|$)/.test(h))c=['Predictions','Our forecast for every game, side by side with the market, and every result graded in public.'];
+var hm=document.getElementById('flSpHome');if(hm&&!hm.hidden){var q=document.createElement('p');q.className='sp-d';q.textContent='Games, our plays and the record so far, with the numbers behind each one.';hm.after(q);return}   /* Home: one line under its title and date (above) */
+var b=document.querySelector('#flGate .sp-h');if(!c||!b)return;var t=document.createElement('p'),p=document.createElement('p');t.className='sp-t';t.textContent=c[0];p.className='sp-d';p.textContent=c[1];b.replaceWith(t,p)})();
+</script>
 <script>
 /* 12 seconds at most for the splash: after that it says so and offers Try again (a reload) */
 setTimeout(function(){var s=document.getElementById('flSplashSlow');if(!s||!s.closest('.fl-splash'))return;s.innerHTML='Still loading. The connection looks slow.<button type="button" onclick="location.reload()">Try again</button>'},12000);
@@ -143,12 +186,22 @@ document.addEventListener('error', ev => {
     </div>
   </aside>
 </main>
-<footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span><nav class="fl-foot-links" aria-label="Plans and policies"><a href="#/pricing" data-page="pricing">Plans</a><a href="#/legal/terms" data-page="legal" data-arg="terms">Terms</a><a href="#/legal/privacy" data-page="legal" data-arg="privacy">Privacy</a><a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refunds</a><a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Disclaimer</a><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a><a href="#/legal" data-page="legal">All policies</a></nav></footer>
+<footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span>
+<div class="fl-foot-in">
+  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span></div>
+  <nav class="fl-foot-links" aria-label="Site and policies">
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Research</h2><ul><li><a href="#/predictions" data-page="predictions">Predictions</a></li><li><a href="#/lab" data-page="lab">Lab</a></li><li><a href="#/history" data-page="history">Pick history</a></li></ul></div>
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Account</h2><ul><li><a href="#/pricing" data-page="pricing">Plans</a></li><li><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a></li></ul></div>
+    <div class="fl-foot-col"><h2 class="fl-foot-h">Policies</h2><ul><li><a href="#/legal/terms" data-page="legal" data-arg="terms">Terms</a></li><li><a href="#/legal/privacy" data-page="legal" data-arg="privacy">Privacy</a></li><li><a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refunds</a></li><li><a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Disclaimer</a></li><li><a href="#/legal" data-page="legal">All policies</a></li></ul></div>
+  </nav>
+</div></footer>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <div class="drawer-scrim" id="profileScrim" hidden></div>
 <aside class="drawer" id="profile" role="dialog" aria-modal="true" aria-labelledby="profileTitle" tabindex="-1" hidden></aside>
 <nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
 
+<!-- first: the shared components (flKit) every page script draws with -->
+<script src="kit.js"></script>
 <script src="overlay.js"></script>
 <script src="players.js"></script>
 <script src="schedule.js"></script>
@@ -190,16 +243,18 @@ document.addEventListener('error', ev => {
 <script src="record.js"></script>
 <script src="fx.js"></script>
 <script src="heat.js"></script>
-<script src="kit.js"></script>
 <script src="profile.js"></script>
 <script src="linecard.js"></script>
 <script src="fighter.js"></script>
 <script src="meter.js"></script>
 <script src="market.js"></script>
 <script src="labcore.js"></script>
+<script src="boardcore.js"></script>
 <script src="edge.js"></script>
 <script src="markets.js"></script>
 <script src="marketfeed.js"></script>
+<script src="trendcore.js"></script>
+<script src="splits.js"></script>
 <script src="pages.js"></script>
 <script src="pricing.js"></script>
 <script src="account.js"></script>
@@ -213,12 +268,19 @@ document.addEventListener('error', ev => {
 <script src="inbox.js"></script>
 <script src="alerts.js"></script>
 <script src="matchcentre.js"></script>
+<script src="labacts.js"></script>
 <script src="labpage.js"></script>
 <script src="labtools.js"></script>
 <script src="propx.js"></script>
+<script src="labhub.js"></script>
+<script src="labboard.js"></script>
+<script src="labdesk.js"></script>
+<script src="labtrends.js"></script>
 <script src="injuries.js"></script>
 <script src="evidence.js"></script>
 <script src="predictions.js"></script>
+<script src="predboard.js"></script>
+<script src="predrecord.js"></script>
 <script src="history.js"></script>
 <script src="parlaycore.js"></script>
 <script src="parlays.js"></script>

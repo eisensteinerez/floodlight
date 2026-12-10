@@ -38,4 +38,4 @@ jobs:
         run: |
           ls -la history
           node tools/props_heldout.mjs --dir history --out reports --write > /dev/null
-          echo "=====REPORT====="; cat reports/props-heldout.md; echo "=====CAL====="; cat model/params/calibration.json; echo "=====END====="
+          echo "=====REPORT====="; cat reports/props-heldout.md; echo "=====CAL====="; cat model/params/calibration.json; echo "=====PRIOR====="; cat model/params/props_prior.json; echo "=====JSON====="; cat reports/props-heldout.json; echo "=====END====="

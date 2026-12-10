@@ -27,15 +27,17 @@ const match = async (B, w) => { const p = await open(B, w, '#/basketball'); awai
 (async () => {
   const B = await boot();
   await t('predictions card: L5/L10/L20 chips with counts, the kit grade, an interface edge figure', async () => {
-    const p = await open(B, 1280, '#/predictions'); await p.waitForSelector('.pd-pk .pd-hrc .kit-hr', { timeout: 15000 }); await p.waitForTimeout(400);
+    const p = await open(B, 1280, '#/predictions/edges'); await p.waitForSelector('.pd-pk .pd-hrc .kit-hr', { timeout: 15000 }); await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const c = [...document.querySelectorAll('.pd-pk')].find(x => /Morant/.test(x.textContent));
       return { chips: [...c.querySelectorAll('.pd-hrc .kit-hr')].map(h => h.getAttribute('aria-label')), grade: c.querySelector('.pd-eg .kit-grade')?.textContent,
-        edgeFont: getComputedStyle(c.querySelector('.pd-edge b')).fontFamily, display: getComputedStyle(document.documentElement).getPropertyValue('--font-display') } });
+        edgeFont: getComputedStyle(c.querySelector('.pd-edge b')).fontFamily, display: getComputedStyle(document.documentElement).getPropertyValue('--font-display'), theme: document.documentElement.dataset.theme } });
     assert.strictEqual(r.chips.length, 3); assert.match(r.chips[0], /^Last 5: \d+%, \d+ of 5/); assert.match(r.chips[1], /^Last 10: 70%, 7 of 10/);
-    assert.ok(/^[ABCD]$/.test(r.grade)); assert.ok(!r.edgeFont.includes(r.display.split(',')[0].trim().replace(/"/g, '')), 'edge is not in the display face: ' + r.edgeFont);
+    assert.ok(/^[ABCD]$/.test(r.grade)); // Stadium Gold (the one theme from PR 171) sets the edge in its display face on purpose; other themes use the interface face
+    const inDisplay = r.edgeFont.includes(r.display.split(',')[0].trim().replace(/"/g, ''));
+    assert.strictEqual(inDisplay, r.theme === 'stadium-gold', `edge face in ${r.theme}: ${r.edgeFont}`);
     await shot(p, 'pred-card-1280', '.pd-pk');
     await p.context().close();
-    const q = await open(B, 1280, '#/predictions', 'stadium-gold'); await q.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
+    const q = await open(B, 1280, '#/predictions/edges', 'stadium-gold'); await q.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
     const sg = await q.evaluate(() => [getComputedStyle(document.querySelector('.pd-edge b')).fontFamily, getComputedStyle(document.documentElement).getPropertyValue('--font-display')]);
     assert.ok(sg[0].includes(sg[1].split(',')[0].trim().replace(/"/g, '')), 'Stadium Gold keeps its display figures: ' + sg.join(' | '));
     await q.context().close();

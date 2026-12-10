@@ -56,6 +56,7 @@ import bundles
 import discord_bot
 import lab
 import record
+import recordstats
 import propbook
 import players as roster
 import health
@@ -100,18 +101,22 @@ def signup_allowed(addr):
 PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "referrals.js", "owner.js", "status.js", "recent.js", "linemove.js", "alerts.js", "share.js", "onboard.js", "manifest.webmanifest", "baseball.js", "basketball.js", "books.js", "football.js",
                 "forecast.js", "hockey.js", "predfilter.js", "research.js", "tennis.js", "access.js", "record.js", "theme.css", "fx.js",
                 "arena.css", "shell.js", "dates.js", "cards.js", "predict.js", "sportfx.js", "boxing.js", "home.js", "statfx.js", "ufc.js", "palette.js", "whatif.js",
-                "tokens.css", "themes.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
-                "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
+                "tokens.css", "themes.css", "mobile.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
+                "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-wide-1280.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
+PUBLIC_FILES |= {"labacts.js", "labdesk.js"}   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
+PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py)
+PUBLIC_FILES |= {"boardcore.js", "labhub.js", "labboard.js"}   # the Lab home hub and the Prop Board (Lab Core, docs/lab-spec.md)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
 PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
-PUBLIC_FILES |= {"recordmath.js", "model/changelog.json"}   # the record's arithmetic and the model changelog (Prompt 9)
+PUBLIC_FILES |= {"recordmath.js", "model/changelog.json", "recordcard.js", "predboard.js", "predrecord.js"}   # the record's arithmetic and the model changelog (Prompt 9)
 PUBLIC_FILES |= {"kit.js", "styleguide.js"}   # design system v2: the shared research pieces and #/styleguide
 PUBLIC_FILES |= {"marketfeed.js", "inbox.js", "daily.js", "compete.js", "pwa.js", "sw.js", "offline.html"}   # Home, alerts, daily habits and the installable app
 PUBLIC_FILES |= {"model/base.js", "model/soccer.js", "model/basketball.js", "model/football.js", "model/baseball.js", "model/hockey.js", "model/tennis.js", "model/fight.js", "model/props.js", "model/params/props.json", "model/calibrate.js", "model/params/calibration.json", "model/blend.js", "model/params/stack.json", "model/params/flags.json"}   # the model package (model/README.md)
 PUBLIC_FILES |= {"plan.js", "auth.js", "account.js", "pricing.js", "legal.js"}
 PUBLIC_FILES |= {"soccer.js", "base.css"}   # the soccer app and the match-centre styles, moved out of index.html (Prompt 4)
-PUBLIC_FILES |= {"routes.js", "states.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
+PUBLIC_FILES |= {"matchday.css"}   # the sport pages' shared look: game cards, the Soccer hub, the match page
+PUBLIC_FILES |= {"routes.js", "states.js", "motion.js"}   # the address table (routes.js); delayed and loading states (states.js)   # plans, sign-in, account and policies
 # plans.json, entitlements.py and ratelimit.py stay private: the browser reads the plans from /api/plans
 ROOT = Path(__file__).resolve().parent
 
@@ -149,6 +154,7 @@ _lock = threading.Lock()
 # and after a "too many requests" answer everything waits a few minutes instead of retrying.
 _tm_gate = threading.Semaphore(2)
 _tm_state = {"last": 0.0, "cool_until": 0.0}
+TM_COOL = 180
 _tm_lock = threading.Lock()
 
 
@@ -202,15 +208,22 @@ def _fetch(url, ttl, as_json=False):
                 with urllib.request.urlopen(req, timeout=20) as r:
                     body = _read(r)
             except urllib.error.HTTPError as e:
-                if e.code in (429, 403):
-                    _tm_state["cool_until"] = time.time() + 180
+                # 405 is how Transfermarkt's bot wall answers a plain GET it has decided to block (live review of v1.122,
+                # Dec 9): asking again at once gets the same answer, so it rests like a 429 or 403
+                if e.code in (429, 403, 405):
+                    _tm_state["cool_until"] = time.time() + TM_COOL
                 raise
     else:
+        fm = url.startswith("https://www.fotmob.com/")
+        if fm:
+            _fm_guard()   # while FotMob is turning us away, no FotMob address is asked (match, player, lineup, table)
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 body = _read(r)
         except Exception as e:
             health.saw(url, False, f"{type(e).__name__}: {e}")   # the Data status panel (health.py)
+            if fm and isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
+                _fm_refused(e.code)
             raise
     try:
         data = json.loads(body) if as_json else body
@@ -519,7 +532,8 @@ def feed_rows(page, day=None):
     return out
 
 
-def tm_feed(kind, day, page_no):
+def _tm_feed(arg):
+    kind, day, page_no = arg
     if kind == "day":
         url = f"{TM}/transfers/transfertagedetail/statistik/top/land_id_ab//land_id_zu//leihe//datum/{day}/plus/1/galerie/0/page/{page_no}"
         ttl = 600 if day >= time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400)) else 7 * 86400
@@ -530,6 +544,19 @@ def tm_feed(kind, day, page_no):
     pages = max([int(n) for n in re.findall(r'/page/(\d+)', page)] + [page_no])
     return {"kind": kind, "day": day, "page": page_no, "pages": pages, "transfers": feed_rows(page, day if kind == "day" else None),
             "fetched": int(time.time())}
+
+
+# The transfer feed through a shelf (relay.py): the last good page is kept on disk for TM_FEED_KEEP, so when Transfermarkt
+# blocks us (a 405 from its bot wall, live review of v1.122) Home's wire and the Soccer transfers page still show the last
+# good list, marked with its age, instead of a 502 on every page load.
+TM_FEED_KEEP = 2 * 86400
+TM_FEED_SHELF = relay.Shelf("Transfermarkt", 120, TM_FEED_KEEP, _tm_feed, limit=80, file=CACHE_DIR / "tm-feed.json")
+
+
+def tm_feed(kind, day, page_no):
+    """(data, stale_at): stale_at is when the copy shown was read, when it is older than it should be, else 0."""
+    d, at, stale = TM_FEED_SHELF.get(f"{kind}|{day}|{page_no}", (kind, day, page_no))
+    return d, int(at) if stale else 0
 
 
 def tm_text(x):
@@ -576,6 +603,46 @@ def fm_find_match(date, home, away):
 
 
 def fm_lineup(date, home, away):
+    """Lineups through a shelf (relay.py): a good answer is kept for LINEUP_KEEP and served, marked stale, while FotMob
+    fails; a 401 or 403 rests every FotMob shelf for 30 minutes, so the page gets one plain 503 and no request goes out."""
+    fm_rest_together()
+    try:
+        d, at, stale = FM_LINEUP_SHELF.get(f"{date}|{home}|{away}", (date, home, away))
+    finally:
+        fm_rest_together()
+    return {**d, "stale": int(at)} if stale and not d.get("error") else d
+
+
+def _fm_guard():
+    """The FotMob circuit breaker for every FotMob read, not only the shelves: after a 401 or 403 nothing goes out until
+    the 30-minute rest ends (live review of v1.75, Dec 9)."""
+    now = relay._now()
+    for s in (FM_LEAGUES_SHELF, FM_LINEUP_SHELF):
+        if s.refused and s.rest_until > now:
+            raise relay.Refused(f"FotMob refused our requests (HTTP {s.refused[0]})", s.rest_until - now)
+
+
+def _fm_refused(code):
+    now = relay._now()
+    for s in (FM_LEAGUES_SHELF, FM_LINEUP_SHELF):
+        s.refused = (code, now)
+        s.rest_until = max(s.rest_until, now + relay.REFUSED_REST)
+        s.save(force=True)
+
+
+def fm_rest_together():
+    """FotMob turns away our whole address, not one page: a rest one shelf was given holds for the other too."""
+    shelves = (FM_LEAGUES_SHELF, FM_LINEUP_SHELF)
+    until = max(s.rest_until for s in shelves)
+    refused = next((s.refused for s in shelves if s.refused), None)
+    for s in shelves:
+        if s.rest_until < until:
+            s.rest_until = until
+            s.refused = s.refused or refused
+
+
+def _fm_lineup(key):
+    date, home, away = key
     best = fm_find_match(date, home, away)
     if not best:
         return {"error": "match not found on FotMob"}
@@ -734,11 +801,21 @@ def fm_league_fixtures(lid, season=""):
 
 
 # FotMob tables: kept a minute, served from the last good copy (up to 12 hours) when FotMob fails (relay.py)
-FM_LEAGUES_SHELF = relay.Shelf("FotMob", 60, 12 * 3600, lambda lid: _fetch(f"{FM}/api/data/leagues?id={lid}", 0, as_json=True))
+# The last good table and fixture list are kept for a week (marked stale, with their time) and a lineup for two days:
+# when FotMob turns us away the page shows the last reading instead of nothing (live review, 2:50 AM ET Dec 9).
+FM_KEEP, LINEUP_KEEP = 7 * 86400, 2 * 86400
+# Both shelves are kept on disk, so a deploy keeps the last good copies and the 30-minute rest after a 401 (live review
+# of v1.75: the first Home load after each deploy got a 503 with nothing to show).
+FM_LEAGUES_SHELF = relay.Shelf("FotMob", 60, FM_KEEP, lambda lid: _fetch(f"{FM}/api/data/leagues?id={lid}", 0, as_json=True), file=CACHE_DIR / "fm-leagues.json")
+FM_LINEUP_SHELF = relay.Shelf("FotMob", 300, LINEUP_KEEP, lambda key: _fm_lineup(key), limit=300, file=CACHE_DIR / "fm-lineups.json")
 
 
 def fm_league(lid):
-    d, at, stale = FM_LEAGUES_SHELF.get(f"league:{lid}", lid)
+    fm_rest_together()
+    try:
+        d, at, stale = FM_LEAGUES_SHELF.get(f"league:{lid}", lid)
+    finally:
+        fm_rest_together()
     d = d or {}
     tbl = ((d.get("table") or [{}])[0].get("data") or {})
     rows = ((tbl.get("table") or {}).get("all")) or []
@@ -1063,7 +1140,8 @@ _acct_lock = threading.Lock()
 SESSION_DAYS = 30
 PREF_KEYS = {"favTeams": list, "favPlayers": list, "favLeagues": list, "picks": list, "color": str, "bio": str, "display": str, "theme": str,
              "boards": list, "slips": list, "favSports": list, "tz": str, "follows": list, "favThemes": list,
-             "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list}   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
+             "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list,
+             "labWatch": list, "labSlip": list, "labOff": list}   # Lab Tools: the Lab watchlist (players and props) and the research slip   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
 
 
 _users = storage.load(USERS_FILE, {})
@@ -1143,7 +1221,90 @@ def _espn_teams(path):
 
 SOURCE_LINK = {"nba": "https://www.espn.com/nba/transactions", "nfl": "https://www.espn.com/nfl/transactions", "mlb": "https://www.mlb.com/transactions"}
 
+MOVES_TTL, MOVES_KEEP = 600, 6 * 3600
+_moves = {"done": {}, "busy": set(), "lock": threading.Lock()}
+MOVES_SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="moves").start()
+
+
 def league_moves(lg):
+    """Cached first (perf sweep, msg-21: the NBA list took 10 s to read and sort on Render, on Home): a good list up to
+    MOVES_KEEP old is answered at once and read again behind the answer once it is past MOVES_TTL. A failed read keeps
+    the last good list."""
+    now = time.time()
+    with _moves["lock"]:
+        hit = _moves["done"].get(lg)
+        if hit and now - hit[0] < MOVES_TTL:
+            return hit[1]
+        if hit and now - hit[0] < MOVES_KEEP:
+            if lg not in _moves["busy"]:
+                _moves["busy"].add(lg)
+                MOVES_SPAWN(lambda: _moves_again(lg))
+            return hit[1]
+    return _moves_again(lg, sync=True)
+
+
+def _moves_again(lg, sync=False):
+    try:
+        out = _league_moves(lg)
+        if not out.get("error"):
+            with _moves["lock"]:
+                _moves["done"][lg] = (time.time(), out)
+            save_moves()
+        elif not sync:
+            return None
+        else:
+            with _moves["lock"]:
+                hit = _moves["done"].get(lg)
+            return hit[1] if hit else out
+        return out
+    finally:
+        if not sync:
+            with _moves["lock"]:
+                _moves["busy"].discard(lg)
+
+
+# The good lists are kept through storage.keep (the disk, and the database when there is one): Render wipes the disk on
+# a restart, and the first Home after the v1.141 deploy waited about 2 s for each league's list (supervisor review)
+MOVES_FILE = CACHE_DIR / "league-moves.json"
+
+
+def save_moves():
+    with _moves["lock"]:
+        d = {lg: [at, out] for lg, (at, out) in _moves["done"].items() if time.time() - at < MOVES_KEEP}
+    try:
+        storage.keep(MOVES_FILE, d, every=600)
+    except Exception as e:
+        print(f"moves: couldn't keep the lists ({type(e).__name__}: {e})")
+
+
+def load_moves():
+    """On start: the lists kept before the restart, each with the time it was read (cached first, as league_moves)."""
+    try:
+        d = storage.kept(MOVES_FILE, None) or {}
+    except Exception as e:
+        print(f"moves: kept lists unreadable ({type(e).__name__}); starting cold")
+        return 0
+    n = 0
+    with _moves["lock"]:
+        for lg, v in d.items():
+            if lg in MOVE_SRC and lg not in _moves["done"] and isinstance(v, list) and len(v) == 2 and isinstance(v[1], dict) and time.time() - v[0] < MOVES_KEEP:
+                _moves["done"][lg] = (float(v[0]), v[1])
+                n += 1
+    return n
+
+
+def warm_moves():
+    """Right after start: every league with a source is read (or read again behind its kept list), so the first Home
+    doesn't wait for it."""
+    for lg, (src, _) in MOVE_SRC.items():
+        if src:
+            try:
+                league_moves(lg)
+            except Exception as e:
+                print(f"moves: warm {lg} failed ({type(e).__name__}: {e})")
+
+
+def _league_moves(lg):
     src, path = MOVE_SRC[lg]
     if not src:
         return {"league": lg, "source": "", "moves": []}
@@ -1340,13 +1501,106 @@ def can_research(u):
     return has(u, "lab")
 
 
+_RSTATS = {}
+
+
+def record_stats(days=0, kind="all"):
+    """/api/record/stats, kept for a minute per window: both records with receipts, shaped by recordstats.build."""
+    now = time.time()
+    hit = _RSTATS.get((days, kind))
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    out = recordstats.build(record.entries(receipts=True), propbook.entries(since=now - 120 * 86400, receipts=True), now, days, kind)
+    _RSTATS[(days, kind)] = (now, out)
+    return out
+
+
+_CALSTATS = {}
+_PTYPES = {}
+
+
+def prop_type_stats(days=0, sport=None):
+    """/api/stats/props, kept for a minute per window: each prop type's graded record (recordstats.prop_types)."""
+    now = time.time()
+    hit = _PTYPES.get((days, sport))
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    out = recordstats.prop_types(propbook.entries(since=now - 120 * 86400, receipts=True), now, days, sport)
+    # the last 30 days of graded props under the old rules and the new (tools/props_record.py, its own date): for #/record
+    out["backtest"] = _report("props-thresholds-latest.json")
+    _PTYPES[(days, sport)] = (now, out)
+    return out
+
+
+def _report(name):
+    """A committed backtest report (reports/<name>.json), read once per file change; None when it is not there."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports", name)
+    try:
+        mt = os.path.getmtime(p)
+    except OSError:
+        return None
+    hit = _CALSTATS.get(p)
+    if hit and hit[0] == mt:
+        return hit[1]
+    try:
+        with open(p) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None
+    _CALSTATS[p] = (mt, d)
+    return d
+
+
+_GAME_MARKET = {"soccer": "Soccer · Match result (1X2)", "nba": "NBA · Moneyline", "cbb": "College basketball · Moneyline"}
+_PROP_SPORT = {"nba": "NBA", "nhl": "NHL", "mlb": "MLB", "soccer": "Soccer", "nfl": "NFL"}
+_PROP_STAT = {"pts": "Points", "reb": "Rebounds", "ast": "Assists", "3pm": "3-pointers made", "stl": "Steals", "blk": "Blocks", "pk": "Pitcher strikeouts",
+              "shots": "Shots", "sot": "Shots on target", "goals": "Goals", "sog": "Shots on goal"}
+
+
+def _prop_market(key):
+    """'prop:nhl:goals' -> 'NHL · Goals'."""
+    parts = str(key or "").split(":")
+    if len(parts) != 3:
+        return key
+    return f"{_PROP_SPORT.get(parts[1], parts[1].upper())} · {_PROP_STAT.get(parts[2], parts[2])}"
+
+
+def calibration_stats(days=0):
+    """/api/stats/calibration: how honest our chances are, from data already kept. live: the graded record
+    (recordstats.calibration); backtest: the held-out game and props reports committed in reports/ (their own dates)."""
+    now = time.time()
+    hit = _CALSTATS.get(("live", days))
+    if hit and now - hit[0] < 60:
+        live = hit[1]
+    else:
+        live = recordstats.calibration(record.entries(receipts=True), propbook.entries(since=now - 120 * 86400, receipts=True), now, days)
+        _CALSTATS[("live", days)] = (now, live)
+    g = _report("game-calibration-latest.json")
+    pr = _report("props-heldout-latest.json")
+    bl = _report("market-blend-latest.json")
+    games = None if not g else {k: {"market": _GAME_MARKET.get(k, k), "games": v.get("games"), "held": v.get("held"), "priced": v.get("priced"), "scores": v.get("scores"),
+                                    "reliability": v.get("reliability"), "switchedOn": bool(v.get("ship"))} for k, v in (g.get("sports") or {}).items()}
+    props = None if not pr else [{"key": r.get("key"), "market": _prop_market(r.get("key")), "n": r.get("n"), "held": r.get("held"), "reliability": r.get("rel"),
+                                  "bucket": r.get("bucket"), "side": r.get("side"), "role": r.get("role"),
+                                  "map": (r.get("fit") or {}).get("chosen"), "prior": {k: (r.get("prior") or {}).get(k) for k in ("k", "over", "under", "held", "under05")}}
+                                 for r in pr if not r.get("missing")]
+    blend = None if not bl else {k: {"market": _GAME_MARKET.get(k, k), "train": v.get("train"), "held": v.get("held"), "scores": v.get("scores"), "open": v.get("open"),
+                                     "logLossChange": v.get("boot"), "modelShare": (v.get("weight") or {}).get("w"), "adopted": bool(v.get("adopt"))}
+                                 for k, v in (bl.get("sports") or {}).items()}
+    return {"version": "calibration-stats-1", "now": int(now), "window": {"days": days},
+            "tiers": {"early": recordstats.EARLY, "full": recordstats.FULL, "reliabilityMin": recordstats.CAL_MIN},
+            "basis": "live: graded picks only, our chance against what happened, with n; vsMarket only where both chances were saved. "
+                     "backtest: held-out games and player-games from real box scores and ESPN results (reports/), the newest 40% by date.",
+            "live": live, "backtest": {"games": games, "props": props, "blend": blend}}
+
+
 def service_for(path):
     """Which service an API path belongs to, for the paths this server answers itself."""
     if path in ("/api/awards", "/api/tm/player", "/api/fm/player", "/api/fm/playerstats", "/api/box/fighter"):
         return "profiles"
     if path.startswith(("/api/tm/transfers/", "/api/transfers/")):
         return "transfers"
-    if path in ("/api/forecast/list", "/api/record", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
+    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
         return "predictions"
     if path.startswith(("/api/dfs/", "/api/forecast/")):
         return "lab"
@@ -2044,7 +2298,7 @@ def clean_prefs(raw, old):
         if k in raw and isinstance(raw[k], typ):
             v = raw[k]
             if typ is list:
-                v = [x for x in v if (isinstance(x, dict) and k != "favThemes") or (k in ("favSports", "favThemes", "homeOff", "homeOrder", "favLeagues", "books", "interests") and isinstance(x, str) and len(x) <= 24)][:200]
+                v = [x for x in v if (isinstance(x, dict) and k != "favThemes") or (k in ("favSports", "favThemes", "homeOff", "homeOrder", "favLeagues", "books", "interests", "labOff") and isinstance(x, str) and len(x) <= 24)][:200]
             else:
                 v = v.strip()[:280 if k == "bio" else 40]
                 if k == "color":
@@ -2397,6 +2651,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", f"max-age={max_age}")
+        self.server_timing()
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         if len(body) > 1024 and self.wants_gzip():   # data travels four to eight times smaller
@@ -2454,6 +2709,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
+        self.server_timing()
         if token or cookie:
             self.send_header("Set-Cookie", cookie or self.session_cookie(token))
         self.send_header("Content-Length", str(len(body)))
@@ -2718,13 +2974,27 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/props/record", "/api/grading/status")
+    # The forecast list and a match's saved readings are memory reads too: Predictions' Games tab showed its skeleton for
+    # 10-15 s while /api/forecast/list queued behind six sports' player lines (live review of v1.122, Dec 9).
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/grading/status",
+             "/api/forecast/list", "/api/forecast/get", "/api/parlays", "/api/referrals")
 
     def do_GET(self):
+        # Server-Timing on every data answer: how long it waited for an API thread (gate) and how long it took (app), so
+        # the slow endpoints can be read off the live site's network panel (perf sweep, msg-21)
+        self._t0, self._gate = time.perf_counter(), 0.0
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
             with _api_gate:
+                self._gate = time.perf_counter() - self._t0
                 return self._do_GET()
         return self._do_GET()
+
+    def server_timing(self):
+        t0 = getattr(self, "_t0", None)
+        if t0 is None or self.command != "GET" or not self.path.startswith("/api/"):
+            return
+        app = (time.perf_counter() - t0 - self._gate) * 1000
+        self.send_header("Server-Timing", f"gate;dur={self._gate * 1000:.0f}, app;dur={app:.0f}")
 
     def _do_GET(self):
         u = urllib.parse.urlparse(self.path)
@@ -2875,7 +3145,9 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/version":   # lets an open page notice that the app was updated
                 # the page or a new build (dist/manifest.json): either one means an open page is out of date
                 stamps = [(ROOT / "index.html").stat().st_mtime] + [(bundles.DIST / "manifest.json").stat().st_mtime] * bool(bundles.manifest())
-                return self.send_json({"v": int(max(stamps)), **({"version": app_version()["version"], "label": app_version()["label"]} if app_version() else {})})
+                # build: the bundle set that is live; a page compares it with the build it runs (data-build), because the
+                # file times change when the same build restarts on Render, which showed "New version ready" on normal loads
+                return self.send_json({"v": int(max(stamps)), "build": bundles.build_id(), **({"version": app_version()["version"], "label": app_version()["label"]} if app_version() else {})})
             if u.path == "/api/me":
                 _, user = session_user(self.headers.get("Cookie"))
                 return self.send_auth(200, {"user": public_user(user) if user else None, "gated": GATED, "terms": accounts.TERMS_VERSION})
@@ -2974,6 +3246,18 @@ class Handler(SimpleHTTPRequestHandler):
                 rc = q.get("receipts") == "1"
                 return self.send_json({"entries": record.entries(receipts=rc), "summary": record.summary(), "upcoming": record.upcoming() if rc else [],
                                        "now": int(time.time())}, max_age=60)
+            if u.path in ("/api/stats", "/api/stats/calibration"):   # calibration data for charts: live record and held-out backtests (read-only)
+                days = q.get("days", "0")
+                return self.send_json(calibration_stats(int(days) if days in ("0", "7", "30", "90", "365") else 0), max_age=60)
+            if u.path == "/api/stats/props":   # each prop type's graded record: hit rate, units, over and under (recordstats.prop_types)
+                days = q.get("days", "0")
+                sp = q.get("sport") if q.get("sport") in recordstats.PROP_SPORT else None
+                return self.send_json(prop_type_stats(int(days) if days in ("0", "7", "30", "90", "365") else 0, sp), max_age=60)
+            if u.path == "/api/record/stats":   # the record in chart-ready shape (recordstats.py): by confidence, sport and prop type, units over time
+                days = q.get("days", "0")
+                days = int(days) if days in ("0", "7", "30", "90", "365") else 0
+                kind = q.get("kind") if q.get("kind") in ("all", "match", "prop") else "all"
+                return self.send_json(record_stats(days, kind), max_age=60)
             if u.path == "/api/props/record":   # every prop the Predictions page showed, locked before the start and graded (propbook.py)
                 return self.send_json({"entries": propbook.entries(since=time.time() - 120 * 86400, receipts=q.get("receipts") == "1"), "now": int(time.time())}, max_age=60)
             if u.path == "/api/props/moves":   # every kept reading of one player's prop: its line-movement history
@@ -3048,7 +3332,16 @@ class Handler(SimpleHTTPRequestHandler):
                 day = q.get("day", "")
                 if kind == "day" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
                     return self.send_json({"error": "day must be YYYY-MM-DD"}, 400)
-                return self.send_json(tm_feed(kind, day, max(1, min(200, int(q.get("page", "1"))))))
+                try:
+                    d, old = tm_feed(kind, day, max(1, min(200, int(q.get("page", "1")))))
+                except Exception as e:
+                    # nothing kept to show: one quiet answer that says when to ask again, so the page's fetch watch
+                    # (states.js) rests instead of retrying, and the upstream's own words stay in the server log
+                    print(f"tm feed: {type(e).__name__}: {str(e)[:160]}", flush=True)
+                    wait = max(60, int(_tm_state["cool_until"] - time.time()), getattr(e, "wait", 0)) + 1
+                    return self.send_json({"error": "busy", "detail": "Transfermarkt isn't answering right now"}, 503,
+                                          headers={"Retry-After": str(max(wait, TM_COOL))})
+                return self.send_json(d, headers={"X-FL-Stale": str(old)} if old else None)
             if u.path == "/api/tm/transfers/player":
                 return self.send_json(tm_player_transfers(q.get("name", ""), q.get("club", "")), max_age=3600)
             if u.path == "/api/fm/team":
@@ -3087,7 +3380,8 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/fm/lineup":
                 if not re.fullmatch(r"\d{8}", q.get("date", "")):
                     return self.send_json({"error": "date must be YYYYMMDD"}, 400)
-                return self.send_json(fm_lineup(q["date"], q.get("home", ""), q.get("away", "")), max_age=300)
+                lu = fm_lineup(q["date"], q.get("home", ""), q.get("away", ""))
+                return self.send_json(lu, max_age=300, headers={"X-FL-Stale": str(lu["stale"])} if lu.get("stale") else None)
         except relay.Refused as e:
             # the source turned us away (an expired or missing key on its side): say so plainly, and when to ask again
             return self.send_json({"error": "unavailable", "detail": str(e), "retryAfter": e.wait}, 503, headers={"Retry-After": str(e.wait)})
@@ -3343,12 +3637,31 @@ if __name__ == "__main__":
     # the verified market service: every page's lines are checked against the league schedule and injury report here
     markets.setup(file=CACHE_DIR / "markets.json",
                   schedule=markets.espn_schedule(discord_bot.get_json, discord_bot.ESPN, discord_bot.ESPN_PATH),
-                  injuries=markets.espn_injuries(discord_bot.get_json, discord_bot.ESPN, discord_bot.ESPN_PATH, markets.injury_level))
+                  injuries=markets.espn_injuries(discord_bot.get_json, discord_bot.ESPN, discord_bot.ESPN_PATH, markets.injury_level),
+                  spawn=lambda fn: threading.Thread(target=fn, daemon=True, name="markets-behind").start())   # cached-first reads (markets._cached_first)
     atexit.register(lambda: markets.save(True))
     health.setup(fetch=fetch, file=CACHE_DIR / "health.json", players=roster, propbook=lambda: list(propbook.BOOK.values()),
                  send=health.discord_sender(lambda m, p_, pl=None: discord_bot.discord(m, p_, pl, token=os.environ.get("DISCORD_BOT_TOKEN"))))
     threading.Thread(target=_player_upkeep, daemon=True, name="player-upkeep").start()
     threading.Thread(target=_market_watch, daemon=True, name="market-watch").start()
+    lab.BOARD_FILE = CACHE_DIR / "lab-boards.json"   # the last read of each board survives a deploy (lab.load_boards)
+    lab.load_boards()
+    if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":   # the Lab board, read ahead so the first visitor doesn't wait (lab.warm)
+        threading.Thread(target=lab.warm, daemon=True, name="lab-board-warm").start()
+    import labtrends
+    labtrends.POOL_FILE = CACHE_DIR / "lab-pools.json"   # the Lab's research pool, cached-first across a deploy (labtrends.read)
+    labtrends.load()
+    tennis.RANK_FILE = CACHE_DIR / "tn-ranks.json"   # tennis rankings, cached-first across a deploy (tennis.ranks)
+    tennis.load_ranks()
+    # Home's boxing nights and league moves, kept through a restart (Render wipes the disk; the database copy is read
+    # back) and read again right after start, so the first Home after a deploy doesn't wait (supervisor review of v1.140)
+    boxing.DAYS_FILE = CACHE_DIR / "box-days.json"
+    boxing.load_days()
+    load_moves()
+    if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":
+        threading.Thread(target=labtrends.warm, daemon=True, name="lab-pool-warm").start()
+        threading.Thread(target=boxing.warm, daemon=True, name="box-warm").start()
+        threading.Thread(target=warm_moves, daemon=True, name="moves-warm").start()
     grading_handoff()   # before the port opens, so the public address still reaches the server being replaced
     threading.Thread(target=grading_restore, daemon=True, name="grading-restore").start()
     if discord_bot.enabled():

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Player game logs for the props backtest (tools/props_heldout.mjs), from the sources the site already reads:
 
-  nba_logs.json     ESPN NBA box scores (two seasons): minutes, points, starter
+  nba_logs.json     ESPN NBA box scores (two seasons): minutes, points, rebounds, assists, threes, steals, blocks, starter
+  nhl_logs.json     ESPN NHL box scores (two seasons): time on ice, goals, assists, points, shots on goal
   mlb_logs.json     MLB Stats API box scores (2024 and 2025 regular seasons): pitchers' strikeouts, outs, batters faced, starter
   soccer_logs.json  ESPN match summaries for the Premier League, LaLiga, Bundesliga, Serie A and Ligue 1: shots,
                     shots on target, starter
@@ -26,6 +27,8 @@ MLB = "https://statsapi.mlb.com/api/v1"
 KALSHI = "https://api.elections.kalshi.com/trade-api/v2"
 UA = {"User-Agent": "floodlight-backtest/1.0"}
 NBA_SEASONS = [("2025-10-21", "2026-04-12"), ("2026-10-20", "2026-12-07")]
+NHL_SEASONS = [("2025-10-07", "2026-04-16"), ("2026-10-07", "2026-12-07")]
+SAMPLE = {}   # the first box-score labels seen per sport, printed so a parser can be checked against the real feed
 MLB_SEASONS = [("2024-03-20", "2024-09-30"), ("2025-03-18", "2025-09-28")]
 SOCCER = ["eng.1", "esp.1", "ger.1", "ita.1", "fra.1"]
 SOCCER_SEASONS = [("2024-08-01", "2025-05-31"), ("2025-08-01", "2026-05-31"), ("2026-08-01", "2026-12-07")]
@@ -115,11 +118,90 @@ def nba():
                 mn, pts = num(v.get("min")), num(v.get("pts"))
                 if mn is None or pts is None:
                     continue
+                SAMPLE.setdefault("nba", keys)
+                st = {"pts": pts}
+                for k, lab in (("reb", "reb"), ("ast", "ast"), ("stl", "stl"), ("blk", "blk")):
+                    if num(v.get(lab)) is not None:
+                        st[k] = num(v.get(lab))
+                made = made_of(v.get("3pt"))
+                if made is not None:
+                    st["3pm"] = made
                 rows.append(((a.get("athlete") or {}).get("displayName"), {"date": date, "home": side.get(tid) == "home", "min": mn, "opp": opp, "oppAbbr": opp,
-                                                                         "starter": bool(a.get("starter")), "stats": {"pts": pts}}))
+                                                                         "starter": bool(a.get("starter")), "stats": st}))
         return rows
     P = {}
     for rows in pool(one, ids, label="nba summaries"):
+        for name, g in rows:
+            add(P, name, g)
+    return P
+
+
+def made_of(v):
+    """'3-7' (made-attempted, as ESPN's box score writes threes) -> 3.0"""
+    try:
+        return float(str(v).split("-")[0])
+    except (TypeError, ValueError):
+        return None
+
+
+def toi(v):
+    """'18:42' -> 18.7 minutes"""
+    try:
+        m, _, sec = str(v).partition(":")
+        return int(m) + int(sec or 0) / 60
+    except ValueError:
+        return None
+
+
+# ---------- NHL ----------
+def nhl():
+    ids = []
+    for a, b in NHL_SEASONS:
+        for d in days(a, b):
+            j = get(f"{ESPN}/hockey/nhl/scoreboard?dates={d:%Y%m%d}&limit=200")
+            for ev in (j or {}).get("events") or []:
+                c = (ev.get("competitions") or [{}])[0]
+                if ((c.get("status") or {}).get("type") or {}).get("completed"):
+                    ids.append((ev["id"], (ev.get("date") or "")[:10]))
+            time.sleep(.08)
+    print(f"nhl: {len(ids)} finished games", file=sys.stderr)
+
+    def one(x):
+        gid, date = x
+        j = get(f"{ESPN}/hockey/nhl/summary?event={gid}", tries=2)
+        if not j:
+            return []
+        teams = (j.get("boxscore") or {}).get("players") or []
+        comp = ((j.get("header") or {}).get("competitions") or [{}])[0]
+        side = {str((c.get("team") or {}).get("id")): c.get("homeAway") for c in comp.get("competitors") or []}
+        names = {str((t.get("team") or {}).get("id")): (t.get("team") or {}).get("abbreviation") for t in teams}
+        rows = []
+        for t in teams:
+            tid = str((t.get("team") or {}).get("id"))
+            opp = next((a for k, a in names.items() if k != tid), "")
+            # skaters come in groups (forwards, defense) and goalies in their own; a goalie line has no goals column
+            for grp in t.get("statistics") or []:
+                keys = [str(k).lower() for k in grp.get("keys") or []]
+                labs = [str(k).lower() for k in grp.get("labels") or grp.get("names") or []]
+                if len(SAMPLE.get("nhl", [])) < 3:
+                    SAMPLE.setdefault("nhl", []).append({"name": grp.get("name"), "keys": keys, "labels": labs})
+                for a in grp.get("athletes") or []:
+                    if a.get("didNotPlay") or not a.get("stats"):
+                        continue
+                    vk, vl = dict(zip(keys, a["stats"])), dict(zip(labs, a["stats"]))
+                    pick = lambda *ns: next((num(d[n]) for d in (vk, vl) for n in ns if n in d and num(d[n]) is not None), None)
+                    g, ast, sog = pick("goals", "g"), pick("assists", "a"), pick("shotstotal", "shots", "s", "sog")
+                    if g is None or ast is None:
+                        continue
+                    mins = toi(vk.get("timeonice") or vl.get("toi"))
+                    st = {"goals": g, "ast": ast, "pts": g + ast}
+                    if sog is not None:
+                        st["sog"] = sog
+                    rows.append(((a.get("athlete") or {}).get("displayName"), {"date": date, "home": side.get(tid) == "home", "min": mins, "opp": opp, "oppAbbr": opp,
+                                                                             "starter": bool(a.get("starter")), "stats": st}))
+        return rows
+    P = {}
+    for rows in pool(one, ids, label="nhl summaries"):
         for name, g in rows:
             add(P, name, g)
     return P
@@ -227,7 +309,7 @@ def probe():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="history")
-    ap.add_argument("--only", default="mlb,nba,soccer")
+    ap.add_argument("--only", default="mlb,nba,soccer,nhl")
     ap.add_argument("--probe", action="store_true")
     o = ap.parse_args()
     if o.probe:
@@ -235,12 +317,14 @@ def main():
     os.makedirs(o.out, exist_ok=True)
     stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for k in o.only.split(","):
-        P = {"nba": nba, "mlb": mlb, "soccer": soccer}[k]()
+        P = {"nba": nba, "mlb": mlb, "soccer": soccer, "nhl": nhl}[k]()
         for v in P.values():
             v["games"].sort(key=lambda g: g["date"])
         with open(os.path.join(o.out, f"{k}_logs.json"), "w") as f:
             json.dump({"_note": f"Real box scores fetched {stamp} by tools/fetch_props_history.py.", "players": P}, f)
         print(f"{k}: {len(P)} players, {sum(len(v['games']) for v in P.values())} player-games", file=sys.stderr)
+        if k in SAMPLE:
+            print(f"{k} box-score columns: {json.dumps(SAMPLE[k])[:1200]}", file=sys.stderr)
 
 
 if __name__ == "__main__":

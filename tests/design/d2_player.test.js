@@ -23,7 +23,7 @@ async function player(B, w, rows, o = {}) {
   } });
   await p.evaluate(() => window.flEdge.board('nba')); await p.waitForTimeout(300);
   await p.evaluate(() => openBbPlayer('1966', 'nba')); await p.waitForTimeout(2500);
-  if (w >= 900) { await p.click('[data-act="expand"]'); await p.waitForTimeout(900) }
+  if (w >= 900) await p.waitForSelector('.shell.stage', { timeout: 5000 });   // a player is a full page on a wide screen
   return p;
 }
 const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -43,7 +43,7 @@ const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <=
       console.log('   ', w, JSON.stringify(r));
       await shot(p, `player-${w}`);
       assert.deepStrictEqual(r.strip, ['L5', 'L10', 'L20', 'vs BOS', 'Season']);
-      assert.strictEqual(r.fr[1], '6/10'); assert.strictEqual(r.bars, 15); assert.strictEqual(r.line, '24.5'); assert.strictEqual(r.mu, r.muWant);
+      assert.strictEqual(r.fr[1], '6/10'); assert.strictEqual(r.bars, 10, 'opens on L10'); assert.strictEqual(r.line, '24.5'); assert.strictEqual(r.mu, r.muWant);
       assert.ok(/^[ABCD]$/.test(r.grade)); assert.strictEqual(r.edge, '+10');
       assert.ok(r.stripTop < (w < 900 ? 844 : 800), 'hit rates below the first screen: ' + r.stripTop);
       if (w >= 900) assert.ok(r.chartTop < 800, 'chart below the first screen: ' + r.chartTop);

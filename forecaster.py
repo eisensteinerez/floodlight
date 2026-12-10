@@ -1291,8 +1291,14 @@ def view(key):
 def upcoming(limit=80):
     """Read-only: every tracked match that has not long finished, with its latest forecast. For the Predictions page."""
     now = time.time()
-    with _lock:
+    # cached first: while a save holds the lock (the forecasts written to disk and the database), hand back the last list
+    # at once instead of waiting; it was read moments ago and the next call reads the new one
+    if not _lock.acquire(timeout=0.2):
+        return _last["upcoming"][:limit]
+    try:
         items = [(k, dict(m), dict(FORECASTS.get(k) or {})) for k, m in TRACKED.items()]
+    finally:
+        _lock.release()
     out = []
     for key, m, f in items:
         ko = m.get("ko") or 0
@@ -1309,15 +1315,26 @@ def upcoming(limit=80):
         elif isinstance(mk.get("pH"), (int, float)):
             market = {"home": round(mk["pH"], 3), "away": round(1 - mk["pH"], 3)}
         num_ = lambda v: round(v, 2) if isinstance(v, (int, float)) else None
+        # the model's own chances before the blend with the market, same shape as "probs" (None when not saved)
+        md = s.get("model") if isinstance(s.get("model"), dict) else {}
+        model = None
+        if all(isinstance(md.get(k), (int, float)) for k in ("home", "away")):
+            model = {k: round(md[k], 3) for k in ("home", "draw", "away") if isinstance(md.get(k), (int, float))}
+        elif isinstance(md.get("pH"), (int, float)):
+            model = {"home": round(md["pH"], 3), "away": round(1 - md["pH"], 3)}
         xg = s.get("xg")
         out.append({"key": key, "sport": m["sport"], "lg": m.get("lg"), "id": m["id"], "src": m.get("src") or "espn", "fmId": m.get("fmId"), "ko": ko,
                     "home": s.get("home") or m.get("home"), "away": s.get("away") or m.get("away"), "pick": s["pick"], "top": round(s.get("top") or 0, 3),
                     "conf": s.get("conf"), "stage": s.get("stage"), "at": s.get("at"), "probs": {k: round(v, 3) for k, v in s["final"].items() if isinstance(v, (int, float))},
-                    "market": market, "score": s.get("score") if isinstance(s.get("score"), list) else None,
+                    "market": market, "model": model, "score": s.get("score") if isinstance(s.get("score"), list) else None,
                     "xg": [num_(x) for x in xg][:2] if isinstance(xg, (list, tuple)) else None, "o25": num_(s.get("o25")), "btts": num_(s.get("btts")),
                     "margin": num_(s.get("margin")), "total": num_(s.get("total")), "ai": bool(s.get("ai") and not (s.get("ai") or {}).get("error"))})
     out.sort(key=lambda e: e["ko"])
+    _last["upcoming"] = out
     return out[:limit]
+
+
+_last = {"upcoming": []}
 
 
 def settings_view():

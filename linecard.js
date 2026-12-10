@@ -94,7 +94,7 @@
   function mountLabs(root = document) {
     root.querySelectorAll?.('[data-lc2lab]:not([data-on])').forEach(el => {
       const p = labs.get(el.dataset.lc2lab); if (!p || !window.flKit) return; el.dataset.on = '1';
-      window.flKit.lineLab(el.querySelector('.lc2-mount'), { games: p.games, line: p.line, side: p.side, yes: p.yes, stat: statWord(p), opp: p.v?.event?.opp || p.opp, oppAbbr: p.v?.event?.oppAbbr, n: 15 });
+      window.flKit.lineLab(el.querySelector('.lc2-mount'), { games: p.games, line: p.line, side: p.side, yes: p.yes, stat: statWord(p), opp: p.v?.event?.opp || p.opp, oppAbbr: p.v?.event?.oppAbbr, n: 10 });
     });
   }
   let mt = 0; if (window.MutationObserver) new MutationObserver(ms => { if (!labs.size || mt || !ms.some(m => m.addedNodes.length)) return; mt = requestAnimationFrame(() => { mt = 0; mountLabs() }) }).observe(document.documentElement, { childList: true, subtree: true });

@@ -190,7 +190,12 @@
   function score(it, qn) {
     const t = norm(it.title), words = qn.split(' ').filter(Boolean);
     let s = 40 - (it.rank || 0) * 2;
-    if (t === qn) s += 50; else if (t.startsWith(qn)) s += 26; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
+    if (t === qn) s += 50; else if (t.startsWith(qn)) s += 26;
+    // a team abbreviation typed exactly ("LAL", "BOS", "NYK") puts those teams above every partial match, such as
+    // LALIGA or a soccer club whose name starts with the letters (live review 5:40, Dec 8)
+    // a team's nickname typed whole ("Lakers", "Red Sox") counts as exact too, above a club whose name only starts with
+    // it ("Lakers FC" on Soccer, Dec 9)
+    if (it.kind === 'team' && ABBR[qn.replace(/\s/g, '')]?.some(x => norm(x.name) === t)) s += 70; else if (it.kind === 'team' && t !== qn && t.endsWith(' ' + qn)) s += 66; else if (words.every(x => t.split(' ').some(h => h.startsWith(x)))) s += 16; else if (t.includes(qn)) s += 6;
     if (it.sp === S.sport) s += window.flHub?.on?.() ? 6 : 18;   // on a sport's page its results come first; on Home only a nudge
     if (it.sp === 'soccer' && it.kind === 'team' && it.lgKey && !LG[it.lgKey]) s -= 8;   // a league Floodlight does not list
     if ((store.get('fl.favSports', []) || []).includes(it.sp)) s += 6;
@@ -283,8 +288,11 @@
   const addr = it => { const a = it.attrs || {}, q = new URLSearchParams({ k: it.kind, sp: it.sp || '', id: it.id, t: it.title || '' });
     for (const [k, v] of Object.entries(a)) q.set('a.' + k, v);
     if (it.kind === 'game' && it.g) q.set('g', `${it.g.sport}|${it.g.lg || ''}|${it.g.id}`);
-    return '#/go/' + q };
+    return (it.kind === 'player' || it.kind === 'fighter') && window.flRoutes?.playerHrefOf?.(it) || '#/go/' + q };
+  // a result's address: #/go/… or, for a player, the player's own page address #/player/<league>/<name>-<id> (routes.js)
+  const isGo = h => /^#\/(go|player)\//.test(h || '');
   function fromAddr(h) {
+    if (/^#\/player\//.test(h)) return window.flRoutes?.playerItem?.(h) || {};
     const q = new URLSearchParams(h.replace(/^#\/go\/?/, '')), attrs = {};
     for (const [k, v] of q) if (k.startsWith('a.')) attrs[k.slice(2)] = v;
     const g = q.get('g'), [sport, lg, id] = (g || '').split('|');
@@ -372,9 +380,9 @@
   // any other click outside the bar and the search box: the reader has moved on, so the bar goes (the address stays)
   document.addEventListener('click', ev => { const bar = document.getElementById('gsBack'); if (!bar || bar.contains(ev.target) || box.contains(ev.target) || label?.contains(ev.target)) return; retireBack({ type: 'click' }) });
   // the address a result gave: Back closes what it opened and returns to where you were; a shared link opens it again
-  let atGo = location.hash.startsWith('#/go/');
+  let atGo = isGo(location.hash);
   addEventListener('popstate', ev => {
-    retireBack(ev); const was = atGo; atGo = location.hash.startsWith('#/go/');
+    retireBack(ev); const was = atGo; atGo = isGo(location.hash);
     if (atGo) return replay();
     if (!was) return;
     try { if (S.stack?.length && typeof closeSheet === 'function') closeSheet(true) } catch (e) { flLog('search', e) }
@@ -383,17 +391,21 @@
     if (!location.hash && (f?.hub || !f) && window.flHub && !window.flPages?.current?.()) window.flHub.show();
   });
   function replay() { const it = fromAddr(location.hash); if (it.kind) go(it, { replay: true }) }
-  if (location.hash.startsWith('#/go/')) { let n = 0; const t = setInterval(() => { if (++n > 50 || (it => it.kind !== 'game' || window.flHub?.at?.())(fromAddr(location.hash))) { clearInterval(t); replay() } }, 200) }
+  /* a result's address opened cold (a new tab, a shared link): the page under it goes first in history, the sport's
+     page (Home for anything else), so Back and Close stay on the site instead of leaving it (live review, Dec 9) */
+  if (isGo(location.hash)) { try { const it = fromAddr(location.hash), h = location.hash, base = it.sp && window.flRoutes?.SPORTS?.[it.sp] ? '#/' + it.sp : '';
+    history.replaceState(null, '', location.pathname + location.search + base); history.pushState({ flGo: 1 }, '', location.pathname + location.search + h) } catch (e) { flLog('search', e) } }
+  if (isGo(location.hash)) { let n = 0; const t = setInterval(() => { if (++n > 50 || (it => it.kind !== 'game' || window.flHub?.at?.())(fromAddr(location.hash))) { clearInterval(t); replay() } }, 200) }
   // closing what a result opened goes back a step in history, so the address matches the screen again
-  if (typeof closeSheet === 'function') { const _close = closeSheet; window.closeSheet = closeSheet = function (quiet) { const r = _close.apply(this, arguments); if (!S.stack?.length) retireBack(); if (!quiet && location.hash.startsWith('#/go/') && history.state?.flGo) history.back(); else if (!quiet && location.hash.startsWith('#/go/')) { history.replaceState(null, '', location.pathname + location.search); atGo = false } return r } }
+  if (typeof closeSheet === 'function') { const _close = closeSheet; window.closeSheet = closeSheet = function (quiet) { const r = _close.apply(this, arguments); if (!S.stack?.length) retireBack(); if (!quiet && isGo(location.hash) && history.state?.flGo) history.back(); else if (!quiet && isGo(location.hash)) { history.replaceState(null, '', location.pathname + location.search); atGo = false } return r } }
   // the match centre closed (its X, Esc or the backdrop) after a result opened it: step back, and the result is over.
   // Home coming back is a route change too, and retires the bar.
   let hubWas = document.documentElement.classList.contains('hub-on');
   new MutationObserver(() => { const cl = document.documentElement.classList, on = cl.contains('gx-on'), hub = cl.contains('hub-on');
     if (!on && G.gx && atGo) { G.gx = false; retireBack(); if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } }
     if (hub && !hubWas) retireBack({ type: 'hub' }); hubWas = hub;
-    G.gx = on && location.hash.startsWith('#/go/') }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  if (typeof goBack === 'function') { const _back = goBack; window.goBack = goBack = function () { const r = _back.apply(this, arguments); if (!S.stack.length) retireBack(); if (!S.stack.length && location.hash.startsWith('#/go/')) { if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } } return r } }
+    G.gx = on && isGo(location.hash) }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  if (typeof goBack === 'function') { const _back = goBack; window.goBack = goBack = function () { const r = _back.apply(this, arguments); if (!S.stack.length) retireBack(); if (!S.stack.length && isGo(location.hash)) { if (history.state?.flGo) history.back(); else { history.replaceState(null, '', location.pathname + location.search); atGo = false } } return r } }
   function follow(it, btn) {
     const sp = it.sp, a = it.attrs || {};
     const entry = sp === 'soccer' ? { id: it.id, name: it.title, logo: it.img, lg: a.lg || '' }
@@ -475,9 +487,18 @@
     const seq = ++G.seq; G.q = raw; clear.hidden = !raw;
     if (!raw.trim()) { G.res = null; if (document.activeElement === input || now) drawEmpty(); return }
     if (norm(parse(raw).name || raw).length < 2 && !parse(raw).vs) { box.innerHTML = '<p class="gs-note">Keep typing: two letters or more.</p>'; show(); return }
-    const res = await query(raw, r => { if (seq === G.seq) { G.res = r; draw(r) } });
-    if (seq === G.seq && res) { G.res = res; draw(res) }
+    const res = await query(raw, r => { if (seq === G.seq) { G.res = r; drawSoon(r) } });
+    if (seq === G.seq && res) { G.res = res; drawSoon(res) }
   }
+  /* Late results never redraw the list under a press (live review, Dec 8: "Profile" on Lionel Messi opened the tennis
+     player Lionel Noviski, or nothing at all). The tennis lookup answered between the press and the release, the list
+     was rebuilt, and the click landed on another row or none. While a result is pressed, the new list waits until the
+     click has happened; the row that was pressed is the one that opens. */
+  let pressing = null, queued = null;
+  function drawSoon(r) { if (pressing) { queued = r; return } draw(r) }
+  box.addEventListener('pointerdown', ev => { const t = ev.target.closest?.('[data-gs]'); pressing = t ? { it: rows[+t.dataset.gs], act: t.dataset.gsact || '', el: t, at: Date.now() } : null }, true);
+  const release = () => { if (!pressing) return; setTimeout(() => { pressing = null; const r = queued; queued = null; if (r && G.res === r && !box.hidden) draw(r) }, 0) };
+  document.addEventListener('pointerup', release, true); document.addEventListener('pointercancel', release, true);
 
   /* ---------- the box itself ---------- */
   box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Search results');
@@ -518,20 +539,34 @@
     if (t.dataset.gstry != null) { input.value = t.dataset.gstry; input.focus(); return run(input.value, true) }
     if (t.dataset.gsclear === 'q') { G.recentQ = []; store.set('fl.searchRecentQ', []); drawEmpty(); return input.focus() }
     if (t.dataset.gsclear) { G.recent = []; store.set('fl.searchRecent', []); drawEmpty(); return input.focus() }
-    const it = rows[+t.dataset.gs]; if (!it) return;
-    const a = t.dataset.gsact;
+    // the pressed row wins if the list changed under the pointer anyway (a key, a sport switch)
+    const pr = pressing && Date.now() - pressing.at < 3000 && !pressing.el.isConnected ? pressing : null;
+    const it = pr ? pr.it : rows[+t.dataset.gs]; if (!it) return;
+    const a = pr ? pr.act : t.dataset.gsact;
     if (a === 'follow') return follow(it, t);
     if (a === 'lab') return go({ ...it, kind: 'lab', id: 'lab:' + it.id, lab: { sport: LAB_SPORT(it), name: it.title, kind: 'player' } });
     if (a === 'compare') return go({ ...it, kind: 'lab', id: 'cmp:' + it.id, cmp: { sport: LAB_SPORT(it), name: it.title } });
     go(it);
   });
   // switching sport keeps the results open (and re-ranks them for the new sport)
-  document.addEventListener('click', ev => { if (G.open && input.value.trim() && ev.target.closest?.('[data-sport]') && !box.contains(ev.target)) G.keepT = Date.now() }, true);
+  document.addEventListener('click', ev => { if (G.open && input.value.trim() && ev.target.closest?.('button[data-sport]') && !box.contains(ev.target)) G.keepT = Date.now() }, true);
   document.addEventListener('click', () => { if (G.keepT && Date.now() - G.keepT < 800) { G.keepT = 0; setTimeout(() => { if (G.res) draw(G.res); else run(input.value, true); document.querySelector('.top')?.classList.add('search-open') }, 0) } });
   // a sport switched from anywhere re-ranks open results
   if (typeof setSport === 'function') { const _set = setSport; window.setSport = setSport = function (sp) { const r = _set.apply(this, arguments); if (G.res && !box.hidden) setTimeout(() => draw(G.res), 0); return r } }
   // Home's game list feeds the "Games today" section; make sure it is loading
   input.addEventListener('focus', () => { try { window.flHub?.games?.().length || window.flHub?.load?.() } catch (e) { flLog('search', e) } }, { once: true });
+
+  /* #/search/<name>: a link that opens this search with that name typed in (live review, Dec 8: it said "We can't
+     find that page"). The address stays while the results show, so the link can be shared. */
+  function fromSearchAddr() {
+    const m = /^#\/search\/?(.*)$/.exec(location.hash); if (!m) return false;
+    let q = ''; try { q = decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() } catch { q = m[1] }
+    try { window.flPages?.current?.() && window.flPages.hide({ fromHash: true }) } catch (e) { flLog('search', e) }
+    const top = document.querySelector('.top'); if (matchMedia('(max-width:1100px)').matches) { top?.classList.add('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'true') }
+    input.value = q; S.q = ''; input.focus({ preventScroll: true }); run(q, true); return true;
+  }
+  addEventListener('hashchange', fromSearchAddr);
+  if (/^#\/search/.test(location.hash)) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fromSearchAddr, 0)); else setTimeout(fromSearchAddr, 0) }
 
   // Cmd/Ctrl + K opens this search from anywhere (on phones it fills the screen); pressed again it closes
   function openSearch() {
