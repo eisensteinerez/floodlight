@@ -332,15 +332,9 @@
   const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs,.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd';
   function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
   function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => { edges(row); row._sw = row.scrollWidth + 'x' + row.clientWidth }, { passive: true }) }   // the reader is scrolling: a width change noticed now must not pull the row back to the chosen chip
-  function inView(row) { const on = row.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'); if (!on) return;
-    // again when the row's width changes (a tab added late, a font arriving), not on every scroll the reader makes
-    const sw = row.scrollWidth + 'x' + row.clientWidth; if (on === row._on && sw === row._sw) return; row._on = on; row._sw = sw;
-    if (row.scrollWidth <= row.clientWidth) return; const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
-    // centred, so the tabs on both sides show and the edge fade never sits on the chosen one
-    if (a.left < b.left + 40 || a.right > b.right - 40) row.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2) }
   /* A table too wide for its box scrolls inside it; keyboard users reach it with Tab and scroll it with the arrow keys,
      and a screen reader hears what it is. Only while it actually overflows. */
-  function tableScroll(w) { const over = w.scrollWidth > w.clientWidth + 1;
+  function tableScroll(w, known) { const over = known ?? w.scrollWidth > w.clientWidth + 1;
     if (over && !w.dataset.sc) { w.dataset.sc = '1'; w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', `${(w.querySelector('caption')?.textContent || w.querySelector('th')?.textContent || 'Table').trim().replace(/\s+/g, ' ').slice(0, 80)}, scrolls sideways`) }
     else if (!over && w.dataset.sc) { delete w.dataset.sc; w.removeAttribute('tabindex'); w.removeAttribute('role'); w.removeAttribute('aria-label') } }
   /* Only the rows and tables a change touched are looked at again (the whole page on load, a resize or fonts arriving).
@@ -349,7 +343,17 @@
   const near = (n, sel, into) => { if (!n?.isConnected || n.nodeType !== 1) return; const c = n.closest(sel); if (c) into.add(c); n.querySelectorAll(sel).forEach(x => into.add(x)) };
   const rows = () => { rowT = 0; const scope = rowAll ? [document.body] : [...rowHit]; rowAll = false; rowHit.clear();
     const rs = new Set(), ws = new Set(); for (const n of scope) { near(n, ROWS, rs); near(n, '.tbx-wrap', ws) }
-    rs.forEach(r => { if (!r.offsetParent) return; wire(r); inView(r); edges(r) }); ws.forEach(w => { if (w.offsetParent) tableScroll(w) }) ; labMore() };
+    /* measured first, changed after: reading a row's width right after changing the one before made the browser lay the
+       page out again for every row (0.2 s on a slow phone while a page drew; Lighthouse, mobile pass msg-21) */
+    const live = [...rs].filter(r => r.offsetParent), tabs = [...ws].filter(w => w.offsetParent);
+    const m = live.map(r => { const sw = r.scrollWidth, cw = r.clientWidth; let sl = r.scrollLeft, move = false;
+      const on = r.querySelector('.on,[aria-current="page"],[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]'), key = sw + 'x' + cw;
+      if (on && !(on === r._on && key === r._sw)) { r._on = on; r._sw = key;
+        if (sw > cw) { const a = on.getBoundingClientRect(), b = r.getBoundingClientRect(); if (a.left < b.left + 40 || a.right > b.right - 40) { sl = Math.max(0, Math.min(sw - cw, sl + (a.left + a.width / 2) - (b.left + b.width / 2))); move = true } } }
+      return { r, sl, move, l: sl > 2, rt: sl + cw < sw - 2 } });
+    const over = tabs.map(w => w.scrollWidth > w.clientWidth + 1);
+    m.forEach(x => { wire(x.r); if (x.move) x.r.scrollLeft = x.sl; x.r.classList.toggle('more-l', x.l); x.r.classList.toggle('more-r', x.rt) });
+    tabs.forEach((w, i) => tableScroll(w, over[i])); labMore() };
   /* Phones: the Lab's ten tabs never fit, so the strip ends in a "More" button that lists them all (mobile.css shows it
      under 820 px). labpage.js redraws the strip on every Lab page, so the button is put back whenever it is missing. */
   function labMore() { const nav = document.getElementById('labNav'); if (!nav || !nav.firstElementChild || nav.querySelector('.lab-more')) return;
