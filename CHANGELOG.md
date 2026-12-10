@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.141 · 10 December 2026
+
+Track record: a "Player props by market" table shows each market and line (for example NHL shots on goal 0.5): hit rate, against the market's chance, units and ROI, with "Small sample" under 30 graded picks. "Positive edge only" now uses the recommended mark the record keeps from today.
+
+Pull requests: [#231](https://github.com/eisensteinerez/floodlight/pull/231)
+
 ## v1.140 · 10 December 2026
 
 The Prop Board is calmer: seven columns by default in tighter rows, the rest in a Columns picker that saved views remember. The Last 10 chart is the compact one with just the gold line pill.
