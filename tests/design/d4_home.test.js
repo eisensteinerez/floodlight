@@ -58,11 +58,12 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     const p = await home(B, 1440, { record: graded(26, 14) });
     const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb .kit-bars-svg .bar')];
       const cs = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const x = getComputedStyle(d).color; d.remove(); return x };
-      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li').length, same: new Set(cards.map(x => [...x.children].map(k => k.className).join('|'))).size, w45: cards.slice(3).map(x => Math.round(x.getBoundingClientRect().width)), right: [cards[2], cards[4]].map(x => Math.round(x.getBoundingClientRect().right)), big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
+      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li').length, same: new Set(cards.map(x => [...x.children].map(k => k.className).join('|'))).size, ws: [...new Set(cards.map(x => Math.round(x.getBoundingClientRect().width)))], hs: [...new Set(cards.map(x => Math.round(x.getBoundingClientRect().height)))], gaps: [Math.round(cards[3].getBoundingClientRect().left - cards[0].getBoundingClientRect().left), Math.round(cards[2].getBoundingClientRect().right - cards[4].getBoundingClientRect().right)], cap: cards.map(x => Math.round(x.querySelector('.hm-bp-rate small').getBoundingClientRect().top - x.querySelector('.hm-bp-rate b').getBoundingClientRect().bottom) >= 0), lab: Math.min(...[...document.querySelectorAll('.hm-mb .kit-bars-svg text')].filter(t => t.textContent.trim()).map(t => t.getBoundingClientRect().height)), labPx: Math.min(...[...document.querySelectorAll('.hm-mb .kit-bars-svg text')].filter(t => t.textContent.trim()).map(t => parseFloat(getComputedStyle(t).fontSize) * (t.ownerSVGElement.getBoundingClientRect().width / t.ownerSVGElement.viewBox.baseVal.width))), big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
         label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('o')).length, hitFill: c.querySelector('.hm-mb .bar.o').getAttribute('fill'), pill: c.querySelector('.hm-mb .lnl')?.textContent,
         chips: [...c.querySelectorAll('.hm-bp-stats .kit-hr')].map(x => x.getAttribute('aria-label').split(':')[0]), face: !!c.querySelector('.hm-bp-face'), mbHidden: c.querySelector('.hm-mb').getAttribute('aria-hidden') } });
     assert.strictEqual(r.n, 5); assert.strictEqual(r.cols, 2, 'three cards, then two, at 1440'); assert.strictEqual(r.rows, 0, 'no row variant'); assert.strictEqual(r.same, 1, 'every card has the same parts');
-    assert.strictEqual(r.w45[0], r.w45[1]); assert.strictEqual(r.right[0], r.right[1], 'both rows of cards end at the same edge');
+    assert.strictEqual(r.ws.length, 1, 'all five cards are one width: ' + r.ws); assert.strictEqual(r.hs.length, 1, 'all five cards are one height: ' + r.hs); assert.ok(Math.abs(r.gaps[0] - r.gaps[1]) <= 2, 'cards four and five sit centred under the first three: ' + r.gaps);
+    assert.ok(r.cap.every(Boolean), 'the caption is under the rate on every card'); assert.ok(r.labPx >= 11, 'chart labels (values, opponents, dates) are 11px or more on screen: ' + r.labPx);
     assert.strictEqual(r.big, '70%'); assert.ok(r.size >= 44, 'the hit rate is the big number: ' + r.size); assert.strictEqual(r.label, 'Last 10: 70%, 7 of 10');
     assert.strictEqual(r.bars, 10); assert.strictEqual(r.over, 7, 'seven green bars for 7 of 10'); assert.match(r.hitFill, /^url\(#kb\d+-o\)$/, 'the shared chart, shaded'); assert.ok(r.pill, 'the line with its value');
     assert.deepStrictEqual(r.chips, ['Last 5', 'Last 20']); assert.ok(r.face); assert.strictEqual(r.mbHidden, 'true');
@@ -85,8 +86,8 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.ok(r.games >= 1 && r.games <= 8, 'games shown: ' + r.games);   // the stand-in feed dates its upcoming games from the real clock, so the count varies assert.match(r.gamesH, /Today’s games/); assert.ok(r.logos >= r.games, 'every game card has its logos');
     await p.context().close();
   });
-  for (const w of [1440, 390]) await t(`${w}px no plays: one panel that says when lines go up, then the record, the games and the Lab; no stack of empty cards`, async () => {
-    const p = await home(B, w, { none: true, record: graded(26, 14) });
+  for (const w of [1440, 390]) await t(`${w}px no plays and nothing graded: one panel that says when lines go up, then the games and the Lab; no stack of empty cards`, async () => {
+    const p = await home(B, w, { none: true, record: [] });
     const r = await p.evaluate(() => { const hub = document.getElementById('hub'), pl = document.querySelector('.hm-pl');
       return { h: pl.querySelector('h2').textContent, text: pl.innerText.replace(/\s+/g, ' '), acts: [...pl.querySelectorAll('.hm-noplays-a .bt')].map(b => b.textContent.trim()),
         empties: [...hub.querySelectorAll('.hm-state, .hm-noplays, .emp')].filter(e => e.getClientRects().length).length, retry: hub.querySelectorAll('[data-hubretry]').length, all: hub.innerText,
@@ -96,9 +97,32 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.deepStrictEqual(r.acts, ['Open the Lab', 'Predictions']);
     assert.strictEqual(r.empties, 1, 'empty panels on Home: ' + r.empties); assert.strictEqual(r.retry, 0, 'nothing failed, so nothing to try again');
     assert.doesNotMatch(r.all, /No hot reads|No standout|No qualifying markets|Trending props/);
-    assert.ok(r.rec, 'the record still shows'); assert.ok(r.games >= 1, 'the games still show'); assert.ok(r.lab, 'the Lab panel still shows'); assert.ok(!r.hot, 'no empty "running hot" list');
+    assert.ok(r.games >= 1, 'the games still show'); assert.ok(r.lab, 'the Lab panel still shows'); assert.ok(!r.hot, 'no empty "running hot" list');
     assert.ok(!r.over, 'the page scrolls sideways'); assert.deepStrictEqual(p.errors, []);
     await shot(p, `home-noplays-${w}`);
+    await p.context().close();
+  });
+  /* msg-21: the block is never an empty box. With no open play it shows the last graded slate from the record, and
+     with only a later day's lines open it shows those, named by their date. */
+  const SLATE = [...Array(9)].map((_, i) => ({ key: 'nba:s' + i, sport: 'nba', player: 'Player ' + i, team: 'NY', opp: 'BOS', k: 'pts', label: 'Points', line: 20.5, side: 'over',
+    start: NOW / 1000 - 86400 + 5 * 3600 + i * 60, ours: .6, market: .52, edge: 8, books: ['prizepicks'], state: i < 6 ? 'won' : 'lost', result: i < 6 ? 'won' : 'lost', actual: String(i < 6 ? 25 : 14) }));
+  for (const w of [1440, 390]) await t(`${w}px no open plays, a graded record: the last graded slate as hit and miss cards with its score and date, not an empty box`, async () => {
+    const p = await home(B, w, { none: true, record: [...SLATE, ...graded(26, 14)] });
+    const r = await p.evaluate(() => { const pl = document.querySelector('.hm-pl'), cards = [...pl.querySelectorAll('.hm-rs')];
+      return { h: pl.querySelector('h2').textContent, note: [...pl.querySelectorAll('.hm-pl-day')].map(e => e.textContent).join(' ').replace(/\s+/g, ' '), n: cards.length, words: cards.map(c => c.querySelector('.hm-bp-rate b').textContent), names: cards.map(c => c.querySelector('.hm-play-who b').textContent),
+        actual: cards[0]?.querySelector('.hm-bp-rate small').textContent, empty: pl.querySelectorAll('.hm-noplays').length, hs: [...new Set(cards.map(c => Math.round(c.getBoundingClientRect().height)))],
+        small: [...pl.querySelectorAll('.hm-rs *, .hm-pl-day')].filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12).map(e => e.className + ':' + e.textContent).slice(0, 4), over: document.documentElement.scrollWidth > innerWidth } });
+    assert.strictEqual(r.h, 'Last night: 6–3'); assert.match(r.note, /No play is open for today yet, so this is the last graded slate\. 9 player props from Monday, December 7, 6 hit and 3 missed\. Showing 5 of 9, in the record’s order/);
+    assert.strictEqual(r.n, 5); assert.ok(r.words.every(x => x === 'Hit' || x === 'Miss')); assert.ok(r.words.includes('Miss'), 'misses are shown, not only hits: ' + r.words); assert.match(r.actual, /Finished with (25|14)/);
+    assert.strictEqual(r.empty, 0, 'no empty panel'); assert.strictEqual(r.hs.length, 1, 'result cards are one height'); assert.deepStrictEqual(r.small, []); assert.ok(!r.over); assert.deepStrictEqual(p.errors, []);
+    await shot(p, `home-slate-${w}`);
+    await p.context().close();
+  });
+  await t('only tomorrow’s lines are open: they are the top plays, named "tomorrow" with the full date, never "tonight"', async () => {
+    const p = await home(B, 1440, { rows: ROWS.map(r => ({ ...r, start: new Date(NOW + 28 * H).toISOString() })), record: graded(26, 14) });
+    const r = await p.evaluate(() => { const pl = document.querySelector('.hm-pl'); return { h: pl.querySelector('h2').textContent, note: pl.querySelector('.hm-pl-day')?.textContent, n: pl.querySelectorAll('.hm-bp').length, res: pl.querySelectorAll('.hm-rs').length } });
+    assert.strictEqual(r.h, 'Top plays tomorrow'); assert.match(r.note, /^For Wednesday, December 9\. .*earliest open ones\.$/); assert.strictEqual(r.n, 5); assert.strictEqual(r.res, 0);
+    await shot(p, 'home-tomorrow-1440');
     await p.context().close();
   });
   await t('numbers count up once: a redraw leaves them alone; reduced motion never counts', async () => {
@@ -202,6 +226,46 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     assert.equal(r.skl, 0); assert.equal(r.n, 5); assert.match(r.stamp, /Updated (just now|\d+ (min|h) ago)\. Checking for newer lines/); assert.doesNotMatch(r.stamp, /slow/);
     held(); await p.waitForFunction(() => document.querySelectorAll('.hm-play').length === 4, null, { timeout: 8000 });
     assert.equal(await p.locator('.hm-pl .hm-stamp').count(), 0, 'the note goes once the fresh reading is in');
+    await p.context().close();
+  });
+
+  await t('a return visit with no open plays draws the kept slate and the kept record at once: no skeleton while the lines and the record are read', async () => {
+    const p = await home(B, 1440, { none: true, record: [...SLATE, ...graded(26, 14)] });
+    assert.equal(await p.locator('.hm-rs').count(), 5);
+    assert.deepStrictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('fl.home.')).sort()), ['fl.home.rec.anon', 'fl.home.slate.anon']);
+    let held; const hold = new Promise(r => { held = r });
+    await p.route(/\/api\/lab\/board\?sport=/, async r => { await hold; r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board([])) }) });
+    await p.route(/\/api\/(props\/)?record\?/, async r => { await hold; r.fallback() });
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.flHub?.show); await p.evaluate(() => { window.flPages?.hide?.(); window.flHub.show() });
+    await p.waitForSelector('.hm-rs', { timeout: 3000 });
+    const r = await p.evaluate(() => ({ skl: [...document.querySelectorAll('.hm-today .skl')].filter(e => e.getClientRects().length).length, h: document.querySelector('.hm-pl h2').textContent, note: document.querySelector('.hm-pl-day').textContent, role: document.querySelector('.hm-pl-day').getAttribute('role'),
+      rec: document.querySelector('.hm-rec [data-rec="prop"] b')?.textContent, stamp: document.querySelector('.hm-rec .hm-stamp')?.textContent || '', busy: document.querySelector('.hm-rec').getAttribute('aria-busy') }));
+    assert.equal(r.skl, 0, 'no skeleton on a return visit'); assert.equal(r.h, 'Last night: 6–3'); assert.match(r.note, /^Checking for today’s lines\. Until they are in this is the last graded slate/); assert.equal(r.role, 'status');
+    assert.ok(r.rec, 'the record’s figures are up'); assert.match(r.stamp, /^As of .*Checking for newer results/); assert.equal(r.busy, 'true');
+    held(); await p.waitForFunction(() => !document.querySelector('.hm-rec .hm-stamp') && /No play is open/.test(document.querySelector('.hm-pl-day')?.textContent || ''), null, { timeout: 8000 });
+    await p.context().close();
+  });
+
+  await t('Stadium Gold only: no purple and no old-theme blue anywhere on Home; blue appears only as a club colour on a game tile', async () => {
+    const p = await home(B, 1440, { record: graded(26, 14) });
+    const r = await p.evaluate(() => { const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), bad = new Set();
+      const rgba = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#0000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] };
+      const fam = ([r, g, b, a]) => { if (a < .06) return ''; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, s = d === 0 ? 0 : d / (255 - Math.abs(mx + mn - 255)); if (s < .18 || d < 24) return '';
+        let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return h >= 255 && h < 330 ? 'purple' : h >= 185 && h < 255 ? 'blue' : '' };
+      const club = e => !!e.closest('.m.mx, .ftr, .hm-ftr');   // game tiles and the featured game carry the clubs' own colours
+      const note = (f, c, e, prop) => { if (f === 'purple' || (f === 'blue' && !club(e))) bad.add(`${f} ${prop} ${c} on ${e.tagName.toLowerCase()}.${String(e.className.baseVal ?? e.className).split(/\s+/).slice(0, 2).join('.')}`) };
+      for (const e of document.querySelectorAll('body *')) { if (!e.getClientRects().length) continue;
+        for (const ps of [null, '::before', '::after']) { const cs = getComputedStyle(e, ps); if (ps && (cs.content === 'none' || cs.content === 'normal')) continue;
+          for (const prop of ['color', 'backgroundColor', 'borderTopColor', 'borderLeftColor', 'fill', 'stroke']) { const v = cs[prop]; if (!v || v === 'none' || (/border/.test(prop) && parseFloat(cs[prop.replace('Color', 'Width')]) === 0)) continue; note(fam(rgba(v)), v, e, prop) }
+          for (const prop of ['backgroundImage', 'boxShadow']) for (const m of (cs[prop] || '').match(/(rgba?|oklab|oklch|color)\([^()]*(\([^()]*\))?[^()]*\)|#[0-9a-f]{3,8}/gi) || []) note(fam(rgba(m)), m, e, prop) } }
+      return { theme: document.documentElement.dataset.theme, bad: [...bad].slice(0, 8) } });
+    assert.equal(r.theme, 'stadium-gold'); assert.deepStrictEqual(r.bad, []);
+    await p.context().close();
+  });
+  await t('speed: the opening screen does not move when the stylesheet lands (the page sets its own zero body margin), so its text stays the largest paint', async () => {
+    const p = await B.page(412, '#/', { tz: TZ, clock: NOW, before: async ctx => { await ctx.route(/\.css(\?|$)/, r => r.abort()) } });
+    const r = await p.evaluate(() => ({ margin: getComputedStyle(document.body).margin, inline: [...document.querySelectorAll('style')].some(s => /body\{margin:0\}/.test(s.textContent)) }));
+    assert.equal(r.margin, '0px'); assert.ok(r.inline);
     await p.context().close();
   });
 
