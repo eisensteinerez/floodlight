@@ -147,6 +147,8 @@
 
   /* ---------- the filter bar ---------- */
   const RATES = [[0, 'Any'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
+  // the board's last-10 measure is not the Edge (Model, v1.149: flMarket.EDGE_LABEL is ours minus the market): it is this
+  const HVM = window.flMarket?.HIT_VS_MARKET_LABEL || 'Hit rate vs market';
   const SORTS = [['edge', 'vs market'], ['mix', 'Best mix'], ['l10', 'Hit rate'], ['games', 'Sample']];
   // one row of pill chips per filter: [value, label, count?]; pressing one sets that filter (data-pbset)
   const chipRow = (label, key, list, cur) => `<div class="pb-cg${list.length > 6 ? ' is-wide' : ''}" role="group" aria-label="${esc(label)}"><span class="pb-cgl" aria-hidden="true">${esc(label)}</span>
@@ -462,14 +464,14 @@
     const E = edgeOf(r), L = r.lean, items = [];
     if (L.chance != null) items.push(['Our chance', pc(L.chance), L.conf ? `${L.conf} confidence` : `${r.n} games`]);
     if (L.market != null) items.push(['Market', pc(L.market), 'two-sided price']);
-    if (E) items.push(['Edge', `<b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b>`, E.n ? `n = ${E.n}` : 'points']);
+    if (E) items.push([HVM, `<b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b>`, E.n ? `n = ${E.n}` : 'points']);
     if (r.avg10 != null && r.n) items.push(['L10 average', fmt(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
     return items.length ? `<dl class="pb-proj" aria-label="Projection">${items.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v.startsWith('<b') ? v : `<b>${v}</b>`}<small>${esc(n)}</small></dd></div>`).join('')}</dl>` : '';
   }
   // "Why it ranks here": the three things the order reads, each with its sample
   function ranks(r) {
     const E = edgeOf(r), w = r.w.l10, rk = r.rank, bits = [];
-    bits.push(E ? `Edge <b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b> (${pc(E.rate)} against the market’s ${pc(E.mkt)}${E.n ? `, n = ${E.n}` : ''})` : 'No market price, so no edge');
+    bits.push(E ? `${HVM} <b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b> (${pc(E.rate)} against the market’s ${pc(E.mkt)}${E.n ? `, n = ${E.n}` : ''})` : 'No market price to set the hit rate against');
     bits.push(w && w.dec ? `L10 <b>${w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`}</b> (${w.hit} of ${w.dec}, n = ${w.dec})` : 'L10: no games yet');
     if (rk && rk.of) bits.push(`${esc(r.opp || 'Opponent')} rank <b>${ordinal(rk.r)} of ${rk.of}</b>${rk.games ? ` (n = ${rk.games} games)` : ''}`);
     return `<p class="pb-rank"><span class="pb-rank-k pb-sh" role="heading" aria-level="3">Why it ranks here</span> ${bits.join('<span aria-hidden="true"> · </span>')}</p>`;
