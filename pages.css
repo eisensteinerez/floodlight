@@ -6104,6 +6104,14 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .la-bub-g{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
 /* the Lab tour card sits bottom right, where the open detail drawer's buttons are: it steps aside while the drawer is open */
 @media (min-width:1100px){html.pb-drawer-on .la-tour{visibility:hidden}}
+/* #/history: player props by market (history.js byMarket, msg-20) */
+.hs-mk-t th[scope="row"] b{display:block;color:var(--k-ink);font-size:14px}
+.hs-mk-t th[scope="row"] small{display:block;margin-top:2px;font-size:12px;font-weight:var(--k-w-reg,400)}
+.hs-mk-t td small{font-size:12px}
+.hs-mk-t td.hs-up{color:var(--k-hit-ink,var(--k-ink))}.hs-mk-t td.hs-dn{color:var(--k-miss-ink,var(--k-ink))}
+.hs-mk-t tfoot th,.hs-mk-t tfoot td{border-top:2px solid var(--k-hair-2,var(--k-hair));font-weight:var(--k-w-strong,700)}
+.hs-mk-tag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:var(--k-w-strong,600);color:var(--k-ink-2);box-shadow:inset 0 0 0 1px var(--k-hair-2,var(--k-hair))}
+.hs-mk-tag.is-small{color:var(--k-ink);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-line,#E9B84B) 55%,var(--k-hair))}
 
 /* ---- Lab Core round 8 (live review, msg-21): a calmer Prop Board ----
    Seven columns by default (Player, Prop, Line, Edge, Hit rate L10, Last 10, Model v market) in 52px rows
