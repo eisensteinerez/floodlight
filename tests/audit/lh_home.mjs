@@ -45,7 +45,7 @@ const proxy = http.createServer((req, res) => {
   const page = u.pathname === '/' || u.pathname.endsWith('.html');
   /* A real connection never hands over the scripts in the same instant as the page. On this machine it can, and then
      they run before the first frame is drawn, which no visitor's browser does; so each script waits 120 ms here. */
-  if (/^\/dist\/.+\.js$/.test(u.pathname) && !req._late) { req._late = 1; return setTimeout(() => proxy.emit('request', req, res), 120) }
+  if (/^\/dist\/.+\.js$/.test(u.pathname) && !req._late) { req._late = 1; return setTimeout(() => proxy.emit('request', req, res), +process.env.LH_LATE || 120) }
   const r = http.request({ host: '127.0.0.1', port: up, path: req.url, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${up}`, ...(page ? { 'accept-encoding': 'identity' } : {}) } }, ur => {
     if (!page || !/text\/html/.test(ur.headers['content-type'] || '')) { res.writeHead(ur.statusCode, ur.headers); return ur.pipe(res) }
     const chunks = []; ur.on('data', c => chunks.push(c)); ur.on('end', () => { const html = Buffer.concat(chunks).toString('utf8').replace('<head>', '<head>' + INJECT), h = { ...ur.headers }; delete h['content-length']; delete h['content-security-policy'];

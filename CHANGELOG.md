@@ -2,6 +2,58 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.146 · 10 December 2026
+
+Cards: the Lab hottest cards, the Prop Board frame, the empty state and the Games summary use the one Stadium Gold card; card titles use the section-title style.
+Charts: opponent and date labels in brighter ink; a game of 0 is an 8 px miss block with a red 0; the line pill sits inside the right edge.
+Home: with no top plays, the last graded slate shows as Hit and Miss cards, with See tomorrow.
+The phone backdrop has no stripes.
+
+Pull requests: [#248](https://github.com/eisensteinerez/floodlight/pull/248)
+
+Before: [m21-home-1440-before.png](docs/releases/v1.146/m21-home-1440-before.png), [m21-home-390-before.png](docs/releases/v1.146/m21-home-390-before.png), [m21-lab-1440-before.png](docs/releases/v1.146/m21-lab-1440-before.png), [m21-match-1440-before.png](docs/releases/v1.146/m21-match-1440-before.png), [m21-predictions-1440-before.png](docs/releases/v1.146/m21-predictions-1440-before.png), [m21-settings-1440-before.png](docs/releases/v1.146/m21-settings-1440-before.png)
+
+After: [m21-home-1440-after.png](docs/releases/v1.146/m21-home-1440-after.png), [m21-home-390-after.png](docs/releases/v1.146/m21-home-390-after.png), [m21-home-noplays-1440-after.png](docs/releases/v1.146/m21-home-noplays-1440-after.png), [m21-home-noplays-390-after.png](docs/releases/v1.146/m21-home-noplays-390-after.png), [m21-lab-1440-after.png](docs/releases/v1.146/m21-lab-1440-after.png), [m21-match-1440-after.png](docs/releases/v1.146/m21-match-1440-after.png), [m21-predictions-1440-after.png](docs/releases/v1.146/m21-predictions-1440-after.png), [m21-settings-1440-after.png](docs/releases/v1.146/m21-settings-1440-after.png)
+
+## v1.145 · 10 December 2026
+
+Top plays on Home is never an empty box: when today has no open line it shows the earliest later day's plays, named by their date, and otherwise how the last graded slate went ("Last night: 6–3") as hit and miss cards from the record.
+All five play cards are the same card at the same size, three across then two.
+A return visit draws the slate and the record it kept first, instead of grey bars, and the opening screen no longer shifts when styles load.
+
+Pull requests: [#249](https://github.com/eisensteinerez/floodlight/pull/249)
+
+Before: [home-plays-1440-before.png](docs/releases/v1.145/home-plays-1440-before.png), [home-plays-390-before.png](docs/releases/v1.145/home-plays-390-before.png)
+
+After: [home-last-slate-1440-after.png](docs/releases/v1.145/home-last-slate-1440-after.png), [home-last-slate-390-after.png](docs/releases/v1.145/home-last-slate-390-after.png), [home-plays-1440-after.png](docs/releases/v1.145/home-plays-1440-after.png), [home-plays-390-after.png](docs/releases/v1.145/home-plays-390-after.png), [home-tomorrow-1440-after.png](docs/releases/v1.145/home-tomorrow-1440-after.png)
+
+## v1.144 · 10 December 2026
+
+Home opens faster after a deploy and in the evening. The scoreboard no longer waits for the boxing calendar, and the
+boxing nights, league moves, tennis rankings and Top plays boards are kept through a server restart and read again
+right after it starts, so the first visitor gets them at once with their own time.
+
+Pull requests: [#247](https://github.com/eisensteinerez/floodlight/pull/247)
+
+## v1.143 · 10 December 2026
+
+No more "New version ready" pop-up. It used to show on normal loads, and after a Render restart that
+changed nothing. When a different build really goes live, an open page now moves to it by itself on your next
+change of page, or straight away in a background tab, and never while you are typing.
+
+Pull requests: [#246](https://github.com/eisensteinerez/floodlight/pull/246)
+
+## v1.142 · 10 December 2026
+
+Matchups and Splits now load today's research straight away instead of falling back to a saved copy, and Matchups links
+every team playing tonight to its props. Sports with no lines today are left out of the sport pills instead of showing 0.
+Splits leave out splits with too few games (with a count) and use the same green and red as the bars. The Matchups
+table is coloured for overs or unders, and its sort is named and marked.
+
+Pull requests: [#217](https://github.com/eisensteinerez/floodlight/pull/217)
+
+After: [lab-matchups-stadium-gold-1440-after.png](docs/releases/v1.142/lab-matchups-stadium-gold-1440-after.png), [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.142/lab-matchups-stadium-gold-390-after.png), [lab-splits-stadium-gold-1440-after.png](docs/releases/v1.142/lab-splits-stadium-gold-1440-after.png), [lab-trends-no-lines-after.png](docs/releases/v1.142/lab-trends-no-lines-after.png)
+
 ## v1.141 · 10 December 2026
 
 Track record: a "Player props by market" table shows each market and line (for example NHL shots on goal 0.5): hit rate, against the market's chance, units and ROI, with "Small sample" under 30 graded picks. "Positive edge only" now uses the recommended mark the record keeps from today.

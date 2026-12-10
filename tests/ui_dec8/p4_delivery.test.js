@@ -142,7 +142,7 @@ async function open(browser, base, hash = '', o = {}) {
     assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.build), manifest.build, 'the kept page opened offline');
     await ctx.close();
   });
-  await test('"New version ready" appears when /api/version moves', async () => {
+  await test('the page marks itself for the new version when /api/version moves, without a notice', async () => {
     let v = 1;
     const ctx = await browser.newContext(); await stub(ctx);
     await ctx.route('**/api/version', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ v }) }));
@@ -151,8 +151,8 @@ async function open(browser, base, hash = '', o = {}) {
     await p.waitForFunction(() => typeof checkVersion === 'function' && !document.documentElement.classList.contains('fl-gating'), null, { timeout: 15000 });
     await p.waitForTimeout(400); v = 2;
     await p.evaluate(() => checkVersion());
-    await p.waitForSelector('#updToast [data-act="reload"]', { timeout: 5000 });
-    assert.match(await p.textContent('#updToast'), /New version ready/);
+    await p.waitForSelector('html[data-fl-update]', { state: 'attached', timeout: 5000 });
+    assert.strictEqual(await p.locator('#updToast').count(), 0);
     await ctx.close();
   });
 
