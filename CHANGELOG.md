@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.147 · 10 December 2026
+
+Every Lab Trends page now says when its numbers were read ("Updated 8:41 PM"), and Matchups shows when a team plays next
+instead of "No game tonight" on every row. Trend Finder and Streaks rows use the shared bar chart with the gold line,
+its value pill and the opponent and date under the bars, and their filters are the Prop Board's chips (prop, streak
+length, hit rate over L5/L10/L20). A "How to read this" line opens each page, and the Lab's tabs on a phone never cut a word.
+
+Pull requests: [#250](https://github.com/eisensteinerez/floodlight/pull/250)
+
+Before: [lab-streaks-chips-1440-before.png](docs/releases/v1.147/lab-streaks-chips-1440-before.png), [lab-streaks-rows-1440-before.png](docs/releases/v1.147/lab-streaks-rows-1440-before.png), [lab-trends-chips-1440-before.png](docs/releases/v1.147/lab-trends-chips-1440-before.png), [lab-trends-rows-1440-before.png](docs/releases/v1.147/lab-trends-rows-1440-before.png), [lab-trends-tabs-390-before.png](docs/releases/v1.147/lab-trends-tabs-390-before.png)
+
+After: [lab-streaks-chips-1440-after.png](docs/releases/v1.147/lab-streaks-chips-1440-after.png), [lab-streaks-rows-1440-after.png](docs/releases/v1.147/lab-streaks-rows-1440-after.png), [lab-trends-chips-1440-after.png](docs/releases/v1.147/lab-trends-chips-1440-after.png), [lab-trends-rows-1440-after.png](docs/releases/v1.147/lab-trends-rows-1440-after.png), [lab-trends-tabs-390-after.png](docs/releases/v1.147/lab-trends-tabs-390-after.png)
+
 ## v1.146 · 10 December 2026
 
 Cards: the Lab hottest cards, the Prop Board frame, the empty state and the Games summary use the one Stadium Gold card; card titles use the section-title style.
