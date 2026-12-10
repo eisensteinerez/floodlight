@@ -6386,7 +6386,6 @@ html:root[data-theme="stadium-gold"] .pb-insp{border-radius:var(--radius-card,16
 html:root[data-theme="stadium-gold"] .pb-insp.is-drawer{background:var(--sg-card,var(--k-surface));box-shadow:-24px 0 48px rgba(0,0,0,.45),inset 0 0 0 1px var(--border)}
 html:root[data-theme="stadium-gold"] .pb-insp.is-drawer .pb-ih{background:var(--sg-card-top,var(--k-surface))}
 html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){border:1px solid var(--border);border-radius:var(--radius-tile,12px);background:var(--k-sunken);box-shadow:none}
-<<<<<<< HEAD
 /* Lab Trends rows, premium pass (Dec 10): every stat in tabular lining figures so columns line up row to row; the two
    micro labels in bold at 12 px; the hit rate is the row's one big number; the top-ranked trend carries the page's
    single gold mark; a 150 ms hover lift. No blur, no glow, no new colour, and no motion when the reader asks for none. */
@@ -6403,7 +6402,6 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
   .lt-rw:not(.is-streak) .lt-hit b{font-size:var(--k-fs-3xl);letter-spacing:-.03em}
 }
 @media (prefers-reduced-motion:reduce){.lt-row{transition:none}.lt-row:hover{transform:none}}
-=======
 /* Player profile hero, broadcast lower-third (blitz, Dec 10): a team-colour strip down the left edge of the hero, the name
    set tight, and the headline stat tiles read like a trading card: label in small uppercase, a big tabular figure, the rank
    under it, all left-aligned on one baseline grid instead of centred boxes */
@@ -6415,7 +6413,6 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
 :root[data-theme] .pfh-stats .tile b{font-size:clamp(26px,2.2vw,32px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
 :root[data-theme] .pfh-stats .tile .pfh-u,:root[data-theme] .pfh-stats .tile em{font-size:13px;font-style:normal;color:var(--text-2);font-variant-numeric:tabular-nums}
 @media (max-width:640px){:root[data-theme] .hero.pfh.has-tc{box-shadow:inset 3px 0 0 var(--tc)}:root[data-theme] .pfh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
->>>>>>> origin/main
 /* Slip, model v market per leg (premium blitz, Dec 10): a track per leg, fill = model, tick = market; numbers in tabular figures */
 .ld-mo-l li{grid-template-columns:24px minmax(0,1.1fr) minmax(72px,1fr) 52px minmax(52px,auto)}
 .ld-mo-l,.ld-sm-c b,.ld-mv,.ld-ledge b{font-variant-numeric:tabular-nums}
