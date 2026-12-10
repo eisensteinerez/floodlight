@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.145 · 10 December 2026
+
+Top plays on Home is never an empty box: when today has no open line it shows the earliest later day's plays, named by their date, and otherwise how the last graded slate went ("Last night: 6–3") as hit and miss cards from the record.
+All five play cards are the same card at the same size, three across then two.
+A return visit draws the slate and the record it kept first, instead of grey bars, and the opening screen no longer shifts when styles load.
+
+Pull requests: [#249](https://github.com/eisensteinerez/floodlight/pull/249)
+
+Before: [home-plays-1440-before.png](docs/releases/v1.145/home-plays-1440-before.png), [home-plays-390-before.png](docs/releases/v1.145/home-plays-390-before.png)
+
+After: [home-last-slate-1440-after.png](docs/releases/v1.145/home-last-slate-1440-after.png), [home-last-slate-390-after.png](docs/releases/v1.145/home-last-slate-390-after.png), [home-plays-1440-after.png](docs/releases/v1.145/home-plays-1440-after.png), [home-plays-390-after.png](docs/releases/v1.145/home-plays-390-after.png), [home-tomorrow-1440-after.png](docs/releases/v1.145/home-tomorrow-1440-after.png)
+
 ## v1.144 · 10 December 2026
 
 Home opens faster after a deploy and in the evening. The scoreboard no longer waits for the boxing calendar, and the
