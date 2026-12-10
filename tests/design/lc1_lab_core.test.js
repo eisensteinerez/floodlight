@@ -123,9 +123,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('An empty result says which filter emptied it and offers Clear filters; search filters on each key press', async () => {
     const p = await open(B, 1440, '#/lab/explorer');
     await p.keyboard.press('/'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'pbQ');
-    await p.keyboard.type('jokic'); await p.waitForTimeout(200);
+    await p.keyboard.type('jokic');
+    await p.waitForFunction(() => { const n = [...document.querySelectorAll('#pbB tr.pb-r .pb-nm b')].map(b => b.textContent); return n.length && n.every(x => x === 'Nikola Jokic') }, null, { timeout: 5000 }).catch(() => {});
     assert.ok((await p.$$eval('#pbB tr.pb-r .pb-nm b', bs => bs.map(b => b.textContent))).every(x => x === 'Nikola Jokic'));
-    await p.fill('#pbQ', 'nobody at all'); await p.waitForTimeout(200);
+    await p.fill('#pbQ', 'nobody at all'); await p.waitForFunction(() => /0 lines for/.test(document.getElementById('pbE')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
     // only the name emptied it: the count, both ways back and an alert for that player
     assert.match(await p.$eval('#pbE', e => e.textContent), /0 lines for “nobody at all” in All sports/);
     assert.match(await p.$eval('#pbE', e => e.textContent), new RegExp(`Show all ${total} open lines`));
@@ -142,6 +143,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.focus('#pbT'); await p.keyboard.press('j'); await p.keyboard.press('j'); await p.keyboard.press('k'); await p.waitForTimeout(120);
     assert.strictEqual(await p.getAttribute('#pbT', 'aria-activedescendant'), 'pbr-1');
     const row = await p.$eval('#pbr-1 .pb-nm b', b => b.textContent);
+    await p.waitForFunction(w => document.querySelector('#pbI h2')?.textContent === w, row, { timeout: 3000 }).catch(() => {});   // the detail follows after a short pause
     assert.strictEqual(await p.$eval('#pbI h2', h => h.textContent), row);
     const why = await p.$$eval('#pbI .pb-why li', ls => ls.map(l => [l.textContent, l.dataset.tip]));
     assert.ok(why.length >= 2 && why.every(([t, tip]) => t && tip), JSON.stringify(why));
@@ -232,9 +234,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.ok(await p.$$eval('.ld-gl-l dt', d => d.length) >= 12);
     assert.strictEqual(await p.$eval('#labNav [aria-current="page"]', a => a.textContent), 'Glossary');
     const q = await open(B, 1440, '#/lab/tools', { wait: '.lh-card' });
-    await q.waitForSelector('#labUnk:not([hidden])', { timeout: 5000 });
+    await q.waitForSelector('#labUnk:not([hidden])', { timeout: 10000 });
     assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);
     assert.strictEqual(await hashQ(q), '#/lab');
+    await q.waitForFunction(() => document.querySelectorAll('.lh-tile').length === 9, null, { timeout: 8000 }).catch(() => {});
     assert.strictEqual(await q.$$eval('.lh-tile', t => t.length), 9);
     assert.strictEqual(await q.$$eval('details.lab-more', m => m.length), 1);
     assert.strictEqual(await q.$eval('details.lab-more', d => d.open), false, 'More tools is closed by default');
@@ -399,6 +402,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
   await t('Phones (390): the Lab tab strip scrolls sideways with a fade on the side that has more', async () => {
     const p = await open(B, 390, '#/lab/explorer', { labSport: 'nba' });
+    await p.waitForFunction(() => /more-(l|r)/.test(document.getElementById('labNav')?.className || ''), null, { timeout: 4000 }).catch(() => {});   // the fades are set a frame after the strip settles
     const n = await p.$eval('#labNav', nav => { const ul = nav.firstElementChild; return { scroll: ul.scrollWidth > ul.clientWidth, cls: nav.className, mask: getComputedStyle(ul).maskImage || getComputedStyle(ul).webkitMaskImage } });
     assert.ok(n.scroll, 'the strip does not need to scroll at 390, so the test says nothing');
     assert.ok(/more-(l|r)/.test(n.cls) && /gradient/.test(n.mask), JSON.stringify(n));
@@ -618,7 +622,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('Detail drawer at 1280 x 800: about 500px on the right, chart, projection and Why it ranks here all above the fold; j moves it; Esc closes', async () => {
     const p = await open(B, 1280, '#/lab/explorer', { labSport: 'nba' });
     assert.ok(!(await p.isVisible('#pbI')), 'closed until a line is opened');
-    await p.click('#pbr-1 td.pb-c-pr'); await p.waitForTimeout(400);
+    await p.click('#pbr-1 td.pb-c-pr');
+    // the drawer takes focus and the page lifts the bar smoothly: wait for both to settle, not a fixed pause
+    await p.waitForFunction(() => document.activeElement?.id === 'pbIT', null, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    await p.waitForFunction(() => { const y = `${scrollY} ${document.querySelector('#pbI .pb-rank')?.getBoundingClientRect().bottom}`, o = window.__pbY; window.__pbY = y; return y === o }, null, { timeout: 5000, polling: 200 }).catch(() => {});
     const d = await p.evaluate(() => { const I = document.getElementById('pbI'), b = I.getBoundingClientRect(), y = s => I.querySelector(s)?.getBoundingClientRect().bottom ?? 9e9;
       return { w: Math.round(b.width), right: Math.round(innerWidth - b.right), chart: y('.pb-ic'), proj: y('.pb-proj'), rank: y('.pb-rank'), vh: innerHeight, f: document.activeElement?.id } });
     assert.ok(d.w >= 480 && d.w <= 520, JSON.stringify(d)); assert.ok(d.right <= 32, JSON.stringify(d));

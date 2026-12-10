@@ -150,6 +150,11 @@
     // narrow screens: the strip scrolls; fades say where more tabs wait, and the open tab is brought into view
     const ul = nav.firstElementChild, edges = () => { navEdges(nav, ul) };
     let raf = 0; ul.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; edges() }) }, { passive: true });
+    // the strip can narrow after it is drawn (the phone's More button, shell.js labMore, comes in beside it): the fades follow its size
+    // and so do its tabs, which widen when the web font arrives after the first draw
+    const again = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; edges() }) };
+    if (window.ResizeObserver) { const ro = new ResizeObserver(again); ro.observe(ul); for (const li of ul.children) ro.observe(li) }
+    document.fonts?.ready.then(again);
     requestAnimationFrame(() => { const a = ul.querySelector('[aria-current="page"]');
       if (a && ul.scrollWidth > ul.clientWidth) { const x = a.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2; ul.scrollTo({ left: Math.max(0, x), behavior: 'auto' }) } edges() });
   }
