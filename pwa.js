@@ -21,7 +21,12 @@
   let stale = false;
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(button|checkbox|radio|submit|range)$/.test(a.type) && !!a.value)) };
   const apply = () => { if (stale && !typing()) location.reload() };
-  function updated() {
+  // build: the build that is live, when the caller knows it. A page already running it has nothing to move to: a normal
+  // load just after a deploy installs the new service worker, which announces the build this page came with
+  // (supervisor review of v1.140: the notice showed on normal loads)
+  function updated(build) {
+    const running = document.documentElement.dataset.build;
+    if (build && running && build === running) return;
     stale = true;
     if (document.visibilityState === 'hidden') return apply();
     if (document.getElementById('updToast')) return;
@@ -44,7 +49,7 @@
     document.dispatchEvent(new CustomEvent('fl:awake'));
   }
   window.flApp.awake = awake;
-  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated(); else if (ev.data?.type === 'fl-awake') awake(!!ev.data.changed) });
+  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated(ev.data.build); else if (ev.data?.type === 'fl-awake') awake(!!ev.data.changed) });
   const register = () => sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) });
     return reg;

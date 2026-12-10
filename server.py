@@ -3101,7 +3101,9 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/version":   # lets an open page notice that the app was updated
                 # the page or a new build (dist/manifest.json): either one means an open page is out of date
                 stamps = [(ROOT / "index.html").stat().st_mtime] + [(bundles.DIST / "manifest.json").stat().st_mtime] * bool(bundles.manifest())
-                return self.send_json({"v": int(max(stamps)), **({"version": app_version()["version"], "label": app_version()["label"]} if app_version() else {})})
+                # build: the bundle set that is live; a page compares it with the build it runs (data-build), because the
+                # file times change when the same build restarts on Render, which showed "New version ready" on normal loads
+                return self.send_json({"v": int(max(stamps)), "build": bundles.build_id(), **({"version": app_version()["version"], "label": app_version()["label"]} if app_version() else {})})
             if u.path == "/api/me":
                 _, user = session_user(self.headers.get("Cookie"))
                 return self.send_auth(200, {"user": public_user(user) if user else None, "gated": GATED, "terms": accounts.TERMS_VERSION})

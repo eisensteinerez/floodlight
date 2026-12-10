@@ -4292,7 +4292,10 @@ flSchedule.every('soccer:match-odds', () => S.events.get(S.sel)?.state === 'in' 
 let appVersion = null;
 async function checkVersion(){
   try {
-    const { v } = await fetch('/api/version', { cache: 'no-store' }).then(r => r.json());
+    const { v, build } = await fetch('/api/version', { cache: 'no-store' }).then(r => r.json());
+    // a built page knows its own build: only a different live build is a new version (a restart of the same build moves v)
+    const running = document.documentElement.dataset.build;
+    if (build && running) { if (build !== running) window.flApp?.updated?.(build); return }
     if (appVersion == null) { appVersion = v; return }
     if (v !== appVersion) window.flApp?.updated?.();   // the same notice, and the same move to the new build, as the service worker's (pwa.js)
   } catch (e) { window.flLog?.('index', e) }
