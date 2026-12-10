@@ -133,7 +133,7 @@ def _fresh_store(monkeypatch, builds, at=None):
     import threading
     monkeypatch.setattr(labtrends, "_P", {"read": {}, "busy": set(), "failed": {}, "asked": {}, "locks": {}, "lock": threading.Lock()})
 
-    def build(sport):
+    def build(sport, budget=None):
         builds.append(sport)
         time.sleep(0.05)
         return {"sport": sport, "at": int(time.time()), "players": [], "n": len(builds)}
@@ -195,3 +195,37 @@ def test_a_failed_background_read_keeps_the_old_answer_and_waits_a_minute(monkey
             break
         time.sleep(0.02)
     assert labtrends.pool("nba")["n"] == 0 and builds == ["nba"], "not tried again within a minute"
+
+
+def _one(monkeypatch, opp="MEM", n=8):
+    start = dt.datetime.fromtimestamp(NOW + 3 * 3600, dt.timezone.utc).isoformat()
+    lines = [{"player": "Anthony Edwards", "team": "MIN", "opp": opp, "stat": "Points", "line": 25.5, "book": "prizepicks", "kind": "standard", "start": start}]
+    players = {"Anthony Edwards": {"name": "Anthony Edwards", "fid": "", "team": "", "teamAbbr": "MIN", "photo": "", "games": [_game(i, 20 + i) for i in range(n)]}}
+    _setup(monkeypatch, lines, players)
+    return lines, players
+
+
+def test_tonights_opponent_comes_from_the_schedule_when_the_book_leaves_it_out(monkeypatch):
+    _one(monkeypatch, opp="")
+    p = labtrends.pool("nba")["players"][0]
+    assert p["opp"] == "MEM", "the event the market service matched names the opponent"
+
+
+def test_a_cold_read_answers_within_the_budget_and_says_how_many_players_it_holds(monkeypatch):
+    lines, players = _one(monkeypatch)
+    lines.append(dict(lines[0], player="Slow Player"))
+    players["Slow Player"] = dict(players["Anthony Edwards"], name="Slow Player")
+    real = bot.load_player
+    monkeypatch.setattr(bot, "load_player", lambda sport, name, team=None: (time.sleep(1.5), real(sport, name, team))[1] if name == "Slow Player" else real(sport, name, team))
+    monkeypatch.setattr(labtrends, "BUDGET", 0.5)
+    behind = []
+    monkeypatch.setattr(labtrends, "_behind", lambda sport, now: behind.append(sport))
+    t0 = time.time()
+    d = labtrends.pool("nba")
+    assert time.time() - t0 < 1.4, "the visitor did not wait for the slow player"
+    assert [p["name"] for p in d["players"]] == ["Anthony Edwards"] and d["partial"] == {"read": 1, "of": 2}
+    assert behind == ["nba"], "the full read starts behind the partial answer"
+    assert labtrends.pool("nba") is d and behind == ["nba", "nba"], "a partial answer keeps asking for the full read"
+    time.sleep(1.2)
+    full = labtrends.build("nba")
+    assert sorted(p["name"] for p in full["players"]) == ["Anthony Edwards", "Slow Player"] and "partial" not in full
