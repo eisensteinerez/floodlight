@@ -2,6 +2,17 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.153 · 10 December 2026
+
+The Lab Overview is now a hub: top edges tonight across sports, the biggest streaks, and quick links to the Prop Board, Trends and the tools, each with a mini chart.
+On the Prop Board the filter bar and the header row stay in view while you scroll, the Last 10 chart is wider and misses are clearly red.
+With the detail drawer open, the up and down arrows move between lines; saved views sit in a chip row under the filters.
+The board's last-10 measure is now called Hit rate vs market, so Edge means one thing across the site.
+
+Pull requests: [#257](https://github.com/eisensteinerez/floodlight/pull/257)
+
+After: [lab-core-9-board-390.png](docs/releases/v1.153/lab-core-9-board-390.png), [lab-core-9-board-pinned-1440.png](docs/releases/v1.153/lab-core-9-board-pinned-1440.png), [lab-core-9-drawer-1440.png](docs/releases/v1.153/lab-core-9-drawer-1440.png), [lab-core-9-hub-1440.png](docs/releases/v1.153/lab-core-9-hub-1440.png), [lab-core-9-hub-390.png](docs/releases/v1.153/lab-core-9-hub-390.png)
+
 ## v1.152 · 10 December 2026
 
 Home top plays now fill their row (two wide cards, or a "More plays" card beside a single play), and each card shows one Edge: Floodlight chance minus the market. Hit rate vs market is in its tooltip.
