@@ -206,7 +206,7 @@
      (prefs labOff), so it stays hidden on every device. A link under the page brings it back. (live review, msg-21) */
   const HOW = [
     ['filter', '1', 'Filter', 'Pick a sport and a prop on the Prop Board. Filters adds side, team, L10 and more.', '#/lab/explorer', 'Open the Prop Board'],
-    ['edge', '2', 'Find the edge', 'Sort by Edge: our hit rate against the market’s price, with the games behind it.', '#/lab/explorer?sort=edge', 'Sort by Edge'],
+    ['edge', '2', 'Beat the price', 'Sort by hit rate vs market: how often the player cleared the line, against the market’s price, with the games behind it.', '#/lab/explorer?sort=edge', 'Sort by hit rate vs market'],
     ['slip', '3', 'Add to slip', 'Tap + on a line and choose Add to slip. The Slip shows each leg’s hit rates side by side.', '#/lab/slip', 'Open your Slip'],
   ];
   const me = () => window.S?.me || null;

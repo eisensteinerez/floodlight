@@ -33,7 +33,7 @@
     ['player', 'Player', 'The player, tonight’s game and its start time.', 'pb-c-pl'],
     ['prop', 'Prop', 'The stat and the side we lean to. Every hit rate on the row counts that side.', 'pb-c-pr'],
     ['line', 'Line', 'The line posted for this prop. An arrow shows how far it has moved since it opened.', 'n pb-c-li'],
-    ['edge', 'Edge', 'Our last-10 hit rate on this side, pulled toward the stat’s usual rate so 10 of 10 is not read as certain, minus the market’s chance from a two-sided price, in points. Green is above the market, red below; n is the games behind the rate. Blank where no provider prices both sides.', 'n pb-c-ed'],
+    ['edge', 'Hit rate vs market', 'Not the Edge: our last-10 hit rate on this side, pulled toward the stat’s usual rate so 10 of 10 is not read as certain, minus the market’s chance from a two-sided price, in points. Green is above the market, red below; n is the games behind the rate. Blank where no provider prices both sides.', 'n pb-c-ed'],
     ['l10', 'Hit rate L10', 'Hit rate on the lean side over the last 10 games.', 'n pb-c-l10'],
     ['l10g', 'Last 10', 'The last 10 games against the line, oldest to newest. Green finished on the lean side.', 'pb-c-sp', true],
     ['lean', 'Model v market', 'Our side and our chance for it, the market’s chance where a provider posts a two-sided price, and the difference in points. Confidence (High, Medium or Low) says how many games stand behind our number.', 'pb-c-ln'],
@@ -147,7 +147,7 @@
 
   /* ---------- the filter bar ---------- */
   const RATES = [[0, 'Any'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
-  const SORTS = [['edge', 'Edge'], ['mix', 'Best mix'], ['l10', 'Hit rate'], ['games', 'Sample']];
+  const SORTS = [['edge', 'vs market'], ['mix', 'Best mix'], ['l10', 'Hit rate'], ['games', 'Sample']];
   // one row of pill chips per filter: [value, label, count?]; pressing one sets that filter (data-pbset)
   const chipRow = (label, key, list, cur) => `<div class="pb-cg${list.length > 6 ? ' is-wide' : ''}" role="group" aria-label="${esc(label)}"><span class="pb-cgl" aria-hidden="true">${esc(label)}</span>
     <div class="kit-chips is-scroll">${list.map(([v, l, n]) => `<button type="button" class="kit-chip" data-pbset="${key}" data-v="${esc(String(v))}" aria-pressed="${String(cur) === String(v)}">${esc(l)}${n != null ? `<span class="kit-chip-n">${n}</span>` : ''}</button>`).join('')}</div></div>`;
@@ -277,7 +277,7 @@
     if (X.cachedAt) sub.textContent = `${said} · updated ${ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
     else sub.textContent = X.past ? `No lines open · ${said} from the last slate${at ? ` · checked ${at}` : ''}` : `${said}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
-    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'edge against the market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
+    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'hit rate vs market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
     X.countText = `${narrowed ? `${n} of ${pool}` : n} ${spW}${lw(pool)}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
     if (cnt) cnt.textContent = X.countText;
     const dn = $('pbBar')?.querySelector('[data-pb="done"]'); if (dn) dn.textContent = `Show ${n} ${n === 1 ? 'line' : 'lines'}`;
