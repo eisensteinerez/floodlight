@@ -191,7 +191,9 @@
     const pr = props?.length ? `<div class="pf-props"><span class="lb">${props.length === 1 ? 'Line posted today' : `${props.length} lines posted today`}</span><ul>${props.slice(0, 4).map((p, i) => `<li><button type="button" class="pf-prop" data-pfprop="${i}">
         <span>${esc(p.text)}</span><b class="num">${Math.round(p.ours * 100)}%</b>${p.edge != null ? `<small class="num">${p.edge > 0 ? '+' : ''}${p.edge} edge</small>` : ''}</button></li>`).join('')}</ul>
         ${props.length > 4 ? `<button type="button" class="lk" data-pfact="lab">All ${props.length} lines in the Lab</button>` : ''}</div>` : '';
-    const out = `<div class="hero solo pfh ${o.cls || ''}" style="--tc:${esc(o.color || 'var(--accent)')}">${typeof topBar === 'function' ? topBar(o.back) : ''}${o.id && o.name ? crumbs(o) : ''}
+    /* the team's colour as the hero's broadcast strip, through the site's no-purple rule (cards.js) like the game tiles */
+    const tc = (c => { const m = c && /--hc:([^;]*)/.exec(window.flGameColours?.({ hc: c, ac: c }) || ''); return m ? m[1].trim() : c })(o.color);
+    const out = `<div class="hero solo pfh ${o.cls || ''}${tc ? ' has-tc' : ''}" style="--tc:${esc(tc || 'var(--accent)')}">${typeof topBar === 'function' ? topBar(o.back) : ''}${o.id && o.name ? crumbs(o) : ''}
       <div class="pfh-main">${o.face || ''}<div class="pfh-id">${badges ? `<div class="pfh-badges">${badges}</div>` : ''}<h3 class="pfh-name${o.name ? '' : ' is-wait'}">${window.flSkel ? window.flSkel.title(o.name || v?.hint, 'Loading the player') : esc(o.name || '')}</h3>
         ${sub ? `<p class="pfh-sub">${sub}</p>` : ''}${now ? `<p class="pfh-now">${now}</p>` : ''}${reg ? `<p class="pfh-roster lb" data-flreg="${esc(reg)}" data-flreg-show="verified" aria-live="off" hidden></p>` : ''}${chipHTML}${o.status || ''}${o.extra || ''}${acts}</div>
         ${lc}${tiles}</div>${pr}
