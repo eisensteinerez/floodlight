@@ -2,6 +2,39 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.144 · 10 December 2026
+
+Home opens faster after a deploy and in the evening. The scoreboard no longer waits for the boxing calendar, and the
+boxing nights, league moves, tennis rankings and Top plays boards are kept through a server restart and read again
+right after it starts, so the first visitor gets them at once with their own time.
+
+Pull requests: [#247](https://github.com/eisensteinerez/floodlight/pull/247)
+
+## v1.143 · 10 December 2026
+
+No more "New version ready" pop-up. It used to show on normal loads, and after a Render restart that
+changed nothing. When a different build really goes live, an open page now moves to it by itself on your next
+change of page, or straight away in a background tab, and never while you are typing.
+
+Pull requests: [#246](https://github.com/eisensteinerez/floodlight/pull/246)
+
+## v1.142 · 10 December 2026
+
+Matchups and Splits now load today's research straight away instead of falling back to a saved copy, and Matchups links
+every team playing tonight to its props. Sports with no lines today are left out of the sport pills instead of showing 0.
+Splits leave out splits with too few games (with a count) and use the same green and red as the bars. The Matchups
+table is coloured for overs or unders, and its sort is named and marked.
+
+Pull requests: [#217](https://github.com/eisensteinerez/floodlight/pull/217)
+
+After: [lab-matchups-stadium-gold-1440-after.png](docs/releases/v1.142/lab-matchups-stadium-gold-1440-after.png), [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.142/lab-matchups-stadium-gold-390-after.png), [lab-splits-stadium-gold-1440-after.png](docs/releases/v1.142/lab-splits-stadium-gold-1440-after.png), [lab-trends-no-lines-after.png](docs/releases/v1.142/lab-trends-no-lines-after.png)
+
+## v1.141 · 10 December 2026
+
+Track record: a "Player props by market" table shows each market and line (for example NHL shots on goal 0.5): hit rate, against the market's chance, units and ROI, with "Small sample" under 30 graded picks. "Positive edge only" now uses the recommended mark the record keeps from today.
+
+Pull requests: [#231](https://github.com/eisensteinerez/floodlight/pull/231)
+
 ## v1.140 · 10 December 2026
 
 The Prop Board is calmer: seven columns by default in tighter rows, the rest in a Columns picker that saved views remember. The Last 10 chart is the compact one with just the gold line pill.

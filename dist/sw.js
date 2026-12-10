@@ -7,13 +7,13 @@
      the page changed (a deploy, signing in or out) and otherwise refreshes its data once. Other files
      are asked for fresh first; their kept copy is used when the network fails or takes longer than four seconds.
      Data (/api/...) is never kept here: each page already keeps its last reading with the time it was read, and says so.
-   - A new build takes over at once (skipWaiting, clients.claim) and tells open pages, which offer "New version ready"
-     with a Refresh button (pwa.js).
+   - A new build takes over at once (skipWaiting, clients.claim) and tells open pages, which move to it on the next
+     change of page, without a notice (pwa.js).
    - With no connection and nothing kept yet, the page shows offline.html.
    - Pressing a notification opens Floodlight on what it is about (the link travels in the notification's data).
    - The built files (/dist/name.hash.js|css) never change at an address, so a kept copy is used first. The files a
      signed-out visit needs are kept at install, and each new build gets a new cache (the old one is removed). */
-const BUILD = {"build":"d075669034","shell":["/dist/boot.dcd58911f4.js","/dist/public.c96b38db1b.js","/dist/base.9806d053e0.css","/dist/skin.13933bda84.css"]};   // tools/build.mjs writes { build, shell } here in dist/sw.js; null when the files are served unbundled
+const BUILD = {"build":"74253b9422","shell":["/dist/boot.dcd58911f4.js","/dist/public.c5237d7710.js","/dist/base.74304a946a.css","/dist/skin.13933bda84.css"]};   // tools/build.mjs writes { build, shell } here in dist/sw.js; null when the files are served unbundled
 const V = 'fl-app-' + (BUILD ? BUILD.build : '1'), FONTS = 'fl-fonts-1';
 const SHELL = ['/', 'offline.html', 'manifest.webmanifest', 'icons/icon-192.png', ...(BUILD ? BUILD.shell : [])];
 

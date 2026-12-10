@@ -22,7 +22,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     let asked = 0;
     await ctx.route(/\/api\/lab\/pool\?/, async r => { asked++; if (o.hang) return; if (o.fail) return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"A data source didn\'t answer. Try again in a minute."}' });
       const sp = new URL(r.request().url()).searchParams.get('sport');
-      const P = pool(Date.now(), { shared: !!o.shared }); if (o.empty?.includes(sp)) { P.sport = sp; P.players = [] } if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
+      const P = pool(Date.now(), { shared: !!o.shared }); if (o.empty?.includes(sp)) { P.sport = sp; P.players = [] } if (o.partial) P.partial = o.partial; if (o.noOpp) P.players.forEach(p => { p.opp = '' }); if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(P) }) });
     await ctx.route(/\/api\/(lab\/board|markets)\?/, r => o.boardsHang ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
     await ctx.addInitScript(s => { localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.labTour', '1'); localStorage.removeItem('fl.ltSport'); if (s) localStorage.setItem('fl.labSport', JSON.stringify(s)) }, o.labSport || '');
@@ -32,7 +32,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       Object.defineProperty(window, 'flLabUI', { configurable: true, get: () => real, set: v => { real = v; real.calls = [];
         const pick = v.sport.pick; v.sport.pick = a => (real.calls.push(['pick', a]), a && a.single ? { sport: 'nhl', asked: 'nba', switched: true, note: 'No NBA lines yet today, so this shows NHL.' } : pick(a)) } }) });
     // a stand-in market feed: open lines per sport (o.mk.c), each with a line (boardcore isLine counts only those), answering o.mk.delay ms after it is first asked, then 'fl:markets'
-    if (o.mk) await ctx.addInitScript(mk => { let real, ready = false; const fake = Object.entries(mk.c).flatMap(([sp, n]) => Array.from({ length: n }, (_, i) => ({ sport: sp, type: 'prop', mid: sp + i, line: 10.5 })));
+    if (o.mk) await ctx.addInitScript(mk => { let real, ready = false; const fake = Object.entries(mk.c).flatMap(([sp, n]) => Array.from({ length: n }, (_, i) => ({ sport: sp, type: 'prop', mid: sp + i, line: 10.5 }))).concat(mk.m || []);
       Object.defineProperty(window, 'flMarkets', { configurable: true, get: () => real, set: v => { real = v; v.open = () => ready ? fake : [];
         v.list = () => new Promise(res => setTimeout(() => { ready = true; res({ markets: fake, removed: [], by: {} }); document.dispatchEvent(new CustomEvent('fl:markets', { detail: { sport: 'all', reason: 'load', added: [], changed: [], removed: [] } })) }, mk.delay || 600)) } }) }, o.mk);
     let seen = []; ctx.on('request', r => { if (/\/api\/lab\/pool\?/.test(r.url())) seen.push(new URL(r.url()).searchParams.get('sport')) });
@@ -158,10 +158,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Matchups: a ranked table per position (each defense\'s last 10), rank chips easy to tough, n on every row, soft spots and the props they touch', async () => {
     const p = await page('#/lab/matchups');
     const groups = await p.$$eval('.lt-q [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
-    assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Teams']);
+    assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Colour for', 'Sort by', 'Teams']);
     assert.deepStrictEqual(await p.$$eval('[data-mu="grp"]', b => b.map(x => x.textContent)), ['Guards', 'Forwards', 'Centers', 'All positions']);
     assert.strictEqual(await p.getAttribute('[data-mu="win"][aria-checked="true"]', 'data-v'), '10');
-    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
+    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank↑', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
     const ranks = await p.$$eval('.lt-mutab tbody .lt-rk b', b => b.map(x => +x.textContent));
     assert.ok(ranks.length >= 1); for (let i = 1; i < ranks.length; i++) assert.ok(ranks[i] > ranks[i - 1], ranks.join(','));
     const labels = await p.$$eval('.lt-mut', bs => bs.map(b => b.getAttribute('aria-label')));
@@ -200,6 +200,39 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.match(await p.$eval('.lt-pbl', a => a.getAttribute('aria-label')), /^Prop Board: \w+ players’ points lines against \w+ tonight$/);
     await p.click('.lt-pbl'); await p.waitForTimeout(600);
     assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?sport=nba&stat=pts&team=\w+$/);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchups: tonight\'s games come from the market feed too, so a pool without opponents still links each team playing', async () => {
+    const m = [['MIN', 'MEM'], ['MEM', 'MIN'], ['BOS', 'LAL'], ['LAL', 'BOS']].map(([team, opp], i) => ({ sport: 'nba', type: 'prop', mid: 'g' + i, team, opp }));
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0', { noOpp: true, mk: { c: { nba: 8 }, m, delay: 50 } });
+    await p.waitForTimeout(300);
+    const rows = await p.$$eval('.lt-mutab tbody tr', rs => Object.fromEntries(rs.map(r => [r.querySelector('th b').textContent, r.querySelector('.lt-pbl')?.getAttribute('href') || r.querySelector('.lt-pbn')?.textContent || ''])));
+    assert.match(rows.MEM || '', /team=MIN$/, JSON.stringify(rows)); assert.match(rows.LAL || '', /team=BOS$/, JSON.stringify(rows));
+    assert.ok(Object.entries(rows).filter(([t]) => !['MEM', 'MIN', 'BOS', 'LAL'].includes(t)).every(([, v]) => /^No game/.test(v)), 'teams without a game say so');
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchups: heat colours Allowed and Vs own avg for the chosen side, and the sort is named, marked and kept in the address', async () => {
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0');
+    const read = () => p.$$eval('.lt-mutab tbody tr', rs => rs.map(r => { const st = r.querySelector('td.lt-mh .lt-mhv').getAttribute('style') || '';
+      return { team: r.querySelector('th b').textContent, rank: +r.querySelector('.lt-rk b').textContent, n: parseInt(r.querySelector('.lt-mun').textContent), d: parseFloat(r.querySelectorAll('td.lt-mh')[1].textContent.replace('−', '-').replace('±', '')), heat: /--k-hit/.test(st) ? 'g' : /--k-miss/.test(st) ? 'r' : '' } }));
+    let rows = await read();
+    assert.ok(rows.every(r => r.heat !== 'g' || r.d > 0) && rows.every(r => r.heat !== 'r' || r.d < 0) && rows.some(r => r.heat === 'g') && rows.some(r => r.heat === 'r'), JSON.stringify(rows));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].rank <= rows[i].rank, 'best for overs first');
+    assert.strictEqual(await p.$eval('.lt-mutab thead th[aria-sort]', th => th.textContent.trim() + ' ' + th.getAttribute('aria-sort')), 'Rank↑ ascending');
+    assert.match(await p.$eval('.lt-mutab caption', c => c.textContent), /Sorted best for overs first \(allows the most\); green helps an over, red hurts it\./);
+    // unders: the colours flip, the order flips, and the address keeps it
+    await p.click('[data-mu="side"][data-v="under"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /side=under/);
+    rows = await read();
+    assert.ok(rows.every(r => r.heat !== 'g' || r.d < 0) && rows.every(r => r.heat !== 'r' || r.d > 0), JSON.stringify(rows));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].rank >= rows[i].rank, 'best for unders first');
+    // most games first
+    await p.click('[data-mu="sort"][data-v="n"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /sort=n/);
+    rows = await read(); for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].n >= rows[i].n, rows.map(r => r.n).join(','));
+    assert.strictEqual(await p.$eval('.lt-mutab thead th[aria-sort]', th => th.getAttribute('aria-sort')), 'descending');
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -425,14 +458,17 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const p = await page('#/lab/trends', { mk: { c: { nhl: 12 }, delay: 600 } });
     await p.waitForFunction(() => document.querySelector('[data-labsport="nhl"][aria-checked="true"], [data-ltsport="nhl"][aria-checked="true"]'), null, { timeout: 8000 });
     assert.strictEqual(p.seen().filter(Boolean).pop(), 'nhl', 'today’s research is read for the sport with lines');
-    const zero = await p.$$eval('.lt-sports [data-zero]', b => b.map(x => x.dataset.labsport || x.dataset.ltsport));
-    assert.deepStrictEqual(zero.sort(), ['mlb', 'nba', 'nfl', 'soccer', 'wnba'], 'every sport without lines is marked');
-    assert.match(await p.getAttribute('.lt-sports [data-zero]', 'title'), /^No .+ lines logged yet today$/);
+    const shown = await p.$$eval('.lt-sports [role="radio"]', b => b.map(x => x.dataset.labsport || x.dataset.ltsport));
+    assert.deepStrictEqual(shown, ['nhl'], 'sports without lines today are left out, never shown with a 0');
+    assert.strictEqual(await p.$$eval('.lt-sports .kit-chip-n', n => n.filter(x => x.textContent.trim() === '0').length), 0);
     // a sport with nothing on record, asked for by address: one line and a way to the busiest sport, never an empty table
     for (const h of ['#/lab/trends?sport=nba', '#/lab/streaks?sport=nba', '#/lab/matchups?sport=nba', '#/lab/splits?sport=nba']) {
       const q = await page(h, { mk: { c: { nhl: 12 }, delay: 50 }, empty: ['nba'] });
       await q.waitForSelector('.lt-nolines', { timeout: 8000 });
       assert.match(await q.$eval('.lt-nolines', x => x.textContent), /^No NBA lines logged yet today\./, h);
+      // the sport asked for stays on screen, greyed, with words instead of a 0; the others with no lines are left out
+      assert.deepStrictEqual(await q.$$eval('.lt-sports [role="radio"]', b => b.map(x => [x.dataset.labsport || x.dataset.ltsport, x.hasAttribute('data-zero'), x.querySelector('.kit-chip-n')?.textContent || ''])),
+        [['nba', true, 'No lines today'], ['nhl', false, '12']], h);
       assert.strictEqual(await q.$('.lt-res table, .lt-list'), null, h + ': no empty table');
       assert.strictEqual(await q.$('.lt-q, .lt-start'), null, h + ': no filters over nothing');
       assert.match(await q.$eval('.lt-nolines button', b => b.textContent), /^Show NHL · 12 lines$/);
@@ -489,6 +525,27 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.ok(says.length && says.every(x => /^(Over|Under) [\d.]+ .+ in \d+ straight, n = \d+ on record/.test(x)), says.join(' | '));
     assert.ok(await s.$$eval('.lt-row', rs => rs.every(r => r.querySelector('[data-la="watch"]') && r.querySelector('[data-la="slip"]'))));
     assert.deepStrictEqual(p.errors.concat(s.errors), []);
+  });
+
+  await t('A read that answered with only some players says so, and nothing claims the update failed', async () => {
+    const p = await page('#/lab/matchups', { partial: { read: 12, of: 16 } });
+    assert.strictEqual(await p.$eval('.lt-cached', x => x.textContent), 'Read 12 of 16 players so far. The rest are added in about a minute.');
+    assert.doesNotMatch(await p.$eval('#labSubB', x => x.textContent), /didn’t load/);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Splits: a split with too few games is left out with a count, never shown as 0 or "too few"; hit and miss use the shared colours', async () => {
+    const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts');
+    const text = await p.$eval('#labSubB', x => x.innerText);
+    assert.doesNotMatch(text, /too few to rate|Too few games to rate/i);
+    assert.strictEqual(await p.$$eval('.lt-cr .is-few, .sp-r.is-few', x => x.length), 0);
+    const notes = await p.$$eval('.lt-few, .sp-left', x => x.map(y => y.textContent));
+    assert.ok(notes.some(x => /^\d+ rows? left out: not enough games to rate \(5 needed\)\.$/.test(x)), notes.join(' | '));
+    // the big rates read the same green and red as the bars (--k-hit / --k-miss), not a lighter ink
+    const c = await p.evaluate(() => { const probe = (v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c };
+      const hit = document.querySelector('.lt-hit.is-hit b, .lt-hit.is-hit2 b'); return { hit: hit && getComputedStyle(hit).color, want: probe('--k-hit'), salmon: probe('--k-miss-ink') } });
+    assert.ok(c.hit && c.hit === c.want, JSON.stringify(c));
+    assert.deepStrictEqual(p.errors, []);
   });
 
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {

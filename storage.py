@@ -90,3 +90,45 @@ def save(path, data):
                      "ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data, updated = now()", n=path.name, d=text)
         except Exception as e:
             print(f"storage: couldn't save {path.name} to the database: {e}")
+
+
+# ---------- kept answers for a cold start ----------
+# Render wipes the disk on every restart and deploy, so a cache kept only on disk is empty when the first visitor comes
+# (supervisor review of v1.140: Home took about 6 s; /api/box/cards took 9 s after a deploy). keep() writes the disk
+# copy every time and the database copy at most once every `every` seconds, in the background, and never one bigger
+# than KEEP_CAP. kept() reads it back on start (the database copy wins, as with load()).
+KEEP_CAP = 2_000_000
+_kept_at = {}
+SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="storage-keep").start()
+
+
+def keep(path, data, every=600, now=None):
+    """-> True when the database copy was (scheduled to be) written."""
+    import time
+    path = Path(path)
+    text = json.dumps(data, separators=(",", ":"), default=str)
+    try:
+        path.parent.mkdir(exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(text)
+        tmp.replace(path)
+    except Exception as e:
+        print(f"storage: couldn't keep {path.name} on disk: {e}")
+    t = time.time() if now is None else now
+    if not URL or t - _kept_at.get(path.name, 0) < every or len(text) > KEEP_CAP:
+        return False
+    _kept_at[path.name] = t
+
+    def put():
+        try:
+            with _lock:
+                _run("INSERT INTO floodlight_kv (name, data, updated) VALUES (:n, :d, now()) "
+                     "ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data, updated = now()", n=path.name, d=text)
+        except Exception as e:
+            print(f"storage: couldn't keep {path.name} in the database: {e}")
+    SPAWN(put)
+    return True
+
+
+def kept(path, default=None):
+    return load(path, default)
