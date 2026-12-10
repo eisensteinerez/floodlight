@@ -148,12 +148,20 @@
     const on = SUB.key || (L.tool === 'compare' ? 'compare' : L.tool === 'trends' ? 'trends' : L.tool === 'matchup' ? 'matchups' : '');
     nav.innerHTML = `<ul>${NAV.filter(([k, , opt]) => !opt || SUBS.has(k)).map(([k, l]) => `<li><a href="#/lab${k ? '/' + k : ''}" data-labnav="${k}"${k === on ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul>`;
     // narrow screens: the strip scrolls; fades say where more tabs wait, and the open tab is brought into view
-    const ul = nav.firstElementChild, edges = () => { nav.classList.toggle('more-l', ul.scrollLeft > 2); nav.classList.toggle('more-r', ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 2) };
-    ul.addEventListener('scroll', edges, { passive: true });
+    const ul = nav.firstElementChild, edges = () => { navEdges(nav, ul) };
+    let raf = 0; ul.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; edges() }) }, { passive: true });
     requestAnimationFrame(() => { const a = ul.querySelector('[aria-current="page"]');
       if (a && ul.scrollWidth > ul.clientWidth) { const x = a.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2; ul.scrollTo({ left: Math.max(0, x), behavior: 'auto' }) } edges() });
   }
-  addEventListener('resize', () => { const nav = $('labNav'), ul = nav?.firstElementChild; if (ul) { nav.classList.toggle('more-l', ul.scrollLeft > 2); nav.classList.toggle('more-r', ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 2) } });
+  addEventListener('resize', () => { const nav = $('labNav'), ul = nav?.firstElementChild; if (ul) navEdges(nav, ul) });
+  /* The fades (more-l / more-r) and, on a phone, no tab cut in half (Erez, Dec 9: "W..." at 390): a tab that the strip's
+     edge or its fade would cut is see-through (data-cut, mobile.css) until it is scrolled into view, so the strip shows
+     whole words, the fade and the More button. It stays focusable: Tab scrolls it in and it shows again. */
+  function navEdges(nav, ul) {
+    const l = ul.scrollLeft > 2, r = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 2; nav.classList.toggle('more-l', l); nav.classList.toggle('more-r', r);
+    const phone = innerWidth <= 820, b = ul.getBoundingClientRect(), lo = b.left + (l ? 18 : 0) - 1, hi = b.right - (r ? 18 : 0) + 1;
+    for (const a of ul.querySelectorAll('a')) { const x = phone && a.getBoundingClientRect(); a.toggleAttribute('data-cut', !!x && (x.left < lo || x.right > hi)) }
+  }
   // the hub is drawn only while it shows: its tile counts can ask other pages for data (a sport's research pool, say)
   function drawHub() {
     if (!window.flLabHub || SUB.key) return; window.flLabHub.draw($('labHub'), L.picks, { at: L.at });

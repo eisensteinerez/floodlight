@@ -553,6 +553,23 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.deepStrictEqual(p.errors, []);
   });
 
+  await t('Phone 390: the Lab tab strip scrolls and never shows a tab cut in half ("W…"), at rest or scrolled', async () => {
+    for (const pg of ['trends', 'streaks', 'matchups', 'splits']) {
+      const p = await page('#/lab/' + pg, { w: 390 });
+      const look = () => p.evaluate(() => { const ul = document.querySelector('#labNav ul'), b = ul.getBoundingClientRect();
+        return { scrolls: getComputedStyle(ul).overflowX === 'auto' && ul.scrollWidth > ul.clientWidth,
+          shown: [...ul.querySelectorAll('a')].filter(a => +getComputedStyle(a).opacity > 0.05).map(a => { const r = a.getBoundingClientRect(); return [a.textContent, r.left >= b.left - 1 && r.right <= b.right + 1, r.right > b.left && r.left < b.right] }) } });
+      let v = await look();
+      assert.ok(v.scrolls, pg + ': the strip scrolls');
+      assert.ok(v.shown.filter(x => x[2]).every(x => x[1]), pg + ': a tab is cut: ' + JSON.stringify(v.shown));
+      assert.ok(v.shown.some(x => x[0].toLowerCase().startsWith(pg.slice(0, 5)) && x[1]), pg + ': its own tab shows whole');
+      for (const left of [57, 140, 9999]) { await p.$eval('#labNav ul', (ul, x) => { ul.scrollLeft = x }, left); await p.waitForTimeout(700);
+        v = await look(); assert.ok(v.shown.filter(x => x[2]).every(x => x[1]), `${pg} at ${left}: a tab is cut: ${JSON.stringify(v.shown)}`) }
+      assert.ok(v.shown.some(x => x[0] === 'Glossary' && x[1]), pg + ': the last tab is reachable');
+      assert.deepStrictEqual(p.errors, []);
+    }
+  });
+
   await t('A read that answered with only some players says so, and nothing claims the update failed', async () => {
     const p = await page('#/lab/matchups', { partial: { read: 12, of: 16 } });
     assert.match(await p.$eval('.lt-cached', x => x.textContent), /^Updated \d{1,2}:\d\d\s?[AP]M · read 12 of 16 players so far\. The rest are added in about a minute\.$/);
