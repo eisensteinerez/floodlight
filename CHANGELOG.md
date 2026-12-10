@@ -2,6 +2,15 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.161 · 10 December 2026
+
+Trend Finder rows read like a stat line: the hit rate is the one big number, every figure lines up in columns, and the
+top-ranked trend carries the page's single gold mark. Rows lift slightly on hover, and the edge chip no longer runs into the hit rate.
+
+Pull requests: [#259](https://github.com/eisensteinerez/floodlight/pull/259)
+
+After: [lab-trends-premium-rows-1440-after.png](docs/releases/v1.161/lab-trends-premium-rows-1440-after.png), [lab-trends-premium-rows-390-after.png](docs/releases/v1.161/lab-trends-premium-rows-390-after.png)
+
 ## v1.160 · 10 December 2026
 
 Predictions: the Edge on each Edge board card is now the same Edge as everywhere else, Floodlight's chance minus the market's. The supported edge still ranks the board and is named in the evidence.
