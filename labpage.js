@@ -104,9 +104,9 @@
     el.innerHTML = `<nav class="lab-nav" id="labNav" aria-label="The Lab"></nav><p class="lab-unk" id="labUnk" role="status" hidden></p>
       <section class="lab-sub" id="labSub" aria-label="Lab page" hidden></section>
       ${window.flLabUI ? window.flLabUI.head({ eyebrow: 'The Lab', title: 'Overview', id: 'labPhT', sub: 'Tonight’s player lines, with the games behind every number.' }) : `<header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>`}
+      <div class="lab-top" id="labGlance"></div>
       <section class="lab-how" id="labHow" aria-labelledby="labHowH" hidden></section>
       <section class="lab-bar lab-hero" aria-labelledby="labHeroH">
-        <div class="lab-hero-s is-top" id="labGlance"></div>
         <h2 class="lab-hero-h" id="labHeroH">Look up any player, team or prop on tonight’s board</h2>
         <div class="lab-ask" id="labBox">${ic('search', 22)}
           <input id="labAsk" type="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Ask the Lab: a player, a team, a matchup or a prop" aria-label="Ask the Lab: a player, a team, a matchup or a prop" aria-autocomplete="list" aria-controls="labHits">
@@ -150,6 +150,11 @@
     // narrow screens: the strip scrolls; fades say where more tabs wait, and the open tab is brought into view
     const ul = nav.firstElementChild, edges = () => { navEdges(nav, ul) };
     let raf = 0; ul.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; edges() }) }, { passive: true });
+    // the strip can narrow after it is drawn (the phone's More button, shell.js labMore, comes in beside it): the fades follow its size
+    // and so do its tabs, which widen when the web font arrives after the first draw
+    const again = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; edges() }) };
+    if (window.ResizeObserver) { const ro = new ResizeObserver(again); ro.observe(ul); for (const li of ul.children) ro.observe(li) }
+    document.fonts?.ready.then(again);
     requestAnimationFrame(() => { const a = ul.querySelector('[aria-current="page"]');
       if (a && ul.scrollWidth > ul.clientWidth) { const x = a.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2; ul.scrollTo({ left: Math.max(0, x), behavior: 'auto' }) } edges() });
   }

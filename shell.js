@@ -394,7 +394,8 @@
       for (const sel of ['h1', '.pg-title', 'h2']) { const h = [...scope.querySelectorAll(sel)].find(x => x.offsetParent && !x.closest('[hidden],[aria-hidden="true"],.sr-only')); if (h) return h } return null };
     const settle = () => { const a = document.activeElement, main = document.querySelector('main.shell');
       if ([...document.querySelectorAll('[role="dialog"]:not([hidden]), dialog[open]')].some(d => d.offsetParent || d.getClientRects().length)) return;
-      const kept = a && a !== document.body && main?.contains(a) && !a.closest('[data-page],.tb-sports,.flmenu');
+      const kept = a && a !== document.body && main?.contains(a) && !a.closest('body [data-page],.tb-sports,.flmenu');
+      // 'body [data-page]': <html> carries data-page too (the page name), and matching it would never keep any focus
       if (!kept) { const h = heading(); if (h) { if (!h.hasAttribute('tabindex')) { h.setAttribute('tabindex', '-1'); h.dataset.routeFocus = '' } h.focus({ preventScroll: true }) } }
       const name = document.title.replace(/\s*·\s*Floodlight$/, '').trim() || 'Home'; say.textContent = ''; setTimeout(() => { say.textContent = `${name} page` }, 40) };
     const moved = () => { if (location.hash === was) return; was = location.hash; if (/^#\/(go|join|match)\//.test(was)) return; clearTimeout(t); t = setTimeout(settle, 300) };
