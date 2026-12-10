@@ -484,7 +484,7 @@ def _board_again_checked(key, sport, count, tz):
 
 
 SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="lab-board-check").start()
-OUT_KEEP = 600
+OUT_KEEP = BOARD_TTL   # 15 minutes, the pages' own rule: longer than a warm() cycle (10 min plus the pass), so its check is always answered at once
 OUT_TTL = 45
 _OUT = {"done": {}, "locks": {}, "busy": set(), "lock": threading.Lock()}
 
