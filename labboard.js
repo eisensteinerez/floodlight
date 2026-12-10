@@ -516,7 +516,7 @@
     const oldA = box.querySelector(':scope > .pb-ia'), was = oldA?.outerHTML, f = document.activeElement, fk = f && box.contains(f) ? (f.id ? `#${f.id}` : f.dataset?.pb ? `[data-pb="${f.dataset.pb}"]` : null) : null;
     X.ih = html; box.innerHTML = html;
     const nuA = box.querySelector(':scope > .pb-ia'); if (oldA && nuA && nuA.outerHTML === was) nuA.replaceWith(oldA);   // the same buttons, the same nodes
-    if (fk && !box.contains(document.activeElement)) box.querySelector(fk)?.focus({ preventScroll: true });
+    if (fk && !box.contains(document.activeElement)) { const n = box.querySelector(fk); if (n && !n.hasAttribute('tabindex') && n.matches('h1,h2,h3,div,section,p,span')) n.tabIndex = -1; n?.focus({ preventScroll: true }) }   // a heading that held focus (the drawer's) gets it back after a redraw
   }
   function select(i, o = {}) {
     if (!X.rows.length) return; i = Math.max(0, Math.min(X.rows.length - 1, i)); if (i === X.sel && !o.force) return;
