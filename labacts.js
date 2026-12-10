@@ -212,10 +212,11 @@
     ['best', 'Best line', 'The friendliest line any provider posts.', 'For the lean side: the lowest line for an over, the highest for an under. Where providers disagree, the Prop Board shows which one posts it.'],
     ['hot', 'Hot', 'A line the player keeps clearing.', 'Cleared in 7 of the last 10 games and 3 of the last 5, with 8 or more games on record. A description of past games, not a prediction.'],
     ['opprank', 'Opp rank', 'How much tonight’s opponent allows in this stat.', 'Compared with each player’s own average, from the games of every player on tonight’s board. 1 allows the most. Not split by position: DvP is the same idea by position.'],
-    ['chance', 'Our chance', 'Our estimate for the lean side.', 'The meter’s chance that the lean side lands, from the player’s games, calibrated on graded picks where that made it more accurate. It is an estimate, not a promise.'],
+    ['chance', 'Model chance', 'Our estimate for the lean side.', 'Also shown as “Our chance”. The meter’s chance that the lean side lands, from the player’s games, calibrated on graded picks where that made it more accurate. It is an estimate, not a promise.'],
     ['mkt', 'Market chance', 'What the price implies.', 'The chance a provider’s two-sided price implies, with its margin taken out. Shown only where a provider posts both sides.'],
     ['move', 'Line move', 'The line changed since it was first posted.', 'The difference between the line a provider posts now and the line it opened at. “Moved for” means the move made our side easier; “moved against” means harder.'],
     ['joint', 'Joint hit rate', 'How often legs hit together.', 'On the slip: of the past games where every leg in a group played (the same player, or teammates on the same date), how many saw all of them hit. Shown only from 5 shared games up, always with the count.'],
+    ['units', 'Units', 'Profit counted as if every pick risked the same stake.', 'One unit is one equal stake. A winning pick adds what its saved price paid (+0.91 at -110), a loss takes away 1, and a push counts 0. Picks with no saved price are left out, so the count beside units is always the priced picks. Units are a record of past results, not a forecast.'],
     ['corr', 'Correlation', 'Legs that rise and fall together.', 'Two legs are correlated when one hitting makes the other more (or less) likely, such as a point guard’s assists and a teammate’s points. The slip compares how often the legs hit together with what you would expect if they were unrelated.'],
   ];
   const TERM = Object.fromEntries(TERMS.map(([k, name, short, long]) => [k, { key: k, name, short, long }]));
@@ -227,6 +228,9 @@
     const t = TERM[k], l = label ?? t?.name ?? k; if (!t) return esc(l);
     return l ? `<span class="la-tip">${esc(l)}${qBtn(k, l)}</span>` : qBtn(k, t.name);   // an empty label: the "?" alone, named for the term
   }
+  // every meaning on the spot links to the full entry on the Glossary page (#/lab/glossary?t=key opens on that term)
+  const glHref = k => `#/lab/glossary?t=${encodeURIComponent(k)}`;
+  const glLink = (k, kb) => `<a class="la-bub-g" href="${glHref(k)}" data-labg="${esc(k)}">More in the Glossary${kb ? `<span class="la-bub-k"> · ${kb}</span>` : ''}</a>`;
   const qBtn = (k, l) => `<button type="button" class="la-q" data-latip="${esc(k)}" aria-expanded="false" aria-label="What ${esc(l)} means"><span aria-hidden="true">?</span></button>`;
   const TP = { el: null, btn: null, pin: false, t: 0 };
   function showTip(btn, pin) {
@@ -234,7 +238,7 @@
     clearTimeout(TP.t);
     if (TP.btn && TP.btn !== btn) hideTip();
     let el = TP.el; if (!el || !el.isConnected) { el = TP.el = document.createElement('div'); el.className = 'la-bub'; el.id = 'laBub'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el) }
-    el.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-l">${esc(t.long)}</span>`;
+    el.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-l">${esc(t.long)}</span>${glLink(t.key, pin ? 'Tab' : '')}`;
     TP.btn = btn; TP.pin = TP.pin || !!pin; btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-describedby', 'laBub'); el.hidden = false;
     const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); el.style.width = w + 'px';
     const h = el.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
@@ -246,10 +250,23 @@
   document.addEventListener('click', ev => {
     const b = ev.target.closest?.('[data-latip]');
     if (b) { ev.preventDefault(); ev.stopPropagation(); if (TP.btn === b && TP.pin) return hideTip(); TP.pin = false; return showTip(b, true) }
+    if (ev.target.closest?.('.la-bub a')) { hideTip(); hideLabel(); track('lab_tip_glossary', { term: ev.target.closest('a').dataset.labg || '' }); return }   // the link follows on to the Glossary
     if (TP.btn && !ev.target.closest?.('.la-bub')) hideTip();
   }, true);
   document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const b = ev.target.closest?.('[data-latip]'); if (!b || TP.pin) return; clearTimeout(TP.t); TP.t = setTimeout(() => showTip(b, false), 120) });
-  document.addEventListener('pointerout', ev => { const b = ev.target.closest?.('[data-latip]'); if (!b) return; clearTimeout(TP.t); if (!TP.pin && TP.btn === b) TP.t = setTimeout(hideTip, 100) });
+  document.addEventListener('pointerout', ev => { const b = ev.target.closest?.('[data-latip]'); if (!b) return; clearTimeout(TP.t); if (!TP.pin && TP.btn === b) TP.t = setTimeout(hideTip, 250) });
+  // the bubble holds a link, so the pointer can cross onto it: it stays open while hovered and closes once the pointer leaves
+  document.addEventListener('pointerover', ev => { if (TP.el && ev.target.closest?.('#laBub')) clearTimeout(TP.t) });
+  document.addEventListener('pointerout', ev => { if (!TP.el || TP.pin || !ev.target.closest?.('#laBub') || ev.relatedTarget?.closest?.('#laBub')) return; clearTimeout(TP.t); TP.t = setTimeout(hideTip, 250) });
+  // keyboard: with the meaning pinned open, Tab from its "?" moves to the Glossary link; Shift+Tab or Esc goes back to the "?"
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Tab' || !TP.btn || TP.el?.hidden) return;
+    const a = TP.el.querySelector('a');
+    if (ev.target === TP.btn && TP.pin && !ev.shiftKey && a) { ev.preventDefault(); a.focus() }
+    else if (ev.target === a && ev.shiftKey) { ev.preventDefault(); TP.btn.focus() }
+    else if (ev.target === a) { const b = TP.btn; ev.preventDefault(); hideTip(); b.focus() }
+  }, true);
+  document.addEventListener('focusout', ev => { if (TP.pin || !TP.btn || ev.target !== TP.btn) return; if (!TP.el?.contains(ev.relatedTarget)) hideTip() });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && TP.btn && !TP.el?.hidden) { const b = TP.btn; hideTip(); b.focus?.(); ev.stopPropagation() } }, true);
   addEventListener('scroll', () => { if (TP.btn && !TP.el?.hidden) hideTip() }, { passive: true, capture: true });
   addEventListener('resize', () => { if (TP.btn) hideTip() });
@@ -265,7 +282,8 @@
      Hit rate, Streak, DvP and the rest) shows the glossary's short meaning on hover, or on focus for headings. Additive:
      it marks labels with data-slt and never changes their text. Labels with their own "?" or tip are left alone. ---------- */
   const LABEL_TERM = { 'L5': 'l10', 'L10': 'l10', 'L20': 'l10', 'LAST 10': 'l10', 'SEASON': 'season', 'H2H': 'h2h', 'EDGE': 'edge', 'EDGE VS MARKET': 'edgemkt', 'HIT RATE VS MARKET': 'edgemkt', 'VS MARKET': 'edgemkt', 'HIT RATE': 'hit', 'HIT RATES': 'hit',
-    'STREAK': 'streak', 'STREAKS': 'streak', 'DVP': 'dvp', 'OPP RANK': 'opprank', 'AVG': 'avg', 'AVERAGE': 'avg', 'MEDIAN': 'median', 'CLV': 'clv', 'PUSH': 'push', 'BEST LINE': 'best', 'COMBINED L10': 'l10', 'ALL LEGS HIT': 'joint' };
+    'STREAK': 'streak', 'STREAKS': 'streak', 'DVP': 'dvp', 'OPP RANK': 'opprank', 'AVG': 'avg', 'AVERAGE': 'avg', 'MEDIAN': 'median', 'CLV': 'clv', 'PUSH': 'push', 'BEST LINE': 'best', 'COMBINED L10': 'l10', 'ALL LEGS HIT': 'joint',
+    'EDGE NOW': 'edgemkt', 'MODEL': 'chance', 'MODEL CHANCE': 'chance', 'OUR CHANCE': 'chance', 'MARKET': 'mkt', 'MARKET CHANCE': 'mkt', 'FLOODLIGHT CHANCE': 'chance', 'UNITS': 'units', 'UNITS WON': 'units' };
   const LABEL_SEL = 'th, dt, small, figcaption b, .lb, label > span, .kit-chip, .pb-wh';
   const ownText = el => { let t = ''; for (const n of el.childNodes) if (n.nodeType === 3) t += n.textContent; else if (n.nodeType === 1 && !n.matches('.la-q,.sr-only,svg,.pb-ar')) t += n.textContent; return t.replace(/\s+/g, ' ').trim() };
   function labelTerms(rootEl) {
@@ -279,10 +297,10 @@
     }
   }
   const LT = { el: null, on: null, t: 0 };
-  function showLabel(el) {
+  function showLabel(el, kb) {
     const t = TERM[el.dataset.slt]; if (!t) return; clearTimeout(LT.t);
     let b = LT.el; if (!b || !b.isConnected) { b = LT.el = document.createElement('div'); b.className = 'la-bub la-stb'; b.id = 'laStb'; b.setAttribute('role', 'tooltip'); document.body.appendChild(b) }
-    b.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-g">More in the Glossary</span>`;
+    b.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span>${glLink(t.key, kb ? 'Enter' : '')}`;
     LT.on = el; el.setAttribute('aria-describedby', 'laStb'); b.hidden = false;
     const r = el.getBoundingClientRect(), w = Math.min(260, innerWidth - 24); b.style.width = w + 'px';
     const h = b.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
@@ -291,8 +309,13 @@
   }
   function hideLabel() { clearTimeout(LT.t); if (LT.el) LT.el.hidden = true; LT.on?.removeAttribute('aria-describedby'); LT.on = null }
   document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const el = ev.target.closest?.('[data-slt]'); if (!el) return; clearTimeout(LT.t); LT.t = setTimeout(() => showLabel(el), 150) });
-  document.addEventListener('pointerout', ev => { const el = ev.target.closest?.('[data-slt]'); if (!el) return; clearTimeout(LT.t); if (LT.on === el || !LT.on) LT.t = setTimeout(hideLabel, 100) });
-  document.addEventListener('focusin', ev => { const el = ev.target.closest?.('[data-slt]'); if (el && el === ev.target) showLabel(el); else if (LT.on) hideLabel() });
+  document.addEventListener('pointerout', ev => { const el = ev.target.closest?.('[data-slt]'); if (!el) return; clearTimeout(LT.t); if (LT.on === el || !LT.on) LT.t = setTimeout(hideLabel, 250) });
+  // the pointer can cross from a label onto its bubble to reach the Glossary link
+  document.addEventListener('pointerover', ev => { if (LT.el && ev.target.closest?.('#laStb')) clearTimeout(LT.t) });
+  document.addEventListener('pointerout', ev => { if (!LT.el || !ev.target.closest?.('#laStb') || ev.relatedTarget?.closest?.('#laStb')) return; clearTimeout(LT.t); LT.t = setTimeout(hideLabel, 250) });
+  document.addEventListener('focusin', ev => { const el = ev.target.closest?.('[data-slt]'); if (el && el === ev.target) showLabel(el, true); else if (LT.on && !ev.target.closest?.('.la-bub')) hideLabel() });
+  // Enter on a focused label opens its full entry in the Glossary
+  document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' || ev.target !== LT.on || !ev.target.matches?.('[data-slt][tabindex]')) return; ev.preventDefault(); const k = ev.target.dataset.slt; hideLabel(); track('lab_tip_glossary', { term: k }); location.hash = glHref(k) });
   document.addEventListener('focusout', ev => { if (LT.on && ev.target === LT.on) hideLabel() });
   document.addEventListener('click', ev => { const el = ev.target.closest?.('[data-slt]'); if (el && ev.pointerType !== 'mouse' && !el.closest('button,a')) { LT.on === el ? hideLabel() : showLabel(el) } else if (LT.on) hideLabel() });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && LT.on && !LT.el?.hidden) { hideLabel(); ev.stopPropagation() } }, true);
