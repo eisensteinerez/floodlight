@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.144 · 10 December 2026
+
+Home opens faster after a deploy and in the evening. The scoreboard no longer waits for the boxing calendar, and the
+boxing nights, league moves, tennis rankings and Top plays boards are kept through a server restart and read again
+right after it starts, so the first visitor gets them at once with their own time.
+
+Pull requests: [#247](https://github.com/eisensteinerez/floodlight/pull/247)
+
 ## v1.143 · 10 December 2026
 
 No more "New version ready" pop-up. It used to show on normal loads, and after a Render restart that
