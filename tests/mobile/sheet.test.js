@@ -60,7 +60,7 @@ async function drag(p, x, y, dx, dy, steps = 8) { const c = await p.context().ne
   for (const w of [390, 360]) await t(`${w}: the Filters row stays at the top while the cards scroll, and its open panel keeps to the screen`, async () => {
     const B2 = await B.page(w, '#/lab/explorer', { sport: 'basketball', tz: 'America/New_York', clock: NOW, before }); await B2.clock.runFor(9000).catch(() => {}); await B2.waitForTimeout(800);
     const r = await B2.evaluate(async () => { const f = document.querySelector('.pb-fa'); scrollTo(0, 1100); await new Promise(r => setTimeout(r, 400)); const a = f.getBoundingClientRect();
-      const btn = [...f.querySelectorAll('summary')].map(x => x.getBoundingClientRect()).map(b => [Math.round(b.width), Math.round(b.height)]);
+      const btn = [...f.querySelectorAll('summary')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect())   /* the Columns picker is for the table: hidden on phone cards (msg-21) */.map(b => [Math.round(b.width), Math.round(b.height)]);
       f.querySelector('.pb-more > summary').click(); await new Promise(r => setTimeout(r, 300)); const pop = f.querySelector('.pb-pop').getBoundingClientRect(), last = [...f.querySelectorAll('.pb-pop-f .bt')].pop().getBoundingClientRect();
       return { y: scrollY, top: a.top, h: a.height, btn, popBottom: pop.bottom, lastBottom: last.bottom, vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth } });
     assert.ok(r.y > 600, 'the page did not scroll'); assert.ok(Math.abs(r.top) <= 1, `the Filters row is at ${r.top}px`); assert.ok(r.h <= 64, `the stuck row is ${r.h}px tall`);
