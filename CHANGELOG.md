@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.151 · 10 December 2026
+
+The Lab Core test file now passes in full on main.
+On phones, the Lab tab strip shows its side fade again once the More button sits beside it.
+Opening the Prop Board drawer right after landing no longer loses its focus to the page heading.
+
+Pull requests: [#255](https://github.com/eisensteinerez/floodlight/pull/255)
+
 ## v1.150 · 10 December 2026
 
 The Prop Board and Top plays no longer make an occasional visitor wait 4 to 6 seconds while the lines are checked:
