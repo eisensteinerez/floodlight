@@ -7,8 +7,8 @@
      the page changed (a deploy, signing in or out) and otherwise refreshes its data once. Other files
      are asked for fresh first; their kept copy is used when the network fails or takes longer than four seconds.
      Data (/api/...) is never kept here: each page already keeps its last reading with the time it was read, and says so.
-   - A new build takes over at once (skipWaiting, clients.claim) and tells open pages, which offer "New version ready"
-     with a Refresh button (pwa.js).
+   - A new build takes over at once (skipWaiting, clients.claim) and tells open pages, which move to it on the next
+     change of page, without a notice (pwa.js).
    - With no connection and nothing kept yet, the page shows offline.html.
    - Pressing a notification opens Floodlight on what it is about (the link travels in the notification's data).
    - The built files (/dist/name.hash.js|css) never change at an address, so a kept copy is used first. The files a
