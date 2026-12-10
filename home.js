@@ -646,14 +646,16 @@
     if (!Hs.rows && !Hs.status) return Hs.err && !Hs.loading ? wrap(state('', 'The record didn’t load', 'The record itself is safe on the server. Try again in a moment.', '<button type="button" class="bt ghost sm" data-hubretry="record">Try again</button>'))
       : slow(REC_T0) ? wrap(slowState(1, 'The record is taking longer than expected', 'record')) : wrap(loadingRows(1, 'Reading the record…'), true);
     const rows = Hh.all(Hs.rows, Hs.props, Hs.upcoming), S = Hh.summary(rows), pc = x => Math.round(x * 100), EARLY = Hh.EARLY || 25, FULL = Hh.FULL || 100;
+    /* the four figures carry the same weight (v1.148 review, item 4): one size, one ink; units below zero wear the miss
+       ink, never a louder size, with the return on stake as the first line under them */
     const signed = (x, dp = 1) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(dp)}`;
     if (!S.n) return wrap(`<p class="hm-rec-big">No graded picks yet</p><p class="lb">${S.waiting ? `${S.waiting} ${S.waiting === 1 ? 'pick is' : 'picks are'} waiting for ${S.waiting === 1 ? 'its game' : 'their games'}.` : 'Each pick is saved with its numbers when it is published.'}</p>`);
-    const cell = (k, name, fig, sub, count) => `<div class="hm-rec-k" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd>${fig ? `<b class="num"${count ? ` data-count="rec:${k}"` : ''}>${fig}</b>` : ''}<small>${sub}</small></dd></div>`;
+    const cell = (k, name, fig, sub, count, cls = '') => `<div class="hm-rec-k${cls}" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd>${fig ? `<b class="num"${count ? ` data-count="rec:${k}"` : ''}>${fig}</b>` : ''}<small>${sub}</small></dd></div>`;
     const kind = ([k, name]) => { const { S: K, iv } = Hh.kindRecord(rows, k), rec = `${K.won}–${K.lost}`;
       return cell(k, name, !K.n ? '–' : K.n >= EARLY ? `${pc(K.rate)}%` : rec,
         !K.n ? 'Nothing graded yet' : K.n < EARLY ? `hits–misses · a hit rate shows from ${EARLY}` : `${rec} of ${K.n}${iv ? ` · likely ${pc(iv[0])}–${pc(iv[1])}%` : ''}${K.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : ''}`, K.n >= EARLY) };
     const lim = S.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : '';
-    const extra = S.n < EARLY ? '' : `${S.units == null ? '' : cell('units', 'Units', signed(S.units), `1 unit a pick · ROI ${signed(S.roi * 100)}% over ${S.staked} priced${lim}`, true)}${
+    const extra = S.n < EARLY ? '' : `${S.units == null ? '' : cell('units', 'Units', signed(S.units), `ROI ${signed(S.roi * 100)}%<br>1 unit a pick, over ${S.staked} priced${lim}`, true, S.units < 0 ? ' is-neg' : '')}${
       S.clvN ? cell('clv', 'Beat the closing line', `${pc(S.clv)}%`, `of ${S.clvN} where the line or price moved`, true) : ''}`;
     return wrap(`<dl class="hm-rec-two">${[['match', 'Game picks'], ['prop', 'Player props']].map(kind).join('')}${extra}${S.waiting ? cell('wait', 'Waiting', String(S.waiting), `locked, for ${S.waiting === 1 ? 'its game' : 'their games'}`, true) : ''}</dl>`, false, ' hm-tick');
   }

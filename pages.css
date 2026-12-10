@@ -6242,3 +6242,7 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
    bold, the date at 12 px, and the L5 and L20 chips at 13 px. The chart already makes room for them (kit.js). */
 .hm-plays .kit-bars-svg .vl{font-size:13px;font-weight:800}.hm-plays .kit-bars-svg .ax{font-size:13px;font-weight:650}.hm-plays .kit-bars-svg .ax.d{font-size:12px}
 .hm-plays .kit-hr small,.hm-plays .kit-hr .kit-hr-f{font-size:13px}.hm-plays .kit-hr b{font-size:15px}
+/* Our record (v1.148 review, item 4): every figure one size, so no cell is the loudest thing on Home; units below zero
+   in the miss ink (an honest red), at the same size as the rest */
+.hm-rec-k b{font-size:clamp(26px,2.4vw,32px)}
+.hm-rec-k.is-neg b{color:var(--k-miss-ink,var(--k-miss))}
