@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.139 · 10 December 2026
+
+The opening screen now names the page (Home, the Lab, Predictions) with its title and description straight away, instead of grey bars while the scripts load.
+On a phone, the Prop Board's Filters row stays at the top while the cards scroll.
+Long page titles no longer run off 360 and 375px screens.
+
+Pull requests: [#244](https://github.com/eisensteinerez/floodlight/pull/244)
+
+After: [mobile-first-paint-390-after.png](docs/releases/v1.139/mobile-first-paint-390-after.png)
+
 ## v1.138 · 9 December 2026
 
 Home opens faster on a phone: the day's title is in the first paint, the page no longer redraws itself whole each time a score or line arrives, and nothing below jumps while Top plays and the figures row load.
