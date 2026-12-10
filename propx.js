@@ -194,16 +194,34 @@
   const gradeTag = g => g ? `<span class="px-g px-g-${g.grade} kit-grade g-${g.grade}" title="${esc(g.word)}"><b>${g.grade}</b><span class="sr-only">, ${esc(g.word)}</span></span>` : '–';
   function startTxt(p) { return MK.when(p.start ? +p.start : null, Date.now(), tz()) || 'Time not confirmed' }
   function opp(p) { const e = p.v?.event || {}; return e.opp || p.opp || '' }
+    function spark(p) {   // the shared sparkline (flKit.spark): the last 10 games against tonight's line
+    const svg = window.flKit?.spark?.({ games: p.games, line: p.line, side: p.side }) || '';
+    return `<td class="px-sp${svg ? '' : ' px-na'}" data-k="Last 10 games">${svg || '<span>–</span>'}</td>`;
+  }
+  /* the line, and where it is best: the provider with the easiest number for our side (comparing providers is Plus;
+     without it the cell lists who has the line, as before) */
+  function lineCell(p) {
+    const offers = (p.offers || []).filter(o => o.line != null), over = p.side !== 'under';
+    if (!offers.length || !can('provider_compare')) return `<td class="r num px-bk px-ln" data-k="Line"><b>${fmt(p.line)}</b><small>${esc((p.books || []).map(book).join(', ') || '–')}</small></td>`;
+    const best = offers.reduce((a, o) => (over ? o.line < a.line : o.line > a.line) ? o : a, offers[0]);
+    return `<td class="r num px-bk px-ln" data-k="Best line"><b>${fmt(best.line)}</b><small>${esc(book(best.book))}${offers.length > 1 ? ` <span class="px-of">· best of ${offers.length}</span>` : ''}</small></td>`;
+  }
+  // our lean: the side, and how sure (Floodlight chance); the evidence grade sits in its own column beside it
+  function lean(p) {
+    const under = p.side === 'under', ch = p.ours == null ? '' : pct(p.ours);
+    return `<td class="px-lean" data-k="Our lean"><span class="px-side ${under ? 'u' : 'o'}"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${under ? 'M1 3h8L5 8z' : 'M1 7h8L5 2z'}"/></svg>${under ? 'Under' : 'Over'}</span><small>${ch ? `${esc(ch)} chance` : 'No chance yet'}</small></td>`;
+  }
   function row(r) {
     const p = r.p, w = r.s.windows, mv = K.movement(p), se = p.sedge ?? null, o = opp(p), home = p.v?.event?.home;
     return `<tr data-pxrow="${esc(p.id)}">
       <th scope="row" class="px-who"><button type="button" class="px-open" data-pxopen="${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b><span class="px-nm">${esc(p.name)}</span>${MK.isHot(p) ? ' <span class="pl px-hot" title="7 of the last 10 and 3 of the last 5 on this line, with 8 or more games">Hot</span>' : ''}</b><small>${esc([p.teamName || p.team, o ? `${home === false ? 'at' : 'v'} ${o}` : ''].filter(Boolean).join(' '))}</small></span></button></th>
-      <td class="px-mk"><b>${esc(p.text)}</b><small>${esc(SPORT[p.sport] || p.sport)}${mv && mv.d ? ` · <span class="${mv.easier > 0 ? 'px-up' : 'px-dn'}">${mv.easier > 0 ? 'Moved for' : 'Moved against'} (was ${fmt(mv.from)})</span>` : ''}</small></td>
-      <td class="px-when"><span>${esc(startTxt(p))}</span></td>
+      <td class="px-mk"><b>${esc(p.label || p.text)}</b><span class="sr-only">: ${esc(p.text)}</span><small>${esc(SPORT[p.sport] || p.sport)}${mv && mv.d ? ` · <span class="${mv.easier > 0 ? 'px-up' : 'px-dn'}">${mv.easier > 0 ? 'Moved for' : 'Moved against'} (was ${fmt(mv.from)})</span>` : ''}</small></td>
+      ${lineCell(p)}${spark(p)}
       ${hr(w[0], 'Last 5')}${hr(w[1], 'Last 10')}${hr(w[2], 'Last 20')}
-      <td class="r num px-se" data-k="Supported edge">${se == null ? '<b class="px-na" aria-label="No market price, so no edge">–</b><small>No price</small>' : `<b>${K.signed(se)}</b>${p.edge != null && se !== p.edge ? `<small>raw ${K.signed(p.edge)}</small>` : ''}`}</td>
+      ${lean(p)}
+      <td class="r num px-se" data-k="Edge">${se == null ? '<b class="px-na" aria-label="No market price, so no edge">–</b><small>No price</small>' : `<b>${K.signed(se)}</b>${p.edge != null && se !== p.edge ? `<small>raw ${K.signed(p.edge)}</small>` : ''}`}</td>
       <td class="px-gc" data-k="Evidence">${gradeTag(r.g)}</td>
-      <td class="px-bk"><small>${esc((p.books || []).map(book).join(', ') || '–')}</small></td></tr>`;
+      <td class="px-when" data-k="Starts"><span>${esc(startTxt(p))}</span></td></tr>`;
   }
   // a column heading that sorts: pressed, it sets the same sort as the Sort menu; the active one says which way
   const by = (k, label, cls = '', dir = 'descending') => `<th scope="col"${cls ? ` class="${cls}"` : ''}${X.sort === k ? ` aria-sort="${dir}"` : ''}><button type="button" data-px="by-${k}" title="Sort by ${esc(K.SORTS.find(s => s[0] === k)?.[1].toLowerCase() || k)}">${label}</button></th>`;
@@ -213,7 +231,7 @@
       if (X.slow) { el.innerHTML = window.flKit ? flKit.state({ kind: 'slow', title: 'The open lines are taking longer than usual', body: 'They usually arrive in a few seconds.', action: { label: 'Try again', attrs: 'data-px="reload"' } }) : ''; return }
       const sk = `<div class="px-skl">${window.flKit ? flKit.skel('line', 3, ['34%', '22%', '14%']) : ''}</div>`;
       el.innerHTML = `<p class="sr-only" role="status">Loading the open lines…</p><div class="px-skl-w" aria-hidden="true">${sk.repeat(6)}</div>`;
-      clearTimeout(X.slowT); X.slowT = setTimeout(() => { if (!X.rows && X.host?.isConnected) { X.slow = true; body() } }, 12000);
+      clearTimeout(X.slowT); X.slowT = setTimeout(() => { if (!X.rows && X.host?.isConnected) { X.slow = true; body() } }, 8000);
       return }
     clearTimeout(X.slowT); X.slow = false;
     if (X.denied) { el.innerHTML = `<div class="card emp">${ic('lab', 28)}<b>The Lab is switched off for your account</b><p>Ask your admin to switch it on.</p></div>`; return }
@@ -232,7 +250,7 @@
           <div class="px-emp-acts">${X.f.q ? '<button type="button" class="bt ghost" data-px="clearq">Clear the name</button>' : ''}<button type="button" class="bt${X.f.q ? ' ghost' : ''}" data-px="clear">Show all ${pool.length} open ${pool.length === 1 ? 'line' : 'lines'}</button></div>
           ${X.f.q ? tellBlock(X.notify) : ''}</div>`
       : `<div class="px-tw kit-tw"><table class="px-t kit-table"><caption class="sr-only">Open player lines, ${esc(K.SORTS.find(s => s[0] === X.sort)[1].toLowerCase())} first. Select a player for the research panel.</caption>
-          <thead><tr><th scope="col">Player</th><th scope="col">Line</th>${by('soon', 'Starts', '', 'ascending')}<th scope="col" class="r"><abbr title="Hit rate over the last 5 games">L5</abbr></th>${by('hit', '<abbr title="Hit rate over the last 10 games">L10</abbr>', 'r')}<th scope="col" class="r"><abbr title="Hit rate over the last 20 games">L20</abbr></th>${by('edge', 'Supported edge', 'r')}${by('evidence', 'Evidence')}<th scope="col">Provider</th></tr></thead>
+          <thead><tr><th scope="col">Player</th><th scope="col">Prop</th><th scope="col" class="r">${can('provider_compare') ? 'Best line' : 'Line'}</th><th scope="col"><abbr title="Each of the last 10 games against tonight's line">Last 10</abbr></th><th scope="col" class="r"><abbr title="Hit rate over the last 5 games">L5</abbr></th>${by('hit', '<abbr title="Hit rate over the last 10 games">L10</abbr>', 'r')}<th scope="col" class="r"><abbr title="Hit rate over the last 20 games">L20</abbr></th><th scope="col">Our lean</th>${by('edge', 'Edge', 'r')}${by('evidence', 'Grade')}${by('soon', 'Starts', '', 'ascending')}</tr></thead>
           <tbody>${shown.map(p => row(byId.get(p.id))).join('')}</tbody></table></div>
         ${list.length > shown.length ? `<button type="button" class="bt ghost wide" data-px="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>` : ''}`;
     const gone = X.removed.filter(p => X.f.sport === 'all' || p.sport === X.f.sport);
@@ -250,12 +268,20 @@
     const lead = !pool.length && !waiting.length;
     const goneSum = lead && gone.length ? `<p class="px-gsum">${gone.length} ${gone.length === 1 ? 'line is' : 'lines are'} off the board: ${[...gone.reduce((m, p) => m.set(why(p), (m.get(why(p)) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w.charAt(0).toLowerCase() + w.slice(1))} (${n})`).join(', ')}.</p>` : '';
     const removed = gone.length ? `${goneSum}<details class="card drw px-gone"${lead ? ' open' : ''}><summary>${esc(say)} <span class="lb">Show them</span></summary><div class="drw-b">${reasons.map(([w, ps]) => `<p class="lb px-gr">${esc(w)} (${ps.length})</p><ul class="px-gl">${ps.slice(0, 60).map(p => `<li><button type="button" class="rw px-gi" data-pxgone="${esc(JSON.stringify({ sport: p.sport, name: p.name }))}"><span class="rw-t"><b>${esc(p.name)}</b><small>${esc(p.text || p.label || '')}</small></span></button></li>`).join('')}${ps.length > 60 ? `<li class="lb">and ${ps.length - 60} more</li>` : ''}</ul>`).join('')}</div></details>` : '';
-    el.innerHTML = status + sum + (pool.length ? staleNote() : '') + table + removed + `<p class="lb px-foot">Hit rates describe past games, not the next one. Supported edge and evidence are explained in each player’s research panel.</p>`;
+    el.innerHTML = status + sum + (pool.length ? staleNote() : '') + table + removed + `<p class="lb px-foot">Hit rates describe past games, not the next one. Edge is the supported edge and grade is the evidence quality; both are explained in each player’s research panel.</p>`;
   }
   function draw() { if (!X.host?.isConnected) return; const a = document.activeElement, id = a?.id, fk = a?.dataset?.pxsport || a?.dataset?.px || a?.dataset?.pxdrop;
-    head(); body();
+    head(); body(); stick();
     // keep the keyboard's place across a redraw
     const back = id ? $(id) : fk ? X.host.querySelector(`[data-pxsport="${fk}"],[data-px="${fk}"],[data-pxdrop="${fk}"]`) : null; if (back && back !== a) { back.focus({ preventScroll: true }); if (id === 'pxQ') { const v = back.value; back.setSelectionRange?.(v.length, v.length) } } }
+
+  /* the filter bar stays on screen while the board scrolls: the head sticks, lifted by everything above the bar
+     (sport and quick chips), so only the bar and the filters in use stay in view (pages.css, .px-stick) */
+  function stick() {
+    const hd = $('pxHead'), bar = hd?.querySelector('.px-bar'); if (!hd || !bar) return;
+    hd.style.setProperty('--px-lift', `${Math.round(hd.getBoundingClientRect().top - bar.getBoundingClientRect().top)}px`);
+  }
+  addEventListener('resize', () => { if (X.host?.isConnected) stick() }, { passive: true });
 
   /* ---------- the empty states: why there are no lines, when to look again, and a way to be told ---------- */
   const clockOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -274,8 +300,13 @@
     const by = new Map();
     for (const s of sportsIn()) for (const [k, v] of Object.entries(X.by?.[s]?.providers || {})) if (v && v.ok === false && v.at && (!by.has(book(k)) || by.get(book(k)) < v.at)) by.set(book(k), v.at);
     if (!by.size) return '';
-    const names = [...by.keys()], at = Math.min(...by.values()) * 1000;
-    return `<p class="px-stale" role="status">${ic('help', 16)}<span>${esc(names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0])} ${names.length > 1 ? 'are' : 'is'} unavailable from our server right now, so ${names.length > 1 ? 'their' : 'its'} lines are off the board until ${names.length > 1 ? 'they answer' : 'it answers'}. Last good reading: <time datetime="${new Date(at).toISOString()}">${clockOf(at)}</time>.</span></p>`;
+    const names = [...by.keys()], at = Math.min(...by.values()) * 1000, who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+    const when = `<time datetime="${new Date(at).toISOString()}">${clockOf(at)}</time>`;
+    // markets.py keeps a failed provider's last good lines up for a while, marked stale (Dec 8): say they may have moved
+    const kept = X.rows.some(r => (r.p.offers || []).some(o => o.stale && by.has(book(o.book))));
+    return `<p class="px-stale" role="status">${ic('help', 16)}<span>${kept
+      ? `${esc(who)} didn’t answer just now. ${names.length > 1 ? 'Their' : 'Its'} lines below are from the last good reading at ${when} and may have moved.`
+      : `${esc(who)} ${names.length > 1 ? 'are' : 'is'} unavailable from our server right now, so ${names.length > 1 ? 'their' : 'its'} lines are off the board until ${names.length > 1 ? 'they answer' : 'it answers'}. Last good reading: ${when}.`}</span></p>`;
   }
   // "Lines usually post by …": the median first sighting over the last 14 days (markets.py post_times); nothing without history
   function postedBy() {
@@ -599,7 +630,8 @@
         <button type="button" class="bt ghost" data-rp="follow" aria-pressed="${followed(p)}">${ic('star', 18)}${followed(p) ? 'Following' : 'Follow'}</button>
         <button type="button" class="bt ghost" data-rp="board">${ic('save', 18)}Save to board</button>
         <button type="button" class="bt ghost" data-rp="share">${ic('share', 18)}Share</button>
-        <button type="button" class="bt ghost" data-rp="compare">${ic('compare', 18)}Compare</button>
+        <button type="button" class="bt ghost" data-rp="compare">${ic('compare', 18)}Compare lines</button>
+        ${window.flLabActs ? window.flLabActs.html(p, { only: ['compare', 'watch', 'slip'] }) : ''}
         <button type="button" class="lk" data-rp="lab">Full player page${ic('arrow', 16)}</button></div>
       <p class="sr-only" role="status" id="rpSay"></p>
       <section class="rp-sec"><h3>Every game against this line</h3><p class="rp-sum">${esc(s.summary)}</p>

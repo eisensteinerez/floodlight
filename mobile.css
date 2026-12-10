@@ -1,0 +1,351 @@
+/* Floodlight · the phone pass (Mobile thread). Loaded last, after themes.css, and only ever adds rules for small
+   screens, touch and the installed app. It reads the shared tokens (tokens.css) and restyles nothing above 820 px.
+     1. the bottom tab bar: Home, Props, Games, Search, Account
+     2. the Account sheet the last tab opens
+     3. the top bar on a phone
+     4. the installed app (standalone)
+     5. fixes from the 390 and 360 px audit (tests/mobile/audit.js), one page at a time */
+
+/* ---------- 1. the bottom tab bar ----------
+   Docked to the bottom edge like a phone app's: full width, a hairline on top, the page's own colour behind it, and
+   the home-indicator inset under the tabs. Each tab is at least 44 px tall and a fifth of the screen wide. The tab
+   that is lit is amber; the others are muted. */
+@media (max-width:820px){
+  html:root[data-theme] .flbar{left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));
+    padding:0 max(6px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(6px,env(safe-area-inset-left,0px));
+    border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;
+    background:color-mix(in srgb,var(--bg) 96%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+    isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  html:root.bar-hide .flbar{transform:translateY(100%)}
+  .flbar .flb{height:56px;min-height:44px;gap:4px;padding:0 2px;border-radius:var(--radius-tile);font:600 12px/1 var(--font-body);letter-spacing:0;color:var(--muted);
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:color var(--t-fast,.15s) var(--ease,ease)}
+  .flbar .flb svg{position:relative;z-index:1;width:24px;height:24px;flex:none;transition:transform .15s var(--ease,ease)}
+  .flbar .flb span{position:relative;z-index:1}
+  /* the lit tab: amber icon and label on a soft amber pad; the notch above it is gone */
+  .flbar .flb.on{color:var(--accent)}
+  .flbar .flb.on::before{content:"";position:absolute;top:7px;left:50%;width:56px;height:28px;margin-left:-28px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--accent-fill) 14%,transparent)}
+  .flbar .flb.on span{font-weight:700}
+  .flbar .flb:active svg{transform:scale(.88)}
+  .flbar .flb:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+  /* counts: live games on Games, the parlay slip or unread alerts on Account */
+  .flbar .flb b,.flbar .flb-mark{z-index:2;top:5px;left:calc(50% + 7px);box-shadow:0 0 0 2px var(--bg)}
+  .flbar .flb-mark.dot{top:7px;left:calc(50% + 9px)}
+  /* themes that draw glass keep the bar solid enough to read over a busy page */
+  html:root[data-theme="aurora-glass"] .flbar{background:color-mix(in srgb,var(--pop) 86%,transparent)}
+}
+@media (max-width:820px) and (prefers-reduced-motion:reduce){.flbar .flb,.flbar .flb svg{transition:none}}
+@media (max-width:820px) and (prefers-reduced-transparency:reduce){html:root[data-theme] .flbar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (max-width:820px) and (forced-colors:active){.flbar .flb.on{outline:2px solid Highlight;outline-offset:-6px}}
+
+/* ---------- 2. the Account sheet ----------
+   The sheet the Account tab opens (the "More" sheet, which now starts with the member). Signed in: who you are and
+   the way to your profile, plan and sign out. A guest: the two ways in. Then the rest of the app, then the sports. */
+.flsheet-me{display:grid;gap:8px;margin:6px 0 4px}
+.flsheet-who{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border-radius:var(--radius-card);border:1px solid var(--border);background:var(--surface-2);color:var(--text);text-align:left}
+.flsheet-who .flm-av{flex:none}
+.flsheet-who > svg{flex:none;margin-left:auto;color:var(--muted)}
+.flsheet-id{display:grid;gap:3px;min-width:0}
+.flsheet-id b{font:700 16px/1.2 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flsheet-id small{font:500 13px/1.2 var(--font-body);color:var(--muted)}
+.flsheet-guest{display:grid;gap:4px;padding:4px 4px 2px}
+.flsheet-guest b{font:700 17px/1.25 var(--font-body);color:var(--text)}
+.flsheet-guest small{font:500 13px/1.4 var(--font-body);color:var(--text-2)}
+.flsheet-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+:root[data-theme] .flsheet-acts .flsheet-i{padding:0 10px;gap:8px;white-space:nowrap}
+:root[data-theme] .flsheet-i.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent);justify-content:center}
+:root[data-theme] .flsheet-i.primary svg{color:inherit}
+:root[data-theme] .flsheet-i.danger,:root[data-theme] .flsheet-i.danger svg{color:var(--live)}
+:root[data-theme] .flsheet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+:root[data-theme] .flsheet-i{min-width:0}
+:root[data-theme] .flsheet-i span{min-width:0;overflow-wrap:normal;word-break:normal}
+:root[data-theme] .flsheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* ---------- 3. the top bar on a phone ----------
+   Search has its own tab at the bottom, so the top bar's magnifier steps aside; alerts and the menu stay. */
+@media (max-width:820px){
+  :root[data-theme] .top .tb-search{display:none}
+  /* the results fill the screen down to the tab bar, which stays: Search is lit, and pressing it again closes them */
+  html:root[data-theme] .top.search-open .sresults:not([hidden]){bottom:calc(56px + env(safe-area-inset-bottom,0px));border-radius:0;border-left:0;border-right:0;padding-bottom:16px}
+  html:root[data-theme]:has(.top.search-open .sresults:not([hidden])) .flbar{display:grid!important;transform:none}
+}
+
+/* ---------- 4. the installed app ----------
+   Opened from the home screen there is no browser around the page: nothing selects by accident in the bars, a pull
+   at the top does not reload half-way through a gesture, and the status-bar inset is the page's own colour. */
+@media (display-mode:standalone){
+  html{overscroll-behavior-y:none}
+  .top,.tb-row2,.flbar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  [data-install]{display:none!important}
+}
+@media (hover:none) and (pointer:coarse){
+  button,a,[role=button],[role=tab],summary,label{-webkit-tap-highlight-color:transparent}
+  button,[role=button],[role=tab]{touch-action:manipulation}
+}
+
+/* ---------- 5. fixes from the phone audit ---------- */
+/* A text field under 16 px makes an iPhone zoom the whole page when it is pressed, and it stays zoomed. On a touch
+   phone every field, select and text area is 16 px; their boxes keep their own height and padding. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=color]),select,textarea){font-size:16px;max-width:100%;min-width:0}   /* a field grows with its type size: never past its box, and never widening the grid column it sits in */
+}
+/* A table too wide for the screen scrolls inside its own box (shell.js marks the box data-sc while it overflows) and
+   its first column stays put, so a row never loses its name. The column takes the colour of what is behind it. */
+@media (max-width:820px){
+  .tbx-wrap[data-sc]{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .tbx-wrap[data-sc] .tbx tr > :first-child{position:sticky;left:0;z-index:1;background:var(--tbx-stick,var(--bg));box-shadow:1px 0 0 var(--border)}
+  :is(.card,.tile,.ftr,.st-card,.pg-card) .tbx-wrap{--tbx-stick:var(--surface)}
+}
+/* The Lab's welcome tour is a sheet resting on the tab bar, not a card floating over the page (Lab pages, v1.44). */
+@media (max-width:820px){
+  .la-tour{left:0;right:0;width:auto;bottom:calc(56px + env(safe-area-inset-bottom,0px));z-index:46;border-radius:var(--radius-card) var(--radius-card) 0 0;border-left:0;border-right:0;border-bottom:0;
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  html:root:has(.la-tour) .flbar{transform:none}   /* the bar it rests on stays while the tour is open */
+}
+/* Landing page: a sample player's name wraps onto a second line on a narrow phone instead of ending in "…". */
+@media (max-width:400px){
+  .lp-who b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;line-height:1.15}
+}
+/* A section heading and its note stack on a phone, so the heading is never squeezed into two lines beside it. */
+@media (max-width:480px){
+  .ufc-past .group-h{flex-wrap:wrap;row-gap:6px}
+  .ufc-past .group-h strong{white-space:nowrap}
+}
+/* Plans: the comparison table's cells get a little more room on a narrow phone, so "home/away" stays in one piece.
+   Spacing only; no plan, price or wording changes. */
+@media (max-width:380px){
+  .pp-tbl :is(td,th){padding-left:8px;padding-right:8px;overflow-wrap:break-word}
+}
+
+/* ---------- 6. Stadium Gold on a phone (the one theme, Dec 9) ---------- */
+/* The lit tab: gold icon and label on a faint gold pad. The theme's solid gold strip is for the old 3 px marker and
+   would cover the icon at this size. */
+@media (max-width:820px){
+  html:root[data-theme="stadium-gold"] .flbar .flb.on::before{background:color-mix(in srgb,var(--accent-fill) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-fill) 34%,transparent)}
+}
+/* Game tiles: one dark card in a single column. Crest, name, score or time; no team-colour stripes or tints. */
+@media (max-width:620px){
+  html:root[data-theme] .hm-cards{grid-template-columns:minmax(0,1fr);gap:10px}
+  html:root[data-theme] :is(.hm-cards,.grid,.g3,.g4) .m.mx{padding:14px 16px;background:var(--panel) padding-box,var(--gold-edge,linear-gradient(var(--border),var(--border))) border-box;box-shadow:none}
+  html:root[data-theme] :is(.hm-cards,.grid,.g3,.g4) .m.mx::before{background:none}
+}
+/* No text under 12 px on a phone. Initials inside a crest, count badges and form dots are marks, not reading text. */
+@media (max-width:820px){
+  :is(.pd-col small,
+      :root[data-theme] .ufc-ch,
+      :root[data-theme] .ufc-rk,
+      .gx-pl,.gx-ax,
+      .ev-bin b,
+      .ev-bin small,
+      .gx-best,
+      .gx-now .lb,
+      :root[data-theme] .mx-n em.mx-rk,
+      .py-rbx,
+      .pf-sort span,
+      .pb-tbl .pb-tail,
+      .pd-mini-e .lb,
+      .px-hot,
+      .ll-snap small,
+      .ll-ya,
+      .ll-xa,
+      .lp-board thead th,
+      .lp-hr small,
+      .lp-proof dt,
+      .lp-mr small,
+      .lp-recnums dt,
+      .al-t thead th,
+      .hm-tick-h h2,
+      .hm-rec-n,
+      .dp-svg .dp-t,
+      .gb-le,
+      html:root[data-theme] .px-t.kit-table thead th,
+      html:root[data-theme] .px-t.kit-table thead th :is(button,abbr),
+      html:root[data-theme] .px-t .px-hot,
+      .pb-ar,
+      .pb-hr small,
+      .lt-hll,
+      .lt-hx,.lt-hv,
+      .gc-st,
+      .gc-tag,.md-tag,
+      .gc-bar,.md-bar,
+      .md-when small,
+      .md-fm small,
+      html:root[data-theme] .md-tb thead th,
+      html:root[data-theme] .shell.md-soccer .chips .chip b,
+      html:root[data-theme] .gc .gc-st,
+      .md-fm-g small){font-size:12px!important}
+  .px-t td[data-k]::before{font-size:12px}
+}
+/* Anything pressed with a thumb is 44 px. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] :is(.kit-chip,select.inp,.kit-seg button){min-height:44px}
+  html:root[data-theme] .kit-chip{min-width:44px;flex-shrink:0;justify-content:center}   /* never squeezed under its label in a scrolling row */
+  html:root[data-theme] summary.kit-meta{display:flex;align-items:center;min-height:44px}
+  html:root[data-theme] :is(.ld-seg button,.pb-q .inp){min-height:44px}
+  html:root[data-theme] .pb-colc{min-width:44px;min-height:44px}
+  html:root[data-theme] .lt-morefil > summary{min-height:44px;padding-block:12px;box-sizing:border-box}
+}
+/* Rows that scroll sideways fade on the side with more to see (shell.js marks them more-l / more-r). */
+@media (max-width:820px){
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd){scrollbar-width:none;overscroll-behavior-x:contain}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+}
+/* Names are read whole: a player in Running hot and a Lab tool's line wrap instead of ending in "…". */
+@media (max-width:620px){
+  .hm-lab-hot .rw-t :is(b,small){white-space:normal;overflow:visible;text-overflow:clip}
+  .lh-tt span{white-space:normal;overflow:visible;text-overflow:clip}
+}
+/* The Lab's page title is one long word ("OVERVIEW"): on a phone it scales with the screen instead of
+   running to the edge ("WATCHLIST") or pushing the page wider. */
+@media (max-width:480px){
+  .lab-ph-t{grid-template-columns:minmax(0,1fr)}
+  /* the Lab's title is the same size as every page's (themes.css, "Titles") */
+}
+/* Player page: the sport chip in the header is a 44 px target on touch screens. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .pf-cr{min-height:44px;min-width:44px;justify-content:center}
+}
+/* ---------- 7. The Lab's tab strip on a phone ---------- */
+/* The open tab is scrolled to the middle by labpage.js, which also marks the strip more-l / more-r. The fade and the
+   small chevron follow those marks, so neither sits on the last tab once the strip is scrolled to its end. */
+@media (max-width:820px){
+  /* it scrolls and rests on a whole tab (snap); a tab the edge would cut is see-through until it scrolls in (labpage.js
+     navEdges, data-cut), so no label ever shows as "W…" (Dec 9). The fades are 18 px: only the empty edge fades. */
+  html:root[data-theme] .lab-nav ul{-webkit-mask-image:none;mask-image:none;scroll-padding-inline:20px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+  html:root[data-theme] .lab-nav ul > li{scroll-snap-align:start;flex:none}
+  html:root[data-theme] .lab-nav ul a{white-space:nowrap;text-overflow:clip;max-width:none;transition:opacity .15s}
+  html:root[data-theme] .lab-nav ul a[data-cut]:not(:focus-visible){opacity:0}
+  html:root[data-theme] .lab-nav.more-r ul{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+  html:root[data-theme] .lab-nav.more-l ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px);mask-image:linear-gradient(90deg,transparent,#000 18px)}
+  html:root[data-theme] .lab-nav.more-l.more-r ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+  html:root[data-theme] .lab-nav::after,html:root[data-theme] .lab-nav::before{content:none}
+  /* the right end is the More button (shell.js), so no arrow there */
+  html:root[data-theme] .lab-nav.more-l::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+}
+/* Glossary: its jump links are 44 px targets on touch screens. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .ld-gl-ix a{min-height:44px;display:inline-flex;align-items:center}
+}
+/* Prop Board cards on a phone: the player's name and the game line wrap instead of ending in "…". */
+@media (max-width:820px){
+  html:root[data-theme] .pb-t tr.pb-r > .pb-c-pl .pb-nm :is(b,small){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+  html:root[data-theme] .pb-t tr.pb-r > .pb-c-pl .pb-nm b{line-height:1.2}
+}
+/* Glossary: a term's link in "How to read a chart" has a 44 px press area around its text. */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .ld-hr-d dt a{position:relative}
+  html:root[data-theme] .ld-hr-d dt a::after{content:"";position:absolute;left:0;top:50%;width:max(100%,44px);height:44px;transform:translateY(-50%)}
+  /* Baseball: the league picker keeps a pressable width beside its label on a narrow phone. */
+  html:root[data-theme] .bs-lgsel{min-width:112px;flex:none}
+}
+/* The toast area above the tab bar lets presses through to the page; only a toast itself takes them. Empty, it used to
+   swallow taps on whatever sat under it (a Prop Board row on a short phone). */
+@media (max-width:820px){
+  html:root .toasts{pointer-events:none}
+  html:root .toasts > *{pointer-events:auto}
+}
+
+/* The Lab strip ends in a "More" button on a phone: it opens every Lab page as a two-column list under the strip. */
+.lab-more,.lab-more-pop{display:none}
+@media (max-width:820px){
+  html:root[data-theme] .lab-nav{display:flex;align-items:stretch;gap:4px}
+  html:root[data-theme] .lab-nav > ul{flex:1 1 auto;min-width:0}
+  html:root[data-theme] .lab-more{display:inline-flex;flex:none;align-items:center;gap:4px;min-height:44px;padding:0 12px;margin:0 0 6px;border:1px solid var(--border-2);border-radius:var(--radius-pill);background:var(--surface);color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer}
+  html:root[data-theme] .lab-more[aria-expanded="true"]{border-color:var(--accent-fill);color:var(--accent)}
+  html:root[data-theme] .lab-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+  html:root[data-theme] .lab-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  html:root[data-theme] .lab-more-pop:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);padding:10px;border:1px solid var(--border-2);border-radius:var(--radius-card);background:var(--pop);box-shadow:var(--shadow-pop)}
+  html:root[data-theme] .lab-more-pop a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--radius-tile);color:var(--text-2);font:600 14px/1.2 var(--font-body);text-decoration:none}
+  html:root[data-theme] .lab-more-pop a[aria-current="page"]{background:color-mix(in srgb,var(--accent-fill) 16%,transparent);color:var(--accent)}
+  html:root[data-theme] .lab-more-pop a::after{content:none}
+  html:root[data-theme] .lab-more-pop a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+}
+/* A wide table's hidden screen-reader labels are positioned against the table's own scroll box, not the card around
+   it. Against the card they sat hundreds of pixels to the right and made the whole page scroll sideways (#/history
+   with graded picks was 670 px too wide on a phone). */
+@media (max-width:820px){
+  .tbx-wrap{position:relative}
+}
+/* Predictions: the "Game picks / Player props" record card takes the row's full width on a phone, with the two records
+   side by side, so a long figure ("−11.2u") is never cut at the card's edge. */
+@media (max-width:520px){
+  html:root[data-theme] .pd-head-r .pd-rec-slot{flex:1 1 auto;min-width:0;min-height:96px}
+  html:root[data-theme] .pd-rec-slot .rc-c{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}
+  html:root[data-theme] .pd-rec-slot .rc-c .rc-more{grid-column:1/-1;justify-self:start}
+  html:root[data-theme] .pd-rec-slot .rc-line{flex-wrap:wrap;row-gap:2px}
+  html:root[data-theme] .pd-rec-slot :is(.rc-sub,.rc-u,.rc-big){white-space:nowrap}
+}
+/* 44 px targets found once the screens were checked with data in them (player page line stepper and "Details",
+   the Prop Board's "How to read a chart", the record page's Chart / Table switch). */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .kit-step{min-width:44px;min-height:44px}
+  html:root[data-theme] .lc2 .lnc-more > summary,html:root[data-theme] .lnc-more > summary{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
+  html:root[data-theme] .hs-sb-j{min-height:44px}
+  html:root[data-theme] .pb a[href*="glossary"]{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (max-width:820px){
+  html:root[data-theme] .rp th small{font-size:12px}
+}
+/* Player page on a phone: the "Tonight's line" card keeps to the screen. Its one column could not shrink below its
+   widest row, so "Supported edge" and the Season box ran past the card's edge at 375 and 390 px. The three figures
+   wrap, the five hit-rate boxes and the header's action row scroll sideways inside the card. */
+@media (max-width:620px){
+  html:root[data-theme] .lnc.lc2{grid-template-columns:minmax(0,1fr)}
+  html:root[data-theme] .lnc.lc2 > *{min-width:0}
+  html:root[data-theme] .lc2 .lc2-sum{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));justify-content:stretch}
+  html:root[data-theme] .pfh-main{grid-template-columns:auto minmax(0,1fr)}
+  html:root[data-theme] .pfh-main > *{min-width:0}
+}
+
+/* Prop Board detail on a phone (msg-19): a bottom sheet with the chart first. The header stays put while the sheet
+   scrolls and carries a grab handle; a downward swipe closes it (shell.js, sheetSwipe). The order is visual only:
+   the prop and the chart come before the hit-rate strip, the summary and the rank line. */
+@media (max-width:820px){
+  html:root[data-theme] .pb-insp.is-sheet{max-height:94dvh;padding-top:0;row-gap:12px;will-change:transform}
+  html:root[data-theme] .pb-insp.is-sheet > *{order:3}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ih{order:0;position:sticky;top:0;z-index:3;margin:0 -16px;padding:22px 16px 10px;background:var(--k-surface);border-radius:20px 20px 0 0;border-bottom:1px solid var(--k-hair);touch-action:none}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ih::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--k-ink-3,var(--k-ink-2));opacity:.55}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ip{order:1}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ic{order:2}
+  html:root[data-theme] .pb-insp.is-sheet .pb-ic svg{max-height:38dvh}
+  html:root[data-theme] .pb-insp.is-sheet.is-drag{transition:none}
+  html:root[data-theme] .pb-insp.is-sheet.is-settle{transition:transform .18s ease-out}
+}
+@media (max-width:820px) and (prefers-reduced-motion:reduce){html:root[data-theme] .pb-insp.is-sheet.is-settle{transition:none}}
+/* Research panel on a phone (msg-19): its one column could not shrink below its widest table, so every section ran
+   to 625px and the whole panel scrolled sideways. The column keeps to the sheet; a wide table scrolls in its own box. */
+@media (max-width:820px){
+  html:root[data-theme] .rp-b0{grid-template-columns:minmax(0,1fr)}
+  html:root[data-theme] .rp-b0 > *,html:root[data-theme] .rp-sec > *{min-width:0}
+  html:root[data-theme] .rp-eb{table-layout:fixed}
+  html:root[data-theme] .rp-eb th{white-space:normal;overflow-wrap:anywhere}
+  html:root[data-theme] .rp-eb td{width:84px}
+  /* the empty watchlist's suggestions: a long one wraps inside the card at 360px instead of widening the page */
+  html:root[data-theme] .ld-sg{min-width:0;max-width:100%}
+  html:root[data-theme] .ld-sg .ld-sgx{max-width:100%;min-width:0;height:auto;white-space:normal;text-align:left;flex-wrap:wrap}
+  html:root[data-theme] .kit-state.is-empty > *{min-width:0;max-width:100%}
+  /* Trends with no lines for the sport: the "Show NBA" button goes under the sentence at full size instead of being squeezed to 30px */
+  html:root[data-theme] .lt-nolines{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start}
+  html:root[data-theme] .lt-nolines .bt{flex:none;white-space:nowrap;min-height:44px}
+  /* Compare and the watchlist: Remove and the "what this means" marks are full 44px targets without a touch query */
+  html:root[data-theme] .ld-x{width:44px;height:44px}
+  html:root[data-theme] .la-q::after{content:"";position:absolute;inset:-14px}
+}
+/* The Lab strip holds its final height from the first paint (msg-21): the "More" button arrives a moment later and is
+   6px taller than the tabs, which pushed the whole page down three times while it drew (layout shift). */
+@media (max-width:820px){html:root[data-theme] #labNav{min-height:51px}}
+/* Prop Board on a phone (msg-21): the Filters row stays at the top of the screen while the cards scroll. The bar and
+   its second row step out of the layout (display:contents) so the row with Filters and Columns can stick for the
+   whole list, not just for the height of the bar. The open Filters panel scrolls inside itself, so its Reset and Done
+   stay in reach while it is stuck. */
+@media (max-width:640px){
+  html:root[data-theme] .pb > .pb-bar,html:root[data-theme] .pb > .pb-bar > .pb-row2{display:contents}
+  html:root[data-theme] .pb > .pb-bar > .pb-row2 > .pb-fa{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 -16px;padding:8px 16px;background:var(--k-bg);border-bottom:1px solid var(--k-hair);flex-wrap:wrap;align-items:flex-start}
+  html:root[data-theme] .pb-fa > .pb-more:not([open]),html:root[data-theme] .pb-fa > .pb-colsd:not([open]){flex:1 1 0;min-width:0}
+  html:root[data-theme] .pb-fa > details > summary{width:100%;justify-content:center;min-height:44px}
+  html:root[data-theme] .pb-fa .pb-pop{max-height:calc(100dvh - 150px);overflow:auto;overscroll-behavior:contain}
+}
+/* Page titles on the narrowest phones (msg-21): at 48px a twelve-letter word ("COMPETITIONS") is wider than a 360 or
+   375px screen and widened the page. The title scales with the screen below 400px; the Lab keeps its own size. */
+@media (max-width:400px){html:root[data-theme] .pg-title{--title-size:clamp(36px,11.5vw,48px)}}

@@ -157,7 +157,8 @@ function bsCard(e){
   else if (post && e.dec?.w) extra = `<div class="bs-sp">W ${esc(e.dec.w.fullName)}${e.dec.l ? ` · L ${esc(e.dec.l.fullName)}` : ''}${e.dec.s ? ` · SV ${esc(e.dec.s.fullName)}` : ''}</div>`;
   const ser = e.series || e.seriesStatus ? `<div class="bs-ser">${esc([e.series, e.seriesStatus].filter(Boolean).join(' · '))}</div>` : '';
   const T = (t, lose, win) => ({ name: t.name, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win, onerr: bsLogoErr });
-  return flCard({ id: e.id, cls: 'bs', attrs: `data-bsgame="${esc(e.id)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail, final: e.detail,
+  let lean = {}; if (!post) try { lean = flGameLean(bsPredict(e, null), e, { first: 'away', lab: e.lg === 'mlb' ? 'mlb' : '' }) } catch (err) { window.flLog?.('baseball', err) }
+  return flCard({ gc: true, lg: BSL[e.lg]?.name, ...lean, id: e.id, cls: 'bs', attrs: `data-bsgame="${esc(e.id)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail, final: e.detail,
     note: e.state === 'pre' && /postpon|cancel|delay|suspend/i.test(e.detail) ? e.detail : '', date: e.date, tv: (e.tv || '').split(',')[0], extra: ser + extra + odds,
     label: `${e.away.full} at ${e.home.full}. ${e.state === 'pre' ? 'First pitch ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${e.away.score} to ${e.home.score}, ${e.detail}`}${ml?.home ? `. Kalshi: ${e.home.name} ${pct(ml.home.p)} percent` : ''}${e.tv ? '. On ' + e.tv : ''}` });
 }
@@ -192,7 +193,8 @@ async function renderBaseball(){
     const lgInfo = key !== 'all' ? `<button class="btn ghost lginfo" data-bsact="lginfo">Standings & leaders</button>` : '';
     let body;
     if (list.length) body = [...groups].map(([lk, l]) => `<div class="group"><div class="group-h"><strong>${esc(BSL[lk].name)}</strong><small style="color:var(--muted);margin-left:8px">${esc(BSL[lk].area)}</small>${key === 'all' ? `<button class="linkbtn" style="margin-left:auto;font-size:12px" data-bslg="${lk}">Open</button>` : ''}</div><div class="cards">${l.map(bsCard).join('')}</div></div>`).join('');
-    else body = (() => { const n = d.events.filter(inLg).length; return n && window.flSched ? window.flSched.filteredEmpty(n, 'bsb', S.bsb.filter) : '' })() || `<div class="empty-state"><strong>${d.error ? "Couldn't load games" : 'No games'}</strong>${d.error ? 'Check your connection and try again.' : key !== 'all' && !bsOnNow(BSL[key]) ? `${esc(BSL[key].name)} is in its off-season. Use the arrows or pick a date to look back at last season, or open its standings.` : 'Nothing scheduled on this day. Use the arrows to change day.'}</div>`;
+    else body = (() => { const n = d.events.filter(inLg).length; return n && window.flSched ? window.flSched.filteredEmpty(n, 'bsb', S.bsb.filter) : '' })() || (d.error ? flKit.state({ kind: 'error', center: true, title: "Couldn't load games", body: 'Check your connection and try again.', actions: [{ label: 'Try again', attrs: 'data-kit-reload' }] })
+      : flKit.empty({ title: 'No games', bodyHtml: key !== 'all' && !bsOnNow(BSL[key]) ? `${esc(BSL[key].name)} is in its off-season. Use the arrows or pick a date to look back at last season, or open its standings.` : 'Nothing scheduled on this day. Use the arrows to change day.' }));
     const fsNote = d.fsDown && (key === 'all' || BSL[key]?.src === 'fs') ? `<p class="srcnote">${S.serverOK === false ? 'NPB, KBO, CPBL and Cuba are delayed and will be back shortly.' : 'Japan, Korea, Taiwan and Cuba are only available within a week of today.'}</p>` : '';
     el.innerHTML = navs + chips + `<div class="livebar"><h2>${esc(title)}</h2><span class="count">${list.length} game${list.length === 1 ? '' : 's'}${live ? ` · <span class="pill live">${live} live</span>` : ''}${key !== 'all' ? ' · ' + esc(bsDateLabel(ymd)) : ''}</span>${lgInfo}</div>` + body + fsNote;
   };
@@ -399,6 +401,7 @@ function bsHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(e.away.score)}<em>–</em>${esc(e.home.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}${e.detail ? '<br>' + esc(e.detail) : ''}</div>`}</div>
       ${side(e.home, 'Home')}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(bsPredict(e, null), e, { first: 'away', lab: e.lg === 'mlb' ? 'mlb' : '' }) } catch (err) { window.flLog?.('baseball', err); return '' } })()}
     ${e.seriesStatus ? `<div class="hero-sit bs-ser">${esc(e.seriesStatus)}</div>` : ''}
     ${e.state === 'in' && e.sit ? `<div class="hero-sit bs-sit big">${bsBases(e.sit, 38)}${bsOuts(e.sit.outs)}<span class="num">${e.sit.balls}-${e.sit.strikes}</span>${e.sit.batter ? `<span>At bat: <b>${esc(e.sit.batter)}</b> · Pitching: <b>${esc(e.sit.pitcher)}</b></span>` : ''}</div>` : ''}
     ${lines ? `<div class="tbl-wrap"><table class="qtr bs-line"><thead><tr><th></th>${[...Array(n)].map((_, i) => `<th>${i + 1}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr></thead><tbody>${lineRow(e.away)}${lineRow(e.home)}</tbody></table></div>` : ''}
@@ -1163,7 +1166,7 @@ async function renderBsPicks(){
       <div class="st"><span class="ko">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>${esc(e.date.toLocaleDateString([], { weekday: 'short' }))}</div>
       <div class="tms"><div class="tm"><img src="${esc(e.away.logo)}" alt="" ${bsLogoErr}><span>${esc(e.away.name)}</span></div><div class="tm"><img src="${esc(e.home.logo)}" alt="" ${bsLogoErr}><span>${esc(e.home.name)}</span></div>
         <div class="pbar"><i style="flex-grow:${1 - P.pH};background:${e.ac}"><span>${pct(1 - P.pH)}%</span></i><i style="flex-grow:${P.pH};background:${e.hc}"><span>${pct(P.pH)}%</span></i></div></div>
-      <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(e[P.pick].name)}</b><small class="num">${P.score[1]}–${P.score[0]} · ${pct(P.top)}%</small><small class="pfx-lg">${esc(BSL[e.lg].name)}</small></div></button>`).join('') || PFX.empty('baseball', items.length) || '<div class="empty-state"><strong>No upcoming games</strong>Nothing left to play today or tomorrow in these leagues.</div>'}</div>
+      <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(e[P.pick].name)}</b><small class="num">${P.score[1]}–${P.score[0]} · ${pct(P.top)}%</small><small class="pfx-lg">${esc(BSL[e.lg].name)}</small></div></button>`).join('') || PFX.empty('baseball', items.length) || flKit.empty({ icon: 'chart', title: 'No upcoming games', body: 'Nothing left to play today or tomorrow in these leagues.' })}</div>
     <p class="srcnote">This list uses records, runs and the market. Open a game to add the probable starting pitchers to the prediction.</p>${RG}`;
 }
 
@@ -1223,7 +1226,7 @@ async function bsSearch(q){
     renderBaseball(); bsTicker();
   };
   const _sheet = renderSheet;
-  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('bsb')) return bsRenderSheet(v); return _sheet.apply(this, arguments) };
+  renderSheet = function(){ const v = S.stack[S.stack.length - 1]; if (v?.type?.startsWith('bsb')) { if (typeof syncStage === 'function') syncStage(); return bsRenderSheet(v) } return _sheet.apply(this, arguments) };
   const _search = searchAll;
   searchAll = function(q){ if (S.sport === 'baseball') return bsSearch(q); return _search.apply(this, arguments) };
   const _openLeague = openLeague;
@@ -1292,3 +1295,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 @media (max-width:620px){ .bs-sps{grid-template-columns:1fr} .bs-rl{display:none} }
 </style>`);
 if (S.sport === 'baseball') { S.stack = []; const sh = $('sheet'); if (sh && !sh.querySelector('.sheet-empty')) { sh.innerHTML = emptySheet(); sh.classList.remove('open') } setTimeout(render, 0) }
+// a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
+if (typeof STAGE !== 'undefined') ['bsbplayer', 'bsbgame'].forEach(t => STAGE.add(t));   // full pages: a player, a game

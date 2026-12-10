@@ -33,7 +33,7 @@
     const p = u.pathname;
     if (p.startsWith('/api/fm/')) return { id: 'api:fm', name: 'Soccer league data', kind: 'scoreboard', sport: 'soccer' };
     if (/^\/api\/(bb|fb|hk|bs|tn|box|ufc)\/(day|cards|week)/.test(p)) { const k = p.split('/')[2]; return { id: 'api:' + k, sport: { bb: 'basketball', fb: 'football', hk: 'hockey', bs: 'baseball', tn: 'tennis', box: 'boxing', ufc: 'ufc' }[k], name: { bb: 'Basketball scores', fb: 'Football scores', hk: 'Hockey scores', bs: 'Baseball scores', tn: 'Tennis results', box: 'Boxing cards', ufc: 'UFC cards' }[k], kind: 'scoreboard' } }
-    if (/^\/api\/(lab\/board|markets|props\/)/.test(p)) return { id: 'api:lines', name: 'Player lines', kind: 'lines' };
+    if (/^\/api\/(lab\/board|lab\/pool|markets|props\/)/.test(p)) return { id: 'api:lines', name: 'Player lines', kind: 'lines' };
     if (/^\/api\/(transfers|tm)\//.test(p)) return { id: 'api:moves', name: 'Transfers and moves', kind: 'moves' };
     if (p.startsWith('/api/kalshi/')) return { id: 'api:kalshi', name: 'Prediction market prices', kind: 'markets' };
     return null;
@@ -180,7 +180,9 @@
         Promise.all(delayedFor(window.S?.sport).map(r => retry(r.id))).then(() => { lineEl.dataset.k = ''; paintLine() }) }) }
     // games on screen: the list's own "Scores as of 9:38 AM" stamp says how fresh they are, so no line, and never
     // "Nothing has loaded yet" above 57 matches. With nothing on screen, the line says what is late.
-    const root = document.documentElement, list = root.classList.contains('sport-on') && !gamesShowing() ? delayedFor(window.S?.sport) : [];
+    // the cheap checks first: looking for a game row on screen measures the page (a phone spent 0.6 s on it while Home drew)
+    const root = document.documentElement, late = root.classList.contains('sport-on') && !document.querySelector('.shell.stage') ? delayedFor(window.S?.sport) : [],   // not over a game or player page
+      list = late.length && !gamesShowing() ? late : [];
     if (lineEl.hidden === !list.length && (!list.length || lineEl.dataset.k === list.map(r => r.id + r.good).join())) return;
     lineEl.dataset.k = list.map(r => r.id + r.good).join();
     lineEl.hidden = !list.length; if (!list.length) { lineEl.innerHTML = ''; return }

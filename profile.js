@@ -129,10 +129,12 @@
       o.sportName ? `<li><button type="button" class="pf-cr" data-pfcrumb="sport">${esc(o.sportName)}</button></li>` : '',
       o.league && o.league !== o.sportName ? `<li><button type="button" class="pf-cr" data-pfcrumb="league" data-lg="${esc(o.leagueKey || '')}">${esc(o.league)}</button></li>` : '',
       `<li><span aria-current="page">${esc(o.name || 'Player')}</span></li>`].filter(Boolean).join('');
-    const big = !!window.S?.big;
+    // a player is already a full page (each sport adds its player view to the stage, soccer.js syncStage), so there is no
+    // "Open full player page" button; a view that is not on the stage list still gets one
+    const big = !!window.S?.big, staged = typeof STAGE !== 'undefined' && STAGE.has(top()?.type);
     return `<div class="pf-nav"><nav class="pf-crumbs" aria-label="Breadcrumb"><ol>${items}</ol></nav>
       <div class="pf-nav-go">${fromSearch ? `<button type="button" class="bt sm ghost" data-pfcrumb="search">${ic('left', 16)}Back to search results</button>` : ''}
-        <button type="button" class="bt sm ghost" data-act="expand">${big ? 'Close full page' : 'Open full player page'}</button></div></div>`;
+        ${staged ? '' : `<button type="button" class="bt sm ghost" data-act="expand">${big ? 'Close full page' : 'Open full player page'}</button>`}</div></div>`;
   }
 
   /* ---------- the header card: the compact overview ----------
@@ -434,5 +436,39 @@
     e.preventDefault(); n.click();
   });
 
-  window.flProfile = { formFrom, hero, shelf, awards, groups, statTiles, recent, espnSeries, careerTable, career, heatBadge, CATALOGUE, ord, mode, modeBar, trends, tabs, extra, changed, nextGame, who: () => who };
+  /* ---------- the game log against tonight's line (Erez's list, item 4) ----------
+     When the verified feed has a line open for this player, the game log marks that stat's column: each game that
+     cleared the line is highlighted, and one line above the table says the line and the count ("Points over 24.5:
+     cleared in 9 of 15 games"). Pushes are neither. Only columns that are the same number as the market's stat are
+     marked; a column made of "made-attempted" (3PT 2-6) counts the made. No line open, nothing changes. */
+  const LOG_COL = {   // the game log's column heading -> the market's stat key, per Lab sport
+    nba: { PTS: 'pts', REB: 'reb', AST: 'ast', '3PT': '3pm', '3PM': '3pm', STL: 'stl', BLK: 'blk', TO: 'to' },
+    nhl: { G: 'goals', A: 'ast', PTS: 'pts', SOG: 'sog', S: 'sog' },
+    nfl: { 'PASS YDS': 'pyd', 'RUSH YDS': 'ryd', 'REC YDS': 'reyd', REC: 'rec' },
+    mlb: { H: 'h', HR: 'hr', RBI: 'rbi', TB: 'tb', K: 'pk', SO: 'pk' } };
+  LOG_COL.wnba = LOG_COL.nba;
+  const numOf = t => { const m = /^\s*(-?\d+(?:\.\d+)?)/.exec(String(t || '')); return m ? +m[1] : null };
+  function markLogs(root = document.getElementById('sheet')) {
+    const o = who, M = window.flMarkets, cols = LOG_COL[o?.lab]; if (!root || !o?.name || !cols || !M?.open) return;
+    const lines = M.open(o.lab).filter(m => m.type !== 'game' && norm(m.name) === norm(o.name) && m.line != null);
+    root.querySelectorAll('table.ctable').forEach(t => {
+      const head = [...(t.tHead?.rows[0]?.cells || [])].map(c => c.textContent.trim().toUpperCase());
+      const sig = lines.map(m => `${m.k}:${m.line}:${m.side}`).join('|'); if (t.dataset.lined === sig) return; t.dataset.lined = sig;
+      t.querySelectorAll('.is-hit-v,.is-line').forEach(c => c.classList.remove('is-hit-v', 'is-line')); t.parentElement?.previousElementSibling?.classList?.contains('pf-logline') && t.parentElement.previousElementSibling.remove();
+      const said = [];
+      for (const m of lines) {
+        const i = head.findIndex(h => cols[h] === m.k); if (i < 0) continue;
+        const over = m.side !== 'under'; let hit = 0, dec = 0;
+        t.tHead.rows[0].cells[i].classList.add('is-line');
+        for (const r of t.tBodies[0]?.rows || []) { const c = r.cells[i], v = numOf(c?.textContent); if (!c || v == null) continue; c.classList.add('is-line'); if (v === +m.line) continue; dec++; if (over ? v > m.line : v < m.line) { hit++; c.classList.add('is-hit-v') } }
+        if (dec) said.push(`${esc(m.label || head[i])} ${over ? 'over' : 'under'} ${esc(String(m.line))}: cleared in <b>${hit} of ${dec}</b> games`);
+      }
+      if (said.length) t.closest('.tbl-wrap, .tbx-wrap')?.insertAdjacentHTML('beforebegin', `<p class="pf-logline"><span class="pf-logline-k">Tonight’s line</span> ${said.join(' · ')}</p>`);
+    });
+  }
+  { let mT = 0; const go = () => { clearTimeout(mT); mT = setTimeout(() => { try { markLogs() } catch (e) { flLog('profile', e) } }, 60) };
+    document.addEventListener('fl:markets', go);
+    const sh = document.getElementById('sheet'); if (sh) new MutationObserver(go).observe(sh, { childList: true, subtree: true }) }
+
+  window.flProfile = { markLogs, formFrom, hero, shelf, awards, groups, statTiles, recent, espnSeries, careerTable, career, heatBadge, CATALOGUE, ord, mode, modeBar, trends, tabs, extra, changed, nextGame, who: () => who };
 })();

@@ -43,9 +43,12 @@
       // the books' team and the team of the player whose games were read disagree: the reading may be someone else's, so it is low confidence and says why
       conf: r.teamOk === false ? 'low' : J.conf, teamNote: r.teamOk === false ? (r.teamNote || 'The books’ team for this player does not match the team the stats come from.') : '',
       // who it is for: the player record's team (players.py), the same one every page shows; hold = being checked
-      fid: r.fid || '', teamName: r.teamName || '', teamStatus: r.teamStatus || 'unknown', bookTeam: r.bookTeam || '', prev: r.prev || null, flags: r.flags || [], hold: !!r.hold,
+      fid: r.fid || '', espnId: r.espnId || '', teamName: r.teamName || '', teamStatus: r.teamStatus || 'unknown', bookTeam: r.bookTeam || '', prev: r.prev || null, flags: r.flags || [], hold: !!r.hold,
       start: start && !isNaN(start) ? start : null, game: [r.team, r.opp].filter(Boolean).join(' v '), gameKey: `${sport}:${[r.team, r.opp].filter(Boolean).sort().join('|') || r.player}`,
-      books: r.books || [], l5: rate(h5), l10: rate(h10), l20: rate(h20), h10, avg: S ? S.avg : r.avg, smp: S, mu: J.mu, sd: J.sd,
+      books: r.books || [], l5: rate(h5), l10: rate(h10), l20: rate(h20), h10,
+      // the server's shrunk hit rates (propprior.py: each stat's prior, so 10 of 10 is not read as certain), the
+      // market's chance for this side, and the shrunk last-10 rate minus it in points (null when no book prices both sides)
+      adj: side === r.side || !r.bySide ? r.adj || null : { l10: r.bySide[side]?.adj10 || null }, edgeMkt: r.bySide?.[side] ? r.bySide[side].edgeMkt ?? null : side === r.side ? r.edgeMkt ?? null : null, avg: S ? S.avg : r.avg, smp: S, mu: J.mu, sd: J.sd,
       games: games.slice(0, 60), offers: r.offers || [], neff: J.neff,   // the games and prices behind the reading, for the evidence panel   // mu and sd: what the reading expects, used to follow the pick live
       // v2 only (undefined with v1): the push chance at a whole-number line, the range for our chance, the top 3 factors
       pPush: J.p_push, range: J.interval, drivers: J.drivers, dist: J.dist, r: J.r, calibrated: J.calibrated, modelVersion: (window.flMeter?.VERSION || '') + (CAL && cal.method ? CAL.versionTag(cal) : ''), raw: cal.method ? J.p : null,
@@ -58,7 +61,7 @@
   const mrec = r => r.mid ? { mid: r.mid, marketId: r.mid, providerMarketId: r.providerMarketId || '', eventId: r.eventId || '', playerId: r.playerId || r.fid || '', teamId: r.teamId || '', oppId: r.oppId || '',
     league: r.league || '', status: r.status || 'awaiting_verification', statusLabel: r.statusLabel || '', removalReason: r.removalReason || '', verifiedAt: ms(r.verifiedAt), firstSeen: ms(r.firstSeen),
     closingLine: r.closingLine ?? null, openLine: r.openLine ?? null, lineFrom: r.lineFrom ?? null, lineAt: ms(r.lineAt), oppName: r.oppName || '', home: r.home ?? null, eventDay: r.eventDay || '',
-    tz: r.tz || '', matchup: r.matchup || 'schedule', hot: !!r.hot, l5r: r.l5 ?? null, l10r: r.l10 ?? null, l20r: r.l20 ?? null } : { status: '' };
+    tz: r.tz || '', matchup: r.matchup || 'schedule', hot: !!r.hot, stale: !!r.stale, l5r: r.l5 ?? null, l10r: r.l10 ?? null, l20r: r.l20 ?? null } : { status: '' };
   /* A board that answered is also kept in this browser for a few hours, so the next visit can show the last reading at
      once (marked with its age) while a fresh one loads, and a failed check falls back to it instead of an empty page. */
   const KEEP = 3 * 3600e3;

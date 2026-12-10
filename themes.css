@@ -135,14 +135,14 @@ html[data-theme] body::after{display:none}
 @media (max-width:820px){
   :root[data-theme] .flbar{display:grid!important;grid-template-columns:repeat(5,1fr);position:fixed;z-index:35;left:10px;right:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px));height:56px;padding:0 4px;transition:transform .22s var(--ease,ease);border-radius:var(--radius-tile);
     border:1px solid var(--border-2);background:var(--surface);box-shadow:var(--shadow-pop);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-  .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:44px;font:600 11px/1 var(--font-body);color:var(--muted)}
+  .flb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:44px;font:600 12px/1 var(--font-body);color:var(--muted)}
   :root.bar-hide .flbar{transform:translateY(calc(100% + 12px + env(safe-area-inset-bottom,0px)))}
-  .flb-mark{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 10px/1.2 var(--font-body);font-style:normal;text-align:center}
+  .flb-mark{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;padding:2px 4px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 12px/1.2 var(--font-body);font-style:normal;text-align:center}
   .flb-mark.dot{min-width:0;width:9px;height:9px;padding:0;background:var(--live-fill)}.flb-mark[hidden]{display:none}
   .flb span{white-space:nowrap;letter-spacing:-.01em}   /* five fixed labels: never cut with "…"; "Predictions" may use a pixel of the gap on a 320 px phone */
   .flb.on{color:var(--accent)}
   .flb.on::before{content:"";position:absolute;top:0;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:0 0 3px 3px;background:var(--accent-fill)}
-  .flb b{position:absolute;top:7px;left:calc(50% + 6px);min-width:18px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--live-fill);color:var(--on-live);font:700 11px/1.2 var(--font-body);text-align:center}
+  .flb b{position:absolute;top:7px;left:calc(50% + 6px);min-width:18px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--live-fill);color:var(--on-live);font:700 12px/1.2 var(--font-body);text-align:center}
 }
 :root[data-theme] .flsheet{background:var(--surface);border:1px solid var(--border-2);border-bottom:0;border-radius:var(--radius-card) var(--radius-card) 0 0;box-shadow:var(--shadow-pop)}
 :root[data-theme] .flsheet h4{font:600 13px/1 var(--font-body);color:var(--muted);margin:14px 4px 10px}
@@ -164,12 +164,12 @@ html[data-theme] body::after{display:none}
 
 /* ---------- shared pieces ---------- */
 /* card: the frame every section sits in. feature = the one big card on a page */
-.card{position:relative;min-width:0;padding:28px;border-radius:var(--radius-card);border:1px solid var(--border);background:var(--panel);box-shadow:var(--shadow-card);color:var(--text)}
+.card{position:relative;min-width:0;padding:var(--card-pad,28px);border-radius:var(--radius-card);border:1px solid var(--border);background:var(--panel);box-shadow:var(--shadow-card);color:var(--text)}
 .card.feature{padding:32px 36px}
 .card.flat{box-shadow:none}
 .card.hit{transition:transform var(--t-fast),border-color var(--t-fast)}
 .card.hit:hover{transform:translateY(-2px);border-color:var(--border-2)}
-@media (max-width:820px){.card{padding:20px;border-radius:var(--radius-tile)}.card.feature{padding:22px 20px}}
+@media (max-width:820px){.card{padding:var(--card-pad-sm,20px);border-radius:var(--radius-tile)}.card.feature{padding:22px 20px}}
 /* tile: a small panel inside a card */
 .tile{min-width:0;padding:16px 18px;border-radius:var(--radius-tile);border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
 .tile.inset{background:var(--inset)}
@@ -258,9 +258,9 @@ select.inp{appearance:none;padding-right:38px;background-image:linear-gradient(4
 .avx{flex:none;width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;overflow:hidden;border:1px solid var(--border-2);background:var(--surface-2);color:var(--accent);font:700 14px/1 var(--font-body)}
 .avx img{width:100%;height:100%;object-fit:cover}
 .avx.crest{background:var(--surface-2);border-color:var(--border)}.avx.crest img{width:66%;height:66%;object-fit:contain}
-.avx.av-sm{width:32px;height:32px;font-size:11px}.avx.av-lg{width:72px;height:72px;font-size:22px}.avx.av-xl{width:120px;height:120px;font-size:34px}
+.avx.av-sm{width:32px;height:32px;font-size:12px}.avx.av-lg{width:72px;height:72px;font-size:22px}.avx.av-xl{width:120px;height:120px;font-size:34px}
 /* a team crest that never loaded: the team's initials in the crest's own space (soccer.js crestInitials) */
-.crest-ini{flex:none;display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;border:1px solid var(--border-2);background:var(--surface-2);color:var(--muted);font:700 8px/1 var(--font-body);letter-spacing:.02em;vertical-align:middle;overflow:hidden}
+.crest-ini{flex:none;display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;border:1px solid var(--border-2);background:var(--surface-2);color:var(--muted);font:700 12px/1 var(--font-body);letter-spacing:.02em;vertical-align:middle;overflow:hidden}
 /* rows: a list of things inside a card, separated by hairlines */
 .rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--border);color:var(--text);text-align:left;width:100%}
 .rw:first-child{border-top:0}
@@ -318,6 +318,10 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 .st-tn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 0;font:700 15px/1.2 var(--font-body)}
 .st-check{color:var(--accent);opacity:0}.st-theme.on .st-check{opacity:1}
 .st-td{padding:0 6px;font:500 13px/1.4 var(--font-body);color:var(--text-2)}
+/* one theme (Dec 9 2026): its picture beside its name, no choice to make */
+.st-one{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:16px;align-items:center}
+.st-one .st-tn{padding:0;font-size:18px}.st-one .st-td{padding:0;margin:6px 0 0;max-width:46ch}
+@media (max-width:620px){.st-one{grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:start}.st-one .st-tn{font-size:16px}}
 /* the picture of a theme, drawn from that theme's own tokens */
 .thp{display:flex;flex-direction:column;gap:5px;aspect-ratio:16/11;padding:8px;border-radius:calc(var(--radius-tile) - 8px);overflow:hidden;background:var(--page);color:var(--text);border:1px solid var(--border);font-family:var(--font-display)}
 .thp-h{display:flex;align-items:center;gap:3px}
@@ -377,7 +381,7 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 :root[data-theme] .fld-d b{font:var(--display-weight) 24px/1 var(--font-display);letter-spacing:var(--display-track)!important;color:inherit}
 :root[data-theme] .fld-d.on{background:var(--pill-bg);border-color:transparent;color:var(--pill-fg);box-shadow:0 10px 34px color-mix(in oklab,var(--pill-bg) 34%,transparent)}
 :root[data-theme] .fld-d.on b{color:var(--pill-fg)}
-:root[data-theme] .fld-d em{top:-9px;padding:3px 8px;border-radius:var(--radius-pill);background:var(--text);color:var(--bg);font:700 11px/1 var(--font-body)}
+:root[data-theme] .fld-d em{top:-9px;padding:3px 8px;border-radius:var(--radius-pill);background:var(--text);color:var(--bg);font:700 12px/1 var(--font-body)}
 :root[data-theme] .qf,:root[data-theme] .back,:root[data-theme] .favbtn{min-height:40px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:600 14px/1 var(--font-body)}
 :root[data-theme] .qf:hover,:root[data-theme] .back:hover,:root[data-theme] .favbtn:hover{border-color:var(--border-2);color:var(--text)}
 :root[data-theme] .qf[aria-pressed="true"],:root[data-theme] .favbtn[aria-pressed="true"]{background:var(--pill-bg);color:var(--pill-fg);border-color:transparent}
@@ -685,6 +689,8 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 :root[data-theme="stadium-gold"] :is(.tbn.on,.tbs.on,.cx.on,.cx[aria-pressed="true"],.cx[aria-selected="true"],.cx[aria-checked="true"],.qf[aria-pressed="true"],.favbtn[aria-pressed="true"],.chip.on,.tb-members.on,.tb-dots[aria-expanded="true"],.lg.on,.tab.on,.shell .tab.on,.flsheet-i.on),
 :root[data-theme="stadium-gold"] .seg button:is(.on,[aria-checked="true"],[aria-selected="true"]){background:var(--gold-grad);border-color:transparent;color:var(--on-accent);font-weight:700;box-shadow:var(--gold-glow)}
 :root[data-theme="stadium-gold"] .tbn.on .tb-live{color:#5C0F05}
+/* the shared kit chip wears the same gold when chosen as every other filter chip (msg-18 sweep) */
+:root[data-theme="stadium-gold"] .kit-chip:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"]){background:var(--gold-grad);color:var(--on-accent);font-weight:700;box-shadow:var(--gold-glow)}
 :root[data-theme="stadium-gold"] .seg{background:var(--chip-bg);border-color:var(--chip-edge)}
 :root[data-theme="stadium-gold"] .seg button{font-weight:500;font-size:15px;color:var(--text)}
 :root[data-theme="stadium-gold"] .search input{background:var(--chip-bg);border-color:var(--chip-edge);font-size:16px}
@@ -898,7 +904,7 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
 .gs-dest{flex:none;display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--font-body);color:var(--muted);white-space:nowrap}
 .gs-row.live .gs-dest{color:var(--live)}
 .gs-dot{width:7px;height:7px;border-radius:50%;background:var(--live-fill)}
-:is(.gs-dest,.gs-note) kbd{font:600 11px/1 var(--font-body);border:1px solid var(--border-2);border-radius:6px;padding:3px 5px;color:var(--text-2);background:transparent}
+:is(.gs-dest,.gs-note) kbd{font:600 12px/1 var(--font-body);border:1px solid var(--border-2);border-radius:6px;padding:3px 5px;color:var(--text-2);background:transparent}
 .gs-acts{display:flex;gap:4px;flex:none;padding-right:6px}
 .gs-act{min-height:34px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--border-2);color:var(--text);font:600 12px/1 var(--font-body);background:transparent;cursor:pointer}
 .gs-act:hover,.gs-act:focus-visible{border-color:var(--accent);background:var(--surface-2)}
@@ -1038,7 +1044,7 @@ html[data-theme="stadium-gold"]:not(.hub-on):not([data-page="predictions"]):not(
    three-dot menu and the menu button carries an "Admin" tag while it is on */
 html.own-bar-on body{padding-bottom:76px}
 .tb-dots{position:relative}
-.tb-dots.own-tagged::after{content:"Admin";position:absolute;right:-6px;bottom:-6px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--accent-fill,var(--accent));color:var(--on-accent,#111);font:700 9.5px/1.2 var(--font-body);letter-spacing:.02em;pointer-events:none}
+.tb-dots.own-tagged::after{content:"Admin";position:absolute;right:-6px;bottom:-6px;padding:2px 5px;border-radius:var(--radius-pill);background:var(--accent-fill,var(--accent));color:var(--on-accent,#111);font:700 12px/1.2 var(--font-body);letter-spacing:.02em;pointer-events:none}
 .flm-own-sw[aria-checked="true"] em{color:var(--accent)}
 .flm-note{margin:0;padding:6px 14px 8px;font:500 12.5px/1.4 var(--font-body);color:var(--muted)}
 /* tablet landscape and small laptops: the header's sections, search, Members and the menu fit on one line */
@@ -1120,25 +1126,12 @@ html.own-bar-on body{padding-bottom:76px}
 /* the game-log chart: a bar per game, the line drawn across in the accent, over and under in hit and miss */
 .kit-gl{display:grid;gap:var(--k-3)}
 .kit-gl-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
-.kit-gl-svg .grid{stroke:var(--k-hair);stroke-width:1}
-.kit-gl-svg .ax{fill:var(--k-ink-3);font-size:11px}
-.kit-gl-svg .bar{transition:fill var(--k-t1) var(--k-ease)}
-.kit-gl-svg .bar.o{fill:var(--k-over)}
-.kit-gl-svg .bar.u{fill:var(--k-under)}
-.kit-gl-svg .bar.p{fill:var(--k-push)}
-.kit-gl-svg .hit:hover .bar,.kit-gl-svg .hit:focus .bar{filter:brightness(1.18)}
-.kit-gl-svg .hit{outline:none;cursor:default}
-.kit-gl-svg .hit:focus-visible .hb{stroke:var(--accent);stroke-width:2}
-.kit-gl-svg .hb{fill:transparent}
-.kit-gl-svg .ln{stroke:var(--k-line);stroke-width:var(--k-line-w)}
-.kit-gl-svg .lnl{fill:var(--k-line);font-size:11px;font-weight:700}
-.kit-gl-svg .lnbg{fill:var(--k-surface)}
-.kit-gl-svg .vl{fill:var(--k-ink-2);font-size:11px;font-weight:650}
-.kit-gl-svg .avg{stroke:var(--k-ink-3);stroke-width:1.5;stroke-dasharray:none;opacity:.7}
 .kit-gl-key{display:flex;gap:var(--k-4);flex-wrap:wrap;align-items:center;font:var(--k-w-reg) var(--k-fs-xs)/1.2 var(--k-font);color:var(--k-ink-3);margin:0;padding:0;list-style:none}
+/* the chart's "Show as a table" fold is a 44 px target on a touch screen (ui_growth 7 at 1024 px: it was 17 px tall) */
+@media (pointer:coarse){.kit-gl-tbl>summary{box-sizing:border-box;min-height:44px;padding-block:12px;cursor:pointer}}
 .kit-gl-key li{display:inline-flex;align-items:center;gap:6px}
 .kit-gl-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
-.kit-gl-key .o{background:var(--k-over)} .kit-gl-key .u{background:var(--k-under)} .kit-gl-key .l{height:2px;width:14px;border-radius:1px;background:var(--k-line)}
+.kit-gl-key .o{background:var(--k-over)} .kit-gl-key .u{background:var(--k-under)} .kit-gl-key .p{background:var(--k-push)} .kit-gl-key .z{height:4px;border-radius:2px;background:var(--k-ink-3)} .kit-gl-key .l{height:2px;width:14px;border-radius:1px;background:var(--k-line)}
 .kit-gl-tip{position:absolute;pointer-events:none;z-index:5;padding:6px 10px;border-radius:var(--k-r-sm);background:var(--k-raised);box-shadow:var(--k-e2);
   font:var(--k-w-reg) var(--k-fs-xs)/1.35 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);white-space:nowrap;transform:translate(-50%,calc(-100% - 8px))}
 .kit-gl-tip b{font-weight:var(--k-w-fig)}
@@ -1218,7 +1211,7 @@ a.kit-chip{text-decoration:none}
 .kit-state.is-center .kit-state-i{grid-row:auto;margin-bottom:var(--k-2)}
 .kit-state.is-center .kit-state-a{justify-content:center}
 @media (max-width:480px){.kit-strip{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.kit-strip li{padding:var(--k-2) 6px;gap:4px}.kit-strip .kit-st-v{font-size:var(--k-fs-lg)}.kit-strip .kit-st-l,.kit-strip .kit-st-f{font-size:var(--k-fs-2xs)}}
-.kit-bars .kit-bar{grid-template-columns:minmax(88px,8.5rem) minmax(48px,1fr) auto}
+.kit-bars .kit-bar{grid-template-columns:minmax(88px,10rem) minmax(48px,1fr) auto}.kit-bars .kit-bar-l{white-space:normal;overflow:visible}   /* "Floodlight chance, over" in full */
 .kit-bar-v small{display:block;margin:2px 0 0;font-size:var(--k-fs-2xs);text-align:right}
 @container (max-width:520px){.kit-slide{grid-template-columns:1fr auto}.kit-slide input[type=range]{grid-column:1/-1;grid-row:2}}
 .kit-ll,.kit-gl{container-type:inline-size}
@@ -1229,9 +1222,9 @@ a.kit-chip{text-decoration:none}
 .kit-rel-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
 .kit-rel-svg .rel-grid{stroke:var(--k-hair);stroke-width:1}
 .kit-rel-svg .rel-diag{stroke:var(--k-ink-3);stroke-width:1.5;stroke-dasharray:4 4}
-.kit-rel-svg .rel-t{fill:var(--k-ink-3);font-size:10px;font-weight:var(--k-w-reg)}
-.kit-rel-svg .rel-ax{fill:var(--k-ink-2);font-size:10px;font-weight:var(--k-w-strong)}
-.kit-rel-svg .rel-n{fill:var(--k-ink);font-size:10px;font-weight:var(--k-w-strong)}
+.kit-rel-svg .rel-t{fill:var(--k-ink-3);font-size:12px;font-weight:var(--k-w-reg)}
+.kit-rel-svg .rel-ax{fill:var(--k-ink-2);font-size:12px;font-weight:var(--k-w-strong)}
+.kit-rel-svg .rel-n{fill:var(--k-ink);font-size:12px;font-weight:var(--k-w-strong)}
 .kit-rel-svg .rel-stem{stroke:var(--k-ink-3);stroke-width:2;stroke-linecap:round}
 .kit-rel-svg .rel-c{fill:var(--k-accent);stroke:var(--k-surface);stroke-width:2;transition:stroke var(--k-t1) var(--k-ease)}
 .kit-rel-svg .rel-dot.few .rel-c{fill:none;stroke:var(--k-accent);stroke-width:2}
@@ -1268,7 +1261,7 @@ a.kit-chip{text-decoration:none}
 
 /* the top bar: slim, a hairline under it, the nav as quiet pills */
 :root[data-theme="floodlight"] .top{background:var(--bg)}   /* solid: nothing scrolls through the bar */
-:root[data-theme="floodlight"] .top.stuck{box-shadow:0 1px 0 var(--border)}
+:root[data-theme="floodlight"] .top.stuck{background:var(--bg);box-shadow:0 1px 0 var(--border)}
 :root[data-theme="floodlight"] .top-in{padding:10px var(--pad)}
 :root[data-theme="floodlight"] .tb-row2{padding:12px var(--pad)}
 :root[data-theme="floodlight"] .top:has(.tb-row2:not([hidden])) .top-in{padding-bottom:0}
@@ -1309,7 +1302,7 @@ a.kit-chip{text-decoration:none}
 /* the ⌘K hint in the search box (shell.js writes Ctrl K on Windows and Linux) */
 .kbd-k{display:none}
 @media (min-width:821px) and (pointer:fine){
-  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 11px/1 var(--font-body);pointer-events:none}
+  :root[data-theme] .top .search .kbd-k{display:inline-flex;align-items:center;position:absolute;right:10px;top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--bg);color:var(--muted);font:600 12px/1 var(--font-body);pointer-events:none}
   :root[data-theme] .top .search:focus-within .kbd-k,:root[data-theme] .top .search:has(#q:not(:placeholder-shown)) .kbd-k{display:none}
 }
 
@@ -1328,11 +1321,11 @@ a.kit-chip{text-decoration:none}
 @media (max-width:820px){:root[data-theme="floodlight"] .card{padding:18px}}
 
 /* labels: small, uppercase, muted, a little tracking. The number they name is what carries the weight */
-:root[data-theme="floodlight"] :is(thead th,thead th :is(button,a),.mx-badge,.lab-ws-t > .lb,.ticker .lab,.ovl){text-transform:uppercase!important;letter-spacing:.06em!important;font-size:11px!important;font-weight:650!important}
+:root[data-theme="floodlight"] :is(thead th,thead th :is(button,a),.mx-badge,.lab-ws-t > .lb,.ticker .lab,.ovl){text-transform:uppercase!important;letter-spacing:.06em!important;font-size:12px!important;font-weight:650!important}
 :root[data-theme="floodlight"] thead th{color:var(--muted)}
 :root[data-theme="floodlight"] .mx-badge{height:22px;padding:0 8px;border-radius:6px;background:var(--surface-2);color:var(--muted)}
 :root[data-theme="floodlight"] .mx-badge.live{background:color-mix(in oklab,var(--live) 14%,transparent);color:#FF8A7E}
-.ovl{display:block;color:var(--muted);font:650 11px/1.2 var(--font-body)}
+.ovl{display:block;color:var(--muted);font:650 12px/1.2 var(--font-body)}
 
 /* buttons: product corners rather than pills; the main one is the amber light */
 :root[data-theme="floodlight"] :is(.btn,.bt){border-radius:var(--r-ctl);font-weight:650;transition:filter var(--t-fast) ease,border-color var(--t-fast) ease,background-color var(--t-fast) ease}
@@ -1342,7 +1335,509 @@ a.kit-chip{text-decoration:none}
 /* days: today in white, no glow */
 :root[data-theme="floodlight"] .fld-d{border-radius:12px;background:var(--surface)}
 :root[data-theme="floodlight"] .fld-d.on{box-shadow:none}
-:root[data-theme="floodlight"] .fld-d small{font-size:11px;font-weight:600;text-transform:uppercase!important;letter-spacing:.06em!important}
+:root[data-theme="floodlight"] .fld-d small{font-size:12px;font-weight:600;text-transform:uppercase!important;letter-spacing:.06em!important}
 
 /* a team logo or photo that will not load becomes a monogram in a circle (shell.js), never a broken picture */
-.fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 10px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
+.fl-mono{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text-2);font:700 12px/1 var(--font-body);vertical-align:middle;overflow:hidden;user-select:none}
+
+/* the sparkline (flKit.spark): bars against a dashed line, green over, red under, grey push */
+.kit-spark{display:block;overflow:visible}
+
+/* ================= Shared components v3 (kit.js; docs/components.md). Every theme reads them from the --k-* tokens. ================= */
+/* headshot or logo with a monogram underneath (flKit.face) */
+.kit-face{--s:40px;position:relative;flex:none;display:inline-grid;place-items:center;width:var(--s);height:var(--s);border-radius:50%;overflow:hidden;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);vertical-align:middle}
+.kit-face::before{content:attr(data-mono);font:700 calc(var(--s) * .36)/1 var(--k-font);letter-spacing:.02em;color:var(--k-ink-2)}
+.kit-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.kit-face.is-team img{inset:14%;width:72%;height:72%;object-fit:contain}
+.kit-face:has(img)::before{opacity:0}
+.kit-face.has-c{background:var(--face-c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}   /* no headshot: initials on the team's colour */
+.kit-face.has-c::before{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}.kit-face.has-c.is-light::before{color:#111;text-shadow:none}
+.kit-face.has-c:has(img){background:var(--k-raised)}
+
+/* streak badge (flKit.streak): a run of 3 or more on the line */
+.kit-streak{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font:650 var(--k-fs-xs,12px)/1 var(--k-font);font-feature-settings:var(--k-num);text-transform:uppercase!important;letter-spacing:.05em!important;white-space:nowrap}
+.kit-streak svg{fill:currentColor;flex:none}
+.kit-streak.is-hit{color:var(--k-hit-ink);background:color-mix(in oklab,var(--k-hit) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-hit) 34%,transparent)}
+.kit-streak.is-miss{color:var(--k-miss-ink);background:color-mix(in oklab,var(--k-miss) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-miss) 34%,transparent)}
+
+/* confidence pill (flKit.conf): the chance, then the grade in a square */
+.kit-conf{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 3px 0 10px;border-radius:999px;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2);font:700 13px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);white-space:nowrap}
+.kit-conf:not(:has(b)){padding-left:3px}
+.kit-conf i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 12px/1 var(--k-font);font-style:normal;background:var(--k-sunken);color:var(--k-ink-2)}
+.kit-conf.g-A i{background:var(--k-ink);color:var(--k-bg,var(--bg))}
+.kit-conf.g-B i{background:color-mix(in oklab,var(--k-ink) 22%,transparent);color:var(--k-ink)}
+.kit-conf.g-D i{background:none;box-shadow:inset 0 0 0 1px var(--k-hair-2);color:var(--k-ink-3)}
+
+/* model against market (flKit.mvm): two bars on one scale and the gap */
+.kit-mvm{display:grid;gap:8px;min-width:0}
+.kit-mvm-r{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;align-items:center;gap:10px}
+.kit-mvm-n{font:600 12px/1.2 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-mvm-t{position:relative;height:8px;border-radius:999px;background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);overflow:hidden}
+.kit-mvm-t i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--k-ink-3)}
+.kit-mvm-r.is-ours .kit-mvm-t i{background:var(--accent-fill,var(--k-line))}
+.kit-mvm-v{font:700 14px/1 var(--k-font);font-feature-settings:var(--k-num);text-align:right;color:var(--k-ink)}
+.kit-mvm-r.is-mkt .kit-mvm-v{color:var(--k-ink-2);font-weight:600}
+.kit-mvm-gap{display:flex;align-items:baseline;gap:6px;margin:2px 0 0 86px}
+.kit-mvm-gap span{font:600 12px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-mvm-gap b{font:700 20px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-mvm-gap small{font:500 12px/1 var(--k-font);color:var(--k-ink-3)}
+.kit-mvm-none{margin:0 0 0 86px;font:500 12px/1.3 var(--k-font);color:var(--k-ink-3)}
+@media (prefers-reduced-motion:no-preference){.kit-mvm-t i{transition:width .4s cubic-bezier(.2,.8,.2,1)}}
+@media (forced-colors:active){.kit-mvm-t i{background:CanvasText!important}.kit-mvm-r.is-mkt .kit-mvm-t i{background:GrayText!important}}
+
+/* filter bar (flKit.filterBar): one row, sticky under the top bar on wide screens */
+.kit-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-2)}
+.kit-fbar-q{position:relative;flex:1 1 240px;min-width:0;display:flex;align-items:center}
+.kit-fbar-q svg{position:absolute;left:14px;color:var(--k-ink-3);pointer-events:none}
+.kit-fbar-q .inp{width:100%;padding-left:40px}
+.kit-fbar-s{display:flex;align-items:center;gap:8px;font:600 12px/1 var(--k-font);text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--k-ink-3)}
+.kit-fbar-s .inp{width:auto;min-width:180px;text-transform:none!important;letter-spacing:0!important}
+.kit-fbar-say{flex:1 1 100%;margin:0;font:500 13px/1.4 var(--k-font);color:var(--k-ink-2)}.kit-fbar-say:empty{display:none}
+@media (min-width:821px){.kit-fbar{position:sticky;top:calc(var(--top-h,0px) + 8px);z-index:6;padding:8px;margin:-8px;border-radius:var(--k-r-md);background:var(--bg)}}
+
+/* sortable, virtual table (flKit.table): the kit table plus sort arrows and spacer rows */
+.kit-dt thead th button{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 2px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.kit-dt thead th.r button{justify-content:flex-end}
+.kit-dt thead th[aria-sort] button{color:var(--k-ink)}
+.kit-dt thead th button svg{fill:currentColor}
+.kit-dt tbody tr[data-dt-row]{transition:background-color .15s ease}
+.kit-dt tbody tr[data-dt-row]:hover{background:color-mix(in oklab,var(--k-ink) 4%,transparent)}
+.kit-dt .kit-dt-pad td{padding:0!important;border:0!important}
+/* a row header (the first cell) reads as data, not as a column heading */
+.kit-dt tbody th{position:static;z-index:auto;background:none;font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink);text-transform:none;letter-spacing:normal;padding:10px var(--k-3);border-bottom:1px solid var(--k-hair);white-space:normal}
+.kit-dt tbody tr:last-child th{border-bottom:0}
+/* a value that cleared (or missed) the line, for game logs: colour plus weight, and the page says the line in a caption */
+.kit-dt .is-hit-v{color:var(--k-hit-ink);font-weight:var(--k-w-strong)}
+.kit-dt .is-miss-v{color:var(--k-miss-ink)}
+@media (pointer:coarse),(max-width:820px){.kit-dt thead th button{min-height:44px;min-width:44px}}
+
+/* tab bars (flKit.tabs, and every .tabs bar): one row that scrolls sideways, fading on the side with more */
+.kit-tabs{display:flex;min-width:0;max-width:100%;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:4px;margin:-4px;border-bottom:1px solid var(--k-hair)}
+.kit-tabs::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.kit-tab{flex:none;position:relative;min-height:40px;padding:0 14px;border:0;background:none;color:var(--k-ink-2);font:600 14px/1 var(--k-font);white-space:nowrap;cursor:pointer;scroll-snap-align:start;transition:color .15s ease}
+.kit-tab:hover{color:var(--k-ink)}
+.kit-tab.on{color:var(--k-ink)}
+.kit-tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-5px;height:2px;border-radius:2px;background:var(--accent-fill,var(--k-line))}
+.kit-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+@media (pointer:coarse),(max-width:820px){.kit-tab{min-height:44px}}
+:root[data-theme] .tabs{flex-wrap:nowrap;scroll-snap-type:x proximity;scroll-padding-inline:20px}   /* snap leaves the row's own padding, so the first tab never slides under the left fade */
+:root[data-theme] .tabs > *{flex:none;scroll-snap-align:start}
+:root[data-theme] :is(.tabs,.kit-tabs).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+:root[data-theme] :is(.tabs,.kit-tabs).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+:root[data-theme] :is(.tabs,.kit-tabs).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+
+/* empty, slow and failed (flKit.state): never hollow. A quiet icon tile, one line of reason, the next useful action */
+.kit-state{background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.kit-state.is-center .kit-state-i{width:44px;height:44px;border-radius:12px;background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+.kit-state.is-center .kit-state-i svg{width:22px;height:22px}
+.kit-state.is-center b{font-size:16px}
+.kit-state p{font-size:14px;line-height:1.5;color:var(--k-ink-2)}
+.kit-state.is-center .kit-state-a{justify-content:center;margin-top:var(--k-3)}
+
+/* ---------- readability floor (Erez's list, item 3, Dec 9): 13 px for reading, 12 px for labels and counts, nothing
+   smaller; helper paragraphs in the second ink (9.4:1 on the Floodlight surfaces, never the muted grey alone); every
+   number in tabular figures. The kit's smallest size (--k-fs-2xs) is 12 px in tokens.css. ---------- */
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) :is(.srcnote,.rm-note,.lb-note,.pf-note,.sub-note){font-size:13px;line-height:1.5;color:var(--text-2)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) td{font-size:max(13px,1em)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) :is(.pf-sort,.pf-career .pf-c0 small){font-size:12px}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) :is(td,th,.num,output,.kit-fig){font-variant-numeric:tabular-nums lining-nums}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res{min-width:22px;padding:4px 6px;font:700 12px/1 var(--font-body)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res.W{background:var(--text);color:var(--bg)}   /* win and loss are ink, not green and red (those mean hit and miss) */
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res.L{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) .res.D{background:var(--surface-2);color:var(--text-2)}
+/* a game's header in the side panel or on a phone: the score shrinks to fit between the two teams, and a long team
+   name breaks onto two lines instead of running off the screen (a 390 px phone showed "enve / ggets" for the Nuggets;
+   the 500 px side panel on a laptop cut both names) */
+:root[data-theme="floodlight"] .hero .board{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+:root[data-theme="floodlight"] .hero .side{min-width:0}
+:root[data-theme="floodlight"] .hero .side strong{overflow-wrap:break-word;hyphens:auto;max-width:100%}
+@media (min-width:641px){
+  :root[data-theme="floodlight"] .shell:not(.stage) #sheet .hero .score .big{font-size:clamp(40px,3.8vw,52px);letter-spacing:-.02em}
+  :root[data-theme="floodlight"] .shell:not(.stage) #sheet .hero .side strong{font-size:20px;line-height:1.1}
+}
+@media (max-width:640px){
+  :root[data-theme="floodlight"] .hero .board{gap:8px}
+  :root[data-theme="floodlight"] .hero .score .big{font-size:clamp(32px,10vw,44px);letter-spacing:-.02em}
+  :root[data-theme="floodlight"] .hero .side strong{font-size:clamp(13px,3.6vw,15px);letter-spacing:-.01em;line-height:1.15}
+}
+/* Stadium Gold, the one theme since Dec 9, takes the same table and number rules */
+/* ---------- stat tables (Erez's list, item 4): every game log, split, career and box-score table on a player or game
+   page reads as the shared data table (flKit.table's look): a card, a heading row that stays put while the rows scroll,
+   quiet row dividers with a faint zebra, numbers right-aligned in tabular figures, the first column held on a phone,
+   and tonight's line marked in the game log (profile.js markLogs). ---------- */
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet :is(.tbl-wrap,.tbx-wrap){margin:0;padding:0;border-radius:var(--k-r-lg);background:var(--k-surface);box-shadow:var(--k-e1);overflow:auto;max-height:min(70vh,680px);overscroll-behavior:contain;scrollbar-width:thin}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet :is(.ctable,.tbx){--row:var(--k-surface);--zebra:color-mix(in oklab,var(--k-surface) 97%,var(--text) 3%);border-collapse:separate;border-spacing:0;font:500 13px/1.3 var(--font-body);font-variant-numeric:tabular-nums lining-nums}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet :is(.ctable,.tbx) thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);padding:11px 12px;border-bottom:1px solid var(--k-hair-2);color:var(--muted)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet :is(.ctable,.tbx) :is(td,tbody th){padding:10px 12px;border-bottom:1px solid var(--k-hair);background:var(--row);color:var(--text)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet :is(.ctable,.tbx) tbody tr:nth-child(even) :is(td,th){background:var(--zebra)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet :is(.ctable,.tbx) tbody tr:hover :is(td,th){background:color-mix(in oklab,var(--k-surface) 93%,var(--text) 7%)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet :is(.ctable,.tbx) tbody tr:last-child :is(td,th){border-bottom:0}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable td:not(.t){text-align:right}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable td.t{font-weight:600}
+/* the column of tonight's line, and each game that cleared it: a tint and the hit ink, with the count said above */
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable .is-line{box-shadow:inset 1px 0 0 var(--k-hair),inset -1px 0 0 var(--k-hair)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable thead th.is-line{color:var(--accent)}
+:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable tbody tr:nth-child(n) td.is-hit-v{background:var(--k-hit-bg);color:var(--k-hit-ink);font-weight:700}
+.pf-logline{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--text-2)}
+.pf-logline b{color:var(--text);font-weight:650}
+.pf-logline-k{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:var(--radius-pill);background:var(--k-neutral-bg);color:var(--text);font-size:12px;font-weight:650}
+@media (max-width:820px){
+  :root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable :is(td,th):first-child{position:sticky;left:0;z-index:1}
+  :root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable thead th:first-child{z-index:3}
+  :root:is([data-theme="floodlight"],[data-theme="stadium-gold"]) #sheet .ctable tbody :is(td,th):first-child{box-shadow:inset -1px 0 0 var(--k-hair)}
+}
+
+/* ---------- App footer (Erez's list, item 5) ----------
+   Muted links that underline on hover (no amber underlined defaults), three labelled columns beside the brand and
+   the disclaimer, and the footer held to the bottom of the window when a page is short: the body is a column and
+   the footer takes the spare space above it. Every theme, colours from its tokens. */
+:root[data-theme] body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;height:auto}
+:root[data-theme] body>*{flex-shrink:0}
+/* the footer is last in the page, so it carries the room for the phone tab bar and the admin corner bar itself:
+   its own colour runs to the bottom edge instead of a strip of page background under it */
+:root[data-theme] body{padding-bottom:0}
+:root[data-theme].own-bar-on .fl-foot{padding-bottom:calc(76px + 24px)}
+:root[data-theme] body>:is(main.shell,.tb-row2){width:100%}
+:root[data-theme] body>main.shell{margin-bottom:0}
+:root[data-theme] .fl-foot{display:block;margin-top:auto;overflow:visible;text-align:left;background:var(--surface);border-top:1px solid var(--line);
+  padding:40px 0 calc(32px + env(safe-area-inset-bottom,0px))}
+:root[data-theme] .fl-foot-mark{display:none}
+.fl-foot-in{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px 32px;align-items:start;
+  max-width:calc(var(--wrap,1320px) + 2*var(--pad,32px));margin:0 auto;padding:0 var(--pad,32px)}
+.fl-foot-brand{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:36ch}
+:root[data-theme] .fl-foot-name{display:inline-flex;align-items:center;gap:8px;margin:0 0 4px;font:700 16px/1.2 var(--font-display,var(--font-body));color:var(--text);letter-spacing:-.01em}
+:root[data-theme] .fl-foot-line{margin:0;letter-spacing:0;text-transform:none;font:500 13px/1.5 var(--font-body);color:var(--text-2)}
+:root[data-theme] .fl-foot-ver{font:500 12px/1.5 var(--font-body);color:var(--muted);font-variant-numeric:tabular-nums}   /* "FloodLight v1.12 · Dec 8" (pwa.js) */
+.fl-foot-ver:empty{display:none}
+:root[data-theme] .fl-foot-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 32px;justify-content:stretch}
+.fl-foot-col{min-width:0}
+:root[data-theme] .fl-foot-h{margin:0 0 4px;font:600 12px/1.4 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fl-foot-col ul{list-style:none;margin:0;padding:0}
+:root[data-theme] :is(.fl-foot-col,.flg-foot nav) a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;font:500 14px/1.2 var(--font-body);color:var(--text-2);
+  text-decoration:none;text-underline-offset:4px;text-decoration-thickness:1px;transition:color var(--t-fast,.18s)}
+:root[data-theme] :is(.fl-foot-col,.flg-foot nav) a:hover{color:var(--text);text-decoration:underline}
+@media (max-width:820px){
+  :root[data-theme] body>main.shell{padding-bottom:32px}   /* the footer under it now keeps the room for the tab bar */
+  :root[data-theme] .fl-foot{padding:28px 0 calc(var(--bottom-ui,24px) + 20px)}
+  :root[data-theme] .fl-foot-h{margin-bottom:0}
+  .fl-foot-in{grid-template-columns:minmax(0,1fr);gap:20px}
+  :root[data-theme] .fl-foot-links{grid-template-columns:minmax(0,1fr);gap:16px}
+  .fl-foot-col ul{display:flex;flex-wrap:wrap;column-gap:20px}
+}
+@media (prefers-reduced-motion:reduce){:root[data-theme] .fl-foot-col a{transition:none}}
+
+/* ---------- Empty states (Erez's list, item 6) ----------
+   Lists and sections draw flKit.empty(): a picture, the reason in one line and the next useful thing to do. Markup
+   still written the old way (.empty-state: a <strong> title and a line of text) gets the same card and a picture, so
+   nothing reads as a hollow box while it moves over. */
+:root[data-theme] .empty-state{display:grid;justify-items:center;gap:6px;padding:40px 20px;text-align:center;border:0;border-radius:var(--k-r-lg,14px);
+  background:var(--k-surface,var(--surface));box-shadow:inset 0 0 0 1px var(--k-hair,var(--line));color:var(--k-ink-2,var(--text-2));font:400 14px/1.5 var(--font-body)}
+:root[data-theme] .empty-state::before{content:"";width:44px;height:44px;border-radius:12px;margin-bottom:6px;background:var(--k-raised,var(--surface-2)) no-repeat center/22px;
+  box-shadow:inset 0 0 0 1px var(--k-hair-2,var(--line));
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9BEC7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5.5' width='16' height='14' rx='2'/%3E%3Cpath d='M4 10h16M9 3.5v4M15 3.5v4'/%3E%3C/svg%3E")}
+:root[data-theme] .empty-state strong{font:600 16px/1.3 var(--font-body);letter-spacing:0;text-transform:none;color:var(--text);margin:0}
+:root[data-theme] .kit-state.is-center{padding:40px 20px}
+:root[data-theme] .kit-state.is-center p{max-width:56ch}
+
+/* ---------- The bar chart (flKit.bars, also behind flKit.chart and flKit.spark) ----------
+   Chunky rounded bars coloured by result with a soft gradient (lighter at the top), a solid gold line with its value
+   in a pill, faint gridlines, values on the bars, a glow on hover only, and a short grow-in. Every theme, from tokens. */
+.kit-bars:is(.is-card,.is-full){position:relative;display:block;min-width:0}   /* the chart; a plain .kit-bars is the stat-bar group (flKit.bar) */
+.kit-bars.is-card{display:inline-block;line-height:0;max-width:100%}
+.kit-bars.is-full{display:grid;gap:var(--k-3);container-type:inline-size}
+.kit-bars-svg{display:block;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num);--kb-o:var(--k-hit);--kb-u:color-mix(in oklab,var(--k-miss) 72%,var(--k-surface,#111));--kb-p:var(--k-ink-3);--kb-n:var(--k-ink-3)}
+.kit-bars-svg.is-full{width:100%;height:auto}
+.kit-bars-svg.is-card{max-width:100%;height:auto}
+.kit-bars-svg .g-o.t{stop-color:color-mix(in oklab,var(--kb-o) 78%,#fff)}.kit-bars-svg .g-o.b{stop-color:color-mix(in oklab,var(--kb-o) 82%,#000)}
+.kit-bars-svg .g-u.t{stop-color:color-mix(in oklab,var(--kb-u) 85%,#fff)}.kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--kb-u) 82%,#000)}
+.kit-bars-svg .g-p.t{stop-color:color-mix(in oklab,var(--kb-p) 85%,#fff)}.kit-bars-svg .g-p.b{stop-color:color-mix(in oklab,var(--kb-p) 70%,#000)}
+/* bars with no line to judge them by read --kb-n (grey unless a page sets it, e.g. the accent for plain value bars) */
+.kit-bars-svg .g-n.t{stop-color:color-mix(in oklab,var(--kb-n) 85%,#fff)}.kit-bars-svg .g-n.b{stop-color:color-mix(in oklab,var(--kb-n) 70%,#000)}
+.kit-bars-svg .bar.z:not([fill]){fill:var(--k-ink-3);opacity:.9}
+.kit-bars-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
+.kit-bars-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
+.kit-bars-svg .ln{stroke:var(--k-line);stroke-width:var(--k-line-w,2px);stroke-opacity:1;opacity:1;vector-effect:non-scaling-stroke}   /* the line: solid, full strength, 2 px at any size (msg-18) */
+.kit-bars-svg .lnbg{fill:var(--k-line)}
+.kit-bars-svg .lnl{fill:var(--k-bg,#0A0B0D);font-size:12px;font-weight:800}
+.kit-bars-svg .vl{fill:var(--k-ink);font-size:12px;font-weight:750}
+.kit-bars-svg .ax{fill:var(--k-ink);font-size:12px;font-weight:600}.kit-bars-svg .ax.d{fill:var(--k-ink-2);font-weight:500}   /* 12 px, drawn at the size it shows (kit.js fit), never under 11 px; the opponent in the first ink, the date in the second (v1.140 review: not dim grey) */
+.kit-bars-svg .hb{fill:transparent}
+.kit-bars-svg .hit{outline:none}
+.kit-bars-svg .hit.dim .bar{opacity:.4}
+.kit-bars-svg .hit:is(:hover,.on) .bar.o{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--kb-o) 70%,transparent))}
+.kit-bars-svg .hit:is(:hover,.on) .bar.u{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--kb-u) 70%,transparent))}
+.kit-bars-svg .hit:is(:hover,.on) .bar:is(.p,.n,.z){filter:drop-shadow(0 0 5px color-mix(in oklab,var(--k-ink) 35%,transparent))}
+.kit-bars-svg.is-full:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+@media (prefers-reduced-motion:no-preference){
+  .kit-bars-svg:not(.still) .bar{transform-box:fill-box;transform-origin:50% 100%;animation:kbGrow .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 22ms)}
+  .kit-bars-svg:not(.still) .vl{animation:kbFade .3s ease both;animation-delay:calc(var(--i,0) * 22ms + 180ms)}
+}
+@keyframes kbGrow{from{transform:scaleY(0)}}
+@keyframes kbFade{from{opacity:0}}
+.kit-bars .kit-gl-tip{display:grid;gap:2px;min-width:120px;transform:translate(-50%,calc(-100% - 10px));line-height:1.35;white-space:nowrap}
+.kit-bars .kit-gl-tip .t-d{color:var(--k-ink-3);font-size:12px}
+.kit-bars .kit-gl-tip .t-m{color:var(--k-ink-2);font-size:12px}
+.kit-bars .kit-gl-tip .t-r{font-size:12px;font-weight:700}.kit-bars .kit-gl-tip .t-r.is-o{color:var(--k-hit-ink)}.kit-bars .kit-gl-tip .t-r.is-u{color:var(--k-miss-ink)}.kit-bars .kit-gl-tip .t-r.is-p{color:var(--k-ink-2)}
+.kit-bars-win{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);justify-self:start}
+.kit-bars-w{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--k-ink-2);font:650 13px/1 var(--k-font);font-feature-settings:var(--k-num);cursor:pointer}
+.kit-bars-w:hover{color:var(--k-ink)}
+.kit-bars-w.on{background:var(--k-line);color:var(--k-bg,#0A0B0D)}
+@media (pointer:coarse){.kit-bars-w{min-height:44px}}
+.kit-bars-few{margin:0;font:500 13px/1.4 var(--k-font);color:var(--k-ink-2)}
+.kit-bars-few.is-card{display:inline-block;font-size:12px;color:var(--k-ink-2);white-space:nowrap}
+.kit-bars .kit-gl-key .u{background:color-mix(in oklab,var(--k-miss) 72%,var(--k-surface,#111))}
+@media (forced-colors:active){.kit-bars-svg .bar{fill:CanvasText}.kit-bars-svg .bar.u{fill:GrayText}.kit-bars-svg .ln{stroke:Highlight}.kit-bars-svg .lnbg{fill:Highlight}}
+.kit-bars .kit-gl-tip[hidden]{display:none}
+/* ---------- Full pages: a player or a game takes the whole width ----------
+   Players and games (every sport) open as pages of their own at 821 px and up, with their own address. The
+   competitions rail steps aside so the data has the room; the sport row above stays, and Back or × returns to the
+   list where it was. */
+@media (min-width:821px){
+  :root[data-theme] .shell.stage-auto{grid-template-columns:minmax(0,1fr)!important}
+  :root[data-theme] .shell.stage-auto > .rail{display:none}
+}
+/* the match centre (a game opened from Home or Live) is a full page too, not a sheet over the scoreboard: the whole
+   window, its content kept to the reading width */
+@media (min-width:861px){
+  :root[data-theme] .gx{align-items:stretch}
+  :root[data-theme] .gx-sheet{width:100vw;height:100dvh;border-radius:0;border:0;animation:none}
+  :root[data-theme] :is(.gx-head,.gx-body){padding-inline:max(28px,calc((100vw - 1240px) / 2))}
+}
+
+/* ---------- Stadium Gold, polished as the one theme (Erez, Dec 9) ----------
+   The photo stays behind the heading only, much darker, with a vignette; everything under it is plain near-black.
+   One card: one surface, one ivory hairline, one radius (16 px), one shadow, for cards, best plays and the rows under
+   them alike. Gold is kept for the active tab, key numbers, the prop line and primary buttons; links and hairlines are
+   ivory. Labels are 12 px or more in a brighter ink. The sport pills and date buttons are tighter and scroll on a phone. */
+html[data-theme="stadium-gold"] body::before{height:300px;filter:sepia(.3) saturate(.7) brightness(.62);
+  background:radial-gradient(140% 120% at 78% 0,transparent 0,rgba(7,8,10,.5) 50%,var(--bg) 96%),
+    linear-gradient(180deg,rgba(7,8,10,.74) 0,rgba(7,8,10,.5) 45%,var(--bg) 100%),
+    linear-gradient(90deg,var(--bg) 0,rgba(7,8,10,.88) 26%,rgba(7,8,10,.45) 62%,rgba(7,8,10,.32) 100%),
+    var(--stadium-wide) right top/cover no-repeat,var(--bg)}
+@media (max-width:820px){html[data-theme="stadium-gold"] body::before{height:300px;
+  background:radial-gradient(160% 110% at 70% 0,transparent 0,rgba(7,8,10,.55) 50%,var(--bg) 94%),linear-gradient(180deg,rgba(7,8,10,.7) 0,rgba(7,8,10,.5) 40%,var(--bg) 100%),
+    linear-gradient(90deg,rgba(7,8,10,.9) 0,rgba(7,8,10,.45) 100%),var(--stadium-wide) 78% top/cover no-repeat,var(--bg)}}
+
+/* one card */
+html:root[data-theme="stadium-gold"]{--sg-card:linear-gradient(180deg,#15171C,#0F1115)}
+html:root[data-theme="stadium-gold"] :is(.card,.kit-card,.hm-play){border:1px solid var(--border);border-radius:var(--radius-card);background:var(--sg-card);box-shadow:var(--shadow-card)}
+html:root[data-theme="stadium-gold"] :is(.card,.hm-play).hit:hover,html:root[data-theme="stadium-gold"] .hm-play:hover{border-color:var(--border-2);background:var(--sg-card)}
+html:root[data-theme="stadium-gold"] .tile{border-radius:var(--radius-tile)}
+
+/* gold, sparingly: links read in ivory and turn gold on hover */
+html:root[data-theme="stadium-gold"] .lk{color:var(--text);text-decoration:underline;text-decoration-color:var(--border-2);text-underline-offset:4px}
+html:root[data-theme="stadium-gold"] .lk:hover{color:var(--accent);text-decoration-color:currentColor}
+
+/* labels: 12 px or more, brighter */
+html:root[data-theme="stadium-gold"] .hm-play-f small{font-size:13px;color:var(--text-2);white-space:nowrap}
+html:root[data-theme="stadium-gold"] .hm-play-f b{font-size:20px}
+html:root[data-theme="stadium-gold"] .hm-bp-rate small{font-size:13px;color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .kit-hr :is(small,.kit-hr-l){font-size:12px}
+
+/* the sport pills and the date buttons: tighter, one pill style, a row that scrolls on a phone */
+html:root[data-theme="stadium-gold"] .tbs{height:36px;padding:0 14px;font-size:14px}
+html:root[data-theme="stadium-gold"] .tb-sports{gap:6px;scroll-snap-type:x proximity}
+html:root[data-theme="stadium-gold"] .tb-sports .tbs{scroll-snap-align:start;flex:none}
+html:root[data-theme="stadium-gold"] .hm-days{gap:6px}
+html:root[data-theme="stadium-gold"] .hm-day{width:56px;height:54px;gap:4px;font-size:13px}
+html:root[data-theme="stadium-gold"] .hm-day b{font-size:19px}
+html:root[data-theme="stadium-gold"] .fld-d{width:64px;height:58px}
+html:root[data-theme="stadium-gold"] .fld-d small{font-size:13px}
+html:root[data-theme="stadium-gold"] .fld-d b{font-size:21px}
+@media (pointer:coarse){html:root[data-theme="stadium-gold"] .tbs{height:44px}}
+/* Trending props is one card like the rest (its old two-panel frame assumed a layout Home no longer has) */
+html:root[data-theme="stadium-gold"] .hm-heat{display:block;padding:24px}
+html:root[data-theme="stadium-gold"] .hm-heat::before,html:root[data-theme="stadium-gold"] .hm-heat::after{display:none}
+html:root[data-theme="stadium-gold"] .hm-heat > .sec-h{padding:0;margin:0 0 12px}
+@media (max-width:820px){html:root[data-theme="stadium-gold"] .hm-heat{padding:18px}}
+@media (min-width:821px){html:root[data-theme="stadium-gold"] .hm-heat > *{padding-inline:0!important}}   /* the old frame's inset, undone */
+/* a phone: the best-play figures wrap rather than push the hit-rate chips past the card */
+@media (max-width:480px){html:root[data-theme="stadium-gold"] .hm-bp-stats{flex-wrap:wrap;row-gap:10px}html:root[data-theme="stadium-gold"] .hm-play-f small{font-size:12px}}
+/* Settings: the Stadium Gold picture without the sample clock (it read "-:-" before today's games load) */
+.st-one .thp-m strong{display:none}
+
+/* a game tile whose crest is missing or fails: the team's initials in a quiet disc, never a grey dot (Erez, Dec 9) */
+.fl-mono.mx-logo{width:44px;height:44px;font:700 15px/1 var(--font-body);letter-spacing:.02em;color:var(--text);background:color-mix(in oklab,var(--text) 9%,transparent);box-shadow:inset 0 0 0 1px var(--border-2)}
+.ftr .fl-mono.mx-logo{font-size:22px}
+
+/* the thick bar (flKit.bar tone 'is-lg', flKit.versus): Floodlight against the market. 12 px rounded track, gold for
+   ours, grey for the market, value at the end in tabular figures */
+.kit-bar.is-lg{grid-template-columns:minmax(88px,auto) minmax(80px,1fr) 4.5ch;min-height:32px;font-size:var(--k-fs-md,15px)}
+.kit-bar.is-lg .kit-bar-t{height:12px;border-radius:6px;background:color-mix(in oklab,var(--k-ink) 8%,transparent)}
+.kit-bar.is-lg .kit-bar-f{border-radius:6px}
+.kit-bar.is-ours .kit-bar-f{background:linear-gradient(90deg,color-mix(in oklab,var(--k-line) 78%,#000),var(--k-line))}
+.kit-bar.is-mkt .kit-bar-f{background:color-mix(in oklab,var(--k-ink-3) 85%,transparent)}
+.kit-bar.is-lg .kit-bar-v{font-size:var(--k-fs-md,15px)}
+.kit-bar.is-ours .kit-bar-l{color:var(--k-ink)}
+.kit-bar.is-none{grid-template-columns:minmax(88px,auto) 1fr}.kit-bar-n{color:var(--k-ink-3);font-size:var(--k-fs-sm)}
+.kit-vs{gap:var(--k-2)}
+@media (prefers-reduced-motion:no-preference){.kit-bar.is-lg .kit-bar-f{transition:width .3s var(--ease,ease)}}
+
+/* sideways scrollers say there is more, in CSS only: on a phone the Lab tabs fade at the right edge with a small
+   chevron, since ten tabs never fit a phone */
+@media (max-width:820px){
+  .lab-nav{position:relative}
+  .lab-nav ul,.fl-fadex{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+  .lab-nav::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:24px;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+}
+/* the Prop Board table on a phone is always wider than the screen: a soft fade over its right edge says more columns
+   sit that way (CSS only: the virtual list and its taps are left alone) */
+@media (max-width:820px){.pb-main{position:relative}
+  .pb-main::after{content:"";position:absolute;top:1px;right:1px;height:calc(100% - 2px);width:36px;pointer-events:none;border-radius:0 var(--k-r-md,12px) var(--k-r-md,12px) 0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--k-surface) 92%,transparent))}}
+/* the Lab tabs on a phone: when more tabs sit off to the right, a small chevron says so */
+.lab-nav{position:relative}
+.lab-nav:has(ul[data-fl-r])::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:28px;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2);background:linear-gradient(90deg,transparent,var(--bg) 60%)}
+.lab-nav:has(ul[data-fl-l])::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:28px;z-index:1;display:grid;place-items:center;pointer-events:none;font:700 22px/1 var(--k-font,var(--font-body));color:var(--k-ink-2);background:linear-gradient(270deg,transparent,var(--bg) 60%)}
+.kit-bars-svg .vl.z0{font-size:12px;font-weight:750;fill:var(--k-ink)}.kit-bars-svg .vl.z0.z0-u{fill:var(--k-miss-ink,var(--k-miss))}   /* a 0 that misses is labelled in the miss colour */
+/* Phones: a scrolling row of pills (sports, quick filters, league chips) keeps room after its last pill, so scrolled
+   to the end the last one sits clear of the fade instead of reading "Boxi…" (live review of v1.81). */
+@media (max-width:640px){
+  :root[data-theme] :is(.tb-sports,.quick,.chips,.cx-row.scroll){scroll-padding-inline:12px 40px}
+  :root[data-theme] :is(.tb-sports,.quick,.chips,.cx-row.scroll)::after{content:"";flex:0 0 28px}
+}
+
+/* "Updated 4 min ago" (flKit.cacheFirst, flKit.updated): a quiet status line beside a section's title */
+.kit-upd{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.3 var(--k-font,inherit);color:var(--k-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kit-upd.is-cached::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--k-accent);opacity:.85}
+@media (prefers-reduced-motion:no-preference){.kit-upd.is-cached::before{animation:kitUpd 1.4s ease-in-out infinite}}
+@keyframes kitUpd{50%{opacity:.3}}
+
+/* Stadium Gold, every game header and match card: the same dark card, each side's colour a thin 3 px rule on its own
+   edge. No team-colour wash or corner glow (the game page header, the match sheet hero, the lead match and the
+   smaller match cards on every sport page), as Home's tiles already do */
+html:root[data-theme="stadium-gold"] .gx-head{background:linear-gradient(var(--hcs,var(--hc)),var(--hcs,var(--hc))) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--acs,var(--ac)),var(--acs,var(--ac))) right 0 top 18px/2px 22px no-repeat,var(--panel)}
+html:root[data-theme="stadium-gold"] .hero{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat,var(--panel)}
+html:root[data-theme="stadium-gold"] .ftr::before{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+html:root[data-theme="stadium-gold"] .ftr-panel{background:var(--inset)}
+html:root[data-theme="stadium-gold"] .m.mx{background:linear-gradient(var(--hc),var(--hc)) left 0 top 18px/2px 22px no-repeat padding-box,linear-gradient(var(--ac),var(--ac)) right 0 top 18px/2px 22px no-repeat padding-box,var(--panel) padding-box,var(--gold-edge) border-box}
+/* Stadium Gold, no print under 12 px at any width (the phone sizes in mobile.css already do this): match and game card
+   tags, the Floodlight and Market bar labels, form letters, the form chart's caption, table heads, Home's record title */
+html:root[data-theme="stadium-gold"] :is(.hm-tick-h h2,.gc-tag,.md-tag,.gc-bar em,.md-bar em,.md-fm-g small,.md-wdl i,.md-fm i,.md-tb thead th,.md-tb td small,.shell.md-soccer .chips .chip b,.md-fm small,.mc-tbl th,#sheet .md-hero .md-wdl i){font-size:12px}
+html:root[data-theme="stadium-gold"] .md-pv-note{font-size:13px}
+html:root[data-theme="stadium-gold"] .md-tb thead th{font-size:12px!important}   /* matchday.css sets the whole font with !important */
+
+/* the match pages' Floodlight and Market bars (soccer.js .md-bar, game cards .gc-bar): the shared thick bar's look, 12 px
+   rounded track, gold for Floodlight, grey for the market, the value at the end (same values as .kit-bar.is-lg) */
+html:root[data-theme] :is(.gc-bar,.md-bar) i,html:root[data-theme] .md-pv-r .md-bar i{height:12px;border-radius:6px;background:color-mix(in oklab,var(--k-ink) 8%,transparent);box-shadow:none}
+html:root[data-theme] :is(.gc-bar,.md-bar) u{border-radius:6px;background:color-mix(in oklab,var(--k-ink-3) 85%,transparent)}
+html:root[data-theme] :is(.gc-bar,.md-bar).mdl u{background:linear-gradient(90deg,color-mix(in oklab,var(--k-line) 78%,#000),var(--k-line))}
+html:root[data-theme] :is(.gc-bar,.md-bar){min-height:24px;font-size:12px}
+html:root[data-theme] :is(.gc-bar,.md-bar) b{font-size:14px}
+@media (prefers-reduced-motion:no-preference){html:root[data-theme] :is(.gc-bar,.md-bar) u{transition:width .3s var(--ease,ease)}}
+
+/* ---------- Text floor (Erez's v1.110 review, item 4) ----------
+   No text under 12 px anywhere (every stylesheet's smaller sizes were raised to 12 px), and tab labels at 13 px. These
+   selectors sit just above the old theme rules, so tabs a theme already draws larger (14 px) keep their size; a count
+   inside a tab ("Game picks 37") stays a 12 px figure. Monograms (a crest or a face that will not load) print their
+   initials at 12 px: the crest grows to 24 px so two letters fit, and a 16 px league mark keeps its disc without letters
+   (the league's name is always beside it). */
+html:root .seg button,html:root .seg a,html:root [role="tab"],html:root .flb,html:root .lab-nav a{font-size:13px}
+html:root[data-theme] .lab-nav a{font-size:max(13px,var(--k-fs-sm,13px))}
+html:root .crest-ini{inline-size:24px;block-size:24px;font-size:12px;letter-spacing:-.02em}
+html:root .gb-mono,html:root .gb-crest .fl-mono{width:28px;height:28px;font-size:12px;letter-spacing:-.03em}.gb-crest{width:28px;height:28px}
+html:root .gc-lg .fl-mono,html:root .gx-crest.sm .fl-mono{font-size:0!important;letter-spacing:0}
+:where(small){font-size:max(12px,.833em)}   /* the browser's own "smaller" never drops a caption under 12 px */
+@media (max-width:640px){html:root .sx-ring{width:120px;height:120px}}   /* the possession ring is drawn 120 wide: shown at 120 its 12 px words stay 12 px */
+
+/* ---------- Titles (Erez's v1.110 review, item 5) ----------
+   Two heading styles, used everywhere. The page title is Home's gold TODAY: the theme's poster face, italic, upper case,
+   one size on every page (--title-size; Home, every Lab tab, Predictions, Track record, Soccer and Settings). The section
+   title is the display face, italic 800, sentence case, one size (--t-sec), with no rule line after it on some sections
+   and not others. Card titles, card labels ("Our record") and list sub-heads keep their own smaller styles. */
+html:root[data-theme] :is(.pg-title,.livebar h2),html:root[data-theme] .flpage:not(#pg-lab) .pg-title{font-size:var(--title-size)!important}
+html:root[data-theme] :is(.sec-h > h2,.st-h h2,h2.gb-gh){font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)!important;text-transform:none!important;letter-spacing:-.015em!important}
+html:root[data-theme] .sec-h > h2::after{content:none!important}
+
+/* ---------- Stadium Gold colours (Erez's v1.110 review, item 6) ----------
+   Two teams compared: gold for the side with more, neutral grey for the other, never their club colours (the
+   possession ring was red against blue). Team colours stay as thin accents only (the short tick on a card's edge).
+   Form runs everywhere are one look on the shared --win / --draw / --loss tokens, with the letter on every square. */
+html:root[data-theme] .sx-poss{--sx-h:var(--chart-under-flat,#727987);--sx-a:var(--chart-under-flat,#727987)}
+html:root[data-theme] .sx-poss.h-lead{--sx-h:var(--accent-fill)}html:root[data-theme] .sx-poss.a-lead{--sx-a:var(--accent-fill)}
+html:root[data-theme] .sx-poss.level{--sx-h:var(--text-2)}
+html:root[data-theme] .sx-poss .sx-side.lead b{color:var(--accent)}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl,.gb-form) i{box-shadow:none;border-color:transparent}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-W,html:root[data-theme] .gb-form i.is-w,html:root[data-theme] .form i.W{background:var(--win);color:var(--on-accent);box-shadow:none}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-D,html:root[data-theme] .gb-form i:not(.is-w):not(.is-l),html:root[data-theme] .form i.D{background:transparent;color:var(--text-2);box-shadow:inset 0 0 0 1.5px var(--draw)}
+html:root[data-theme] :is(.md-wdl,.md-fm,.gx-wdl) i.r-L,html:root[data-theme] .gb-form i.is-l,html:root[data-theme] .form i.L{background:color-mix(in oklab,var(--loss) 26%,transparent);color:var(--loss);box-shadow:none}
+html:root[data-theme] .sx-poss{background:var(--panel,var(--surface));border-color:var(--border)}   /* no wash of the home side's colour behind the ring */
+html:root[data-theme] .gc-sliver .a{background:var(--accent-fill)}html:root[data-theme] .gc-sliver .d{background:color-mix(in oklab,var(--text) 22%,transparent)}html:root[data-theme] .gc-sliver .b{background:var(--chart-under-flat,#727987)}   /* home, draw, away: gold, faint, grey (the scoreboard's bar was red and blue) */
+
+/* ---------- Settings, Appearance (Erez's v1.110 review, item 9) ----------
+   One tidy column: every settings card is at most 760 px wide (no empty right half), and the one-theme Appearance card
+   opens on a preview as wide as the card, drawn in the theme's own tokens, with the name and words under it. */
+.st-card{max-width:760px}
+.st-one{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.st-one .st-tn{font-size:20px}
+.st-pv{position:relative;display:grid;grid-template-rows:auto auto 1fr;gap:14px;aspect-ratio:16/8;padding:18px 20px;border-radius:var(--radius-tile,12px);overflow:hidden;border:1px solid var(--border-2);
+  background:linear-gradient(90deg,var(--page,#07080A) 30%,color-mix(in oklab,var(--page,#07080A) 45%,transparent)),var(--stadium-wide,none) right top/cover no-repeat,var(--page,#07080A);color:var(--text);font:600 13px/1 var(--font-body)}
+.st-pv-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.st-pv-logo{display:inline-flex;align-items:center;gap:6px;font:italic 800 15px/1 var(--font-display)}.st-pv-logo i{width:7px;height:7px;border-radius:50%;background:var(--accent-fill)}
+.st-pv-nav{display:flex;gap:6px}.st-pv-nav b{padding:6px 10px;border-radius:999px;font:italic 600 12px/1 var(--font-body);color:var(--text-2)}.st-pv-nav b.on{background:var(--gold-grad,var(--accent-fill));color:var(--on-accent)}
+.st-pv-title{font:italic 900 clamp(34px,6vw,52px)/.9 var(--font-poster,var(--font-display))!important;text-transform:uppercase!important;letter-spacing:-.012em;background:var(--ivory-grad,var(--text));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.st-pv-row{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;min-height:0}
+.st-pv-card{display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0;padding:12px;border-radius:10px;background:var(--panel,var(--surface));border:1px solid var(--border)}
+.st-pv-h{width:46%;height:8px;border-radius:4px;background:var(--border-2)}
+.st-pv-bars{position:relative;display:flex;align-items:flex-end;gap:5px;min-height:0;border-bottom:1px solid var(--border)}
+.st-pv-bars i{flex:1;border-radius:3px 3px 0 0;background:var(--k-hit,#12A87A)}.st-pv-bars i.u{background:var(--k-miss,#F2594B)}
+.st-pv-bars em{position:absolute;left:0;right:0;top:42%;height:2px;background:var(--k-line,var(--accent))}
+.st-pv-pick{grid-template-rows:auto auto auto auto 1fr;gap:8px;align-content:start}
+.st-pv-chip{justify-self:start;padding:4px 8px;border-radius:6px;background:var(--gold-grad,var(--accent-fill));color:var(--on-accent);font:700 12px/1 var(--font-body)}
+.st-pv-big{width:56%;height:22px;border-radius:4px;background:var(--text)}
+.st-pv-l{width:88%;height:7px;border-radius:4px;background:var(--border-2)}.st-pv-l.s{width:60%}
+.st-pv-btn{align-self:end;justify-self:start;padding:6px 12px;border-radius:999px;border:1px solid var(--border-2);font:italic 600 12px/1 var(--font-body);color:var(--text)}
+@media (max-width:620px){.st-one{grid-template-columns:minmax(0,1fr)}.st-pv{aspect-ratio:auto;min-height:220px;padding:14px}.st-pv-nav b:nth-child(3){display:none}.st-pv-row{grid-template-columns:1fr}.st-pv-pick{display:none}}
+html:root[data-theme] .st-pv .st-pv-title{text-transform:uppercase!important}
+
+/* ---------- Floodlight v market (Erez's v1.122 review, item 6) ----------
+   Every Floodlight-against-the-market bar (flKit.versus on the prediction cards, the Games board rows and drawer, the
+   match pages) wears the same gold as the hit-rate charts' line and pill, at full strength, and the market a brighter
+   neutral grey. Stadium Gold paints ours with its gold gradient, like the chosen chips. Values stay in text inks. The :is(#pg-predictions,#gbDrawer,body) prefix lifts these over the page's own id rules. */
+html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-ours .kit-bar-f,.gb-bar.is-ours .gb-bf,.kit-mvm-r.is-ours .kit-mvm-t i,.gc-bar.mdl u,.md-bar.mdl u){background:var(--k-line)}
+html:root[data-theme="stadium-gold"] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-ours .kit-bar-f,.gb-bar.is-ours .gb-bf,.kit-mvm-r.is-ours .kit-mvm-t i,.gc-bar.mdl u,.md-bar.mdl u){background:var(--gold-grad)}
+html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-mkt .kit-bar-f,.gb-bar.is-mkt .gb-bf,.kit-mvm-r.is-mkt .kit-mvm-t i,.gc-bar:not(.mdl) u,.md-bar:not(.mdl) u){background:var(--k-market-hi,#A9AEB6)}
+html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.gb-bv,.kit-mvm-v){font-size:max(13px,1em)}html:root[data-theme] .gb-edge small{font-size:max(12px,1em)}
+@media (forced-colors:active){html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-ours .kit-bar-f,.gb-bar.is-ours .gb-bf,.kit-mvm-r.is-ours .kit-mvm-t i){background:CanvasText}html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.kit-bar.is-mkt .kit-bar-f,.gb-bar.is-mkt .gb-bf,.kit-mvm-r.is-mkt .kit-mvm-t i){background:GrayText}}
+
+/* The live dot's pulse (Dec 9, Home speed work). It was a box-shadow animation, which the browser cannot hand to the
+   compositor: every frame restyled and repainted on the main thread, about 60 times a second, on every screen with a
+   live game. The same ring is now its own layer that only scales and fades (transform and opacity). Same look and
+   timing; the 9px spread of an 8px dot is a scale of 3.25. */
+.pl.live i,.dot-live{position:relative;animation:none}
+.pl.live i::after,.dot-live::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;opacity:0;pointer-events:none;will-change:transform,opacity;animation:flPulseRing 1.6s infinite}
+@keyframes flPulseRing{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(3.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pl.live i::after,.dot-live::after{animation:none}}
+
+/* Phones: the sport row's fade is wider (Dec 9 review: at about 400px a pill that happened to end at the row's edge
+   looked cut off, not scrollable). 72px dissolves the last pill across its name, which reads as "more this way". The left fade stays 32px, and a pill
+   snaps just inside it, so the one you scrolled to is never under a fade.
+   (.tb-sports twice: the shared rule above counts as two classes because of .cx-row.scroll inside its :is().) */
+@media (max-width:640px){
+  :root[data-theme] .tb-sports.tb-sports.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent calc(100% - 4px));mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent calc(100% - 4px))}
+  :root[data-theme] .tb-sports.tb-sports.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+  :root[data-theme] .tb-sports.tb-sports.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px));mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px))}
+  :root[data-theme] .tb-sports.tb-sports.tb-sports{scroll-padding-inline:36px 76px}
+}
+
+/* ---------- Stadium Gold card pass (Erez's v1.140 review, item 1) ----------
+   An audit of Home, the Lab (hub, Prop Board, Compare, Watchlist), Predictions, Record, History, Soccer, the match page and
+   Settings found four card surfaces still on older flat fills with no edge (the Lab's hottest cards, the Prop Board's
+   table frame, the shared empty state, the Games summary strip) and six card headers in other styles (Home's record,
+   the match page's sections, Settings help, the Lab's how-to, at-a-glance and search cards). They now share the one card: 16 px corners, the ivory hairline, the gold-era
+   gradient and the one card shadow; and the one section-title style for a card's own title. */
+html:root[data-theme="stadium-gold"] :is(.lh-card,.pb-tw,.kit-state.is-empty,.gb-sum){border:1px solid var(--border);border-radius:var(--radius-card);background:var(--sg-card);box-shadow:var(--shadow-card)}
+html:root[data-theme="stadium-gold"] .lh-card:hover{border-color:var(--border-2)}
+html:root[data-theme] :is(.hm-tick-h h2,#sheet .mc-c > .kit-card-h > h5,.card.hlp > h2,.lab-how-h > h2,h3.lh-glt,h2.lab-hero-h){font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)!important;text-transform:none!important;letter-spacing:-.015em!important;color:var(--text)}
+html:root[data-theme] .card.hlp{padding:24px}
+
+/* ---------- Stadium backdrop on phones (v1.140 review, item 6) ----------
+   The dark band at the top fades from the photo to the page over 300 px through only a few dozen shades, which showed
+   as stripes on a phone. A faint grain over the band breaks the steps up (dithering), and the band fades a little
+   longer, so the edge into the page has no line. The text over it keeps its contrast (the band only gets darker). */
+html[data-theme="stadium-gold"]{--sg-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+html[data-theme="stadium-gold"] body::after{content:"";display:block;position:absolute;inset:0 0 auto 0;height:340px;pointer-events:none;z-index:-1;background:var(--sg-grain) 0 0/160px 160px;opacity:.07;mix-blend-mode:overlay;
+  -webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent)}
+@media (max-width:820px){html[data-theme="stadium-gold"] body::before{height:340px;
+  background:radial-gradient(160% 110% at 70% 0,transparent 0,rgba(7,8,10,.55) 50%,var(--bg) 94%),linear-gradient(180deg,rgba(7,8,10,.72) 0,rgba(7,8,10,.52) 36%,rgba(7,8,10,.86) 72%,var(--bg) 100%),
+    linear-gradient(90deg,rgba(7,8,10,.9) 0,rgba(7,8,10,.45) 100%),var(--stadium-wide) 78% top/cover no-repeat,var(--bg)}}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){html[data-theme="stadium-gold"] body::after{display:none}}

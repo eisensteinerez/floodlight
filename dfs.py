@@ -13,6 +13,7 @@ import json
 import re
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -50,12 +51,44 @@ def _note(source, sport, ok, detail):
         pass
 
 
+# PrizePicks answers 429 (too many requests) or 403 when we read too often. Every sport is a separate read from one
+# host, so after a refusal all reads stop for a while (the Retry-After it sends, else these) and the last good lines are
+# shown, marked with their time; asking again at once only keeps the refusal going (live review, Dec 9).
+PP_REST = {429: 10 * 60, 403: 30 * 60}
+PP = {"until": 0, "code": 0, "since": 0}   # since: the first of an unbroken run of 403 refusals (a block, not a busy minute)
+
+
+def blocked():
+    """When PrizePicks has refused this server with HTTP 403 on every read since: that time, else 0. The pages then show
+    Sleeper's lines without a warning on every visit; Trust and data and the owner monitor keep the refusal itself."""
+    return PP["since"] if PP["code"] == 403 else 0
+
+
+class Resting(Exception):
+    pass
+
+
 def prizepicks(sport):
     lid = PP_LEAGUES.get(sport)
     if not lid:
         return []
-    d = _get(f"https://api.prizepicks.com/projections?league_id={lid}&per_page=1000&single_stat=true&game_mode=pickem", 120,
-             {"Origin": "https://app.prizepicks.com", "Referer": "https://app.prizepicks.com/"})
+    now = time.time()
+    if now < PP["until"]:
+        raise Resting(f"PrizePicks refused our reads (HTTP {PP['code']}); not asking again until {time.strftime('%H:%M', time.gmtime(PP['until']))} UTC")
+    try:
+        d = _get(f"https://api.prizepicks.com/projections?league_id={lid}&per_page=1000&single_stat=true&game_mode=pickem", 120,
+                 {"Origin": "https://app.prizepicks.com", "Referer": "https://app.prizepicks.com/"})
+    except urllib.error.HTTPError as e:
+        if e.code in PP_REST:
+            try:
+                wait = int(e.headers.get("Retry-After") or 0)
+            except (TypeError, ValueError, AttributeError):
+                wait = 0
+            PP.update(until=time.time() + min(max(wait, PP_REST[e.code]), 3600), code=e.code)
+            if e.code == 403 and not PP["since"]:
+                PP["since"] = time.time()
+        raise
+    PP.update(code=0, since=0)
     people = {}
     for x in d.get("included") or []:
         if x.get("type") in ("new_player", "player"):
@@ -138,17 +171,72 @@ def sleeper(sport):
     return out
 
 
+# The last good read of each source, kept on disk (and in the database, storage.py) so an outage or a restart (every
+# deploy restarts the server) does not empty the board: when a source fails, its last good lines for games still to
+# start come back with the time they were read ("at"), and the error is still reported, so markets.py can show them
+# as "last verified" and never as current (live review, Dec 8: Prop Explorer showed 0 lines while PrizePicks failed).
+LAST = {"file": STATUS.parent / "dfs-last.json", "data": None, "saved": 0}
+KEEP = 12 * 3600
+SAVE_EVERY = 600   # the copy can be a few MB (every sport, both sources): the database gets it at most every 10 minutes
+
+
+def _last():
+    if LAST["data"] is None:
+        try:
+            import storage
+            LAST["data"] = storage.load(LAST["file"], {}) or {}
+        except Exception:
+            LAST["data"] = {}
+    return LAST["data"]
+
+
+def _keep(name, sport, at, got):
+    with _lock:
+        _last()[f"{name}:{sport}"] = {"at": at, "lines": got}
+
+
+def _save(now):
+    with _lock:
+        if LAST["data"] is None or now - LAST["saved"] < SAVE_EVERY:
+            return
+        LAST["saved"] = now
+        data = dict(LAST["data"])
+    try:
+        import storage
+        storage.save(LAST["file"], data)
+    except Exception as e:
+        print(f"dfs: couldn't keep the last good lines: {e}")
+
+
+def _kept(name, sport, now):
+    """The last good lines of one source for games still to start, read within KEEP, or [] with no time."""
+    with _lock:
+        k = _last().get(f"{name}:{sport}") or {}
+    at = k.get("at") or 0
+    if not at or now - at > KEEP:
+        return [], None
+    return [x for x in k.get("lines") or [] if not _started(x.get("start"))], at
+
+
 def lines(sport):
-    res, errors = [], {}
+    res, errors, stale = [], {}, {}
+    now = int(time.time())
     for name, fn in (("prizepicks", prizepicks), ("sleeper", sleeper)):
         try:
-            got = fn(sport)
+            got = [dict(x, at=now) for x in fn(sport)]
             res += got
             _note(name, sport, True, f"{len(got)} lines")
+            _keep(name, sport, now, got)
         except Exception as e:
             errors[name] = f"{type(e).__name__}: {e}"[:160]
-            _note(name, sport, False, errors[name])
-    return {"sport": sport, "lines": res, "errors": errors, "fetched": int(time.time())}
+            kept, at = _kept(name, sport, now)
+            if kept:
+                res += kept
+                stale[name] = at
+            _note(name, sport, False, errors[name] + (f" (showing {len(kept)} kept lines from {time.strftime('%H:%M', time.gmtime(at))} UTC)" if kept else ""))
+    if len(errors) < 2:
+        _save(now)
+    return {"sport": sport, "lines": res, "errors": errors, "stale": stale, "fetched": now}
 
 
 def handle(path, q):

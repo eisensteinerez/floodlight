@@ -31,10 +31,10 @@ const open = (B, w, o = {}) => B.page(w, '#/styleguide', { role: o.role ?? 'admi
   });
   await t('the game-log chart: a text alternative, a table, arrow keys read each game; the slider moves bars and hit rates', async () => {
     const p = await open(B, 1280); await p.waitForSelector('#sgLab .kit-gl-svg');
-    const lab = await p.getAttribute('#sgLab .kit-gl-svg', 'aria-label'); assert.match(lab, /Points, last 15 games, against a line of 24.5: over in \d+ of \d+/);
-    assert.strictEqual(await p.$$eval('#sgLab .kit-gl-tbl tbody tr', r => r.length), 15);
+    const lab = await p.getAttribute('#sgLab .kit-gl-svg', 'aria-label'); assert.match(lab, /Points, last \d+ games, against a line of 24.5: over in \d+ of \d+/);
+    assert.strictEqual(await p.$$eval('#sgLab .kit-gl-tbl tbody tr', r => r.length), 10, 'the table lists the games the chart shows (L10)');
     await p.focus('#sgLab .kit-gl-svg'); await p.keyboard.press('End');
-    assert.match(await p.textContent('#sgLab .kit-gl-tip'), /^28 Points · /);
+    assert.match(await p.textContent('#sgLab .kit-gl-tip'), /^\d+\/\d+ · (vs |@)[A-Z]{3}28 points · \d+ min(Over|Under) 24\.5$/, 'date and opponent, the value, minutes, the result');
     const before = await p.textContent('#sgLab .kit-strip li:nth-child(2) .kit-st-v');
     await p.fill('#sgLab input[type=range]', '30'); await p.dispatchEvent('#sgLab input[type=range]', 'input'); await p.waitForTimeout(200);
     const after = await p.textContent('#sgLab .kit-strip li:nth-child(2) .kit-st-v');

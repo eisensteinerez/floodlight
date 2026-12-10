@@ -14,8 +14,10 @@ same way, so the Lab costs nothing to run and calls no paid API.
   GET /api/lab/player              ?sport=&name=   a player's games with every stat, their posted lines and summary numbers
   GET /api/lab/team                ?sport=&name=   a team's results (scores, totals, margins), next game and its lines, season stats, roster
   GET /api/lab/board               ?sport=         today's posted lines ranked by recent hit rate
+  GET /api/lab/pool                ?sport=         the research pool: today's players with lines, their game logs and open lines (labtrends.py)
   GET /api/lab/img                 ?u=             player photos through this server (Discord's Activity sandbox blocks other hosts)
 """
+import storage
 import base64
 import hashlib
 import hmac
@@ -26,8 +28,10 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 import discord_bot as bot
+import propprior
 import players
 import teamcheck
 import labfight   # UFC and boxing fighters in the same shape as a player
@@ -281,18 +285,220 @@ def player(sport, name, stat="", q_team=""):
             "seasonStart": bot.season_start(sport).isoformat(), "stats": stats, "games": games, "lines": lines, "linesGone": gone[:12], "at": int(time.time())}
 
 
+# ---------- the board, kept warm ----------
+# Reading the books and every player's recent games takes several seconds on a cold start. Each sport's last read is
+# kept here: under 15 minutes old it is handed back as is; older (up to 6 hours) it is handed back at once, dated by
+# its own "at", while one fresh read runs behind it. Only a sport never read waits. warm() keeps the sports people
+# have asked for (and the main leagues at start) read ahead of time, so the first visitor doesn't wait either.
+BOARD_TTL, BOARD_KEEP = 900, 6 * 3600
+_BOARDS = {"read": {}, "busy": set(), "asked": {}, "locks": {}, "lock": threading.Lock()}
+
+
+def _board_fetch(sport, count):
+    return dict(bot.props_board(sport, None, count, None if sport == "soccer" else _deeper), at=int(time.time()))
+
+
+def _board_again(sport, count):
+    try:
+        b = _board_fetch(sport, count)
+        with _BOARDS["lock"]:
+            _BOARDS["read"][sport] = b
+        save_boards()
+    except Exception as e:
+        print(f"lab: board {sport} read failed: {type(e).__name__}: {e}")
+    finally:
+        with _BOARDS["lock"]:
+            _BOARDS["busy"].discard(sport)
+
+
+def board_read(sport, count=24, now=None, asked=True):
+    """The raw board for a sport (see the note above): fresh, the last read while a new one runs, or a read now."""
+    now = now or time.time()
+    with _BOARDS["lock"]:
+        if asked:
+            _BOARDS["asked"][sport] = now
+        b = _BOARDS["read"].get(sport)
+        age = now - b["at"] if b else None
+        if b and age < BOARD_TTL:
+            return b
+        if b and age < BOARD_KEEP:
+            if sport not in _BOARDS["busy"]:
+                _BOARDS["busy"].add(sport)
+                threading.Thread(target=_board_again, args=(sport, count), daemon=True, name=f"lab-board-{sport}").start()
+            return b
+        lk = _BOARDS["locks"].setdefault(sport, threading.Lock())
+    with lk:   # one cold read per sport: a second visitor waits for the first read instead of starting another
+        with _BOARDS["lock"]:
+            b = _BOARDS["read"].get(sport)
+        if b and time.time() - b["at"] < BOARD_TTL:
+            return b
+        b = _board_fetch(sport, count)
+        with _BOARDS["lock"]:
+            _BOARDS["read"][sport] = b
+        save_boards()
+        return b
+
+
+# The last read of each board is also kept on disk, so a restart (every deploy) serves it at once, dated by its own
+# "at", while warm() reads it again (live review of v1.75: Top plays sat on skeletons after deploys).
+BOARD_FILE = None
+SAVE_EVERY = 60
+KEEP_DB_EVERY = 600
+_saved = {"at": 0}
+
+
+def save_boards(force=False):
+    if not BOARD_FILE or (not force and time.time() - _saved["at"] < SAVE_EVERY):
+        return
+    _saved["at"] = time.time()
+    with _BOARDS["lock"]:
+        d = dict(_BOARDS["read"])
+    try:
+        # the disk copy, and every 10 minutes the database copy: Render wipes the disk on a restart, so only the
+        # database copy reaches the first visitor after a deploy (supervisor review of v1.140)
+        storage.keep(BOARD_FILE, d, every=KEEP_DB_EVERY)
+    except Exception as e:
+        print(f"lab: couldn't keep the boards ({type(e).__name__}: {e})")
+
+
+def load_boards():
+    if not BOARD_FILE:
+        return
+    try:
+        d = storage.kept(BOARD_FILE, None)
+        if d is None:
+            return
+    except Exception as e:
+        print(f"lab: kept boards unreadable ({type(e).__name__}); starting cold")
+        return
+    now = time.time()
+    with _BOARDS["lock"]:
+        for sp, b in (d or {}).items():
+            if isinstance(b, dict) and sp in bot.SPORTS and now - (b.get("at") or 0) < BOARD_KEEP and sp not in _BOARDS["read"]:
+                _BOARDS["read"][sp] = b
+
+
+def warm(sports=None, every=600, first=2, sleep=time.sleep):
+    """Background loop: read every sport's board right after start (Home's Top plays asks them all), then every 10
+    minutes read again the main ones and each sport asked for in the last 6 hours, so a board is never older than the
+    15 minutes the pages expect and the first visitor after a deploy doesn't wait."""
+    sports = tuple(sports or bot.SPORTS)
+    sleep(first)
+    while True:
+        now = time.time()
+        with _BOARDS["lock"]:
+            want = list(dict.fromkeys([*sports, *(s for s, t in _BOARDS["asked"].items() if now - t < BOARD_KEEP)]))
+        for sp in want:
+            if sp not in bot.SPORTS:
+                continue
+            with _BOARDS["lock"]:
+                b = _BOARDS["read"].get(sp)
+                read = not (sp in _BOARDS["busy"] or (b and now - b["at"] < every))
+                if read:
+                    _BOARDS["busy"].add(sp)
+            if read:
+                _board_again(sp, 24)
+            precheck(sp)
+        sleep(every)
+
+
+def precheck(sport, count=24):
+    """Work out the checked board the pages ask for (no time zone, 24 rows) ahead of them, so the first visitor after a
+    start doesn't wait for the market checks (0.8 to 7 s a sport on Render, supervisor review of v1.140). A board kept
+    from before the restart is checked as well, and answered with its own "at"."""
+    with _BOARDS["lock"]:
+        if sport not in _BOARDS["read"]:
+            return False
+    with _OUT["lock"]:
+        hit = _OUT["done"].get((sport, count, ""))
+    if hit and time.time() - hit[0] < OUT_TTL:
+        return False
+    try:
+        board(sport, count)
+        return True
+    except Exception as e:
+        print(f"lab: couldn't check the {sport} board ahead ({type(e).__name__}: {e})")
+        return False
+
+
+def fallback(errors, providers):
+    """PrizePicks refusing this server (HTTP 403 on every read since dfs.blocked()) while Sleeper answers: the pages get
+    the lines without PrizePicks in errors or providers, and fallback says so once ({from, to, since}), so no page warns
+    "PrizePicks didn't answer" on every visit (live review of v1.110). The verified market record, Trust and data and the
+    owner monitor still have the refusal. -> (errors, providers, fallback or None)"""
+    errors, providers = errors or {}, providers or {}
+    d = bot.D.get("dfs")
+    since = d.blocked() if d is not None and hasattr(d, "blocked") else 0
+    if not since or "prizepicks" not in errors or "sleeper" in errors:
+        return errors, providers, None
+    return ({k: v for k, v in errors.items() if k != "prizepicks"}, {k: v for k, v in providers.items() if k != "prizepicks"},
+            {"from": "prizepicks", "to": "sleeper", "since": int(since)})
+
+
 def board(sport, count=24, tz=None):
     """The board every page reads: the posted lines ranked by recent hit rate, checked by the verified market service
     (markets.py). Only open markets are in rows; the rest are in removed with their status and reason."""
     if sport not in bot.SPORTS:
         raise LookupError("Pick a sport.")
     # "at" is when the books were actually read; the board is kept for 15 minutes, and the pages show its age
-    b = bot.memo(("labboard", sport), 900, lambda: dict(bot.props_board(sport, None, count, None if sport == "soccer" else _deeper), at=int(time.time())))
+    b = board_read(sport, count)
+    # The checked board is the same for every reader: it is worked out once and kept for OUT_TTL seconds (and at once
+    # again when a new read of the books lands), instead of again for each of the six requests a page sends; the
+    # player and market checks took several seconds a request on Render (perf sweep, msg-21)
+    key = (sport, count, tz or "")
+    now = time.time()
+    with _OUT["lock"]:
+        hit = _OUT["done"].get(key)
+        if hit and hit[1] is b and now - hit[0] < OUT_TTL:
+            return hit[2]
+        # cached first: a checked board up to OUT_KEEP old is answered at once and worked out again behind the answer
+        # (mlb took 7 s to check on Render when a new read of the books landed, perf sweep msg-21)
+        if hit and now - hit[0] < OUT_KEEP:
+            if key not in _OUT["busy"]:
+                _OUT["busy"].add(key)
+                SPAWN(lambda: _board_again_checked(key, sport, count, tz))
+            return hit[2]
+        lk = _OUT["locks"].setdefault(key, threading.Lock())
+    with lk:   # one worker per board: a second reader waits for the first instead of doing the same work
+        with _OUT["lock"]:
+            hit = _OUT["done"].get(key)
+        if hit and hit[1] is b and time.time() - hit[0] < OUT_TTL:
+            return hit[2]
+        out = _board_checked(sport, b, tz)
+        with _OUT["lock"]:
+            _OUT["done"][key] = (time.time(), b, out)   # the same read of the books (the very object), not one from the same second
+        return out
+
+
+def _board_again_checked(key, sport, count, tz):
+    try:
+        b = board_read(sport, count, asked=False)
+        out = _board_checked(sport, b, tz)
+        with _OUT["lock"]:
+            _OUT["done"][key] = (time.time(), b, out)
+    except Exception as e:
+        print(f"lab: board {sport} check failed: {type(e).__name__}: {e}")
+    finally:
+        with _OUT["lock"]:
+            _OUT["busy"].discard(key)
+
+
+SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="lab-board-check").start()
+OUT_KEEP = BOARD_TTL   # 15 minutes, the pages' own rule: longer than a warm() cycle (10 min plus the pass), so its check is always answered at once
+OUT_TTL = 45
+_OUT = {"done": {}, "locks": {}, "busy": set(), "lock": threading.Lock()}
+
+
+def _board_checked(sport, b, tz):
     rows = board_rows(sport, b)
     v = markets.refresh(sport, rows, fetched=b.get("fetched") or b.get("at"), errors=b.get("errors"), tz=tz or markets.LEAGUE_TZ)
-    return {"sport": sport, "rows": v["rows"], "removed": v["removed"], "counts": v["counts"], "providers": v["providers"], "schedule": v["schedule"],
-            "injuries": v["injuries"], "checked": b["lines"], "errors": b["errors"], "at": b.get("at"), "fetched": b.get("fetched"), "ttl": 900, "verified": True,
-            "posts": v.get("posts") or {}}
+    errors, providers, fb = fallback(b["errors"], v["providers"])
+    out = {"sport": sport, "rows": v["rows"], "removed": v["removed"], "counts": v["counts"], "providers": providers, "schedule": v["schedule"],
+           "injuries": v["injuries"], "checked": b["lines"], "errors": errors, "at": b.get("at"), "fetched": b.get("fetched"), "ttl": 900, "verified": True,
+           "posts": v.get("posts") or {}}
+    if fb:
+        out["fallback"] = fb
+    return out
 
 
 def board_rows(sport, b):
@@ -326,6 +532,8 @@ def _who(sport, r):
         return out
     codes, note = players.check_row(sport, rec, book, r.get("team"), r.get("opp"))
     v = players.view(rec)
+    # the ESPN athlete id, so the Prop Board can open the player's own page (#/player/<league>/<name>-<id>)
+    out["espnId"] = str(v.get("pid") or "") if v.get("provider") == "espn" else ""
     out.update(team=v["teamAbbr"] or out["team"], teamName=v["teamName"], teamStatus=v["status"], rosterAt=v["rosterAt"], prev=v["prev"],
                flags=codes, hold=v["status"] == "checking" or any(c in players.ROW_HOLD for c in codes))
     if note:
@@ -340,9 +548,12 @@ def _row(sport, r):
              # what the site's own pages need to show the same heat reading the Lab shows for this player and line:
              # the games behind the hit rates (value, home or away, minutes), newest first, and every posted price
              "games": [[_r(v), None if h is None else int(bool(h)), _r(m, 1), o, oa, (d[0] or "") if d else ""] for v, h, m, o, oa, *d in r.get("recent") or []],
-             "offers": [{"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"), "mid": x.get("mid") or "", "status": x.get("status") or ""} for x in r["offers"]],
+             "offers": [{"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"), "mid": x.get("mid") or "", "status": x.get("status") or "", "at": x.get("at"), "game": x.get("game") or ""} for x in r["offers"]],
              "start": next((x.get("start") for x in r["offers"] if x.get("start")), None), "photo": img_url(r.get("photo")),
              "n": r["l10"].get("n"), "hit": r["l10"].get("hit"),
+             # the hit rates shrunk toward the stat's own prior (propprior.py), the market's chance for this side, and
+             # the shrunk last-10 rate minus that chance in points: the board's edge against the market
+             **propprior.row_fields(sport, r),
              # the book's team against the team of the player whose games were read (None: can't tell)
              "teamOk": r.get("team_ok"), "foundTeam": r.get("found_team") or "",
              "teamNote": teamcheck.note(sport, r.get("team"), r.get("found_abbr"), r.get("found_team"), "MLB" if sport == "mlb" else "ESPN") if r.get("team_ok") is False else ""}
@@ -382,6 +593,26 @@ def _pick(cands, name):
     return best
 
 
+def _all(reads):
+    """{key: (url, ttl)} -> {key: json}, read at once; a read that fails is left out."""
+    from concurrent.futures import ThreadPoolExecutor
+    stale = getattr(bot._reads, "stale_ok", False) if hasattr(bot, "_reads") else False
+
+    def one(u):
+        if stale:
+            bot._reads.stale_ok = True
+        return bot.get_json(*u)
+    out = {}
+    with ThreadPoolExecutor(max_workers=len(reads) or 1) as ex:
+        futs = {k: ex.submit(one, u) for k, u in reads.items()}
+        for k, f in futs.items():
+            try:
+                out[k] = f.result()
+            except Exception:
+                pass
+    return out
+
+
 def _espn_team(sport, name):
     path = bot.ESPN_PATH[sport]
     d = bot.get_json(f"{bot.ESPN}/{path}/teams", 86400)
@@ -391,17 +622,16 @@ def _espn_team(sport, name):
         raise LookupError(f"Couldn't find a {bot.SPORTS[sport]} team called {name}.")
     t, tid = c[2], c[0]
     logo = ((t.get("logos") or [{}])[0]).get("href") or ""
-    info = {}
-    try:
-        info = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}", 3600).get("team") or {}
-    except Exception:
-        pass
     y = bot.cur_season(sport)
+    # the five ESPN reads at once instead of one after another (live review 5:40, Dec 8: the Matchup tool's team lookup
+    # sat past 30 seconds when ESPN was slow); each one that fails is left out, as before
+    got = _all({"info": (f"{bot.ESPN}/{path}/teams/{tid}", 3600), "s0": (f"{bot.ESPN}/{path}/teams/{tid}/schedule?season={y}", 1800),
+                "s1": (f"{bot.ESPN}/{path}/teams/{tid}/schedule?season={y - 1}", 1800), "roster": (f"{bot.ESPN}/{path}/teams/{tid}/roster", 6 * 3600),
+                "stats": (f"{bot.ESPN}/{path}/teams/{tid}/statistics", 6 * 3600)})
+    info = (got.get("info") or {}).get("team") or {}
     games, upcoming = [], []
-    for yr in (y, y - 1):
-        try:
-            sch = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}/schedule?season={yr}", 1800)
-        except Exception:
+    for sch in (got.get("s0"), got.get("s1")):
+        if sch is None:
             continue
         for ev in sch.get("events") or []:
             c0 = (ev.get("competitions") or [{}])[0]
@@ -422,7 +652,7 @@ def _espn_team(sport, name):
                 upcoming.append({"date": ev.get("date"), "opp": ot.get("displayName") or "", "home": us.get("homeAway") == "home"})
     roster = []
     try:
-        r = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}/roster", 6 * 3600)
+        r = got.get("roster") or {}
         ath = r.get("athletes") or []
         flat = [a for grp in ath for a in (grp.get("items") or [])] if ath and "items" in ath[0] else ath
         for a in flat:
@@ -433,8 +663,8 @@ def _espn_team(sport, name):
         pass
     stats, season_label = [], ""
     try:
-        sd = bot.get_json(f"{bot.ESPN}/{path}/teams/{tid}/statistics", 6 * 3600)
-        stats, season_label = _espn_team_stats(sd)
+        if got.get("stats") is not None:
+            stats, season_label = _espn_team_stats(got["stats"])
     except Exception:
         pass
     rec = ((info.get("record") or {}).get("items") or [{}])[0].get("summary") or ""
@@ -645,6 +875,9 @@ def handle(path, q, signed_in=False):
             return 200, team(sp, q.get("name") or "")
         if path == "board":
             return 200, board(sp)
+        if path == "pool":   # Trend Finder, Streaks, Matchups and the splits module (labtrends.py)
+            import labtrends
+            return 200, labtrends.pool(sp)
     except LookupError as e:
         return 404, {"error": str(e)}
     except Exception as e:

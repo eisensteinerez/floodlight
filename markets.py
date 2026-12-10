@@ -56,7 +56,20 @@ def removal_message(status, reason=""):
 
 MAX_AGE = 90 * 60          # a line its provider has not re-read for this long is no longer verified
 FRESH = 30 * 60            # within this it is "current"; between FRESH and MAX_AGE the page says "last verified"
+STALE_KEEP = 6 * 3600      # a provider that stops answering: its last good lines stay up, marked stale with their read time, this long
+SCHED_RETRY = 60          # a failed schedule read is tried again after this long, not on every board request
+SCHED_KEEP = 12 * 3600     # a league schedule that fails to load: its last good copy is used this long (started games still close)
+# cached-first (live review of v1.110: Lab pages took 2.5-5 s, a board up to 8 s, because every fifth minute a request
+# waited on twelve ESPN day reads): a schedule or injury report read this recently is used as it is; up to READ_STALE old
+# it is used at once while one fresh read runs behind it (D["spawn"]); older, or never read, the request reads it
+READ_FRESH = 240
+READ_STALE = 1800
 NO_START_HORIZON = 36 * 3600   # a line with no start time of its own binds only to a game this close
+# ... unless it was first seen after the team's last game began while we were already watching (so it can't belong to
+# that game): then it binds to the next game within a week, which is when weekly leagues post (NFL lines go up on
+# Tuesday for Sunday; live review Dec 9, 50 Sleeper NFL lines were dropped on a Wednesday)
+NO_START_POSTED = 8 * 86400
+WATCH_GAP = 30 * 60           # boards are read every 10 minutes (lab.warm): a longer silence means we weren't watching
 TIME_SLACK = 12 * 3600     # provider start and schedule start may differ by this much (time zones, flex scheduling)
 KEEP = 3 * 86400           # records are kept this long after their game
 LEAGUE_TZ = "America/New_York"   # the day a market belongs to, for the record (pages show it in the viewer's zone)
@@ -65,8 +78,10 @@ BOOK_NAME = {"prizepicks": "PrizePicks", "sleeper": "Sleeper", "underdog": "Unde
 # Hot: the one rule every page uses for "running hot" (Home, the Lab's start screen, Prop Explorer's Hot tag)
 HOT_L10, HOT_L5, HOT_N = .7, .6, 8   # the one Hot rule: the same numbers as market.js HOT; tests/core.test.js fails if they differ
 
-D = {"file": Path(__file__).resolve().parent / ".floodlight-cache" / "markets.json", "now": time.time, "schedule": None, "injuries": None}
-S = {"markets": {}, "seen": {}, "providers": {}, "schedules": {}, "injuries": {}, "posts": {}, "loaded": False, "saved": 0}
+D = {"file": Path(__file__).resolve().parent / ".floodlight-cache" / "markets.json", "now": time.time, "schedule": None, "injuries": None,
+     "spawn": None}   # spawn(fn): runs fn in the background (the server passes a thread starter); None runs it in place
+S = {"markets": {}, "seen": {}, "watch": {}, "providers": {}, "schedules": {}, "injuries": {}, "posts": {}, "loaded": False, "saved": 0}
+_busy = set()   # the background reads running now ("schedule:nba", "injuries:nba", "save"): one of each at a time
 POSTS_DAYS = 14          # how far back "when lines usually post" looks
 POSTS_MIN = 3            # fewer game days than this and the page says nothing about it
 _lock = threading.RLock()
@@ -125,6 +140,14 @@ def _team(c):
             "names": names, "home": (c or {}).get("homeAway") == "home"}
 
 
+def _ev_out(e):   # a schedule event as JSON (team names are a set in memory)
+    return dict(e, teams=[dict(t, names=sorted(t.get("names") or ())) for t in e.get("teams") or []])
+
+
+def _ev_in(e):
+    return dict(e, teams=[dict(t, names=set(t.get("names") or ())) for t in e.get("teams") or []])
+
+
 def ev_status(e):
     st = ((e.get("competitions") or [{}])[0].get("status") or e.get("status") or {}).get("type") or {}
     txt = f"{st.get('name') or ''} {st.get('description') or ''} {st.get('detail') or ''}"
@@ -143,8 +166,11 @@ def events_from(scoreboard, league=""):
         cs = comp.get("competitors") or []
         if len(cs) != 2:
             continue
+        se = e.get("season") or {}
         out.append({"id": str(e.get("id") or comp.get("id") or ""), "start": ts(e.get("date") or comp.get("date")), "status": ev_status(e),
-                    "league": league, "teams": [_team(c) for c in cs]})
+                    "league": league, "teams": [_team(c) for c in cs],
+                    # the NFL week, which Sleeper's game ids carry too (_same_week)
+                    "week": (e.get("week") or {}).get("number"), "season": se.get("year"), "stype": se.get("type")})
     return out
 
 
@@ -172,6 +198,34 @@ def last_started(team_names, events, now):
     mine = {_n(x) for x in team_names if x}
     ts_ = [e["start"] for e in events or [] if e["start"] and e["start"] <= now and e["status"] in ("live", "final") and any(t["names"] & mine for t in e["teams"])]
     return max(ts_) if ts_ else None
+
+
+SLEEPER_GAME = re.compile(r"^(\d{4})1(\d{2})\d{2}$")   # 2026 1 14 03: season, regular season, week 14, game 3
+
+
+def _same_week(offers, ev, now):
+    """True when every offer names its game, and each is a Sleeper NFL game id of the same season and regular-season
+    week as the scheduled game (live review Dec 9: Sleeper posts Sunday's NFL lines early in the week with no start
+    time, and its game ids say which week they are for). Never more than NO_START_POSTED ahead."""
+    if ev.get("league") != "nfl" or not ev.get("week") or not ev.get("season") or ev.get("stype") != 2 or ev["start"] - now > NO_START_POSTED:
+        return False
+    games = [str(o.get("game") or "") for o in offers]
+    ms = [SLEEPER_GAME.match(g) for g in games]
+    return bool(ms) and all(m and int(m.group(1)) == int(ev["season"]) and int(m.group(2)) == int(ev["week"]) for m in ms)
+
+
+def _posted_after_last(offers, names, sched, ctx, now, ev):
+    """True when every provider id of a line with no start time was first seen after the team's last game began, while
+    this sport was already being watched before that game, and the next game is within NO_START_POSTED: the line can
+    only be for the next game."""
+    if ev["start"] - now > NO_START_POSTED:
+        return False
+    last, since = last_started(names, sched.get("events"), now), ctx.get("watchFrom")
+    if not last or not since or since >= last:
+        return False
+    seen = ctx.get("seen") or {}
+    firsts = [(seen.get(o.get("mid") or "") or {}).get("first") for o in offers]
+    return bool(firsts) and all(f and f > last for f in firsts)
 
 
 def implied(o, side):
@@ -241,10 +295,10 @@ def evaluate(row, ctx):
                 per[id(o)] = v
             elif str(o.get("status") or "").lower() not in ("", "pre_game", "active", "open"):
                 per[id(o)] = _verdict("suspended", f"{BOOK_NAME.get(b, b)} has suspended this line")
-            elif not pv.get("ok", True) and (not at or now - at > FRESH):
-                # the provider's latest read failed: an older reading is never passed off as current
+            elif not pv.get("ok", True) and (not at or now - at > STALE_KEEP):
+                # the provider's latest read failed and its last good read is too old to show
                 per[id(o)] = _verdict("provider_unavailable", f"{BOOK_NAME.get(b, b)} did not answer" + (f"; last verified {_clock(at)}" if at else ""))
-            elif not at or now - at > MAX_AGE:
+            elif pv.get("ok", True) and (not at or now - at > MAX_AGE):
                 per[id(o)] = _verdict("awaiting_verification", f"{BOOK_NAME.get(b, b)} has not re-checked this line since {_clock(at)}" if at else "Not verified by the provider yet")
             else:
                 pid = o.get("mid") or ""
@@ -257,12 +311,14 @@ def evaluate(row, ctx):
                 elif seen and last and seen.get("first") and seen["first"] < last and (not ev or ev["start"] > last):
                     per[id(o)] = _verdict("expired", "Posted before the team's last game, so it belonged to that game")
                 else:
-                    per[id(o)] = dict(v, verifiedAt=at)
+                    # a provider that failed keeps its last good line up, but marked stale with the time it was read:
+                    # an older reading is never passed off as current (Dec 8 decision, Prop Explorer never empty)
+                    per[id(o)] = dict(v, verifiedAt=at, stale=not pv.get("ok", True) and bool(at) and now - at > FRESH)
         # the row is open when its main line is open at some provider
         main = [per[id(o)] for o in offers if o.get("line") == row.get("line")] or list(per.values())
         good = [x for x in main if x["status"] == "open"]
         if good:
-            rv = dict(v, verifiedAt=max(x.get("verifiedAt") or 0 for x in good))
+            rv = dict(v, verifiedAt=max(x.get("verifiedAt") or 0 for x in good), stale=all(x.get("stale") for x in good))
         else:
             order = ["player_out", "started", "expired", "postponed", "voided", "closed", "suspended", "provider_unavailable", "missing_matchup", "awaiting_verification"]
             rv = sorted(main or [v], key=lambda x: order.index(x["status"]) if x["status"] in order else 99)[0] if main else v
@@ -299,7 +355,7 @@ def evaluate(row, ctx):
             return done(_verdict("missing_matchup", "The provider's start time doesn't match the league schedule"))
         if pstart and day_key(pstart) != day_key(ev["start"]) and abs(ev["start"] - pstart) > 3 * 3600:
             return done(_verdict("missing_matchup", "The provider's date doesn't match the game's date"))
-        if not pstart and ev["start"] - now > NO_START_HORIZON:
+        if not pstart and ev["start"] - now > NO_START_HORIZON and not _same_week(offers, ev, now) and not _posted_after_last(offers, names, sched, ctx, now, ev):
             return done(_verdict("missing_matchup", f"No start time from the provider, and the next {me['name'] or 'team'} game is more than a day and a half away"))
         popp = row.get("opp") or next((o.get("opp") for o in offers if o.get("opp")), "")
         if popp and _n(popp) not in op["names"] and not any(_n(popp) in n or n in _n(popp) for n in op["names"] if len(n) > 2):
@@ -342,6 +398,10 @@ def _load():
         S["markets"] = saved.get("markets") or {}
         S["seen"] = saved.get("seen") or {}
         S["posts"] = saved.get("posts") or {}
+        S["watch"] = saved.get("watch") or {}
+        # the last good league schedules, so a restart (every deploy) during an ESPN outage still has the matchups
+        S["schedules"] = {k: {"ok": True, "at": v.get("at"), "goodAt": v.get("at"), "error": "", "events": [_ev_in(e) for e in v["events"]]}
+                          for k, v in (saved.get("schedules") or {}).items() if v.get("events")}
         S["loaded"] = True
 
 
@@ -358,7 +418,8 @@ def save(force=False):
         pcut = day_key(now - POSTS_DAYS * 86400)
         for k in [k for k in S["posts"] if k.rsplit("|", 1)[-1] < pcut]:
             S["posts"].pop(k, None)
-        data = {"markets": S["markets"], "seen": S["seen"], "posts": S["posts"]}
+        good = {k: {"at": v.get("goodAt") or v.get("at"), "events": [_ev_out(e) for e in v["events"]]} for k, v in S["schedules"].items() if v.get("events") and now - (v.get("goodAt") or v.get("at") or 0) < SCHED_KEEP}
+        data = {"markets": S["markets"], "seen": S["seen"], "posts": S["posts"], "schedules": good, "watch": S["watch"]}
         S["saved"] = now
     try:
         storage.save(D["file"], data)
@@ -372,15 +433,69 @@ def setup(**deps):
     _load()
 
 
+def _behind(key, fn):
+    """Run fn behind the request (D["spawn"]), one at a time per key. True when it was started."""
+    sp = D.get("spawn")
+    if not sp:
+        return False
+    with _lock:
+        if key in _busy:
+            return True
+        _busy.add(key)
+
+    def run():
+        try:
+            fn()
+        except Exception as e:
+            print(f"markets: {key} failed behind the request: {type(e).__name__}: {e}")
+        finally:
+            with _lock:
+                _busy.discard(key)
+    try:
+        sp(run)
+    except Exception:
+        with _lock:
+            _busy.discard(key)
+        return False
+    return True
+
+
+def _cached_first(old, key, read):
+    """The cached-first rule for a schedule or injury report: old as it is when fresh, old at once with one fresh
+    read behind it when stale, else None (the caller reads now)."""
+    if not old or not old.get("ok") or old.get("error") or not old.get("at"):
+        return None
+    age = D["now"]() - old["at"]
+    if age < READ_FRESH:
+        return old
+    if age < READ_STALE and _behind(key, read):
+        return old
+    return None
+
+
 def _schedule(sport):
     if sport not in SCHED_SPORTS or not D.get("schedule"):
         return None
+    old = S["schedules"].get(sport) or {}
+    # a read that just failed is not tried again for a minute: every board request would otherwise wait on twelve
+    # failing day reads (sweep, Dec 8: each board took 8 s while ESPN was unreachable)
+    if old.get("error") and D["now"]() - (old.get("tried") or 0) < SCHED_RETRY:
+        return old
+    have = _cached_first(old, f"schedule:{sport}", lambda: _read_schedule(sport))
+    return have if have is not None else _read_schedule(sport)
+
+
+def _read_schedule(sport):
     try:
         evs = D["schedule"](sport)
-        v = {"ok": True, "at": D["now"](), "events": evs, "error": ""}
+        v = {"ok": True, "at": D["now"](), "goodAt": D["now"](), "events": evs, "error": ""}
     except Exception as e:
         old = S["schedules"].get(sport) or {}
-        v = {"ok": bool(old.get("ok")) and D["now"]() - (old.get("at") or 0) < 3600, "at": old.get("at"), "events": old.get("events") or [], "error": f"{type(e).__name__}: {e}"[:160]}
+        good = old.get("goodAt") or old.get("at") or 0
+        # the last good copy (kept on disk, so it outlives a restart) for SCHED_KEEP: a game that has since started
+        # still closes on its start time, so an old copy can only keep a line up that is still before its game
+        v = {"ok": bool(old.get("events")) and D["now"]() - good < SCHED_KEEP, "at": good or None, "goodAt": good or None, "events": old.get("events") or [],
+             "error": f"{type(e).__name__}: {e}"[:160], "tried": D["now"]()}
     S["schedules"][sport] = v
     return v
 
@@ -388,6 +503,11 @@ def _schedule(sport):
 def _injuries(sport):
     if not D.get("injuries"):
         return None
+    have = _cached_first(S["injuries"].get(sport), f"injuries:{sport}", lambda: _read_injuries(sport))
+    return have if have is not None else _read_injuries(sport)
+
+
+def _read_injuries(sport):
     try:
         v = {"ok": True, "at": D["now"](), "players": D["injuries"](sport) or {}}
     except Exception as e:
@@ -413,9 +533,18 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
             key = f"{sport}:{b}"
             old = S["providers"].get(key) or {}
             ok = b not in errors
-            at = fetched if ok and fetched else old.get("at")
+            # a failed provider's last good read: on record, or the read time its kept lines carry (dfs.py), so a
+            # restart during an outage still says when that read was
+            kept = max((ts(o.get("at")) or 0 for r in rows for o in r.get("offers") or [] if o.get("book") == b), default=0)
+            at = fetched if ok and fetched else max(old.get("at") or 0, kept) or None
             provs[b] = S["providers"][key] = {"ok": ok, "at": at, "error": errors.get(b, ""), "checked": now}
-        ctx = {"now": now, "sport": sport, "schedule": sched, "injuries": inj, "providers": provs, "seen": S["seen"]}
+        # since when this sport's lines have been read without a gap (a read where every provider failed is a gap)
+        w = S["watch"].get(sport) or {}
+        if any(b not in errors for b in books):
+            w = {"from": now, "to": now} if not w or now - (w.get("to") or 0) > WATCH_GAP or now < (w.get("from") or 0) else dict(w, to=now)
+            S["watch"][sport] = w
+        ctx = {"now": now, "sport": sport, "schedule": sched, "injuries": inj, "providers": provs, "seen": S["seen"],
+               "watchFrom": w.get("from") if w and now - (w.get("to") or 0) <= WATCH_GAP else None}
         out, removed, live_ids = [], [], set()
         injp = (inj or {}).get("players") or {}
         for r in _dedupe(rows):
@@ -428,7 +557,7 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
                 live_ids.add(mid)
                 rec = _keep(mid, sport, r, o, v, ev, me, op, now, tz)
                 if v["status"] == "open":
-                    offers.append(dict(o, marketId=mid, verifiedAt=rec["verifiedAt"]))
+                    offers.append(dict(o, marketId=mid, verifiedAt=rec["verifiedAt"], stale=bool(v.get("stale"))))
             main = next((x for x in offers if x.get("line") == r.get("line") and x.get("book") == "prizepicks"), None) or next((x for x in offers if x.get("line") == r.get("line")), None)
             if rv["status"] == "open" and main:
                 rec = S["markets"][main["marketId"]]
@@ -461,7 +590,9 @@ def refresh(sport, rows, fetched=None, errors=None, tz=LEAGUE_TZ, schedule=None,
                                 "line": m.get("line"), "side": m.get("side"), "books": [m.get("provider")], "status": m["status"], "statusLabel": LABEL.get(m["status"], m["status"]),
                                 "reason": m.get("removalReason") or "", "start": iso(m.get("start")), "eventId": m.get("eventId") or "", "verifiedAt": int(m.get("verifiedAt") or 0) or None,
                                 "message": m.get("removalMessage") or removal_message(m["status"], m.get("removalReason")), "eventStatus": m.get("eventStatus") or ""})
-    save()
+    # the record is written behind the request (the file, and the database when one is set up, can take seconds)
+    if D["now"]() - S["saved"] < 60 or not _behind("save", save):
+        save()
     counts = {}
     for x in removed:
         counts[x["status"]] = counts.get(x["status"], 0) + 1
@@ -536,7 +667,8 @@ def _keep(mid, sport, r, o, v, ev, me, op, now, tz):
         m["verifiedAt"] = int(v.get("verifiedAt") or now)
         m["status"], m["removalReason"], m["removedAt"], m["removalMessage"] = "open", "", None, ""
         # open until whichever comes first: the start, or the moment the provider's read is too old to call verified
-        m["expiresAt"] = int(min(x for x in (m.get("start"), m["verifiedAt"] + MAX_AGE) if x))
+        m["stale"] = bool(v.get("stale"))
+        m["expiresAt"] = int(min(x for x in (m.get("start"), m["verifiedAt"] + (STALE_KEEP if m["stale"] else MAX_AGE)) if x))
         m["closingLine"], m["closingPrice"] = m["line"], m.get("price")   # the last line seen open before the start
     else:
         _close(m, v["status"], v["reason"], now)
@@ -561,7 +693,7 @@ def _row_fields(rec, rv, me, op, ev, now, r):
             "matchup": "provider" if rv.get("provider_only") else "schedule", "hot": is_hot(r),
             "teamName": rec.get("teamName") or r.get("teamName") or "", "eventStatus": rec.get("eventStatus") or "scheduled", "availability": rec.get("availability") or "",
             "expiresAt": rec.get("expiresAt"), "startLabel": rec.get("startLabel") or "", "impliedProb": rec.get("impliedProb"), "closingPrice": rec.get("closingPrice"),
-            "provider": rec.get("provider") or ""}
+            "provider": rec.get("provider") or "", "stale": bool(rv.get("stale"))}
 
 
 def check_lines(sport, player, team, fid, lines, fetched=None, errors=None):
@@ -572,7 +704,7 @@ def check_lines(sport, player, team, fid, lines, fetched=None, errors=None):
         r = rows.setdefault(x.get("k"), {"player": player, "team": x.get("team") or team, "fid": fid, "k": x.get("k"), "label": x.get("k"), "line": x.get("line"),
                                          "side": "over", "opp": x.get("opp") or "", "offers": []})
         r["offers"].append({"book": x.get("book"), "line": x.get("line"), "kind": x.get("kind"), "pOver": x.get("pOver"), "mid": x.get("mid") or "",
-                            "status": x.get("status") or "", "start": x.get("start") or None, "opp": x.get("opp") or ""})
+                            "status": x.get("status") or "", "start": x.get("start") or None, "opp": x.get("opp") or "", "at": x.get("at")})
     for r in rows.values():   # the main line: PrizePicks' standard one, else the most common
         std = next((o for o in r["offers"] if o["book"] == "prizepicks" and o.get("kind") in (None, "standard")), None)
         if std:
@@ -583,7 +715,7 @@ def check_lines(sport, player, team, fid, lines, fetched=None, errors=None):
         for o in r["offers"]:
             out.append({"k": r["k"], "line": o["line"], "book": o.get("book"), "kind": o.get("kind") or "standard", "pOver": o.get("pOver"), "opp": r.get("opp") or "",
                         "oppName": r.get("oppName") or "", "start": r.get("start") or "", "team": r.get("team") or "", "marketId": o.get("marketId"),
-                        "verifiedAt": o.get("verifiedAt"), "eventId": r.get("eventId") or "", "status": "open"})
+                        "verifiedAt": o.get("verifiedAt"), "eventId": r.get("eventId") or "", "status": "open", "stale": bool(o.get("stale"))})
     return out, v["removed"]
 
 
@@ -696,12 +828,28 @@ def summary(now=None):
 
 # ---------- the live feeds (wired by server.py) ----------
 def espn_schedule(get_json, espn_base, paths):
-    """A schedule reader for setup(): ESPN scoreboards from three days back to eight days ahead, in one request."""
+    """A schedule reader for setup(): ESPN scoreboards from three days back to eight days ahead, one day per request.
+    ESPN answers a date range (dates=A-B) with HTTP 400 (seen Dec 8), which left every line "waiting for the
+    schedule". A day that fails is left out; only when every day fails does the read fail (and the last good copy is
+    used). get_json caches each day for 5 minutes."""
     def read(sport):
         now = D["now"]()
-        a, b = day_key(now - 3 * 86400).replace("-", ""), day_key(now + 8 * 86400).replace("-", "")
-        d = get_json(f"{espn_base}/{paths[sport]}/scoreboard?dates={a}-{b}&limit=500", 300)
-        return events_from(d, sport)
+        days = [day_key(now + d * 86400).replace("-", "") for d in range(-3, 9)]
+        evs, ok, first = {}, 0, None
+        # the twelve days at once (six at a time), not one after another
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            futs = [ex.submit(get_json, f"{espn_base}/{paths[sport]}/scoreboard?dates={day}", 300) for day in days]
+            for f in futs:
+                try:
+                    for ev in events_from(f.result(), sport):
+                        evs[ev["id"]] = ev
+                    ok += 1
+                except Exception as e:
+                    first = first or e
+        if not ok:
+            raise first
+        return list(evs.values())
     return read
 
 

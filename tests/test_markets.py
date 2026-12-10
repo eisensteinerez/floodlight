@@ -57,7 +57,7 @@ def row(player="Jalen Hurts", team_="PHI", opp="NYG", start=NOW + 3 * H, books=(
 
 
 def fresh(tmp=None):
-    M.S.update(markets={}, seen={}, providers={}, schedules={}, injuries={}, loaded=True, saved=1e18)   # saved far ahead: no disk writes
+    M.S.update(markets={}, seen={}, watch={}, providers={}, schedules={}, injuries={}, loaded=True, saved=1e18)   # saved far ahead: no disk writes
     M.D["file"] = os.path.join(tmp or tempfile.mkdtemp(), "markets.json")
 
 
@@ -117,6 +117,91 @@ def test_a_line_with_no_start_does_not_jump_to_a_game_days_away():
     v = run([row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm1"),))])
     assert not v["rows"]
     assert v["removed"][0]["status"] == "missing_matchup"
+
+
+def _weekly(watch_from, next_in=4 * 24 * H):
+    fresh()
+    sunday = NOW - 30 * H
+    M.S["watch"]["nfl"] = {"from": watch_from(sunday), "to": NOW - 600}
+    return sched(ev("400", sunday, DAL, WSH, "post"), ev("402", NOW + next_in, DAL, NYG))
+
+
+def test_a_weekly_line_posted_after_the_last_game_binds_to_the_next_game():
+    """Live review Dec 9: on a Wednesday 50 Sleeper NFL lines (no start time) for Sunday's games were dropped as more
+    than a day and a half away. Watched since before the team's last game, a line first seen after it can only be for
+    the next one."""
+    s = _weekly(lambda sunday: sunday - 7 * H)
+    r = [row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm2"),))]
+    v = run(r, schedule=s)
+    assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup"   # the first sight: no history yet
+    v = run(r, now=NOW + 600, fetched=NOW + 480, schedule=s)
+    assert len(v["rows"]) == 1 and v["rows"][0]["eventId"] == "402" and v["rows"][0]["opp"] == "NYG"
+
+
+def test_a_weekly_line_stays_off_when_we_were_not_watching_before_the_last_game():
+    s = _weekly(lambda sunday: sunday + 6 * H)   # the server started after Sunday's game: the line could be Sunday's
+    r = [row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm3"),))]
+    run(r, schedule=s)
+    v = run(r, now=NOW + 600, fetched=NOW + 480, schedule=s)
+    assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup"
+
+
+def test_a_line_with_no_start_never_binds_more_than_eight_days_ahead():
+    s = _weekly(lambda sunday: sunday - 7 * H, next_in=9 * 24 * H)
+    r = [row(player="Joe Milton", team_="DAL", opp="", books=(("sleeper", "jm4"),))]
+    run(r, schedule=s)
+    v = run(r, now=NOW + 600, fetched=NOW + 480, schedule=s)
+    assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup"
+
+
+def test_a_read_after_a_long_silence_starts_watching_again():
+    fresh()
+    M.S["watch"]["nfl"] = {"from": NOW - 5 * 86400, "to": NOW - 3 * H}
+    run([row()])
+    assert M.S["watch"]["nfl"] == {"from": NOW, "to": NOW}
+    run([row()], now=NOW + 600, fetched=NOW + 480)
+    assert M.S["watch"]["nfl"] == {"from": NOW, "to": NOW + 600}
+    run([row()], now=NOW + 1200, fetched=NOW + 1100, errors={"prizepicks": "429", "sleeper": "429"})
+    assert M.S["watch"]["nfl"]["to"] == NOW + 600   # every provider failed: not watching
+
+
+def _wk(id_, start, home, away, week, year=2026, stype=2, state="pre"):
+    e = ev(id_, start, home, away, state)
+    e.update(week={"number": week}, season={"year": year, "type": stype})
+    return e
+
+
+def _sl(game, mid="", player="Joe Milton"):
+    r = row(player=player, team_="DAL", opp="", books=(("sleeper", mid or "x"),))
+    for o in r["offers"]:
+        o["game"], o["mid"] = game, mid
+    return r
+
+
+def test_a_sleeper_nfl_line_for_this_weeks_game_binds_by_its_game_id():
+    """Live, Dec 9: Sleeper's NFL lines carry no start time and no line id, but their game id names the week
+    (202611403: season 2026, regular season, week 14). A line for the week of the team's next game binds to it."""
+    fresh()
+    s = sched(_wk("400", NOW - 30 * H, DAL, WSH, 13, state="post"), _wk("402", NOW + 4 * 24 * H, DAL, NYG, 14))
+    v = run([_sl("202611403")], schedule=s)
+    assert len(v["rows"]) == 1 and v["rows"][0]["eventId"] == "402" and v["rows"][0]["opp"] == "NYG"
+
+
+def test_a_sleeper_line_for_another_week_or_without_a_game_id_stays_off():
+    for game in ("202611303", "", "abc", "202511403", "202631403"):
+        fresh()
+        s = sched(_wk("400", NOW - 30 * H, DAL, WSH, 13, state="post"), _wk("402", NOW + 4 * 24 * H, DAL, NYG, 14))
+        v = run([_sl(game)], schedule=s)
+        assert not v["rows"] and v["removed"][0]["status"] == "missing_matchup", game
+
+
+def test_the_week_rule_is_nfl_regular_season_only_and_within_eight_days():
+    fresh()
+    s = sched(_wk("402", NOW + 4 * 24 * H, DAL, NYG, 14, stype=3))
+    assert not run([_sl("202611403")], schedule=s)["rows"]
+    fresh()
+    s = sched(_wk("402", NOW + 9 * 24 * H, DAL, NYG, 14))
+    assert not run([_sl("202611403")], schedule=s)["rows"]
 
 
 def test_a_provider_line_first_seen_before_the_teams_last_game_belongs_to_that_game():
@@ -337,21 +422,89 @@ def test_duplicate_provider_markets_are_normalized():
     assert next(c for c in M.monitor(now=NOW)["checks"] if c["key"] == "duplicates")["n"] == 0
 
 
-def test_a_provider_failure_never_reuses_an_old_read_as_current():
+def test_a_provider_failure_keeps_its_last_good_line_marked_stale_never_current():
     fresh()
-    # PrizePicks answered 40 minutes ago and fails now: its line is not passed off as current, even inside 90 minutes
+    # PrizePicks answered 40 minutes ago and fails now (Dec 8 decision): the line stays up so the board is never empty,
+    # but with that read's time and stale=True, never "verified just now"
     run([row(books=(("prizepicks", "pp1"),))], now=NOW - 40 * 60, fetched=NOW - 40 * 60)
     v = run([row(books=(("prizepicks", "pp1"),))], fetched=NOW, errors={"prizepicks": "timed out"})
+    r = v["rows"][0]
+    assert r["verifiedAt"] == NOW - 40 * 60 and r["stale"] is True and r["offers"][0]["stale"] is True and v["providers"]["prizepicks"]["ok"] is False
+    assert M.get(r["mid"])["expiresAt"] <= NOW + 3 * H   # never past the start
+    # the kept line carries its own read time ("at", from dfs.py's last good copy), which wins over the provider record
+    fresh()
+    v = run([row(books=(("prizepicks", "pp1"),))], fetched=NOW, errors={"prizepicks": "timed out"})
     assert not v["rows"]
-    assert v["removed"][0]["status"] == "provider_unavailable" and v["removed"][0]["message"] == "Data source temporarily unavailable"
-    # within 30 minutes of its last good read the line stays, with that read's time, never "just now"
+    o = row(books=(("prizepicks", "pp1"),))
+    o["offers"][0]["at"] = NOW - 2 * H
+    r = run([o], fetched=NOW, errors={"prizepicks": "timed out"})["rows"][0]
+    assert r["verifiedAt"] == NOW - 2 * H and r["stale"] is True
+    # within 30 minutes of its last good read it is not even called stale
     fresh()
     run([row(books=(("prizepicks", "pp1"),))], now=NOW - 600, fetched=NOW - 600)
     v = run([row(books=(("prizepicks", "pp1"),))], fetched=NOW, errors={"prizepicks": "timed out"})
-    assert v["rows"][0]["verifiedAt"] == NOW - 600 and v["providers"]["prizepicks"]["ok"] is False
-    # and with no good read on record at all, the line is never shown
+    assert v["rows"][0]["verifiedAt"] == NOW - 600 and v["rows"][0]["stale"] is False
+    # older than STALE_KEEP: taken off as unavailable
     fresh()
-    assert not run([row(books=(("prizepicks", "pp1"),))], errors={"prizepicks": "timed out"})["rows"]
+    o["offers"][0]["at"] = NOW - M.STALE_KEEP - 60
+    v = run([o], fetched=NOW, errors={"prizepicks": "timed out"})
+    assert not v["rows"] and v["removed"][0]["status"] == "provider_unavailable" and v["removed"][0]["message"] == "Data source temporarily unavailable"
+    # a fresh read is never stale
+    fresh()
+    assert run([row()])["rows"][0]["stale"] is False
+
+
+def test_a_failed_schedule_uses_its_last_good_copy_after_a_restart_and_drops_it_after_12_hours():
+    tmp = tempfile.mkdtemp()
+    fresh(tmp)
+    calls = {"n": 0}
+
+    def good(sport):
+        return TODAY["events"]
+
+    def bad(sport):
+        calls["n"] += 1
+        raise RuntimeError("HTTPError 400")
+    M.D.update(schedule=good, now=lambda: NOW)
+    try:
+        M._schedule("nfl")
+        M.S["saved"] = 0
+        M.save(force=True)
+        # a restart: memory is gone, the disk copy is read back
+        M.S.update(markets={}, seen={}, providers={}, schedules={}, loaded=False)
+        M.D["schedule"] = bad
+        M._load()
+        M.S["schedules"]["nfl"]["at"] -= M.READ_STALE   # older than cached-first serves, so the restart reads it again
+        s = M._schedule("nfl")
+        assert s["ok"] and len(s["events"]) == 2 and s["error"].startswith("RuntimeError") and calls["n"] == 1
+        v = M.refresh("nfl", [row()], fetched=NOW - 60, injuries=NOINJ, now=NOW)
+        assert len(v["rows"]) == 1 and v["rows"][0]["eventId"] == "401"
+        # 12 hours on, the copy is too old: lines wait for the schedule again
+        M.D["now"] = lambda: NOW + M.SCHED_KEEP + 60
+        assert not M._schedule("nfl")["ok"]
+    finally:
+        M.D.update(schedule=None, now=__import__("time").time)
+
+
+def test_the_schedule_reader_asks_one_day_at_a_time_because_espn_refuses_ranges():
+    asked = []
+    evs = {"20261123": ev("401", NOW + 3 * H, PHI, NYG), "20261126": ev("402", NOW + 3 * 24 * H, DAL, WSH)}
+
+    def get_json(url, ttl):
+        asked.append(url)
+        d = url.split("dates=")[1].split("&")[0]
+        if "-" in d:
+            raise RuntimeError("HTTPError 400")
+        if d == "20261124":
+            raise RuntimeError("timed out")
+        return {"events": [evs[d]] if d in evs else []}
+    old = M.D.get("now")
+    M.D["now"] = lambda: NOW
+    try:
+        got = M.espn_schedule(get_json, "E", {"nfl": "football/nfl"})("nfl")
+    finally:
+        M.D["now"] = old
+    assert sorted(e["id"] for e in got) == ["401", "402"] and len(asked) == 12 and not any("-" in u.split("dates=")[1] for u in asked)
 
 
 def test_a_market_the_provider_drops_says_the_provider_removed_it():
@@ -397,3 +550,77 @@ def test_a_source_asked_lately_whose_newest_read_is_old_is_delayed_and_one_nobod
     assert next(x for x in M.monitor(now=NOW)["sources"] if x["key"] == key)["state"] == "delayed"
     M.S["providers"][key].update(checked=NOW - 3 * H)
     assert next(x for x in M.monitor(now=NOW)["sources"] if x["key"] == key)["state"] == "idle"
+
+
+def test_a_failed_schedule_read_is_not_retried_on_every_board_request_for_a_minute():
+    fresh()
+    calls = {"n": 0}
+
+    def bad(sport):
+        calls["n"] += 1
+        raise RuntimeError("timed out")
+    clock = {"t": NOW}
+    M.D.update(schedule=bad, now=lambda: clock["t"])
+    try:
+        for _ in range(5):
+            assert not M._schedule("nfl")["ok"]
+        assert calls["n"] == 1
+        clock["t"] = NOW + M.SCHED_RETRY + 1
+        M._schedule("nfl")
+        assert calls["n"] == 2
+    finally:
+        M.D.update(schedule=None, now=__import__("time").time)
+
+
+def test_the_schedule_reader_asks_the_days_at_once():
+    import time as _t
+
+    def get_json(url, ttl):
+        _t.sleep(.3)
+        return {"events": []}
+    old = M.D.get("now")
+    M.D["now"] = lambda: NOW
+    try:
+        t0 = _t.time()
+        M.espn_schedule(get_json, "E", {"nfl": "football/nfl"})("nfl")
+        took = _t.time() - t0
+    finally:
+        M.D["now"] = old
+    assert took < 1.2, f"twelve 0.3 s reads took {took:.1f} s"
+
+
+def test_cached_first_schedule_and_injuries():
+    """Live review of v1.110: a board waited up to 8 s on twelve ESPN day reads every fifth minute. A recent read is used
+    as it is; a stale one comes back at once while one fresh read runs behind it; a very old one is read now."""
+    tmp = tempfile.mkdtemp()
+    fresh(tmp)
+    t = {"now": NOW}
+    reads, spawned = [], []
+
+    def good(sport):
+        reads.append(sport)
+        return TODAY["events"]
+    M.D.update(schedule=good, injuries=lambda sport: reads.append("inj") or {}, now=lambda: t["now"], spawn=spawned.append)
+    try:
+        M._schedule("nfl")
+        M._injuries("nfl")
+        assert reads == ["nfl", "inj"]
+        t["now"] = NOW + M.READ_FRESH - 1
+        M._schedule("nfl")
+        M._injuries("nfl")
+        assert reads == ["nfl", "inj"] and not spawned, "fresh: used as it is"
+        t["now"] = NOW + M.READ_FRESH + 1
+        s = M._schedule("nfl")
+        assert s["at"] == NOW and reads == ["nfl", "inj"] and len(spawned) == 1, "stale: the old copy at once, one read behind it"
+        M._schedule("nfl")
+        assert len(spawned) == 1, "one background read at a time"
+        spawned.pop()()
+        assert reads == ["nfl", "inj", "nfl"] and M.S["schedules"]["nfl"]["at"] == t["now"]
+        assert not M._busy - {"injuries:nfl"}
+        t["now"] = NOW + M.READ_STALE + 10
+        M.S["injuries"]["nfl"]["at"] = NOW
+        M._injuries("nfl")
+        assert reads[-1] == "inj" and M.S["injuries"]["nfl"]["at"] == t["now"], "too old: read now"
+    finally:
+        M._busy.clear()
+        M.D.update(schedule=None, injuries=None, spawn=None, now=__import__("time").time)

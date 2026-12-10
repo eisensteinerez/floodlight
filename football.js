@@ -139,7 +139,8 @@ function fbCard(e){
   const sit = e.state === 'in' && e.situation?.text ? `<div class="fb-sit">${e.situation.red ? '<b>RED ZONE</b> ' : ''}${esc(e.situation.text)}</div>` : '';
   // ESPN lists the away team first in American football; keep that convention
   const T = (t, lose, win) => ({ name: t.name, ab: t.abbr, logo: t.logo, rank: t.rank, record: t.record, score: t.score, lose, win });
-  return flCard({ id: e.id, attrs: `data-fbgame="${esc(e.id)}" data-fbl="${esc(e.lg)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail.replace(/ - /, ' '), final: e.detail,
+  let lean = {}; if (!post) try { lean = flGameLean(fbPredict(e), e, { first: 'away', lab: e.lg === 'nfl' ? 'nfl' : '' }) } catch (err) { window.flLog?.('football', err) }
+  return flCard({ gc: true, lg: FBL[e.lg]?.name, ...lean, id: e.id, attrs: `data-fbgame="${esc(e.id)}" data-fbl="${esc(e.lg)}"`, hc: e.ac, ac: e.hc, state: e.state, a: T(e.away, al, hl), b: T(e.home, hl, al), clock: e.detail.replace(/ - /, ' '), final: e.detail,
     date: e.date, tv: (e.tv || '').split(',')[0], extra: sit + odds,
     label: `${e.away.full} at ${e.home.full}. ${e.state === 'pre' ? 'Kick-off ' + e.date.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : `${e.away.score} to ${e.home.score}, ${e.detail}`}${ml?.home ? `. Kalshi: ${e.home.name} ${pct(ml.home.p)} percent` : ''}${e.tv ? '. On ' + e.tv : ''}` });
 }
@@ -180,9 +181,9 @@ async function renderFootball(){
       + (list.length ? (big ? window.flSlate.topHTML(window.flSlate.top(list, { close: 8, p: e => S.odds.get(e.id)?.ml?.home?.p ?? null }), fbCard) : '')
         + [...days].map(([k, l]) => slate ? slate.group(`fb|${key}|${wk ? wk.type + '-' + wk.week : 'now'}|${k}`, `<strong>${esc(new Date(k).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}</strong>`, l, fbCard, big)
           : `<div class="group"><div class="group-h day-h"><strong>${esc(new Date(k).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}</strong></div><div class="cards">${l.map(fbCard).join('')}</div></div>`).join('')
-        : said.tone === 'none-match' ? `<div class="empty-state"><strong>${esc(said.text)}</strong>${total} game${total === 1 ? ' is' : 's are'} scheduled this week; the filter hides ${total === 1 ? 'it' : 'them'}.<div style="margin-top:12px"><button class="btn ghost" data-fbact="clearf">Show all ${total} games</button></div></div>`
-        : said.tone === 'error' ? `<div class="empty-state" role="alert"><strong>${esc(said.text)}</strong>${rec.knownTotal ? '' : 'ESPN’s schedule didn’t answer. This is a loading problem, not an empty week.'}<div style="margin-top:12px"><button class="btn ghost" data-fbact="retry">Try again</button></div></div>`
-        : `<div class="empty-state"><strong>${esc(window.flSched?.STATES.empty || 'No games scheduled for this week')}</strong>${key === 'ufl' ? 'The UFL plays in spring (March to June). Use the arrows to look back at last season.' : 'Use the arrows to change week.'}</div>`)
+        : said.tone === 'none-match' ? flKit.empty({ icon: 'filter', title: said.text, body: `${total} game${total === 1 ? ' is' : 's are'} scheduled this week; the filter hides ${total === 1 ? 'it' : 'them'}.`, actions: [{ label: `Show all ${total} games`, attrs: 'data-fbact="clearf"' }] })
+        : said.tone === 'error' ? flKit.state({ kind: 'error', center: true, alert: true, title: said.text, body: rec.knownTotal ? '' : 'ESPN’s schedule didn’t answer. This is a loading problem, not an empty week.', actions: [{ label: 'Try again', attrs: 'data-fbact="retry"' }] })
+        : flKit.empty({ title: window.flSched?.STATES.empty || 'No games scheduled for this week', body: key === 'ufl' ? 'The UFL plays in spring (March to June). Use the arrows to look back at last season.' : 'Use the arrows to change week.' }))
       + (key === 'cfl' ? `<p class="srcnote">CFL games come from TheSportsDB's free feed, which can miss some games and has no player stats.</p>` : '');
   };
   if (have.length === keys.length) paint(); else el.innerHTML = `<p class="count" role="status">${esc(window.flSched?.STATES.loading || 'Loading this week’s games…')}</p><div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
@@ -313,6 +314,7 @@ function fbHero(e, back){
       <div class="score">${s ? `<div class="big num">${esc(e.away.score)}<em>–</em>${esc(e.home.score)}</div><div class="status">${e.state === 'in' ? `<span class="pill live">${esc(e.detail)}</span>` : `<span class="pill" style="background:var(--surface-2);color:var(--muted)">${esc(e.detail)}</span>`}</div>`
         : `<div class="kick num">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div><div class="sub">${esc(e.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}${kickoffIn(e.date) ? '<br>' + kickoffIn(e.date) : ''}</div>`}</div>
       ${side(e.home, e.neutral ? 'Neutral' : 'Home')}</div>
+    ${e.state === 'post' ? '' : (() => { try { return flGameHero(fbPredict(e), e, { first: 'away', lab: e.lg === 'nfl' ? 'nfl' : '' }) } catch (err) { window.flLog?.('football', err); return '' } })()}
     ${e.state === 'in' && e.situation?.text ? `<div class="fb-sit hero-sit">${e.situation.red ? '<b>RED ZONE</b> ' : ''}${esc(e.situation.text)}${e.situation.last ? ` · <span>${esc(e.situation.last)}</span>` : ''}</div>` : ''}
     ${lines ? `<div class="tbl-wrap"><table class="qtr"><thead><tr><th></th>${lines.map((_, i) => `<th>${i < 4 ? 'Q' + (i + 1) : 'OT'}</th>`).join('')}<th>T</th></tr></thead><tbody>
       ${[e.away, e.home].map(t => `<tr><td class="t">${esc(t.abbr)}</td>${t.lines.map(x => `<td>${esc(x)}</td>`).join('')}<td class="pts">${esc(t.score)}</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -577,7 +579,10 @@ function openFbPlayer(id, lgKey, nameHint){
   Promise.allSettled([cj(`${FBW}/${l.path}/athletes/${id}`), cj(`${FBW}/${l.path}/athletes/${id}/overview`), cj(`${FBW}/${l.path}/athletes/${id}/stats`)]).then(([b, o, c]) => {
     v.bio = val(b)?.athlete; v.ov = val(o); v.car = val(c); if (!v.bio) v.err = true;
     else { v.gk = fbGroupOf(v.bio.position?.abbreviation); v.seasons = fbCareerYears(v); const now = fbSeasonNow();
-      if (!v.seasons.includes(now) && (!v.seasons.length || v.seasons[0] >= now - 1)) { v.seasons.unshift(now); v.autoSeason = true }   // career tables can lag the current season
+      // career tables can lag the current season, so it is added, but only when ESPN's own summary of the player names
+      // it: a player with no stats this season (a backup, say) made ESPN answer 404, logged as a console error (live review of v1.110)
+      const names = x => new RegExp('\\b' + now + '\\b').test(String(x || ''));
+      if (!v.seasons.includes(now) && (!v.seasons.length || names(v.bio.statsSummary?.displayName) || names(v.ov?.statistics?.displayName))) { v.seasons.unshift(now); v.autoSeason = true }
       fbSeasonLoad(v, v.seasons[0]) }
     if (S.stack.includes(v)) renderSheet() });
 }
@@ -834,7 +839,7 @@ async function renderFbPicks(){
       <div class="st"><span class="ko">${e.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>${esc(e.date.toLocaleDateString([], { weekday: 'short' }))}</div>
       <div class="tms"><div class="tm"><img src="${esc(e.away.logo)}" alt=""><span>${e.away.rank ? `<em class="rk">${e.away.rank}</em>` : ''}${esc(e.away.name)}</span></div><div class="tm"><img src="${esc(e.home.logo)}" alt=""><span>${e.home.rank ? `<em class="rk">${e.home.rank}</em>` : ''}${esc(e.home.name)}</span></div>
         <div class="pbar"><i style="flex-grow:${1 - P.pH};background:${e.ac}"><span>${pct(1 - P.pH)}%</span></i><i style="flex-grow:${P.pH};background:${e.hc}"><span>${pct(P.pH)}%</span></i></div></div>
-      <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(e[P.pick].name)}</b><small class="num">${P.score[1]}–${P.score[0]} · ${pct(P.top)}%</small><small class="pfx-lg">${esc(FBL[e.lg].name)}</small></div></button>`).join('') || PFX.empty('football', items.length) || '<div class="empty-state"><strong>No upcoming games</strong>Nothing left to play this week.</div>'}</div>${RG}`;
+      <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(e[P.pick].name)}</b><small class="num">${P.score[1]}–${P.score[0]} · ${pct(P.top)}%</small><small class="pfx-lg">${esc(FBL[e.lg].name)}</small></div></button>`).join('') || PFX.empty('football', items.length) || flKit.empty({ icon: 'chart', title: 'No upcoming games', body: 'Nothing left to play this week.' })}</div>${RG}`;
 }
 
 PFX.on('football', () => S.sport === 'football' && S.fb.view === 'picks' && renderFbPicks());
@@ -921,3 +926,5 @@ document.documentElement.dataset.sport = S.sport;
 if (S.sport === 'football') setTimeout(render, 0);
 // "Try again" on a player that didn't load opens it again (states.js)
 window.flSkel?.reopen('fbplayer', v => openFbPlayer(v.id, v.lg, v.hint));
+// a player profile takes the whole page on a wide screen, like soccer's (soccer.js syncStage); phones already see it full screen
+if (typeof STAGE !== 'undefined') ['fbplayer', 'fbgame'].forEach(t => STAGE.add(t));   // full pages: a player, a game

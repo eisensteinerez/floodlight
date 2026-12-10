@@ -89,6 +89,10 @@
   document.addEventListener('pointerover', e => { const b = e.target.closest?.('[data-hctip]'); b ? showTip(b) : hideTip() });
   document.addEventListener('focusin', e => { const b = e.target.closest?.('[data-hctip]'); b ? showTip(b) : hideTip() });
   document.addEventListener('scroll', hideTip, { passive: true, capture: true });
+  // and when the pointer leaves the bar for nothing, leaves the window, taps elsewhere, or the tab loses focus: a tooltip never stays behind
+  document.addEventListener('pointerout', e => { if (e.pointerType !== 'touch' && e.target.closest?.('[data-hctip]') && !e.relatedTarget?.closest?.('[data-hctip]')) hideTip() });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest?.('[data-hctip]')) hideTip() }, true);
+  document.documentElement.addEventListener('mouseleave', hideTip); addEventListener('blur', hideTip);
 
   window.flHeat = { level, css, icon, meter, settle, badge, ring, bars, smooth, LEVELS };
 })();

@@ -300,3 +300,41 @@
 :root[data-theme] .ttabs button:hover{color:var(--text)}
 :root[data-theme] .ttabs button[aria-selected="true"]{background:var(--cta-bg,var(--accent));color:var(--cta-fg,var(--bg))}
 :root[data-theme] .ttabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- the shared chart rules (Erez, Dec 9; docs/components.md, flKit.bars) ----------
+   Green for a game that hit the side picked (over or under), muted red for a miss, grey on the line, each with a soft top-to-bottom shade; a solid 2 px gold
+   line with its value in a gold pill; the 5-game average and its curve only when the reader turns them on. The rings
+   follow the same colours: green when the rate clears half, red when it doesn't, gold for the arc in between. */
+:root[data-theme]{--win:var(--k-hit);--loss:var(--k-miss);
+  --lab-o:linear-gradient(180deg,color-mix(in oklab,var(--k-hit) 80%,white),color-mix(in oklab,var(--k-hit) 78%,black));
+  --lab-u:linear-gradient(180deg,color-mix(in oklab,color-mix(in oklab,var(--k-miss) 72%,var(--k-surface)) 85%,white),color-mix(in oklab,color-mix(in oklab,var(--k-miss) 72%,var(--k-surface)) 75%,black))}
+:root[data-theme] .b i,:root[data-theme] .b:is(.ov,.un,.eq) i{max-width:40px;border-radius:4px 4px 0 0;background:var(--lab-u);border:0}
+:root[data-theme] .b.neg i{border-radius:0 0 4px 4px}
+:root[data-theme] .b.hit i{background:var(--lab-o)}
+:root[data-theme] .b.push i{background:var(--k-ink-3)}
+:root[data-theme] .b:is(.ov,.un,.eq) u{background:var(--k-miss)}:root[data-theme] .b.hit u{background:var(--k-hit)}:root[data-theme] .b.push u{background:var(--k-ink-3)}
+:root[data-theme] .b:hover i{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--k-hit) 45%,transparent))}
+:root[data-theme] .key i,:root[data-theme] .key i:is(.ov,.un){border-radius:3px;background:var(--lab-u)}:root[data-theme] .key i.hit{background:var(--lab-o)}
+:root[data-theme] .gl{border-top-color:var(--k-hair)}
+:root[data-theme] .ln{border-top:var(--k-line-w,2px) solid var(--k-line)}
+:root[data-theme] .ln span{background:var(--k-line);color:var(--on-accent)}
+:root[data-theme] .chart:not(.show-avg):not(.trend) :is(.roll,.avgl){display:none}
+:root[data-theme] .avg-t{all:unset;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:var(--radius-pill);border:1px solid var(--border);cursor:pointer;color:var(--text-2);font:600 12px/1 var(--font-body)}
+:root[data-theme] .avg-t[aria-pressed="true"]{border-color:var(--k-line);color:var(--text)}
+:root[data-theme] .avg-t:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (pointer:coarse){:root[data-theme] .avg-t{min-height:44px}}
+:root[data-theme] .ring circle.hit{stroke:var(--k-hit)}:root[data-theme] .ring circle{stroke:var(--k-miss)}
+:root[data-theme] .ring circle.trk{stroke:color-mix(in oklab,var(--text) 10%,transparent)}
+:root[data-theme] .ring circle.arc{stroke:var(--k-line)}
+:root[data-theme] .tile.hi .ring circle.arc{stroke:var(--k-hit)}:root[data-theme] .tile.lo .ring circle.arc{stroke:var(--k-miss)}
+:root[data-theme] .spark .sb i{border-radius:3px 3px 1px 1px;background:var(--lab-u);border:0}
+:root[data-theme] .spark .sb i.hit{background:var(--lab-o)}:root[data-theme] .spark .sb i.push{background:var(--k-ink-3)}
+:root[data-theme] .spark .sb u{border-top:var(--k-line-w,2px) solid var(--k-line)}
+/* a game of 0: the shared chart's grey 4 px stub with its "0" over it, so a row of zeros still reads as games */
+:root[data-theme] .spark .sb i.z{position:relative;flex:1;height:4px;min-height:4px;border-radius:2px 2px 0 0;background:var(--k-ink-3);opacity:.9;overflow:visible}
+:root[data-theme] .spark .sb i.z::after{content:"0";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:700 12px/1 var(--font-body);color:var(--k-ink-2)}
+:root[data-theme] .spark .sb{padding-top:14px}
+:root[data-theme] .b.z i,:root[data-theme] .b.z.hit i{height:4px!important;border-radius:2px 2px 0 0;background:var(--k-ink-3);opacity:.9}
+/* on a phone the line's pill needs its own gutter, or it sits on the newest bar's value */
+@media (max-width:640px){:root[data-theme] .bars{padding-right:88px}:root[data-theme] .roll{width:calc(100% - 110px)}}
+:root[data-theme] .key i.ln-k{width:14px;height:2px;border-radius:1px;background:var(--k-line)}

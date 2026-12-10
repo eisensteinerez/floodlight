@@ -1,134 +1,223 @@
-// Mobile pass: every route on a phone (390 and 360 px, real device emulation: touch, isMobile, dsf 2) with the stand-in
-// feeds. For each screen it measures what makes a phone layout feel broken and saves a screenshot:
-//   overflow   the page scrolls sideways
-//   midword    a word split across two lines ("Predicti-ons")
-//   clipped    a row of tabs or chips cut off with no way to scroll it, or text cut with no ellipsis
-//   table      a table wider than the screen with no sideways-scrolling box around it
-//   modal      an open dialog that floats in the middle instead of sitting at the bottom (sheet) or filling the screen
-//   small      touch targets under 44 x 44 px
-//   underbar   the last thing on the page hidden behind the bottom tab bar when scrolled to the end
-// Screenshots go to OUT/shots. With --baseline the 390 px screenshots are also written to tests/mobile/baseline/ (the
-// committed snapshots); without it each 390 px screenshot is compared to its baseline and the share of changed pixels is
-// printed (a report: other pages change every day, so a difference is not a failure unless --strict).
-// Run: node tests/mobile/audit.js [OUT] [--only route,route] [--widths 390,360] [--baseline] [--strict]
-const path = require('path'), fs = require('fs');
-const { PNG } = require('pngjs'), pixelmatch = require('pixelmatch');
+// Mobile pass: the phone audit. Every route in Stadium Gold (the one theme) at 390, 375 and 360 px wide, with real phone emulation
+// (touch, isMobile, dsf 2), stand-in feeds and a fixed clock. For each screen it checks:
+//   - nothing is wider than the screen (no sideways scroll of the page)
+//   - no tab, chip or button label is cut off
+//   - no word is broken across two lines
+//   - a table wider than the screen scrolls inside its own box and keeps its first column in place (or is a card list)
+//   - a dialog is a sheet from the bottom or a full screen, never a small box floating in the middle
+//   - the bottom tab bar is there with five 44 px targets and covers nothing that can be pressed at the end of the page
+// Run: node tests/mobile/audit.js                 checks, and compares with the baselines in tests/mobile/baseline/
+//      node tests/mobile/audit.js --update        writes the baselines again
+//      node tests/mobile/audit.js --out DIR       also writes every screenshot to DIR (full page)
+//      node tests/mobile/audit.js --only home,predictions --widths 390
+const path = require('path'), fs = require('fs'), os = require('os'), net = require('net'), { spawn } = require('child_process');
 const { boot, ROOT } = require('../ui_dec8/harness');
-const OUT = path.resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '/tmp/fl-mobile');
-const arg = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1].split(',') : null;
-const WIDTHS = (arg('--widths') || ['390', '360']).map(Number);
-const BASE = path.join(__dirname, 'baseline'), MAKE = process.argv.includes('--baseline'), STRICT = process.argv.includes('--strict');
-fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
-const CLOCK = Date.UTC(2026, 11, 8, 23, 0);   // the stand-in games are placed around "now", so a fixed clock keeps the screenshots still
-const NOW = CLOCK, H = 36e5, D = 864e5;
+const { stub } = require('../ui_stub');
+const arg = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null;
+const UPDATE = process.argv.includes('--update'), OUT = arg('--out') ? path.resolve(arg('--out')) : null;
+const BASE = path.join(__dirname, process.argv.includes('--empty') ? 'baseline-empty' : 'baseline');
+const WIDTHS = (arg('--widths') || '390,375,360').split(',').map(Number);
+const ONLY = arg('--only')?.split(',');
+const EMPTY = process.argv.includes('--empty');   // the old run: three player lines, no forecasts, no graded picks
+const LAB = require('../fixtures/lab_board'), PRED = require('../design/pred_fixtures'), PLAYER = require('../design/_player_stub');
+const MAX = Number(arg('--max') || '0.03');   // share of pixels that may differ from a baseline (fonts and clocks settle slightly differently)
+const NOW = Date.UTC(2026, 11, 8, 19, 0), TZ = 'America/New_York';   // Tue Dec 8, 2 PM Eastern
+const H = 36e5, D = 864e5;
+
+/* stand-in player lines, so the prop board has rows */
 const glog = vals => vals.map((v, i) => [v, i % 2 === 0, 34 - (i % 3), i % 4 === 0 ? 'Grizzlies' : 'Lakers', i % 4 === 0 ? 'MEM' : 'LAL', new Date(NOW - (i + 1) * 2 * D).toISOString().slice(0, 10)]);
 const prow = o => ({ player: o.player, team: o.team, opp: o.opp, k: o.k, label: o.label, line: o.line, side: 'over', start: new Date(NOW + 3 * H).toISOString(), photo: '', books: ['prizepicks', 'sleeper'],
   offers: [{ book: 'prizepicks', line: o.line }, { book: 'sleeper', line: o.line + 1, pOver: .47 }], games: glog(o.vals), l10: 0, teamOk: true, teamName: o.teamName, mid: `nba:${o.player}:${o.k}`, status: 'open', eventId: 'ev1', verifiedAt: Math.round(NOW / 1000) - 60 });
 const BOARD = { at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, removed: [], providers: { prizepicks: { ok: true }, sleeper: { ok: true } }, posts: {}, verified: true, rows: [
   prow({ player: 'Anthony Edwards', team: 'MIN', opp: 'MEM', teamName: 'Timberwolves', k: 'pts', label: 'Points', line: 25.5, vals: [31, 28, 22, 30, 27, 33, 24, 29, 26, 35, 30, 28, 27, 31, 22] }),
-  prow({ player: 'Ja Morant', team: 'MEM', opp: 'MIN', teamName: 'Grizzlies', k: 'ast', label: 'Assists', line: 7.5, vals: [8, 9, 6, 10, 7, 8, 9, 5, 8, 11, 7, 9] }),
-  prow({ player: 'Shai Gilgeous-Alexander', team: 'OKC', opp: 'DAL', teamName: 'Thunder', k: 'pra', label: 'Points + Rebounds + Assists', line: 41.5, vals: [44, 39, 47, 42, 38, 45, 41, 49, 36, 43] })] };
+  prow({ player: 'Shai Gilgeous-Alexander', team: 'OKC', opp: 'MIN', teamName: 'Thunder', k: 'pra', label: 'Pts + Reb + Ast', line: 44.5, vals: [48, 41, 39, 52, 47, 44, 50, 38, 46, 49, 43, 45] }),
+  prow({ player: 'Ja Morant', team: 'MEM', opp: 'MIN', teamName: 'Grizzlies', k: 'ast', label: 'Assists', line: 7.5, vals: [8, 9, 6, 10, 7, 8, 9, 5, 8, 11, 7, 9] })] };
 
-const sel = s => async p => { await p.waitForSelector(s, { timeout: 12000 }).catch(() => {}) };
-const tap = (s, wait) => async p => { await p.waitForSelector(s, { timeout: 12000 }); await p.locator(s).first().tap(); if (wait) await p.waitForSelector(wait, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(700) };
-/* the screens: [name, address, optional step after load] */
+const mc = async p => { await p.waitForFunction(() => window.flMC, null, { timeout: 10000 }); await p.evaluate(() => window.flMC.open({ sport: 'basketball', id: '401001' }, document.querySelector('button'))); await p.waitForSelector('#gxTitle', { timeout: 10000 }) };
+const tap = sel => async p => { await p.waitForSelector(sel, { timeout: 12000 }); await p.locator(sel).first().click(); await p.waitForTimeout(900) };
+/* the screens: a name, an address, and for some a step after it loads. `gated` is the signed-out landing page. */
 const ROUTES = [
-  ['today', ''], ['home', '#/'], ['live', '#/live'], ['soccer', '#/soccer'], ['football', '#/football'], ['basketball', '#/basketball'], ['baseball', '#/baseball'], ['hockey', '#/hockey'],
-  ['tennis', '#/tennis'], ['ufc', '#/ufc'], ['boxing', '#/boxing'], ['college-football', '#/college-football'], ['college-basketball', '#/college-basketball'],
-  ['match-centre', '#/basketball', async p => { await p.evaluate(() => window.flMC?.open({ sport: 'basketball', id: '401001' }, document.querySelector('button'))); await p.waitForSelector('#gxTitle', { timeout: 10000 }); await p.waitForTimeout(600) }],
-  ['lab', '#/lab'], ['lab-explorer', '#/lab/explorer', sel('.px-t tbody tr, .px-none')], ['lab-props', '#/lab/props', sel('.px-t tbody tr, .px-none')],
-  ['lab-compare', '#/lab/compare'], ['lab-matchup', '#/lab/matchup'], ['lab-trends', '#/lab/trends'],
-  ['research-panel', '#/lab/props', tap('[data-pxopen]', '#rpT')],
-  ['player', '#/basketball', async p => { await p.evaluate(() => { try { openPlayer?.({ id: '1966', name: 'LeBron James', sport: 'basketball' }) } catch (e) {} }); await p.waitForTimeout(1500) }],
-  ['predictions', '#/predictions'], ['history', '#/history'], ['parlays', '#/parlays'], ['transfers', '#/transfers'], ['settings', '#/settings'], ['account', '#/account'], ['profile', '#/profile'],
-  ['inbox', '#/inbox'], ['groups', '#/groups'], ['recap', '#/recap'], ['guide', '#/guide'], ['help', '#/help'], ['status', '#/status'], ['pricing', '#/pricing'], ['not-found', '#/nowhere-at-all'],
-  ['sheet-account', '#/', tap('#flBar .flb[data-k="account"]', '#flSheet:not([hidden])')],
-  ['search-open', '#/', tap('#flBar .flb[data-k="search"]')],
+  ['landing', '', null, { gated: true }],
+  ['home', ''], ['soccer', '#/soccer'], ['football', '#/football'], ['basketball', '#/basketball'], ['baseball', '#/baseball'], ['hockey', '#/hockey'], ['tennis', '#/tennis'],
+  ['ufc', '#/ufc'], ['boxing', '#/boxing'], ['college-football', '#/college-football'], ['college-basketball', '#/college-basketball'],
+  ['match-centre', '#/basketball', mc],
+  ['player', '#/player/nba/lebron-james-1966', async p => { await p.waitForTimeout(2500) }],
+  ['player-nhl', '#/player/nhl/connor-mcdavid-3895074', async p => { await p.waitForTimeout(2500) }],
+  ['lab-watchlist', '#/lab/watchlist'], ['lab-streaks', '#/lab/streaks'], ['lab-glossary', '#/lab/glossary'],
+  ['live', '#/live'], ['lab', '#/lab'],
+  ['lab-props', '#/lab/props', async p => { await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 }) }],
+  ['lab-explorer', '#/lab/explorer?sport=nba&stat=pts'], ['lab-compare', '#/lab/compare'], ['lab-matchup', '#/lab/matchup'], ['lab-trends', '#/lab/trends'],
+  ['research-panel', '#/lab/props', async p => { await tap('#pbB tr.pb-r')(p); await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(800) }],
+  ['predictions', '#/predictions'], ['history', '#/history'], ['parlays', '#/parlays'], ['transfers', '#/transfers'],
+  ['record', '#/record'], ['today', '#/today'], ['recap', '#/recap'], ['groups', '#/groups'], ['inbox', '#/inbox'], ['alerts', '#/alerts'],
+  ['settings', '#/settings'], ['account', '#/account'], ['profile', '#/profile'], ['guide', '#/guide'], ['help', '#/help'], ['status', '#/status'],
+  ['pricing', '#/pricing'], ['terms', '#/terms'], ['privacy', '#/privacy'], ['notfound', '#/no-such-page'],
+  ['search', '', async p => { await tap('.flb[data-k="search"]')(p); await p.keyboard.type('lak'); await p.clock.runFor(1500); await p.waitForTimeout(900) }],
+  ['account-sheet', '', tap('.flb[data-k="account"]')],
 ];
-const ONLY = arg('--only'); const routes = ONLY ? ROUTES.filter(r => ONLY.includes(r[0])) : ROUTES;
+const routes = ONLY ? ROUTES.filter(r => ONLY.includes(r[0])) : ROUTES;
 
+/* ---------- what is measured on each screen (runs in the page) ---------- */
 const measure = () => {
   const vw = document.documentElement.clientWidth, vh = innerHeight;
-  const vis = e => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity !== 0 && b.width > 1 && b.height > 1 && !e.closest('[hidden],[inert],.sr-only,[aria-hidden="true"]') };
-  const name = e => { const id = e.id ? '#' + e.id : '', c = typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''; return `${e.tagName.toLowerCase()}${id}${c} “${(e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 28)}”` };
-  const scrolls = e => { for (let a = e; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') return true } return false };
-  // words split over two lines: each word of each visible text node gets a range; two line boxes = split
-  const midword = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n; (n = walker.nextNode()) && midword.length < 12;) {
-    const t = n.textContent; if (t.trim().length < 5) continue; const pe = n.parentElement; if (!pe || !vis(pe)) continue;
-    const r0 = pe.getBoundingClientRect(); if (r0.bottom < 0 || r0.top > document.documentElement.scrollHeight) continue;
-    const lh = parseFloat(getComputedStyle(pe).lineHeight) || parseFloat(getComputedStyle(pe).fontSize) * 1.3; if (r0.height < lh * 1.6) continue;
-    const re = /[\p{L}\p{N}][\p{L}\p{N}’'.%-]{3,}/gu; let m;
-    while ((m = re.exec(t))) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length);
-      const tops = new Set([...g.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))); if (tops.size > 1 && !/-/.test(m[0])) { midword.push(`${m[0]} in ${name(pe)}`); break } }
-  }
-  // tab and chip rows wider than their box that cannot scroll; text cut without an ellipsis
-  const clipped = [];
-  for (const e of document.querySelectorAll('[role="tablist"],.tabs,.chips,.pills,.quick,.seg,.tb-sports,.fld-scroll,.cx-row,nav')) {
-    if (!vis(e)) continue; const s = getComputedStyle(e); if (e.scrollWidth > e.clientWidth + 2 && !/auto|scroll/.test(s.overflowX)) clipped.push('row ' + name(e));
-    const b = e.getBoundingClientRect(); if (b.right > vw + 1 && !scrolls(e.parentElement || e)) clipped.push('row off screen ' + name(e));
-  }
-  for (const e of document.querySelectorAll('h1,h2,h3,h4,button,a,.tbn,.flb span,th,td,label,b,strong,span')) {
-    if (!vis(e) || e.children.length > 2) continue; const s = getComputedStyle(e);
-    if ((s.overflowX === 'hidden' || s.overflow === 'hidden') && s.textOverflow !== 'ellipsis' && e.scrollWidth > e.clientWidth + 2 && e.textContent.trim().length > 2 && !scrolls(e)) clipped.push('text ' + name(e));
-    if (clipped.length > 14) break;
-  }
-  // tables: wider than the screen and not in a box that scrolls
-  const table = [...document.querySelectorAll('table')].filter(vis).filter(t => { const b = t.getBoundingClientRect(); return (b.right > vw + 1 || b.left < -1) && !scrolls(t) }).map(name);
-  // dialogs: a sheet touches the bottom of the screen (or fills it); a box floating mid-screen is a desktop modal
-  const modal = [...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog[open]')].filter(vis).map(d => { const b = d.getBoundingClientRect(); return { d, b } })
-    .filter(({ b }) => !(b.bottom >= vh - 2 || (b.top <= 2 && b.height >= vh - 4)) && b.width < vw - 1).map(({ d, b }) => `${name(d)} ${Math.round(b.top)}–${Math.round(b.bottom)}`);
-  const box = e => { const l = /^(INPUT|SELECT)$/.test(e.tagName) && e.closest('label'), a = e.getBoundingClientRect(); if (!l) return a; const b = l.getBoundingClientRect(); return b.width * b.height > a.width * a.height ? b : a };
-  const small = [...document.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=link],[role=switch],[role=checkbox],[tabindex="0"]')]
-    .filter(vis).filter(e => { const b = box(e); if (b.width >= 44 && b.height >= 44) return false; if (e.tagName === 'A' && e.closest('p,li') && (e.closest('p,li').textContent.trim().length > e.textContent.trim().length + 20)) return false; return b.right > 0 && b.left < vw })
-    .map(e => { const b = box(e); return `${name(e)} ${Math.round(b.width)}×${Math.round(b.height)}` });
-  return { overflow: document.documentElement.scrollWidth - innerWidth, midword, clipped: [...new Set(clipped)], table, modal, small: small.slice(0, 12), smallN: small.length };
-};
-// scrolled to the end: is the last control on the page under the tab bar?
-const underBar = () => { const bar = document.querySelector('#flBar'); if (!bar || !bar.getClientRects().length || getComputedStyle(bar).display === 'none') return [];
-  const b = bar.getBoundingClientRect(), main = document.querySelector('.flpage:not([hidden])') || document.querySelector('main.shell') || document.body;
-  return [...main.querySelectorAll('a[href],button,input,select,[role=button]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && r.top < b.bottom && r.bottom > b.top + 8 && !e.closest('[hidden],.sr-only') && getComputedStyle(e).visibility !== 'hidden' && !e.closest('#flBar') })
-    .filter(e => { const r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = Math.min(r.bottom - 2, (r.top + r.bottom) / 2); const hit = document.elementFromPoint(x, y); return hit && bar.contains(hit) })
-    .slice(0, 4).map(e => (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 30)) };
+  const shown = e => { if (!e.getClientRects().length) return false; for (let n = e, i = 0; n && i < 4; n = n.parentElement, i++) { const b = n.getBoundingClientRect(); if (b.width <= 2 || b.height <= 2) return false }   /* kept for screen readers only */
+    const s = getComputedStyle(e); return s.visibility !== 'hidden' && +s.opacity !== 0 && !e.closest('[hidden],[inert],.sr-only,[aria-hidden="true"]') };
+  const name = e => { const id = e.id ? '#' + e.id : '', c = typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''; return `${e.tagName.toLowerCase()}${id}${c} “${(e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 32)}”` };
+  // the nearest box that scrolls sideways or cuts its content: what is inside it does not widen the page
+  const scroller = e => { for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (/auto|scroll|hidden|clip/.test(s.overflowX) && n.getBoundingClientRect().right <= vw + 1) return n } return null };
+  const fixedUp = e => { for (let n = e; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true } return false };
 
-function diff(a, b) {
-  const A = PNG.sync.read(fs.readFileSync(a)), B = PNG.sync.read(fs.readFileSync(b));
-  if (A.width !== B.width || A.height !== B.height) return 1;
-  return pixelmatch(A.data, B.data, null, A.width, A.height, { threshold: 0.12 }) / (A.width * A.height);
+  /* 1. the page is no wider than the screen */
+  const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - vw;
+  const wide = overflow > 0 ? [...document.querySelectorAll('body *')].filter(e => shown(e) && e.getBoundingClientRect().right > vw + 1 && !scroller(e)).slice(0, 6).map(name) : [];
+
+  /* 2. no label on a tab, chip or button is cut off */
+  const CTL = 'button,[role=tab],[role=button],a.btn,a.bt,.chip,.pill,.tbs,.tbn,.flb,.seg > *,.tabs > *,th';
+  const clipped = [...document.querySelectorAll(CTL)].filter(e => shown(e) && !e.matches('.rw,.m,.card')).filter(e => {
+    const b = e.getBoundingClientRect(); if (b.right < 0 || b.left > vw || !e.textContent.trim()) return false;
+    // (a) its own text is wider than its box and the overflow is cut. A whole card that is one big button may shorten
+    // a long name with "…"; a tab, chip or button may not.
+    if (b.height <= 60) for (const el of [e, ...e.querySelectorAll('span,b,em,strong')]) { const s = getComputedStyle(el); if (!/hidden|clip/.test(s.overflowX) || !shown(el)) continue;
+      if (el.getBoundingClientRect().width <= 2 || s.position === 'absolute' && /rect|inset/.test(s.clip + s.clipPath)) continue;   // a label kept for screen readers beside an icon
+      if (s.textOverflow === 'ellipsis' && el.dataset.clipOk != null) continue;
+      const g = document.createRange(); g.selectNodeContents(el); if (g.getBoundingClientRect().width > el.getBoundingClientRect().width + 1.5 && el.textContent.trim()) return true }
+    // (b) it sticks out of a box that cuts it without scrolling
+    const sc = scroller(e); if (sc) { const s = getComputedStyle(sc), r = sc.getBoundingClientRect(); if (/hidden|clip/.test(s.overflowX) && (b.right > r.right + 2 || b.left < r.left - 2) && b.left < r.right && b.right > r.left) return true }
+    return false;
+  }).slice(0, 8).map(name);
+
+  /* 3. no word is broken across two lines */
+  const broken = []; const seen = new Set();
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n && broken.length < 8; n = tw.nextNode()) {
+    const el = n.parentElement; if (!el || !n.textContent.trim() || /^(SCRIPT|STYLE|TEXTAREA|OPTION|SELECT|CODE|PRE)$/.test(el.tagName) || !shown(el)) continue;
+    const s = getComputedStyle(el); if (s.whiteSpace === 'nowrap' || s.whiteSpace === 'pre') continue;
+    const rects = (() => { const g = document.createRange(); g.selectNodeContents(n); return g.getClientRects() })(); if (rects.length < 2) continue;
+    const re = /[\p{L}\p{N}][\p{L}\p{N}'’.]*[\p{L}\p{N}]/gu; let m;
+    while ((m = re.exec(n.textContent))) { if (m[0].length > 28) continue;   // a web address or a code may break
+      const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length);
+      const tops = new Set([...g.getClientRects()].filter(r => r.width > 0.5).map(r => Math.round(r.top / 4)));
+      if (tops.size > 1 && !seen.has(m[0])) { seen.add(m[0]); broken.push(`“${m[0]}” in ${name(el)}`); break } }
+  }
+
+  /* 4. tables: one wider than the screen scrolls inside its own box, with its first column held in place */
+  const tables = [...document.querySelectorAll('table')].filter(shown).map(t => {
+    const b = t.getBoundingClientRect(); if (getComputedStyle(t).display !== 'table') return null;   // drawn as cards
+    const sc = scroller(t), room = sc ? sc.clientWidth : vw; if (t.scrollWidth <= room + 1 && b.right <= vw + 1) return null;
+    if (!sc || !/auto|scroll/.test(getComputedStyle(sc).overflowX)) return `${name(t)} is ${Math.round(b.width)}px wide and nothing scrolls it`;
+    const first = t.querySelector('tbody tr > :first-child, tr > :first-child'); const pos = first && getComputedStyle(first).position;
+    return pos === 'sticky' ? null : `${name(t)} scrolls sideways (${Math.round(t.scrollWidth)}px in ${Math.round(room)}px) and its first column does not stay`;
+  }).filter(Boolean).slice(0, 6);
+
+  /* 5. dialogs: a sheet from the bottom or a full screen, never a box floating in the middle */
+  const dialogs = [...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].filter(shown).map(d => {
+    const b = d.getBoundingClientRect(); if (b.width < 40 || b.height < 40) return null;
+    const barTop = (() => { const f = document.querySelector('.flbar'); return f && f.getClientRects().length ? f.getBoundingClientRect().top : vh })();   /* a sheet may rest on the tab bar */
+    const full = b.width >= vw - 2 && b.height >= vh * .9, sheet = b.width >= vw - 2 && (b.bottom >= vh - 2 || Math.abs(b.bottom - barTop) <= 2), top = b.width >= vw - 2 && b.top <= 2;
+    return full || sheet || top ? null : `${name(d)} floats: ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}×${Math.round(b.height)}`;
+  }).filter(Boolean);
+
+  /* 6. the bottom tab bar */
+  const bar = document.querySelector('.flbar'); let tabbar = null;
+  if (bar && shown(bar)) { const items = [...bar.querySelectorAll('.flb')], r = bar.getBoundingClientRect();
+    tabbar = { h: Math.round(r.height), labels: items.map(i => i.querySelector('span')?.textContent.trim()), small: items.filter(i => { const b = i.getBoundingClientRect(); return b.width < 44 || b.height < 44 }).length,
+      on: items.filter(i => i.getAttribute('aria-current') === 'page').map(i => i.dataset.k) } }
+
+  /* 7. touch targets under 44 px in the fixed chrome (the bars a thumb uses on every screen) */
+  const small = [...document.querySelectorAll('.flbar button,.top button,.top a[href],.top input')].filter(shown).filter(e => { const l = e.closest('label'), b = (l || e).getBoundingClientRect(); return b.width < 44 || b.height < 44 }).filter(fixedUp).slice(0, 6)
+    .map(e => { const b = e.getBoundingClientRect(); return `${name(e)} ${Math.round(b.width)}×${Math.round(b.height)}` });
+  /* 8. a text field under 16 px makes an iPhone zoom the page when it is pressed */
+  const zoom = [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=button]):not([type=submit]),textarea,select')].filter(shown).filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).slice(0, 6)
+    .map(e => `${name(e)} ${getComputedStyle(e).fontSize}`);
+  /* 9. text under 12 px */
+  const tiny = []; { const got = new Set(), w2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w2.nextNode(); n; n = w2.nextNode()) { const el = n.parentElement; if (!el || n.textContent.trim().length < 2 || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(el.tagName) || el.closest('svg') || !shown(el)) continue;
+      const fs = parseFloat(getComputedStyle(el).fontSize); if (fs >= 11.95) continue;
+      const key = el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '') + ' < ' + (el.parentElement.className && typeof el.parentElement.className === 'string' ? '.' + el.parentElement.className.trim().split(/\s+/)[0] : el.parentElement.tagName.toLowerCase());
+      if (!got.has(key)) { got.add(key); tiny.push(`${key} ${fs}px “${n.textContent.trim().slice(0, 24)}”`) } } }
+  /* 10. anything pressed with a thumb is 44 px in both directions (its own box, or a label or ::after pad around it). A link inside a sentence is text. */
+  const taps = []; { const got = new Set();
+    for (const e of document.querySelectorAll('button,a[href],[role=tab],[role=button],[role=switch],[role=checkbox],[role=radio],input[type=checkbox],input[type=radio],select,summary')) {
+      if (!shown(e) || e.disabled || e.closest('.flbar,.top,.sr-only')) continue;
+      if (e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.parentElement && [...e.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
+      let b = (e.closest('label') || e).getBoundingClientRect(); if (b.right < 0 || b.left > vw || b.width < 1) continue;
+      let w = b.width, h = b.height; for (const ps of ['::before', '::after']) { const s = getComputedStyle(e, ps); if (s.content !== 'none' && s.position === 'absolute') { const iw = parseFloat(s.width), ih = parseFloat(s.height); if (iw > w || ih > h) { w = Math.max(w, iw || 0); h = Math.max(h, ih || 0) } } }
+      if (w >= 43.5 && h >= 43.5) continue;
+      const key = e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '') + (e.id && !/\d/.test(e.id) ? '#' + e.id : '');
+      if (!got.has(key)) { got.add(key); taps.push(`${key} ${Math.round(w)}×${Math.round(h)} “${(e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 20)}”`) } } }
+  return { overflow, wide, clipped, broken, tables, dialogs, tabbar, small, zoom, tiny, taps };
+};
+
+const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
+async function gatedServer() {
+  const port = await freePort(), data = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-mob-'));
+  const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, env: { ...process.env, RENDER: '1', FLOODLIGHT_DATA_DIR: data }, stdio: 'ignore' });
+  const base = `http://127.0.0.1:${port}/`;
+  for (let i = 0; i < 80; i++) { try { if ((await fetch(base)).ok) break } catch {} await new Promise(r => setTimeout(r, 250)) }
+  return { base, stop: () => { srv.kill(); fs.rmSync(data, { recursive: true, force: true }) } };
 }
 
 (async () => {
-  const B = await boot(), rows = [];
+  const B = await boot(), G = routes.some(r => r[3]?.gated) ? await gatedServer() : null;
+  let PNG, pixelmatch; try { ({ PNG } = require('pngjs')); pixelmatch = require('pixelmatch') } catch { /* no comparison without them */ }
+  if (UPDATE) fs.mkdirSync(BASE, { recursive: true }); if (OUT) fs.mkdirSync(OUT, { recursive: true });
+  const rows = []; let failed = 0;
+  const feeds = async ctx => {
+    await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.themeV', '2') });
+    if (EMPTY) return ctx.route(/\/api\/lab\/board\?sport=/, rr => { const sp = new URL(rr.request().url()).searchParams.get('sport'); rr.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
+    // with data (the default): the repo's own stand-in fixtures, so the screens are checked full, not only empty.
+    // Player lines for the Prop Board, the Lab and Home's Top plays; forecasts, graded picks and the units chart for
+    // Predictions and #/history; a game log for the player page.
+    await ctx.route(/\/api\/lab\/board\?sport=/, rr => { const sp = new URL(rr.request().url()).searchParams.get('sport'); rr.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(LAB.board(sp)) }) });
+    await PRED.routeAll(ctx, PRED.fixtures(NOW)); await PLAYER.stub(ctx);
+  };
+  const open = async (w, r) => {
+    if (r[3]?.gated) {
+      const ctx = await B.browser.newContext({ viewport: { width: w, height: w === 375 ? 667 : 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, timezoneId: TZ, reducedMotion: 'reduce' });
+      await stub(ctx); const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
+      await p.clock.install({ time: NOW }); await p.goto(G.base, { waitUntil: 'load' }); await p.waitForSelector('#flGate', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(900); return p;
+    }
+    // the Lab's welcome tour is checked once, on the Lab's first page; elsewhere it is already seen, so the page under it is what is checked
+    const seen = async ctx => { await feeds(ctx); if (r[0] !== 'lab') await ctx.addInitScript(() => localStorage.setItem('fl.labTour', JSON.stringify('done'))) };
+    const p = await B.page(w, r[1], { sport: 'basketball', tz: TZ, clock: NOW, before: seen });
+    if (w === 375) { await p.setViewportSize({ width: 375, height: 667 }); await p.waitForTimeout(200) }   // the short phone
+    if (r[2]) await r[2](p).catch(e => { p.stepErr = String(e.message).split('\n')[0] });
+    return p;
+  };
   for (const r of routes) for (const w of WIDTHS) {
-    let p; const row = { route: r[0], hash: r[1], w };
+    let p; const id = `${r[0]}-${w}`;
     try {
-      p = await B.page(w, r[1], { sport: 'basketball', clock: CLOCK, before: async ctx => {
-        await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'floodlight'); localStorage.setItem('fl.motion', '"reduce"') });
-        await ctx.route(/\/api\/lab\/board\?sport=/, rr => { const sp = new URL(rr.request().url()).searchParams.get('sport'); rr.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
-      } });
-      if (r[2]) await r[2](p).catch(e => { row.step = String(e.message).split('\n')[0] });
-      await p.waitForTimeout(500);
-      Object.assign(row, await p.evaluate(measure));
-      const shot = path.join(OUT, 'shots', `${r[0]}-${w}.png`);
-      await p.screenshot({ path: shot, scale: 'css' });
-      if (w === 390) {
-        const bl = path.join(BASE, `${r[0]}-390.png`);
-        if (MAKE) { fs.mkdirSync(BASE, { recursive: true }); fs.copyFileSync(shot, bl) } else if (fs.existsSync(bl)) row.changed = +diff(bl, shot).toFixed(4);
-      }
-      await p.screenshot({ path: path.join(OUT, 'shots', `${r[0]}-${w}-full.png`), fullPage: true, scale: 'css' }).catch(() => {});
-      if (!r[0].startsWith('sheet') && !r[0].startsWith('search')) { await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(400); row.underbar = await p.evaluate(underBar) }
-      row.errors = p.errors.slice(0, 3);
-    } catch (e) { row.fail = String(e.message).split('\n')[0] }
+      p = await open(w, r);
+      await p.evaluate(() => document.fonts.ready); await p.clock.runFor(9000).catch(() => {}); await p.waitForTimeout(700);
+      const m = await p.evaluate(measure);
+      // the end of the page: the last thing that can be pressed is not under the tab bar
+      const under = await p.evaluate(async () => { const bar = document.querySelector('.flbar'); if (!bar || !bar.getClientRects().length || document.querySelector('[role=dialog]:not([hidden])')?.getClientRects().length) return [];
+        document.documentElement.classList.remove('bar-hide'); scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 400)); scrollTo(0, document.documentElement.scrollHeight);   /* twice: a page may grow as its end comes into view */
+        for (let i = 0; i < 8 && scrollY + innerHeight < document.documentElement.scrollHeight - 4; i++) { scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 300)) }   /* a page drawn as it scrolls (History) keeps growing */
+        if (scrollY + innerHeight < document.documentElement.scrollHeight - 4) { scrollTo(0, 0); return [] }   /* never reached its end: what is behind the bar is mid-page and scrolls clear */
+        await new Promise(r => setTimeout(r, 250)); document.documentElement.classList.remove('bar-hide'); await new Promise(r => setTimeout(r, 300));
+        const top = bar.getBoundingClientRect().top; const out = [...document.querySelectorAll('main button, main a[href], .pg button, .pg a[href], .fl-foot a, .fl-foot button')].filter(e => e.getClientRects().length && !e.closest('.flbar,[hidden],details:not([open]) > :not(summary)') && (!e.checkVisibility || e.checkVisibility()))   /* a closed fold keeps its last boxes: not on screen */
+          .filter(e => { const b = e.getBoundingClientRect(); return b.height > 0 && b.top < innerHeight && b.bottom > top + 2 && b.top + b.height / 2 > top }).filter(e => { const b = e.getBoundingClientRect(); for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(n).overflowY) && n.getBoundingClientRect().bottom <= b.top + 2) return false } return true })   /* cut off inside its own scroll box: not on screen */
+          .slice(0, 4).map(e => (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30)); scrollTo(0, 0); return out });
+      await p.waitForTimeout(300);
+      const view = await p.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' });   // one image pixel per CSS pixel keeps the baselines small
+      if (OUT) { fs.writeFileSync(path.join(OUT, id + '.png'), view); await p.screenshot({ path: path.join(OUT, id + '-full.png'), fullPage: true, animations: 'disabled', caret: 'hide' }).catch(() => {}) }
+      let diff = null; const bf = path.join(BASE, id + '.png');
+      if (UPDATE) fs.writeFileSync(bf, view);
+      else if (PNG && fs.existsSync(bf)) { const a = PNG.sync.read(fs.readFileSync(bf)), b = PNG.sync.read(view);
+        diff = a.width !== b.width || a.height !== b.height ? 1 : pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: .15 }) / (a.width * a.height) }
+      const hard = [m.overflow > 0 && `page is ${m.overflow}px too wide (${m.wide.join('; ')})`, ...m.clipped.map(x => 'cut label: ' + x), ...m.broken.map(x => 'broken word: ' + x), ...m.tables, ...m.dialogs,
+        !r[3]?.gated && !m.tabbar && !m.dialogs.length && !/research-panel|match-centre|player|search|account-sheet/.test(r[0]) && 'no bottom tab bar', m.tabbar?.small && 'a tab is under 44 px', ...m.small.map(x => 'small target: ' + x), ...m.zoom.map(x => 'field under 16 px (iPhone zooms in): ' + x), ...m.tiny.slice(0, 8).map(x => 'text under 12 px: ' + x), ...m.taps.slice(0, 8).map(x => 'target under 44 px: ' + x),
+        ...under.map(x => 'under the tab bar: ' + x), ...p.errors.slice(0, 2).map(x => 'script error: ' + x), p.stepErr && 'step: ' + p.stepErr].filter(Boolean);
+      const soft = diff != null && diff > MAX ? [`differs from the baseline by ${(diff * 100).toFixed(1)}%`] : [];
+      if (hard.length) failed++;
+      rows.push({ id, hard, soft, tabbar: m.tabbar, tiny: m.tiny, taps: m.taps });
+      console.log(`${hard.length ? 'FAIL' : soft.length ? 'look' : 'ok  '} ${id}${hard.concat(soft).map(x => '\n       ' + x).join('')}`);
+    } catch (e) { failed++; rows.push({ id, hard: [String(e.message).split('\n')[0]] }); console.log('FAIL', id, String(e.message).split('\n')[0]) }
     finally { await p?.context().close().catch(() => {}) }
-    rows.push(row);
-    const bad = ['midword', 'clipped', 'table', 'modal', 'underbar'].filter(k => row[k]?.length);
-    console.log(`${r[0]} ${w}: over ${row.overflow ?? '?'} small ${row.smallN ?? '?'}${bad.map(k => ` ${k} ${row[k].length}`).join('')}${row.changed != null ? ` changed ${(row.changed * 100).toFixed(2)}%` : ''}${row.fail ? ' FAIL ' + row.fail : ''}${row.step ? ' step: ' + row.step : ''}`);
-    fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(rows, null, 1));
   }
-  await B.browser.close(); B.srv.kill();
-  const issues = rows.filter(r => r.fail || r.overflow > 0 || r.midword?.length || r.clipped?.length || r.table?.length || r.modal?.length || r.underbar?.length);
-  const moved = rows.filter(r => r.changed > 0.02);
-  console.log(`\n${rows.length} screens, ${issues.length} with layout issues${MAKE ? ', baselines written' : `, ${moved.length} differ from the baseline by more than 2%`}`);
-  process.exit(issues.length || (STRICT && moved.length) ? 1 : 0);
+  if (OUT) fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(rows, null, 1));
+  console.log(`\n${rows.length - failed} clean, ${failed} with problems${UPDATE ? ', baselines written' : ''}`);
+  G?.stop(); await B.browser.close(); B.srv.kill(); fs.rmSync(B.data, { recursive: true, force: true });
+  process.exit(failed ? 1 : 0);
 })();

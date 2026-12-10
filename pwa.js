@@ -16,26 +16,37 @@
   window.flApp = { canInstall: () => !!ask, install, standalone: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };
   /* a deploy: the new service worker takes over and says so (or /api/version moves, soccer.js checkVersion). The page
      then moves to the new build by itself at a safe moment: at once if the tab is in the background, otherwise on the
-     next change of page (the address carries the screen, so nothing is lost), never while someone is typing. "Refresh"
-     does it now. Before, the old code kept running until Refresh was pressed, so a merged change looked missing. */
+     next change of page (the address carries the screen, so nothing is lost), never while someone is typing. There is no
+     notice (supervisor review of v1.140): before, a "New version ready" toast showed even on normal loads. */
   let stale = false;
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(button|checkbox|radio|submit|range)$/.test(a.type) && !!a.value)) };
   const apply = () => { if (stale && !typing()) location.reload() };
-  function updated() {
+  // build: the build that is live, when the caller knows it. A page already running it has nothing to move to: a normal
+  // load just after a deploy installs the new service worker, which announces the build this page came with
+  // (supervisor review of v1.140: the notice showed on normal loads)
+  function updated(build) {
+    const running = document.documentElement.dataset.build;
+    if (build && running && build === running) return;
     stale = true;
-    if (document.visibilityState === 'hidden') return apply();
-    if (document.getElementById('updToast')) return;
-    const box = document.getElementById('toasts') || document.body, t = document.createElement('div');
-    t.className = 'toast'; t.id = 'updToast'; t.setAttribute('role', 'status');
-    t.innerHTML = '<span>New version ready. It opens when you change page.</span><button type="button" class="btn" style="padding:6px 12px;font-size:12px;min-height:44px" data-act="reload">Refresh</button>';
-    t.querySelector('button').addEventListener('click', () => location.reload());
-    box.appendChild(t);
+    // no notice: the move on the next change of page (or in the background) is enough, and a toast read as nagging.
+    // The mark is for tests and for anyone checking in the console.
+    document.documentElement.dataset.flUpdate = build || 'new';
+    if (document.visibilityState === 'hidden') apply();
   }
   addEventListener('hashchange', apply);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') apply() });
   window.flApp.updated = updated;
   const sw = navigator.serviceWorker;
-  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated() });
+  /* the server was asleep and this page came from the kept copy (sw.js): when the server answers, a page that changed
+     (a deploy, signing in or out) is loaded again; otherwise the late sources are woken and every page's data is read once */
+  function awake(changed) {
+    if (changed) return location.reload();
+    try { window.flFeeds?.wake?.() } catch (e) { /* not loaded on the signed-out page */ }
+    try { window.flSchedule?.kick?.() } catch (e) { /* idem */ }
+    document.dispatchEvent(new CustomEvent('fl:awake'));
+  }
+  window.flApp.awake = awake;
+  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated(ev.data.build); else if (ev.data?.type === 'fl-awake') awake(!!ev.data.changed) });
   const register = () => sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) });
     return reg;

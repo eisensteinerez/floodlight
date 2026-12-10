@@ -159,3 +159,35 @@ def test_a_refusal_after_a_good_copy_keeps_serving_that_copy_marked_stale():
     CLOCK["t"] += 60
     data, at, stale = sh.get("league:127", 127)
     assert data == {"rows": 14} and stale
+
+
+def _refusing():
+    def fetch(u):
+        raise urllib.error.HTTPError("https://www.fotmob.com/api/data/leagues", 401, "Unauthorized", {}, io.BytesIO(b""))
+    return fetch
+
+
+def test_a_kept_shelf_survives_a_restart_with_its_last_good_copy_and_its_rest(tmp_path):
+    # live review of v1.75 (Dec 9): every deploy emptied the FotMob shelf, so with FotMob refusing us (401) the first
+    # Home load after a deploy got a 503 and no table. A shelf with a file keeps its copies and its rest across restarts.
+    f = tmp_path / "fm.json"
+    a = relay.Shelf("FotMob", ttl=60, keep=7 * 86400, fetch=lambda u: {"table": [1, 2, 3]}, file=f)
+    assert a.get("league:127", 127)[0] == {"table": [1, 2, 3]}
+    a.save(force=True)
+    CLOCK["t"] += 120
+    calls = []
+    b = relay.Shelf("FotMob", ttl=60, keep=7 * 86400, fetch=lambda u: calls.append(u) or _refusing()(u), file=f)   # after the restart FotMob says 401
+    data, at, stale = b.get("league:127", 127)
+    assert data == {"table": [1, 2, 3]} and at == CLOCK["t"] - 120            # the copy from before the restart, with its time
+    assert len(calls) == 1 and b.rest_until > CLOCK["t"]                     # the refresh behind it was refused: resting
+    b.save(force=True)
+    c = relay.Shelf("FotMob", ttl=60, keep=7 * 86400, fetch=lambda u: calls.append(u) or {"x": 1}, file=f)
+    assert c.get("league:127", 127)[0] == {"table": [1, 2, 3]} and c.get("league:127", 127)[2] is True   # still resting after a second restart
+    assert len(calls) == 1                                                    # and nothing was asked
+
+
+def test_a_shelf_file_that_is_missing_or_broken_is_ignored(tmp_path):
+    f = tmp_path / "fm.json"
+    f.write_text("{not json")
+    s = relay.Shelf("FotMob", ttl=60, keep=3600, fetch=lambda u: {"ok": 1}, file=f)
+    assert s.get("k")[0] == {"ok": 1}

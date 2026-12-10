@@ -15,9 +15,11 @@ const KO = Math.round((T0 + 36 * 3600e3) / 1000);               // Thursday 12:3
 const NFL = Array.from({ length: 15 }, (_, i) => ({ key: 'nfl-' + i, sport: 'football', lg: 'nfl', home: 'Home ' + i, away: 'Away ' + i, pick: 'home', probs: { home: .6, away: .4 }, market: { home: .52 + i / 200, away: .48 - i / 200 }, top: .6, conf: 'lean', ko: KO }));
 const board = (w, o = {}) => B.page(w, '', { role: 'admin', tz: 'America/New_York', clock: o.clock ?? T0, before: async ctx => {
   await ctx.route('**/api/forecast/list*', JSONR({ matches: o.matches ?? NFL }));
-  if (o.down) for (const u of ['**/api/forecast/list*', '**/api/props*', '**/api/markets*', '**/api/lab/props*']) await ctx.route(u, r => r.fulfill({ status: 503, body: '{}' }));
+  // the player lines come from /api/lab/board (edge.js); every sport's board answers at once here, empty unless a test says otherwise
+  if (o.down) for (const u of ['**/api/forecast/list*', '**/api/props*', '**/api/markets*', '**/api/lab/props*', '**/api/lab/board*']) await ctx.route(u, r => r.fulfill({ status: 503, body: '{}' }));
+  else await ctx.route('**/api/lab/board*', JSONR({ rows: [], at: Math.round((o.clock ?? T0) / 1000) }));
   if (o.empty) for (const u of ['**/api/markets*', '**/api/lab/props*']) await ctx.route(u, JSONR({ picks: [], at: Math.round(T0 / 1000) }));
-  if (o.before) await o.before(ctx) } }).then(async p => { await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(3200); return p });
+  if (o.before) await o.before(ctx) } }).then(async p => { await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3200); return p });
 // every row the board shows for the current filters, with "Show all" opened
 const rows = async p => { const all = p.locator('#pdBoard [data-pd="all"]'); if (await all.count() && /Show all/.test(await all.first().innerText())) { await all.first().click(); await p.waitForTimeout(250) }
   return p.evaluate(() => document.querySelectorAll('#pdBoard section[aria-label="The edge board"] .pd-list > *, #pdBoard section[aria-label="Picks with no market price"] .pd-list > *').length) };
@@ -45,7 +47,9 @@ function record(shift = 0, small = false) {
 const recPage = async (w, fx, to = 'history') => B.page(w, '', { role: 'admin', before: async ctx => {
   await ctx.route('**/api/record?*', JSONR({ entries: fx.matches, upcoming: [] }));
   await ctx.route('**/api/props/record?*', JSONR({ entries: fx.props }));
-  await ctx.route('**/api/grading/status*', JSONR({ matches: {}, props: {} })) } }).then(async p => { await p.evaluate(x => window.flPages.show(x), to); await p.waitForTimeout(1800); return p });
+  await ctx.route('**/api/grading/status*', JSONR({ matches: {}, props: {} })) } }).then(async p => { await p.evaluate(x => window.flPages.show(x), to); await p.waitForTimeout(1800);
+  // the detail sections sit behind "Show more" since the Dec 9 review; these checks read them, so open it as a reader would
+  await p.evaluate(() => { const d = document.querySelector('#pg-history [data-hsmore]'); if (d) d.open = true }); await p.waitForTimeout(150); return p });
 const text = (p, sel) => p.locator(sel).first().innerText().catch(() => '');
 
 let B;
@@ -77,7 +81,7 @@ let B;
 
   await t('the reader\'s Date choice is kept for the visit: a reload does not switch it back', async () => {
     const p = await board(1280);
-    await choose(p, 'when', 'week'); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800); await p.evaluate(() => window.flPages.show('predictions')); await p.waitForTimeout(3000);
+    await choose(p, 'when', 'week'); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800); await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3000);
     assert.strictEqual(await p.evaluate(() => document.querySelector('[data-pdsel="when"]').value), 'week');
     assert.strictEqual(await p.locator('#pdBoard .pd-auto').count(), 0); await p.context().close();
   });
@@ -117,6 +121,32 @@ let B;
   await t('every source failing: the "did not load" card, never an empty board', async () => {
     const p = await board(1280, { down: true }); await p.waitForTimeout(2500);
     const b = await text(p, '#pdBoard'); assert.match(b, /The picks did not load/); assert.doesNotMatch(b, /No picks (yet|for)/); await p.context().close();
+  });
+
+  /* Dec 2026 queue: one slow source holds nothing back. The NBA board never answers here (routes added last match first). */
+  const hang = ctx => ctx.route('**/api/lab/board?sport=nba*', () => {});
+  await t('one source never answers: the board still opens on Tomorrow with its 15 picks, and the status is a quiet dot', async () => {
+    const p = await B.page(1280, '', { role: 'admin', tz: 'America/New_York', clock: T0, before: async ctx => {
+      await ctx.route('**/api/forecast/list*', JSONR({ matches: NFL })); await ctx.route('**/api/lab/board*', JSONR({ rows: [], at: Math.round(T0 / 1000) })); await hang(ctx) } });
+    await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(3000);
+    assert.strictEqual(await p.evaluate(() => document.querySelector('[data-pdsel="when"]').value), 'tomorrow');
+    assert.strictEqual(await rows(p), 15);
+    const st = await p.locator('#pdStat .pd-stat').innerText();
+    assert.doesNotMatch(st, /Checking|sources? delayed/i, st);
+    assert.ok(await p.locator('#pdStat .pd-dot.is-busy').count(), 'a soft dot while the last source is read');
+    assert.match(await p.locator('#pdStat .pd-stat').getAttribute('title'), /Reading 1 source: NBA/);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+  await t('nothing has answered after 8 s: a slow state with Try again, never more grey cards', async () => {
+    const p = await B.page(1280, '', { role: 'admin', tz: 'America/New_York', clock: T0, before: async ctx => {
+      await ctx.route('**/api/forecast/list*', () => {}); await ctx.route('**/api/lab/board*', () => {}) } });
+    await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(2000);
+    assert.ok(await p.locator('#pdBoard .pd-skl').count(), 'cards are grey at first');
+    await p.waitForTimeout(7500);
+    assert.strictEqual(await p.locator('#pdBoard .pd-skl').count(), 0);
+    const txt = await p.locator('#pdBoard').innerText();
+    assert.match(txt, /taking longer than usual/); assert.match(txt, /Try again/);
+    await p.context().close();
   });
 
   await t('the supported-edge help says it in short, with the working under "How it is calculated"', async () => {
@@ -170,18 +200,24 @@ let B;
     assert.deepStrictEqual([won, lost], [84, 49]);
     assert.deepStrictEqual(tb.rows.map(r => +r[1]), [38, 37, 31, 27], 'sorted by graded');
     const cf = tb.rows.find(r => r[0].startsWith('College football')); assert.match(cf[6], /Not tracked, no price saved/);
-    const nfl = tb.rows.find(r => r[0].startsWith('NFL')); assert.match(nfl[6], /priced 7 of 37/); assert.match(nfl[0], /limited sample/); assert.match(nfl[5], /^\d+–\d+%/);
+    const nfl = tb.rows.find(r => r[0].startsWith('NFL')); assert.match(nfl[6], /priced 7 of 37/); assert.doesNotMatch(nfl[0], /limited sample/i, 'the sample note is said once, at the top'); assert.match(await p.locator('#hs-by').innerText(), /a row under 100 graded can still swing a lot/); assert.match(nfl[5], /^\d+–\d+%/);
     await shot(p, `u4-record-bysport-${w}`, '#hsBody .hs-card:has(#hs-by)');
     assert.ok(await noOverflow(p)); await p.context().close();
   });
 
-  await t('Predictions "How we have done": the basis line, the expectation, the chart, and Expected/Actual by sport', async () => {
-    const p = await recPage(1280, record(), 'predictions');
-    const hw = await text(p, '#pg-predictions .hw');
-    assert.match(hw, /Units and ROI cover the 76 picks that had a saved price/); assert.match(hw, /We expected 71%/);
-    assert.strictEqual(await p.locator('#pg-predictions .hw .rel-dot').count(), 4);
+  await t('Predictions "How we have done": one kind at a time (never added together), the basis line, the expectation, the chart, Expected/Actual by sport', async () => {
+    const p = await recPage(1280, record(), 'predictions'); await p.evaluate(() => window.flPages.show('predictions', 'edges')); await p.waitForTimeout(800);
+    let hw = await text(p, '#pg-predictions .hw');
+    // game picks first: 64 graded, 7 with a saved price
+    assert.strictEqual(await p.getAttribute('#pg-predictions [data-hwkind="match"]', 'aria-checked'), 'true');
+    assert.match(hw, /64 graded picks/); assert.match(hw, /Record\s*44–20/); assert.match(hw, /Units and ROI cover the 7 picks that had a saved price/); assert.match(hw, /We expected 78%/);
+    assert.ok(await p.locator('#pg-predictions .hw .rel-dot').count() >= 1);
     const head = await p.evaluate(() => [...document.querySelectorAll('#pg-predictions .hw-by-t thead th')].map(x => x.textContent));
     assert.deepStrictEqual(head, ['Sport', 'Hit–miss', 'Expected', 'Actual', 'Units']);
+    // player props on their own: 69 graded, every one priced; the two are never summed (76 priced in all)
+    await p.click('#pg-predictions [data-hwkind="prop"]'); await p.waitForTimeout(400);
+    hw = await text(p, '#pg-predictions .hw');
+    assert.match(hw, /69 graded picks/); assert.doesNotMatch(hw, /\b76\b|\b133\b/);
     await p.context().close();
   });
 

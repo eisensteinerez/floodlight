@@ -67,7 +67,9 @@ let B;
   });
 
   await t('an idle tab: each address at most once a minute, the version every 5 minutes, nothing while hidden', async () => {
-    const p = await B.page(1280, '#/', { clock: NOW, sport: 'soccer' });
+    // the soccer page, as this test was written: "#/" opened the remembered sport until it became Home (router, Dec 9),
+    // and Home reads every scoreboard every 30 s while a game is in play, by design (home.js poll)
+    const p = await B.page(1280, '#/soccer', { clock: NOW, sport: 'soccer' });
     await p.clock.runFor(60000);   // let the first loads settle
     const seen = []; p.on('request', q => { const u = q.url(); if (/^https?:/.test(u)) seen.push({ u, at: Date.now() }) });
     await p.clock.runFor(10 * 60000); await p.waitForTimeout(300);
@@ -97,7 +99,7 @@ let B;
   await t('the score list says when its scores are from, at 1280 and 390, with no overflow', async () => {
     for (const w of [1280, 390]) {
       const p = await B.page(w, '#/', { clock: NOW, sport: 'soccer' });
-      await p.waitForFunction(() => /Scores as of/.test(document.getElementById('listCount')?.textContent || ''), null, { timeout: 20000 });
+      await p.waitForFunction(() => /Updated \d/.test(document.getElementById('listCount')?.textContent || ''), null, { timeout: 20000 });
       const r = await p.evaluate(() => ({ t: document.querySelector('#listCount .as-of time')?.getAttribute('datetime'), over: document.documentElement.scrollWidth - innerWidth }));
       assert.ok(r.t && !isNaN(Date.parse(r.t)), 'a <time> with a date');
       assert.ok(r.over <= 0, `overflow ${r.over}px at ${w}`);

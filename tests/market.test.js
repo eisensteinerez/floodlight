@@ -153,6 +153,13 @@ t('more than 10 games: the window is the last 10, the total is kept', () => { co
 t('no sample under 10 ever says “last 10”', () => { for (let k = 0; k < 10; k++) assert.ok(!/last 10/.test(JSON.stringify(S(k).texts)), k) });
 t('a push is counted and said', () => { const s = M.sample(games([10, 9, 11, 10]), 10, 'under'); assert.equal(s.pushes, 2); assert.match(s.texts.hit, /2 pushes/) });
 
+/* the one Edge (msg-22) */
+t('Edge is Floodlight chance minus market chance in whole points; hit rate vs market is separate', () => {
+  assert.equal(M.edge({ ours: .705, market: .5 }), 21); assert.equal(M.edge({ edge: 7, ours: .9, market: .1 }), 7, 'the pick’s own field wins');
+  assert.equal(M.edge({ ours: .6, market: null }), null); assert.equal(M.edge(null), null);
+  assert.equal(M.hitVsMarket({ edgeMkt: 31.66 }), 31.7); assert.equal(M.hitVsMarket({}), null);
+  assert.equal(M.EDGE_LABEL, 'Edge'); assert.equal(M.HIT_VS_MARKET_LABEL, 'Hit rate vs market');
+});
 /* supported edge */
 t('a +34 raw edge from 7 games, a 308-day gap and an unconfirmed matchup is cut down, with the reasons', () => {
   const gs = games([15, 17, 14, 16, 12, 13, 15], NOW - 308 * 24 * H, 7);
@@ -166,6 +173,57 @@ t('a smaller edge on a full, recent log outranks it by supported edge, not by ra
   for (const p of [big, solid]) { const s = M.supported(p, { now: NOW, verdict: { state: 'open', event: { verified: 'schedule', opp: 'PIT' } } }); p.sedge = s.edge; p.support = s.factor }
   assert.deepEqual([big, solid].sort(M.SORTS.edge).map(p => p.id), ['b', 'a']);
   assert.deepEqual([big, solid].sort(M.SORTS.raw).map(p => p.id), ['a', 'b']);
+});
+t('agreement: a +9 meter edge whose own last-10 record beats the price by only 0.1 points is not a top play', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } };
+  const tiny = M.supported(prop({ id: 'r', edge: 9, edgeMkt: .1 }), { now: NOW, verdict: v }), full = M.supported(prop({ id: 'f', edge: 9 }), { now: NOW, verdict: v });
+  assert.equal(tiny.edge, 0); assert.equal(tiny.raw, 9); assert.ok(tiny.agree < .02);
+  assert.ok(tiny.reasons.some(r => /beat the price by only 0.1 points/.test(r)));
+  assert.equal(tiny.confidence, full.confidence, 'the cap is the edge, not the confidence');
+  assert.equal(M.supported(prop({ edge: 9, edgeMkt: -2 }), { now: NOW, verdict: v }).edge, 0);
+  assert.ok(M.supported(prop({ edge: 9, edgeMkt: -2 }), { now: NOW, verdict: v }).reasons.some(r => /don’t beat the market’s price/.test(r)));
+  assert.equal(M.supported(prop({ edge: 9, edgeMkt: 12 }), { now: NOW, verdict: v }).edge, full.edge, 'a record that beats the meter changes nothing');
+  assert.equal(M.supported(prop({ edge: 9, edgeMkt: null }), { now: NOW, verdict: v }).edge, full.edge, 'no two-sided price: no cap');
+  const a = { ...prop({ id: 'a', edge: 9, edgeMkt: .1 }) }, b = { ...prop({ id: 'b', edge: 6, edgeMkt: 7 }) };
+  for (const x of [a, b]) x.sedge = M.supported(x, { now: NOW, verdict: v }).edge;
+  assert.deepEqual([a, b].sort(M.SORTS.edge).map(x => x.id), ['b', 'a']);
+});
+t('NHL goal props are not ranked, and say why', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } }, s = M.supported(prop({ sport: 'nhl', k: 'goals', edge: 12 }), { now: NOW, verdict: v });
+  assert.equal(s.edge, 0); assert.ok(s.reasons.some(r => /NHL goal props lost money/.test(r)));
+  assert.ok(M.supported(prop({ sport: 'nhl', k: 'ast', edge: 24 }), { now: NOW, verdict: v }).edge > 0);
+});
+t('minimum edge per market: NHL 0.5 lines 21, other NHL lines 20, NBA 7, NFL none (under 30 picks); below it scores 0 and says why', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } }, at = (sport, k, line, edge) => M.supported(prop({ sport, k, line, edge, offers: [{ book: 'sleeper', line, pOver: .3 }, { book: 'prizepicks', line }] }), { now: NOW, verdict: v });
+  assert.deepEqual(M.minEdge({ sport: 'nhl', k: 'ast', line: .5 }), { key: 'nhl:0.5', min: M.MIN_EDGE['nhl:0.5'] });
+  assert.equal(M.minEdge({ sport: 'nhl', k: 'sog', line: 2.5 }).key, 'nhl');
+  assert.equal(M.minEdge({ sport: 'nba', k: 'pts', line: 24.5 }).key, 'nba');
+  assert.equal(M.minEdge({ sport: 'nfl', k: 'ryd', line: 64.5 }).min, 0);
+  const m = M.MIN_EDGE['nhl:0.5'], s = at('nhl', 'ast', .5, m - 1);
+  assert.equal(s.edge, 0); assert.ok(s.reasons.some(r => r.startsWith(`Below the minimum edge of ${m} points for NHL 0.5 lines`)), s.reasons);
+  assert.ok(at('nhl', 'ast', .5, m + 4).edge > 0);
+  assert.equal(at('nba', 'pts', 24.5, M.MIN_EDGE.nba - 1).edge, 0);
+  assert.ok(at('nba', 'pts', 24.5, M.MIN_EDGE.nba + 5).edge > 0);
+  assert.ok(at('nfl', 'pc', 18.5, 3).edge > 0);
+  assert.deepEqual(['0.5', '1.5', '2.5–4.5', '5.5–9.5', '10–19.5', '20+'], [.5, 1.5, 3.5, 7.5, 19.5, 20.5].map(M.lineBucket));
+});
+t('back from an absence: a 20-day gap 2 games ago cuts confidence in the NBA, an NFL bye week does not', () => {
+  const DAY = 24 * H, v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } };
+  const back = [NOW - 2 * DAY, NOW - 4 * DAY, ...Array.from({ length: 16 }, (_, i) => NOW - 24 * DAY - i * 2 * DAY)].map(d => ({ v: 20, min: 34, date: d }));
+  const s = M.supported(prop({ sport: 'nba', k: 'pts', line: 19.5, edge: 30, games: back }), { now: NOW, verdict: v });
+  assert.ok(s.reasons.includes('Back from a 20-day absence 2 games ago'), s.reasons); assert.ok(s.confidence <= .75);
+  const steady = Array.from({ length: 18 }, (_, i) => ({ v: 20, min: 34, date: NOW - 2 * DAY - i * 2 * DAY }));
+  assert.ok(!M.supported(prop({ sport: 'nba', k: 'pts', line: 19.5, edge: 30, games: steady }), { now: NOW, verdict: v }).reasons.some(r => /absence|gap/.test(r)));
+  const bye = Array.from({ length: 16 }, (_, i) => ({ v: 20, min: 60, date: NOW - 2 * DAY - i * 7 * DAY - (i >= 3 ? 7 * DAY : 0) }));
+  assert.ok(!M.supported(prop({ games: bye }), { now: NOW, verdict: v }).reasons.some(r => /absence/.test(r)));
+  assert.ok(M.supported(prop({ sport: 'nba', k: 'pts', line: 19.5, edge: 30, games: steady }), { now: NOW, verdict: v, injury: { lv: 'questionable' } }).reasons.includes('Questionable on the injury report'));
+});
+t('small samples: confidence in proportion to games, full from 20', () => {
+  const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } }, c = k => M.supported(prop({ games: games(Array.from({ length: k }, () => 16)) }), { now: NOW, verdict: v });
+  assert.ok(Math.abs(c(5).confidence - .25 * c(20).confidence) < .01, c(5).confidence);
+  assert.ok(Math.abs(c(10).confidence - .5 * c(20).confidence) < .01);
+  assert.equal(c(20).confidence, c(30).confidence);
+  assert.ok(c(16).reasons.includes('Only 16 available games') && !c(20).reasons.some(r => /available games/.test(r)));
 });
 t('an old price lowers the supported edge', () => {
   const v = { state: 'open', event: { verified: 'schedule', opp: 'PIT' } };

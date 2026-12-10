@@ -40,7 +40,7 @@ const t = async (name, fn) => { try { await fn(); pass++; console.log('ok', name
   });
   await t('flagV2(name): off by default, on per change from flags.json, all on with the manual flag', () => {
     const shipped = require(path.join(ROOT, 'model', 'params', 'flags.json'));
-    assert.deepStrictEqual(Object.keys(shipped.flags).sort(), ['cbbPrior', 'injuryPositions', 'soccerDC']);
+    assert.deepStrictEqual(Object.keys(shipped.flags).sort(), ['cbbPrior', 'gameCal', 'injuryPositions', 'soccerDC']);
     assert.strictEqual(shipped.flags.injuryPositions, false, 'not testable on past games, so never switched on');
     BL.setFlags(null); assert.strictEqual(BL.flagV2('soccerDC'), false); assert.strictEqual(BL.flagV2(), false);
     BL.setFlags({ flags: { soccerDC: true } }); assert.strictEqual(BL.flagV2('soccerDC'), true); assert.strictEqual(BL.flagV2('cbbPrior'), false); assert.strictEqual(BL.flagV2(), false, 'a nameless call (the fallbacks) needs the manual flag');
