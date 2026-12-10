@@ -17,6 +17,7 @@ same way, so the Lab costs nothing to run and calls no paid API.
   GET /api/lab/pool                ?sport=         the research pool: today's players with lines, their game logs and open lines (labtrends.py)
   GET /api/lab/img                 ?u=             player photos through this server (Discord's Activity sandbox blocks other hosts)
 """
+import storage
 import base64
 import hashlib
 import hmac
@@ -342,6 +343,7 @@ def board_read(sport, count=24, now=None, asked=True):
 # "at", while warm() reads it again (live review of v1.75: Top plays sat on skeletons after deploys).
 BOARD_FILE = None
 SAVE_EVERY = 60
+KEEP_DB_EVERY = 600
 _saved = {"at": 0}
 
 
@@ -352,9 +354,9 @@ def save_boards(force=False):
     with _BOARDS["lock"]:
         d = dict(_BOARDS["read"])
     try:
-        tmp = Path(BOARD_FILE).with_suffix(".tmp")
-        tmp.write_text(json.dumps(d, separators=(",", ":"), default=str))
-        tmp.replace(BOARD_FILE)
+        # the disk copy, and every 10 minutes the database copy: Render wipes the disk on a restart, so only the
+        # database copy reaches the first visitor after a deploy (supervisor review of v1.140)
+        storage.keep(BOARD_FILE, d, every=KEEP_DB_EVERY)
     except Exception as e:
         print(f"lab: couldn't keep the boards ({type(e).__name__}: {e})")
 
@@ -363,9 +365,9 @@ def load_boards():
     if not BOARD_FILE:
         return
     try:
-        d = json.loads(Path(BOARD_FILE).read_text())
-    except FileNotFoundError:
-        return
+        d = storage.kept(BOARD_FILE, None)
+        if d is None:
+            return
     except Exception as e:
         print(f"lab: kept boards unreadable ({type(e).__name__}); starting cold")
         return
@@ -391,11 +393,32 @@ def warm(sports=None, every=600, first=2, sleep=time.sleep):
                 continue
             with _BOARDS["lock"]:
                 b = _BOARDS["read"].get(sp)
-                if sp in _BOARDS["busy"] or (b and now - b["at"] < every):
-                    continue
-                _BOARDS["busy"].add(sp)
-            _board_again(sp, 24)
+                read = not (sp in _BOARDS["busy"] or (b and now - b["at"] < every))
+                if read:
+                    _BOARDS["busy"].add(sp)
+            if read:
+                _board_again(sp, 24)
+            precheck(sp)
         sleep(every)
+
+
+def precheck(sport, count=24):
+    """Work out the checked board the pages ask for (no time zone, 24 rows) ahead of them, so the first visitor after a
+    start doesn't wait for the market checks (0.8 to 7 s a sport on Render, supervisor review of v1.140). A board kept
+    from before the restart is checked as well, and answered with its own "at"."""
+    with _BOARDS["lock"]:
+        if sport not in _BOARDS["read"]:
+            return False
+    with _OUT["lock"]:
+        hit = _OUT["done"].get((sport, count, ""))
+    if hit and time.time() - hit[0] < OUT_TTL:
+        return False
+    try:
+        board(sport, count)
+        return True
+    except Exception as e:
+        print(f"lab: couldn't check the {sport} board ahead ({type(e).__name__}: {e})")
+        return False
 
 
 def fallback(errors, providers):

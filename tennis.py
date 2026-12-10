@@ -17,6 +17,7 @@ header a browser page can't send, so the server reads them (the feed format and 
 
 ESPN's ATP and WTA rankings (points, movement, photos) are public, and the page reads them directly.
 """
+import storage
 import json
 import re
 import threading
@@ -290,9 +291,7 @@ def save_ranks(soon=False):
     try:
         with _rank_lock:
             d = {k: v for k, v in _rank_cache.items() if time.time() - v[0] < RANK_KEEP and v[1]}
-        tmp = RANK_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(d, separators=(",", ":")))
-        tmp.replace(RANK_FILE)
+        storage.keep(RANK_FILE, d, every=600)   # the disk, and the database: Render wipes the disk on a restart
     except Exception as e:
         print(f"tennis: couldn't save the rankings ({type(e).__name__}: {e})", flush=True)
 
@@ -301,7 +300,9 @@ def load_ranks():
     if not RANK_FILE:
         return
     try:
-        d = json.loads(RANK_FILE.read_text())
+        d = storage.kept(RANK_FILE, None)
+        if d is None:
+            return
         now = time.time()
         with _rank_lock:
             for k, (at, rec) in d.items():
