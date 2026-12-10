@@ -148,3 +148,20 @@ def test_boards_go_through_the_kept_copy_that_survives_a_render_restart(monkeypa
     lab.board_read("nba")
     lab.save_boards(force=True)
     assert got and got[-1][0] == tmp_path / "lab-boards.json" and got[-1][1] == 600 and got[-1][2] == ["nba"]
+
+
+def test_a_check_from_the_last_warm_pass_is_still_answered_at_once(monkeypatch):
+    # supervisor review, Dec 10 (Prop Board repeat visit): the nfl, nhl and mlb boards took 4.3 to 6.2 s on the server.
+    # warm() checks each board every 10 minutes plus the pass itself, and a check was kept for exactly 10 minutes, so a
+    # visitor just before the next pass paid for the whole check. A check is now kept for the pages' own 15 minutes.
+    reads = []
+    _reset(monkeypatch, reads)
+    checked = []
+    monkeypatch.setattr(lab, "_board_checked", lambda sport, b, tz: checked.append(sport) or {"sport": sport, "rows": [], "at": b["at"]})
+    monkeypatch.setattr(lab, "SPAWN", lambda fn: None)
+    b = {"sport": "nfl", "rows": [], "at": int(time.time()) - 60, "n": 0}
+    lab._BOARDS["read"]["nfl"] = b
+    out = {"sport": "nfl", "rows": [], "at": b["at"]}
+    lab._OUT["done"][("nfl", 24, "")] = (time.time() - 600 - 90, b, out)   # the last pass's check, 11.5 minutes old
+    assert lab.board("nfl") is out and checked == [], "the visitor waited for a fresh check"
+    assert lab.OUT_KEEP <= lab.BOARD_TTL, "a check is never kept longer than the board it was made from"
