@@ -134,6 +134,12 @@ def _clean(p, now):
             **_extra(p)}
 
 
+def _pct(x):
+    """A chance as a whole percent, half up (JavaScript's Math.round), so the record's Edge equals the page's."""
+    import math
+    return int(math.floor(x * 100 + .5))
+
+
 def _ident(v, n=40):
     v = str(v or "").strip()[:n]
     return v if v and re.fullmatch(r"[A-Za-z0-9:._\- ]+", v) else None
@@ -214,7 +220,8 @@ def seen(picks, now=None):
             continue
         p["books"] = sorted({b for b in (lines.get(p["line"]) or set()) if b in BOOKS} | set(p["books"]))
         key = f"{p['sport']}:{game_day(p['start'])}:{norm(p['player'])}:{p['k']}"
-        edge = None if p["market"] is None else round((p["ours"] - p["market"]) * 100)
+        # the Edge (market.js edge): each chance rounded to a whole percent, half up as the page does, then the difference
+        edge = None if p["market"] is None else _pct(p["ours"]) - _pct(p["market"])
         read = {"line": p["line"], "side": p["side"], "ours": p["ours"], "market": p["market"], "edge": edge, "at": int(now), "books": p["books"],
                 "price": p["price"], "proj": p["proj"], "hit": p["hit"], "n": p["n"]}
         read = {a: b for a, b in read.items() if b is not None or a in ("market", "edge")}

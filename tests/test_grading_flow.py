@@ -213,3 +213,10 @@ def test_a_deploy_hands_the_forecasts_and_record_to_the_new_server():
     assert [s["stage"] for s in snaps] == ["day", "final"] and snaps[1]["at"] == START - 1800   # the earliest final is kept
     assert F.absorb(old) == 0                                            # taking the same copy twice changes nothing
     F.TRACKED.clear(); F.FORECASTS.clear()
+
+
+def test_the_saved_edge_is_the_page_edge_whole_percents_rounded_half_up():
+    books(lambda g, s: (None, ""))
+    PB.seen([prop(ours=0.705, market=0.5)], now=NOW)
+    assert list(PB.BOOK.values())[0]["first"]["edge"] == 21     # Math.round(70.5) - 50, as market.js edge
+
