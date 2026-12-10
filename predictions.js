@@ -543,6 +543,9 @@
     const why = p.type === 'prop' ? [p.smp?.texts.hit, p.smp?.texts.avg, p.smp?.texts.run].filter(Boolean) : p.reasons;
     const more = grp && grp.more.length ? grp.more : null, gOpen = more && P.grp.has(grp.key), who = P.group === 'game' ? matchup(p).replace(/<[^>]+>/g, '') : p.name;
     const sedgeTxt = p.sedge == null ? '–' : edgeTxt(p.sedge);
+    // one primary Edge everywhere (Erez, msg-22): Floodlight chance minus market chance, read through flMarket.edge;
+    // the supported edge stays the ranking score and is named as such in the evidence
+    const E = MK?.edge ? MK.edge(p) : p.edge, EL = MK?.EDGE_LABEL || 'Edge', eTxt = E == null ? '–' : edgeTxt(E);
     return `<article class="card pd-pk${p.sedge != null && p.sedge < 0 ? ' neg' : ''}${open ? ' open' : ''}${p.v?.price === 'stale' ? ' stale' : ''}" data-pk="${esc(p.id)}" data-pdk="${esc(k)}">
       <div class="pd-top">${rank ? `<span class="pd-rank num" aria-hidden="true">${rank}</span>` : ''}${face(p.photo, p.name, 'avx av-lg' + (p.type === 'match' ? ' crest' : ''))}
         <button type="button" class="pd-open" data-pdev="${esc(k)}" data-fk="open-${esc(k)}" aria-expanded="${open}"${open ? ` aria-controls="ev-${esc(k)}"` : ''}><b>${esc(p.name)}</b><span>${esc(p.text)}</span>
@@ -550,7 +553,7 @@
           <small class="pd-pv">${provider(p)}</small>
           <em class="pd-cue">${open ? 'Hide the evidence' : 'See the evidence'}<svg class="pd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></em></button>
         <span class="pd-tags">${badge}</span>
-        <div class="pd-edge" title="${p.edge == null ? 'No market price' : `Raw edge ${edgeTxt(p.edge)}, supported edge ${sedgeTxt}`}"><span class="lb">Edge</span><b class="num">${sedgeTxt}</b>${p.edge == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">supported; raw edge ${edgeTxt(p.edge)}</span>`}</div>
+        <div class="pd-edge" title="${E == null ? 'No market price' : `${EL}: Floodlight chance minus market chance. Supported edge, used to rank: ${sedgeTxt}`}"><span class="lb">${esc(EL)}</span><b class="num">${eTxt}</b>${E == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">Floodlight chance minus market chance; supported edge ${sedgeTxt}</span>`}</div>
         <button type="button" class="ib solid pd-add" data-pdadd="${esc(p.id)}" data-fk="add-${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)}, ${esc(p.text)}, ${on ? 'from' : 'to'} your slip">${ic(on ? 'check' : 'plus', 20)}</button></div>
       ${vs}<dl class="pd-bars">${hitRow(p)}${gradeRow(p)}</dl>
       ${(p.av && p.av.tag == null && p.av.avail !== 'Not checked') || W.length || lk ? `<p class="pd-ctx pd-warn1">${p.av && p.av.tag == null && p.av.avail !== 'Not checked' ? `<span class="pd-av ok">${esc(p.av.avail)}</span>` : ''}${W.length ? `<span class="pd-w1" title="${esc(W[0][1])}">${WARN_IC}<span>${esc(W[0][0])}</span><span class="sr-only">: ${esc(W[0][1])}</span></span>${W.length > 1 ? `<span class="pd-wmore">+${W.length - 1} additional ${W.length === 2 ? 'risk' : 'risks'}</span>` : ''}` : ''}${lk ? lockTag(lk) : ''}</p>` : ''}
@@ -566,7 +569,7 @@
     return `<li class="pd-mini${open ? ' open' : ''}" data-pk="${esc(p.id)}" data-pdk="${esc(k)}">
       <div class="pd-mini-r"><button type="button" class="pd-open pd-mini-o" data-pdev="${esc(k)}" data-fk="open-${esc(k)}" aria-expanded="${open}"${open ? ` aria-controls="ev-${esc(k)}"` : ''}><span>${esc(P.group === 'game' ? `${p.name}: ${p.text}` : p.text)}</span>
           <small class="num">Ours ${pct(p.ours)}% · market ${p.market == null ? 'no price' : pct(p.market) + '%'}${W.length ? ` · ${esc(W[0][0])}` : ''}</small></button>
-        <span class="pd-mini-e"><span class="lb">Edge</span><b class="num">${p.sedge == null ? '–' : edgeTxt(p.sedge)}</b></span>
+        <span class="pd-mini-e"><span class="lb">${esc(MK?.EDGE_LABEL || 'Edge')}</span><b class="num">${(MK?.edge ? MK.edge(p) : p.edge) == null ? '–' : edgeTxt(MK?.edge ? MK.edge(p) : p.edge)}</b></span>
         <button type="button" class="ib solid sm pd-add" data-pdadd="${esc(p.id)}" data-fk="add-${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)}, ${esc(p.text)}, ${on ? 'from' : 'to'} your slip">${ic(on ? 'check' : 'plus', 18)}</button></div>
       ${open ? evidence(p) : ''}</li>`;
   }
