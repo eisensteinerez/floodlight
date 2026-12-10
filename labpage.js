@@ -104,9 +104,9 @@
     el.innerHTML = `<nav class="lab-nav" id="labNav" aria-label="The Lab"></nav><p class="lab-unk" id="labUnk" role="status" hidden></p>
       <section class="lab-sub" id="labSub" aria-label="Lab page" hidden></section>
       ${window.flLabUI ? window.flLabUI.head({ eyebrow: 'The Lab', title: 'Overview', id: 'labPhT', sub: 'Tonight’s player lines, with the games behind every number.' }) : `<header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>`}
+      <div class="lab-top" id="labGlance"></div>
       <section class="lab-how" id="labHow" aria-labelledby="labHowH" hidden></section>
       <section class="lab-bar lab-hero" aria-labelledby="labHeroH">
-        <div class="lab-hero-s is-top" id="labGlance"></div>
         <h2 class="lab-hero-h" id="labHeroH">Look up any player, team or prop on tonight’s board</h2>
         <div class="lab-ask" id="labBox">${ic('search', 22)}
           <input id="labAsk" type="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Ask the Lab: a player, a team, a matchup or a prop" aria-label="Ask the Lab: a player, a team, a matchup or a prop" aria-autocomplete="list" aria-controls="labHits">

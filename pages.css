@@ -6227,3 +6227,58 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .hm-ls-i.is-hit .hm-ls-r{background:color-mix(in oklab,var(--k-hit) 22%,transparent);color:var(--k-hit-ink)}
 .hm-ls-i.is-miss .hm-ls-r{background:color-mix(in oklab,var(--k-miss) 22%,transparent);color:var(--k-miss-ink)}
 .hm-ls-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-2)}.hm-ls-n b{color:var(--text)}
+
+/* ---- Lab Core round 9 (queue 9, item 1): the Lab Overview is a hub ----
+   "Tonight in the Lab": three cards on one row at 1440 (Top edges, Biggest streaks, Quick links), one column on a phone.
+   Every row has the shared compact chart (last 10 against the line) and its sample; the Prop Board link has lines by
+   sport as shared stat bars. The cards wear the one Stadium Gold card (16 px corners, ivory hairline, card gradient). */
+.lab-top:empty{display:none}
+.lab-top{margin:0 0 var(--k-6,24px)}
+.lh-x{gap:var(--k-4,16px)}
+html:root[data-theme] h2.lh-glt{margin:0;font:italic 800 var(--t-sec,24px)/1.1 var(--font-display);letter-spacing:-.015em;text-transform:none;color:var(--text)}
+.lh-xg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--k-4,16px);align-items:stretch}
+.lh-xcard{display:flex;flex-direction:column;gap:var(--k-3,12px);min-width:0;padding:var(--k-5,20px);border:1px solid var(--border);border-radius:var(--radius-card,16px);background:var(--sg-card,var(--surface));box-shadow:var(--shadow-card,none)}
+.lh-xh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3,12px)}
+.lh-xh h3{margin:0;font:var(--k-w-strong,650) 18px/1.2 var(--font-display,inherit);color:var(--text)}
+html:root[data-theme] .lh-xgo{display:inline-flex;align-items:center;gap:2px;min-height:32px;font-size:13px;font-weight:650;color:var(--k-accent);text-decoration:none;white-space:nowrap}
+.lh-xgo:hover{text-decoration:underline;text-underline-offset:3px}
+.lh-xgo svg{width:14px;height:14px}
+.lh-xs{margin:-6px 0 0;font-size:13px;line-height:1.4;color:var(--text-2)}
+.lh-xl{list-style:none;margin:0;padding:0;display:grid}
+.lh-xl li+li{border-top:1px solid var(--k-hair)}
+html:root[data-theme] .lh-xr{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;align-items:center;gap:var(--k-3,12px);padding:10px 8px;margin:0 -8px;border-radius:10px;color:var(--text);text-decoration:none}
+.lh-xr:hover{background:var(--k-raised)}
+.lh-xr:focus-visible,.lh-xqa:focus-visible,.lh-xgo:focus-visible{outline:2px solid var(--k-line);outline-offset:2px}
+.lh-xw{display:grid;gap:2px;min-width:0}
+.lh-xw b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-xw small{font-size:13px;color:var(--text-2);line-height:1.35}
+.lh-xw small.lh-xn{font-size:12px;color:var(--text-3,var(--text-2))}
+.lh-xt{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:11.5px;font-weight:650;letter-spacing:.02em;line-height:18px;color:var(--text-2)}
+.lh-xc{display:block;width:120px}
+.lh-xc svg{display:block;width:100%;height:auto}
+.lh-xv{display:grid;justify-items:end;text-align:right}
+html:root[data-theme] .lh-xv .lh-glb{font-size:26px;line-height:1}
+html:root[data-theme] .lh-xcard.is-edge .lh-xv .lh-glb{color:var(--k-hit-ink)}
+.lh-xv small{font-size:12px;color:var(--text-2);white-space:nowrap}
+.lh-x0{display:grid;gap:4px;padding:var(--k-4,16px) 0;font-size:13px;color:var(--text-2)}
+.lh-x0 b{font-size:15px;color:var(--text)}
+.lh-xq{display:grid;gap:8px;padding:12px 0}
+.lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}
+html:root[data-theme] .lh-xqa{display:grid;gap:2px;color:var(--text);text-decoration:none;border-radius:8px}
+.lh-xqt{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
+.lh-xqt svg{width:14px;height:14px;transition:transform var(--k-t1,150ms) var(--k-ease,ease)}
+.lh-xqa:hover .lh-xqt{color:var(--text)}
+.lh-xqa:hover .lh-xqt svg{transform:translateX(2px)}
+.lh-xqn{font-size:14px;color:var(--text)}
+html:root[data-theme] .lh-xqn .lh-glb{font-size:24px;line-height:1.1;margin-right:4px}
+.lh-xq .lh-xc{width:150px}
+.lh-xqf{font-size:12px;line-height:1.35;color:var(--text-2)}
+.lh-xb{gap:4px}
+.lh-xb .kit-bar{min-height:22px;font-size:12px}
+.lh-xtools{display:flex;flex-wrap:wrap;gap:6px}
+.lh-xtools .cx{min-height:36px;padding:0 12px;font-size:13px}
+@media (max-width:1180px){.lh-xg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lh-xcard.is-links{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--k-4,16px)}.lh-xcard.is-links .lh-xh{grid-column:1/-1}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:0}}
+@media (max-width:760px){.lh-xg{grid-template-columns:minmax(0,1fr)}.lh-xcard.is-links{display:flex}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}}
+@media (max-width:640px){.lh-xcard{padding:var(--k-4,16px)}.lh-xr{grid-template-columns:minmax(0,1fr) 96px 56px}.lh-xc{width:96px}.lh-xq .lh-xc{width:150px}html:root[data-theme] .lh-xv .lh-glb{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.lh-xqt svg{transition:none}}
+@media (max-width:640px){.lh-xl li:nth-child(n+4){display:none}}   /* a phone shows the top 3 of each list */

@@ -75,8 +75,8 @@
       return `<a class="lh-tile" href="${href}${k === 'explorer' && sp !== 'all' ? '?sport=' + sp : ''}" data-lhtile="${k}"><span class="lh-ti" aria-hidden="true">${ic(icon, 20)}</span>
         <span class="lh-tt"><b>${esc(t.name || name)}</b><span>${esc(t.line || line)}</span></span>${num}</a>`;
     }).join('');
-    // Tonight at a glance sits in the page's hero when it has a place for it (#labGlance), else above the tiles
-    const gl = document.getElementById('labGlance'), gh = glance(rows, sp, gl ? 'h3' : 'h2', { at: o.asOf || o.at || null, cached: !!o.asOf });
+    // the hub (Tonight in the Lab) has its own place under the page head (#labGlance); with none, it sits above the tiles
+    const gl = document.getElementById('labGlance'), gh = glance(all, sp, 'h2', { at: o.asOf || o.at || null, cached: !!o.asOf });
     if (gl && box.isConnected) gl.innerHTML = gh;
     box.innerHTML = `${pills}${gl && box.isConnected ? '' : gh}<nav class="lh-tiles" aria-label="Lab tools">${tiles}</nav>`;
     // a count skeleton shows for 8 seconds at most: a slow board leaves the tiles saying "Open", and the next draw fills them
@@ -84,31 +84,54 @@
       box.querySelectorAll('.lh-n').forEach(n => { if (n.querySelector('.sr-only')) { n.className = 'lh-n lh-n0'; n.textContent = 'Open' } }) }, 8000);
   }
 
-  /* Tonight at a glance: the Lab's front door, four big tiles, each a way into the tab that has the rest: tonight's lines
-     (Prop Board), the top edge against the market (Prop Board, that player), the hottest streak (Streaks) and the best
-     matchup (Matchups). Every one names its player and its sample; one with nothing behind it is left out, never shown
-     as a zero that means "unknown". The header says when the numbers were read (live review, msg-18). */
+  /* The Lab's front door (Erez's Lab Core queue 9, item 1): one hub across every sport with lines, three Stadium Gold
+     cards side by side. Top edges tonight (the one Edge, flMarket.edge: Floodlight's chance minus the market's, in
+     points), Biggest streaks, and quick links to the Prop Board, Trends and the Lab's tools. Every row and link carries a
+     mini chart from the shared component (flKit.compact: the last 10 against tonight's line; flKit.bar for lines by
+     sport) and names its sample. A card with nothing behind it says so in words; nothing is shown as a made-up zero.
+     With no lines open it reads the last slate this browser kept, dated and marked closed (live review, msg-18). */
+  const EDGE = window.flMarket?.EDGE_LABEL || 'Edge';
+  const edgeOf = r => { const e = window.flMarket?.edge ? flMarket.edge(r.p) : r.lean?.edge; return typeof e === 'number' && isFinite(e) ? e : null };
+  const mini = (r, w = 120) => { const gs = r.p?.games || []; if (gs.length < 5 || !window.flKit?.compact) return '';
+    return `<span class="lh-xc">${flKit.compact({ games: gs, line: r.line, side: r.side, stat: r.label, n: 10, w, h: 36, pill: false })}</span>` };
+  const oneEach = list => { const seen = new Set(); return list.filter(r => { const k = `${r.sport}|${r.name}`; if (seen.has(k)) return false; seen.add(k); return true }) };
   function glance(rows, sp, h = 'h2', m = {}) {
-    if (!rows) return `<div class="lh-glance is-wait" aria-hidden="true">${window.flKit?.skel ? flKit.skel('line', 4, ['60%', '60%', '60%', '60%']) : ''}</div>`;
+    if (!rows) return `<div class="lh-glance is-wait" aria-hidden="true">${window.flKit?.skel ? flKit.skel('line', 3, ['60%', '60%', '60%']) : ''}</div>`;
     let src = rows, past = null;
-    if (!src.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { const all = B.rows(sl.markets); src = sp === 'all' ? all : all.filter(r => r.sport === sp); past = sl.at } }
+    if (!src.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { src = B.rows(sl.markets); past = sl.at } }
     if (!src.length) return '';
-    const q = o => { const s = B.encode({ ...B.DEFAULTS, sport: sp, ...o }); return '#/lab/explorer' + (s ? '?' + s : '') };
-    const games = new Set(src.map(r => r.game)).size, l10 = r => r.w.l10 && r.w.l10.dec ? `L10 ${r.w.l10.hit} of ${r.w.l10.dec}` : '';
-    const run = src.filter(r => r.streak >= 3).sort((a, b) => b.streak - a.streak || (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0))[0];
-    const gap = B.sort(src.filter(r => r.edgeM != null && r.edgeM > 0 && r.adj10?.rate != null), 'edge', 'desc')[0];   // Edge: the shrunk L10 rate minus the market (Model, propprior.py), the board's own order
-    // the best matchup: tonight's opponent most favourable to the line's side (rank 1 of 3 or more), best last 10 first
+    const q = o => { const s = B.encode({ ...B.DEFAULTS, ...o }); return '#/lab/explorer' + (s ? '?' + s : '') }, tab = (k, fall) => sub(k) ? `#/lab/${k}` : fall;
+    const tag = r => SPORT[r.sport] || String(r.sport).toUpperCase(), l10 = r => r.w.l10 && r.w.l10.dec ? `${r.w.l10.hit} of last ${r.w.l10.dec}` : '';
+    const games = new Set(src.map(r => r.game)).size, by = countRows(src), sports = ORDER.filter(k => by[k]).concat(Object.keys(by).filter(k => !ORDER.includes(k) && by[k]));
+    const edges = oneEach(src.filter(r => edgeOf(r) > 0).sort((a, b) => edgeOf(b) - edgeOf(a) || (b.w.l10?.dec || 0) - (a.w.l10?.dec || 0))).slice(0, 5);
+    const runs = oneEach(src.filter(r => r.streak >= 3).sort((a, b) => b.streak - a.streak || (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0))).slice(0, 5);
+    const hot = src.filter(r => r.w.l10 && r.w.l10.dec >= 8 && r.w.l10.rate >= .7), top = [...hot].sort((a, b) => b.w.l10.rate - a.w.l10.rate || b.w.l10.dec - a.w.l10.dec)[0];
     const mt = src.filter(r => r.rank && r.rank.of >= 3 && r.rank.fav === 1).sort((a, b) => (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0) || (b.rank.games || 0) - (a.rank.games || 0))[0];
-    const who = r => `${r.name} · ${propText(r)}`, tab = (k, fall) => sub(k) ? `#/lab/${k}` : fall;
-    const items = [
-      { k: 'lines', big: String(src.length), what: past ? 'lines on the last slate' : src.length === 1 ? 'line open tonight' : 'lines open tonight', sub: `${games} ${games === 1 ? 'game' : 'games'}${sp === 'all' ? '' : ' · ' + (SPORT[sp] || sp.toUpperCase())}`, href: q({}), go: 'Prop Board' },
-      gap && { k: 'gap', big: `+${B.fmt(gap.edgeM)}`, what: 'top edge, points over the market', sub: `${who(gap)} · L10 ${B.pc(gap.adj10.rate)}${gap.adj10.n ? ` (n = ${gap.adj10.n})` : ''}, market ${B.pc(Math.max(0, gap.adj10.rate - gap.edgeM / 100))}`, href: q({ q: gap.name }), go: 'Prop Board', r: gap },
-      run && { k: 'run', big: String(run.streak), what: 'games in a row, the hottest streak', sub: [who(run), l10(run)].filter(Boolean).join(' · '), href: tab('streaks', q({ streak: 3, sort: 'streak', dir: 'desc' })), go: 'Streaks', r: run },
-      mt && { k: 'match', big: mt.opp || mt.rank.r, what: `allows the ${mt.rank.r <= mt.rank.of / 2 ? 'most' : 'fewest'} ${String(mt.label).toLowerCase()}`, sub: `${who(mt)} · rank ${mt.rank.r} of ${mt.rank.of}${mt.rank.games ? `, n = ${mt.rank.games} games` : ''}`, href: tab('matchups', '#/lab/matchup'), go: 'Matchups', r: mt },
-    ].filter(Boolean);
+    const row = (r, i, k, big, unit, extra) => `<li><a class="lh-xr" href="${esc(q({ sport: r.sport, q: r.name }))}" data-lhgl="${k}" data-i="${i}">
+        <span class="lh-xw"><b>${esc(r.name)}</b><small><span class="lh-xt">${esc(tag(r))}</span>${esc(propText(r))}</small><small class="lh-xn">${esc(extra)}</small></span>
+        ${mini(r)}<span class="lh-xv"><b class="lh-glb">${esc(big)}</b><small>${esc(unit)}</small></span></a></li>`;
+    const none = (t, b) => `<div class="lh-x0"><b>${esc(t)}</b><span>${esc(b)}</span></div>`;
+    const card = (k, title, sub, href, go, body) => `<article class="lh-xcard is-${k}" aria-labelledby="lhX${k}"><div class="lh-xh"><h3 id="lhX${k}">${esc(title)}</h3>
+        <a class="lh-xgo" href="${esc(href)}">${esc(go)}${ic('right', 14)}<span class="sr-only"> (${esc(title)})</span></a></div><p class="lh-xs">${esc(sub)}</p>${body}</article>`;
+    const edgeCard = card('edge', 'Top edges tonight', `${EDGE}: our chance minus the market's, in points. The chart is the last 10 games against the line.`, q({}), 'Prop Board',
+      edges.length ? `<ol class="lh-xl">${edges.map((r, i) => row(r, i, i ? 'gap' + i : 'gap', `+${edgeOf(r)}`, 'pts edge', [r.lean?.chance != null && r.lean?.market != null ? `Ours ${B.pc(r.lean.chance)}, market ${B.pc(r.lean.market)}` : '', l10(r)].filter(Boolean).join(' · '))).join('')}</ol>`
+        : none('No line has a market price to compare yet', 'An edge needs a two-sided price from a book. The Prop Board shows every line meanwhile.'));
+    const runCard = card('run', 'Biggest streaks', 'Games in a row on the lean side of tonight\'s line.', tab('streaks', q({ streak: 3, sort: 'streak', dir: 'desc' })), 'Streaks',
+      runs.length ? `<ol class="lh-xl">${runs.map((r, i) => row(r, i, i ? 'run' + i : 'run', String(r.streak), 'in a row', l10(r))).join('')}</ol>`
+        : none('No run of 3 or more tonight', 'Streaks lists every run as soon as one starts.'));
+    const most = Math.max(1, ...sports.map(k => by[k]));
+    const sportBars = window.flKit?.bar ? `<div class="kit-bars lh-xb">${sports.slice(0, 4).map(k => flKit.bar({ label: SPORT[k] || k.toUpperCase(), value: by[k], max: most, text: String(by[k]), aria: `${SPORT[k] || k}: ${by[k]} ${by[k] === 1 ? 'line' : 'lines'}` })).join('')}</div>` : '';
+    const quick = (k, title, href, big, what, chart, foot, more = '') => `<div class="lh-xq is-${k}"><a class="lh-xqa" href="${esc(href)}" data-lhgl="${k}"><span class="lh-xqt">${esc(title)}${ic('right', 14)}</span>
+        <span class="lh-xqn"><b class="lh-glb">${esc(big)}</b> <span>${esc(what)}</span></span></a>${chart}${foot ? `<small class="lh-xqf">${esc(foot)}</small>` : ''}${more}</div>`;
+    const tools = [['matchup', 'Matchups'], ['splits', 'Splits'], ['compare', 'Compare'], ['slip', 'Slip']].map(([k, l]) => `<a class="cx" href="${esc(k === 'matchup' ? tab('matchups', '#/lab/matchup') : k === 'splits' ? tab('splits', '#/lab') : k === 'compare' ? '#/lab/compare' : '#/lab/slip')}">${l}</a>`).join('');
+    const links = `<nav class="lh-xcard is-links" aria-labelledby="lhXlinks"><div class="lh-xh"><h3 id="lhXlinks">Quick links</h3></div>
+      ${quick('lines', 'Prop Board', q({}), String(src.length), `${past ? 'lines on the last slate' : src.length === 1 ? 'line open' : 'lines open'} · ${games} ${games === 1 ? 'game' : 'games'}`, sportBars, '')}
+      ${quick('trends', 'Trends', tab('trends', '#/lab/trends'), String(hot.length), hot.length === 1 ? 'line at 70%+ of its last 10' : 'lines at 70%+ of their last 10', top ? mini(top, 150) : '', top ? `Top: ${top.name}, ${propText(top)}, ${l10(top)}` : '')}
+      ${quick('match', 'Tools', mt ? tab('matchups', '#/lab/matchup') : '#/lab/compare', mt ? (mt.opp || '') : String(TILES.length), mt ? `allows the most ${String(mt.label).toLowerCase()}` : 'tools in the Lab', mt ? mini(mt, 150) : '',
+        mt ? `${mt.name}, ${propText(mt)} · rank ${mt.rank.r} of ${mt.rank.of}${mt.rank.games ? `, n = ${mt.rank.games} games` : ''}` : '', `<div class="lh-xtools">${tools}</div>`)}</nav>`;
     const day = past ? new Date(past).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
-    return `<section class="lh-glance" aria-labelledby="lhGlT"><div class="lh-glh"><${h} class="lh-glt" id="lhGlT">${past ? `The last slate at a glance <span class="lb">${esc(day)}, closed</span>` : 'Tonight at a glance'}</${h}>${past ? '' : upd(m.at, m.cached)}</div>
-      <ul>${items.map(i => `<li><a class="lh-gl" href="${esc(i.href)}" data-lhgl="${i.k}"><span class="lh-glk">${esc(i.go)}${ic('right', 14)}</span><b class="lh-glb">${esc(i.big)}</b><span class="lh-glw">${esc(i.what)}</span><small>${esc(i.sub)}</small></a></li>`).join('')}</ul></section>`;
+    return `<section class="lh-glance lh-x" aria-labelledby="lhGlT"><div class="lh-glh"><${h} class="lh-glt" id="lhGlT">${past ? `The last slate in the Lab <span class="lb">${esc(day)}, closed</span>` : 'Tonight in the Lab'}</${h}>${past ? '' : upd(m.at, m.cached)}</div>
+      <div class="lh-xg">${edgeCard}${runCard}${links}</div></section>`;
   }
 
   /* Tonight's hottest: the five best last-10 hit rates, one card per player. Lines with 8 or more games come first;
