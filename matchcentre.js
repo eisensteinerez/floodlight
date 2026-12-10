@@ -144,15 +144,22 @@
     const fits = (x, t) => { const n = nm(x); return !!n && names(t).some(m => m === n || (m.length > 3 && (m.includes(n) || n.includes(m)))) };
     return FC.list.find(m => (!m.sport || m.sport === g.sport) && ((fits(m.home, A) && fits(m.away, B)) || (fits(m.home, B) && fits(m.away, A)))) || null;
   }
+  /* The pick's numbers, read the way Predictions reads them (predboard.js pickMvm, the Dec 9 supervisor review): p is the
+     chance Floodlight publishes and grades, mk the market's, alone the Floodlight model before any blend (the list's
+     "model"). On a priced soccer or NBA game the published chance is the market's own (market blend, mix 0): then
+     (led) the bars set the model on its own against the market and the words say whose number the published one is,
+     so the two can't be read the other way round. Same test as predboard.js: equal within 0.001, model a point off. */
+  const fcNums = m => { const p = m.probs?.[m.pick] ?? m.top ?? null, mk = m.market?.[m.pick] ?? null, alone = typeof m.model?.[m.pick] === 'number' && isFinite(m.model[m.pick]) ? m.model[m.pick] : null, r = v => Math.round(v * 100);
+    return { p, mk, alone, led: p != null && mk != null && alone != null && Math.abs(p - mk) < .001 && r(alone) !== r(p) } };
   /* Our pick under the scoreboard: the same forecast the Prediction card reads, as the game card's strip (confidence
      tag, Model % against Market %, and a way into the Lab's props where the Lab covers the league). */
   const LAB = { nba: 'nba', wnba: 'wnba', nfl: 'nfl', nhl: 'nhl', mlb: 'mlb' }, TAG = { Strong: ['Strong lean', 'hi'], Lean: ['Lean', 'mid'], 'Toss-up': ['Toss-up', 'lo'] };
   function leanStrip(g, d, hide) {
     const m = fcFor(g, d); if (!m || !m.pick || !window.flGamePick) return '';
     const name = m.pick === 'draw' ? 'Draw' : m.pick === 'home' ? m.home : m.away, t = TAG[m.conf] || ['Lean', 'mid'], lab = g.sport === 'soccer' ? 'soccer' : LAB[String(g.short || g.league || g.lg || '').toLowerCase()];
-    const model = m.probs?.[m.pick] ?? m.top ?? null, market = m.market?.[m.pick] ?? null, pc = v => Math.round(v * 100);
+    const N = fcNums(m), model = N.led ? N.alone : N.p, market = N.mk, pc = v => Math.round(v * 100);
     return window.flGamePick({ name, tag: t[0], tone: t[1], model, market,
-      said: `Floodlight’s lean, made before the start: ${name}, ${t[0].toLowerCase()}${model != null ? `, model ${pc(model)} percent` : ''}${market != null ? `, market ${pc(market)} percent` : ''}`,
+      said: `Floodlight’s lean, made before the start: ${name}, ${t[0].toLowerCase()}${N.led ? `, market ${pc(market)} percent, the chance published for the pick, Floodlight model ${pc(model)} percent` : `${model != null ? `, model ${pc(model)} percent` : ''}${market != null ? `, market ${pc(market)} percent` : ''}`}`,
       href: lab ? `#/lab/explorer?sport=${lab}&q=${encodeURIComponent(m.home)}` : '', hrefLabel: `Open the props for ${m.home} v ${m.away} in the Lab` });
   }
   function predBlock(g, d, hide) {
@@ -160,15 +167,21 @@
     const state = d?.state || g.state, A = d?.a || g.a, B = d?.b || g.b;
     const homeIsA = [A.full, A.name, A.abbr].map(nm).some(x => x && (nm(m.home).includes(x) || x.includes(nm(m.home))));
     const name = side => side === 'draw' ? 'a draw' : side === 'home' ? m.home : m.away, pc = v => v == null ? '' : `${Math.round(v * 100)}%`;
-    const p = m.probs?.[m.pick] ?? m.top, mk = m.market?.[m.pick];
+    const { p, mk, alone, led } = fcNums(m);
     let verdict = '';
     if (state === 'post' && !hide && A.score !== '' && B.score !== '') {
       const ha = +(homeIsA ? A.score : B.score), aw = +(homeIsA ? B.score : A.score), won = ha > aw ? 'home' : aw > ha ? 'away' : 'draw';
       const right = won === m.pick;
       verdict = `<p class="gx-verdict ${right ? 'ok' : 'no'}"><b>${right ? 'Floodlight got this one right' : 'Floodlight got this one wrong'}</b> The pick was ${esc(name(m.pick))}; the result was ${won === 'draw' ? 'a draw' : `a win for ${esc(name(won))}`}.</p>`;
     } else if (state === 'post' && hide) verdict = `<p class="lb">Whether the pick was right is hidden while spoiler-free is on.</p>`;
+    /* The pick's chance beside the market's on one scale, with the gap in points: the kit's Model-vs-Market bars, the
+       ones Predictions draws. No market price: the kit says so in words, no zero bar. Where the published chance is the
+       market's own (led, see fcNums) two equal bars and a gap of zero would say nothing, so the bars set the Floodlight
+       model on its own against the market and a line under them says the published number is the market's. */
+    const chart = p != null && isFinite(p) && window.flKit?.mvm ? window.flKit.mvm(led ? { ours: alone, market: mk, label: 'Floodlight model' } : { ours: p, market: mk, label: 'Floodlight' }) : '';
+    const built = chart && led ? `<p class="lb gx-built">For this pick Floodlight publishes the market’s own chance, <span class="num">${pc(p)}</span>. The bars set the Floodlight model on its own against it.</p>` : '';
     return `<section class="card gx-card" id="gxs-pred" data-gxk="pred" aria-labelledby="gxPredH"><div class="sec-h"><h3 id="gxPredH">Prediction</h3><span class="lb">${state === 'post' ? 'How Floodlight’s pick did · made before the start' : 'Floodlight’s pick · made before the start'}</span></div>
-      <p class="gx-pick"><span class="lb">Pick</span> <b>${esc(name(m.pick))}</b>${p != null ? ` <span class="num">${pc(p)}</span>` : ''}${mk != null ? ` <span class="lb">· market ${pc(mk)}</span>` : ''}</p>${verdict}
+      <p class="gx-pick"><span class="lb">Pick</span> <b>${esc(name(m.pick))}</b>${chart ? '' : `${p != null ? ` <span class="num">${pc(p)}</span>` : ''}${mk != null ? ` <span class="lb">· market ${pc(mk)}</span>` : ''}`}</p>${chart ? `<div class="gx-mvm">${chart}</div>` : ''}${built}${verdict}
       <p class="lb gx-pnote">${state === 'pre' ? 'From past games and posted prices. A research estimate, not a guarantee.' : 'Not changed after kick-off, so it can be checked against the result.'} <a class="lk" href="#/predictions" data-page="predictions">All predictions</a></p></section>`;
   }
 
