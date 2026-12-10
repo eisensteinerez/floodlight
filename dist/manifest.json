@@ -1,5 +1,5 @@
 {
- "build": "4b7f7838b5",
+ "build": "ce3f4e2270",
  "sources": {
   "index.html": "879ddeec07a5e65e",
   "sw.js": "141434b337da8c58",
@@ -122,7 +122,7 @@
   "heat.css": "1fc652ef3d1aad1a",
   "themes.css": "9f2a595408d1b945",
   "mobile.css": "d73caa693b230c17",
-  "pages.css": "9d78cf49ae4efe51",
+  "pages.css": "0ddaca546a456cd7",
   "matchday.css": "c9b56d6b2364d170",
   "base.css": "681aa95956ef3dd9"
  },
@@ -175,8 +175,8 @@
   "members.1d55a2c8d0.js.map",
   "public.c5237d7710.js",
   "public.c5237d7710.js.map",
-  "base.f2e8d6d6e5.css",
-  "base.f2e8d6d6e5.css.map",
+  "base.c7baaa846a.css",
+  "base.c7baaa846a.css.map",
   "skin.a8474da5ae.css",
   "skin.a8474da5ae.css.map"
  ],
@@ -205,7 +205,7 @@
   "transfers.4be51bbf60.js.br",
   "members.1d55a2c8d0.js.br",
   "public.c5237d7710.js.br",
-  "base.f2e8d6d6e5.css.br",
+  "base.c7baaa846a.css.br",
   "skin.a8474da5ae.css.br"
  ],
  "sw": "sw.js",
@@ -240,13 +240,13 @@
   "public": "public.c5237d7710.js"
  },
  "css": {
-  "base": "base.f2e8d6d6e5.css",
+  "base": "base.c7baaa846a.css",
   "skin": "skin.a8474da5ae.css"
  },
  "landing": [
   "boot.023a2bf292.js",
   "public.c5237d7710.js",
-  "base.f2e8d6d6e5.css",
+  "base.c7baaa846a.css",
   "skin.a8474da5ae.css"
  ],
  "lazy": [
@@ -279,9 +279,9 @@
    "files": 2
   },
   "css": {
-   "raw": 1095715,
-   "gz": 194830,
-   "br": 155052,
+   "raw": 1095713,
+   "gz": 194827,
+   "br": 155035,
    "files": 2
   }
  },
