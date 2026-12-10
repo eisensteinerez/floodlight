@@ -498,6 +498,21 @@
   const playsKey = () => { const me = window.S?.me; return `home.plays.${me?.username || 'anon'}.${me?.plan?.effective || me?.plan?.plan || 'free'}.${me?.role || ''}` };
   const keptOf = list => topPlays(list).map(p => ({ ...p, games: (p.games || []).slice(0, 20) }));
   const POSTS = 'Lines usually go up in the morning of game day. This fills in by itself when they do.';
+  /* No top plays tonight (v1.140 review, item 5): instead of an empty box, the last graded slate from Pick history, the
+     day's graded picks as cards with Hit or Miss and the final number, and its count. Only real graded picks (history.js
+     graded: won or lost, after the game); nothing when the record has none, so the reason line stands alone. */
+  function lastSlate() {
+    const Hh = window.flHistory, Hs = Hh?.state; if (!Hh || !Hs?.rows) return '';
+    let g = []; try { g = Hh.all(Hs.rows, Hs.props, Hs.upcoming).filter(Hh.graded) } catch (e) { globalThis.flLog?.('home', e); return '' }
+    if (!g.length) return '';
+    const day = t => new Date(t * 1000).toDateString(), last = day(g[0].t), xs = g.filter(e => day(e.t) === last), won = xs.filter(e => e.result === 'won').length;
+    const when = new Date(g[0].t * 1000).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+    const card = e => { const hit = e.result === 'won', pc = typeof e.ours === 'number' ? Math.round(e.ours * 100) : null;
+      return `<li class="hm-ls-i${hit ? ' is-hit' : ' is-miss'}"><span class="hm-ls-r">${hit ? 'Hit' : 'Miss'}</span><b>${esc(e.title || e.market || '')}</b>
+        <small>${esc([e.sub, e.sport].filter(Boolean).join(' · '))}</small><span class="hm-ls-n">${e.actual && !String(e.sub || '').includes(String(e.actual)) ? `Final <b class="num">${esc(String(e.actual))}</b>` : ''}${pc != null ? `<span>Our chance <b class="num">${pc}%</b></span>` : ''}</span></li>` };
+    return `<div class="hm-ls"><div class="hm-ls-h"><h3>Last graded slate · ${esc(when)}</h3><span class="lb"><b class="num">${won} of ${xs.length}</b> hit</span><button type="button" class="lk" data-page="history">Open Pick history</button></div>
+      <ol class="hm-ls-l">${xs.slice(0, 6).map(card).join('')}</ol>${xs.length > 6 ? `<p class="lb">${xs.length - 6} more in Pick history.</p>` : ''}</div>`;
+  }
   function plays() {
     if (isOff('plays')) return '';
     const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
@@ -511,7 +526,7 @@
       : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
       : HEAT.failed ? none('Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
       : linesOver() ? none(`${isNight() ? 'Tonight' : 'Today'}’s plays have started`, 'Every priced line is in play. Tomorrow’s lines go up in the morning.', tomorrow)
-      : !top.length ? none('No top plays yet', `A play needs an open line priced on both sides with a positive supported edge. ${isToday() ? POSTS : 'Lines are posted on the day of the games.'}`)
+      : !top.length ? none('No top plays yet', `A play needs an open line priced on both sides with a positive supported edge. ${isToday() ? POSTS : 'Lines are posted on the day of the games.'}`, tomorrow) + lastSlate()
       : `<ol class="hm-plays">${top.map(playRow).join('')}</ol>${stamp('heat')}`;
     const empty = !top.length;
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">Top plays ${now}</h2>${empty ? '' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${body}
