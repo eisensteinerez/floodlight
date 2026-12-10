@@ -515,7 +515,8 @@
     const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
     seedHeat();
     const top = topPlays(), later = top.length && PLAY_DAY ? PLAY_DAY : 0, over = linesOver();
-    const last = !top.length && isToday() && !HEAT.denied ? lastSlate(HEAT.picks == null) : null;
+    // while the lines are still being read, only a slate kept from an earlier visit stands in (a first visit waits on the skeleton)
+    const last = !top.length && isToday() && !HEAT.denied && (HEAT.picks != null || SLATE_KEPT) ? lastSlate(HEAT.picks == null) : null;
     const lab = '<button type="button" class="bt sm" data-shell="lab">Open the Lab</button><button type="button" class="bt ghost sm" data-shell="pred">Predictions</button>';
     const none = (t, d, btn = '') => `<div class="hm-noplays">${ico('pred', 22)}<p><b>${t}</b><span>${d}</span></p><div class="hm-noplays-a">${lab}${btn}</div></div>`;
     // 8 seconds of skeleton at most, then the one panel
@@ -543,7 +544,7 @@
      time they were read; nothing older than three days is used. */
   const homeKey = k => `fl.home.${k}.${window.S?.me?.username || 'anon'}`;
   const keptHome = k => { const v = store.get(homeKey(k), null); return v && v.at && Date.now() - v.at < 3 * 864e5 ? v : null };
-  let SLATE_SIG = '';
+  let SLATE_SIG = '', SLATE_KEPT = false; try { SLATE_KEPT = !!keptHome('slate') } catch { /* storage blocked */ }
   function slateData() {
     const Hh = window.flHistory, Hs = Hh?.state;
     if (!Hs || (!Hs.rows && !Hs.props)) return keptHome('slate');
@@ -564,7 +565,7 @@
     const what = S.kind === 'prop' ? 'player prop' : 'game pick', tn = isNight() ? 'tonight' : 'today';
     const why = waiting ? `Checking for ${tn}’s lines. Until they are in` : linesOver() ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play, so` : HEAT.failed ? 'Prices didn’t load just now, so' : `No play is open for ${tn} yet, so`;
     return { title: `${name}: ${S.won}–${S.lost}`,
-      html: `<p class="lb hm-pl-day"${waiting ? ' role="status"' : ''}>${why} this is the last graded slate: ${S.n} ${what}${S.n === 1 ? '' : 's'} from ${esc(date)}, ${S.won} hit and ${S.lost} missed${S.n > S.shown.length ? `. Showing ${S.shown.length} of ${S.n}, in the record’s order` : ''}. ${HEAT.failed && !waiting ? retry('heat') : ''}</p>
+      html: `<p class="lb hm-pl-day"${waiting ? ' role="status"' : ''}>${why} this is the last graded slate.</p><p class="lb hm-pl-day hm-pl-day2">${S.n} ${what}${S.n === 1 ? '' : 's'} from ${esc(date)}, ${S.won} hit and ${S.lost} missed${S.n > S.shown.length ? `. Showing ${S.shown.length} of ${S.n}, in the record’s order` : ''}. ${HEAT.failed && !waiting ? retry('heat') : ''}</p>
         <ol class="hm-plays hm-res">${S.shown.map(resultRow).join('')}</ol>
         <div class="hm-noplays-a hm-res-a"><button type="button" class="bt sm" data-shell="lab">Open the Lab</button>${linesOver() ? tomorrow : ''}</div>` };
   }

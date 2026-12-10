@@ -3932,6 +3932,7 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 @media (min-width:621px){.hm-bp:not(.hm-rs) .hm-bp-rate small{flex-basis:100%}}
 /* the date line under the heading when the plays are for a later day, or are the last graded slate */
 .hm-pl-day{margin:calc(var(--k-2) * -1) 0 var(--k-3);color:var(--k-ink-2);font-size:var(--k-fs-sm);line-height:1.45;max-width:78ch}
+.hm-pl-day:has(+ .hm-pl-day2){margin-bottom:2px}.hm-pl-day.hm-pl-day2{margin-top:0}
 /* a graded pick from the last slate: the same card, with the result where the hit rate is and no chart */
 .hm-rs .hm-bp-top{grid-template-columns:auto 48px minmax(0,1fr)}
 .hm-rs.is-hit .hm-play-n{background:color-mix(in oklab,var(--k-hit-ink) 16%,var(--surface-2));color:var(--k-hit-ink)}.hm-rs.is-miss .hm-play-n{background:color-mix(in oklab,var(--k-miss-ink) 16%,var(--surface-2));color:var(--k-miss-ink)}
