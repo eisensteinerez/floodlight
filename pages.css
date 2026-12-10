@@ -6358,3 +6358,46 @@ html:root[data-theme="stadium-gold"] .pb-insp{border-radius:var(--radius-card,16
 html:root[data-theme="stadium-gold"] .pb-insp.is-drawer{background:var(--sg-card,var(--k-surface));box-shadow:-24px 0 48px rgba(0,0,0,.45),inset 0 0 0 1px var(--border)}
 html:root[data-theme="stadium-gold"] .pb-insp.is-drawer .pb-ih{background:var(--sg-card-top,var(--k-surface))}
 html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){border:1px solid var(--border);border-radius:var(--radius-tile,12px);background:var(--k-sunken);box-shadow:none}
+
+/* ---- Lab Core premium pass (Dec 10, 12:40 AM blitz): the Lab hub reads like a broadcast stat panel ----
+   Every figure in tabular lining numerals (columns line up); units and card notes as 12 px uppercase micro labels;
+   a rank figure and a thin rule on each row (gold on the lead; no team colours, some are purple); the #1 edge is the one
+   gold figure on the page; rows lift 1 px on hover (160 ms); the loading state has the hub's own shape. */
+.lh-x :is(.lh-glb,.lh-xv,.lh-xqn,.lh-xn,.lh-xi,.kit-bar-v),.lh-xw small{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:var(--k-num)}
+html:root[data-theme] .lh-xv small,html:root[data-theme] .lh-xqn > span{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+html:root[data-theme] .lh-xqn > span{text-transform:none;letter-spacing:0;font-weight:500;font-size:14px;color:var(--text)}
+.lh-xh h3{letter-spacing:-.01em}
+html:root[data-theme] .lh-xr{position:relative;grid-template-columns:20px minmax(0,1fr) auto 64px;padding-left:14px;transition:transform 160ms var(--k-ease,ease),background-color 160ms var(--k-ease,ease)}
+.lh-xr::before{content:"";position:absolute;left:2px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--k-hair-2)}
+.lh-xr.is-lead::before{background:var(--k-accent)}
+.lh-xr:hover{transform:translateY(-1px)}
+.lh-xi{align-self:start;padding-top:2px;font-size:13px;font-weight:750;color:var(--text-3,var(--text-2))}
+html:root[data-theme] .lh-xcard.is-edge li:first-child .lh-xv .lh-glb{color:var(--k-accent);font-size:32px}
+html:root[data-theme] .lh-xcard.is-edge li:first-child .lh-xi{color:var(--k-accent)}
+/* the loading shape */
+.lh-x.is-wait{min-height:0}
+.lh-x.is-wait .lh-xg{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr)}
+.lh-sk-t{display:block;width:220px;height:26px;border-radius:6px}
+.lh-sk-h{display:block;width:45%;height:18px;border-radius:4px;margin-bottom:8px}
+.lh-sk-r{display:grid;grid-template-columns:minmax(0,1fr) 120px 48px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--k-hair)}
+.lh-sk-a{height:30px;border-radius:4px}.lh-sk-c{height:36px;border-radius:4px}.lh-sk-v{height:26px;border-radius:4px}
+@media (max-width:1180px){.lh-x.is-wait .lh-xg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:760px){.lh-x.is-wait .lh-xg{grid-template-columns:minmax(0,1fr)}.lh-x.is-wait .lh-xcard:nth-child(n+2){display:none}}
+@media (max-width:640px){html:root[data-theme] .lh-xr{grid-template-columns:16px minmax(0,1fr) 96px 56px;padding-left:12px}html:root[data-theme] .lh-xcard.is-edge li:first-child .lh-xv .lh-glb{font-size:26px}}
+@media (prefers-reduced-motion:reduce){html:root[data-theme] .lh-xr{transition:none}.lh-xr:hover{transform:none}}
+/* the lead: the #1 edge as a lower third (headshot, team strip, our chance against the market's as two bars) */
+.lh-xl li.is-lead{margin-bottom:6px}
+.lh-xl li.is-lead + li{border-top:0}
+html:root[data-theme] .lh-xr.is-lead{grid-template-columns:20px 48px minmax(0,1fr) 150px;row-gap:12px;padding:14px 12px 14px 16px;margin:0 -8px;border:1px solid var(--border);border-radius:12px;background:var(--k-sunken,rgba(255,255,255,.03))}
+.lh-xr.is-lead::before{left:4px;top:14px;bottom:14px}
+.lh-xr.is-lead .lh-xw b{font-size:17px}
+.lh-xr.is-lead .lh-xi{grid-column:1;grid-row:1}.lh-xr.is-lead .lh-xf{grid-column:2;grid-row:1}.lh-xr.is-lead .lh-xw{grid-column:3;grid-row:1}.lh-xr.is-lead .lh-xv{grid-column:4;grid-row:1}
+.lh-xr.is-lead .lh-xc{grid-column:4;grid-row:2;width:150px;align-self:center}
+.lh-xr.is-lead .lh-xvs{grid-column:2/span 2;grid-row:2;min-width:0}
+.lh-xvs .kit-bars{gap:4px}
+.lh-xvs .kit-bar{min-height:24px;font-size:13px}
+.lh-glance.lh-x.is-wait{grid-template-columns:minmax(0,1fr);min-height:0}
+.lh-x.is-wait .skl{min-height:0}
+@media (max-width:640px){html:root[data-theme] .lh-xr.is-lead{grid-template-columns:16px 48px minmax(0,1fr) auto;padding:12px 10px 12px 14px}.lh-xr.is-lead .lh-xvs{grid-column:2/-1;grid-row:2}.lh-xr.is-lead .lh-xc{grid-column:2/-1;grid-row:3;width:100%;max-width:220px}}
+.lh-xr.is-lead .lh-xvs{padding-right:12px}
+@media (max-width:640px){.lh-xr.is-lead .lh-xvs{padding-right:0}}
