@@ -1,5 +1,5 @@
 // Item 1 · a deploy reaches people who already have the app: with the service worker running, a rebuilt bundle (new
-// hash) is what the next load uses, and the open page offers "New version ready" with Refresh.
+// hash) is what the next load uses, and the open page marks itself to move on the next change of page (no notice).
 // Works on a copy of the site in a temp folder, so the real dist/ is untouched. node tests/ui_dec8/item1_stale_copy.test.js
 const path = require('path'), fs = require('fs'), os = require('os'), net = require('net'), { spawn, execFileSync } = require('child_process');
 let chromium;
@@ -44,10 +44,9 @@ async function t(name, fn) { try { await fn(); n++; console.log('ok', name) } ca
 
     // the browser checks for a new worker (what coming back to the tab does), and the open page hears about it
     await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
-    await t('the open page offers "New version ready" with Refresh', async () => {
-      await p.waitForSelector('#updToast', { timeout: 15000 });
-      const txt = await p.textContent('#updToast');
-      assert.match(txt, /New version ready/); assert.match(txt, /Refresh/);
+    await t('the open page marks itself for the new build, without a notice', async () => {
+      await p.waitForSelector('html[data-fl-update]', { state: 'attached', timeout: 15000 });
+      assert.strictEqual(await p.locator('#updToast').count(), 0);
     });
 
     await t('the next load uses the new bundle, not the kept old page', async () => {
