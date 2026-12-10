@@ -43,10 +43,12 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     const r = await p.evaluate(() => { const sec = document.querySelector('.hm-today'), rows = [...document.querySelectorAll('.hm-play')];
       const first = [...sec.parentElement.children].find(x => !x.matches('header, .hm-stamp, script'));
       return { first: first === sec, n: rows.length, names: rows.map(b => b.querySelector('.hm-play-who b').textContent), l10: rows.map(b => b.querySelector(':is(.hm-bp-rate, .hm-play-h) [aria-label^="Last 10"], .hm-bp-rate[aria-label^="Last 10"]')?.getAttribute('aria-label')),
-        grades: rows.map(b => b.querySelector('.kit-grade')?.firstChild?.textContent), edges: rows.map(b => b.querySelector('.hm-play-e b').textContent),
+        grades: rows.map(b => b.querySelector('.kit-grade')?.firstChild?.textContent), edges: rows.map(b => b.querySelector('.hm-bp-edge b')?.textContent ?? null), stats: rows.map(b => [...b.querySelectorAll('.hm-bp-stats small')].map(s => s.textContent)),
         rec: document.querySelector('.hm-rec')?.innerText.replace(/\s+/g, ' '), edgeCard: !!document.querySelector('.hm-c3 .hm-nums, [aria-label^="Best edge"]'), top: sec.getBoundingClientRect().top } });
     assert.ok(r.first, 'Top plays is the first section'); assert.strictEqual(r.n, 5);
-    assert.strictEqual(r.names[0], 'Ja Morant'); assert.deepStrictEqual(r.edges.map(Number), r.edges.map(Number).slice().sort((a, b) => b - a));
+    assert.strictEqual(r.names[0], 'Ja Morant');
+    // one Edge per card, in whole points (v1.148 review, item 2); the order is the supported edge's, so the shown Edge need not fall
+    assert.ok(r.edges.every(e => e == null || /^[+−]?\d+$/.test(e)), r.edges.join()); assert.ok(r.stats.every(x => !x.some(t => /edge/i.test(t))), 'no second edge under the card: ' + JSON.stringify(r.stats));
     assert.ok(r.l10.every(x => /Last 10: \d+%, \d+ of 10/.test(x)), r.l10.join()); assert.ok(r.grades.every(g => /^[ABCD]$/.test(g)));
     assert.match(r.rec, /Game picks – Nothing graded yet/); assert.match(r.rec, /Player props 65% 26–14 of 40 · likely \d+–\d+%/); assert.match(r.rec, /Limited sample/);
     assert.ok(!r.edgeCard, 'the best edge is not repeated in its own card'); assert.ok(r.top < 400, 'top plays start in the first screen: ' + r.top);
@@ -62,7 +64,8 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('o')).length, hitFill: c.querySelector('.hm-mb .bar.o').getAttribute('fill'), pill: c.querySelector('.hm-mb .lnl')?.textContent,
         chips: [...c.querySelectorAll('.hm-bp-stats .kit-hr')].map(x => x.getAttribute('aria-label').split(':')[0]), face: !!c.querySelector('.hm-bp-face'), mbHidden: c.querySelector('.hm-mb').getAttribute('aria-hidden') } });
     assert.strictEqual(r.n, 5); assert.strictEqual(r.cols, 2, 'three cards, then two, at 1440'); assert.strictEqual(r.rows, 0, 'no row variant'); assert.strictEqual(r.same, 1, 'every card has the same parts');
-    assert.strictEqual(r.ws.length, 1, 'all five cards are one width: ' + r.ws); assert.strictEqual(r.hs.length, 1, 'all five cards are one height: ' + r.hs); assert.ok(Math.abs(r.gaps[0] - r.gaps[1]) <= 2, 'cards four and five sit centred under the first three: ' + r.gaps);
+    const W5 = await p.$$eval('.hm-play.hm-bp', cs => cs.map(c => Math.round(c.getBoundingClientRect().width)));
+    assert.ok(W5[0] === W5[1] && W5[1] === W5[2] && W5[3] === W5[4] && W5[3] > W5[0], 'three across, then two wider cards that fill the row (v1.148 review, item 1): ' + W5); assert.strictEqual(r.hs.length, 1, 'all five cards are one height: ' + r.hs); assert.ok(Math.abs(r.gaps[0] - r.gaps[1]) <= 2, 'cards four and five sit centred under the first three: ' + r.gaps);
     assert.ok(r.cap.every(Boolean), 'the caption is under the rate on every card'); assert.ok(r.labPx >= 11, 'chart labels (values, opponents, dates) are 11px or more on screen: ' + r.labPx);
     assert.strictEqual(r.big, '70%'); assert.ok(r.size >= 44, 'the hit rate is the big number: ' + r.size); assert.strictEqual(r.label, 'Last 10: 70%, 7 of 10');
     assert.strictEqual(r.bars, 10); assert.strictEqual(r.over, 7, 'seven green bars for 7 of 10'); assert.match(r.hitFill, /^url\(#kb\d+-o\)$/, 'the shared chart, shaded'); assert.ok(r.pill, 'the line with its value');
@@ -78,7 +81,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         text: document.getElementById('hub').innerText, hot: document.querySelectorAll('.hm-lab .hm-lab-hot .hm-tr').length, links: [...document.querySelectorAll('.hm-lab-go')].map(a => a.getAttribute('href') || a.dataset.shell),
         games: document.querySelectorAll('#hmUp .hm-cards > *').length, gamesH: document.getElementById('hmUpH').textContent.trim(), logos: document.querySelectorAll('#hmUp .hm-cards img, #hmUp .hm-cards .fl-mono').length } });
     assert.deepStrictEqual(r.cells.slice(0, 2), ['match', 'prop']); assert.ok(r.cells.includes('units'));
-    assert.match(r.units, /Units \+[\d.]+ 1 unit a pick · ROI \+[\d.]+% over 40 priced · Limited sample/);
+    assert.match(r.units, /Units \+[\d.]+ ROI \+[\d.]+% 1 unit a pick, over 40 priced · Limited sample/);
     assert.ok(r.ys.every(v => v >= 0), 'a block is missing: ' + r.ys); assert.deepStrictEqual(r.ys, [...r.ys].sort((a, b) => a - b), 'order: ' + r.ys);
     assert.deepStrictEqual(r.h2, ['Top plays today', 'Our record', 'Today’s games', 'The Lab'], 'the headings, top to bottom');
     assert.doesNotMatch(r.text, /best plays|Trending props|Transfer wire|Standout lines|in 60 seconds|Good (morning|afternoon|evening)/i);
@@ -269,16 +272,25 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await p.context().close();
   });
 
-  await t('cards show the edge against the market beside the hit rate when the board has one, and no chip when it has not', async () => {
+  await t('one Edge per card (Floodlight chance minus the market, whole points) beside the hit rate, Hit rate vs market only in its tooltip, no box without a two-sided price', async () => {
     const rows = ROWS.map((r, i) => i === 3 ? { ...r, edgeMkt: 9.1 } : i === 1 ? { ...r, edgeMkt: -2 } : r);   // Ja Morant +9.1, Anthony Edwards -2, the rest unpriced
     const p = await home(B, 1440, { rows });
-    const r = await p.evaluate(() => [...document.querySelectorAll('.hm-bp')].map(c => { const e = c.querySelector('.hm-bp-edge'), rate = c.querySelector('.hm-bp-rate b');
-      return { who: c.querySelector('.hm-play-who b').textContent, chip: e ? e.innerText.replace(/\s+/g, ' ').trim() : null, cls: e?.className || '', beside: e ? Math.abs(e.getBoundingClientRect().top - rate.getBoundingClientRect().top) < 40 && e.getBoundingClientRect().left > rate.getBoundingClientRect().right : null,
-        stats: c.querySelector('.hm-bp-stats .hm-play-e small').textContent } }));
+    const r = await p.evaluate(() => { const M = window.flMarket, open = window.flFeed.now();
+      return [...document.querySelectorAll('.hm-bp')].map(c => { const who = c.querySelector('.hm-play-who b').textContent, pk = open.find(x => x.name === who), e = c.querySelector('.hm-bp-edge'), rate = c.querySelector('.hm-bp-rate b');
+        const want = pk ? M.edge(pk) : null;
+        return { who, want: want == null ? null : `${want > 0 ? '+' : want < 0 ? '−' : ''}${Math.abs(Math.round(want))}`, hv: pk ? M.hitVsMarket(pk) : null, label: e?.querySelector('small')?.textContent || null, chip: e?.querySelector('b')?.textContent || null, tip: e?.title || '', cls: e?.className || '',
+          beside: e ? Math.abs(e.getBoundingClientRect().top - rate.getBoundingClientRect().top) < 40 && e.getBoundingClientRect().left > rate.getBoundingClientRect().right : null,
+          stats: [...c.querySelectorAll('.hm-bp-stats small')].map(s => s.textContent) } }) });
     const by = Object.fromEntries(r.map(x => [x.who, x]));
-    assert.match(by['Ja Morant'].chip, /^EDGE VS MARKET \+9\.1/i); assert.match(by['Ja Morant'].cls, /is-pos/); assert.ok(by['Ja Morant'].beside, 'the chip sits beside the hit rate'); assert.equal(by['Ja Morant'].stats, 'Model edge');
-    assert.equal(by['Anthony Edwards'], undefined, 'a line the market prices above our hit rate is not a top play'); assert.equal(r[0].who, 'Ja Morant', 'priced lines come first');
-    const bare = r.find(x => !['Ja Morant', 'Anthony Edwards'].includes(x.who)); assert.equal(bare.chip, null, 'no market price, no chip'); assert.equal(bare.stats, 'Edge');
+    assert.ok(by['Ja Morant'], 'Ja Morant is a top play'); assert.equal(r[0].who, 'Ja Morant', 'priced lines come first');
+    assert.equal(by['Anthony Edwards'], undefined, 'a line the market prices above our hit rate is not a top play');
+    for (const x of r) {
+      assert.equal(x.chip, x.want, `${x.who}: the box shows flMarket.edge`); if (x.chip == null) continue;
+      assert.equal(x.label, 'Edge'); assert.ok(x.beside, 'the box sits beside the hit rate'); assert.match(x.tip, /^Floodlight’s chance minus the market’s chance, in points\./);
+      if (x.hv != null) assert.ok(x.tip.includes('Hit rate vs market: '), x.tip); else assert.ok(!x.tip.includes('Hit rate vs market'), x.tip);
+      assert.match(x.cls, /^-/.test(x.chip) || x.chip.startsWith('−') ? /is-neg/ : x.chip === '0' ? /hm-bp-edge$/ : /is-pos/);
+    }
+    assert.match(by['Ja Morant'].tip, /Hit rate vs market: \+9\.1/); assert.ok(r.every(x => !x.stats.some(t => /edge/i.test(t))), 'one edge number per card');
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
   });
@@ -294,9 +306,9 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         smallSvg: svgText.filter(e => e.getBoundingClientRect().height < 11).map(e => `${e.getAttribute('class')}:${e.textContent}:${Math.round(e.getBoundingClientRect().height)}`),
         out: scope.flatMap(s => [...s.querySelectorAll('.hm-play, .hm-play *, .hm-cards > *, .hm-cards .m *')]).filter(e => vis(e) && !e.closest('.scroll,.hm-uptabs') && (e.getBoundingClientRect().right > vw + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className).slice(0, 6),
         cut: scope.flatMap(s => [...s.querySelectorAll('.hm-bp-edge *, .hm-play-f *, .kit-hr, .kit-hr *, .hm-bp-rate *')]).filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).display !== 'inline').map(e => e.className + ':' + e.textContent.trim()).slice(0, 6),
-        cards: document.querySelectorAll('.hm-bp').length, cmd: (c => c ? c.getBoundingClientRect().height < 60 && c.getBoundingClientRect().right <= innerWidth && (c.scrollWidth <= c.clientWidth + 1 || (getComputedStyle(c).overflowX === 'auto' && c.classList.contains('more-r'))) : null)(document.querySelector('.hm-cmd')), chips: document.querySelectorAll('.hm-bp-edge').length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
+        cards: document.querySelectorAll('.hm-bp').length, cmd: (c => c ? c.getBoundingClientRect().height < 60 && c.getBoundingClientRect().right <= innerWidth && (c.scrollWidth <= c.clientWidth + 1 || (getComputedStyle(c).overflowX === 'auto' && c.classList.contains('more-r'))) : null)(document.querySelector('.hm-cmd')), chips: document.querySelectorAll('.hm-bp-edge').length, priced: [...document.querySelectorAll('.hm-bp')].filter(c => { const pk = window.flFeed.now().find(x => x.name === c.querySelector('.hm-play-who b').textContent); return pk && window.flMarket.edge(pk) != null }).length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
         } });
-    assert.equal(r.cards, 5); assert.equal(r.chips, 4); assert.equal(r.cmd, true, 'the figures row (live, games today, best prediction) is one line inside the screen; when it is longer it scrolls and fades at the edge'); assert.ok(r.games >= 1);
+    assert.equal(r.cards, 5); assert.equal(r.chips, r.priced, 'one Edge box on each card with a two-sided price'); assert.equal(r.cmd, true, 'the figures row (live, games today, best prediction) is one line inside the screen; when it is longer it scrolls and fades at the edge'); assert.ok(r.games >= 1);
     assert.equal(r.over, false, 'no sideways scroll'); assert.deepEqual(r.out, [], 'nothing runs off the screen'); assert.deepEqual(r.cut, [], 'no figure or chip is cut');
     assert.deepEqual(r.small, [], 'text under 12px'); assert.deepEqual(r.smallSvg, [], 'chart text under 12px');
     await p.context().close();
@@ -310,11 +322,13 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     const rows = ROWS.map(r => ({ ...r, edgeMkt: em[r.player], bySide: { over: { edgeMkt: em[r.player] }, under: { edgeMkt: em[r.player] } } }));
     const p = await home(B, 1440, { rows });
     const r = await p.evaluate(() => { const BC = window.flBoardCore, open = window.flFeed.now();
-      return { names: [...document.querySelectorAll('.hm-play .hm-play-who b')].map(e => e.textContent), chips: [...document.querySelectorAll('.hm-bp-edge b')].map(e => e.textContent),
+      const M = window.flMarket, sg = v => v == null ? null : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))}`;
+      return { names: [...document.querySelectorAll('.hm-play .hm-play-who b')].map(e => e.textContent), chips: [...document.querySelectorAll('.hm-bp')].map(c => c.querySelector('.hm-bp-edge b')?.textContent ?? null),
+        want: [...document.querySelectorAll('.hm-bp')].map(c => sg(M.edge(open.find(x => x.name === c.querySelector('.hm-play-who b').textContent)))),
         board: BC.sort(BC.rows(open), 'edge').filter(x => x.edgeM > 0 && !(typeof x.p.sedge === 'number' && x.p.sedge <= 0)).map(x => x.name), foot: document.querySelector('.hm-pl-foot').textContent } });
     // Morant's +0.1 against the market leaves a supported edge of 0, so it is not a Top play (msg-21, home.js edgePool)
     assert.deepEqual(r.names, ['Jayson Tatum', 'Rudy Gobert', 'LeBron James']); assert.deepEqual(r.names, r.board, 'the same order as the Prop Board’s Edge sort');
-    assert.deepEqual(r.chips, ['+14.2', '+9.5', '+6.1']); assert.match(r.foot, /Prop Board’s Edge order/);
+    assert.deepEqual(r.chips, r.want, 'each card shows its own Edge (flMarket.edge), not the hit rate vs market'); assert.match(r.foot, /Prop Board’s Edge order/);
     await p.context().close();
   });
 
