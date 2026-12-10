@@ -229,6 +229,23 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await p.context().close();
   });
 
+  await t('a return visit with no open plays draws the kept slate and the kept record at once: no skeleton while the lines and the record are read', async () => {
+    const p = await home(B, 1440, { none: true, record: [...SLATE, ...graded(26, 14)] });
+    assert.equal(await p.locator('.hm-rs').count(), 5);
+    assert.deepStrictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('fl.home.')).sort()), ['fl.home.rec.anon', 'fl.home.slate.anon']);
+    let held; const hold = new Promise(r => { held = r });
+    await p.route(/\/api\/lab\/board\?sport=/, async r => { await hold; r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board([])) }) });
+    await p.route(/\/api\/(props\/)?record\?/, async r => { await hold; r.fallback() });
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.flHub?.show); await p.evaluate(() => { window.flPages?.hide?.(); window.flHub.show() });
+    await p.waitForSelector('.hm-rs', { timeout: 3000 });
+    const r = await p.evaluate(() => ({ skl: [...document.querySelectorAll('.hm-today .skl')].filter(e => e.getClientRects().length).length, h: document.querySelector('.hm-pl h2').textContent, note: document.querySelector('.hm-pl-day').textContent, role: document.querySelector('.hm-pl-day').getAttribute('role'),
+      rec: document.querySelector('.hm-rec [data-rec="prop"] b')?.textContent, stamp: document.querySelector('.hm-rec .hm-stamp')?.textContent || '', busy: document.querySelector('.hm-rec').getAttribute('aria-busy') }));
+    assert.equal(r.skl, 0, 'no skeleton on a return visit'); assert.equal(r.h, 'Last night: 6–3'); assert.match(r.note, /^Checking for today’s lines\. Until they are in this is the last graded slate/); assert.equal(r.role, 'status');
+    assert.ok(r.rec, 'the record’s figures are up'); assert.match(r.stamp, /^As of .*Checking for newer results/); assert.equal(r.busy, 'true');
+    held(); await p.waitForFunction(() => !document.querySelector('.hm-rec .hm-stamp') && /No play is open/.test(document.querySelector('.hm-pl-day')?.textContent || ''), null, { timeout: 8000 });
+    await p.context().close();
+  });
+
   await t('cards show the edge against the market beside the hit rate when the board has one, and no chip when it has not', async () => {
     const rows = ROWS.map((r, i) => i === 3 ? { ...r, edgeMkt: 9.1 } : i === 1 ? { ...r, edgeMkt: -2 } : r);   // Ja Morant +9.1, Anthony Edwards -2, the rest unpriced
     const p = await home(B, 1440, { rows });

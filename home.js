@@ -515,11 +515,12 @@
     const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
     seedHeat();
     const top = topPlays(), later = top.length && PLAY_DAY ? PLAY_DAY : 0, over = linesOver();
-    const last = !top.length && isToday() && HEAT.picks != null && !HEAT.denied ? lastSlate() : null;
+    const last = !top.length && isToday() && !HEAT.denied ? lastSlate(HEAT.picks == null) : null;
     const lab = '<button type="button" class="bt sm" data-shell="lab">Open the Lab</button><button type="button" class="bt ghost sm" data-shell="pred">Predictions</button>';
     const none = (t, d, btn = '') => `<div class="hm-noplays">${ico('pred', 22)}<p><b>${t}</b><span>${d}</span></p><div class="hm-noplays-a">${lab}${btn}</div></div>`;
     // 8 seconds of skeleton at most, then the one panel
-    const body = HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? `<div class="hm-load hm-bp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span>${'<div class="skl hm-bp-skl" aria-hidden="true"></div>'.repeat(3)}</div>`
+    const body = last && HEAT.picks == null ? last.html   // a return visit: the kept slate, not a skeleton, while the lines are read
+      : HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? `<div class="hm-load hm-bp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span>${'<div class="skl hm-bp-skl" aria-hidden="true"></div>'.repeat(3)}</div>`
         : none('No top plays yet', `Today’s lines have not come in. ${POSTS}`, retry('heat')))
       : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
       : HEAT.failed ? none('Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
@@ -537,20 +538,34 @@
      went, from the same ledger Pick history reads (flHistory: /api/record and /api/props/record). One kind of pick,
      never the two added together: the kind graded most recently. Every graded pick of that day is counted in the
      score; up to five are drawn, in the ledger's own order (not the best five), and it says how many there were. */
-  function lastSlate() {
-    const Hh = window.flHistory, Hs = Hh?.state; if (!Hs || (!Hs.rows && !Hs.props)) return null;
+  /* Kept between visits (msg-21, item 3): the slate and the record card as last read, per reader, so a return visit
+     draws them at once instead of a skeleton and the fresh read replaces them. Real figures as read, shown with the
+     time they were read; nothing older than three days is used. */
+  const homeKey = k => `fl.home.${k}.${window.S?.me?.username || 'anon'}`;
+  const keptHome = k => { const v = store.get(homeKey(k), null); return v && v.at && Date.now() - v.at < 3 * 864e5 ? v : null };
+  let SLATE_SIG = '';
+  function slateData() {
+    const Hh = window.flHistory, Hs = Hh?.state;
+    if (!Hs || (!Hs.rows && !Hs.props)) return keptHome('slate');
     let rows = []; try { rows = Hh.all(Hs.rows, Hs.props, []).filter(e => (e.result === 'won' || e.result === 'lost') && e.t) } catch (e) { globalThis.flLog?.('home', e) }
     if (!rows.length) return null;
     const kind = rows[0].kind, day = dayStart(rows[0].t * 1000), slate = rows.filter(e => e.kind === kind && dayStart(e.t * 1000) === day);
-    const won = slate.filter(e => e.result === 'won').length, lost = slate.length - won, t0 = dayStart(Date.now()), back = Math.round((t0 - day) / 864e5);
-    const date = new Date(day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
-    const eve = slate.some(e => new Date(e.t * 1000).getHours() >= 17);   // "last night" only when games were played in the evening
-    const name = back === 0 ? 'Earlier today' : back === 1 ? (eve ? 'Last night' : 'Yesterday') : new Date(day).toLocaleDateString([], { weekday: 'long' });
-    const what = kind === 'prop' ? 'player prop' : 'game pick', shown = slate.slice(0, 5);
-    const why = linesOver() ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play` : HEAT.failed ? 'Prices didn’t load just now' : `No play is open for ${isNight() ? 'tonight' : 'today'} yet`;
-    return { title: `${name}: ${won}–${lost}`,
-      html: `<p class="lb hm-pl-day">${why}, so this is the last graded slate: ${slate.length} ${what}${slate.length === 1 ? '' : 's'} from ${esc(date)}, ${won} hit and ${lost} missed${slate.length > shown.length ? `. Showing ${shown.length} of ${slate.length}, in the record’s order` : ''}. ${HEAT.failed ? retry('heat') : ''}</p>
-        <ol class="hm-plays hm-res">${shown.map(resultRow).join('')}</ol>
+    const won = slate.filter(e => e.result === 'won').length;
+    const S = { at: Date.now(), kind, day, n: slate.length, won, lost: slate.length - won, eve: slate.some(e => new Date(e.t * 1000).getHours() >= 17),   // "last night" only when games were played in the evening
+      shown: slate.slice(0, 5).map(e => ({ kind: e.kind, result: e.result, title: e.title, market: e.market, sub: e.sub, actual: e.actual, ours: e.ours, edge: e.edge, raw: { player: e.raw?.player || '', photo: e.raw?.photo || '' } })) };
+    const sig = `${kind}:${day}:${S.n}:${won}`; if (sig !== SLATE_SIG) { SLATE_SIG = sig; store.set(homeKey('slate'), S) }
+    return S;
+  }
+  function lastSlate(waiting = false) {
+    const S = slateData(); if (!S || !S.shown?.length) return null;
+    const t0 = dayStart(Date.now()), back = Math.round((t0 - S.day) / 864e5);
+    const date = new Date(S.day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+    const name = back === 0 ? 'Earlier today' : back === 1 ? (S.eve ? 'Last night' : 'Yesterday') : new Date(S.day).toLocaleDateString([], { weekday: 'long' });
+    const what = S.kind === 'prop' ? 'player prop' : 'game pick', tn = isNight() ? 'tonight' : 'today';
+    const why = waiting ? `Checking for ${tn}’s lines. Until they are in` : linesOver() ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play, so` : HEAT.failed ? 'Prices didn’t load just now, so' : `No play is open for ${tn} yet, so`;
+    return { title: `${name}: ${S.won}–${S.lost}`,
+      html: `<p class="lb hm-pl-day"${waiting ? ' role="status"' : ''}>${why} this is the last graded slate: ${S.n} ${what}${S.n === 1 ? '' : 's'} from ${esc(date)}, ${S.won} hit and ${S.lost} missed${S.n > S.shown.length ? `. Showing ${S.shown.length} of ${S.n}, in the record’s order` : ''}. ${HEAT.failed && !waiting ? retry('heat') : ''}</p>
+        <ol class="hm-plays hm-res">${S.shown.map(resultRow).join('')}</ol>
         <div class="hm-noplays-a hm-res-a"><button type="button" class="bt sm" data-shell="lab">Open the Lab</button>${linesOver() ? tomorrow : ''}</div>` };
   }
   function resultRow(e) {
@@ -588,7 +603,15 @@
   /* The record, as Pick history keeps it, as a strip of figures: a hit rate only from 25 graded picks of that kind,
      "Limited sample" until 100, game picks and player props apart (never one blended rate). Units and the closing-line
      figure are shown only when the ledger has them: units need a saved price, the closing line needs a line that moved. */
+  let REC_SIG = '';
   function recordCard() {
+    const Hs = window.flHistory?.state, html = recordCard0(); if (!Hs) return html;
+    if (Hs.rows || Hs.status) { if (Hs.rows && html !== REC_SIG) { REC_SIG = html; store.set(homeKey('rec'), { at: Date.now(), html }) } return html }
+    // still reading: a return visit shows the record as last read, with its time, instead of a skeleton
+    const k = Hs.err ? null : keptHome('rec'); if (!k?.html) return html;
+    return k.html.replace('<aside class="card hm-rec', '<aside aria-busy="true" class="card hm-rec').replace(/<\/aside>\s*$/, `<p class="hm-stamp lb" role="status">As of ${esc(sameLocalDay(new Date(k.at)) ? hm(new Date(k.at)) : new Date(k.at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}. Checking for newer results…</p></aside>`);
+  }
+  function recordCard0() {
     const Hh = window.flHistory; if (!Hh) return '';
     const Hs = Hh.state, head = '<h2 id="hmRecH">Our record</h2>', link = '<button type="button" class="lk" data-page="history">Open Pick history</button>';
     if (!Hs.rows && !Hs.status && !Hs.loading && !Hs.at && !Hs.err) { REC_T0 = Date.now(); wakeSlow(); Hh.load() }
