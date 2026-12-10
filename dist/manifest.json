@@ -1,5 +1,5 @@
 {
- "build": "fe045139fe",
+ "build": "d9d5c6ea1e",
  "sources": {
   "index.html": "2dd42107d8e8799f",
   "sw.js": "900b179438e56335",
@@ -68,8 +68,8 @@
   "edge.js": "1179e607451e8fc8",
   "markets.js": "b24903723a10b627",
   "marketfeed.js": "4f32e0e0ea16f5df",
-  "trendcore.js": "ff2d848787ccc60c",
-  "splits.js": "d58cf8a06bf00b0f",
+  "trendcore.js": "8c0c4cbc7e0c7431",
+  "splits.js": "6e66ad5bb97456fb",
   "pages.js": "64cc96c422dbc4ee",
   "pricing.js": "0ce9a2e63c35ed06",
   "account.js": "b0f658c03d3ae28a",
@@ -90,7 +90,7 @@
   "labhub.js": "8c1010b25502fd69",
   "labboard.js": "f46037fbec76c3ae",
   "labdesk.js": "9683ff6d5c1661e5",
-  "labtrends.js": "8cdd003c4240f1f7",
+  "labtrends.js": "8ff2f7b611cb8354",
   "injuries.js": "c80f0eb291145d52",
   "evidence.js": "f658ec608ceb95d4",
   "predictions.js": "03d5006565958e19",
@@ -122,7 +122,7 @@
   "heat.css": "1fc652ef3d1aad1a",
   "themes.css": "32625754a245789a",
   "mobile.css": "32bd713444661b58",
-  "pages.css": "b70ff3b5a8fbc163",
+  "pages.css": "ab23b2fd2a22a259",
   "matchday.css": "c9b56d6b2364d170",
   "base.css": "681aa95956ef3dd9"
  },
@@ -153,16 +153,16 @@
   "research.92feca6a19.js.map",
   "look.4f4cd2caac.js",
   "look.4f4cd2caac.js.map",
-  "lab.7df189a615.js",
-  "lab.7df189a615.js.map",
+  "lab.3d0b134623.js",
+  "lab.3d0b134623.js.map",
   "pages.eaf4347a16.js",
   "pages.eaf4347a16.js.map",
   "home.9eb02ccaaa.js",
   "home.9eb02ccaaa.js.map",
   "pages2.73d2a5181b.js",
   "pages2.73d2a5181b.js.map",
-  "labpage.31d608cba3.js",
-  "labpage.31d608cba3.js.map",
+  "labpage.7f07c9d481.js",
+  "labpage.7f07c9d481.js.map",
   "picks.3206045d39.js",
   "picks.3206045d39.js.map",
   "predpage.a0901c8659.js",
@@ -175,8 +175,8 @@
   "members.f55ff65a8d.js.map",
   "public.a4e7712c14.js",
   "public.a4e7712c14.js.map",
-  "base.1da5dafa1b.css",
-  "base.1da5dafa1b.css.map",
+  "base.139cf1bef3.css",
+  "base.139cf1bef3.css.map",
   "skin.1d4c1fcfe3.css",
   "skin.1d4c1fcfe3.css.map"
  ],
@@ -194,18 +194,18 @@
   "fight.a219c22df8.js.br",
   "research.92feca6a19.js.br",
   "look.4f4cd2caac.js.br",
-  "lab.7df189a615.js.br",
+  "lab.3d0b134623.js.br",
   "pages.eaf4347a16.js.br",
   "home.9eb02ccaaa.js.br",
   "pages2.73d2a5181b.js.br",
-  "labpage.31d608cba3.js.br",
+  "labpage.7f07c9d481.js.br",
   "picks.3206045d39.js.br",
   "predpage.a0901c8659.js.br",
   "record.15095ac5e2.js.br",
   "transfers.4be51bbf60.js.br",
   "members.f55ff65a8d.js.br",
   "public.a4e7712c14.js.br",
-  "base.1da5dafa1b.css.br",
+  "base.139cf1bef3.css.br",
   "skin.1d4c1fcfe3.css.br"
  ],
  "sw": "sw.js",
@@ -227,11 +227,11 @@
   "fight": "fight.a219c22df8.js",
   "research": "research.92feca6a19.js",
   "look": "look.4f4cd2caac.js",
-  "lab": "lab.7df189a615.js",
+  "lab": "lab.3d0b134623.js",
   "pages": "pages.eaf4347a16.js",
   "home": "home.9eb02ccaaa.js",
   "pages2": "pages2.73d2a5181b.js",
-  "labpage": "labpage.31d608cba3.js",
+  "labpage": "labpage.7f07c9d481.js",
   "picks": "picks.3206045d39.js",
   "predpage": "predpage.a0901c8659.js",
   "record": "record.15095ac5e2.js",
@@ -240,17 +240,17 @@
   "public": "public.a4e7712c14.js"
  },
  "css": {
-  "base": "base.1da5dafa1b.css",
+  "base": "base.139cf1bef3.css",
   "skin": "skin.1d4c1fcfe3.css"
  },
  "landing": [
   "boot.a49aec1e16.js",
   "public.a4e7712c14.js",
-  "base.1da5dafa1b.css",
+  "base.139cf1bef3.css",
   "skin.1d4c1fcfe3.css"
  ],
  "lazy": [
-  "labpage.31d608cba3.js",
+  "labpage.7f07c9d481.js",
   "predpage.a0901c8659.js"
  ],
  "sizes": {
@@ -261,27 +261,27 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 3045276,
-   "jsGz": 1044131,
-   "jsBr": 891778,
+   "jsRaw": 3046292,
+   "jsGz": 1044450,
+   "jsBr": 892178,
    "files": 23
   },
   "appFirst": {
-   "jsRaw": 2452195,
-   "jsGz": 842573,
-   "jsBr": 724318,
+   "jsRaw": 2452378,
+   "jsGz": 842644,
+   "jsBr": 724367,
    "files": 21
   },
   "lazy": {
-   "jsRaw": 593081,
-   "jsGz": 201558,
-   "jsBr": 167460,
+   "jsRaw": 593914,
+   "jsGz": 201806,
+   "jsBr": 167811,
    "files": 2
   },
   "css": {
-   "raw": 1081094,
-   "gz": 192230,
-   "br": 153163,
+   "raw": 1081470,
+   "gz": 192291,
+   "br": 153206,
    "files": 2
   }
  },

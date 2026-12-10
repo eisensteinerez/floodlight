@@ -107,15 +107,27 @@ with this page's "?" in its `extra` slot; otherwise the page draws the same piec
 gone: the Lab's sub-navigation covers it.
 
 **Loading the pool.** `/api/lab/pool` is fresh for 15 minutes. An older pool (up to 6 hours, kept on disk across a restart)
-is answered at once while one full read runs behind it; a loop re-reads every sport asked for in the last 6 hours every 10
-minutes (`labtrends.read`, `warm`); a cold read with nothing kept answers
-within 25 seconds with the players read so far (`partial: {read, of}`, the page says "Read 28 of 40 players so far" and
-asks again 40 seconds later). A failed re-read keeps the last good pool. The browser's saved copy is for a failed request
-only, and the failure's own text goes to the console (`[lab pool]`).
+is answered at once (`stale: true`) while one full read runs behind it, and the page asks once more 30 seconds later to
+pick it up; a loop re-reads every sport asked for in the last 6 hours every 10 minutes (`labtrends.read`, `warm`). A cold
+read with nothing kept answers within 25 seconds in all (the lines and the schedule come out of the same 25 seconds) with
+the players read so far (`partial: {read, of}`), and the page asks again 40 seconds later. A failed re-read keeps the last
+good pool. The browser's saved copy is for a failed request only, and the failure's own text goes to the console
+(`[lab pool]`).
 
-**Saved research.** The last pool per sport is kept in the browser for 6 hours (`fl.labPool.<sport>`). It draws at once
-with "Showing what was saved at 8:12 PM while today's update loads…", lines whose start has passed marked closed, and is
-swapped for the fresh pool when it lands. If the fresh one fails, the note says so with Try again.
+**Updated.** Every page has one `role="status"` line under the sport pills with a clock and the time its numbers were
+read (the pool's `at`, with the date when it isn't today):
+- live: "Updated 8:41 PM · lines and games are read again every 15 minutes"
+- the server's kept copy: "Updated 7:12 PM. A newer read is on its way and replaces this in about a minute."
+- a cold read that holds some players: "Updated 8:41 PM · read 28 of 40 players so far. The rest are added in about a minute."
+- this device's saved copy: "Showing the copy from 7:12 PM while the latest loads…", or, when the request failed,
+  "Couldn't refresh just now. Showing the copy from 7:12 PM. Try again"
+
+**Next game.** The pool carries each team's next game from the schedule the market service already reads
+(`next: {TEAM: {start, opp, home}}`, three days back to eight ahead; finished, postponed and cancelled games skipped). A
+Matchups row whose defense has no props tonight says "Next game Thu, Dec 11 @ BOS" (or "No props yet Tonight 7:30 PM vs
+BOS"), "Nothing on the schedule this week" when the schedule has none, and "No props tonight" only when the schedule
+didn't load. The Splits header says "MIN · next game Thu, Dec 11 @ BOS" when the player has no game tonight. A line the
+market service matched to no game takes the team's next game as its opponent when that game is within 20 hours.
 
 ## Data: `GET /api/lab/pool?sport=` (labtrends.py)
 

@@ -18,10 +18,12 @@ started since are marked closed, the same way the page treats its own saved copy
 comes from the schedule event the market service matched for each line (markets.evaluate), not the book's own field.
 
 Shape (compact, columns once):
-  {sport, at, fetched, cols: [stat keys], labels: {key: label},
+  {sport, at, fetched, cols: [stat keys], labels: {key: label}, next: {TEAM: {start, opp, home}},
    prior: {key: {over, under, k, fitted}},
    players: [{name, team, teamName, opp, pos, photo, fid, start, lines: [{k, line, books, open, start, why, pOver}],
               g: [[when, oppAbbr, home (1/0/None), res ('W'/'L'/'D'/''), minutes, v1, v2, ...]]}]}
+  next: each team's next game on the schedule (markets._schedule, read only), so a team without a game tonight shows
+  when it plays next.
   g is newest first; v1.. follow cols, None where the stat wasn't recorded.
   prior: each stat's Beta prior from model/params/props_prior.json (propprior.py), so the pages can shrink any hit rate
   they count the same way the board does: (hits + k·m) / (games + k). pOver: the market's no-vig over chance at that
@@ -117,6 +119,25 @@ def _open(sport, r, ctx):
         return False, f"Not checked ({type(e).__name__})", None, ""
 
 
+def _next(sport, ctx, now=None):
+    """Each team's next game from the schedule the market service already reads (three days back to eight ahead):
+    {TEAM: {start, opp, home}}, a game under way included. Teams with nothing scheduled are left out, so a page can say
+    when a team plays next instead of "No game tonight". Empty when the schedule didn't load."""
+    now = now or time.time()
+    out = {}
+    evs = sorted(((ctx or {}).get("schedule") or {}).get("events") or [], key=lambda e: e.get("start") or 0)
+    for e in evs:
+        st = e.get("start")
+        if not st or e.get("status") in ("final", "cancelled", "postponed") or st < now - 5 * 3600 or len(e.get("teams") or []) != 2:
+            continue
+        a, b = e["teams"]
+        for me, op in ((a, b), (b, a)):
+            t = teamcheck.canon(sport, me.get("abbr")) or str(me.get("abbr") or "").upper()
+            if t and t not in out:
+                out[t] = {"start": int(st), "opp": teamcheck.canon(sport, op.get("abbr")) or str(op.get("abbr") or op.get("name") or "").upper(), "home": bool(me.get("home"))}
+    return out
+
+
 def _slate_rows(sport, now=None):
     """The most recent game day in the verified market record that has started, as rows shaped like _rows():
     each player's last line before the game (closingLine), PrizePicks' standard line first, else the most common."""
@@ -154,12 +175,16 @@ def _slate_rows(sport, now=None):
 def build(sport, budget=None):
     if sport not in bot.SPORTS:
         raise LookupError("Pick a sport.")
+    t0 = time.time()
     d = bot.dfs_lines(sport)
     ctx = _ctx(sport, d)
+    ctx["next"] = nx = _next(sport, ctx)
+    if budget is not None:   # the lines and the schedule came first: the players get what is left of the visitor's wait
+        budget = max(min(5, budget), budget - (time.time() - t0))
     out = _assemble(sport, _rows(sport, d.get("lines")), ctx, budget=budget)
     import lab
     errs, _, fb = lab.fallback(d.get("errors"), {})   # PrizePicks blocked while Sleeper answers: not a page warning (lab.fallback)
-    base = {"sport": sport, "at": int(time.time()), "fetched": d.get("fetched"), "errors": sorted(errs.keys()), **({"fallback": fb} if fb else {})}
+    base = {"sport": sport, "at": int(time.time()), "fetched": d.get("fetched"), "errors": sorted(errs.keys()), "next": nx, **({"fallback": fb} if fb else {})}
     if any(ln["open"] for p in out["players"] for ln in p["lines"]):
         return dict(base, **out)
     # nothing open: the most recent slate on record, labelled with its date
@@ -227,6 +252,10 @@ def _assemble(sport, rows, ctx, slate=None, budget=None):
                 ln["slate"] = True
             lines.append(ln)
         team = (rec or {}).get("teamAbbr") or teamcheck.canon(sport, first.get("team")) or (first.get("team") or "")
+        if not sched_opp and not slate:   # the market service matched no event for these lines: the team's next game on the schedule, when it is within the day
+            nx = (ctx.get("next") or {}).get(str(team).upper())
+            if nx and nx["start"] - time.time() < 20 * 3600:
+                sched_opp = nx["opp"]
         return {"name": p["name"], "team": team, "teamName": (rec or {}).get("teamName") or p.get("team") or "",
                 "opp": sched_opp or teamcheck.canon(sport, first.get("opp")) or (first.get("opp") or ""), "pos": (rec or {}).get("pos") or "",
                 "photo": lab.img_url((rec or {}).get("photo") or p.get("photo")), "fid": p.get("fid") or "", "start": int(start) if start else None,

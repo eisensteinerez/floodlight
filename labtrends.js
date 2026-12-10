@@ -104,9 +104,21 @@
   }
   function setSport(sp, why) { V.sport = sp; V.explicit = why === 'user'; V.auto = null; store.set('fl.ltSport', sp); if (why === 'user') { store.set('fl.labSport', sp); try { document.dispatchEvent(new CustomEvent('fl:labsport', { detail: { sport: sp, from: 'labtrends' } })) } catch { /* old browser: the pick is still saved */ } } V.t0 = 0 }
   const autoNote = () => V.auto?.note ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p>${esc(V.auto.note)}</p></div>` : V.auto ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p><b>No ${esc(SPN(V.auto.from))} ${V.auto.why === 'empty' ? 'research' : 'lines'} today</b>, so this shows ${esc(SPN(V.auto.to))}, the sport with the most lines tonight. Pick another sport below.</p></div>` : '';
-  const cachedNote = m => { if (m?.partial && !m.cached) return `<p class="kit-meta lt-cached" role="status">Read ${m.partial.read} of ${m.partial.of} players so far. The rest are added in about a minute.</p>`;
-    if (!m?.cached) return ''; const st = window.flPool.status?.(V.sport), t = new Date(m.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    return `<p class="kit-meta lt-cached" role="status">${st?.failed ? `Today’s update didn’t load, so this is what was saved at ${esc(t)}. <button type="button" class="lk" data-lt="retry">Try again</button>` : `Showing what was saved at ${esc(t)} while today’s update loads…`}</p>` };
+  // when the numbers on screen were read, in one line on every page (live review, Dec 9: "a clear last-updated time"):
+  // a live read, the server's kept copy while a fresh one runs, this device's saved copy, or a read that didn't refresh
+  const stamp = t => { const d = new Date(t), today = d.toDateString() === new Date().toDateString();
+    return (today ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) };
+  const cachedNote = m => { if (!m) return ''; const t = m.at || m.savedAt, at = t ? esc(stamp(t)) : '', st = window.flPool.status?.(V.sport);
+    const line = (txt, cls = '') => `<p class="kit-meta lt-cached lt-upd${cls}" role="status">${ic('clock', 14)}<span>${txt}</span></p>`;
+    if (m.cached) return st?.failed ? line(`Couldn’t refresh just now. Showing the copy from ${at}. <button type="button" class="lk" data-lt="retry">Try again</button>`, ' is-old')
+      : line(`Showing the copy from ${at} while the latest loads…`, ' is-old');
+    if (m.partial) return line(`Updated ${at} · read ${m.partial.read} of ${m.partial.of} players so far. The rest are added in about a minute.`);
+    if (m.stale) return line(`Updated ${at}. A newer read is on its way and replaces this in about a minute.`);
+    return at ? line(`Updated ${at} · lines and games are read again every 15 minutes`) : '' };
+  // when a team plays next, from the schedule the pool carries (m.next): "Thu, Dec 11, 7:30 PM @ BOS"
+  const nextGame = (m, team) => { const x = m?.next?.[String(team || '').toUpperCase()]; if (!x) return null;
+    const d = new Date(x.start), today = d.toDateString() === new Date().toDateString();
+    return { today, text: `${today ? 'Tonight ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} ${x.home ? 'vs' : '@'} ${x.opp}` } };
   const say = t => { const s = document.getElementById('ltSay'); if (s) { s.textContent = ''; setTimeout(() => { s.textContent = t }, 30) } };
   // the pool's state for the page: null while it loads (skeleton for 8 s, then a slow state), an error, or the model
   function pool() {   // every later draw goes through redraw(), which keeps focus on the control the reader is on
@@ -310,6 +322,10 @@
       const pbLink = t => { const bt = boardTeam(t.team); if (!bt) return '';
         const href = `#/lab/explorer?${new URLSearchParams({ sport: V.sport, stat: MU.stat, team: bt })}`;
         return `<a class="lt-pbl" href="${esc(href)}" aria-label="${esc(`Prop Board: ${bt} players’ ${lower} lines against ${t.team} ${night(m)}`)}">${esc(bt)} props ${ic('right', 14)}</a>` };
+      // a defense with no props tonight says when it plays next (the schedule in the pool), not "No game tonight" on every row
+      const noGame = team => { const x = nextGame(m, team);
+        return x ? `<span class="lt-pbn lt-next"><small>${x.today ? 'No props yet' : 'Next game'}</small>${esc(x.text)}</span>`
+          : `<span class="lt-pbn">${Object.keys(m.next || {}).length ? 'Nothing on the schedule this week' : `No props ${esc(night(m))}`}</span>` };
       const k = MU.grp, all = d.teams.filter(t => t.cells[k]), shownT = all.filter(t => !MU.tonight || !tonightOpp.size || tonightOpp.has(String(t.team).toUpperCase()));
       const un = MU.side === 'under', byBest = (a, b) => (un ? b.cells[k].rank - a.cells[k].rank : a.cells[k].rank - b.cells[k].rank);
       const ranked = shownT.filter(t => t.cells[k].rank).sort(MU.sort === 'n' ? (a, b) => b.cells[k].n - a.cells[k].n || byBest(a, b) : MU.sort === 'team' ? (a, b) => a.team.localeCompare(b.team) : byBest), few = shownT.filter(t => !t.cells[k].rank);
@@ -334,7 +350,7 @@
         const aria = `${t.team}: ${fmt(c.avg)} ${lower} a game to ${label(k).toLowerCase()}, ${sgn(c.diff)} against those players’ own average. Rank ${c.rank} of ${c.of}. n = ${c.n} player games in ${c.games} games.`;
         return `<tr class="${tn ? 'is-tonight' : ''}${on ? ' on' : ''}"><td>${rankChip(c)}</td><th scope="row"><button type="button" class="lt-mut" data-mucell="${esc(t.team)}|${esc(k)}" aria-pressed="${on}" aria-label="${esc(aria)}"><b>${esc(t.team)}</b>${tn ? `<small>vs ${esc(facing(t.team))} ${esc(night(m))}</small>` : ''}</button></th>
           <td class="n num lt-mh" data-l="Allowed"><span class="lt-mhv" style="${muHeat(c.diff, maxD)}">${fmt(c.avg)}</span></td><td class="n num lt-mh" data-l="Vs own avg"><span class="lt-mhv" style="${muHeat(c.diff, maxD)}">${sgn(c.diff)}</span></td><td class="n num lt-mun" data-l="n">${c.n}<small> in ${c.games} g</small></td>
-          <td class="lt-pbc" data-l="${esc(m.slate ? `Props ${night(m)}` : 'Props tonight')}">${tn ? pbLink(t) : `<span class="lt-pbn">No game ${esc(night(m))}</span>`}</td></tr>` };
+          <td class="lt-pbc" data-l="${esc(m.slate ? `Props ${night(m)}` : 'Props tonight')}">${tn ? pbLink(t) : `${noGame(t.team)}`}</td></tr>` };
       const table = ranked.length ? `<div class="lt-hw"><table class="kit-table lt-mutab lt-stk"><caption class="lt-cap"><span>${esc(name)} allowed to ${esc(label(k).toLowerCase())} ${esc(win)}. 1 allows the most above each player’s own average. Sorted ${esc(sortSay)}; green helps ${un ? 'an under' : 'an over'}, red hurts it.</span></caption>
         <colgroup><col class="c-rk"><col class="c-tm"><col><col><col><col class="c-pb"></colgroup>
         <thead><tr>${thS('rank', 'Rank')}${thS('team', 'Defense')}<th scope="col" class="n">Allowed</th><th scope="col" class="n">Vs own avg</th>${thS('n', 'n', 'n')}<th scope="col">${m.slate ? `Props ${esc(night(m))}` : 'Props tonight'}</th></tr></thead>
@@ -466,7 +482,7 @@
       const w = Math.min(760, Math.max(320, (el.clientWidth || 900) - 40));
       const tools = playerTools(m, p, SL.stat, line, SL.side, name);
       res = `<section class="card lt-sl" aria-labelledby="ltSlH">
-        <div class="lt-slh">${face(p.photo, p.name)}<div><h2 id="ltSlH">${esc(p.name)}</h2><p class="kit-meta">${esc([p.team && p.opp ? `${p.team} vs ${p.opp} ${night(m)}` : p.team, p.pos, gamesWord(gs.length) + ' on record'].filter(Boolean).join(' · '))}</p></div>
+        <div class="lt-slh">${face(p.photo, p.name)}<div><h2 id="ltSlH">${esc(p.name)}</h2><p class="kit-meta">${esc([p.team && p.opp ? `${p.team} vs ${p.opp} ${night(m)}` : p.team && nextGame(m, p.team) ? `${p.team} · next game ${nextGame(m, p.team).text}` : p.team, p.pos, gamesWord(gs.length) + ' on record'].filter(Boolean).join(' · '))}</p></div>
           <span class="lt-prop"><small>${SL.line !== '' ? 'Your line' : ol ? lineLbl(m) : 'Line'}</small><b>${word} ${fmt(line)}</b><small>${esc(name)}</small></span>
           ${l10.dec >= T().MIN_N ? hitBig(l10, SL.side, line, ' Last 10 games.') : ''}
           <button type="button" class="bt ghost sm" data-ltopen="${esc(p.name + '|' + SL.stat)}" data-line="${line}" data-side="${SL.side}">Open player page</button></div>

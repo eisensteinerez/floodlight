@@ -42,7 +42,8 @@
       return { name: p.name, team: p.team || '', teamName: p.teamName || '', opp: p.opp || '', pos: p.pos || '', grp: grpOf(sport, p.pos), photo: p.photo || '', fid: p.fid || '',
         start: p.start ? p.start * 1000 : null, lines: (p.lines || []).map(l => ({ ...l, open: !!(l.open || (pool.slate && l.slate)), start: l.start ? l.start * 1000 : null })), all: rows };
     });
-    return { sport, cols, labels: pool?.labels || {}, prior: pool?.prior || {}, players, at: pool?.at ? pool.at * 1000 : null, slate: pool?.slate || null, partial: pool?.partial || null };   // slate: no lines open, so the last slate's lines stand in (its date)
+    return { sport, cols, labels: pool?.labels || {}, prior: pool?.prior || {}, players, at: pool?.at ? pool.at * 1000 : null, slate: pool?.slate || null, partial: pool?.partial || null, stale: !!pool?.stale,
+      next: Object.fromEntries(Object.entries(pool?.next || {}).map(([t, x]) => [String(t).toUpperCase(), { start: x.start * 1000, opp: x.opp || '', home: !!x.home }])) };   // slate: no lines open, so the last slate's lines stand in (its date); next: each team's next game on the schedule (ms); stale: the server's kept answer while it reads a fresh one
   }
   // the games that recorded stat k, each with v as that number (the splits module and the kit chart read { v, opp, home, date, min })
   const games = (p, k) => (p?.all || []).filter(g => g.v[k] != null).map(g => ({ ...g, v: g.v[k], oppAbbr: g.opp }));
