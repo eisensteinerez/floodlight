@@ -2,6 +2,14 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.143 · 10 December 2026
+
+No more "New version ready" pop-up. It used to show on normal loads, and after a Render restart that
+changed nothing. When a different build really goes live, an open page now moves to it by itself on your next
+change of page, or straight away in a background tab, and never while you are typing.
+
+Pull requests: [#246](https://github.com/eisensteinerez/floodlight/pull/246)
+
 ## v1.142 · 10 December 2026
 
 Matchups and Splits now load today's research straight away instead of falling back to a saved copy, and Matchups links
