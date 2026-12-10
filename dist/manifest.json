@@ -1,5 +1,5 @@
 {
- "build": "072d212a1a",
+ "build": "4b7f7838b5",
  "sources": {
   "index.html": "879ddeec07a5e65e",
   "sw.js": "141434b337da8c58",
@@ -88,9 +88,9 @@
   "labtools.js": "e5cdf789fc3e83cb",
   "propx.js": "09392e59ad9ac5d9",
   "labhub.js": "2f97f1492f5e4917",
-  "labboard.js": "22e46a9eec919d2a",
+  "labboard.js": "b2b5276254038da9",
   "labdesk.js": "13c52d0df14b5e0d",
-  "labtrends.js": "08d4708f70ad12fc",
+  "labtrends.js": "e23a63c766b7c982",
   "injuries.js": "c80f0eb291145d52",
   "evidence.js": "f658ec608ceb95d4",
   "predictions.js": "03d5006565958e19",
@@ -161,8 +161,8 @@
   "home.7aaf80fa74.js.map",
   "pages2.34ca61db20.js",
   "pages2.34ca61db20.js.map",
-  "labpage.23cd954d23.js",
-  "labpage.23cd954d23.js.map",
+  "labpage.583089b46e.js",
+  "labpage.583089b46e.js.map",
   "picks.3206045d39.js",
   "picks.3206045d39.js.map",
   "predpage.a0901c8659.js",
@@ -198,7 +198,7 @@
   "pages.92ee0be92c.js.br",
   "home.7aaf80fa74.js.br",
   "pages2.34ca61db20.js.br",
-  "labpage.23cd954d23.js.br",
+  "labpage.583089b46e.js.br",
   "picks.3206045d39.js.br",
   "predpage.a0901c8659.js.br",
   "record.15095ac5e2.js.br",
@@ -231,7 +231,7 @@
   "pages": "pages.92ee0be92c.js",
   "home": "home.7aaf80fa74.js",
   "pages2": "pages2.34ca61db20.js",
-  "labpage": "labpage.23cd954d23.js",
+  "labpage": "labpage.583089b46e.js",
   "picks": "picks.3206045d39.js",
   "predpage": "predpage.a0901c8659.js",
   "record": "record.15095ac5e2.js",
@@ -250,7 +250,7 @@
   "skin.a8474da5ae.css"
  ],
  "lazy": [
-  "labpage.23cd954d23.js",
+  "labpage.583089b46e.js",
   "predpage.a0901c8659.js"
  ],
  "sizes": {
@@ -261,9 +261,9 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 3059834,
-   "jsGz": 1049169,
-   "jsBr": 895925,
+   "jsRaw": 3059904,
+   "jsGz": 1049230,
+   "jsBr": 895798,
    "files": 23
   },
   "appFirst": {
@@ -273,9 +273,9 @@
    "files": 21
   },
   "lazy": {
-   "jsRaw": 601541,
-   "jsGz": 204519,
-   "jsBr": 169763,
+   "jsRaw": 601611,
+   "jsGz": 204580,
+   "jsBr": 169636,
    "files": 2
   },
   "css": {
