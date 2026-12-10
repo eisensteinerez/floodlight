@@ -2,6 +2,20 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.155 · 10 December 2026
+
+Lab Tools round 9. The Slip shows each leg's mini chart, the slip's model chance next to the market's (leg by leg and
+multiplied), and a correlation warning when two legs come from the same game. The Watchlist shows how each line moved
+since you added it and a sortable "Edge now", with a one-line how-to when empty. In Compare one L5/L10/L20 switch sits
+with the charts and drives every player's chart. Every Lab term (Edge, Hit rate, Market chance, Model chance, Units) now
+explains itself with a link to its Glossary entry.
+On the slip, each leg now has a track on one 0-100% scale: the fill is the model's chance and the gold tick is the
+market's, so the gap is the edge at a glance. Numbers use tabular figures.
+
+Pull requests: [#242](https://github.com/eisensteinerez/floodlight/pull/242)
+
+After: [lab-tools-9-compare-1440-after.png](docs/releases/v1.155/lab-tools-9-compare-1440-after.png), [lab-tools-9-slip-1440-after.png](docs/releases/v1.155/lab-tools-9-slip-1440-after.png), [lab-tools-9-slip-track-1440-after.png](docs/releases/v1.155/lab-tools-9-slip-track-1440-after.png), [lab-tools-9-slip-track-390-after.png](docs/releases/v1.155/lab-tools-9-slip-track-390-after.png), [lab-tools-9-tip-glossary-after.png](docs/releases/v1.155/lab-tools-9-tip-glossary-after.png), [lab-tools-9-watch-400-after.png](docs/releases/v1.155/lab-tools-9-watch-400-after.png)
+
 ## v1.154 · 10 December 2026
 
 Trend Finder and Streaks rows show all 10 games in their chart again. The chart's bigger 13 px numbers had made it drop a
