@@ -219,6 +219,7 @@
 :root{--bottom-ui:24px}
 @media (max-width:820px){:root{--bottom-ui:calc(70px + env(safe-area-inset-bottom,0px))}}   /* the 56 px bar, its 6 px gap, 8 px air */
 /* Stadium Gold's condensed poster face needs a little more size to carry a working page's title */
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--sg-card-top:#15171C}   /* the top of the card gradient, solid, for a sticky card header (Prop Board detail) */
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-size:clamp(48px,6vw,88px); --title-dense:var(--title-size); --t-sec:clamp(22px,2.1vw,28px)}   /* one page title (Home's gold TODAY, every page the same size) and one section title (Erez's v1.110 review, item 5) */
 /* phones get the backdrop at 1280 px (87 KB instead of 244 KB): it sits under three gradients, dimmed, in a 300 px
    band, so the full 1920 px photo was a quarter of a phone's first-visit download (Lighthouse on Home, Dec 9) */
