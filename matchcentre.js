@@ -167,8 +167,11 @@
       const right = won === m.pick;
       verdict = `<p class="gx-verdict ${right ? 'ok' : 'no'}"><b>${right ? 'Floodlight got this one right' : 'Floodlight got this one wrong'}</b> The pick was ${esc(name(m.pick))}; the result was ${won === 'draw' ? 'a draw' : `a win for ${esc(name(won))}`}.</p>`;
     } else if (state === 'post' && hide) verdict = `<p class="lb">Whether the pick was right is hidden while spoiler-free is on.</p>`;
+    /* The pick's chance beside the market's on one scale, with the gap in points: the kit's Model-vs-Market bars, the
+       same ones Predictions and the soccer match page draw. No market price: the kit says so in words, no zero bar. */
+    const chart = p != null && isFinite(p) && window.flKit?.mvm ? window.flKit.mvm({ ours: p, market: mk, label: 'Floodlight' }) : '';
     return `<section class="card gx-card" id="gxs-pred" data-gxk="pred" aria-labelledby="gxPredH"><div class="sec-h"><h3 id="gxPredH">Prediction</h3><span class="lb">${state === 'post' ? 'How Floodlight’s pick did · made before the start' : 'Floodlight’s pick · made before the start'}</span></div>
-      <p class="gx-pick"><span class="lb">Pick</span> <b>${esc(name(m.pick))}</b>${p != null ? ` <span class="num">${pc(p)}</span>` : ''}${mk != null ? ` <span class="lb">· market ${pc(mk)}</span>` : ''}</p>${verdict}
+      <p class="gx-pick"><span class="lb">Pick</span> <b>${esc(name(m.pick))}</b>${chart ? '' : `${p != null ? ` <span class="num">${pc(p)}</span>` : ''}${mk != null ? ` <span class="lb">· market ${pc(mk)}</span>` : ''}`}</p>${chart ? `<div class="gx-mvm">${chart}</div>` : ''}${verdict}
       <p class="lb gx-pnote">${state === 'pre' ? 'From past games and posted prices. A research estimate, not a guarantee.' : 'Not changed after kick-off, so it can be checked against the result.'} <a class="lk" href="#/predictions" data-page="predictions">All predictions</a></p></section>`;
   }
 

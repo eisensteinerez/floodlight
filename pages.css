@@ -2323,6 +2323,13 @@ button.gx-evb{cursor:pointer}
 .gx-verdict.no{border-left-color:var(--bad)}
 .gx-verdict b{display:block;color:var(--text)}
 .gx-pnote{margin:10px 0 0}
+/* the Prediction card's Model-vs-Market bars (flKit.mvm): close to the pick, never wider than the numbers can be read against */
+.gx-mvm{margin-top:12px;max-width:520px}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-t i{transform-origin:left center;animation:gxGrow .2s cubic-bezier(.2,.8,.2,1) both}
+  html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-r.is-mkt .kit-mvm-t i{animation-delay:.06s}
+}
+@keyframes gxGrow{from{transform:scaleX(0)}to{transform:none}}
 /* headings that receive focus when a view opens (match centre, profiles, pages): the reader moves there; no ring on a heading */
 :is(#gxTitle,.pfh-name,.pg-title,.flpage h1,#sheet h1,#sheet h2,[data-route-focus])[tabindex="-1"]:focus{outline:none}
 .gx-follow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
