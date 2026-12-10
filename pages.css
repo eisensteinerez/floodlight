@@ -6410,3 +6410,34 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
 @keyframes ld-mo-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){.ld-mo-t .kit-bar-f{animation:none}}
 @media (max-width:520px){.ld-mo-l li{grid-template-columns:24px minmax(0,1fr) 52px minmax(52px,auto);row-gap:6px}.ld-mo-t,.ld-mo-k{grid-column:2/-1;grid-row:2}.ld-mo-l .ld-mo-hd .ld-mo-k{grid-row:2}}
+
+/* ---------- Settings: a section list on the left (wide screens), the row of pills on phones; the About section ---------- */
+.st-tabs .cx svg,.st-tabs .st-nh{display:none}
+.st-about{display:grid;gap:16px}
+.st-ab-v{display:grid;gap:8px}
+.st-ab-v small{font:600 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.st-ab-v b{font:700 clamp(18px,5.2vw,24px)/1.15 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--text);text-wrap:balance}
+.st-about p{margin:0;max-width:60ch}
+.st-lks{display:grid;border:1px solid var(--border);border-radius:var(--radius-tile);overflow:hidden}
+.st-lk{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;padding:8px 16px;text-align:left;color:var(--text);background:none;border:0;border-top:1px solid var(--border);transition:background-color var(--t-fast,.15s)}
+.st-lk:first-child{border-top:0}
+.st-lk b{display:block;font:600 15px/1.3 var(--font-body)}
+.st-lk small{display:block;margin-top:2px;font:500 13px/1.35 var(--font-body);color:var(--muted)}
+.st-lk svg{flex:none;color:var(--muted)}
+.st-lk:hover,.st-lk:focus-visible{background:var(--surface-2)}
+.st-lk:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (min-width:960px){
+  #pg-settings #stMain{display:grid;grid-template-columns:264px minmax(0,1fr);column-gap:32px;align-items:start}
+  #pg-settings #stMain>*{grid-column:1/-1}
+  #pg-settings #stMain>.st-tabs{grid-column:1;position:sticky;top:calc(var(--top-h,0px) + 16px);display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0;padding:8px;overflow:visible;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);-webkit-mask-image:none!important;mask-image:none!important;scroll-snap-type:none}
+  #pg-settings #stMain>.st-panel{grid-column:2;min-width:0}
+  #pg-settings>.pv-card,#pg-settings>#stA11y{margin-left:296px}
+  html:root[data-theme] #pg-settings .st-tabs .cx{display:grid!important;grid-template-columns:20px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;justify-items:start;flex:none;width:100%;min-height:56px;height:auto;padding:8px 12px!important;border:0!important;border-radius:10px!important;background:none!important;box-shadow:none!important;color:var(--text-2)!important;text-align:left;white-space:normal;font:600 15px/1.25 var(--font-body)!important;letter-spacing:0!important;text-transform:none!important;transform:none!important;scroll-snap-align:none;transition:background-color var(--t-fast,.15s)}
+  #pg-settings .st-tabs .cx svg{display:block;grid-row:1/3;color:var(--muted)}
+  #pg-settings .st-tabs .cx .st-nl{grid-column:2}
+  #pg-settings .st-tabs .cx .st-nh{display:block;grid-column:2;font:500 13px/1.3 var(--font-body);color:var(--muted)}
+  html:root[data-theme] #pg-settings .st-tabs .cx:hover{background:var(--surface-2)!important;color:var(--text)!important}
+  html:root[data-theme] #pg-settings .st-tabs .cx[aria-selected="true"]{background:var(--surface-2)!important;color:var(--text)!important;box-shadow:inset 2px 0 0 var(--accent-fill)!important}
+  #pg-settings .st-tabs .cx[aria-selected="true"] svg{color:var(--accent)}
+  html:root[data-theme] #pg-settings .st-tabs .cx:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+}
