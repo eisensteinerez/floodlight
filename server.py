@@ -1526,6 +1526,8 @@ def prop_type_stats(days=0, sport=None):
     if hit and now - hit[0] < 60:
         return hit[1]
     out = recordstats.prop_types(propbook.entries(since=now - 120 * 86400, receipts=True), now, days, sport)
+    # the last 30 days of graded props under the old rules and the new (tools/props_record.py, its own date): for #/record
+    out["backtest"] = _report("props-thresholds-latest.json")
     _PTYPES[(days, sport)] = (now, out)
     return out
 
