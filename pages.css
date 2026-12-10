@@ -6238,3 +6238,7 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .hm-ls-i.is-hit .hm-ls-r{background:color-mix(in oklab,var(--k-hit) 22%,transparent);color:var(--k-hit-ink)}
 .hm-ls-i.is-miss .hm-ls-r{background:color-mix(in oklab,var(--k-miss) 22%,transparent);color:var(--k-miss-ink)}
 .hm-ls-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-2)}.hm-ls-n b{color:var(--text)}
+/* Home's play cards read from across the room (v1.148 review, item 3): the chart's numbers and opponent labels at 13 px
+   bold, the date at 12 px, and the L5 and L20 chips at 13 px. The chart already makes room for them (kit.js). */
+.hm-plays .kit-bars-svg .vl{font-size:13px;font-weight:800}.hm-plays .kit-bars-svg .ax{font-size:13px;font-weight:650}.hm-plays .kit-bars-svg .ax.d{font-size:12px}
+.hm-plays .kit-hr small,.hm-plays .kit-hr .kit-hr-f{font-size:13px}.hm-plays .kit-hr b{font-size:15px}
