@@ -490,6 +490,21 @@
       <tbody>${ts.map(row).join('')}</tbody>${T && T.n ? `<tfoot><tr><th scope="row">Every graded prop</th><td class="r num">${T.n}</td><td class="r num">${T.won}–${T.lost}</td><td class="r num">${T.rate == null ? v(null) : pc(T.rate)}</td><td class="r num">${tx == null ? v(null) : sg(tx)}</td><td class="r num ${T.units == null ? '' : T.units >= 0 ? 'hs-up' : 'hs-dn'}">${T.units == null ? v(null) : `${signed(T.units)}u`}</td><td class="r num">${T.roi == null ? v(null) : `${signed(T.roi * 100)}%`}</td></tr></tfoot>` : ''}</table></div>
       <p class="lb">${per ? `One row per market and line. Small sample: fewer than ${SMALL} graded picks, so the figures can swing a lot. ` : `Hit rate, units and ROI show from ${EARLY} graded picks; under that, the count only. `}v market: the hit rate minus the market’s average chance on the same picks, so above 0 means these picks beat the price. Units: 1 unit a pick at the saved price, else at the market’s chance. For the period chosen above${Hs.sport !== 'all' ? ` and ${esc(Hs.sport)}` : ''}.</p>`);
   }
+  /* ---------- the 30-day backtest of the recommendation rules (Erez, msg-21/22): the Model thread's committed report,
+     /api/stats/props backtest. The rules fitted on all 30 days beside the held-out test (fitted on the older picks,
+     tried on the newer), so the in-sample row can't be read alone. Aggregates only, with the report's own date. ---------- */
+  function rulesBacktest() {
+    if (Hs.kind === 'match' || !Hs.mk?.data) return '';
+    const BT = Hs.mk.data.backtest; if (!BT || !Array.isArray(BT.rows) || !BT.rows.length) return '';
+    const name = (r, i) => i === 0 ? 'Every graded prop' : /^old/i.test(r.rule || '') ? 'Old rules' : /^new/i.test(r.rule || '') ? 'New rules' : String(r.rule || '');
+    const tbl = (rows, cap) => `<div class="tbx-wrap"><table class="tbx hs-tbl hs-bt-t"><caption>${cap}</caption><thead><tr><th scope="col">Picks kept</th><th scope="col" class="r">Picks</th><th scope="col" class="r">Won–lost</th><th scope="col" class="r">Hit rate</th><th scope="col" class="r">Units</th><th scope="col" class="r">ROI</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr${/^new/i.test(r.rule || '') ? ' class="is-new"' : ''}><th scope="row"><b>${esc(name(r, i))}</b>${r.n < 30 ? ' <span class="hs-mk-tag is-small">Small sample</span>' : ''}${r.rule && r.rule.toLowerCase() !== name(r, i).toLowerCase() && r.rule !== 'old' ? `<small class="lb">${esc(r.rule)}</small>` : ''}</th><td class="r num">${r.n}</td><td class="r num">${r.won}–${r.n - r.won}</td><td class="r num">${r.n ? pc(r.won / r.n) : '–'}</td><td class="r num ${r.units >= 0 ? 'hs-up' : 'hs-dn'}">${signed(r.units)}u</td><td class="r num">${r.roi == null ? '–' : `${signed(r.roi * 100)}%`}</td></tr>`).join('')}</tbody></table></div>`;
+    const H = BT.heldOut, held = H && Array.isArray(H.rows) && H.rows.length ? tbl(H.rows, `Held out: rules fitted on the older ${H.older} picks, tried on the newer ${H.newer}`) : '';
+    return `<section class="card hs-card hs-bt" aria-labelledby="hs-bt-h"><div class="sec-h"><h2 id="hs-bt-h">Old rules v new: ${BT.days || 30}-day backtest</h2><span class="lb">Report of ${esc(BT.generated || '')}</span></div>
+      <p class="hs-pe-lead">Which graded props each set of recommendation rules would have kept. The record itself always counts every graded prop.</p>
+      <div class="hs-bt-g">${tbl(BT.rows, `All ${BT.rows[0].n} graded props, rules fitted on these same picks`)}${held}</div>
+      <p class="lb">Read the held-out table first: rules fitted and scored on the same picks always look better than they will. Both samples are small, so these are a first look, not a result. All sports, the ${BT.days || 30} days to ${esc(BT.generated || 'the report date')}, whatever period is chosen above.</p></section>`;
+  }
   /* ---------- calibration by sport and market (Erez, msg-19), from the Model thread's live buckets
      (/api/stats/calibration, live.bySportMarket: game picks and props never mixed), on the shared reliability chart.
      It follows the period buttons; a range under the API's minimum is drawn hollow with its count. ---------- */
@@ -634,6 +649,7 @@
       ${unitsChart(rows)}
       ${posEdge(rows)}
       ${byMarket()}
+      ${rulesBacktest()}
       ${calSport()}
       ${overdueList(rows)}
       <details class="hs-more" data-hsmore${Hs.more ? ' open' : ''}><summary data-fk="more-sec"><span>${Hs.more ? 'Show less' : 'Show more'}</span><small>How we expected to do, each kind’s record in detail, calibration and the breakdowns</small></summary>

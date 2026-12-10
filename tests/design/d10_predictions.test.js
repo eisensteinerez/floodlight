@@ -283,6 +283,21 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.context().close();
   });
 
+  for (const w of [1440, 390]) await t(`${w}px Track record: old rules v new, the 30-day backtest with the held-out table beside it`, async () => {
+    const BT = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'reports', 'props-thresholds-latest.json'), 'utf8'));
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2500);
+    const sec = p.locator('#hsBody .hs-bt'); assert.ok(await sec.isVisible());
+    const caps = await sec.locator('caption').allInnerTexts(); assert.strictEqual(caps.length, 2, 'in-sample and held-out side by side'); assert.match(caps[1], /^Held out/);
+    // the numbers are the report's, as published: picks and units per row
+    const rows = await sec.locator('tbody tr').evaluateAll(rs => rs.map(r => [...r.children].map(c => c.innerText.trim())));
+    const want = [...BT.rows, ...BT.heldOut.rows]; assert.strictEqual(rows.length, want.length);
+    rows.forEach((r, i) => { assert.strictEqual(+r[1], want[i].n); assert.strictEqual(r[4].replace('−', '-'), `${want[i].units >= 0 ? '+' : ''}${want[i].units.toFixed(1)}u`); assert.strictEqual(/Small sample/.test(r[0]), want[i].n < 30) });
+    assert.match(await sec.innerText(), /Read the held-out table first/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
+
   await t('Track record: when the calibration does not load, it says so in place with Try again', async () => {
     const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F, { calFail: true }) } });
     await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2500);

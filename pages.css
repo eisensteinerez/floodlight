@@ -6227,3 +6227,10 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .hm-ls-i.is-hit .hm-ls-r{background:color-mix(in oklab,var(--k-hit) 22%,transparent);color:var(--k-hit-ink)}
 .hm-ls-i.is-miss .hm-ls-r{background:color-mix(in oklab,var(--k-miss) 22%,transparent);color:var(--k-miss-ink)}
 .hm-ls-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-2)}.hm-ls-n b{color:var(--text)}
+/* #/history: old rules v new, the 30-day backtest (history.js rulesBacktest, msg-22) */
+.hs-bt-g{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-bottom:10px}
+.hs-bt-t caption{caption-side:top;text-align:left;padding:0 0 8px;font:var(--k-w-strong,700) 14px/1.35 var(--k-font);color:var(--k-ink)}
+.hs-bt-t th[scope="row"] b{display:block;color:var(--k-ink);font-size:14px}
+.hs-bt-t th[scope="row"] small{display:block;margin-top:2px;font-size:12px;font-weight:var(--k-w-reg,400)}
+.hs-bt-t td.hs-up{color:var(--k-hit-ink,var(--k-ink))}.hs-bt-t td.hs-dn{color:var(--k-miss-ink,var(--k-ink))}
+.hs-bt-t tr.is-new th,.hs-bt-t tr.is-new td{background:color-mix(in oklab,var(--k-line,#E9B84B) 7%,transparent)}
