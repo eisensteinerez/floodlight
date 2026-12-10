@@ -104,10 +104,11 @@
       : `<span class="kit-bars-few is-card">${gs.length ? `${gs.length} game${gs.length === 1 ? '' : 's'} so far` : 'No games yet'}</span>`;
     const id = 'kb' + (++KB), W = Math.max(full ? 220 : 60, Math.round(o.w || (full ? 640 : 240)));   // drawn at the width it shows at (see fit below), so its text stays at its real size
     const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
-    const zl = o.zeros === 'label' || (!small && o.nums !== false && o.zeros !== false && o.zeros !== 'stub');   // the "0" over a stub: full and card charts; row-size charts (under 48 px: compact, table cells) keep no labels at all unless asked (zeros: 'label')
+    const ZH = small ? 4 : 8;   // the height of a game of 0
+    const zl = o.zeros === 'label' || (!small && o.zeros !== false && o.zeros !== 'stub');   // the "0" stays even on a chart with no other numbers (nums: false)   // the "0" over a stub: full and card charts; row-size charts (under 48 px: compact, table cells) keep no labels at all unless asked (zeros: 'label')
     const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
     const lt = fmt(line), pw = Math.max(28, Math.ceil(String(lt).length * 8.2 + 14));   // the value pill is as wide as its number, so "29.5" never loses a digit
-    const pill = hasLine && (o.pill != null ? !!o.pill : !small), padR = pill ? pw + 10 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : o.nums === false ? 6 : 18, padB = axis ? 38 : 1;   // a 10 px gutter between the last bar and the pill (msg-20), so the pill never touches a bar
+    const pill = hasLine && (o.pill != null ? !!o.pill : !small), padR = pill ? pw + 12 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : o.nums === false ? (zl && gs.some(g => g.v <= 0) ? 16 : 6) : 18, padB = axis ? 38 : 1;   // the pill sits 4 px in from the right edge (never clipped) with at least 8 px to the last bar (msg-20, v1.140 review)
     const iw = W - padL - padR, ih = H - padT - padB;
     // a card chart with its axis (the Home top plays) too narrow for every number at 12 px shows fewer games (the newest, never under five) instead of smaller text (msg-20)
     if (!full && !small && o.axis && o.nums !== false) { const need = Math.max(...gs.map(g => fmt(g.v).length)) * 7.6 + 8, fitN = Math.max(MIN, Math.floor(iw / need)); if (fitN < gs.length) gs = gs.slice(gs.length - fitN) }
@@ -129,20 +130,20 @@
     const pick = ph => { const on = new Set(); let last = Infinity; for (let i = gs.length - 1 - ph; i >= 0; i -= every) { const x = +axX(padL + slot * i + slot / 2); if (last - x >= axW - 4) { on.add(i); last = x } } return on };
     const axOn = !axis ? new Set() : Array.from({ length: Math.min(every, gs.length) }, (_, ph) => pick(ph)).reduce((a, b) => b.size > a.size ? b : a);
     const body = gs.map((g, i) => {
-      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 4 : y(g.v), h = padT + ih - yy;
-      const zr = Math.min(2, bw / 2), zb = padT + ih, zh = 4;   // a game of 0: a grey stub 4 px tall with rounded ends and a "0" over it, so a row of zeros still reads as games
+      const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - ZH : y(g.v), h = padT + ih - yy;
+      const zr = Math.min(2, bw / 2), zb = padT + ih, zh = ZH;   // a game of 0: a block 8 px tall (4 px in a row-size chart) with rounded ends and a "0" over it, so it reads as a miss and not a glitch (v1.140 review)
       const d = zero ? `M${x},${zb}V${zb - zh + zr}Q${x},${zb - zh} ${x + zr},${zb - zh}H${x + bw - zr}Q${x + bw},${zb - zh} ${x + bw},${zb - zh + zr}V${zb}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
       const ax = axOn.has(i);
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
         + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && !(zc && k !== 'n') ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a 4 px stub in the pick's colour: red when it misses, green when it hits (msg-20); zeros: 'grey' keeps the old grey stub
-        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && zl ? `<text class="vl z0" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // the "0" over its stub where zl says so (above)
+        + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && zl ? `<text class="vl z0 z0-${k}" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // the "0" over its stub where zl says so (above)
         + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${dates ? H - 21 : H - 13}" text-anchor="middle">${esc(opp(g))}</text>${dates ? `<text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : ''}` : '')
         + '</g>';
     }).join('');
     const grid = small ? '' : [1, 2, 3, 4].map(q => `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(top * q / 4).toFixed(1)}" y2="${y(top * q / 4).toFixed(1)}"/>`).join('') + `<line class="base" x1="${padL}" x2="${W - padR}" y1="${padT + ih}" y2="${padT + ih}"/>`;
     const ly = hasLine ? y(line) : 0;
     const lineEl = !hasLine ? '' : `<line class="ln" x1="${padL}" x2="${W - padR + (pill ? 2 : 0)}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/>`
-      + (pill ? `<rect class="lnbg" x="${W - pw - 2}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) - 9).toFixed(1)}" width="${pw}" height="18" rx="9"/><text class="lnl" x="${(W - pw / 2 - 2).toFixed(1)}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) + 4).toFixed(1)}" text-anchor="middle">${lt}</text>` : '');   // wholly inside the chart, 2 px from its right edge
+      + (pill ? `<rect class="lnbg" x="${W - pw - 4}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) - 9).toFixed(1)}" width="${pw}" height="18" rx="9"/><text class="lnl" x="${(W - pw / 2 - 4).toFixed(1)}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) + 4).toFixed(1)}" text-anchor="middle">${lt}</text>` : '');   // wholly inside the chart, 2 px from its right edge
     const defs = ['o', 'u', 'p', 'n'].map(k => `<linearGradient id="${id}-${k}" x1="0" y1="0" x2="0" y2="1"><stop class="g-${k} t" offset="0"/><stop class="g-${k} b" offset="1"/></linearGradient>`).join('');
     const hits = gs.filter(g => kind(g) === 'o').length, pushes = gs.filter(g => kind(g) === 'p').length;
     const sum = (!full   // cards keep the short label the old sparkline had: "Last 10 games: over 24.5 in 7 of 10"
