@@ -124,7 +124,7 @@ ROOT = Path(__file__).resolve().parent
 _VERSION = {"mtime": None, "v": None}
 def app_version():
     """The release version (version.json, written by tools/release.py on each merge to main): the footer badge and /healthz.
-    {"version": "v1.12", "date": "2026-12-08", "label": "FloodLight v1.12 · Dec 8"}, or None before the first release."""
+    {"version": "v1.12", "date": "2026-12-08", "label": "Floodlight v1.12 · Dec 8"}, or None before the first release."""
     f = ROOT / "version.json"
     try:
         m = f.stat().st_mtime
@@ -134,7 +134,7 @@ def app_version():
         try:
             d = json.loads(f.read_text())
             day = datetime.date.fromisoformat(d["date"])
-            v = {"version": d["version"], "date": d["date"], "label": f"FloodLight {d['version']} · {day:%b} {day.day}"}
+            v = {"version": d["version"], "date": d["date"], "label": f"Floodlight {d['version']} · {day:%b} {day.day}"}
         except (ValueError, KeyError, TypeError):
             v = None
         _VERSION.update(mtime=m, v=v)
@@ -3003,7 +3003,7 @@ class Handler(SimpleHTTPRequestHandler):
             time.sleep(min(float(q.get("s") or 5), 60))
             return self.send_json({"ok": True})
         if u.path == "/healthz":   # for people and monitors: up, and which version (open to everyone, no data)
-            return self.send_json({"ok": True, **(app_version() or {"version": None, "label": "FloodLight"}), "build": bundles.build_id(),
+            return self.send_json({"ok": True, **(app_version() or {"version": None, "label": "Floodlight"}), "build": bundles.build_id(),
                                    "commit": (os.environ.get("RENDER_GIT_COMMIT") or "")[:7] or None})
         if u.path == "/api/picks/state":
             import pick_tracker

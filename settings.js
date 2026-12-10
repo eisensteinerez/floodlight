@@ -243,7 +243,19 @@
 
 
   /* ---------- the page is six tabs; one shows at a time ---------- */
-  const TABS = [['appearance', 'Appearance'], ['alerts', 'Alerts'], ['home', 'Home'], ['data', 'Data'], ['access', 'Accessibility'], ['advanced', 'Advanced']];
+  const TABS = [['appearance', 'Appearance'], ['alerts', 'Alerts'], ['home', 'Home'], ['data', 'Data'], ['access', 'Accessibility'], ['about', 'About'], ['advanced', 'Advanced']];
+  /* The section list: a drawn icon and one line on what is inside each section. Wide screens (960 px and up) show
+     them as a list on the left of the open section; phones keep the row of pills, label only. */
+  const NAV = {
+    appearance: ['<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.7 1-2.5 2.5-2.5H18a3 3 0 0 0 3-3C21 7.6 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>', ONE ? 'Text size and brightness' : 'Theme, text size and brightness'],
+    alerts: ['<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', 'Which alerts you get'],
+    home: ['<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', 'Set up your Home page'],
+    data: ['<path d="M5 20v-4M10 20v-8M15 20V8M20 20V4"/>', 'Data saver'],
+    access: ['<circle cx="12" cy="12" r="9"/><circle cx="12" cy="7.5" r="1"/><path d="M7.5 10.5h9M12 10.5v4M12 14.5l-2.5 4M12 14.5l2.5 4"/>', 'Motion and contrast'],
+    about: ['<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>', 'Version and help'],
+    advanced: ['<path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>', 'Reset settings'],
+  };
+  const navIc = k => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV[k][0]}</svg>`;
   const ST = { tab: 'appearance' };
   const tabOf = a => a === 'theme' ? 'appearance' : TABS.some(t => t[0] === a) ? a : null;
   const row = (id, label, help, on) => `<div class="st-row"><div class="st-l"><label for="${id}">${label}</label><small>${help}</small></div><div class="st-c"><input class="sw" type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></div></div>`;
@@ -259,6 +271,11 @@
     const head = (id, t) => `<div class="st-h"><h2 id="${id}">${t}</h2><span class="st-saved" id="stSaved" role="status" aria-live="polite"></span></div>`;
     if (tab === 'alerts') return window.flAlerts?.card() || '<div class="card emp"><b>Alerts are not available here</b></div>';
     if (tab === 'home') return window.flOnboard?.settingsCard() || '<div class="card emp"><b>Home setup is not available here</b></div>';
+    if (tab === 'about') {   // the version that is live, where settings are kept, and the pages people look for from Settings
+      const me = typeof S !== 'undefined' && S.me, lk = (label, attrs, sub) => `<button type="button" class="st-lk" ${attrs}><span><b>${label}</b><small>${sub}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+      return `<section class="card feature st-card" aria-labelledby="stAboutH">${head('stAboutH', 'About')}
+        <div class="st-about"><div class="st-ab-v"><small>Version</small><b class="num" data-fl-version>Floodlight</b></div><p class="lb">${ONE ? 'Everything here is kept on this device.' : 'Your theme follows your account. Everything else here is kept on this device.'} A change applies at once and is saved.</p></div>
+        <div class="st-lks">${me ? lk('My profile', 'data-page="profile"', `Signed in as ${esc(me.display || me.username || '')}`) : lk('Sign in', 'data-shell="profile"', 'Your account and profile')}${lk('Trust and data', 'data-page="status"', 'Each source and how fresh it is')}${lk('How to use Floodlight', 'data-page="guide"', 'A guide to each page')}${lk('What’s new', 'data-page="guide" data-arg="new"', 'Recent changes')}${lk('Help center', 'data-page="help"', 'Answers to common questions')}</div></section>` }
     if (tab === 'data') return `<section class="card feature st-card" aria-labelledby="stDataH">${head('stDataH', 'Data')}
         <div class="st-rows">${row('stSaver', 'Data saver', 'Live scores, Home and the match centre refresh every 2 minutes instead of every 30 seconds. Uses less data and battery. Kept on this device.', look().saver)}</div></section>`;
     if (tab === 'access') return `<section class="card feature st-card" aria-labelledby="stAccH">${head('stAccH', 'Accessibility')}
@@ -299,11 +316,12 @@
     const signed = typeof S !== 'undefined' && S.me, tab = ST.tab;
     el.querySelector('#stMain').innerHTML = `<header class="pg-head"><div><h1 class="pg-title">Settings</h1><p class="pg-sub">How Floodlight looks, reads and alerts you.</p></div>${window.flHelp ? `<div class="pg-acts">${flHelp.button('settings', 'Where your settings are kept')}</div>` : ''}</header>
       ${window.flHelp?.panel('settings', 'Where your settings are kept', `<p>${ONE ? 'Everything here is kept on this device.' : signed ? 'Your theme and favorite themes follow your account. Everything else here is kept on this device only.' : 'Everything here is kept on this device. Sign in and your theme follows you to other devices too.'}</p><p>A change applies at once and is saved. Nothing reloads.</p>`) || ''}
-      <div class="st-tabs cx-row scroll" role="tablist" aria-label="Settings sections">${TABS.map(([k, n]) => `<button type="button" class="cx" role="tab" id="stTab-${k}" aria-selected="${k === tab}" aria-controls="stPanel" tabindex="${k === tab ? 0 : -1}" data-sttab="${k}">${n}</button>`).join('')}</div>
+      <div class="st-tabs cx-row scroll" role="tablist" aria-label="Settings sections" aria-orientation="${matchMedia('(min-width:960px)').matches ? 'vertical' : 'horizontal'}">${TABS.map(([k, n]) => `<button type="button" class="cx" role="tab" id="stTab-${k}" aria-selected="${k === tab}" aria-controls="stPanel" tabindex="${k === tab ? 0 : -1}" data-sttab="${k}">${navIc(k)}<span class="st-nl">${n}</span><small class="st-nh">${NAV[k][1]}</small></button>`).join('')}</div>
       <div class="st-panel vst" id="stPanel" role="tabpanel" aria-labelledby="stTab-${tab}">${panel(tab)}</div>`;
     const pv = el.querySelector('.pv-card'), a11y = el.querySelector('#stA11y');
     if (pv) { if ((ONE || tab !== 'appearance') && !pv.hidden) pvReset(); pv.hidden = ONE || tab !== 'appearance' }   // one theme: nothing to preview
     if (a11y) a11y.hidden = tab !== 'access';
+    if (tab === 'about') window.flApp?.badge?.();   // fills the version from /healthz
     const on = el.querySelector('[data-sttab][aria-selected="true"]'), bar = on?.parentElement; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.clientWidth / 2 + on.offsetWidth / 2);
   }
   // the live preview is taken down when its tab is left, and starts again from its button
@@ -317,9 +335,9 @@
   }
   document.addEventListener('click', ev => { const t = ev.target.closest?.('[data-sttab]'); if (t) goTab(t.dataset.sttab, true) });
   document.addEventListener('keydown', ev => {
-    const t = ev.target.closest?.('[data-sttab]'); if (!t || !/^Arrow(Left|Right)$|^Home$|^End$/.test(ev.key)) return;
+    const t = ev.target.closest?.('[data-sttab]'); if (!t || !(/^Arrow(Left|Right)$|^Home$|^End$/.test(ev.key) || (/^Arrow(Up|Down)$/.test(ev.key) && t.parentElement?.getAttribute('aria-orientation') === 'vertical'))) return;   // Up and Down only where the list is vertical
     const n = TABS.length, i = TABS.findIndex(x => x[0] === t.dataset.sttab);
-    const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : ev.key === 'ArrowRight' ? (i + 1) % n : (i - 1 + n) % n;
+    const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n;
     ev.preventDefault(); goTab(TABS[j][0], true);
   });
   function sync() { const el = document.getElementById('pg-settings'); if (!el || el.hidden) return; const f = document.activeElement, pick = f?.dataset?.themePick, id = f?.id; render(el);
