@@ -419,6 +419,54 @@ def board(sport, count=24, tz=None):
         raise LookupError("Pick a sport.")
     # "at" is when the books were actually read; the board is kept for 15 minutes, and the pages show its age
     b = board_read(sport, count)
+    # The checked board is the same for every reader: it is worked out once and kept for OUT_TTL seconds (and at once
+    # again when a new read of the books lands), instead of again for each of the six requests a page sends; the
+    # player and market checks took several seconds a request on Render (perf sweep, msg-21)
+    key = (sport, count, tz or "")
+    now = time.time()
+    with _OUT["lock"]:
+        hit = _OUT["done"].get(key)
+        if hit and hit[1] is b and now - hit[0] < OUT_TTL:
+            return hit[2]
+        # cached first: a checked board up to OUT_KEEP old is answered at once and worked out again behind the answer
+        # (mlb took 7 s to check on Render when a new read of the books landed, perf sweep msg-21)
+        if hit and now - hit[0] < OUT_KEEP:
+            if key not in _OUT["busy"]:
+                _OUT["busy"].add(key)
+                SPAWN(lambda: _board_again_checked(key, sport, count, tz))
+            return hit[2]
+        lk = _OUT["locks"].setdefault(key, threading.Lock())
+    with lk:   # one worker per board: a second reader waits for the first instead of doing the same work
+        with _OUT["lock"]:
+            hit = _OUT["done"].get(key)
+        if hit and hit[1] is b and time.time() - hit[0] < OUT_TTL:
+            return hit[2]
+        out = _board_checked(sport, b, tz)
+        with _OUT["lock"]:
+            _OUT["done"][key] = (time.time(), b, out)   # the same read of the books (the very object), not one from the same second
+        return out
+
+
+def _board_again_checked(key, sport, count, tz):
+    try:
+        b = board_read(sport, count, asked=False)
+        out = _board_checked(sport, b, tz)
+        with _OUT["lock"]:
+            _OUT["done"][key] = (time.time(), b, out)
+    except Exception as e:
+        print(f"lab: board {sport} check failed: {type(e).__name__}: {e}")
+    finally:
+        with _OUT["lock"]:
+            _OUT["busy"].discard(key)
+
+
+SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="lab-board-check").start()
+OUT_KEEP = 600
+OUT_TTL = 45
+_OUT = {"done": {}, "locks": {}, "busy": set(), "lock": threading.Lock()}
+
+
+def _board_checked(sport, b, tz):
     rows = board_rows(sport, b)
     v = markets.refresh(sport, rows, fetched=b.get("fetched") or b.get("at"), errors=b.get("errors"), tz=tz or markets.LEAGUE_TZ)
     errors, providers, fb = fallback(b["errors"], v["providers"])

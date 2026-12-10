@@ -83,8 +83,13 @@
     const of = t.list.length;
     return { r: x.r, of, games: x.games, ratio: Math.round(x.ratio * 100) / 100, src: 'board', fav: row.side === 'under' ? of + 1 - x.r : x.r };
   }
+  /* what counts as one open line, everywhere a count is shown (the Lab home, the Prop Board, the sport chips, Trend of
+     the day): a player market with a number to clear. One rule, so no two places can disagree on how many lines are open. */
+  const isLine = p => !!p && p.type !== 'match' && p.line != null && isFinite(p.line);
+  // { total, by: { sport: n } } for a list of markets or rows
+  function tally(list) { const by = {}; let total = 0; for (const p of list || []) { if (!(p && (p.p ? true : isLine(p)))) continue; by[p.sport] = (by[p.sport] || 0) + 1; total++ } return { total, by } }
   function rows(markets, o = {}) {
-    const rs = (markets || []).filter(p => p && p.type !== 'match' && p.line != null && isFinite(p.line)).map(rowOf);
+    const rs = (markets || []).filter(isLine).map(rowOf);
     const table = oppRanks(rs), ext = o.ext || root.flMatchups?.rank || null;
     for (const r of rs) r.rank = rankFor(r, table, ext);
     return rs;
@@ -147,6 +152,8 @@
   function sort(rs, key = 'l10', dir) {
     if (key === 'mix') return mix(rs);
     const get = KEY[key] || KEY.l10, d = (dir || (SORT_DIR[key] || 'desc')) === 'asc' ? 1 : -1;
+    // Edge, biggest first: labcore's edgeCmp, the one Home's Top plays uses too (no market price last, by the shrunk rate)
+    if (key === 'edge' && d < 0 && LC()?.edgeCmp) return rs.map((r, i) => [r, i]).sort((a, b) => LC().edgeCmp(a[0], b[0]) || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[1] - b[1]).map(x => x[0]);
     return rs.map((r, i) => [r, get(r), i]).sort((a, b) => {
       if (a[1] == null && b[1] == null) return key === 'edge' ? ((b[0].adj10?.rate ?? -1) - (a[0].adj10?.rate ?? -1)) || a[2] - b[2] : a[2] - b[2];   // no market price: the shrunk rate decides
       if (a[1] == null) return 1; if (b[1] == null) return -1;   // empty values last, either way
@@ -191,7 +198,7 @@
     return `<svg class="fl-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label.replace(/"/g, '&quot;')}">${bars}<line class="sp-l" x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
   }
 
-  const api = { MIN_N, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, mix, PER, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
+  const api = { MIN_N, isLine, tally, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, mix, PER, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flBoardCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

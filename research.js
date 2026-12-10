@@ -200,7 +200,7 @@ const RS_ALIAS = {
     passesattempted: 'passes', passes: 'passes', shotsassisted: 'chances', keypasses: 'chances', tackles: 'tackles', clearances: 'clear', interceptions: 'int',
     foulscommitted: 'fouls', fouls: 'fouls', crosses: 'crosses', attempteddribbles: 'dribblesA', dribbles: 'dribblesA', goaliesaves: 'saves', saves: 'saves', goalsallowed: 'conceded', offsides: 'offsides' },
   nba: { points: 'pts', pts: 'pts', rebounds: 'reb', reb: 'reb', assists: 'ast', ast: 'ast', ptsrebsasts: 'pra', ptsrebast: 'pra', pra: 'pra', pointsreboundsassists: 'pra',
-    ptsrebs: 'pr', ptsreb: 'pr', pr: 'pr', pointsrebounds: 'pr', ptsasts: 'pa', ptsast: 'pa', pa: 'pa', pointsassists: 'pa', rebsasts: 'ra', rebast: 'ra', ra: 'ra', reboundsassists: 'ra',
+    ptsrebs: 'pr', ptsreb: 'pr', pr: 'pr', pointsrebounds: 'pr', ptsasts: 'pa', ptsast: 'pa', pa: 'pa', pointsassists: 'pa', rebsasts: 'ra', rebast: 'ra', ra: 'ra', reboundsassists: 'ra', pointsandrebounds: 'pr', pointsandassists: 'pa', reboundsandassists: 'ra', pointsreboundsandassists: 'pra', blocksandsteals: 'stocks',
     fantasyscore: 'fs', '3ptmade': '3pm', threesmade: '3pm', threes: '3pm', '3pointersmade': '3pm', threepointersmade: '3pm', '3ptattempted': '3pa', threepointersattempted: '3pa', threesattempted: '3pa',
     twopointersmade: '2pm', twopointersattempted: '2pa', fgmade: 'fgm', fieldgoalsmade: 'fgm', fgattempted: 'fga', fieldgoalsattempted: 'fga', freethrowsmade: 'ftm', freethrowsattempted: 'fta',
     steals: 'stl', blockedshots: 'blk', blocks: 'blk', blksstls: 'stocks', blkstl: 'stocks', blockssteals: 'stocks', stealsblocks: 'stocks', turnovers: 'to',
@@ -208,7 +208,7 @@ const RS_ALIAS = {
   nfl: { passyards: 'pyd', passingyards: 'pyd', passyds: 'pyd', passtds: 'ptd', passingtds: 'ptd', passingtouchdowns: 'ptd', passcompletions: 'pcmp', completions: 'pcmp', passattempts: 'patt', passingattempts: 'patt',
     int: 'pint', intsthrown: 'pint', interceptionsthrown: 'pint', interceptions: 'pint', rushyards: 'ryd', rushingyards: 'ryd', rushattempts: 'ratt', rushingattempts: 'ratt', longestrush: 'rlng',
     receptions: 'rec', receivingyards: 'reyd', recyards: 'reyd', rectargets: 'tgt', targets: 'tgt', longestreception: 'relng', rushrecyds: 'rryd', rushrecyards: 'rryd', rushingreceivingyards: 'rryd', rushingandreceivingyards: 'rryd',
-    passrushyds: 'pryd', passrushyards: 'pryd', rushrectds: 'td', anytimetd: 'td', anytimetouchdown: 'td', fantasyscore: 'fs', kickingpoints: 'kpts', fgmade: 'fgm', fieldgoalsmade: 'fgm',
+    passrushyds: 'pryd', passrushyards: 'pryd', rushrectds: 'td', anytimetd: 'td', anytimetouchdown: 'td', anytimetouchdowns: 'td', passingandrushingyards: 'pryd', fieldgoalmade: 'fgm', fantasyscore: 'fs', kickingpoints: 'kpts', fgmade: 'fgm', fieldgoalsmade: 'fgm',
     tacklesast: 'tkl', tacklesassists: 'tkl', tackles: 'tkl', sacks: 'sck', solotackles: 'solo', yardspercarry: 'ypc', passerrating: 'rtg' },
   nhl: { goals: 'goals', anytimegoal: 'g1', anytimegoalscorer: 'g1', assists: 'ast', points: 'pts', shotsongoal: 'sog', shots: 'sog', sog: 'sog', powerplaypoints: 'ppp', powerplaygoals: 'ppg',
     plusminus: 'pm', penaltyminutes: 'pim', timeonice: 'toi', hits: 'hits', blockedshots: 'blk', blocks: 'blk', faceoffswon: 'fow', fantasyscore: 'fs', goaliesaves: 'sv', saves: 'sv',
@@ -1004,6 +1004,7 @@ function rsPlayerHTML(){
   const tiles = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', p.games.some(g => g.date >= rsSeasonStart(p.sport)) ? 'Season' : 'Last season'],
     ['h2h', oppName ? 'vs ' + (p.games.find(g => rsSameOpp(g, r.opp))?.oppAbbr || oppName) : 'H2H'], ['all', p.sport === 'soccer' ? 'All' : 'Career']].map(([k, l]) => {
     const gsK = rsRangeGames(p, pool, k), R = rsRate(gsK, def, r.line, r.side);
+    if (!R.n && r.range !== k && !(k === 'h2h' && !r.opp) && k !== 'l10') return '';   // a window with no games is left out, not shown as "vs MIN, no games" (live review, msg-18)
     return `<button class="rs-tile ${rsPctCls(R.pct)}" data-rs="range" data-to="${k}" aria-pressed="${r.range === k}"><span>${esc(l)}</span><span class="rs-ring">${rsRing(gsK, def, r.line, r.side, R, /^l\d/.test(k))}<b class="num">${rsPctTxt(R.pct)}</b></span><small>${R.n ? `${R.hit}/${R.n - R.push}${R.push ? ` · ${R.push} push` : ''}` : k === 'h2h' && !r.opp ? (p.sport === 'tennis' ? 'pick an opponent' : 'pick a team') : 'no games'}</small></button>` }).join('');
   const shown = rsRangeGames(p, pool, r.range).filter(g => def.get(g) != null);
   const R = rsRate(shown, def, r.line, r.side);

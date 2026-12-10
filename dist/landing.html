@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="46f3ea6aa9">
+<html lang="en" data-build="7ac6badf8d">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -63,6 +63,12 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 .fl-splash .sp-main{max-width:1200px;margin:0 auto;padding:20px 16px;display:grid;gap:12px}
 .fl-splash .sp-h{width:180px;height:22px;border-radius:6px}
 .fl-splash .sp-card{height:92px;border-radius:14px}
+html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;text-transform:uppercase!important}
+.fl-splash .sp-d{margin:0;max-width:30ch;font:500 24px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.82}
+.fl-splash .sp-home{margin:38px 0 4px;line-height:1.15}
+.fl-splash .sp-home b{font:italic 800 40px/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.fl-splash .sp-home span{display:inline-block;margin-top:8px;font-weight:600;font-size:16px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.fl-splash .is-home .sp-h{display:none}
 .fl-splash .sp-nav{display:none}
 .fl-splash .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .fl-splash .sp-slow{margin:8px 0 0;font-weight:500;font-size:14px;opacity:.8}
@@ -80,25 +86,41 @@ html{background:var(--fl-boot-bg,#0A0D12)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/dist/base.70f1188d22.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.36802c4c53.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.70f1188d22.css"><link rel="stylesheet" href="/dist/skin.36802c4c53.css"></noscript>
+<link rel="stylesheet" href="/dist/base.0846c605bf.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.1d4c1fcfe3.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.0846c605bf.css"><link rel="stylesheet" href="/dist/skin.1d4c1fcfe3.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script defer src="/dist/boot.6f02c2cb11.js"></script>
+<script defer src="/dist/boot.a49aec1e16.js"></script>
 <script defer src="/dist/public.a4e7712c14.js"></script>
 </head>
 <body>
 <div id="flGate" class="fl-splash">
   <div class="sp-top"><div class="sp-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="12" width="3" height="18" rx="1" fill="currentColor"/><rect x="5" y="3" width="22" height="10" rx="2" fill="currentColor"/><g fill="var(--fl-boot-bg,#0A0D12)"><circle cx="9.5" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>Floodlight</div>
     <div class="sp-pills" aria-hidden="true"><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i></div><i class="sp-s sp-search" aria-hidden="true"></i></div>
-  <div class="sp-main"><i class="sp-s sp-h" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i>
+  <div class="sp-main"><div class="sp-home" id="flSpHome" aria-hidden="true" hidden></div><i class="sp-s sp-h" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i><i class="sp-s sp-card" aria-hidden="true"></i>
     <p class="sp-slow" id="flSplashSlow" role="status"><span class="sr-only">Loading Floodlight</span></p></div>
   <div class="sp-nav" aria-hidden="true"><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i><i class="sp-s"></i></div>
 </div>
+<script>
+/* Home (no address, or #/): its title and date are in the very first paint, where Home draws them a moment later, so
+   the reader's first screen already says what day it is and the largest text never waits for the scripts. */
+(function(){var h=location.hash,n=document.getElementById('flSpHome');if(!n||(h&&h!=='#/')||window.FL_PREVIEW)return;var d=new Date(),t='';
+try{t=d.toLocaleDateString([],{weekday:'long'})+' \u00b7 '+d.toLocaleDateString([],{month:'long',day:'numeric'})}catch(e){ /* no date line */ }
+var b=document.createElement('b');b.textContent='Today';var s=document.createElement('span');s.textContent=t;n.appendChild(b);n.appendChild(document.createElement('br'));n.appendChild(s);n.hidden=false;n.parentNode.classList.add('is-home')})();
+/* The Lab and Predictions: the splash names the page that is opening, with its real title and what it holds, in place
+   of the grey heading bar, so the first paint already says where you are while the scripts arrive. Copy only, no data;
+   the page's own header replaces it. Home, drawn just above, gets one line of description under its date. Other
+   addresses keep the plain skeleton. (mobile pass, msg-21) */
+(function(){var h=location.hash.replace(/[?].*$/,''),c=null;if(window.FL_PREVIEW)return;
+if(/^#\/lab(\/|$)/.test(h))c=['The Lab','Tonight\u2019s player lines, with the games behind every number.'];
+else if(/^#\/predictions(\/|$)/.test(h))c=['Predictions','Our forecast for every game, side by side with the market, and every result graded in public.'];
+var hm=document.getElementById('flSpHome');if(hm&&!hm.hidden){var q=document.createElement('p');q.className='sp-d';q.textContent='Games, our plays and the record so far, with the numbers behind each one.';hm.after(q);return}   /* Home: one line under its title and date (above) */
+var b=document.querySelector('#flGate .sp-h');if(!c||!b)return;var t=document.createElement('p'),p=document.createElement('p');t.className='sp-t';t.textContent=c[0];p.className='sp-d';p.textContent=c[1];b.replaceWith(t,p)})();
+</script>
 <script>
 /* 12 seconds at most for the splash: after that it says so and offers Try again (a reload) */
 setTimeout(function(){var s=document.getElementById('flSplashSlow');if(!s||!s.closest('.fl-splash'))return;s.innerHTML='Still loading. The connection looks slow.<button type="button" onclick="location.reload()">Try again</button>'},12000);

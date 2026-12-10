@@ -29,6 +29,13 @@ CAL = [(0, 50, "Under 50%"), (50, 60, "50–59%"), (60, 70, "60–69%"), (70, 80
 EPS = 1e-6
 
 
+def line_bucket(line):
+    """The line's bucket for per-market figures: 0.5, 1.5, 2.5–4.5, 5.5–9.5, 10–19.5, 20+ (None when unknown)."""
+    if not isinstance(line, (int, float)) or isinstance(line, bool):
+        return None
+    return "0.5" if line <= .5 else "1.5" if line <= 1.5 else "2.5–4.5" if line <= 4.5 else "5.5–9.5" if line <= 9.5 else "10–19.5" if line < 20 else "20+"
+
+
 def tier(n):
     return "early" if n < EARLY else "small" if n < FULL else "full"
 
@@ -98,7 +105,8 @@ def from_prop(e):
             "type": f"{sp}:{e.get('k')}", "typeLabel": f"{PROP_SPORT.get(sp, sp.upper())} · {e.get('label') or e.get('k')}",
             "market": e.get("label") or e.get("k") or "Prop",
             "conf": _conf(e.get("conf")), "ours": _num(e.get("ours")), "mkt": _num(e.get("market")), "price": _num(first.get("price")),
-            "result": e.get("result"), "clv": None if open_ else clv.get("beat"), "move": move}
+            "result": e.get("result"), "clv": None if open_ else clv.get("beat"), "move": move, "side": e.get("side") or first.get("side"),
+            "line": _num(e.get("line", first.get("line"))), "rec": e.get("rec")}
 
 
 def _graded(r, now):
@@ -240,3 +248,123 @@ def calibration(matches, props, now, days=0):
             "byPropType": by(lambda r: r["type"], lambda r: r["typeLabel"], [r for r in rows if r["kind"] == "prop"]),
             # one group per sport and market (Soccer · Match result, NBA · Moneyline, NHL · Goals ...): the calibration chart's series
             "bySportMarket": by(lambda r: f"{r['kind']}:{r['sport']}:{r['market']}", lambda r: f"{r['sport']} · {r['market']}", rows)}
+
+
+# prop types the board does not rank, and why (the same list as market.js UNRANKED; tests/test_prop_types.py checks)
+UNRANKED = {"nhl:goals": "NHL goal props lost money on our graded record (14 picks, 6 won, −5.6 units), so they are not ranked"}
+
+
+def _type_row(rs, now, key, label):
+    s = stats(rs, now, key, label)
+    g = [r for r in rs if _graded(r, now) and r["mkt"] is not None]
+    mkt = sum(r["mkt"] for r in g) / len(g) if g else None
+    shown = s["n"] >= EARLY
+    s.update(marketSaid=mkt if shown else None, marketN=len(g),
+             # how far the hit rate beat (or missed) the market's own chance on the same picks, in points
+             vsMarketPts=(s["rate"] - sum(r["mkt"] for r in g) / len(g)) * 100 if shown and g and s["rate"] is not None else None)
+    s.pop("clv", None)
+    return s
+
+
+def prop_types(props, now, days=0, sport=None):
+    """/api/stats/props: how each prop type has done on the graded record (Lab and Predictions show it beside a prop).
+    One row per sport and stat with the Track record's own arithmetic (stats(): n, won, lost, rate and its 95% range,
+    units at the saved price, ROI; rates and units null under 25 graded), the market's average chance on the same picks,
+    and over and under apart. ranked: false when the board leaves the type out (UNRANKED), with why."""
+    rows = [from_prop(e) for e in props or [] if not e.get("test")]
+    since = now - days * 86400 if days else None
+    rows = [r for r in rows if r["t"] is not None and (since is None or r["t"] >= since)]
+    if sport:
+        rows = [r for r in rows if r["type"].split(":")[0] == sport]
+    m = {}
+    for r in rows:
+        m.setdefault(r["type"], []).append(r)
+    out = []
+    for k, xs in m.items():
+        row = _type_row(xs, now, k, xs[0]["typeLabel"])
+        if not row["n"]:
+            continue
+        sp, _, stat = k.partition(":")
+        row.update(sport=sp, stat=stat, ranked=k not in UNRANKED, why=UNRANKED.get(k),
+                   sides=[_type_row([r for r in xs if r["side"] == sd], now, sd, sd.capitalize()) for sd in ("over", "under")])
+        row["sides"] = [x for x in row["sides"] if x["n"]]
+        out.append(row)
+    out.sort(key=lambda x: -x["n"])
+    return {"version": "prop-types-2", "now": int(now), "window": {"days": days, "from": int(since) if since else None, "sport": sport or None},
+            "tiers": {"early": EARLY, "full": FULL},
+            "basis": "Graded player props only (hits and misses whose start has passed), from the props record. Units: 1 unit a pick at "
+                     "the book's saved price, else at the market's no-vig chance. Rates, ranges, units, ROI and the market comparison "
+                     "are null under 25 graded picks; n, won and lost are always shown.",
+            "totals": _type_row(rows, now, "all", "All player props"), "types": out, "markets": prop_markets(rows, now),
+            "smallSample": SMALL_MARKET, "minEdge": _min_edge_meta()}
+
+
+SMALL_MARKET = 30
+_MIN = {"mtime": None, "t": None}
+
+
+def _min_edge_table():
+    """model/params/prop_min_edge.json's markets (tools/prop_min_edge.py), the same table as market.js MIN_EDGE."""
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "params", "prop_min_edge.json")
+    try:
+        mt = os.path.getmtime(path)
+        if _MIN["mtime"] != mt:
+            import json
+            _MIN.update(mtime=mt, t=json.load(open(path)))
+    except (OSError, ValueError):
+        _MIN.update(mtime=None, t=None)
+    return _MIN["t"] or {}
+
+
+def _min_edge_meta():
+    t = _min_edge_table()
+    return {"generated": t.get("generated"), "graded": t.get("graded"), "rule": t.get("rule")} if t else None
+
+
+def min_edge_for(sport, k, line):
+    T = _min_edge_table().get("markets") or {}
+    b = line_bucket(line)
+    for key in (f"{sport}:{k}:{b}", f"{sport}:{b}", sport, "all"):
+        if key in T:
+            return key, T[key].get("min", 0)
+    return None, 0
+
+
+def _plain(rs, now):
+    """n, won, lost, hit rate, units and ROI with no hiding: for per-market rows, which carry smallSample instead."""
+    g = [r for r in rs if _graded(r, now)]
+    n, won = len(g), sum(1 for r in g if r["result"] == "won")
+    paid = [(r, dec(r["price"], r["mkt"])) for r in g]
+    paid = [(r, d) for r, d in paid if d]
+    units = sum((d - 1) if r["result"] == "won" else -1 for r, d in paid)
+    mk = [r["mkt"] for r in g if r["mkt"] is not None]
+    return {"n": n, "won": won, "lost": n - won, "rate": won / n if n else None, "ci": wilson(won, n) if n else None,
+            "staked": len(paid), "units": round(units, 4) if paid else None, "roi": units / len(paid) if paid else None,
+            "said": sum(r["ours"] or 0 for r in g) / n if n else None, "marketSaid": sum(mk) / len(mk) if mk else None,
+            "smallSample": n < SMALL_MARKET}
+
+
+def prop_markets(rows, now):
+    """One row per sport, stat and line bucket (NHL Shots on goal 0.5, NBA Points 20+): hit rate, units and n, flagged
+    smallSample under 30 graded; the market's minimum edge (market.js MIN_EDGE) and how its recommended picks did (rec:
+    the props that cleared it when they were published; only props published since the minimums exist carry it)."""
+    m = {}
+    for r in rows:
+        b = line_bucket(r.get("line"))
+        if b:
+            m.setdefault((r["type"], b), []).append(r)
+    out = []
+    for (t, b), xs in m.items():
+        row = _plain(xs, now)
+        if not row["n"]:
+            continue
+        sp, _, stat = t.partition(":")
+        mkey, mn = min_edge_for(sp, stat, xs[0].get("line"))
+        rec = [r for r in xs if r.get("rec") is True]
+        out.append({"key": f"{t}:{b}", "sport": sp, "stat": stat, "line": b, "label": f"{xs[0]['typeLabel']} {b}", **row,
+                    "minEdge": mn, "minEdgeFrom": mkey, "ranked": t not in UNRANKED,
+                    "recommended": _plain(rec, now) if any(r.get("rec") is not None for r in xs) else None})
+    out.sort(key=lambda x: (-x["n"], x["key"]))
+    return out
+

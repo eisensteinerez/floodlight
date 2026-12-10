@@ -60,4 +60,4 @@ async function stub(ctx) {
     if (x === 'img') return r.fulfill({ status: 200, contentType: 'image/png', body: PNG });
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(x) }) });
 }
-module.exports = { stub, BOARD };
+module.exports = { stub, BOARD, handle, PNG };   // handle and PNG: tests/audit/lh_home.mjs answers the same feeds without a browser driver attached

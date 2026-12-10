@@ -9,7 +9,7 @@
      flKit.bar(o)                     -> a stat bar: { label, value, max, mark, tone, text, sub }
      flKit.chart(o)                   -> the game-log chart (SVG with a text alternative): { games, line, side, stat, n, w, top }
      flKit.spark(o)                   -> a row-size sparkline of the last n games against the line: { games, line, side, n, w, h, hi, values }
-     flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill (same options as spark)
+     flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill unless asked (pill: true; same options as spark)
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
      flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
@@ -85,7 +85,8 @@
   /* ---------- the bar chart: one component for every game-log-against-the-line chart (Home cards, the Prop Board,
      the player page, the Lab). bars(o) -> SVG, crisp at any size.
      o: { games (newest first: { v, opp, oppAbbr, date, home, min }), line, side: 'over'|'under', stat, n = 10, axis (card size: opponent and date under the bars),
-          size: 'card' | 'full', w, h, top, hi (dim all but the newest hi), switch: true for L5/L10/L20/Season (full) }
+          size: 'card' | 'full', w, h, top, hi (dim all but the newest hi), switch: true for L5/L10/L20/Season (full),
+          pill: true or false to force the line's value pill on or off (default: on, except under 48 px tall) }
      Chunky rounded bars, coloured by result (hit green, miss muted red, push grey) with a soft top-to-bottom
      gradient; the line is a solid gold 1.5 px rule with its value in a pill at the right; values on the bars; on the
      full size the opponent and date under each bar, a tooltip (date, opponent, value, minutes, result), a table view.
@@ -93,20 +94,23 @@
   let KB = 0;
   const md = d => { const t = d ? new Date(d) : null; return t && !isNaN(t) ? `${t.getMonth() + 1}/${t.getDate()}` : '' };
   function bars(o = {}) {
-    const full = o.size === 'full', over = o.side !== 'under', zc = o.zeros === 'result', line = +o.line, hasLine = o.line != null && isFinite(line);
+    const full = o.size === 'full', over = o.side !== 'under', zc = o.zeros !== 'grey', line = +o.line, hasLine = o.line != null && isFinite(line);
     const all = (o.games || []).filter(g => g && g.v != null && isFinite(g.v));
     const asked = Math.max(1, +o.n || 10), snap = o.size === 'full' && o.switch !== false && o.n !== 'season' && ![5, 10, 20].includes(asked);   // a full chart with the switch shows one of its windows
-    const N = o.n === 'season' ? all.length : snap ? (asked <= 7 ? 5 : asked <= 15 ? 10 : 20) : asked, gs = all.slice(0, N).reverse();   // oldest on the left
+    const N = o.n === 'season' ? all.length : snap ? (asked <= 7 ? 5 : asked <= 15 ? 10 : 20) : asked; let gs = all.slice(0, N).reverse();   // oldest on the left
     const stat = o.stat || 'value', MIN = 5;
     if (gs.length < MIN) return full   // too few to read a pattern from: say so instead of drawing it
       ? `<p class="kit-bars-few">${gs.length ? `Only ${gs.length} game${gs.length === 1 ? '' : 's'} on record so far` : 'No games on record yet'}. The chart shows from ${MIN} games.</p>`
       : `<span class="kit-bars-few is-card">${gs.length ? `${gs.length} game${gs.length === 1 ? '' : 's'} so far` : 'No games yet'}</span>`;
-    const id = 'kb' + (++KB), W = Math.max(full ? 300 : 60, Math.round(o.w || (full ? 640 : 240)));
+    const id = 'kb' + (++KB), W = Math.max(full ? 220 : 60, Math.round(o.w || (full ? 640 : 240)));   // drawn at the width it shows at (see fit below), so its text stays at its real size
     const H = Math.round(o.h || (full ? (W < 480 ? 220 : 260) : 72)), small = H < 48;
-    const zl = o.zeros === 'label' || (!small && o.zeros !== false && o.zeros !== 'stub');   // the "0" over a stub: full and card charts; row-size charts (under 48 px: compact, table cells) keep no labels at all unless asked (zeros: 'label')
+    const zl = o.zeros === 'label' || (!small && o.nums !== false && o.zeros !== false && o.zeros !== 'stub');   // the "0" over a stub: full and card charts; row-size charts (under 48 px: compact, table cells) keep no labels at all unless asked (zeros: 'label')
     const axis = full || (!!o.axis && !small);   // a card can ask for the opponent and date under its bars too (axis: true)
-    const pill = hasLine && !small, padR = pill ? (full ? 46 : 34) : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : 18, padB = axis ? 38 : 1;
+    const lt = fmt(line), pw = Math.max(28, Math.ceil(String(lt).length * 8.2 + 14));   // the value pill is as wide as its number, so "29.5" never loses a digit
+    const pill = hasLine && (o.pill != null ? !!o.pill : !small), padR = pill ? pw + 10 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : o.nums === false ? 6 : 18, padB = axis ? 38 : 1;   // a 10 px gutter between the last bar and the pill (msg-20), so the pill never touches a bar
     const iw = W - padL - padR, ih = H - padT - padB;
+    // a card chart with its axis (the Home top plays) too narrow for every number at 12 px shows fewer games (the newest, never under five) instead of smaller text (msg-20)
+    if (!full && !small && o.axis && o.nums !== false) { const need = Math.max(...gs.map(g => fmt(g.v).length)) * 7.6 + 8, fitN = Math.max(MIN, Math.floor(iw / need)); if (fitN < gs.length) gs = gs.slice(gs.length - fitN) }
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
     const kind = g => !hasLine ? 'n' : g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u';
@@ -114,23 +118,31 @@
     const opp = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase());
     const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0;
     const len = gs.map(g => fmt(g.v).length), room = i => ((len[i] + Math.max(len[i - 1] || 0, len[i + 1] || 0)) / 2) * 7.6 + 4 <= slot;   // a value label needs its own room: never two numbers touching
-    const showV = !small && bw >= (full ? 13 : 10), axW = axis ? Math.max(...gs.map(g => Math.max(opp(g).length, md(g.date).length))) * 7.4 + 10 : 0, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;   // room for the widest "vs LAL" / "12/6" in any theme's face
+    // The opponent and date under the bars stay at their 12 px size (never under 11 px, never rotated). When they can't all
+    // fit: every other bar keeps both; tighter than that, the date goes and the opponent stays, on as many bars as fit.
+    const wOpp = axis ? Math.max(...gs.map(g => opp(g).length)) * 7.4 + 10 : 0, wBoth = axis ? Math.max(wOpp, Math.max(...gs.map(g => md(g.date).length)) * 7.4 + 10) : 0;
+    const dates = axis && Math.ceil(wBoth / slot) <= 2, axW = dates ? wBoth : wOpp, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;
+    const showV = !small && o.nums !== false && bw >= (full ? 13 : 10);   // nums: false draws no number over the bars (the Prop Board's row chart keeps only its pill, msg-20)
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart
+    // which bars get a label: every "every"-th from the newest, starting from whichever of the first few bars gives the most
+    // labels once a label pushed in from the edge is kept off its neighbour (newest first on a tie)
+    const pick = ph => { const on = new Set(); let last = Infinity; for (let i = gs.length - 1 - ph; i >= 0; i -= every) { const x = +axX(padL + slot * i + slot / 2); if (last - x >= axW - 4) { on.add(i); last = x } } return on };
+    const axOn = !axis ? new Set() : Array.from({ length: Math.min(every, gs.length) }, (_, ph) => pick(ph)).reduce((a, b) => b.size > a.size ? b : a);
     const body = gs.map((g, i) => {
       const x = padL + slot * i + (slot - bw) / 2, k = kind(g), zero = g.v <= 0, yy = zero ? padT + ih - 4 : y(g.v), h = padT + ih - yy;
       const zr = Math.min(2, bw / 2), zb = padT + ih, zh = 4;   // a game of 0: a grey stub 4 px tall with rounded ends and a "0" over it, so a row of zeros still reads as games
       const d = zero ? `M${x},${zb}V${zb - zh + zr}Q${x},${zb - zh} ${x + zr},${zb - zh}H${x + bw - zr}Q${x + bw},${zb - zh} ${x + bw},${zb - zh + zr}V${zb}Z` : `M${x},${padT + ih}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${padT + ih}Z`;
-      const ax = axis && (gs.length - 1 - i) % every === 0;
+      const ax = axOn.has(i);
       return `<g class="hit${hi && i < gs.length - hi ? ' dim' : ''}" data-i="${i}" style="--i:${i}"><rect class="hb" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${ih}"/>`
-        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && !(zc && k !== 'n') ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a grey stub (zeros: 'result' colours it by the pick)
+        + `<path class="bar ${zero ? 'z z-' + k : k}"${zero && !(zc && k !== 'n') ? '' : ` fill="url(#${id}-${k})"`} d="${d}"/>`   // a 0 is a 4 px stub in the pick's colour: red when it misses, green when it hits (msg-20); zeros: 'grey' keeps the old grey stub
         + (showV && room(i) ? `<text class="vl" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 5).toFixed(1)}" text-anchor="middle">${fmt(g.v)}</text>` : zero && zl ? `<text class="vl z0" x="${(x + bw / 2).toFixed(1)}" y="${(yy - 3).toFixed(1)}" text-anchor="middle">0</text>` : '')   // the "0" over its stub where zl says so (above)
-        + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${H - 21}" text-anchor="middle">${esc(opp(g))}</text><text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : '')
+        + (ax ? `<text class="ax" x="${axX(x + bw / 2)}" y="${dates ? H - 21 : H - 13}" text-anchor="middle">${esc(opp(g))}</text>${dates ? `<text class="ax d" x="${axX(x + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(md(g.date))}</text>` : ''}` : '')
         + '</g>';
     }).join('');
     const grid = small ? '' : [1, 2, 3, 4].map(q => `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(top * q / 4).toFixed(1)}" y2="${y(top * q / 4).toFixed(1)}"/>`).join('') + `<line class="base" x1="${padL}" x2="${W - padR}" y1="${padT + ih}" y2="${padT + ih}"/>`;
-    const ly = hasLine ? y(line) : 0, lt = fmt(line);
+    const ly = hasLine ? y(line) : 0;
     const lineEl = !hasLine ? '' : `<line class="ln" x1="${padL}" x2="${W - padR + (pill ? 2 : 0)}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/>`
-      + (pill ? `<rect class="lnbg" x="${W - padR + 3}" y="${(ly - 9).toFixed(1)}" width="${padR - 3}" height="18" rx="9"/><text class="lnl" x="${W - padR / 2 + 1.5}" y="${(ly + 4).toFixed(1)}" text-anchor="middle">${lt}</text>` : '');
+      + (pill ? `<rect class="lnbg" x="${W - pw - 2}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) - 9).toFixed(1)}" width="${pw}" height="18" rx="9"/><text class="lnl" x="${(W - pw / 2 - 2).toFixed(1)}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) + 4).toFixed(1)}" text-anchor="middle">${lt}</text>` : '');   // wholly inside the chart, 2 px from its right edge
     const defs = ['o', 'u', 'p', 'n'].map(k => `<linearGradient id="${id}-${k}" x1="0" y1="0" x2="0" y2="1"><stop class="g-${k} t" offset="0"/><stop class="g-${k} b" offset="1"/></linearGradient>`).join('');
     const hits = gs.filter(g => kind(g) === 'o').length, pushes = gs.filter(g => kind(g) === 'p').length;
     const sum = (!full   // cards keep the short label the old sparkline had: "Last 10 games: over 24.5 in 7 of 10"
@@ -138,7 +150,8 @@
       : (hasLine ? `${stat}, last ${gs.length} games, against a line of ${lt}: ${over ? 'over' : 'under'} in ${hits} of ${gs.length - pushes}${pushes ? `, ${pushes} on the line` : ''}.` : `${stat}, last ${gs.length} games.`) + (o.values ? ` Oldest first: ${gs.map(g => fmt(g.v)).join(', ')}.` : ''));
     const data = esc(JSON.stringify(gs.map(g => [g.v, opp(g), kind(g), md(g.date), g.min ?? null])));
     const svg = `<svg class="kit-bars-svg${full ? ' is-full kit-gl-svg' : ' is-card kit-spark'}${o.still ? ' still' : ''}" viewBox="0 0 ${W} ${H}"${full ? '' : ` width="${W}" height="${H}"`} role="img" aria-label="${esc(sum)}${full ? ' Use the arrow keys to read each game.' : ''}"${full ? ' tabindex="0" focusable="true"' : ''} data-games="${data}" data-stat="${esc(stat)}" data-line="${hasLine ? line : ''}"><title>${esc(sum)}</title><defs>${defs}</defs>${grid}${body}${lineEl}</svg>`;
-    if (!full) return `<span class="kit-bars is-card">${svg}<span class="kit-gl-tip" hidden role="status" aria-live="polite"></span></span>`;
+    const fit = small || o.fit === false ? '' : ` data-kfit="${esc(JSON.stringify({ games: all.slice(0, N).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, n: N, h: o.h, top: o.top, zeros: o.zeros, axis: o.axis, hi: o.hi, values: o.values, nums: o.nums, size: o.size }))}"`;   // a card that can be redrawn at the width it shows at
+    if (!full) return `<span class="kit-bars is-card"${fit}>${svg}<span class="kit-gl-tip" hidden role="status" aria-live="polite"></span></span>`;
     const win = o.switch === false ? '' : (() => {
       // A window shows only when it adds games the smaller one doesn't (no L20 or Season button that draws the same bars as L10)
       const cur = o.n === 'season' ? 'season' : N, more = { 5: 0, 10: 5, 20: 10, season: 20 };
@@ -146,7 +159,7 @@
       if (opts.length < 2) return '';
       return `<div class="kit-bars-win" role="group" aria-label="Games shown">${opts.map(([n, l]) => `<button type="button" class="kit-bars-w${String(n) === String(cur) ? ' on' : ''}" data-kb-n="${n}" aria-pressed="${String(n) === String(cur)}">${l}</button>`).join('')}</div>`;
     })();
-    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch, zeros: o.zeros }));
+    const keep = esc(JSON.stringify({ games: all.slice(0, 82).map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date, home: g.home, min: g.min })), line: hasLine ? line : null, side: o.side, stat, n: o.n, w: o.w, h: o.h, top: o.top, size: 'full', switch: o.switch, zeros: o.zeros, fit: o.fit, values: o.values, hi: o.hi }));
     const rows = gs.slice().reverse().map(g => `<tr><td>${esc(md(g.date))} ${esc(opp(g))}</td><td class="n">${fmt(g.v)}</td>${g.min != null ? `<td class="n">${fmt(g.min)}</td>` : '<td></td>'}<td>${esc(word(kind(g)))}</td></tr>`).join('');
     return `<div class="kit-bars is-full" data-kb="${keep}">${win}<div class="kit-gl-wrap">${svg}<div class="kit-gl-tip" hidden role="status" aria-live="polite"></div></div>
       ${hasLine ? `<ul class="kit-gl-key" aria-hidden="true"><li><i class="o"></i>Hit</li><li><i class="u"></i>Miss</li>${pushes ? '<li><i class="p"></i>Push</li>' : ''}<li><i class="l"></i>Line ${lt}</li></ul>` : ''}
@@ -160,6 +173,39 @@
     const t = document.createElement('div'); t.innerHTML = html; const next = t.firstElementChild; box.replaceWith(next);
     next.querySelector(`[data-kb-n="${b.dataset.kbN}"]`)?.focus();
   });
+
+  /* Fit: a chart is drawn in its own units (W wide), and a chart shown narrower than W shrinks its text with it (a 360
+     chart in a 200 px card drew its 12 px opponent labels at under 7 px). So once a chart is on the page, and again when
+     its box changes size, it is drawn again at the width it really shows at: text at its real size, a line 2 px thick.
+     Charts with their own resize (the line lab) and row-size charts (no text) are left alone. o.fit === false opts out. */
+  const fitBorn = new WeakMap();
+  /* In two steps, so several charts landing together (Home's five) cost one layout, not one each: measuring a chart
+     after the one before it was redrawn made the browser lay the whole page out again every time. */
+  function fitMeasure(box) {
+    if (!box.isConnected || box.closest('[data-kit-ll]')) return;
+    const svg = box.querySelector('svg.kit-bars-svg'); if (!svg) return;
+    // whole pixels, rounded down: a chart a fraction wider than its box is scaled down and its 12 px labels drawn at 11.9
+    const W = svg.viewBox.baseVal?.width, rw = Math.floor(svg.getBoundingClientRect().width + .01);
+    const full = box.classList.contains('is-full'), min = full ? 220 : 60, want = Math.max(rw, min);
+    if (!W || rw < 40 || want === W || (want > W && (want - W) / W < .02)) return;   // a little room to spare is fine; any less is not
+    let o; try { o = JSON.parse(full ? box.dataset.kb : box.dataset.kfit) } catch { return }
+    const on = full && box.querySelector('.kit-bars-w.on')?.dataset.kbN, n = on ? (on === 'season' ? 'season' : +on) : o.n;
+    const still = svg.classList.contains('still') || performance.now() - (fitBorn.get(box) || 0) > 120;   // drawn again just as it landed: let it grow in once
+    return { svg, o: { ...o, n, w: want, still } };
+  }
+  function fitDraw(job) { const t = document.createElement('div'); t.innerHTML = bars(job.o); const next = t.querySelector('svg.kit-bars-svg'); if (next) job.svg.replaceWith(next) }
+  const fitAll = boxes => boxes.map(fitMeasure).filter(Boolean).forEach(fitDraw);
+  if (window.ResizeObserver && window.MutationObserver) {
+    const q = new Set(); let raf = 0;
+    const run = () => { raf = 0; const all = [...q]; q.clear(); fitAll(all) };
+    const ro = new ResizeObserver(es => { es.forEach(e => q.add(e.target)); raf ||= requestAnimationFrame(run) });
+    let born = [];
+    const seen = new WeakSet(), watch = el => { if (seen.has(el)) return; seen.add(el); fitBorn.set(el, performance.now()); born.push(el); ro.observe(el) };
+    const land = () => { const b = born; born = []; if (b.length) fitAll(b) };   // fitted as they land, before they are painted
+    const scan = n => { if (n.nodeType !== 1) return; if (n.matches('.kit-bars[data-kb], .kit-bars[data-kfit]')) watch(n); n.querySelectorAll?.('.kit-bars[data-kb], .kit-bars[data-kfit]').forEach(watch) };
+    const start = () => { scan(document.body); land(); new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(scan)); land() }).observe(document.body, { childList: true, subtree: true }) };
+    document.body ? start() : document.addEventListener('DOMContentLoaded', start);
+  }
 
   /* the tooltip and the arrow keys: one listener for every chart on the page */
   let tipOn = null;   // the chart whose tooltip shows

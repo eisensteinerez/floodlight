@@ -1,0 +1,26 @@
+# Props coverage per sport (tools/props_coverage.py): how many posted lines reach the board with a two-sided price.
+# Run here because the cloud sessions' proxy can't reach the line sources. Prints counts only, never the lines.
+name: Props coverage
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/props_coverage.py
+      - .github/workflows/props-coverage.yml
+permissions:
+  contents: read
+concurrency:
+  group: props-coverage-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coverage
+        run: |
+          echo "=====COVERAGE====="; python3 tools/props_coverage.py; echo "=====END====="

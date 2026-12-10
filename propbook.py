@@ -232,6 +232,10 @@ def seen(picks, now=None):
                                  published_market_prob=p["market"], published_blended_prob=p["blendedProb"] if p.get("blendedProb") is not None else p["ours"])}
                 if p.get("event"):
                     BOOK[key]["event"] = p["event"]
+                # recommended (msg-21): the prop cleared its market's minimum edge when it was first published (the page's
+                # supported edge above 0). Set on new entries only, so older entries, published before the minimums, keep no mark
+                if p.get("sedge") is not None:
+                    BOOK[key]["rec"] = p["sedge"] > 0
                 new += 1
             elif not e.get("result") and now < e["start"] - gradebook.LOCK_BEFORE:
                 e["close"] = read
@@ -396,7 +400,7 @@ def entries(limit=2000, since=None, receipts=False, tests=False, now=None):
                         "ours": f.get("ours"), "market": f.get("market"), "edge": f.get("edge"), "books": f.get("books") or [],
                         "result": e.get("result"), "actual": e.get("actual"), "why": e.get("why"), "clv": clv(e),
                         "sedge": (e.get("receipt") or {}).get("supportedEdge"), "evidence": (e.get("receipt") or {}).get("evidence"),
-                        "event": e.get("event")})
+                        "event": e.get("event"), **({"rec": e["rec"]} if "rec" in e else {})})
         return out
 
 

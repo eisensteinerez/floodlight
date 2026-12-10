@@ -18,7 +18,7 @@ const ROWS = [row({ player: 'LeBron James', team: 'LAL', opp: 'BOS', teamName: '
   row({ player: 'Anthony Edwards', line: 26.5, pOver: .52, vals: [31, 24, 29, 33, 22, 28, 35, 27, 30, 25, 26, 29] }),
   row({ player: 'Rudy Gobert', k: 'reb', label: 'Rebounds', line: 11.5, pOver: .5, vals: [12, 14, 9, 13, 11, 15, 10, 12, 13, 14, 9, 12] }),
   row({ player: 'Ja Morant', team: 'MEM', opp: 'MIN', teamName: 'Grizzlies', k: 'ast', label: 'Assists', line: 7.5, pOver: .48, vals: [8, 9, 6, 10, 7, 8, 9, 5, 8, 11, 7, 9] }),
-  row({ player: 'Jayson Tatum', team: 'BOS', opp: 'LAL', teamName: 'Celtics', line: 27.5, pOver: .5, vals: [25, 31, 22, 28, 30, 26, 24, 33, 21, 29, 27, 28] })];
+  row({ player: 'Jayson Tatum', team: 'BOS', opp: 'LAL', teamName: 'Celtics', line: 27.5, pOver: .57,   /* edge 10: above the NBA minimum of 7 (market.js MIN_EDGE), still the smallest of the five */ vals: [25, 31, 22, 28, 30, 26, 24, 33, 21, 29, 27, 28] })];
 const board = rows => ({ at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, rows, removed: [], providers: { prizepicks: { ok: true }, sleeper: { ok: true } }, posts: {}, verified: true });
 const graded = (won, lost) => [...Array(won + lost)].map((_, i) => ({ key: 'nba:r' + i, sport: 'nba', player: 'P' + i, team: 'NY', opp: 'BOS', k: 'pts', label: 'Points', line: 20.5, side: 'over',
   start: NOW / 1000 - (i + 2) * 86400, ours: .6, market: .52, edge: 8, books: ['prizepicks'], state: i < won ? 'won' : 'lost', result: i < won ? 'won' : 'lost', actual: '25' }));
@@ -54,14 +54,15 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await shot(p, 'home-1280');
     await p.context().close();
   });
-  await t('the first three plays are cards: the last-10 hit rate as the big number, its ten games drawn beside it, L5 and L20 under it', async () => {
+  await t('all five plays are cards of one kind, three across then two: the last-10 hit rate as the big number, its ten games drawn beside it, L5 and L20 under it', async () => {
     const p = await home(B, 1440, { record: graded(26, 14) });
     const r = await p.evaluate(() => { const cards = [...document.querySelectorAll('.hm-play.hm-bp')], c = cards[0], rate = c.querySelector('.hm-bp-rate'), bars = [...c.querySelectorAll('.hm-mb .kit-bars-svg .bar')];
       const cs = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const x = getComputedStyle(d).color; d.remove(); return x };
-      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li .hm-play').length, big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
+      return { n: cards.length, cols: new Set(cards.map(x => Math.round(x.getBoundingClientRect().top))).size, rows: document.querySelectorAll('.hm-play-li').length, same: new Set(cards.map(x => [...x.children].map(k => k.className).join('|'))).size, w45: cards.slice(3).map(x => Math.round(x.getBoundingClientRect().width)), right: [cards[2], cards[4]].map(x => Math.round(x.getBoundingClientRect().right)), big: rate.querySelector('b').textContent, size: parseFloat(getComputedStyle(rate.querySelector('b')).fontSize),
         label: rate.getAttribute('aria-label'), bars: bars.length, over: bars.filter(b => b.classList.contains('o')).length, hitFill: c.querySelector('.hm-mb .bar.o').getAttribute('fill'), pill: c.querySelector('.hm-mb .lnl')?.textContent,
         chips: [...c.querySelectorAll('.hm-bp-stats .kit-hr')].map(x => x.getAttribute('aria-label').split(':')[0]), face: !!c.querySelector('.hm-bp-face'), mbHidden: c.querySelector('.hm-mb').getAttribute('aria-hidden') } });
-    assert.strictEqual(r.n, 3); assert.strictEqual(r.cols, 1, 'three cards on one row at 1440'); assert.strictEqual(r.rows, 2);
+    assert.strictEqual(r.n, 5); assert.strictEqual(r.cols, 2, 'three cards, then two, at 1440'); assert.strictEqual(r.rows, 0, 'no row variant'); assert.strictEqual(r.same, 1, 'every card has the same parts');
+    assert.strictEqual(r.w45[0], r.w45[1]); assert.strictEqual(r.right[0], r.right[1], 'both rows of cards end at the same edge');
     assert.strictEqual(r.big, '70%'); assert.ok(r.size >= 44, 'the hit rate is the big number: ' + r.size); assert.strictEqual(r.label, 'Last 10: 70%, 7 of 10');
     assert.strictEqual(r.bars, 10); assert.strictEqual(r.over, 7, 'seven green bars for 7 of 10'); assert.match(r.hitFill, /^url\(#kb\d+-o\)$/, 'the shared chart, shaded'); assert.ok(r.pill, 'the line with its value');
     assert.deepStrictEqual(r.chips, ['Last 5', 'Last 20']); assert.ok(r.face); assert.strictEqual(r.mbHidden, 'true');
@@ -177,23 +178,20 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await q.context().close();
   });
 
-  await t('cards say who each game was against and when, under the bars; rows four and five get a readable chart; captions are 12px or more', async () => {
+  await t('cards say who each game was against and when, under the bars; captions are 12px or more', async () => {
     const p = await home(B, 1440);
     const r = await p.evaluate(() => { const px = e => parseFloat(getComputedStyle(e).fontSize), box = e => e.getBoundingClientRect();
       return { ax: [...document.querySelector('.hm-bp .kit-bars-svg').querySelectorAll('text.ax')].map(e => e.textContent),
-        row: (b => [Math.round(b.width), Math.round(b.height)])(box(document.querySelector('.hm-play-li .hm-play-mb svg'))), rowLine: !!document.querySelector('.hm-play-li .hm-play-mb .lnl'),
-        chip: document.querySelector('.hm-play-li .hm-play-h').textContent,
         small: [...document.querySelectorAll('.hm-plays small, .hm-plays .kit-hr-f, .hm-pl-foot')].filter(e => e.offsetWidth > 1).map(px) } });
     assert.ok(r.ax.some(x => /^(vs |@)?[A-Z]{2,4}$/.test(x)), 'opponent: ' + r.ax); assert.ok(r.ax.some(x => /^\d{1,2}\/\d{1,2}$/.test(x)), 'date: ' + r.ax);
-    assert.ok(r.row[0] >= 140 && r.row[1] >= 40, 'row chart size ' + r.row); assert.ok(r.rowLine, 'the row chart names its line');
-    assert.match(r.chip, /L10\s*\d+%\s*\d+\/\d+/); assert.ok(Math.min(...r.small) >= 12, 'smallest caption ' + Math.min(...r.small));
+    assert.ok(Math.min(...r.small) >= 12, 'smallest caption ' + Math.min(...r.small));
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
   });
 
   await t('a return visit draws the top plays from the kept reading at once, says when it was read, and refreshes behind it', async () => {
     const p = await home(B, 1440);
-    assert.equal(await p.locator('.hm-bp').count(), 3);
+    assert.equal(await p.locator('.hm-bp').count(), 5);
     // kept with flKit.cacheFirst, per reader and plan: a signed-out visitor's copy is never read for an account
     assert.deepStrictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('fl.cf.home.plays.'))), ['fl.cf.home.plays.anon.free.']);
     let held; const hold = new Promise(r => { held = r });
@@ -215,15 +213,13 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         stats: c.querySelector('.hm-bp-stats .hm-play-e small').textContent } }));
     const by = Object.fromEntries(r.map(x => [x.who, x]));
     assert.match(by['Ja Morant'].chip, /^EDGE VS MARKET \+9\.1/i); assert.match(by['Ja Morant'].cls, /is-pos/); assert.ok(by['Ja Morant'].beside, 'the chip sits beside the hit rate'); assert.equal(by['Ja Morant'].stats, 'Model edge');
-    assert.match(by['Anthony Edwards'].chip, /−2/); assert.match(by['Anthony Edwards'].cls, /is-neg/);
+    assert.equal(by['Anthony Edwards'], undefined, 'a line the market prices above our hit rate is not a top play'); assert.equal(r[0].who, 'Ja Morant', 'priced lines come first');
     const bare = r.find(x => !['Ja Morant', 'Anthony Edwards'].includes(x.who)); assert.equal(bare.chip, null, 'no market price, no chip'); assert.equal(bare.stats, 'Edge');
-    // the order is still the supported edge, highest first
-    const edges = await p.evaluate(() => [...document.querySelectorAll('.hm-play .hm-play-e b')].map(e => +e.textContent)); assert.deepEqual(edges, edges.slice().sort((a, b) => b - a));
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
   });
 
-  await t('400px phone: top plays cards, their chips, the compact rows and the game cards fit; nothing clipped, no text under 12px', async () => {
+  await t('400px phone: the five top plays cards, their chips, the figures row and the game cards fit; nothing clipped, no text under 12px', async () => {
     const p = await home(B, 400, { rows: ROWS.map((r, i) => i < 4 ? { ...r, edgeMkt: 12.5 - i } : r), record: graded(26, 14) });
     const r = await p.evaluate(() => { const vw = innerWidth, vis = e => e.offsetWidth > 1 && e.offsetHeight > 1 && !e.closest('.sr-only') && !e.classList.contains('sr-only');
       const scope = [...document.querySelectorAll('.hm-today, #hmUp, .hm-top')];
@@ -234,12 +230,71 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         smallSvg: svgText.filter(e => e.getBoundingClientRect().height < 11).map(e => `${e.getAttribute('class')}:${e.textContent}:${Math.round(e.getBoundingClientRect().height)}`),
         out: scope.flatMap(s => [...s.querySelectorAll('.hm-play, .hm-play *, .hm-cards > *, .hm-cards .m *')]).filter(e => vis(e) && !e.closest('.scroll,.hm-uptabs') && (e.getBoundingClientRect().right > vw + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className).slice(0, 6),
         cut: scope.flatMap(s => [...s.querySelectorAll('.hm-bp-edge *, .hm-play-f *, .kit-hr, .kit-hr *, .hm-bp-rate *')]).filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).display !== 'inline').map(e => e.className + ':' + e.textContent.trim()).slice(0, 6),
-        cards: document.querySelectorAll('.hm-bp').length, rows: document.querySelectorAll('.hm-play-li').length, chips: document.querySelectorAll('.hm-bp-edge').length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
-        rowChart: (b => [Math.round(b.width), Math.round(b.height)])(document.querySelector('.hm-play-li .hm-play-mb svg').getBoundingClientRect()) } });
-    assert.equal(r.cards, 3); assert.equal(r.rows, 2); assert.equal(r.chips, 3); assert.ok(r.games >= 1);
+        cards: document.querySelectorAll('.hm-bp').length, cmd: (c => c ? c.getBoundingClientRect().height < 60 && c.getBoundingClientRect().right <= innerWidth && (c.scrollWidth <= c.clientWidth + 1 || (getComputedStyle(c).overflowX === 'auto' && c.classList.contains('more-r'))) : null)(document.querySelector('.hm-cmd')), chips: document.querySelectorAll('.hm-bp-edge').length, games: document.querySelectorAll('#hmUp .hm-cards > *').length,
+        } });
+    assert.equal(r.cards, 5); assert.equal(r.chips, 4); assert.equal(r.cmd, true, 'the figures row (live, games today, best prediction) is one line inside the screen; when it is longer it scrolls and fades at the edge'); assert.ok(r.games >= 1);
     assert.equal(r.over, false, 'no sideways scroll'); assert.deepEqual(r.out, [], 'nothing runs off the screen'); assert.deepEqual(r.cut, [], 'no figure or chip is cut');
     assert.deepEqual(r.small, [], 'text under 12px'); assert.deepEqual(r.smallSvg, [], 'chart text under 12px');
-    assert.ok(r.rowChart[0] >= 140 && r.rowChart[1] >= 40, 'compact chart ' + r.rowChart);
+    await p.context().close();
+  });
+
+  await t('with market edges on the board, top plays follow the Prop Board’s Edge order (boardcore sort), positive edges only; a tiny edge is not first', async () => {
+    // model edge (pOver) and market edge disagree on purpose: Tatum has the smallest model edge and the largest market edge
+    const em = { 'Jayson Tatum': 14.2, 'Rudy Gobert': 9.5, 'LeBron James': 6.1, 'Ja Morant': 0.1, 'Anthony Edwards': -3 };
+    // the market edge is per side since the props edge score (edge.js reads bySide[lean]; an over-side edge is not an
+    // under pick's edge), so each row carries it for whichever side the reading leans
+    const rows = ROWS.map(r => ({ ...r, edgeMkt: em[r.player], bySide: { over: { edgeMkt: em[r.player] }, under: { edgeMkt: em[r.player] } } }));
+    const p = await home(B, 1440, { rows });
+    const r = await p.evaluate(() => { const BC = window.flBoardCore, open = window.flFeed.now();
+      return { names: [...document.querySelectorAll('.hm-play .hm-play-who b')].map(e => e.textContent), chips: [...document.querySelectorAll('.hm-bp-edge b')].map(e => e.textContent),
+        board: BC.sort(BC.rows(open), 'edge').filter(x => x.edgeM > 0 && !(typeof x.p.sedge === 'number' && x.p.sedge <= 0)).map(x => x.name), foot: document.querySelector('.hm-pl-foot').textContent } });
+    // Morant's +0.1 against the market leaves a supported edge of 0, so it is not a Top play (msg-21, home.js edgePool)
+    assert.deepEqual(r.names, ['Jayson Tatum', 'Rudy Gobert', 'LeBron James']); assert.deepEqual(r.names, r.board, 'the same order as the Prop Board’s Edge sort');
+    assert.deepEqual(r.chips, ['+14.2', '+9.5', '+6.1']); assert.match(r.foot, /Prop Board’s Edge order/);
+    await p.context().close();
+  });
+
+  await t('speed: a redraw keeps every piece that did not change (same card, same chart), and nothing on the first phone screen moves while Home loads', async () => {
+    const p = await B.page(400, '#/', { tz: TZ, clock: NOW, before: async ctx => {
+      await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold'); window.__cls = [];
+        new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls.push([+e.value.toFixed(4), (e.sources || []).map(x => x.node?.className || x.node?.nodeName || '').join('/')]) }).observe({ type: 'layout-shift', buffered: true }) });
+      await ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board(sp === 'nba' ? ROWS : [])) }) });
+      await ctx.route(/\/api\/record\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entries: [], upcoming: [] }) }));
+      await ctx.route(/\/api\/props\/record\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entries: [] }) })) } });
+    await p.waitForSelector('.hm-bp', { timeout: 15000 }); await p.waitForTimeout(2500);
+    const shifts = await p.evaluate(() => window.__cls), total = shifts.reduce((a, x) => a + x[0], 0);
+    assert.ok(total < 0.05, `layout shift while Home loads: ${total.toFixed(3)} ${JSON.stringify(shifts)}`);
+    await p.evaluate(() => { const c = document.querySelectorAll('.hm-bp'); window.__card = c[0]; window.__svg = c[0].querySelector('svg.kit-bars-svg'); window.__last = c[4]; window.__head = document.querySelector('#hub .hm-head h1') });
+    await p.evaluate(() => { document.dispatchEvent(new CustomEvent('fl:record')); document.dispatchEvent(new CustomEvent('fl:recent')) }); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => { const c = document.querySelectorAll('.hm-bp'); return { card: c[0] === window.__card, svg: c[0].querySelector('svg.kit-bars-svg') === window.__svg, last: c[4] === window.__last, head: document.querySelector('#hub .hm-head h1') === window.__head, n: c.length, lists: document.querySelectorAll('.hm-plays').length } });
+    assert.deepEqual(r, { card: true, svg: true, last: true, head: true, n: 5, lists: 1 }, 'two redraws later the cards, their charts and the title are the same elements');
+    // a real change still shows: another day replaces the page's content
+    await p.click('.hm-days [data-hubday="1"]'); await p.waitForFunction(() => document.querySelector('#hub .hm-head h1') && !/today|tonight/i.test(document.querySelector('#hub .hm-head h1').textContent), null, { timeout: 5000 });
+    await p.context().close();
+  });
+
+  await t('speed: the page itself carries Home’s title for the first paint, only on the Home address', async () => {
+    const html = await (await fetch(B.base)).text();
+    assert.match(html, /id="flSpHome"/); assert.match(html, /getElementById\('flSpHome'\)/);
+    const p = await B.page(400, '#/', { tz: TZ, clock: NOW });
+    const run = hash => p.evaluate(h => { const d = document.createElement('div'); d.innerHTML = '<div class="sp-main"><div id="flSpHome" hidden></div></div>'; const n = d.querySelector('#flSpHome');
+      const src = [...document.scripts].map(s => s.textContent).find(x => x.includes("getElementById('flSpHome')")); if (!src) return 'no script';
+      const real = document.getElementById; document.getElementById = id => id === 'flSpHome' ? n : real.call(document, id); const was = location.hash;
+      try { history.replaceState(null, '', location.pathname + h); new Function(src)() } finally { document.getElementById = real; history.replaceState(null, '', location.pathname + was) }
+      return n.hidden ? '' : n.textContent }, hash);
+    assert.match(await run(''), /^Today.*\d/, 'Home: the title and the date'); assert.match(await run('#/'), /^Today/); assert.equal(await run('#/lab'), '', 'another page: nothing');
+    await p.context().close();
+  });
+
+  await t('phone 400px: the sport row scrolls sideways, fades at the edge with more to see, and any pill can be brought fully into the clear', async () => {
+    const p = await B.page(400, '#/', { tz: TZ, clock: NOW, before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.waitForSelector('.tb-sports.more-r', { timeout: 15000 });
+    const r = await p.evaluate(async () => { const row = document.querySelector('.tb-sports'), cs = getComputedStyle(row), box = [...row.children].find(b => /Boxing/.test(b.textContent));
+      const first = { scrolls: row.scrollWidth > row.clientWidth + 40, overflow: cs.overflowX, mask: cs.maskImage || cs.webkitMaskImage };
+      box.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'instant' }); await new Promise(f => setTimeout(f, 400));   // pills snap by their left edge
+      const R = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+      return { ...first, clear: b.left >= R.left + 32 && b.right <= R.right - 72, cls: row.className, page: document.documentElement.scrollWidth <= innerWidth } });
+    assert.ok(r.scrolls); assert.match(r.overflow, /auto|scroll/); assert.match(r.mask, /72px/, 'a 72px fade on the right while there is more that way'); assert.ok(r.clear, 'Boxing sits clear of the fade after it is scrolled to'); assert.ok(r.page, 'the page itself does not scroll sideways');
     await p.context().close();
   });
 

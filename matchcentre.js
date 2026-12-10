@@ -325,13 +325,14 @@
       <div class="gx-flow" tabindex="0" role="group" aria-label="Game flow graph. ${esc(sum)} Left and right arrows step through each score." data-gxflow>
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(sum)}">
           <defs><clipPath id="gxTop"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="gxBot"><rect x="0" y="${mid}" width="${W}" height="${H - mid}"/></clipPath></defs>
-          ${marks.map(m => `<line class="gx-per" x1="${m.x.toFixed(1)}" x2="${m.x.toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/><text class="gx-pl" x="${(m.x + 4).toFixed(1)}" y="${H - 6}">${esc(m.l)}</text>`).join('')}
+          ${marks.map(m => `<line class="gx-per" x1="${m.x.toFixed(1)}" x2="${m.x.toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/>`).join('')}
           <path class="gx-area a" d="${area}" clip-path="url(#gxTop)"/><path class="gx-area b" d="${area}" clip-path="url(#gxBot)"/>
           <line class="gx-zero" x1="${PAD.l}" x2="${W - PAD.r}" y1="${mid}" y2="${mid}"/><path class="gx-line" d="${path}"/>
           ${few && !wp ? d.pts.slice(1).map(q => `<circle class="gx-pt${q.play.id === M.sel ? ' on' : ''}" cx="${x(q.i).toFixed(1)}" cy="${y(q.m).toFixed(1)}" r="4"/>`).join('') : ''}
           ${sel ? `<line class="gx-cur" x1="${selX.toFixed(1)}" x2="${selX.toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/><circle class="gx-pt on" cx="${selX.toFixed(1)}" cy="${selY.toFixed(1)}" r="5.5"/>` : ''}
-          <text class="gx-ax" x="2" y="${PAD.t + 9}">${lab[0]}</text><text class="gx-ax" x="2" y="${mid + 4}">${lab[1]}</text><text class="gx-ax" x="2" y="${H - PAD.b - 2}">${lab[2]}</text>
-        </svg></div>
+        </svg>
+        <div class="gx-lbls" aria-hidden="true">${marks.map(m => { const end = m.x > W * .9;   // a period starting near the right edge is labelled to the left of its line, inside the graph
+          return `<span class="gx-pl${end ? ' is-end' : ''}" style="left:${((end ? m.x - 4 : m.x + 4) / W * 100).toFixed(2)}%;top:${H - 6}px">${esc(m.l)}</span>` }).join('')}<span class="gx-ax" style="left:2px;top:${PAD.t + 9}px">${lab[0]}</span><span class="gx-ax" style="left:2px;top:${mid + 4}px">${lab[1]}</span><span class="gx-ax" style="left:2px;top:${H - PAD.b - 2}px">${lab[2]}</span></div></div>
       <div class="gx-leg" aria-hidden="true"><span><i class="a"></i>${esc(d.a.name)} ${wp ? 'favoured' : 'ahead'}</span><span><i class="b"></i>${esc(d.b.name)} ${wp ? 'favoured' : 'ahead'}</span>${wp ? '<span class="lb">Win chance is ESPN\'s, not ours</span>' : ''}</div>
       <p class="gx-say" aria-live="polite">${said}</p>`;
   }

@@ -31,8 +31,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     if (o.ui) await ctx.addInitScript(() => { let real;
       Object.defineProperty(window, 'flLabUI', { configurable: true, get: () => real, set: v => { real = v; real.calls = [];
         const pick = v.sport.pick; v.sport.pick = a => (real.calls.push(['pick', a]), a && a.single ? { sport: 'nhl', asked: 'nba', switched: true, note: 'No NBA lines yet today, so this shows NHL.' } : pick(a)) } }) });
-    // a stand-in market feed: open lines per sport (o.mk.c), answering o.mk.delay ms after it is first asked, then 'fl:markets'
-    if (o.mk) await ctx.addInitScript(mk => { let real, ready = false; const fake = Object.entries(mk.c).flatMap(([sp, n]) => Array.from({ length: n }, (_, i) => ({ sport: sp, type: 'prop', mid: sp + i }))).concat(mk.m || []);
+    // a stand-in market feed: open lines per sport (o.mk.c), each with a line (boardcore isLine counts only those), answering o.mk.delay ms after it is first asked, then 'fl:markets'
+    if (o.mk) await ctx.addInitScript(mk => { let real, ready = false; const fake = Object.entries(mk.c).flatMap(([sp, n]) => Array.from({ length: n }, (_, i) => ({ sport: sp, type: 'prop', mid: sp + i, line: 10.5 }))).concat(mk.m || []);
       Object.defineProperty(window, 'flMarkets', { configurable: true, get: () => real, set: v => { real = v; v.open = () => ready ? fake : [];
         v.list = () => new Promise(res => setTimeout(() => { ready = true; res({ markets: fake, removed: [], by: {} }); document.dispatchEvent(new CustomEvent('fl:markets', { detail: { sport: 'all', reason: 'load', added: [], changed: [], removed: [] } })) }, mk.delay || 600)) } }) }, o.mk);
     let seen = []; ctx.on('request', r => { if (/\/api\/lab\/pool\?/.test(r.url())) seen.push(new URL(r.url()).searchParams.get('sport')) });

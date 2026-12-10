@@ -96,3 +96,90 @@ player.
 Predictions and the Lab are at 90 or above. Home is held back by one thing: its largest element paints 5 to 6 s in
 (render delay, not download). Outside feeds are blocked on the test machine, so this may be the delayed-data state
 arriving late; it needs a check against the live site by someone who can reach it.
+
+## Pass on v1.110 (Dec 9, msg-18): checked with data
+
+The audit now runs **with the repo's fixtures by default** (`tests/fixtures/lab_board.js`, `tests/design/pred_fixtures.js`,
+`tests/design/_player_stub.js`): 46 player lines, forecasts, graded picks with the units chart, a player game log.
+`--empty` keeps the old run (baselines in `tests/mobile/baseline-empty/`). There is no NHL player fixture in the repo, so
+`#/player/nhl/…` still opens with the stand-in player.
+
+Found with data in the screens, fixed in `mobile.css`:
+
+- **#/history was 670 px too wide.** Hidden screen-reader labels inside the wide picks table were positioned against the card, not the table's scroll box.
+- **Predictions record card** ("Game picks / Player props") was a fixed 162 px box; a long figure was cut. It takes the full row, the two records side by side.
+- **Player page line card** ran past its edge at 375 and 390 ("Supported edge", the Season box).
+- **Lab tabs**: the strip ends in a **More** button that lists every Lab page (`shell.js`, additive).
+- **Home stats row** ("3 live · 4 games today · …") scrolled with no fade; it joins the fade list.
+- 44 px: line stepper, "Details", "How to read a chart", Chart / Table switch. 12 px: the research panel's table note.
+
+### Home on Lighthouse: why it is not at 90, and whose fix it is
+
+Home's largest block is not in its first draw. It arrives after the data requests (the Top plays box or the record
+card's text). Lighthouse's phone preset simulates the network, and charges that block with every request and script
+that ran before it: 0.6 s observed becomes 5 to 12 s simulated. Predictions scores 99 because its largest block (the
+subtitle) is in the first draw.
+
+Tried from the phone side: skipping the rendering of everything below the fold (`content-visibility`) moved the score
+by 0 to 2 points, inside the noise, so it was not kept.
+
+What would fix it (Home's own code, Landing+Home / Main): put Home's largest block in the first draw, for example the
+Top plays box's final frame from the last good lines kept on the device, or a fixed-size header block, and fill the
+figures in place. Then nothing later is larger and the largest paint is the first one.
+
+## Pass on v1.117 (Dec 9, msg-19): bottom sheet, 360 px
+
+- **Prop Board detail is a bottom sheet with the chart first.** A tap on a card opens the sheet from the bottom edge
+  (up to 94% of the screen). The header (player, game, Close) stays at the top and carries a grab handle; under it come
+  the prop, then the chart, then the hit rates, summary and rank line. A swipe down closes it: from the header at any
+  time, from the body when the sheet is scrolled to its top. A drag under 96 px springs back; a sideways drag is left
+  to the chip rows and tables. The swipe presses the sheet's own Close button, so the board closes it its own way.
+  Shared file touched, additively: `shell.js` (`sheetSwipe`). Test: `node tests/mobile/sheet.test.js`.
+- **Research panel** no longer scrolls sideways as a whole: its column kept the width of its widest table (625 px).
+  Wide tables scroll in their own box; the edge table wraps its labels.
+- **360 px** (smallest common phone): the Lab "More" menu (ten links, each 150×44, nothing cut), the Predictions record
+  card and the Soccer pages are clean. One fault found and fixed: the empty Watchlist's suggestions made the page 16 px
+  too wide.
+- **Targets**: Remove on Compare and the "what this means" marks are 44 px without relying on a touch query.
+- **Audit**: 48 screens × 390, 375, 360 with fixture data, all clean; baselines rewritten.
+- **Re-run after Design PR 218 and Lab Core PR 223 merged (v1.126)**: 48 screens × 390, 375, 360, all clean. The
+  Filters popover fits at 360 px with 44 px targets; the detail opens as this bottom sheet on phones (the 500 px drawer
+  is desktop only); the five Home cards fit. One regression fixed here: Trends' "Show NBA" button was squeezed to
+  30 px. The audit's page-end check no longer counts buttons inside a closed fold (a false alarm on History at 375).
+
+## Pass on v1.130 (Dec 9, msg-21): Lighthouse, sticky Filters
+
+Lighthouse, phone preset (slow 4G, 4× CPU), local server with the repo's stand-in feeds. The live site is not reachable
+from the test machine, so these are local figures, three runs each.
+
+| Page | Before | After | What moved |
+|---|---|---|---|
+| Home `#/` | 53–56 | 84–87 (two of eight runs fell back to about 60, when a block of Home's own content outgrew the splash text) | LCP 11.2 s → 0.7 s |
+| Lab `#/lab` | 54–55 | 83–85 | LCP 11.2 s → 0.7 s; layout shift 0.13 → 0.08 |
+| Predictions `#/predictions` | 52–56 | 84–87 | LCP 10.2 s → 0.7 s |
+
+- **Why it was slow.** The page itself drew in about 0.6 s, but only after all 19 script bundles (about 1.5 MB) had
+  arrived, so on a slow phone the first real text waited some ten seconds behind grey bars.
+- **What changed.** The instant splash in `index.html` now names the page that is opening (Home, the Lab,
+  Predictions): its real title and its one-line description, in place of the grey heading bar. Copy only, no data.
+  The first meaningful paint no longer waits for the scripts. Shared file, additive: `index.html` (splash style and
+  one inline script).
+  Home's splash title and date landed on main from the Landing+Home thread while this was in review; theirs is kept
+  for Home, with one line of description added under its date, and this one covers the Lab and Predictions.
+- **Lab strip** holds its final height from the first paint (the "More" button made it 6 px taller a moment later and
+  shifted the page three times).
+- **Shell sweep** (`shell.js`, scroll rows and wide tables) measures everything first and changes after. No score
+  gain on its own (the cost is the page's first full layout), kept because it stops repeated layouts on later sweeps.
+- **Not at 90, and why.** Blocking time is 500–750 ms: every bundle is parsed and run on every page (soccer alone is
+  427 KB of source and runs on Predictions). Getting past 90 needs the sport bundles loaded only on their own pages,
+  which is a change to the build groups and the router (Main). The Lab's remaining shift (0.08) is its "glance" tiles
+  collapsing and "Try" appearing later (Lab Core).
+
+Also in this pass:
+- **Prop Board on a phone**: the Filters and Columns row stays at the top while the cards scroll; the open Filters
+  panel scrolls inside itself so Reset and Show stay in reach. Cards with the compact chart and the bottom-sheet
+  detail are unchanged from v1.130. Tests: `node tests/mobile/sheet.test.js` (8).
+- **Page titles below 400 px** scale with the screen: "COMPETITIONS" at 48 px was wider than a 360 or 375 px screen.
+- **390 px checks**: Lab strip scrolls with fades and ends in More; sport pills not clipped; units figures whole; Top
+  plays cards show the last-10 bars in full (they fit, so no L5 fallback was needed), labels 12 px or more.
+- **Audit**: 48 screens × 390, 375, 360 with fixture data, all clean; baselines rewritten.

@@ -104,14 +104,15 @@
     el.innerHTML = `<nav class="lab-nav" id="labNav" aria-label="The Lab"></nav><p class="lab-unk" id="labUnk" role="status" hidden></p>
       <section class="lab-sub" id="labSub" aria-label="Lab page" hidden></section>
       ${window.flLabUI ? window.flLabUI.head({ eyebrow: 'The Lab', title: 'Overview', id: 'labPhT', sub: 'Tonight’s player lines, with the games behind every number.' }) : `<header class="pg-head"><div><h1 class="pg-title">The Lab</h1><p class="pg-sub">Tonight’s player lines, with the games behind every number.</p></div></header>`}
+      <section class="lab-how" id="labHow" aria-labelledby="labHowH" hidden></section>
       <section class="lab-bar lab-hero" aria-labelledby="labHeroH">
+        <div class="lab-hero-s is-top" id="labGlance"></div>
         <h2 class="lab-hero-h" id="labHeroH">Look up any player, team or prop on tonight’s board</h2>
         <div class="lab-ask" id="labBox">${ic('search', 22)}
           <input id="labAsk" type="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Ask the Lab: a player, a team, a matchup or a prop" aria-label="Ask the Lab: a player, a team, a matchup or a prop" aria-autocomplete="list" aria-controls="labHits">
           <kbd class="lab-kbd" aria-hidden="true">${mac ? '⌘K' : 'Ctrl K'}</kbd></div>
         <div class="lab-hits" id="labHits" role="listbox" aria-label="Results" hidden></div>
         <div class="lab-try" id="labTry"></div>
-        <div class="lab-hero-s" id="labGlance"></div>
       </section>
       <section class="lab-hub" id="labHub" aria-label="Lab tools"></section>
       <section class="lab-today" id="labToday" aria-label="Trend of the day" hidden></section>
@@ -130,9 +131,10 @@
       <section class="lab-boards" id="labBoards" aria-label="Saved boards"></section>
       <details class="card lab-more"><summary><span class="lab-more-t"><b>More tools</b><span class="lb">Tennis, college and minor leagues, two-player combos, team props</span></span></summary>
         <div class="cx-row">${[['tennis', 'Tennis players'], ['combo', 'Combo of two players'], ['teamprops', 'Team props for today'], ['browse', 'Browse teams by league'], ['classic', 'College and minor leagues']].map(([k, l]) => `<button type="button" class="cx" data-labmore="${k}">${l}</button>`).join('')}</div></details>
-      <p class="lb lab-note">Hit rates describe the past, not the next game. Bet only what you can afford to lose.</p>`;
+      <p class="lb lab-note">Hit rates describe the past, not the next game. Bet only what you can afford to lose.<span class="lab-how-again" id="labHowAgain" hidden> <button type="button" class="lk" data-labhow="show">How to use the Lab</button></span></p>`;
     L.loaded = true; L.ready = false; L.engine = null;
     const back = $('labBack'); if (back) back.hidden = !solo();
+    window.flLabHub?.how?.($('labHow'), $('labHowAgain'));
     drawTry(); drawNav(); drawHub(); drawStart(); drawBoards(); loadPicks();
     // drawn again (a sign-in, say): the open Lab page stays open, as it was
     if (SUB.key && keep) { $('labSub').replaceWith(keep); $('pg-lab')?.classList.add('lab-sub-on'); drawNav() }
@@ -154,16 +156,16 @@
   addEventListener('resize', () => { const nav = $('labNav'), ul = nav?.firstElementChild; if (ul) { nav.classList.toggle('more-l', ul.scrollLeft > 2); nav.classList.toggle('more-r', ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 2) } });
   // the hub is drawn only while it shows: its tile counts can ask other pages for data (a sport's research pool, say)
   function drawHub() {
-    if (!window.flLabHub || SUB.key) return; window.flLabHub.draw($('labHub'), L.picks);
+    if (!window.flLabHub || SUB.key) return; window.flLabHub.draw($('labHub'), L.picks, { at: L.at });
     // Lab Trends' "Trend of the day" (labtrends.js), when that page is loaded: it handles its own waiting and failed states;
     // with no standout trend the section steps aside rather than show an empty card (live review, 2:35 AM)
     const td = $('labToday'), T = window.flLabTrends; if (!td) return;
     if (!T?.renderToday) return;
     // the sport: the shared Lab sport if it has open lines, else the one with the most (from the board's own answer)
-    const cnt = {}; for (const m of L.picks || []) cnt[m.sport] = (cnt[m.sport] || 0) + 1;
+    const BC = window.flBoardCore, cnt = BC?.tally ? BC.tally(L.picks || []).by : {}; if (!BC?.tally) for (const m of L.picks || []) cnt[m.sport] = (cnt[m.sport] || 0) + 1;   // boardcore's one rule for an open line, so this agrees with the tiles and the board
     const P = window.flLabUI?.sport.pick({ single: true, counts: L.picks ? cnt : undefined }), sp = P?.sport || 'nba', n = cnt[sp] || 0;
     // the board has answered and no sport has a line: say so, and which providers refused, instead of waiting on trends
-    if (L.picks && !L.picks.length) { td.dataset.sport = ''; td.hidden = false; clearTimeout(td._lcT); td.innerHTML = todayNote(null, 0); return }
+    if (L.picks && !Object.keys(cnt).length) { td.dataset.sport = ''; td.hidden = false; clearTimeout(td._lcT); td.innerHTML = todayNote(null, 0); return }
     if (td.dataset.sport === sp) return;
     td.dataset.sport = sp; td.hidden = false;
     // cached first (flKit.cacheFirst): the last cards for this sport, day, account and plan show at once with "Updated x
@@ -202,7 +204,7 @@
     const games = window.flHub?.games?.() || [];
     const today = [...new Set(games.filter(g => ['nba', 'nfl', 'nhl', 'mlb'].includes(String(g.lg)) || g.sport === 'soccer').sort((a, b) => b.weight - a.weight).map(g => g.sport === 'soccer' ? 'soccer' : g.lg))].slice(0, 3);
     // the same verified feed as Prop Explorer and Predictions, so "hottest" can't disagree with them
-    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => { window.flLabHub?.keep?.(r.markets || []); return { picks: r.markets || [], denied: !!r.denied, by: r.by || {} } }) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied; L.by = r.by || null }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
+    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => { window.flLabHub?.keep?.(r.markets || []); return { picks: r.markets || [], denied: !!r.denied, by: r.by || {}, at: r.at || Date.now() } }) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied; L.by = r.by || null; L.at = r.at || Date.now() }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
   }
   // the hot list: the verified feed decides who is hot (one rule for Home, the Lab and Prop Explorer)
   const hotList = n => window.flMarkets?.hot ? window.flMarkets.hot(n) : window.flEdge.hot(L.picks, n);
@@ -514,7 +516,7 @@
   addEventListener('resize', () => { if (!scrollF) scrollF = requestAnimationFrame(tellScroll) });
   document.addEventListener('fl:theme', () => { const f = frame(); if (L.ready && f?.contentWindow) f.contentWindow.postMessage({ flTheme: root.dataset.theme, flMotion: root.dataset.motion || '' }, location.origin) });
   // the feed changed: read what is open now from it (no new request, and never on its own 'load' notice, which list() sends)
-  document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !window.flMarkets?.open || L.picks == null) return; L.picks = window.flMarkets.open(); if (L.loaded && window.flPages.current() === 'lab') { drawTry(); drawCast(); drawHub(); drawStart() } drawBoards(); quietRedraw() });
+  document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !window.flMarkets?.open || L.picks == null) return; L.picks = window.flMarkets.open(); L.at = Date.now(); if (L.loaded && window.flPages.current() === 'lab') { drawTry(); drawCast(); drawHub(); drawStart() } drawBoards(); quietRedraw() });
   document.addEventListener('fl:hub', () => { if (L.loaded && window.flPages.current() === 'lab') { drawTry(); if (L.picks == null) loadPicks() } });
 
   /* ---------- Prop Explorer as its own page (#/lab/explorer): the Lab's own sections step aside, Back returns ---------- */

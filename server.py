@@ -102,7 +102,7 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "forecast.js", "hockey.js", "predfilter.js", "research.js", "tennis.js", "access.js", "record.js", "theme.css", "fx.js",
                 "arena.css", "shell.js", "dates.js", "cards.js", "predict.js", "sportfx.js", "boxing.js", "home.js", "statfx.js", "ufc.js", "palette.js", "whatif.js",
                 "tokens.css", "themes.css", "mobile.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
-                "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
+                "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-wide-1280.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
 PUBLIC_FILES |= {"labacts.js", "labdesk.js"}   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
 PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py)
@@ -154,6 +154,7 @@ _lock = threading.Lock()
 # and after a "too many requests" answer everything waits a few minutes instead of retrying.
 _tm_gate = threading.Semaphore(2)
 _tm_state = {"last": 0.0, "cool_until": 0.0}
+TM_COOL = 180
 _tm_lock = threading.Lock()
 
 
@@ -207,8 +208,10 @@ def _fetch(url, ttl, as_json=False):
                 with urllib.request.urlopen(req, timeout=20) as r:
                     body = _read(r)
             except urllib.error.HTTPError as e:
-                if e.code in (429, 403):
-                    _tm_state["cool_until"] = time.time() + 180
+                # 405 is how Transfermarkt's bot wall answers a plain GET it has decided to block (live review of v1.122,
+                # Dec 9): asking again at once gets the same answer, so it rests like a 429 or 403
+                if e.code in (429, 403, 405):
+                    _tm_state["cool_until"] = time.time() + TM_COOL
                 raise
     else:
         fm = url.startswith("https://www.fotmob.com/")
@@ -529,7 +532,8 @@ def feed_rows(page, day=None):
     return out
 
 
-def tm_feed(kind, day, page_no):
+def _tm_feed(arg):
+    kind, day, page_no = arg
     if kind == "day":
         url = f"{TM}/transfers/transfertagedetail/statistik/top/land_id_ab//land_id_zu//leihe//datum/{day}/plus/1/galerie/0/page/{page_no}"
         ttl = 600 if day >= time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400)) else 7 * 86400
@@ -540,6 +544,19 @@ def tm_feed(kind, day, page_no):
     pages = max([int(n) for n in re.findall(r'/page/(\d+)', page)] + [page_no])
     return {"kind": kind, "day": day, "page": page_no, "pages": pages, "transfers": feed_rows(page, day if kind == "day" else None),
             "fetched": int(time.time())}
+
+
+# The transfer feed through a shelf (relay.py): the last good page is kept on disk for TM_FEED_KEEP, so when Transfermarkt
+# blocks us (a 405 from its bot wall, live review of v1.122) Home's wire and the Soccer transfers page still show the last
+# good list, marked with its age, instead of a 502 on every page load.
+TM_FEED_KEEP = 2 * 86400
+TM_FEED_SHELF = relay.Shelf("Transfermarkt", 120, TM_FEED_KEEP, _tm_feed, limit=80, file=CACHE_DIR / "tm-feed.json")
+
+
+def tm_feed(kind, day, page_no):
+    """(data, stale_at): stale_at is when the copy shown was read, when it is older than it should be, else 0."""
+    d, at, stale = TM_FEED_SHELF.get(f"{kind}|{day}|{page_no}", (kind, day, page_no))
+    return d, int(at) if stale else 0
 
 
 def tm_text(x):
@@ -1124,7 +1141,7 @@ SESSION_DAYS = 30
 PREF_KEYS = {"favTeams": list, "favPlayers": list, "favLeagues": list, "picks": list, "color": str, "bio": str, "display": str, "theme": str,
              "boards": list, "slips": list, "favSports": list, "tz": str, "follows": list, "favThemes": list,
              "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list,
-             "labWatch": list, "labSlip": list}   # Lab Tools: the Lab watchlist (players and props) and the research slip   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
+             "labWatch": list, "labSlip": list, "labOff": list}   # Lab Tools: the Lab watchlist (players and props) and the research slip   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
 
 
 _users = storage.load(USERS_FILE, {})
@@ -1204,7 +1221,48 @@ def _espn_teams(path):
 
 SOURCE_LINK = {"nba": "https://www.espn.com/nba/transactions", "nfl": "https://www.espn.com/nfl/transactions", "mlb": "https://www.mlb.com/transactions"}
 
+MOVES_TTL, MOVES_KEEP = 600, 6 * 3600
+_moves = {"done": {}, "busy": set(), "lock": threading.Lock()}
+MOVES_SPAWN = lambda fn: threading.Thread(target=fn, daemon=True, name="moves").start()
+
+
 def league_moves(lg):
+    """Cached first (perf sweep, msg-21: the NBA list took 10 s to read and sort on Render, on Home): a good list up to
+    MOVES_KEEP old is answered at once and read again behind the answer once it is past MOVES_TTL. A failed read keeps
+    the last good list."""
+    now = time.time()
+    with _moves["lock"]:
+        hit = _moves["done"].get(lg)
+        if hit and now - hit[0] < MOVES_TTL:
+            return hit[1]
+        if hit and now - hit[0] < MOVES_KEEP:
+            if lg not in _moves["busy"]:
+                _moves["busy"].add(lg)
+                MOVES_SPAWN(lambda: _moves_again(lg))
+            return hit[1]
+    return _moves_again(lg, sync=True)
+
+
+def _moves_again(lg, sync=False):
+    try:
+        out = _league_moves(lg)
+        if not out.get("error"):
+            with _moves["lock"]:
+                _moves["done"][lg] = (time.time(), out)
+        elif not sync:
+            return None
+        else:
+            with _moves["lock"]:
+                hit = _moves["done"].get(lg)
+            return hit[1] if hit else out
+        return out
+    finally:
+        if not sync:
+            with _moves["lock"]:
+                _moves["busy"].discard(lg)
+
+
+def _league_moves(lg):
     src, path = MOVE_SRC[lg]
     if not src:
         return {"league": lg, "source": "", "moves": []}
@@ -1416,6 +1474,18 @@ def record_stats(days=0, kind="all"):
 
 
 _CALSTATS = {}
+_PTYPES = {}
+
+
+def prop_type_stats(days=0, sport=None):
+    """/api/stats/props, kept for a minute per window: each prop type's graded record (recordstats.prop_types)."""
+    now = time.time()
+    hit = _PTYPES.get((days, sport))
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    out = recordstats.prop_types(propbook.entries(since=now - 120 * 86400, receipts=True), now, days, sport)
+    _PTYPES[(days, sport)] = (now, out)
+    return out
 
 
 def _report(name):
@@ -1486,7 +1556,7 @@ def service_for(path):
         return "profiles"
     if path.startswith(("/api/tm/transfers/", "/api/transfers/")):
         return "transfers"
-    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
+    if path in ("/api/forecast/list", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/props/seen", "/api/parlays") or path.startswith("/api/picks/"):
         return "predictions"
     if path.startswith(("/api/dfs/", "/api/forecast/")):
         return "lab"
@@ -2184,7 +2254,7 @@ def clean_prefs(raw, old):
         if k in raw and isinstance(raw[k], typ):
             v = raw[k]
             if typ is list:
-                v = [x for x in v if (isinstance(x, dict) and k != "favThemes") or (k in ("favSports", "favThemes", "homeOff", "homeOrder", "favLeagues", "books", "interests") and isinstance(x, str) and len(x) <= 24)][:200]
+                v = [x for x in v if (isinstance(x, dict) and k != "favThemes") or (k in ("favSports", "favThemes", "homeOff", "homeOrder", "favLeagues", "books", "interests", "labOff") and isinstance(x, str) and len(x) <= 24)][:200]
             else:
                 v = v.strip()[:280 if k == "bio" else 40]
                 if k == "color":
@@ -2537,6 +2607,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", f"max-age={max_age}")
+        self.server_timing()
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         if len(body) > 1024 and self.wants_gzip():   # data travels four to eight times smaller
@@ -2594,6 +2665,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
+        self.server_timing()
         if token or cookie:
             self.send_header("Set-Cookie", cookie or self.session_cookie(token))
         self.send_header("Content-Length", str(len(body)))
@@ -2858,13 +2930,27 @@ class Handler(SimpleHTTPRequestHandler):
     # The pick record is read from memory in a few milliseconds, so it never waits behind the slow odds and player-line
     # requests for one of the few API threads (on Render, Predictions asks for six sports' lines at once, and the record
     # request used to time out in the browser while it queued: "The record did not load").
-    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/props/record", "/api/grading/status")
+    # The forecast list and a match's saved readings are memory reads too: Predictions' Games tab showed its skeleton for
+    # 10-15 s while /api/forecast/list queued behind six sports' player lines (live review of v1.122, Dec 9).
+    QUICK = ("/healthz", "/api/me", "/api/version", "/api/record", "/api/record/stats", "/api/stats", "/api/stats/calibration", "/api/stats/props", "/api/props/record", "/api/grading/status",
+             "/api/forecast/list", "/api/forecast/get", "/api/parlays", "/api/referrals")
 
     def do_GET(self):
+        # Server-Timing on every data answer: how long it waited for an API thread (gate) and how long it took (app), so
+        # the slow endpoints can be read off the live site's network panel (perf sweep, msg-21)
+        self._t0, self._gate = time.perf_counter(), 0.0
         if self.path.startswith("/api/") and not self.path.split("?", 1)[0] in self.QUICK and not self.path.startswith("/api/me"):
             with _api_gate:
+                self._gate = time.perf_counter() - self._t0
                 return self._do_GET()
         return self._do_GET()
+
+    def server_timing(self):
+        t0 = getattr(self, "_t0", None)
+        if t0 is None or self.command != "GET" or not self.path.startswith("/api/"):
+            return
+        app = (time.perf_counter() - t0 - self._gate) * 1000
+        self.send_header("Server-Timing", f"gate;dur={self._gate * 1000:.0f}, app;dur={app:.0f}")
 
     def _do_GET(self):
         u = urllib.parse.urlparse(self.path)
@@ -3117,6 +3203,10 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path in ("/api/stats", "/api/stats/calibration"):   # calibration data for charts: live record and held-out backtests (read-only)
                 days = q.get("days", "0")
                 return self.send_json(calibration_stats(int(days) if days in ("0", "7", "30", "90", "365") else 0), max_age=60)
+            if u.path == "/api/stats/props":   # each prop type's graded record: hit rate, units, over and under (recordstats.prop_types)
+                days = q.get("days", "0")
+                sp = q.get("sport") if q.get("sport") in recordstats.PROP_SPORT else None
+                return self.send_json(prop_type_stats(int(days) if days in ("0", "7", "30", "90", "365") else 0, sp), max_age=60)
             if u.path == "/api/record/stats":   # the record in chart-ready shape (recordstats.py): by confidence, sport and prop type, units over time
                 days = q.get("days", "0")
                 days = int(days) if days in ("0", "7", "30", "90", "365") else 0
@@ -3196,7 +3286,16 @@ class Handler(SimpleHTTPRequestHandler):
                 day = q.get("day", "")
                 if kind == "day" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
                     return self.send_json({"error": "day must be YYYY-MM-DD"}, 400)
-                return self.send_json(tm_feed(kind, day, max(1, min(200, int(q.get("page", "1"))))))
+                try:
+                    d, old = tm_feed(kind, day, max(1, min(200, int(q.get("page", "1")))))
+                except Exception as e:
+                    # nothing kept to show: one quiet answer that says when to ask again, so the page's fetch watch
+                    # (states.js) rests instead of retrying, and the upstream's own words stay in the server log
+                    print(f"tm feed: {type(e).__name__}: {str(e)[:160]}", flush=True)
+                    wait = max(60, int(_tm_state["cool_until"] - time.time()), getattr(e, "wait", 0)) + 1
+                    return self.send_json({"error": "busy", "detail": "Transfermarkt isn't answering right now"}, 503,
+                                          headers={"Retry-After": str(max(wait, TM_COOL))})
+                return self.send_json(d, headers={"X-FL-Stale": str(old)} if old else None)
             if u.path == "/api/tm/transfers/player":
                 return self.send_json(tm_player_transfers(q.get("name", ""), q.get("club", "")), max_age=3600)
             if u.path == "/api/fm/team":
@@ -3506,6 +3605,8 @@ if __name__ == "__main__":
     import labtrends
     labtrends.POOL_FILE = CACHE_DIR / "lab-pools.json"   # the Lab's research pool, cached-first across a deploy (labtrends.read)
     labtrends.load()
+    tennis.RANK_FILE = CACHE_DIR / "tn-ranks.json"   # tennis rankings, cached-first across a deploy (tennis.ranks)
+    tennis.load_ranks()
     if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":
         threading.Thread(target=labtrends.warm, daemon=True, name="lab-pool-warm").start()
     grading_handoff()   # before the port opens, so the public address still reaches the server being replaced

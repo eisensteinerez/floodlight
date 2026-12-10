@@ -159,7 +159,7 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
       return { bg: cs(hero, 'backgroundImage'), size: cs(hero, 'backgroundSize'), kb: getComputedStyle(svg).getPropertyValue('--kb-n').trim(), full: svg.classList.contains('is-full'), label: svg.getAttribute('aria-label'),
         vals: [...svg.querySelectorAll('text.vl')].map(x => x.textContent), ax: [...svg.querySelectorAll('text.ax:not(.d)')].map(x => x.textContent), w: svg.getBoundingClientRect().width, fill: tok('var(--accent-fill)'), over: document.documentElement.scrollWidth > innerWidth + 1,
         stop: cs(svg.querySelector('stop.g-n.t'), 'stopColor') } });
-    assert.match(r.size, /^3px 100%, 3px 100%/, 'no thin team-colour edges: ' + r.size); assert.ok(!/color-mix|, transparent|rgba\(0, 0, 0, 0\)/.test(r.bg.split('), linear-gradient').slice(0, 2).join('')), 'a colour wash: ' + r.bg.slice(0, 160));
+    assert.match(r.size, /^2px 44px, 2px 44px/, 'no thin team-colour edges: ' + r.size); assert.ok(!/color-mix|, transparent|rgba\(0, 0, 0, 0\)/.test(r.bg.split('), linear-gradient').slice(0, 2).join('')), 'a colour wash: ' + r.bg.slice(0, 160));
     assert.ok(r.full, 'not the full chart'); assert.match(r.label, /^Liverpool goals, last 5 games\. Oldest first: 2, 1, 1, 3, 2\./);
     assert.deepStrictEqual(r.vals, ['2', '1', '1', '3', '2']); assert.strictEqual(r.ax.length, 5, 'an opponent under each bar: ' + r.ax.join()); assert.ok(r.w >= 240, 'chart width ' + r.w); assert.ok(!r.over);
     const n = (r.stop.match(/-?[\d.]+/g) || []).map(Number), gold = /^oklab/.test(r.stop) ? n[0] > .6 && Math.abs(n[1]) < .06 && n[2] > .07 : n[0] > 150 && n[1] > 110 && n[2] < n[1] - 30;   // light, warm, no red or blue lean
@@ -211,6 +211,75 @@ const tab = async (p, name) => { await p.locator('#sheet .tabs .tab', { hasText:
     await q.waitForSelector('#groups .gc', { timeout: 15000 }); await q.waitForTimeout(1200);
     assert.strictEqual(await q.evaluate(() => document.querySelectorAll('.md-edges').length), 0);
     await q.context().close();
+  });
+  /* live review of v1.110 (msg-18): FotMob refusing shows no error badge, Stadium Gold comparisons are gold against
+     grey with team colour only as a thin accent, form uses the win, draw and loss tokens, and the live strip is calmer */
+  for (const w of [1280, 390]) await t(`Stadium Gold soccer at ${w}: FotMob refused leaves no error badge, cards carry short colour ticks, the strip holds six at most`, async () => {
+    const p = await open(B, w, '#/soccer', { theme: 'stadium-gold', routes: ctx => ctx.route('**/api/fm/league**', r => json(r, REFUSED, 503, { 'retry-after': '1800' })) });
+    await p.waitForSelector('#groups .gc', { timeout: 15000 }); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => { const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.append(x); const v = getComputedStyle(x).color; x.remove(); return v };
+      const tk = document.getElementById('ticker'), cs = getComputedStyle(tk);
+      return { chips: [...document.querySelectorAll('#chips .chip')].map(c => c.textContent.replace(/\s+/g, ' ').trim()), badges: [...document.querySelectorAll('#chips .chip b')].map(b => ({ t: b.textContent.trim(), bg: getComputedStyle(b).backgroundColor })),
+        notes: document.querySelectorAll('#chips .note, #chips [role="alert"]').length, edge: getComputedStyle(document.querySelector('#groups .gc')).backgroundSize,
+        sliver: [...document.querySelectorAll('#groups .gc .gc-sliver .a, #groups .gc .gc-sliver .b')].slice(0, 2).map(x => getComputedStyle(x).backgroundColor), gold: rgb(getComputedStyle(document.documentElement).getPropertyValue('--accent-fill')), grey: rgb(getComputedStyle(document.documentElement).getPropertyValue('--loss')),
+        tks: tk.querySelectorAll('.tk').length, gap: parseFloat(cs.columnGap), smooth: cs.scrollBehavior, snap: cs.scrollSnapType, over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.ok(!r.chips.some(c => /Israeli/.test(c)), 'a pill for a league with nothing to open: ' + r.chips.join('|')); assert.strictEqual(r.notes, 0);
+    assert.ok(r.badges.length >= 2 && r.badges.every(b => /^\d+ live$/.test(b.t) && /rgba\(0, 0, 0, 0\)|transparent/.test(b.bg)), 'a filled badge on a pill: ' + JSON.stringify(r.badges));
+    assert.match(r.edge, /^2px 28px, 2px 28px/, 'card edges: ' + r.edge); assert.deepStrictEqual(r.sliver, [r.gold, r.grey]);
+    assert.ok(r.tks >= 3 && r.tks <= 6, 'strip items: ' + r.tks); assert.ok(r.gap >= 14, 'strip gap ' + r.gap); assert.strictEqual(r.smooth, 'smooth'); assert.match(r.snap, /^x/); assert.ok(!r.over);
+    await shot(p, `soccer-hub-${w}`);
+    await p.context().close();
+  });
+  for (const w of [1280, 390]) await t(`Stadium Gold match page at ${w}: gold against grey possession and stats on shared bars and cards, token form chips`, async () => {
+    const p = await open(B, w, '#/match/m-pl1', { theme: 'stadium-gold' }); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await p.waitForTimeout(1200);
+    const r = await p.evaluate(() => { const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.append(x); const v = getComputedStyle(x).color; x.remove(); return v }, root = getComputedStyle(document.documentElement), v = n => rgb(root.getPropertyValue(n));
+      const ring = [...document.querySelectorAll('#sheet .sx-ring circle')].slice(0, 2).map(c => getComputedStyle(c).stroke), form = k => getComputedStyle(document.querySelector('#sheet .md-hero .md-wdl i.r-' + k) || document.body);
+      return { ring, gold: v('--accent-fill'), grey: v('--loss'), win: v('--win'), lead: document.querySelector('#sheet .sx-poss').className, w: form('W').backgroundColor, l: form('L').color,
+        hero: getComputedStyle(document.querySelector('#sheet .md-hero')).backgroundSize, km: [...document.querySelectorAll('#sheet .md-km-i.k-goal')].map(x => getComputedStyle(x).backgroundImage), cards: document.querySelectorAll('#sheet .mc-c.kit-card > .kit-card-h').length, all: document.querySelectorAll('#sheet .mc-c').length,
+        bars: [...document.querySelectorAll('#sheet .mc-stats .md-cmp.lite .md-cmp-t')].filter(b => b.getBoundingClientRect().width > 24).length, over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.match(r.lead, /lead-a/); assert.deepStrictEqual(r.ring, [r.gold, r.grey], 'possession ring: the leader (Man City, the track) is gold, the other grey');
+    assert.strictEqual(r.w, r.win); assert.strictEqual(r.l, r.grey); assert.match(r.hero, /^2px 44px, 2px 44px/); assert.ok(r.km.length && r.km.every(b => b === 'none'), 'a colour wash on a key moment');
+    assert.ok(r.all > 2 && r.cards === r.all, `shared cards ${r.cards} of ${r.all}`); assert.strictEqual(r.bars, 8, 'overview stats bars'); assert.ok(!r.over);
+    await shot(p, `match-gold-${w}`);
+    await p.context().close();
+  });
+  /* msg-21: a big scoreboard with a labelled market-chance bar, key player props on the shared chart and hit-rate chip,
+     gold against grey lineups, and nothing clipped at 390 */
+  const NOWMS = +new Date(FX.NOW), gl = vals => vals.map((v, i) => [v, i % 2, 90, 'Team B', 'TMB', new Date(NOWMS - (i + 1) * 7 * 864e5).toISOString().slice(0, 10)]);
+  const sprop = (player, team, opp, k, label, line, vals) => ({ player, team, teamName: team, opp, oppName: opp, k, label, line, side: 'over', n: vals.length, books: ['draftkings'], offers: [{ book: 'draftkings', line, pOver: .5 }], games: gl(vals),
+    mid: 'mk_' + player.replace(/\W/g, ''), eventId: 'm-pl2', status: 'open', verifiedAt: Math.round((NOWMS - 120e3) / 1000), firstSeen: Math.round((NOWMS - 36e5) / 1000), start: new Date(NOWMS + 70 * 6e4).toISOString(), matchup: 'schedule', home: true });
+  const SBOARD = { sport: 'soccer', verified: true, removed: [], checked: 3, at: Math.round(NOWMS / 1000) - 60, rows: [sprop('Mohamed Salah', 'Liverpool', 'Chelsea', 'shots', 'Shots', 2.5, [4, 3, 5, 2, 4, 3, 6, 1, 3, 4, 5, 2]),
+    sprop('Cole Palmer', 'Chelsea', 'Liverpool', 'sot', 'Shots on target', 0.5, [1, 2, 0, 1, 1, 3, 0, 1, 2, 1, 1, 0]), sprop('Erling Haaland', 'Man City', 'Arsenal', 'shots', 'Shots', 3.5, [5, 4, 6, 3, 4, 5, 2, 6, 4, 5]), sprop('Thin Sample', 'Liverpool', 'Chelsea', 'shots', 'Shots', 1.5, [2, 1, 3])] };
+  const board = ctx => ctx.route('**/api/lab/board?sport=soccer*', r => json(r, SBOARD));
+  for (const w of [1280, 390]) await t(`Upcoming match at ${w}: big scoreboard, labelled market chance, key player props on the shared chart`, async () => {
+    const p = await open(B, w, '#/match/m-pl2', { theme: 'stadium-gold', routes: board }); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 });
+    await p.waitForSelector('#sheet .mc-props .md-prop', { timeout: 15000 }); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], cut = el => el.scrollWidth > el.clientWidth + 1;
+      return { crest: Math.round(q('#sheet .md-hero .md-sb-crest').getBoundingClientRect().width), ko: parseFloat(getComputedStyle(q('#sheet .md-sb-ko')).fontSize), mkt: q('#sheet .md-mkt')?.getAttribute('aria-label') || '', vals: all('#sheet .md-mkt-v b').map(b => b.textContent),
+        sliver: all('#sheet .md-hero > .gc-sliver').length, props: all('#sheet .md-prop').map(li => ({ name: li.querySelector('.md-prop-h b').textContent, what: li.querySelector('.md-prop-h small').textContent, hr: li.querySelector('.kit-hr')?.getAttribute('aria-label') || '', chart: !!li.querySelector('.kit-bars svg'), wide: li.querySelector('.kit-bars').getBoundingClientRect().right <= li.getBoundingClientRect().right + 1 })),
+        why: q('.mc-props .md-why')?.textContent || '', clipped: all('#sheet .md-mkt-v span, #sheet .md-prop-h small, #sheet .kit-hr, #sheet .md-sb-ko, #sheet .tabs .tab').filter(cut).map(x => x.className + ':' + x.textContent.trim().slice(0, 24)), over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.ok(r.crest >= (w < 720 ? 64 : 96), 'crest ' + r.crest); assert.ok(r.ko >= (w < 720 ? 30 : 56), 'kick-off size ' + r.ko);
+    assert.match(r.mkt, /^Market chance, Kalshi: Liverpool \d+ percent, Draw \d+ percent, Chelsea \d+ percent$/); assert.strictEqual(r.vals.length, 3); assert.strictEqual(r.sliver, 0, 'two chance bars under the scoreboard');
+    assert.deepStrictEqual(r.props.map(x => x.name).sort(), ['Cole Palmer', 'Mohamed Salah'], 'only this match, only lines with five games');
+    for (const x of r.props) { assert.match(x.what, /^Over \d+(\.\d)? Shots/); assert.match(x.hr, /^Last 10.*: \d+%, \d+ of \d+/, x.hr); assert.ok(x.chart && x.wide, 'chart on ' + x.name) }
+    assert.match(r.why, /same feed as Home and the Lab/); assert.deepStrictEqual(r.clipped, []); assert.ok(!r.over);
+    await shot(p, `match-pre-${w}`);
+    await p.context().close();
+    // no open lines for this match: no section, and no market price: no bar
+    const q = await open(B, w, '#/match/m-pl2', { theme: 'stadium-gold', routes: async ctx => { await ctx.route('**/api/lab/board?sport=soccer*', r => json(r, { ...SBOARD, rows: [] })); await ctx.route('**/api/kalshi/events**', r => json(r, { events: [] })) } });
+    await q.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await q.waitForTimeout(2500);
+    assert.deepStrictEqual(await q.evaluate(() => [document.querySelectorAll('#sheet .mc-props').length, document.querySelectorAll('#sheet .md-mkt').length]), [0, 0]);
+    await q.context().close();
+  });
+  for (const w of [1280, 390]) await t(`Stadium Gold lineups at ${w}: home ringed gold, away neutral grey, no clipped pills or numbers on the page`, async () => {
+    const p = await open(B, w, '#/match/m-pl1', { theme: 'stadium-gold' }); await p.waitForSelector('#sheet .md-hero', { timeout: 15000 }); await tab(p, 'Lineups'); await p.waitForSelector('#pane .xp', { timeout: 15000 });
+    const r = await p.evaluate(() => { const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.append(x); const v = getComputedStyle(x).color; x.remove(); return v }, root = getComputedStyle(document.documentElement), tok = n => rgb(root.getPropertyValue(n));
+      const c = s => { const el = document.querySelector(s); return el ? rgb(getComputedStyle(el).getPropertyValue('--c')) : '' };
+      return { home: c('#pane .xp.s-home'), away: c('#pane .xp.s-away'), key: [...document.querySelectorAll('#pane .xi-head i')].map(i => getComputedStyle(i).backgroundColor), gold: tok('--accent-fill'), grey: tok('--loss'),
+        clipped: [...document.querySelectorAll('#chips .chip, #quick .qf, #sheet .tabs .tab, #sheet .md-sb-sc, #sheet .md-mkt-v span')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim().slice(0, 24)), over: document.documentElement.scrollWidth > innerWidth + 1 } });
+    assert.strictEqual(r.home, r.gold); assert.strictEqual(r.away, r.grey); assert.deepStrictEqual(r.key, [r.gold, r.grey]); assert.deepStrictEqual(r.clipped, []); assert.ok(!r.over);
+    await shot(p, `match-lineups-gold-${w}`);
+    await p.context().close();
   });
   await done(B);
 })();

@@ -56,14 +56,28 @@
   /* Every source loads on its own and the page draws what it has as each one answers: match forecasts and the record
      take under a second, a sport's player lines can take twenty. A source that fails keeps its last reading (marked
      stale) and is tried again; nothing waits for the slowest one. */
+  /* Cached first (live review of v1.122): the last forecast list this browser read for the same member is drawn at once,
+     marked with when it was read ("verified 4 min ago"), while the new one loads behind it. Kept six hours; games that
+     finished over five hours ago drop out as they do on the server; a refusal (signed out, no access) forgets it. */
+  const FC_KEY = 'fl.fcLast', FC_KEEP = 6 * 3600e3, who = () => window.S?.me?.username || '';
+  const fcKeep = ms => { if (who()) store.set(FC_KEY, { u: who(), at: Date.now(), matches: ms }) };
+  const fcDrop = () => { try { localStorage.removeItem(FC_KEY) } catch { /* storage blocked */ } if (P.fcKept) { P.matches = null; P.fcAt = 0; P.fcKept = false } };
+  function fcKept() {
+    const k = store.get(FC_KEY, null), me = window.S?.me;
+    if (!k || !me?.username || k.u !== me.username || me.services?.predictions === false || !Array.isArray(k.matches) || !(Date.now() - k.at < FC_KEEP)) return null;
+    const cut = Date.now() / 1000 - 5 * 3600;
+    return { at: k.at, matches: k.matches.filter(m => (m?.ko || 0) >= cut) };
+  }
   async function load(force) {
     if (P.loading) return; if (!force && P.at && Date.now() - P.at < 5 * 60000) return;
+    if (!P.matches) { const k = fcKept(); if (k) { P.matches = k.matches.map(matchPick); P.fcAt = k.at; P.fcKept = true } }
     clearTimeout(P.retryT); P.loading = true; P.pending = new Set([...LAB_SPORTS(), 'fc', 'rec']);
     const done = k => { P.pending.delete(k); if (window.flEdge) gather(); syncSlip(); draw() };
     if (window.flEdge) gather(); draw();
     const [props] = await Promise.all([
       window.flEdge ? window.flEdge.props(null, force, r => done(r.sport)) : Promise.resolve({ denied: false }),
-      get('/api/forecast/list').then(d => { P.matches = (d.matches || []).map(matchPick); P.fcError = ''; P.fcStatus = 0; P.fcAt = Date.now() }, e => { P.matches = P.matches || []; P.fcError = e.message || 'It did not load.'; P.fcStatus = e.status || 0 }).then(() => done('fc')),
+      get('/api/forecast/list').then(d => { P.matches = (d.matches || []).map(matchPick); P.fcKept = false; P.fcError = ''; P.fcStatus = 0; P.fcAt = Date.now(); fcKeep(d.matches || []) },
+        e => { if (e.status === 401 || e.status === 403) fcDrop(); P.matches = P.matches || []; P.fcError = e.message || 'It did not load.'; P.fcStatus = e.status || 0 }).then(() => done('fc')),
       recordLoad(force).then(() => done('rec')),
     ]);
     publish();
@@ -210,7 +224,7 @@
     const q = { ...p, v, start, eventId: v.event?.id || '' };
     if (p.type === 'prop') { q.smp = MK.sample(p.games, p.line, p.side, p.yes); q.av = MK.availability(inj.st, inj.ready, { uncertain: roleUncertain(p) }) }
     const S = MK.supported(q, { now, verdict: v, injury: inj.st, moved: moved(p) });
-    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength;
+    q.sedge = S.edge; q.support = S.factor; q.cut = S.reasons; q.strength = S.strength; q.confidence = S.confidence; q.agree = S.agree;
     return q;
   }
   const dayStart = (d, add = 0) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + add); return x };
@@ -294,7 +308,8 @@
   function render(el) {
     el.innerHTML = `<div class="vst pd">
       <header class="pg-head pd-head"><div><h1 class="pg-title" tabindex="-1">Predictions</h1><p class="pg-sub">Our forecast for every game, side by side with the market, and every result graded in public.</p></div>
-        <div class="pd-head-r"><div id="pdRecord" class="pd-rec-slot"></div>${window.flHelp?.button ? window.flHelp.button('predictions') : ''}</div></header>
+        <div class="pd-head-r">${window.flHelp?.button ? window.flHelp.button('predictions') : ''}</div></header>
+      <div id="pdRecord" class="pd-rec-slot pd-rec-row"></div>
       <div class="pd-tabs" role="tablist" aria-label="Predictions view">${TABS.map(([k, l]) => `<button type="button" role="tab" id="pdTab-${k}" aria-controls="pdPanel-${k}" aria-selected="${P.tab === k}" tabindex="${P.tab === k ? 0 : -1}" data-pdtab="${k}">${esc(l)}</button>`).join('')}</div>
       <div class="vst pd-panel" id="pdPanel-games" role="tabpanel" aria-labelledby="pdTab-games"${P.tab === 'games' ? '' : ' hidden'}><div id="gbBoard" class="gb" aria-live="polite"></div></div>
       <div class="vst pd-panel" id="pdPanel-edges" role="tabpanel" aria-labelledby="pdTab-edges"${P.tab === 'edges' ? '' : ' hidden'}>

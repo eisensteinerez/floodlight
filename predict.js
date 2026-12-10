@@ -65,14 +65,23 @@
      between those two. The team model on its own is one ingredient of that forecast (blended with the market and,
      in football, ESPN's forecast), so it gets its own quieter line and never sits beside the market as if it were the
      pick's number. The gap tag still reads the model-alone gap, which is what its threshold was fitted on. */
+  /* Dec 9 (supervisor review): on a priced soccer or NBA game the page models now show the market's own chance (the
+     Model thread's market blend, mix 0: no mix with our model beat it on held-out games). Then the first line says
+     "Market", not "Floodlight", and the Floodlight model gets its own line with its gap to the market, so the two
+     numbers can't be read the other way round. Elsewhere the forecast is a blend: "Floodlight" against "Market". */
   const splitLine = o => { const s = o.split; if (!s || o.final) return '';
     const sg = g => g > 0 ? '+' + g : g < 0 ? '−' + -g : '0', mk = typeof s.market === 'number' ? s.market : null;
     const ours = typeof s.shown === 'number' ? s.shown : typeof s.model === 'number' ? s.model : null; if (ours == null) return '';
-    const tag = s.gap != null && window.flModel?.blend ? window.flModel.blend.gapTag(o.splitKey || '', s.gap) : null;
-    const gap = mk == null ? null : Math.round(ours * 100) - Math.round(mk * 100);
-    const alone = typeof s.model === 'number' && typeof s.shown === 'number' && Math.round(s.model * 100) !== Math.round(s.shown * 100)
-      ? `<small class="pr-alone">Our team model on its own: ${pc(s.model)}%. The forecast above blends it with the market${o.splitKey && !/soccer/.test(o.splitKey) ? ' and other forecasts' : ''}.${tag ? ` <b>${esc(tag)}</b>` : ''}</small>` : tag ? `<small class="pr-alone"><b>${esc(tag)}</b></small>` : '';
-    return `<p class="pr-note pr-split" title="Floodlight: the chance we publish and grade. Market: the betting market's chance with the margin removed. Gap: the difference in points.">Floodlight ${pc(ours)}% · ${mk != null ? `Market ${pc(mk)}% · Gap ${sg(gap)}` : 'No market price yet'}</p>${alone}` };
+    const tag = s.gap != null && window.flModel?.blend ? window.flModel.blend.gapTag(o.splitKey || '', s.gap) : null, tg = tag ? ` <b>${esc(tag)}</b>` : '';
+    const gap = mk == null ? null : pc(ours) - pc(mk), mdl = typeof s.model === 'number' ? s.model : null;
+    if (mk != null && mdl != null && Math.abs(ours - mk) < .001 && pc(mdl) !== pc(ours)) {
+      const d = pc(mdl) - pc(mk), where = /soccer/.test(o.splitKey || '') ? 'soccer game' : /nba/.test(o.splitKey || '') ? 'NBA game' : 'game';
+      return `<p class="pr-note pr-split is-mkt" title="Market: the betting market's chance with the margin removed. It is the chance shown above.">Market ${pc(mk)}% · the chance shown above</p>`
+        + `<small class="pr-alone pr-model">Floodlight model ${pc(mdl)}% · ${Math.abs(d)} ${Math.abs(d) === 1 ? 'pt' : 'pts'} ${d > 0 ? 'above' : 'below'} the market. On a priced ${where} the market’s own chance tested more accurate than any mix with our model, so it is the one shown.${tg}</small>`;
+    }
+    const alone = mdl != null && typeof s.shown === 'number' && pc(mdl) !== pc(s.shown)
+      ? `<small class="pr-alone">Floodlight model on its own: ${pc(mdl)}%. The forecast above blends it with the market${o.splitKey && !/soccer/.test(o.splitKey) ? ' and other forecasts' : ''}.${tg}</small>` : tag ? `<small class="pr-alone"><b>${esc(tag)}</b></small>` : '';
+    return `<p class="pr-note pr-split" title="Floodlight: the forecast we publish. Market: the betting market's chance with the margin removed. Gap: the difference in points.">Floodlight ${pc(ours)}% · ${mk != null ? `Market ${pc(mk)}% · Gap ${sg(gap)}` : 'No market price yet'}</p>${alone}` };
   window.flPred = function (o) {
     const three = o.probs.draw != null, sides = [['home', o.home.short || o.home.name, o.home.col || 'var(--muted)']].concat(three ? [['draw', 'Draw', 'var(--line-2)']] : [], [['away', o.away.short || o.away.name, o.away.col || 'var(--muted)']]);
     if (o.flip) sides.reverse();           // American sports list the away team first

@@ -186,10 +186,10 @@
 }
 /* Rows that scroll sideways fade on the side with more to see (shell.js marks them more-l / more-r). */
 @media (max-width:820px){
-  :is(.hm-uptabs,.ufc-years,.lt-fc){scrollbar-width:none;overscroll-behavior-x:contain}
-  :is(.hm-uptabs,.ufc-years,.lt-fc).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
-  :is(.hm-uptabs,.ufc-years,.lt-fc).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
-  :is(.hm-uptabs,.ufc-years,.lt-fc).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd){scrollbar-width:none;overscroll-behavior-x:contain}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+  :is(.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
 }
 /* Names are read whole: a player in Running hot and a Lab tool's line wrap instead of ending in "…". */
 @media (max-width:620px){
@@ -200,7 +200,7 @@
    running to the edge ("WATCHLIST") or pushing the page wider. */
 @media (max-width:480px){
   .lab-ph-t{grid-template-columns:minmax(0,1fr)}
-  html:root[data-theme] .lab-ph .pg-title{--title-size:min(64px,14.6vw)}   /* the theme's title rule reads this token */
+  /* the Lab's title is the same size as every page's (themes.css, "Titles") */
 }
 /* Player page: the sport chip in the header is a 44 px target on touch screens. */
 @media (max-width:820px) and (hover:none) and (pointer:coarse){
@@ -215,7 +215,7 @@
   html:root[data-theme] .lab-nav.more-l ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
   html:root[data-theme] .lab-nav.more-l.more-r ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
   html:root[data-theme] .lab-nav::after,html:root[data-theme] .lab-nav::before{content:none}
-  html:root[data-theme] .lab-nav.more-r::after{content:"›";position:absolute;right:0;top:0;bottom:1px;width:20px;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+  /* the right end is the More button (shell.js), so no arrow there */
   html:root[data-theme] .lab-nav.more-l::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
 }
 /* Glossary: its jump links are 44 px targets on touch screens. */
@@ -240,3 +240,107 @@
   html:root .toasts{pointer-events:none}
   html:root .toasts > *{pointer-events:auto}
 }
+
+/* The Lab strip ends in a "More" button on a phone: it opens every Lab page as a two-column list under the strip. */
+.lab-more,.lab-more-pop{display:none}
+@media (max-width:820px){
+  html:root[data-theme] .lab-nav{display:flex;align-items:stretch;gap:4px}
+  html:root[data-theme] .lab-nav > ul{flex:1 1 auto;min-width:0}
+  html:root[data-theme] .lab-more{display:inline-flex;flex:none;align-items:center;gap:4px;min-height:44px;padding:0 12px;margin:0 0 6px;border:1px solid var(--border-2);border-radius:var(--radius-pill);background:var(--surface);color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer}
+  html:root[data-theme] .lab-more[aria-expanded="true"]{border-color:var(--accent-fill);color:var(--accent)}
+  html:root[data-theme] .lab-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+  html:root[data-theme] .lab-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  html:root[data-theme] .lab-more-pop:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);padding:10px;border:1px solid var(--border-2);border-radius:var(--radius-card);background:var(--pop);box-shadow:var(--shadow-pop)}
+  html:root[data-theme] .lab-more-pop a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--radius-tile);color:var(--text-2);font:600 14px/1.2 var(--font-body);text-decoration:none}
+  html:root[data-theme] .lab-more-pop a[aria-current="page"]{background:color-mix(in srgb,var(--accent-fill) 16%,transparent);color:var(--accent)}
+  html:root[data-theme] .lab-more-pop a::after{content:none}
+  html:root[data-theme] .lab-more-pop a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+}
+/* A wide table's hidden screen-reader labels are positioned against the table's own scroll box, not the card around
+   it. Against the card they sat hundreds of pixels to the right and made the whole page scroll sideways (#/history
+   with graded picks was 670 px too wide on a phone). */
+@media (max-width:820px){
+  .tbx-wrap{position:relative}
+}
+/* Predictions: the "Game picks / Player props" record card takes the row's full width on a phone, with the two records
+   side by side, so a long figure ("−11.2u") is never cut at the card's edge. */
+@media (max-width:520px){
+  html:root[data-theme] .pd-head-r .pd-rec-slot{flex:1 1 auto;min-width:0;min-height:96px}
+  html:root[data-theme] .pd-rec-slot .rc-c{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}
+  html:root[data-theme] .pd-rec-slot .rc-c .rc-more{grid-column:1/-1;justify-self:start}
+  html:root[data-theme] .pd-rec-slot .rc-line{flex-wrap:wrap;row-gap:2px}
+  html:root[data-theme] .pd-rec-slot :is(.rc-sub,.rc-u,.rc-big){white-space:nowrap}
+}
+/* 44 px targets found once the screens were checked with data in them (player page line stepper and "Details",
+   the Prop Board's "How to read a chart", the record page's Chart / Table switch). */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  html:root[data-theme] .kit-step{min-width:44px;min-height:44px}
+  html:root[data-theme] .lc2 .lnc-more > summary,html:root[data-theme] .lnc-more > summary{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
+  html:root[data-theme] .hs-sb-j{min-height:44px}
+  html:root[data-theme] .pb a[href*="glossary"]{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (max-width:820px){
+  html:root[data-theme] .rp th small{font-size:12px}
+}
+/* Player page on a phone: the "Tonight's line" card keeps to the screen. Its one column could not shrink below its
+   widest row, so "Supported edge" and the Season box ran past the card's edge at 375 and 390 px. The three figures
+   wrap, the five hit-rate boxes and the header's action row scroll sideways inside the card. */
+@media (max-width:620px){
+  html:root[data-theme] .lnc.lc2{grid-template-columns:minmax(0,1fr)}
+  html:root[data-theme] .lnc.lc2 > *{min-width:0}
+  html:root[data-theme] .lc2 .lc2-sum{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));justify-content:stretch}
+  html:root[data-theme] .pfh-main{grid-template-columns:auto minmax(0,1fr)}
+  html:root[data-theme] .pfh-main > *{min-width:0}
+}
+
+/* Prop Board detail on a phone (msg-19): a bottom sheet with the chart first. The header stays put while the sheet
+   scrolls and carries a grab handle; a downward swipe closes it (shell.js, sheetSwipe). The order is visual only:
+   the prop and the chart come before the hit-rate strip, the summary and the rank line. */
+@media (max-width:820px){
+  html:root[data-theme] .pb-insp.is-sheet{max-height:94dvh;padding-top:0;row-gap:12px;will-change:transform}
+  html:root[data-theme] .pb-insp.is-sheet > *{order:3}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ih{order:0;position:sticky;top:0;z-index:3;margin:0 -16px;padding:22px 16px 10px;background:var(--k-surface);border-radius:20px 20px 0 0;border-bottom:1px solid var(--k-hair);touch-action:none}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ih::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--k-ink-3,var(--k-ink-2));opacity:.55}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ip{order:1}
+  html:root[data-theme] .pb-insp.is-sheet > .pb-ic{order:2}
+  html:root[data-theme] .pb-insp.is-sheet .pb-ic svg{max-height:38dvh}
+  html:root[data-theme] .pb-insp.is-sheet.is-drag{transition:none}
+  html:root[data-theme] .pb-insp.is-sheet.is-settle{transition:transform .18s ease-out}
+}
+@media (max-width:820px) and (prefers-reduced-motion:reduce){html:root[data-theme] .pb-insp.is-sheet.is-settle{transition:none}}
+/* Research panel on a phone (msg-19): its one column could not shrink below its widest table, so every section ran
+   to 625px and the whole panel scrolled sideways. The column keeps to the sheet; a wide table scrolls in its own box. */
+@media (max-width:820px){
+  html:root[data-theme] .rp-b0{grid-template-columns:minmax(0,1fr)}
+  html:root[data-theme] .rp-b0 > *,html:root[data-theme] .rp-sec > *{min-width:0}
+  html:root[data-theme] .rp-eb{table-layout:fixed}
+  html:root[data-theme] .rp-eb th{white-space:normal;overflow-wrap:anywhere}
+  html:root[data-theme] .rp-eb td{width:84px}
+  /* the empty watchlist's suggestions: a long one wraps inside the card at 360px instead of widening the page */
+  html:root[data-theme] .ld-sg{min-width:0;max-width:100%}
+  html:root[data-theme] .ld-sg .ld-sgx{max-width:100%;min-width:0;height:auto;white-space:normal;text-align:left;flex-wrap:wrap}
+  html:root[data-theme] .kit-state.is-empty > *{min-width:0;max-width:100%}
+  /* Trends with no lines for the sport: the "Show NBA" button goes under the sentence at full size instead of being squeezed to 30px */
+  html:root[data-theme] .lt-nolines{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start}
+  html:root[data-theme] .lt-nolines .bt{flex:none;white-space:nowrap;min-height:44px}
+  /* Compare and the watchlist: Remove and the "what this means" marks are full 44px targets without a touch query */
+  html:root[data-theme] .ld-x{width:44px;height:44px}
+  html:root[data-theme] .la-q::after{content:"";position:absolute;inset:-14px}
+}
+/* The Lab strip holds its final height from the first paint (msg-21): the "More" button arrives a moment later and is
+   6px taller than the tabs, which pushed the whole page down three times while it drew (layout shift). */
+@media (max-width:820px){html:root[data-theme] #labNav{min-height:51px}}
+/* Prop Board on a phone (msg-21): the Filters row stays at the top of the screen while the cards scroll. The bar and
+   its second row step out of the layout (display:contents) so the row with Filters and Columns can stick for the
+   whole list, not just for the height of the bar. The open Filters panel scrolls inside itself, so its Reset and Done
+   stay in reach while it is stuck. */
+@media (max-width:640px){
+  html:root[data-theme] .pb > .pb-bar,html:root[data-theme] .pb > .pb-bar > .pb-row2{display:contents}
+  html:root[data-theme] .pb > .pb-bar > .pb-row2 > .pb-fa{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 -16px;padding:8px 16px;background:var(--k-bg);border-bottom:1px solid var(--k-hair);flex-wrap:wrap;align-items:flex-start}
+  html:root[data-theme] .pb-fa > .pb-more:not([open]),html:root[data-theme] .pb-fa > .pb-colsd:not([open]){flex:1 1 0;min-width:0}
+  html:root[data-theme] .pb-fa > details > summary{width:100%;justify-content:center;min-height:44px}
+  html:root[data-theme] .pb-fa .pb-pop{max-height:calc(100dvh - 150px);overflow:auto;overscroll-behavior:contain}
+}
+/* Page titles on the narrowest phones (msg-21): at 48px a twelve-letter word ("COMPETITIONS") is wider than a 360 or
+   375px screen and widened the page. The title scales with the screen below 400px; the Lab keeps its own size. */
+@media (max-width:400px){html:root[data-theme] .pg-title{--title-size:clamp(36px,11.5vw,48px)}}
