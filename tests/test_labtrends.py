@@ -229,3 +229,31 @@ def test_a_cold_read_answers_within_the_budget_and_says_how_many_players_it_hold
     time.sleep(1.2)
     full = labtrends.build("nba")
     assert sorted(p["name"] for p in full["players"]) == ["Anthony Edwards", "Slow Player"] and "partial" not in full
+
+
+def _ev(i, start, a, b, status="scheduled"):
+    t = lambda ab, home: {"id": ab, "abbr": ab, "name": ab, "names": {ab.lower()}, "home": home}
+    return {"id": f"x{i}", "start": start, "status": status, "league": "nba", "teams": [t(a, True), t(b, False)]}
+
+
+def test_each_team_s_next_game_comes_from_the_schedule(monkeypatch):
+    evs = [_ev(1, NOW - 86400, "BOS", "NYK", "final"),            # yesterday's game is over: not "next"
+           _ev(2, NOW + 2 * 86400, "BOS", "MIA"),                # Boston's next game, at home
+           _ev(3, NOW + 5 * 86400, "MIA", "BOS"),                # a later one doesn't replace it
+           _ev(4, NOW - 3600, "LAL", "DEN", "live"),             # a game under way counts
+           _ev(5, NOW + 86400, "PHX", "SAC", "postponed")]       # a postponed game is not a next game
+    nx = labtrends._next("nba", {"schedule": {"ok": True, "events": evs}}, now=NOW)
+    assert nx["BOS"] == {"start": int(NOW + 2 * 86400), "opp": "MIA", "home": True}
+    assert nx["MIA"]["opp"] == "BOS" and nx["MIA"]["home"] is False
+    assert nx["DEN"]["opp"] == "LAL" and "NYK" not in nx and "PHX" not in nx
+    assert labtrends._next("nba", {"schedule": None}) == {}, "no schedule: nothing is made up"
+    _one(monkeypatch)
+    out = labtrends.pool("nba")
+    assert out["next"]["MIN"]["opp"] == "MEM" and out["next"]["MEM"]["home"] is False, "the pool carries it"
+
+
+def test_a_line_the_service_matched_to_no_game_takes_the_team_s_game_today_from_the_schedule(monkeypatch):
+    _one(monkeypatch, opp="")
+    monkeypatch.setattr(markets, "find_event", lambda names, events, start, now: (None, None, None))
+    p = labtrends.pool("nba")["players"][0]
+    assert p["opp"] == "MEM", "Minnesota's game today on the schedule names the opponent"

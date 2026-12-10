@@ -42,7 +42,8 @@
       return { name: p.name, team: p.team || '', teamName: p.teamName || '', opp: p.opp || '', pos: p.pos || '', grp: grpOf(sport, p.pos), photo: p.photo || '', fid: p.fid || '',
         start: p.start ? p.start * 1000 : null, lines: (p.lines || []).map(l => ({ ...l, open: !!(l.open || (pool.slate && l.slate)), start: l.start ? l.start * 1000 : null })), all: rows };
     });
-    return { sport, cols, labels: pool?.labels || {}, prior: pool?.prior || {}, players, at: pool?.at ? pool.at * 1000 : null, slate: pool?.slate || null, partial: pool?.partial || null };   // slate: no lines open, so the last slate's lines stand in (its date)
+    return { sport, cols, labels: pool?.labels || {}, prior: pool?.prior || {}, players, at: pool?.at ? pool.at * 1000 : null, slate: pool?.slate || null, partial: pool?.partial || null, stale: !!pool?.stale,
+      next: Object.fromEntries(Object.entries(pool?.next || {}).map(([t, x]) => [String(t).toUpperCase(), { start: x.start * 1000, opp: x.opp || '', home: !!x.home }])) };   // slate: no lines open, so the last slate's lines stand in (its date); next: each team's next game on the schedule (ms); stale: the server's kept answer while it reads a fresh one
   }
   // the games that recorded stat k, each with v as that number (the splits module and the kit chart read { v, opp, home, date, min })
   const games = (p, k) => (p?.all || []).filter(g => g.v[k] != null).map(g => ({ ...g, v: g.v[k], oppAbbr: g.opp }));
@@ -180,14 +181,17 @@
   }
   /* o: { min: shortest run shown, side, stat, who } -> [{ p, k, line, n, side, l10: record, games }] longest first */
   function streaks(model, o = {}) {
-    const out = [], min = Math.max(2, +o.min || 3);
+    // o.win (5, 10 or 20): the window each row's hit rate is counted over (hr); o.rate: keep rows whose rate there is at
+    // least this share (0.6 = 60%), counted only with 5 or more decided games in the window
+    const out = [], min = Math.max(2, +o.min || 3), win = [5, 10, 20].includes(+o.win) ? +o.win : 10, rate = +o.rate || 0;
     for (const p of model.players) {
       if (o.who && o.who !== 'all' && p.grp !== o.who && p.team !== o.who) continue;
       for (const l of p.lines || []) {
         if (!l.open || (o.stat && o.stat !== 'all' && l.k !== o.stat)) continue;
         const gs = games(p, l.k), s = streak(gs, +l.line); if (!s || s.n < min) continue;
         if (o.side && o.side !== 'all' && s.side !== o.side) continue;
-        out.push({ p, k: l.k, line: +l.line, lineInfo: l, ...s, l10: record(gs.slice(0, 10), +l.line, s.side), total: gs.length, games: gs.slice(0, Math.max(12, s.n + 2)) });
+        const hr = record(gs.slice(0, win), +l.line, s.side); if (rate && !(hr.dec >= MIN_N && hr.rate >= rate - 1e-9)) continue;
+        out.push({ p, k: l.k, line: +l.line, lineInfo: l, ...s, l10: record(gs.slice(0, 10), +l.line, s.side), hr: { ...hr, win }, total: gs.length, games: gs.slice(0, Math.max(12, s.n + 2)) });
       }
     }
     return out.sort((a, b) => b.n - a.n || (b.l10.rate ?? 0) - (a.l10.rate ?? 0) || a.p.name.localeCompare(b.p.name));
@@ -373,7 +377,7 @@
     const vals = gs => gs.slice(0, 10).reverse().map(g => g.v);
     for (const p of model.players) for (const l of p.lines || []) {
       if (!l.open) continue; const gs = games(p, l.k), line = +l.line; if (gs.length < 10) continue;
-      const base = { sport: model.sport, name: p.name, team: p.team, opp: p.opp, pos: p.pos, photo: p.photo, k: l.k, stat: label(l.k), line, start: l.start || p.start, values: vals(gs), slate: model.slate || null };
+      const base = { sport: model.sport, name: p.name, team: p.team, opp: p.opp, pos: p.pos, photo: p.photo, k: l.k, stat: label(l.k), line, start: l.start || p.start, values: vals(gs), games: gs.slice(0, 10).map(g => ({ v: g.v, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, min: g.min })), slate: model.slate || null };   // games: newest first, for the chart's opponent and date
       for (const side of ['over', 'under']) {
         const r = record(gs.slice(0, 10), line, side); if (r.dec >= 8 && r.rate >= .8)
           cands.push({ ...base, kind: 'trend', side, n: r.n, hit: r.hit, dec: r.dec, rate: r.rate, score: 2 + r.rate + r.dec / 100,
