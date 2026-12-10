@@ -1,4 +1,4 @@
-PR: TBD
+PR: 250
 Every Lab Trends page now says when its numbers were read ("Updated 8:41 PM"), and Matchups shows when a team plays next
 instead of "No game tonight" on every row. Trend Finder and Streaks rows use the shared bar chart with the gold line,
 its value pill and the opponent and date under the bars, and their filters are the Prop Board's chips (prop, streak
