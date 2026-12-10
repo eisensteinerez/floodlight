@@ -15,8 +15,13 @@ steps aside as soon as the real one exists.
 
 Trend Finder results each carry a plain-English line, "Over 24.5 points in 8 of the last 10 home games after a loss"
 (`flTrend.sentence`), and a minimum-games filter (5, 8, 10, 15, 20). Every game chart is the kit's shared bar chart,
-`flKit.bars` (`size: 'card'` in rows and cards, `size: 'full'` on the Splits page; `hi` marks a streak's run), the streak badges `flKit.streak`, and faces `flKit.face`
-(docs/components.md).
+`flKit.bars` (`size: 'full'` on the Splits page; `hi` marks a streak's run), the streak badges `flKit.streak`, and faces
+`flKit.face` (docs/components.md). No page draws its own bars. Trend Finder rows, Streaks rows and the trend-of-the-day
+cards use it at card size with its axis (`axis: true`, 300 x 104, redrawn at the width it shows at): green hit and red
+miss bars, the solid gold line with its value pill, the values over the bars and the opponent and date under them at
+12 px (11 px is the floor). Too narrow for every label, the chart shows fewer games, never smaller text. Only the split
+cards' many small rows keep the row-size chart (no text). On tablets (641 to 1100px) the chart takes its own line in the
+row; on phones it is full width.
 
 **No lines yet.** When no line is open (the morning before lines post, or after the last game started), the pool is the
 most recent slate in the verified market record, each prop at its last line before the game, and the response says
@@ -98,7 +103,9 @@ short stub in its result's colour with "0" over it, and a chart whose games are 
 **Row actions.** Every Trend Finder and Streaks row has one-tap Watch and Add to slip (`flLabActs.html`, labacts.js),
 and every streak a why line with n: "Over 25.5 points in 10 straight, n = 40 on record, 16 of 20 on the road".
 
-**Phones.** At 640px and under, rows become cards (name and why line first, then the line, rate, bars and actions), and
+**Phones.** The Lab's tab strip scrolls and rests on whole tabs: a tab the strip's edge would cut is see-through until
+it scrolls in (`data-cut`, labpage.js `navEdges`), so no label shows as "W…"; More lists every page. At 640px and under,
+rows become cards (name and why line first, then the line, rate, bars and actions), and
 the Splits records, the heatmap and the Matchups ranking become stacked cards: the row's name on top, each value under a
 small label (`data-l`), so no column is clipped at 390px. Tables that stack carry the class `lt-stk`.
 

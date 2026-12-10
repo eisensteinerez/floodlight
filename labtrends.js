@@ -41,7 +41,10 @@
   // zero games are the kit's stubs with a "0" over each (zeros: 'label'); when every game is 0, say so in words under the chart too
   const zeroNote = (gs, n = 10) => { const xs = (gs || []).slice(0, n); return xs.length && xs.every(g => +g.v === 0) ? `0 in all ${xs.length} · ` : '' };
   // every game chart on these pages is the kit's shared bar chart (flKit.bars, docs/components.md "Bar chart against the line")
-  const bars = (games, line, side, o = {}) => K().bars({ games, line, side, size: 'card', n: o.n || 10, w: o.w || 120, h: o.h || 34, hi: o.hi, values: true, stat: o.stat, zeros: 'label' });
+  // Trend Finder, Streaks and the trend-of-the-day cards draw it at card size with its axis (Dec 9: green hit and red miss
+  // bars, the solid gold line with its value pill, the opponent and date under the bars at 12 px); o.row keeps the old
+  // row-size chart (no text) for the split cards' many small rows
+  const bars = (games, line, side, o = {}) => K().bars({ games, line, side, size: 'card', n: o.n || 10, w: o.w || (o.row ? 120 : 300), h: o.h || (o.row ? 34 : 104), axis: !o.row, hi: o.hi, values: true, stat: o.stat, zeros: 'label' });
   const tone = r => K()?.tone ? K().tone(r) : '';
   const hitBig = (rec, side, line, extra = '') => `<span class="lt-hit ${tone(rec.rate)}" title="${esc(`${side === 'under' ? 'Under' : 'Over'} ${fmt(line)} in ${rec.hit} of the ${rec.dec} games that didn’t land on the line${rec.push ? ` (${rec.push} landed on it)` : ''}. Sample: ${gamesWord(rec.n)}.${extra}`)}"><b>${pc(rec.rate)}</b><small>${rec.hit} of ${rec.dec}</small></span>`;
 
@@ -225,7 +228,7 @@
       <span class="lt-prop"><small>${r.posted ? lineLbl(m) : 'Your line'}</small><b>${word} ${fmt(r.line)}</b><small>${esc(statName(m, r.k))}</small>${edgeChip(r, m)}</span>
       ${hitBig(r, r.side, r.line)}
       <span class="lt-avg" title="${esc(`Average ${statName(m, r.k).toLowerCase()} in these ${r.n} games, against the line`)}"><small>Avg</small><b class="num">${fmt(r.avg)}</b><small class="${r.diff > 0 ? 'is-up' : r.diff < 0 ? 'is-dn' : ''}">${sgn(r.diff)} vs line</small></span>
-      <span class="lt-chart">${bars(r.games, r.line, r.side)}<small>${zeroNote(r.games)}${r.short ? `Only ${gamesWord(r.n)} match` : `n = ${r.n}`}</small></span>
+      <span class="lt-chart">${bars(r.games, r.line, r.side, { stat: statName(m, r.k) })}<small>${zeroNote(r.games)}${r.short ? `Only ${gamesWord(r.n)} match` : `n = ${r.n}`}</small></span>
       <span class="lt-end">${acts(p, r.k, r.line, r.side, m)}<button type="button" class="ib lt-exp" data-ltexp="${esc(key)}" aria-expanded="${open}" aria-controls="${id}" title="Splits">${ic('down', 18)}<span class="sr-only">Splits for ${esc(p.name)}</span></button></span></div>
       <div class="lt-x" id="${id}"${open ? '' : ' hidden'} data-ltsplit="${esc(key)}" data-line="${r.line}" data-side="${r.side}"></div></li>`;
   }
@@ -268,7 +271,7 @@
       <span class="lt-prop"><small>${lineLbl(m)}</small><b>${word} ${fmt(r.line)}</b><small>${esc(statName(m, r.k))}</small>${edgeChip(r, m)}</span>
       <span class="lt-run ${r.side === 'under' ? 'is-under' : 'is-over'}" title="${esc(`${word} ${fmt(r.line)} in each of the last ${r.n} games, out of ${r.total} on record`)}">${K().streak({ games: r.games, line: r.line, side: 'over', min: 1 })}<small>${r.side === 'under' ? 'Miss streak' : 'Hit streak'} · ${r.total} games</small></span>
       <span class="lt-l10" title="${esc(`Last 10 games: ${word.toLowerCase()} ${fmt(r.line)} in ${r.l10.hit} of ${r.l10.dec}`)}">${K().hr({ label: 'Last 10', short: 'L10', hit: r.l10.hit, dec: r.l10.dec, n: r.l10.n, push: r.l10.push, rate: r.l10.rate })}</span>
-      <span class="lt-chart">${bars(r.games, r.line, r.side, { n: 12, hi: r.n, w: 150 })}${zeroNote(r.games, 12) ? `<small>${zeroNote(r.games, 12).replace(/ · $/, '')}</small>` : ''}</span>
+      <span class="lt-chart">${bars(r.games, r.line, r.side, { n: 12, hi: r.n, stat: statName(m, r.k) })}${zeroNote(r.games, 12) ? `<small>${zeroNote(r.games, 12).replace(/ · $/, '')}</small>` : ''}</span>
       <span class="lt-end">${acts(p, r.k, r.line, r.side, m)}</span></div></li>`;
   }
 
@@ -444,7 +447,7 @@
     // a split under 5 decided games is left out (not shown as a 0 or "too few"); a card needs two splits left to compare,
     // and the cards say how many splits they left out
     const rowHtml = ([label, r]) => `<li class="lt-cr"><span class="lt-crl">${esc(label)}</span><span class="lt-crr ${tone(r.rate)}"><b class="num">${pc(r.rate)}</b><small>${r.hit} of ${r.dec} · n = ${r.n}</small></span>
-        <span class="lt-crc">${r.games?.length ? bars(r.games.slice(0, 10), line, side, { w: 260, h: 40 }) : ''}</span></li>`;
+        <span class="lt-crc">${r.games?.length ? bars(r.games.slice(0, 10), line, side, { w: 260, h: 40, row: true }) : ''}</span></li>`;
     let left = 0;
     const kept = cards.map(([id, title, rows]) => { const ok = (rows || []).filter(([, r]) => r && r.dec >= T().MIN_N); left += (rows || []).length - ok.length; return ok.length >= 2 ? [id, title, ok] : null }).filter(Boolean);
     if (!kept.length) return `<section class="lt-cards is-none" id="lt-cards" tabindex="-1"><p class="kit-meta lt-few">Too few games in these splits to compare yet: each needs at least ${T().MIN_N} games against this line.</p></section>`;
@@ -660,7 +663,7 @@
       <span class="lt-tod-k">${esc(KIND[c.kind] || c.kind)}</span>
       <span class="lt-tod-p">${face(c.photo, c.name)}<span><b>${esc(c.name)}</b><small>${esc([when, c.pos].filter(Boolean).join(' · '))}</small></span></span>
       <span class="lt-tod-t">${esc(c.title)}</span>
-      <span class="lt-tod-f">${bars(c.values.slice().reverse().map(v => ({ v })), c.line, c.side, { n: 10, w: 110 })}<small>${esc(c.sub)} · n = ${c.n}</small></span></a></li>`;
+      <span class="lt-tod-f">${bars(c.games || c.values.slice().reverse().map(v => ({ v })), c.line, c.side, { n: 10, w: 260, stat: c.stat })}<small>${esc(c.sub)} · n = ${c.n}</small></span></a></li>`;
   }
   function renderToday(el, o = {}) {
     if (!el) return Promise.resolve([]);

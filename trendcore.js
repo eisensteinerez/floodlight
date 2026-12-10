@@ -374,7 +374,7 @@
     const vals = gs => gs.slice(0, 10).reverse().map(g => g.v);
     for (const p of model.players) for (const l of p.lines || []) {
       if (!l.open) continue; const gs = games(p, l.k), line = +l.line; if (gs.length < 10) continue;
-      const base = { sport: model.sport, name: p.name, team: p.team, opp: p.opp, pos: p.pos, photo: p.photo, k: l.k, stat: label(l.k), line, start: l.start || p.start, values: vals(gs), slate: model.slate || null };
+      const base = { sport: model.sport, name: p.name, team: p.team, opp: p.opp, pos: p.pos, photo: p.photo, k: l.k, stat: label(l.k), line, start: l.start || p.start, values: vals(gs), games: gs.slice(0, 10).map(g => ({ v: g.v, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, min: g.min })), slate: model.slate || null };   // games: newest first, for the chart's opponent and date
       for (const side of ['over', 'under']) {
         const r = record(gs.slice(0, 10), line, side); if (r.dec >= 8 && r.rate >= .8)
           cands.push({ ...base, kind: 'trend', side, n: r.n, hit: r.hit, dec: r.dec, rate: r.rate, score: 2 + r.rate + r.dec / 100,

@@ -1,5 +1,5 @@
 {
- "build": "0fc81500aa",
+ "build": "07cfbb3bc2",
  "sources": {
   "index.html": "2dd42107d8e8799f",
   "sw.js": "900b179438e56335",
@@ -68,7 +68,7 @@
   "edge.js": "1179e607451e8fc8",
   "markets.js": "b24903723a10b627",
   "marketfeed.js": "4f32e0e0ea16f5df",
-  "trendcore.js": "8c0c4cbc7e0c7431",
+  "trendcore.js": "d43c868aa9931a9b",
   "splits.js": "6e66ad5bb97456fb",
   "pages.js": "64cc96c422dbc4ee",
   "pricing.js": "0ce9a2e63c35ed06",
@@ -90,7 +90,7 @@
   "labhub.js": "8c1010b25502fd69",
   "labboard.js": "f46037fbec76c3ae",
   "labdesk.js": "9683ff6d5c1661e5",
-  "labtrends.js": "8ff2f7b611cb8354",
+  "labtrends.js": "4eb65386091a6d87",
   "injuries.js": "c80f0eb291145d52",
   "evidence.js": "f658ec608ceb95d4",
   "predictions.js": "03d5006565958e19",
@@ -122,7 +122,7 @@
   "heat.css": "1fc652ef3d1aad1a",
   "themes.css": "32625754a245789a",
   "mobile.css": "d73caa693b230c17",
-  "pages.css": "ab23b2fd2a22a259",
+  "pages.css": "6c2285c0c6670cb4",
   "matchday.css": "c9b56d6b2364d170",
   "base.css": "681aa95956ef3dd9"
  },
@@ -153,16 +153,16 @@
   "research.92feca6a19.js.map",
   "look.4f4cd2caac.js",
   "look.4f4cd2caac.js.map",
-  "lab.3d0b134623.js",
-  "lab.3d0b134623.js.map",
+  "lab.d88d06e4ec.js",
+  "lab.d88d06e4ec.js.map",
   "pages.eaf4347a16.js",
   "pages.eaf4347a16.js.map",
   "home.9eb02ccaaa.js",
   "home.9eb02ccaaa.js.map",
   "pages2.73d2a5181b.js",
   "pages2.73d2a5181b.js.map",
-  "labpage.621e1dc6ea.js",
-  "labpage.621e1dc6ea.js.map",
+  "labpage.364f73947c.js",
+  "labpage.364f73947c.js.map",
   "picks.3206045d39.js",
   "picks.3206045d39.js.map",
   "predpage.a0901c8659.js",
@@ -175,8 +175,8 @@
   "members.f55ff65a8d.js.map",
   "public.a4e7712c14.js",
   "public.a4e7712c14.js.map",
-  "base.139cf1bef3.css",
-  "base.139cf1bef3.css.map",
+  "base.b681a4a541.css",
+  "base.b681a4a541.css.map",
   "skin.b8a952b867.css",
   "skin.b8a952b867.css.map"
  ],
@@ -194,18 +194,18 @@
   "fight.a219c22df8.js.br",
   "research.92feca6a19.js.br",
   "look.4f4cd2caac.js.br",
-  "lab.3d0b134623.js.br",
+  "lab.d88d06e4ec.js.br",
   "pages.eaf4347a16.js.br",
   "home.9eb02ccaaa.js.br",
   "pages2.73d2a5181b.js.br",
-  "labpage.621e1dc6ea.js.br",
+  "labpage.364f73947c.js.br",
   "picks.3206045d39.js.br",
   "predpage.a0901c8659.js.br",
   "record.15095ac5e2.js.br",
   "transfers.4be51bbf60.js.br",
   "members.f55ff65a8d.js.br",
   "public.a4e7712c14.js.br",
-  "base.139cf1bef3.css.br",
+  "base.b681a4a541.css.br",
   "skin.b8a952b867.css.br"
  ],
  "sw": "sw.js",
@@ -227,11 +227,11 @@
   "fight": "fight.a219c22df8.js",
   "research": "research.92feca6a19.js",
   "look": "look.4f4cd2caac.js",
-  "lab": "lab.3d0b134623.js",
+  "lab": "lab.d88d06e4ec.js",
   "pages": "pages.eaf4347a16.js",
   "home": "home.9eb02ccaaa.js",
   "pages2": "pages2.73d2a5181b.js",
-  "labpage": "labpage.621e1dc6ea.js",
+  "labpage": "labpage.364f73947c.js",
   "picks": "picks.3206045d39.js",
   "predpage": "predpage.a0901c8659.js",
   "record": "record.15095ac5e2.js",
@@ -240,17 +240,17 @@
   "public": "public.a4e7712c14.js"
  },
  "css": {
-  "base": "base.139cf1bef3.css",
+  "base": "base.b681a4a541.css",
   "skin": "skin.b8a952b867.css"
  },
  "landing": [
   "boot.a49aec1e16.js",
   "public.a4e7712c14.js",
-  "base.139cf1bef3.css",
+  "base.b681a4a541.css",
   "skin.b8a952b867.css"
  ],
  "lazy": [
-  "labpage.621e1dc6ea.js",
+  "labpage.364f73947c.js",
   "predpage.a0901c8659.js"
  ],
  "sizes": {
@@ -261,27 +261,27 @@
    "files": 2
   },
   "app": {
-   "jsRaw": 3046532,
-   "jsGz": 1044635,
-   "jsBr": 892288,
+   "jsRaw": 3046722,
+   "jsGz": 1044710,
+   "jsBr": 892311,
    "files": 23
   },
   "appFirst": {
-   "jsRaw": 2452378,
-   "jsGz": 842644,
-   "jsBr": 724367,
+   "jsRaw": 2452478,
+   "jsGz": 842687,
+   "jsBr": 724387,
    "files": 21
   },
   "lazy": {
-   "jsRaw": 594154,
-   "jsGz": 201991,
-   "jsBr": 167921,
+   "jsRaw": 594244,
+   "jsGz": 202023,
+   "jsBr": 167924,
    "files": 2
   },
   "css": {
-   "raw": 1081789,
-   "gz": 192342,
-   "br": 153298,
+   "raw": 1082454,
+   "gz": 192447,
+   "br": 153366,
    "files": 2
   }
  },

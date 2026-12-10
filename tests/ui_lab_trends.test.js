@@ -489,8 +489,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.evaluate(() => { const m = window.flPool.get('nba'), x = m.players[0], l = x.lines.find(l => l.open); l.line = 0.5; x.all.forEach(g => { g.v[l.k] = 0 }) });
     await p.click('[data-sk="side"][data-v="under"]'); await p.waitForTimeout(150);
     assert.ok((await p.$$eval('.lt-row .lt-chart small', s => s.map(x => x.textContent))).some(x => /^0 in all \d+$/.test(x)));
-    // the shared chart's zero option: every 0 game is a stub with a "0" over it, even on a row's small chart
-    const z = await p.$$eval('.lt-row .lt-chart svg', ss => ss.map(s => [s.querySelectorAll('.bar.z').length, [...s.querySelectorAll('text.z0')].filter(t => t.textContent === '0').length]).filter(x => x[0]));
+    // the shared chart: every 0 game is a stub with a "0" over it (its value label at card size)
+    const z = await p.$$eval('.lt-row .lt-chart svg', ss => ss.map(s => [s.querySelectorAll('.bar.z').length, [...s.querySelectorAll('text.z0, text.vl')].filter(t => t.textContent === '0').length]).filter(x => x[0]));
     assert.ok(z.length && z.every(([a, b]) => a === b), JSON.stringify(z));
     if (SHOTS) { await p.waitForTimeout(1500); const zr = await p.$('.lt-row:has(.bar.z)'); if (zr) await zr.screenshot({ path: path.join(SHOTS, 'lab-streaks-zero-row-after.png') }) }
     assert.deepStrictEqual(p.errors, []);
@@ -566,6 +566,27 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       for (const left of [57, 140, 9999]) { await p.$eval('#labNav ul', (ul, x) => { ul.scrollLeft = x }, left); await p.waitForTimeout(700);
         v = await look(); assert.ok(v.shown.filter(x => x[2]).every(x => x[1]), `${pg} at ${left}: a tab is cut: ${JSON.stringify(v.shown)}`) }
       assert.ok(v.shown.some(x => x[0] === 'Glossary' && x[1]), pg + ': the last tab is reachable');
+      assert.deepStrictEqual(p.errors, []);
+    }
+  });
+
+  await t('Trend Finder and Streaks rows draw the shared chart: hit and miss bars, the gold line with its value pill, opponent and date at 11px or more', async () => {
+    for (const w of [1440, 390]) for (const pg of ['trends', 'streaks']) {
+      const p = await page('#/lab/' + pg, { w }); await p.waitForTimeout(300);
+      const c = await p.$$eval('.lt-row .lt-chart', cs => cs.map(c => { const svg = c.querySelector('svg'), ax = [...(svg?.querySelectorAll('text.ax') || [])];
+        return { kit: !!svg && svg.classList.contains('kit-bars-svg'), others: c.querySelectorAll('svg:not(.kit-bars-svg)').length, bars: svg?.querySelectorAll('.bar').length || 0,
+          pill: !!svg?.querySelector('rect.lnbg') && !!svg?.querySelector('text.lnl'), line: !!svg?.querySelector('line.ln'), ax: ax.length,
+          px: Math.min(...ax.map(t => t.getBoundingClientRect().height ? parseFloat(getComputedStyle(t).fontSize) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width) : 99)),
+          inside: svg ? svg.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 : false } }));
+      assert.ok(c.length, `${pg} ${w}: rows`);
+      for (const x of c) {
+        assert.ok(x.kit && !x.others && x.bars >= 5, `${pg} ${w}: the shared chart only ${JSON.stringify(x)}`);
+        assert.ok(x.pill && x.line, `${pg} ${w}: the gold line and its pill ${JSON.stringify(x)}`);
+        assert.ok(x.ax >= 2 && x.px >= 11, `${pg} ${w}: opponent labels at 11px or more ${JSON.stringify(x)}`);
+        assert.ok(x.inside, `${pg} ${w}: the chart fits its row`);
+      }
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${pg} ${w}: no sideways scroll`);
+      if (SHOTS && w === 1440) await p.locator('.lt-list').screenshot({ path: path.join(SHOTS, `lab-${pg}-rows-1440-after.png`) });
       assert.deepStrictEqual(p.errors, []);
     }
   });
