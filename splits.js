@@ -11,7 +11,8 @@
      flSplits.mount(el, o)         -> draws it into el and wires the tabs. o: { sport, name, stat, line, side, opp,
                                     games? } With no games given it uses the pool (no Lab search is spent); a teammate
                                     picker lists the player's teammates in the pool.
-   Every row shows n. Under 5 games a row says "Too few games" instead of a rate. Nothing is estimated. */
+   Every row shows n. Under 5 games a row says "Too few games" instead of a rate (the one-table view leaves it out and
+   counts what it left out). Nothing is estimated. */
 (() => {
   const T = () => window.flTrend, K = () => window.flKit;
   const esc = s => (window.flCore?.esc ? flCore.esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
@@ -36,8 +37,12 @@
     if (have && !o.force && (have.pending || (!have.model?.cached && Date.now() - have.at < KEEP))) return have.pending || Promise.resolve(have.model);
     const disk = !have?.model && !o.force ? fromDisk(sport) : null;
     const pending = flCore.fetchJSON(`/api/lab/pool?sport=${encodeURIComponent(sport)}`, { timeout: 45000, message: (s, d) => d?.error || (s === 403 ? 'Your account doesn’t include the Lab.' : 'The research pool did not load.') })
-      .then(d => { const model = T().parse(d); P.set(sport, { at: Date.now(), model }); toDisk(sport, d); document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport } })); return model })
-      .catch(e => { const cur = P.get(sport); if (cur?.pending === pending) { if (cur.model) P.set(sport, { at: cur.at, model: cur.model, failed: e.message }); else P.delete(sport) } throw e });
+      .then(d => { const model = T().parse(d); P.set(sport, { at: Date.now(), model }); toDisk(sport, d); document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport } }));
+        // the server answered within its time budget with only some players: ask once more when the rest should be in,
+        // or with its kept answer while a fresh read runs behind it (stale): ask once more when that read should be in
+        if ((d.partial || d.stale) && !o.again) setTimeout(() => load(sport, { force: true, again: true }).catch(() => {}), d.partial ? 40000 : 30000);
+        return model })
+      .catch(e => { console.warn('[lab pool]', sport, e.message); const cur = P.get(sport); if (cur?.pending === pending) { if (cur.model) P.set(sport, { at: cur.at, model: cur.model, failed: e.message }); else P.delete(sport) } throw e });
     P.set(sport, { at: Date.now(), model: have?.model || disk || null, pending });
     if (disk) setTimeout(() => document.dispatchEvent(new CustomEvent('fl:pool', { detail: { sport, cached: true } })), 0);
     return pending;
@@ -120,10 +125,16 @@
   // every split at once, one compact table with a heading row per group (the Lab's Splits page): o as html()
   function allTable(games, o = {}) {
     const tabs = T().split(games, +o.line, o.side, { opp: o.opp, mate: o.mate, mateNote: o.mateNote }), word = o.side === 'under' ? 'Under' : 'Over';
-    const group = t => `<tbody class="sp-g"><tr class="sp-gh"><th scope="colgroup" colspan="5">${esc(t.label)}</th></tr>${t.rows.length ? t.rows.map(r => rowHtml(r, o)).join('') : `<tr class="sp-r is-few"><td colspan="5"><span class="sp-few">${esc(t.none || 'Nothing to show.')}</span></td></tr>`}</tbody>`;
+    // a split under 5 games is left out, and a group with none left goes too: the table ends with how many were left out
+    let few = 0;
+    const group = t => { const rows = t.rows.filter(r => !r.hidden); few += t.rows.length - rows.length;
+      return rows.length ? `<tbody class="sp-g"><tr class="sp-gh"><th scope="colgroup" colspan="5">${esc(t.label)}</th></tr>${rows.map(r => rowHtml(r, o)).join('')}</tbody>` : '' };
+    const body = tabs.filter(t => !(o.noMate && t.tab === 'mate')).map(group).join('');
+    const note = few ? `<p class="kit-meta sp-left">${few} ${few === 1 ? 'split has' : 'splits have'} fewer than ${T().MIN_N} games, so ${few === 1 ? 'it is' : 'they are'} left out.</p>` : '';
+    if (!body) return `<p class="kit-meta sp-left">Every split has fewer than ${T().MIN_N} games so far, so none is rated yet.</p>`;
     return `<table class="kit-table sp-t sp-all"><caption class="sr-only">${esc(o.stat || 'Stat')} against ${fmt(o.line)}, every split</caption>
       <thead><tr><th scope="col">Split</th><th scope="col" class="n" title="Games in this split">Games</th><th scope="col" title="${word} ${fmt(o.line)}: games that cleared it, out of the games that didn’t land on the line">${word} ${fmt(o.line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n" title="Average against the line, in the ${word.toLowerCase()}’s favour">vs line</th></tr></thead>
-      ${tabs.filter(t => !(o.noMate && t.tab === 'mate')).map(group).join('')}</table>`;
+      ${body}</table>${note}`;
   }
   window.flSplits = { html, table: allTable, mount };
 })();

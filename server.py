@@ -1141,7 +1141,7 @@ SESSION_DAYS = 30
 PREF_KEYS = {"favTeams": list, "favPlayers": list, "favLeagues": list, "picks": list, "color": str, "bio": str, "display": str, "theme": str,
              "boards": list, "slips": list, "favSports": list, "tz": str, "follows": list, "favThemes": list,
              "homeOff": list, "homeOrder": list, "watch": list, "books": list, "interests": list,
-             "labWatch": list, "labSlip": list}   # Lab Tools: the Lab watchlist (players and props) and the research slip   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
+             "labWatch": list, "labSlip": list, "labOff": list}   # Lab Tools: the Lab watchlist (players and props) and the research slip   # Home: the sections a member has hidden, and the games on their watchlist   # saved Lab boards, saved prediction slips, favorite sports, time zone
 
 
 _users = storage.load(USERS_FILE, {})
@@ -1249,6 +1249,7 @@ def _moves_again(lg, sync=False):
         if not out.get("error"):
             with _moves["lock"]:
                 _moves["done"][lg] = (time.time(), out)
+            save_moves()
         elif not sync:
             return None
         else:
@@ -1260,6 +1261,47 @@ def _moves_again(lg, sync=False):
         if not sync:
             with _moves["lock"]:
                 _moves["busy"].discard(lg)
+
+
+# The good lists are kept through storage.keep (the disk, and the database when there is one): Render wipes the disk on
+# a restart, and the first Home after the v1.141 deploy waited about 2 s for each league's list (supervisor review)
+MOVES_FILE = CACHE_DIR / "league-moves.json"
+
+
+def save_moves():
+    with _moves["lock"]:
+        d = {lg: [at, out] for lg, (at, out) in _moves["done"].items() if time.time() - at < MOVES_KEEP}
+    try:
+        storage.keep(MOVES_FILE, d, every=600)
+    except Exception as e:
+        print(f"moves: couldn't keep the lists ({type(e).__name__}: {e})")
+
+
+def load_moves():
+    """On start: the lists kept before the restart, each with the time it was read (cached first, as league_moves)."""
+    try:
+        d = storage.kept(MOVES_FILE, None) or {}
+    except Exception as e:
+        print(f"moves: kept lists unreadable ({type(e).__name__}); starting cold")
+        return 0
+    n = 0
+    with _moves["lock"]:
+        for lg, v in d.items():
+            if lg in MOVE_SRC and lg not in _moves["done"] and isinstance(v, list) and len(v) == 2 and isinstance(v[1], dict) and time.time() - v[0] < MOVES_KEEP:
+                _moves["done"][lg] = (float(v[0]), v[1])
+                n += 1
+    return n
+
+
+def warm_moves():
+    """Right after start: every league with a source is read (or read again behind its kept list), so the first Home
+    doesn't wait for it."""
+    for lg, (src, _) in MOVE_SRC.items():
+        if src:
+            try:
+                league_moves(lg)
+            except Exception as e:
+                print(f"moves: warm {lg} failed ({type(e).__name__}: {e})")
 
 
 def _league_moves(lg):
@@ -1484,6 +1526,8 @@ def prop_type_stats(days=0, sport=None):
     if hit and now - hit[0] < 60:
         return hit[1]
     out = recordstats.prop_types(propbook.entries(since=now - 120 * 86400, receipts=True), now, days, sport)
+    # the last 30 days of graded props under the old rules and the new (tools/props_record.py, its own date): for #/record
+    out["backtest"] = _report("props-thresholds-latest.json")
     _PTYPES[(days, sport)] = (now, out)
     return out
 
@@ -2254,7 +2298,7 @@ def clean_prefs(raw, old):
         if k in raw and isinstance(raw[k], typ):
             v = raw[k]
             if typ is list:
-                v = [x for x in v if (isinstance(x, dict) and k != "favThemes") or (k in ("favSports", "favThemes", "homeOff", "homeOrder", "favLeagues", "books", "interests") and isinstance(x, str) and len(x) <= 24)][:200]
+                v = [x for x in v if (isinstance(x, dict) and k != "favThemes") or (k in ("favSports", "favThemes", "homeOff", "homeOrder", "favLeagues", "books", "interests", "labOff") and isinstance(x, str) and len(x) <= 24)][:200]
             else:
                 v = v.strip()[:280 if k == "bio" else 40]
                 if k == "color":
@@ -3101,7 +3145,9 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/version":   # lets an open page notice that the app was updated
                 # the page or a new build (dist/manifest.json): either one means an open page is out of date
                 stamps = [(ROOT / "index.html").stat().st_mtime] + [(bundles.DIST / "manifest.json").stat().st_mtime] * bool(bundles.manifest())
-                return self.send_json({"v": int(max(stamps)), **({"version": app_version()["version"], "label": app_version()["label"]} if app_version() else {})})
+                # build: the bundle set that is live; a page compares it with the build it runs (data-build), because the
+                # file times change when the same build restarts on Render, which showed "New version ready" on normal loads
+                return self.send_json({"v": int(max(stamps)), "build": bundles.build_id(), **({"version": app_version()["version"], "label": app_version()["label"]} if app_version() else {})})
             if u.path == "/api/me":
                 _, user = session_user(self.headers.get("Cookie"))
                 return self.send_auth(200, {"user": public_user(user) if user else None, "gated": GATED, "terms": accounts.TERMS_VERSION})
@@ -3607,8 +3653,15 @@ if __name__ == "__main__":
     labtrends.load()
     tennis.RANK_FILE = CACHE_DIR / "tn-ranks.json"   # tennis rankings, cached-first across a deploy (tennis.ranks)
     tennis.load_ranks()
+    # Home's boxing nights and league moves, kept through a restart (Render wipes the disk; the database copy is read
+    # back) and read again right after start, so the first Home after a deploy doesn't wait (supervisor review of v1.140)
+    boxing.DAYS_FILE = CACHE_DIR / "box-days.json"
+    boxing.load_days()
+    load_moves()
     if os.environ.get("FLOODLIGHT_BOARD_WARM", "1") != "0":
         threading.Thread(target=labtrends.warm, daemon=True, name="lab-pool-warm").start()
+        threading.Thread(target=boxing.warm, daemon=True, name="box-warm").start()
+        threading.Thread(target=warm_moves, daemon=True, name="moves-warm").start()
     grading_handoff()   # before the port opens, so the public address still reaches the server being replaced
     threading.Thread(target=grading_restore, daemon=True, name="grading-restore").start()
     if discord_bot.enabled():

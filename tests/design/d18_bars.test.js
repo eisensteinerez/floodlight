@@ -112,7 +112,7 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
       const el = document.createElement('div'); el.innerHTML = html; document.body.appendChild(el); const s = el.querySelector('svg');
       const z = [...s.querySelectorAll('.bar.z')]; out[k] = { z: z.length, grey: z.filter(b => !b.getAttribute('fill')).length, h: z.map(b => Math.round(b.getBBox().height)), labels: [...s.querySelectorAll('text.z0, text.vl')].filter(x => x.textContent === '0').length,
         w: s.getAttribute('width'), hgt: s.getAttribute('height'), pill: !!s.querySelector('.lnbg'), vals: s.querySelectorAll('text.vl:not(.z0)').length, ln: !!s.querySelector('.ln') }; el.remove() } return out }, G([0, 1, 0, 0, 2, 0, 0, 1, 0, 0]));
-    for (const k of ['full', 'card', 'compact']) { assert.strictEqual(r[k].z, 7, k); assert.strictEqual(r[k].grey, 0, k + ' stubs wear the result colour'); assert.ok(r[k].h.every(h => h === 4), k + ' 4 px: ' + r[k].h) }
+    for (const k of ['full', 'card', 'compact']) { assert.strictEqual(r[k].z, 7, k); assert.strictEqual(r[k].grey, 0, k + ' stubs wear the result colour'); assert.ok(r[k].h.every(h => h === (k === 'full' ? 8 : 4)), k + (k === 'full' ? ' 8 px (v1.140 review)' : ' 4 px') + ': ' + r[k].h) }
     assert.strictEqual(r.full.labels, 7, 'a "0" over each at full size'); assert.strictEqual(r.card.labels, 0, 'row size: no labels'); assert.strictEqual(r.compact.labels, 0, 'compact: no labels')
     assert.strictEqual(r.grey.grey, 7, "zeros: 'grey' keeps grey stubs");
     assert.deepStrictEqual([r.compact.w, r.compact.hgt, r.compact.pill, r.compact.vals, r.compact.ln], ['140', '40', false, 0, true]);

@@ -2,6 +2,170 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.154 · 10 December 2026
+
+Trend Finder and Streaks rows show all 10 games in their chart again. The chart's bigger 13 px numbers had made it drop a
+game at 300 px, so the chart column is now 320 px wide.
+
+Pull requests: [#258](https://github.com/eisensteinerez/floodlight/pull/258)
+
+## v1.153 · 10 December 2026
+
+The Lab Overview is now a hub: top edges tonight across sports, the biggest streaks, and quick links to the Prop Board, Trends and the tools, each with a mini chart.
+On the Prop Board the filter bar and the header row stay in view while you scroll, the Last 10 chart is wider and misses are clearly red.
+With the detail drawer open, the up and down arrows move between lines; saved views sit in a chip row under the filters.
+The board's last-10 measure is now called Hit rate vs market, so Edge means one thing across the site.
+
+Pull requests: [#257](https://github.com/eisensteinerez/floodlight/pull/257)
+
+After: [lab-core-9-board-390.png](docs/releases/v1.153/lab-core-9-board-390.png), [lab-core-9-board-pinned-1440.png](docs/releases/v1.153/lab-core-9-board-pinned-1440.png), [lab-core-9-drawer-1440.png](docs/releases/v1.153/lab-core-9-drawer-1440.png), [lab-core-9-hub-1440.png](docs/releases/v1.153/lab-core-9-hub-1440.png), [lab-core-9-hub-390.png](docs/releases/v1.153/lab-core-9-hub-390.png)
+
+## v1.152 · 10 December 2026
+
+Home top plays now fill their row (two wide cards, or a "More plays" card beside a single play), and each card shows one Edge: Floodlight chance minus the market. Hit rate vs market is in its tooltip.
+Home chart labels and L5/L20 chips are 13 px, and the record's four figures share one size, with units below zero in the miss ink and ROI under them.
+The Prop Board detail reads at 13 px or more, with a header over each part and Stadium Gold tiles.
+
+Pull requests: [#256](https://github.com/eisensteinerez/floodlight/pull/256)
+
+Before: [m22-home-five-plays-1440-before.png](docs/releases/v1.152/m22-home-five-plays-1440-before.png), [m22-home-record-1440-before.png](docs/releases/v1.152/m22-home-record-1440-before.png), [m22-home-two-plays-1440-before.png](docs/releases/v1.152/m22-home-two-plays-1440-before.png), [m22-propboard-drawer-1440-before.png](docs/releases/v1.152/m22-propboard-drawer-1440-before.png)
+
+After: [m22-home-five-plays-1440-after.png](docs/releases/v1.152/m22-home-five-plays-1440-after.png), [m22-home-record-1440-after.png](docs/releases/v1.152/m22-home-record-1440-after.png), [m22-home-two-plays-1440-after.png](docs/releases/v1.152/m22-home-two-plays-1440-after.png), [m22-propboard-drawer-1440-after.png](docs/releases/v1.152/m22-propboard-drawer-1440-after.png)
+
+## v1.151 · 10 December 2026
+
+The Lab Core test file now passes in full on main.
+On phones, the Lab tab strip shows its side fade again once the More button sits beside it.
+Opening the Prop Board drawer right after landing no longer loses its focus to the page heading.
+
+Pull requests: [#255](https://github.com/eisensteinerez/floodlight/pull/255)
+
+## v1.150 · 10 December 2026
+
+The Prop Board and Top plays no longer make an occasional visitor wait 4 to 6 seconds while the lines are checked:
+a checked board is kept for the same 15 minutes the pages already allow, so the check made in the background is
+always ready. Started games still drop off at once.
+
+Pull requests: [#253](https://github.com/eisensteinerez/floodlight/pull/253)
+
+## v1.149 · 10 December 2026
+
+Every page now means the same thing by "Edge": Floodlight's chance minus the market's chance. The player's recent hit rate against the price is called "Hit rate vs market". The Track record can show the last 30 days of props under the old and new rules.
+
+Pull requests: [#252](https://github.com/eisensteinerez/floodlight/pull/252)
+
+## v1.148 · 10 December 2026
+
+Tests only: the phone bottom-bar test now checks the labels are at least 12 px, since tabs moved to 13 px on Dec 9.
+
+Pull requests: [#251](https://github.com/eisensteinerez/floodlight/pull/251)
+
+## v1.147 · 10 December 2026
+
+Every Lab Trends page now says when its numbers were read ("Updated 8:41 PM"), and Matchups shows when a team plays next
+instead of "No game tonight" on every row. Trend Finder and Streaks rows use the shared bar chart with the gold line,
+its value pill and the opponent and date under the bars, and their filters are the Prop Board's chips (prop, streak
+length, hit rate over L5/L10/L20). A "How to read this" line opens each page, and the Lab's tabs on a phone never cut a word.
+
+Pull requests: [#250](https://github.com/eisensteinerez/floodlight/pull/250)
+
+Before: [lab-streaks-chips-1440-before.png](docs/releases/v1.147/lab-streaks-chips-1440-before.png), [lab-streaks-rows-1440-before.png](docs/releases/v1.147/lab-streaks-rows-1440-before.png), [lab-trends-chips-1440-before.png](docs/releases/v1.147/lab-trends-chips-1440-before.png), [lab-trends-rows-1440-before.png](docs/releases/v1.147/lab-trends-rows-1440-before.png), [lab-trends-tabs-390-before.png](docs/releases/v1.147/lab-trends-tabs-390-before.png)
+
+After: [lab-streaks-chips-1440-after.png](docs/releases/v1.147/lab-streaks-chips-1440-after.png), [lab-streaks-rows-1440-after.png](docs/releases/v1.147/lab-streaks-rows-1440-after.png), [lab-trends-chips-1440-after.png](docs/releases/v1.147/lab-trends-chips-1440-after.png), [lab-trends-rows-1440-after.png](docs/releases/v1.147/lab-trends-rows-1440-after.png), [lab-trends-tabs-390-after.png](docs/releases/v1.147/lab-trends-tabs-390-after.png)
+
+## v1.146 · 10 December 2026
+
+Cards: the Lab hottest cards, the Prop Board frame, the empty state and the Games summary use the one Stadium Gold card; card titles use the section-title style.
+Charts: opponent and date labels in brighter ink; a game of 0 is an 8 px miss block with a red 0; the line pill sits inside the right edge.
+Home: with no top plays, the last graded slate shows as Hit and Miss cards, with See tomorrow.
+The phone backdrop has no stripes.
+
+Pull requests: [#248](https://github.com/eisensteinerez/floodlight/pull/248)
+
+Before: [m21-home-1440-before.png](docs/releases/v1.146/m21-home-1440-before.png), [m21-home-390-before.png](docs/releases/v1.146/m21-home-390-before.png), [m21-lab-1440-before.png](docs/releases/v1.146/m21-lab-1440-before.png), [m21-match-1440-before.png](docs/releases/v1.146/m21-match-1440-before.png), [m21-predictions-1440-before.png](docs/releases/v1.146/m21-predictions-1440-before.png), [m21-settings-1440-before.png](docs/releases/v1.146/m21-settings-1440-before.png)
+
+After: [m21-home-1440-after.png](docs/releases/v1.146/m21-home-1440-after.png), [m21-home-390-after.png](docs/releases/v1.146/m21-home-390-after.png), [m21-home-noplays-1440-after.png](docs/releases/v1.146/m21-home-noplays-1440-after.png), [m21-home-noplays-390-after.png](docs/releases/v1.146/m21-home-noplays-390-after.png), [m21-lab-1440-after.png](docs/releases/v1.146/m21-lab-1440-after.png), [m21-match-1440-after.png](docs/releases/v1.146/m21-match-1440-after.png), [m21-predictions-1440-after.png](docs/releases/v1.146/m21-predictions-1440-after.png), [m21-settings-1440-after.png](docs/releases/v1.146/m21-settings-1440-after.png)
+
+## v1.145 · 10 December 2026
+
+Top plays on Home is never an empty box: when today has no open line it shows the earliest later day's plays, named by their date, and otherwise how the last graded slate went ("Last night: 6–3") as hit and miss cards from the record.
+All five play cards are the same card at the same size, three across then two.
+A return visit draws the slate and the record it kept first, instead of grey bars, and the opening screen no longer shifts when styles load.
+
+Pull requests: [#249](https://github.com/eisensteinerez/floodlight/pull/249)
+
+Before: [home-plays-1440-before.png](docs/releases/v1.145/home-plays-1440-before.png), [home-plays-390-before.png](docs/releases/v1.145/home-plays-390-before.png)
+
+After: [home-last-slate-1440-after.png](docs/releases/v1.145/home-last-slate-1440-after.png), [home-last-slate-390-after.png](docs/releases/v1.145/home-last-slate-390-after.png), [home-plays-1440-after.png](docs/releases/v1.145/home-plays-1440-after.png), [home-plays-390-after.png](docs/releases/v1.145/home-plays-390-after.png), [home-tomorrow-1440-after.png](docs/releases/v1.145/home-tomorrow-1440-after.png)
+
+## v1.144 · 10 December 2026
+
+Home opens faster after a deploy and in the evening. The scoreboard no longer waits for the boxing calendar, and the
+boxing nights, league moves, tennis rankings and Top plays boards are kept through a server restart and read again
+right after it starts, so the first visitor gets them at once with their own time.
+
+Pull requests: [#247](https://github.com/eisensteinerez/floodlight/pull/247)
+
+## v1.143 · 10 December 2026
+
+No more "New version ready" pop-up. It used to show on normal loads, and after a Render restart that
+changed nothing. When a different build really goes live, an open page now moves to it by itself on your next
+change of page, or straight away in a background tab, and never while you are typing.
+
+Pull requests: [#246](https://github.com/eisensteinerez/floodlight/pull/246)
+
+## v1.142 · 10 December 2026
+
+Matchups and Splits now load today's research straight away instead of falling back to a saved copy, and Matchups links
+every team playing tonight to its props. Sports with no lines today are left out of the sport pills instead of showing 0.
+Splits leave out splits with too few games (with a count) and use the same green and red as the bars. The Matchups
+table is coloured for overs or unders, and its sort is named and marked.
+
+Pull requests: [#217](https://github.com/eisensteinerez/floodlight/pull/217)
+
+After: [lab-matchups-stadium-gold-1440-after.png](docs/releases/v1.142/lab-matchups-stadium-gold-1440-after.png), [lab-matchups-stadium-gold-390-after.png](docs/releases/v1.142/lab-matchups-stadium-gold-390-after.png), [lab-splits-stadium-gold-1440-after.png](docs/releases/v1.142/lab-splits-stadium-gold-1440-after.png), [lab-trends-no-lines-after.png](docs/releases/v1.142/lab-trends-no-lines-after.png)
+
+## v1.141 · 10 December 2026
+
+Track record: a "Player props by market" table shows each market and line (for example NHL shots on goal 0.5): hit rate, against the market's chance, units and ROI, with "Small sample" under 30 graded picks. "Positive edge only" now uses the recommended mark the record keeps from today.
+
+Pull requests: [#231](https://github.com/eisensteinerez/floodlight/pull/231)
+
+## v1.140 · 10 December 2026
+
+The Prop Board is calmer: seven columns by default in tighter rows, the rest in a Columns picker that saved views remember. The Last 10 chart is the compact one with just the gold line pill.
+A sport with no lines now says "No lines posted yet, check back closer to game time" instead of a blank table. The player drawer opens below the filters with an "Open full player page" link, and chip counts always match the rows they show.
+The Lab home has a short "How to use the Lab" strip (filter, find the edge, add to slip) that you can hide for good.
+
+Pull requests: [#245](https://github.com/eisensteinerez/floodlight/pull/245)
+
+Before: [lab-core-8-drawer-1280-before.png](docs/releases/v1.140/lab-core-8-drawer-1280-before.png), [lab-core-8-empty-sport-1440-before.png](docs/releases/v1.140/lab-core-8-empty-sport-1440-before.png), [lab-core-8-lab-home-1440-before.png](docs/releases/v1.140/lab-core-8-lab-home-1440-before.png), [lab-core-8-lab-home-390-before.png](docs/releases/v1.140/lab-core-8-lab-home-390-before.png), [lab-core-8-prop-board-1440-before.png](docs/releases/v1.140/lab-core-8-prop-board-1440-before.png), [lab-core-8-prop-board-390-before.png](docs/releases/v1.140/lab-core-8-prop-board-390-before.png)
+
+After: [lab-core-8-columns-1440-after.png](docs/releases/v1.140/lab-core-8-columns-1440-after.png), [lab-core-8-drawer-1280-after.png](docs/releases/v1.140/lab-core-8-drawer-1280-after.png), [lab-core-8-empty-sport-1440-after.png](docs/releases/v1.140/lab-core-8-empty-sport-1440-after.png), [lab-core-8-lab-home-1440-after.png](docs/releases/v1.140/lab-core-8-lab-home-1440-after.png), [lab-core-8-lab-home-390-after.png](docs/releases/v1.140/lab-core-8-lab-home-390-after.png), [lab-core-8-prop-board-1440-after.png](docs/releases/v1.140/lab-core-8-prop-board-1440-after.png), [lab-core-8-prop-board-390-after.png](docs/releases/v1.140/lab-core-8-prop-board-390-after.png)
+
+## v1.139 · 10 December 2026
+
+The opening screen now names the page (Home, the Lab, Predictions) with its title and description straight away, instead of grey bars while the scripts load.
+On a phone, the Prop Board's Filters row stays at the top while the cards scroll.
+Long page titles no longer run off 360 and 375px screens.
+
+Pull requests: [#244](https://github.com/eisensteinerez/floodlight/pull/244)
+
+After: [mobile-first-paint-390-after.png](docs/releases/v1.139/mobile-first-paint-390-after.png)
+
+## v1.138 · 9 December 2026
+
+Home opens faster on a phone: the day's title is in the first paint, the page no longer redraws itself whole each time a score or line arrives, and nothing below jumps while Top plays and the figures row load.
+The pulsing live dot no longer keeps the browser busy on every screen that shows it.
+On phones the sport row fades clearly at the edge where there is more to scroll to, and the figures row under the date is one line that scrolls.
+Home's five Top plays use the one shared card.
+
+Pull requests: [#243](https://github.com/eisensteinerez/floodlight/pull/243)
+
+Before: [home-speed-1440-before.png](docs/releases/v1.138/home-speed-1440-before.png), [home-speed-390-before.png](docs/releases/v1.138/home-speed-390-before.png)
+
+After: [home-speed-1440-after.png](docs/releases/v1.138/home-speed-1440-after.png), [home-speed-390-after.png](docs/releases/v1.138/home-speed-390-after.png)
+
 ## v1.137 · 9 December 2026
 
 Match page polish on Stadium Gold (msg-21). The scoreboard's crests are full size again, and under it sits a labelled

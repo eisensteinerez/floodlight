@@ -230,11 +230,11 @@
     const st = starters(B.rows(openNow(sport)));
     if (!st.length) return '';
     return `<div class="ld-starts"><span class="lb">Or start with one of tonight’s pairs</span><div class="ld-st-l">${st.map(x => { const [a, b] = x.rows, st = String(x.label || x.k).toLowerCase(), fr = r => x.by === 'edge' ? `${sg(Math.round(r.edgeM * 10) / 10)} · ${r.w.l10.hit}/${r.w.l10.dec}` : `${r.w.l10.hit}/${r.w.l10.dec}`;
-      return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(st)} ${x.by === 'edge' ? 'edges' : 'plays'}</b>
-        <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>${x.by === 'edge' ? `Biggest edges vs the market on ${esc(st)} lines, with last-10 records (8+ games each)` : `Best last-10 hit rates on ${esc(st)} lines, 8+ games each`}</small></button>` }).join('')}</div></div>`;
+      return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(st)} ${x.by === 'edge' ? 'lines vs the market' : 'plays'}</b>
+        <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>${x.by === 'edge' ? `Biggest hit rate vs market on ${esc(st)} lines, with last-10 records (8+ games each)` : `Best last-10 hit rates on ${esc(st)} lines, 8+ games each`}</small></button>` }).join('')}</div></div>`;
   }
   const exNote = S => { const x = exState(), st = String(x.label || label0(S)).toLowerCase();
-    return `<p class="ld-note ld-exn card">${ic('spark', 16)}<span><b>An example from tonight’s board.</b> ${x.by === 'edge' ? `The two biggest edges vs the market on ${esc(st)} lines.` : `The two best last-10 records on ${esc(st)} lines.`} Clear it to pick your own players.</span><button type="button" class="bt ghost sm" data-ldc="clear">Clear</button></p>` };
+    return `<p class="ld-note ld-exn card">${ic('spark', 16)}<span><b>An example from tonight’s board.</b> ${x.by === 'edge' ? `The two biggest hit rates vs the market on ${esc(st)} lines.` : `The two best last-10 records on ${esc(st)} lines.`} Clear it to pick your own players.</span><button type="button" class="bt ghost sm" data-ldc="clear">Clear</button></p>` };
   const label0 = S => C.mk.find(p => p.k === S.k)?.label || S.k || 'stat';
   function emptyCompare(sport, pool) {
     const hot = (MK()?.hot?.(6, { sport }) || []).filter((p, i, xs) => xs.findIndex(x => norm(x.name) === norm(p.name)) === i).slice(0, 4);
@@ -273,12 +273,12 @@
         return { html: `<b class="num ld-edge ${tone}">${LC()?.signed ? LC().signed(e) : sg(e)}</b><small>percentage points on the ${r.mk.side === 'under' ? 'under' : 'over'}${g ? ` · ${esc(g.grade)} evidence` : ''}</small>`, v: e, aria: `Edge: ${sg(e)} percentage points on the ${r.mk.side === 'under' ? 'under' : 'over'}${g ? `, evidence grade ${g.grade}` : ''}` } }, true, 'ld-er'],
       // the model's market edge (propprior.py via edge.js): the shrunk last-10 rate minus the market's chance, in points.
       // It belongs to tonight's posted line and side, so a line typed in here, or a line with no two-sided price, has none.
-      ['Edge vs market', 'edgemkt', r => { const na = t => ({ html: `<span class="ld-na">–</span><small>${t}</small>`, v: null, aria: `Edge vs market: ${t}` });
+      ['Hit rate vs market', 'edgemkt', r => { const na = t => ({ html: `<span class="ld-na">–</span><small>${t}</small>`, v: null, aria: `Hit rate vs market: ${t}` });
         if (!r.mk) return na('no open line'); if (r.line !== r.mk.line || r.side !== (r.mk.side === 'under' ? 'under' : 'over')) return na('only for tonight’s line and side');
         const e = r.mk.edgeMkt, a = r.mk.adj?.l10; if (e == null || !isFinite(e)) return na('no two-sided price posted');
         const tone = e >= 5 ? 'ld-e-up' : e <= 0 ? 'ld-e-dn' : '';
         return { html: `<b class="num ld-edge ${tone}">${sg(Math.round(e * 10) / 10)}</b><small>${a ? `adjusted L10 ${pc(a.rate)} (${a.hit}/${a.n} games)` : 'adjusted L10'}${r.mk.pMkt != null ? ` vs market ${pc(r.mk.pMkt)}` : ''}</small>`, v: e,
-          aria: `Edge vs market: ${sg(e)} points${a ? `, adjusted last-10 rate ${pc(a.rate)} from ${a.hit} of ${a.n} games` : ''}${r.mk.pMkt != null ? `, market ${pc(r.mk.pMkt)}` : ''}` } }, true],
+          aria: `Hit rate vs market: ${sg(e)} points${a ? `, adjusted last-10 rate ${pc(a.rate)} from ${a.hit} of ${a.n} games` : ''}${r.mk.pMkt != null ? `, market ${pc(r.mk.pMkt)}` : ''}` } }, true],
       ['Our lean', 'lean', r => ({ html: r.mk ? `<b class="ld-lean">${r.mk.side === 'under' ? 'Under' : 'Over'}</b><small>${r.mk.conf ? esc(r.mk.conf) + ' confidence' : ''}</small>` : '<span class="ld-na">–</span><small>no open line</small>', v: null }), false],
       ['L5', 'l10', W(0, 'Last 5'), true], ['L10', 'l10', W(1, 'Last 10'), true], ['L20', 'l10', W(2, 'Last 20'), true],
       ['Season', 'season', W(4, 'This season'), true],
@@ -679,8 +679,8 @@
     const a = mk.adj?.l10; return { e: Math.round(mk.edgeMkt * 10) / 10, rate: a?.rate ?? null, hit: a?.hit ?? null, n: a?.n ?? null, mkt: mk.pMkt ?? null };
   }
   const legEdge = l => { const x = legEdgeOf(l); if (!x) return '';
-    if (x.why) return `<span class="kit-hr ld-ledge is-na" role="img" aria-label="Edge vs market: none, ${esc(x.why)}"><small aria-hidden="true">Edge</small><b aria-hidden="true">–</b><span class="kit-hr-f" aria-hidden="true">${esc(x.why)}</span></span>`;
-    return `<span class="kit-hr ld-ledge ${x.e >= 5 ? 'is-hit' : x.e <= 0 ? 'is-miss' : ''}" title="Percentage points our adjusted last-10 rate sits above the market's chance" role="img" aria-label="Edge vs market ${sg(x.e)} points${x.n ? `, adjusted last 10 from ${x.hit} of ${x.n} games` : ''}${x.mkt != null ? `, market ${pc(x.mkt)}` : ''}"><small aria-hidden="true">Edge</small><b aria-hidden="true">${sg(x.e)}</b><span class="kit-hr-f" aria-hidden="true">${x.n ? `n ${x.n}` : ''}</span></span>` };
+    if (x.why) return `<span class="kit-hr ld-ledge is-na" role="img" aria-label="Hit rate vs market: none, ${esc(x.why)}"><small aria-hidden="true">vs market</small><b aria-hidden="true">–</b><span class="kit-hr-f" aria-hidden="true">${esc(x.why)}</span></span>`;
+    return `<span class="kit-hr ld-ledge ${x.e >= 5 ? 'is-hit' : x.e <= 0 ? 'is-miss' : ''}" title="Percentage points our adjusted last-10 rate sits above the market's chance" role="img" aria-label="Hit rate vs market ${sg(x.e)} points${x.n ? `, adjusted last 10 from ${x.hit} of ${x.n} games` : ''}${x.mkt != null ? `, market ${pc(x.mkt)}` : ''}"><small aria-hidden="true">vs market</small><b aria-hidden="true">${sg(x.e)}</b><span class="kit-hr-f" aria-hidden="true">${x.n ? `n ${x.n}` : ''}</span></span>` };
   /* the model's chance against the market's for the whole slip, from each leg's posted line only (edge.js: ours is the
      model's chance for the lean side, market the chance a two-sided price implies, margin out). A leg on the other side
      takes 1 minus each; a leg on another line, or with no two-sided price, has none, and then there is no slip number.
@@ -798,14 +798,16 @@
     const oddsCard = () => {
       if (legs.length < 2) return '';
       const O = slipOdds(legs), sameGame = warns.some(w => w.same.length), d = O.model != null ? Math.round((O.model - O.market) * 1000) / 10 : null;
+      // one track per leg on a 0-100% scale: the fill is the model's chance, the tick is the market's, so the gap between them is the edge
+      const track = x => x.model == null ? '<span class="ld-mo-t is-none" aria-hidden="true"></span>' : `<span class="ld-mo-t kit-bar ${x.market == null ? '' : x.model >= x.market ? 'is-hit' : 'is-miss'}" aria-hidden="true"><span class="kit-bar-t"><span class="kit-bar-f" style="width:${(Math.max(0, Math.min(1, x.model)) * 100).toFixed(1)}%"></span>${x.market == null ? '' : `<span class="kit-bar-m" style="left:${(Math.max(0, Math.min(1, x.market)) * 100).toFixed(1)}%"></span>`}</span></span>`;
       const legLi = (l, i) => { const x = O.each[i];
-        return `<li><span class="ld-mo-n num">${i + 1}</span><span class="ld-mo-w">${esc(l.name.split(' ').slice(-1)[0])} <small>${esc(l.side === 'under' ? 'Under' : 'Over')} ${fmt(l.line)}</small></span>${x.model != null ? `<span class="num">${pc(x.model)}</span>` : '<span class="ld-na">–</span>'}${x.market != null ? `<span class="num">${pc(x.market)}</span>` : `<span class="lb">${esc(x.why || '–')}</span>`}</li>` };
+        return `<li><span class="ld-mo-n num">${i + 1}</span><span class="ld-mo-w">${esc(l.name.split(' ').slice(-1)[0])} <small>${esc(l.side === 'under' ? 'Under' : 'Over')} ${fmt(l.line)}</small></span>${track(x)}${x.model != null ? `<span class="num">${pc(x.model)}</span>` : '<span class="ld-na">–</span>'}${x.market != null ? `<span class="num">${pc(x.market)}</span>` : `<span class="lb">${esc(x.why || '–')}</span>`}</li>` };
       return `<section class="card ld-sum ld-mo" aria-labelledby="ldMoH"><div class="ld-sum-h"><h3 id="ldMoH">Model chance vs market</h3><small>${O.have} of ${legs.length} legs have both · research, not a bet</small></div>
         <div class="ld-sm-s ld-sm-2" role="group" aria-label="The slip's chances">
           <div class="ld-sm-c"><small>${A()?.tip ? A().tip('chance', 'Model chance') : 'Model chance'}</small><b class="num">${O.model != null ? pc(O.model) : '–'}</b><span>all ${legs.length} legs hit</span></div>
           <div class="ld-sm-c"><small>${A()?.tip ? A().tip('mkt', 'Market chance') : 'Market chance'}</small><b class="num">${O.market != null ? pc(O.market) : '–'}</b><span>${d != null ? `model ${sg(d)} pts` : O.have < legs.length ? 'needs every leg priced' : ''}</span></div>
         </div>
-        <ul class="ld-mo-l" aria-label="Each leg: model chance, then market chance"><li class="ld-mo-hd" aria-hidden="true"><span></span><span>Leg</span><span>Model</span><span>Market</span></li>${legs.map(legLi).join('')}</ul>
+        <ul class="ld-mo-l" aria-label="Each leg: model chance, then market chance"><li class="ld-mo-hd" aria-hidden="true"><span></span><span>Leg</span><span class="ld-mo-k"><i class="ld-mo-kf"></i>Model<i class="ld-mo-km"></i>Market</span><span>Model</span><span>Market</span></li>${legs.map(legLi).join('')}</ul>
         ${sameGame ? `<p class="ld-mo-w2" role="note">${ic('help', 16)}<span><b>Correlation warning.</b> Some legs come from the same game, so they can move together. These slip numbers multiply the legs as if they were unrelated, so read them as rough.</span></p>` : ''}
         <p class="lb ld-foot">Multiplied leg by leg, as if the legs were unrelated${O.push ? '; whole-number lines leave the push chance out' : ''}. Only tonight’s posted line counts for a leg.</p></section>`;
     };

@@ -98,7 +98,13 @@ html:root[data-theme] .hm-head{align-items:center;padding-top:0!important;margin
 .hm-cmd-i:hover{border-color:var(--border-2);color:var(--text)}
 .hm-cmd-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:1100px){.hm-hr{justify-items:start;width:100%}.hm-cmd{justify-content:flex-start}}
-@media (max-width:640px){.hm-cmd{flex-wrap:wrap;width:100%}.hm-cmd-i{flex:none;max-width:100%}}   /* phones: the figures wrap to a second line instead of running off the screen */
+/* phones: the figures stay on one line that scrolls sideways (shell.js fades the edge that has more). One line is always
+   the same height, so Top plays below never jumps when a figure arrives; .hm-cmd-wait holds that height until they do. */
+@media (max-width:640px){.hm-cmd{flex-wrap:nowrap;width:100%;overflow-x:auto;scroll-padding-inline:12px 40px}.hm-cmd-i{flex:none}.hm-cmd:not(.hm-cmd-wait)::after{content:"";flex:0 0 22px}}
+.hm-cmd-wait{min-height:44px}
+/* phones: only the first card's chart is on the first screen, so only it grows in. The other four are drawn finished:
+   an SVG bar cannot animate off the main thread, and four charts doing it out of sight held up the first second. */
+@media (max-width:620px){.hm-plays .hm-bp-li:nth-child(n+2) .kit-bars-svg :is(.bar,.vl){animation:none}}
 html:root[data-theme="stadium-gold"] .hm-cmd-i{font-style:italic;background:var(--chip-bg);border-color:var(--chip-edge)}
 html:root[data-theme="stadium-gold"] .hm-cmd-i b{font:italic 800 18px/1 var(--font-display)}
 :root[data-theme] .hub{display:flex;flex-direction:column;gap:var(--gap);grid-column:1/-1;min-width:0;padding:0;background:none;border:0}
@@ -3883,7 +3889,18 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-pl .sec-h{margin-bottom:var(--k-3)}
 .hm-pl:not(.card) .sec-h h2{font-size:clamp(20px,2vw,24px)}
 .hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}
-.hm-plays > .hm-bp-li{grid-column:span 2}.hm-plays > .hm-bp-li.is-sm{grid-column:span 3}.hm-plays > .hm-bp-li.is-sm:nth-child(4):last-child{grid-column:1/-1}   /* three cards, then the two compact ones side by side (one alone takes the row) */
+.hm-plays > .hm-bp-li{grid-column:span 2}
+/* no half-empty row (v1.148 review, item 1): three across; a row of two (two plays, four, or the last two of five)
+   shares the row as two wider cards; one play sits beside a card that opens the Prop Board */
+@media (min-width:1101px){.hm-plays > .hm-bp-li:first-child:nth-last-child(2),.hm-plays > .hm-bp-li:first-child:nth-last-child(2) ~ .hm-bp-li,
+.hm-plays > .hm-bp-li:first-child:nth-last-child(4),.hm-plays > .hm-bp-li:first-child:nth-last-child(4) ~ .hm-bp-li,
+.hm-plays > .hm-bp-li:first-child:nth-last-child(5) ~ .hm-bp-li:nth-child(n+4){grid-column:span 3}}
+.hm-more{display:flex}
+.hm-more-a{flex:1;display:grid;align-content:center;justify-items:start;gap:10px;padding:28px;border:1px dashed var(--border-2);border-radius:var(--radius-card);color:var(--text);text-decoration:none;background:color-mix(in oklab,var(--text) 3%,transparent)}
+.hm-more-a > svg{color:var(--accent)}
+.hm-more-a b{font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)}
+.hm-more-a small{font-size:13px;color:var(--text-2);max-width:36ch}
+.hm-more-a:hover{border-color:var(--accent)}.hm-more-a:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px}
 .hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 176px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
 .hm-play:hover{border-color:var(--border-2);transform:translateY(-1px);background:color-mix(in oklab,var(--surface) 70%,var(--surface-2))}
 .hm-play:active{transform:none}
@@ -3922,12 +3939,24 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 .hm-plays .kit-hr small,.hm-plays .kit-hr .kit-hr-f{font-size:var(--k-fs-xs);color:var(--k-ink-2)}.hm-plays .kit-hr b{font-size:var(--k-fs-md)}
 .hm-pl-foot,.hm-pl .hm-stamp{color:var(--k-ink-2)}
 .hm-bp-stats .hm-play-h{display:flex;gap:6px;margin-left:auto}
+/* the caption sits under the rate on every card, with or without the market chip, so all five read the same */
+@media (min-width:621px){.hm-bp:not(.hm-rs) .hm-bp-rate small{flex-basis:100%}}
+/* the date line under the heading when the plays are for a later day, or are the last graded slate */
+.hm-pl-day{margin:calc(var(--k-2) * -1) 0 var(--k-3);color:var(--k-ink-2);font-size:var(--k-fs-sm);line-height:1.45;max-width:78ch}
+.hm-pl-day:has(+ .hm-pl-day2){margin-bottom:2px}.hm-pl-day.hm-pl-day2{margin-top:0}
+/* a graded pick from the last slate: the same card, with the result where the hit rate is and no chart */
+.hm-rs .hm-bp-top{grid-template-columns:auto 48px minmax(0,1fr)}
+.hm-rs.is-hit .hm-play-n{background:color-mix(in oklab,var(--k-hit-ink) 16%,var(--surface-2));color:var(--k-hit-ink)}.hm-rs.is-miss .hm-play-n{background:color-mix(in oklab,var(--k-miss-ink) 16%,var(--surface-2));color:var(--k-miss-ink)}
+.hm-rs .hm-bp-rate b{font-size:clamp(36px,3.4vw,48px);letter-spacing:-.03em}
+.hm-res-a{margin-top:var(--k-4)}
 /* the games behind the number: solid cleared the line, outlined fell short, the line across */
 .hm-mb{display:block;min-width:0}   /* the card-size bar chart (flKit.bars) */
 @media (prefers-reduced-motion:no-preference){.hm-plays.is-new .hm-mb i{animation:lpRise .5s var(--k-ease,ease) both;animation-delay:var(--d)}
   .hm-plays.is-new > li{animation:hmIn .5s cubic-bezier(.2,.8,.2,1) both}.hm-plays.is-new > li:nth-child(2){animation-delay:60ms}.hm-plays.is-new > li:nth-child(3){animation-delay:120ms}.hm-plays.is-new > li:nth-child(n+4){animation-delay:180ms}}
 @keyframes hmIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
-.hm-bp-load{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{height:236px;border-radius:var(--radius-card,16px)}
+/* the waiting cards are the first row of real ones (same grid, same height): what follows them is then below the first
+   screen, so it does not jump when the plays arrive, and when there are none the panel that replaces them is not far off */
+.hm-bp-load{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{grid-column:span 2;height:400px;border-radius:var(--radius-card,16px)}
 .hm-rec-big{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--k-2)}
 .hm-rec-big b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hm-rec-big small{font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink-2)}
@@ -3937,10 +3966,10 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 /* the best-edge card's figures (when the best plays are switched off): interface figures, so 63% never clips */
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
 /* plays four and five are the same card as one to three, two to a row: same chart height, the market chip over the chart (msg-20) */
-@media (max-width:1100px){.hm-plays,.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li,.hm-plays > .hm-bp-li.is-sm{grid-column:auto}.hm-plays > .hm-bp-li:nth-child(3),.hm-plays > .hm-bp-li:nth-child(4):last-child{grid-column:1/-1}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
+@media (max-width:1100px){.hm-plays{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li:nth-child(n):nth-child(n){grid-column:span 2}.hm-plays > .hm-bp-li:nth-child(odd):last-child:nth-child(n){grid-column:1/-1}.hm-bp-load .hm-bp-skl{grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
 /* phones: every card in one column */
 @media (max-width:620px){
-  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(3){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
+  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(n):nth-child(n){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
   .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
   .hm-play.hm-bp{padding:16px;gap:var(--k-3)}.hm-bp-stats{gap:var(--k-3)}
 }
@@ -4818,13 +4847,13 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .lt-prop b{font:var(--k-w-strong) var(--k-fs-md)/1.2 var(--k-font);color:var(--k-ink);font-feature-settings:var(--k-num)}
 .lt-hit{display:grid;gap:2px;justify-items:start}
 .lt-hit b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);letter-spacing:-.02em}
-.lt-hit.is-hit b,.lt-hit.is-hit2 b{color:var(--k-hit-ink)}
-.lt-hit.is-miss b,.lt-hit.is-miss2 b{color:var(--k-miss-ink)}
+.lt-hit.is-hit b,.lt-hit.is-hit2 b{color:var(--k-hit)}
+.lt-hit.is-miss b,.lt-hit.is-miss2 b{color:var(--k-miss)}
 .lt-hit.sm b{font-size:var(--k-fs-lg)}
 .lt-avg{display:grid;gap:2px}
 .lt-avg b{font:var(--k-w-strong) var(--k-fs-base)/1.1 var(--k-font);color:var(--k-ink)}
-.lt-avg .is-up,.sp-d.is-up{color:var(--k-hit-ink)}
-.lt-avg .is-dn,.sp-d.is-dn{color:var(--k-miss-ink)}
+.lt-avg .is-up,.sp-d.is-up{color:var(--k-hit)}
+.lt-avg .is-dn,.sp-d.is-dn{color:var(--k-miss)}
 .lt-chart{display:grid;gap:4px;justify-items:start}
 .lt-exp{background:transparent;border-color:var(--k-hair)}
 .lt-exp svg{transition:transform var(--k-t2) var(--k-ease)}
@@ -4868,7 +4897,7 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .lt-softg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--k-3)}
 .lt-sc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--k-3);align-items:start;padding:var(--k-4);text-align:left;cursor:pointer;color:inherit;font:inherit}
 .lt-sc:hover{border-color:var(--k-hair-2)}
-.lt-sc-r{display:grid;place-items:center;min-width:52px;height:52px;padding:0 var(--k-2);border-radius:var(--k-r-md);background:var(--k-hit-bg);color:var(--k-hit-ink);font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font)}
+.lt-sc-r{display:grid;place-items:center;min-width:52px;height:52px;padding:0 var(--k-2);border-radius:var(--k-r-md);background:var(--k-hit-bg);color:var(--k-hit);font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font)}
 .lt-sc-t{display:grid;gap:4px;min-width:0}
 .lt-sc-t b{font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink)}
 .lt-sc-t small{font:var(--k-w-reg) var(--k-fs-xs)/1.35 var(--k-font);color:var(--k-ink-3);font-feature-settings:var(--k-num)}
@@ -4897,7 +4926,7 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .lt-det h2{margin:0;font:var(--k-w-strong) var(--k-fs-lg)/1.2 var(--k-font)}
 .lt-det h3{margin:var(--k-2) 0 0}
 .lt-det-s{margin:0;color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-md)/1.45 var(--k-font);font-feature-settings:var(--k-num)}
-.lt-det-s b{color:var(--k-hit-ink)}
+.lt-det-s b{color:var(--k-hit)}
 .lt-aff{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--k-2);margin:0;padding:0;list-style:none}
 .lt-affb{grid-template-columns:44px minmax(0,1fr) auto auto;gap:var(--k-3);width:100%;padding:var(--k-2) var(--k-3);border:1px solid var(--k-hair);border-radius:var(--k-r-md);background:var(--k-sunken)}
 .lt-affb:hover{border-color:var(--k-hair-2)}
@@ -5448,7 +5477,6 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 .lt-fl{font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);letter-spacing:.06em;text-transform:uppercase;color:var(--k-ink-2)}
 .lt-fc{display:flex;flex-wrap:wrap;gap:var(--k-2);min-width:0}
 .lt-chip{min-height:36px;gap:var(--k-2);font-size:var(--k-fs-sm)}
-.lt-chip[aria-checked="true"]{background:var(--k-accent);border-color:var(--k-accent);color:var(--k-on-accent,#111)}
 .lt-chip:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
 .lt-cn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--k-r-pill);background:color-mix(in oklab,currentColor 14%,transparent);font:var(--k-w-strong) var(--k-fs-2xs)/1 var(--k-font)}
 .lt-morefil{border-top:1px solid var(--k-hair);padding-top:var(--k-3)}
@@ -5472,8 +5500,8 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 
 /* Matchups v4: one ranked table per position, rank chips from easy (green) to tough (red) */
 .lt-rk{display:inline-grid;place-items:center;min-width:32px;height:28px;padding:0 8px;border-radius:var(--k-r-pill);border:1px solid var(--k-hair-2);background:var(--k-raised);font:var(--k-w-fig) var(--k-fs-sm)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
-.lt-rk.is-easy{background:color-mix(in oklab,var(--k-hit) 22%,transparent);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);color:var(--k-hit-ink)}
-.lt-rk.is-tough{background:color-mix(in oklab,var(--k-miss) 20%,transparent);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);color:var(--k-miss-ink,var(--k-ink))}
+.lt-rk.is-easy{background:color-mix(in oklab,var(--k-hit) 22%,transparent);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);color:var(--k-hit)}
+.lt-rk.is-tough{background:color-mix(in oklab,var(--k-miss) 20%,transparent);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);color:var(--k-miss))}
 .lt-mutab{width:100%;table-layout:fixed}
 .lt-mutab col.c-rk{width:72px}
 .lt-mutab col.c-tm{width:36%}
@@ -5485,8 +5513,8 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 :root .lt-mutab .lt-mut{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;width:100%;min-height:40px;justify-content:center;cursor:pointer}
 :root .lt-mutab .lt-mut:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px;border-radius:var(--k-r-sm)}
 .lt-mut small,.lt-mun small{font-size:var(--k-fs-xs);color:var(--k-ink-2)}
-.lt-mutab .is-up{color:var(--k-hit-ink)}
-.lt-mutab .is-dn{color:var(--k-miss-ink,var(--k-ink-2))}
+.lt-mutab .is-up{color:var(--k-hit)}
+.lt-mutab .is-dn{color:var(--k-miss))}
 .lt-res .lt-legend{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-2);margin-top:var(--k-3);font-size:var(--k-fs-xs);color:var(--k-ink-2)}
 .lt-res .lt-legend .lt-rk{height:22px;min-width:26px;font-size:var(--k-fs-xs)}
 .lt-res .lt-legend .lt-lgx{flex-basis:100%}
@@ -5585,7 +5613,7 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
     grid-template-rows:auto 48px auto;align-items:center;gap:8px 6px;height:200px;margin:0 0 8px;padding:12px;overflow:hidden;box-sizing:border-box;
     border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
   .pb-t tr.pb-r > td{display:block;padding:0;border:0;min-width:0;background:none!important;height:auto}
-  .pb-t tr.pb-r > td:nth-child(n+8):not(.pb-c-sp){display:none}
+  .pb-t tr.pb-r > td:not(.pb-c-pl):not(.pb-c-pr):not(.pb-c-sp):not(.pb-c-l5):not(.pb-c-l10):not(.pb-c-l20):not(.pb-c-se):not(.pb-c-h2){display:none}
   .pb-t tr.pb-r > .pb-c-pl{grid-area:pl;position:static;min-width:0;max-width:none;padding:0;box-shadow:none}
   .pb-t tr.pb-r > .pb-c-pl .pb-nm{max-width:none}
   .pb-t tr.pb-r > .pb-c-pr{grid-area:pr;max-width:none;text-align:right;justify-self:end}
@@ -5595,8 +5623,8 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
   .pb-t tr.pb-r > td[data-l]{display:grid;justify-items:center;gap:2px;text-align:center}
   .pb-t tr.pb-r > td[data-l]::before{content:attr(data-l);font-size:var(--k-fs-xs,12px);color:var(--k-ink-3)}
   .pb-t tr.pb-r > td[data-l] .pb-hr{justify-items:center;min-width:0;width:100%;box-sizing:border-box}
-  .pb-t tr.pb-r > td:nth-child(3){grid-area:c3}.pb-t tr.pb-r > td:nth-child(4){grid-area:c4}.pb-t tr.pb-r > td:nth-child(5){grid-area:c5}
-  .pb-t tr.pb-r > td:nth-child(6){grid-area:c6}.pb-t tr.pb-r > td:nth-child(7){grid-area:c7}
+  .pb-t tr.pb-r > td.pb-c-l5{grid-area:c3}.pb-t tr.pb-r > td.pb-c-l10{grid-area:c4}.pb-t tr.pb-r > td.pb-c-l20{grid-area:c5}
+  .pb-t tr.pb-r > td.pb-c-se{grid-area:c6}.pb-t tr.pb-r > td.pb-c-h2{grid-area:c7}
   .pb-r.is-sel{box-shadow:inset 0 0 0 2px var(--k-ink)!important}
   .pb-r.is-sel .pb-c-pl{box-shadow:none}
   .pb-t tr.pb-sk{display:block;height:200px;margin:0 0 8px;border-radius:var(--k-r-md,12px);background:var(--k-surface)}
@@ -5741,17 +5769,31 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 .lt-end{display:flex;align-items:center;justify-content:flex-end;gap:var(--k-1)}
 .lt-acts .la{display:inline-flex;gap:var(--k-1)}
 .lt-acts .la-b{min-width:40px;min-height:40px}
-.lt-rw{grid-template-columns:28px 44px minmax(160px,1fr) 136px 96px 104px 128px auto}
-.lt-rw.is-streak{grid-template-columns:44px minmax(160px,1fr) 136px 172px 104px 158px auto}
+.lt-rw{grid-template-columns:28px 44px minmax(160px,1fr) 136px 96px 104px minmax(240px,320px) auto}
+.lt-rw.is-streak{grid-template-columns:44px minmax(160px,1fr) 136px 172px 104px minmax(240px,320px) auto}
+/* the shared bar chart at card size (kit.js bars, axis): it fills its column and is redrawn at the width it shows at */
+.lt-chart{min-width:0;justify-items:stretch}
+.lt-chart .kit-bars.is-card{display:block;width:100%}
+.lt-chart .kit-bars-svg{display:block;width:100%;height:auto}
+.lt-tod-f .kit-bars.is-card{display:block;width:100%}.lt-tod-f .kit-bars-svg{display:block;width:100%;height:auto}
 .lt-rw.is-streak .lt-say{display:block}
 @media (max-width:1100px){
   .lt-rw > .lt-end{grid-area:x}
+  .lt-rw > .lt-chart{width:320px}
+}
+/* tablets: the chart gets its own line under tonight's line, so it keeps its 300 px and its labels (Dec 9) */
+@media (max-width:1100px) and (min-width:641px){
+  .lt-rw:not(.is-streak){grid-template-columns:24px 44px minmax(0,1fr) auto auto;grid-template-areas:"r f w h x" "r f p a x" "r f c c x"}
+  .lt-rw > .lt-chart{justify-self:start}
   .lt-rw.is-streak{grid-template-columns:44px minmax(0,1fr) auto auto auto;grid-template-areas:"f w w h e" "f p l c c"}
   .lt-rw.is-streak > .lt-end{grid-area:e}
 }
 @media (max-width:640px){
   /* the name gets the whole first line; the run badge its own; the actions sit beside tonight's line */
-  .lt-rw.is-streak{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"f w w" "h h h" "p p e" "l c c"}
+  .lt-rw.is-streak{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"f w e" "h h h" "p p l" "c c c"}
+  .lt-rw.is-streak > .lt-end{align-self:start}
+  .lt-rw > .lt-chart{width:auto}
+  .lt-rw.is-streak > .lt-chart{justify-self:stretch}
   .lt-rw.is-streak > .lt-run{justify-self:start;display:flex;align-items:center;gap:var(--k-2)}
   .lt-rw.is-streak > .lt-end{justify-self:end}
   .lt-rw .lt-who b{white-space:normal;overflow:visible;text-overflow:clip}
@@ -5829,7 +5871,7 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .pb-ed small{font-size:max(12px,var(--k-fs-2xs,11px));color:var(--k-ink-2)}
 .pb-ed.is-none{color:var(--k-ink-3)}
 .pb-ed.is-m{display:inline-flex;align-items:baseline;gap:6px;margin-top:2px}
-.pb-ed.is-m::before{content:"Edge";font-size:12px;color:var(--k-ink-2)}
+.pb-ed.is-m::before{content:"vs market";font-size:12px;color:var(--k-ink-2)}
 /* the chart's key under the count, with the way to the Glossary */
 .pb-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:2px 0 var(--k-2);font-size:max(12px,var(--k-fs-xs,12px));color:var(--k-ink-2)}
 .pb-legend .kit-gl-key{gap:4px 12px;color:var(--k-ink-2);font-size:inherit}
@@ -5844,8 +5886,8 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .lab-today-h .lt-tod-h{margin:0}
 /* the model's edge on a trend or streak row: shrunk hit rate minus the market's chance, with n (flTrend.edge) */
 .lt-prop .lt-edge{display:inline-flex;align-items:center;justify-self:start;align-self:start;width:max-content;margin-top:var(--k-1);padding:2px var(--k-2);border:1px solid var(--k-hair-2);border-radius:var(--k-r-pill,999px);font:var(--k-w-strong) var(--k-fs-xs)/1.3 var(--k-font);color:var(--k-ink-2);font-feature-settings:"tnum" 1;white-space:nowrap;cursor:help}
-.lt-prop .lt-edge.is-up{color:var(--k-hit-ink);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);background:color-mix(in oklab,var(--k-hit) 12%,transparent)}
-.lt-prop .lt-edge.is-dn{color:var(--k-miss-ink);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);background:color-mix(in oklab,var(--k-miss) 10%,transparent)}
+.lt-prop .lt-edge.is-up{color:var(--k-hit);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);background:color-mix(in oklab,var(--k-hit) 12%,transparent)}
+.lt-prop .lt-edge.is-dn{color:var(--k-miss);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);background:color-mix(in oklab,var(--k-miss) 10%,transparent)}
 .lt-prop .lt-edge.is-none{border-style:dashed;font-weight:var(--k-w-reg)}
 .lt-prop .lt-edge:focus-visible{outline:none;box-shadow:var(--k-focus)}
 /* Matchups: each defense playing tonight links to the Prop Board, filtered to the players facing it in this stat */
@@ -5855,6 +5897,21 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .lt-mutab .lt-pbl:hover{border-color:var(--k-accent);color:var(--k-accent)}
 .lt-mutab .lt-pbl:focus-visible{outline:none;box-shadow:var(--k-focus)}
 .lt-mutab .lt-pbn{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
+.lt-mutab .lt-next{display:inline-flex;flex-direction:column;gap:2px;color:var(--k-ink-2);font-variant-numeric:tabular-nums}
+.lt-mutab .lt-next small{color:var(--k-ink-3);font-size:var(--k-fs-xs);text-transform:none}
+/* the one "Updated" line under the sport pills (Dec 9): a clock, the time the numbers were read, and what happens next */
+.lt-upd{display:flex;align-items:center;gap:var(--k-2);margin:0 0 var(--k-3)}
+.lt-upd>svg{flex:none;color:var(--k-ink-3)}
+.lt-upd.is-old>svg{color:var(--k-accent)}
+/* "How to read this" (Dec 9): the Prop Board legend's look (.pb-legend), one line at the top of each page */
+.lt-howto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 var(--k-3);font:var(--k-w-reg) var(--k-fs-xs)/1.4 var(--k-font);color:var(--k-ink-2)}
+.lt-howto-k{font-weight:var(--k-w-strong);color:var(--k-ink)}
+.lt-howto > span:not(.lt-howto-k){text-wrap:pretty}
+.lt-howto .kit-gl-key{gap:4px 12px;color:var(--k-ink-2);font-size:inherit}
+.lt-howto a{color:var(--k-accent);font-weight:var(--k-w-strong);text-underline-offset:3px}
+/* the filter chips are the Prop Board's (kit-chip); the group labels match its .pb-cgl */
+.lt-q .lt-fl{font:var(--k-w-strong) var(--k-fs-xs)/1.2 var(--k-font);letter-spacing:0;text-transform:none;color:var(--k-ink-3)}
+.lt-q .kit-chip.lt-chip,.lt-sort .kit-chip.lt-chip{min-height:36px;font-size:var(--k-fs-sm)}
 @media (max-width:640px){
   .lt-mutab.lt-stk tr>td.lt-pbc{grid-column:1/-1}
   .lt-mutab.lt-stk tr>td.lt-pbc::before{display:none}
@@ -5862,8 +5919,8 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 }
 /* Split cards: the card's point in one plain line under its title (flTrend.takeaway), the n it rests on at the end */
 .lt-card .lt-take{margin:var(--k-1) 0 var(--k-2);font:var(--k-w-strong) var(--k-fs-sm)/1.4 var(--k-font);color:var(--k-ink);text-wrap:pretty}
-.lt-card .lt-take.is-up{color:var(--k-hit-ink)}
-.lt-card .lt-take.is-dn{color:var(--k-miss-ink)}
+.lt-card .lt-take.is-up{color:var(--k-hit)}
+.lt-card .lt-take.is-dn{color:var(--k-miss)}
 
 /* ---------- Lab Tools: Watchlist "today" line and the slip's edge pill (labdesk.js) ---------- */
 .ld-today{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--k-3);margin:var(--k-2) 0 0;font-size:var(--k-fs-xs);color:var(--k-ink-2)}
@@ -5884,6 +5941,12 @@ html:root .ld-today .ld-td-a{font-size:14px}
 }
 /* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
 .pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}
+.lt-cards>.lt-few{grid-column:1/-1;margin:0}
+/* Matchups: the shared heat on Allowed and Vs own avg (green helps the chosen side, red hurts it), and the sorted column */
+.lt-mutab .lt-mhv{display:inline-block;min-width:56px;padding:var(--k-1) var(--k-2);border-radius:var(--k-r-sm);background:var(--lt-heat,transparent);color:var(--k-ink);text-align:right}
+@media (max-width:640px){.lt-mutab .lt-mhv{text-align:left;align-self:start}}
+.lt-mutab th .lt-sorted{margin-left:var(--k-1);color:var(--k-accent)}
+.lt-mutab th[aria-sort]{color:var(--k-ink)}
 /* the record strip sits in the page flow under the header, not floating beside it (msg-18) */
 .pd-rec-row{display:block;min-width:0;min-height:62px;margin-top:-4px}
 .pd-rec-row:empty{min-height:62px}
@@ -6124,3 +6187,216 @@ a.la-bub-g{justify-self:start;margin-top:2px;color:var(--k-accent);font:var(--k-
 a.la-bub-g:hover{color:var(--k-ink)}
 a.la-bub-g:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
 .la-bub-k{color:var(--k-ink-3);font-weight:var(--k-w-reg);text-decoration:none}
+/* #/history: player props by market (history.js byMarket, msg-20) */
+.hs-mk-t th[scope="row"] b{display:block;color:var(--k-ink);font-size:14px}
+.hs-mk-t th[scope="row"] small{display:block;margin-top:2px;font-size:12px;font-weight:var(--k-w-reg,400)}
+.hs-mk-t td small{font-size:12px}
+.hs-mk-t td.hs-up{color:var(--k-hit-ink,var(--k-ink))}.hs-mk-t td.hs-dn{color:var(--k-miss-ink,var(--k-ink))}
+.hs-mk-t tfoot th,.hs-mk-t tfoot td{border-top:2px solid var(--k-hair-2,var(--k-hair));font-weight:var(--k-w-strong,700)}
+.hs-mk-tag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:var(--k-w-strong,600);color:var(--k-ink-2);box-shadow:inset 0 0 0 1px var(--k-hair-2,var(--k-hair))}
+.hs-mk-tag.is-small{color:var(--k-ink);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-line,#E9B84B) 55%,var(--k-hair))}
+
+/* ---- Lab Core round 8 (live review, msg-21): a calmer Prop Board ----
+   Seven columns by default (Player, Prop, Line, Edge, Hit rate L10, Last 10, Model v market) in 52px rows
+   (labboard.js ROW_H); the last 10 is Design's compact chart with the gold line pill and no number on each bar. */
+.pb-t td{height:52px;max-height:52px}
+.pb-t .pb-c-pl .av-sm{width:32px;height:32px}
+.pb-t .pb-c-sp{min-width:180px;width:180px}   /* 168px chart plus the 6px either side every cell has (msg-20) */
+.pb-c-sp .kit-bars-svg,.pb-c-sp svg{width:168px;height:40px;display:block}
+.pb-t .pb-c-pr{max-width:160px}
+.pb-pr b{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.pb-li{display:inline-grid;justify-items:end;gap:1px;line-height:1.2}
+.pb-li b{font-size:var(--k-fs-base,15px);font-weight:var(--k-w-strong,650);color:var(--k-ink);font-variant-numeric:tabular-nums}
+.pb-li small{font-size:12px;color:var(--k-ink-2)}
+.pb-li .pb-mv{margin:0}
+/* Model v market reads at 14px, its second line at 12px (never smaller) */
+.pb-ln b{font-size:14px}
+.pb-ln small.pb-mk,.pb-ln .pb-cf,.pb-ln .pb-mk b,.pb-ln .pb-mk span{font-size:12px}
+/* the column picker's two ways back */
+.pb-colsf{display:flex;flex-wrap:wrap;gap:var(--k-3,12px);grid-column:1 / -1}
+/* a sport with no lines: plain words and the sports that are open */
+.pb-else{display:grid;justify-items:center;gap:var(--k-2,8px);margin-top:var(--k-4,16px)}
+.pb-else .kit-chips{justify-content:center;flex-wrap:wrap}
+/* the detail's way to the player's own page, right under the name */
+.pb-full{display:inline-flex;align-items:center;gap:4px;min-height:24px;margin-top:4px;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:var(--k-w-strong,650);color:var(--k-accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pb-full:hover{text-decoration-thickness:2px}
+.pb-full:focus-visible{outline:2px solid var(--k-line,var(--k-accent));outline-offset:2px;border-radius:4px}
+.pb-full svg{flex:none}
+.pb-ih .pb-nm{display:grid;justify-items:start}
+@media (min-width:1100px){
+  /* the drawer starts under the filter bar while the bar is on screen (labboard.js placeDrawer), so it never covers it */
+  .pb-insp.is-drawer{top:var(--pb-dt,calc(var(--top-h,0px) + 8px))}
+}
+@media (max-width:640px){
+  /* the card: the compact chart is 40px, so the card is 192px plus its 8px gap (labboard.js CARD_H 200) */
+  .pb-t tr.pb-r{grid-template-rows:auto 40px auto;height:192px}
+  .pb-t tr.pb-r > .pb-c-sp svg{max-height:40px;height:40px;width:100%}
+  .pb-t tr.pb-sk{height:192px}
+}
+@media (max-width:640px){.pb-colsd{display:none}}   /* phones show their own card; the column picker is for the table */
+/* "How to use the Lab" (labhub.js how): three numbered steps in one strip, each with its link; hidden with × for good */
+.lab-how{margin:0 0 var(--k-5,20px);padding:var(--k-4,16px) var(--k-5,20px);border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair)}
+.lab-how[hidden]{display:none}
+.lab-how-h{display:flex;align-items:center;justify-content:space-between;gap:var(--k-3,12px);margin-bottom:var(--k-3,12px)}
+.lab-how-h h2{margin:0;font-size:var(--k-fs-lg,18px);font-weight:var(--k-w-strong,650);color:var(--k-ink)}
+.lab-how-h h2:focus{outline:none}
+.lab-how-x{width:44px;height:44px;margin:-8px -8px -8px 0}
+.lab-how-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-4,16px);margin:0;padding:0;list-style:none}
+.lab-how-s{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--k-3,12px);align-items:start}
+.lab-how-n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--k-accent);color:var(--k-on-accent,var(--k-bg));font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.lab-how-t{display:grid;gap:4px;min-width:0}
+.lab-how-t b{font-size:var(--k-fs-base,16px);color:var(--k-ink)}
+.lab-how-t > span{font-size:14px;line-height:1.45;color:var(--k-ink-2)}
+.lab-how-a{display:inline-flex;align-items:center;gap:4px;justify-self:start;min-height:24px;font-size:14px;font-weight:var(--k-w-strong,650);color:var(--k-accent);text-decoration:underline;text-underline-offset:3px}
+.lab-how-a:focus-visible{outline:2px solid var(--k-line,var(--k-accent));outline-offset:2px;border-radius:4px}
+.lab-how-again .lk{margin:0}
+@media (max-width:820px){.lab-how{padding:var(--k-3,12px) var(--k-4,16px)}.lab-how-h{margin-bottom:var(--k-2,8px)}.lab-how-l{grid-template-columns:minmax(0,1fr);gap:var(--k-2,8px)}.lab-how-s{align-items:center}.lab-how-t{grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:4px 12px}.lab-how-t > span{display:none}}   /* phones: a short strip, each step its name and its link */
+/* an open drawer stays above the site footer when the page is scrolled to the bottom */
+@media (min-width:1100px){html.pb-drawer-on main.shell{z-index:2}}   /* main.shell is z-index 1, like the footer after it */
+/* Home with no top plays (v1.140 review, item 5): the last graded slate as cards, Hit in green ink and Miss in red ink */
+.hm-ls{margin-top:var(--k-5,20px);padding-top:var(--k-4,16px);border-top:1px solid var(--border)}
+.hm-ls-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:var(--k-3,12px)}
+.hm-ls-h h3{margin:0;font:italic 800 clamp(18px,1.6vw,22px)/1.15 var(--font-display);color:var(--text)}
+.hm-ls-h .lk{margin-left:auto}
+.hm-ls-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--k-3,12px)}
+.hm-ls-i{position:relative;display:grid;gap:6px;padding:16px 16px 14px;border:1px solid var(--border);border-radius:var(--radius-tile,12px);background:var(--sg-card,var(--surface))}
+.hm-ls-i > b{font:700 15px/1.3 var(--font-body);color:var(--text)}
+.hm-ls-i small{font-size:12px;color:var(--text-2)}
+.hm-ls-r{justify-self:start;padding:3px 9px;border-radius:999px;font:800 12px/1.2 var(--font-body);letter-spacing:.02em}
+.hm-ls-i.is-hit .hm-ls-r{background:color-mix(in oklab,var(--k-hit) 22%,transparent);color:var(--k-hit-ink)}
+.hm-ls-i.is-miss .hm-ls-r{background:color-mix(in oklab,var(--k-miss) 22%,transparent);color:var(--k-miss-ink)}
+.hm-ls-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-2)}.hm-ls-n b{color:var(--text)}
+
+/* ---- Lab Core round 9 (queue 9, item 1): the Lab Overview is a hub ----
+   "Tonight in the Lab": three cards on one row at 1440 (Top edges, Biggest streaks, Quick links), one column on a phone.
+   Every row has the shared compact chart (last 10 against the line) and its sample; the Prop Board link has lines by
+   sport as shared stat bars. The cards wear the one Stadium Gold card (16 px corners, ivory hairline, card gradient). */
+.lab-top:empty{display:none}
+.lab-top{margin:0 0 var(--k-6,24px)}
+.lh-x{gap:var(--k-4,16px)}
+html:root[data-theme] h2.lh-glt{margin:0;font:italic 800 var(--t-sec,24px)/1.1 var(--font-display);letter-spacing:-.015em;text-transform:none;color:var(--text)}
+.lh-xg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--k-4,16px);align-items:stretch}
+.lh-xcard{display:flex;flex-direction:column;gap:var(--k-3,12px);min-width:0;padding:var(--k-5,20px);border:1px solid var(--border);border-radius:var(--radius-card,16px);background:var(--sg-card,var(--surface));box-shadow:var(--shadow-card,none)}
+.lh-xh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3,12px)}
+.lh-xh h3{margin:0;font:var(--k-w-strong,650) 18px/1.2 var(--font-display,inherit);color:var(--text)}
+html:root[data-theme] .lh-xgo{display:inline-flex;align-items:center;gap:2px;min-height:32px;font-size:13px;font-weight:650;color:var(--k-accent);text-decoration:none;white-space:nowrap}
+.lh-xgo:hover{text-decoration:underline;text-underline-offset:3px}
+.lh-xgo svg{width:14px;height:14px}
+.lh-xs{margin:-6px 0 0;font-size:13px;line-height:1.4;color:var(--text-2)}
+.lh-xl{list-style:none;margin:0;padding:0;display:grid}
+.lh-xl li+li{border-top:1px solid var(--k-hair)}
+html:root[data-theme] .lh-xr{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;align-items:center;gap:var(--k-3,12px);padding:10px 8px;margin:0 -8px;border-radius:10px;color:var(--text);text-decoration:none}
+.lh-xr:hover{background:var(--k-raised)}
+.lh-xr:focus-visible,.lh-xqa:focus-visible,.lh-xgo:focus-visible{outline:2px solid var(--k-line);outline-offset:2px}
+.lh-xw{display:grid;gap:2px;min-width:0}
+.lh-xw b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-xw small{font-size:13px;color:var(--text-2);line-height:1.35}
+.lh-xw small.lh-xn{font-size:12px;color:var(--text-3,var(--text-2))}
+.lh-xt{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:12px;font-weight:650;letter-spacing:.02em;line-height:18px;color:var(--text-2)}
+.lh-xc{display:block;width:120px}
+.lh-xc svg{display:block;width:100%;height:auto}
+.lh-xv{display:grid;justify-items:end;text-align:right}
+html:root[data-theme] .lh-xv .lh-glb{font-size:26px;line-height:1}
+html:root[data-theme] .lh-xcard.is-edge .lh-xv .lh-glb{color:var(--k-hit-ink)}
+.lh-xv small{font-size:12px;color:var(--text-2);white-space:nowrap}
+.lh-x0{display:grid;gap:4px;padding:var(--k-4,16px) 0;font-size:13px;color:var(--text-2)}
+.lh-x0 b{font-size:15px;color:var(--text)}
+.lh-xq{display:grid;gap:8px;padding:12px 0}
+.lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}
+html:root[data-theme] .lh-xqa{display:grid;gap:2px;color:var(--text);text-decoration:none;border-radius:8px}
+.lh-xqt{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
+.lh-xqt svg{width:14px;height:14px;transition:transform var(--k-t1,150ms) var(--k-ease,ease)}
+.lh-xqa:hover .lh-xqt{color:var(--text)}
+.lh-xqa:hover .lh-xqt svg{transform:translateX(2px)}
+.lh-xqn{font-size:14px;color:var(--text)}
+html:root[data-theme] .lh-xqn .lh-glb{font-size:24px;line-height:1.1;margin-right:4px}
+.lh-xq .lh-xc{width:150px}
+.lh-xqf{font-size:12px;line-height:1.35;color:var(--text-2)}
+.lh-xb{gap:4px}
+.lh-xb .kit-bar{min-height:22px;font-size:12px}
+.lh-xtools{display:flex;flex-wrap:wrap;gap:6px}
+.lh-xtools .cx{min-height:36px;padding:0 12px;font-size:13px}
+@media (max-width:1180px){.lh-xg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lh-xcard.is-links{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--k-4,16px)}.lh-xcard.is-links .lh-xh{grid-column:1/-1}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:0}}
+@media (max-width:760px){.lh-xg{grid-template-columns:minmax(0,1fr)}.lh-xcard.is-links{display:flex}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}}
+@media (max-width:640px){.lh-xcard{padding:var(--k-4,16px)}.lh-xr{grid-template-columns:minmax(0,1fr) 96px 56px}.lh-xc{width:96px}.lh-xq .lh-xc{width:150px}html:root[data-theme] .lh-xv .lh-glb{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.lh-xqt svg{transition:none}}
+@media (max-width:640px){.lh-xl li:nth-child(n+4){display:none}}   /* a phone shows the top 3 of each list */
+
+/* ---- Lab Core round 9 (queue 9, item 2): the Prop Board's bar and header row stay in view; Last 10 reads at a glance ----
+   Wide screens: the filter bar pins under the site header and the table fills the screen under it (its header row is
+   sticky inside it), so both stay in view while the lines scroll. --pb-barh is the bar's height (labboard.js pin()).
+   Phones keep the bar in the page flow (round 6) and its pinned Filters button. Last 10 is 28 px wider (a 196 px chart)
+   and a miss is the full miss red, not the muted one, so hits and misses part at a glance. */
+@media (min-width:641px){
+  html:root[data-theme] .pb-bar{position:sticky;top:var(--top-h,64px);z-index:6;background:var(--k-bg,var(--bg));box-shadow:0 1px 0 var(--k-hair)}
+  html:root[data-theme] .pb-tw{max-height:calc(100dvh - var(--top-h,64px) - var(--pb-barh,140px) - 16px);min-height:360px}
+}
+.pb-t .pb-c-sp{min-width:208px;width:208px}
+.pb-c-sp .kit-bars-svg,.pb-c-sp svg{width:196px;height:40px}
+html:root[data-theme] :is(.pb-t,.pb-insp,.lh-xc) .kit-bars-svg{--kb-u:var(--k-miss)}
+html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.t{stop-color:var(--k-miss)}
+html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--k-miss) 90%,#000)}
+/* Saved views as a chip row in the bar (queue 9, item 4): the same label column as Prop and Sort */
+.pb-views{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--k-3,12px);min-width:0}
+.pb-views .pb-cgl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pb-views .pb-cgl svg{width:14px;height:14px}
+html:root[data-theme] .pb-vadd{border-style:dashed;background:transparent;color:var(--k-ink-2)}
+.pb-vadd svg{width:14px;height:14px;margin-right:4px}
+@media (max-width:640px){.pb-views{grid-template-columns:minmax(0,1fr);gap:4px}}
+/* the one Edge (Model, msg-22): the board's measure is "Hit rate vs market"; its header wraps to two short lines */
+.pb-t th.pb-c-ed{white-space:normal;line-height:1.15;min-width:84px;max-width:96px}
+/* Home's play cards read from across the room (v1.148 review, item 3): the chart's numbers and opponent labels at 13 px
+   bold, the date at 12 px, and the L5 and L20 chips at 13 px. The chart already makes room for them (kit.js). */
+.hm-plays .kit-bars-svg .vl{font-size:13px;font-weight:800}.hm-plays .kit-bars-svg .ax{font-size:13px;font-weight:650}.hm-plays .kit-bars-svg .ax.d{font-size:12px}
+.hm-plays .kit-hr small,.hm-plays .kit-hr .kit-hr-f{font-size:13px}.hm-plays .kit-hr b{font-size:15px}
+/* Our record (v1.148 review, item 4): every figure one size, so no cell is the loudest thing on Home; units below zero
+   in the miss ink (an honest red), at the same size as the rest */
+.hm-rec-k b{font-size:clamp(26px,2.4vw,32px)}
+.hm-rec-k.is-neg b{color:var(--k-miss-ink,var(--k-miss))}
+/* Prop Board detail (Erez's v1.148 review, item 5): the body reads at 13 px or more, each part under a clear header with
+   a hairline above it, and the stat boxes match the Stadium Gold cards */
+.pb-insp{font-size:13px}
+.pb-insp .pb-sh,.pb-insp .pb-rank-k{display:block;margin:0;padding-top:10px;border-top:1px solid var(--k-hair);
+  font:var(--k-w-fig,750) 15px/1.2 var(--k-font,inherit);letter-spacing:0;text-transform:none;color:var(--k-ink)}
+.pb-insp .pb-rank-k{margin:0 0 4px}
+.pb-insp .pb-rank{padding-top:0;font-size:14px;line-height:1.45}
+.pb-insp.is-drawer{row-gap:10px}
+.pb-insp .pb-proj dd small{line-height:1.3}
+.pb-insp .pb-sh + .pb-proj,.pb-insp .pb-sh + .pb-istrip,.pb-insp .pb-sh + .pb-minis,.pb-insp .pb-sh + .pb-why{margin-top:calc(-1 * var(--k-1,4px))}
+.pb-insp .pb-proj dt,.pb-insp .pb-proj dd small{font-size:13px}
+.pb-insp .pb-proj > div{padding-block:6px}
+.pb-insp .pb-proj dd b{font-size:20px}
+.pb-insp .pb-istrip{gap:6px}
+.pb-insp .pb-is{font-size:13px;gap:4px;color:var(--k-ink-2)}
+.pb-insp .pb-is small,.pb-insp .pb-is .la-st{font-size:13px;font-weight:var(--k-w-strong,650)}
+.pb-insp .pb-is .pb-hr{padding:6px 4px}
+.pb-insp .pb-is .pb-hr b{font-size:15px}
+.pb-insp .pb-is .pb-hr small{font-size:13px;font-weight:var(--k-w-reg,500)}
+.pb-insp .pb-isum{font-size:14px;line-height:1.5}
+.pb-insp .pb-mk,.pb-insp .pb-mini small,.pb-insp .pb-m2 i{font-size:13px}
+.pb-insp .pb-mini b{font-size:20px}
+.pb-insp .pb-why li{font-size:13px;padding:7px 11px}
+.pb-insp .pb-ip span{font-size:13px}
+.pb-insp .kit-bars-svg .vl{font-size:13px;font-weight:800}
+.pb-insp .kit-bars-svg .ax{font-size:13px}
+.pb-insp .kit-bars-svg .ax.d{font-size:13px}
+.pb-insp .kit-gl-key li,.pb-insp .pb-ih .pb-nm > small,.pb-insp .pb-ic th{font-size:13px}
+/* Stadium Gold: the drawer is a gold-rule card and each stat box a tile, as on Home */
+html:root[data-theme="stadium-gold"] .pb-insp{border-radius:var(--radius-card,16px)}
+html:root[data-theme="stadium-gold"] .pb-insp.is-drawer{background:var(--sg-card,var(--k-surface));box-shadow:-24px 0 48px rgba(0,0,0,.45),inset 0 0 0 1px var(--border)}
+html:root[data-theme="stadium-gold"] .pb-insp.is-drawer .pb-ih{background:var(--sg-card-top,var(--k-surface))}
+html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){border:1px solid var(--border);border-radius:var(--radius-tile,12px);background:var(--k-sunken);box-shadow:none}
+/* Slip, model v market per leg (premium blitz, Dec 10): a track per leg, fill = model, tick = market; numbers in tabular figures */
+.ld-mo-l li{grid-template-columns:24px minmax(0,1.1fr) minmax(72px,1fr) 52px minmax(52px,auto)}
+.ld-mo-l,.ld-sm-c b,.ld-mv,.ld-ledge b{font-variant-numeric:tabular-nums}
+.ld-mo-t{display:block;min-height:0;grid-template-columns:none}
+.ld-mo-t .kit-bar-t{display:block;height:6px;border-radius:3px}
+.ld-mo-t .kit-bar-f{border-radius:3px;transform-origin:left center;animation:ld-mo-grow 180ms var(--k-ease) both}
+.ld-mo-t .kit-bar-m{top:-5px;bottom:-5px}
+.ld-mo-k{display:inline-flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.06em}
+.ld-mo-kf{display:inline-block;width:14px;height:6px;border-radius:3px;background:var(--k-ink-3)}
+.ld-mo-km{display:inline-block;width:var(--k-line-w,2px);height:14px;margin-left:6px;border-radius:1px;background:var(--k-line)}
+.ld-mo-l .ld-mo-hd > span{text-transform:uppercase;letter-spacing:.06em}
+@keyframes ld-mo-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.ld-mo-t .kit-bar-f{animation:none}}
+@media (max-width:520px){.ld-mo-l li{grid-template-columns:24px minmax(0,1fr) 52px minmax(52px,auto);row-gap:6px}.ld-mo-t,.ld-mo-k{grid-column:2/-1;grid-row:2}.ld-mo-l .ld-mo-hd .ld-mo-k{grid-row:2}}

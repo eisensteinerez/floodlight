@@ -83,6 +83,11 @@ t('streaks: the run on the side of the latest game, a push ends it, longest firs
   const m = T.parse(POOL), s = T.streaks(m, { min: 3 });
   assert.deepStrictEqual(s.map(x => [x.p.name, x.n, x.side]), [['Anthony Edwards', 5, 'over'], ['Ja Morant', 3, 'under']]);
   assert.deepStrictEqual(T.streaks(m, { min: 3, side: 'under' }).map(x => x.p.name), ['Ja Morant']);
+  // the hit rate window (L5/L10/L20, default L10) and its floor: Edwards is 5 of 5 over the last 5, 9 of 10 over the last 10
+  assert.deepStrictEqual([s[0].hr.win, s[0].hr.hit, s[0].hr.dec], [10, 9, 10]);
+  assert.deepStrictEqual(T.streaks(m, { min: 3, win: 5, rate: .95 }).filter(x => x.p.name === 'Anthony Edwards').map(x => [x.hr.win, x.hr.hit, x.hr.dec]), [[5, 5, 5]]);
+  assert.ok(!T.streaks(m, { min: 3, win: 10, rate: .95 }).some(x => x.p.name === 'Anthony Edwards'), '9 of 10 is under a 95% floor');
+  assert.strictEqual(T.streaks(m, { min: 3, win: 20 })[0].hr.dec, 12, 'L20 counts the 12 games on record');
 });
 
 t('dvp: cells under 5 games have no rank; rank 1 allows the most above each player’s average', () => {

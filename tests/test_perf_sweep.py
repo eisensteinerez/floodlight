@@ -148,3 +148,19 @@ def test_league_moves_answer_the_last_good_list_and_read_again_behind(monkeypatc
     state["fail"] = False
     server._moves["done"]["nba"] = (time.time() - server.MOVES_KEEP - 1, a)   # too old to show: read now
     assert server.league_moves("nba")["moves"] == [{"n": 3}]
+
+
+def test_league_moves_are_kept_through_a_restart_and_read_at_start(monkeypatch, tmp_path):
+    # supervisor review of v1.140: after the v1.141 deploy each league's list took about 2 s on Home; Render wipes the
+    # disk, so the lists go through storage.keep (the database copy is read back on start)
+    reads = []
+    monkeypatch.setattr(server, "_league_moves", lambda lg: reads.append(lg) or {"league": lg, "source": "ESPN", "moves": [{"lg": lg}]})
+    monkeypatch.setattr(server, "_moves", {"done": {}, "busy": set(), "lock": threading.Lock()})
+    monkeypatch.setattr(server, "MOVES_FILE", tmp_path / "league-moves.json")
+    monkeypatch.setattr(server.storage, "URL", "")
+    server.warm_moves()
+    assert reads == ["nba", "nfl", "mlb"], "every league with a source is read right after start"
+    monkeypatch.setattr(server, "_moves", {"done": {}, "busy": set(), "lock": threading.Lock()})   # the restart
+    reads.clear()
+    assert server.load_moves() == 3
+    assert server.league_moves("nfl")["moves"] == [{"lg": "nfl"}] and reads == [], "the first Home after a restart waited"

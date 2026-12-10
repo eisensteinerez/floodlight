@@ -12,6 +12,8 @@ def _reset(monkeypatch, reads):
         reads.append(sport)
         return {"sport": sport, "rows": [], "lines": 0, "errors": [], "at": int(time.time()), "n": len(reads)}
     monkeypatch.setattr(lab, "_board_fetch", fetch)
+    monkeypatch.setattr(lab, "_OUT", {"done": {}, "locks": {}, "busy": set(), "lock": threading.Lock()})
+    monkeypatch.setattr(lab, "_board_checked", lambda sport, b, tz: {"sport": sport, "rows": [], "at": b["at"], "checked": True})
 
 
 def test_cold_read_then_fresh_copy(monkeypatch):
@@ -104,3 +106,62 @@ def test_a_kept_board_older_than_six_hours_is_not_read_back(monkeypatch, tmp_pat
     monkeypatch.setattr(lab, "BOARD_FILE", f)
     lab.load_boards()
     assert "nhl" not in lab._BOARDS["read"]
+
+
+def test_warm_checks_each_board_ahead_of_the_first_visitor(monkeypatch):
+    # supervisor review of v1.140: after a deploy the first Lab board a sport was asked for took 0.8 to 7 s to check
+    reads = []
+    _reset(monkeypatch, reads)
+    checked = []
+    monkeypatch.setattr(lab, "_board_checked", lambda sport, b, tz: checked.append(sport) or {"sport": sport, "rows": [], "at": b["at"]})
+    def sleep(s):
+        if s == 600:
+            raise SystemExit
+    try:
+        lab.warm(sports=("nba", "nhl"), every=600, first=0, sleep=sleep)
+    except SystemExit:
+        pass
+    assert checked == ["nba", "nhl"]
+    assert ("nba", 24, "") in lab._OUT["done"] and ("nhl", 24, "") in lab._OUT["done"]
+    n = len(checked)
+    lab.board("nba")   # the first visitor: answered from the check made ahead, nothing worked out again
+    assert len(checked) == n
+
+
+def test_a_board_kept_from_before_a_restart_is_checked_ahead_without_a_new_read(monkeypatch, tmp_path):
+    reads = []
+    _reset(monkeypatch, reads)
+    lab._BOARDS["read"]["nfl"] = {"sport": "nfl", "rows": [], "at": int(time.time()) - 60, "n": 0}
+    assert lab.precheck("nfl") is True
+    assert reads == [] and ("nfl", 24, "") in lab._OUT["done"]
+    assert lab.precheck("nfl") is False, "a fresh check is not worked out again"
+    assert lab.precheck("mlb") is False, "a sport never read is left to warm()"
+
+
+def test_boards_go_through_the_kept_copy_that_survives_a_render_restart(monkeypatch, tmp_path):
+    # Render wipes the disk on a restart: the boards are kept through storage.keep (disk, and the database when set)
+    reads = []
+    _reset(monkeypatch, reads)
+    got = []
+    monkeypatch.setattr(lab.storage, "keep", lambda path, data, every=600: got.append((path, every, sorted(data))))
+    monkeypatch.setattr(lab, "BOARD_FILE", tmp_path / "lab-boards.json")
+    lab.board_read("nba")
+    lab.save_boards(force=True)
+    assert got and got[-1][0] == tmp_path / "lab-boards.json" and got[-1][1] == 600 and got[-1][2] == ["nba"]
+
+
+def test_a_check_from_the_last_warm_pass_is_still_answered_at_once(monkeypatch):
+    # supervisor review, Dec 10 (Prop Board repeat visit): the nfl, nhl and mlb boards took 4.3 to 6.2 s on the server.
+    # warm() checks each board every 10 minutes plus the pass itself, and a check was kept for exactly 10 minutes, so a
+    # visitor just before the next pass paid for the whole check. A check is now kept for the pages' own 15 minutes.
+    reads = []
+    _reset(monkeypatch, reads)
+    checked = []
+    monkeypatch.setattr(lab, "_board_checked", lambda sport, b, tz: checked.append(sport) or {"sport": sport, "rows": [], "at": b["at"]})
+    monkeypatch.setattr(lab, "SPAWN", lambda fn: None)
+    b = {"sport": "nfl", "rows": [], "at": int(time.time()) - 60, "n": 0}
+    lab._BOARDS["read"]["nfl"] = b
+    out = {"sport": "nfl", "rows": [], "at": b["at"]}
+    lab._OUT["done"][("nfl", 24, "")] = (time.time() - 600 - 90, b, out)   # the last pass's check, 11.5 minutes old
+    assert lab.board("nfl") is out and checked == [], "the visitor waited for a fresh check"
+    assert lab.OUT_KEEP <= lab.BOARD_TTL, "a check is never kept longer than the board it was made from"

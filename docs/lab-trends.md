@@ -15,8 +15,13 @@ steps aside as soon as the real one exists.
 
 Trend Finder results each carry a plain-English line, "Over 24.5 points in 8 of the last 10 home games after a loss"
 (`flTrend.sentence`), and a minimum-games filter (5, 8, 10, 15, 20). Every game chart is the kit's shared bar chart,
-`flKit.bars` (`size: 'card'` in rows and cards, `size: 'full'` on the Splits page; `hi` marks a streak's run), the streak badges `flKit.streak`, and faces `flKit.face`
-(docs/components.md).
+`flKit.bars` (`size: 'full'` on the Splits page; `hi` marks a streak's run), the streak badges `flKit.streak`, and faces
+`flKit.face` (docs/components.md). No page draws its own bars. Trend Finder rows, Streaks rows and the trend-of-the-day
+cards use it at card size with its axis (`axis: true`, 300 x 104, redrawn at the width it shows at): green hit and red
+miss bars, the solid gold line with its value pill, the values over the bars and the opponent and date under them at
+12 px (11 px is the floor). Too narrow for every label, the chart shows fewer games, never smaller text. Only the split
+cards' many small rows keep the row-size chart (no text). On tablets (641 to 1100px) the chart takes its own line in the
+row; on phones it is full width.
 
 **No lines yet.** When no line is open (the morning before lines post, or after the last game started), the pool is the
 most recent slate in the verified market record, each prop at its last line before the game, and the response says
@@ -41,14 +46,29 @@ for the side at that exact line (the pool sends `pOver` per line, books averaged
 Trend Finder rows use the trend's own games; a streak uses its last 10 at tonight's line, the same as the board's
 `edgeMkt`. Every Trend Finder and Streaks row shows an Edge chip with n ("Edge +6.1 · n 10", green at +2 or more,
 red at −2 or less), its tooltip spelling out both numbers. A line no book prices both ways, or a line the reader typed,
-shows "No price · n 10" and sorts after the priced ones by shrunk rate. Streaks sort by longest run (default) or edge
-(`sort=edge`).
+shows "No price · n 10" and sorts after the priced ones by shrunk rate. Streaks sort by longest run (default), edge
+(`sort=edge`) or hit rate (`sort=rate`, the chosen window's rate, most decided games next).
+
+**Chips.** The filters are the Prop Board's chips (`kit-chip`, one labelled row per question, a radio group each with one
+tab stop and arrow keys). Trend Finder: Prop (with a count of players per prop), Side, Hit rate over (L5, L10, L15,
+L20), Hit at least, Where, Rest, Sample, then Sort by above the results. Streaks: Prop (every prop, or one, with its line
+count), Streak length (3+ to 10+), Hit rate over (L5, L10, L20: `win=5|20`, default 10; each row's rate badge follows it),
+Hit rate at least (Any, 60%, 70%, 80%: `rate=0.6|0.7|0.8`, counted only with 5 or more decided games in the window),
+Streak, Position, Sort by. The sport pills are the Lab's own (Lab Core's `flLabUI`), the same on every Lab page.
+
+**How to read this.** One line at the top of each page (`.lt-howto`, the Prop Board legend's look): what a row or card
+is and what %, n and Edge mean, then the bar key (Hit, Miss, The line) and "How to read a chart" (the Glossary's live
+example) on the pages that draw bars.
 
 **Matchups.** One ranked table per position (`pos=`), for each defense's last 10 games (default; a game is a day a pooled
 player faced that team) or this season (`win=season`), tonight's opponents or every team. Rank chips: top third green
 (easy), bottom third red (tough), the middle plain, each with its rank in words for screen readers. Every row shows the
 average allowed, the margin over those players' own average and n (player games in g games). Teams under 5 player games
-are listed under the table as not ranked. A defense playing tonight has a "MIN props" link to the Prop Board filtered
+are listed under the table as not ranked. Tonight's games come from the pool's opponents (the schedule event the market service matched for each line, so a book
+that leaves the opponent blank doesn't matter) together with the market feed's own team and opponent per open line. "Colour
+for: Overs / Unders" (`side=under`) colours Allowed and Vs own avg with the Lab's heat (green helps that side, red hurts it,
+stronger the further from even) and flips the rank chips; "Sort by" (`sort=n|team`) is best for the side (default), most
+player games or team, marked on its column (`aria-sort` and an arrow) and named in the caption. A defense playing tonight has a "MIN props" link to the Prop Board filtered
 to the players facing it in this stat (`#/lab/explorer?sport=nba&stat=pts&team=MIN`; the team value is the board's own,
 read from the market feed, else the pool's); a defense without a game says "No game tonight". With nothing to rank it says so in a sentence and offers every team or the
 season. `flMatchups.table(sport, stat, { last: 10 })`; `rank()` keeps reading this season.
@@ -58,7 +78,10 @@ and Vs defenses (last 10 against the toughest and the softest third, up to 10 te
 decided and n, or n alone under 5 games, and its last games as bars. Under each title, one plain line from the card's
 own rows (`flTrend.takeaway`): "More goals at home: 0.9 vs 0.4 goals, n = 12/11", "Up lately: 31.2 points in the last 5
 vs 27.4 this season, n = 5/40", "Best on 2+ days of rest: …". Two averages are "about the same" unless they differ by
-10% of the larger; a side under 5 games gives "Too few games to compare yet: n = 4/11".
+10% of the larger; a split under 5 decided games is left out of the card, a card needs two splits left to compare, and a line under the
+cards counts what was left out. The "Every split" table and the player tools (rest and travel, teammate out, defenses)
+leave such rows out the same way, each with a count ("3 rows left out: not enough games to rate (5 needed)"). Rates use
+the shared `--k-hit` / `--k-miss` colours the bars use.
 
 **Player tools on the Splits page.** Under the splits table, five sections, each with a "?" that says how it is counted
 and n on every number. Chips at the top jump to each one.
@@ -79,8 +102,8 @@ last pick, if that sport has open lines; else the sport with the most open lines
 empty, the next busiest. A pick here is shared back as `fl.labSport` with an `fl:labsport` event.
 
 **Sports with no lines.** Each page asks the verified market feed (`flMarkets.list`) for today's open lines once, then
-opens on a sport that has some. Sports with 0 open lines stay in the pills but greyed (dashed, "No NFL lines logged yet
-today" on hover), and choosing one shows a single line, "No NBA lines logged yet today.", with a button to the busiest
+opens on a sport that has some. Sports with 0 open lines are left out of the pills (never a "0"); the sport on screen
+stays, greyed, with "No lines today" in place of a count, and it shows a single line, "No NBA lines logged yet today.", with a button to the busiest
 sport ("Show NHL · 12 lines") instead of an empty table. Nothing is filled in.
 
 **Variety.** Trend Finder and Streaks keep at most 2 rows per player (`flTrend.vary(rows, { per: 2 })`); inside a run of
@@ -91,7 +114,9 @@ short stub in its result's colour with "0" over it, and a chart whose games are 
 **Row actions.** Every Trend Finder and Streaks row has one-tap Watch and Add to slip (`flLabActs.html`, labacts.js),
 and every streak a why line with n: "Over 25.5 points in 10 straight, n = 40 on record, 16 of 20 on the road".
 
-**Phones.** At 640px and under, rows become cards (name and why line first, then the line, rate, bars and actions), and
+**Phones.** The Lab's tab strip scrolls and rests on whole tabs: a tab the strip's edge would cut is see-through until
+it scrolls in (`data-cut`, labpage.js `navEdges`), so no label shows as "W…"; More lists every page. At 640px and under,
+rows become cards (name and why line first, then the line, rate, bars and actions), and
 the Splits records, the heatmap and the Matchups ranking become stacked cards: the row's name on top, each value under a
 small label (`data-l`), so no column is clipped at 390px. Tables that stack carry the class `lt-stk`.
 
@@ -99,9 +124,28 @@ small label (`data-l`), so no column is clipped at 390px. Tables that stack carr
 with this page's "?" in its `extra` slot; otherwise the page draws the same pieces itself. The page's own tab row is
 gone: the Lab's sub-navigation covers it.
 
-**Saved research.** The last pool per sport is kept in the browser for 6 hours (`fl.labPool.<sport>`). It draws at once
-with "Showing what was saved at 8:12 PM while today's update loads…", lines whose start has passed marked closed, and is
-swapped for the fresh pool when it lands. If the fresh one fails, the note says so with Try again.
+**Loading the pool.** `/api/lab/pool` is fresh for 15 minutes. An older pool (up to 6 hours, kept on disk across a restart)
+is answered at once (`stale: true`) while one full read runs behind it, and the page asks once more 30 seconds later to
+pick it up; a loop re-reads every sport asked for in the last 6 hours every 10 minutes (`labtrends.read`, `warm`). A cold
+read with nothing kept answers within 25 seconds in all (the lines and the schedule come out of the same 25 seconds) with
+the players read so far (`partial: {read, of}`), and the page asks again 40 seconds later. A failed re-read keeps the last
+good pool. The browser's saved copy is for a failed request only, and the failure's own text goes to the console
+(`[lab pool]`).
+
+**Updated.** Every page has one `role="status"` line under the sport pills with a clock and the time its numbers were
+read (the pool's `at`, with the date when it isn't today):
+- live: "Updated 8:41 PM · lines and games are read again every 15 minutes"
+- the server's kept copy: "Updated 7:12 PM. A newer read is on its way and replaces this in about a minute."
+- a cold read that holds some players: "Updated 8:41 PM · read 28 of 40 players so far. The rest are added in about a minute."
+- this device's saved copy: "Showing the copy from 7:12 PM while the latest loads…", or, when the request failed,
+  "Couldn't refresh just now. Showing the copy from 7:12 PM. Try again"
+
+**Next game.** The pool carries each team's next game from the schedule the market service already reads
+(`next: {TEAM: {start, opp, home}}`, three days back to eight ahead; finished, postponed and cancelled games skipped). A
+Matchups row whose defense has no props tonight says "Next game Thu, Dec 11 @ BOS" (or "No props yet Tonight 7:30 PM vs
+BOS"), "Nothing on the schedule this week" when the schedule has none, and "No props tonight" only when the schedule
+didn't load. The Splits header says "MIN · next game Thu, Dec 11 @ BOS" when the player has no game tonight. A line the
+market service matched to no game takes the team's next game as its opponent when that game is within 20 hours.
 
 ## Data: `GET /api/lab/pool?sport=` (labtrends.py)
 

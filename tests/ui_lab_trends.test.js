@@ -22,7 +22,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     let asked = 0;
     await ctx.route(/\/api\/lab\/pool\?/, async r => { asked++; if (o.hang) return; if (o.fail) return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"A data source didn\'t answer. Try again in a minute."}' });
       const sp = new URL(r.request().url()).searchParams.get('sport');
-      const P = pool(Date.now(), { shared: !!o.shared }); if (o.empty?.includes(sp)) { P.sport = sp; P.players = [] } if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
+      const P = pool(Date.now(), { shared: !!o.shared }); if (o.empty?.includes(sp)) { P.sport = sp; P.players = [] } if (o.partial) P.partial = o.partial; if (o.next) P.next = o.next; if (o.stale) P.stale = true; if (o.noOpp) P.players.forEach(p => { p.opp = '' }); if (o.slate) { P.slate = o.slate; P.players.forEach(p => p.lines.forEach(l => { l.open = false; l.slate = true })) }
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(P) }) });
     await ctx.route(/\/api\/(lab\/board|markets)\?/, r => o.boardsHang ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], markets: [], removed: [], at: Math.floor(Date.now() / 1000) }) }));
     await ctx.addInitScript(s => { localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.labTour', '1'); localStorage.removeItem('fl.ltSport'); if (s) localStorage.setItem('fl.labSport', JSON.stringify(s)) }, o.labSport || '');
@@ -32,7 +32,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
       Object.defineProperty(window, 'flLabUI', { configurable: true, get: () => real, set: v => { real = v; real.calls = [];
         const pick = v.sport.pick; v.sport.pick = a => (real.calls.push(['pick', a]), a && a.single ? { sport: 'nhl', asked: 'nba', switched: true, note: 'No NBA lines yet today, so this shows NHL.' } : pick(a)) } }) });
     // a stand-in market feed: open lines per sport (o.mk.c), each with a line (boardcore isLine counts only those), answering o.mk.delay ms after it is first asked, then 'fl:markets'
-    if (o.mk) await ctx.addInitScript(mk => { let real, ready = false; const fake = Object.entries(mk.c).flatMap(([sp, n]) => Array.from({ length: n }, (_, i) => ({ sport: sp, type: 'prop', mid: sp + i, line: 10.5 })));
+    if (o.mk) await ctx.addInitScript(mk => { let real, ready = false; const fake = Object.entries(mk.c).flatMap(([sp, n]) => Array.from({ length: n }, (_, i) => ({ sport: sp, type: 'prop', mid: sp + i, line: 10.5 }))).concat(mk.m || []);
       Object.defineProperty(window, 'flMarkets', { configurable: true, get: () => real, set: v => { real = v; v.open = () => ready ? fake : [];
         v.list = () => new Promise(res => setTimeout(() => { ready = true; res({ markets: fake, removed: [], by: {} }); document.dispatchEvent(new CustomEvent('fl:markets', { detail: { sport: 'all', reason: 'load', added: [], changed: [], removed: [] } })) }, mk.delay || 600)) } }) }, o.mk);
     let seen = []; ctx.on('request', r => { if (/\/api\/lab\/pool\?/.test(r.url())) seen.push(new URL(r.url()).searchParams.get('sport')) });
@@ -76,7 +76,8 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Trend Finder: filters are pill chips with a count, edge first by default with a chip and n on every row, four sorts, and a why line', async () => {
     const p = await page('#/lab/trends');
     const groups = await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
-    assert.deepStrictEqual(groups, ['Stat', 'Side', 'Last', 'Hit at least', 'Where', 'Rest', 'Sample']);
+    assert.deepStrictEqual(groups, ['Prop', 'Side', 'Hit rate over', 'Hit at least', 'Where', 'Rest', 'Sample']);
+    assert.ok(await p.$$eval('.lt-fbar [role="radio"]', b => b.every(x => x.classList.contains('kit-chip'))), 'the Prop Board\'s chips');
     assert.match(await p.$eval('[data-tc="stat"][aria-checked="true"]', b => b.textContent), /^Points\d+$/, 'each stat chip says how many players have that line');
     assert.strictEqual(await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.filter(x => x.querySelectorAll('[tabindex="0"]').length !== 1).length), 0, 'one tab stop per group');
     // every row: a why line that starts with the trend's own count
@@ -86,10 +87,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     // the default order is the model's edge: biggest first, each row's chip with its n, unpriced lines after
     assert.strictEqual(await p.getAttribute('[data-tc="sort"][data-v="edge"]', 'aria-checked'), 'true');
     assert.doesNotMatch(await p.evaluate(() => location.hash), /sort=/, 'the default stays out of the address');
-    const chips = await p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Edge against the market: /, '')));
+    const chips = await p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Hit rate vs market: /, '')));
     assert.strictEqual(chips.length, await p.$$eval('.lt-row', r => r.length), 'every row has an edge chip');
-    assert.ok(chips.every(x => /^(Edge [+−±][\d.]+|No price) · n \d+$/.test(x)), chips.join(' | '));
-    const ev = chips.map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(5).replace('−', '-').replace('±', '')));
+    assert.ok(chips.every(x => /^(vs market [+−±][\d.]+|No price) · n \d+$/.test(x)), chips.join(' | '));
+    const ev = chips.map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(10).replace('−', '-').replace('±', '')));
     for (let i = 1; i < ev.length; i++) assert.ok(ev[i - 1] >= ev[i], chips.join(','));
     assert.ok(ev.some(x => x > -Infinity), 'the fixture has priced lines');
     assert.match(await p.$eval('.lt-row .lt-edge', x => x.dataset.lttip), /shrunk hit rate: \d+ of \d+, weighed with the \d+% that points overs clear .+ minus the market’s \d+% for over [\d.]+\. n = \d+\.$/);
@@ -158,10 +159,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   await t('Matchups: a ranked table per position (each defense\'s last 10), rank chips easy to tough, n on every row, soft spots and the props they touch', async () => {
     const p = await page('#/lab/matchups');
     const groups = await p.$$eval('.lt-q [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
-    assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Teams']);
+    assert.deepStrictEqual(groups, ['Stat allowed', 'Position', 'Games', 'Colour for', 'Sort by', 'Teams']);
     assert.deepStrictEqual(await p.$$eval('[data-mu="grp"]', b => b.map(x => x.textContent)), ['Guards', 'Forwards', 'Centers', 'All positions']);
     assert.strictEqual(await p.getAttribute('[data-mu="win"][aria-checked="true"]', 'data-v'), '10');
-    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
+    assert.deepStrictEqual(await p.$$eval('.lt-mutab thead th', t => t.map(x => x.textContent)), ['Rank↑', 'Defense', 'Allowed', 'Vs own avg', 'n', 'Props tonight']);
     const ranks = await p.$$eval('.lt-mutab tbody .lt-rk b', b => b.map(x => +x.textContent));
     assert.ok(ranks.length >= 1); for (let i = 1; i < ranks.length; i++) assert.ok(ranks[i] > ranks[i - 1], ranks.join(','));
     const labels = await p.$$eval('.lt-mut', bs => bs.map(b => b.getAttribute('aria-label')));
@@ -195,11 +196,44 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     for (const r of rows) {
       if (r.tn) { const q = new URLSearchParams(r.href.split('?')[1]); assert.ok(r.href.startsWith('#/lab/explorer?'), r.href);
         assert.deepStrictEqual([q.get('sport'), q.get('stat'), q.get('team')], ['nba', 'pts', r.vs], `${r.team}: the board shows ${r.vs}, who face it`) }
-      else assert.ok(!r.href && /^No game/.test(r.none), r.team);
+      else assert.ok(!r.href && r.none === 'No props tonight', r.team + ': ' + r.none);   // no schedule in this pool: nothing made up
     }
     assert.match(await p.$eval('.lt-pbl', a => a.getAttribute('aria-label')), /^Prop Board: \w+ players’ points lines against \w+ tonight$/);
     await p.click('.lt-pbl'); await p.waitForTimeout(600);
     assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?sport=nba&stat=pts&team=\w+$/);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchups: tonight\'s games come from the market feed too, so a pool without opponents still links each team playing', async () => {
+    const m = [['MIN', 'MEM'], ['MEM', 'MIN'], ['BOS', 'LAL'], ['LAL', 'BOS']].map(([team, opp], i) => ({ sport: 'nba', type: 'prop', mid: 'g' + i, team, opp }));
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0', { noOpp: true, mk: { c: { nba: 8 }, m, delay: 50 } });
+    await p.waitForTimeout(300);
+    const rows = await p.$$eval('.lt-mutab tbody tr', rs => Object.fromEntries(rs.map(r => [r.querySelector('th b').textContent, r.querySelector('.lt-pbl')?.getAttribute('href') || r.querySelector('.lt-pbn')?.textContent || ''])));
+    assert.match(rows.MEM || '', /team=MIN$/, JSON.stringify(rows)); assert.match(rows.LAL || '', /team=BOS$/, JSON.stringify(rows));
+    assert.ok(Object.entries(rows).filter(([t]) => !['MEM', 'MIN', 'BOS', 'LAL'].includes(t)).every(([, v]) => v === 'No props tonight'), 'teams without a game say so');
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Matchups: heat colours Allowed and Vs own avg for the chosen side, and the sort is named, marked and kept in the address', async () => {
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0');
+    const read = () => p.$$eval('.lt-mutab tbody tr', rs => rs.map(r => { const st = r.querySelector('td.lt-mh .lt-mhv').getAttribute('style') || '';
+      return { team: r.querySelector('th b').textContent, rank: +r.querySelector('.lt-rk b').textContent, n: parseInt(r.querySelector('.lt-mun').textContent), d: parseFloat(r.querySelectorAll('td.lt-mh')[1].textContent.replace('−', '-').replace('±', '')), heat: /--k-hit/.test(st) ? 'g' : /--k-miss/.test(st) ? 'r' : '' } }));
+    let rows = await read();
+    assert.ok(rows.every(r => r.heat !== 'g' || r.d > 0) && rows.every(r => r.heat !== 'r' || r.d < 0) && rows.some(r => r.heat === 'g') && rows.some(r => r.heat === 'r'), JSON.stringify(rows));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].rank <= rows[i].rank, 'best for overs first');
+    assert.strictEqual(await p.$eval('.lt-mutab thead th[aria-sort]', th => th.textContent.trim() + ' ' + th.getAttribute('aria-sort')), 'Rank↑ ascending');
+    assert.match(await p.$eval('.lt-mutab caption', c => c.textContent), /Sorted best for overs first \(allows the most\); green helps an over, red hurts it\./);
+    // unders: the colours flip, the order flips, and the address keeps it
+    await p.click('[data-mu="side"][data-v="under"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /side=under/);
+    rows = await read();
+    assert.ok(rows.every(r => r.heat !== 'g' || r.d < 0) && rows.every(r => r.heat !== 'r' || r.d > 0), JSON.stringify(rows));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].rank >= rows[i].rank, 'best for unders first');
+    // most games first
+    await p.click('[data-mu="sort"][data-v="n"]'); await p.waitForTimeout(150);
+    assert.match(await p.evaluate(() => location.hash), /sort=n/);
+    rows = await read(); for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].n >= rows[i].n, rows.map(r => r.n).join(','));
+    assert.strictEqual(await p.$eval('.lt-mutab thead th[aria-sort]', th => th.getAttribute('aria-sort')), 'descending');
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -337,7 +371,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.ctx.unroute(/\/api\/lab\/pool\?/); await p.ctx.route(/\/api\/lab\/pool\?/, () => {});
     const q = await p.ctx.newPage(); await q.goto(base + '#/lab/streaks?sport=nhl', { waitUntil: 'domcontentloaded' });
     await q.waitForSelector('.lt-cached', { timeout: 8000 });
-    assert.match(await q.$eval('.lt-cached', e => e.textContent), /Showing what was saved at .+ while today’s update loads/);
+    assert.match(await q.$eval('.lt-cached', e => e.textContent), /^Showing the copy from .+ while the latest loads…$/);
     assert.match(await q.$eval('#ltRc', e => e.textContent), /active streak/);
   });
 
@@ -425,14 +459,17 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     const p = await page('#/lab/trends', { mk: { c: { nhl: 12 }, delay: 600 } });
     await p.waitForFunction(() => document.querySelector('[data-labsport="nhl"][aria-checked="true"], [data-ltsport="nhl"][aria-checked="true"]'), null, { timeout: 8000 });
     assert.strictEqual(p.seen().filter(Boolean).pop(), 'nhl', 'today’s research is read for the sport with lines');
-    const zero = await p.$$eval('.lt-sports [data-zero]', b => b.map(x => x.dataset.labsport || x.dataset.ltsport));
-    assert.deepStrictEqual(zero.sort(), ['mlb', 'nba', 'nfl', 'soccer', 'wnba'], 'every sport without lines is marked');
-    assert.match(await p.getAttribute('.lt-sports [data-zero]', 'title'), /^No .+ lines logged yet today$/);
+    const shown = await p.$$eval('.lt-sports [role="radio"]', b => b.map(x => x.dataset.labsport || x.dataset.ltsport));
+    assert.deepStrictEqual(shown, ['nhl'], 'sports without lines today are left out, never shown with a 0');
+    assert.strictEqual(await p.$$eval('.lt-sports .kit-chip-n', n => n.filter(x => x.textContent.trim() === '0').length), 0);
     // a sport with nothing on record, asked for by address: one line and a way to the busiest sport, never an empty table
     for (const h of ['#/lab/trends?sport=nba', '#/lab/streaks?sport=nba', '#/lab/matchups?sport=nba', '#/lab/splits?sport=nba']) {
       const q = await page(h, { mk: { c: { nhl: 12 }, delay: 50 }, empty: ['nba'] });
       await q.waitForSelector('.lt-nolines', { timeout: 8000 });
       assert.match(await q.$eval('.lt-nolines', x => x.textContent), /^No NBA lines logged yet today\./, h);
+      // the sport asked for stays on screen, greyed, with words instead of a 0; the others with no lines are left out
+      assert.deepStrictEqual(await q.$$eval('.lt-sports [role="radio"]', b => b.map(x => [x.dataset.labsport || x.dataset.ltsport, x.hasAttribute('data-zero'), x.querySelector('.kit-chip-n')?.textContent || ''])),
+        [['nba', true, 'No lines today'], ['nhl', false, '12']], h);
       assert.strictEqual(await q.$('.lt-res table, .lt-list'), null, h + ': no empty table');
       assert.strictEqual(await q.$('.lt-q, .lt-start'), null, h + ': no filters over nothing');
       assert.match(await q.$eval('.lt-nolines button', b => b.textContent), /^Show NHL · 12 lines$/);
@@ -453,23 +490,23 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.evaluate(() => { const m = window.flPool.get('nba'), x = m.players[0], l = x.lines.find(l => l.open); l.line = 0.5; x.all.forEach(g => { g.v[l.k] = 0 }) });
     await p.click('[data-sk="side"][data-v="under"]'); await p.waitForTimeout(150);
     assert.ok((await p.$$eval('.lt-row .lt-chart small', s => s.map(x => x.textContent))).some(x => /^0 in all \d+$/.test(x)));
-    // the shared chart's zero option: every 0 game is a stub with a "0" over it, even on a row's small chart
-    const z = await p.$$eval('.lt-row .lt-chart svg', ss => ss.map(s => [s.querySelectorAll('.bar.z').length, [...s.querySelectorAll('text.z0')].filter(t => t.textContent === '0').length]).filter(x => x[0]));
+    // the shared chart: every 0 game is a stub with a "0" over it (its value label at card size)
+    const z = await p.$$eval('.lt-row .lt-chart svg', ss => ss.map(s => [s.querySelectorAll('.bar.z').length, [...s.querySelectorAll('text.z0, text.vl')].filter(t => t.textContent === '0').length]).filter(x => x[0]));
     assert.ok(z.length && z.every(([a, b]) => a === b), JSON.stringify(z));
     if (SHOTS) { await p.waitForTimeout(1500); const zr = await p.$('.lt-row:has(.bar.z)'); if (zr) await zr.screenshot({ path: path.join(SHOTS, 'lab-streaks-zero-row-after.png') }) }
     assert.deepStrictEqual(p.errors, []);
   });
 
-  await t('Streaks: an Edge chip with n on every row, and Sort by Edge puts the biggest first and goes in the address', async () => {
+  await t('Streaks: a Hit rate vs market chip with n on every row, and sorting by it puts the biggest first and goes in the address', async () => {
     const p = await page('#/lab/streaks');
-    const chip = () => p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Edge against the market: /, '')));
+    const chip = () => p.$$eval('.lt-row .lt-prop .lt-edge', s => s.map(x => x.textContent.replace(/^Hit rate vs market: /, '')));
     const a = await chip();
-    assert.ok(a.length === await p.$$eval('.lt-row', r => r.length) && a.every(x => /^(Edge [+−±][\d.]+|No price) · n \d+$/.test(x)), a.join(' | '));
+    assert.ok(a.length === await p.$$eval('.lt-row', r => r.length) && a.every(x => /^(vs market [+−±][\d.]+|No price) · n \d+$/.test(x)), a.join(' | '));
     assert.strictEqual(await p.getAttribute('[data-sk="sort"][data-v="run"]', 'aria-checked'), 'true', 'longest run first by default');
     await p.click('[data-sk="sort"][data-v="edge"]'); await p.waitForTimeout(150);
     assert.match(await p.evaluate(() => location.hash), /sort=edge/);
-    assert.match(await p.$eval('.lt-rh .kit-meta', x => x.textContent), /biggest edge first/);
-    const ev = (await chip()).map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(5).replace('−', '-').replace('±', '')));
+    assert.match(await p.$eval('.lt-rh .kit-meta', x => x.textContent), /biggest hit rate vs market first/);
+    const ev = (await chip()).map(x => x.startsWith('No price') ? -Infinity : parseFloat(x.slice(10).replace('−', '-').replace('±', '')));
     for (let i = 1; i < ev.length; i++) assert.ok(ev[i - 1] >= ev[i], ev.join(','));
     assert.deepStrictEqual(p.errors, []);
   });
@@ -489,6 +526,122 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.ok(says.length && says.every(x => /^(Over|Under) [\d.]+ .+ in \d+ straight, n = \d+ on record/.test(x)), says.join(' | '));
     assert.ok(await s.$$eval('.lt-row', rs => rs.every(r => r.querySelector('[data-la="watch"]') && r.querySelector('[data-la="slip"]'))));
     assert.deepStrictEqual(p.errors.concat(s.errors), []);
+  });
+
+  await t('Updated: every page says when its numbers were read; the server\'s kept copy says a newer read is coming', async () => {
+    for (const pg of ['trends', 'streaks', 'matchups', 'splits']) {
+      const p = await page('#/lab/' + pg);
+      assert.match(await p.$eval('.lt-upd', x => x.textContent), /^Updated \d{1,2}:\d\d\s?[AP]M · lines and games are read again every 15 minutes$/, pg);
+      assert.strictEqual(await p.$eval('.lt-upd', x => x.getAttribute('role')), 'status');
+      assert.deepStrictEqual(p.errors, []);
+    }
+    const s = await page('#/lab/matchups', { stale: true });
+    assert.match(await s.$eval('.lt-upd', x => x.textContent), /^Updated .+\. A newer read is on its way and replaces this in about a minute\.$/);
+    assert.deepStrictEqual(s.errors, []);
+  });
+
+  await t('Matchups: a defense with no props tonight says when it plays next, from the schedule', async () => {
+    const D = 864e5, at = (d, h) => { const x = new Date(Date.now() + d * D); x.setHours(h, 30, 0, 0); return Math.floor(x / 1000) };
+    const next = { MIN: { start: at(0, 23), opp: 'MEM', home: true }, MEM: { start: at(0, 23), opp: 'MIN', home: false }, BOS: { start: at(0, 23), opp: 'LAL', home: true }, LAL: { start: at(0, 23), opp: 'BOS', home: false },
+      OKC: { start: at(2, 19), opp: 'SA', home: false }, SA: { start: at(2, 19), opp: 'OKC', home: true } };
+    const p = await page('#/lab/matchups?sport=nba&stat=pts&tonight=0', { next });
+    const rows = await p.$$eval('.lt-mutab tbody tr', rs => Object.fromEntries(rs.map(r => [r.querySelector('th b').textContent, r.querySelector('.lt-pbl') ? 'link' : r.querySelector('.lt-pbn')?.textContent || ''])));
+    const day = new Date(Date.now() + 2 * D).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    assert.strictEqual(rows.OKC, `Next game${day} @ SA`, JSON.stringify(rows)); assert.strictEqual(rows.SA, `Next game${day} vs OKC`);
+    assert.strictEqual(rows.MIN, 'link', 'a team playing tonight still links to its props');
+    assert.ok(Object.entries(rows).filter(([t]) => !next[t] && rows[t] !== 'link').every(([, v]) => v === 'Nothing on the schedule this week'), JSON.stringify(rows));
+    assert.ok(!Object.values(rows).some(v => /No game/.test(v)), 'never "No game tonight" on every row');
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Phone 390: the Lab tab strip scrolls and never shows a tab cut in half ("W…"), at rest or scrolled', async () => {
+    for (const pg of ['trends', 'streaks', 'matchups', 'splits']) {
+      const p = await page('#/lab/' + pg, { w: 390 });
+      const look = () => p.evaluate(() => { const ul = document.querySelector('#labNav ul'), b = ul.getBoundingClientRect();
+        return { scrolls: getComputedStyle(ul).overflowX === 'auto' && ul.scrollWidth > ul.clientWidth,
+          shown: [...ul.querySelectorAll('a')].filter(a => +getComputedStyle(a).opacity > 0.05).map(a => { const r = a.getBoundingClientRect(); return [a.textContent, r.left >= b.left - 1 && r.right <= b.right + 1, r.right > b.left && r.left < b.right] }) } });
+      let v = await look();
+      assert.ok(v.scrolls, pg + ': the strip scrolls');
+      assert.ok(v.shown.filter(x => x[2]).every(x => x[1]), pg + ': a tab is cut: ' + JSON.stringify(v.shown));
+      assert.ok(v.shown.some(x => x[0].toLowerCase().startsWith(pg.slice(0, 5)) && x[1]), pg + ': its own tab shows whole');
+      for (const left of [57, 140, 9999]) { await p.$eval('#labNav ul', (ul, x) => { ul.scrollLeft = x }, left); await p.waitForTimeout(700);
+        v = await look(); assert.ok(v.shown.filter(x => x[2]).every(x => x[1]), `${pg} at ${left}: a tab is cut: ${JSON.stringify(v.shown)}`) }
+      assert.ok(v.shown.some(x => x[0] === 'Glossary' && x[1]), pg + ': the last tab is reachable');
+      assert.deepStrictEqual(p.errors, []);
+    }
+  });
+
+  await t('Trend Finder and Streaks rows draw the shared chart: hit and miss bars, the gold line with its value pill, opponent and date at 11px or more', async () => {
+    for (const w of [1440, 390]) for (const pg of ['trends', 'streaks']) {
+      const p = await page('#/lab/' + pg, { w }); await p.waitForTimeout(300);
+      const c = await p.$$eval('.lt-row .lt-chart', cs => cs.map(c => { const svg = c.querySelector('svg'), ax = [...(svg?.querySelectorAll('text.ax') || [])];
+        return { kit: !!svg && svg.classList.contains('kit-bars-svg'), others: c.querySelectorAll('svg:not(.kit-bars-svg)').length, bars: svg?.querySelectorAll('.bar').length || 0,
+          pill: !!svg?.querySelector('rect.lnbg') && !!svg?.querySelector('text.lnl'), line: !!svg?.querySelector('line.ln'), ax: ax.length,
+          px: Math.min(...ax.map(t => t.getBoundingClientRect().height ? parseFloat(getComputedStyle(t).fontSize) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width) : 99)),
+          inside: svg ? svg.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 : false } }));
+      assert.ok(c.length, `${pg} ${w}: rows`);
+      for (const x of c) {
+        assert.ok(x.kit && !x.others && x.bars >= 5, `${pg} ${w}: the shared chart only ${JSON.stringify(x)}`);
+        assert.ok(x.pill && x.line, `${pg} ${w}: the gold line and its pill ${JSON.stringify(x)}`);
+        assert.ok(x.ax >= 2 && x.px >= 11, `${pg} ${w}: opponent labels at 11px or more ${JSON.stringify(x)}`);
+        assert.ok(x.inside, `${pg} ${w}: the chart fits its row`);
+      }
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${pg} ${w}: no sideways scroll`);
+      if (SHOTS && w === 1440) await p.locator('.lt-list').screenshot({ path: path.join(SHOTS, `lab-${pg}-rows-1440-after.png`) });
+      assert.deepStrictEqual(p.errors, []);
+    }
+  });
+
+  await t('Streaks: Prop Board chips for prop, streak length, hit rate over L5/L10/L20 and its floor; the choice is in the address', async () => {
+    const p = await page('#/lab/streaks');
+    const groups = await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.map(x => document.getElementById(x.getAttribute('aria-labelledby')).textContent));
+    assert.deepStrictEqual(groups, ['Prop', 'Streak length', 'Hit rate over', 'Hit rate at least', 'Streak', 'Position', 'Sort by']);
+    assert.ok(await p.$$eval('.lt-fbar [role="radio"]', b => b.every(x => x.classList.contains('kit-chip'))));
+    assert.strictEqual(await p.$$eval('.lt-fbar [role="radiogroup"]', g => g.filter(x => x.querySelectorAll('[tabindex="0"]').length !== 1).length), 0, 'one tab stop per group');
+    const all = await count(p);
+    await p.click('[data-sk="win"][data-v="20"]'); await p.waitForTimeout(150);
+    assert.ok(await p.$$eval('.lt-row .lt-l10 .kit-hr', h => h.length && h.every(x => /L20/.test(x.textContent))), 'each row shows its L20 rate');
+    await p.click('[data-sk="rate"][data-v="0.8"]'); await p.waitForTimeout(150);
+    const rates = await p.$$eval('.lt-row .lt-l10 .kit-hr b', b => b.map(x => parseInt(x.textContent)));
+    assert.ok(rates.every(r => r >= 80), JSON.stringify(rates)); assert.ok(parseInt(await count(p)) < parseInt(all), `${all} -> ${await count(p)}`);
+    await p.click('[data-sk="sort"][data-v="rate"]'); await p.waitForTimeout(150);
+    const sorted = await p.$$eval('.lt-row .lt-l10 .kit-hr b', b => b.map(x => parseInt(x.textContent)));
+    assert.deepStrictEqual(sorted, sorted.slice().sort((a, b) => b - a), 'best hit rate first');
+    assert.match(decodeURIComponent(await p.evaluate(() => location.hash)), /^#\/lab\/streaks\?sport=nba&sort=rate&min=4&win=20&rate=0\.8$/);
+    const q = await page(await p.evaluate(() => location.hash));
+    assert.strictEqual(await count(q), await count(p), 'the same address shows the same streaks');
+    assert.deepStrictEqual(p.errors.concat(q.errors), []);
+  });
+
+  await t('How to read this: one line at the top of every page, with the bar key where the page draws bars', async () => {
+    for (const pg of ['trends', 'streaks', 'matchups', 'splits']) {
+      const p = await page('#/lab/' + pg);
+      const h = await p.$eval('.lt-howto', x => ({ k: x.querySelector('.lt-howto-k').textContent, key: [...x.querySelectorAll('.kit-gl-key li')].map(l => l.textContent), a: x.querySelector('a')?.getAttribute('href') || '', top: x.getBoundingClientRect().top, res: document.querySelector('.lt-res').getBoundingClientRect().top }));
+      assert.strictEqual(h.k, 'How to read this:'); assert.ok(h.top < h.res, pg + ': above the results');
+      if (pg === 'matchups') assert.deepStrictEqual(h.key, []); else { assert.deepStrictEqual(h.key, ['Hit', 'Miss', 'The line']); assert.strictEqual(h.a, '#/lab/glossary?t=hr') }
+      assert.deepStrictEqual(p.errors, []);
+    }
+  });
+
+  await t('A read that answered with only some players says so, and nothing claims the update failed', async () => {
+    const p = await page('#/lab/matchups', { partial: { read: 12, of: 16 } });
+    assert.match(await p.$eval('.lt-cached', x => x.textContent), /^Updated \d{1,2}:\d\d\s?[AP]M · read 12 of 16 players so far\. The rest are added in about a minute\.$/);
+    assert.doesNotMatch(await p.$eval('#labSubB', x => x.textContent), /didn’t load/);
+    assert.deepStrictEqual(p.errors, []);
+  });
+
+  await t('Splits: a split with too few games is left out with a count, never shown as 0 or "too few"; hit and miss use the shared colours', async () => {
+    const p = await page('#/lab/splits?sport=nba&player=Anthony%20Edwards&stat=pts');
+    const text = await p.$eval('#labSubB', x => x.innerText);
+    assert.doesNotMatch(text, /too few to rate|Too few games to rate/i);
+    assert.strictEqual(await p.$$eval('.lt-cr .is-few, .sp-r.is-few', x => x.length), 0);
+    const notes = await p.$$eval('.lt-few, .sp-left', x => x.map(y => y.textContent));
+    assert.ok(notes.some(x => /^\d+ rows? left out: not enough games to rate \(5 needed\)\.$/.test(x)), notes.join(' | '));
+    // the big rates read the same green and red as the bars (--k-hit / --k-miss), not a lighter ink
+    const c = await p.evaluate(() => { const probe = (v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c };
+      const hit = document.querySelector('.lt-hit.is-hit b, .lt-hit.is-hit2 b'); return { hit: hit && getComputedStyle(hit).color, want: probe('--k-hit'), salmon: probe('--k-miss-ink') } });
+    assert.ok(c.hit && c.hit === c.want, JSON.stringify(c));
+    assert.deepStrictEqual(p.errors, []);
   });
 
   await t('Waiting: a silent pool shows a skeleton, then after 8 seconds a slow state with Try again; a failure says so', async () => {

@@ -187,6 +187,6 @@ t('slip odds: model and market per leg on tonight\'s line, flipped for the other
 t('glossary: Units, Model chance and Market chance are terms, their labels explain themselves, and every bubble links to the Glossary', () => {
   for (const k of ['units', 'chance', 'mkt', 'edgemkt', 'hit']) assert.ok(A.term(k), k);
   assert.strictEqual(A.term('chance').name, 'Model chance'); assert.match(A.term('units').long, /1 unit|One unit/);
-  const L = A.LABEL_TERM; assert.deepStrictEqual(['UNITS', 'MODEL CHANCE', 'MARKET CHANCE', 'EDGE NOW', 'HIT RATE', 'EDGE'].map(x => L[x]), ['units', 'chance', 'mkt', 'edgemkt', 'hit', 'edgemkt']);
+  const L = A.LABEL_TERM; assert.deepStrictEqual(['UNITS', 'MODEL CHANCE', 'MARKET CHANCE', 'EDGE NOW', 'HIT RATE', 'EDGE'].map(x => L[x]), ['units', 'chance', 'mkt', 'edgemkt', 'hit', 'edge']);
 });
 console.log(`\n${n} passed`);
