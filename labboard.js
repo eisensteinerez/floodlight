@@ -138,6 +138,7 @@
       <p class="lb pb-foot">Hit rates describe past games, not the next one. Lines come from PrizePicks, Sleeper and Underdog through our verified feed. <span class="pb-keys">Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>Enter</kbd> opens the detail, <kbd>/</kbd> searches, <kbd>Esc</kbd> closes.</span></p>
       <div class="pb-tip" id="pbTip" role="tooltip" hidden></div></div>`;
     $('pbTw').addEventListener('scroll', onScroll, { passive: true });
+    pin();
     try { window.flLabActs?.keys?.add?.({ keys: ['j', 'k'], what: 'Move down and up the Prop Board', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['Enter'], what: 'Open the detail for the selected line', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['Esc'], what: 'Close the detail and go back to the list', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['/'], what: 'Search players', where: 'Prop Board' }) } catch (e) { /* the shortcuts help is optional */ }
     syncBar(); apply();
     if (!X.all || Date.now() - X.at > 5 * 60e3) load(); else draw();
@@ -388,7 +389,7 @@
   // Design's one bar chart (kit.js flKit.spark, drawn by flKit.bars; under 5 games it says so itself); boardcore's only if kit.js is missing
   /* the row's last 10: Design's compact chart (flKit.compact), bars by result with no number on each bar, and the gold
      line with its value pill (live review, msg-21). Rows are 52px; the drawer keeps the full chart with every value. */
-  const spark = (r, o = {}) => window.flKit?.compact ? flKit.compact({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, pill: true, w: o.w || (phone() ? 330 : 168), h: o.h || 40 })
+  const spark = (r, o = {}) => window.flKit?.compact ? flKit.compact({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, pill: true, w: o.w || (phone() ? 330 : 196), h: o.h || 40 })
     : window.flKit?.bars ? flKit.bars({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, size: 'card', w: o.w || 168, h: o.h || 40, pill: true }) : B.spark(r.last10, r.line, r.side, o);
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
@@ -533,6 +534,24 @@
     const bar = $('pbBar'), topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0;
     if (bar) { const bt = bar.getBoundingClientRect().top; if (bt > innerHeight * .3) scrollBy({ top: bt - topH - 4, behavior: window.flKit?.reduced?.() ? 'auto' : 'smooth' }) }
     placeDrawer(); track('board_detail', { sport: X.rows[i]?.sport });
+  }
+  /* The filter bar and the table's header row stay in view while the lines scroll (Erez, queue 9, item 2). On a wide
+     screen the bar pins under the site header (pages.css, round 9) and the table fills the rest of the screen under it,
+     so its own header row is always showing. --pb-barh is the bar's height, kept up to date as chips wrap. The wheel
+     over the table first scrolls the page until the bar is pinned, and back up past the first row it gives the page
+     its scroll again, so the two scrollers read as one. */
+  const wideBar = () => matchMedia('(min-width: 641px)').matches;
+  function pin() {
+    const bar = $('pbBar'), tw = $('pbTw'), el = X.el; if (!bar || !tw || !el) return;
+    const set = () => el.style.setProperty('--pb-barh', `${Math.round(bar.getBoundingClientRect().height)}px`); set();
+    if (window.ResizeObserver) { X.barRO?.disconnect(); X.barRO = new ResizeObserver(set); X.barRO.observe(bar) }
+    tw.addEventListener('wheel', ev => {
+      if (!wideBar() || ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+      const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0, bt = bar.getBoundingClientRect().top;
+      const dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaMode === 2 ? ev.deltaY * innerHeight : ev.deltaY;
+      if (dy > 0 && bt > topH + 1) { ev.preventDefault(); scrollBy({ top: Math.min(dy, bt - topH), behavior: 'auto' }) }
+      else if (dy < 0 && tw.scrollTop <= 0 && scrollY > 0) { ev.preventDefault(); scrollBy({ top: dy, behavior: 'auto' }) }
+    }, { passive: false });
   }
   // the drawer starts under the filter bar while the bar is on screen, under the site header once it has scrolled away
   function placeDrawer() {

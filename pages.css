@@ -6282,3 +6282,18 @@ html:root[data-theme] .lh-xqn .lh-glb{font-size:24px;line-height:1.1;margin-righ
 @media (max-width:640px){.lh-xcard{padding:var(--k-4,16px)}.lh-xr{grid-template-columns:minmax(0,1fr) 96px 56px}.lh-xc{width:96px}.lh-xq .lh-xc{width:150px}html:root[data-theme] .lh-xv .lh-glb{font-size:22px}}
 @media (prefers-reduced-motion:reduce){.lh-xqt svg{transition:none}}
 @media (max-width:640px){.lh-xl li:nth-child(n+4){display:none}}   /* a phone shows the top 3 of each list */
+
+/* ---- Lab Core round 9 (queue 9, item 2): the Prop Board's bar and header row stay in view; Last 10 reads at a glance ----
+   Wide screens: the filter bar pins under the site header and the table fills the screen under it (its header row is
+   sticky inside it), so both stay in view while the lines scroll. --pb-barh is the bar's height (labboard.js pin()).
+   Phones keep the bar in the page flow (round 6) and its pinned Filters button. Last 10 is 28 px wider (a 196 px chart)
+   and a miss is the full miss red, not the muted one, so hits and misses part at a glance. */
+@media (min-width:641px){
+  html:root[data-theme] .pb-bar{position:sticky;top:var(--top-h,64px);z-index:6;background:var(--k-bg,var(--bg));box-shadow:0 1px 0 var(--k-hair)}
+  html:root[data-theme] .pb-tw{max-height:calc(100dvh - var(--top-h,64px) - var(--pb-barh,140px) - 16px);min-height:360px}
+}
+.pb-t .pb-c-sp{min-width:208px;width:208px}
+.pb-c-sp .kit-bars-svg,.pb-c-sp svg{width:196px;height:40px}
+html:root[data-theme] :is(.pb-t,.pb-insp,.lh-xc) .kit-bars-svg{--kb-u:var(--k-miss)}
+html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.t{stop-color:var(--k-miss)}
+html:root[data-theme] :is(.pb-t,.lh-xc) .kit-bars-svg .g-u.b{stop-color:color-mix(in oklab,var(--k-miss) 90%,#000)}
