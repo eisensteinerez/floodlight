@@ -5769,8 +5769,8 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 .lt-end{display:flex;align-items:center;justify-content:flex-end;gap:var(--k-1)}
 .lt-acts .la{display:inline-flex;gap:var(--k-1)}
 .lt-acts .la-b{min-width:40px;min-height:40px}
-.lt-rw{grid-template-columns:28px 44px minmax(160px,1fr) 136px 96px 104px minmax(220px,300px) auto}
-.lt-rw.is-streak{grid-template-columns:44px minmax(160px,1fr) 136px 172px 104px minmax(220px,300px) auto}
+.lt-rw{grid-template-columns:28px 44px minmax(160px,1fr) 136px 96px 104px minmax(240px,320px) auto}
+.lt-rw.is-streak{grid-template-columns:44px minmax(160px,1fr) 136px 172px 104px minmax(240px,320px) auto}
 /* the shared bar chart at card size (kit.js bars, axis): it fills its column and is redrawn at the width it shows at */
 .lt-chart{min-width:0;justify-items:stretch}
 .lt-chart .kit-bars.is-card{display:block;width:100%}
@@ -5779,7 +5779,7 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 .lt-rw.is-streak .lt-say{display:block}
 @media (max-width:1100px){
   .lt-rw > .lt-end{grid-area:x}
-  .lt-rw > .lt-chart{width:300px}
+  .lt-rw > .lt-chart{width:320px}
 }
 /* tablets: the chart gets its own line under tonight's line, so it keeps its 300 px and its labels (Dec 9) */
 @media (max-width:1100px) and (min-width:641px){
