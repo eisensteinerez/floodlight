@@ -7,6 +7,17 @@ const assert = require('assert'), { boot, t, done } = require('./harness');
   const B = await boot();
   const mark = p => p.evaluate(() => { window.__oldBuild = 1 });
   const old = p => p.evaluate(() => window.__oldBuild === 1);
+  // live review of v1.140, item 4: the worker re-checking on a page that already runs its build shows no notice
+  await t('a worker update for the build the page already runs shows no notice and does not reload', async () => {
+    const p = await B.page(1280, '#/home');
+    await mark(p);
+    const r = await p.evaluate(() => { document.documentElement.dataset.build = 'abc123'; window.flApp.updated('abc123'); return !!document.getElementById('updToast') });
+    assert.ok(!r, 'the notice flashed for the build already running');
+    await p.evaluate(() => { location.hash = '#/live' }); await p.waitForTimeout(600);
+    assert.ok(await old(p), 'it reloaded although nothing changed');
+    await p.evaluate(() => window.flApp.updated('def456')); await p.waitForSelector('#updToast', { timeout: 3000 });
+    await p.context().close();
+  });
   for (const w of [1280, 390]) {
     await t(`${w}px: a new version on a visible page shows the notice, then loads on the next change of page`, async () => {
       const p = await B.page(w, '#/home');

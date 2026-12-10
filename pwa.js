@@ -21,7 +21,12 @@
   let stale = false;
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(button|checkbox|radio|submit|range)$/.test(a.type) && !!a.value)) };
   const apply = () => { if (stale && !typing()) location.reload() };
-  function updated() {
+  /* build: the new worker's build (sw.js says which). A page that already runs that build (its <html data-build>, from
+     tools/build.mjs) was loaded fresh from the server, so there is nothing to refresh and no notice (live review v1.140:
+     the notice flashed on loads where only the worker was re-checking) */
+  function updated(build) {
+    const mine = document.documentElement.dataset.build;
+    if (build && mine && build === mine) return;
     stale = true;
     if (document.visibilityState === 'hidden') return apply();
     if (document.getElementById('updToast')) return;
@@ -44,7 +49,7 @@
     document.dispatchEvent(new CustomEvent('fl:awake'));
   }
   window.flApp.awake = awake;
-  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated(); else if (ev.data?.type === 'fl-awake') awake(!!ev.data.changed) });
+  if (sw) sw.addEventListener('message', ev => { if (ev.data?.type === 'fl-updated') updated(ev.data.build); else if (ev.data?.type === 'fl-awake') awake(!!ev.data.changed) });
   const register = () => sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) });
     return reg;
