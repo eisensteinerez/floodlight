@@ -93,7 +93,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
         rec: !!document.querySelector('.hm-rec [data-rec="prop"] b'), games: document.querySelectorAll('#hmUp .hm-cards > *').length, lab: !!document.querySelector('.hm-lab #hmAsk'), hot: !!document.querySelector('.hm-lab-hot'),
         over: document.documentElement.scrollWidth > innerWidth } });
     assert.strictEqual(r.h, 'Top plays today'); assert.match(r.text, /No top plays yet/); assert.match(r.text, /Lines usually go up in the morning of game day/);
-    assert.deepStrictEqual(r.acts, ['Open the Lab', 'Predictions']);
+    assert.deepStrictEqual(r.acts, ['Open the Lab', 'Predictions', 'See tomorrow']);   // v1.140 review: an empty night offers tomorrow's board
     assert.strictEqual(r.empties, 1, 'empty panels on Home: ' + r.empties); assert.strictEqual(r.retry, 0, 'nothing failed, so nothing to try again');
     assert.doesNotMatch(r.all, /No hot reads|No standout|No qualifying markets|Trending props/);
     assert.ok(r.rec, 'the record still shows'); assert.ok(r.games >= 1, 'the games still show'); assert.ok(r.lab, 'the Lab panel still shows'); assert.ok(!r.hot, 'no empty "running hot" list');
