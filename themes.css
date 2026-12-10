@@ -1818,3 +1818,15 @@ html:root[data-theme] :is(#pg-predictions,#gbDrawer,body) :is(.gb-bv,.kit-mvm-v)
   :root[data-theme] .tb-sports.tb-sports.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px));mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 72px),transparent calc(100% - 4px))}
   :root[data-theme] .tb-sports.tb-sports.tb-sports{scroll-padding-inline:36px 76px}
 }
+
+/* ---------- Stadium Gold card pass (Erez's v1.140 review, item 1) ----------
+   An audit of Home, the Lab (hub, Prop Board, Compare, Watchlist), Predictions, Record, History, Soccer, the match page and
+   Settings found four card surfaces still on older flat fills with no edge (the Lab's hottest cards, the Prop Board's
+   table frame, the shared empty state, the Games summary strip) and six card headers in other styles (Home's record,
+   the match page's sections, Settings help, the Lab's how-to, at-a-glance and search cards). They now share the one card: 16 px corners, the ivory hairline, the gold-era
+   gradient and the one card shadow; and the one section-title style for a card's own title. */
+html:root[data-theme="stadium-gold"] :is(.lh-card,.pb-tw,.kit-state.is-empty,.gb-sum){border:1px solid var(--border);border-radius:var(--radius-card);background:var(--sg-card);box-shadow:var(--shadow-card)}
+html:root[data-theme="stadium-gold"] .lh-card:hover{border-color:var(--border-2)}
+html:root[data-theme] :is(.hm-tick-h h2,#sheet .mc-c > .kit-card-h > h5,.card.hlp > h2,.lab-how-h > h2,h3.lh-glt,h2.lab-hero-h){font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)!important;text-transform:none!important;letter-spacing:-.015em!important;color:var(--text)}
+html:root[data-theme] .card.hlp{padding:24px}
+
