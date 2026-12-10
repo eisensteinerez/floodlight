@@ -4836,13 +4836,13 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .lt-prop b{font:var(--k-w-strong) var(--k-fs-md)/1.2 var(--k-font);color:var(--k-ink);font-feature-settings:var(--k-num)}
 .lt-hit{display:grid;gap:2px;justify-items:start}
 .lt-hit b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);letter-spacing:-.02em}
-.lt-hit.is-hit b,.lt-hit.is-hit2 b{color:var(--k-hit-ink)}
-.lt-hit.is-miss b,.lt-hit.is-miss2 b{color:var(--k-miss-ink)}
+.lt-hit.is-hit b,.lt-hit.is-hit2 b{color:var(--k-hit)}
+.lt-hit.is-miss b,.lt-hit.is-miss2 b{color:var(--k-miss)}
 .lt-hit.sm b{font-size:var(--k-fs-lg)}
 .lt-avg{display:grid;gap:2px}
 .lt-avg b{font:var(--k-w-strong) var(--k-fs-base)/1.1 var(--k-font);color:var(--k-ink)}
-.lt-avg .is-up,.sp-d.is-up{color:var(--k-hit-ink)}
-.lt-avg .is-dn,.sp-d.is-dn{color:var(--k-miss-ink)}
+.lt-avg .is-up,.sp-d.is-up{color:var(--k-hit)}
+.lt-avg .is-dn,.sp-d.is-dn{color:var(--k-miss)}
 .lt-chart{display:grid;gap:4px;justify-items:start}
 .lt-exp{background:transparent;border-color:var(--k-hair)}
 .lt-exp svg{transition:transform var(--k-t2) var(--k-ease)}
@@ -4886,7 +4886,7 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .lt-softg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--k-3)}
 .lt-sc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--k-3);align-items:start;padding:var(--k-4);text-align:left;cursor:pointer;color:inherit;font:inherit}
 .lt-sc:hover{border-color:var(--k-hair-2)}
-.lt-sc-r{display:grid;place-items:center;min-width:52px;height:52px;padding:0 var(--k-2);border-radius:var(--k-r-md);background:var(--k-hit-bg);color:var(--k-hit-ink);font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font)}
+.lt-sc-r{display:grid;place-items:center;min-width:52px;height:52px;padding:0 var(--k-2);border-radius:var(--k-r-md);background:var(--k-hit-bg);color:var(--k-hit);font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font)}
 .lt-sc-t{display:grid;gap:4px;min-width:0}
 .lt-sc-t b{font:var(--k-w-strong) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink)}
 .lt-sc-t small{font:var(--k-w-reg) var(--k-fs-xs)/1.35 var(--k-font);color:var(--k-ink-3);font-feature-settings:var(--k-num)}
@@ -4915,7 +4915,7 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .lt-det h2{margin:0;font:var(--k-w-strong) var(--k-fs-lg)/1.2 var(--k-font)}
 .lt-det h3{margin:var(--k-2) 0 0}
 .lt-det-s{margin:0;color:var(--k-ink-2);font:var(--k-w-reg) var(--k-fs-md)/1.45 var(--k-font);font-feature-settings:var(--k-num)}
-.lt-det-s b{color:var(--k-hit-ink)}
+.lt-det-s b{color:var(--k-hit)}
 .lt-aff{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--k-2);margin:0;padding:0;list-style:none}
 .lt-affb{grid-template-columns:44px minmax(0,1fr) auto auto;gap:var(--k-3);width:100%;padding:var(--k-2) var(--k-3);border:1px solid var(--k-hair);border-radius:var(--k-r-md);background:var(--k-sunken)}
 .lt-affb:hover{border-color:var(--k-hair-2)}
@@ -5490,8 +5490,8 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 
 /* Matchups v4: one ranked table per position, rank chips from easy (green) to tough (red) */
 .lt-rk{display:inline-grid;place-items:center;min-width:32px;height:28px;padding:0 8px;border-radius:var(--k-r-pill);border:1px solid var(--k-hair-2);background:var(--k-raised);font:var(--k-w-fig) var(--k-fs-sm)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
-.lt-rk.is-easy{background:color-mix(in oklab,var(--k-hit) 22%,transparent);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);color:var(--k-hit-ink)}
-.lt-rk.is-tough{background:color-mix(in oklab,var(--k-miss) 20%,transparent);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);color:var(--k-miss-ink,var(--k-ink))}
+.lt-rk.is-easy{background:color-mix(in oklab,var(--k-hit) 22%,transparent);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);color:var(--k-hit)}
+.lt-rk.is-tough{background:color-mix(in oklab,var(--k-miss) 20%,transparent);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);color:var(--k-miss))}
 .lt-mutab{width:100%;table-layout:fixed}
 .lt-mutab col.c-rk{width:72px}
 .lt-mutab col.c-tm{width:36%}
@@ -5503,8 +5503,8 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 :root .lt-mutab .lt-mut{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;width:100%;min-height:40px;justify-content:center;cursor:pointer}
 :root .lt-mutab .lt-mut:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px;border-radius:var(--k-r-sm)}
 .lt-mut small,.lt-mun small{font-size:var(--k-fs-xs);color:var(--k-ink-2)}
-.lt-mutab .is-up{color:var(--k-hit-ink)}
-.lt-mutab .is-dn{color:var(--k-miss-ink,var(--k-ink-2))}
+.lt-mutab .is-up{color:var(--k-hit)}
+.lt-mutab .is-dn{color:var(--k-miss))}
 .lt-res .lt-legend{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-2);margin-top:var(--k-3);font-size:var(--k-fs-xs);color:var(--k-ink-2)}
 .lt-res .lt-legend .lt-rk{height:22px;min-width:26px;font-size:var(--k-fs-xs)}
 .lt-res .lt-legend .lt-lgx{flex-basis:100%}
@@ -5862,8 +5862,8 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 .lab-today-h .lt-tod-h{margin:0}
 /* the model's edge on a trend or streak row: shrunk hit rate minus the market's chance, with n (flTrend.edge) */
 .lt-prop .lt-edge{display:inline-flex;align-items:center;justify-self:start;align-self:start;width:max-content;margin-top:var(--k-1);padding:2px var(--k-2);border:1px solid var(--k-hair-2);border-radius:var(--k-r-pill,999px);font:var(--k-w-strong) var(--k-fs-xs)/1.3 var(--k-font);color:var(--k-ink-2);font-feature-settings:"tnum" 1;white-space:nowrap;cursor:help}
-.lt-prop .lt-edge.is-up{color:var(--k-hit-ink);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);background:color-mix(in oklab,var(--k-hit) 12%,transparent)}
-.lt-prop .lt-edge.is-dn{color:var(--k-miss-ink);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);background:color-mix(in oklab,var(--k-miss) 10%,transparent)}
+.lt-prop .lt-edge.is-up{color:var(--k-hit);border-color:color-mix(in oklab,var(--k-hit) 55%,transparent);background:color-mix(in oklab,var(--k-hit) 12%,transparent)}
+.lt-prop .lt-edge.is-dn{color:var(--k-miss);border-color:color-mix(in oklab,var(--k-miss) 55%,transparent);background:color-mix(in oklab,var(--k-miss) 10%,transparent)}
 .lt-prop .lt-edge.is-none{border-style:dashed;font-weight:var(--k-w-reg)}
 .lt-prop .lt-edge:focus-visible{outline:none;box-shadow:var(--k-focus)}
 /* Matchups: each defense playing tonight links to the Prop Board, filtered to the players facing it in this stat */
@@ -5880,8 +5880,8 @@ html:root[data-theme] .ld-emp .ld-st b{font:var(--k-w-strong) var(--k-fs-md)/1.3
 }
 /* Split cards: the card's point in one plain line under its title (flTrend.takeaway), the n it rests on at the end */
 .lt-card .lt-take{margin:var(--k-1) 0 var(--k-2);font:var(--k-w-strong) var(--k-fs-sm)/1.4 var(--k-font);color:var(--k-ink);text-wrap:pretty}
-.lt-card .lt-take.is-up{color:var(--k-hit-ink)}
-.lt-card .lt-take.is-dn{color:var(--k-miss-ink)}
+.lt-card .lt-take.is-up{color:var(--k-hit)}
+.lt-card .lt-take.is-dn{color:var(--k-miss)}
 
 /* ---------- Lab Tools: Watchlist "today" line and the slip's edge pill (labdesk.js) ---------- */
 .ld-today{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--k-3);margin:var(--k-2) 0 0;font-size:var(--k-fs-xs);color:var(--k-ink-2)}
@@ -5902,6 +5902,12 @@ html:root .ld-today .ld-td-a{font-size:14px}
 }
 /* the preset chips keep their own width in the sideways row (on a phone they were squeezed under their words) */
 .pb-presets > .kit-chip,.pb-chips > .kit-chip{flex:none;white-space:nowrap}
+.lt-cards>.lt-few{grid-column:1/-1;margin:0}
+/* Matchups: the shared heat on Allowed and Vs own avg (green helps the chosen side, red hurts it), and the sorted column */
+.lt-mutab .lt-mhv{display:inline-block;min-width:56px;padding:var(--k-1) var(--k-2);border-radius:var(--k-r-sm);background:var(--lt-heat,transparent);color:var(--k-ink);text-align:right}
+@media (max-width:640px){.lt-mutab .lt-mhv{text-align:left;align-self:start}}
+.lt-mutab th .lt-sorted{margin-left:var(--k-1);color:var(--k-accent)}
+.lt-mutab th[aria-sort]{color:var(--k-ink)}
 /* the record strip sits in the page flow under the header, not floating beside it (msg-18) */
 .pd-rec-row{display:block;min-width:0;min-height:62px;margin-top:-4px}
 .pd-rec-row:empty{min-height:62px}
@@ -6114,6 +6120,14 @@ html:root[data-theme] .ld-sgx small{font:var(--k-w-reg) var(--k-fs-xs)/1.3 var(-
 .la-bub-g{color:var(--k-ink-3);font-size:var(--k-fs-xs)}
 /* the Lab tour card sits bottom right, where the open detail drawer's buttons are: it steps aside while the drawer is open */
 @media (min-width:1100px){html.pb-drawer-on .la-tour{visibility:hidden}}
+/* #/history: player props by market (history.js byMarket, msg-20) */
+.hs-mk-t th[scope="row"] b{display:block;color:var(--k-ink);font-size:14px}
+.hs-mk-t th[scope="row"] small{display:block;margin-top:2px;font-size:12px;font-weight:var(--k-w-reg,400)}
+.hs-mk-t td small{font-size:12px}
+.hs-mk-t td.hs-up{color:var(--k-hit-ink,var(--k-ink))}.hs-mk-t td.hs-dn{color:var(--k-miss-ink,var(--k-ink))}
+.hs-mk-t tfoot th,.hs-mk-t tfoot td{border-top:2px solid var(--k-hair-2,var(--k-hair));font-weight:var(--k-w-strong,700)}
+.hs-mk-tag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:var(--k-w-strong,600);color:var(--k-ink-2);box-shadow:inset 0 0 0 1px var(--k-hair-2,var(--k-hair))}
+.hs-mk-tag.is-small{color:var(--k-ink);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--k-line,#E9B84B) 55%,var(--k-hair))}
 
 /* ---- Lab Core round 8 (live review, msg-21): a calmer Prop Board ----
    Seven columns by default (Player, Prop, Line, Edge, Hit rate L10, Last 10, Model v market) in 52px rows

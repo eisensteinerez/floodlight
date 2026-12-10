@@ -166,7 +166,9 @@
       .then(d => { if (f[0] === 'ufc') { H.ufc = (d.events || []).map(ufcNorm); return [] }
         const gs = (d.events || []).flatMap(ev => norm(ev, f)); for (const g of gs) g.fk = f[1];
         try { onPart?.(f[1], gs) } catch (e) { globalThis.flLog?.('home', e) } return gs }).catch(() => { err++; return [] }));
-    if (today) jobs.push(j('/api/box/cards').then(d => { H.box = d.events || []; return [] }).catch(() => []));
+    // the boxing nights join when they answer: they no longer hold the scoreboard (a cold server took 9 s for them,
+    // supervisor review of v1.140: Home took about 6 s in the evening)
+    if (today) j('/api/box/cards').then(d => { H.box = d.events || []; if (!H.loading && root.classList.contains('hub-on')) paint() }).catch(() => {});
     return { all: (await Promise.all(jobs)).flat(), err };
   }
   const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();

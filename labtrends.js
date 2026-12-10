@@ -58,8 +58,12 @@
   const ltNav = (page, sp) => `<nav class="lt-nav" aria-label="Lab research pages">${PAGES.map(([k, l, i]) => `<a class="lt-navi" href="#/lab/${k}${k === page ? '' : `?sport=${sp}`}"${k === page ? ' aria-current="page"' : ''}>${ic(i, 16)}${l}</a>`).join('')}</nav>`;
   /* a sport with no open lines today: its chip stays (its last slate can still be studied) but is greyed and says why.
      Only once the market feed has answered, so nothing greys while it loads. */
+  /* sports with no open lines today are left out of the pills (once the market feed has answered, so nothing vanishes
+     while it loads). The sport on screen always stays: with no lines it is greyed and says "No lines today", never "0". */
+  function shownSports(sp) { const c = openCounts(), all = SPORTS.map(s => s[0]); return Object.keys(c).length ? all.filter(k => c[k] || k === sp) : all }
   function zeroes(html, attr) { const c = openCounts(); if (!Object.keys(c).length) return html;
-    return SPORTS.reduce((h, [k]) => c[k] ? h : h.replace(`data-${attr}="${k}"`, `data-${attr}="${k}" data-zero="" title="No ${esc(SPN(k))} lines logged yet today"`), html) }
+    return SPORTS.reduce((h, [k]) => c[k] ? h : h.replace(new RegExp(`(data-${attr}="${k}")([^>]*>[\\s\\S]*?)<span class="kit-chip-n">0</span>`), `$1 data-zero="" title="No ${esc(SPN(k))} lines logged yet today"$2<span class="kit-chip-n">No lines today</span>`)
+      .replace(new RegExp(`(data-${attr}="${k}")(?! data-zero)`), `$1 data-zero="" title="No ${esc(SPN(k))} lines logged yet today"`), html) }
   // the one line a page shows when its sport has nothing to count today, with the busiest sport one tap away
   function noLines(what) { const c = openCounts(), best = Object.entries(c).filter(([k, n]) => n && k !== V.sport && SPORT_OK.has(k)).sort((a, b) => b[1] - a[1])[0];
     return `<div class="kit-state is-empty lt-none lt-nolines" role="status"><p><b>No ${esc(SPN(V.sport))} lines logged yet today.</b> ${what}${best ? '' : ' No other sport has lines logged yet either. Lines usually appear the morning of game day.'}</p>${best ? `<button type="button" class="bt sm" data-ltsport="${best[0]}">Show ${esc(SPN(best[0]))} · ${best[1]} ${best[1] === 1 ? 'line' : 'lines'}</button>` : ''}</div>` }
@@ -71,8 +75,8 @@
       : `<header class="pg-head lt-head"><div><p class="lb lt-eyebrow">The Lab</p><div class="lt-h1"><h1 class="pg-title" id="ltH" tabindex="-1">${esc(title)}</h1>${w.btn}${w.panel}</div>
         <p class="pg-sub">${SUBS[page]}</p></div>
         <div class="pg-acts"><button type="button" class="bt ghost sm" data-lt="copy">${ic('share', 16)}Copy link</button></div></header>`;
-    const pills = UI()?.sport?.html ? `<div class="lt-sports">${zeroes(UI().sport.html({ value: sp, sports: SPORTS.map(s => s[0]), label: 'Sport' }), 'labsport')}</div>`
-      : zeroes(`<div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>`, 'ltsport');
+    const pills = UI()?.sport?.html ? `<div class="lt-sports">${zeroes(UI().sport.html({ value: sp, sports: shownSports(sp), label: 'Sport' }), 'labsport')}</div>`
+      : zeroes(`<div class="lt-sports" role="radiogroup" aria-label="Sport">${SPORTS.filter(([k]) => shownSports(sp).includes(k)).map(([k, l, i]) => `<button type="button" class="cx sm lt-sp" role="radio" aria-checked="${k === sp}" tabindex="${k === sp ? 0 : -1}" data-ltsport="${k}">${ic(i, 16)}${l}</button>`).join('')}</div>`, 'ltsport');
     return `${head}
       ${window.flLabSub?.standIn ? ltNav(page, sp) : ''}
       ${pills}
@@ -100,7 +104,8 @@
   }
   function setSport(sp, why) { V.sport = sp; V.explicit = why === 'user'; V.auto = null; store.set('fl.ltSport', sp); if (why === 'user') { store.set('fl.labSport', sp); try { document.dispatchEvent(new CustomEvent('fl:labsport', { detail: { sport: sp, from: 'labtrends' } })) } catch { /* old browser: the pick is still saved */ } } V.t0 = 0 }
   const autoNote = () => V.auto?.note ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p>${esc(V.auto.note)}</p></div>` : V.auto ? `<div class="kit-banner lt-slate" role="note">${ic('bolt', 16)}<p><b>No ${esc(SPN(V.auto.from))} ${V.auto.why === 'empty' ? 'research' : 'lines'} today</b>, so this shows ${esc(SPN(V.auto.to))}, the sport with the most lines tonight. Pick another sport below.</p></div>` : '';
-  const cachedNote = m => { if (!m?.cached) return ''; const st = window.flPool.status?.(V.sport), t = new Date(m.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const cachedNote = m => { if (m?.partial && !m.cached) return `<p class="kit-meta lt-cached" role="status">Read ${m.partial.read} of ${m.partial.of} players so far. The rest are added in about a minute.</p>`;
+    if (!m?.cached) return ''; const st = window.flPool.status?.(V.sport), t = new Date(m.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     return `<p class="kit-meta lt-cached" role="status">${st?.failed ? `Today’s update didn’t load, so this is what was saved at ${esc(t)}. <button type="button" class="lk" data-lt="retry">Try again</button>` : `Showing what was saved at ${esc(t)} while today’s update loads…`}</p>` };
   const say = t => { const s = document.getElementById('ltSay'); if (s) { s.textContent = ''; setTimeout(() => { s.textContent = t }, 30) } };
   // the pool's state for the page: null while it loads (skeleton for 8 s, then a slow state), an error, or the model
@@ -256,7 +261,7 @@
   }
 
   /* ---------- Matchups (defense vs position) ---------- */
-  const MU = { stat: '', tonight: true, cell: '', grp: '', win: '10' };
+  const MU = { stat: '', tonight: true, cell: '', grp: '', win: '10', side: 'over', sort: 'best' };
   const DVP_PREF = { nba: ['pts', 'reb', 'ast', '3pm', 'pra'], wnba: ['pts', 'reb', 'ast', '3pm', 'pra'], nfl: ['pyd', 'ryd', 'reyd', 'rec', 'td'], nhl: ['sog', 'pts', 'goals', 'sv'], mlb: ['pk', 'h', 'tb', 'hrr', 'pha'], soccer: ['shots', 'sot', 'goals', 'ga'] };
   function heat(c) {
     if (!c || !c.rank) return '';
@@ -264,13 +269,20 @@
     return a < 4 ? '' : `--lt-heat:color-mix(in oklab,var(${soft ? '--k-hit' : '--k-miss'}) ${a}%,transparent)`;
   }
   // a rank chip: the easiest third green, the toughest third red, the middle plain (always with the number and a word, never colour alone)
-  const rankTone = c => { const t = c.of > 1 ? (c.rank - 1) / (c.of - 1) : .5; return t <= 1 / 3 ? ['is-easy', 'Easy'] : t >= 2 / 3 ? ['is-tough', 'Tough'] : ['', 'Middle'] };
+  // rank 1 allows the most: easy for an over, tough for an under (MU.side flips the colour, never the rank)
+  const rankTone = c => { const r = c.of > 1 ? (c.rank - 1) / (c.of - 1) : .5, t = MU.side === 'under' ? 1 - r : r; return t <= 1 / 3 ? ['is-easy', 'Easy'] : t >= 2 / 3 ? ['is-tough', 'Tough'] : ['', 'Middle'] };
+  // the shared heat: green where the defense helps the chosen side, red where it hurts, stronger the further from even
+  const muHeat = (diff, max) => { const v = (MU.side === 'under' ? -1 : 1) * (diff || 0), a = max > 0 ? Math.round(Math.min(1, Math.abs(v) / max) * 42) : 0;
+    return a < 6 ? '' : `--lt-heat:color-mix(in oklab,var(${v > 0 ? '--k-hit' : '--k-miss'}) ${a}%,transparent)` };
   const rankChip = c => { const [cls, word] = rankTone(c); return `<span class="lt-rk ${cls}"><b class="num">${c.rank}</b><span class="sr-only"> of ${c.of}, ${word.toLowerCase()}</span></span>` };
   function matchupsPage(el) {
     const st = pool(), m = st.m;
     const cols = m ? m.cols.filter(k => m.players.some(p => p.all.some(g => g.v[k] != null))) : [];
     if (m && !cols.includes(MU.stat)) MU.stat = (DVP_PREF[V.sport] || []).find(k => cols.includes(k)) || cols[0] || '';
-    const tonightOpp = m ? new Set(m.players.map(p => p.opp).filter(Boolean)) : new Set();
+    // tonight's games: the pool's opponents (from the schedule the market service matched) and the market feed's own
+    // (each open line's team and opponent), so a pool read before the schedule answered still knows who plays
+    const mkOpp = new Map(); for (const x of (m && !m.slate && window.flMarkets?.open?.(V.sport)) || []) if (x.team && x.opp) mkOpp.set(String(x.opp).toUpperCase(), x.team);
+    const tonightOpp = m ? new Set([...m.players.map(p => String(p.opp || '').toUpperCase()).filter(Boolean), ...mkOpp.keys()]) : new Set();
     const gl = m ? T().groups(V.sport) : [], multi = gl.length > 1;
     if (m && !(MU.grp === '*' && multi) && !gl.some(g => g[0] === MU.grp)) MU.grp = multi ? gl[0][0] : gl[0]?.[0] || '*';
     const chip = (key, v, l, on) => `<button type="button" class="cx sm lt-chip" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-mu="${key}" data-v="${esc(v)}">${esc(l)}</button>`;
@@ -279,6 +291,8 @@
       ${row('stat', 'Stat allowed', cols.map(k => [k, statName(m, k)]), MU.stat)}
       ${multi ? row('grp', 'Position', [...gl.map(g => [g[0], g[1]]), ['*', 'All positions']], MU.grp) : ''}
       ${row('win', 'Games', [['10', 'Each defense’s last 10'], ['season', 'This season']], MU.win)}
+      ${row('side', 'Colour for', [['over', 'Overs'], ['under', 'Unders']], MU.side)}
+      ${row('sort', 'Sort by', [['best', MU.side === 'under' ? 'Best for unders' : 'Best for overs'], ['n', 'Most games'], ['team', 'Team A–Z']], MU.sort)}
       ${tonightOpp.size ? row('tonight', 'Teams', [['1', m.slate ? `Opponents ${night(m)} (${tonightOpp.size})` : `Tonight’s opponents (${tonightOpp.size})`], ['0', 'Every team']], MU.tonight ? '1' : '0') : ''}
     </div></section>`;
     let res = '';
@@ -288,7 +302,7 @@
     else {
       const last = MU.win === 'season' ? 0 : 10, d = window.flMatchups.table(V.sport, MU.stat, { last }), name = statName(m, MU.stat), lower = name.toLowerCase();
       const label = k => k === '*' ? 'All positions' : gl.find(g => g[0] === k)?.[1] || k;
-      const facing = team => m.players.filter(p => p.opp === team).map(p => p.team).find(Boolean) || '';
+      const facing = team => m.players.filter(p => String(p.opp || '').toUpperCase() === team.toUpperCase()).map(p => p.team).find(Boolean) || mkOpp.get(team.toUpperCase()) || '';
       // the Prop Board, filtered to the players facing this defense tonight: the board's own team value from the market feed
       // (flMarkets, the rows the board lists), else the pool's; this stat only
       const boardTeam = team => { const c = {}; for (const x of window.flMarkets?.open?.(V.sport) || []) if (x.team && String(x.opp || '').toUpperCase() === team.toUpperCase()) c[x.team] = (c[x.team] || 0) + 1;
@@ -296,29 +310,37 @@
       const pbLink = t => { const bt = boardTeam(t.team); if (!bt) return '';
         const href = `#/lab/explorer?${new URLSearchParams({ sport: V.sport, stat: MU.stat, team: bt })}`;
         return `<a class="lt-pbl" href="${esc(href)}" aria-label="${esc(`Prop Board: ${bt} players’ ${lower} lines against ${t.team} ${night(m)}`)}">${esc(bt)} props ${ic('right', 14)}</a>` };
-      const k = MU.grp, all = d.teams.filter(t => t.cells[k]), shownT = all.filter(t => !MU.tonight || !tonightOpp.size || tonightOpp.has(t.team));
-      const ranked = shownT.filter(t => t.cells[k].rank).sort((a, b) => a.cells[k].rank - b.cells[k].rank), few = shownT.filter(t => !t.cells[k].rank);
+      const k = MU.grp, all = d.teams.filter(t => t.cells[k]), shownT = all.filter(t => !MU.tonight || !tonightOpp.size || tonightOpp.has(String(t.team).toUpperCase()));
+      const un = MU.side === 'under', byBest = (a, b) => (un ? b.cells[k].rank - a.cells[k].rank : a.cells[k].rank - b.cells[k].rank);
+      const ranked = shownT.filter(t => t.cells[k].rank).sort(MU.sort === 'n' ? (a, b) => b.cells[k].n - a.cells[k].n || byBest(a, b) : MU.sort === 'team' ? (a, b) => a.team.localeCompare(b.team) : byBest), few = shownT.filter(t => !t.cells[k].rank);
+      const maxD = Math.max(0, ...ranked.map(t => Math.abs(t.cells[k].diff || 0)));
+      const sortSay = MU.sort === 'n' ? 'most player games first' : MU.sort === 'team' ? 'by team' : un ? 'best for unders first (allows the least)' : 'best for overs first (allows the most)';
+      const aria = col => (MU.sort === 'team' && col === 'team') ? 'ascending' : (MU.sort === 'n' && col === 'n') ? 'descending' : (MU.sort === 'best' && col === 'rank') ? (un ? 'descending' : 'ascending') : '';
+      const thS = (col, txt, cls = '') => `<th scope="col"${cls ? ` class="${cls}"` : ''}${aria(col) ? ` aria-sort="${aria(col)}"` : ''}>${txt}${aria(col) ? `<span class="lt-sorted" aria-hidden="true">${aria(col) === 'ascending' ? '↑' : '↓'}</span>` : ''}</th>`;
       const of = all.find(t => t.cells[k].rank)?.cells[k].of || 0, win = last ? 'in each defense’s last 10 games' : 'this season';
       // the softest spots tonight with the props they touch (in the chosen position)
       const soft = [];
-      for (const t of d.teams) if (tonightOpp.has(t.team)) { const c = t.cells[k]; if (!c?.rank || c.rank > Math.max(3, Math.round(c.of / 6))) continue;
+      // for unders, the defenses that allow the least (the bottom of the ranking)
+      const near = c => { const cut = Math.max(3, Math.round(c.of / 6)); return un ? c.rank > c.of - cut : c.rank <= cut };
+      for (const t of d.teams) if (tonightOpp.has(String(t.team).toUpperCase())) { const c = t.cells[k]; if (!c?.rank || !near(c)) continue;
         const aff = T().affected(m, t.team, k, MU.stat); if (aff.length) soft.push({ t, k, c, aff }) }
-      soft.sort((a, b) => a.c.rank - b.c.rank || b.c.diff - a.c.diff);
-      const softHtml = soft.length ? `<section class="lt-soft" aria-labelledby="ltSoftH"><h2 class="lt-count" id="ltSoftH">Easiest matchups ${esc(night(m))}</h2><div class="lt-softg">${soft.slice(0, 4).map(s => `
+      soft.sort((a, b) => (un ? b.c.rank - a.c.rank || a.c.diff - b.c.diff : a.c.rank - b.c.rank || b.c.diff - a.c.diff));
+      const softHtml = soft.length ? `<section class="lt-soft" aria-labelledby="ltSoftH"><h2 class="lt-count" id="ltSoftH">${un ? 'Best matchups for unders' : 'Easiest matchups'} ${esc(night(m))}</h2><div class="lt-softg">${soft.slice(0, 4).map(s => `
         <button type="button" class="card lt-sc" data-mucell="${esc(s.t.team)}|${esc(s.k)}">${rankChip(s.c)}
-          <span class="lt-sc-t"><b>${esc(s.t.team)} allows the ${s.c.rank === 1 ? 'most' : `${T().ord(s.c.rank)}-most`} ${esc(lower)} to ${esc(label(s.k).toLowerCase())}</b>
-          <small>${sgn(s.c.diff)} above those players’ own average · n = ${s.c.n} player games in ${s.c.games} ${s.c.games === 1 ? 'game' : 'games'}</small>
+          <span class="lt-sc-t"><b>${esc(s.t.team)} allows the ${un ? (s.c.rank === s.c.of ? 'fewest' : `${T().ord(s.c.of - s.c.rank + 1)}-fewest`) : s.c.rank === 1 ? 'most' : `${T().ord(s.c.rank)}-most`} ${esc(lower)} to ${esc(label(s.k).toLowerCase())}</b>
+          <small>${sgn(s.c.diff)} against those players’ own average · n = ${s.c.n} player games in ${s.c.games} ${s.c.games === 1 ? 'game' : 'games'}</small>
           <small class="lt-sc-p">${s.aff.slice(0, 3).map(a => esc(a.p.name)).join(', ')}${s.aff.length > 3 ? ` +${s.aff.length - 3}` : ''} ${m.slate ? 'faced' : s.aff.length === 1 ? 'faces' : 'face'} them ${esc(night(m))}</small></span></button>`).join('')}</div></section>` : '';
-      const trow = t => { const c = t.cells[k], on = MU.cell === `${t.team}|${k}`, tn = tonightOpp.has(t.team) && facing(t.team);
+      const trow = t => { const c = t.cells[k], on = MU.cell === `${t.team}|${k}`, tn = tonightOpp.has(String(t.team).toUpperCase()) && facing(t.team);
         const aria = `${t.team}: ${fmt(c.avg)} ${lower} a game to ${label(k).toLowerCase()}, ${sgn(c.diff)} against those players’ own average. Rank ${c.rank} of ${c.of}. n = ${c.n} player games in ${c.games} games.`;
         return `<tr class="${tn ? 'is-tonight' : ''}${on ? ' on' : ''}"><td>${rankChip(c)}</td><th scope="row"><button type="button" class="lt-mut" data-mucell="${esc(t.team)}|${esc(k)}" aria-pressed="${on}" aria-label="${esc(aria)}"><b>${esc(t.team)}</b>${tn ? `<small>vs ${esc(facing(t.team))} ${esc(night(m))}</small>` : ''}</button></th>
-          <td class="n num" data-l="Allowed">${fmt(c.avg)}</td><td class="n num ${c.diff > 0 ? 'is-up' : c.diff < 0 ? 'is-dn' : ''}" data-l="Vs own avg">${sgn(c.diff)}</td><td class="n num lt-mun" data-l="n">${c.n}<small> in ${c.games} g</small></td>
+          <td class="n num lt-mh" data-l="Allowed"><span class="lt-mhv" style="${muHeat(c.diff, maxD)}">${fmt(c.avg)}</span></td><td class="n num lt-mh" data-l="Vs own avg"><span class="lt-mhv" style="${muHeat(c.diff, maxD)}">${sgn(c.diff)}</span></td><td class="n num lt-mun" data-l="n">${c.n}<small> in ${c.games} g</small></td>
           <td class="lt-pbc" data-l="${esc(m.slate ? `Props ${night(m)}` : 'Props tonight')}">${tn ? pbLink(t) : `<span class="lt-pbn">No game ${esc(night(m))}</span>`}</td></tr>` };
-      const table = ranked.length ? `<div class="lt-hw"><table class="kit-table lt-mutab lt-stk"><caption class="lt-cap"><span>${esc(name)} allowed to ${esc(label(k).toLowerCase())} ${esc(win)}, ranked. 1 allows the most above each player’s own average.</span></caption>
+      const table = ranked.length ? `<div class="lt-hw"><table class="kit-table lt-mutab lt-stk"><caption class="lt-cap"><span>${esc(name)} allowed to ${esc(label(k).toLowerCase())} ${esc(win)}. 1 allows the most above each player’s own average. Sorted ${esc(sortSay)}; green helps ${un ? 'an under' : 'an over'}, red hurts it.</span></caption>
         <colgroup><col class="c-rk"><col class="c-tm"><col><col><col><col class="c-pb"></colgroup>
-        <thead><tr><th scope="col">Rank</th><th scope="col">Defense</th><th scope="col" class="n">Allowed</th><th scope="col" class="n">Vs own avg</th><th scope="col" class="n">n</th><th scope="col">${m.slate ? `Props ${esc(night(m))}` : 'Props tonight'}</th></tr></thead>
+        <thead><tr>${thS('rank', 'Rank')}${thS('team', 'Defense')}<th scope="col" class="n">Allowed</th><th scope="col" class="n">Vs own avg</th>${thS('n', 'n', 'n')}<th scope="col">${m.slate ? `Props ${esc(night(m))}` : 'Props tonight'}</th></tr></thead>
         <tbody>${ranked.map(trow).join('')}</tbody></table></div>
-        <div class="lt-legend"><span class="lt-rk is-easy"><b>1</b></span><span>Easy: top third</span><span class="lt-rk"><b>·</b></span><span>Middle</span><span class="lt-rk is-tough"><b>${of || 30}</b></span><span>Tough: bottom third</span>${few.length ? `<span class="lt-lgx">${few.length} ${few.length === 1 ? 'team' : 'teams'} under 5 player games, not ranked: ${few.map(t => `${esc(t.team)} (n = ${t.cells[k].n})`).join(', ')}</span>` : ''}</div>`
+        <div class="lt-legend">${un ? `<span class="lt-rk is-easy"><b>${of || 30}</b></span><span>Good for unders: bottom third</span><span class="lt-rk"><b>·</b></span><span>Middle</span><span class="lt-rk is-tough"><b>1</b></span><span>Bad for unders: top third</span>`
+          : `<span class="lt-rk is-easy"><b>1</b></span><span>Easy for overs: top third</span><span class="lt-rk"><b>·</b></span><span>Middle</span><span class="lt-rk is-tough"><b>${of || 30}</b></span><span>Tough: bottom third</span>`}${few.length ? `<span class="lt-lgx">${few.length} ${few.length === 1 ? 'team' : 'teams'} under 5 player games, not ranked: ${few.map(t => `${esc(t.team)} (n = ${t.cells[k].n})`).join(', ')}</span>` : ''}</div>`
         : `<div class="kit-state is-empty lt-none" role="status"><p><b>Not enough games to rank defenses against ${esc(label(k).toLowerCase())} in ${esc(lower)} ${esc(win)}.</b> Each team needs at least 5 player games from players with lines today${MU.tonight && tonightOpp.size ? ', and only tonight’s opponents are shown' : ''}.</p>${MU.tonight && tonightOpp.size ? '<button type="button" class="bt ghost sm" data-mu="tonight" data-v="0">Show every team</button>' : last ? '<button type="button" class="bt ghost sm" data-mu="win" data-v="season">Use this season</button>' : ''}</div>`;
       const [ct, ck] = MU.cell.split('|'), cRow = d.teams.find(t => t.team === ct), cc = cRow?.cells[ck];
       const detail = cc?.rank ? (() => { const aff = T().affected(m, ct, ck, MU.stat);
@@ -344,7 +366,11 @@
   // data-l: the column's name, shown beside the value when a phone stacks the table into cards
   const recRow = (label, r, extra = '') => `<tr class="sp-r${r.hidden ? ' is-few' : ''}"><th scope="row">${esc(label)}${extra}</th><td class="n" data-l="n">${r.n}</td>${r.hidden ? `<td colspan="3" class="lt-wide"><span class="sp-few">Too few games to rate</span></td>`
     : `<td data-l="Hit rate"><span class="kit-hr ${tone(r.rate)}"><b>${pc(r.rate)}</b><span class="kit-hr-f">${r.hit}/${r.dec}</span></span></td><td class="n" data-l="Avg">${fmt(r.avg)}</td><td class="n sp-d ${r.diff > 0 ? 'is-up' : r.diff < 0 ? 'is-dn' : ''}" data-l="vs line">${sgn(r.diff)}</td>`}</tr>`;
-  const recTable = (cap, rows, side, line) => `<div class="lt-slw"><table class="kit-table sp-t lt-tt lt-stk"><caption class="sr-only">${esc(cap)}</caption><thead><tr><th scope="col">Games</th><th scope="col" class="n">n</th><th scope="col">${side === 'under' ? 'Under' : 'Over'} ${fmt(line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n">vs line</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  // rows that can't be rated (under 5 games, or a teammate with no shared games) are left out, with a count of them
+  const fewNote = n => n ? `<p class="kit-meta lt-few">${n} ${n === 1 ? 'row' : 'rows'} left out: not enough games to rate (${T().MIN_N} needed).</p>` : '';
+  const recTable = (cap, all, side, line) => { const few = (all.match(/<tr class="sp-r is-few">/g) || []).length, rows = all.replace(/<tr class="sp-r is-few">[\s\S]*?<\/tr>/g, '');
+    return !rows.trim() ? fewNote(few) : recTable1(cap, rows, side, line) + fewNote(few) };
+  const recTable1 = (cap, rows, side, line) => `<div class="lt-slw"><table class="kit-table sp-t lt-tt lt-stk"><caption class="sr-only">${esc(cap)}</caption><thead><tr><th scope="col">Games</th><th scope="col" class="n">n</th><th scope="col">${side === 'under' ? 'Under' : 'Over'} ${fmt(line)}</th><th scope="col" class="n">Avg</th><th scope="col" class="n">vs line</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   function histogram(d, side, stat) {
     const W = 560, H = 150, pl = 8, pr = 8, pt = 14, pb = 26, iw = W - pl - pr, ih = H - pt - pb, top = Math.max(...d.bins.map(b => b.c)) || 1, bw = iw / d.bins.length;
     const x = v => pl + (v - d.bins[0].lo) / (d.bins.at(-1).hi - d.bins[0].lo) * iw, over = side !== 'under';
@@ -399,13 +425,17 @@
       ['rest', 'Rest', [['Back-to-back', rec(sea.filter(g => restOk(g) && g.rest === 0))], ['1 day', rec(sea.filter(g => restOk(g) && g.rest === 1))], ['2+ days', rec(sea.filter(g => restOk(g) && g.rest >= 2))]]],
       dv ? ['def', `Vs defenses (last 10 each)`, [[`${dv.cut} toughest`, { ...dv.tough }], [`${dv.cut} softest`, { ...dv.soft }]]] : ['def', 'Vs defenses', null],
     ];
-    const rowHtml = ([label, r]) => { const few = r.dec < T().MIN_N;
-      return `<li class="lt-cr"><span class="lt-crl">${esc(label)}</span>${few ? `<span class="lt-crr is-few">n = ${r.n}<small>too few to rate</small></span>` : `<span class="lt-crr ${tone(r.rate)}"><b class="num">${pc(r.rate)}</b><small>${r.hit} of ${r.dec} · n = ${r.n}</small></span>`}
-        <span class="lt-crc">${r.games?.length ? bars(r.games.slice(0, 10), line, side, { w: 260, h: 40 }) : ''}</span></li>` };
+    // a split under 5 decided games is left out (not shown as a 0 or "too few"); a card needs two splits left to compare,
+    // and the cards say how many splits they left out
+    const rowHtml = ([label, r]) => `<li class="lt-cr"><span class="lt-crl">${esc(label)}</span><span class="lt-crr ${tone(r.rate)}"><b class="num">${pc(r.rate)}</b><small>${r.hit} of ${r.dec} · n = ${r.n}</small></span>
+        <span class="lt-crc">${r.games?.length ? bars(r.games.slice(0, 10), line, side, { w: 260, h: 40 }) : ''}</span></li>`;
+    let left = 0;
+    const kept = cards.map(([id, title, rows]) => { const ok = (rows || []).filter(([, r]) => r && r.dec >= T().MIN_N); left += (rows || []).length - ok.length; return ok.length >= 2 ? [id, title, ok] : null }).filter(Boolean);
+    if (!kept.length) return `<section class="lt-cards is-none" id="lt-cards" tabindex="-1"><p class="kit-meta lt-few">Too few games in these splits to compare yet: each needs at least ${T().MIN_N} games against this line.</p></section>`;
     // the card's point in one plain line (flTrend.takeaway), from its own rows only, with n
     const take = (id, rows) => { const t = rows && T().takeaway(id, rows, name); return t ? `<p class="lt-take${t.tone ? ' is-' + t.tone : ''}">${esc(t.text)}</p>` : '' };
-    return `<section class="lt-cards" id="lt-cards" tabindex="-1" aria-labelledby="lt-cards-h"><h3 class="sr-only" id="lt-cards-h">Split cards</h3>${cards.map(([id, title, rows]) => `<article class="card lt-card" aria-labelledby="lt-c-${id}"><h4 class="lt-ct" id="lt-c-${id}">${esc(title)}</h4>${take(id, rows)}
-      ${rows ? `<ul class="lt-crs">${rows.map(rowHtml).join('')}</ul>` : `<p class="kit-meta">Not enough teams ranked in ${esc(name.toLowerCase())} yet to tell tough defenses from soft ones.</p>`}</article>`).join('')}</section>`;
+    return `<section class="lt-cards" id="lt-cards" tabindex="-1" aria-labelledby="lt-cards-h"><h3 class="sr-only" id="lt-cards-h">Split cards</h3>${kept.map(([id, title, rows]) => `<article class="card lt-card" aria-labelledby="lt-c-${id}"><h4 class="lt-ct" id="lt-c-${id}">${esc(title)}</h4>${take(id, rows)}
+      <ul class="lt-crs">${rows.map(rowHtml).join('')}</ul></article>`).join('')}${left ? `<p class="kit-meta lt-few">${left} ${left === 1 ? 'split has' : 'splits have'} fewer than ${T().MIN_N} games, so ${left === 1 ? 'it is' : 'they are'} left out.</p>` : ''}</section>`;
   }
   function splitsPage(el) {
     const st = pool(), m = st.m;
@@ -456,7 +486,7 @@
     if (sp && SPORT_OK.has(sp)) V.sport = sp;
     if (page === 'trends') { const f = T().fromQuery(qs); if ([...u.keys()].some(k => k !== 'sport')) TR.q = { ...Q0, ...f.q } }
     if (page === 'streaks') { for (const k of ['stat', 'side', 'who']) if (u.get(k)) SK[k] = u.get(k).slice(0, 12); SK.sort = u.get('sort') === 'edge' ? 'edge' : 'run'; if (u.get('min')) SK.min = Math.max(2, Math.min(20, parseInt(u.get('min')) || 4)) }
-    if (page === 'matchups') { if (u.get('stat')) MU.stat = u.get('stat').slice(0, 12); MU.grp = (u.get('pos') || '').slice(0, 4); MU.win = u.get('win') === 'season' ? 'season' : '10'; if (u.has('tonight')) MU.tonight = u.get('tonight') !== '0'; MU.cell = (u.get('cell') || '').slice(0, 16) }
+    if (page === 'matchups') { if (u.get('stat')) MU.stat = u.get('stat').slice(0, 12); MU.grp = (u.get('pos') || '').slice(0, 4); MU.side = u.get('side') === 'under' ? 'under' : 'over'; MU.sort = ['n', 'team'].includes(u.get('sort')) ? u.get('sort') : 'best'; MU.win = u.get('win') === 'season' ? 'season' : '10'; if (u.has('tonight')) MU.tonight = u.get('tonight') !== '0'; MU.cell = (u.get('cell') || '').slice(0, 16) }
     if (page === 'splits') { if (u.get('player')) SL.who = u.get('player').slice(0, 60); if (u.get('stat')) SL.stat = u.get('stat').slice(0, 12); SL.side = u.get('side') === 'under' ? 'under' : 'over';
       SL.line = u.has('line') && isFinite(parseFloat(u.get('line'))) ? String(Math.max(0, parseFloat(u.get('line')))) : ''; SL.mate = (u.get('mate') || '').slice(0, 60) }
   }
@@ -464,7 +494,7 @@
     if (page === 'trends') return T().toQuery(TR.q, V.sport);
     const u = new URLSearchParams({ sport: V.sport });
     if (page === 'streaks') { if (SK.stat !== 'all') u.set('stat', SK.stat); if (SK.side !== 'all') u.set('side', SK.side); if (SK.who !== 'all') u.set('who', SK.who); if (SK.sort === 'edge') u.set('sort', 'edge'); u.set('min', SK.min) }
-    if (page === 'matchups') { if (MU.stat) u.set('stat', MU.stat); if (MU.grp) u.set('pos', MU.grp); if (MU.win === 'season') u.set('win', 'season'); if (!MU.tonight) u.set('tonight', '0'); if (MU.cell) u.set('cell', MU.cell) }
+    if (page === 'matchups') { if (MU.stat) u.set('stat', MU.stat); if (MU.grp) u.set('pos', MU.grp); if (MU.win === 'season') u.set('win', 'season'); if (MU.side === 'under') u.set('side', 'under'); if (MU.sort !== 'best') u.set('sort', MU.sort); if (!MU.tonight) u.set('tonight', '0'); if (MU.cell) u.set('cell', MU.cell) }
     if (page === 'splits') { if (SL.who) u.set('player', SL.who); if (SL.stat) u.set('stat', SL.stat); if (SL.side !== 'over') u.set('side', SL.side); if (SL.line !== '') u.set('line', SL.line); if (SL.mate) u.set('mate', SL.mate) }
     return u.toString();
   }

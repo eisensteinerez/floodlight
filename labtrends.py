@@ -13,7 +13,9 @@ deploy, because the first read after a restart built 40 players' logs while the 
 also fell out of the shared memo when it filled): an answer up to 6 hours old comes back at once while one fresh read
 runs behind it, the last answer per sport is kept on disk so a restart serves it at once, and a second visitor waits
 for the read already running instead of starting another. A kept answer says stale: true; its lines whose game has
-started since are marked closed, the same way the page treats its own saved copy.
+started since are marked closed, the same way the page treats its own saved copy. A read with nothing kept answers within
+25 seconds with the players read so far (partial: {read, of}) and the full read follows behind it. Tonight's opponent
+comes from the schedule event the market service matched for each line (markets.evaluate), not the book's own field.
 
 Shape (compact, columns once):
   {sport, at, fetched, cols: [stat keys], labels: {key: label},
@@ -47,6 +49,8 @@ KEEP = 6 * 3600       # an answer this old is still handed back at once while a 
 RETRY = 60            # a fresh read behind the page that failed is not tried again for a minute
 POOL_FILE = None      # the server sets this: the last answer per sport, kept across restarts
 _P = {"read": {}, "busy": set(), "failed": {}, "asked": {}, "locks": {}, "lock": threading.Lock()}
+BUDGET = 25           # seconds a visitor waits on a cold read; the players not read by then follow from the read behind it
+_EX = cf.ThreadPoolExecutor(8, thread_name_prefix="labpool")
 MAX_PLAYERS = 40      # the players with the most posted lines: the ones people are actually researching
 MAX_GAMES = 82        # a season's worth for each player
 
@@ -101,13 +105,16 @@ def _ctx(sport, d):
 
 
 def _open(sport, r, ctx):
+    """(open, why, start, opp): the verified market service's verdict for the line, and the opponent from today's
+    schedule (the event it matched), so tonight's matchup never depends on a book filling in its opponent field."""
     try:
         import lab
         row = dict(r, **lab._who(sport, r))
-        rv = markets.evaluate(row, ctx)[0]
-        return rv["status"] == "open", ("" if rv["status"] == "open" else rv.get("reason") or rv.get("label") or ""), rv.get("start")
+        rv, _per, ev, _me, op = markets.evaluate(row, ctx)
+        opp = teamcheck.canon(sport, (op or {}).get("abbr")) or (op or {}).get("abbr") or "" if ev else ""
+        return rv["status"] == "open", ("" if rv["status"] == "open" else rv.get("reason") or rv.get("label") or ""), rv.get("start"), opp
     except Exception as e:
-        return False, f"Not checked ({type(e).__name__})", None
+        return False, f"Not checked ({type(e).__name__})", None, ""
 
 
 def _slate_rows(sport, now=None):
@@ -144,12 +151,12 @@ def _slate_rows(sport, now=None):
     return day, rows
 
 
-def build(sport):
+def build(sport, budget=None):
     if sport not in bot.SPORTS:
         raise LookupError("Pick a sport.")
     d = bot.dfs_lines(sport)
     ctx = _ctx(sport, d)
-    out = _assemble(sport, _rows(sport, d.get("lines")), ctx)
+    out = _assemble(sport, _rows(sport, d.get("lines")), ctx, budget=budget)
     import lab
     errs, _, fb = lab.fallback(d.get("errors"), {})   # PrizePicks blocked while Sleeper answers: not a page warning (lab.fallback)
     base = {"sport": sport, "at": int(time.time()), "fetched": d.get("fetched"), "errors": sorted(errs.keys()), **({"fallback": fb} if fb else {})}
@@ -158,7 +165,7 @@ def build(sport):
     # nothing open: the most recent slate on record, labelled with its date
     day, rows = _slate_rows(sport)
     if rows:
-        sl = _assemble(sport, rows, ctx, slate=day)
+        sl = _assemble(sport, rows, ctx, slate=day, budget=budget)
         if sl["players"]:
             return dict(base, slate=day, **sl)
     if out["players"]:   # today's lines are all closed (the games started) and nothing older is on record: they are the slate
@@ -171,7 +178,7 @@ def build(sport):
     return dict(base, **out)
 
 
-def _assemble(sport, rows, ctx, slate=None):
+def _assemble(sport, rows, ctx, slate=None, budget=None):
     import lab   # lab imports this module lazily; the deepening and photo helpers are the Lab's own
     per = {}
     for r in rows.values():
@@ -205,10 +212,11 @@ def _assemble(sport, rows, ctx, slate=None):
         if len(g) < 5:
             return None
         rec = players.get(p["fid"], False) if p.get("fid") and sport in players.SPORTS else None
-        lines, start = [], None
+        lines, start, sched_opp = [], None, ""
         for r in per[n]:
             r = dict(r, fid=p.get("fid") or "")
-            ok, why, st = (False, f"Slate of {slate}", None) if slate else _open(sport, r, ctx)
+            ok, why, st, so = (False, f"Slate of {slate}", None, "") if slate else _open(sport, r, ctx)
+            sched_opp = sched_opp or so
             st = st or markets.ts(next((o.get("start") for o in r["offers"] if o.get("start")), None))
             start = start or st
             ln = {"k": r["k"], "line": r["line"], "books": sorted({o.get("book") for o in r["offers"] if o.get("book")}), "open": ok, "why": why,
@@ -220,13 +228,19 @@ def _assemble(sport, rows, ctx, slate=None):
             lines.append(ln)
         team = (rec or {}).get("teamAbbr") or teamcheck.canon(sport, first.get("team")) or (first.get("team") or "")
         return {"name": p["name"], "team": team, "teamName": (rec or {}).get("teamName") or p.get("team") or "",
-                "opp": teamcheck.canon(sport, first.get("opp")) or (first.get("opp") or ""), "pos": (rec or {}).get("pos") or "",
+                "opp": sched_opp or teamcheck.canon(sport, first.get("opp")) or (first.get("opp") or ""), "pos": (rec or {}).get("pos") or "",
                 "photo": lab.img_url((rec or {}).get("photo") or p.get("photo")), "fid": p.get("fid") or "", "start": int(start) if start else None,
                 "lines": lines, "g": g}
 
-    with cf.ThreadPoolExecutor(4) as ex:
-        out = [x for x in ex.map(one, order) if x]
-    return {"cols": cols, "labels": {k: s["l"] for k, s in defs}, "players": out, "prior": _priors(sport, cols)}
+    # every player at once (8 at a time); a visitor's cold read stops waiting after `budget` seconds and says how many
+    # players it holds (partial), while the rest keep loading into the caches for the full read behind it
+    futs = [_EX.submit(one, n) for n in order]
+    done, late = cf.wait(futs, timeout=budget)
+    out = [f.result() for f in futs if f in done and not f.exception() and f.result()]
+    d = {"cols": cols, "labels": {k: s["l"] for k, s in defs}, "players": out, "prior": _priors(sport, cols)}
+    if late:
+        d["partial"] = {"read": len(order) - len(late), "of": len(order)}
+    return d
 
 
 def _priors(sport, cols):
@@ -285,6 +299,8 @@ def read(sport, now=None):
         d = _P["read"].get(sport)
     age = now - (d.get("at") or 0) if d else None
     if d and age < TTL:
+        if d.get("partial"):   # a cold read that answered with some players: the full read runs behind it
+            _behind(sport, now)
         return d
     if d and age < KEEP:
         _behind(sport, now)
@@ -296,8 +312,10 @@ def read(sport, now=None):
             d = _P["read"].get(sport)
         if d and time.time() - (d.get("at") or 0) < TTL:
             return d
-        d = build(sport)
+        d = build(sport, budget=BUDGET)   # answers within BUDGET seconds; any players still loading follow behind it
         _store(sport, d)
+        if d.get("partial"):
+            _behind(sport, time.time())
         return d
 
 
