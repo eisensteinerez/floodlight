@@ -77,13 +77,25 @@
     }).join('');
     // the hub (Tonight in the Lab) has its own place under the page head (#labGlance); with none, it sits above the tiles
     const gl = document.getElementById('labGlance'), gh = glance(all, sp, 'h2', { at: o.asOf || o.at || null, cached: !!o.asOf });
-    if (gl && box.isConnected) gl.innerHTML = gh;
+    if (gl && box.isConnected) { const first = !gl.querySelector('.lh-xr'); gl.innerHTML = gh; if (first) countUp(gl) }
     box.innerHTML = `${pills}${gl && box.isConnected ? '' : gh}<nav class="lh-tiles" aria-label="Lab tools">${tiles}</nav>`;
     // a count skeleton shows for 8 seconds at most: a slow board leaves the tiles saying "Open", and the next draw fills them
     clearTimeout(box._lhSlow); if (!rows) box._lhSlow = setTimeout(() => { if (!box.isConnected) return;
-      box.querySelectorAll('.lh-n').forEach(n => { if (n.querySelector('.sr-only')) { n.className = 'lh-n lh-n0'; n.textContent = 'Open' } }) }, 8000);
+      box.querySelectorAll('.lh-n').forEach(n => { if (n.querySelector('.sr-only')) { n.className = 'lh-n lh-n0'; n.textContent = 'Open' } });
+      const g = document.getElementById('labGlance'); if (g?.querySelector('.is-wait')) g.innerHTML = '' }, 8000);   // the hub's skeleton goes too: 8 seconds at most
   }
 
+  /* the hub's big figures count up once when they first arrive (about 200 ms, eased): the real number from the first
+     frame for screen readers (the text is set, only the painted digits run), none of it with reduced motion */
+  function countUp(el) {
+    if (window.flKit?.reduced?.() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const b of el.querySelectorAll('[data-lhn]')) {
+      const m = /^([+−-]?)(\d+)(.*)$/.exec(b.dataset.lhn); if (!m || +m[2] < 2) continue;
+      const to = +m[2], t0 = performance.now(), dur = 220; b.classList.add('is-run');
+      const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); b.textContent = `${m[1]}${Math.round(to * e)}${m[3]}`; if (k < 1) requestAnimationFrame(step); else { b.textContent = b.dataset.lhn; b.classList.remove('is-run') } };
+      requestAnimationFrame(step);
+    }
+  }
   /* The Lab's front door (Erez's Lab Core queue 9, item 1): one hub across every sport with lines, three Stadium Gold
      cards side by side. Top edges tonight (the one Edge, flMarket.edge: Floodlight's chance minus the market's, in
      points), Biggest streaks, and quick links to the Prop Board, Trends and the Lab's tools. Every row and link carries a
@@ -96,7 +108,9 @@
     return `<span class="lh-xc">${flKit.compact({ games: gs, line: r.line, side: r.side, stat: r.label, n: 10, w, h: 36, pill: false })}</span>` };
   const oneEach = list => { const seen = new Set(); return list.filter(r => { const k = `${r.sport}|${r.name}`; if (seen.has(k)) return false; seen.add(k); return true }) };
   function glance(rows, sp, h = 'h2', m = {}) {
-    if (!rows) return `<div class="lh-glance is-wait" aria-hidden="true">${window.flKit?.skel ? flKit.skel('line', 3, ['60%', '60%', '60%']) : ''}</div>`;
+    // loading: the hub's own shape (a title, then three cards of rows), never a generic bar; 8 s at most (draw's own timer)
+    if (!rows) { const rowS = '<span class="lh-sk-r"><span class="skl lh-sk-a"></span><span class="skl lh-sk-c"></span><span class="skl lh-sk-v"></span></span>';
+      return `<div class="lh-glance lh-x is-wait" aria-hidden="true"><span class="skl lh-sk-t"></span><div class="lh-xg">${[0, 1, 2].map(() => `<div class="lh-xcard"><span class="skl lh-sk-h"></span>${rowS.repeat(3)}</div>`).join('')}</div></div>` }
     let src = rows, past = null;
     if (!src.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { src = B.rows(sl.markets); past = sl.at } }
     if (!src.length) return '';
@@ -107,14 +121,15 @@
     const runs = oneEach(src.filter(r => r.streak >= 3).sort((a, b) => b.streak - a.streak || (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0))).slice(0, 5);
     const hot = src.filter(r => r.w.l10 && r.w.l10.dec >= 8 && r.w.l10.rate >= .7), top = [...hot].sort((a, b) => b.w.l10.rate - a.w.l10.rate || b.w.l10.dec - a.w.l10.dec)[0];
     const mt = src.filter(r => r.rank && r.rank.of >= 3 && r.rank.fav === 1).sort((a, b) => (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0) || (b.rank.games || 0) - (a.rank.games || 0))[0];
-    const row = (r, i, k, big, unit, extra) => `<li><a class="lh-xr" href="${esc(q({ sport: r.sport, q: r.name }))}" data-lhgl="${k}" data-i="${i}">
+    const row = (r, i, k, big, unit, extra, lead = '') => `<li${lead ? ' class="is-lead"' : ''}><a class="lh-xr${lead ? ' is-lead' : ''}" href="${esc(q({ sport: r.sport, q: r.name }))}" data-lhgl="${k}" data-i="${i}"><span class="lh-xi" aria-hidden="true">${i + 1}</span>${lead ? `<span class="lh-xf" aria-hidden="true">${face(r.photo, r.name, 'av-md', r)}</span>` : ''}
         <span class="lh-xw"><b>${esc(r.name)}</b><small><span class="lh-xt">${esc(tag(r))}</span>${esc(propText(r))}</small><small class="lh-xn">${esc(extra)}</small></span>
-        ${mini(r)}<span class="lh-xv"><b class="lh-glb">${esc(big)}</b><small>${esc(unit)}</small></span></a></li>`;
+        ${mini(r, lead ? 150 : 120)}<span class="lh-xv"><b class="lh-glb" data-lhn="${esc(big)}">${esc(big)}</b><small>${esc(unit)}</small></span>${lead}</a></li>`;
     const none = (t, b) => `<div class="lh-x0"><b>${esc(t)}</b><span>${esc(b)}</span></div>`;
     const card = (k, title, sub, href, go, body) => `<article class="lh-xcard is-${k}" aria-labelledby="lhX${k}"><div class="lh-xh"><h3 id="lhX${k}">${esc(title)}</h3>
         <a class="lh-xgo" href="${esc(href)}">${esc(go)}${ic('right', 14)}<span class="sr-only"> (${esc(title)})</span></a></div><p class="lh-xs">${esc(sub)}</p>${body}</article>`;
     const edgeCard = card('edge', 'Top edges tonight', `${EDGE}: our chance minus the market's, in points. The chart is the last 10 games against the line.`, q({}), 'Prop Board',
-      edges.length ? `<ol class="lh-xl">${edges.map((r, i) => row(r, i, i ? 'gap' + i : 'gap', `+${edgeOf(r)}`, 'pts edge', [r.lean?.chance != null && r.lean?.market != null ? `Ours ${B.pc(r.lean.chance)}, market ${B.pc(r.lean.market)}` : '', l10(r)].filter(Boolean).join(' · '))).join('')}</ol>`
+      edges.length ? `<ol class="lh-xl">${edges.map((r, i) => row(r, i, i ? 'gap' + i : 'gap', `+${edgeOf(r)}`, 'pts edge', [(i || !window.flKit?.versus) && r.lean?.chance != null && r.lean?.market != null ? `Ours ${B.pc(r.lean.chance)}, market ${B.pc(r.lean.market)}` : '', l10(r)].filter(Boolean).join(' · '),
+        !i && r.lean?.chance != null && r.lean?.market != null && window.flKit?.versus ? `<div class="lh-xvs">${flKit.versus({ ours: r.lean.chance, market: r.lean.market })}</div>` : '')).join('')}</ol>`
         : none('No line has a market price to compare yet', 'An edge needs a two-sided price from a book. The Prop Board shows every line meanwhile.'));
     const runCard = card('run', 'Biggest streaks', 'Games in a row on the lean side of tonight\'s line.', tab('streaks', q({ streak: 3, sort: 'streak', dir: 'desc' })), 'Streaks',
       runs.length ? `<ol class="lh-xl">${runs.map((r, i) => row(r, i, i ? 'run' + i : 'run', String(r.streak), 'in a row', l10(r))).join('')}</ol>`
@@ -122,7 +137,7 @@
     const most = Math.max(1, ...sports.map(k => by[k]));
     const sportBars = window.flKit?.bar ? `<div class="kit-bars lh-xb">${sports.slice(0, 4).map(k => flKit.bar({ label: SPORT[k] || k.toUpperCase(), value: by[k], max: most, text: String(by[k]), aria: `${SPORT[k] || k}: ${by[k]} ${by[k] === 1 ? 'line' : 'lines'}` })).join('')}</div>` : '';
     const quick = (k, title, href, big, what, chart, foot, more = '') => `<div class="lh-xq is-${k}"><a class="lh-xqa" href="${esc(href)}" data-lhgl="${k}"><span class="lh-xqt">${esc(title)}${ic('right', 14)}</span>
-        <span class="lh-xqn"><b class="lh-glb">${esc(big)}</b> <span>${esc(what)}</span></span></a>${chart}${foot ? `<small class="lh-xqf">${esc(foot)}</small>` : ''}${more}</div>`;
+        <span class="lh-xqn"><b class="lh-glb" data-lhn="${esc(big)}">${esc(big)}</b> <span>${esc(what)}</span></span></a>${chart}${foot ? `<small class="lh-xqf">${esc(foot)}</small>` : ''}${more}</div>`;
     const tools = [['matchup', 'Matchups'], ['splits', 'Splits'], ['compare', 'Compare'], ['slip', 'Slip']].map(([k, l]) => `<a class="cx" href="${esc(k === 'matchup' ? tab('matchups', '#/lab/matchup') : k === 'splits' ? tab('splits', '#/lab') : k === 'compare' ? '#/lab/compare' : '#/lab/slip')}">${l}</a>`).join('');
     const links = `<nav class="lh-xcard is-links" aria-labelledby="lhXlinks"><div class="lh-xh"><h3 id="lhXlinks">Quick links</h3></div>
       ${quick('lines', 'Prop Board', q({}), String(src.length), `${past ? 'lines on the last slate' : src.length === 1 ? 'line open' : 'lines open'} · ${games} ${games === 1 ? 'game' : 'games'}`, sportBars, '')}
