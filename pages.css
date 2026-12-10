@@ -6436,6 +6436,22 @@ html:root[data-theme] .lh-xr.is-lead{grid-template-columns:20px 48px minmax(0,1f
 @media (max-width:640px){html:root[data-theme] .lh-xr.is-lead{grid-template-columns:16px 48px minmax(0,1fr) auto;padding:12px 10px 12px 14px}.lh-xr.is-lead .lh-xvs{grid-column:2/-1;grid-row:2}.lh-xr.is-lead .lh-xc{grid-column:2/-1;grid-row:3;width:100%;max-width:220px}}
 .lh-xr.is-lead .lh-xvs{padding-right:12px}
 @media (max-width:640px){.lh-xr.is-lead .lh-xvs{padding-right:0}}
+/* Lab Trends rows, premium pass (Dec 10): every stat in tabular lining figures so columns line up row to row; the two
+   micro labels in bold at 12 px; the hit rate is the row's one big number; the top-ranked trend carries the page's
+   single gold mark; a 150 ms hover lift. No blur, no glow, no new colour, and no motion when the reader asks for none. */
+.lt-page .lt-row b,.lt-page .lt-row small,.lt-page .lt-rank,.lt-page .lt-count,.lt-page .lt-edge,.lt-page .kit-chip-n{font-variant-numeric:tabular-nums lining-nums}
+.lt-page .lt-prop > small:first-child,.lt-page .lt-avg > small:first-child{letter-spacing:.02em;font-weight:var(--k-w-strong);font-size:var(--k-fs-xs);color:var(--k-ink-3)}
+.lt-avg b{font-size:var(--k-fs-lg)}
+.lt-row{transition:border-color var(--k-t1) var(--k-ease),transform var(--k-t1) var(--k-ease),background-color var(--k-t1) var(--k-ease)}
+@media (hover:hover){.lt-row:hover{transform:translateY(-1px);background:var(--k-raised)}}
+.lt-list:not(.is-streaks) > .lt-row:first-child{box-shadow:inset 2px 0 0 var(--k-accent)}
+.lt-list:not(.is-streaks) > .lt-row:first-child .lt-rank{color:var(--k-accent)}
+@media (min-width:1101px){
+  .lt-rw:not(.is-streak){grid-template-columns:28px 44px minmax(160px,1fr) 172px 116px 104px minmax(240px,320px) auto}
+  .lt-rw.is-streak{grid-template-columns:44px minmax(160px,1fr) 172px 172px 104px minmax(240px,320px) auto}
+  .lt-rw:not(.is-streak) .lt-hit b{font-size:var(--k-fs-3xl);letter-spacing:-.03em}
+}
+@media (prefers-reduced-motion:reduce){.lt-row{transition:none}.lt-row:hover{transform:none}}
 /* Predictions record strip at phone width (Erez, Dec 10): a scoreboard line per kind instead of two squeezed columns that cut
    "Game picks" and "Player props" to "Game …". Full labels, figures in aligned tabular columns, one hairline between rows. */
 .pd-rec-row .rc-c .rc-line{font-variant-numeric:tabular-nums}
