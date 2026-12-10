@@ -2325,6 +2325,8 @@ button.gx-evb{cursor:pointer}
 .gx-pnote{margin:10px 0 0}
 /* the Prediction card's Model-vs-Market bars (flKit.mvm): close to the pick, never wider than the numbers can be read against */
 .gx-mvm{margin-top:12px;max-width:520px}
+.gx-mvm .kit-mvm-none{font-size:13px}   /* a sentence, so it reads at the 13 px the page keeps for notes (the kit sets it at 12) */
+.gx-built{margin:10px 0 0;max-width:62ch}
 @media (prefers-reduced-motion:no-preference){
   html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-t i{transform-origin:left center;animation:gxGrow .2s cubic-bezier(.2,.8,.2,1) both}
   html:not([data-motion="reduce"]) .gx-mvm .kit-mvm-r.is-mkt .kit-mvm-t i{animation-delay:.06s}
