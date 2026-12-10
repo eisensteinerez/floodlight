@@ -153,6 +153,13 @@ t('more than 10 games: the window is the last 10, the total is kept', () => { co
 t('no sample under 10 ever says “last 10”', () => { for (let k = 0; k < 10; k++) assert.ok(!/last 10/.test(JSON.stringify(S(k).texts)), k) });
 t('a push is counted and said', () => { const s = M.sample(games([10, 9, 11, 10]), 10, 'under'); assert.equal(s.pushes, 2); assert.match(s.texts.hit, /2 pushes/) });
 
+/* the one Edge (msg-22) */
+t('Edge is Floodlight chance minus market chance in whole points; hit rate vs market is separate', () => {
+  assert.equal(M.edge({ ours: .705, market: .5 }), 21); assert.equal(M.edge({ edge: 7, ours: .9, market: .1 }), 7, 'the pick’s own field wins');
+  assert.equal(M.edge({ ours: .6, market: null }), null); assert.equal(M.edge(null), null);
+  assert.equal(M.hitVsMarket({ edgeMkt: 31.66 }), 31.7); assert.equal(M.hitVsMarket({}), null);
+  assert.equal(M.EDGE_LABEL, 'Edge'); assert.equal(M.HIT_VS_MARKET_LABEL, 'Hit rate vs market');
+});
 /* supported edge */
 t('a +34 raw edge from 7 games, a 308-day gap and an unconfirmed matchup is cut down, with the reasons', () => {
   const gs = games([15, 17, 14, 16, 12, 13, 15], NOW - 308 * 24 * H, 7);

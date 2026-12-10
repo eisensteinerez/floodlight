@@ -210,6 +210,17 @@
     return { total, n, hits, pushes, rate: n - pushes ? hits / (n - pushes) : null, avg, last5, full, label, word, texts };
   }
 
+  /* ---------- the one Edge (msg-22) ----------
+     Edge, everywhere a pick shows one number: Floodlight's chance minus the market's no-vig chance, in whole points
+     (each rounded to a whole percent first, the same way the record saves it: propbook.py). null with no two-sided price.
+     Every pick in the shared feed carries it as `edge` (edge.js, predictions.js); read it through edge(p).
+     Not the Edge: `edgeMkt` is the player's adjusted last-10 hit rate minus the market's chance, shown as
+     "Hit rate vs market" (hitVsMarket(p)); `sedge` is the supported edge, the Edge after the cuts below, used to rank. */
+  const EDGE_LABEL = 'Edge', HIT_VS_MARKET_LABEL = 'Hit rate vs market';
+  const num = v => typeof v === 'number' && isFinite(v);
+  const edge = p => !p ? null : num(p.edge) ? p.edge : num(p.ours) && num(p.market) ? Math.round(p.ours * 100) - Math.round(p.market * 100) : null;
+  const hitVsMarket = p => p && num(p.edgeMkt) ? Math.round(p.edgeMkt * 10) / 10 : null;
+
   /* ---------- supported edge ---------- */
   const DAILY = new Set(['nba', 'wnba', 'nhl', 'mlb']);
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
@@ -340,7 +351,7 @@
     return { avail, report, start, tag, lv: lv || 'ok' };
   }
 
-  const api = { UNRANKED, MIN_EDGE, minEdge, lineBucket, SAMPLE_FULL, STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
+  const api = { edge, hitVsMarket, EDGE_LABEL, HIT_VS_MARKET_LABEL, UNRANKED, MIN_EDGE, minEdge, lineBucket, SAMPLE_FULL, STATUS, STATUS_LABEL, STATUS_STATE, REMOVAL, removalMessage, HOT, hotRead, isHot, gate, fromServer, FRESH, MAX_AGE, STALE_KEEP, SCHED_SPORTS, GONE, localTz, dayKey, dayDiff, dayWord, toMidnight, when, clock, findEvent, evStatus, verify, withdrawn, sample, supported, SORTS, arrange, playerKey, gameKey, availability };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flMarket = api;
 })(typeof window !== 'undefined' ? window : globalThis);
