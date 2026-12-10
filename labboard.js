@@ -135,11 +135,11 @@
         <aside class="pb-insp" id="pbI" aria-label="Selected line"></aside>
       </div>
       <div id="pbGone"></div>
-      <p class="lb pb-foot">Hit rates describe past games, not the next one. Lines come from PrizePicks, Sleeper and Underdog through our verified feed. <span class="pb-keys">Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>Enter</kbd> opens the detail, <kbd>/</kbd> searches, <kbd>Esc</kbd> closes.</span></p>
+      <p class="lb pb-foot">Hit rates describe past games, not the next one. Lines come from PrizePicks, Sleeper and Underdog through our verified feed. <span class="pb-keys">Keys: <kbd>j</kbd> <kbd>k</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> opens the detail, <kbd>/</kbd> searches, <kbd>Esc</kbd> closes.</span></p>
       <div class="pb-tip" id="pbTip" role="tooltip" hidden></div></div>`;
     $('pbTw').addEventListener('scroll', onScroll, { passive: true });
     pin();
-    try { window.flLabActs?.keys?.add?.({ keys: ['j', 'k'], what: 'Move down and up the Prop Board', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['Enter'], what: 'Open the detail for the selected line', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['Esc'], what: 'Close the detail and go back to the list', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['/'], what: 'Search players', where: 'Prop Board' }) } catch (e) { /* the shortcuts help is optional */ }
+    try { window.flLabActs?.keys?.add?.({ keys: ['j', 'k'], what: 'Move down and up the Prop Board', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['↑', '↓'], what: 'Move up and down the Prop Board, also with the detail open', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['Enter'], what: 'Open the detail for the selected line', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['Esc'], what: 'Close the detail and go back to the list', where: 'Prop Board' }); window.flLabActs?.keys?.add?.({ keys: ['/'], what: 'Search players', where: 'Prop Board' }) } catch (e) { /* the shortcuts help is optional */ }
     syncBar(); apply();
     if (!X.all || Date.now() - X.at > 5 * 60e3) load(); else draw();
     track('board_open', { sport: X.f.sport });
@@ -528,7 +528,7 @@
   addEventListener('hashchange', () => setTimeout(() => { if (X.drawer && !here()) { X.drawer = false; $('pbI')?.classList.remove('is-drawer'); document.documentElement.classList.remove('pb-drawer-on') } }, 0));
   function openDrawer(i) {
     hideTip(); select(i, { now: true, force: true }); clearTimeout(X.it); X.drawer = true; inspect();   // drawn now, so the heading it focuses is the one that stays
-    const I = $('pbI'); if (!I) return; I.classList.add('is-drawer'); I.setAttribute('role', 'region'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-drawer-on');
+    const I = $('pbI'); if (!I) return; I.classList.add('is-drawer'); I.setAttribute('role', 'region'); I.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown Escape'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-drawer-on');
     const h = $('pbIT'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
     // the filter bar stays in view and uncovered (live review, msg-21): low on the screen, the page lifts it to the top first
     const bar = $('pbBar'), topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0;
@@ -562,7 +562,7 @@
   let dRaf = 0; const onPage = () => { if (X.drawer && !dRaf) dRaf = requestAnimationFrame(() => { dRaf = 0; placeDrawer() }) };
   addEventListener('scroll', onPage, { passive: true }); addEventListener('resize', onPage);
   function closeDrawer(silent) {
-    if (!X.drawer) return; X.drawer = false; const I = $('pbI'); I?.classList.remove('is-drawer'); I?.removeAttribute('role'); I?.removeAttribute('aria-labelledby'); document.documentElement.classList.remove('pb-drawer-on');
+    if (!X.drawer) return; X.drawer = false; const I = $('pbI'); I?.classList.remove('is-drawer'); I?.removeAttribute('role'); I?.removeAttribute('aria-labelledby'); I?.removeAttribute('aria-keyshortcuts'); document.documentElement.classList.remove('pb-drawer-on');
     inspect(); if (!silent) $('pbT')?.focus({ preventScroll: true });
   }
   function openSheet(i) { select(i, { now: true }); X.sheet = true; inspect(); const I = $('pbI'); I.classList.add('is-sheet'); I.setAttribute('role', 'dialog'); I.setAttribute('aria-modal', 'true'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-sheet-on'); I.querySelector('[data-pb="closesheet"]')?.focus() }
@@ -650,6 +650,9 @@
     if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (X.drawer) { ev.preventDefault(); return closeDrawer() } if (t.closest?.('.pb-insp')) { ev.preventDefault(); return $('pbT')?.focus({ preventScroll: true }) } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
     if (typing) { if (t.id === 'pbQ' && ev.key === 'ArrowDown' && X.rows.length) { ev.preventDefault(); $('pbT').focus(); select(X.sel, { force: true, scroll: true }) } else if (t.id === 'pbQ' && ev.key === 'Enter') { ev.preventDefault(); clearTimeout(qT); X.f.q = t.value.slice(0, 60); apply(true); const who = new Set(X.rows.map(r => `${r.sport}:${r.name}`)); if (t.value.trim() && who.size === 1) { const r = X.rows[0]; return X.api?.open({ sport: r.sport, player: r.name, name: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side }) } if (X.rows.length) { $('pbT').focus(); select(0, { force: true, scroll: true }) } } return }   // Enter: one player opens; several, the list takes the keys
     if (ev.key === '/') { ev.preventDefault(); return $('pbQ')?.focus() }
+    // the drawer open: up and down move to the line above or below and the drawer follows (queue 9, item 3); the chart
+    // inside it keeps its own arrows (it reads one game at a time), and so do the controls that use them
+    if (X.drawer && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && t.closest?.('#pbI') && !t.closest('svg,[role="radio"],[role="tab"],[role="slider"],select')) { ev.preventDefault(); return select(X.sel + (ev.key === 'ArrowDown' ? 1 : -1), { scroll: true }) }
     if (t.closest?.('.pb-bar,.pb-insp,.pb-savef') && !['j', 'k'].includes(ev.key)) return;   // arrows and Enter keep their own job in the bar and the panel
     const inTable = t === $('pbT') || t.closest?.('#pbT tbody');
     if (ev.key === 'j' || (inTable && ev.key === 'ArrowDown')) { ev.preventDefault(); if (t !== $('pbT') && inTable) $('pbT').focus(); return select(X.sel + 1, { scroll: true }) }
