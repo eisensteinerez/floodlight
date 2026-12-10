@@ -2,6 +2,27 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.159 · 10 December 2026
+
+Player profile hero: a team-colour strip down the left edge (through the no-purple rule), and the headline stat tiles read like a trading card, left-aligned with an uppercase label, a big tabular figure and the rank under it.
+
+Pull requests: [#260](https://github.com/eisensteinerez/floodlight/pull/260)
+
+Before: [bz-player-hero-1440-before.png](docs/releases/v1.159/bz-player-hero-1440-before.png)
+
+After: [bz-player-hero-1440-after.png](docs/releases/v1.159/bz-player-hero-1440-after.png), [bz-player-hero-390-after.png](docs/releases/v1.159/bz-player-hero-390-after.png)
+
+## v1.158 · 10 December 2026
+
+A new page, the model report card (/model-report.html), shows how Floodlight's chances held up on games the models had
+not seen: a chart for each prop type of what we said against what happened, match forecasts against the market, and
+the last 30 days of graded props. Every number comes from our test reports, and small samples are marked. It is not
+linked from the menus yet.
+
+Pull requests: [#265](https://github.com/eisensteinerez/floodlight/pull/265)
+
+After: [model-report-after-390.png](docs/releases/v1.158/model-report-after-390.png), [model-report-after-desktop.png](docs/releases/v1.158/model-report-after-desktop.png)
+
 ## v1.157 · 10 December 2026
 
 The three-dots menu is now in labelled groups (Account, Your pages, Preferences, Help, About) with a hairline between them, and it scrolls inside the window on short screens.
