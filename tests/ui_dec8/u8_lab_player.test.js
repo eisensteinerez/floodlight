@@ -89,7 +89,7 @@ let B;
     const txt = (await p.textContent('#pbE')).replace(/\s+/g, ' ');
     console.log('   ', txt.slice(0, 220));
     await shot(p, 'u8-lab-nolines-1280');
-    assert.match(txt, /No lines are posted yet/); assert.match(txt, /We check every 15 minutes\./);
+    assert.match(txt, /No lines posted yet/); assert.match(txt, /Check back closer to game time\./); assert.match(txt, /We check every 15 minutes\./);
     assert.match(txt, /PrizePicks lines usually post around 11:00 AM ET on game day \(last 9 game days\)\./);
     await p.context().close();
     const q = await lab(390, board());

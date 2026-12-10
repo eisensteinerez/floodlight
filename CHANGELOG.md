@@ -2,6 +2,57 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.140 · 10 December 2026
+
+The Prop Board is calmer: seven columns by default in tighter rows, the rest in a Columns picker that saved views remember. The Last 10 chart is the compact one with just the gold line pill.
+A sport with no lines now says "No lines posted yet, check back closer to game time" instead of a blank table. The player drawer opens below the filters with an "Open full player page" link, and chip counts always match the rows they show.
+The Lab home has a short "How to use the Lab" strip (filter, find the edge, add to slip) that you can hide for good.
+
+Pull requests: [#245](https://github.com/eisensteinerez/floodlight/pull/245)
+
+Before: [lab-core-8-drawer-1280-before.png](docs/releases/v1.140/lab-core-8-drawer-1280-before.png), [lab-core-8-empty-sport-1440-before.png](docs/releases/v1.140/lab-core-8-empty-sport-1440-before.png), [lab-core-8-lab-home-1440-before.png](docs/releases/v1.140/lab-core-8-lab-home-1440-before.png), [lab-core-8-lab-home-390-before.png](docs/releases/v1.140/lab-core-8-lab-home-390-before.png), [lab-core-8-prop-board-1440-before.png](docs/releases/v1.140/lab-core-8-prop-board-1440-before.png), [lab-core-8-prop-board-390-before.png](docs/releases/v1.140/lab-core-8-prop-board-390-before.png)
+
+After: [lab-core-8-columns-1440-after.png](docs/releases/v1.140/lab-core-8-columns-1440-after.png), [lab-core-8-drawer-1280-after.png](docs/releases/v1.140/lab-core-8-drawer-1280-after.png), [lab-core-8-empty-sport-1440-after.png](docs/releases/v1.140/lab-core-8-empty-sport-1440-after.png), [lab-core-8-lab-home-1440-after.png](docs/releases/v1.140/lab-core-8-lab-home-1440-after.png), [lab-core-8-lab-home-390-after.png](docs/releases/v1.140/lab-core-8-lab-home-390-after.png), [lab-core-8-prop-board-1440-after.png](docs/releases/v1.140/lab-core-8-prop-board-1440-after.png), [lab-core-8-prop-board-390-after.png](docs/releases/v1.140/lab-core-8-prop-board-390-after.png)
+
+## v1.139 · 10 December 2026
+
+The opening screen now names the page (Home, the Lab, Predictions) with its title and description straight away, instead of grey bars while the scripts load.
+On a phone, the Prop Board's Filters row stays at the top while the cards scroll.
+Long page titles no longer run off 360 and 375px screens.
+
+Pull requests: [#244](https://github.com/eisensteinerez/floodlight/pull/244)
+
+After: [mobile-first-paint-390-after.png](docs/releases/v1.139/mobile-first-paint-390-after.png)
+
+## v1.138 · 9 December 2026
+
+Home opens faster on a phone: the day's title is in the first paint, the page no longer redraws itself whole each time a score or line arrives, and nothing below jumps while Top plays and the figures row load.
+The pulsing live dot no longer keeps the browser busy on every screen that shows it.
+On phones the sport row fades clearly at the edge where there is more to scroll to, and the figures row under the date is one line that scrolls.
+Home's five Top plays use the one shared card.
+
+Pull requests: [#243](https://github.com/eisensteinerez/floodlight/pull/243)
+
+Before: [home-speed-1440-before.png](docs/releases/v1.138/home-speed-1440-before.png), [home-speed-390-before.png](docs/releases/v1.138/home-speed-390-before.png)
+
+After: [home-speed-1440-after.png](docs/releases/v1.138/home-speed-1440-after.png), [home-speed-390-after.png](docs/releases/v1.138/home-speed-390-after.png)
+
+## v1.137 · 9 December 2026
+
+Match page polish on Stadium Gold (msg-21). The scoreboard's crests are full size again, and under it sits a labelled
+market-chance bar: Kalshi's price for each result, gold for the home side, grey for the away side, each with its number
+(no price, no bar). Upcoming matches get "Key player props": the open lines for the two sides from the same feed Home
+and the Lab read, one per player, each on the shared bar chart against the line with its last-10 hit rate and count;
+a line needs five games behind it, and with no open lines the section is not shown. Lineups ring the home side gold and
+the away side neutral grey; green and red stay for hit and miss only. The Transfers page says "Transfers didn't load"
+instead of printing the upstream error. Soccer and match pages never request the transfers feed.
+
+Pull requests: [#240](https://github.com/eisensteinerez/floodlight/pull/240)
+
+Before: [msg21-m-pl1-lineups-1280-before.png](docs/releases/v1.137/msg21-m-pl1-lineups-1280-before.png), [msg21-m-pl1-lineups-390-before.png](docs/releases/v1.137/msg21-m-pl1-lineups-390-before.png), [msg21-m-pl2-overview-1280-before.png](docs/releases/v1.137/msg21-m-pl2-overview-1280-before.png), [msg21-m-pl2-overview-390-before.png](docs/releases/v1.137/msg21-m-pl2-overview-390-before.png)
+
+After: [match-lineups-gold-1280-after.png](docs/releases/v1.137/match-lineups-gold-1280-after.png), [match-lineups-gold-390-after.png](docs/releases/v1.137/match-lineups-gold-390-after.png), [match-pre-1280-after.png](docs/releases/v1.137/match-pre-1280-after.png), [match-pre-390-after.png](docs/releases/v1.137/match-pre-390-after.png)
+
 ## v1.136 · 9 December 2026
 
 Games board: on a priced soccer or NBA game where the chance shown is the market's own, the row puts Market first and gives the Floodlight model its own bar, as match pages do. The drawer and Next up say the same.

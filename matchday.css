@@ -573,3 +573,36 @@ html:root[data-theme="stadium-gold"] #sheet .sx-poss.lead-a{--cmp-h:var(--loss);
 /* match sections are the shared card (themes.css .kit-card): the same surface, edge, corner and shadow as Home and the Lab */
 html:root[data-theme="stadium-gold"] #sheet .mc-c.kit-card{background:var(--sg-card);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow-card)}
 html:root[data-theme] #sheet .mc-c.kit-card > .kit-card-h{align-items:center;flex-wrap:nowrap}
+
+/* ---------- match page polish (msg-21) ---------- */
+/* the scoreboard's crests keep their size whatever the shared initials badge is set to elsewhere */
+html:root[data-theme] #sheet .md-hero .md-sb-crest.crest-ini{inline-size:96px;block-size:96px;font-size:30px;letter-spacing:0}
+@media (max-width:720px){html:root[data-theme] #sheet .md-hero .md-sb-crest.crest-ini{inline-size:64px;block-size:64px;font-size:20px}}
+/* market chance under the scoreboard: label, one bar, each result's number */
+.md-mkt{display:grid;gap:8px;max-width:720px;margin:18px auto 0;padding:0 4px}
+.md-mkt-l{font:700 12px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
+.md-mkt-l small{margin-left:6px;font:500 12px/1 var(--font-body);letter-spacing:0;text-transform:none;color:var(--muted)}
+.md-mkt-b{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden;background:var(--k-sunken,var(--surface-2))}
+.md-mkt-b i{display:block;min-width:4px;background:var(--accent-fill)}
+.md-mkt-b i.d{background:color-mix(in oklab,var(--text) 30%,transparent)}
+.md-mkt-b i.b{background:var(--loss,var(--muted))}
+.md-mkt-v{display:flex;justify-content:space-between;gap:10px;font:500 13px/1.2 var(--font-body);color:var(--text-2)}
+.md-mkt-v span{display:inline-flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
+.md-mkt-v b{font:800 17px/1 var(--font-body);color:var(--text);font-variant-numeric:tabular-nums}
+.md-mkt-v .a b{color:var(--accent)}
+.md-mkt-v .b{flex-direction:row-reverse}
+@media (max-width:520px){.md-mkt{margin-top:14px}.md-mkt-v{font-size:12px}.md-mkt-v b{font-size:15px}.md-mkt-v span{flex-direction:column;align-items:flex-start;gap:3px}.md-mkt-v .d{align-items:center}.md-mkt-v .b{flex-direction:column;align-items:flex-end}}
+/* key player props: the shared bar chart against the line and the shared hit-rate chip */
+.md-props{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.md-prop{display:grid;gap:10px;min-width:0;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2)}
+.md-prop-h{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;color:inherit;text-decoration:none}
+.md-prop-h > span:not(.kit-hr){display:grid;gap:3px;min-width:0;flex:1}
+.md-prop-h b{font:650 14.5px/1.2 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-prop-h small{font:500 12.5px/1.3 var(--font-body);color:var(--text-2)}
+.md-prop-h :is(.mini,img,.fl-mono,.ini){width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover}
+.md-prop-h:hover b{color:var(--accent)}
+.md-prop-h:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.md-prop .kit-bars{width:100%;min-width:0}
+.mc-props .md-why{margin:12px 0 0}
+/* Stadium Gold lineups: the home side's players are ringed gold, the away side's neutral grey, with dark ink on both */
+html:root[data-theme="stadium-gold"] #sheet .xp{--ci:#14110A!important}

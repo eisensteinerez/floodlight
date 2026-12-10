@@ -178,7 +178,36 @@
     render(el) { el.innerHTML = `<header class="pb-head"><div><h1 class="pg-title" tabindex="-1">Glossary</h1><p class="pb-sub">What every number in the Lab means. Hit rates describe past games, not the next one.</p></div></header>
       <dl class="lg-list">${TERMS.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>` } }) }, 0);
 
-  window.flLabHub = { draw, hottest, keep, cached, TILES, rowsOf, propText, when, face };
+  /* "How to use the Lab": three steps at the top of the Lab home (filter, find the edge, add to the slip), each a link to
+     where it happens. Hidden for good with its close button: kept in this browser and, signed in, on the account
+     (prefs labOff), so it stays hidden on every device. A link under the page brings it back. (live review, msg-21) */
+  const HOW = [
+    ['filter', '1', 'Filter', 'Pick a sport and a prop on the Prop Board. Filters adds side, team, L10 and more.', '#/lab/explorer', 'Open the Prop Board'],
+    ['edge', '2', 'Find the edge', 'Sort by Edge: our hit rate against the market’s price, with the games behind it.', '#/lab/explorer?sort=edge', 'Sort by Edge'],
+    ['slip', '3', 'Add to slip', 'Tap + on a line and choose Add to slip. The Slip shows each leg’s hit rates side by side.', '#/lab/slip', 'Open your Slip'],
+  ];
+  const me = () => window.S?.me || null;
+  const howOff = () => store.get('fl.labHow', '') === 'off' || !!me()?.prefs?.labOff?.includes?.('how');
+  function setHow(off) {
+    store.set('fl.labHow', off ? 'off' : 'on');
+    const u = me(); if (u && typeof window.api === 'function') { const cur = (u.prefs?.labOff || []).filter(x => x !== 'how'), next = off ? [...cur, 'how'] : cur;
+      u.prefs = { ...u.prefs, labOff: next }; window.api('/api/me/prefs', { labOff: next }).then(d => { if (d?.user) window.S.me = d.user }).catch(() => {}) }
+  }
+  function how(box, again) {
+    if (!box) return; const off = howOff();
+    box.hidden = off; if (again) again.hidden = !off;
+    if (off) { box.innerHTML = ''; return }
+    box.innerHTML = `<div class="lab-how-h"><h2 id="labHowH">How to use the Lab</h2><button type="button" class="ib lab-how-x" data-labhow="hide" aria-label="Hide How to use the Lab">${ic('x', 18)}</button></div>
+      <ol class="lab-how-l">${HOW.map(([k, n, t, d, href, go]) => `<li class="lab-how-s"><span class="lab-how-n" aria-hidden="true">${n}</span><span class="lab-how-t"><b>${esc(t)}</b><span>${esc(d)}</span><a class="lab-how-a" href="${href}" data-labhow-go="${k}">${esc(go)}${ic('arrow', 14)}</a></span></li>`).join('')}</ol>`;
+  }
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest?.('[data-labhow]'); if (!t) return;
+    const box = document.getElementById('labHow'), again = document.getElementById('labHowAgain');
+    if (t.dataset.labhow === 'hide') { setHow(true); how(box, again); again?.querySelector('button')?.focus(); window.flTrack?.('lab_how', { how: 'hide' }) }
+    else if (t.dataset.labhow === 'show') { setHow(false); how(box, again); box?.querySelector('h2')?.setAttribute('tabindex', '-1'); box?.querySelector('h2')?.focus(); window.flTrack?.('lab_how', { how: 'show' }) }
+  });
+
+  window.flLabHub = { draw, hottest, keep, cached, TILES, rowsOf, propText, when, face, how };
 
   /* ---------- window.flLabUI: the pieces every Lab page shares (docs/lab-spec.md, section 6) ----------
      sport: one Lab sport for every page, kept in this browser (fl.labSport), defaulting to the sport with the most open
