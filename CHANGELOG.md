@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.163 · 10 December 2026
+
+On an NFL or college football game page, the Prediction card now draws Floodlight's chance for the pick beside the
+market's on one scale, with the gap in points, instead of saying the two numbers in a sentence.
+Where the chance Floodlight publishes is the market's own, the bars show the Floodlight model against the market, and
+a line under them says so.
+
+Pull requests: [#266](https://github.com/eisensteinerez/floodlight/pull/266)
+
+Before: [game-pred-1440-before.png](docs/releases/v1.163/game-pred-1440-before.png), [game-pred-390-before.png](docs/releases/v1.163/game-pred-390-before.png), [game-pred-market-led-390-before.png](docs/releases/v1.163/game-pred-market-led-390-before.png)
+
+After: [game-pred-1440-after.png](docs/releases/v1.163/game-pred-1440-after.png), [game-pred-390-after.png](docs/releases/v1.163/game-pred-390-after.png), [game-pred-final-390-after.png](docs/releases/v1.163/game-pred-final-390-after.png), [game-pred-market-led-390-after.png](docs/releases/v1.163/game-pred-market-led-390-after.png), [game-pred-no-market-390-after.png](docs/releases/v1.163/game-pred-no-market-390-after.png)
+
 ## v1.162 · 10 December 2026
 
 The Lab Overview now leads with the top edge of the night: the player, the Edge in gold, and our chance against the market as two bars.
