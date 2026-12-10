@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.162 · 10 December 2026
+
+The Lab Overview now leads with the top edge of the night: the player, the Edge in gold, and our chance against the market as two bars.
+Rows are numbered, every figure lines up in columns, and the big numbers count up once when the page arrives.
+While the Lab loads, the placeholder has the shape of the cards it becomes.
+
+Pull requests: [#262](https://github.com/eisensteinerez/floodlight/pull/262)
+
+After: [lab-core-10-hub-1440.png](docs/releases/v1.162/lab-core-10-hub-1440.png), [lab-core-10-hub-390.png](docs/releases/v1.162/lab-core-10-hub-390.png)
+
 ## v1.161 · 10 December 2026
 
 Trend Finder rows read like a stat line: the hit rate is the one big number, every figure lines up in columns, and the
