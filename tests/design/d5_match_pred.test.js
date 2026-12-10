@@ -39,6 +39,9 @@ const match = async (B, w) => { const p = await open(B, w, '#/basketball'); awai
     await p.context().close();
     const q = await open(B, 1280, '#/predictions/edges', 'stadium-gold'); await q.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
     const sg = await q.evaluate(() => [getComputedStyle(document.querySelector('.pd-edge b')).fontFamily, getComputedStyle(document.documentElement).getPropertyValue('--font-display')]);
+    // one primary Edge (msg-22): the card's Edge is Floodlight chance minus market chance, the supported edge only in the title
+    const ed = await q.evaluate(() => [...document.querySelectorAll('.pd-pk .pd-edge')].slice(0, 6).map(e => [e.querySelector('.lb').textContent, e.querySelector('b').textContent, e.title]));
+    for (const [l, v, ti] of ed) { assert.strictEqual(l, 'Edge'); if (v !== '–') assert.match(ti, /^Edge: Floodlight chance minus market chance\. Supported edge, used to rank: /) }
     assert.ok(sg[0].includes(sg[1].split(',')[0].trim().replace(/"/g, '')), 'Stadium Gold keeps its display figures: ' + sg.join(' | '));
     await q.context().close();
   });

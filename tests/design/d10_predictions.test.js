@@ -283,6 +283,21 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     await p.context().close();
   });
 
+  for (const w of [1440, 390]) await t(`${w}px Track record: old rules v new, the 30-day backtest with the held-out table beside it`, async () => {
+    const BT = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'reports', 'props-thresholds-latest.json'), 'utf8'));
+    const p = await B.page(w, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F); await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) } });
+    await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2500);
+    const sec = p.locator('#hsBody .hs-bt'); assert.ok(await sec.isVisible());
+    const caps = await sec.locator('caption').allInnerTexts(); assert.strictEqual(caps.length, 2, 'in-sample and held-out side by side'); assert.match(caps[1], /^Held out/);
+    // the numbers are the report's, as published: picks and units per row
+    const rows = await sec.locator('tbody tr').evaluateAll(rs => rs.map(r => [...r.children].map(c => c.innerText.trim())));
+    const want = [...BT.rows, ...BT.heldOut.rows]; assert.strictEqual(rows.length, want.length);
+    rows.forEach((r, i) => { assert.strictEqual(+r[1], want[i].n); assert.strictEqual(r[4].replace('−', '-'), `${want[i].units >= 0 ? '+' : ''}${want[i].units.toFixed(1)}u`); assert.strictEqual(/Small sample/.test(r[0]), want[i].n < 30) });
+    assert.match(await sec.innerText(), /Read the held-out table first/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
+
   await t('Track record: when the calibration does not load, it says so in place with Try again', async () => {
     const p = await B.page(1440, '', { role: 'admin', clock: T0, before: async ctx => { await routeAll(ctx, F, { calFail: true }) } });
     await p.evaluate(() => window.flPages.show('history')); await p.waitForTimeout(2500);
@@ -370,6 +385,23 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     const early = await p.evaluate(() => flRecordCard.html({ games: { won: 7, lost: 5 }, props: { won: 30, lost: 20, units: 3.2, roi: .064, staked: 50, spark: [1, 0, 1, 2, 3, 3.2] } }, { id: 't' }));
     assert.match(early, /Early results/); assert.match(early, /7–5/); assert.doesNotMatch(early.split('data-rc="props"')[0], /\d+%/);
     assert.match(early, /Limited sample/); assert.match(early, /60%/); assert.match(early, /\+3\.2u/); assert.match(early, /<svg class="rc-spark"/);
+    await p.context().close();
+  });
+
+  await t('390px: the record strip is one aligned line per kind with full labels, and the day switch is one row', async () => {
+    const p = await open(390);
+    const r = await p.evaluate(() => { const row = document.querySelector('.pd-rec-row'), ks = [...row.querySelectorAll('.rc-k')];
+      const col = sel => ks.map(k => Math.round(k.querySelector(sel).getBoundingClientRect().right));
+      const seg = document.querySelector('#gbBoard .gb-seg') || document.querySelector('.gb-seg');
+      return { names: ks.map(k => { const n = k.querySelector('.rc-name'); return [n.textContent, n.scrollWidth <= n.clientWidth] }), tops: ks.map(k => Math.round(k.getBoundingClientRect().top)),
+        big: col('.rc-big'), sub: col('.rc-sub'), u: col('.rc-u'), nums: getComputedStyle(row.querySelector('.rc-line')).fontVariantNumeric,
+        seg: [...seg.children].map(b => [Math.round(b.getBoundingClientRect().height), b.scrollWidth <= b.clientWidth]), segFits: seg.scrollWidth <= seg.clientWidth, over: document.documentElement.scrollWidth - innerWidth } });
+    assert.deepStrictEqual(r.names, [['Game picks', true], ['Player props', true]], 'no cut labels');
+    assert.ok(r.tops[1] > r.tops[0], 'one kind per line');
+    for (const k of ['big', 'sub', 'u']) assert.strictEqual(r[k][0], r[k][1], `${k} column lines up`);
+    assert.match(r.nums, /tabular-nums/);
+    assert.ok(r.seg.every(([h, fits]) => h >= 44 && h <= 48 && fits) && r.segFits, 'day switch: one row, 44 px targets, nothing cut');
+    assert.ok(r.over <= 0, 'no sideways scroll'); assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   });
 

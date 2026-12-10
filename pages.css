@@ -6266,6 +6266,13 @@ a.la-bub-g:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
 .hm-ls-i.is-hit .hm-ls-r{background:color-mix(in oklab,var(--k-hit) 22%,transparent);color:var(--k-hit-ink)}
 .hm-ls-i.is-miss .hm-ls-r{background:color-mix(in oklab,var(--k-miss) 22%,transparent);color:var(--k-miss-ink)}
 .hm-ls-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-2)}.hm-ls-n b{color:var(--text)}
+/* #/history: old rules v new, the 30-day backtest (history.js rulesBacktest, msg-22) */
+.hs-bt-g{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-bottom:10px}
+.hs-bt-t caption{caption-side:top;text-align:left;padding:0 0 8px;font:var(--k-w-strong,700) 14px/1.35 var(--k-font);color:var(--k-ink)}
+.hs-bt-t th[scope="row"] b{display:block;color:var(--k-ink);font-size:14px}
+.hs-bt-t th[scope="row"] small{display:block;margin-top:2px;font-size:12px;font-weight:var(--k-w-reg,400)}
+.hs-bt-t td.hs-up{color:var(--k-hit-ink,var(--k-ink))}.hs-bt-t td.hs-dn{color:var(--k-miss-ink,var(--k-ink))}
+.hs-bt-t tr.is-new th,.hs-bt-t tr.is-new td{background:color-mix(in oklab,var(--k-line,#E9B84B) 7%,transparent)}
 
 /* ---- Lab Core round 9 (queue 9, item 1): the Lab Overview is a hub ----
    "Tonight in the Lab": three cards on one row at 1440 (Top edges, Biggest streaks, Quick links), one column on a phone.
@@ -6429,6 +6436,22 @@ html:root[data-theme] .lh-xr.is-lead{grid-template-columns:20px 48px minmax(0,1f
 @media (max-width:640px){html:root[data-theme] .lh-xr.is-lead{grid-template-columns:16px 48px minmax(0,1fr) auto;padding:12px 10px 12px 14px}.lh-xr.is-lead .lh-xvs{grid-column:2/-1;grid-row:2}.lh-xr.is-lead .lh-xc{grid-column:2/-1;grid-row:3;width:100%;max-width:220px}}
 .lh-xr.is-lead .lh-xvs{padding-right:12px}
 @media (max-width:640px){.lh-xr.is-lead .lh-xvs{padding-right:0}}
+/* Predictions record strip at phone width (Erez, Dec 10): a scoreboard line per kind instead of two squeezed columns that cut
+   "Game picks" and "Player props" to "Game …". Full labels, figures in aligned tabular columns, one hairline between rows. */
+.pd-rec-row .rc-c .rc-line{font-variant-numeric:tabular-nums}
+@media (max-width:520px){
+  html:root[data-theme] .pd-rec-row,html:root[data-theme] .pd-rec-row:empty{min-height:122px}
+  html:root[data-theme] .pd-rec-row .rc.rc-c{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:4px 16px}
+  html:root[data-theme] .pd-rec-row .rc-c .rc-k{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--k-hair)}
+  html:root[data-theme] .pd-rec-row .rc-c .rc-name{overflow:visible;white-space:nowrap;text-overflow:clip}
+  html:root[data-theme] .pd-rec-row .rc-c .rc-line{display:grid;grid-template-columns:3.4em 4.4em 4.6em;justify-items:end;align-items:baseline;gap:0}
+  html:root[data-theme] .pd-rec-row .rc-c .rc-more{grid-column:1;justify-self:start;min-height:44px;margin-left:0}
+}
+/* Day switch at phone width: each label and its count stay on one line ("Today 9"), so the switch is one row tall */
+@media (max-width:520px){
+  html:root[data-theme] .gb-seg{display:flex;width:100%}
+  html:root[data-theme] .gb-seg > button{flex:1 1 auto;white-space:nowrap;padding:0 8px;font-size:14px;font-variant-numeric:tabular-nums}
+}
 /* Player profile hero, broadcast lower-third (blitz, Dec 10): a team-colour strip down the left edge of the hero, the name
    set tight, and the headline stat tiles read like a trading card: label in small uppercase, a big tabular figure, the rank
    under it, all left-aligned on one baseline grid instead of centred boxes */
