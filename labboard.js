@@ -472,7 +472,7 @@
     bits.push(E ? `Edge <b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b> (${pc(E.rate)} against the market’s ${pc(E.mkt)}${E.n ? `, n = ${E.n}` : ''})` : 'No market price, so no edge');
     bits.push(w && w.dec ? `L10 <b>${w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`}</b> (${w.hit} of ${w.dec}, n = ${w.dec})` : 'L10: no games yet');
     if (rk && rk.of) bits.push(`${esc(r.opp || 'Opponent')} rank <b>${ordinal(rk.r)} of ${rk.of}</b>${rk.games ? ` (n = ${rk.games} games)` : ''}`);
-    return `<p class="pb-rank"><span class="pb-rank-k">Why it ranks here</span> ${bits.join('<span aria-hidden="true"> · </span>')}</p>`;
+    return `<p class="pb-rank"><span class="pb-rank-k pb-sh" role="heading" aria-level="3">Why it ranks here</span> ${bits.join('<span aria-hidden="true"> · </span>')}</p>`;
   }
   function minis(r) {
     const L = window.flLabCore, gs = (r.p.games || []).filter(g => g && g.v != null && !isNaN(g.v)); if (!L?.splits) return '';
@@ -493,7 +493,7 @@
     const chips = B.why(r), A = window.flLabActs || window.flLabActions;
     // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
     const games = r.p.games || [];
-    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: X.drawer ? 460 : 300, ...(X.drawer ? { h: 176 } : {}), zeros: 'label' }) : spark(r, { w: 300, h: 72 });
+    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: X.drawer ? 460 : 300, ...(X.drawer ? { h: innerHeight < 880 ? 136 : 176 } : {}), zeros: 'label' }) : spark(r, { w: 300, h: 72 });
     // the player's own page, first thing under the name (live review, msg-21): a real link where the page has an address
     const full = playerAddr(r) ? `<a class="pb-full" href="${esc(playerAddr(r))}" data-pbrow="open">Open full player page${ic('arrow', 14)}<span class="sr-only">: ${esc(r.name)}</span></a>`
       : `<button type="button" class="pb-full" data-pb="open">Open full player page${ic('arrow', 14)}<span class="sr-only">: ${esc(r.name)}</span></button>`;
@@ -501,12 +501,13 @@
         ${X.sheet || X.drawer ? `<button type="button" class="ib" data-pb="${X.sheet ? 'closesheet' : 'closedrawer'}" aria-label="Close the detail">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
       <div class="pb-ic">${chart}</div>
-      ${proj(r)}
+      ${(P => P ? `<h3 class="pb-sh">Projection</h3>${P}` : '')(proj(r))}
       ${ranks(r)}
+      ${r.w && ['l5', 'l10', 'l20', 'season', 'h2h'].some(k => r.w[k]?.n) ? `<h3 class="pb-sh">Hit rates${r.yes ? '' : `, ${esc(side(r).toLowerCase())} ${esc(fmt(r.line))}`}</h3>` : ''}
       <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', r.opp ? `vs ${r.opp}` : 'H2H', `Against ${r.opp || 'this opponent'}`]].filter(([k]) => r.w[k]?.n).map(([k, s, l]) => `<span class="pb-is"><small>${esc(s)}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>
       ${sumLine(r)}
-      ${minis(r)}
-      <h3 class="pb-wh">Why this lean</h3>
+      ${(M => M ? `<h3 class="pb-sh">Matchup and splits</h3>${M}` : '')(minis(r))}
+      <h3 class="pb-sh pb-wh">Why this lean</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
       <div class="pb-ia">${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;

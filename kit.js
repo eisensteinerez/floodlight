@@ -111,17 +111,17 @@
     const pill = hasLine && (o.pill != null ? !!o.pill : !small), padR = pill ? pw + 12 : 2, padL = full ? 4 : 1, padT = small ? (zl && gs.some(g => g.v <= 0) ? 14 : 2) : o.nums === false ? (zl && gs.some(g => g.v <= 0) ? 16 : 6) : 18, padB = axis ? 38 : 1;   // the pill sits 4 px in from the right edge (never clipped) with at least 8 px to the last bar (msg-20, v1.140 review)
     const iw = W - padL - padR, ih = H - padT - padB;
     // a card chart with its axis (the Home top plays) too narrow for every number at 12 px shows fewer games (the newest, never under five) instead of smaller text (msg-20)
-    if (!full && !small && o.axis && o.nums !== false) { const need = Math.max(...gs.map(g => fmt(g.v).length)) * 7.6 + 8, fitN = Math.max(MIN, Math.floor(iw / need)); if (fitN < gs.length) gs = gs.slice(gs.length - fitN) }
+    if (!full && !small && o.axis && o.nums !== false) { const need = Math.max(...gs.map(g => fmt(g.v).length)) * 8.2 + 8, fitN = Math.max(MIN, Math.floor(iw / need)); if (fitN < gs.length) gs = gs.slice(gs.length - fitN) }
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
     const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
     const kind = g => !hasLine ? 'n' : g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u';
     const word = k => k === 'p' ? 'Push, on the line' : k === 'o' ? (over ? 'Over, a hit' : 'Under, a hit') : k === 'u' ? (over ? 'Under, a miss' : 'Over, a miss') : '';
     const opp = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase());
     const hi = +o.hi > 0 ? Math.min(+o.hi, gs.length) : 0;
-    const len = gs.map(g => fmt(g.v).length), room = i => ((len[i] + Math.max(len[i - 1] || 0, len[i + 1] || 0)) / 2) * 7.6 + 4 <= slot;   // a value label needs its own room: never two numbers touching
+    const len = gs.map(g => fmt(g.v).length), room = i => ((len[i] + Math.max(len[i - 1] || 0, len[i + 1] || 0)) / 2) * 8.2 + 4 <= slot;   // a value label needs its own room: never two numbers touching
     // The opponent and date under the bars stay at their 12 px size (never under 11 px, never rotated). When they can't all
     // fit: every other bar keeps both; tighter than that, the date goes and the opponent stays, on as many bars as fit.
-    const wOpp = axis ? Math.max(...gs.map(g => opp(g).length)) * 7.4 + 10 : 0, wBoth = axis ? Math.max(wOpp, Math.max(...gs.map(g => md(g.date).length)) * 7.4 + 10) : 0;
+    const wOpp = axis ? Math.max(...gs.map(g => opp(g).length)) * 8 + 10 : 0, wBoth = axis ? Math.max(wOpp, Math.max(...gs.map(g => md(g.date).length)) * 8 + 10) : 0;
     const dates = axis && Math.ceil(wBoth / slot) <= 2, axW = dates ? wBoth : wOpp, every = axis ? Math.max(1, Math.ceil(axW / slot)) : 0;
     const showV = !small && o.nums !== false && bw >= (full ? 13 : 10);   // nums: false draws no number over the bars (the Prop Board's row chart keeps only its pill, msg-20)
     const axX = cx => Math.min(Math.max(cx, padL + axW / 2 - 5), W - padR - axW / 2 + 5).toFixed(1);   // the first and last labels stay inside the chart

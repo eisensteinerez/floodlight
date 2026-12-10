@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.152 · 10 December 2026
+
+Home top plays now fill their row (two wide cards, or a "More plays" card beside a single play), and each card shows one Edge: Floodlight chance minus the market. Hit rate vs market is in its tooltip.
+Home chart labels and L5/L20 chips are 13 px, and the record's four figures share one size, with units below zero in the miss ink and ROI under them.
+The Prop Board detail reads at 13 px or more, with a header over each part and Stadium Gold tiles.
+
+Pull requests: [#256](https://github.com/eisensteinerez/floodlight/pull/256)
+
+Before: [m22-home-five-plays-1440-before.png](docs/releases/v1.152/m22-home-five-plays-1440-before.png), [m22-home-record-1440-before.png](docs/releases/v1.152/m22-home-record-1440-before.png), [m22-home-two-plays-1440-before.png](docs/releases/v1.152/m22-home-two-plays-1440-before.png), [m22-propboard-drawer-1440-before.png](docs/releases/v1.152/m22-propboard-drawer-1440-before.png)
+
+After: [m22-home-five-plays-1440-after.png](docs/releases/v1.152/m22-home-five-plays-1440-after.png), [m22-home-record-1440-after.png](docs/releases/v1.152/m22-home-record-1440-after.png), [m22-home-two-plays-1440-after.png](docs/releases/v1.152/m22-home-two-plays-1440-after.png), [m22-propboard-drawer-1440-after.png](docs/releases/v1.152/m22-propboard-drawer-1440-after.png)
+
 ## v1.151 · 10 December 2026
 
 The Lab Core test file now passes in full on main.
