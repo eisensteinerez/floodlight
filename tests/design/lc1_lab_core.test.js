@@ -61,6 +61,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(+ed[0].big, best, 'the first row is the biggest Edge on the board');
     assert.ok(rn.every((x, i) => /^\d+$/.test(x.big) && x.chart && (!i || +rn[i - 1].big >= +x.big)), JSON.stringify(rn));
     assert.strictEqual(new Set(ed.map(x => x.name)).size, ed.length, 'one row per player');
+    // the premium pass: the #1 edge leads as a lower third (face, our chance against the market's as two bars), rows are numbered, figures are tabular
+    const lead = await p.$eval('.lh-xcard.is-edge li.is-lead .lh-xr', a => ({ bars: a.querySelectorAll('.lh-xvs .kit-bar').length, face: !!a.querySelector('.lh-xf > *'), n: a.querySelector('.lh-xi').textContent, tnum: getComputedStyle(a.querySelector('.lh-glb')).fontVariantNumeric }));
+    assert.strictEqual(lead.bars, 2, JSON.stringify(lead)); assert.ok(lead.face); assert.strictEqual(lead.n, '1'); assert.match(lead.tnum, /tabular-nums/);
+    assert.strictEqual(await p.$$eval('.lh-xcard.is-edge li.is-lead', l => l.length), 1, 'one lead, not every row');
     const q = await p.$$eval('.lh-xq .lh-xqa', as => as.map(a => ({ k: a.dataset.lhgl, t: a.querySelector('.lh-xqt').textContent, big: a.querySelector('.lh-glb').textContent, href: a.getAttribute('href') })));
     assert.deepStrictEqual(q.map(x => x.t), ['Prop Board', 'Trends', 'Tools']);
     assert.match(q[0].href, /^#\/lab\/explorer/); assert.match(q[1].href, /^#\/lab\/trends/);
