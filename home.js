@@ -904,28 +904,29 @@
         ${customOrder() ? '<button type="button" class="lk" data-hubmy="reset">Put the sections back in the usual order</button>' : ''}</div>
       ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} v ${esc(w.b)}">${esc(w.a)} v ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
   }
-  /* Tonight at a glance: the numbers that matter right now, each one a way into the list it counts (Live, Predictions
-     or the daily dashboard, already filtered). A number that is zero is left out, except the count of games, so the
-     row never shows a row of zeros. The personal counts come from daily.js, the same numbers the briefing says. */
-  function cmdRow(list) {
+  /* The slate in one quiet line under the date (Erez, Dec 11): each figure with the words that say what it counts, each a
+     way into that list (Live, the daily dashboard or Predictions, already filtered). A figure that is zero is left out,
+     except the count of games. No "best prediction" figure: an edge needs its unit and its market, and the featured
+     play below carries both. The personal counts come from daily.js, the same numbers the briefing says. */
+  function slateSum(list) {
     if (!isToday() || noLive() || !list.length) return '';
-    const live = list.filter(g => g.state === 'in').length, soon = list.filter(g => g.state === 'pre').length;
+    const live = list.filter(g => g.state === 'in').length, soon = list.filter(g => g.state === 'pre').length, done = list.filter(g => g.state === 'post').length;
     // "On national TV": games still to start on a national network in the US listing (the same count Today in 60 seconds
     // gives). Local channels and team apps are left out, so it is the games most people can turn on, not every listing.
     const watchable = list.filter(g => g.state === 'pre' && g.tvNat).length;
-    const F = window.flFeed, top = HEAT.picks && F ? topPlays()[0] || null : null, ted = top ? F.edge(top) : 0;
     const day0 = new Date(); day0.setHours(0, 0, 0, 0);
     const fol = (store.get('fl.pdFollow', []) || []).filter(f => f && f.start && f.start >= +day0 && f.start < +day0 + 864e5).length;
     const mineN = list.filter(g => isMine(g) || watching(g.key)).length, D = window.flDaily?.counts?.(list) || {};
-    const it = (k, n, l, cls = '', say = '') => `<button type="button" class="hm-cmd-i${cls}" data-hubcmd="${k}" title="${esc(say)}" aria-label="${esc(`${n} ${l}. ${say}`)}"><b class="num">${n}</b> <span>${l}</span></button>`;
-    return `<nav class="hm-cmd" aria-label="${isNight() ? 'Tonight' : 'Today'} at a glance">${[
+    const it = (k, n, l, cls = '', say = '') => `<button type="button" class="hm-sum-i${cls}" data-hubcmd="${k}" title="${esc(say)}"><b class="num">${n}</b> <span>${l}</span></button>`;
+    return `<nav class="hm-sum" aria-label="${isNight() ? 'Tonight' : 'Today'} at a glance">${[
+      it('all', list.length, `game${list.length === 1 ? '' : 's'}`, '', 'Every game today. Opens Live'),
       live ? it('live', live, 'live', ' is-live', 'Games in play now. Opens Live, filtered to them') : '',
-      soon ? it('games', soon, 'still to start', '', 'Today’s games that have not started. Opens Live, filtered to them') : it('games', list.length, `game${list.length === 1 ? '' : 's'} today`, '', 'Every game today has started. Opens today’s results'),
-      mineN ? it('mine', mineN, `with your teams`, '', 'Games today involving teams you follow or games you watch. Opens Live, filtered to My teams') : '',
+      soon && soon < list.length ? it('games', soon, 'still to start', '', 'Games that have not started. Opens Live, filtered to them') : '',
+      !soon && !live && done ? it('games', done, 'finished', '', 'Every game today is over. Opens today’s results') : '',
       watchable ? it('watch', watchable, 'on national TV', '', 'Games on national TV that have not started yet. Opens Live, filtered to them') : '',
-      top && ted > 0 ? it('edge', `+${ted}`, 'best prediction', ' is-edge', `${top.sedge != null ? 'The biggest supported edge' : 'The biggest gap between our number and the market'} today. Opens Predictions`) : '',
+      mineN ? it('mine', mineN, 'with your teams', '', 'Games today with teams you follow or games you watch. Opens Live, filtered to My teams') : '',
       D.inj ? it('inj', D.inj, `injury update${D.inj === 1 ? '' : 's'}`, '', 'Injury report changes today for your teams, your players and players with a line. Opens the list') : '',
-      D.players ? it('players', D.players, `followed player${D.players === 1 ? '' : 's'}`, '', 'Players you follow with an open line today. Opens the list') : '',
+      D.players ? it('players', D.players, `followed player${D.players === 1 ? '' : 's'} with a line`, '', 'Players you follow with an open line today. Opens the list') : '',
       D.moves ? it('moves', D.moves, `line move${D.moves === 1 ? '' : 's'}`, '', 'Open lines that moved today. Opens the list, biggest move first') : '',
       fol ? it('follow', fol, `followed pick${fol === 1 ? '' : 's'}`, '', 'Picks you follow with a game today. Opens Predictions') : ''].join('')}</nav>`;
   }
@@ -933,7 +934,7 @@
   function days() {
     const t = new Date(); t.setHours(0, 0, 0, 0);
     return `<div class="hm-days" role="group" aria-label="Choose a day">${[-3, -2, -1, 0, 1, 2, 3].map(o => { const d = new Date(t); d.setDate(t.getDate() + o); const on = +d === +H.day;
-      return `<button type="button" class="hm-day${on ? ' on' : ''}" data-hubday="${o}" aria-pressed="${on}" aria-label="${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span> <b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
+      return `<button type="button" class="hm-day${on ? ' on' : ''}${o ? '' : ' is-today'}" data-hubday="${o}" aria-pressed="${on}" aria-label="${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span> <b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
   }
 
   const COUNTED = new Set();   // numbers that have already counted up: a redraw every 30 seconds must not count again
@@ -1018,7 +1019,7 @@
     // while Home is being edited, the editor sits at the top where it was opened
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
     draw(`
-      <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="pg-sub hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })} · ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p></div><div class="hm-hr">${days()}${ready ? cmdRow(list) : today && !noLive() ? '<div class="hm-cmd hm-cmd-wait" aria-hidden="true"></div>' : ''}</div></header>
+      <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })}, ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p>${ready ? slateSum(list) : today && !noLive() ? '<div class="hm-sum hm-sum-wait" aria-hidden="true"></div>' : ''}</div><div class="hm-hr">${days()}</div></header>
       ${staleNote(ready)}
       ${ord.map(k => part[k]()).join('\n')}`);
     if (keepAsk != null) { const a = $('hmAsk'); if (a) { a.value = keepAsk; a.focus() } } else if (keep) sec.querySelector(keep)?.focus({ preventScroll: true });
@@ -1121,6 +1122,7 @@
       if (k === 'edge' || k === 'follow') return P?.show('predictions');
       if (k === 'inj' || k === 'players' || k === 'moves') return P?.show('today', k);
       const soon = H.games.some(g => g.state === 'pre'), mineLive = H.games.some(g => g.state === 'in' && (isMine(g) || watching(g.key)));
+      if (k === 'all') return P?.show('live') || document.querySelector('[data-shell="live"]')?.click();
       const arg = k === 'live' ? 'show:live' : k === 'watch' ? 'show:next,watch:national' : k === 'games' ? (soon ? 'show:next' : 'show:done') : k === 'mine' ? `show:${mineLive ? 'live' : 'next'},only:mine` : undefined;
       return P?.show('live', arg) || document.querySelector('[data-shell="live"]')?.click() }
     const lab = ev.target.closest('[data-hublab]');
