@@ -15,7 +15,7 @@ const open = (B, w, hash, init, arg = null) => B.page(w, hash, { role: 'member',
       const r = await p.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('floodlight-theme') || '', Object.keys(FL_THEMES), document.querySelector('meta[name="theme-color"]').content]);
       await p.context().close();
       assert.strictEqual(r[0], 'stadium-gold'); if (saved) assert.strictEqual(r[1], 'stadium-gold', 'the saved choice moves over');
-      assert.deepStrictEqual(r[2], ['stadium-gold']); assert.strictEqual(r[3], '#07080A');
+      assert.deepStrictEqual(r[2], ['stadium-gold']); assert.strictEqual(r[3], '#090A0B');   // the editorial page colour (Dec 11)
     });
   }
   for (const w of [1440, 390]) {
