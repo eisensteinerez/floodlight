@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.165 · 11 December 2026
+
+The Lab's Every prop table is now Prop overview: plain numbers, the active window as a count like 8/10, sortable headers, and each line marked as a book's line, an estimate or your own.
+The Game log has a toolbar for the time range and columns, shows shooting as made/attempted, keeps the date and opponent in view as it scrolls, and on a phone opens a row for the rest.
+Picking a row in either table moves the chart above it.
+
+Pull requests: [#268](https://github.com/eisensteinerez/floodlight/pull/268)
+
+After: [lab-core-11-gl-1024.png](docs/releases/v1.165/lab-core-11-gl-1024.png), [lab-core-11-gl-1440.png](docs/releases/v1.165/lab-core-11-gl-1440.png), [lab-core-11-gl-390.png](docs/releases/v1.165/lab-core-11-gl-390.png), [lab-core-11-po-1024.png](docs/releases/v1.165/lab-core-11-po-1024.png), [lab-core-11-po-1440.png](docs/releases/v1.165/lab-core-11-po-1440.png), [lab-core-11-po-390.png](docs/releases/v1.165/lab-core-11-po-390.png)
+
 ## v1.164 · 11 December 2026
 
 Lab Splits is one comparison section: a compact toolbar (Season, Venue, Opponent, More filters), removable filter chips and Reset.
