@@ -231,10 +231,12 @@
 :root[data-theme] .empty h2{font:var(--display-weight) clamp(28px,4vw,44px)/1.02 var(--font-display);color:var(--text)}
 :root[data-theme] .skel{border-radius:var(--radius-tile);background:linear-gradient(90deg,var(--surface-2),color-mix(in srgb,var(--text) 8%,var(--surface-2)),var(--surface-2));background-size:200% 100%}
 :root[data-theme] .foot{color:var(--muted);font-size:12.5px}
-:root[data-theme] .tip{border-radius:16px;background:var(--pill-bg);color:var(--pill-fg);border:0;box-shadow:var(--shadow-pop);padding:12px 14px}
-:root[data-theme] .tip small{color:inherit;opacity:.75;font-family:var(--font-body)}
-:root[data-theme] .tip .tv{color:inherit}:root[data-theme] .tip .tv b{font:800 24px/1 var(--font-body)}
-:root[data-theme] .tip .hit,:root[data-theme] .tip .miss,:root[data-theme] .tip .push{color:inherit;font-weight:700}
+/* the Lab's tooltip is the app's one tooltip (kit.js, pages.css): a raised surface, a hairline, the kit's radius and
+   elevation, text in the text inks and the outcome in its ink colour (Erez, Dec 11: one tooltip design on every chart) */
+:root[data-theme] .tip{border-radius:var(--k-r-sm,8px);background:var(--k-raised,var(--surface-2));color:var(--text);border:1px solid var(--k-hair-2);box-shadow:var(--k-e2);padding:10px 12px}
+:root[data-theme] .tip small{color:var(--text-2);opacity:1;font-family:var(--font-body)}
+:root[data-theme] .tip .tv{color:var(--text-2)}:root[data-theme] .tip .tv b{font:650 18px/1 var(--font-body);color:var(--text)}
+:root[data-theme] .tip .hit{color:var(--k-hit-ink);font-weight:650}:root[data-theme] .tip .miss{color:var(--k-miss-ink);font-weight:650}:root[data-theme] .tip .push{color:var(--text-2);font-weight:650}
 
 /* the bar that follows you down the page (not inside the site, where the Lab page has its own header) */
 :root[data-theme] .mini{background:var(--pop);border-bottom:1px solid var(--border)}
@@ -606,3 +608,99 @@
 }
 @media (prefers-reduced-motion:reduce){:root[data-theme] .lsp *{transition:none!important}}
 :root[data-motion="reduce"] .lsp *{transition:none!important}
+
+/* ---------- the main Lab chart, editorial (Erez, Dec 11) ----------
+   One spacious chart that sits on the page, with no frame around it. Slim flat bars with a 2 px top corner. A bar is teal
+   where the chosen side won (on an Under, a game below the line), coral where it lost, and hollow on a push. The line
+   is a 1.5 px gold rule labelled "Line 26.5" in gold at the right edge. The winning side of the line has a faint teal
+   wash. Gridlines are hairlines, about eight dates sit under the bars (four on a phone), and no number sits on every
+   bar: hovering, tapping or the arrow keys pick one game, the rest step back and its value and card show. The controls
+   above it are one compact row. */
+:root[data-theme] .card.chart{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin-top:20px}
+:root[data-theme] .chart .chh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;min-height:0}
+:root[data-theme] .chart .chh>b{font:650 20px/1.2 var(--font-body);letter-spacing:0;text-transform:none;color:var(--text)}
+:root[data-theme] .chart .chh>.chn{font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+:root[data-theme] .chart .key{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font:500 12px/1 var(--font-body);color:var(--text-2)}
+:root[data-theme] .chart .key>span{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme] .chart .key i{margin:0;width:10px;height:10px;border-radius:2px;background:var(--k-miss);border:0}
+:root[data-theme] .chart .key i.hit{background:var(--k-hit)}
+:root[data-theme] .chart .key i.push{background:none;box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+:root[data-theme] .chart .key i.ln-k{width:14px;height:0;border-radius:0;border-top:1.5px solid var(--k-gold,var(--accent));background:none}
+:root[data-theme] .chart .key i.avg{width:14px;height:0;border-radius:0;border-top:1.5px solid var(--text-2);background:none}
+:root[data-theme] .chart .avg-t{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--k-hair-2);border-radius:var(--k-r-ctl,6px);background:none;color:var(--text-2);font:500 12px/1 var(--font-body)}
+:root[data-theme] .chart .avg-t[aria-pressed="true"]{color:var(--text);border-color:var(--text-2)}
+/* the compact control row: how many games, then how to show them */
+:root[data-theme] .chart .back{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
+:root[data-theme] .chart .back .lbl{font:500 12px/1 var(--font-body);color:var(--text-2)}
+:root[data-theme] .chart .back .seg{background:none;border:1px solid var(--k-hair-2);border-radius:var(--k-r-ctl,6px);padding:2px;gap:2px}
+:root[data-theme] .chart .back .seg button{min-height:32px;min-width:36px;padding:0 10px;border-radius:5px;background:none;color:var(--text-2);font:500 13px/1 var(--font-body);font-variant-numeric:tabular-nums}
+:root[data-theme] .chart .back .seg button:hover{color:var(--text)}
+:root[data-theme] .chart .back .seg button.on{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
+:root[data-theme] .chart .back input[type=range]{flex:1 1 72px;min-width:72px;max-width:200px;height:24px;accent-color:var(--k-gold,var(--accent))}
+:root[data-theme] .chart .back .backc{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme] .chart .back .backt{width:56px;height:32px;padding:0 8px;border:1px solid var(--k-hair-2);border-radius:var(--k-r-ctl,6px);background:none;color:var(--text);font:500 13px/1 var(--font-body);text-align:center}
+:root[data-theme] .chart .back .mode{margin-left:auto}
+/* the plot */
+:root[data-theme] .chart .bars{height:280px;margin:30px 0 34px;padding:0 84px 0 34px;gap:0;outline:none}
+:root[data-theme] .chart .bars:focus-visible{outline:2px solid var(--k-gold,var(--accent));outline-offset:8px;border-radius:4px}
+:root[data-theme] .chart .roll{left:34px;width:calc(100% - 118px)}
+:root[data-theme] .chart .zn{left:34px;right:84px}
+:root[data-theme] .chart .zn.hit{background:color-mix(in oklab,var(--k-hit) 4%,transparent)}
+:root[data-theme] .chart .zn.miss{background:none}
+:root[data-theme] .chart .gl{border-top:1px solid var(--k-hair)}
+:root[data-theme] .chart .gl.zero{border-top-color:var(--k-hair-2)}
+:root[data-theme] .chart .gl span{left:0;bottom:4px;font:500 12px/1 var(--font-body);color:var(--text-2);font-variant-numeric:tabular-nums}
+:root[data-theme] .chart .bars .b i,:root[data-theme] .chart .bars .b:is(.ov,.un,.eq) i{width:46%;max-width:18px;min-width:2px;border-radius:2px 2px 0 0;background:var(--k-miss);border:0;box-shadow:none;filter:none;opacity:1;transition:opacity var(--k-t1,120ms) ease}
+:root[data-theme] .chart .bars .b.hit i{background:var(--k-hit)}
+:root[data-theme] .chart .bars .b.push i{background:none;box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+:root[data-theme] .chart .bars .b.neg i{border-radius:0 0 2px 2px}
+:root[data-theme] .chart .bars .b.z i{height:3px!important;border-radius:1px;background:var(--k-ink-3)}
+:root[data-theme] .chart.dense .bars .b i{border-radius:1px 1px 0 0}
+:root[data-theme] .chart .bars:hover .b:not(:hover) i{opacity:1}
+:root[data-theme] .chart .bars .b:hover i{filter:none}
+:root[data-theme] .chart .bars.has-on .b:not(.on) :is(i,u){opacity:.32}
+/* no number on every bar: the picked game shows its value */
+:root[data-theme] .chart .bars .b em,:root[data-theme] .chart.dense .bars .b em{display:none}
+:root[data-theme] .chart .bars .b.on em{display:block;font:650 12px/1 var(--font-body);font-size:12px;color:var(--text);font-variant-numeric:tabular-nums}
+:root[data-theme] .chart .bars .bl{margin-top:9px;font:500 12px/1 var(--font-body);color:var(--text-2);gap:0}
+:root[data-theme] .chart .bars .b:not(.lbk) .bl{display:none}
+:root[data-theme] .chart .bars .b.on .bl{color:var(--text)}
+/* the line: a thin gold rule, labelled at the edge in words */
+:root[data-theme] .chart .ln{left:34px;right:84px;border-top:1.5px solid var(--k-gold,var(--accent))}
+:root[data-theme] .chart .ln span{left:100%;right:auto;top:-9px;padding:0 0 0 8px;border-radius:0;background:none;color:var(--k-gold,var(--accent));font:650 12px/16px var(--font-body);white-space:nowrap;box-shadow:none;transform:none;transition:color var(--k-t1,120ms) ease}
+:root[data-theme] .chart .ln span svg{width:7px;height:10px;margin-left:4px;opacity:.7}
+:root[data-theme] .chart .ln:not(.fixed):hover span,:root[data-theme].dragging .chart .ln span{transform:none;background:none;color:var(--text)}
+:root[data-theme] .chart .ln:focus-visible{outline:none}
+:root[data-theme] .chart .ln:focus-visible span{outline:2px solid var(--k-gold,var(--accent));outline-offset:3px;border-radius:3px}
+/* the 5-game average and the season average are quiet reference lines; trend mode shows each game as a dot */
+:root[data-theme] .chart .roll path,:root[data-theme] .chart .roll polyline{stroke:var(--text-2);stroke-width:1.5;stroke-linejoin:miter}
+:root[data-theme] .chart .roll.tl polyline.raw{stroke:var(--k-ink-2,var(--text-2));stroke-width:1.5}
+:root[data-theme] .chart.trend .roll:not(.tl) path{stroke-dasharray:3 3;opacity:.8}
+:root[data-theme] .chart .avgl{border-top:1px dashed color-mix(in oklab,var(--text) 28%,transparent)}
+:root[data-theme] .chart .avgl{left:34px;right:84px}
+:root[data-theme] .chart .avgl span{left:auto;right:0;top:4px;padding:0;background:none;color:var(--text-2);font:500 12px/1 var(--font-body);border-radius:0}
+:root[data-theme] .chart .bars .b u{width:8px;height:8px;margin:0 0 -4px -4px;box-shadow:0 0 0 2px var(--bg);background:var(--k-miss)}
+:root[data-theme] .chart .bars .b.hit u{background:var(--k-hit)}
+:root[data-theme] .chart .bars .b.push u{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--k-ink-2),0 0 0 2px var(--bg)}
+:root[data-theme] .chart.trend .bars .b:hover u{transform:none}
+/* the game card: date, opponent and result; value and minutes; where it landed */
+:root[data-theme] .tip :is(.t-d,.t-v,.t-r){display:block}
+:root[data-theme] .tip .t-d{font:500 12px/1.35 var(--font-body);color:var(--text-2)}
+:root[data-theme] .tip .t-v{margin-top:4px;font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+:root[data-theme] .tip .t-v b{font:650 18px/1 var(--font-body);color:var(--text);margin-right:2px}
+:root[data-theme] .tip .t-r{margin-top:4px;font:650 12px/1.3 var(--font-body)}
+:root[data-theme] .tip .t-r.hit{color:var(--k-hit-ink)}:root[data-theme] .tip .t-r.miss{color:var(--k-miss-ink)}:root[data-theme] .tip .t-r.push{color:var(--text-2)}
+/* the line controls above the chart: interface type, one height */
+:root[data-theme] .lc input{font:650 18px/1 var(--font-body);letter-spacing:0}
+@media (max-width:640px){
+  :root[data-theme] .chart .bars{height:220px;padding:0 74px 0 26px;margin-top:26px}
+  :root[data-theme] .chart .roll{left:26px;width:calc(100% - 100px)}
+  :root[data-theme] .chart .bars .b .bl{display:none}
+  :root[data-theme] .chart .bars .b.lbs .bl{display:flex}
+  :root[data-theme] .chart :is(.zn,.ln,.avgl){left:26px;right:74px}
+  :root[data-theme] .chart .back input[type=range]{display:none}
+  :root[data-theme] .chart .back .mode{margin-left:0}
+  :root[data-theme] .chart .key{margin-left:0;flex-basis:100%}
+}
+@media (pointer:coarse){:root[data-theme] .chart :is(.back .seg button,.back .backt,.avg-t){min-height:44px}}
+@media (forced-colors:active){:root[data-theme] .chart .bars .b i{forced-color-adjust:none;background:CanvasText}:root[data-theme] .chart .bars .b.miss i{background:GrayText}:root[data-theme] .chart .ln{border-top-color:Highlight}}

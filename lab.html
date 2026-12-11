@@ -766,13 +766,8 @@ function miniPos() { const m = $('#mini'), hero = document.querySelector('.hero'
   links.forEach(a => a === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')) }
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.flScroll == null) return; VIS = Math.max(0, +e.data.flScroll || 0); document.body.classList.add('fl-follow'); miniPos() });
 addEventListener('scroll', miniPos, { passive: true }); addEventListener('resize', miniPos);
-// numbers count up the first time a player or stat is shown
-function after() {
-  flHeat.settle();
-  if (S.freshKey === S.chartKey || S.drag || matchMedia('(prefers-reduced-motion:reduce)').matches) return; S.freshKey = S.chartKey;
-  document.querySelectorAll('.ring b,.hm-n,.read-n b.num').forEach(el => { const m = el.textContent.match(/^([+−-]?)(\d+(?:\.\d+)?)(.*)$/); if (!m) return; const to = +m[2], dec = (m[2].split('.')[1] || '').length, t0 = performance.now();
-    const step = t => { const k = Math.min(1, (t - t0) / 650), e = 1 - Math.pow(1 - k, 3); el.textContent = m[1] + (to * e).toFixed(dec) + m[3]; if (k < 1 && el.isConnected) requestAnimationFrame(step) }; requestAnimationFrame(step) });
-}
+// numbers are drawn at their value (Erez, Dec 11: no count-ups); only the heat meter settles
+function after() { flHeat.settle() }
 // The stat profile: where this player's games usually land (floor, middle, ceiling) against the line, and the numbers behind it.
 function profile(games) {
   const k = S.k; if (isYes(k) || games.length < 5) return '';
@@ -840,12 +835,21 @@ function tiles(gs) {
     return `<button class="tile ${pcls(R.pct)}${S.range === r ? ' on' : ''}" data-r="${r}" aria-pressed="${S.range === r}" style="--heat-c:${flHeat.css((R.pct ?? .5) * 100)}"><span>${esc(l)}</span><span class="ring">${ring(g, R, /^l\d/.test(r))}<b class="num">${pc(R.pct)}</b></span>
       <small class="num">${R.n ? `${R.hit}/${R.n - R.push}${R.push ? ` · ${R.push} push` : ''}` : r === 'h2h' && !S.opp ? 'pick an opponent' : 'no games'}</small></button>` }).join('');
 }
-// The main chart: one bar per game against the line. Drag the line to move it; the thin curve is the 5-game running average.
+// The main chart (Erez, Dec 11): one slim bar per game, oldest to newest, against the line drawn as a thin gold rule that
+// is labelled at the edge and still drags. A bar is teal where the chosen side won (on an Under, a game below the line),
+// coral where it lost, and hollow on a push, which counts as neither. No number sits on every bar: pointing at a game,
+// tapping it, or the arrow keys on the chart pick one game, and its date, opponent, result, minutes, value and where it
+// landed against the line show. The 5-game average runs game to game in straight segments, never smoothed.
 function backBar(n) {
   const tot = pool(S.k).length, cur = Math.min(n, tot), opts = [5, 10, 20, 50, 100].filter(x => x < tot);
-  return `<div class="back"><span class="lbl">Games back</span><div class="seg sm">${opts.map(x => `<button data-back="${x}" class="${cur === x && /^(l\d+|n)$/.test(S.range) ? 'on' : ''}">${x}</button>`).join('')}<button data-back="${tot}" class="${S.range === 'all' ? 'on' : ''}">All ${tot}</button></div>
-    <input type="range" id="backR" min="${Math.min(3, tot)}" max="${tot}" value="${cur}" aria-label="Games back"><input type="number" id="backT" class="num backt" inputmode="numeric" min="1" max="${tot}" value="${cur}" aria-label="Type how many games back"><span class="lbl" id="backN" hidden>${cur}</span><span class="lbl">of ${tot}</span>
-    ${isYes(S.k) ? '' : `<div class="seg sm" style="margin-left:auto"><button data-mode="bars" class="${S.mode === 'bars' ? 'on' : ''}">Bars</button><button data-mode="trend" class="${S.mode === 'trend' ? 'on' : ''}">Trend</button><button data-mode="table" class="${S.mode === 'table' ? 'on' : ''}" title="The same games as a table, for screen readers or a closer look">Table</button></div>`}</div>`;
+  return `<div class="back" role="group" aria-label="Games shown"><span class="lbl">Games</span><div class="seg sm">${opts.map(x => `<button data-back="${x}" class="${cur === x && /^(l\d+|n)$/.test(S.range) ? 'on' : ''}" aria-pressed="${cur === x && /^(l\d+|n)$/.test(S.range)}">${x}</button>`).join('')}<button data-back="${tot}" class="${S.range === 'all' ? 'on' : ''}" aria-pressed="${S.range === 'all'}">All ${tot}</button></div>
+    <input type="range" id="backR" min="${Math.min(3, tot)}" max="${tot}" value="${cur}" aria-label="Games back"><span class="backc"><input type="number" id="backT" class="num backt" inputmode="numeric" min="1" max="${tot}" value="${cur}" aria-label="Type how many games back"><span class="lbl">of ${tot}</span></span><span class="lbl" id="backN" hidden>${cur}</span>
+    ${isYes(S.k) ? '' : `<div class="seg sm mode" role="group" aria-label="Show as"><button data-mode="bars" class="${S.mode === 'bars' ? 'on' : ''}" aria-pressed="${S.mode === 'bars'}">Bars</button><button data-mode="trend" class="${S.mode === 'trend' ? 'on' : ''}" aria-pressed="${S.mode === 'trend'}">Trend</button><button data-mode="table" class="${S.mode === 'table' ? 'on' : ''}" aria-pressed="${S.mode === 'table'}" title="The same games as a table, for screen readers or a closer look">Table</button></div>`}</div>`;
+}
+// where a game landed against the line, in the words every chart uses: "Over 26.5 by 3.5 · hit", "Push at 26.5"
+function vsLine(v, line, side) {
+  const d = Math.round((v - line) * 100) / 100; if (!d) return `Push at ${lineTxt(line)}`;
+  return `${d > 0 ? 'Over' : 'Under'} ${lineTxt(line)} by ${fmt(Math.abs(d))} · ${(d > 0) === (side === 'over') ? 'hit' : 'miss'}`;
 }
 function chart(games) {
   if (!games.length) return `<div class="card chart"><p class="sub" style="margin:0">No games match these filters.</p></div>`;
@@ -854,29 +858,34 @@ function chart(games) {
   const max = S.drag?.max ?? Math.max(S.line * 1.25, hi * 1.04, 1), min = S.drag?.min ?? Math.min(lo * 1.1, S.line < 0 ? S.line * 1.25 : 0);
   const y = v => Math.max(0, Math.min(100, (v - min) / (max - min) * 100)), y0 = y(0);
   const tick = nice((max - min) / 4), ticks = []; for (let t = Math.ceil(min / tick) * tick; t < max * .98; t += tick) if (Math.abs(t) > 1e-9) ticks.push(Math.round(t * 100) / 100);
-  const key = [S.p.name, k, S.range, S.venue, S.comp, S.res, S.opp, S.minMin, S.maxMin, S.season, S.rest, n].join('|'), fresh = key !== S.chartKey && !S.drag; S.chartKey = key;
+  S.chartKey = [S.p.name, k, S.range, S.venue, S.comp, S.res, S.opp, S.minMin, S.maxMin, S.season, S.rest, n].join('|');
   const roll = vals.map((_, i) => avg(vals.slice(Math.max(0, i - 4), i + 1)));
-  const over = yes ? 'Yes' : 'Over', under = yes ? 'No' : 'Under', lab = label(k);
-  return `<div class="card chart${fresh ? ' fresh' : ''}${n > 22 ? ' dense' : n > 12 ? ' mid' : ''}${S.mode === 'trend' && !yes ? ' trend' : ''}${S.avg ? ' show-avg' : ''}">
-    <div class="chh"><b>${esc(lab)}</b><span>last ${n} game${n === 1 ? '' : 's'}, oldest to newest</span>
-      <span class="key"><i class="ov hit"></i>${yes ? over : 'Hit'}<i class="un miss"></i>${yes ? under : 'Miss'}${yes ? '' : `<i class="ln-k"></i>Line ${lineTxt(S.line)}`}${n > 2 && !yes ? `<button type="button" class="avg-t" data-avg aria-pressed="${!!S.avg}"><i class="avg"></i>5-game average</button>` : ''}</span></div>
+  const over = yes ? 'Yes' : 'Over', under = yes ? 'No' : 'Under', lab = label(k), cls = vals.map(v => hitCls(v, S.line, S.side));
+  const hit = cls.filter(c => c === 'hit').length, push = cls.filter(c => c === 'push').length, sideW = S.side === 'over' ? over : under;
+  const span = `${n} game${n === 1 ? '' : 's'}${n > 1 ? ` · ${esc(day(gs[0].date))} to ${esc(day(gs[n - 1].date))}` : ` · ${esc(day(gs[0].date))}`}`;
+  const say = `${lab}, ${n} game${n === 1 ? '' : 's'} from ${day(gs[0].date)} to ${day(gs[n - 1].date)}, oldest first.${yes ? '' : ` Line ${lineTxt(S.line)}.`} ${sideW} in ${hit} of ${n - push}${push ? `, ${push} on the line` : ''}. Left and right arrow keys read each game.`;
+  const wk = Math.max(1, Math.ceil(n / 8)), nk = Math.max(1, Math.ceil(n / 4));   // dates under the bars: about 8 wide and 4 on a phone, always the newest
+  const key = `<span class="key"><span><i class="hit"></i>${yes ? sideW : 'Hit'}</span><span><i class="miss"></i>${yes ? (S.side === 'over' ? under : over) : 'Miss'}</span>${push ? '<span><i class="push"></i>Push</span>' : ''}${yes ? '' : `<span><i class="ln-k"></i>Line ${lineTxt(S.line)}</span>`}${n > 2 && !yes ? `<button type="button" class="avg-t" data-avg aria-pressed="${!!S.avg}"><i class="avg"></i>5-game average</button>` : ''}</span>`;
+  return `<div class="card chart${n > 22 ? ' dense' : n > 12 ? ' mid' : ''}${S.mode === 'trend' && !yes ? ' trend' : ''}${S.avg ? ' show-avg' : ''}">
+    <div class="chh"><b>${esc(lab)}</b><span class="chn num">${span}</span>${key}</div>
     ${backBar(n)}
-    ${S.mode === 'table' && !yes ? `<div class="scroll" style="max-height:340px"><table class="tbl num"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>${esc(lab)}</th><th>vs line ${lineTxt(S.line)}</th><th>5-game avg</th></tr></thead><tbody>${[...gs].reverse().map((g, j) => { const i = n - 1 - j, v = vals[i], c = hitCls(v, S.line, S.side), d = Math.round((v - S.line) * 100) / 100; return `<tr><td>${esc(day(g.date))}</td><td style="text-align:left">${g.home === false ? '@ ' : 'vs '}${esc(g.opp)}</td><td>${esc(g.res)} ${esc(g.score)}</td><td class="${c === 'hit' ? 'cell-h' : c === 'miss' ? 'cell-m' : ''}"><b>${fmt(v)}</b></td><td>${c === 'push' ? 'push' : (c === 'hit' ? '✓ ' : '✕ ') + (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</td><td>${f1(roll[i])}</td></tr>` }).join('')}</tbody></table></div>` : ''}
-    <div class="bars" style="--n:${n}" data-max="${max}" data-min="${min}"${S.mode === 'table' && !yes ? ' hidden' : ''}>
-      <div class="zn ${S.side === 'over' ? 'hit' : 'miss'}" style="bottom:${y(S.line)}%;top:0"></div><div class="zn ${S.side === 'over' ? 'miss' : 'hit'}" style="bottom:0;height:${y(S.line)}%;transform:scaleY(-1)"></div>
+    ${S.mode === 'table' && !yes ? `<div class="scroll" style="max-height:340px"><table class="tbl num"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>${esc(lab)}</th><th>vs line ${lineTxt(S.line)}</th><th>5-game avg</th></tr></thead><tbody>${[...gs].reverse().map((g, j) => { const i = n - 1 - j, v = vals[i], c = cls[i], d = Math.round((v - S.line) * 100) / 100; return `<tr><td>${esc(day(g.date))}</td><td style="text-align:left">${g.home === false ? '@ ' : 'vs '}${esc(g.opp)}</td><td>${esc(g.res)} ${esc(g.score)}</td><td class="${c === 'hit' ? 'cell-h' : c === 'miss' ? 'cell-m' : ''}"><b>${fmt(v)}</b></td><td>${c === 'push' ? 'push' : (c === 'hit' ? '✓ ' : '✕ ') + (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</td><td>${f1(roll[i])}</td></tr>` }).join('')}</tbody></table></div>` : ''}
+    <div class="bars" style="--n:${n}" data-max="${max}" data-min="${min}" tabindex="0" role="group" aria-roledescription="chart" aria-label="${esc(say)}"${S.mode === 'table' && !yes ? ' hidden' : ''}>
+      <div class="zn ${S.side === 'over' ? 'hit' : 'miss'}" style="bottom:${y(S.line)}%;top:0"></div><div class="zn ${S.side === 'over' ? 'miss' : 'hit'}" style="bottom:0;height:${y(S.line)}%"></div>
       ${ticks.map(t => `<div class="gl" style="bottom:${y(t)}%"><span class="num">${fmt(t)}</span></div>`).join('')}${min < 0 ? `<div class="gl zero" style="bottom:${y0}%"><span class="num">0</span></div>` : ''}
-      ${gs.map((g, i) => { const v = vals[i], cls = hitCls(v, S.line, S.side), d = Math.round((v - S.line) * 100) / 100, neg = v < 0, b = neg ? y(v) : y0, h = Math.max(v ? 1.4 : .8, Math.abs(y(v) - y0));
-        const tip = `<small>${esc(dayLong(g.date))}</small><strong>${g.home === false ? '@ ' : g.home ? 'vs ' : ''}${esc(g.opp)}</strong><span class="tv"><b class="num">${yes ? (v ? 'Yes' : 'No') : fmt(v)}</b> ${esc(lab.toLowerCase())}</span>
-          <span class="${cls}">${yes ? '' : cls === 'push' ? 'Push, right on the line' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${d > 0 ? 'over' : 'under'} the line`}</span>
-          <small>${esc([g.res === 'W' ? 'Won' : g.res === 'L' ? 'Lost' : g.res === 'D' ? 'Drew' : '', g.score, g.min != null && k !== 'min' ? Math.round(g.min) + ' min' : '', g.comp].filter(Boolean).join(' · '))}</small>`;
-        const pos = v > S.line ? 'ov' : v < S.line ? 'un' : 'eq', big = !yes && Math.abs(d) >= 5 ? flHeat.icon(d > 0 ? 'fire' : 'ice', 12) : '';
-        const back = n - 1 - i, lbk = back % Math.max(1, Math.ceil(n / 16)) === 0 ? ' lbk' : '', lbs = back % Math.max(1, Math.ceil(n / 7)) === 0 ? ' lbs' : '';   // which bars keep their label: always the newest game, then evenly spaced
-        return `<div class="b ${cls} ${pos}${neg ? ' neg' : ''}${!yes && v === 0 ? ' z' : ''}${lbk}${lbs}" style="--i:${i}"${tipAttr(tip)}><i style="bottom:${b}%;height:${h}%"></i><u style="bottom:${y(v)}%"></u><em class="num" style="${neg ? `top:${100 - b + 1.5}%` : `bottom:${b + h + 1.5}%`}">${big}${yes ? (v ? 'Yes' : 'No') : fmt(v)}</em>
-          <span class="bl">${g.home === false ? '@' : ''}${esc(short(g))}<small>${esc(new Date(g.date).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }))}</small>${g.res ? `<b class="${esc(g.res)}">${esc(g.res)}</b>` : ''}</span></div>` }).join('')}
+      ${gs.map((g, i) => { const v = vals[i], c = cls[i], neg = v < 0, b = neg ? y(v) : y0, h = Math.max(v ? 1.4 : .8, Math.abs(y(v) - y0));
+        const opp = `${g.home === false ? '@' : g.home ? 'vs ' : ''}${g.oppAbbr || short(g)}`, res = [g.res, g.score].filter(Boolean).join(' ');
+        const val = yes ? (v ? 'Yes' : 'No') : fmt(v), out = yes ? `${val} · ${c}` : vsLine(v, S.line, S.side), mins = g.min != null && k !== 'min' ? `${Math.round(g.min)} min` : '';
+        const tip = `<span class="t-d">${esc([day(g.date), opp, res, g.comp].filter(Boolean).join(' · '))}</span><span class="t-v"><b class="num">${esc(val)}</b> ${esc(lab.toLowerCase())}${mins ? ` · ${mins}` : ''}</span><span class="t-r ${c}">${esc(out)}</span>`;
+        const words = `${dayLong(g.date)}, ${opp}${res ? `, ${res}` : ''}: ${val} ${lab.toLowerCase()}${mins ? `, ${mins}` : ''}. ${out}.`;
+        const pos = v > S.line ? 'ov' : v < S.line ? 'un' : 'eq', back = n - 1 - i, lbk = back % wk === 0 ? ' lbk' : '', lbs = back % nk === 0 ? ' lbs' : '';
+        return `<div class="b ${c} ${pos}${neg ? ' neg' : ''}${!yes && v === 0 ? ' z' : ''}${lbk}${lbs}" style="--i:${i}" data-tip="${esc(tip)}" data-say="${esc(words)}"><i style="bottom:${b}%;height:${h}%"></i><u style="bottom:${y(v)}%"></u><em class="num" style="${neg ? `top:${100 - b + 1.5}%` : `bottom:${b + h + 1.5}%`}">${esc(val)}</em>
+          <span class="bl num">${esc(day(g.date))}</span></div>` }).join('')}
       ${!yes && n > 2 ? `<div class="avgl" style="bottom:${y(avg(vals))}%"><span class="num">avg ${f1(avg(vals))}</span></div>` : ''}
-      ${S.mode === 'trend' && !yes ? `<svg class="roll tl" viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".14"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".14"/></linearGradient></defs><path d="M.5,${100 - y0} ${vals.map((v, i) => `L${i + .5},${(100 - y(v)).toFixed(2)}`).join(' ')} L${n - .5},${100 - y0}Z" fill="url(#tg)"/><polyline class="raw" points="${vals.map((v, i) => `${i + .5},${(100 - y(v)).toFixed(2)}`).join(' ')}"/></svg>` : ''}
-      ${n > 2 && !yes ? `<svg class="roll" viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${flHeat.smooth(roll.map((v, i) => [i + .5, +(100 - y(v)).toFixed(2)]))}"/></svg>` : ''}
-      <div class="ln${yes ? ' fixed' : ''}" style="bottom:${y(S.line)}%"${yes ? '' : ' data-drag tabindex="0" role="slider" aria-label="Line" aria-valuenow="${S.line}" title="Drag to move the line, or use the arrow keys"'}><span class="num">${yes ? 'Yes' : 'Line ' + lineTxt(S.line)}${yes ? '' : '<svg viewBox="0 0 10 14" aria-hidden="true"><path d="M5 1 1.5 5h7zM5 13 1.5 9h7z" fill="currentColor"/></svg>'}</span></div></div></div>`;
+      ${S.mode === 'trend' && !yes ? `<svg class="roll tl" viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="raw" points="${vals.map((v, i) => `${i + .5},${(100 - y(v)).toFixed(2)}`).join(' ')}"/></svg>` : ''}
+      ${n > 2 && !yes ? `<svg class="roll" viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${roll.map((v, i) => `${i ? 'L' : 'M'}${i + .5},${(100 - y(v)).toFixed(2)}`).join('')}"/></svg>` : ''}
+      <div class="ln${yes ? ' fixed' : ''}" style="bottom:${y(S.line)}%"${yes ? '' : ` data-drag tabindex="0" role="slider" aria-label="Line" aria-valuenow="${S.line}" aria-valuetext="Line ${lineTxt(S.line)}" title="Drag to move the line, or use the arrow keys"`}><span class="num">${yes ? 'Yes' : 'Line ' + lineTxt(S.line)}${yes ? '' : '<svg viewBox="0 0 10 14" aria-hidden="true"><path d="M5 1 1.5 5h7zM5 13 1.5 9h7z" fill="currentColor"/></svg>'}</span></div></div>
+    <p class="sr-only" id="chLive" aria-live="polite"></p></div>`;
 }
 // The read: what the numbers add up to, in plain words. Every line is a count or an average of games already played,
 // and a lean is only called when recent form and the averages agree.
@@ -1185,6 +1194,36 @@ document.addEventListener('pointermove', e => {
 });
 document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top) } });
 document.addEventListener('focusout', () => { tip.style.display = 'none' });
+/* the main chart, one game at a time: pointing at a bar, a tap or the arrow keys on the chart pick a game; the others
+   step back and its card shows beside it (Escape, leaving the chart or a tap elsewhere lets it go) */
+// a picked game's card sits above its bar and above the value printed on it, so it never covers the number
+function tipAt(b) { tip.innerHTML = b.dataset.tip; tip.style.display = 'block'; const r = b.querySelector('i').getBoundingClientRect(), e = b.querySelector('em')?.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const top = e && e.height ? Math.min(r.top, e.top) : r.top;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (top - h - 8 > 8 ? top - h - 8 : Math.min(innerHeight - h - 8, r.bottom + 10)) + 'px' }
+function chartPick(bars, i, how) {
+  if (!bars) return; const bs = bars.querySelectorAll('.b'); bars.querySelectorAll('.b.on').forEach(b => b.classList.remove('on'));
+  if (i == null || !bs[i]) { bars.classList.remove('has-on'); delete bars.dataset.at; if (how !== 'hover') tip.style.display = 'none'; return }
+  const b = bs[i]; b.classList.add('on'); bars.classList.add('has-on'); bars.dataset.at = i;
+  if (how !== 'hover') tipAt(b);
+  if (how === 'key') { const l = document.getElementById('chLive'); if (l) l.textContent = b.dataset.say || '' }
+}
+const barIx = b => [...b.parentElement.querySelectorAll('.b')].indexOf(b);
+document.addEventListener('pointerover', e => { if (e.pointerType === 'touch' || S.drag) return; const b = e.target.closest?.('.bars .b'); if (b) chartPick(b.parentElement, barIx(b), 'hover') });
+document.addEventListener('pointerout', e => { if (e.pointerType === 'touch') return; const bars = e.target.closest?.('.bars'); if (bars && !bars.contains(e.relatedTarget) && document.activeElement !== bars) chartPick(bars, null, 'hover') });
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return; const b = e.target.closest?.('.bars .b');
+  if (b && !e.target.closest('[data-drag]')) return chartPick(b.parentElement, barIx(b), 'tap');
+  const on = document.querySelector('.bars.has-on'); if (on && !on.contains(e.target)) chartPick(on, null, 'tap');
+}, true);
+document.addEventListener('keydown', e => {
+  const bars = e.target.matches?.('.bars') ? e.target : null; if (!bars) return;
+  const n = bars.querySelectorAll('.b').length, at = bars.dataset.at == null ? n : +bars.dataset.at;
+  const to = e.key === 'ArrowLeft' ? Math.max(0, at - 1) : e.key === 'ArrowRight' ? Math.min(n - 1, at >= n ? n - 1 : at + 1) : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'Escape' ? null : undefined;
+  if (to === undefined) return; e.preventDefault(); chartPick(bars, to, 'key');
+});
+document.addEventListener('focusin', e => { if (e.target.matches?.('.bars:focus-visible')) chartPick(e.target, e.target.querySelectorAll('.b').length - 1, 'key') });
+document.addEventListener('focusout', e => { if (e.target.matches?.('.bars')) chartPick(e.target, null, 'key') });
+addEventListener('scroll', () => { const on = document.querySelector('.bars.has-on'); if (on && tip.style.display === 'block' && document.activeElement !== on) chartPick(on, null, 'tap') }, { passive: true });
 function ladAt(e, lp) { const r = lp.getBoundingClientRect(), { pts, x0, x1 } = S.ladder, L = x0 + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (x1 - x0); return pts.reduce((a, b) => Math.abs(b[0] - L) < Math.abs(a[0] - L) ? b : a) }
 // drag the line on the chart: the bars, dials, the read and the tables follow as it moves
 document.addEventListener('pointerdown', e => {
