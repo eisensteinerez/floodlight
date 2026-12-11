@@ -306,20 +306,7 @@ html.dragging,html.dragging *{cursor:ns-resize!important;user-select:none;-webki
 .dbar u{background:var(--draw)}.dbar u.hi{background:var(--win)}.dbar u.lo{background:var(--loss)}
 .dvs em{font:500 12px/1 var(--f-mono);font-style:normal;color:var(--muted)}
 
-/* filters */
-.filters{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}
-.filters label{display:grid;gap:5px;font:500 12px/1 var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
-.filters select{height:36px;border:1px solid var(--line);border-radius:var(--rc);background:var(--surface);padding:0 10px;font:500 13px/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--fg);max-width:210px}
-.filters select:hover{border-color:color-mix(in oklab,var(--fg) 30%,var(--line))}
 
-/* splits */
-.split{display:grid;grid-template-columns:118px 1fr 50px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed color-mix(in oklab,var(--line) 80%,transparent)}
-.split:last-child{border-bottom:0}
-.split .n{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.split .track{height:8px;border-radius:var(--r-ctl);background:color-mix(in oklab,var(--fg) 8%,transparent);overflow:hidden}
-.split .track i{display:block;height:100%;border-radius:var(--r-ctl)}
-.split .p{text-align:right;font:800 18px/1 var(--f-display)}
-.split .s{font:500 12px/1 var(--f-mono);color:var(--muted);grid-column:2/4;margin-top:-5px}
 
 /* tables */
 .tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
@@ -396,7 +383,6 @@ html.dragging .tip{display:none!important}
 .lh-small{margin:8px 0 0;color:var(--muted);font-size:12px}
 @media (max-width:700px){.lh-steps{grid-template-columns:1fr}.lh-hero{padding:20px}}
 
-.filters input[type=number]{width:84px;min-height:40px;padding:0 10px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-variant-numeric:tabular-nums}
 .backt{width:70px;min-height:36px;padding:0 8px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font:700 16px/1 var(--f-display);text-align:center}
 
 </style>
@@ -433,6 +419,7 @@ html.dragging .tip{display:none!important}
 <script src="/market.js"></script>
 <script src="/edge.js"></script>
 <script src="/markets.js"></script>
+<script src="/labsplits.js"></script>
 <script>
 'use strict';
 const APP_ID = '__DISCORD_APP_ID__';
@@ -648,7 +635,7 @@ async function load(name, kind, o = {}) {
     p.games.forEach((g, i) => { const d = new Date(String(g.date).slice(0, 10) + 'T12:00:00'), y = d.getFullYear(), m = d.getMonth();
       g.season = ['nba', 'nhl'].includes(p.sport) ? (m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : p.sport === 'nfl' ? String(m >= 6 ? y : y - 1) : p.sport === 'soccer' ? (m >= 6 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : String(y);
       const prev = p.games[i + 1]; g.rest = prev ? Math.round((d - new Date(String(prev.date).slice(0, 10) + 'T12:00:00')) / 864e5) - 1 : null });
-    const nx = p.next?.opp; S.opp = nx ? (p.games.find(g => sameOpp(g, nx))?.opp || nx) : '';
+    S.opp = nextOpp();
     const rec = store.get('lab.recent', []).filter(r => !(r.n === p.name && r.s === p.sport));
     rec.unshift({ n: p.name, s: p.sport, t: kind }); store.set('lab.recent', rec.slice(0, 8)); drawRecent();
     const want = p.want && p.stats.some(s => s.k === p.want) ? p.want : p.stats.some(s => s.k === o.stat) ? o.stat : defaultStat();
@@ -750,7 +737,7 @@ function lower(gs, shown, meter, bp, posted, rd) {
     team && on('overview') ? teamStats() : '',
     part(team ? 'markets' : 'overview', 'Line shopping', 's-lines', insights(shown, posted)),
     part(team ? 'trends' : 'overview', 'Season and matchups', 's-season', seasonMap(gs) + duels(gs)),
-    part('splits', 'Splits', 's-splits', filters() + `<div class="grid3">${splits(gs)}</div>`),
+    part('splits', 'Splits', 's-splits', splitsSection(gs)),
     part('markets', team ? 'Market overview' : 'Prop overview', 's-props', `<p class="rt-sub">Historical results at the selected lines.</p>${propTable()}`, 'rt-sec'),
     team && on('roster') ? sec(++n, 'Roster', 's-roster') + (teamRoster() || '<div class="card"><p class="sub">No roster was found for this team.</p></div>') : '',
     part('log', 'Game log', 's-log', gameLog(shown), 'rt-sec')].join('');
@@ -983,40 +970,15 @@ function duels(gs) {
     return `<div class="card duel">${one(a[0], A, 'l')}<div class="dvs"><i>vs</i><span class="dbar"><u class="${pcls(A.pct)}" style="flex:${((A.pct || 0) / tot * 100).toFixed(1)}"></u><u class="${pcls(B.pct)}" style="flex:${((B.pct || 0) / tot * 100).toFixed(1)}"></u></span><em>${gap} pt${gap === 1 ? '' : 's'} apart</em></div>${one(b[0], B, 'r')}</div>` }).join('');
   return cards ? `<div class="grid2">${cards}</div>` : '';
 }
-function filters() {
-  const p = S.p, comps = [...new Set(p.games.map(g => g.comp).filter(Boolean))], hasMin = p.games.some(g => g.min != null);
-  const minOpts = p.sport === 'soccer' ? [0, 45, 60, 75] : p.sport === 'nba' || p.sport === 'wnba' ? [0, 15, 20, 25, 30] : p.sport === 'nhl' ? [0, 10, 14, 18, 22] : [];
-  const opps = [...new Map(p.games.map(g => [g.opp, g])).values()].sort((a, b) => a.opp.localeCompare(b.opp)), nx = p.next?.opp;
-  const seasons = [...new Set(p.games.map(g => g.season).filter(Boolean))];
-  const sel = (f, body) => `<select data-f="${f}">${body}</select>`, o = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(l)}</option>`;
-  return `<div class="filters">
-    <label>Venue${sel('venue', o('all', 'Home and away', S.venue === 'all') + o('home', 'Home only', S.venue === 'home') + o('away', 'Away only', S.venue === 'away'))}</label>
-    ${comps.length > 1 ? `<label>${p.sport === 'soccer' ? 'Competition' : 'Games'}${sel('comp', o('all', p.sport === 'soccer' ? 'All competitions' : 'All games', S.comp === 'all') + comps.map(c => o(c, c, S.comp === c)).join(''))}</label>` : ''}
-    ${hasMin && p.kind !== 'team' ? `<label>Minutes from<input type="number" inputmode="numeric" min="0" max="130" step="1" data-f="minMin" value="${S.minMin || ''}" placeholder="any" aria-label="Fewest minutes played"></label><label>to<input type="number" inputmode="numeric" min="0" max="130" step="1" data-f="maxMin" value="${S.maxMin || ''}" placeholder="any" aria-label="Most minutes played"></label>` : ''}
-    ${seasons.length > 1 ? `<label>Season${sel('season', o('all', 'All seasons', S.season === 'all') + seasons.map(x => o(x, x, S.season === x)).join(''))}</label>` : ''}
-    ${FIGHT.has(p.sport) ? '' : `<label>Rest${sel('rest', o('all', 'Any rest', S.rest === 'all') + o('b2b', 'Back-to-back', S.rest === 'b2b') + o('1', '1 day off', S.rest === '1') + o('2', '2+ days off', S.rest === '2'))}</label>`}
-    <label>Result${sel('res', o('all', 'Any result', S.res === 'all') + o('W', 'Wins', S.res === 'W') + (p.sport === 'soccer' ? o('D', 'Draws', S.res === 'D') : '') + o('L', 'Losses', S.res === 'L'))}</label>
-    <label>Opponent (H2H)${sel('opp', o('', 'None', !S.opp) + (S.opp && !opps.some(g => sameOpp(g, S.opp)) ? o(S.opp, S.opp + ' (next, no games yet)', true) : '') + opps.map(g => o(g.opp, g.opp + (nx && sameOpp(g, nx) ? ' (next)' : ''), sameOpp(g, S.opp))).join(''))}</label></div>`;
+// The Splits section (labsplits.js): the filters toolbar, situational dot plots and the opponents, from the same
+// filtered games as the rest of the page
+function splitsSection(gs) {
+  return window.flLabSplits ? flLabSplits.html(S.p, gs, { k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOpp(),
+    f: { season: S.season, venue: S.venue, opp: S.opp, minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp } }) : '';
 }
-function splitRow(name, gs) {
-  const r = rate(gs, S.k, S.line, S.side); if (!r.n) return '';
-  const p = r.pct, col = p == null ? 'var(--draw)' : p >= .6 ? 'var(--win)' : p <= .4 ? 'var(--loss)' : 'var(--accent)';
-  return `<div class="split"><div class="n" title="${esc(name)}">${esc(name)}</div><div class="track"><i style="width:${(p || 0) * 100}%;background:${col}"></i></div><div class="p num" style="color:${col}">${pc(p)}</div>
-    <div class="s num">${r.hit}/${r.n - r.push}${isYes(S.k) ? '' : ' · avg ' + f1(r.avg)}</div></div>`;
-}
-function splits(gs) {
-  const mins = gs.map(g => g.min).filter(x => x != null).sort((a, b) => a - b), medMin = mins[Math.floor(mins.length / 2)];
-  const opp = {}; for (const g of gs) (opp[g.opp] = opp[g.opp] || []).push(g);
-  const opps = Object.entries(opp).sort((a, b) => b[1].length - a[1].length).slice(0, 7);
-  const comp = {}; for (const g of gs) if (g.comp) (comp[g.comp] = comp[g.comp] || []).push(g);
-  const all = S.p.games, rest = d => gs.filter(g => { const i = all.indexOf(g), prev = all[i + 1]; return prev && d((new Date(g.date) - new Date(prev.date)) / 864e5) });
-  return `<div class="card"><div class="chh"><b>Splits</b><span>${gs.length} games</span></div>
-      ${splitRow('Home', gs.filter(g => g.home === true))}${splitRow('Away', gs.filter(g => g.home === false))}${splitRow('In wins', gs.filter(g => g.res === 'W'))}${splitRow('In losses', gs.filter(g => g.res === 'L'))}
-      ${medMin != null && S.p.kind !== 'team' ? splitRow(`${Math.round(medMin)}+ minutes`, gs.filter(g => g.min >= medMin)) + splitRow(`Under ${Math.round(medMin)} minutes`, gs.filter(g => g.min != null && g.min < medMin)) : ''}</div>
-    <div class="card"><div class="chh"><b>By opponent</b><span>most played first</span></div>${opps.map(([o, g]) => splitRow(o, g)).join('') || '<p class="sub">No games.</p>'}</div>
-    <div class="card"><div class="chh"><b>Rest and competition</b></div>${Object.entries(comp).map(([c, g]) => splitRow(c, g)).join('')}
-      ${splitRow('Short rest (back-to-back)', rest(d => d < 1.6))}${splitRow('2+ days rest', rest(d => d >= 2.5))}</div>`;
-}
+// tonight's opponent as the filters name it (the log's own spelling when there are games against them)
+function nextOpp() { const nx = S.p?.next?.opp; return nx ? (S.p.games.find(g => sameOpp(g, nx))?.opp || nx) : '' }
+window.flLabSplits?.bind({ state: () => S, render: () => render(), nextOpp });
 /* ---------- Prop overview and Game log (editorial redesign, Dec 11) ----------
    Two research tables. Prop overview: one row per stat, the record at each line over each time window, the active
    window as a count. Game log: the games in the active window, the selected stat tinted, more columns on request.
