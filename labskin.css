@@ -18,7 +18,7 @@
 :root[data-theme] :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
 :root[data-theme] .wrap{max-width:1320px;padding:0 32px 70px}
 :root[data-theme] body.embed .wrap{max-width:none;padding:0 0 8px}
-:root[data-theme] .lbl,:root[data-theme] .filters label{font:500 13px/1.2 var(--font-body);color:var(--muted)}
+:root[data-theme] .lbl{font:500 13px/1.2 var(--font-body);color:var(--muted)}
 :root[data-theme] h1,:root[data-theme] h2,:root[data-theme] .chh>b,:root[data-theme] .sec b{font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-track)!important}
 
 /* top row: tabs, sports, search */
@@ -149,7 +149,7 @@
 :root[data-theme] .b.ov u{background:var(--chart-over-flat)}
 :root[data-theme] .back{gap:8px 12px;margin-top:14px}
 :root[data-theme] .back b{font:800 18px/1 var(--font-body)}
-:root[data-theme] .backt,:root[data-theme] .filters input[type=number],:root[data-theme] .filters select{min-height:40px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:600 14px/1 var(--font-body);padding:0 14px}
+:root[data-theme] .backt{min-height:40px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:600 14px/1 var(--font-body);padding:0 14px}
 :root[data-theme] .backt{width:72px;padding:0 6px}
 :root[data-theme] .back input[type=range]{accent-color:var(--accent-fill)}
 @media (max-width:640px){:root[data-theme] .bars{height:200px;padding:0 70px 0 22px}:root[data-theme] .roll{left:22px;width:calc(100% - 92px)}}
@@ -167,9 +167,9 @@
 :root[data-theme] .kpis{gap:10px}
 :root[data-theme] .kpis>div,:root[data-theme] .read-n div,:root[data-theme] .sgrid>div{padding:14px 16px;border-radius:var(--radius-tile);background:var(--surface-2);border:1px solid var(--border)}
 :root[data-theme] .kpis span,:root[data-theme] .sgrid .l{font:500 12.5px/1.25 var(--font-body);color:var(--muted)}
-:root[data-theme] .kpis b,:root[data-theme] .read-n b,:root[data-theme] .sgrid .v,:root[data-theme] .du b,:root[data-theme] .split .p,:root[data-theme] .ladr b{font-family:var(--font-display);font-weight:var(--display-weight)}
+:root[data-theme] .kpis b,:root[data-theme] .read-n b,:root[data-theme] .sgrid .v,:root[data-theme] .du b,:root[data-theme] .ladr b{font-family:var(--font-display);font-weight:var(--display-weight)}
 :root[data-theme] .kpis b{font-size:30px}:root[data-theme] .read-n b{font-size:28px}
-:root[data-theme] .kpis small,:root[data-theme] .read-n small,:root[data-theme] .du small,:root[data-theme] .split small{font:500 12.5px/1.3 var(--font-body);color:var(--muted)}
+:root[data-theme] .kpis small,:root[data-theme] .read-n small,:root[data-theme] .du small{font:500 12.5px/1.3 var(--font-body);color:var(--muted)}
 :root[data-theme] .kpis .bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 10%,transparent)}:root[data-theme] .kpis .bar i{border-radius:3px;background:var(--accent-fill)}
 :root[data-theme] .read{gap:20px 28px}
 :root[data-theme] .read-v>span{font:500 13px/1.2 var(--font-body);color:var(--muted)}
@@ -195,9 +195,6 @@
 :root[data-theme] .du b{font-size:44px}:root[data-theme] .du.hi b{color:var(--good)}:root[data-theme] .du.lo b{color:var(--bad)}
 :root[data-theme] .dvs i{font:700 13px/1 var(--font-body);color:var(--muted)}
 :root[data-theme] .dbar{height:8px;border-radius:4px}:root[data-theme] .dbar u{background:var(--muted)}:root[data-theme] .dbar u.hi{background:var(--good)}:root[data-theme] .dbar u.lo{background:var(--bad)}
-:root[data-theme] .split{border-bottom:1px solid var(--border)}
-:root[data-theme] .split .track{height:8px;border-radius:4px;background:color-mix(in srgb,var(--text) 9%,transparent)}
-:root[data-theme] .split .s{font-family:var(--font-body);color:var(--muted)}
 
 /* tables */
 :root[data-theme] .tbl{font-size:14px}
@@ -338,3 +335,274 @@
 /* on a phone the line's pill needs its own gutter, or it sits on the newest bar's value */
 @media (max-width:640px){:root[data-theme] .bars{padding-right:88px}:root[data-theme] .roll{width:calc(100% - 110px)}}
 :root[data-theme] .key i.ln-k{width:14px;height:2px;border-radius:1px;background:var(--k-line)}
+
+/* ---------- Prop overview and Game log: research tables (Dec 11) ----------
+   One panel each, no card inside a card. Interface type, tabular figures, stat names left, numbers right, 1px rules.
+   Gold marks only what is selected; teal and coral only on outcome marks. */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+:root[data-theme] .sec.rt-sec{margin:40px 0 4px}
+:root[data-theme] .sec.rt-sec b{font:600 20px/1.2 var(--font-body);letter-spacing:0!important;color:var(--ed-text)}
+:root[data-theme] .sec.rt-sec+.rt{margin-top:12px}
+:root[data-theme] .rt-sub{margin:0 0 12px;color:var(--ed-text-2);font:400 14px/1.4 var(--font-body)}
+:root[data-theme] .rt{background:var(--ed-surface);border:1px solid var(--ed-line);border-radius:var(--ed-r-panel);color:var(--ed-text);font:400 14px/1.35 var(--font-body);font-variant-numeric:tabular-nums}
+:root[data-theme] .rt-scroll{overflow:auto;border-radius:inherit;overscroll-behavior-x:contain}
+:root[data-theme] .rt-scroll:focus-visible{outline:2px solid var(--ed-gold);outline-offset:-2px}
+:root[data-theme] .rt-t{width:100%;border-collapse:separate;border-spacing:0}
+:root[data-theme] .rt-t th,:root[data-theme] .rt-t td{padding:0 14px;white-space:nowrap;border-bottom:1px solid var(--ed-line);text-align:right;vertical-align:middle;font-weight:400}
+:root[data-theme] .rt-t .l{text-align:left}
+:root[data-theme] .rt-t thead th{position:sticky;top:0;z-index:2;height:40px;background:var(--ed-raised);color:var(--ed-text-2);font:500 12px/1.2 var(--font-body);border-bottom-color:var(--ed-line-2)}
+:root[data-theme] .rt-t tbody tr:last-child>*{border-bottom:0}
+:root[data-theme] .rt-t tbody tr:hover>*{background:color-mix(in srgb,var(--ed-text) 3%,var(--ed-surface))}
+:root[data-theme] .rt-t small{font-size:12px;color:var(--ed-text-2)}
+:root[data-theme] .rt-empty{margin:0;padding:28px 18px;color:var(--ed-text-2);font-size:14px}
+:root[data-theme] .rt-foot{margin:0;padding:10px 14px 12px;border-top:1px solid var(--ed-line);color:var(--ed-text-2);font-size:12px;line-height:1.7}
+/* sortable headers: the whole label is the button, the arrow says the order */
+:root[data-theme] .rt-t th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:32px;color:inherit;font:inherit;border-radius:var(--ed-r-ctl)}
+:root[data-theme] .rt-t th button:focus-visible{outline:2px solid var(--ed-gold);outline-offset:2px}
+:root[data-theme] .rt-t th button:hover{color:var(--ed-text)}
+:root[data-theme] .rt-t th .sd{font-size:12px;opacity:0;transition:opacity var(--ed-t)}
+:root[data-theme] .rt-t th button:hover .sd,:root[data-theme] .rt-t th button:focus-visible .sd{opacity:.6}
+:root[data-theme] .rt-t th.is-sort{color:var(--ed-text)}
+:root[data-theme] .rt-t th.is-sort .sd{opacity:1;color:var(--ed-gold)}
+:root[data-theme] .rt-t th small{margin-left:2px}
+/* line source tags: books solid, a research line dashed, the reader's own line in gold */
+:root[data-theme] .rt .src{display:inline-block;margin-left:7px;padding:1px 5px;border:1px solid var(--ed-line-2);border-radius:4px;color:var(--ed-text-2);font:500 12px/1.3 var(--font-body);vertical-align:1px}
+:root[data-theme] .rt .src-avg{border-style:dashed}
+:root[data-theme] .rt .src-you{border-color:var(--ed-gold);color:var(--ed-gold)}
+
+/* Prop overview */
+:root[data-theme] .po .rt-t tbody>tr{height:50px;cursor:pointer}
+:root[data-theme] .po .rt-t tbody th{font-weight:400}
+:root[data-theme] .po-stat{all:unset;cursor:pointer;color:var(--ed-text);font:500 14px/1.3 var(--font-body);border-radius:4px}
+:root[data-theme] .po-stat:focus-visible{outline:2px solid var(--ed-gold);outline-offset:3px}
+:root[data-theme] .po tr.is-sel>*{background:color-mix(in srgb,var(--ed-gold) 7%,var(--ed-surface))}
+:root[data-theme] .po tr.is-sel:hover>*{background:color-mix(in srgb,var(--ed-gold) 9%,var(--ed-surface))}
+:root[data-theme] .po tr.is-sel>th:first-child{box-shadow:inset 3px 0 0 var(--ed-gold)}
+:root[data-theme] .po tr.is-sel .po-stat{font-weight:600}
+:root[data-theme] .po-line small{display:block;margin-top:2px}
+:root[data-theme] .po .rt-t tbody th{position:sticky;left:0;z-index:1;background:var(--ed-surface)}
+:root[data-theme] .po .rt-t thead th:first-child{left:0;z-index:3}
+:root[data-theme] .po .rt-t tbody tr:hover>th{background:color-mix(in srgb,var(--ed-text) 3%,var(--ed-surface))}
+:root[data-theme] .po .rt-t tbody tr.is-sel>th{background:color-mix(in srgb,var(--ed-gold) 7%,var(--ed-surface))}
+:root[data-theme] .po .rt-t tbody tr.is-sel:hover>th{background:color-mix(in srgb,var(--ed-gold) 9%,var(--ed-surface))}
+@media (max-width:640px){:root[data-theme] .po .rt-t tbody th{box-shadow:inset -1px 0 0 var(--ed-line)}:root[data-theme] .po tr.is-sel>th:first-child{box-shadow:inset 3px 0 0 var(--ed-gold),inset -1px 0 0 var(--ed-line)}}
+:root[data-theme] .po-w{color:var(--ed-text-2)}
+:root[data-theme] .po-w.is-act b{display:block;color:var(--ed-text);font:600 15px/1.15 var(--font-body)}
+:root[data-theme] .po-w.is-act small{display:block;margin-top:2px}
+:root[data-theme] .po th.is-act{color:var(--ed-text)}
+:root[data-theme] .po-form{color:var(--ed-text-2)}
+:root[data-theme] .po-strip{display:inline-flex;gap:2px;vertical-align:middle}
+:root[data-theme] .po-strip i{width:6px;height:16px;border-radius:2px;background:var(--ed-line-2)}
+:root[data-theme] .po-strip i.hit{background:var(--ed-teal)}
+:root[data-theme] .po-strip i.miss{background:color-mix(in srgb,var(--ed-coral) 75%,var(--ed-surface))}
+:root[data-theme][data-cb] .po-strip i.miss{background:repeating-linear-gradient(135deg,var(--ed-coral) 0 2px,transparent 2px 4px)}
+
+/* Game log */
+:root[data-theme] .gl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border-bottom:1px solid var(--ed-line)}
+:root[data-theme] .gl-bar .seg{background:transparent;border:1px solid var(--ed-line-2);border-radius:var(--ed-r-ctl);padding:2px}
+:root[data-theme] .gl-bar .seg button{min-height:32px;padding:0 11px;border-radius:5px;font:500 13px/1 var(--font-body);color:var(--ed-text-2)}
+:root[data-theme] .gl-bar .seg button.on{background:var(--ed-raised);color:var(--ed-text);box-shadow:inset 0 0 0 1px var(--ed-line-2)}
+:root[data-theme] .gl-n{color:var(--ed-text-2);font-size:13px}
+:root[data-theme] .gl-pre{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+:root[data-theme] .gl-chip{min-height:32px;padding:0 11px;border:1px solid var(--ed-line-2);border-radius:var(--ed-r-ctl);background:none;color:var(--ed-text-2);font:500 13px/1 var(--font-body);transition:color var(--ed-t),border-color var(--ed-t)}
+:root[data-theme] .gl-chip:hover{color:var(--ed-text)}
+:root[data-theme] .gl-chip.on{color:var(--ed-text);border-color:var(--ed-text-2)}
+:root[data-theme] .gl-pick{position:relative}
+:root[data-theme] .gl-pick summary{list-style:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 11px;border:1px solid var(--ed-line-2);border-radius:var(--ed-r-ctl);color:var(--ed-text);font:500 13px/1 var(--font-body);cursor:pointer}
+:root[data-theme] .gl-pick summary::-webkit-details-marker{display:none}
+:root[data-theme] .gl-pick summary::after{content:"▾";font-size:12px;color:var(--ed-text-2)}
+:root[data-theme] .gl-pick summary .num{color:var(--ed-text-2)}
+:root[data-theme] .gl-pick fieldset{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:290px;max-height:360px;overflow:auto;margin:0;padding:8px;border:1px solid var(--ed-line-2);border-radius:var(--ed-r-panel);background:var(--ed-raised)}
+:root[data-theme] .gl-pick label{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 8px;border-radius:5px;color:var(--ed-text);font-size:14px;cursor:pointer}
+:root[data-theme] .gl-pick label:hover{background:color-mix(in srgb,var(--ed-text) 5%,transparent)}
+:root[data-theme] .gl-pick label span{flex:1}
+:root[data-theme] .gl-pick abbr{color:var(--ed-text-2);font-size:12px;text-decoration:none}
+:root[data-theme] .gl-pick input{accent-color:var(--ed-gold);width:16px;height:16px;margin:0}
+:root[data-theme] .gl-pick fieldset p{margin:6px 8px 4px;color:var(--ed-text-2);font-size:12px}
+:root[data-theme] .gl-scroll{max-height:min(640px,72vh);border-radius:0 0 var(--ed-r-panel) var(--ed-r-panel)}
+:root[data-theme] .glog .rt-t tbody>tr:not(.gl-more){height:46px}
+:root[data-theme] .glog .rt-t td{color:var(--ed-text)}
+:root[data-theme] .glog .rt-t th,:root[data-theme] .glog .rt-t td{padding:0 12px}
+/* the date and opponent stay put while the rest scrolls sideways */
+:root[data-theme] .glog .gl-d{position:sticky;left:0;z-index:1;width:68px;min-width:68px;background:var(--ed-surface)}
+:root[data-theme] .glog .gl-o{position:sticky;left:68px;z-index:1;background:var(--ed-surface);box-shadow:inset -1px 0 0 var(--ed-line)}
+:root[data-theme] .glog thead .gl-d,:root[data-theme] .glog thead .gl-o{z-index:3;background:var(--ed-raised)}
+:root[data-theme] .glog thead .gl-o{width:30%}
+:root[data-theme] .glog .gl-on{display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+:root[data-theme] .glog .gl-oa{display:none}
+:root[data-theme] .glog .gl-o small{display:inline-block;margin-left:8px;padding:0 5px;border:1px solid var(--ed-line-2);border-radius:4px}
+:root[data-theme] .gl-wl{display:inline-block;width:16px;font-weight:600;color:var(--ed-text-2)}
+:root[data-theme] .gl-wl.w{color:var(--ed-teal)}
+:root[data-theme] .gl-wl.l{color:var(--ed-coral)}
+/* the selected stat: a faint gold column and a gold rule under its header */
+:root[data-theme] .glog td.gl-sel{background:color-mix(in srgb,var(--ed-gold) 6%,var(--ed-surface));font-weight:600}
+:root[data-theme] .glog th.gl-sel{color:var(--ed-gold);box-shadow:inset 0 -2px 0 var(--ed-gold)}
+:root[data-theme] .gl-hm{display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:50%;vertical-align:2px;background:var(--ed-line-2)}
+:root[data-theme] .gl-hm.hit{background:var(--ed-teal)}
+:root[data-theme] .gl-hm.miss{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ed-coral)}
+/* short names, the full name on hover and focus */
+:root[data-theme] .gl-h{all:unset;position:relative;cursor:default;border-radius:4px}
+:root[data-theme] button.gl-h{cursor:pointer}
+:root[data-theme] .gl-h:focus-visible{outline:2px solid var(--ed-gold);outline-offset:3px}
+:root[data-theme] .gl-h:hover::after,:root[data-theme] .gl-h:focus-visible::after{content:attr(data-full);position:absolute;right:0;top:calc(100% + 10px);z-index:5;padding:6px 9px;border:1px solid var(--ed-line-2);border-radius:6px;background:var(--ed-bg);color:var(--ed-text);font:400 12px/1.3 var(--font-body);white-space:nowrap;pointer-events:none}
+:root[data-theme] .gl-link{all:unset;cursor:pointer;margin-left:6px;color:var(--ed-gold);text-decoration:underline;text-underline-offset:3px}
+:root[data-theme] .gl-link:focus-visible{outline:2px solid var(--ed-gold);outline-offset:2px}
+:root[data-theme] .gl-xc{display:none;width:44px}
+:root[data-theme] .gl-x{width:32px;height:32px;border:1px solid var(--ed-line-2);border-radius:var(--ed-r-ctl);background:none;color:var(--ed-text);font:500 16px/1 var(--font-body)}
+:root[data-theme] .gl-more td{padding:4px 14px 14px;background:var(--ed-surface)}
+:root[data-theme] .gl-more dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin:0;text-align:left}
+:root[data-theme] .gl-more dt{color:var(--ed-text-2);font-size:12px}
+:root[data-theme] .gl-more dd{margin:2px 0 0;color:var(--ed-text);font-size:14px}
+@media (max-width:640px){
+  :root[data-theme] .po .rt-t th,:root[data-theme] .po .rt-t td{padding:0 10px}
+  :root[data-theme] .po-lc{display:none}
+  :root[data-theme] .gl-pre{margin-left:0}
+  :root[data-theme] .gl-pick fieldset{right:auto;left:0;width:min(290px,calc(100vw - 48px))}
+  :root[data-theme] .glog .gl-opt{display:none}
+  :root[data-theme] .glog .gl-xc{display:table-cell}
+  :root[data-theme] .glog .gl-on{display:none}:root[data-theme] .glog .gl-oa{display:inline}
+  :root[data-theme] .glog .gl-d{width:58px;min-width:58px}:root[data-theme] .glog .gl-o{left:58px}
+  :root[data-theme] .glog .rt-t th,:root[data-theme] .glog .rt-t td{padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce){:root[data-theme] .rt *{transition:none!important}}
+
+/* ---------- Splits (labsplits.js, Dec 11 editorial redesign) ----------
+   One comparison section: a compact toolbar, removable filter chips, situational dot plots on one 0–100% scale with the
+   whole sample as a reference line, and a sortable opponent table. 1px dividers instead of cards; no glow, gradient or
+   counter. The dark scheme uses the editorial values Design is consolidating (page #090A0B, surface #111315, raised
+   #17191C, text #F1EEDF, secondary #A3A39A, gold #E7B94F); light themes keep their own tokens. */
+:root[data-theme] .lsp{--ls-s1:var(--surface);--ls-s2:var(--surface-2);--ls-tx:var(--text);--ls-tx2:var(--muted);--ls-gold:var(--accent);--ls-on-gold:var(--on-accent);--ls-line:var(--border);--ls-rc:6px;
+  color:var(--ls-tx);font-variant-numeric:tabular-nums lining-nums}
+:root[data-scheme="dark"] .lsp{--ls-s1:#111315;--ls-s2:#17191C;--ls-tx:#F1EEDF;--ls-tx2:#A3A39A;--ls-gold:#E7B94F;--ls-on-gold:#14110A;--ls-line:color-mix(in srgb,#F1EEDF 13%,transparent);color-scheme:dark}
+:root[data-theme] .lsp .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+:root[data-theme] .lsp-ctx{margin:-6px 0 14px;font:500 14px/1.45 var(--font-body);color:var(--ls-tx2)}
+/* toolbar */
+:root[data-theme] .lsp-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;padding-bottom:14px;border-bottom:1px solid var(--ls-line)}
+:root[data-theme] .lsp-f{display:grid;gap:5px;min-width:0}
+:root[data-theme] .lsp-f>span,:root[data-theme] .lsp-mins legend{font:600 12px/1.2 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp .lsp-s{height:34px;min-height:0;max-width:230px;padding:0 8px;border:1px solid var(--ls-line);border-radius:var(--ls-rc);background:var(--ls-s1);color:var(--ls-tx);font:500 14px/1 var(--font-body);box-shadow:none}
+:root[data-theme] .lsp input.lsp-s{width:76px}
+:root[data-theme] .lsp .lsp-s:hover{border-color:color-mix(in srgb,var(--ls-tx) 32%,transparent)}
+:root[data-theme] .lsp-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid var(--ls-line);border-radius:var(--ls-rc);background:var(--ls-s1);color:var(--ls-tx);font:600 14px/1 var(--font-body);cursor:pointer;transition:background-color .12s,border-color .12s}
+:root[data-theme] .lsp-btn:hover,:root[data-theme] .lsp-btn[aria-expanded="true"]{background:var(--ls-s2);border-color:color-mix(in srgb,var(--ls-tx) 32%,transparent)}
+:root[data-theme] .lsp-btn.is-quiet{background:none;border-color:transparent;color:var(--ls-tx2);text-decoration:underline;text-underline-offset:3px}
+:root[data-theme] .lsp-btn.is-quiet:hover{color:var(--ls-tx)}
+:root[data-theme] .lsp-cnt{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ls-gold);color:var(--ls-on-gold);font:700 12px/20px var(--font-body);text-align:center}
+:root[data-theme] .lsp-more{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;padding:12px 0 14px;border-bottom:1px solid var(--ls-line)}
+:root[data-theme] .lsp-more[hidden]{display:none}
+:root[data-theme] .lsp-mins{display:flex;align-items:flex-end;gap:8px;margin:0;padding:0;border:0;min-width:0}
+:root[data-theme] .lsp-mins legend{float:left;width:100%;margin-bottom:5px;padding:0}
+:root[data-theme] .lsp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+:root[data-theme] .lsp-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 7px 0 10px;border:1px solid var(--ls-line);border-radius:var(--ls-rc);background:var(--ls-s2);color:var(--ls-tx);font:500 13px/1 var(--font-body);cursor:pointer}
+:root[data-theme] .lsp-chip span{font-size:16px;line-height:1;color:var(--ls-tx2)}
+:root[data-theme] .lsp-chip:hover span{color:var(--ls-tx)}
+:root[data-theme] .lsp-warn{margin:12px 0 0;font:500 13px/1.4 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp-lk{padding:0;border:0;background:none;color:var(--ls-gold);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* the two halves: situations (two thirds) and opponents (one third), each its own height */
+:root[data-theme] .lsp-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start;margin-top:18px}
+:root[data-theme] .lsp-sit{padding-right:28px;border-right:1px solid var(--ls-line)}
+:root[data-theme] .lsp-opp{padding-left:28px}
+:root[data-theme] .lsp-h{margin:0 0 6px;font:700 15px/1.2 var(--font-body);letter-spacing:0;color:var(--ls-tx)}
+:root[data-theme] .lsp-meta{margin:0;font:500 12px/1.45 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp-oh{margin-bottom:6px}
+:root[data-theme] .lsp-foot{margin-top:18px;padding-top:10px;border-top:1px solid var(--ls-line);max-width:90ch}
+:root[data-theme] .lsp-empty{padding:18px 0}
+/* tables */
+:root[data-theme] .lsp-t{width:100%;border-collapse:collapse;table-layout:fixed;font:500 14px/1.3 var(--font-body)}
+:root[data-theme] .lsp-t th,:root[data-theme] .lsp-t td{padding:6px 8px;text-align:left;vertical-align:middle;font-weight:500;background:none}
+:root[data-theme] .lsp-t thead th{font:600 12px/1.2 var(--font-body);color:var(--ls-tx2);white-space:nowrap}
+:root[data-theme] .lsp-t .lsp-n{text-align:right;white-space:nowrap}
+:root[data-theme] .lsp-sit thead tr:first-child>*{height:40px;vertical-align:bottom;padding-bottom:8px}
+:root[data-theme] .lsp-sit .lsp-l{width:30%}
+:root[data-theme] .lsp-sit .lsp-n{width:68px}
+:root[data-theme] .lsp-sit thead .lsp-n:nth-child(3){width:104px}
+:root[data-theme] .lsp-allr>*{border-top:1px solid var(--ls-line);border-bottom:1px solid var(--ls-line)}
+:root[data-theme] .lsp-t .lsp-allr>*{font:600 14px/1.3 var(--font-body);color:var(--ls-tx)}
+:root[data-theme] .lsp-gh th{padding:16px 8px 4px;font:700 12px/1.2 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp-gn td{padding:0 8px 4px;font:500 12px/1.4 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp-r>*{transition:background-color .12s}
+@media (hover:hover){:root[data-theme] .lsp-r:hover>*,:root[data-theme] .lsp-or:hover>*{background:color-mix(in srgb,var(--ls-tx) 4%,transparent)}}
+:root[data-theme] .lsp-rb,:root[data-theme] .lsp-ob,:root[data-theme] .lsp-sort{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+:root[data-theme] .lsp-rb:hover,:root[data-theme] .lsp-ob:hover .lsp-onm{text-decoration:underline;text-underline-offset:3px}
+:root[data-theme] .lsp-tags{display:flex;flex-wrap:wrap;gap:2px 8px}
+:root[data-theme] .lsp-tag{font:500 12px/1.3 var(--font-body);font-style:normal;color:var(--ls-tx2)}
+:root[data-theme] .lsp-tag.is-next{color:var(--ls-gold)}
+:root[data-theme] .lsp-why{font:500 12px/1.3 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp-r.is-off .lsp-rb{color:var(--ls-tx2)}
+/* the dot plot: the scale, the reference line and the dots share one box per row, so every x lines up */
+:root[data-theme] .lsp-t .lsp-plot{position:relative;height:34px;padding:0}
+:root[data-theme] .lsp-pl,:root[data-theme] .lsp-scale{position:absolute;inset:0 16px}
+:root[data-theme] .lsp-pl::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:color-mix(in srgb,var(--ls-tx) 14%,transparent)}
+:root[data-theme] .lsp-ref{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--ls-tx) 38%,transparent)}
+:root[data-theme] .lsp-dot{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:color-mix(in srgb,var(--ls-tx) 78%,var(--ls-s1));border:1.5px solid color-mix(in srgb,var(--ls-tx) 78%,var(--ls-s1))}
+:root[data-theme] .lsp-r.is-small .lsp-dot{background:var(--ls-s1)}
+:root[data-theme] .lsp-scale i{position:absolute;bottom:8px;font:500 12px/1 var(--font-body);font-style:normal;color:var(--ls-tx2);transform:translateX(-50%)}
+:root[data-theme] .lsp-scale i:first-child{transform:none}:root[data-theme] .lsp-scale i:nth-child(3){transform:translateX(-100%)}
+:root[data-theme] .lsp-refl{position:absolute;top:2px;font:600 12px/1 var(--font-body);color:var(--ls-tx);white-space:nowrap;transform:translateX(-50%)}
+/* the selected row: gold dot, gold rate and a gold edge; everything else stays neutral */
+:root[data-theme] .lsp-r.is-sel>th{box-shadow:inset 2px 0 0 var(--ls-gold)}
+:root[data-theme] .lsp-r.is-sel .lsp-dot{background:var(--ls-gold);border-color:var(--ls-gold)}
+:root[data-theme] .lsp-r.is-sel.is-small .lsp-dot{background:var(--ls-s1)}
+:root[data-theme] .lsp-r.is-sel .lsp-pct,:root[data-theme] .lsp-or.is-sel .lsp-orate b{color:var(--ls-gold)}
+/* opponents */
+:root[data-theme] .lsp-ot th,:root[data-theme] .lsp-ot td{padding:7px 6px}
+:root[data-theme] .lsp-ot .lsp-n{width:44px}
+:root[data-theme] .lsp-ot thead .lsp-n:last-child{width:104px}
+:root[data-theme] .lsp-ot tbody tr+tr>*{border-top:1px solid color-mix(in srgb,var(--ls-tx) 7%,transparent)}
+:root[data-theme] .lsp-ot thead th{border-bottom:1px solid var(--ls-line)}
+:root[data-theme] .lsp-sort{display:inline-flex;gap:3px;color:var(--ls-tx2)}
+:root[data-theme] .lsp-sort.is-on{color:var(--ls-tx)}
+:root[data-theme] .lsp-ot .lsp-n .lsp-sort{justify-content:flex-end;width:100%}
+:root[data-theme] .lsp-arr{display:inline-block;min-width:1ch}
+:root[data-theme] .lsp-or.is-sel>th{box-shadow:inset 2px 0 0 var(--ls-gold)}
+:root[data-theme] .lsp-ob{display:flex;align-items:center;gap:8px;width:100%;line-height:1.25}
+:root[data-theme] .lsp-onm{min-width:0;overflow-wrap:normal;word-break:normal}
+:root[data-theme] .lsp-otags{display:flex;flex-wrap:wrap;gap:0 8px;margin:2px 0 0 46px}
+:root[data-theme] .lsp-mk{position:relative;flex:none;display:grid;place-items:center;width:38px;height:22px;border-radius:4px;background:var(--ls-s2);overflow:hidden}
+:root[data-theme] .lsp-mk>span{font:700 12px/1 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp-mk img{position:absolute;inset:0;width:100%;height:100%;padding:1px 9px;box-sizing:border-box;object-fit:contain;background:var(--ls-s2);opacity:0}
+:root[data-theme] .lsp-mk.is-img img{opacity:1}:root[data-theme] .lsp-mk.is-img>span{visibility:hidden}
+:root[data-theme] .lsp-mk.is-none{visibility:hidden}
+:root[data-theme] .lsp-orate b{font-weight:600}
+:root[data-theme] .lsp-orate small{display:inline-block;min-width:42px;margin-left:6px;font:500 12px/1 var(--font-body);color:var(--ls-tx2)}
+:root[data-theme] .lsp-all{margin-top:6px;padding:0 6px}
+:root[data-theme] .lsp :focus-visible{outline:2px solid var(--ls-gold);outline-offset:2px;border-radius:4px}
+/* under 1180 px the opponent third gets too narrow for full team names: it moves under the situations */
+@media (max-width:1180px){
+  :root[data-theme] .lsp-grid{grid-template-columns:minmax(0,1fr)}
+  :root[data-theme] .lsp-sit{padding:0;border:0}
+  :root[data-theme] .lsp-opp{max-width:720px;margin-top:22px;padding:18px 0 0;border-top:1px solid var(--ls-line)}
+}
+/* phones: each situation row is two lines, the numbers over a full-width dot plot */
+@media (max-width:600px){
+  :root[data-theme] .lsp-bar{gap:10px}
+  :root[data-theme] .lsp-bar .lsp-f{flex:1 1 140px}
+  :root[data-theme] .lsp .lsp-bar .lsp-s{max-width:none;width:100%}
+  :root[data-theme] .lsp-sit .lsp-t,:root[data-theme] .lsp-sit thead,:root[data-theme] .lsp-sit tbody{display:block}
+  :root[data-theme] .lsp-sit tr{display:grid;grid-template-columns:minmax(0,1fr) 58px 50px 44px;grid-template-areas:"l p h a" "pl pl pl pl";align-items:center}
+  :root[data-theme] .lsp-sit .lsp-t.is-yes tr{grid-template-columns:minmax(0,1fr) 58px 50px;grid-template-areas:"l p h" "pl pl pl"}
+  :root[data-theme] .lsp-sit tr>*{width:auto!important}
+  :root[data-theme] .lsp-sit .lsp-l{grid-area:l}:root[data-theme] .lsp-sit .lsp-pct{grid-area:p}:root[data-theme] .lsp-sit .lsp-hits{grid-area:h}:root[data-theme] .lsp-sit .lsp-avg{grid-area:a}
+  :root[data-theme] .lsp-sit .lsp-plot{grid-area:pl;height:18px}
+  :root[data-theme] .lsp-sit thead tr:first-child{grid-template-areas:"pl pl pl pl" "l p h a"}
+  :root[data-theme] .lsp-sit .lsp-t.is-yes thead tr:first-child{grid-template-areas:"pl pl pl" "l p h"}
+  :root[data-theme] .lsp-sit thead tr:first-child>*{height:auto;padding:4px 8px;white-space:normal}
+  :root[data-theme] .lsp-sit thead tr:first-child>.lsp-plot{height:40px;padding:0}
+  :root[data-theme] .lsp-sit thead tr:first-child>:nth-child(2){grid-area:pl}
+  :root[data-theme] .lsp-sit thead tr:first-child>:nth-child(3){grid-area:p}:root[data-theme] .lsp-sit thead tr:first-child>:nth-child(4){grid-area:h}:root[data-theme] .lsp-sit thead tr:first-child>:nth-child(5){grid-area:a}
+  :root[data-theme] .lsp-sit .lsp-allr .lsp-plot{display:none}
+  :root[data-theme] .lsp-sit .lsp-allr{grid-template-areas:"l p h a"}
+  :root[data-theme] .lsp-sit .lsp-t.is-yes .lsp-allr{grid-template-areas:"l p h"}
+  :root[data-theme] .lsp-sit .lsp-gh,:root[data-theme] .lsp-sit .lsp-gn{display:block}
+  :root[data-theme] .lsp-sit .lsp-gh th,:root[data-theme] .lsp-sit .lsp-gn td{display:block}
+  :root[data-theme] .lsp-sit .lsp-r.is-off{grid-template-areas:"l w w w"}
+  :root[data-theme] .lsp-sit .lsp-t.is-yes .lsp-r.is-off{grid-template-areas:"l w w"}
+  :root[data-theme] .lsp-sit .lsp-why{grid-area:w;text-align:right}
+  :root[data-theme] .lsp-sit .lsp-r{padding:2px 0 6px}
+  :root[data-theme] .lsp-sit .lsp-r>*{padding-top:4px;padding-bottom:0}
+  :root[data-theme] .lsp-sit .lsp-r.is-sel{box-shadow:inset 2px 0 0 var(--ls-gold)}
+  :root[data-theme] .lsp-sit .lsp-r.is-sel>th{box-shadow:none}
+  :root[data-theme] .lsp-pl,:root[data-theme] .lsp-scale{inset:0 10px}
+}
+@media (prefers-reduced-motion:reduce){:root[data-theme] .lsp *{transition:none!important}}
+:root[data-motion="reduce"] .lsp *{transition:none!important}
