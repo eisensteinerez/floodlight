@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.167 · 11 December 2026
+
+In the Lab's Game log, the W and L letters use the shared text colours for wins and losses, so they stay readable on the dark background.
+
+Pull requests: [#270](https://github.com/eisensteinerez/floodlight/pull/270)
+
 ## v1.166 · 11 December 2026
 
 Floodlight has a calmer, editorial look: a near-black page, flat panels with 10 px corners and thin borders, cream text, and gold only for what is chosen. Section titles use the interface face at 20 px.
