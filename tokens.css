@@ -334,3 +334,8 @@ html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15
   --k-hair:rgba(255,255,255,.06); --k-hair-2:rgba(255,255,255,.12); --k-raised:#171A1E; --k-sunken:#0D0F12; --k-ease:cubic-bezier(.2,.8,.2,1); --k-t1:150ms}
 /* Chrono's accent is a red close to the miss colour, so its line is drawn in ink: the line never reads as a miss */
 :root[data-theme="chrono"],[data-theme-preview="chrono"]{--k-line:var(--text)}
+
+/* Editorial research tables (the Lab's Prop overview and Game log, Dec 11). Erez's exact values. Design is
+   consolidating the shared tokens; when that lands these point at it. */
+:root{--ed-bg:#090A0B; --ed-surface:#111315; --ed-raised:#17191C; --ed-text:#F1EEDF; --ed-text-2:#A3A39A; --ed-gold:#E7B94F;
+  --ed-teal:#5FB8A5; --ed-coral:#E07A63; --ed-line:rgba(241,238,223,.09); --ed-line-2:rgba(241,238,223,.17); --ed-r-panel:10px; --ed-r-ctl:7px; --ed-t:.15s}
