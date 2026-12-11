@@ -1847,3 +1847,50 @@ html[data-theme="stadium-gold"] body::after{content:"";display:block;position:ab
   background:radial-gradient(160% 110% at 70% 0,transparent 0,rgba(7,8,10,.55) 50%,var(--bg) 94%),linear-gradient(180deg,rgba(7,8,10,.72) 0,rgba(7,8,10,.52) 36%,rgba(7,8,10,.86) 72%,var(--bg) 100%),
     linear-gradient(90deg,rgba(7,8,10,.9) 0,rgba(7,8,10,.45) 100%),var(--stadium-wide) 78% top/cover no-repeat,var(--bg)}}
 @media (prefers-reduced-transparency:reduce),(forced-colors:active){html[data-theme="stadium-gold"] body::after{display:none}}
+
+/* ---------- Stadium Gold, editorial (Erez, Dec 11) ----------
+   An independent sports publication with the precision of an analytics tool. Surfaces are flat, one step apart, with a
+   1 px cream hairline: no gradients, glows, glass or heavy shadows. Corners are 8 to 12 px on panels and 6 to 8 px on
+   controls (tokens.css). Gold marks only what is chosen, the active line and the main action. Italic is kept for the
+   page title and the brand; controls, labels and section titles are upright, and section titles are 20 px in the
+   interface face. Motion is short and plain: no count-ups, no bars growing in. */
+html:root[data-theme="stadium-gold"]{--sg-card:var(--surface)}
+html:root[data-theme="stadium-gold"] :where(.card){background:var(--surface);border:1px solid var(--border)}
+html:root[data-theme="stadium-gold"] :is(.card,.kit-card,.hm-play,.lh-card,.pb-tw,.kit-state.is-empty,.gb-sum,.rail,.sheet){background:var(--surface);border:1px solid var(--border);box-shadow:none}
+html:root[data-theme="stadium-gold"] :is(.card,.hm-play).hit:hover,html:root[data-theme="stadium-gold"] .hm-play:hover{background:var(--surface);border-color:var(--border-2)}
+html:root[data-theme="stadium-gold"] .tile{background:var(--surface-2);border-color:var(--border)}
+/* upright type everywhere but the page title and the brand */
+html:root[data-theme="stadium-gold"] :is(.tbn,.tbs,.cx,.qf,.chip,.back,.favbtn,.seg button,.tk,.tb-members,.bt,.btn,.ftr-foot,.lg,.tab,.search input,.sync,.flb,.flsheet-i,.lk,.pg-sub,.fig,.emp b,.rail h4,.ticker .lab,.tk .s,.pulse-s b,.fld-d small,.fld-d b,.fld-d em,.livebar .count,.group-h strong,.ftr-prob b,.ftr-g,.pl.live,.mx-badge.live,.pill.live){font-style:normal}
+html:root[data-theme="stadium-gold"] :is(.sec-h > h2,.sec-h > h3,.sec-h :is(h2,h3),.st-h h2,h2.gb-gh,.hm-tick-h h2,#sheet .mc-c > .kit-card-h > h5,.card.hlp > h2,.lab-how-h > h2,h3.lh-glt,h2.lab-hero-h,.group-h strong){font:650 var(--t-sec,20px)/1.25 var(--font-body)!important;letter-spacing:-.005em!important;text-transform:none!important}
+html:root[data-theme="stadium-gold"] .pg-sub{font-weight:500;font-size:17px;color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .emp b{font-weight:650;font-size:17px}
+html:root[data-theme="stadium-gold"] .rail h4{font-weight:650;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+/* the page title keeps its poster face, drawn flat in cream: no metal, no drop shadow */
+html:root[data-theme="stadium-gold"] :is(.pg-title,.livebar h2){filter:none}
+/* controls: flat, 8 px, no glow; what is chosen is flat gold */
+html:root[data-theme="stadium-gold"] :is(.bt,.btn,.ib.solid,.ftr-foot){box-shadow:none}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn):not(.ghost):not(.danger){background:var(--accent-fill);color:var(--on-accent);border-color:transparent}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn):not(.ghost):not(.danger):hover{background:color-mix(in oklab,var(--accent-fill) 90%,#fff)}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn).ghost{background:transparent;border-color:var(--border-2)}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn).ghost:hover{background:var(--surface-2)}
+html:root[data-theme="stadium-gold"] :is(.tbs,.cx,.qf,.chip,.back,.favbtn,.tk,.tb-members,.tb-ic,.ib:not(.solid),.fld-nav,.fld-cal,.icon-btn,.seg,.search input,.inp,.pl:not(.solid):not(.live),.pulse-s,.pulse-tl){background:transparent}
+html:root[data-theme="stadium-gold"] :is(.tbn.on,.tbs.on,.cx.on,.cx[aria-pressed="true"],.cx[aria-selected="true"],.cx[aria-checked="true"],.qf[aria-pressed="true"],.favbtn[aria-pressed="true"],.chip.on,.tb-members.on,.tb-dots[aria-expanded="true"],.lg.on,.tab.on,.shell .tab.on,.flsheet-i.on,.fld-d.on,.kit-chip:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"])),
+html:root[data-theme="stadium-gold"] .seg button:is(.on,[aria-checked="true"],[aria-selected="true"]){background:var(--accent-fill);color:var(--on-accent);box-shadow:none;font-weight:650}
+html:root[data-theme="stadium-gold"] .tbn:hover{background:var(--surface-2)}
+html:root[data-theme="stadium-gold"] .tb-dot{background:var(--accent);box-shadow:none}
+html:root[data-theme="stadium-gold"] :is(.pl.live,.mx-badge.live,.pill.live){background:var(--live-fill);font-weight:700;letter-spacing:.04em!important}
+html:root[data-theme="stadium-gold"] .livebar .count::before{background:var(--accent);transform:none;width:1px}
+html:root[data-theme="stadium-gold"] :is(.trak > i,.ftr-clock > i){background:var(--accent)}
+html:root[data-theme="stadium-gold"] .lg b{background:var(--surface-2)}
+/* match cards: flat, each side's colour as a 3 px edge instead of a glow from its corner; the lead match keeps its
+   picture under a plain dark wash for legibility, with no team glows and no gold glow on the score */
+html:root[data-theme="stadium-gold"] .m.mx{background:var(--surface);border:1px solid var(--border);box-shadow:inset 3px 0 0 var(--hc,transparent),inset -3px 0 0 var(--ac,transparent)}
+html:root[data-theme="stadium-gold"] .ftr::before{box-shadow:none;border:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(9,10,11,.8) 0,rgba(9,10,11,.55) 30%,rgba(9,10,11,.62) 62%,rgba(9,10,11,.92) 100%) padding-box,var(--stadium-pitch) center 40%/cover no-repeat padding-box}
+html:root[data-theme="stadium-gold"] :is(.ftr .mx-sc,.ftr .mx-time){filter:none}
+/* tables and lists: a plain hairline between rows */
+html:root[data-theme="stadium-gold"] .rw{border-top-color:var(--border)}
+/* motion: short and plain. No count-ups (kit.js), no bars growing in, no glow on a chosen bar */
+html:root[data-theme="stadium-gold"] .kit-bars-svg .bar,html:root[data-theme="stadium-gold"] .kit-bars-svg .vl{animation:none!important}
+html:root[data-theme="stadium-gold"] .kit-bars-svg .hit:is(:hover,.on) .bar{filter:none!important}
+
