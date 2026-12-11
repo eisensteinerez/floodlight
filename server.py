@@ -105,7 +105,7 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-wide-1280.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
 PUBLIC_FILES |= {"labacts.js", "labdesk.js"}   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
-PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py)
+PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js", "labsplits.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py); labsplits.js: lab.html's Splits section
 PUBLIC_FILES |= {"boardcore.js", "labhub.js", "labboard.js"}   # the Lab home hub and the Prop Board (Lab Core, docs/lab-spec.md)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
 PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
