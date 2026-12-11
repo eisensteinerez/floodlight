@@ -2,7 +2,7 @@
 // with the last-10 hit rate as the big number and those games drawn beside it; the other two are rows. Each carries
 // Floodlight's chance, the edge and the grade. Under them the record as a strip of figures with its sample said
 // plainly (units only when prices were saved), then the featured game, today's games and the Lab in one panel. With no
-// play to show there is one panel, not a stack of empty cards. Numbers count up once; nothing clips at 1280 or 390.
+// play to show there is one panel, not a stack of empty cards. Numbers are drawn at their value (no count-up); nothing clips at 1280 or 390.
 // Run: node tests/design/d4_home.test.js [--shots before|after]
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const { boot, t, done, ROOT } = require('../ui_dec8/harness');
@@ -128,15 +128,14 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-play b,
     await shot(p, 'home-tomorrow-1440');
     await p.context().close();
   });
-  await t('numbers count up once: a redraw leaves them alone; reduced motion never counts', async () => {
+  await t('numbers are drawn at their value (Erez, Dec 11: no animated counters), on the first draw and every redraw', async () => {
     const p = await home(B, 1280, { record: graded(26, 14) });
-    assert.strictEqual(await p.locator('#hub [data-n]').count(), 0, 'the first count has finished');
+    assert.strictEqual(await p.locator('#hub :is([data-n],.fl-cu)').count(), 0, 'nothing is counting');
     assert.strictEqual(await p.locator('.hm-bp-rate b').first().textContent(), '70%');
-    const again = await p.evaluate(async () => { window.flHub.show(); await new Promise(r => setTimeout(r, 50)); return document.querySelectorAll('#hub [data-n]').length });
-    assert.strictEqual(again, 0, 'a redraw counted again');
-    await p.emulateMedia({ reducedMotion: 'reduce' });
-    const still = await p.evaluate(() => { const el = document.querySelector('.hm-bp-rate b'); window.flMotion.count(el); return { ok: window.flMotion.ok(), n: el.dataset.n ?? null, text: el.textContent } });
-    assert.deepStrictEqual(still, { ok: false, n: null, text: '70%' });
+    const again = await p.evaluate(async () => { window.flHub.show(); await new Promise(r => setTimeout(r, 50)); return document.querySelectorAll('#hub :is([data-n],.fl-cu)').length });
+    assert.strictEqual(again, 0, 'a redraw counted');
+    const still = await p.evaluate(() => { const el = document.querySelector('.hm-bp-rate b'); window.flMotion.count(el); return { n: el.dataset.n ?? null, cu: el.classList.contains('fl-cu'), text: el.textContent } });
+    assert.deepStrictEqual(still, { n: null, cu: false, text: '70%' }, 'with motion allowed, a count call still leaves the number alone');
     await p.context().close();
   });
   await t('phone: the first play is in the first screen, nothing clips or scrolls sideways', async () => {

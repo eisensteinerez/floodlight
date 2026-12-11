@@ -1847,3 +1847,131 @@ html[data-theme="stadium-gold"] body::after{content:"";display:block;position:ab
   background:radial-gradient(160% 110% at 70% 0,transparent 0,rgba(7,8,10,.55) 50%,var(--bg) 94%),linear-gradient(180deg,rgba(7,8,10,.72) 0,rgba(7,8,10,.52) 36%,rgba(7,8,10,.86) 72%,var(--bg) 100%),
     linear-gradient(90deg,rgba(7,8,10,.9) 0,rgba(7,8,10,.45) 100%),var(--stadium-wide) 78% top/cover no-repeat,var(--bg)}}
 @media (prefers-reduced-transparency:reduce),(forced-colors:active){html[data-theme="stadium-gold"] body::after{display:none}}
+
+/* ---------- Stadium Gold, editorial (Erez, Dec 11) ----------
+   An independent sports publication with the precision of an analytics tool. Surfaces are flat, one step apart, with a
+   1 px cream hairline: no gradients, glows, glass or heavy shadows. Corners are 8 to 12 px on panels and 6 to 8 px on
+   controls (tokens.css). Gold marks only what is chosen, the active line and the main action. Italic is kept for the
+   page title and the brand; controls, labels and section titles are upright, and section titles are 20 px in the
+   interface face. Motion is short and plain: no count-ups, no bars growing in. */
+html:root[data-theme="stadium-gold"]{--sg-card:var(--surface)}
+html:root[data-theme="stadium-gold"] :where(.card){background:var(--surface);border:1px solid var(--border)}
+html:root[data-theme="stadium-gold"] :is(.card,.kit-card,.hm-play,.lh-card,.pb-tw,.kit-state.is-empty,.gb-sum,.rail,.sheet){background:var(--surface);border:1px solid var(--border);box-shadow:none}
+html:root[data-theme="stadium-gold"] :is(.card,.hm-play).hit:hover,html:root[data-theme="stadium-gold"] .hm-play:hover{background:var(--surface);border-color:var(--border-2)}
+html:root[data-theme="stadium-gold"] .tile{background:var(--surface-2);border-color:var(--border)}
+/* upright type everywhere but the page title and the brand */
+html:root[data-theme="stadium-gold"] :is(.tbn,.tbs,.cx,.qf,.chip,.back,.favbtn,.seg button,.tk,.tb-members,.bt,.btn,.ftr-foot,.lg,.tab,.search input,.sync,.flb,.flsheet-i,.lk,.pg-sub,.fig,.emp b,.rail h4,.ticker .lab,.tk .s,.pulse-s b,.fld-d small,.fld-d b,.fld-d em,.livebar .count,.group-h strong,.ftr-prob b,.ftr-g,.pl.live,.mx-badge.live,.pill.live){font-style:normal}
+html:root[data-theme="stadium-gold"] :is(.sec-h > h2,.sec-h > h3,.sec-h :is(h2,h3),.st-h h2,h2.gb-gh,.hm-tick-h h2,#sheet .mc-c > .kit-card-h > h5,.card.hlp > h2,.lab-how-h > h2,h3.lh-glt,h2.lab-hero-h,.group-h strong){font:650 var(--t-sec,20px)/1.25 var(--font-body)!important;letter-spacing:-.005em!important;text-transform:none!important}
+html:root[data-theme="stadium-gold"] .pg-sub{font-weight:500;font-size:17px;color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .emp b{font-weight:650;font-size:17px}
+html:root[data-theme="stadium-gold"] .rail h4{font-weight:650;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+/* the page title keeps its poster face, drawn flat in cream: no metal, no drop shadow */
+html:root[data-theme="stadium-gold"] :is(.pg-title,.livebar h2){filter:none}
+/* controls: flat, 8 px, no glow; what is chosen is flat gold */
+html:root[data-theme="stadium-gold"] :is(.bt,.btn,.ib.solid,.ftr-foot){box-shadow:none}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn):not(.ghost):not(.danger){background:var(--accent-fill);color:var(--on-accent);border-color:transparent}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn):not(.ghost):not(.danger):hover{background:color-mix(in oklab,var(--accent-fill) 90%,#fff)}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn).ghost{background:transparent;border-color:var(--border-2)}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn).ghost:hover{background:var(--surface-2)}
+html:root[data-theme="stadium-gold"] :is(.tbs,.cx,.qf,.chip,.back,.favbtn,.tk,.tb-members,.tb-ic,.ib:not(.solid),.fld-nav,.fld-cal,.icon-btn,.seg,.search input,.inp,.pl:not(.solid):not(.live),.pulse-s,.pulse-tl){background:transparent}
+html:root[data-theme="stadium-gold"] :is(.tbn.on,.tbs.on,.cx.on,.cx[aria-pressed="true"],.cx[aria-selected="true"],.cx[aria-checked="true"],.qf[aria-pressed="true"],.favbtn[aria-pressed="true"],.chip.on,.tb-members.on,.tb-dots[aria-expanded="true"],.lg.on,.tab.on,.shell .tab.on,.flsheet-i.on,.fld-d.on,.kit-chip:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"])),
+html:root[data-theme="stadium-gold"] .seg button:is(.on,[aria-checked="true"],[aria-selected="true"]){background:var(--accent-fill);color:var(--on-accent);box-shadow:none;font-weight:650}
+html:root[data-theme="stadium-gold"] .tbn:hover{background:var(--surface-2)}
+html:root[data-theme="stadium-gold"] .tb-dot{background:var(--accent);box-shadow:none}
+html:root[data-theme="stadium-gold"] :is(.pl.live,.mx-badge.live,.pill.live){background:var(--live-fill);font-weight:700;letter-spacing:.04em!important}
+html:root[data-theme="stadium-gold"] .livebar .count::before{background:var(--accent);transform:none;width:1px}
+html:root[data-theme="stadium-gold"] :is(.trak > i,.ftr-clock > i){background:var(--accent)}
+html:root[data-theme="stadium-gold"] .lg b{background:var(--surface-2)}
+/* match cards: flat, each side's colour as a 3 px edge instead of a glow from its corner; the lead match keeps its
+   picture under a plain dark wash for legibility, with no team glows and no gold glow on the score */
+html:root[data-theme="stadium-gold"] .m.mx{background:var(--surface);border:1px solid var(--border);box-shadow:inset 3px 0 0 var(--hc,transparent),inset -3px 0 0 var(--ac,transparent)}
+html:root[data-theme="stadium-gold"] .ftr::before{box-shadow:none;border:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(9,10,11,.8) 0,rgba(9,10,11,.55) 30%,rgba(9,10,11,.62) 62%,rgba(9,10,11,.92) 100%) padding-box,var(--stadium-pitch) center 40%/cover no-repeat padding-box}
+html:root[data-theme="stadium-gold"] :is(.ftr .mx-sc,.ftr .mx-time){filter:none}
+/* every figure is tabular, so numbers line up in tables, tiles and charts alike */
+html:root[data-theme="stadium-gold"] body{font-variant-numeric:tabular-nums lining-nums}
+/* tables and lists: a plain hairline between rows */
+html:root[data-theme="stadium-gold"] .rw{border-top-color:var(--border)}
+/* motion: short and plain. No count-ups (kit.js, motion.js), no charts or lists arriving with a flourish, no endless
+   glint, no glow on a chosen bar. Sheets and drawers keep their short slide, live dots their pulse (that is news). */
+html:root[data-theme="stadium-gold"] :is(.kit-bars-svg .bar,.kit-bars-svg .vl,.gx-mvm .kit-mvm-t i,.ld-mo-t .kit-bar-f,.hm-plays.is-new>li,.hm-plays.is-new .hm-mb i,.lp-win,.fl-belt-shine){animation:none!important}
+html:root[data-theme="stadium-gold"] .kit-bars-svg .hit:is(:hover,.on) .bar{filter:none!important}
+
+/* ---------- the editorial chart system (kit.js: outcomes, dotplot, step, dist; Erez, Dec 11) ----------
+   One tooltip, one set of outcome colours (teal hit, coral miss, a hollow neutral push, neutral with no side), thin
+   marks, hairline guides, the line as a thin gold rule labelled in words at the edge, and no motion beyond a short fade. */
+.kit-gl-tip .t-r.is-hit{color:var(--k-hit-ink)}.kit-gl-tip .t-r.is-miss{color:var(--k-miss-ink)}.kit-gl-tip .t-r:is(.is-push,.is-none){color:var(--k-ink-2)}
+.kit-gl-tip .t-r{font-size:12px;font-weight:650}
+/* a game's whole column takes the pointer: the bar and its labels never stand in front of the column's hit area */
+.kit-bars-svg .hit>:not(.hb){pointer-events:none}
+.kit-gl-tip :is(.t-d,.t-m){font-size:12px;color:var(--k-ink-2)}
+/* the compact preview: the last ten outcomes */
+.kit-oc{position:relative;display:inline-flex;align-items:center;gap:10px;max-width:100%;font:var(--k-w-reg) 13px/1.2 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink-2);vertical-align:middle}
+.kit-oc-r{display:inline-flex;align-items:center;flex:none;border-radius:4px;outline:none}
+.kit-oc-r:focus-visible{box-shadow:var(--k-focus)}
+.kit-oc-m{position:relative;display:inline-block;width:10px;height:24px;font-style:normal}
+.kit-oc-m::before{content:"";position:absolute;left:2px;right:2px;top:5px;bottom:5px;border-radius:1.5px;background:color-mix(in oklab,var(--k-ink) 40%,transparent);transition:top var(--k-t1,120ms) ease,bottom var(--k-t1,120ms) ease}
+.kit-oc-m.is-hit::before{background:var(--k-hit)}
+.kit-oc-m.is-miss::before{background:var(--k-miss)}
+.kit-oc-m.is-push::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+.kit-oc-m.on::before{top:2px;bottom:2px}
+.kit-oc-l{white-space:nowrap}
+.kit-oc-l b{font-weight:650;color:var(--k-ink)}
+.kit-oc-l small{font-size:12px;color:var(--k-ink-3)}
+.kit-oc .kit-oc-tip{display:grid;gap:2px;min-width:132px;line-height:1.35;transform:translate(-50%,calc(-100% - 6px))}
+.kit-oc .kit-oc-tip[hidden]{display:none}
+.kit-oc.is-empty .kit-oc-l{color:var(--k-ink-3)}
+@media (pointer:coarse){.kit-oc-m{width:12px;height:32px}.kit-oc-m::before{top:9px;bottom:9px}.kit-oc-m.on::before{top:5px;bottom:5px}}
+@media (prefers-reduced-motion:reduce){.kit-oc-m::before{transition:none}}
+@media (forced-colors:active){.kit-oc-m::before{forced-color-adjust:none;background:CanvasText}.kit-oc-m.is-miss::before{background:GrayText}.kit-oc-m.is-push::before{background:Canvas;box-shadow:inset 0 0 0 1.5px CanvasText}}
+/* the aligned dot plot: one 0 to 100% axis for every split */
+.kit-dp{display:grid;gap:2px;font:var(--k-w-reg) 13px/1.3 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-dp-h,.kit-dp-b{display:grid;grid-template-columns:minmax(104px,30%) minmax(120px,1fr) 92px;align-items:center;column-gap:16px}
+.kit-dp-ax{position:relative;height:18px}
+.kit-dp-ax i{position:absolute;top:2px;transform:translateX(-50%);font:var(--k-w-reg) 12px/1 var(--k-font);font-style:normal;color:var(--k-ink-3)}
+.kit-dp-ax i:first-child{transform:none}.kit-dp-ax i:last-child{transform:translateX(-100%)}
+.kit-dp-rows{list-style:none;margin:0;padding:0;display:grid}
+.kit-dp-r{border-top:1px solid var(--k-hair)}
+.kit-dp-r:first-child{border-top:0}
+.kit-dp-b{box-sizing:border-box;width:100%;min-height:44px;padding:6px 0;margin:0;background:none;border:0;color:inherit;font:inherit;text-align:left}
+button.kit-dp-b{cursor:pointer;border-radius:var(--k-r-ctl,6px)}
+button.kit-dp-b:hover{background:color-mix(in oklab,var(--k-ink) 4%,transparent)}
+button.kit-dp-b:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
+.kit-dp-l{display:grid;gap:1px;min-width:0;color:var(--k-ink-2)}
+.kit-dp-l small{font-size:12px;color:var(--k-ink-3)}
+.kit-dp-t{position:relative;height:20px}
+.kit-dp-t::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--k-hair-2)}
+.kit-dp-ref{position:absolute;top:-12px;bottom:-12px;width:1px;margin-left:-.5px;background:color-mix(in oklab,var(--k-ink) 32%,transparent)}
+.kit-dp-d{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k-ink-2)}
+.kit-dp-r.is-on .kit-dp-d{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--k-gold,var(--k-accent))}
+.kit-dp-r.is-on .kit-dp-l{color:var(--k-ink);font-weight:650}
+.kit-dp-r.is-few .kit-dp-d{background:var(--k-surface,transparent);box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+.kit-dp-r.is-on.is-few .kit-dp-d{box-shadow:inset 0 0 0 2px var(--k-gold,var(--k-accent))}
+.kit-dp-v{justify-self:end;font-weight:650;white-space:nowrap}
+.kit-dp-v small{margin-left:4px;font-size:12px;font-weight:500;color:var(--k-ink-3)}
+.kit-dp-k{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:12px;color:var(--k-ink-2)}
+.kit-dp-k span{display:inline-flex;align-items:center;gap:8px}
+.kit-dp-k i.ref{width:1px;height:14px;background:color-mix(in oklab,var(--k-ink) 32%,transparent)}
+.kit-dp-k i.few{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+/* on a phone each split takes two lines (name and rate, then its track across the full width), so the shared scale
+   stays wide enough to compare positions */
+@media (max-width:520px){
+  .kit-dp-h{grid-template-columns:1fr}.kit-dp-h>span:not(.kit-dp-ax){display:none}
+  .kit-dp-b{grid-template-columns:1fr auto;grid-template-areas:"l v" "t t";row-gap:2px;padding:8px 0}
+  .kit-dp-l{grid-area:l}.kit-dp-v{grid-area:v}.kit-dp-t{grid-area:t}
+  .kit-dp-ref{top:-3px;bottom:-3px}
+}
+@media (forced-colors:active){.kit-dp-d,.kit-dp-ref{forced-color-adjust:none;background:CanvasText}.kit-dp-r.is-on .kit-dp-d{background:Highlight}}
+/* the step chart (line movement) and the distribution */
+.kit-stepchart,.kit-dist{margin:0}
+.kit-step-svg,.kit-dist-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
+.kit-step-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
+.kit-step-svg .st-ln{fill:none;stroke:var(--k-ink-2);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.kit-step-svg .st-pt{fill:var(--k-surface);stroke:var(--k-ink-2);stroke-width:1.5}
+.kit-step-svg .st-pt:last-of-type{fill:var(--k-gold,var(--k-accent));stroke:var(--k-gold,var(--k-accent))}
+.kit-step-svg .st-now{fill:var(--k-gold,var(--k-accent));font-size:12px;font-weight:650}
+:is(.kit-step-svg,.kit-dist-svg) .ax{fill:var(--k-ink-2);font-size:12px}
+.kit-dist-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
+.kit-dist-svg .ln{stroke:var(--k-gold,var(--k-accent));stroke-width:1.5;vector-effect:non-scaling-stroke}
+.kit-dist-svg .lnt{fill:var(--k-gold,var(--k-accent));font-size:12px;font-weight:650}
+.kit-dist-svg .ds-d{fill:color-mix(in oklab,var(--k-ink) 45%,transparent)}.kit-dist-svg .ds-d.is-hit{fill:var(--k-hit)}.kit-dist-svg .ds-d.is-miss{fill:var(--k-miss)}.kit-dist-svg .ds-d.is-push{fill:none;stroke:var(--k-ink-2);stroke-width:1.5}

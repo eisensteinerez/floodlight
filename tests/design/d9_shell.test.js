@@ -18,7 +18,7 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
       num: getComputedStyle(document.body).fontVariantNumeric, bg: getComputedStyle(document.documentElement).backgroundColor,
       meta: document.querySelector('meta[name="theme-color"]').content }));
     assert.strictEqual(r.theme, 'stadium-gold'); assert.strictEqual(r.stored, null, 'a first visit saves nothing');
-    assert.match(r.num, /tabular-nums/); assert.strictEqual(r.bg, 'rgb(7, 8, 10)'); assert.strictEqual(r.meta, '#07080A');
+    assert.match(r.num, /tabular-nums/); assert.strictEqual(r.bg, 'rgb(9, 10, 11)'); assert.strictEqual(r.meta, '#090A0B');   // the editorial page (Dec 11)
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
   await t('a returning visitor on another theme moves to Stadium Gold, and another theme saved later still shows Stadium Gold', async () => {
@@ -70,7 +70,7 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
     const p = await B.page(1440, '#/basketball', { before: fresh });
     const c = p.locator('.cards .gc:not(.is-live)').first(); await c.waitFor({ timeout: 10000 });   // a live card keeps its live border colour (the stand-in games follow the clock)
     const rest = await c.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundImage, dur: s.transitionDuration, bc: s.borderTopColor, radius: s.borderTopLeftRadius } });
-    assert.match(rest.bg, /gradient/, 'team colours on the game card'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, '16px');
+    assert.match(rest.bg, /gradient/, 'team colours on the game card'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, '10px');   // panels take 8 to 12 px corners (Dec 11)
     await c.hover(); await p.waitForTimeout(400);
     const hov = await c.evaluate(el => { const s = getComputedStyle(el); return { tf: s.transform, bc: s.borderTopColor } });
     assert.match(hov.tf, /matrix\(1, 0, 0, 1, 0, -1\)/); assert.notStrictEqual(hov.bc, rest.bc);

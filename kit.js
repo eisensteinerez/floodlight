@@ -243,7 +243,7 @@
   const away = e => { if (tipOn && !(e?.target?.closest?.('.kit-gl-svg,.kit-bars-svg') === tipOn)) tip(tipOn, null) };
   document.addEventListener('pointerover', away, { passive: true }); document.addEventListener('pointerdown', away, { passive: true });
   addEventListener('scroll', () => { if (tipOn) tip(tipOn, null) }, { passive: true, capture: true });
-  document.documentElement.addEventListener('pointerleave', () => { if (tipOn) tip(tipOn, null) }); addEventListener('blur', () => { if (tipOn) tip(tipOn, null) });
+  document.documentElement.addEventListener('pointerleave', e => { if (tipOn && e.pointerType !== 'touch') tip(tipOn, null) });   // a lifted finger "leaves" too: a tap keeps its game addEventListener('blur', () => { if (tipOn) tip(tipOn, null) });
 
   /* ---------- the line lab: strip, chart and a slider that moves the line ---------- */
   function lineLab(el, o) {
@@ -525,15 +525,192 @@
   }
   /* a number that counts up to its value once, the first time it is drawn (never again, never with reduced motion).
      Put data-kit-count="62.5" (and data-kit-dec="1", data-kit-suffix="%") on an element whose text is the final value. */
+  /* No count-ups (Erez, Dec 11: "Remove any count-up animations"): numbers are drawn at their value. Kept as a no-op
+     so every caller keeps working; it only marks the numbers as done. */
   function countUp(root = document) {
-    if (reduced()) return;
-    root.querySelectorAll?.('[data-kit-count]:not([data-kit-counted])').forEach(n => {
-      n.dataset.kitCounted = '1'; const to = +n.dataset.kitCount, dec = +n.dataset.kitDec || 0, suf = n.dataset.kitSuffix || '', pre = n.dataset.kitPrefix || ''; if (!isFinite(to)) return;
-      const final = n.textContent, t0 = performance.now(), D = 600;
-      const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); n.textContent = k >= 1 ? final : pre + (to * e).toFixed(dec) + suf; if (k < 1 && n.isConnected) requestAnimationFrame(step) };
-      requestAnimationFrame(step);
-    });
+    root.querySelectorAll?.('[data-kit-count]:not([data-kit-counted])').forEach(n => { n.dataset.kitCounted = '1' });
   }
+
+
+  /* ======================= the editorial chart system (Erez, Dec 11) =======================
+     One set of outcome words, colours and one tooltip for every chart. A game against a line is a hit ('o'), a miss
+     ('u'), a push ('p', on the line: never counted as either) or neutral ('n': no line, or no side chosen). Under is
+     handled by the side: on an Under, a game below the line is the hit. Historical counts are described as counts
+     ("7/10 over 3.5"), never as the chance of the next game. Nothing is drawn that was not observed. */
+  const OUTC = { o: 'is-hit', u: 'is-miss', p: 'is-push', n: 'is-none' };
+  const sideOf = s => s === 'under' ? 'under' : s === 'over' ? 'over' : null;
+  const outcomeOf = (v, line, side) => line == null || !isFinite(line) || !sideOf(side) ? 'n' : +v === +line ? 'p' : (+v > +line) === (side === 'over') ? 'o' : 'u';
+  // "Over 27.5 by 3.5 · hit", "Under 27.5 by 1 · miss", "Push at 27.5"; with no side chosen only where it landed
+  function vsLine(v, line, side) {
+    if (line == null || !isFinite(line) || v == null || !isFinite(v)) return '';
+    const d = Math.round((v - line) * 10) / 10, k = outcomeOf(v, line, side);
+    if (d === 0) return `Push at ${fmt(line)}`;
+    const where = `${d > 0 ? 'Over' : 'Under'} ${fmt(line)} by ${fmt(Math.abs(d))}`;
+    return k === 'n' ? where : `${where} · ${k === 'o' ? 'hit' : 'miss'}`;
+  }
+  const oppOf = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || String(g.opp || '').slice(0, 3).toUpperCase());
+  const dayOf = d => { const t = d ? new Date(d) : null; return t && !isNaN(t) ? t.toLocaleDateString([], { month: 'short', day: 'numeric' }) : '' };
+  /* the one tooltip: date, opponent and the game's result when the log carries it (g.res, e.g. "W 112–104"), the value
+     and minutes, then where it landed against the line. Every chart and preview shows a game this way. */
+  function tipBody(g, o = {}) {
+    const has = o.line != null && isFinite(o.line);
+    return `<span class="t-d">${esc([dayOf(g.date), oppOf(g), g.res].filter(Boolean).join(' · '))}</span>`
+      + `<span class="t-v"><b>${fmt(g.v)}</b> ${esc(String(o.stat || '').toLowerCase())}${g.min != null && isFinite(g.min) ? ` <span class="t-m">· ${fmt(g.min)} min</span>` : ''}</span>`
+      + (has ? `<span class="t-r ${OUTC[outcomeOf(g.v, +o.line, o.side)]}">${esc(vsLine(g.v, +o.line, o.side))}</span>` : '');
+  }
+
+  /* ---------- the compact preview: the last n outcomes as marks (Home cards, table rows) ----------
+     outcomes({ games (newest first), line, side: 'over' | 'under', n = 10, stat, yes, focus = true, label = true })
+     A row of short marks, oldest on the left: teal a hit, coral a miss, a hollow mark a push, neutral when no side is
+     chosen. Beside it the count, "7/10 over 3.5" (pushes leave the count and are named). No axes, no line, no pills:
+     it is a preview of a sequence. Each game's date, opponent, value, minutes and outcome show on hover, on tap and
+     from the keyboard (focus the row, then the arrow keys); the whole sequence is in its text alternative. Fewer
+     games than n: the marks it has. focus: false inside a button or link (no focusable inside a control). */
+  function outcomes(o = {}) {
+    const n = Math.max(1, +o.n || 10), line = +o.line, hasLine = o.line != null && isFinite(line), side = sideOf(o.side);
+    const gs = (o.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, n).reverse();
+    if (!gs.length) return `<span class="kit-oc is-empty"><span class="kit-oc-l">No games yet</span></span>`;
+    const ks = gs.map(g => outcomeOf(g.v, hasLine ? line : null, side)), hit = ks.filter(k => k === 'o').length, push = ks.filter(k => k === 'p').length, dec = gs.length - push;
+    const rated = hasLine && !!side, word = o.yes ? (side === 'under' ? 'no' : 'yes') : rated ? `${side} ${fmt(line)}` : '';
+    const lab = rated ? `<b>${hit}/${dec}</b> ${esc(word)}${push ? `<small> · ${push} push${push > 1 ? 'es' : ''}</small>` : ''}` : `<b>Last ${gs.length}</b>`;
+    const say = (g, k) => `${fmt(g.v)}${k === 'o' ? ' hit' : k === 'u' ? ' miss' : k === 'p' ? ' push' : ''}`;
+    const alt = `${rated ? `${o.yes ? (side === 'under' ? 'No' : 'Yes') : side === 'over' ? 'Over' : 'Under'} ${o.yes ? '' : fmt(line) + ' '}in ${hit} of ${dec}${push ? `, ${push} on the line` : ''}` : `Last ${gs.length} games`}. Oldest first: ${gs.map((g, i) => say(g, ks[i])).join(', ')}.`;
+    const data = esc(JSON.stringify({ g: gs.map(g => ({ v: g.v, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, date: g.date, min: g.min, res: g.res })), line: hasLine ? line : null, side, stat: o.stat || '' }));
+    const marks = gs.map((g, i) => `<i class="kit-oc-m ${OUTC[ks[i]]}" data-i="${i}"></i>`).join('');
+    return `<span class="kit-oc" data-oc="${data}"><span class="kit-oc-r" role="img"${o.focus === false ? '' : ' tabindex="0"'} aria-label="${esc(alt)}">${marks}</span>${o.label === false ? '' : `<span class="kit-oc-l" aria-hidden="true">${lab}</span>`}<span class="kit-gl-tip kit-oc-tip" hidden role="status" aria-live="polite"></span></span>`;
+  }
+  let ocOn = null, ocTouch = false;
+  function ocTip(box, i) {
+    if (!box) return; const tipEl = box.querySelector('.kit-oc-tip'); if (!tipEl) return;
+    box.querySelectorAll('.kit-oc-m.on').forEach(m => m.classList.remove('on'));
+    if (i == null) { tipEl.hidden = true; delete box.dataset.at; if (ocOn === box) ocOn = null; return }
+    let d; try { d = JSON.parse(box.dataset.oc) } catch { return }
+    const g = d.g[i], m = box.querySelector(`.kit-oc-m[data-i="${i}"]`); if (!g || !m) return;
+    if (ocOn && ocOn !== box) ocTip(ocOn, null);
+    m.classList.add('on'); tipEl.innerHTML = tipBody(g, d); tipEl.hidden = false;
+    const r = m.getBoundingClientRect(), b = box.getBoundingClientRect();
+    tipEl.style.left = (r.left - b.left + r.width / 2) + 'px'; tipEl.style.top = (r.top - b.top) + 'px';
+    box.dataset.at = i; ocOn = box;
+  }
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const m = e.target.closest?.('.kit-oc-m'); if (m) ocTip(m.closest('.kit-oc'), +m.dataset.i); else if (ocOn && !ocOn.contains(e.target)) ocTip(ocOn, null) }, { passive: true });
+  document.addEventListener('pointerdown', e => {
+    ocTouch = e.pointerType !== 'mouse'; const m = e.target.closest?.('.kit-oc-m');
+    if (ocOn && (!m || m.closest('.kit-oc') !== ocOn)) ocTip(ocOn, null);
+    if (m && ocTouch) ocTip(m.closest('.kit-oc'), +m.dataset.i);
+  }, { passive: true, capture: true });
+  // a tap on a mark shows that game; it does not also open the card or row the preview sits in
+  document.addEventListener('click', e => { if (ocTouch && e.target.closest?.('.kit-oc-m')) { e.preventDefault(); e.stopPropagation() } }, true);
+  document.addEventListener('keydown', e => {
+    const r = e.target.closest?.('.kit-oc-r'); if (!r) return; const box = r.closest('.kit-oc'), n = box.querySelectorAll('.kit-oc-m').length, at = box.dataset.at == null ? n : +box.dataset.at;
+    const to = e.key === 'ArrowLeft' ? Math.max(0, at - 1) : e.key === 'ArrowRight' ? Math.min(n - 1, at >= n ? n - 1 : at + 1) : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'Escape' ? null : undefined;
+    if (to === undefined) return; e.preventDefault(); e.stopPropagation(); ocTip(box, to);
+  });
+  document.addEventListener('focusin', e => { const r = e.target.closest?.('.kit-oc-r'); if (r) { const box = r.closest('.kit-oc'); ocTip(box, box.querySelectorAll('.kit-oc-m').length - 1) } });
+  document.addEventListener('focusout', e => { const r = e.target.closest?.('.kit-oc-r'); if (r) ocTip(r.closest('.kit-oc'), null) });
+  addEventListener('scroll', () => { if (ocOn) ocTip(ocOn, null) }, { passive: true, capture: true });
+
+  /* ---------- the aligned dot plot: splits on one shared 0 to 100% scale ----------
+     dotplot({ rows: [{ key, label, sub, rate (0 to 1) | null, hit, dec }], overall (0 to 1), selected (key), min = 5,
+               label (the group's name), select (rows are buttons with data-kit-dp="key" and aria-pressed) })
+     Every row sits on the same axis, so the eye compares positions, not boxes. A thin vertical rule marks the overall
+     hit rate across every row. Dots are neutral; the selected row's dot is gold. A row under min decided games has a
+     hollow dot and says so. Each row prints its rate and count, so nothing is read from position or colour alone. */
+  function dotplot(o = {}) {
+    const rows = (o.rows || []).filter(Boolean), min = o.min ?? 5, ov = o.overall != null && isFinite(o.overall) ? Math.max(0, Math.min(1, +o.overall)) : null;
+    if (!rows.length) return '';
+    const pos = r => (Math.max(0, Math.min(1, r)) * 100).toFixed(2) + '%';
+    const ref = ov == null ? '' : `<i class="kit-dp-ref" style="left:${pos(ov)}"></i>`;
+    const head = `<div class="kit-dp-h" aria-hidden="true"><span></span><span class="kit-dp-ax"><i style="left:0">0%</i><i style="left:50%">50%</i><i style="left:100%">100%</i></span><span></span></div>`;
+    const body = rows.map(r => {
+      const has = r.rate != null && isFinite(r.rate) && (r.dec == null || r.dec > 0), few = has && r.dec != null && r.dec < min, on = o.selected != null && r.key === o.selected;
+      const val = has ? `${pc(r.rate)}${r.dec != null ? ` <small>${r.hit}/${r.dec}</small>` : ''}` : '<small>No games</small>';
+      const say = `${r.label}${r.sub ? `, ${r.sub}` : ''}: ${has ? `${pc(r.rate)}${r.dec != null ? `, ${r.hit} of ${r.dec}` : ''}${few ? ', few games' : ''}` : 'no games'}${ov != null && has ? `, ${r.rate > ov ? 'above' : r.rate < ov ? 'below' : 'level with'} ${String(o.overallLabel || 'all games').toLowerCase()} at ${pc(ov)}` : ''}`;
+      const inner = `<span class="kit-dp-l">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="kit-dp-t" aria-hidden="true">${ref}${has ? `<i class="kit-dp-d" style="left:${pos(r.rate)}"></i>` : ''}</span><span class="kit-dp-v" aria-hidden="true">${val}</span>`;
+      return `<li class="kit-dp-r${on ? ' is-on' : ''}${few ? ' is-few' : ''}${has ? '' : ' is-none'}">${o.select
+        ? `<button type="button" class="kit-dp-b" data-kit-dp="${esc(r.key)}" aria-pressed="${on}" aria-label="${esc(say)}">${inner}</button>`
+        : `<div class="kit-dp-b" role="listitem" aria-label="${esc(say)}">${inner}</div>`}</li>`;
+    }).join('');
+    const anyFew = rows.some(r => r.rate != null && isFinite(r.rate) && r.dec != null && r.dec > 0 && r.dec < min);
+    const key = ov == null && !anyFew ? '' : `<p class="kit-dp-k" aria-hidden="true">${ov == null ? '' : `<span><i class="ref"></i>${esc(o.overallLabel || 'All games')} ${pc(ov)}</span>`}${anyFew ? `<span><i class="few"></i>Fewer than ${min} games</span>` : ''}</p>`;
+    return `<div class="kit-dp"${o.label ? ` role="group" aria-label="${esc(o.label)}"` : ''}>${head}<ul class="kit-dp-rows"${o.select ? '' : ' role="list"'}>${body}</ul>${key}</div>`;
+  }
+
+  /* ---------- line movement: a step chart, only from timestamped lines ----------
+     step({ points: [{ t (time), v (line) }], label = 'Line', w = 480, h = 140, now })
+     A posted line holds until the next change, so it is drawn as steps, never as a curve between readings. Needs two
+     or more timestamped readings; with fewer it returns '' (nothing to draw and nothing to invent). The current line
+     is labelled at the right edge; the first and last times sit under the chart; each reading has its time on hover. */
+  function step(o = {}) {
+    const pts = (o.points || []).map(p => ({ t: +new Date(p.t), v: +p.v })).filter(p => isFinite(p.t) && isFinite(p.v)).sort((a, b) => a.t - b.t);
+    if (pts.length < 2) return '';
+    const W = Math.max(240, Math.round(o.w || 480)), H = Math.max(96, Math.round(o.h || 140)), padL = 8, padR = 84, padT = 14, padB = 26;
+    const t0 = pts[0].t, last = pts[pts.length - 1], t1 = Math.max(o.now ? +new Date(o.now) : last.t, last.t);
+    const lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v)), span = (hi - lo) || 1, ih = H - padT - padB;
+    const x = t => padL + (t1 === t0 ? 1 : (t - t0) / (t1 - t0)) * (W - padL - padR), y = v => padT + ih - ((v - lo) / span) * ih * .8 - ih * .1;
+    let d = `M${x(t0).toFixed(1)},${y(pts[0].v).toFixed(1)}`; pts.slice(1).forEach(p => { d += `H${x(p.t).toFixed(1)}V${y(p.v).toFixed(1)}` }); d += `H${x(t1).toFixed(1)}`;
+    const tm = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const lab = o.label || 'Line', moved = last.v - pts[0].v;
+    const alt = `${lab} moved from ${fmt(pts[0].v)} to ${fmt(last.v)}${moved ? ` (${moved > 0 ? 'up' : 'down'} ${fmt(Math.abs(moved))})` : ', where it started'} over ${pts.length} readings, ${tm(t0)} to ${tm(last.t)}.`;
+    const grid = [...new Set([lo, hi])].map(v => `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${W - padR + 8}" y="${(y(v) + 4).toFixed(1)}">${fmt(v)}</text>`).join('');
+    const dots = pts.map(p => `<circle class="st-pt" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3"><title>${esc(`${fmt(p.v)} · ${tm(p.t)}`)}</title></circle>`).join('');
+    const keep = esc(JSON.stringify({ points: pts.map(p => ({ t: p.t, v: p.v })), label: o.label, h: o.h, now: o.now ? +new Date(o.now) : null }));
+    return `<figure class="kit-stepchart" data-kfk="step" data-kfw="${W}" data-kfo="${keep}"><svg class="kit-step-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${grid}<path class="st-ln" d="${d}"/>${dots}`
+      + `<text class="st-now" x="${W - 2}" y="${(y(last.v) - 8).toFixed(1)}" text-anchor="end">${esc(lab)} ${fmt(last.v)}</text>`
+      + `<text class="ax d" x="${padL}" y="${H - 6}">${esc(tm(t0))}</text><text class="ax d" x="${W - padR}" y="${H - 6}" text-anchor="end">${esc(tm(t1))}</text></svg></figure>`;
+  }
+
+  /* ---------- distribution: every observation as one dot, stacked by value ----------
+     dist({ values: [numbers], line, side, stat, min = 8, w = 480 })
+     Drawn only with enough real observations (min); otherwise ''. Each game is one dot, stacked in equal-width columns
+     along the value axis, so the picture is the observations themselves: no curve, no smoothing, no density guessed
+     between them. The line is the thin gold rule. Dots are teal on the chosen side, coral on the other, neutral on the
+     line, and all neutral when no side is chosen. */
+  function dist(o = {}) {
+    const vs = (o.values || []).map(Number).filter(v => isFinite(v)), min = o.min ?? 8;
+    if (vs.length < min) return '';
+    const line = +o.line, hasLine = o.line != null && isFinite(line), side = sideOf(o.side);
+    const lo0 = Math.min(...vs, hasLine ? line : Infinity), hi0 = Math.max(...vs, hasLine ? line : -Infinity), range = hi0 - lo0 || 1;
+    const ints = vs.every(v => Number.isInteger(v)), bw = ints && range <= 40 ? 1 : [.5, 1, 2, 5, 10, 20, 50].find(s => range / 24 <= s) || 100;
+    /* no column straddles the line, so every dot sits on its own side of it: whole numbers get a column each, centred
+       on the value (a push sits on a whole-number line); otherwise the column edges are laid out from the line */
+    const centred = ints && bw === 1, e0 = centred ? -.5 : hasLine ? line : 0, kOf = v => Math.floor((v - e0) / bw + 1e-9);
+    const ks = vs.map(kOf), k0 = Math.min(...ks, hasLine ? kOf(line) : Infinity), k1 = Math.max(...ks, hasLine ? kOf(line) : -Infinity), cols = k1 - k0 + 1;
+    const stacks = Array.from({ length: cols }, () => []);
+    vs.map((v, i) => [v, ks[i]]).sort((a, b) => a[0] - b[0]).forEach(([v, k]) => stacks[k - k0].push(v));
+    const W = Math.max(240, Math.round(o.w || 480)), padL = 8, padR = 8, padB = 26, cw = (W - padL - padR) / cols, tall = Math.max(...stacks.map(s => s.length));
+    const r = Math.max(1.5, Math.min(7, cw / 2 - 1, (240 - 26 - padB) / (tall * 2.4))), H = Math.max(72, Math.min(240, Math.round(tall * (r * 2 + 1.5) + 26 + padB)));
+    const cx = i => padL + cw * (i + .5), xv = v => padL + ((v - e0) / bw - k0) * cw;
+    const dots = stacks.map((s, i) => s.map((v, j) => `<circle class="ds-d ${OUTC[outcomeOf(v, hasLine ? line : null, side)]}" cx="${cx(i).toFixed(1)}" cy="${(H - padB - r - 1 - j * (r * 2 + Math.min(1.5, r * .4))).toFixed(1)}" r="${r.toFixed(1)}"/>`).join('')).join('');
+    const sorted = vs.slice().sort((a, b) => a - b), med = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+    const above = hasLine ? vs.filter(v => v > line).length : 0, below = hasLine ? vs.filter(v => v < line).length : 0, on = vs.length - above - below;
+    const alt = `${o.stat || 'Value'} in ${vs.length} games: lowest ${fmt(sorted[0])}, median ${fmt(med)}, highest ${fmt(sorted[sorted.length - 1])}.${hasLine ? ` ${above} over ${fmt(line)}, ${below} under${on ? `, ${on} on the line` : ''}.` : ''}`;
+    // the lowest and highest games are labelled under their own columns (kept inside the chart, never on top of each other)
+    const half = t => String(t).length * 3.5 + 2, at = (v, t) => Math.min(W - half(t), Math.max(half(t), cx(kOf(v) - k0)));
+    const tLo = fmt(sorted[0]), tHi = fmt(sorted[sorted.length - 1]), xLo = at(sorted[0], tLo), xHi = at(sorted[sorted.length - 1], tHi);
+    const ends = `<text class="ax" x="${xLo.toFixed(1)}" y="${H - 8}" text-anchor="middle">${tLo}</text>` + (tHi !== tLo && xHi - xLo > half(tLo) + half(tHi) + 6 ? `<text class="ax" x="${xHi.toFixed(1)}" y="${H - 8}" text-anchor="middle">${tHi}</text>` : '');
+    const lx = hasLine ? xv(line) : 0;
+    const keep = esc(JSON.stringify({ values: vs, line: hasLine ? line : null, side, stat: o.stat, min }));
+    return `<figure class="kit-dist" data-kfk="dist" data-kfw="${W}" data-kfo="${keep}"><svg class="kit-dist-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}"><line class="base" x1="${padL}" x2="${W - padR}" y1="${H - padB}" y2="${H - padB}"/>`
+      + (hasLine ? `<line class="ln" x1="${lx.toFixed(1)}" x2="${lx.toFixed(1)}" y1="18" y2="${H - padB}"/><text class="lnt" x="${Math.min(W - padR, Math.max(padL, lx)).toFixed(1)}" y="12" text-anchor="${lx > W - 60 ? 'end' : lx < 60 ? 'start' : 'middle'}">Line ${fmt(line)}</text>` : '')
+      + `${dots}${ends}</svg></figure>`;
+  }
+
+  /* step and dist are drawn again at the width they show at (like the bar chart's fit), so their 12 px labels stay
+     12 px on a phone and the marks keep their size */
+  const REDRAW = { step, dist };
+  if (window.ResizeObserver && window.MutationObserver) {
+    const ro2 = new ResizeObserver(es => es.forEach(e => {
+      const fig = e.target, k = fig.dataset.kfk, w = Math.floor(e.contentRect.width);
+      if (!REDRAW[k] || w < 200 || Math.abs(w - (+fig.dataset.kfw || 0)) < 8) return;
+      let o; try { o = JSON.parse(fig.dataset.kfo) } catch { return }
+      const t = document.createElement('div'); t.innerHTML = REDRAW[k]({ ...o, w }); const svg = t.querySelector('svg'), old = fig.querySelector('svg');
+      if (svg && old) { old.replaceWith(svg); fig.dataset.kfw = w }
+    }));
+    const watch2 = n => { if (n.nodeType !== 1) return; const list = n.matches?.('[data-kfk]') ? [n] : []; n.querySelectorAll?.('[data-kfk]').forEach(f => list.push(f)); list.forEach(f => { if (!f.dataset.kfObs) { f.dataset.kfObs = '1'; ro2.observe(f) } }) };
+    const start2 = () => { watch2(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(watch2))).observe(document.body, { childList: true, subtree: true }) };
+    document.body ? start2() : document.addEventListener('DOMContentLoaded', start2);
+  }
+
   window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, compact, lineLab, skel, cacheFirst, updated, state, empty, pc, fmt, reduced, reliability, calGap, spark,
-    face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs };
+    face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs, outcomes, dotplot, step, dist, tipBody, vsLine, outcomeOf };
 })();

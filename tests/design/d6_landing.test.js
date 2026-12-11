@@ -1,8 +1,8 @@
 // The signed-out landing page (premium pass): a centred headline with the sign-up button and the top of the product
 // window in the first screen; the window is a sample prop board and a game log that work (choose a player, move the
 // line; hit and miss colours, the line in the line colour, hit-rate tiles in the kit's tones); the record in brief
-// shows real counts by the sample-size rule; three features, three steps; sections fade in and numbers count up
-// unless reduced motion is asked for; the record's loading turns into a slow state with Try again after 8 seconds;
+// shows real counts by the sample-size rule; three features, three steps; no section waits to be scrolled to and no
+// number counts up (Dec 11); the record's loading turns into a slow state with Try again after 8 seconds;
 // the header's buttons fit a 390 px phone; the plans keep their prices.
 // Run: node tests/design/d6_landing.test.js [--shots before|after]
 const path = require('path'), fs = require('fs'), os = require('os'), net = require('net'), assert = require('assert'), { spawn } = require('child_process');
@@ -58,24 +58,20 @@ const STATUS = { matches: { won: 0, lost: 0 }, props: { won: 0, lost: 0 }, recor
     await p.waitForSelector('#lpProof[data-live]', { timeout: 8000 }); await p.waitForTimeout(1300);
     const txt = (await p.locator('#lpProof').innerText()).replace(/\s+/g, ' ');
     assert.match(txt, /Picks graded 63 /); assert.match(txt, /Game picks 58% 31–22 · limited sample/); assert.match(txt, /Player props 7–3 hits–misses, early results/); assert.match(txt, /Locked and waiting 10 /);
-    assert.strictEqual(await p.locator('#lpProof [data-n]').count(), 0, 'the count-up has finished and left the real text');
+    assert.strictEqual(await p.locator('#lpProof [data-n]').count(), 0, 'no count-up: the real text is drawn as is');
     await p.context().close();
     p = await open(1280);   // nothing graded, nothing waiting: the three rules stay
     await p.waitForSelector('#lpRecord .lp-rec-k'); assert.match(await p.locator('#lpProof').innerText(), /Locked before the start[\s\S]*Misses stay on the record/);
     await p.context().close();
   });
 
-  await t('motion: sections wait to be scrolled to; with reduced motion nothing is hidden and nothing counts', async () => {
-    let p = await open(1280);
-    let r = await p.evaluate(() => ({ on: document.querySelector('.lp').classList.contains('fl-rv-on'), hidden: [...document.querySelectorAll('[data-rv]')].filter(e => getComputedStyle(e).opacity === '0').length, n: document.querySelectorAll('[data-rv]').length }));
-    assert.ok(r.on && r.hidden > 0, JSON.stringify(r));
-    await p.evaluate(() => document.getElementById('lpFaqH').scrollIntoView()); await p.waitForTimeout(900);
-    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.querySelector('.lp-faq [data-rv]')).opacity), '1');
-    await p.context().close();
-    p = await open(1280, { reduce: true });
-    r = await p.evaluate(() => ({ on: document.querySelector('.lp').classList.contains('fl-rv-on'), hidden: [...document.querySelectorAll('[data-rv]')].filter(e => getComputedStyle(e).opacity !== '1').length, anim: getComputedStyle(document.querySelector('.lp-win')).animationName, cu: document.querySelectorAll('.fl-cu').length }));
-    assert.deepStrictEqual(r, { on: false, hidden: 0, anim: 'none', cu: 0 });
-    await p.context().close();
+  await t('motion (Erez, Dec 11: no decorative motion): no section waits to be scrolled to and nothing counts, with or without reduced motion', async () => {
+    for (const reduce of [false, true]) {
+      const p = await open(1280, reduce ? { reduce: true } : {});
+      const r = await p.evaluate(() => ({ on: document.querySelector('.lp').classList.contains('fl-rv-on'), hidden: [...document.querySelectorAll('[data-rv]')].filter(e => getComputedStyle(e).opacity !== '1').length, anim: getComputedStyle(document.querySelector('.lp-win')).animationName, cu: document.querySelectorAll('.fl-cu').length }));
+      assert.deepStrictEqual(r, { on: false, hidden: 0, anim: 'none', cu: 0 }, (reduce ? 'reduced motion: ' : '') + JSON.stringify(r));
+      await p.context().close();
+    }
   });
 
   await t('the example is the shared bar chart: 20 bars, hits and misses counted against the line, redrawn when the line moves', async () => {

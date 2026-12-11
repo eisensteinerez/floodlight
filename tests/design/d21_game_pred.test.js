@@ -50,7 +50,7 @@ async function game(B, w, m, o = {}) {
   if (o.prep) await p.evaluate(o.prep);
   await p.waitForFunction(id => (window.flHub?.games?.() || []).some(g => String(g.id) === id), m.id, { timeout: 15000 });
   await p.evaluate(id => window.flMC.open({ sport: 'football', id }, document.querySelector('button')), m.id);
-  await p.waitForSelector('#gxs-pred', { timeout: 15000 }); await p.waitForTimeout(o.wait ?? 900);   // past the bars' 0.2 s grow-in
+  await p.waitForSelector('#gxs-pred', { timeout: 15000 }); await p.waitForTimeout(o.wait ?? 900);   // a moment for the card to settle
   return p;
 }
 const read = p => p.evaluate(() => { const txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : '', parts = e => e ? [...e.children].map(txt).filter(Boolean).join(' ') : '';
@@ -140,14 +140,13 @@ const intoView = p => p.evaluate(() => { const c = document.querySelector('#gxs-
     await p.context().close();
   });
   if (!PICS) {
-    await t('the bars grow in once in 0.2 s, and a redraw of the page does not replay it', async () => {
+    await t('the bars are simply there (Erez, Dec 11: no chart entrance), and a redraw of the page keeps the same bars', async () => {
       const p = await game(B, 1440, BLEND, { wait: 0 });
-      const a = await p.evaluate(() => { const i = [...document.querySelectorAll('#gxs-pred .kit-mvm-t i')]; i.forEach(e => { e.__first = true }); return i.map(e => { const s = getComputedStyle(e); return [s.animationName, s.animationDuration, s.animationDelay] }) });
-      assert.deepStrictEqual(a, [['gxGrow', '0.2s', '0s'], ['gxGrow', '0.2s', '0.06s']]);
-      await p.waitForTimeout(700);
+      const a = await p.evaluate(() => { const i = [...document.querySelectorAll('#gxs-pred .kit-mvm-t i')]; i.forEach(e => { e.__first = true }); return i.map(e => getComputedStyle(e).animationName) });
+      assert.deepStrictEqual(a, ['none', 'none']);
       await p.click('#flMC [data-gx="watch"]'); await p.waitForFunction(() => document.querySelector('#flMC [data-gx="watch"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
       const same = await p.evaluate(() => [...document.querySelectorAll('#gxs-pred .kit-mvm-t i')].map(e => e.__first === true));
-      assert.deepStrictEqual(same, [true, true], 'the same two bars are still on the page after the redraw, so nothing animates again');
+      assert.deepStrictEqual(same, [true, true], 'the same two bars are still on the page after the redraw');
       await p.context().close();
     });
     await t('reduced motion, from the system or from Floodlight’s own setting: the bars are simply there', async () => {

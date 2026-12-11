@@ -1,7 +1,7 @@
 // Erez's top priority (A): one shared bar chart, flKit.bars, modelled on a game-log chart. Chunky rounded bars coloured
 // by the result (hit green, miss muted red, push grey, no purple), a solid gold line with a value pill, values on top,
-// opponent and date under full-size bars, a tooltip with date, opponent, value, minutes and result, a grow-in that
-// respects reduced motion, a stub for 0, and no chart under 5 games. Checked at 1440 and 390.
+// opponent and date under full-size bars, a tooltip with date, opponent, value, minutes and result, no grow-in
+// (Dec 11), a stub for 0, and no chart under 5 games. Checked at 1440 and 390.
 // Run: node tests/design/d18_bars.test.js
 const assert = require('assert');
 const { boot, t, done } = require('../ui_dec8/harness');
@@ -74,15 +74,12 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
     assert.match(await p.$eval('#kbT .kit-gl-tip', e => e.textContent), /12\/4/, 'arrow keys read the games');
     await p.context().close();
   });
-  await t('grow-in on load, none with reduced motion or when redrawn still', async () => {
+  await t('no grow-in (Erez, Dec 11: no chart entrance theatrics): bars are drawn in place, first draw or redraw', async () => {
     const p = await open(B, 1440); await p.waitForTimeout(1500);
     await mount(p, { games: G(VALS), line: 26.5, size: 'full', w: 600 });
-    assert.strictEqual(await p.$eval('#kbT .bar', b => getComputedStyle(b).animationName), 'kbGrow');
-    assert.ok(Math.abs(await p.$eval('#kbT .bar', b => parseFloat(getComputedStyle(b).animationDuration)) - .3) < .01, '300 ms');
-    await mount(p, { games: G(VALS), line: 26.5, size: 'full', w: 600, still: true });
     assert.strictEqual(await p.$eval('#kbT .bar', b => getComputedStyle(b).animationName), 'none');
-    await p.emulateMedia({ reducedMotion: 'reduce' });
-    await mount(p, { games: G(VALS), line: 26.5, size: 'full', w: 600 });
+    assert.strictEqual(await p.$$eval('#kbT .vl', v => v.filter(x => getComputedStyle(x).animationName !== 'none').length), 0);
+    await mount(p, { games: G(VALS), line: 26.5, size: 'full', w: 600, still: true });
     assert.strictEqual(await p.$eval('#kbT .bar', b => getComputedStyle(b).animationName), 'none');
     await p.context().close();
   });
