@@ -432,8 +432,8 @@
 :root[data-theme] .glog .gl-oa{display:none}
 :root[data-theme] .glog .gl-o small{display:inline-block;margin-left:8px;padding:0 5px;border:1px solid var(--ed-line-2);border-radius:4px}
 :root[data-theme] .gl-wl{display:inline-block;width:16px;font-weight:600;color:var(--ed-text-2)}
-:root[data-theme] .gl-wl.w{color:var(--ed-teal)}
-:root[data-theme] .gl-wl.l{color:var(--ed-coral)}
+:root[data-theme] .gl-wl.w{color:var(--k-hit-ink,var(--ed-teal))}
+:root[data-theme] .gl-wl.l{color:var(--k-miss-ink,var(--ed-coral))}
 /* the selected stat: a faint gold column and a gold rule under its header */
 :root[data-theme] .glog td.gl-sel{background:color-mix(in srgb,var(--ed-gold) 6%,var(--ed-surface));font-weight:600}
 :root[data-theme] .glog th.gl-sel{color:var(--ed-gold);box-shadow:inset 0 -2px 0 var(--ed-gold)}
