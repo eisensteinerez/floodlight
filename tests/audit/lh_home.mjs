@@ -57,7 +57,7 @@ if (process.env.LH_SERVE) { console.log(base); await new Promise(() => {}) }   /
 const chrome = await chromeLauncher.launch({ chromePath: chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox'] });
 if (KEPT) {   // the earlier visit that leaves the scoreboard and Top plays on the device; the driver lets go before anything is measured
   const b = await chromium.connectOverCDP(`http://127.0.0.1:${chrome.port}`), pg = await b.contexts()[0].newPage();
-  await pg.goto(base); await pg.waitForSelector('.hm-bp', { timeout: 20000 }).catch(() => console.log('no plays on the warm-up load')); await pg.waitForTimeout(1500);
+  await pg.goto(base); await pg.waitForSelector('.hm-ft', { timeout: 20000 }).catch(() => console.log('no plays on the warm-up load')); await pg.waitForTimeout(1500);
   await pg.goto('about:blank'); await b.close();
 }
 const out = [];
