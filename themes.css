@@ -1888,6 +1888,8 @@ html:root[data-theme="stadium-gold"] .m.mx{background:var(--surface);border:1px 
 html:root[data-theme="stadium-gold"] .ftr::before{box-shadow:none;border:1px solid var(--border);
   background:linear-gradient(180deg,rgba(9,10,11,.8) 0,rgba(9,10,11,.55) 30%,rgba(9,10,11,.62) 62%,rgba(9,10,11,.92) 100%) padding-box,var(--stadium-pitch) center 40%/cover no-repeat padding-box}
 html:root[data-theme="stadium-gold"] :is(.ftr .mx-sc,.ftr .mx-time){filter:none}
+/* every figure is tabular, so numbers line up in tables, tiles and charts alike */
+html:root[data-theme="stadium-gold"] body{font-variant-numeric:tabular-nums lining-nums}
 /* tables and lists: a plain hairline between rows */
 html:root[data-theme="stadium-gold"] .rw{border-top-color:var(--border)}
 /* motion: short and plain. No count-ups (kit.js, motion.js), no charts or lists arriving with a flourish, no endless

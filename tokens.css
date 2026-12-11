@@ -342,4 +342,4 @@ html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15
 /* Stadium Gold, editorial (Erez, Dec 11): the kit on the same palette. Raised is the #17191C step, the line a thin 1.5 px
    gold rule, kit chips 6 px, panels 10 to 12 px; the outcome colours are the restrained teal and coral above */
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--k-raised:#17191C; --k-sunken:#0D0E10; --k-hair:rgba(241,238,223,.08); --k-hair-2:rgba(241,238,223,.16);
-  --k-line-w:1.5px; --k-r-pill:6px; --k-r-lg:10px; --k-r-xl:12px; --k-e2:0 1px 0 var(--k-hair),0 8px 20px rgba(0,0,0,.35); --k-t1:120ms; --k-t2:160ms; --k-t3:200ms}
+  --k-r-pill:6px; --k-r-lg:10px; --k-r-xl:12px; --k-e2:0 1px 0 var(--k-hair),0 8px 20px rgba(0,0,0,.35); --k-t1:120ms; --k-t2:160ms; --k-t3:200ms}
