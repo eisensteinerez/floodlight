@@ -1890,8 +1890,9 @@ html:root[data-theme="stadium-gold"] .ftr::before{box-shadow:none;border:1px sol
 html:root[data-theme="stadium-gold"] :is(.ftr .mx-sc,.ftr .mx-time){filter:none}
 /* tables and lists: a plain hairline between rows */
 html:root[data-theme="stadium-gold"] .rw{border-top-color:var(--border)}
-/* motion: short and plain. No count-ups (kit.js), no bars growing in, no glow on a chosen bar */
-html:root[data-theme="stadium-gold"] .kit-bars-svg .bar,html:root[data-theme="stadium-gold"] .kit-bars-svg .vl{animation:none!important}
+/* motion: short and plain. No count-ups (kit.js, motion.js), no charts or lists arriving with a flourish, no endless
+   glint, no glow on a chosen bar. Sheets and drawers keep their short slide, live dots their pulse (that is news). */
+html:root[data-theme="stadium-gold"] :is(.kit-bars-svg .bar,.kit-bars-svg .vl,.gx-mvm .kit-mvm-t i,.ld-mo-t .kit-bar-f,.hm-plays.is-new>li,.hm-plays.is-new .hm-mb i,.lp-win,.fl-belt-shine){animation:none!important}
 html:root[data-theme="stadium-gold"] .kit-bars-svg .hit:is(:hover,.on) .bar{filter:none!important}
 
 /* ---------- the editorial chart system (kit.js: outcomes, dotplot, step, dist; Erez, Dec 11) ----------
