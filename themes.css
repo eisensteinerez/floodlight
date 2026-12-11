@@ -1894,3 +1894,79 @@ html:root[data-theme="stadium-gold"] .rw{border-top-color:var(--border)}
 html:root[data-theme="stadium-gold"] .kit-bars-svg .bar,html:root[data-theme="stadium-gold"] .kit-bars-svg .vl{animation:none!important}
 html:root[data-theme="stadium-gold"] .kit-bars-svg .hit:is(:hover,.on) .bar{filter:none!important}
 
+/* ---------- the editorial chart system (kit.js: outcomes, dotplot, step, dist; Erez, Dec 11) ----------
+   One tooltip, one set of outcome colours (teal hit, coral miss, a hollow neutral push, neutral with no side), thin
+   marks, hairline guides, the line as a thin gold rule labelled in words at the edge, and no motion beyond a short fade. */
+.kit-gl-tip .t-r.is-hit{color:var(--k-hit-ink)}.kit-gl-tip .t-r.is-miss{color:var(--k-miss-ink)}.kit-gl-tip .t-r:is(.is-push,.is-none){color:var(--k-ink-2)}
+.kit-gl-tip .t-r{font-size:12px;font-weight:650}
+.kit-gl-tip :is(.t-d,.t-m){font-size:12px;color:var(--k-ink-2)}
+/* the compact preview: the last ten outcomes */
+.kit-oc{position:relative;display:inline-flex;align-items:center;gap:10px;max-width:100%;font:var(--k-w-reg) 13px/1.2 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink-2);vertical-align:middle}
+.kit-oc-r{display:inline-flex;align-items:center;flex:none;border-radius:4px;outline:none}
+.kit-oc-r:focus-visible{box-shadow:var(--k-focus)}
+.kit-oc-m{position:relative;display:inline-block;width:10px;height:24px;font-style:normal}
+.kit-oc-m::before{content:"";position:absolute;left:2px;right:2px;top:5px;bottom:5px;border-radius:1.5px;background:color-mix(in oklab,var(--k-ink) 40%,transparent);transition:top var(--k-t1,120ms) ease,bottom var(--k-t1,120ms) ease}
+.kit-oc-m.is-hit::before{background:var(--k-hit)}
+.kit-oc-m.is-miss::before{background:var(--k-miss)}
+.kit-oc-m.is-push::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+.kit-oc-m.on::before{top:2px;bottom:2px}
+.kit-oc-l{white-space:nowrap}
+.kit-oc-l b{font-weight:650;color:var(--k-ink)}
+.kit-oc-l small{font-size:12px;color:var(--k-ink-3)}
+.kit-oc .kit-oc-tip{display:grid;gap:2px;min-width:132px;line-height:1.35;transform:translate(-50%,calc(-100% - 6px))}
+.kit-oc .kit-oc-tip[hidden]{display:none}
+.kit-oc.is-empty .kit-oc-l{color:var(--k-ink-3)}
+@media (pointer:coarse){.kit-oc-m{width:12px;height:32px}.kit-oc-m::before{top:9px;bottom:9px}.kit-oc-m.on::before{top:5px;bottom:5px}}
+@media (prefers-reduced-motion:reduce){.kit-oc-m::before{transition:none}}
+@media (forced-colors:active){.kit-oc-m::before{forced-color-adjust:none;background:CanvasText}.kit-oc-m.is-miss::before{background:GrayText}.kit-oc-m.is-push::before{background:Canvas;box-shadow:inset 0 0 0 1.5px CanvasText}}
+/* the aligned dot plot: one 0 to 100% axis for every split */
+.kit-dp{display:grid;gap:2px;font:var(--k-w-reg) 13px/1.3 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
+.kit-dp-h,.kit-dp-b{display:grid;grid-template-columns:minmax(104px,30%) minmax(120px,1fr) 92px;align-items:center;column-gap:16px}
+.kit-dp-ax{position:relative;height:18px}
+.kit-dp-ax i{position:absolute;top:2px;transform:translateX(-50%);font:var(--k-w-reg) 12px/1 var(--k-font);font-style:normal;color:var(--k-ink-3)}
+.kit-dp-ax i:first-child{transform:none}.kit-dp-ax i:last-child{transform:translateX(-100%)}
+.kit-dp-rows{list-style:none;margin:0;padding:0;display:grid}
+.kit-dp-r{border-top:1px solid var(--k-hair)}
+.kit-dp-r:first-child{border-top:0}
+.kit-dp-b{box-sizing:border-box;width:100%;min-height:44px;padding:6px 0;margin:0;background:none;border:0;color:inherit;font:inherit;text-align:left}
+button.kit-dp-b{cursor:pointer;border-radius:var(--k-r-ctl,6px)}
+button.kit-dp-b:hover{background:color-mix(in oklab,var(--k-ink) 4%,transparent)}
+button.kit-dp-b:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
+.kit-dp-l{display:grid;gap:1px;min-width:0;color:var(--k-ink-2)}
+.kit-dp-l small{font-size:12px;color:var(--k-ink-3)}
+.kit-dp-t{position:relative;height:20px}
+.kit-dp-t::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--k-hair-2)}
+.kit-dp-ref{position:absolute;top:-12px;bottom:-12px;width:1px;margin-left:-.5px;background:color-mix(in oklab,var(--k-ink) 32%,transparent)}
+.kit-dp-d{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k-ink-2)}
+.kit-dp-r.is-on .kit-dp-d{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--k-gold,var(--k-accent))}
+.kit-dp-r.is-on .kit-dp-l{color:var(--k-ink);font-weight:650}
+.kit-dp-r.is-few .kit-dp-d{background:var(--k-surface,transparent);box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+.kit-dp-r.is-on.is-few .kit-dp-d{box-shadow:inset 0 0 0 2px var(--k-gold,var(--k-accent))}
+.kit-dp-v{justify-self:end;font-weight:650;white-space:nowrap}
+.kit-dp-v small{margin-left:4px;font-size:12px;font-weight:500;color:var(--k-ink-3)}
+.kit-dp-k{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:12px;color:var(--k-ink-2)}
+.kit-dp-k span{display:inline-flex;align-items:center;gap:8px}
+.kit-dp-k i.ref{width:1px;height:14px;background:color-mix(in oklab,var(--k-ink) 32%,transparent)}
+.kit-dp-k i.few{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--k-ink-2)}
+/* on a phone each split takes two lines (name and rate, then its track across the full width), so the shared scale
+   stays wide enough to compare positions */
+@media (max-width:520px){
+  .kit-dp-h{grid-template-columns:1fr}.kit-dp-h>span:not(.kit-dp-ax){display:none}
+  .kit-dp-b{grid-template-columns:1fr auto;grid-template-areas:"l v" "t t";row-gap:2px;padding:8px 0}
+  .kit-dp-l{grid-area:l}.kit-dp-v{grid-area:v}.kit-dp-t{grid-area:t}
+  .kit-dp-ref{top:-3px;bottom:-3px}
+}
+@media (forced-colors:active){.kit-dp-d,.kit-dp-ref{forced-color-adjust:none;background:CanvasText}.kit-dp-r.is-on .kit-dp-d{background:Highlight}}
+/* the step chart (line movement) and the distribution */
+.kit-step,.kit-dist{margin:0}
+.kit-step-svg,.kit-dist-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
+.kit-step-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
+.kit-step-svg .st-ln{fill:none;stroke:var(--k-ink-2);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.kit-step-svg .st-pt{fill:var(--k-surface);stroke:var(--k-ink-2);stroke-width:1.5}
+.kit-step-svg .st-pt:last-of-type{fill:var(--k-gold,var(--k-accent));stroke:var(--k-gold,var(--k-accent))}
+.kit-step-svg .st-now{fill:var(--k-gold,var(--k-accent));font-size:12px;font-weight:650}
+:is(.kit-step-svg,.kit-dist-svg) .ax{fill:var(--k-ink-2);font-size:12px}
+.kit-dist-svg .base{stroke:var(--k-hair-2);stroke-width:1;shape-rendering:crispEdges}
+.kit-dist-svg .ln{stroke:var(--k-gold,var(--k-accent));stroke-width:1.5;vector-effect:non-scaling-stroke}
+.kit-dist-svg .lnt{fill:var(--k-gold,var(--k-accent));font-size:12px;font-weight:650}
+.kit-dist-svg .ds-d{fill:color-mix(in oklab,var(--k-ink) 45%,transparent)}.kit-dist-svg .ds-d.is-hit{fill:var(--k-hit)}.kit-dist-svg .ds-d.is-miss{fill:var(--k-miss)}.kit-dist-svg .ds-d.is-push{fill:none;stroke:var(--k-ink-2);stroke-width:1.5}
