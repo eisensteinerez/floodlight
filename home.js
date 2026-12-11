@@ -587,17 +587,19 @@
     const why = waiting ? `Checking for ${tn}’s lines. Until they are in` : linesOver() ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play, so` : HEAT.failed ? 'Prices didn’t load just now, so' : `No play is open for ${tn} yet, so`;
     return { title: `${name}: ${S.won}–${S.lost}`,
       html: `<p class="lb hm-pl-day"${waiting ? ' role="status"' : ''}>${why} this is the last graded slate.</p><p class="lb hm-pl-day hm-pl-day2">${S.n} ${what}${S.n === 1 ? '' : 's'} from ${esc(date)}, ${S.won} hit and ${S.lost} missed${S.n > S.shown.length ? `. Showing ${S.shown.length} of ${S.n}, in the record’s order` : ''}. ${HEAT.failed && !waiting ? retry('heat') : ''}</p>
-        <ol class="hm-plays hm-res">${S.shown.map(resultRow).join('')}</ol>
+        <ol class="hm-rs-l">${S.shown.map(resultRow).join('')}</ol>
         <div class="hm-noplays-a hm-res-a"><button type="button" class="bt sm" data-shell="lab">Open the Lab</button>${linesOver() ? tomorrow : ''}</div>` };
   }
+  /* a graded pick of the last slate: one row like the ranked plays, the result in words with its mark, what it finished
+     with, then the figures as they were when it was published */
   function resultRow(e) {
     const r = e.raw || {}, hit = e.result === 'won', name = e.kind === 'prop' ? r.player || e.title : e.title;
     const what = e.kind === 'prop' ? e.title.slice(String(r.player || '').length).trim().replace(/^./, c => c.toUpperCase()) : e.market;
-    const f = (k, v) => `<span class="hm-play-f"><small>${k}</small><b class="num">${v}</b></span>`;
-    return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp hm-rs ${hit ? 'is-hit' : 'is-miss'}" data-page="history">
-      <span class="hm-bp-top"><span class="hm-play-n" aria-hidden="true">${ico(hit ? 'check' : 'x', 12)}</span>${face(r.photo, name, 'avx hm-bp-face')}<span class="rw-t hm-play-who"><b>${esc(name)}</b><small>${esc(what)}${e.sub ? ' · ' + esc(e.sub) : ''}</small></span></span>
-      <span class="hm-bp-mid"><span class="hm-bp-rate ${hit ? 'is-hit' : 'is-miss'}"><b>${hit ? 'Hit' : 'Miss'}</b><small>${e.actual ? `Finished with <span class="num">${esc(e.actual)}</span>` : 'Graded from the final box score'}</small></span></span>
-      <span class="hm-bp-stats">${e.ours != null ? f('Floodlight chance', `${Math.round(e.ours * 100)}%`) : ''}${e.edge != null ? f('Edge when published', `${e.edge > 0 ? '+' : ''}${Math.round(e.edge)}`) : ''}</span></button></li>`;
+    const figs = [e.ours != null ? `Floodlight chance <b class="num">${Math.round(e.ours * 100)}%</b>` : '', e.edge != null ? `edge vs market when published <b class="num">${sgn(Math.round(e.edge))} pts</b>` : ''].filter(Boolean).join(' · ');
+    return `<li class="hm-rs ${hit ? 'is-hit' : 'is-miss'}"><button type="button" class="hm-rs-b" data-page="history">${portrait({ name, photo: r.photo }, 'hm-rk-pt')}
+      <span class="hm-rs-t"><b class="hm-rs-name">${esc(name)}</b><span class="hm-rs-sel">${esc(what)}</span>${e.sub ? `<small class="hm-rs-m">${esc(e.sub)}</small>` : ''}</span>
+      <span class="hm-rs-o"><b class="hm-rs-w">${ico(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</b><small>${e.actual ? `Finished with <span class="num">${esc(e.actual)}</span>` : 'Graded from the final box score'}</small></span>
+      ${figs ? `<small class="hm-rs-f">${figs.replace(/^./, c => c.toUpperCase())}</small>` : ''}</button></li>`;
   }
   /* ---------- Top plays, editorial (Erez, Dec 11) ----------
      The featured play leads with the pick itself as the headline. Under it, three figures with their own labels, so
@@ -709,8 +711,9 @@
   let REC_SIG = '';
   function recordCard() {
     const Hs = window.flHistory?.state, html = recordCard0(); if (!Hs) return html;
-    if (Hs.rows || Hs.status) { if (Hs.rows && html !== REC_SIG) { REC_SIG = html; store.set(homeKey('rec'), { at: Date.now(), html }) } return html }
-    // still reading: a return visit shows the record as last read, with its time, instead of a skeleton
+    if (Hs.rows || (Hs.status && !Hs.loading)) { if (Hs.rows && html !== REC_SIG) { REC_SIG = html; store.set(homeKey('rec'), { at: Date.now(), html }) } return html }
+    // still reading (the grading status can answer before the record does): a return visit shows the record as last
+    // read, with its time, instead of a skeleton or an early "No graded picks yet"
     const k = Hs.err ? null : keptHome('rec'); if (!k?.html) return html;
     return k.html.replace('<aside class="card hm-rec', '<aside aria-busy="true" class="card hm-rec').replace(/<\/aside>\s*$/, `<p class="hm-stamp lb" role="status">As of ${esc(sameLocalDay(new Date(k.at)) ? hm(new Date(k.at)) : new Date(k.at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}. Checking for newer results…</p></aside>`);
   }
@@ -726,7 +729,7 @@
        ink, never a louder size, with the return on stake as the first line under them */
     const signed = (x, dp = 1) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(dp)}`;
     if (!S.n) return wrap(`<p class="hm-rec-big">No graded picks yet</p><p class="lb">${S.waiting ? `${S.waiting} ${S.waiting === 1 ? 'pick is' : 'picks are'} waiting for ${S.waiting === 1 ? 'its game' : 'their games'}.` : 'Each pick is saved with its numbers when it is published.'}</p>`);
-    const cell = (k, name, fig, sub, count, cls = '') => `<div class="hm-rec-k${cls}" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd>${fig ? `<b class="num"${count ? ` data-count="rec:${k}"` : ''}>${fig}</b>` : ''}<small>${sub}</small></dd></div>`;
+    const cell = (k, name, fig, sub, count, cls = '') => `<div class="hm-rec-k${cls}" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd>${fig ? `<b class="num">${fig}</b>` : ''}<small>${sub}</small></dd></div>`;
     const kind = ([k, name]) => { const { S: K, iv } = Hh.kindRecord(rows, k), rec = `${K.won}–${K.lost}`;
       return cell(k, name, !K.n ? '–' : K.n >= EARLY ? `${pc(K.rate)}%` : rec,
         !K.n ? 'Nothing graded yet' : K.n < EARLY ? `hits–misses · a hit rate shows from ${EARLY}` : `${rec} of ${K.n}${iv ? ` · likely ${pc(iv[0])}–${pc(iv[1])}%` : ''}${K.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : ''}`, K.n >= EARLY) };

@@ -3875,80 +3875,23 @@ html:root[data-theme] .px-t .px-bk small{font-size:var(--k-fs-xs);color:var(--k-
 }
 .px-t .px-hr .kit-hr small.kit-hr-f{grid-column:auto;display:block}
 
-/* ---------- Home "Today" v3 (premium pass): today's best plays as cards, the record as a strip of figures,
-   trending props under them. The number is the loudest thing on each card; colour is spent on hit and miss. ---------- */
+/* ---------- Home "Today": the frame of the Top plays block (heading, day note, footnote), the one-play panel and the
+   record's figures. The plays themselves, and the last graded slate, are in "Home, editorial" further down. ---------- */
 .hm-today{display:grid;gap:var(--k-4);grid-template-columns:minmax(0,1fr)}
 .hm-pl .sec-h{margin-bottom:var(--k-3)}
 .hm-pl:not(.card) .sec-h h2{font-size:clamp(20px,2vw,24px)}
-.hm-plays{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}
-.hm-plays > .hm-bp-li{grid-column:span 2}
-/* no half-empty row (v1.148 review, item 1): three across; a row of two (two plays, four, or the last two of five)
-   shares the row as two wider cards; one play sits beside a card that opens the Prop Board */
-@media (min-width:1101px){.hm-plays > .hm-bp-li:first-child:nth-last-child(2),.hm-plays > .hm-bp-li:first-child:nth-last-child(2) ~ .hm-bp-li,
-.hm-plays > .hm-bp-li:first-child:nth-last-child(4),.hm-plays > .hm-bp-li:first-child:nth-last-child(4) ~ .hm-bp-li,
-.hm-plays > .hm-bp-li:first-child:nth-last-child(5) ~ .hm-bp-li:nth-child(n+4){grid-column:span 3}}
 .hm-more{display:flex}
 .hm-more-a{flex:1;display:grid;align-content:center;justify-items:start;gap:10px;padding:28px;border:1px dashed var(--border-2);border-radius:var(--radius-card);color:var(--text);text-decoration:none;background:color-mix(in oklab,var(--text) 3%,transparent)}
 .hm-more-a > svg{color:var(--accent)}
 .hm-more-a b{font:italic 800 var(--t-sec,24px)/1.1 var(--font-display)}
 .hm-more-a small{font-size:13px;color:var(--text-2);max-width:36ch}
 .hm-more-a:hover{border-color:var(--accent)}.hm-more-a:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px}
-.hm-play{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:20px 40px minmax(0,1fr) 176px 72px 56px 76px 28px;align-items:center;gap:var(--k-3);min-height:64px;padding:var(--k-2) var(--k-4);border-radius:var(--radius-card,16px);border:1px solid var(--border);background:var(--surface);font:var(--k-w-reg) var(--k-fs-md)/1.25 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);transition:border-color var(--t-fast,.15s) ease,transform var(--t-fast,.15s) ease,background-color var(--t-fast,.15s) ease}
-.hm-play:hover{border-color:var(--border-2);transform:translateY(-1px);background:color-mix(in oklab,var(--surface) 70%,var(--surface-2))}
-.hm-play:active{transform:none}
-.hm-play:focus-visible{box-shadow:var(--k-focus)}
-.hm-play .avx{width:40px;height:40px}
-.hm-play-n{font:var(--k-w-strong) var(--k-fs-sm)/1 var(--k-font);color:var(--k-ink-3);text-align:center}
-.hm-play-who{min-width:0}.hm-play-who b{display:block;font-weight:var(--k-w-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-play-who small{display:block;font-size:var(--k-fs-sm);color:var(--k-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-play-f{display:grid;justify-items:end;gap:2px}
-.hm-play-f small{font-size:var(--k-fs-2xs);color:var(--k-ink-2)}
-.hm-play-f b{font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font);font-feature-settings:var(--k-num)}
-.hm-play-g{justify-self:end}
 .hm-pl-foot{margin:var(--k-3) 0 0}
-/* a best-play card */
-.hm-play.hm-bp{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:stretch;gap:var(--k-4);height:100%;padding:20px;border-radius:var(--radius-card,16px)}
-.hm-bp-li{min-width:0}
-.hm-bp-top{display:grid;grid-template-columns:auto 48px minmax(0,1fr) auto;align-items:center;gap:var(--k-3)}
-.hm-bp .hm-play-n{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--surface-2);color:var(--k-ink-2);font-size:var(--k-fs-xs)}
-.hm-bp .avx.hm-bp-face{width:48px;height:48px}
-.hm-bp .hm-play-who b{font-size:16px;letter-spacing:-.01em}
-.hm-bp-mid{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:var(--k-3)}   /* the rate, then its ten games across the card's full width */
-.hm-bp-rate{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:4px;min-width:0}
-/* the edge against the market, beside the hit rate (only when a book prices both sides) */
-.hm-bp-mid:has(> .hm-bp-edge){grid-template-columns:minmax(0,1fr) auto}.hm-bp-mid > .hm-mb{grid-column:1/-1}
-.hm-bp-edge{align-self:center;display:grid;justify-items:end;gap:3px;padding:8px 12px;border-radius:var(--k-r-md,12px);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border)}
-.hm-bp-edge small{font:650 12px/1.2 var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:var(--k-ink-2);white-space:nowrap}
-.hm-bp-edge b{font:var(--k-w-fig) var(--k-fs-lg)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
-.hm-bp-edge.is-pos b{color:var(--k-hit-ink)}.hm-bp-edge.is-neg b{color:var(--k-miss-ink)}
-.hm-bp-rate b{justify-self:start;font:700 clamp(44px,4.4vw,60px)/.9 var(--font-display,var(--k-font));letter-spacing:-.045em;font-feature-settings:var(--k-num);color:var(--k-ink)}
-.hm-bp-rate small{font:var(--k-w-reg) var(--k-fs-sm)/1.3 var(--k-font);color:var(--k-ink-2)}
-.hm-bp-rate small .num{color:var(--k-ink);font-weight:var(--k-w-strong)}
-.hm-bp-rate:is(.is-hit,.is-hit2) b{color:var(--k-hit-ink)}.hm-bp-rate:is(.is-miss,.is-miss2) b{color:var(--k-miss-ink)}
-.hm-bp-stats{display:flex;align-items:center;gap:var(--k-4);padding-top:var(--k-3);border-top:1px solid var(--border)}
-.hm-bp-stats .hm-play-f{justify-items:start}
-.hm-bp-stats .hm-play-f small{position:static;width:auto;height:auto;clip:auto;overflow:visible;white-space:nowrap;font:650 12px/1.2 var(--font-body);letter-spacing:.04em;text-transform:uppercase}
-.hm-plays .kit-hr small,.hm-plays .kit-hr .kit-hr-f{font-size:var(--k-fs-xs);color:var(--k-ink-2)}.hm-plays .kit-hr b{font-size:var(--k-fs-md)}
 .hm-pl-foot,.hm-pl .hm-stamp{color:var(--k-ink-2)}
-.hm-bp-stats .hm-play-h{display:flex;gap:6px;margin-left:auto}
-/* the caption sits under the rate on every card, with or without the market chip, so all five read the same */
-@media (min-width:621px){.hm-bp:not(.hm-rs) .hm-bp-rate small{flex-basis:100%}}
 /* the date line under the heading when the plays are for a later day, or are the last graded slate */
 .hm-pl-day{margin:calc(var(--k-2) * -1) 0 var(--k-3);color:var(--k-ink-2);font-size:var(--k-fs-sm);line-height:1.45;max-width:78ch}
 .hm-pl-day:has(+ .hm-pl-day2){margin-bottom:2px}.hm-pl-day.hm-pl-day2{margin-top:0}
-/* a graded pick from the last slate: the same card, with the result where the hit rate is and no chart */
-.hm-rs .hm-bp-top{grid-template-columns:auto 48px minmax(0,1fr)}
-.hm-rs.is-hit .hm-play-n{background:color-mix(in oklab,var(--k-hit-ink) 16%,var(--surface-2));color:var(--k-hit-ink)}.hm-rs.is-miss .hm-play-n{background:color-mix(in oklab,var(--k-miss-ink) 16%,var(--surface-2));color:var(--k-miss-ink)}
-.hm-rs .hm-bp-rate b{font-size:clamp(36px,3.4vw,48px);letter-spacing:-.03em}
 .hm-res-a{margin-top:var(--k-4)}
-/* the games behind the number: solid cleared the line, outlined fell short, the line across */
-.hm-mb{display:block;min-width:0}   /* the card-size bar chart (flKit.bars) */
-@media (prefers-reduced-motion:no-preference){.hm-plays.is-new .hm-mb i{animation:lpRise .5s var(--k-ease,ease) both;animation-delay:var(--d)}
-  .hm-plays.is-new > li{animation:hmIn .5s cubic-bezier(.2,.8,.2,1) both}.hm-plays.is-new > li:nth-child(2){animation-delay:60ms}.hm-plays.is-new > li:nth-child(3){animation-delay:120ms}.hm-plays.is-new > li:nth-child(n+4){animation-delay:180ms}}
-@keyframes hmIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
-/* the waiting cards are the first row of real ones (same grid, same height): what follows them is then below the first
-   screen, so it does not jump when the plays arrive, and when there are none the panel that replaces them is not far off */
-.hm-bp-load{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--k-4)}.hm-bp-skl{grid-column:span 2;height:400px;border-radius:var(--radius-card,16px)}
 .hm-rec-big{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--k-2)}
 .hm-rec-big b{font:var(--k-w-fig) var(--k-fs-2xl)/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hm-rec-big small{font:var(--k-w-reg) var(--k-fs-md)/1.3 var(--k-font);color:var(--k-ink-2)}
@@ -3957,16 +3900,6 @@ p.hm-rec-big:not(:has(b)){font:var(--k-w-strong) var(--k-fs-xl)/1.2 var(--k-font
 .hm-rec .kit-tag{vertical-align:1px}
 /* the best-edge card's figures (when the best plays are switched off): interface figures, so 63% never clips */
 html:root[data-theme] .hm-nums .fig{font:var(--k-w-fig) var(--k-fs-2xl)/1.05 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
-/* plays four and five are the same card as one to three, two to a row: same chart height, the market chip over the chart (msg-20) */
-@media (max-width:1100px){.hm-plays{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-bp-load{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-plays > .hm-bp-li:nth-child(n):nth-child(n){grid-column:span 2}.hm-plays > .hm-bp-li:nth-child(odd):last-child:nth-child(n){grid-column:1/-1}.hm-bp-load .hm-bp-skl{grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(3){display:none}}
-/* phones: every card in one column */
-@media (max-width:620px){
-  .hm-plays,.hm-bp-load{grid-template-columns:minmax(0,1fr);gap:var(--k-3)}.hm-plays > .hm-bp-li:nth-child(n):nth-child(n){grid-column:auto}.hm-bp-load .hm-bp-skl:nth-child(n+2){display:none}
-  .hm-play-f{justify-items:start}.hm-play-f small{white-space:nowrap}
-  .hm-play.hm-bp{padding:16px;gap:var(--k-3)}.hm-bp-stats{gap:var(--k-3)}
-}
-/* the narrowest phones: one hit-rate chip, so the row never runs off */
-@media (max-width:360px){.hm-bp-stats .hm-play-h .kit-hr:nth-child(2){display:none}}
 /* the record: a strip of figures. Game picks and player props apart; units and the closing line when the ledger has them */
 html:root[data-theme] .card.hm-rec{padding:0;overflow:hidden}
 .hm-tick-h{display:flex;align-items:center;justify-content:space-between;gap:var(--k-3);min-height:52px;padding:4px 12px 4px 24px;border-bottom:1px solid var(--border)}
@@ -4136,10 +4069,40 @@ html[data-theme].hub-on body::before{display:none}
 #hub .hm-tp .hm-more-a b{font:650 18px/1.25 var(--k-font)}
 #hub .hm-tp .hm-more-a small{font:500 14px/1.45 var(--k-font);color:var(--text-2)}
 
+/* the last graded slate, when nothing is open: rows like the ranked plays, the result in words beside its mark */
+#hub .hm-rs-l{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;border-top:1px solid var(--border)}
+#hub .hm-rs{border-bottom:1px solid var(--border)}
+#hub .hm-rs-b{all:unset;box-sizing:border-box;display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-areas:"pt t o" "pt f f";align-items:center;gap:4px 14px;
+  width:100%;min-height:88px;padding:14px 8px 14px 4px;cursor:pointer;transition:background-color var(--k-t1) ease}
+#hub .hm-rs-b:hover{background:color-mix(in oklab,var(--surface-2) 70%,transparent)}
+#hub .hm-rs-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
+#hub .hm-rs .hm-pt{grid-area:pt;align-self:start}
+#hub .hm-rs-t{grid-area:t;display:grid;gap:2px;min-width:0}
+#hub .hm-rs-name{font:650 15px/1.3 var(--k-font);color:var(--text);overflow-wrap:anywhere}
+#hub .hm-rs-sel{font:500 15px/1.3 var(--k-font);color:var(--text)}
+#hub .hm-rs-m{font:500 13px/1.3 var(--k-font);color:var(--text-2)}
+#hub .hm-rs-o{grid-area:o;display:grid;justify-items:end;gap:3px;text-align:right}
+#hub .hm-rs-w{display:inline-flex;align-items:center;gap:5px;font:650 15px/1.2 var(--k-font)}
+#hub .hm-rs.is-hit .hm-rs-w{color:var(--k-hit-ink)}
+#hub .hm-rs.is-miss .hm-rs-w{color:var(--k-miss-ink)}
+#hub .hm-rs-o small{font:500 13px/1.3 var(--k-font);color:var(--text-2);white-space:nowrap}
+#hub .hm-rs-o .num,#hub .hm-rs-f b{font-weight:600;font-feature-settings:var(--k-num);color:var(--text)}
+#hub .hm-rs-f{grid-area:f;margin-top:4px;font:500 13px/1.45 var(--k-font);color:var(--text-2)}
+@media (max-width:900px){#hub .hm-rs-l{grid-template-columns:minmax(0,1fr)}}
+
 /* Running hot, in the Lab panel: the record on the line in words instead of a score badge */
 #hub .hm-tr-r{display:grid;justify-items:end;gap:2px;margin-left:auto;font:600 14px/1.2 var(--k-font);color:var(--text);white-space:nowrap}
 #hub .hm-tr-r .num{font-feature-settings:var(--k-num)}
 #hub .hm-tr-r small{font:500 12px/1.2 var(--k-font);color:var(--text-2)}
+
+/* the record: on the page, a hairline above, figures in the interface face */
+#hub .card.hm-rec{background:none;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none}
+#hub .hm-tick-h{padding:16px 0 4px;border-bottom:0;min-height:0}
+#hub .hm-rec-two{border:1px solid var(--border);border-radius:var(--k-r-panel);margin-top:12px}
+#hub .hm-rec-k{box-shadow:-1px 0 0 var(--border),0 -1px 0 var(--border)}
+#hub .hm-rec-n{font:600 13px/1.3 var(--k-font);color:var(--text-2)}
+#hub .hm-rec-k b{font:650 26px/1.1 var(--k-font);letter-spacing:0;font-feature-settings:var(--k-num)}
+#hub .hm-rec > :not(.hm-tick-h,.hm-rec-two){margin-inline:0}
 
 /* 1024 and below: the rows go under the featured play; the dense list keeps its columns down to tablets */
 @media (max-width:1100px){#hub .hm-tp{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
@@ -5641,7 +5604,6 @@ html:root[data-theme] .lab-ph-a a.bt{color:var(--k-ink);text-decoration:none}
 @media (max-width:900px){.lt-histw{grid-template-columns:1fr;gap:var(--k-3)}.lt-pct{grid-template-columns:auto 1fr;align-items:baseline;column-gap:var(--k-3)}.lt-pct > small{grid-column:1/-1}}
 @media (max-width:640px){.lt-hm .lt-hm-k{width:96px}.lt-tool{padding-top:var(--k-5);margin-top:var(--k-5)}.lt-hm{border-spacing:2px}.lt-hm-c b{font-size:var(--k-fs-sm)}.lt-jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--k-3) * -1);padding-inline:var(--k-3)}.lt-jump .cx{flex:none}.lt-sech .kit-meta{margin-left:0;flex-basis:100%}}
 
-.hm-mb .kit-bars,.hm-mb .kit-bars-svg{display:block;width:100%;height:auto}
 /* the record card's place is kept from the first paint, so the tabs and the board don't move when it fills (CLS) */
 .pd-rec-slot{min-height:146px;min-width:162px;display:flex;align-items:center}
 .pd-rec-slot:empty{border-radius:var(--k-r-lg);background:var(--k-raised)}
@@ -6527,10 +6489,6 @@ html:root[data-theme] .pb-vadd{border-style:dashed;background:transparent;color:
 @media (max-width:640px){.pb-views{grid-template-columns:minmax(0,1fr);gap:4px}}
 /* the one Edge (Model, msg-22): the board's measure is "Hit rate vs market"; its header wraps to two short lines */
 .pb-t th.pb-c-ed{white-space:normal;line-height:1.15;min-width:84px;max-width:96px}
-/* Home's play cards read from across the room (v1.148 review, item 3): the chart's numbers and opponent labels at 13 px
-   bold, the date at 12 px, and the L5 and L20 chips at 13 px. The chart already makes room for them (kit.js). */
-.hm-plays .kit-bars-svg .vl{font-size:13px;font-weight:800}.hm-plays .kit-bars-svg .ax{font-size:13px;font-weight:650}.hm-plays .kit-bars-svg .ax.d{font-size:12px}
-.hm-plays .kit-hr small,.hm-plays .kit-hr .kit-hr-f{font-size:13px}.hm-plays .kit-hr b{font-size:15px}
 /* Our record (v1.148 review, item 4): every figure one size, so no cell is the loudest thing on Home; units below zero
    in the miss ink (an honest red), at the same size as the rest */
 .hm-rec-k b{font-size:clamp(26px,2.4vw,32px)}
