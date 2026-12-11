@@ -785,7 +785,7 @@ function profile(games) {
       ${pt(q(.1), 'floor')}${pt(q(.5), 'median')}${pt(q(.9), 'ceiling')}<div class="pt ln2" style="left:${X(line)}%"><b class="num">line ${lineTxt(line)}</b></div></div>
     <div class="kpis">${kp('Average', f1(mean), `median ${f1(q(.5))}`)}${kp('Floor to ceiling', `${f1(q(.1))}–${f1(q(.9))}`, '8 in 10 games land here')}
       ${kp('Consistency', cons, cons >= 70 ? 'very steady' : cons >= 50 ? 'fairly steady' : cons >= 30 ? 'swingy' : 'boom or bust', cons)}
-      ${kp('Best run', best, `straight ${over ? 'overs' : 'unders'}`)}${kp(`${over ? 'Cleared' : 'Under'} by ${unit}+`, pc(by(unit)), 'comfortable hits', by(unit) * 100)}
+      ${kp('Best run', best, `${over ? 'over' : 'under'}${best === 1 ? '' : 's in a row'}`)}${kp(`${over ? 'Cleared' : 'Under'} by ${unit}+`, pc(by(unit)), 'comfortable hits', by(unit) * 100)}
       ${kp(`Missed by ${unit}+`, pc(vs.filter(v => over ? v <= line - unit : v >= line + unit).length / vs.length), 'clear misses')}
       ${per == null ? '' : kp(`Per ${S.p.sport === 'soccer' ? 90 : S.p.sport === 'nhl' ? 20 : 36} minutes`, f1(per), 'pace when on the floor')}</div></div>`;
 }
@@ -806,7 +806,7 @@ function hero(gs, meter) {
     <div><span>${szn.length >= 3 ? 'Season' : 'Recent'} ${isYes(k) ? 'rate' : 'avg'}</span><b class="num">${show(base)}</b><small>${esc(label(k).toLowerCase())}</small></div>
     <div><span>Last 5 ${isYes(k) ? 'rate' : 'avg'}</span><b class="num">${show(l5a)}</b><small class="${trend > .03 ? 'up' : trend < -.03 ? 'down' : ''}">${trend > .03 ? '▲' : trend < -.03 ? '▼' : '●'} ${Math.abs(Math.round(trend * 100))}% vs season</small></div>
     ${isYes(k) ? '' : `<div><span>Best of last 20</span><b class="num">${fmt(Math.max(...sv.slice(0, 20)))}</b><small>low ${fmt(Math.min(...sv.slice(0, 20)))}</small></div>`}
-    <div><span>Current run</span><b class="num">${run}</b><small class="${runCls === 'hit' ? 'up' : runCls === 'miss' ? 'down' : ''}">${runCls === 'hit' ? 'straight hits' : runCls === 'miss' ? 'straight misses' : 'pushes'}</small></div>
+    <div><span>Current run</span><b class="num">${run}</b><small class="${runCls === 'hit' ? 'up' : runCls === 'miss' ? 'down' : ''}">${runCls === 'hit' ? (run === 1 ? 'hit, the latest game' : 'hits in a row') : runCls === 'miss' ? (run === 1 ? 'miss, the latest game' : 'misses in a row') : run === 1 ? 'push, the latest game' : 'pushes in a row'}</small></div>
     ${isYes(k) ? '' : `<div class="spark"><span>Last ${spark.length}</span><div class="sb" aria-hidden="true">${spark.map(v => v <= 0 ? `<i class="z ${hitCls(v, S.line, S.side)}"></i>` : `<i class="${hitCls(v, S.line, S.side)}" style="height:${Math.max(8, sh(v))}%"></i>`).join('')}<u style="bottom:${Math.max(0, Math.min(100, sh(S.line)))}%"></u></div></div>`}</div></div>`;
   // the team is the player record's (players.py); while it is being checked the page says so instead of naming one
   const R = p.registry, teamTxt = R ? (R.status === 'verified' ? `${R.teamName || p.team} · ${R.league || ''}` : 'Team information is being verified') : p.team;
@@ -952,7 +952,7 @@ function insights(games, posted) {
     <div class="card"><div class="chh"><b>Where the results land</b><span>${games.length} games · line at ${lineTxt(line)}</span></div>
       <div class="distp${units ? ' units' : ''}" style="--n:${nb}">${bins.map((b, i) => { const v0 = Math.round((b0 + i * bw) * 100) / 100, l = bw === 1 ? fmt(v0) : `${fmt(v0)}–${fmt(Math.round((v0 + bw) * 100) / 100)}`, mid = bw === 1 ? v0 : v0 + bw / 2;
         return `<div class="db ${hitCls(mid, line, side)}"${tipAttr(`<strong>${esc(l)} ${lab}</strong><span class="tv"><b class="num">${b.length}</b> game${b.length === 1 ? '' : 's'} · ${Math.round(b.length / games.length * 100)}%</span>`)}>${units ? b.map(g => `<i class="${hitCls(g.v[k], line, side)}"></i>`).join('') : `<i style="height:${b.length ? Math.max(3, b.length / most * 100) : 0}%"></i>`}</div>` }).join('')}
-        <div class="distl" style="left:${lx}%"><span class="num">${lineTxt(line)}</span></div></div>
+        <div class="distl${lx < 14 ? ' at-s' : lx > 86 ? ' at-e' : ''}" style="left:${lx}%"><span class="num">Line ${lineTxt(line)}</span></div></div>
       <div class="ladx num"><span>${fmt(b0)}</span><span>${fmt(Math.round((b0 + nb * bw / 2) * 10) / 10)}</span><span>${fmt(Math.round((b0 + nb * bw) * 100) / 100)}</span></div>
       <p class="hint">Each ${units ? 'square is one game' : 'bar counts the games'} that finished on that number.</p></div></div>`;
 }

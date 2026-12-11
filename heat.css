@@ -111,3 +111,12 @@
 [data-theme="members-club"] .hring b{font:400 26px/1 var(--font-display)}
 [data-theme="chrono"] .hc-col i{max-width:26px;border-radius:2px 2px 0 0}
 [data-theme="chrono"] .hring b{font-weight:500}
+
+/* ---------- Stadium Gold, editorial (Erez, Dec 11) ----------
+   No glow, halo or endless spin on the meter. It keeps its scale, its colours and its number, and moves briefly when
+   the value changes. */
+html:root[data-theme="stadium-gold"] .hm[data-kind]{box-shadow:none}
+html:root[data-theme="stadium-gold"] :is(.hm-k,.hm-d){box-shadow:0 0 0 2px var(--heat-panel,var(--surface))}
+html:root[data-theme="stadium-gold"] :is(.hm .hi-ice,.hbadge .hi-ice){animation:none}
+html:root[data-theme="stadium-gold"] :is(.hm,.hm-v,.hm-arm,.hm-d){transition-duration:.2s}
+

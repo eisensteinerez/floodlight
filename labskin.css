@@ -704,3 +704,31 @@
 }
 @media (pointer:coarse){:root[data-theme] .chart :is(.back .seg button,.back .backt,.avg-t){min-height:44px}}
 @media (forced-colors:active){:root[data-theme] .chart .bars .b i{forced-color-adjust:none;background:CanvasText}:root[data-theme] .chart .bars .b.miss i{background:GrayText}:root[data-theme] .chart .ln{border-top-color:Highlight}}
+
+/* ---------- the Lab's other charts and its hero, editorial (Erez, Dec 11) ----------
+   The same marks and line as the main chart: hits teal, misses coral, a push hollow, and the line a thin gold rule named
+   in words. Card titles at 20px in the interface face. The hero loses its glow, blur and gold badges: gold is kept for
+   what is chosen (the line, the range, the primary button). */
+:root[data-theme] .chh>b{font:650 20px/1.2 var(--font-body);letter-spacing:0!important;text-transform:none}
+/* hit rate at every line: the curve in the text ink, a faint fill under it, the chosen line as the gold rule */
+:root[data-theme] .ladl{stroke:var(--text);stroke-width:2}
+:root[data-theme] .ladp svg path:not(.ladl){fill:color-mix(in oklab,var(--text) 5%,transparent)}
+:root[data-theme] .ladc{border-left:1.5px solid var(--k-gold,var(--accent))}
+:root[data-theme] .ladc i{background:var(--k-gold,var(--accent));box-shadow:0 0 0 3px var(--surface)}
+/* where the results land: one square per game, coloured as on the main chart, the line labelled above the plot */
+:root[data-theme] .distp{margin-top:26px}
+:root[data-theme] .db>i,:root[data-theme] .distp.units .db>i{border:0;border-radius:2px;background:var(--k-miss)}
+:root[data-theme] .db.hit>i,:root[data-theme] .distp.units .db>i.hit{background:var(--k-hit)}
+:root[data-theme] .db.push>i,:root[data-theme] .distp.units .db>i.push{background:transparent;box-shadow:inset 0 0 0 1.5px var(--text-2)}
+:root[data-theme] .distp.units .db>i:not(.hit):not(.push){background:var(--k-miss)}
+:root[data-theme] .distl{top:0;border-left:1.5px solid var(--k-gold,var(--accent))}
+:root[data-theme] .distl span{top:-20px;left:0;transform:translateX(-50%);padding:0;border-radius:0;background:none;color:var(--k-gold,var(--accent));font:650 12px/16px var(--font-body);white-space:nowrap}
+:root[data-theme] .distl.at-s span{transform:none}:root[data-theme] .distl.at-e span{transform:translateX(-100%)}
+/* the hero: a flat card, the initials ringed by a hairline, the last ten results as plain letters */
+:root[data-theme] .hero-bg{display:none}
+:root[data-theme] .face>span{border:1px solid var(--k-hair-2);color:var(--text)}
+:root[data-theme] .form{gap:7px;margin-top:10px}
+:root[data-theme] .form i{width:auto;height:auto;border:0;border-radius:0;background:none;color:var(--text-2);font:650 12px/16px var(--font-body)}
+:root[data-theme] .form .W{background:none;color:var(--k-hit-ink)}:root[data-theme] .form .L{background:none;color:var(--k-miss-ink)}
+@media (forced-colors:active){:root[data-theme] :is(.ladc,.distl){border-left-color:CanvasText}:root[data-theme] .ladc i{background:CanvasText}}
+
