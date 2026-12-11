@@ -4040,9 +4040,141 @@ html[data-theme].hub-on body::before{display:none}
 #hub .sec-h > h2,#hub #hmRecH{font:650 var(--k-fs-sec)/1.2 var(--k-font)!important;letter-spacing:-.01em!important;text-transform:none!important;color:var(--text)}
 #hub .sec-h > h2::after{content:none!important}
 
+/* Top plays */
+#hub .hm-today{gap:40px}
+#hub .hm-pl > .sec-h{margin-bottom:16px}
+#hub :is(.hm-pl,.hm-rec) .lk{font-style:normal}
+#hub .hm-tp{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px 32px;align-items:start}
+#hub .hm-pl-foot{margin:20px 0 0;max-width:90ch;font:500 13px/1.5 var(--k-font);color:var(--text-2)}
+
+/* the featured play */
+#hub .hm-ft{display:grid;grid-template-columns:136px minmax(0,1fr);grid-template-areas:"pt id" "figs figs" "why why" "act act";gap:20px 24px;
+  padding:24px;border:1px solid var(--border);border-radius:var(--k-r-panel);background:var(--surface);box-shadow:none}
+#hub .hm-pt{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--surface-2);color:var(--text-2)}
+#hub .hm-pt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+#hub .hm-pt:has(img) .hm-pt-i{visibility:hidden}
+#hub .hm-pt-i{font:600 15px/1 var(--k-font);letter-spacing:.02em}
+#hub .hm-ft-pt{grid-area:pt;width:136px;aspect-ratio:4/5;border-radius:8px;box-shadow:inset 0 -1px 0 var(--border-2)}
+#hub .hm-ft-pt .hm-pt-i{font-size:30px}
+#hub .hm-ft-id{grid-area:id;align-self:end;min-width:0}
+#hub .hm-ft-h{margin:0;display:grid;gap:8px}
+#hub .hm-ft-name{font:650 17px/1.25 var(--k-font);color:var(--text);overflow-wrap:anywhere}
+#hub .hm-ft-sel{font:700 clamp(30px,2.9vw,42px)/1.04 var(--font-display,var(--k-font));letter-spacing:-.025em;color:var(--text);overflow-wrap:anywhere}
+#hub .hm-ft-m{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:12px 0 0;font:500 14px/1.3 var(--k-font);color:var(--text-2)}
+#hub .hm-tm{display:inline-flex;align-items:center;height:22px;padding:0 6px;border:1px solid var(--border-2);border-radius:4px;font:650 12px/1 var(--k-font);color:var(--text)}
+#hub .hm-save{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;
+  border:1px solid var(--border-2);border-radius:var(--k-r-ctl);font:600 13px/1 var(--k-font);color:var(--text-2);cursor:pointer;transition:color var(--k-t1) ease,border-color var(--k-t1) ease,background-color var(--k-t1) ease}
+#hub .hm-save:hover{color:var(--text);border-color:var(--text-2)}
+#hub .hm-save[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 55%,transparent)}
+#hub .hm-save[aria-pressed="true"] svg{fill:currentColor}
+#hub .hm-save:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#hub .hm-figs{grid-area:figs;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 0;margin:0;padding:20px 0 0;border-top:1px solid var(--border)}
+#hub .hm-fig{display:grid;align-content:start;gap:6px;min-width:0;padding:0 20px;border-left:1px solid var(--border)}
+#hub .hm-fig:first-child{padding-left:0;border-left:0}
+#hub .hm-fig dt{font:600 13px/1.3 var(--k-font);color:var(--text-2)}
+#hub .hm-fig dd{margin:0;min-width:0}
+#hub .hm-fig-v b{font:650 26px/1.1 var(--k-font);font-feature-settings:var(--k-num);color:var(--text)}
+#hub .hm-fig-u{font:500 14px/1 var(--k-font);color:var(--text-2)}
+#hub .hm-fig-s{font:500 13px/1.45 var(--k-font);color:var(--text-2)}
+#hub .hm-fig-s .num{font-feature-settings:var(--k-num);color:var(--text)}
+#hub .hm-fig-oc{margin-top:6px}
+#hub .hm-ft-why{grid-area:why;margin:0;max-width:72ch;font:500 15px/1.55 var(--k-font);color:var(--text-2)}
+#hub .hm-ft-why b{font-weight:650;color:var(--text)}
+#hub .hm-ft-act{grid-area:act;display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+/* Open research is the page's one gold button: Design's .bt as it is */
+#hub .hm-ft-src{margin:0 0 0 auto;font:500 13px/1.4 var(--k-font);color:var(--text-2);text-align:right}
+
+/* plays two to five: rows on the page background, a hairline between them; the whole row opens the research */
+#hub .hm-rk-l{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}
+#hub .hm-rk{position:relative;display:grid;grid-template-columns:18px 48px minmax(0,1fr) auto;align-items:center;gap:4px 14px;min-height:88px;padding:14px 8px 14px 4px;border-bottom:1px solid var(--border);transition:background-color var(--k-t1) ease}
+#hub .hm-rk:hover{background:color-mix(in oklab,var(--surface-2) 70%,transparent)}
+#hub .hm-rk-n{font:600 14px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--text-2);text-align:right}
+#hub .hm-rk-pt{width:48px;height:48px;border-radius:50%}
+#hub .hm-rk-t{min-width:0}
+#hub .hm-rk-h{margin:0;font:inherit}
+#hub .hm-rk-b{all:unset;display:grid;gap:3px;cursor:pointer;min-width:0}
+#hub .hm-rk-b::after{content:"";position:absolute;inset:0}
+#hub .hm-rk-b:focus-visible::after{box-shadow:inset 0 0 0 2px var(--accent);border-radius:var(--k-r-ctl)}
+#hub .hm-rk-name{font:650 15px/1.3 var(--k-font);color:var(--text);overflow-wrap:anywhere}
+#hub .hm-rk-sel{font:500 15px/1.3 var(--k-font);color:var(--text)}
+#hub .hm-rk-m{margin:4px 0 0;font:500 13px/1.3 var(--k-font);color:var(--text-2)}
+#hub .hm-rk-oc{position:relative;z-index:1;justify-self:end}
+
+/* the marks: Design's preview, set in the row; under the text on narrow screens */
+#hub .hm-fig-oc .kit-oc{margin-left:-2px}
+/* the rest of the slate: one dense line each, a column per figure */
+#hub .hm-br{margin-top:40px}
+#hub .hm-br-hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-bottom:12px}
+#hub .hm-br-hd h3{margin:0;font:650 17px/1.3 var(--k-font);color:var(--text)}
+#hub .hm-br-hd .lb{margin:0;font:500 13px/1.4 var(--k-font);color:var(--text-2)}
+#hub .hm-br-hd .lk{margin-left:auto}
+#hub .hm-br-r{all:unset;box-sizing:border-box;width:100%;min-height:56px;padding:10px 8px;cursor:pointer;transition:background-color var(--k-t1) ease}
+#hub :is(.hm-br-cols,.hm-br-r){display:grid;grid-template-columns:28px minmax(0,2.3fr) minmax(0,1.4fr) 76px 68px 124px;align-items:center;gap:16px}
+#hub .hm-br-cols{padding:0 8px 8px;border-bottom:1px solid var(--border);font:600 13px/1.2 var(--k-font);color:var(--text-2)}
+#hub .hm-br-cols > :nth-child(1),#hub .hm-br-cols > :nth-child(n+4){text-align:right}
+#hub .hm-br-l{list-style:none;margin:0;padding:0}
+#hub .hm-br-l > li{border-bottom:1px solid var(--border)}
+#hub .hm-br-r:hover{background:color-mix(in oklab,var(--surface-2) 70%,transparent)}
+#hub .hm-br-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
+#hub .hm-br-n{font:600 13px/1 var(--k-font);color:var(--text-2);text-align:right}
+#hub :is(.hm-br-who,.hm-br-g){display:grid;gap:3px;min-width:0}
+#hub .hm-br-who b{font:650 15px/1.3 var(--k-font);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hub .hm-br-who span{font:500 14px/1.3 var(--k-font);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hub .hm-br-g{font:500 14px/1.3 var(--k-font);color:var(--text-2)}
+#hub .hm-br-g span{font-size:13px}
+#hub .hm-br-c{text-align:right;font:600 15px/1.2 var(--k-font);font-feature-settings:var(--k-num);color:var(--text);white-space:nowrap}
+
+/* the waiting state: the featured play and four rows, the same size as the real ones */
+#hub .hm-tp-load .hm-ft-skl{height:500px;border-radius:var(--k-r-panel)}
+#hub .hm-rk-skl{display:grid;gap:8px}
+#hub .hm-rk-skl .skl{height:84px;border-radius:8px}
+@media (max-width:1100px){#hub .hm-tp-load .hm-ft-skl{height:530px}}
+@media (max-width:760px){#hub .hm-tp-load .hm-ft-skl{height:620px}#hub .hm-rk-skl .skl{height:118px}}
+/* one play: the Prop Board beside it */
+#hub .hm-tp > .hm-more{display:flex;min-height:100%}
+#hub .hm-tp .hm-more-a{flex:1;display:grid;align-content:center;justify-items:start;gap:10px;padding:24px;border:1px solid var(--border);border-radius:var(--k-r-panel);background:none;color:var(--text);text-decoration:none}
+#hub .hm-tp .hm-more-a b{font:650 18px/1.25 var(--k-font)}
+#hub .hm-tp .hm-more-a small{font:500 14px/1.45 var(--k-font);color:var(--text-2)}
+
+/* Running hot, in the Lab panel: the record on the line in words instead of a score badge */
+#hub .hm-tr-r{display:grid;justify-items:end;gap:2px;margin-left:auto;font:600 14px/1.2 var(--k-font);color:var(--text);white-space:nowrap}
+#hub .hm-tr-r .num{font-feature-settings:var(--k-num)}
+#hub .hm-tr-r small{font:500 12px/1.2 var(--k-font);color:var(--text-2)}
+
+/* 1024 and below: the rows go under the featured play; the dense list keeps its columns down to tablets */
+@media (max-width:1100px){#hub .hm-tp{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
+  /* the rows' column is narrow here: the marks go under the player and pick, so names never break mid-word */
+  #hub .hm-rk{grid-template-areas:"n pt t" ". . oc";align-items:start}
+  #hub .hm-rk-n{grid-area:n;padding-top:4px}#hub .hm-rk-pt{grid-area:pt}#hub .hm-rk-t{grid-area:t;align-self:center}
+  #hub .hm-rk-oc{grid-area:oc;justify-self:start;margin-top:8px}}
+@media (max-width:900px){#hub .hm-tp{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
   #hub .hm-head{grid-template-columns:minmax(0,1fr)}
   #hub .hm-hr{justify-self:start}
+  #hub .hm-ft{grid-template-columns:88px minmax(0,1fr);gap:16px;padding:18px}
+  #hub .hm-ft-pt{width:88px}
+  #hub .hm-ft-pt .hm-pt-i{font-size:22px}
+  #hub .hm-ft-name{font-size:16px}
+  #hub .hm-ft-sel{font-size:28px}
+  #hub .hm-figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:18px}
+  #hub .hm-fig:nth-child(odd){padding-left:0;border-left:0}
+  #hub .hm-fig.hm-fig-h{grid-column:1/-1;padding:0 0 16px;border-left:0;border-bottom:1px solid var(--border)}
+  #hub .hm-fig.hm-fig-h ~ .hm-fig:nth-child(2){padding-left:0;border-left:0}
+  #hub .hm-fig.hm-fig-h ~ .hm-fig:nth-child(3){padding-left:16px;border-left:1px solid var(--border)}
+  #hub .hm-ft-go{flex:1 1 auto;justify-content:center}
+  #hub .hm-ft-src{flex-basis:100%;margin:0;text-align:left}
+  #hub .hm-rk{grid-template-columns:16px 40px minmax(0,1fr);padding:14px 4px}
+  #hub .hm-rk-pt{width:40px;height:40px}
+  #hub .hm-br-cols{display:none}
+  #hub .hm-br-r{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"n who c1" "n who c2" "n g c3";column-gap:12px;row-gap:2px}
+  #hub .hm-br-n{grid-area:n;align-self:start;padding-top:3px}
+  #hub .hm-br-who{grid-area:who}#hub .hm-br-g{grid-area:g;align-self:start}
+  #hub .hm-br-who span{white-space:normal}
+  #hub .hm-br-g{display:block}#hub .hm-br-g span{font-size:inherit}#hub .hm-br-g span::before{content:" · "}
+  #hub .hm-br-c{font-size:14px}
+  #hub .hm-br-c:nth-of-type(4){grid-area:c1}#hub .hm-br-c:nth-of-type(5){grid-area:c2}#hub .hm-br-c:nth-of-type(6){grid-area:c3}
+  #hub .hm-br-c::after{content:" " attr(data-k);font:500 12px var(--k-font);color:var(--text-2)}
+  #hub .hm-br-hd .lk{margin-left:0}
 }
 /* the Lab in one panel: search and ways in on the left, who is running hot on the right when anyone is */
 .hm-lab{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--k-5,24px)}
