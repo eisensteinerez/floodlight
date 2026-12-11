@@ -2,6 +2,19 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.168 · 11 December 2026
+
+The Lab's main chart is calmer and easier to read: slim flat bars, the line as a thin gold rule labelled "Line 26.5" at the edge, light gridlines and a few real dates instead of a label under every bar.
+Hits are teal and misses coral for the side you chose, so with the Under the games below the line are the hits; a game on the line is a push and counts as neither. Numbers are no longer printed above every bar.
+Point at, tap or arrow through the games to see one at a time: its date, opponent, result, minutes, value and where it landed against the line.
+The Lab's other charts use the same gold line and colours, and the player card loses its glow and gold badges.
+
+Pull requests: [#271](https://github.com/eisensteinerez/floodlight/pull/271)
+
+Before: [lab-chart-1440-before.png](docs/releases/v1.168/lab-chart-1440-before.png), [lab-chart-390-before.png](docs/releases/v1.168/lab-chart-390-before.png)
+
+After: [lab-chart-1440-after.png](docs/releases/v1.168/lab-chart-1440-after.png), [lab-chart-390-after.png](docs/releases/v1.168/lab-chart-390-after.png)
+
 ## v1.167 · 11 December 2026
 
 In the Lab's Game log, the W and L letters use the shared text colours for wins and losses, so they stay readable on the dark background.
