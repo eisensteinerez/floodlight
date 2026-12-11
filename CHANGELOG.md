@@ -2,6 +2,16 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.164 · 11 December 2026
+
+Lab Splits is one comparison section: a compact toolbar (Season, Venue, Opponent, More filters), removable filter chips and Reset.
+Situations are dot plots on one 0–100% scale with the whole sample as a reference line; gold marks only the selected row.
+Opponents are a sortable table with tonight’s opponent first and View all. Seasons are never mixed silently.
+
+Pull requests: [#267](https://github.com/eisensteinerez/floodlight/pull/267)
+
+After: [lab-splits-1024.png](docs/releases/v1.164/lab-splits-1024.png), [lab-splits-1440.png](docs/releases/v1.164/lab-splits-1440.png), [lab-splits-390.png](docs/releases/v1.164/lab-splits-390.png)
+
 ## v1.163 · 10 December 2026
 
 On an NFL or college football game page, the Prediction card now draws Floodlight's chance for the pick beside the
