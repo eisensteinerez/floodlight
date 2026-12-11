@@ -1900,6 +1900,8 @@ html:root[data-theme="stadium-gold"] .kit-bars-svg .hit:is(:hover,.on) .bar{filt
    marks, hairline guides, the line as a thin gold rule labelled in words at the edge, and no motion beyond a short fade. */
 .kit-gl-tip .t-r.is-hit{color:var(--k-hit-ink)}.kit-gl-tip .t-r.is-miss{color:var(--k-miss-ink)}.kit-gl-tip .t-r:is(.is-push,.is-none){color:var(--k-ink-2)}
 .kit-gl-tip .t-r{font-size:12px;font-weight:650}
+/* a game's whole column takes the pointer: the bar and its labels never stand in front of the column's hit area */
+.kit-bars-svg .hit>:not(.hb){pointer-events:none}
 .kit-gl-tip :is(.t-d,.t-m){font-size:12px;color:var(--k-ink-2)}
 /* the compact preview: the last ten outcomes */
 .kit-oc{position:relative;display:inline-flex;align-items:center;gap:10px;max-width:100%;font:var(--k-w-reg) 13px/1.2 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink-2);vertical-align:middle}
@@ -1959,7 +1961,7 @@ button.kit-dp-b:focus-visible{outline:2px solid var(--k-accent);outline-offset:2
 }
 @media (forced-colors:active){.kit-dp-d,.kit-dp-ref{forced-color-adjust:none;background:CanvasText}.kit-dp-r.is-on .kit-dp-d{background:Highlight}}
 /* the step chart (line movement) and the distribution */
-.kit-step,.kit-dist{margin:0}
+.kit-stepchart,.kit-dist{margin:0}
 .kit-step-svg,.kit-dist-svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--k-font);font-feature-settings:var(--k-num)}
 .kit-step-svg .grid{stroke:var(--k-hair);stroke-width:1;shape-rendering:crispEdges}
 .kit-step-svg .st-ln{fill:none;stroke:var(--k-ink-2);stroke-width:1.5;vector-effect:non-scaling-stroke}

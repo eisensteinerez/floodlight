@@ -243,7 +243,7 @@
   const away = e => { if (tipOn && !(e?.target?.closest?.('.kit-gl-svg,.kit-bars-svg') === tipOn)) tip(tipOn, null) };
   document.addEventListener('pointerover', away, { passive: true }); document.addEventListener('pointerdown', away, { passive: true });
   addEventListener('scroll', () => { if (tipOn) tip(tipOn, null) }, { passive: true, capture: true });
-  document.documentElement.addEventListener('pointerleave', () => { if (tipOn) tip(tipOn, null) }); addEventListener('blur', () => { if (tipOn) tip(tipOn, null) });
+  document.documentElement.addEventListener('pointerleave', e => { if (tipOn && e.pointerType !== 'touch') tip(tipOn, null) });   // a lifted finger "leaves" too: a tap keeps its game addEventListener('blur', () => { if (tipOn) tip(tipOn, null) });
 
   /* ---------- the line lab: strip, chart and a slider that moves the line ---------- */
   function lineLab(el, o) {
@@ -654,7 +654,7 @@
     const grid = [...new Set([lo, hi])].map(v => `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${W - padR + 8}" y="${(y(v) + 4).toFixed(1)}">${fmt(v)}</text>`).join('');
     const dots = pts.map(p => `<circle class="st-pt" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3"><title>${esc(`${fmt(p.v)} · ${tm(p.t)}`)}</title></circle>`).join('');
     const keep = esc(JSON.stringify({ points: pts.map(p => ({ t: p.t, v: p.v })), label: o.label, h: o.h, now: o.now ? +new Date(o.now) : null }));
-    return `<figure class="kit-step" data-kfk="step" data-kfw="${W}" data-kfo="${keep}"><svg class="kit-step-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${grid}<path class="st-ln" d="${d}"/>${dots}`
+    return `<figure class="kit-stepchart" data-kfk="step" data-kfw="${W}" data-kfo="${keep}"><svg class="kit-step-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${grid}<path class="st-ln" d="${d}"/>${dots}`
       + `<text class="st-now" x="${W - 2}" y="${(y(last.v) - 8).toFixed(1)}" text-anchor="end">${esc(lab)} ${fmt(last.v)}</text>`
       + `<text class="ax d" x="${padL}" y="${H - 6}">${esc(tm(t0))}</text><text class="ax d" x="${W - padR}" y="${H - 6}" text-anchor="end">${esc(tm(t1))}</text></svg></figure>`;
   }
