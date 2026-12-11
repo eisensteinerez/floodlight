@@ -437,15 +437,9 @@
   const tomorrow = `<button type="button" class="bt ghost sm" data-hubday="1">See tomorrow</button>`;
   // today's lines are done once every pick's game has started
   const linesOver = () => isToday() && HEAT.picks?.length > 0 && HEAT.picks.every(p => p.start && p.start < Date.now());
-  /* a player's last games against the line, as bars: oldest on the left, solid for a hit, outlined for a miss, the line
-     drawn across. A picture of the count beside it (the hit rate carries the words), so it is hidden from readers. */
-  // the last 10 games against tonight's line: the shared bar chart, card size (kit.js bars; docs/components.md)
-  function miniBars(p, n = 10, h = 140) {
-    if (p.line == null || !window.flKit?.bars) return '';
-    return `<span class="hm-mb" aria-hidden="true">${flKit.bars({ games: p.games, line: p.line, side: p.side, stat: p.label || p.stat || 'value', n, size: 'card', axis: true, w: 360, h })}</span>`;
-  }
-
-  const heatRow = p => `<button type="button" class="rw hm-tr" data-hublab="${esc(JSON.stringify(window.flFeed.labArgs(p)))}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(p.label || '')].filter(Boolean).join(' · ')}</small></span>${window.flHeat.badge(p.heat)}</button>`;
+  const heatRow = p => `<button type="button" class="rw hm-tr" data-hublab="${esc(JSON.stringify(window.flFeed.labArgs(p)))}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${[p.fid || p.team ? (window.flPlayers ? window.flPlayers.span(p.fid, p.teamName || p.team) : esc(p.teamName || p.team || '')) : '', esc(p.label || '')].filter(Boolean).join(' · ')}</small></span>${hotRec(p)}</button>`;
+  // what "running hot" rests on, in words: the side and line, and how many of the last ten cleared it (no score badge)
+  function hotRec(p) { const w = l10Of(p); return w && w.dec ? `<span class="hm-tr-r"><span class="num">${w.hit} of ${w.dec}</span> ${esc(sideOf(p))}${p.yes ? '' : ' ' + n1(p.line)}<small>last ${w.n} games</small></span>` : '' }
   // who is running hot on today's open lines (the Lab's own rule): up to three rows for the Lab panel, none when nobody is
   const hotRows = () => { const F = window.flFeed; if (!F || !HEAT.picks?.length || HEAT.denied || linesOver()) return ''; const hot = F.hot(3, HEAT.picks);
     return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Running hot</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
@@ -457,7 +451,6 @@
      With no play to show there is one panel, not a stack of empty cards: what is missing, when lines usually go up,
      and the ways into the Lab. Nothing here is new data: the lines are the feed every page reads, the record is the
      graded ledger. */
-  let PLAYS_NEW = true;
   /* Which five. The order is still the feed's supported edge, with three rules on top so the block reads well:
      one play per player; no more than two of one stat, and no more than three from one sport when several are open;
      and a line whose last ten games draw as real bars comes before one whose log is mostly zeros (an "under 0.5"
@@ -510,7 +503,7 @@
     try { const c = JSON.parse(localStorage.getItem('fl.cf.' + playsKey()) || 'null'); if (c?.at && sameLocalDay(new Date(c.at)) && topPlays(c.data || []).length) { HEAT.picks = c.data; HEAT.delay = true; HEAT.good = c.at } } catch { /* nothing kept, or storage blocked */ } }
   // where flKit.cacheFirst keeps today's five: per reader and per plan, so a kept copy never crosses accounts or plans
   const playsKey = () => { const me = window.S?.me; return `home.plays.${me?.username || 'anon'}.${me?.plan?.effective || me?.plan?.plan || 'free'}.${me?.role || ''}` };
-  const keptOf = list => topPlays(list).map(p => ({ ...p, games: (p.games || []).slice(0, 20) }));
+  const keptOf = list => { const t = topPlays(list); return [...t, ...restPlays(list, t)].map(p => ({ ...p, games: (p.games || []).slice(0, 20) })) };
   const POSTS = 'Lines usually go up in the morning of game day. This fills in by itself when they do.';
   /* No top plays tonight (v1.140 review, item 5): instead of an empty box, the last graded slate from Pick history, the
      day's graded picks as cards with Hit or Miss and the final number, and its count. Only real graded picks (history.js
@@ -527,36 +520,41 @@
     return `<div class="hm-ls"><div class="hm-ls-h"><h3>Last graded slate · ${esc(when)}</h3><span class="lb"><b class="num">${won} of ${xs.length}</b> hit</span><button type="button" class="lk" data-page="history">Open Pick history</button></div>
       <ol class="hm-ls-l">${xs.slice(0, 6).map(card).join('')}</ol>${xs.length > 6 ? `<p class="lb">${xs.length - 6} more in Pick history.</p>` : ''}</div>`;
   }
-  /* one play alone would leave most of the row empty (v1.148 review, item 1): a card beside it opens the Prop Board,
+  /* one play alone would leave the right-hand column empty (v1.148 review, item 1): the Prop Board sits there instead,
      with the count of open lines read from the same board (nothing when the count is not known) */
   function morePlays() {
     let n = 0; try { n = (HEAT.picks || []).filter(p => p && (!p.status || p.status === 'open') && !(p.start && +new Date(p.start) < Date.now())).length } catch (e) { globalThis.flLog?.('home', e) }
-    return `<li class="hm-bp-li hm-more"><a class="hm-more-a" href="#/lab/explorer">${ico('grid', 22)}<b>More plays on the Prop Board</b><small>${n > 1 ? `<span class="num">${n}</span> open lines, each with its hit rates and the games behind them.` : 'Every open line, each with its hit rates and the games behind them.'}</small><span class="bt sm">Open the Prop Board</span></a></li>`;
+    return `<div class="hm-more"><a class="hm-more-a" href="#/lab/explorer"><b>More plays on the Prop Board</b><small>${n > 1 ? `<span class="num">${n}</span> open lines, each with its hit rates and the games behind them.` : 'Every open line, each with its hit rates and the games behind them.'}</small><span class="bt ghost sm">Open the Prop Board</span></a></div>`;
   }
+  /* Top plays (Erez, Dec 11): one featured play, the next four as ranked rows beside it, and under them the rest of the
+     slate as a dense list. The loading, empty, failed and finished states are the ones Home already had. */
   function plays() {
     if (isOff('plays')) return '';
-    const F = window.flFeed, now = isNight() ? 'tonight' : 'today';
+    const now = isNight() ? 'tonight' : 'today';
     seedHeat();
     const top = topPlays(), later = top.length && PLAY_DAY ? PLAY_DAY : 0, over = linesOver();
     // while the lines are still being read, only a slate kept from an earlier visit stands in (a first visit waits on the skeleton)
-    const last = !top.length && isToday() && !HEAT.denied && (HEAT.picks != null || SLATE_KEPT) ? lastSlate(HEAT.picks == null) : null;
+    const last0 = !top.length && isToday() && !HEAT.denied && (HEAT.picks != null || SLATE_KEPT) ? lastSlate(HEAT.picks == null) : null;
+    // the heading follows what the body shows: a failed read shows its one panel, not the kept slate, so not its title either
+    const last = last0 && (HEAT.picks == null || !HEAT.failed) ? last0 : null;
+    let skel = false;
     const lab = '<button type="button" class="bt sm" data-shell="lab">Open the Lab</button><button type="button" class="bt ghost sm" data-shell="pred">Predictions</button>';
     const none = (t, d, btn = '') => `<div class="hm-noplays">${ico('pred', 22)}<p><b>${t}</b><span>${d}</span></p><div class="hm-noplays-a">${lab}${btn}</div></div>`;
-    // 8 seconds of skeleton at most, then the one panel
+    // 8 seconds of skeleton at most, then the one panel. The skeleton is the featured play and four rows, so nothing jumps.
     const body = last && HEAT.picks == null ? last.html   // a return visit: the kept slate, not a skeleton, while the lines are read
-      : HEAT.picks == null ? (window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint()) ? `<div class="hm-load hm-bp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span>${'<div class="skl hm-bp-skl" aria-hidden="true"></div>'.repeat(3)}</div>`
+      : HEAT.picks == null ? ((skel = !!window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint())) ? `<div class="hm-tp hm-tp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span><div class="skl hm-ft-skl" aria-hidden="true"></div><div class="hm-rk-skl" aria-hidden="true">${'<div class="skl"></div>'.repeat(4)}</div></div>`
         : none('No top plays yet', `Today’s lines have not come in. ${POSTS}`, retry('heat')))
       : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
       : HEAT.failed ? none('Prices didn’t load', 'The apps didn’t answer, so there are no plays to rank yet. Nothing is wrong with your account.', retry('heat'))
       : last ? last.html
       : linesOver() ? none(`${isNight() ? 'Tonight' : 'Today'}’s plays have started`, 'Every priced line is in play. Tomorrow’s lines go up in the morning.', tomorrow)
       : !top.length ? none('No top plays yet', `A play needs an open line priced on both sides with a positive supported edge. ${isToday() ? POSTS : 'Lines are posted on the day of the games.'}`, tomorrow) + lastSlate()
-      : `<ol class="hm-plays">${top.map(playRow).join('')}${top.length === 1 ? morePlays() : ''}</ol>${stamp('heat')}`;
-    const empty = !top.length && !last;
+      : `<div class="hm-tp">${featPlay(top[0])}${top.length > 1 ? `<ol class="hm-rk-l" start="2" aria-label="Plays 2 to ${top.length}">${top.slice(1).map((p, i) => rankRow(p, i + 2)).join('')}</ol>` : morePlays()}</div>${browse(restPlays(HEAT.picks, top))}${stamp('heat')}`;
+    const empty = !top.length && !last && !skel;   // the skeleton is laid out like the plays, so it sits on the page as they will
     const dayName = later ? (later - dayStart(Date.now()) <= 864e5 * 1.5 ? 'tomorrow' : new Date(later).toLocaleDateString([], { weekday: 'long' })) : now;
     const dayNote = later ? `<p class="lb hm-pl-day">For ${esc(new Date(later).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}. ${over || HEAT.picks?.some(p => p.start && +new Date(p.start) < Date.now()) ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play` : `No lines are open for ${now}`}, so these are the earliest open ones.</p>` : '';
     return `<section class="hm-today" aria-label="Top plays and the record"><div class="hm-pl${empty ? ' card' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">${last ? last.title : `Top plays ${dayName}`}</h2>${empty ? '' : last ? '<button type="button" class="lk" data-page="history">Pick history</button>' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${last ? '' : dayNote}${body}
-      ${top.length ? `<p class="lb hm-pl-foot">One play per player, ${TP.mkt ? 'in the Prop Board’s Edge order (hit rate against the market’s chance)' : 'ranked by supported edge'}. Hit rates describe past games, not the next one.</p>` : ''}</div>${recordCard()}</section>`;
+      ${top.length ? `<p class="lb hm-pl-foot">${TP.mkt ? 'Ranked like the Prop Board: each player’s record on the posted line, adjusted for small samples, against the market’s chance.' : 'Ranked by supported edge: Floodlight’s chance against the market’s, after the checks for sample size, injuries and line moves.'} One play per player. Hit rates describe past games, not the next one.${srcLine(top)}</p>` : ''}</div>${recordCard()}</section>`;
   }
   /* With no open play for today or a later day, the block is never an empty box: it shows how the last graded slate
      went, from the same ledger Pick history reads (flHistory: /api/record and /api/props/record). One kind of pick,
@@ -589,43 +587,123 @@
     const why = waiting ? `Checking for ${tn}’s lines. Until they are in` : linesOver() ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play, so` : HEAT.failed ? 'Prices didn’t load just now, so' : `No play is open for ${tn} yet, so`;
     return { title: `${name}: ${S.won}–${S.lost}`,
       html: `<p class="lb hm-pl-day"${waiting ? ' role="status"' : ''}>${why} this is the last graded slate.</p><p class="lb hm-pl-day hm-pl-day2">${S.n} ${what}${S.n === 1 ? '' : 's'} from ${esc(date)}, ${S.won} hit and ${S.lost} missed${S.n > S.shown.length ? `. Showing ${S.shown.length} of ${S.n}, in the record’s order` : ''}. ${HEAT.failed && !waiting ? retry('heat') : ''}</p>
-        <ol class="hm-plays hm-res">${S.shown.map(resultRow).join('')}</ol>
+        <ol class="hm-rs-l">${S.shown.map(resultRow).join('')}</ol>
         <div class="hm-noplays-a hm-res-a"><button type="button" class="bt sm" data-shell="lab">Open the Lab</button>${linesOver() ? tomorrow : ''}</div>` };
   }
+  /* a graded pick of the last slate: one row like the ranked plays, the result in words with its mark, what it finished
+     with, then the figures as they were when it was published */
   function resultRow(e) {
     const r = e.raw || {}, hit = e.result === 'won', name = e.kind === 'prop' ? r.player || e.title : e.title;
     const what = e.kind === 'prop' ? e.title.slice(String(r.player || '').length).trim().replace(/^./, c => c.toUpperCase()) : e.market;
-    const f = (k, v) => `<span class="hm-play-f"><small>${k}</small><b class="num">${v}</b></span>`;
-    return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp hm-rs ${hit ? 'is-hit' : 'is-miss'}" data-page="history">
-      <span class="hm-bp-top"><span class="hm-play-n" aria-hidden="true">${ico(hit ? 'check' : 'x', 12)}</span>${face(r.photo, name, 'avx hm-bp-face')}<span class="rw-t hm-play-who"><b>${esc(name)}</b><small>${esc(what)}${e.sub ? ' · ' + esc(e.sub) : ''}</small></span></span>
-      <span class="hm-bp-mid"><span class="hm-bp-rate ${hit ? 'is-hit' : 'is-miss'}"><b>${hit ? 'Hit' : 'Miss'}</b><small>${e.actual ? `Finished with <span class="num">${esc(e.actual)}</span>` : 'Graded from the final box score'}</small></span></span>
-      <span class="hm-bp-stats">${e.ours != null ? f('Floodlight chance', `${Math.round(e.ours * 100)}%`) : ''}${e.edge != null ? f('Edge when published', `${e.edge > 0 ? '+' : ''}${Math.round(e.edge)}`) : ''}</span></button></li>`;
+    const figs = [e.ours != null ? `Floodlight chance <b class="num">${Math.round(e.ours * 100)}%</b>` : '', e.edge != null ? `edge vs market when published <b class="num">${sgn(Math.round(e.edge))} pts</b>` : ''].filter(Boolean).join(' · ');
+    return `<li class="hm-rs ${hit ? 'is-hit' : 'is-miss'}"><button type="button" class="hm-rs-b" data-page="history">${portrait({ name, photo: r.photo }, 'hm-rk-pt')}
+      <span class="hm-rs-t"><b class="hm-rs-name">${esc(name)}</b><span class="hm-rs-sel">${esc(what)}</span>${e.sub ? `<small class="hm-rs-m">${esc(e.sub)}</small>` : ''}</span>
+      <span class="hm-rs-o"><b class="hm-rs-w">${ico(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</b><small>${e.actual ? `Finished with <span class="num">${esc(e.actual)}</span>` : 'Graded from the final box score'}</small></span>
+      ${figs ? `<small class="hm-rs-f">${figs.replace(/^./, c => c.toUpperCase())}</small>` : ''}</button></li>`;
   }
-  /* All five plays are the same card at the same size (msg-21): the rate, its ten games on the shared chart with
-     opponent and date labels, the figures under them. No compact variant. */
-  function playRow(p, i) {
-    const F = window.flFeed, KT = window.flKit, g = p.grade?.grade ? p.grade : window.flLabCore?.grade?.(p);
-    const ws = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) : [], [l5, l10, l20] = ws;
-    const who = `<span class="rw-t hm-play-who"><b>${esc(p.name)}</b><small>${esc(p.text)}${p.game ? ' · ' + esc(p.game) : ''}</small></span>`;
-    const chance = `<span class="hm-play-f hm-play-c"><small>Floodlight chance</small><b class="num">${Math.round(p.ours * 100)}%</b></span>`;
-    const grade = `<span class="hm-play-g">${g ? `<span class="kit-grade g-${esc(g.grade)}" title="${esc(g.word || '')}">${esc(g.grade)}<span class="sr-only">, ${esc(g.word || 'evidence grade')}</span></span>` : ''}</span>`;
-    const args = esc(JSON.stringify(F.labArgs(p)));
-    /* One edge per card (v1.148 review, item 2, agreed with the Model thread): Edge is Floodlight's chance minus the
-       market's chance, in points (flMarket.edge; null when no book prices both sides, and then there is no box). The
-       last-10 figure, "Hit rate vs market" (flMarket.hitVsMarket: the shrunk last-10 rate minus the market's chance),
-       is only in the box's tooltip, never a second number on the card. */
-    const M = window.flMarket, em0 = M?.edge ? M.edge(p) : p.edge, hv0 = M?.hitVsMarket ? M.hitVsMarket(p) : p.edgeMkt;
-    const em = em0 != null && isFinite(em0) ? Math.round(+em0) : null, hv = hv0 != null && isFinite(hv0) ? +hv0 : null;
-    const sgn = (x, dp = 0) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(dp).replace(/\.0$/, '')}`;
-    const tip = `Floodlight’s chance minus the market’s chance, in points.${hv != null ? ` ${M?.HIT_VS_MARKET_LABEL || 'Hit rate vs market'}: ${sgn(hv, 1)} (the last-10 hit rate, adjusted for the small sample, minus the market’s chance).` : ''}`;
-    const mkt = em == null ? '' : `<span class="hm-bp-edge${em > 0 ? ' is-pos' : em < 0 ? ' is-neg' : ''}" title="${esc(tip)}"><small>${esc(M?.EDGE_LABEL || 'Edge')}</small><b class="num">${sgn(em)}</b><span class="sr-only"> points. ${esc(tip)}</span></span>`;
-    const has = l10 && l10.dec > 0, pct = has ? Math.round(l10.rate * 100) : Math.round(p.ours * 100);
-    return `<li class="hm-bp-li"><button type="button" class="hm-play hm-bp" data-hublab="${args}">
-      <span class="hm-bp-top"><span class="hm-play-n num" aria-hidden="true">${i + 1}</span>${face(p.photo, p.name, 'avx hm-bp-face')}${who}${grade}</span>
-      <span class="hm-bp-mid"><span class="hm-bp-rate${has ? ' ' + KT.tone(l10.rate) : ''}"${has ? ` role="img" aria-label="Last 10: ${pct}%, ${l10.hit} of ${l10.dec}${l10.push ? `, ${l10.push} on the line` : ''}"` : ''}><b class="num" data-count="bp:${esc(p.name)}:${esc(p.text)}"${has ? ' aria-hidden="true"' : ''}>${pct}%</b>
-          <small${has ? ' aria-hidden="true"' : ''}>${has ? `Hit rate, last ${l10.n} · <span class="num">${l10.hit} of ${l10.dec}</span>` : 'Floodlight chance · no game log yet'}</small></span>${mkt}${miniBars(p, 10, 140)}</span>
-      <span class="hm-bp-stats">${has ? chance : ''}<span class="hm-play-h">${l5 ? KT.hr(l5, 'L5') : ''}${l20 ? KT.hr(l20, 'L20') : ''}</span></span></button></li>`;
+  /* ---------- Top plays, editorial (Erez, Dec 11) ----------
+     The featured play leads with the pick itself as the headline. Under it, three figures with their own labels, so
+     history and the model are never read as one number: the record on tonight's line ("7 of 10", the share second, the
+     ten games as marks), Floodlight's estimate for tonight, and the edge with its unit and the market chance it is
+     measured against (left out when no book prices both sides). One sentence says why it leads, from the numbers it
+     was ranked on. One action opens the research; Save keeps it on the watchlist (labacts.js: this browser and the
+     account). Plays two to five are rows with their marks; the rest of the slate follows as a dense list. No grades,
+     no count-ups and no chart entrance: every figure is drawn once, as it is. */
+  const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
+  const pct = x => Math.round(x * 100);
+  const n1 = v => v == null || !isFinite(v) ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+  const sgn = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}`;
+  const sideOf = p => p.yes ? (p.side === 'under' ? 'no' : 'yes') : p.side === 'under' ? 'under' : 'over';
+  const startOf = p => { const t = p.start ? +new Date(p.start) : NaN; return isFinite(t) ? new Date(t) : null };
+  const whenOf = p => { const d = startOf(p); return !d ? '' : sameLocalDay(d) ? hm(d) : `${d.toLocaleDateString([], { weekday: 'short' })} ${hm(d)}` };
+  // the game's day in words, for the model's figure: tonight, today, tomorrow or the weekday (lines can be a day ahead)
+  const dayOf = p => { const d = startOf(p); if (!d) return ''; if (sameLocalDay(d)) return d.getHours() >= 17 ? ' tonight' : ' today';
+    const days = Math.round((dayStart(+d) - dayStart(Date.now())) / 864e5); return days === 1 ? ' tomorrow' : days > 1 ? ` on ${d.toLocaleDateString([], { weekday: 'long' })}` : '' };
+  // the matchup as the books list it: "SAS vs PHX" at home, "SAS at PHX" away, "SAS v PHX" when the venue is not known
+  const vsWord = p => p.home === true ? 'vs' : p.home === false ? 'at' : 'v';
+  const vsOf = p => p.team && p.opp ? `${p.team} ${vsWord(p)} ${p.opp}` : p.game || '';
+  // the last ten against tonight's line, counted the way the Lab counts them (labcore splits through flKit.windows)
+  const l10Of = p => { const KT = window.flKit; if (!KT?.windows || !p.games?.length || p.line == null) return null; try { const w = KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }).find(x => x && x.key === 'l10'); return w && w.n ? w : null } catch (e) { globalThis.flLog?.('home', e); return null } };
+  const mktOf = p => typeof p.market === 'number' && isFinite(p.market) ? pct(p.market) : null;
+  const playEdge = p => { const e = window.flMarket?.edge ? window.flMarket.edge(p) : null; return e != null && isFinite(e) && mktOf(p) != null ? Math.round(+e) : null };
+  const labOf = p => esc(JSON.stringify(window.flFeed.labArgs(p)));
+  // a portrait: the photo cropped to the frame, the initials under it for when there is none (or it fails to load)
+  const portrait = (p, cls) => `<span class="hm-pt ${cls}">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span class="hm-pt-i" aria-hidden="true">${ini(p.name)}</span></span>`;
+  /* The rest of the slate: the day's plays after the top five, in the same order, one per player. */
+  function restPlays(list, top, n = 10) {
+    if (!list || !window.flFeed) return [];
+    const F = window.flFeed, who = new Set(top.map(p => F.flat(p.name) || F.key(p))), out = [];
+    for (const p of dayPool(edgePool(list).pool)) { if (out.length >= n) break; const w = F.flat(p.name) || F.key(p); if (who.has(w)) continue; who.add(w); out.push(p) }
+    return out;
   }
+  // why the first play leads, in one sentence, from the numbers it was ranked on: the Prop Board's order compares the
+  // record on tonight's line with the market's chance; an older server's order compares Floodlight's chance with it
+  function whyLead(p, w) {
+    const s = sideOf(p), mk = mktOf(p), what = p.yes ? esc(p.text) : `${s} ${n1(p.line)} ${esc(String(p.label || '').toLowerCase())}`;
+    if (TP.mkt && w && w.dec >= 5) {
+      const rec = p.yes ? `${what} in ${w.hit} of ${esc(p.name)}’s last ${w.n} games` : `${esc(p.name)} finished ${what} in ${w.hit} of the last ${w.n} games`;
+      return `${rec}${w.push ? ` (${w.push} landed on the line)` : ''}${mk != null ? `, while the market gives the ${s} a ${mk}% chance` : ''}.`;
+    }
+    if (mk != null && typeof p.ours === 'number') return `Floodlight’s model gives the ${s} ${pct(p.ours)}%, the market ${mk}%.`;
+    return p.reasons?.[0] ? `${esc(p.reasons[0])}.` : '';
+  }
+  // where the line came from and when the provider was last read (the pick's own read time, never this page's)
+  const srcOf = ps => { const bk = [...new Set(ps.flatMap(p => p.books || []))].map(b => BOOK[b] || b), at = Math.max(0, ...ps.map(p => +new Date(p.at || 0) || 0));
+    return { bk, at: at ? new Date(at) : null } };
+  const atText = d => sameLocalDay(d) ? hm(d) : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${hm(d)}`;
+  const srcLine = ps => { const { bk, at } = srcOf(ps); return bk.length || at ? ` Lines from ${bk.length ? esc(bk.join(' and ')) : 'the providers'}${at ? `, checked ${esc(atText(at))}` : ''}.` : '' };
+  /* Save: the existing watchlist (labacts.js watch, kept in this browser and with the account), with its state on the button */
+  const LA = () => window.flLabActs;
+  const saveKey = p => { try { return LA().watch.key(LA().item(p), 'prop') } catch (e) { return '' } };
+  const isSaved = p => { try { return !!LA()?.watch?.has(LA().item(p), 'prop') } catch (e) { return false } };
+  const saveBtn = p => { if (!LA()?.watch || !saveKey(p)) return ''; const on = isSaved(p);
+    return `<button type="button" class="hm-save" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}">${ico('star', 16)}<span>${on ? 'Saved' : 'Save'}</span><span class="sr-only">: ${esc(p.name)}, ${esc(p.text)}</span></button>` };
+  function featPlay(p) {
+    const w = l10Of(p), s = sideOf(p), em = playEdge(p), mk = mktOf(p), { bk, at } = srcOf([p]);
+    // the team as a quiet tag, then the opponent and the start time
+    const meta = [p.opp ? `${vsWord(p)} ${p.opp}` : p.team ? '' : p.game || '', whenOf(p)].filter(Boolean);
+    const fig = (k, v, sub, more = '', cls = '') => `<div class="hm-fig${cls}"><dt>${k}</dt><dd class="hm-fig-v">${v}</dd>${sub ? `<dd class="hm-fig-s">${sub}</dd>` : ''}${more}</div>`;
+    const hist = w && w.dec ? fig(`Last ${w.n} games`, `<b class="num">${w.hit} of ${w.dec}</b>`, `${s}${p.yes ? '' : ' ' + n1(p.line)} · <span class="num">${pct(w.rate)}%</span>${w.push ? ` · ${w.push} on the line, left out` : ''}`,
+        `<dd class="hm-fig-oc">${outcomes({ games: p.games, line: p.line, side: p.side, yes: p.yes, n: 10, stat: p.label, label: false })}</dd>`, ' hm-fig-h')
+      : fig('Recent games', '<b>No game log yet</b>', 'The research page shows what is known.', '', ' hm-fig-h');
+    const model = typeof p.ours === 'number' ? fig('Floodlight model', `<b class="num">${pct(p.ours)}%</b>`, `estimated chance of the ${s}${dayOf(p)}`) : '';
+    const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `vs the market’s <span class="num">${mk}%</span>`) : '';
+    const why = whyLead(p, w);
+    return `<article class="hm-ft" aria-labelledby="hmFtH">
+      ${portrait(p, 'hm-ft-pt')}
+      <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span><span class="sr-only">: </span><span class="hm-ft-sel">${esc(p.text)}.</span></h3>
+        <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span>` : ''}${esc(meta.join(' · '))}</p></div>
+      <dl class="hm-figs">${hist}${model}${edge}</dl>
+      ${why ? `<p class="hm-ft-why"><b>Why it leads:</b> ${why}</p>` : ''}
+      <div class="hm-ft-act"><button type="button" class="bt hm-ft-go" data-hublab="${labOf(p)}">Open research${ico('arrow', 16)}</button>${saveBtn(p)}${bk.length || at ? `<p class="hm-ft-src">${bk.length ? `Line from ${esc(bk.join(' and '))}` : 'Line'}${at ? `, checked ${esc(atText(at))}` : ''}</p>` : ''}</div>
+    </article>`;
+  }
+  // plays two to five: rank, portrait, player and pick, the matchup and time, and the last ten as marks
+  function rankRow(p, n) {
+    const meta = [vsOf(p), whenOf(p)].filter(Boolean).map(esc).join(' · ');
+    return `<li class="hm-rk"><span class="hm-rk-n num" aria-hidden="true">${n}</span>${portrait(p, 'hm-rk-pt')}
+      <div class="hm-rk-t"><h3 class="hm-rk-h"><button type="button" class="hm-rk-b" data-hublab="${labOf(p)}"><span class="hm-rk-name">${esc(p.name)}</span><span class="sr-only">: </span><span class="hm-rk-sel">${esc(p.text)}</span></button></h3>${meta ? `<p class="hm-rk-m">${meta}</p>` : ''}</div>
+      <div class="hm-rk-oc">${outcomes({ games: p.games, line: p.line, side: p.side, yes: p.yes, n: 10, stat: p.label })}</div></li>`;
+  }
+  // the rest of the slate, dense: one line each, the same figures as the featured play, a column apiece
+  function browse(rest) {
+    if (!rest.length) return '';
+    const row = (p, n) => { const w = l10Of(p), em = playEdge(p), when = whenOf(p), mod = typeof p.ours === 'number' ? pct(p.ours) : null;
+      const say = `${p.name}, ${p.text}. ${vsOf(p)}${when ? ', ' + when : ''}. ${w && w.dec ? `Last ${w.n} games: ${w.hit} of ${w.dec}. ` : ''}${mod != null ? `Floodlight model ${mod}%. ` : ''}${em != null ? `Edge ${sgn(em)} points against the market’s ${mktOf(p)}%.` : 'No market price, so no edge.'}`;
+      return `<li><button type="button" class="hm-br-r" data-hublab="${labOf(p)}" aria-label="${esc(say)}">
+        <span class="hm-br-n num" aria-hidden="true">${n}</span><span class="hm-br-who" aria-hidden="true"><b>${esc(p.name)}</b><span>${esc(p.text)}</span></span>
+        <span class="hm-br-g" aria-hidden="true">${esc(vsOf(p))}${when ? `<span>${esc(when)}</span>` : ''}</span>
+        <span class="hm-br-c" data-k="Last 10" aria-hidden="true"><span class="num">${w && w.dec ? `${w.hit}/${w.dec}` : '–'}</span></span>
+        <span class="hm-br-c" data-k="Model" aria-hidden="true"><span class="num">${mod != null ? mod + '%' : '–'}</span></span>
+        <span class="hm-br-c" data-k="Edge" aria-hidden="true"><span class="num">${em != null ? `${sgn(em)} pts` : '–'}</span></span></button></li>` };
+    return `<div class="hm-br" role="region" aria-labelledby="hmBrH"><div class="hm-br-hd"><h3 id="hmBrH">More of the slate</h3><p class="lb">The next ${rest.length} in the same order. Every open line is on the Prop Board.</p><a class="lk" href="#/lab/explorer">Open the Prop Board</a></div>
+      <div class="hm-br-cols" aria-hidden="true"><span>#</span><span>Player and pick</span><span>Game</span><span>Last 10</span><span>Model</span><span>Edge vs market</span></div>
+      <ol class="hm-br-l" start="6">${rest.map((p, i) => row(p, i + 6)).join('')}</ol></div>`;
+  }
+  /* The last ten games against the line as marks, oldest on the left, with "7/10 over 3.5" beside them: Design's shared
+     preview (kit.js flKit.outcomes), so Home and the Lab draw outcomes one way. It brings the game on hover, tap and
+     the arrow keys, and its own words for screen readers. */
+  const outcomes = o => window.flKit?.outcomes ? window.flKit.outcomes(o) : '';
   let REC_T0 = 0;
   /* The record, as Pick history keeps it, as a strip of figures: a hit rate only from 25 graded picks of that kind,
      "Limited sample" until 100, game picks and player props apart (never one blended rate). Units and the closing-line
@@ -633,8 +711,9 @@
   let REC_SIG = '';
   function recordCard() {
     const Hs = window.flHistory?.state, html = recordCard0(); if (!Hs) return html;
-    if (Hs.rows || Hs.status) { if (Hs.rows && html !== REC_SIG) { REC_SIG = html; store.set(homeKey('rec'), { at: Date.now(), html }) } return html }
-    // still reading: a return visit shows the record as last read, with its time, instead of a skeleton
+    if (Hs.rows || (Hs.status && !Hs.loading)) { if (Hs.rows && html !== REC_SIG) { REC_SIG = html; store.set(homeKey('rec'), { at: Date.now(), html }) } return html }
+    // still reading (the grading status can answer before the record does): a return visit shows the record as last
+    // read, with its time, instead of a skeleton or an early "No graded picks yet"
     const k = Hs.err ? null : keptHome('rec'); if (!k?.html) return html;
     return k.html.replace('<aside class="card hm-rec', '<aside aria-busy="true" class="card hm-rec').replace(/<\/aside>\s*$/, `<p class="hm-stamp lb" role="status">As of ${esc(sameLocalDay(new Date(k.at)) ? hm(new Date(k.at)) : new Date(k.at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}. Checking for newer results…</p></aside>`);
   }
@@ -650,7 +729,7 @@
        ink, never a louder size, with the return on stake as the first line under them */
     const signed = (x, dp = 1) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(dp)}`;
     if (!S.n) return wrap(`<p class="hm-rec-big">No graded picks yet</p><p class="lb">${S.waiting ? `${S.waiting} ${S.waiting === 1 ? 'pick is' : 'picks are'} waiting for ${S.waiting === 1 ? 'its game' : 'their games'}.` : 'Each pick is saved with its numbers when it is published.'}</p>`);
-    const cell = (k, name, fig, sub, count, cls = '') => `<div class="hm-rec-k${cls}" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd>${fig ? `<b class="num"${count ? ` data-count="rec:${k}"` : ''}>${fig}</b>` : ''}<small>${sub}</small></dd></div>`;
+    const cell = (k, name, fig, sub, count, cls = '') => `<div class="hm-rec-k${cls}" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd>${fig ? `<b class="num">${fig}</b>` : ''}<small>${sub}</small></dd></div>`;
     const kind = ([k, name]) => { const { S: K, iv } = Hh.kindRecord(rows, k), rec = `${K.won}–${K.lost}`;
       return cell(k, name, !K.n ? '–' : K.n >= EARLY ? `${pc(K.rate)}%` : rec,
         !K.n ? 'Nothing graded yet' : K.n < EARLY ? `hits–misses · a hit rate shows from ${EARLY}` : `${rec} of ${K.n}${iv ? ` · likely ${pc(iv[0])}–${pc(iv[1])}%` : ''}${K.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : ''}`, K.n >= EARLY) };
@@ -904,28 +983,29 @@
         ${customOrder() ? '<button type="button" class="lk" data-hubmy="reset">Put the sections back in the usual order</button>' : ''}</div>
       ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} v ${esc(w.b)}">${esc(w.a)} v ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
   }
-  /* Tonight at a glance: the numbers that matter right now, each one a way into the list it counts (Live, Predictions
-     or the daily dashboard, already filtered). A number that is zero is left out, except the count of games, so the
-     row never shows a row of zeros. The personal counts come from daily.js, the same numbers the briefing says. */
-  function cmdRow(list) {
+  /* The slate in one quiet line under the date (Erez, Dec 11): each figure with the words that say what it counts, each a
+     way into that list (Live, the daily dashboard or Predictions, already filtered). A figure that is zero is left out,
+     except the count of games. No "best prediction" figure: an edge needs its unit and its market, and the featured
+     play below carries both. The personal counts come from daily.js, the same numbers the briefing says. */
+  function slateSum(list) {
     if (!isToday() || noLive() || !list.length) return '';
-    const live = list.filter(g => g.state === 'in').length, soon = list.filter(g => g.state === 'pre').length;
+    const live = list.filter(g => g.state === 'in').length, soon = list.filter(g => g.state === 'pre').length, done = list.filter(g => g.state === 'post').length;
     // "On national TV": games still to start on a national network in the US listing (the same count Today in 60 seconds
     // gives). Local channels and team apps are left out, so it is the games most people can turn on, not every listing.
     const watchable = list.filter(g => g.state === 'pre' && g.tvNat).length;
-    const F = window.flFeed, top = HEAT.picks && F ? topPlays()[0] || null : null, ted = top ? F.edge(top) : 0;
     const day0 = new Date(); day0.setHours(0, 0, 0, 0);
     const fol = (store.get('fl.pdFollow', []) || []).filter(f => f && f.start && f.start >= +day0 && f.start < +day0 + 864e5).length;
     const mineN = list.filter(g => isMine(g) || watching(g.key)).length, D = window.flDaily?.counts?.(list) || {};
-    const it = (k, n, l, cls = '', say = '') => `<button type="button" class="hm-cmd-i${cls}" data-hubcmd="${k}" title="${esc(say)}" aria-label="${esc(`${n} ${l}. ${say}`)}"><b class="num">${n}</b> <span>${l}</span></button>`;
-    return `<nav class="hm-cmd" aria-label="${isNight() ? 'Tonight' : 'Today'} at a glance">${[
+    const it = (k, n, l, cls = '', say = '') => `<button type="button" class="hm-sum-i${cls}" data-hubcmd="${k}" title="${esc(say)}"><b class="num">${n}</b> <span>${l}</span></button>`;
+    return `<nav class="hm-sum" aria-label="${isNight() ? 'Tonight' : 'Today'} at a glance">${[
+      it('all', list.length, `game${list.length === 1 ? '' : 's'}`, '', 'Every game today. Opens Live'),
       live ? it('live', live, 'live', ' is-live', 'Games in play now. Opens Live, filtered to them') : '',
-      soon ? it('games', soon, 'still to start', '', 'Today’s games that have not started. Opens Live, filtered to them') : it('games', list.length, `game${list.length === 1 ? '' : 's'} today`, '', 'Every game today has started. Opens today’s results'),
-      mineN ? it('mine', mineN, `with your teams`, '', 'Games today involving teams you follow or games you watch. Opens Live, filtered to My teams') : '',
+      soon && soon < list.length ? it('games', soon, 'still to start', '', 'Games that have not started. Opens Live, filtered to them') : '',
+      !soon && !live && done ? it('games', done, 'finished', '', 'Every game today is over. Opens today’s results') : '',
       watchable ? it('watch', watchable, 'on national TV', '', 'Games on national TV that have not started yet. Opens Live, filtered to them') : '',
-      top && ted > 0 ? it('edge', `+${ted}`, 'best prediction', ' is-edge', `${top.sedge != null ? 'The biggest supported edge' : 'The biggest gap between our number and the market'} today. Opens Predictions`) : '',
+      mineN ? it('mine', mineN, 'with your teams', '', 'Games today with teams you follow or games you watch. Opens Live, filtered to My teams') : '',
       D.inj ? it('inj', D.inj, `injury update${D.inj === 1 ? '' : 's'}`, '', 'Injury report changes today for your teams, your players and players with a line. Opens the list') : '',
-      D.players ? it('players', D.players, `followed player${D.players === 1 ? '' : 's'}`, '', 'Players you follow with an open line today. Opens the list') : '',
+      D.players ? it('players', D.players, `followed player${D.players === 1 ? '' : 's'} with a line`, '', 'Players you follow with an open line today. Opens the list') : '',
       D.moves ? it('moves', D.moves, `line move${D.moves === 1 ? '' : 's'}`, '', 'Open lines that moved today. Opens the list, biggest move first') : '',
       fol ? it('follow', fol, `followed pick${fol === 1 ? '' : 's'}`, '', 'Picks you follow with a game today. Opens Predictions') : ''].join('')}</nav>`;
   }
@@ -933,10 +1013,9 @@
   function days() {
     const t = new Date(); t.setHours(0, 0, 0, 0);
     return `<div class="hm-days" role="group" aria-label="Choose a day">${[-3, -2, -1, 0, 1, 2, 3].map(o => { const d = new Date(t); d.setDate(t.getDate() + o); const on = +d === +H.day;
-      return `<button type="button" class="hm-day${on ? ' on' : ''}" data-hubday="${o}" aria-pressed="${on}" aria-label="${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span> <b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
+      return `<button type="button" class="hm-day${on ? ' on' : ''}${o ? '' : ' is-today'}" data-hubday="${o}" aria-pressed="${on}" aria-label="${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span> <b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
   }
 
-  const COUNTED = new Set();   // numbers that have already counted up: a redraw every 30 seconds must not count again
   /* Home draws many times while it loads (the kept board, each scoreboard, the lines, the record) and every 30 seconds
      after. Each draw used to replace the whole page, so the browser styled and laid out all of it again, charts
      included. Now a draw replaces only the pieces whose markup changed: a piece that reads the same stays as it is,
@@ -969,10 +1048,7 @@
     olds.forEach((o, i) => { if (!used.has(i)) o.remove() });
     out.forEach((n, i) => { if (old.children[i] !== n) old.insertBefore(n, old.children[i] || null) });
   }
-  function draw(html) { const t = document.createElement('template'); t.innerHTML = html; sync(sec, t.content, 4);
-    // the cards rise in the first time the list appears; the class is put on the list itself, not in its markup, so
-    // taking it off again does not count as a change (which would draw all five charts a second time)
-    const ol = sec.querySelector('.hm-plays'); if (ol && PLAYS_NEW) { PLAYS_NEW = false; ol.classList.add('is-new'); setTimeout(() => ol.classList.remove('is-new'), 1200) } }
+  function draw(html) { const t = document.createElement('template'); t.innerHTML = html; sync(sec, t.content, 4) }
   function paint() {
     RATE = new WeakMap(); if (!P0) { P0 = Date.now(); wakeSlow() }
     const list = H.games, live = list.filter(g => g.state === 'in'), today = isToday(), ready = H.at && H.shown === ymd(H.day);
@@ -989,7 +1065,7 @@
     const title = today ? (isNight() ? 'Tonight' : 'Today') : H.day.toLocaleDateString([], { weekday: 'long' });
     // a redraw every 30 seconds must not take the keyboard's place away
     const act = sec.contains(document.activeElement) ? document.activeElement : null, keepAsk = act?.id === 'hmAsk' ? act.value : null;
-    const keep = act && !keepAsk ? ['data-hubday', 'data-hub', 'data-hublab', 'data-hubgo', 'data-hubmy', 'data-hubsport', 'data-hubsec', 'data-hubmove', 'data-hubfav', 'data-hubunfav', 'data-hublv', 'data-shell', 'data-hubup', 'data-hubfm', 'data-hubrc', 'data-hubpin', 'data-hubcmd'].map(a => act.hasAttribute(a) ? `[${a}="${CSS.escape(act.getAttribute(a))}"]${act.dataset.hubtab ? `[data-hubtab="${act.dataset.hubtab}"]` : ''}` : '').find(Boolean) : null;
+    const keep = act && !keepAsk ? ['data-hubday', 'data-hub', 'data-hublab', 'data-hubgo', 'data-hubmy', 'data-hubsport', 'data-hubsec', 'data-hubmove', 'data-hubfav', 'data-hubunfav', 'data-hublv', 'data-shell', 'data-hubup', 'data-hubfm', 'data-hubrc', 'data-hubpin', 'data-hubcmd', 'data-hmsave'].map(a => act.hasAttribute(a) ? `[${a}="${CSS.escape(act.getAttribute(a))}"]${act.dataset.hubtab ? `[data-hubtab="${act.dataset.hubtab}"]` : ''}` : '').find(Boolean) : null;
     // each section is drawn on its own, then laid out in the member's order
     const part = {
       plays: () => plays(),
@@ -1018,14 +1094,13 @@
     // while Home is being edited, the editor sits at the top where it was opened
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
     draw(`
-      <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="pg-sub hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })} · ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p></div><div class="hm-hr">${days()}${ready ? cmdRow(list) : today && !noLive() ? '<div class="hm-cmd hm-cmd-wait" aria-hidden="true"></div>' : ''}</div></header>
+      <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title" tabindex="-1">${title}</h1><p class="hm-date">${today ? `${H.day.toLocaleDateString([], { weekday: 'long' })}, ` : ''}${H.day.toLocaleDateString([], { month: 'long', day: 'numeric' })}</p>${ready ? slateSum(list) : today && !noLive() ? '<div class="hm-sum hm-sum-wait" aria-hidden="true"></div>' : ''}</div><div class="hm-hr">${days()}</div></header>
       ${staleNote(ready)}
       ${ord.map(k => part[k]()).join('\n')}`);
     if (keepAsk != null) { const a = $('hmAsk'); if (a) { a.value = keepAsk; a.focus() } } else if (keep) sec.querySelector(keep)?.focus({ preventScroll: true });
     // centre the chosen day once per strip, in the next frame: measuring here would make the browser lay the whole page out
     // in the middle of every draw (the costliest single step of Home's load on a phone)
     { const dy = sec.querySelector('.hm-days'); if (dy && !dy._mid) { dy._mid = 1; requestAnimationFrame(() => { const on = dy.querySelector('.on'); if (on && dy.isConnected) dy.scrollLeft = on.offsetLeft - dy.offsetLeft - (dy.clientWidth - on.offsetWidth) / 2 }) } }
-    window.flMotion?.countAll(sec, COUNTED);
     if (!sec.dataset.shown) { sec.dataset.shown = 1; sec.classList.add('hub-in'); setTimeout(() => sec.classList.remove('hub-in'), 900) }
     if (ready || today) loadHeat();   // Top plays doesn't wait for the scoreboards (live review of v1.75)
     if (ready && (!isOff('wire') || !isOff('brief'))) loadWire();   // the briefing and featured points read today's lines too
@@ -1063,6 +1138,9 @@
     day: () => H.day, setDay(d) { if (+d === +H.day) return load(); H.day = d; H.games = []; H.at = 0; return load(true) },
     today() { if (!sameLocalDay(H.day)) { const d = new Date(); d.setHours(0, 0, 0, 0); H.day = d; H.games = []; return load(true) } return load() } };
 
+  // a play saved or removed anywhere (the Lab, a board, another tab of Home) shows on Home's Save at once
+  document.addEventListener('fl:labstash', ev => { if (ev.detail?.what === 'watch' && root.classList.contains('hub-on') && sec.querySelector('[data-hmsave]')) paint() });
+
   // Home opens the hub (capture phase, ahead of the older Home behaviour in shell.js)
   document.addEventListener('click', ev => {
     const t = ev.target.closest?.('[data-shell="home"]'); if (!t) return;
@@ -1076,6 +1154,12 @@
 
   // inside the hub: filters, games, fight nights
   sec.addEventListener('click', ev => {
+    // Save on the featured play: the watchlist's own toggle, with a note that says where it went and a way back
+    const sv = ev.target.closest('[data-hmsave]');
+    if (sv) { const W = window.flLabActs?.watch; let it = null; try { it = JSON.parse(sv.dataset.hmitem) } catch (e) { return } if (!W || !it) return;
+      const on = W.toggle(it, 'prop'), say = `${it.name}, ${it.text}`;
+      window.flLabActs.notice?.(on ? `Saved to your watchlist: ${say}` : `Removed from your watchlist: ${say}`, on ? { label: 'Open watchlist', href: '#/lab/watchlist' } : null);
+      return sec.querySelector(`[data-hmsave="${CSS.escape(sv.dataset.hmsave)}"]`)?.focus({ preventScroll: true }) }   // the fl:labstash listener has drawn it again
     const d = ev.target.closest('[data-hubday]');
     if (d) { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + +d.dataset.hubday); if (+t === +H.day) return; H.day = t; H.games = []; paint(); load(true);
       return setTimeout(() => sec.querySelector('.hm-day.on')?.focus(), 0) }
@@ -1121,6 +1205,7 @@
       if (k === 'edge' || k === 'follow') return P?.show('predictions');
       if (k === 'inj' || k === 'players' || k === 'moves') return P?.show('today', k);
       const soon = H.games.some(g => g.state === 'pre'), mineLive = H.games.some(g => g.state === 'in' && (isMine(g) || watching(g.key)));
+      if (k === 'all') return P?.show('live') || document.querySelector('[data-shell="live"]')?.click();
       const arg = k === 'live' ? 'show:live' : k === 'watch' ? 'show:next,watch:national' : k === 'games' ? (soon ? 'show:next' : 'show:done') : k === 'mine' ? `show:${mineLive ? 'live' : 'next'},only:mine` : undefined;
       return P?.show('live', arg) || document.querySelector('[data-shell="live"]')?.click() }
     const lab = ev.target.closest('[data-hublab]');
