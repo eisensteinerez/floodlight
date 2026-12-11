@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.166 · 11 December 2026
+
+Floodlight has a calmer, editorial look: a near-black page, flat panels with 10 px corners and thin borders, cream text, and gold only for what is chosen. Section titles use the interface face at 20 px.
+Numbers no longer count up, and sections and charts no longer slide or grow in. Every figure lines up in tabular numerals.
+Charts share one set of outcome colours and one tooltip. Hovering anywhere in a game's column shows that game, and a tap keeps it open.
+
+Pull requests: [#269](https://github.com/eisensteinerez/floodlight/pull/269)
+
+Before: [editorial-home-1440-before.png](docs/releases/v1.166/editorial-home-1440-before.png), [editorial-propboard-390-before.png](docs/releases/v1.166/editorial-propboard-390-before.png)
+
+After: [editorial-charts-1440-after.png](docs/releases/v1.166/editorial-charts-1440-after.png), [editorial-charts-390-after.png](docs/releases/v1.166/editorial-charts-390-after.png), [editorial-home-1440-after.png](docs/releases/v1.166/editorial-home-1440-after.png), [editorial-propboard-390-after.png](docs/releases/v1.166/editorial-propboard-390-after.png)
+
 ## v1.165 · 11 December 2026
 
 The Lab's Every prop table is now Prop overview: plain numbers, the active window as a count like 8/10, sortable headers, and each line marked as a book's line, an estimate or your own.
