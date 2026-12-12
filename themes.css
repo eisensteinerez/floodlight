@@ -1612,6 +1612,7 @@ html:root[data-theme="stadium-gold"] .hm-play-f small{font-size:13px;color:var(-
 html:root[data-theme="stadium-gold"] .hm-play-f b{font-size:20px}
 html:root[data-theme="stadium-gold"] .hm-bp-rate small{font-size:13px;color:var(--text-2)}
 html:root[data-theme="stadium-gold"] .kit-hr :is(small,.kit-hr-l){font-size:12px}
+html:root[data-theme="stadium-gold"] .kit-hr small,html:root[data-theme="stadium-gold"] .kit-chip-n{color:var(--text-2);opacity:1}   /* 12-13 px meta on tinted chips: --text-2 keeps 4.5:1 where --muted or a .72 fade does not */
 
 /* the sport pills and the date buttons: tighter, one pill style, a row that scrolls on a phone */
 html:root[data-theme="stadium-gold"] .tbs{height:36px;padding:0 14px;font-size:14px}
