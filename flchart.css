@@ -30,8 +30,11 @@
 .flc-sc{position:absolute;left:var(--flc-yw,38px);right:var(--flc-rw,58px);top:0;bottom:0;overflow:visible;border-radius:var(--fl-r-ctl)}
 .flc-sc.is-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--border-2) transparent}
 .flc-sc.is-scroll::-webkit-scrollbar{height:6px}
+.flc-sc.is-scroll.is-more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+.flc-sc.is-scroll.is-more-l.is-more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.flc-sc.is-scroll.is-more-r:not(.is-more-l){-webkit-mask-image:linear-gradient(270deg,transparent,#000 28px);mask-image:linear-gradient(270deg,transparent,#000 28px)}
 .flc-sc.is-scroll::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:3px}
-.flc-sc:has(> .flc-plot:focus-visible){box-shadow:var(--fl-focus)}
+.flc:has(.flc-plot:focus-visible)::after{content:"";position:absolute;left:var(--flc-yw,38px);right:var(--flc-rw,58px);top:0;bottom:0;border-radius:var(--fl-r-ctl);box-shadow:var(--fl-focus);pointer-events:none;z-index:4}
 .flc-plot{position:relative;height:100%;min-width:100%;outline:none;cursor:pointer}
 .flc-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--fl-fs-14,14px);color:var(--text-2)}
 .flc.is-empty .flc-sc,.flc.is-empty .flc-stage,.flc.is-empty .flc-y{visibility:hidden}
@@ -102,6 +105,16 @@
 .flc.is-drag .flc-tag,.flc-tag:active{cursor:grabbing}
 .flc.is-drag{cursor:ns-resize}
 .flc.is-drag .flc-plot{cursor:ns-resize}
+
+.flc.is-fixed .flc-tag{cursor:default;pointer-events:none}
+.flc.is-fixed .flc-tag svg,.flc.is-fixed .flc-ln-hit{display:none}
+
+/* the optional average line on the main chart */
+.flc-avg{position:absolute;left:var(--flc-yw,38px);right:0;top:0;height:0;z-index:2;pointer-events:none;transition:transform var(--flc-geo) var(--flc-ease)}
+.flc-avg[hidden]{display:none}
+.flc-avg-l{position:absolute;left:0;right:calc(var(--flc-rw,58px) - 4px);top:-.75px;height:1.5px;background:repeating-linear-gradient(90deg,var(--text-2) 0 3px,transparent 3px 7px);opacity:.9}
+.flc-avg-t{position:absolute;right:2px;top:0;padding:2px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border-2);color:var(--text-2);
+  font:500 12px/14px var(--font-mono);font-feature-settings:var(--fl-num);white-space:nowrap;transition:transform var(--flc-geo) var(--flc-ease)}
 
 /* the tooltip: lives in the chart root (overflow visible), positioned in JS to stay on screen */
 .flc-tip{position:absolute;left:0;top:0;z-index:10;width:max-content;min-width:200px;max-width:min(264px,calc(100vw - 16px));padding:12px 12px 10px;

@@ -52,12 +52,13 @@
 
   <section class="case"><h2>Points, Under 17.5, last 10</h2><p class="sub">Under selected: a value below the line is the hit.</p><div id="ch-under"></div></section>
   <section class="case"><h2>Rebounds, last 5</h2><p class="sub">Few games: bars capped in width and centred.</p><div id="ch-l5"></div></section>
-  <section class="case"><h2>Points, last 20</h2><p class="sub">Line 17.5, Over.</p><div id="ch-l20"></div></section>
+  <section class="case"><h2>Points, last 20</h2><p class="sub">Line 17.5, Over, with the average line.</p><div id="ch-l20"></div></section>
   <section class="case"><h2>Pts + Reb + Ast, all 30 games</h2><p class="sub">More games than fit: the plot scrolls, the axis stays, newest on the right.</p><div id="ch-30"></div></section>
   <section class="case"><h2>Rebounds, last 10, with a DNP</h2><p class="sub">Test case: the Nov 28 game is set to did-not-play. It is drawn as a placeholder and left out of the count.</p><div id="ch-dnp"></div></section>
   <section class="case"><h2>Blocks, last 10, line 0.5</h2><p class="sub">Real zeros: a sliver on the baseline and a “0”.</p><div id="ch-zero"></div></section>
   <section class="case"><h2>Plus/minus, last 10</h2><p class="sub">Test case: plus/minus is not in the capture. These values are stand-ins to check negative bars.</p><div id="ch-neg"></div></section>
   <section class="case"><h2>Short history: 3 games</h2><p class="sub">Bane’s three latest rebounds games.</p><div id="ch-3"></div></section>
+  <section class="case"><h2>20+ points, last 10</h2><p class="sub">A yes/no stat from the real points: a fixed line, Yes/No on the bars.</p><div id="ch-yes"></div></section>
   <section class="case narrow"><h2>Narrow container</h2><p class="sub">Rebounds L10 in a 420 px column.</p><div id="ch-narrow"></div></section>
 </main>
 
@@ -154,13 +155,15 @@ K pts reb ast 3pm 3pa fga fta stl blk to
   const mk = (id, o) => { charts[id] = flChart.create(document.getElementById('ch-' + id), { player: P, ...o }) };
   mk('under', { games: games('pts', 10), line: 17.5, side: 'under', label: 'Points' });
   mk('l5', { games: games('reb', 5), line: 3.5, label: 'Rebounds' });
-  mk('l20', { games: games('pts', 20), line: 17.5, label: 'Points' });
+  mk('l20', { games: games('pts', 20), line: 17.5, label: 'Points', avg: true });
   mk('30', { games: games('pra', 30), line: LINES.pra, label: 'Pts + Reb + Ast' });
   mk('dnp', { games: games('reb', 10, g => g.id === 'bane-261128' ? null : undefined), line: 3.5, label: 'Rebounds' });
   mk('zero', { games: games('blk', 10), line: 0.5, label: 'Blocks' });
   const PM = [-12, 4, 9, -3, 0, 15, -7, 2, -18, 6];   // test case: stand-in plus/minus values
   mk('neg', { games: games('pts', 10).map((g, i) => ({ ...g, v: PM[i], extra: [] })), line: -0.5, label: 'Plus/minus', step: 1 });
   mk('3', { games: games('reb', 3), line: 3.5, label: 'Rebounds' });
+  mk('yes', { games: games('pts', 10).map(g => ({ ...g, v: g.v >= 20 ? 1 : 0, extra: [{ k: 'pts', l: 'Points', v: g.v }] })), line: 0.5, lineFixed: true, lineText: 'Yes',
+    sideWords: { over: 'Yes', under: 'No' }, fmt: v => v ? 'Yes' : 'No', label: '20+ points' });
   mk('narrow', { games: games('reb', 10), line: 3.5, label: 'Rebounds' });
 })();
 </script>

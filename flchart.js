@@ -95,7 +95,7 @@
     let max = Math.max(0, ...real, L == null ? 0 : L), min = Math.min(0, ...real, L == null ? 0 : L);
     if (max === min) max = min + (L == null && !real.length ? 4 : 1);
     const integer = real.every(Number.isInteger) && (L == null || Number.isInteger(L * 2));
-    const step = niceStep(max - min, ticks, integer && max - min >= 3);
+    const step = integer ? Math.max(1, niceStep(max - min, ticks, true)) : niceStep(max - min, ticks, false);   // whole-number stats get whole-number ticks
     let hi = round(Math.ceil(round(max / step, 1e9)) * step), lo = min < 0 ? round(Math.floor(round(min / step, 1e9)) * step) : 0;
     if (L != null && hi - L < step * 0.2) hi = round(hi + step);
     if (min < 0 && (min - lo) / (hi - lo) * plotH < 22) lo = round(min - 22 / Math.max(40, plotH - 22) * (hi - min), 1e4);   // room under the lowest bar for its label
@@ -130,18 +130,23 @@
       + `<div class="flc-sc"><div class="flc-plot" role="group" tabindex="0" aria-roledescription="chart"></div></div>`
       + `<div class="flc-ln" hidden>${sec ? '' : '<div class="flc-ln-hit" aria-hidden="true"></div>'}<i class="flc-ln-l" aria-hidden="true"></i>`
       + `<div class="flc-tag" ${sec ? 'aria-hidden="true"' : 'role="slider" tabindex="0" aria-orientation="vertical"'}><span class="flc-tag-v"></span>${sec ? '' : GRIP}</div></div>`
+      + `<div class="flc-avg" hidden aria-hidden="true"><i class="flc-avg-l"></i><span class="flc-avg-t"></span></div>`
       + `<div class="flc-tip" hidden></div><div class="flc-empty" hidden></div>`
       + `<p class="flc-sr" role="status" aria-live="polite"></p><div class="flc-sr"><table id="${id}-t"></table></div>`;
     const $ = s => root.querySelector(s);
     const Y = $('.flc-y'), stage = $('.flc-stage'), zero = $('.flc-zero'), sc = $('.flc-sc'), plot = $('.flc-plot'), ln = $('.flc-ln'),
-      lnHit = $('.flc-ln-hit'), tag = $('.flc-tag'), tagV = $('.flc-tag-v'), tip = $('.flc-tip'), empty = $('.flc-empty'), live = $('p.flc-sr'), table = $('table');
+      lnHit = $('.flc-ln-hit'), avgEl = $('.flc-avg'), tag = $('.flc-tag'), tagV = $('.flc-tag-v'), tip = $('.flc-tip'), empty = $('.flc-empty'), live = $('p.flc-sr'), table = $('table');
     const S = { g: [], cols: new Map(), ticks: new Map(), hl: null, tipOn: false, w: 0, G: null, sc: null, first: true, drag: null, raf: 0,
-      ptr: 'mouse', tagW: 0, tagH: 26, subs: { hover: [], scroll: [] }, quiet: false, timers: new Set(), dead: false };
+      ptr: 'mouse', tagW: 0, tagH: 26, avg: null, avgW: 0, avgH: 20, avgPush: 0, obs: null, subs: { hover: [], scroll: [] }, quiet: false, timers: new Set(), dead: false };
     el.appendChild(root);
 
     const norm = gs => { const seen = new Set(); return (gs || []).map((g, i) => { let k = g && g.id != null ? String(g.id) : `${g && g.date || ''}|${i}`; if (seen.has(k)) k += '#' + i; seen.add(k); return { ...g, v: val(g && g.v), _k: k } }) };
     const later = (fn, ms) => { const t = setTimeout(() => { S.timers.delete(t); if (!S.dead) fn() }, ms); S.timers.add(t); return t };
     const L = () => sec ? avgOf() : lineOf(o.line);
+    const vtxt = v => v == null ? 'DNP' : o.fmt ? String(o.fmt(v)) : num(v);                        // opts.fmt: e.g. v => v ? 'Yes' : 'No'
+    const sideW = () => (o.sideWords || {})[sideOf(o.side)] || (sideOf(o.side) === 'under' ? 'Under' : 'Over');
+    const fixed = () => sec || !!o.lineFixed;
+    const lineWords = l => o.lineFixed ? sideW() : `${sideW()} ${num(l)}`;
     const avgOf = () => { const s = summary(S.g); return s.avg == null ? null : round(s.avg, 100) };
 
     function geometry() {
@@ -173,16 +178,23 @@
       if (v < 0) { const h = Math.max(3, yOf(v) - y0); return { top: y0, h, lt: y0 + h + 4, neg: true } }
       const h = Math.max(3, y0 - yOf(v)); return { top: y0 - h, h, lt: y0 - h - 23, neg: false };
     }
-    // keep a value label off the threshold line: lift it above (or drop it below for negatives)
-    // and off the line's tag where the tag reaches into the plot (wide figures, the secondary chart's "Avg" tag)
-    function labelTop(c, ly) {
-      let t = c.geo.lt;
-      if (ly == null) return t;
-      if (ly > t - 3 && ly < t + 21) t = c.geo.neg ? ly + 5 : ly - 23;
-      const G = S.G, reach = S.tagW - G.rW + 4;
-      if (reach > 0 && !G.scroll && G.gx + (c.i + 1) * G.slot + 10 > G.plotW - reach) {
-        const half = S.tagH / 2 + 3;
-        if (t < ly + half && t + 18 > ly - half) t = c.geo.neg && t > ly ? ly + half : ly - half - 18;
+    // keep a value label off the threshold line and the average line (lift it above them, or drop it below for
+    // negatives), and off either tag where a tag reaches into the plot (wide figures, the "Avg" tags)
+    function obstacles(ly) {
+      const G = S.G, ay = S.avg == null ? null : yOf(S.avg), tags = [];
+      if (ly != null) tags.push({ y: ly, half: S.tagH / 2 + 3, reach: S.tagW - G.rW + 4 });
+      if (ay != null) tags.push({ y: ay + S.avgPush, half: S.avgH / 2 + 3, reach: S.avgW - G.rW + 4 });
+      S.obs = { lines: [ly, ay].filter(y => y != null), tags: tags.filter(t => t.reach > 0 && !G.scroll) };
+    }
+    function labelTop(c) {
+      const O = S.obs, G = S.G, neg = c.geo.neg; let t = c.geo.lt;
+      if (!O) return t;
+      const nearTag = G.gx + (c.i + 1) * G.slot + 10;
+      for (let k = 0; k < 4; k++) {
+        const t0 = t;
+        for (const y of O.lines) if (y > t - 3 && y < t + 21) t = neg ? y + 5 : y - 23;
+        for (const g of O.tags) if (nearTag > G.plotW - g.reach && t < g.y + g.half && t + 18 > g.y - g.half) t = neg ? g.y + g.half : g.y - g.half - 18;
+        if (t === t0) break;
       }
       return t;
     }
@@ -202,8 +214,8 @@
       return { k: `${G.logos}|${G.wide}|${g.logo}|${opp}|${showO}|${showD}|${g.date}`, html: `${logo}<span class="flc-x-o${showO ? '' : ' is-off'}">${opp}</span><span class="flc-x-d${showD ? '' : ' is-off'}">${esc(dShort(g.date))}</span>` };
     }
     function paintCol(c, g, i, ly) {
-      const G = S.G, oc = ocOf(g), txt = g.v == null ? 'DNP' : num(g.v);
-      c.oc = oc; c.lw = txt.length * G.fs * 0.61; c.lt = labelTop(c, ly);
+      const G = S.G, oc = ocOf(g), txt = vtxt(g.v);
+      c.oc = oc; c.lw = txt.length * G.fs * 0.61; c.lt = labelTop(c);
       c.el.className = `flc-c is-${oc}${c.geo.neg ? ' is-neg' : ''}${c.hide ? ' no-v' : ''}${S.hl === i ? ' is-hl' : ''}${c.out ? ' is-out' : ''}`;
       if (c.v.textContent !== txt) c.v.textContent = txt;
       c.v.style.transform = `translate3d(0,${c.lt.toFixed(1)}px,0)`;
@@ -267,8 +279,10 @@
       st.setProperty('--flc-xt', (G.H - G.B + 10) + 'px'); st.setProperty('--flc-r', G.r.toFixed(1) + 'px');
       sc.classList.toggle('is-scroll', G.scroll); plot.style.width = G.scroll ? G.contentW + 'px' : '';
       layoutTicks(prevSc);
-      syncTag();
+      Y.hidden = o.yAxis === false || (o.yAxis == null && !!o.fmt);   // a yes/no stat has no scale worth reading
+      syncTag(); prepAvg();
       const ly = ly0 == null ? null : yOf(ly0), seen = new Set(), fresh = [];
+      obstacles(ly);
       S.g.forEach((g, i) => {
         let c = S.cols.get(g._k);
         if (!c) { c = makeCol(g); S.cols.set(g._k, c); fresh.push([c, g, i]) }
@@ -300,19 +314,38 @@
     // the tag's text first, so labels near it can be kept clear of its measured width
     function syncTag() {
       const l = L(); if (l == null) return;
-      const t = sec ? `${o.avgLabel || 'Avg'} ${num(l)}` : num(l);
+      const t = sec ? `${o.avgLabel || 'Avg'} ${num(l)}` : o.lineText != null ? String(o.lineText) : num(l);
       if (S.tagT !== t || !S.tagW) {
         S.tagT = t; if (sec) tagV.innerHTML = `<span>${esc(o.avgLabel || 'Avg')}</span> <span>${num(l)}</span>`; else tagV.textContent = t;
         ln.hidden = false; S.tagW = tag.offsetWidth; S.tagH = tag.offsetHeight || 26;
       }
     }
+    // opts.avg on the main chart: a quiet dashed average line with its own small tag, kept clear of the line's tag
+    function prepAvg() {
+      const s = !sec && o.avg && !o.fmt && S.g.length ? summary(S.g) : null;
+      S.avg = s && s.avg != null ? round(s.avg, 10) : null;
+      avgEl.hidden = S.avg == null; if (S.avg == null) return;
+      const t = avgEl.lastChild, txt = `${o.avgLabel || 'Avg'} ${num(S.avg)}`, l = L();
+      if (t.textContent !== txt || !S.avgW) { t.textContent = txt; S.avgW = t.offsetWidth; S.avgH = t.offsetHeight || 20 }
+      const d = l == null ? 99 : yOf(S.avg) - yOf(l);
+      S.avgPush = Math.abs(d) < 28 ? (d >= 0 ? 28 - d : -28 - d) : 0;
+    }
+    function placeAvg() {
+      if (S.avg == null) return;
+      avgEl.style.transform = `translate3d(0,${yOf(S.avg).toFixed(1)}px,0)`;
+      avgEl.lastChild.style.transform = `translate3d(0,calc(-50% + ${S.avgPush.toFixed(1)}px),0)`;
+    }
     function placeLine() {
       const l = L(), G = S.G;
+      placeAvg();
       ln.hidden = l == null || !S.g.length;
       if (l == null) return;
       ln.style.transform = `translate3d(0,${yOf(l).toFixed(1)}px,0)`;
       if (!sec) {
-        const s = summary(S.g, l, o.side), sd = sideOf(o.side) === 'under' ? 'Under' : 'Over';
+        const s = summary(S.g, l, o.side), sd = sideW();
+        tag.toggleAttribute('hidden', false);
+        if (fixed()) { tag.removeAttribute('role'); tag.removeAttribute('tabindex'); tag.setAttribute('aria-hidden', 'true'); root.classList.add('is-fixed'); return }
+        root.classList.remove('is-fixed'); tag.removeAttribute('aria-hidden'); tag.setAttribute('role', 'slider'); tag.tabIndex = 0;
         tag.setAttribute('aria-label', `${o.label ? o.label + ' line' : 'Line'}, drag or use the arrow keys`);
         tag.setAttribute('aria-valuenow', String(l)); tag.setAttribute('aria-valuemin', String(Math.max(S.sc.lo, 0 > S.sc.lo ? S.sc.lo : 0))); tag.setAttribute('aria-valuemax', String(S.sc.hi));
         tag.setAttribute('aria-valuetext', `${sd} ${num(l)}: ${s.hit} of ${s.n} games${s.push ? `, ${s.push} on the line` : ''}`);
@@ -323,7 +356,7 @@
     // the cheap path while the line is dragged or keyed: recolour bars, nudge labels, move the line; no rescale
     function applyLine() {
       const l = L(), ly = l == null ? null : yOf(l);
-      syncTag();
+      syncTag(); prepAvg(); obstacles(ly);
       for (const c of S.cols.values()) if (!c.out) paintCol(c, c.g, c.i, ly);
       declutter();
       placeLine();
@@ -332,19 +365,19 @@
     }
 
     function sayLabel() {
-      const n = S.g.length, s = summary(S.g, L(), o.side), lab = o.label || 'Value', sd = sideOf(o.side) === 'under' ? 'Under' : 'Over';
+      const n = S.g.length, s = summary(S.g, L(), o.side), lab = o.label || 'Value';
       let t = `${lab}, ${sec ? '' : 'last '}${n} game${n === 1 ? '' : 's'}`;
       if (s.dnp) t += `, ${s.dnp} not played`;
-      if (!sec && s.line != null && s.n) t += `. ${sd} ${num(s.line)} in ${s.hit} of ${s.n}${s.push ? `, ${s.push} on the line` : ''}`;
-      if (s.n) t += `. Average ${num(round(s.avg, 10))}, median ${num(s.median)}`;
+      if (!sec && s.line != null && s.n) t += `. ${lineWords(s.line)} in ${s.hit} of ${s.n}${s.push ? `, ${s.push} on the line` : ''}`;
+      if (s.n && !o.fmt) t += `. Average ${num(round(s.avg, 10))}, median ${num(s.median)}`;
       t += '. Arrow keys read each game.';
       plot.setAttribute('aria-label', t);
     }
     function say() {
       sayLabel();
-      const l = L(), lab = o.label || 'Value', sd = sideOf(o.side) === 'under' ? 'Under' : 'Over', res = !sec && l != null;
-      const rows = S.g.map(g => { const oc = ocOf(g); return `<tr><th scope="row">${esc(dShort(g.date) || '–')}</th><td>${esc([mark(g), g.opp || abbr(g)].filter(Boolean).join(' '))}</td><td>${g.v == null ? 'Did not play' : num(g.v)}</td>${res ? `<td>${oc === 'hit' ? 'Hit' : oc === 'miss' ? 'Miss' : oc === 'push' ? 'Push' : '–'}</td>` : ''}</tr>` }).join('');
-      table.innerHTML = `<caption>${esc(lab)} by game, oldest first${res ? `, line ${sd} ${num(l)}` : ''}</caption><thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">${esc(lab)}</th>${res ? '<th scope="col">Result</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
+      const l = L(), lab = o.label || 'Value', res = !sec && l != null;
+      const rows = S.g.map(g => { const oc = ocOf(g); return `<tr><th scope="row">${esc(dShort(g.date) || '–')}</th><td>${esc([mark(g), g.opp || abbr(g)].filter(Boolean).join(' '))}</td><td>${g.v == null ? 'Did not play' : esc(vtxt(g.v))}</td>${res ? `<td>${oc === 'hit' ? 'Hit' : oc === 'miss' ? 'Miss' : oc === 'push' ? 'Push' : '–'}</td>` : ''}</tr>` }).join('');
+      table.innerHTML = `<caption>${esc(lab)} by game, oldest first${res ? `, line ${lineWords(l)}` : ''}</caption><thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">${esc(lab)}</th>${res ? '<th scope="col">Result</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
     }
 
     /* ---- highlight and tooltip ---- */
@@ -370,20 +403,21 @@
       for (let j = Math.max(0, i - k); j <= Math.min(S.g.length - 1, i + k); j++) if (j !== i) { const c = colAt(j); if (c) { c.el.classList.add('x-mute'); S.muted.push(c) } }
     }
     function tipHTML(g) {
-      const l = L(), oc = ocOf(g), sd = sideOf(o.side) === 'under' ? 'Under' : 'Over', m = mark(g);
+      const l = L(), oc = ocOf(g), m = mark(g);
       const res = g.res === 'W' || g.res === 'L' ? `<b class="flc-tip-r is-${g.res}">${g.res}</b>` : '';
       const score = g.score ? `${res}<span>${esc(String(g.score).replace(/-/g, '–'))}</span>` : '';
       const ha = g.home === true ? 'Home' : g.home === false ? 'Away' : '';
       const word = { hit: 'Hit', miss: 'Miss', push: 'Push', dnp: 'Did not play' }[oc] || '';
       const rows = [];
-      if (!sec && l != null && g.v != null) { rows.push(['Line', `${sd} ${num(l)}`]); rows.push(['vs line', signed(round(g.v - l))]) }
+      if (!sec && l != null && g.v != null && !o.lineFixed) { rows.push(['Line', lineWords(l)]); rows.push(['vs line', signed(round(g.v - l))]) }
+      if (!sec && o.avg && S.avg != null && g.v != null && !o.fmt) rows.push([`${S.g.length}-game avg`, num(S.avg)]);
       if (sec && l != null && g.v != null) rows.push([o.avgLabel || 'Avg', num(l)]);
       if (g.min != null && isFinite(g.min)) rows.push(['Minutes', num(+g.min)]);
       for (const x of g.extra || []) if (x && x.v != null && x.v !== '') rows.push([x.l || x.k, typeof x.v === 'number' ? num(x.v) : x.v]);
       return `${o.player ? `<p class="flc-tip-p">${esc(o.player)}</p>` : ''}`
         + `<p class="flc-tip-h">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="20" height="20">` : ''}<b>${m ? `${m} ` : ''}${esc(g.opp || abbr(g))}</b></p>`
-        + `<p class="flc-tip-m"><span>${esc(dLong(g.date))}</span>${ha ? `<span>${ha}</span>` : ''}${score ? `<span class="flc-tip-sc">${score}</span>` : ''}</p>`
-        + `<div class="flc-tip-v is-${oc}"><b>${g.v == null ? 'DNP' : num(g.v)}</b><span>${esc(o.label || '')}</span>${word && !sec ? `<em>${word}</em>` : ''}</div>`
+        + `<p class="flc-tip-m"><span>${esc(dLong(g.date))}</span>${ha ? `<span>${ha}</span>` : ''}${score ? `<span class="flc-tip-sc">${score}</span>` : ''}${g.comp && !/regular season/i.test(g.comp) ? `<span>${esc(g.comp)}</span>` : ''}</p>`
+        + `<div class="flc-tip-v is-${oc}"><b>${esc(vtxt(g.v))}</b><span>${esc(o.label || '')}</span>${word && !sec ? `<em>${word}</em>` : ''}</div>`
         + (rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '')
         + (S.ptr !== 'mouse' && o.onPick && !sec ? '<p class="flc-tip-k">Tap the bar again for the full game</p>' : '');
     }
@@ -400,7 +434,7 @@
       const rr = root.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
       const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight, m = 8;
       const cx = G.yW + G.gx + i * G.slot + G.slot / 2 - sc.scrollLeft;
-      const top0 = Math.min(c.geo.top, labelTop(c, L() == null ? null : yOf(L())));
+      const top0 = Math.min(c.geo.top, c.lt ?? c.geo.top);
       let x = cx - tw / 2, y = top0 - th - 10;
       const fitsX = xx => rr.left + xx >= m && rr.left + xx + tw <= vw - m;
       if (rr.top + y < m) {                                     // no room above: beside the bar, else below the chart
@@ -413,8 +447,8 @@
     const idxAt = cx => { const r = plot.getBoundingClientRect(), i = Math.floor((cx - r.left - S.G.gx) / S.G.slot); return i >= 0 && i < S.g.length ? i : null };
     function pick(i) { if (i == null || !o.onPick || !S.g[i]) return; try { o.onPick(S.g[i], i) } catch (e) { setTimeout(() => { throw e }) } }
     function sayGame(i) {
-      const g = S.g[i]; if (!g) return; const l = L(), oc = ocOf(g), sd = sideOf(o.side) === 'under' ? 'Under' : 'Over';
-      live.textContent = `${dShort(g.date)}, ${[mark(g), g.opp || abbr(g)].filter(Boolean).join(' ')}: ${g.v == null ? 'did not play' : `${num(g.v)} ${(o.label || '').toLowerCase()}`}${!sec && l != null && g.v != null ? `, ${oc} against ${sd} ${num(l)}` : ''}. Game ${i + 1} of ${S.g.length}.`;
+      const g = S.g[i]; if (!g) return; const l = L(), oc = ocOf(g);
+      live.textContent = `${dShort(g.date)}, ${[mark(g), g.opp || abbr(g)].filter(Boolean).join(' ')}: ${g.v == null ? 'did not play' : `${vtxt(g.v)} ${(o.label || '').toLowerCase()}`}${!sec && l != null && g.v != null ? `, ${oc} against ${lineWords(l)}` : ''}. Game ${i + 1} of ${S.g.length}.`;
     }
     function scrollIntoView(i) {
       if (!S.G.scroll) return; const x = S.G.gx + i * S.G.slot, w = sc.clientWidth;
@@ -439,7 +473,7 @@
       if (S.hl === i && S.tipOn) pick(i); else setHL(i, { tip: true, user: true });
     });
     on(document, 'pointerdown', e => { if (!root.contains(e.target) && S.hl != null && S.tipOn) setHL(null, { user: true }) }, { capture: true, passive: true });
-    on(sc, 'scroll', () => { if (S.tipOn) setHL(null, { user: true }); if (!S.syncing) emit('scroll', sc.scrollLeft) }, { passive: true });
+    on(sc, 'scroll', () => { sc.classList.toggle('is-more-l', sc.scrollLeft > 4); sc.classList.toggle('is-more-r', sc.scrollLeft < sc.scrollWidth - sc.clientWidth - 4); if (S.tipOn) setHL(null, { user: true }); if (!S.syncing) emit('scroll', sc.scrollLeft) }, { passive: true });
     on(plot, 'keydown', e => {
       const n = S.g.length; if (!n) return;
       const cur = S.hl == null ? null : S.hl;
@@ -468,7 +502,7 @@
       return true;
     }
     function dragStart(e, fromLine) {
-      if (sec || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (fixed() || (e.pointerType === 'mouse' && e.button !== 0)) return;
       e.preventDefault();
       const t = e.currentTarget; try { t.setPointerCapture(e.pointerId) } catch {}
       const top = root.getBoundingClientRect().top, l = lineOf(o.line);
@@ -494,7 +528,7 @@
       on(t, 'lostpointercapture', dragEnd);
     }
     if (!sec) on(tag, 'keydown', e => {
-      const st = +o.step || 0.5, l = lineOf(o.line); if (l == null) return;
+      const st = +o.step || 0.5, l = lineOf(o.line); if (l == null || fixed()) return;
       const dv = { ArrowUp: st, ArrowRight: st, ArrowDown: -st, ArrowLeft: -st, PageUp: st * 5, PageDown: -st * 5 }[e.key];
       if (dv == null) return;
       e.preventDefault();
@@ -521,6 +555,7 @@
     if (reduced()) S.first = false;
     layout();
     if (S.G.scroll) sc.scrollLeft = sc.scrollWidth;
+    sc.classList.toggle('is-more-l', S.G.scroll && sc.scrollLeft > 4);
 
     const api = {
       el: root,

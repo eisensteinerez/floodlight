@@ -20,7 +20,8 @@ const geo = (p, sel) => p.evaluate(sel => {
       lab: { l: vr.left, r: vr.right, t: vr.top, b: vr.bottom } };
   });
   const tag = root.querySelector('.flc-tag').getBoundingClientRect(), lnEl = root.querySelector('.flc-ln');
-  return { rr: { l: rr.left, r: rr.right, t: rr.top, b: rr.bottom, h: rr.height, w: rr.width }, zero: z.top + z.height / 2, cols, tag: { l: tag.left, r: tag.right, t: tag.top, b: tag.bottom }, lnHidden: lnEl.hidden };
+  const lines = ['.flc-ln-l', '.flc-avg-l'].map(s => root.querySelector(s)).filter(e => e && !e.closest('[hidden]')).map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 });
+  return { rr: { l: rr.left, r: rr.right, t: rr.top, b: rr.bottom, h: rr.height, w: rr.width }, zero: z.top + z.height / 2, cols, lines, tag: { l: tag.left, r: tag.right, t: tag.top, b: tag.bottom }, lnHidden: lnEl.hidden };
 }, sel);
 const barCenter = (p, sel, i) => p.evaluate(([s, i]) => { const b = document.querySelector(`${s} .flc-c:not(.is-out)[data-i="${i}"]`).querySelector('.flc-b').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + Math.min(b.height / 2, 20) } }, [sel, i]);
 const tagCenter = (p, sel) => p.evaluate(s => { const b = document.querySelector(s + ' .flc-tag').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } }, sel);
@@ -33,7 +34,7 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
 
   await t('the demo renders every case with no script errors', async () => {
     assert.deepStrictEqual(p.errors, []);
-    assert.strictEqual(await p.$$eval('.flc', a => a.length), 11);
+    assert.strictEqual(await p.$$eval('.flc', a => a.length), 12);
   });
 
   await t('Bane rebounds L10, Over 3.5: real values on top, 2 hits and 8 misses', async () => {
@@ -61,12 +62,13 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
   });
 
   await t('value labels sit above their bars and clear of the line tag and of each other', async () => {
-    for (const sel of ['#ch-main', '#ch-l20', '#ch-30', '#ch-under', '#ch-neg', '#ch-dnp', '#ch-zero', '#ch-sec']) {
+    for (const sel of ['#ch-main', '#ch-l20', '#ch-30', '#ch-under', '#ch-neg', '#ch-dnp', '#ch-zero', '#ch-sec', '#ch-yes']) {
       const g = await geo(p, sel), vis = g.cols.filter(c => c.vis);
       for (const c of vis) {
         if (!c.cls.includes('is-neg')) assert.ok(c.lab.b <= c.top + 0.5, `${sel} label ${c.v} above its bar`);
         const ov = !(c.lab.r < g.tag.l || c.lab.l > g.tag.r || c.lab.b < g.tag.t || c.lab.t > g.tag.b);
         assert.ok(g.lnHidden || !ov, `${sel} label ${c.v} overlaps the tag`);
+        for (const y of g.lines) assert.ok(y <= c.lab.t + 1 || y >= c.lab.b - 1, `${sel} label ${c.v} crossed by a line at ${y.toFixed(1)} (${c.lab.t.toFixed(1)}–${c.lab.b.toFixed(1)})`);
       }
       for (let i = 1; i < vis.length; i++) { const a = vis[i - 1].lab, b = vis[i].lab; assert.ok(a.r <= b.l + 0.5 || a.b <= b.t || b.b <= a.t, `${sel} labels ${vis[i - 1].v}/${vis[i].v} overlap`) }
     }
@@ -271,6 +273,21 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     await p.waitForTimeout(500);
     const r = await p.$$eval('#ch-l5 .flc-x', xs => xs.map(x => ({ img: !!x.querySelector('img'), o: x.querySelector('.flc-x-o').getBoundingClientRect().top })));
     assert.strictEqual(r[2].img, false); assert.strictEqual(r[1].img, true); near(r[2].o, r[1].o, 0.5);
+  });
+
+  await t('yes/no stat: Yes/No labels, a fixed line that cannot be dragged, no y scale', async () => {
+    const g = await geo(p, '#ch-yes');
+    assert.deepStrictEqual(g.cols.map(c => c.v), ['Yes', 'No', 'Yes', 'No', 'Yes', 'No', 'Yes', 'Yes', 'Yes', 'No']);
+    const r = await p.$eval('#ch-yes .flc', e => ({ role: e.querySelector('.flc-tag').getAttribute('role'), tag: e.querySelector('.flc-tag').textContent, y: e.querySelector('.flc-y').hidden, label: e.querySelector('.flc-plot').getAttribute('aria-label') }));
+    assert.strictEqual(r.role, null); assert.strictEqual(r.tag, 'Yes'); assert.ok(r.y); assert.ok(/Yes in 6 of 10/.test(r.label), r.label);
+    const tg = await tagCenter(p, '#ch-yes'); await p.mouse.move(tg.x, tg.y); await p.mouse.down(); await p.mouse.move(tg.x, tg.y - 60, { steps: 4 }); await p.mouse.up();
+    assert.strictEqual(await p.evaluate(() => charts.yes.line), 0.5);
+  });
+
+  await t('average line: drawn at the real average, its tag clear of the line tag', async () => {
+    const r = await p.$eval('#ch-l20 .flc', e => { const a = e.querySelector('.flc-avg-t').getBoundingClientRect(), t = e.querySelector('.flc-tag').getBoundingClientRect(); return { txt: e.querySelector('.flc-avg-t').textContent, clear: a.bottom <= t.top || a.top >= t.bottom } });
+    assert.strictEqual(r.txt, 'Avg 18.8'); assert.ok(r.clear, 'tags overlap');
+    const s = await p.evaluate(() => charts.l20.summary()); assert.strictEqual(Math.round(s.avg * 10) / 10, 18.8);
   });
 
   await t('empty sample says so instead of drawing nothing', async () => {
