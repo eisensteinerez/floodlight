@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-theme="stadium-gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>flChart demo: Desmond Bane, real game logs (Dec 12 2026)</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/flchart.css">
+<style>
+  /* demo page only: a Lab-like panel around each chart */
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px}
+  main{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+  h1{font-size:24px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+  .lede{color:var(--text-2);margin:0 0 24px}
+  .case{background:var(--surface);border:1px solid var(--border);border-radius:var(--fl-r-panel);padding:20px 20px 16px;margin:0 0 20px}
+  .case h2{font-size:16px;font-weight:600;margin:0}
+  .case .sub{color:var(--text-2);margin:2px 0 14px;font-size:13px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 14px}
+  .seg{display:inline-flex;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--fl-r-ctl);padding:2px}
+  .seg button{font:500 13px/1 var(--font-body);color:var(--text-2);background:none;border:0;border-radius:5px;padding:8px 10px;cursor:pointer;min-height:32px}
+  .seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--text)}
+  .seg button:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+  .read{font:500 13px/1.4 var(--font-mono);font-feature-settings:var(--fl-num);color:var(--text-2)}
+  .read b{color:var(--text);font-weight:600}
+  .stack .chart + .chart{margin-top:4px}
+  .narrow{max-width:420px}
+  .log{font:12px/1.4 var(--font-mono);color:var(--text-2);margin-top:8px;min-height:17px}
+  @media (max-width:600px){main{padding:16px 8px 60px}.case{padding:16px 12px 12px;border-radius:var(--fl-r-comp)}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Desmond Bane, game by game</h1>
+  <p class="lede">Real game logs captured Dec 12 2026 (tests/fixtures/real/bane.txt). Lines are the Sleeper lines from that capture. Cases marked “test case” change one value on purpose and say which.</p>
+
+  <section class="case" id="case-main">
+    <h2 id="t-main">Rebounds</h2>
+    <p class="sub" id="s-main">Drag the line, or focus its tag and use the arrow keys. Hover or tap a bar for the game.</p>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Stat" id="c-stat"></div>
+      <div class="seg" role="group" aria-label="Sample" id="c-n"></div>
+      <div class="seg" role="group" aria-label="Side" id="c-side"></div>
+      <span class="read" id="read" role="status"></span>
+    </div>
+    <div class="stack">
+      <div class="chart" id="ch-main"></div>
+      <div class="chart" id="ch-sec"></div>
+    </div>
+    <p class="log" id="log"></p>
+  </section>
+
+  <section class="case"><h2>Points, Under 17.5, last 10</h2><p class="sub">Under selected: a value below the line is the hit.</p><div id="ch-under"></div></section>
+  <section class="case"><h2>Rebounds, last 5</h2><p class="sub">Few games: bars capped in width and centred.</p><div id="ch-l5"></div></section>
+  <section class="case"><h2>Points, last 20</h2><p class="sub">Line 17.5, Over.</p><div id="ch-l20"></div></section>
+  <section class="case"><h2>Pts + Reb + Ast, all 30 games</h2><p class="sub">More games than fit: the plot scrolls, the axis stays, newest on the right.</p><div id="ch-30"></div></section>
+  <section class="case"><h2>Rebounds, last 10, with a DNP</h2><p class="sub">Test case: the Nov 28 game is set to did-not-play. It is drawn as a placeholder and left out of the count.</p><div id="ch-dnp"></div></section>
+  <section class="case"><h2>Blocks, last 10, line 0.5</h2><p class="sub">Real zeros: a sliver on the baseline and a “0”.</p><div id="ch-zero"></div></section>
+  <section class="case"><h2>Plus/minus, last 10</h2><p class="sub">Test case: plus/minus is not in the capture. These values are stand-ins to check negative bars.</p><div id="ch-neg"></div></section>
+  <section class="case"><h2>Short history: 3 games</h2><p class="sub">Bane’s three latest rebounds games.</p><div id="ch-3"></div></section>
+  <section class="case narrow"><h2>Narrow container</h2><p class="sub">Rebounds L10 in a 420 px column.</p><div id="ch-narrow"></div></section>
+</main>
+
+<script id="bane" type="text/plain">Desmond Bane;Orlando Magic;#3 · G;PHI;2026-12-13T00:30:00Z;ast:2.5/sleeper,stocks:1.5/sleeper,pts:17.5/sleeper,pa:20.5/sleeper,pr:21.5/sleeper,pra:24.5/sleeper,reb:3.5/sleeper,ra:6.5/sleeper,stl:0.5/sleeper,3pm:3.5/sleeper
+K pts reb ast 3pm 3pa fga fta stl blk to
+261211 CHI H L 106-101 34 19 2 2 5 11 15 2 0 0 1
+261206 CLE A W 118-105 35 20 3 3 3 9 16 5 1 1 1
+261203 DAL A W 104-96 36 22 2 2 7 15 18 1 2 1 4
+261129 DET A W 108-101 34 27 6 2 4 9 21 3 0 0 2
+261128 WSH A W 116-91 29 7 3 5 1 7 9 3 0 0 0
+261125 DET H L 104-86 34 21 1 5 4 7 13 1 1 0 4
+261123 WSH A L 116-96 33 17 1 5 3 8 14 0 1 0 1
+261121 BKN A W 113-111 31 21 2 3 7 13 17 0 5 1 1
+261119 PHI H L 121-116 38 15 3 3 5 9 9 0 1 0 2
+261117 BOS A W 115-105 39 24 8 5 3 8 13 5 1 0 1
+261114 MIL H W 107-99 35 21 5 3 6 10 13 1 2 0 0
+261112 UTAH A W 123-108 34 25 3 2 7 11 16 0 1 0 1
+261111 SAC A W 107-100 36 15 6 4 4 13 19 2 0 0 2
+261106 PHX A L 117-104 32 15 6 0 3 9 12 3 0 0 2
+261103 WSH H L 103-94 36 20 3 3 4 10 17 0 1 0 4
+261101 BOS H L 108-97 40 19 2 1 5 9 13 0 2 1 3
+261030 TOR A W 121-114 39 28 2 6 6 12 18 6 0 1 4
+261028 TOR A L 129-99 34 13 5 4 2 8 14 5 1 2 0
+261025 NY A W 111-102 35 22 6 2 4 9 13 8 0 2 3
+261023 MIN H L 115-93 27 5 2 0 1 9 11 0 1 0 3
+261021 ATL H L 132-125 33 18 5 2 3 10 15 7 2 0 2
+260503 DET A L 116-94 38 16 3 3 3 5 10 5 2 1 0
+260501 DET H L 93-79 38 17 3 1 3 9 18 0 2 0 0
+260429 DET A L 116-109 34 18 5 1 4 10 15 2 3 0 2
+260428 DET H W 94-88 37 22 5 1 5 10 18 4 1 0 3
+260425 DET H W 113-105 38 25 7 0 7 9 18 0 1 0 1
+260422 DET A L 98-83 34 12 4 2 2 7 11 7 2 1 3
+260419 DET A W 112-101 35 17 6 5 1 8 20 2 2 0 2
+260417 CHA H W 121-90 35 13 7 0 0 3 14 5 3 0 1
+260415 PHI A L 109-97 40 34 3 3 4 6 16 11 0 1 5</script>
+<script src="/flchart.js"></script>
+<script>
+(function () {
+  'use strict';
+  // parse the capture exactly as tests/fixtures/real_players.js does: yymmdd opp H|A W|L score min stats…, newest first
+  const FULL = { CHI: 'Chicago Bulls', CLE: 'Cleveland Cavaliers', DAL: 'Dallas Mavericks', DET: 'Detroit Pistons', WSH: 'Washington Wizards', BKN: 'Brooklyn Nets', PHI: 'Philadelphia 76ers',
+    BOS: 'Boston Celtics', MIL: 'Milwaukee Bucks', UTAH: 'Utah Jazz', SAC: 'Sacramento Kings', PHX: 'Phoenix Suns', TOR: 'Toronto Raptors', NY: 'New York Knicks', MIN: 'Minnesota Timberwolves',
+    ATL: 'Atlanta Hawks', CHA: 'Charlotte Hornets' };
+  const LAB = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', pra: 'Pts + Reb + Ast', blk: 'Blocks', stl: 'Steals', min: 'Minutes' };
+  const rows = document.getElementById('bane').textContent.trim().split('\n');
+  const keys = rows[1].split(' ').slice(1);
+  const LINES = Object.fromEntries(rows[0].split(';')[5].split(',').map(x => { const [k, r] = x.split(':'); return [k, +r.split('/')[0]] }));
+  const ALL = rows.slice(2).map((ln, i) => {
+    const f = ln.trim().split(/\s+/), d = f[0], [opp, ha, res, score] = f.slice(1, 5), rest = f.slice(5), min = +rest.shift(), s = {};
+    keys.forEach((k, j) => { s[k] = +rest[j] }); s.pra = s.pts + s.reb + s.ast; s.min = min;
+    return { id: 'bane-' + d, date: `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}T00:00:00`, opp: FULL[opp] || opp, oppAbbr: opp, home: ha === 'H', res, score, min, s,
+      logo: `https://a.espncdn.com/i/teamlogos/nba/500/${opp.toLowerCase()}.png` };
+  }).reverse();   // oldest first
+  const EXTRA = { reb: ['pts', 'ast'], pts: ['reb', 'fga', '3pm'], ast: ['pts', 'reb'], pra: ['pts', 'reb', 'ast'], blk: ['stl', 'reb'] };
+  const XL = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', fga: 'FG attempts', '3pm': '3PT made', stl: 'Steals' };
+  const games = (stat, n, edit) => ALL.slice(-n).map(g => ({ ...g, v: edit && edit(g) !== undefined ? edit(g) : g.s[stat], extra: (EXTRA[stat] || []).map(k => ({ k, l: XL[k] || k, v: g.s[k] })) }));
+  window.DEMO = { ALL, games, LINES };
+  const charts = window.charts = {};
+  const P = 'Desmond Bane';
+
+  // --- the main case: controls drive update() so stat, sample and side changes animate in place
+  const st = { stat: 'reb', n: 10, side: 'over', line: LINES.reb };
+  const seg = (id, items, key, after) => {
+    const el = document.getElementById(id);
+    el.innerHTML = items.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(st[key]) === String(v)}">${l}</button>`).join('');
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = key === 'n' ? +b.dataset.v : b.dataset.v;
+      el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); after(); });
+  };
+  const read = () => {
+    const s = flChart.summary(games(st.stat, st.n), st.line, st.side);
+    document.getElementById('read').innerHTML = `${st.side === 'under' ? 'Under' : 'Over'} <b>${flChart.num(st.line)}</b> in <b>${s.hit}</b> of ${s.n}${s.pct == null ? '' : ` (${Math.round(s.pct * 100)}%)`} · avg ${flChart.num(Math.round(s.avg * 10) / 10)}`;
+    document.getElementById('t-main').textContent = LAB[st.stat];
+  };
+  const log = t => { document.getElementById('log').textContent = t };
+  charts.main = flChart.create(document.getElementById('ch-main'), {
+    games: games(st.stat, st.n), line: st.line, side: st.side, label: LAB[st.stat], player: P,
+    onLine: l => { st.line = l; read(); log('onLine ' + l) },
+    onPick: (g, i) => log(`onPick ${i} ${g.oppAbbr} ${g.date.slice(0, 10)}`),
+    onHover: i => { document.body.dataset.hover = i == null ? '' : i }
+  });
+  charts.sec = flChart.create(document.getElementById('ch-sec'), { games: games('min', st.n), label: 'Minutes', variant: 'secondary', player: P });
+  flChart.link(charts.main, charts.sec);
+  const refresh = () => {
+    charts.main.update({ games: games(st.stat, st.n), line: st.line, side: st.side, label: LAB[st.stat] });
+    charts.sec.update({ games: games('min', st.n) });
+    read();
+  };
+  seg('c-stat', [['reb', 'Rebounds'], ['pts', 'Points'], ['ast', 'Assists'], ['pra', 'PRA']], 'stat', () => { st.line = LINES[st.stat]; refresh() });
+  seg('c-n', [[5, 'L5'], [10, 'L10'], [15, 'L15'], [20, 'L20'], [30, 'All']], 'n', refresh);
+  seg('c-side', [['over', 'Over'], ['under', 'Under']], 'side', refresh);
+  read();
+
+  // --- the other cases
+  const mk = (id, o) => { charts[id] = flChart.create(document.getElementById('ch-' + id), { player: P, ...o }) };
+  mk('under', { games: games('pts', 10), line: 17.5, side: 'under', label: 'Points' });
+  mk('l5', { games: games('reb', 5), line: 3.5, label: 'Rebounds' });
+  mk('l20', { games: games('pts', 20), line: 17.5, label: 'Points' });
+  mk('30', { games: games('pra', 30), line: LINES.pra, label: 'Pts + Reb + Ast' });
+  mk('dnp', { games: games('reb', 10, g => g.id === 'bane-261128' ? null : undefined), line: 3.5, label: 'Rebounds' });
+  mk('zero', { games: games('blk', 10), line: 0.5, label: 'Blocks' });
+  const PM = [-12, 4, 9, -3, 0, 15, -7, 2, -18, 6];   // test case: stand-in plus/minus values
+  mk('neg', { games: games('pts', 10).map((g, i) => ({ ...g, v: PM[i], extra: [] })), line: -0.5, label: 'Plus/minus', step: 1 });
+  mk('3', { games: games('reb', 3), line: 3.5, label: 'Rebounds' });
+  mk('narrow', { games: games('reb', 10), line: 3.5, label: 'Rebounds' });
+})();
+</script>
+</body>
+</html>
