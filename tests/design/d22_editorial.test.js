@@ -1,5 +1,5 @@
-// Erez, Dec 11: the editorial redesign's shared system. The palette (#090A0B page, #111315 panels, #17191C raised,
-// cream text, gold #E7B94F), flat panels, no count-ups and no chart entrance, and the chart primitives in the kit:
+// Erez, Dec 11, updated for the Dec 12 redesign (Midnight): the shared system. The palette (#070B18 page, #0E152B panels,
+// #161F38 raised, #F5F7FF text, gold #F5C65B), flat 14 px panels, calm product page titles, quiet chosen chips, no count-ups and no chart entrance, and the chart primitives in the kit:
 // the compact ten-outcome preview (flKit.outcomes), the aligned dot plot for splits (flKit.dotplot), the step chart for
 // line movement (flKit.step) and the distribution (flKit.dist). Each is checked for honest counting (Under counts the
 // games below the line as hits, a push is neither), for drawing nothing it did not observe, and for keyboard, hover
@@ -25,11 +25,27 @@ const mount = (p, html) => p.evaluate(h => { document.getElementById('edT')?.rem
     const r = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim().toUpperCase();
       return { bg: v('--bg'), surface: v('--surface'), raised: v('--surface-2'), text: v('--text'), text2: v('--text-2'), accent: v('--accent'), card: v('--radius-card'),
         body: getComputedStyle(document.documentElement).backgroundColor, num: getComputedStyle(document.body).fontVariantNumeric, shadow: v('--shadow-card') } });
-    assert.deepStrictEqual([r.bg, r.surface, r.raised, r.text, r.text2, r.accent], ['#090A0B', '#111315', '#17191C', '#F1EEDF', '#A3A39A', '#E7B94F']);
-    assert.strictEqual(r.card, '10PX'); assert.strictEqual(r.shadow, 'NONE');
-    assert.match(r.body, /rgb\(9, 10, 11\)/); assert.match(r.num, /tabular-nums/);
+    assert.deepStrictEqual([r.bg, r.surface, r.raised, r.text, r.text2, r.accent], ['#070B18', '#0E152B', '#161F38', '#F5F7FF', '#929DB8', '#F5C65B']);
+    assert.strictEqual(r.card, '14PX'); assert.strictEqual(r.shadow, 'NONE');
+    assert.match(r.body, /rgb\(7, 11, 24\)/); assert.match(r.num, /tabular-nums/);
     await p.context().close();
   });
+
+  for (const [w, lo, hi] of [[1440, 26, 32], [390, 24, 24]]) {
+    await t(`${w}: the Dec 12 system: a calm product page title, quiet chosen chips, no photo backdrop, mono scores`, async () => {
+      const p = await B.page(w, '#/live', { role: 'member', before: async ctx => ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) });
+      await p.waitForSelector('.pg-title', { timeout: 8000 }); await p.waitForTimeout(800);
+      const r = await p.evaluate(() => { const h = getComputedStyle(document.querySelector('.pg-title')), on = document.querySelector('.cx[aria-pressed="true"], .seg button[aria-pressed="true"], .seg button.on, .seg button[aria-checked="true"]');
+        const sc = document.querySelector('.mx-sc'), bd = getComputedStyle(document.body, '::before');
+        return { size: parseFloat(h.fontSize), weight: +h.fontWeight, style: h.fontStyle, upper: h.textTransform, clip: h.webkitBackgroundClip || h.backgroundClip,
+          onBg: on ? getComputedStyle(on).backgroundColor : null, back: bd.backgroundImage, scFont: sc ? getComputedStyle(sc).fontFamily : 'Geist Mono' } });
+      await p.context().close();
+      assert.ok(r.size >= lo && r.size <= hi, 'page title size ' + r.size); assert.strictEqual(r.weight, 600); assert.strictEqual(r.style, 'normal'); assert.strictEqual(r.upper, 'none');
+      assert.notStrictEqual(r.clip, 'text', 'no metal gradient text');
+      assert.ok(r.onBg && r.onBg !== 'rgb(245, 198, 91)', 'a chosen chip or segment is a raised surface, not gold: ' + r.onBg);
+      assert.ok(!/url\(/.test(r.back), 'no photo behind the heading'); assert.match(r.scFont, /Geist Mono/, 'scores in tabular mono');
+    });
+  }
 
   await t('outcomes: "7/10 over 3.5"; an Under counts the games below the line as hits; a push is neither; no side is neutral', async () => {
     const p = await open(B, 1440); await p.waitForTimeout(800);
@@ -94,7 +110,7 @@ const mount = (p, html) => p.evaluate(h => { document.getElementById('edT')?.rem
       assert.strictEqual(r.n, 4);
       assert.deepStrictEqual(r.pos.slice(0, 3), [.64, .5, .75], 'each dot at its rate on the shared scale'); assert.strictEqual(r.pos[3], null, 'no dot for a split with no games');
       assert.ok(r.ref.every(x => x === .58), 'the overall rule at 58% in every row: ' + r.ref);
-      assert.strictEqual(r.gold, 'rgb(231, 185, 79)'); assert.notStrictEqual(r.plain, r.gold);
+      assert.strictEqual(r.gold, 'rgb(245, 198, 91)'); assert.notStrictEqual(r.plain, r.gold);
       assert.deepStrictEqual(r.pressed, ['false', 'true', 'false', 'false']);
       assert.deepStrictEqual(r.vals, ['64% 9/14', '50% 7/14', '75% 3/4', 'No games']);
       assert.match(r.key, /All games 58%/); assert.match(r.key, /Fewer than 5 games/);
