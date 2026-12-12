@@ -94,3 +94,22 @@
   html:root[data-theme] .lab-ws:has(> .lab-ws-h.is-slim){row-gap:4px}
 }
 
+/* ---------- 4. the Lab overview cards ---------- */
+/* The cards sit two or three to a row from 760 px up, so a card is often narrower than a phone: names ended in "…"
+   ("Jusu…") and the lead row's chart sat over its 82% / 44% figures at 768, 1024 and 1280. The rows follow the
+   card's own width (container queries), so the same narrow layout serves a phone and a card in a tablet grid. */
+html:root[data-theme] .lh-xcard{container:lhx / inline-size}
+@container lhx (max-width:520px){
+  html:root[data-theme] .lh-xr.is-lead{grid-template-columns:16px 48px minmax(0,1fr) auto;row-gap:10px}
+  html:root[data-theme] .lh-xr.is-lead .lh-xvs{grid-column:2/-1;grid-row:2;padding-right:0}
+  html:root[data-theme] .lh-xr.is-lead .lh-xc{grid-column:2/-1;grid-row:3;width:100%;max-width:240px}
+}
+@container lhx (max-width:420px){
+  html:root[data-theme] .lh-xr:not(.is-lead){grid-template-columns:16px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:8px}
+  html:root[data-theme] .lh-xr:not(.is-lead) .lh-xi{grid-row:1/3;align-self:start}
+  html:root[data-theme] .lh-xr:not(.is-lead) .lh-xw{grid-column:2;grid-row:1}
+  html:root[data-theme] .lh-xr:not(.is-lead) .lh-xc{grid-column:2;grid-row:2;width:100%;max-width:200px}
+  html:root[data-theme] .lh-xr:not(.is-lead) .lh-xv{grid-column:3;grid-row:1/3;align-self:center}
+  html:root[data-theme] .lh-xr .lh-xw b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
+}
+
