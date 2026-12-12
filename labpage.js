@@ -26,7 +26,13 @@
      width with "Back to the Lab"; the Lab's own sections step aside. A registered key wins over an older tool of the
      same name. The hub's tile for it links straight to it. */
   const SUBS = new Map(), SUB = { key: null, qs: null };
-  window.flLabSub = { add(k, d) { if (!k || !d?.render) return; SUBS.set(String(k), d); if (L.loaded) { drawHub(); drawNav() } }, has: k => SUBS.has(k), get: k => SUBS.get(k) || null, keys: () => [...SUBS.keys()], current: () => SUB.key };
+  window.flLabSub = { add(k, d) { if (!k || !d?.render) return; SUBS.set(String(k), d); if (L.loaded) { drawHub(); drawNav() }
+    // a page that registers after its own address was shown (plain files load one by one when dist/ is stale): open it now
+    if (window.flPages?.current?.() !== 'lab' || SUB.key === String(k)) return;
+    const at = /^#\/lab\/([^?/]+)(.*)$/.exec(location.hash), a = L.unk === String(k) ? L.unkArg || String(k) : at && decodeURIComponent(at[1]) === String(k) ? decodeURIComponent(at[1]) + at[2] : null;
+    if (a == null) return;
+    L.unk = null; L.unkArg = null; if ($('labUnk')) $('labUnk').hidden = true;
+    setTimeout(() => { if (location.hash === '#/lab/' + a) window.flPages.show('lab', a, { fromHash: true, keepScroll: true }); else location.replace('#/lab/' + a) }, 0) }, has: k => SUBS.has(k), get: k => SUBS.get(k) || null, keys: () => [...SUBS.keys()], current: () => SUB.key };
   const subApi = key => ({ open: a => { window.flPages.show('lab'); open(a) }, markets: sp => window.flMarkets?.open ? window.flMarkets.open(sp) : [],
     address(qs) { if (SUB.key !== key || window.flPages?.current?.() !== 'lab') return; const h = `#/lab/${key}${qs ? '?' + qs : ''}`; SUB.qs = qs || ''; if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) { flLog('labpage', e) } },
     title(t) { document.title = `${t} · Floodlight` } });
@@ -152,11 +158,14 @@
     let raf = 0; ul.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; edges() }) }, { passive: true });
     // the strip can narrow after it is drawn (the phone's More button, shell.js labMore, comes in beside it): the fades follow its size
     // and so do its tabs, which widen when the web font arrives after the first draw
-    const again = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; edges() }) };
+    // the open tab is brought into view again while the strip settles (narrower, wider tabs), until the reader moves it
+    let held = false; for (const ev of ['pointerdown', 'wheel', 'keydown']) ul.addEventListener(ev, () => { held = true }, { passive: true, once: true });
+    const center = () => { const a = ul.querySelector('[aria-current="page"]'); if (!a || held || ul.scrollWidth <= ul.clientWidth) return; const ar = a.getBoundingClientRect(), ur = ul.getBoundingClientRect();
+      if (ar.left >= ur.left - 1 && ar.right <= ur.right + 1 && ul.scrollLeft > 0) return; ul.scrollTo({ left: Math.max(0, ul.scrollLeft + ar.left - ur.left - (ul.clientWidth - ar.width) / 2), behavior: 'instant' }) };
+    const again = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; center(); edges() }) };
     if (window.ResizeObserver) { const ro = new ResizeObserver(again); ro.observe(ul); for (const li of ul.children) ro.observe(li) }
     document.fonts?.ready.then(again);
-    requestAnimationFrame(() => { const a = ul.querySelector('[aria-current="page"]');
-      if (a && ul.scrollWidth > ul.clientWidth) { const x = a.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2; ul.scrollTo({ left: Math.max(0, x), behavior: 'auto' }) } edges() });
+    requestAnimationFrame(() => { center(); edges() });
   }
   addEventListener('resize', () => { const nav = $('labNav'), ul = nav?.firstElementChild; if (ul) navEdges(nav, ul) });
   /* The fades (more-l / more-r) and, on a phone, no tab cut in half (Erez, Dec 9: "W..." at 390): a tab that the strip's
@@ -838,7 +847,7 @@
       const [a0, qs] = String(arg || '').split('?'), t0 = a0 === 'props' && SUBS.has('explorer') ? 'explorer' : a0;
       if (t0 && SUBS.has(t0)) { if (denied() !== !$('labAsk')) render(el); setSolo(false); setSub(t0, qs); return }
       if (SUB.key) setSub(null); L.subFromLab = false;
-      const unk = $('labUnk'), wrong = t0 && !KNOWN.has(t0); if (wrong) L.unk = t0;   // kept through a redraw of the same address (the app's cold-start refresh); any real move clears it
+      const unk = $('labUnk'), wrong = t0 && !KNOWN.has(t0); if (wrong) { L.unk = t0; L.unkArg = String(arg || '') }   // kept through a redraw of the same address (the app's cold-start refresh); any real move clears it
       if (unk) { unk.hidden = !wrong && !L.unk; if (!unk.hidden) { const t0 = L.unk; unk.textContent = `There’s no Lab page called “${t0}”. Here’s everything in the Lab.`; try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab') } catch (e) { flLog('labpage', e) } } }
       if (t0 && !KNOWN.has(t0)) { setSolo(false); drawNav(); drawHub(); drawStart(); drawBoards(); if (L.picks == null) loadPicks(); return }
       // pages other threads will register (docs/lab-spec.md); until then their address opens today's closest tool
