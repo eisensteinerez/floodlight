@@ -466,7 +466,7 @@
     for (const nm of tb.querySelectorAll('.pbx-nm[data-full]')) { const cut = [...nm.children].some(c => c.scrollWidth > c.clientWidth + 1); if (cut) nm.title = nm.dataset.full; else nm.removeAttribute('title') }
     const T = $('pbT'); if (X.rows[X.sel]) T.setAttribute('aria-activedescendant', 'pbr-' + X.sel); else T.removeAttribute('aria-activedescendant');
   }
-  let raf = 0; function onScroll() { hideTip(); const tw = $('pbTw'); tw?.classList.toggle('is-x', tw.scrollLeft > 0); if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }) }
+  let raf = 0; function onScroll() { if (tipFor && tipFor.contains(document.activeElement)) showTip(tipFor); else hideTip(); const tw = $('pbTw'); tw?.classList.toggle('is-x', tw.scrollLeft > 0); if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }) }
 
   /* ---------- one row ---------- */
   const side = r => r.yes ? (r.side === 'under' ? 'No' : 'Yes') : r.side === 'under' ? 'Under' : 'Over';
@@ -628,9 +628,11 @@
     hideTip(); select(i, { now: true, force: true }); clearTimeout(X.it); X.drawer = true; inspect();   // drawn now, so the heading it focuses is the one that stays
     const I = $('pbI'); if (!I) return; I.classList.add('is-drawer'); I.setAttribute('role', 'region'); I.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown Escape'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-drawer-on');
     const h = $('pbIT'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
-    // the filter bar stays in view and uncovered (live review, msg-21): low on the screen, the page lifts it to the top first
+    // the filter bar stays in view and uncovered (live review, msg-21): below the site header, the page lifts it to the top
+    // first, so the drawer under it has the height for the chart, the projection and Why it ranks here (msg-18, 1280 x 800;
+    // the redesign's compact header leaves the bar at about a quarter of the screen, where the old 30% rule never lifted it)
     const bar = $('pbBar'), topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0;
-    if (bar) { const bt = bar.getBoundingClientRect().top; if (bt > innerHeight * .3) scrollBy({ top: bt - topH - 4, behavior: window.flKit?.reduced?.() ? 'auto' : 'smooth' }) }
+    if (bar) { const bt = bar.getBoundingClientRect().top; if (bt > topH + 4) scrollBy({ top: bt - topH - 4, behavior: window.flKit?.reduced?.() ? 'auto' : 'smooth' }) }
     placeDrawer(); track('board_detail', { sport: X.rows[i]?.sport });
   }
   /* The filter bar and the table's header row stay in view while the lines scroll (Erez, queue 9, item 2). On a wide
@@ -808,6 +810,10 @@
   const H0 = location.hash;
   setTimeout(() => { const m = /^#\/lab\/(?:explorer|props)(\?.*)?$/.exec(H0); if (!m || window.flPages?.current?.() !== 'lab') return;
     const rewrote = location.hash !== H0 && /^#\/lab(\/|$)/.test(location.hash);
+    // the board is already up and its address keeps everything the first one asked for (it only added to it, say the
+    // shared Lab sport): that is the board's own address, not one the older path stripped, so it stays
+    const keeps = () => { const a = new URLSearchParams((m[1] || '').slice(1)), b = new URLSearchParams(location.hash.split('?')[1] || ''); return [...a].every(([k, v]) => b.get(k) === v) };
+    if (rewrote && X.el?.isConnected && window.flLabSub?.current?.() === 'explorer' && keeps()) return;
     if (rewrote) try { history.replaceState(history.state, '', location.pathname + location.search + H0) } catch (e) { window.flLog?.('labboard', e) }
     if (window.flLabSub?.current?.() !== 'explorer' || rewrote) window.flPages.show('lab', 'explorer' + (m[1] || ''), { fromHash: true, keepScroll: true }) }, 0);
 })();
