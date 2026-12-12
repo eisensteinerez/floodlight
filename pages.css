@@ -4152,6 +4152,7 @@ html:root[data-theme] .pd-eg .kit-grade{width:26px;height:26px;border:0}
 html:root[data-theme] .gx-sheet .gx-nav a{color:var(--k-ink-2);font:var(--k-w-strong) var(--k-fs-md)/1 var(--k-font)}
 html:root[data-theme] .gx-sheet .gx-nav a:hover,html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{color:var(--k-ink)}
 html:root[data-theme] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-color:var(--k-line)}
+html:root[data-theme="stadium-gold"] .gx-sheet .gx-nav a[aria-current="true"]{border-bottom-color:var(--accent)}   /* Midnight: the line token is white now; selection stays gold, like .fl-tabs */
 /* phones: the game's tools on one row that scrolls, and the two follow buttons on one row, so the score comes sooner */
 @media (max-width:620px){
   html:root[data-theme] .gx-tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:56px}
