@@ -4,8 +4,8 @@
    Selectors start with `html:root[data-theme] body` so they outrank the older theme sheets' :is() lists. */
 
 /* ---------- the bar ---------- */
-html:root[data-theme] body .top{background:var(--bg-2);border-bottom:1px solid var(--border);box-shadow:none}
-html:root[data-theme] body .top.stuck{background:var(--bg-2);box-shadow:none}
+html:root[data-theme] body .top{background:var(--bg-2,var(--bg));border-bottom:1px solid var(--border);box-shadow:none}
+html:root[data-theme] body .top.stuck{background:var(--bg-2,var(--bg));box-shadow:none}
 html:root[data-theme] body .top-in{height:60px;padding:0 var(--pad);gap:4px;background:none;align-items:center}
 html:root[data-theme] body .tb-brand{gap:10px;min-height:44px;padding:0 12px 0 0;margin-right:8px}
 html:root[data-theme] body .tb-brand::after,html:root[data-theme] body .tb-nav::after{display:none}
