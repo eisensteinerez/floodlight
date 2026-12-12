@@ -60,7 +60,7 @@ let B;
     assert.ok(await p.evaluate(() => document.querySelectorAll('.hm-pl .skl').length > 0), 'expected the skeleton first');
     await p.clock.fastForward(8500); await p.waitForTimeout(600);
     const r = await p.evaluate(() => { const h = document.querySelector('.hm-pl'); return { skl: h.querySelectorAll('.skl').length, txt: h.innerText, link: !!h.querySelector('[data-shell="lab"].bt'), retry: !!h.querySelector('[data-hubretry="heat"]'), hot: document.getElementById('hub').innerText } });
-    assert.strictEqual(r.skl, 0, 'still grey: ' + r.txt); assert.match(r.txt, /No top plays yet/); assert.match(r.txt, /Lines usually go up in the morning/); assert.ok(r.link, 'no link to the Lab'); assert.ok(r.retry, 'no Try again');
+    assert.strictEqual(r.skl, 0, 'still grey: ' + r.txt); assert.match(r.txt, /taking longer than usual/); assert.match(r.txt, /Lines usually go up in the morning/); assert.ok(r.link, 'no link to the Lab'); assert.ok(r.retry, 'no Try again');
     assert.doesNotMatch(r.hot, /No hot reads/, 'a second empty card for the same missing lines');
     await shot(p, 'review-a-home-hot-empty-1280'); assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
@@ -96,9 +96,11 @@ let B;
     assert.strictEqual(await p.inputValue('#pbQ'), '', 'an old player name came back');
     assert.ok(!/Old Search Name/.test(await p.evaluate(() => document.querySelector('.pb').innerText)), 'a chip for the old name');
     const f = await p.evaluate(() => window.flBoard.state.f); assert.strictEqual(f.side, 'over'); assert.strictEqual(f.sport, 'nba'); assert.strictEqual(f.stat, 'pts');
-    await p.evaluate(() => { const d = document.querySelector('.pb-more'); if (d && !d.open) d.open = true });   // side is in the Filters popover
-    await p.locator('[data-pbset="side"][data-v="under"]').click(); await p.waitForTimeout(300);
+    // side is its own multi-select dropdown in the redesigned toolbar: Over off, Under on
+    await p.click('[data-pbdd="side"]'); assert.ok(await p.$eval('[data-pbm="side"][value="over"]', i => i.checked), 'the address set Over');
+    await p.uncheck('[data-pbm="side"][value="over"]'); await p.check('[data-pbm="side"][value="under"]'); await p.waitForTimeout(300);
     assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?.*side=under/);
+    assert.doesNotMatch(await p.evaluate(() => location.hash), /side=over/);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

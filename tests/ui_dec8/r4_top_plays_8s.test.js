@@ -10,14 +10,24 @@ const HANG = /\/api\/(record|props\/record|grading\/status|kalshi|poly|markets|e
     await p.evaluate(() => window.flHub?.show?.());
     const t0 = Date.now();
     await p.waitForSelector('.hm-today', { timeout: 8000 });
-    const look = () => p.evaluate(() => { const s = document.querySelector('.hm-today'); return { skel: [...s.querySelectorAll('.skl,.hm-skl')].filter(e => e.getClientRects().length).length, busy: !!s.querySelector('[aria-busy="true"]'), text: s.innerText.replace(/\s+/g, ' ').slice(0, 900) } });
-    const early = await look();
+    // Top plays is .hm-today; Our record moved to Home's rail in the Dec 12 redesign (.hm-rec, outside .hm-today)
+    const look = sel => p.evaluate(sel => { const s = document.querySelector(sel); if (!s) return { missing: true, skel: 0, busy: false, text: '' }; return { skel: [...s.querySelectorAll('.skl,.hm-skl,.fl-skel')].filter(e => e.getClientRects().length).length, busy: s.matches('[aria-busy="true"]') || !!s.querySelector('[aria-busy="true"]'), text: s.innerText.replace(/\s+/g, ' ').slice(0, 900) } }, sel);
+    await p.waitForSelector('.hm-rec', { state: 'attached', timeout: 8000 });
+    const early = await look('.hm-today'), earlyRec = await look('.hm-rec');
     await p.waitForTimeout(Math.max(0, 8500 - (Date.now() - t0)));
-    const late = await look();
-    assert.strictEqual(late.skel, 0, `still ${late.skel} skeleton bars after 8.5 s: ${late.text}`);
-    assert.ok(!late.busy, 'still marked busy after 8.5 s');
-    assert.ok(/Try again/.test(late.text), `no way to try again: ${late.text}`);
-    assert.ok(early.skel > 0 || /No top plays|didn|taking longer/.test(early.text), 'nothing at all at first');
+    for (const [what, sel] of [['Top plays', '.hm-today'], ['Our record', '.hm-rec']]) {
+      const late = await look(sel);
+      assert.ok(!late.missing, `${what} is gone`);
+      assert.strictEqual(late.skel, 0, `${what}: still ${late.skel} skeleton bars after 8.5 s: ${late.text}`);
+      assert.ok(!late.busy, `${what}: still marked busy after 8.5 s`);
+    }
+    // the record never answered: it says so with Try again; Top plays shows a designed state, never a blank
+    const rec = await look('.hm-rec'), top = await look('.hm-today');
+    assert.ok(/Try again/.test(rec.text), `Our record: no way to try again: ${rec.text}`);
+    const plays = await p.$$eval('.hm-today .hm-pl li', l => l.length);
+    assert.ok(/Top plays/.test(top.text) && (plays > 0 || /Try again|No top plays|taking longer|didn/.test(top.text)), `Top plays: ${top.text}`);
+    assert.ok(early.skel > 0 || /No top plays|didn|taking longer/.test(early.text), 'Top plays: nothing at all at first');
+    assert.ok(earlyRec.skel > 0 || earlyRec.busy || /didn|taking longer|Try again/.test(earlyRec.text), `Our record: nothing at all at first: ${earlyRec.text}`);
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   });
