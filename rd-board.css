@@ -145,6 +145,8 @@
 .pbx-pl .kit-face{flex:none}
 .pbx-nm{display:grid;min-width:0;flex:1;line-height:1.25}
 .pbx-nm b{font-weight:var(--fl-w-med);font-size:var(--fl-fs-13);color:var(--text);overflow:hidden;text-overflow:ellipsis}
+.pbx-nml{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);text-decoration:none}
+.pbx-nml:hover b{text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--border-2)}
 .pbx-nm small{font-size:var(--fl-fs-12);color:var(--text-2);overflow:hidden;text-overflow:ellipsis}
 .pbx-nm .pbx-nm-p{display:none}
 .pbx-nm-p b{font:var(--fl-w-semi) var(--fl-fs-12)/1 var(--font-mono);color:var(--text)}
