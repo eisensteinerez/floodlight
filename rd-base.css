@@ -82,7 +82,7 @@
 .fl-btn .fl-ic{margin-inline:-2px}
 .fl-spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:flSpin .7s linear infinite}
 @keyframes flSpin{to{transform:rotate(360deg)}}
-@media (pointer:coarse){.fl-btn{min-height:44px}.fl-btn--icon{width:44px}.fl-btn--sm{min-height:40px}.fl-btn--sm.fl-btn--icon{width:40px}}
+@media (pointer:coarse){.fl-btn{min-height:44px}.fl-btn--icon{width:44px}.fl-btn--sm{min-height:44px}.fl-btn--sm.fl-btn--icon{width:44px}}
 
 /* ---------- .fl-seg ---------- */
 .fl-seg{display:inline-flex;align-items:stretch;gap:2px;padding:2px;border:1px solid var(--border);border-radius:calc(var(--fl-r-ctl) + 2px);background:var(--bg-2);max-width:100%;overflow-x:auto;scrollbar-width:none}
@@ -95,7 +95,7 @@
 .fl-seg--sm > :is(button,a){min-height:26px;padding:0 10px;font-size:var(--fl-fs-12)}
 .fl-seg--block{display:flex}.fl-seg--block > :is(button,a){flex:1 1 0}
 .fl-seg :is(small,.fl-chip__n){font:var(--fl-w-med) var(--fl-fs-12)/1 var(--font-mono);font-feature-settings:var(--fl-num);color:inherit;opacity:.75}
-@media (pointer:coarse){.fl-seg > :is(button,a){min-height:40px}}
+@media (pointer:coarse){.fl-seg > :is(button,a){min-height:44px}}
 
 /* ---------- .fl-tabs ---------- */
 .fl-tabs{display:flex;align-items:stretch;gap:var(--fl-6);border-bottom:1px solid var(--border);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0}
@@ -244,7 +244,7 @@ html:root[data-theme="stadium-gold"] .cx{min-height:36px;padding:0 12px;font-siz
 html:root[data-theme="stadium-gold"] .cx.sm{min-height:32px;padding:0 10px;font-size:13px}
 html:root[data-theme="stadium-gold"] :is(.cx,.qf,.chip):hover{color:var(--text);border-color:var(--border-2)}
 html:root[data-theme="stadium-gold"] :is(.cx.on,.cx[aria-pressed="true"],.cx[aria-selected="true"],.cx[aria-checked="true"],.qf[aria-pressed="true"],.qf.on,.chip.on,.chip[aria-pressed="true"]){background:var(--hover);border-color:var(--border-2);color:var(--text);font-weight:600;box-shadow:none}
-@media (pointer:coarse){html:root[data-theme="stadium-gold"] .cx{min-height:44px}html:root[data-theme="stadium-gold"] .cx.sm{min-height:40px}}
+@media (pointer:coarse){html:root[data-theme="stadium-gold"] .cx,html:root[data-theme="stadium-gold"] .cx.sm{min-height:44px;min-width:44px}}
 /* counts inside chips and segments: small mono figures, not filled bubbles; a live count is red text */
 html:root[data-theme="stadium-gold"] :is(.cx,.qf,.chip,.seg button,.tbs) :is(b.num,.lv-n,.gb-n,.cx-n){min-width:0;height:auto;padding:0;margin-left:2px;border-radius:0;background:none;box-shadow:none;color:var(--text-2);font:500 12px/1 var(--font-mono);font-feature-settings:var(--fl-num)}
 html:root[data-theme="stadium-gold"] :is(.cx,.qf,.chip) .lv-n{color:var(--live)}
@@ -252,7 +252,7 @@ html:root[data-theme="stadium-gold"] .seg{padding:2px;gap:2px;border:1px solid v
 html:root[data-theme="stadium-gold"] .seg :is(button,a){min-height:30px;padding:0 12px;border-radius:var(--fl-r-ctl);font-size:13px;font-weight:500;color:var(--text-2);transition:var(--fl-tr)}
 html:root[data-theme="stadium-gold"] .seg :is(button,a):is(.on,[aria-checked="true"],[aria-selected="true"],[aria-pressed="true"]){background:var(--hover);color:var(--text);font-weight:600;box-shadow:none}
 html:root[data-theme="stadium-gold"] .seg button small{font:500 12px/1 var(--font-mono);opacity:.75}
-@media (pointer:coarse){html:root[data-theme="stadium-gold"] .seg :is(button,a){min-height:40px}}
+@media (pointer:coarse){html:root[data-theme="stadium-gold"] .seg :is(button,a){min-height:44px}}
 
 /* ---- tabs: underline tabs, the chosen one in full text with a 2 px gold rule ---- */
 html:root[data-theme="stadium-gold"] .tab{border-radius:0;background:none!important;box-shadow:none!important;color:var(--text-2);font-weight:500}
