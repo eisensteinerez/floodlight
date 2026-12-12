@@ -113,3 +113,19 @@ html:root[data-theme] .lh-xcard{container:lhx / inline-size}
   html:root[data-theme] .lh-xr .lh-xw b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
 }
 
+/* ---------- 5. touch targets on the site's pages ---------- */
+@media (max-width:820px) and (hover:none) and (pointer:coarse){
+  /* the Lab pages' Copy link / Glossary / ? row and the cards' "Prop Board ›" links */
+  html:root[data-theme] .lab-ph .bt.sm,html:root[data-theme] .lab-ph a.bt.sm{min-height:44px;min-width:44px}
+  html:root[data-theme] .lh-xgo{min-height:44px}
+  /* Trend Finder's "How Trend Finder works" mark: a 28 px circle with a 44 px press area */
+  html:root[data-theme] .lt-whyb{position:relative}
+  html:root[data-theme] .lt-whyb::after{content:"";position:absolute;inset:-8px}
+}
+
+/* small buttons and filter chips (Live's sport and game filters, Predictions, Compare's Add) are 40 px on touch in
+   rd-base.css; on a phone they are pressed with a thumb, so 44 */
+@media (max-width:640px) and (pointer:coarse){
+  html:root[data-theme] :is(.bt,.btn,.cx).sm{min-height:44px}
+}
+
