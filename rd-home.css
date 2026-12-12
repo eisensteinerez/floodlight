@@ -155,7 +155,7 @@ html #hub .hm-save[aria-pressed="true"] svg{fill:currentColor}
 
 /* ---------- Top plays: rows ---------- */
 html #hub .hm-rk-w{margin-top:8px}
-html #hub .hm-rk-l{margin:0;padding:0;list-style:none;display:block}
+html #hub :is(.hm-rk-l,.hm-sl-l){margin:0;padding:0;list-style:none;display:block}
 html #hub .hm-pr-cols,html #hub .hm-pr{display:grid;grid-template-columns:20px 40px minmax(140px,1.25fr) minmax(120px,1fr) 104px 52px 52px 52px 60px;align-items:center;column-gap:12px}
 html #hub .hm-pr-cols{min-height:32px;padding:0 8px;font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--muted);border-bottom:1px solid var(--border)}
 html #hub .hm-pr-cols > span:nth-child(1){grid-column:1 / 3}

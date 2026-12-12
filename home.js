@@ -695,11 +695,11 @@
      the pick, the last ten as a mini bar graph, L5/L10/L20 with their samples, the star, and a chevron. The whole row
      opens the Lab with the player, stat, line and side loaded (the row's one button stretches over it; the star sits
      above it). */
-  function rankRow(p, n) {
+  function rankRow(p, n, cls = 'hm-rk') {
     const W = winOf(p), t = teamOf(p.sport, p.team), when = whenOf(p);
     const meta = [p.pos || '', vsOf(p), when].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
     const l10 = W.l10, say = `${l10 && l10.dec ? ` Last ${l10.n} games: ${l10.hit} of ${l10.dec}.` : ''}`;
-    return `<li class="hm-rk hm-pr"><span class="hm-rk-n num" aria-hidden="true">${n}</span>${portrait(p, 'hm-rk-pt', t)}
+    return `<li class="${cls} hm-pr"><span class="hm-rk-n num" aria-hidden="true">${n}</span>${portrait(p, 'hm-rk-pt', t)}
       <span class="hm-pr-id"><button type="button" class="hm-rk-b hm-pr-go" data-hublab="${labOf(p)}"><span class="hm-rk-name">${esc(p.name)}</span><span class="sr-only">: ${esc(p.text)}.${esc(say)}</span></button>${meta ? `<span class="hm-rk-m">${meta}</span>` : ''}</span>
       <span class="hm-rk-sel hm-pr-pick" aria-hidden="true">${pickHTML(p)}</span>
       <span class="hm-pr-mini" aria-hidden="true">${miniOf(p)}</span>
@@ -712,7 +712,7 @@
     if (!rest.length) return '';
     const shown = MORE_ALL ? rest : rest.slice(0, 5);
     return `<div class="hm-br" role="region" aria-labelledby="hmBrH"><div class="sec-h hm-sub-h"><h3 id="hmBrH">More of the slate</h3><a class="lk" href="#/lab/explorer">Prop Board</a></div>
-      <ol class="hm-rk-l hm-br-l" start="6">${shown.map((p, i) => rankRow(p, i + 6)).join('')}</ol>
+      <ol class="hm-sl-l" start="6">${shown.map((p, i) => rankRow(p, i + 6, 'hm-sl')).join('')}</ol>
       ${rest.length > 5 ? `<button type="button" class="hm-more-b" data-hmmore aria-expanded="${MORE_ALL}">${MORE_ALL ? 'Show fewer' : `Show ${rest.length - 5} more`}</button>` : ''}</div>`;
   }
   /* The last ten games against the line as marks, oldest on the left, with "7/10 over 3.5" beside them: Design's shared
@@ -848,7 +848,9 @@
     if (g.state === 'post') return `<span class="hm-st">${esc(/final|ft|full/i.test(g.final || '') ? g.final : 'Final')}</span>`;
     return `<span class="hm-st">${esc(sameLocalDay(g.date) ? hm(g.date) : `${g.date.toLocaleDateString([], { weekday: 'short' })} ${hm(g.date)}`)}</span>`;
   }
-  const teamMark = t => `<span class="hm-tmk"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" width="20" height="20" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}<span aria-hidden="true">${esc((t.ab || t.name || '?').slice(0, 3).toUpperCase())}</span></span>`;
+  // the club colour rings the mark; a violet or magenta one turns to the nearest blue, the same rule as the game cards
+  const markCol = c => /^#?[0-9a-f]{3,8}$/i.test(c || '') ? tileCols(c, c)[0] : '';
+  const teamMark = t => `<span class="hm-tmk"${markCol(t.color) ? ` style="--tc:${esc(markCol(t.color))}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" width="20" height="20" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}<span aria-hidden="true">${esc((t.ab || t.name || '?').slice(0, 3).toUpperCase())}</span></span>`;
   const gameSay = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key); return `${g.a.full || g.a.name} ${g.state === 'pre' || hid ? 'v' : `${g.a.score} to ${g.b.score}`} ${g.b.full || g.b.name}, ${lgLabel(g)}, ${g.state === 'in' ? `live, ${g.clock}` : g.state === 'post' ? 'final' : hm(g.date)}` };
   function strip(list, ftr, ready) {
     if (noLive() || isOff('strip')) return '';
@@ -861,7 +863,7 @@
       return `<li><button type="button" class="hm-mt${g === ftr ? ' is-sel' : ''}${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)}${g === ftr ? ' aria-current="true"' : ''} aria-label="${esc(gameSay(g))}${g === ftr ? ', featured' : ''}">
         <span class="hm-mt-h" aria-hidden="true"><span class="hm-mt-lg">${esc(lgLabel(g))}</span>${gameStatus(g)}</span><span aria-hidden="true">${side(g.a, g.b)}${side(g.b, g.a)}</span></button></li>` };
     const nLive = gs.filter(g => g.state === 'in').length;
-    return `<section class="hm-strip" aria-labelledby="hmStripH"><h2 class="sr-only" id="hmStripH">${isToday() ? 'Today’s' : 'This day’s'} games, ${gs.length}${nLive ? `, ${nLive} live` : ''}</h2>
+    return `<section class="hm-strip" aria-labelledby="hmStripH"><h2 class="sr-only" id="hmStripH">Scores: ${gs.length} game${gs.length === 1 ? '' : 's'}${nLive ? `, ${nLive} live` : ''}</h2>
       <button type="button" class="hm-strip-ar is-l" data-hmstrip="-1" aria-label="Scroll games left" tabindex="-1">${ico('left', 18)}</button>
       <ol class="hm-strip-l" role="list">${gs.map(tile).join('')}</ol>
       <button type="button" class="hm-strip-ar is-r" data-hmstrip="1" aria-label="Scroll games right" tabindex="-1">${ico('right', 18)}</button></section>`;
@@ -1127,7 +1129,7 @@
      included. Now a draw replaces only the pieces whose markup changed: a piece that reads the same stays as it is,
      with its focus, its scroll position and its finished count-ups. */
   const SRC = new WeakMap(), HEAD = new WeakMap();   // each piece's markup, and its own tag with attributes, as it was drawn
-  const mark = n => n.outerHTML.replace(/\bkb\d+/g, 'kb');   // flKit numbers each chart's gradient (kb1, kb2…): the same chart drawn again is still the same chart
+  const mark = n => n.outerHTML.replace(/\b(kb|flm)\d+/g, '$1');   // flKit numbers each chart's gradient (kb1, kb2…) and flChart each mini graph (flm1…): the same chart drawn again is still the same chart
   const headOf = n => n.cloneNode(false).outerHTML, key = n => n.tagName + '#' + n.id + '.' + (n.classList[0] || '');
   const plainKids = n => [...n.childNodes].every(c => c.nodeType === 1 || (c.nodeType === 3 && !c.data.trim()) || c.nodeType === 8);
   // a new piece's inner pieces are noted as drawn too, before other scripts add their own classes to them (the scroll
@@ -1154,7 +1156,7 @@
     olds.forEach((o, i) => { if (!used.has(i)) o.remove() });
     out.forEach((n, i) => { if (old.children[i] !== n) old.insertBefore(n, old.children[i] || null) });
   }
-  function draw(html) { const t = document.createElement('template'); t.innerHTML = html; sync(sec, t.content, 4) }
+  function draw(html) { const t = document.createElement('template'); t.innerHTML = html; sync(sec, t.content, 7) }   // #hub > grid > column > module > section > block > card: deep enough to keep a card that did not change
   function paint() {
     RATE = new WeakMap(); if (!P0) { P0 = Date.now(); wakeSlow() }
     const list = H.games, live = list.filter(g => g.state === 'in'), today = isToday(), ready = H.at && H.shown === ymd(H.day);
