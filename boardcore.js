@@ -8,7 +8,8 @@
    - oppRanks(rows): for each sport and stat, how much each opponent allows compared with each player's own average,
      from the logs of every player on the board. Rank 1 allows the most. Not by position: positions are not in the logs.
    - why(row): plain factual chips for "Why this lean". No generated text.
-   - filter, sort, PRESETS, encode/decode (the address), hottest(rows, n), spark(values, line, side).
+   - filter (sport, stat, game, team and side take several values, comma separated), sort, PRESETS, encode/decode (the
+     address), hottest(rows, n), spark(values, line, side).
    Tests: tests/boardcore.test.js. Spec: docs/lab-spec.md. */
 (function (root) {
   const LC = () => root.flLabCore || (typeof require === 'function' ? require('./labcore.js') : null);
@@ -122,10 +123,14 @@
     ['streaks', 'Long streaks', '5 or more games in a row on the lean side', { streak: 5, sort: 'streak', dir: 'desc' }],
     ['soft', 'Soft matchups', 'Opponents in the friendliest third for the stat', { soft: true, sort: 'rank', dir: 'asc' }],
   ];
+  /* sport, stat, game, team and side take one value or several, comma separated (sport=nba,nhl): any of them matches.
+     'all' (or nothing) matches every row. -> the chosen values as a list, or null for all */
+  const pick = v => { if (v == null || v === '' || v === 'all') return null; const xs = String(v).split(',').map(x => x.trim()).filter(Boolean); return xs.length ? xs : null };
+  const any = (v, x) => { const xs = pick(v); return !xs || xs.includes(String(x)) };
   function filter(rs, f) {
     f = { ...DEFAULTS, ...f }; const q = tm(f.q), min = (+f.min || 0) / 100;
-    return rs.filter(r => (f.sport === 'all' || r.sport === f.sport) && (f.stat === 'all' || r.k === f.stat) && (f.game === 'all' || r.game === f.game) && (f.team === 'all' || r.team === f.team)
-      && (f.side === 'all' || r.side === f.side) && (f.conf === 'all' || r.lean.conf === f.conf) && r.n >= (+f.games || 0)
+    return rs.filter(r => any(f.sport, r.sport) && any(f.stat, r.k) && any(f.game, r.game) && any(f.team, r.team)
+      && any(f.side, r.side) && (f.conf === 'all' || r.lean.conf === f.conf) && r.n >= (+f.games || 0)
       && (!min || (r.w.l10 && r.w.l10.dec >= MIN_N && r.w.l10.rate >= min - 1e-9)) && r.streak >= (+f.streak || 0)
       && (!f.soft || third(r.rank) === 'soft') && (!q || tm(`${r.name} ${r.team} ${r.opp} ${r.label}`).includes(q)));
   }
@@ -133,8 +138,9 @@
   const CONF_N = { High: 3, Medium: 2, Low: 1 };
   const KEY = { player: r => r.name.toLowerCase(), prop: r => `${r.label} ${r.line}`.toLowerCase(), line: r => r.line, l5: r => rate(r.w.l5), l10: r => rate(r.w.l10), l20: r => rate(r.w.l20),
     season: r => rate(r.w.season), h2h: r => rate(r.w.h2h), avg: r => r.diff == null ? null : r.side === 'under' ? -r.diff : r.diff, streak: r => r.streak, rank: r => r.rank?.fav ?? null,
-    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, mix: r => rate(r.w.l10) };
-  const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc' };
+    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, team: r => String(r.team || '').toLowerCase() || null, opp: r => String(r.opp || '').toLowerCase() || null,
+    stat: r => `${String(r.label || r.k).toLowerCase()} ${r.side}`, fav: r => r.fav ? 1 : 0, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, mix: r => rate(r.w.l10) };
+  const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc', team: 'asc', opp: 'asc', stat: 'asc' };
   /* the default order, "Best mix": the best last-10 hit rates, at most 2 lines a player, and the same prop (say Under 0.5
      goals) never twice in a row while another is within the next 8. Hit rate, or any column, shows every line. */
   const PER = 2;
@@ -160,6 +166,7 @@
       return (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) * d || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[2] - b[2];
     }).map(x => x[0]);
   }
+  const LIST = new Set(['sport', 'stat', 'game', 'team', 'side']);   // the filters that take several values
   function encode(f) {
     const q = new URLSearchParams();
     for (const [k, d] of Object.entries(DEFAULTS)) { const v = f[k]; if (v == null || v === d || String(v) === String(d)) continue; q.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)) }
@@ -169,7 +176,7 @@
     const q = new URLSearchParams(qs || ''), f = { ...DEFAULTS };
     // older Prop explorer links quoted their strings (stat="pts"): the quotes are dropped
     for (const [k, d] of Object.entries(DEFAULTS)) { if (!q.has(k)) continue; const v = q.get(k).replace(/^"(.*)"$/, '$1');
-      f[k] = typeof d === 'number' ? (isFinite(+v) ? +v : d) : typeof d === 'boolean' ? v === '1' || v === 'true' : v.slice(0, 60) }
+      f[k] = typeof d === 'number' ? (isFinite(+v) ? +v : d) : typeof d === 'boolean' ? v === '1' || v === 'true' : v.slice(0, LIST.has(k) ? 400 : 60) }
     if (!(f.sort in KEY)) f.sort = DEFAULTS.sort; if (f.dir !== 'asc' && f.dir !== 'desc') f.dir = DEFAULTS.dir;
     if (q.has('preset')) { const p = PRESETS.find(x => x[0] === q.get('preset')); if (p) Object.assign(f, p[3]) }
     return f;
@@ -198,7 +205,7 @@
     return `<svg class="fl-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label.replace(/"/g, '&quot;')}">${bars}<line class="sp-l" x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
   }
 
-  const api = { MIN_N, isLine, tally, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, mix, PER, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
+  const api = { MIN_N, isLine, pick, LIST, SORT_DIR, tally, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, mix, PER, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flBoardCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
