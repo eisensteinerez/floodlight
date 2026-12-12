@@ -347,7 +347,7 @@ html[data-motion="reduce"] .lr *,html[data-motion="reduce"] .lr-dlg,html[data-mo
   .lr-tab{padding:0 12px}
   .lr-dlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:var(--fl-r-panel) var(--fl-r-panel) 0 0;border-bottom:0;max-height:88vh;padding-bottom:env(safe-area-inset-bottom,0px)}
   .lr-dlg.is-framed{margin:0;border-radius:var(--fl-r-panel);border-bottom:1px solid var(--border-2)}
-  .lr-btn{min-height:40px}
+  .lr-btn{min-height:44px}   /* touch targets: 44 px on phones */
 }
 @media (max-width:360px){.lr-hit{flex-basis:88px}.lr-seg button{min-width:56px;padding:0 10px}.lr-ctl-t{font-size:15px}}
 

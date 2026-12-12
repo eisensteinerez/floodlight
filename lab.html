@@ -690,7 +690,7 @@ function skelShell(name, kind) {
 function chartMsg(kind, name, k2, why) {
   const box = document.getElementById('lrChart'); if (!box) return;
   document.getElementById('lr')?.classList.add('is-slow');
-  const t = kind === 'slow' ? { h: `Still waiting on ${name}’s games`, p: 'The stats source hasn’t answered yet. The page fills in as soon as it does.' }
+  const t = kind === 'slow' ? { h: `Still waiting on ${name}${/s$/i.test(name) ? '’' : '’s'} games`, p: 'The stats source hasn’t answered yet. The page fills in as soon as it does.' }
     : { h: `Couldn’t load ${name}`, p: why || 'Something went wrong on the way. Try again in a moment.' };
   box.innerHTML = `<div class="lr-chartmsg" role="${kind === 'slow' ? 'status' : 'alert'}"><b>${esc(t.h)}</b><p>${esc(t.p)}</p><button type="button" class="lr-btn lr-btn--primary" data-ex="${esc(name)}" data-exs="${S.sport}" data-ext="${k2}">Try again</button></div>`;
 }
