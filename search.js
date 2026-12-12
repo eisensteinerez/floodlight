@@ -338,8 +338,10 @@
     ++G.seq; G.res = null; G.q = ''; input.value = ''; S.q = ''; clear.hidden = true; box.innerHTML = ''; live.textContent = ''; rows = [];
     document.querySelector('.top')?.classList.remove('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'false');
   }
-  // a player the Lab covers opens in the Lab (the research page); "Profile" on the row still opens the profile
-  const labbable = it => it.kind === 'player' && !!LAB_SPORT(it) && !it.fs;
+  /* a player in a prop league (NBA, WNBA, NFL, NHL, MLB) opens in the Lab, the research page; "Profile" on the row still
+     opens the profile. Soccer players and fighters keep their profile first (club, country, record), with "Lab" beside it;
+     a soccer player found on tonight's board (no profile known) opens in the Lab. */
+  const labbable = it => it.kind === 'player' && !it.fs && (it.lined || ['nba', 'wnba', 'nfl', 'nhl', 'mlb'].includes(LAB_SPORT(it)));
   function go(it, o = {}) {
     if (!o.replay) { remember(it); G.from = { hub: !!window.flHub?.on?.(), page: window.flPages?.current?.() || null } }
     if (!o.replay && !o.profile && labbable(it)) it = { ...it, kind: 'lab', id: 'lab:' + it.id, lab: it.lab || { sport: LAB_SPORT(it), name: it.title, kind: 'player' } };
@@ -467,6 +469,8 @@
     return g.state === 'in' ? `Live now v ${opp.name}` : `Next: v ${opp.name}, ${g.date.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`;
   }
   function draw(res) {
+    // late results keep the row the keys are on: the same result is focused again after the list is rebuilt
+    const fo = box.contains(document.activeElement) && document.activeElement.dataset?.gs != null ? { id: rows[+document.activeElement.dataset.gs]?.id, act: document.activeElement.dataset.gsact || '' } : null;
     rows = [];
     if (!res) return drawEmpty();
     for (const it of [...res.players, ...res.teams]) if (it.next == null) it.next = nextGame(it);
@@ -486,6 +490,7 @@
     if (nothing && !res.pending && !res.fuzzy) h = `<div class="gs-none"><b>Nothing matches “${esc(res.raw.trim())}”</b><p>Check the spelling, try a last name (“Mahomes”), a team’s city or short name (“LAL”), or a league (“Premier League”). The Lab can also read the whole question.</p></div>` + h;
     if (res.pending) h += nothing ? `<div class="gs-skl" aria-hidden="true">${'<div class="gs-skr"><i class="skl"></i><span><i class="skl"></i><i class="skl"></i></span></div>'.repeat(3)}</div><p class="gs-note gs-wait" aria-hidden="true">Searching every sport…</p>` : `<p class="gs-note gs-wait" aria-hidden="true">Still searching…</p>`;
     box.innerHTML = h; show();
+    if (fo?.id) { const j = rows.findIndex(r => r.id === fo.id); box.querySelector(j < 0 ? '.gs-go' : `[data-gs="${j}"]${fo.act ? `[data-gsact="${fo.act}"]` : '.gs-go'}`)?.focus({ preventScroll: true }) }
     if (!res.pending) say(nothing ? `No results for ${res.raw.trim()}` : `${n} result${n === 1 ? '' : 's'}. Use the arrow keys to move through them.`);
   }
   function drawEmpty() {
