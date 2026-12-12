@@ -336,3 +336,10 @@ html:root[data-theme="stadium-gold"] :is(.tile,.pop,.flmenu,.fl-menu,.fl-panel--
 html:root[data-theme="stadium-gold"] #pg-live{row-gap:12px}
 html:root[data-theme="stadium-gold"] #pg-live > :is(.lv-g,.lv-empty,.kit-state){margin-top:12px}
 html:root[data-theme="stadium-gold"] #pg-live > .pg-head + .lv-upd{margin-top:-4px}
+
+/* ---- integration (primary, Dec 12) ---- */
+/* the header is always solid: nothing on the page shows through it */
+html:root[data-theme] body header.top,html:root[data-theme] body header.top.stuck{background:var(--bg-2)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* the Lab player page draws its own header; the site's bar above it keeps only Save to a board and Close, compactly */
+.lab-ws-h.is-slim{min-height:0;margin:0 0 -8px;gap:8px}
+.lab-ws-h.is-slim :is(button,.bt){min-height:36px;height:36px}

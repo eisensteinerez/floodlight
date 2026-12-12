@@ -9,7 +9,6 @@ const path = require('path'), net = require('net'), os = require('os'), fs = req
 const { chromium } = require('playwright');
 const { stub } = require('../ui_stub');
 const REAL = require('../fixtures/real_players');
-const BOARD = require('../fixtures/lab_board');
 const ROOT = path.join(__dirname, '..', '..');
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
 async function route(ctx, o = {}) {
@@ -19,8 +18,7 @@ async function route(ctx, o = {}) {
     const name = new URL(r.request().url()).searchParams.get('name'), p = REAL.byName(name);
     r.fulfill(p ? { contentType: 'application/json', body: JSON.stringify(p) } : { status: 404, contentType: 'application/json', body: JSON.stringify({ error: `No player called ${name} was found.` }) });
   });
-  await ctx.route(/\/api\/lab\/board\?/, r => { const sp = new URL(r.request().url()).searchParams.get('sport') || 'nba';
-    r.fulfill({ contentType: 'application/json', body: JSON.stringify(BOARD.board ? BOARD.board(sp) : { rows: [] }) }) });
+  await require('./board_stub').routeBoard(ctx, o.board || {});   // the Lab board moved to today, with Desmond Bane's real lines (Agent 5)
 }
 async function boot(o = {}) {
   const port = o.port || await freePort(), base = `http://127.0.0.1:${port}/`, data = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-rd-'));

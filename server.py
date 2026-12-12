@@ -2734,7 +2734,7 @@ class Handler(SimpleHTTPRequestHandler):
             svc = "predictions" if board and has(user, "lab") else "lab"
             return self.send_json({"error": f"Your account doesn't include {SERVICE_NAME[svc]}. Ask your admin for access.", "service": svc}, 403)
         sub = u.path[len("/api/lab/"):]
-        if user and ok and sub in ("player", "team") and not entitlements.can_use_unlimited_lab(user):
+        if user and ok and sub in ("player", "team") and q.get("warm") != "1" and not entitlements.can_use_unlimited_lab(user):   # a warm-up returns no data, so it never counts against the Free limit
             what = (q.get("id") or q.get("name") or q.get("player") or q.get("team") or "") + ":" + (q.get("sport") or "")
             got, left = entitlements.use(user, "lab_search", sub + ":" + what)
             if not got:
@@ -2744,10 +2744,12 @@ class Handler(SimpleHTTPRequestHandler):
             ct, data = obj
             self.send_response(status)
             self.send_header("Content-Type", ct)
-            self.send_header("Cache-Control", "max-age=86400")
+            self.send_header("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400" if status == 200 else "no-store")   # a missing picture is not kept
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             return self.wfile.write(data)
+        if status == 503 and isinstance(obj, dict) and obj.get("retryAfter"):   # a source that is down says when to come back
+            return self.send_json(obj, status, headers={"Retry-After": str(int(obj["retryAfter"]))})
         return self.send_json(obj, status)
 
     def tag_session(self, res):

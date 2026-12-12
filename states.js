@@ -336,7 +336,7 @@
       const mine = keepWho ? `${keepWho.sport}|${norm(keepWho.name)}|` : null;
       for (const [k, f] of flights) if (!mine || !k.startsWith(mine)) { f.ac.abort(); flights.delete(k) }
     }
-    const api = { player, bind, load, peek, cancel, warmIsFree: false };
+    const api = { player, bind, load, peek, cancel, warmIsFree: true };
     return api;
   })();
   window.flPrefetch = flPrefetch;

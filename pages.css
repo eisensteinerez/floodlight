@@ -6635,3 +6635,4 @@ html:root[data-theme] .lh-xr.is-lead{grid-template-columns:20px 48px minmax(0,1f
   #pg-settings .st-tabs .cx[aria-selected="true"] svg{color:var(--accent)}
   html:root[data-theme] #pg-settings .st-tabs .cx:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 }
+.lab-ws-h.is-slim{justify-content:flex-end}   /* the Lab player page: its own header is the only one, the frame bar keeps only its actions */

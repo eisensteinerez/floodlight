@@ -616,8 +616,8 @@ body.fl-pointer #flLight{opacity:1}
 .flg-steps div::before{width:auto;height:auto;background:none;color:var(--accent);font:900 54px/.8 var(--f-display);place-items:start;margin-bottom:14px;content:"0" counter(st)}
 .flg-steps b{font:800 22px/1 var(--f-display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px}
 .flg-foot{position:relative;padding-bottom:clamp(90px,17vw,300px);font:500 12px/1.5 var(--f-mono);letter-spacing:.06em}
-.flm-in{border-radius:var(--r-card);box-shadow:var(--shadow-lg)}.flm h2{font:900 34px/1 var(--f-display)}
-.flm{backdrop-filter:none;background:rgba(0,0,0,.6)}
+.flm-in{border-radius:var(--r-card);box-shadow:var(--shadow-lg)}div.flm h2{font:900 34px/1 var(--f-display)}
+div.flm{backdrop-filter:none;background:rgba(0,0,0,.6)}   /* div only: svg.flm is flChart.mini */
 @media (max-width:600px){.flg-demo{transform:none}.flg-feat h2{font-size:40px}}
 @media (max-width:900px){.rs-open svg{width:19px;height:19px}}
 

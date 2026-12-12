@@ -311,17 +311,26 @@ if (IN_DISCORD) {
 }
 
 /* ---------- data ---------- */
-async function api(path, ms = 30000) {
-  // never wait forever: a lookup that hangs ends in a clear message instead of skeletons that never resolve
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+async function api(path, ms = 30000, outer) {
+  // never wait forever: a lookup that hangs ends in a clear message instead of skeletons that never resolve; a newer
+  // lookup (outer) cancels this one
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms), off = () => ac.abort();
+  outer?.addEventListener('abort', off, { once: true });
   let r;
   try { r = await fetch('/api/lab/' + path, { headers: S.pass ? { 'X-Lab-Pass': S.pass } : {}, signal: ac.signal }) }
-  catch (e) { throw new Error(e.name === 'AbortError' ? 'The data source took too long to answer.' : 'Could not reach the Floodlight server.') }
-  finally { clearTimeout(t) }
+  catch (e) { if (outer?.aborted) throw Object.assign(new Error('cancelled'), { name: 'AbortError' }); throw new Error(e.name === 'AbortError' ? 'The data source took too long to answer.' : 'Could not reach the Floodlight server.') }
+  finally { clearTimeout(t); outer?.removeEventListener('abort', off) }
   const d = await r.json().catch(() => ({ error: 'The server sent something unexpected.' }));
-  if (!r.ok) { const e = new Error(d.error || 'Something went wrong.'); e.need = d.need; e.status = r.status; throw e }
+  if (!r.ok) { const e = new Error(d.error || 'Something went wrong.'); Object.assign(e, { need: d.need, status: r.status, source: d.source }); throw e }
   return d;
 }
+// season label and days of rest before each game, for the filters
+function prepGames(p) {
+  p.games.forEach((g, i) => { const d = new Date(String(g.date).slice(0, 10) + 'T12:00:00'), y = d.getFullYear(), m = d.getMonth();
+    g.season = ['nba', 'nhl'].includes(p.sport) ? (m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : p.sport === 'nfl' ? String(m >= 6 ? y : y - 1) : p.sport === 'soccer' ? (m >= 6 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : String(y);
+    const prev = p.games[i + 1]; g.rest = prev ? Math.round((d - new Date(String(prev.date).slice(0, 10) + 'T12:00:00')) / 864e5) - 1 : null });
+}
+let loadAC = null;
 async function start() {
   let want = { player: QS.get('player') || '', team: QS.get('team') || '', sport: QS.get('sport') || '' };
   try {
@@ -448,6 +457,7 @@ async function load(name, kind, o = {}) {
   name = String(name || '').replace(/[^\p{L}\p{M}\s.'’-]/gu, ' ').replace(/\s+/g, ' ').trim();   // "tatum$" -> "tatum"
   if (!name) return home();
   const seq = ++loadSeq;
+  loadAC?.abort(); loadAC = new AbortController(); const signal = loadAC.signal;   // switching players cancels the last lookup
   S.tab = kind; tabs(); drawSports();
   $('#q').value = name; $('#msg').innerHTML = '';
   // the frame draws at once from what is known (name, sport) with skeletons the size of the real parts
@@ -457,13 +467,13 @@ async function load(name, kind, o = {}) {
   // keeps going; the header stays
   const slowT = setTimeout(() => { if (seq === loadSeq && !S.p) chartMsg('slow', name, kind) }, 8000);
   try {
-    const p = await api(`${kind}?sport=${S.sport}&name=${encodeURIComponent(name)}${o.stat ? '&stat=' + encodeURIComponent(o.stat) : ''}`);
+    // the quick answer (this season and last, lines, header) first; older seasons follow (lab.py fast=1 / deep=1)
+    const base = `${kind}?sport=${S.sport}&name=${encodeURIComponent(name)}${o.stat ? '&stat=' + encodeURIComponent(o.stat) : ''}`;
+    const p = await api(base + (kind === 'player' ? '&fast=1' : ''), 30000, signal);
     if (seq !== loadSeq) return;
     p.kind = kind; p.pos = String(p.pos || '').replace(/#{2,}/g, '#'); S.p = p; S.range = 'l10'; S.logCols = null; S.logPick = false; S.sup = null;
     // season label and days of rest before each game, for the filters
-    p.games.forEach((g, i) => { const d = new Date(String(g.date).slice(0, 10) + 'T12:00:00'), y = d.getFullYear(), m = d.getMonth();
-      g.season = ['nba', 'nhl'].includes(p.sport) ? (m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : p.sport === 'nfl' ? String(m >= 6 ? y : y - 1) : p.sport === 'soccer' ? (m >= 6 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : String(y);
-      const prev = p.games[i + 1]; g.rest = prev ? Math.round((d - new Date(String(prev.date).slice(0, 10) + 'T12:00:00')) / 864e5) - 1 : null });
+    prepGames(p);
     loadFilters(p);
     S.opp = nextOpp();
     const rec = store.get('lab.recent', []).filter(r => !(r.n === p.name && r.s === p.sport));
@@ -472,8 +482,12 @@ async function load(name, kind, o = {}) {
     if (S.wantSide) { S.side0 = S.wantSide; S.wantSide = null }
     pickStat(want, o.line != null && o.line !== '' && !isNaN(+o.line) ? +o.line : null);
     try { window.parent !== window && window.parent.postMessage({ lab: 'loaded', name: p.name, sport: p.sport, kind }, location.origin) } catch { /* the other frame is gone: nothing to tell it */ }
+    if (kind === 'player' && (p.partial || []).includes('deep')) api(base + '&deep=1', 30000, signal).then(d => {
+      if (seq !== loadSeq || !S.p || S.p.name !== d.name || !d.games) return;
+      prepGames(d); Object.assign(S.p, { games: d.games, stats: d.stats, partial: d.partial, deep: d.deep }); render();
+    }).catch(e => { if (e.name !== 'AbortError') console.warn('Lab: older seasons', e) });
   } catch (e) {
-    if (seq !== loadSeq) return; S.p = null; $('#msg').innerHTML = '';
+    if (seq !== loadSeq || e.name === 'AbortError') return; S.p = null; $('#msg').innerHTML = '';
     if (e.status === 404 || e.status === 400 || /couldn.t find|no player|no team|not found|was found/i.test(e.message || '')) notFound(name, kind, e.message);
     else chartMsg('error', name, kind, e.message);
   }

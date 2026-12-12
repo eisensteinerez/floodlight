@@ -41,6 +41,8 @@
     up: '<path d="m7 14 5-5 5 5"/>', down: '<path d="m7 10 5 5 5-5"/>', both: '<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>', sort: '<path d="M3 6h13M3 12h9M3 18h5M18 8v12M15 17l3 3 3-3"/>',
   };
 
+  // pointing at a row warms that player's Lab page (states.js flPrefetch)
+  window.flPrefetch?.bind(document, '.pbx-t tr[data-pbi]', el => { const r = X.rows[+el.dataset.pbi]; return r ? { sport: r.sport, name: r.name } : null });
   const X = { el: null, api: null, f: { ...B.DEFAULTS }, all: null, rows: [], at: 0, err: '', loading: false, sel: 0, selId: null, range: [0, 0], views: store.get('fl.pbViews', []), saving: false, said: '', sheet: false, t0: 0, dd: null, fsheet: false, restore: null };
 
   /* ---------- columns: [key, heading, tooltip, class, options] ---------- */

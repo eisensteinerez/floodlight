@@ -83,6 +83,8 @@
   /* ---------- the page itself ---------- */
   const sec = document.createElement('section'); sec.id = 'hub'; sec.className = 'hub'; sec.setAttribute('aria-label', 'Live Hub'); sec.hidden = true;
   document.querySelector('.shell')?.prepend(sec);
+  // pointing at a player warms their Lab page (states.js flPrefetch: low priority, deduplicated, rate-limited)
+  window.flPrefetch?.bind(sec, '[data-hublab]', el => { try { const a = JSON.parse(el.dataset.hublab); const name = a.name || a.player; return name && a.sport ? { sport: a.sport, name } : null } catch (e) { return null } });
   document.addEventListener('fl:spoil', () => { if (root.classList.contains('hub-on')) paint() });
   // the personal counts (daily.js) arrive after the board: redraw once they settle, never while someone is using Home
   let dailyT = 0; document.addEventListener('fl:daily', () => { clearTimeout(dailyT); dailyT = setTimeout(() => { if (root.classList.contains('hub-on') && !sec.contains(document.activeElement)) paint() }, 400) });
