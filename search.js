@@ -521,7 +521,7 @@
   async function run(raw, now) {
     // the page's older 220 ms listener (soccer.js) asks again for what this one already asked at 120 ms: once is enough
     if (!now && raw && G.ran === raw && !box.hidden) return;
-    const seq = ++G.seq; G.q = raw; G.ran = raw; clear.hidden = !raw;
+    const seq = ++G.seq; G.q = raw; G.ran = raw; G.open = true; clear.hidden = !raw;
     if (!raw.trim()) { G.res = null; G.ran = ''; if (document.activeElement === input || now) drawEmpty(); return }
     if (norm(parse(raw).name || raw).length < 2 && !parse(raw).vs) { box.innerHTML = '<p class="gs-note">Keep typing: two letters or more.</p>'; show(); return }
     const hit = CACHE.get(raw); if (hit && Date.now() - hit.at < 60e3) { G.res = hit.res; return drawSoon(hit.res) }
@@ -533,7 +533,8 @@
      was rebuilt, and the click landed on another row or none. While a result is pressed, the new list waits until the
      click has happened; the row that was pressed is the one that opens. */
   let pressing = null, queued = null;
-  function drawSoon(r) { if (pressing) { queued = r; return } draw(r) }
+  // a list closed with Esc stays closed: results that arrive after it never open it again
+  function drawSoon(r) { if (box.hidden && !G.open) return; if (pressing) { queued = r; return } draw(r) }
   box.addEventListener('pointerdown', ev => { const t = ev.target.closest?.('[data-gs]'); pressing = t ? { it: rows[+t.dataset.gs], act: t.dataset.gsact || '', el: t, at: Date.now() } : null }, true);
   const release = () => { if (!pressing) return; setTimeout(() => { pressing = null; const r = queued; queued = null; if (r && G.res === r && !box.hidden) draw(r) }, 0) };
   document.addEventListener('pointerup', release, true); document.addEventListener('pointercancel', release, true);
