@@ -328,6 +328,7 @@ html[data-motion="reduce"] .lr *,html[data-motion="reduce"] .lr-dlg,html[data-mo
   .lr-sheet-h{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;margin:0 -16px 8px;padding:12px 12px 8px 16px;background:var(--surface-2)}
   .lr-sheet-h b{font:600 16px/1.2 var(--font-body)}
   :root[data-theme] .lr-filt .lsp-bar{flex-direction:column;align-items:stretch;gap:10px}
+  :root[data-theme] .lr-filt .lsp-bar>*,:root[data-theme] .lr-filt .lsp-bar .lsp-f{flex:none}   /* the phone toolbar's 140px basis would be a height in a column */
   :root[data-theme] .lr-filt .lsp-bar .lsp-s{width:100%;max-width:none;height:44px}
   :root[data-theme] .lr-filt .lsp-btn{height:44px}
   :root[data-theme] .lr-filt .lsp-more{flex-direction:column;align-items:stretch}
@@ -417,3 +418,20 @@ html[data-motion="reduce"] .lr *,html[data-motion="reduce"] .lr-dlg,html[data-mo
 :root[data-theme] .ladc i{background:var(--fl-line)}
 /* on the raised (selected) surface the muted ink falls under 4.5:1: the second ink there */
 .lr-hit[aria-pressed="true"] .lr-hit-m,.lr-pl [aria-current="true"] .lr-pl-b,[aria-current="true"]>.lr-pl-b{color:var(--text-2)}
+/* More filters: labels sit above their fields (the inline label is only for the three main selects) */
+:root[data-theme] .lr-filt .lsp-more .lsp-f{display:grid;gap:4px;align-items:stretch}
+:root[data-theme] .lr-filt .lsp-more .lsp-f>span{position:static;transform:none;color:var(--text-2)}
+:root[data-theme] .lr-filt .lsp-more .lsp-s{height:34px;padding:0 10px}
+:root[data-theme] .lr-filt .lsp-more select.lsp-s{padding-right:28px}
+:root[data-theme] .lr-filt .lsp-mins{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:end;margin:0;padding:0;border:0}
+:root[data-theme] .lr-filt .lsp-mins legend{float:left;flex:0 0 100%;margin:0;padding:0;font:500 12px/1.2 var(--font-body);color:var(--text-2)}
+:root[data-theme] .lr-filt .lsp-mins .lsp-f>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:root[data-theme] .lr-filt .lsp-mins .lsp-f+.lsp-f::before{content:"to";position:absolute;left:-18px;bottom:10px;font:500 12px/1 var(--font-body);color:var(--text-2)}
+:root[data-theme] .lr-filt .lsp-mins .lsp-f+.lsp-f{margin-left:20px}
+:root[data-theme] .lr-filt .lsp-mins .lsp-s{width:84px}
+@media (max-width:640px){
+  :root[data-theme] .lr-filt .lsp-more .lsp-s{height:44px}
+  :root[data-theme] .lr-filt .lsp-mins .lsp-f{flex:1}
+  :root[data-theme] .lr-filt .lsp-mins .lsp-s{width:100%}
+}
+:root[data-theme] .lr-filt .lsp-more select.lsp-s{background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23929DB8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;-webkit-appearance:none;appearance:none}
