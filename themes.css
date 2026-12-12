@@ -213,9 +213,9 @@ html[data-theme] body::after{display:none}
 .drw > summary{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;min-height:56px;padding:12px 52px 12px 24px;position:relative;cursor:pointer;list-style:none;font:700 15px/1.3 var(--font-body);color:var(--text);border-radius:inherit}
 .drw > summary::-webkit-details-marker{display:none}
 .drw > summary .lb{font-weight:500}
-.drw > summary::after{content:"";position:absolute;right:24px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s var(--ease,ease)}
+.drw > summary::after{content:"";position:absolute;right:24px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid var(--text-2);border-bottom:2px solid var(--text-2);transform:rotate(45deg);transition:transform .2s var(--ease,ease)}
 .drw[open] > summary::after{transform:rotate(-135deg);margin-top:-2px}
-.drw > summary:hover::after{border-color:var(--accent)}
+.drw > summary:hover::after{border-color:var(--text)}
 .drw > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .drw-b{display:grid;gap:14px;padding:0 24px 24px}
 @media (prefers-reduced-motion:reduce){.drw > summary::after{transition:none}}

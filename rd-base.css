@@ -272,7 +272,7 @@ html:root[data-theme="stadium-gold"] .mx-n{font-style:normal;text-transform:none
 
 /* ---- panels: --surface, 14 px corners, hairline, 20 px padding (16 on phones) ---- */
 html:root[data-theme="stadium-gold"] :is(.card,.kit-card,.st-card,.rail){border-radius:var(--fl-r-panel)}
-html:root[data-theme="stadium-gold"] .card{padding:var(--card-pad,20px)}
+html:root[data-theme="stadium-gold"] .card:not(.drw){padding:var(--card-pad,20px)}
 @media (max-width:640px){html:root[data-theme="stadium-gold"]{--card-pad:16px}}
 /* a card inside a card loses its frame: the inner one reads as a group, separated by a hairline */
 html:root[data-theme="stadium-gold"] .card .card{background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;padding-inline:0}
@@ -308,12 +308,12 @@ html:root[data-theme="stadium-gold"] .m.mx:hover{border-color:var(--border-2)}
 .fl-i-mask{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.125em;background:currentColor;-webkit-mask:var(--fl-i) center/contain no-repeat;mask:var(--fl-i) center/contain no-repeat}
 
 /* ---- disclosures: one chevron that turns, the whole summary row is the target (48 px) ---- */
-html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m) > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}
-html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m) > summary::-webkit-details-marker{display:none}
-html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m) > summary::after{content:"";flex:none;width:16px;height:16px;margin-left:auto;background:var(--text-2);-webkit-mask:var(--fl-i-chev-d) center/contain no-repeat;mask:var(--fl-i-chev-d) center/contain no-repeat;transition:transform var(--fl-t2) var(--fl-ease)}
-html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m)[open] > summary::after{transform:rotate(180deg)}
-html:root[data-theme="stadium-gold"] details.card{padding-block:4px}
-html:root[data-theme="stadium-gold"] details.card[open]{padding-bottom:var(--card-pad,20px)}
+html:root[data-theme="stadium-gold"] :is(details.card:not(.drw),details.gd-faq,details.hm-why,details.ds-m) > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}
+html:root[data-theme="stadium-gold"] :is(details.card:not(.drw),details.gd-faq,details.hm-why,details.ds-m) > summary::-webkit-details-marker{display:none}
+html:root[data-theme="stadium-gold"] :is(details.card:not(.drw),details.gd-faq,details.hm-why,details.ds-m) > summary::after{content:"";flex:none;width:16px;height:16px;margin-left:auto;background:var(--text-2);-webkit-mask:var(--fl-i-chev-d) center/contain no-repeat;mask:var(--fl-i-chev-d) center/contain no-repeat;transition:transform var(--fl-t2) var(--fl-ease)}
+html:root[data-theme="stadium-gold"] :is(details.card:not(.drw),details.gd-faq,details.hm-why,details.ds-m)[open] > summary::after{transform:rotate(180deg)}
+html:root[data-theme="stadium-gold"] details.card:not(.drw){padding-block:4px}
+html:root[data-theme="stadium-gold"] details.card:not(.drw)[open]{padding-bottom:var(--card-pad,20px)}
 @media (prefers-reduced-motion:reduce){html:root[data-theme="stadium-gold"] details > summary::after{transition:none}}
 
 /* ---- links: blue in running text (gold is for the main action and the chosen thing, not for every link) ---- */
