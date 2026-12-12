@@ -73,6 +73,7 @@ html:root[data-theme] body .sync{font:500 var(--fl-fs-12)/1 var(--font-body);fon
   html:root[data-theme] body .top.search-open .search{top:calc(100% + 8px)}
   html:root[data-theme] body .top.search-open + .tb-row2{margin-top:56px}
   html:root[data-theme] body .tb-row2{height:44px;padding:0 0 0 var(--pad)}
+  html:root[data-theme] body .tb-sports{margin:-2px 0 -2px -2px}
   html:root[data-theme] body :is(.tb-row2,.tb-sppop) .tbs{height:36px;padding:0 12px}
   /* the tab bar: full width, on the page's own surface, a hairline above, safe-area padding below */
   html:root[data-theme] body .flbar{left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));padding:0 max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--border);border-radius:0;background:color-mix(in srgb,var(--bg-2) 94%,transparent);box-shadow:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
