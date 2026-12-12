@@ -844,12 +844,19 @@
   /* The matchup strip: today's games as a row of score bugs, live first, then by start time, then finals. It scrolls
      sideways (snapping to each game) and has arrow buttons on wide screens. The featured game wears the selected mark.
      A game opens the way a game card does (its match centre or the sport's game sheet). */
-  function gameStatus(g) {
+  function statusText(g) {
     const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key);
-    if (g.state === 'in') return `<span class="hm-st is-live"><i aria-hidden="true"></i>${esc(hid ? 'Live' : g.clock || 'Live')}</span>`;
-    if (g.state === 'post') return `<span class="hm-st">${esc(/final|ft|full/i.test(g.final || '') ? g.final : 'Final')}</span>`;
-    return `<span class="hm-st">${esc(sameLocalDay(g.date) ? hm(g.date) : `${g.date.toLocaleDateString([], { weekday: 'short' })} ${hm(g.date)}`)}</span>`;
+    if (g.state === 'in') return hid ? 'Live' : g.clock || 'Live';
+    if (g.state === 'post') return /final|ft|full/i.test(g.final || '') ? g.final : 'Final';
+    return sameLocalDay(g.date) ? hm(g.date) : `${g.date.toLocaleDateString([], { weekday: 'short' })} ${hm(g.date)}`;
   }
+  function gameStatus(g) { return `<span class="hm-st${g.state === 'in' ? ' is-live' : ''}">${g.state === 'in' ? '<i aria-hidden="true"></i>' : ''}${esc(statusText(g))}</span>` }
+  /* a game button's name starts with exactly what it shows, in the same order (WCAG 2.5.3, label in name: a voice user
+     says what they see), then the full team names and whatever the screen leaves out. The markup keeps a space between
+     its parts, so the shown text reads as words to assistive technology too. */
+  const scored = g => g.state !== 'pre' && !window.flMC?.spoil?.(g.key), said = xs => xs.filter(x => x != null && x !== '').join(' ');
+  const sayTile = g => `${said([lgLabel(g), statusText(g), g.a.ab || g.a.name, scored(g) ? g.a.score : '', g.b.ab || g.b.name, scored(g) ? g.b.score : ''])}: ${gameSay(g)}`;
+  const sayRow = g => `${said([statusText(g), g.a.name, scored(g) ? `${g.a.score}–${g.b.score}` : 'v', g.b.name, g.tv])}: ${gameSay(g)}`;
   // the club colour rings the mark; a violet or magenta one turns to the nearest blue, the same rule as the game cards
   const markCol = c => /^#?[0-9a-f]{3,8}$/i.test(c || '') ? tileCols(c, c)[0] : '';
   const teamMark = t => `<span class="hm-tmk"${markCol(t.color) ? ` style="--tc:${esc(markCol(t.color))}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" width="20" height="20" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;   // no logo: the club's colour ring alone (its short name is printed beside it)
@@ -861,9 +868,9 @@
     const rank = g => g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2;
     const gs = [...list].sort((a, b) => rank(a) - rank(b) || (a.state === 'post' ? b.date - a.date : a.date - b.date) || pts(b) - pts(a)).slice(0, 40);
     const tile = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key), sc = g.state !== 'pre' && !hid;
-      const side = (t, o) => `<span class="hm-mt-t${g.state === 'post' && !hid && o.winner ? ' is-lose' : ''}">${teamMark(t)}<span class="hm-mt-ab">${esc(t.ab || t.name)}</span>${sc ? `<b class="num">${esc(t.score)}</b>` : ''}</span>`;
-      return `<li><button type="button" class="hm-mt${g === ftr ? ' is-sel' : ''}${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)}${g === ftr ? ' aria-current="true"' : ''} aria-label="${esc(gameSay(g))}${g === ftr ? ', featured' : ''}">
-        <span class="hm-mt-h" aria-hidden="true"><span class="hm-mt-lg">${esc(lgLabel(g))}</span>${gameStatus(g)}</span><span aria-hidden="true">${side(g.a, g.b)}${side(g.b, g.a)}</span></button></li>` };
+      const side = (t, o) => `<span class="hm-mt-t${g.state === 'post' && !hid && o.winner ? ' is-lose' : ''}">${teamMark(t)} <span class="hm-mt-ab">${esc(t.ab || t.name)}</span> ${sc ? `<b class="num">${esc(t.score)}</b>` : ''}</span>`;
+      return `<li><button type="button" class="hm-mt${g === ftr ? ' is-sel' : ''}${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)}${g === ftr ? ' aria-current="true"' : ''} aria-label="${esc(sayTile(g))}${g === ftr ? ', featured' : ''}">
+        <span class="hm-mt-h" aria-hidden="true"><span class="hm-mt-lg">${esc(lgLabel(g))}</span> ${gameStatus(g)}</span> <span aria-hidden="true">${side(g.a, g.b)} ${side(g.b, g.a)}</span></button></li>` };
     const nLive = gs.filter(g => g.state === 'in').length;
     return `<section class="hm-strip" aria-labelledby="hmStripH"><h2 class="sr-only" id="hmStripH">Scores: ${gs.length} game${gs.length === 1 ? '' : 's'}${nLive ? `, ${nLive} live` : ''}</h2>
       <button type="button" class="hm-strip-ar is-l" data-hmstrip="-1" aria-label="Scroll games left" tabindex="-1">${ico('left', 18)}</button>
@@ -874,9 +881,9 @@
   function gamesList(gs) {
     const by = new Map(); for (const g of gs) { const k = lgLabel(g); (by.get(k) || by.set(k, []).get(k)).push(g) }
     const row = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key), sc = g.state !== 'pre' && !hid, lose = t => g.state === 'post' && !hid && (t === g.a ? g.b.winner : g.a.winner);
-      return `<li><button type="button" class="hm-gl-r${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)} aria-label="${esc(gameSay(g))}${g.tv ? `, on ${esc(g.tv)}` : ''}"><span aria-hidden="true" class="hm-gl-in">${gameStatus(g)}
-        <span class="hm-gl-t is-a${lose(g.a) ? ' is-lose' : ''}"><span class="hm-gl-n">${esc(g.a.name)}</span>${teamMark(g.a)}</span><span class="hm-gl-sc num">${sc ? `${esc(g.a.score)}<i>–</i>${esc(g.b.score)}` : '<i>v</i>'}</span>
-        <span class="hm-gl-t is-b${lose(g.b) ? ' is-lose' : ''}">${teamMark(g.b)}<span class="hm-gl-n">${esc(g.b.name)}</span></span><span class="hm-gl-tv">${esc(g.tv || '')}</span>${ico('right', 16)}</span></button></li>` };
+      return `<li><button type="button" class="hm-gl-r${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)} aria-label="${esc(sayRow(g))}"><span aria-hidden="true" class="hm-gl-in">${gameStatus(g)}
+        <span class="hm-gl-t is-a${lose(g.a) ? ' is-lose' : ''}"><span class="hm-gl-n">${esc(g.a.name)}</span> ${teamMark(g.a)}</span> <span class="hm-gl-sc num">${sc ? `${esc(g.a.score)}<i>–</i>${esc(g.b.score)}` : '<i>v</i>'}</span>
+        <span class="hm-gl-t is-b${lose(g.b) ? ' is-lose' : ''}">${teamMark(g.b)} <span class="hm-gl-n">${esc(g.b.name)}</span></span> <span class="hm-gl-tv">${esc(g.tv || '')}</span>${ico('right', 16)}</span></button></li>` };
     return `<div class="hm-gl">${[...by].map(([lg, xs]) => `<div class="hm-gl-g"><h3 class="hm-gl-lg">${esc(lg)}<span class="num">${xs.length}</span></h3><ul>${xs.map(row).join('')}</ul></div>`).join('')}</div>`;
   }
 
