@@ -13,7 +13,7 @@
 .lnd main{outline:none}
 .lnd main > section{padding-inline:var(--lnd-pad);scroll-margin-top:72px;outline:none}
 .lnd :is(a,button,summary,[tabindex="0"]):focus-visible{outline:none;box-shadow:var(--fl-focus);border-radius:var(--fl-r-ctl)}
-.lnd .num,.lnd :is(.lnd-splits b,.lnd-nums b,.lnd-recnums dd,.lnd-proof-c b,.lp-price b){font-family:var(--font-mono);font-feature-settings:var(--fl-num);font-variant-numeric:tabular-nums}
+.lnd .num,.lnd :is(.lnd-splits b,.lnd-nums b,.lnd-recnums dd,.lnd-proof-c b,.lnd-cost b){font-family:var(--font-mono);font-feature-settings:var(--fl-num);font-variant-numeric:tabular-nums}
 .lnd .is-good{color:var(--fl-hit,var(--good))}.lnd .is-bad{color:var(--fl-miss,var(--bad))}.lnd .is-dim{color:var(--muted)}
 .lnd-skip{z-index:200}
 
@@ -21,7 +21,7 @@
 .lnd-nav{position:sticky;top:0;z-index:60;border-bottom:1px solid transparent;background:var(--bg);transition:border-color var(--fl-t2) var(--fl-ease)}
 .lnd-nav.stuck{border-bottom-color:var(--border)}
 .lnd-nav-in{display:flex;align-items:center;gap:var(--fl-5);min-height:64px;padding-inline:var(--lnd-pad)}
-.lnd-brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:600 18px/1 var(--font-display);letter-spacing:-.01em;text-decoration:none}
+.lnd-brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;min-width:44px;font:600 18px/1 var(--font-display);letter-spacing:-.01em;text-decoration:none}
 .lnd-nav nav{display:flex;gap:2px;margin-inline:auto}
 .lnd-nav nav :is(a,button){display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:0;border-radius:var(--fl-r-ctl);background:none;font:500 14px/1 var(--font-body);color:var(--text-2);text-decoration:none;cursor:pointer;transition:color var(--fl-t1) var(--fl-ease),background-color var(--fl-t1) var(--fl-ease)}
 .lnd-nav nav :is(a,button):hover{color:var(--text);background:var(--surface)}
@@ -132,9 +132,9 @@
 .lnd-plan{display:grid;gap:var(--fl-2);align-content:start;padding:var(--fl-5);border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);min-width:0}
 .lnd-plan.is-lead{border-color:var(--border-2);background:var(--surface-2)}
 .lnd-plan h3{font-size:16px;font-weight:600}
-.lnd .lp-price{display:flex;align-items:baseline;gap:6px}
-.lnd .lp-price b{font-size:26px;font-weight:600;line-height:1.1}
-.lnd .lp-price span{font-size:13px;color:var(--text-2)}
+.lnd .lnd-cost{display:flex;align-items:baseline;gap:6px}
+.lnd .lnd-cost b{font-size:26px;font-weight:600;line-height:1.1}
+.lnd .lnd-cost span{font-size:13px;color:var(--text-2)}
 .lnd-plan-b,.lnd-plan-t{font-size:14px;color:var(--text-2)}
 .lnd-plan ul{display:grid;gap:6px;margin:var(--fl-2) 0 0;padding:var(--fl-3) 0 0;border-top:1px solid var(--border);list-style:none;font-size:13px;line-height:1.4;color:var(--text-2)}
 .lnd-plan li{position:relative;padding-left:16px}
@@ -206,6 +206,11 @@
   .lnd-faq summary{min-height:56px}
   .lnd-recnums{gap:var(--fl-5)}
 }
+/* touch screens of any width (tablets too): every control at least 44 px */
+@media (pointer:coarse){
+  .lnd-nav nav :is(a,button),.lnd-nav-acts .fl-btn,.lnd-ctl .fl-seg > button,.lnd-foot nav :is(a,button),.lnd-note a{min-height:44px}
+  .lnd-ctl .fl-seg > button{min-width:44px}
+}
 @media (max-width:359px){
   .lnd-brand span{display:none}
   .lnd-tbl :is(th,td){padding:0 6px}
@@ -228,10 +233,10 @@
 .obd .onb-chip img{width:20px;height:20px;object-fit:contain}
 .obd .onb-chip .fl-ic,.obd .onb-chip svg{width:16px;height:16px;margin-right:-4px;color:var(--good)}
 .onb-l{margin:0;font:500 14px/1.2 var(--font-body);color:var(--text)}
-.onb-q{display:flex;align-items:center;gap:var(--fl-2);min-height:44px;padding:0 var(--fl-3);border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--bg-2);color:var(--text-2)}
+.onb-q{display:flex;align-items:center;gap:var(--fl-2);min-height:46px;padding:0 var(--fl-3);border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--bg-2);color:var(--text-2)}
 .onb-q:focus-within{box-shadow:var(--fl-focus)}
 .onb-q svg{flex:none;width:16px;height:16px}
-.onb-in{flex:1;min-width:0;min-height:42px;border:0;background:transparent;color:var(--text);font:400 15px/1 var(--font-body);outline:none}
+.onb-in{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--text);font:400 15px/1 var(--font-body);outline:none}
 .onb-in::placeholder{color:var(--muted)}
 .onb-note{margin:0;font-size:13px;color:var(--text-2)}
 .onb-pl{display:grid;margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:var(--fl-r-ctl);overflow:hidden}

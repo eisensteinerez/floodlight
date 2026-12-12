@@ -20,7 +20,7 @@
   const LOG = '261211 CHI H L 106-101 34 19 2 2|261206 CLE A W 118-105 35 20 3 3|261203 DAL A W 104-96 36 22 2 2|261129 DET A W 108-101 34 27 6 2|261128 WSH A W 116-91 29 7 3 5|261125 DET H L 104-86 34 21 1 5|261123 WSH A L 116-96 33 17 1 5|261121 BKN A W 113-111 31 21 2 3|261119 PHI H L 121-116 38 15 3 3|261117 BOS A W 115-105 39 24 8 5|261114 MIL H W 107-99 35 21 5 3|261112 UTAH A W 123-108 34 25 3 2|261111 SAC A W 107-100 36 15 6 4|261106 PHX A L 117-104 32 15 6 0|261103 WSH H L 103-94 36 20 3 3|261101 BOS H L 108-97 40 19 2 1|261030 TOR A W 121-114 39 28 2 6|261028 TOR A L 129-99 34 13 5 4|261025 NY A W 111-102 35 22 6 2|261023 MIN H L 115-93 27 5 2 0';
   const GAMES = LOG.split('|').map(r => { const [d, opp, ha, res, score, min, pts, reb, ast] = r.split(' ');
     return { id: 'ex-' + d, date: `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}T00:00:00`, opp, oppAbbr: opp, home: ha === 'H', res, score, min: +min, s: { pts: +pts, reb: +reb, ast: +ast, pra: +pts + +reb + +ast } } }).reverse();   // oldest first
-  const STATS = { pts: ['Points', 17.5], reb: ['Rebounds', 3.5], ast: ['Assists', 2.5], pra: ['Pts + Reb + Ast', 24.5] };
+  const STATS = { pts: ['Points', 17.5, 'points'], reb: ['Rebounds', 3.5, 'rebounds'], ast: ['Assists', 2.5, 'assists'], pra: ['Pts + Reb + Ast', 24.5, 'points + rebounds + assists'] };
   const XL = { pts: 'Points', reb: 'Rebounds', ast: 'Assists' };
   const games = (k, n) => GAMES.slice(-n).map(g => ({ ...g, v: g.s[k], extra: Object.keys(XL).filter(x => x !== k).map(x => ({ k: x, l: XL[x], v: g.s[x] })) }));
   const vals = (k, n, f) => GAMES.slice(-n).filter(f || (() => true)).map(g => g.s[k]);
@@ -35,7 +35,7 @@
     const s = sum(v, EX.line, EX.side); return { hit: `${EX.side === 'under' ? 'Under' : 'Over'} ${EX.line} in ${s.hit} of last ${EX.n} (${pc(s.pct)})`, avg: '', sample: '', tone: tone(s.pct) };
   }
   const seg = (name, key, items) => `<div class="fl-seg fl-seg--sm" role="group" aria-label="${name}">${items.map(([v, l]) => `<button type="button" data-lx="${key}" data-v="${v}" aria-pressed="${String(EX[key]) === String(v)}">${l}</button>`).join('')}</div>`;
-  const caption = () => `Example: Desmond Bane, ${STATS[EX.k][0].toLowerCase()}, last ${EX.n} games (to Dec 11). Line from Sleeper, captured Dec 12.`;
+  const caption = () => `Example: Desmond Bane, ${STATS[EX.k][2]}, last ${EX.n} games (to Dec 11). Line from Sleeper, captured Dec 12.`;
   function demo() {
     return `<figure class="lnd-demo lp-ex" id="lpDemo" aria-labelledby="lpDemoCap">
       <div class="lnd-demo-top">
@@ -104,7 +104,7 @@
   function planCard(p, live) {
     const per = p.interval === 'year' ? 'a year' : p.interval === 'month' ? 'a month' : 'forever';
     return `<article class="lnd-plan${p.recommended && p.interval === 'month' ? ' is-lead' : ''}"><h3>${esc(p.name)}</h3>
-      <p class="lp-price"><b>${p.price_cents ? money(p.price_cents) : '$0'}</b><span>${per}</span></p>
+      <p class="lnd-cost"><b>${p.price_cents ? money(p.price_cents) : '$0'}</b><span>${per}</span></p>
       ${p.blurb ? `<p class="lnd-plan-b">${esc(p.blurb)}</p>` : ''}
       ${p.trial_days && live ? `<p class="lnd-plan-t">${p.trial_days}-day free trial. Cancel any time from your account.</p>` : ''}
       <ul>${(p.features || []).slice(0, 3).map(f => `<li>${esc(f)}</li>`).join('')}</ul></article>`;
@@ -167,7 +167,7 @@
     const push = add('push'), voided = add('void'), waiting = add('published') + add('locked') + add('started') + add('pending');
     const last = s.lastGraded ? new Date(s.lastGraded * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
     box.innerHTML = `<div class="lnd-rec-two">${KINDS.map(k => recordCard(s, k)).join('')}</div>
-      <ul class="lnd-recmeta"><li>Two separate records: a hit rate is never added up across game picks and player props.</li><li>${waiting} waiting for their games</li>${push + voided ? `<li>${push} ${push === 1 ? 'push' : 'pushes'} and ${voided} voided, not counted as hits or misses</li>` : ''}${last ? `<li>Last graded ${esc(last)}</li>` : ''}<li>Past results don’t guarantee future ones.</li></ul>`;
+      <ul class="lnd-recmeta"><li>Two separate records: a hit rate is never added up across game picks and player props.</li>${waiting ? `<li>${waiting} waiting for their games</li>` : ''}${push + voided ? `<li>${push} ${push === 1 ? 'push' : 'pushes'} and ${voided} voided, not counted as hits or misses</li>` : ''}${last ? `<li>Last graded ${esc(last)}</li>` : ''}<li>Past results don’t guarantee future ones.</li></ul>`;
     proof(s, waiting);
   }
   /* The strip under the hero: the same public counts. A hit rate only from 25 graded picks of that kind (hits–misses
