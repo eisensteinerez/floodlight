@@ -41,13 +41,14 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     await p.goto(base + '#/lab', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#labAsk', { timeout: 15000 }); await p.waitForTimeout(600); return p;
   };
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: false }) };
-  // the Lab's open lines are on the Prop Board (labboard.js, #/lab/explorer); its list, filters, sorts, phone layout and
-  // the Lab navigation are covered by tests/design/lc1_lab_core.test.js. A row selects (hover on wide screens, the sheet
-  // on phones) and the inspector's Research panel opens the panel these tests read.
-  const explorer = async p => { await p.evaluate(() => { localStorage.setItem('fl.labTour', '"done"'); location.hash = '#/lab/explorer' }); await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 20000 }); await p.waitForTimeout(300) };
+  // the Lab's open lines are on the Prop Board (labboard.js, #/lab/explorer, redesigned Dec 12 2026); its list, filters,
+  // sorts, phone layout and the Lab navigation are covered by tests/design/lc1_lab_core.test.js and
+  // tests/redesign/board_ui.test.js. A row opens the Lab; its quick-view button opens the quick view (a drawer on wide
+  // screens, a sheet on phones) whose Research panel opens the panel these tests read.
+  const explorer = async p => { await p.evaluate(() => { localStorage.setItem('fl.labTour', '"done"'); location.hash = '#/lab/explorer' }); await p.waitForSelector('.pbx-t tbody tr[data-pbi]', { timeout: 20000 }); await p.waitForTimeout(300) };
   const openP = async (p, who) => {
-    const row = p.locator('.pb-t tbody tr[data-pbi]').filter({ hasText: who }).first(); await row.scrollIntoViewIfNeeded();
-    if ((p.viewportSize()?.width || 1440) >= 1100) { await row.locator('td.pb-c-pr').click(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who) } else await row.click();   // wide: a click opens the detail drawer
+    const row = p.locator('.pbx-t tbody tr[data-pbi]').filter({ hasText: who }).first(); await row.scrollIntoViewIfNeeded();
+    await row.locator('[data-pbqv]').click(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who);
     await p.click('#pbI [data-pb="panel"]') };
 
   await t('research panel: a named dialog with the numbers, breakdown, grade, splits, chart summary and game log; Escape returns focus', async () => {
@@ -262,22 +263,26 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
 
   await t('saved boards: a Prop Board view keeps its filters and sort, and reopens exactly as it was', async () => {
     const p = await page(); await explorer(p);
-    await p.click('[data-pbsport="nba"]'); await p.waitForTimeout(150); await p.evaluate(() => { const d = document.querySelector('.pb-more'); if (d && !d.open) d.open = true }); await p.click('[data-pbset="side"][data-v="under"]'); await p.waitForTimeout(150); await p.click('[data-pbsort="player"]'); await p.waitForTimeout(150);
+    // the toolbar's Sport and Side menus (one sport, then Under only), and the Player column's sort
+    await p.click('[data-pbdd="sport"]'); const sc = await p.$('#pbdd-sport [data-pbclr="sport"]'); if (sc) { await sc.click(); await p.waitForTimeout(100) } await p.check('#pbdd-sport [data-pbm="sport"][value="nba"]'); await p.waitForTimeout(150);
+    await p.click('[data-pbdd="side"]'); await p.check('#pbdd-side [data-pbm="side"][value="under"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape');
+    await p.click('#pbT [data-pbsort="player"]'); await p.waitForTimeout(150);
     await p.click('[data-pb="board"]'); await p.waitForSelector('[data-boform], [data-bo]');
     await p.fill('#boN', 'Best unders'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
     const saved = await p.evaluate(() => window.flBoards.all().find(b => b.name === 'Best unders').items[0]);
     assert.strictEqual(saved.kind, 'props'); assert.match(saved.open.lab.board, /sport=nba/); assert.match(saved.open.lab.board, /side=under/); assert.match(saved.open.lab.board, /sort=player/);
     // go elsewhere, then open the saved view: the filters and sort come back
     await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(400);
-    await p.evaluate(it => window.flRecent.open(it), saved); await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 15000 }); await p.waitForTimeout(300);
-    assert.strictEqual(await p.getAttribute('[data-pbset="side"][data-v="under"]', 'aria-pressed'), 'true');
+    await p.evaluate(it => window.flRecent.open(it), saved); await p.waitForSelector('.pbx-t tbody tr[data-pbi]', { timeout: 15000 }); await p.waitForTimeout(300);
+    assert.strictEqual(await p.$eval('[data-pbm="side"][value="under"]', i => i.checked), true);
+    assert.strictEqual(await p.$eval('[data-pbm="side"][value="over"]', i => i.checked), false);
     assert.strictEqual(await p.getAttribute('#pbT th[data-col="player"]', 'aria-sort'), 'ascending');
-    const rows = await p.$$eval('.pb-t tbody tr[data-pbi] .pb-nm b', bs => bs.map(b => b.textContent));
+    const rows = await p.$$eval('.pbx-t tbody tr[data-pbi] .pbx-nm b:not(.pbx-nm-p *)', bs => bs.map(b => b.textContent));
     assert.ok(rows.length && rows.every(r => /Rudy Gobert/.test(r)), 'only the NBA under is left: ' + rows.join(' | '));
     // a Prop explorer view saved before the board replaced it opens the board with the same sport, side and sort
     await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(400);
     await p.evaluate(() => window.flRecent.open({ kind: 'props', key: 'props:old', label: 'Prop explorer · NBA', open: { lab: { tool: 'props', sport: 'nba', filters: { sport: 'nba', side: 'under' }, sort: 'soon' } } }));
-    await p.waitForSelector('.pb-t tbody tr[data-pbi]', { timeout: 15000 }); await p.waitForTimeout(300);
+    await p.waitForSelector('.pbx-t tbody tr[data-pbi]', { timeout: 15000 }); await p.waitForTimeout(300);
     const h = await p.evaluate(() => location.hash); assert.match(h, /sport=nba/); assert.match(h, /side=under/); assert.match(h, /sort=start/);
     assert.deepStrictEqual(p.errors, []);
   });
