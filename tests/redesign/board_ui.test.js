@@ -153,6 +153,11 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     await p.waitForFunction(() => !/explorer/.test(location.hash), null, { timeout: 8000 });
     await p.goBack(); await p.waitForSelector('#pbB tr.pb-r', { timeout: 8000 }); await p.waitForTimeout(500);
     const top = await p.$eval('#pbTw', e => e.scrollTop); assert.ok(Math.abs(top - 600) < 60, `scroll back at ${top}`);
+    // the name is a real link to the player's own page (a new tab opens it); a plain click still opens the Lab
+    const hrefs = await p.$$eval('#pbB .pbx-nml', a => a.map(x => x.getAttribute('href')));
+    assert.ok(hrefs.length > 0 && hrefs.every(h => /^#\/player\//.test(h)), `name links: ${hrefs.slice(0, 3)}`);
+    await p.click('#pbB tr.pb-r .pbx-nml >> nth=0');
+    await p.waitForFunction(() => /^#\/lab/.test(location.hash) && !/explorer/.test(location.hash), null, { timeout: 8000 });
     await p.context().close();
   });
 

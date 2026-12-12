@@ -29,6 +29,9 @@ function board(sport, now = Date.now()) {
   b.rows = b.rows.map(r => ({ ...r, start: new Date(Date.parse(r.start) + dt).toISOString(), verifiedAt: Math.round(now / 1000) - 60,
     games: r.games.map(g => { const x = g.slice(); x[5] = shiftDate(x[5], days); return x }) }));
   if (sport === 'nba') b.rows = [...b.rows.filter(r => r.player !== 'Desmond Bane'), ...bane(now)];   // the fixture's stand-in Bane (on Memphis) gives way to the real one
+  // ESPN ids, as the other fixtures carry them (Davis as in lc1, Bane from his headshot), so their names link to their pages
+  const ESPN = { 'Anthony Davis': '6583', 'Desmond Bane': '4066320' };
+  b.rows.forEach(r => { if (ESPN[r.player]) r.espnId = ESPN[r.player] });
   return b;
 }
 
