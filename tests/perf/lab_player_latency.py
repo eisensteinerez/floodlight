@@ -11,9 +11,25 @@ This sandbox can't reach ESPN, PrizePicks or Sleeper, so every outside read is a
 
 Serial, those add up to 0.6 + 4 x 1.5 + 0.8 + 2.0 + 1.0 = 10.4 s, which is the cold time seen live.
 
-Run:  python3 tests/perf/lab_player_latency.py            (full latencies, about a minute)
+Run:  python3 tests/perf/lab_player_latency.py            (full latencies, about a minute; FLOODLIGHT_UPSTREAM_LOG=off quiets it)
       python3 tests/perf/lab_player_latency.py 0.2        (every wait x 0.2)
-Prints one line per scenario: wall time, upstream reads, and what the answer said (games, lines, partial)."""
+Prints one line per scenario: wall time, upstream reads, and what the answer said (games, lines, partial).
+
+Measured Dec 12 2026 (scale 1.0), before = commit 4fb0e00, after = this branch:
+
+  scenario                                   before            after
+  cold, default (all four seasons)           10.41 s, 8 reads  3.00 s, 8 reads
+  repeat (kept)                               1.01 s            0.00 s
+  cold, two people at once                   10.42 s, 16 reads 3.01 s, 8 reads
+  cold, fast=1                               10.41 s           3.00 s (2 seasons, partial ["deep"])
+  then deep=1                                 1.01 s            0.00 s (all four seasons)
+  cold, fast=1, PrizePicks/Sleeper 6 s       14.41 s           4.11 s (lines [], partial ["deep", "lines"])
+  cold, during a board warm-up (6 x 3 s)     13.37 s           4.41 s
+
+What is left in the 3.0 s: the player search (0.6) and a season's game log (1.5) in turn, and the lines (PrizePicks
+and Sleeper 2.0, then the market checks 1.0), which start with the search and decide the cold time."""
+import contextlib
+import io
 import json
 import os
 import sys
@@ -27,6 +43,7 @@ import discord_bot as bot  # noqa: E402
 import lab  # noqa: E402
 import markets  # noqa: E402
 import espn_fake  # noqa: E402
+import upstream  # noqa: E402
 
 LAT = {"search": 0.6, "gamelog": 1.5, "athlete": 0.8, "dfs": 2.0, "check": 1.0}
 PID = "3915195"
@@ -42,7 +59,7 @@ def season(y, n=40):
 
 class Fake:
     def __init__(self, scale=1.0):
-        self.scale, self.calls, self.lock, self.kept = scale, [], threading.Lock(), {}
+        self.scale, self.calls, self.lock, self.kept, self.slow = scale, [], threading.Lock(), {}, {}
 
     def wait(self, k):
         time.sleep(LAT[k] * self.scale)
@@ -59,13 +76,25 @@ class Fake:
         return v
 
     def _read(self, url):
+        """ESPN reads go through upstream.call (its per-provider slots), as they do on the server."""
         with self.lock:
             self.calls.append(url)
+        if "espn.com" in url:
+            def opener(req, *a, **kw):
+                v = self._answer(req.full_url)
+                return _Resp(json.dumps(v).encode())
+            return json.loads(upstream.call(opener, url, timeout=20).read())
+        return self._answer(url)
+
+    def _answer(self, url):
+        if url in self.slow:
+            time.sleep(self.slow[url] * self.scale)
         if "/search?" in url:
             self.wait("search")
             return {"items": [{"id": PID, "league": "nba", "displayName": "Desmond Bane"}]}
         if "/gamelog" in url:
-            self.wait("gamelog")
+            if url not in self.slow:
+                self.wait("gamelog")
             return season(int(url.rsplit("season=", 1)[1]))
         if f"/athletes/{PID}" in url:
             self.wait("athlete")
@@ -85,6 +114,16 @@ class Fake:
             self.calls.append("check:" + player)
         self.wait("check")
         return [dict(x, status="open", marketId="m1", verifiedAt=time.time()) for x in lines], []
+
+
+class _Resp(io.BytesIO):
+    status, headers = 200, {"Content-Type": "application/json"}
+
+    def getcode(self):
+        return 200
+
+    def geturl(self):
+        return "https://site.web.api.espn.com/"
 
 
 def install(scale=1.0):
@@ -153,6 +192,33 @@ def main(scale=1.0):
         show("cold, fast=1", took, st, d, f)
         took, st, d = ask({"deep": "1"})
         show("then deep=1", took, st, d, f)
+
+        # PrizePicks and Sleeper slow today (6 s instead of 2 s)
+        cold()
+        f.calls.clear()
+        LAT["dfs"] = 6.0
+        took, st, d = ask({"fast": "1"})
+        show("cold, fast=1, lines slow (6 s)", took, st, d, f)
+        LAT["dfs"] = 2.0
+        time.sleep(6 * f.scale)
+
+        # the board warm-up is reading 6 other players' game logs (3 s each) when the person opens the Lab
+        cold()
+        f.calls.clear()
+        bg = getattr(upstream, "background", None) or contextlib.nullcontext
+        u = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/9{}/gamelog?season=2027"
+        for i in range(6):
+            f.slow[u.format(i)] = 3.0
+
+        def warm(i):
+            with bg():
+                f.get_json(u.format(i), 60)
+        ws = [threading.Thread(target=warm, args=(i,)) for i in range(6)]
+        [w.start() for w in ws]
+        time.sleep(0.05)
+        took, st, d = ask()
+        show("cold, default, during a board warm-up", took, st, d, f)
+        [w.join() for w in ws]
     finally:
         uninstall(keep)
         time.sleep(0.1)

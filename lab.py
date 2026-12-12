@@ -355,6 +355,7 @@ LINES_GRACE = 2.0      # fast=1: seconds the answer waits for the lines once the
 LINES_WAIT = 10.0      # the full answer: the same, longer
 EXTRAS_WAIT = 1.5      # crest and position, when load_player didn't bring them
 DEEP_WAIT = 12.0       # the full answer waits this long for the two older seasons, then answers without them
+DEEP_LAG = 0.05        # the older seasons start this long after this season's, which go first
 _PLAYERS = Shelf("player", PLAYER_FRESH, PLAYER_KEEP, size=200)
 _LINES = Shelf("lines", LINES_FRESH, LINES_KEEP, size=400)
 _DEEP = Shelf("deep", DEEP_FRESH, DEEP_KEEP, size=150)
@@ -403,6 +404,11 @@ def _soccer_down(e):
     return SourceDown(msg, "FotMob", wait, cls)
 
 
+def _nothing():
+    import contextlib
+    return contextlib.nullcontext()
+
+
 def _kick(shelf, key, fn):
     """Start reading key behind the caller unless the shelf already has it fresh."""
     hit = shelf.peek(key)
@@ -421,8 +427,14 @@ def _core_read(sport, name, team):
             o = None
         if o and o.get("id"):
             lite = {"id": str(o["id"]), "name": o.get("name") or name, "lg": o.get("lg") or "", "fid": o.get("fid") or f"{sport}:{o['id']}"}
-            _kick(_DEEP, (sport, lite["id"]), lambda: _deep_read(sport, lite))
             _kick(_LINES, (sport, lite["fid"]), lambda: _lines_read(sport, lite))
+            bg = upstream.is_background()
+
+            def deep_after():   # a moment later, so this season's reads take ESPN's slots first (4 at once, upstream.CAP)
+                time.sleep(DEEP_LAG)
+                with (upstream.background() if bg else _nothing()):
+                    _kick(_DEEP, (sport, lite["id"]), lambda: _deep_read(sport, lite))
+            _THREAD(deep_after)
     try:
         with bot.fresh(PLAYER_FRESH):
             p = bot.load_player(sport, name, team)
