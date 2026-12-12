@@ -14,6 +14,8 @@
        p: lab.html's player or team (p.games newest first, each with season and rest set by lab.html)
        gs: the games that pass the filters for this stat; o: { k, stat, line, side, yes, f: the filters, sameOpp }
      flLabSplits.bind({ state, render, nextOpp }) -> wires the chips, Reset, More filters, row selection and sorting
+     flLabSplits.bar(p, o)       -> the filter toolbar alone (the Lab shows it above the chart, inside a .lsp box, and
+                                    passes o.bar = false to html() so the Splits tab doesn't repeat it)
 
    Counting: a game that lands on the line is a push and leaves the rate (hits / decided games). Under 5 decided games a
    row shows its count and "Small sample", never a rate; 5–9 shows the rate, also marked "Small sample". Nothing is
@@ -208,8 +210,8 @@
     const seasonTxt = o.f.season && o.f.season !== 'all' ? `Season ${o.f.season}` : m.seasons.length > 1 ? `${m.seasons.length} seasons combined (${m.seasons.slice().reverse().join(', ')})` : m.seasons[0] ? `Season ${m.seasons[0]}` : '';
     const ctx = [esc(o.stat), `${w}${o.yes ? '' : ' ' + fmt(o.line)}`, esc(seasonTxt), `${m.all.n} ${m.all.n === 1 ? 'game' : 'games'}${m.all.push ? ` (${m.all.push} on the line)` : ''}`].filter(Boolean).join(' · ');
     const mixed = m.mixed ? `<p class="lsp-warn">These splits mix ${m.seasons.length} seasons. <button type="button" class="lsp-lk" data-lspseason="${esc(m.seasons[0])}">Count ${esc(m.seasons[0])} only</button></p>` : '';
-    if (!gs.length) return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${toolbar(p, o, m)}<p class="lsp-meta lsp-empty">No games pass these filters. Remove a filter or Reset to see the splits.</p></section>`;
-    return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${toolbar(p, o, m)}${mixed}
+    if (!gs.length) return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${o.bar === false ? '' : toolbar(p, o, m)}<p class="lsp-meta lsp-empty">No games pass these filters. Remove a filter or Reset to see the splits.</p></section>`;
+    return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${o.bar === false ? '' : toolbar(p, o, m)}${mixed}
       <div class="lsp-grid">${situational(o, m)}${opponents(p, o, m)}</div>
       <p class="lsp-meta lsp-foot">Every game that passes the filters counts, not only the last 5, 10 or 20. A game on the line is left out of the rate. Under ${MIN_N} decided games a split shows its count only, and under ${SMALL_N} it is marked Small sample. A gap between two splits is not a test of significance.</p></section>`;
   }
@@ -236,7 +238,7 @@
   // a filter changed in the toolbar re-renders the page (lab.html's change handler): give the control its focus back
   if (typeof document !== 'undefined') document.addEventListener('change', e => { const f = e.target.closest?.('.lsp [data-f]')?.dataset.f; if (f) refocus(`.lsp [data-f="${f}"]`) }, true);
 
-  const api = { model, html, bind, rate, ui: UI };
+  const api = { model, html, bind, rate, ui: UI, bar: (p, o) => toolbar(p, o, null), chips, isDefault };
   if (typeof window !== 'undefined') window.flLabSplits = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();
