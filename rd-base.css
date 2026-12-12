@@ -1,1 +1,301 @@
-/* rd-base.css: Dec 12 2026 redesign. Owner noted in docs/redesign-v2.md. Reads the fl-* tokens in tokens.css. */
+/* rd-base.css: Dec 12 2026 redesign. Owner noted in docs/redesign-v2.md. Reads the fl-* tokens in tokens.css.
+   Loads after every older stylesheet and before the other rd-*.css sheets, so page owners can still override.
+
+   ============================================================================================================
+   SHARED COMPONENTS  (class, variants, states). Every value is a token from tokens.css. Restrained on purpose:
+   7 px control corners, 10 px menus, 14 px panels, hairlines only where two surfaces meet, no glows, no gradients.
+   Motion is 120 to 240 ms on transform, opacity and colours only; reduced motion turns it off.
+   Focus is always box-shadow: var(--fl-focus) on :focus-visible (blue ring with a page-colour gap).
+   ------------------------------------------------------------------------------------------------------------
+   .fl-btn            Button. 36 px tall on desktop, 44 px on touch screens. Default is the secondary look (raised
+                      surface, full-strength text).
+     --primary        Gold fill. The one main action on a view; never two on one screen.
+     --ghost          No fill, secondary text; fills on hover. For toolbars and low-stakes actions.
+     --danger         Red text on the raised surface (destructive; still needs a confirm or undo).
+     --icon           Square (36 / 44 px). Needs aria-label. Put an .fl-ic inside.
+     --sm / --lg      32 px / 44 px tall.
+     --block          Full width.
+     states           :hover, :active (1 px press), :focus-visible, :disabled / [aria-disabled="true"] (45 %),
+                      [aria-pressed="true"] (raised surface), [aria-busy="true"] (spinner via .fl-spin inside).
+   .fl-seg            Segmented control: 2 to 5 mutually exclusive options. Wrapper role="radiogroup" or "tablist";
+                      each <button> carries aria-checked / aria-selected / aria-pressed, or .is-on.
+     --gold           The chosen option is gold. Use only for the single most important selection on a screen.
+     --sm / --block   30 px tall / stretches to its container, options share the width.
+   .fl-tabs           Underline tabs for switching views of one thing. <nav class="fl-tabs"> or role="tablist"
+                      holding <a>/<button class="fl-tab">; the chosen one has aria-selected="true",
+                      aria-current="page" or .is-on, and gets a 2 px gold underline. Scrolls sideways on phones.
+   .fl-chip           Filter chip. Quiet when off (hairline, secondary text), raised surface when on
+                      (aria-pressed="true" / aria-checked="true" / .is-on). Optional .fl-chip__n count (mono).
+     --live           A red dot before the label (a live filter).
+   .fl-panel          The one panel: --surface, hairline --border, 14 px corners, 20 px padding (16 on phones).
+     __head / __title / __meta   Header row, 16 px 600 title, 12 px secondary meta on the right.
+     --flush          No padding (tables, lists that run edge to edge).
+     --raised         --surface-2, for a panel that sits on a panel (prefer a separator instead).
+     .fl-sep          A hairline between groups inside a panel (instead of a card inside a card).
+   .fl-table          Dense data table: 36 px rows (32 with --compact), tabular figures, hairline rows.
+                      td.num / th.num (or [data-num]) right-align in Geist Mono. --sticky keeps the head in view
+                      (wrap in .fl-table-wrap for sideways scroll). tr.is-on marks the chosen row.
+   .fl-toast          Short status message at the bottom (role="status", aria-live="polite").
+     --good / --bad   A coloured mark at the start. .is-in to show (180 ms rise and fade).
+   .fl-skel           Skeleton block (a surface step with a slow shimmer; no shimmer under reduced motion).
+     --text / --title / --circle   12 px line, 24 px line, round. Skeletons show for 8 s at most (states.js).
+   .fl-menu           Dropdown menu (role="menu"). .fl-menu__item (role="menuitem", 36 px rows; aria-checked shows a
+                      check), .fl-menu__sep, .fl-menu__label. Hidden with [hidden].
+   .fl-dialog         Modal on a <dialog>: __head (title + close), __body, __foot (actions, right aligned).
+                      Under 640 px it becomes a bottom sheet with a grab handle and 44 px controls.
+   .fl-input / .fl-select / .fl-label   36 px fields (44 on touch), hairline, blue ring on focus.
+                      [aria-invalid="true"] turns the edge red; pair with an inline .fl-field-err line.
+   .fl-ic             Inline SVG icon: 20 px box, 1.75 stroke, currentColor, round joins (Lucide geometry).
+     --16 / --24      Sizes.
+   .fl-live           Live marker: red dot + label, the dot breathes in opacity over 1.5 s (still when reduced).
+   .fl-num            Tabular, lining figures in Geist Mono, for any number that changes.
+   ============================================================================================================ */
+
+/* ---------- motion and focus, shared by every component below ---------- */
+:root{--fl-tr:background-color var(--fl-t1,120ms) var(--fl-ease,ease),border-color var(--fl-t1,120ms) var(--fl-ease,ease),color var(--fl-t1,120ms) var(--fl-ease,ease),box-shadow var(--fl-t2,180ms) var(--fl-ease,ease),opacity var(--fl-t2,180ms) var(--fl-ease,ease),transform var(--fl-t2,180ms) var(--fl-ease,ease)}
+:is(.fl-btn,.fl-seg > *,.fl-tab,.fl-tabs > a,.fl-tabs > button,.fl-chip,.fl-menu__item,.fl-input,.fl-select,.fl-dialog__x):focus-visible{outline:none;box-shadow:var(--fl-focus)}
+
+/* ---------- icons ---------- */
+.fl-ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.fl-ic--16{width:16px;height:16px}.fl-ic--24{width:24px;height:24px}
+.fl-num{font-family:var(--font-mono);font-feature-settings:var(--fl-num);font-variant-numeric:tabular-nums lining-nums}
+
+/* ---------- .fl-btn ---------- */
+.fl-btn{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--fl-2);min-height:36px;padding:0 14px;border:1px solid transparent;border-radius:var(--fl-r-ctl);
+  background:var(--surface-2);color:var(--text);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);letter-spacing:0;text-decoration:none;white-space:nowrap;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:var(--fl-tr)}
+.fl-btn:hover{background:var(--hover)}
+.fl-btn:active{transform:translateY(1px)}
+.fl-btn[aria-pressed="true"]{background:var(--hover);border-color:var(--border-2)}
+.fl-btn--primary{background:var(--accent);color:var(--on-accent)}
+.fl-btn--primary:hover{background:color-mix(in oklab,var(--accent) 88%,#fff)}
+.fl-btn--ghost{background:transparent;color:var(--text-2)}
+.fl-btn--ghost:hover{background:var(--surface-2);color:var(--text)}
+.fl-btn--danger{color:var(--bad)}
+.fl-btn--danger:hover{background:color-mix(in oklab,var(--bad) 14%,var(--surface-2))}
+.fl-btn--icon{width:36px;padding:0}
+.fl-btn--sm{min-height:32px;padding:0 12px;font-size:var(--fl-fs-13)}.fl-btn--sm.fl-btn--icon{width:32px}
+.fl-btn--lg{min-height:44px;padding:0 18px;font-size:15px}.fl-btn--lg.fl-btn--icon{width:44px}
+.fl-btn--block{display:flex;width:100%}
+.fl-btn:is(:disabled,[aria-disabled="true"]){opacity:.45;cursor:not-allowed;transform:none}
+.fl-btn:is(:disabled,[aria-disabled="true"]):hover{background:var(--surface-2)}
+.fl-btn--primary:is(:disabled,[aria-disabled="true"]):hover{background:var(--accent)}
+.fl-btn .fl-ic{margin-inline:-2px}
+.fl-spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:flSpin .7s linear infinite}
+@keyframes flSpin{to{transform:rotate(360deg)}}
+@media (pointer:coarse){.fl-btn{min-height:44px}.fl-btn--icon{width:44px}.fl-btn--sm{min-height:40px}.fl-btn--sm.fl-btn--icon{width:40px}}
+
+/* ---------- .fl-seg ---------- */
+.fl-seg{display:inline-flex;align-items:stretch;gap:2px;padding:2px;border:1px solid var(--border);border-radius:calc(var(--fl-r-ctl) + 2px);background:var(--bg-2);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.fl-seg::-webkit-scrollbar{display:none}
+.fl-seg > :is(button,a){-webkit-appearance:none;appearance:none;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:0 12px;border:0;border-radius:var(--fl-r-ctl);background:transparent;
+  color:var(--text-2);font:var(--fl-w-med) var(--fl-fs-13)/1 var(--font-body);text-decoration:none;white-space:nowrap;cursor:pointer;transition:var(--fl-tr)}
+.fl-seg > :is(button,a):hover{color:var(--text)}
+.fl-seg > :is([aria-checked="true"],[aria-selected="true"],[aria-pressed="true"],[aria-current="page"],.is-on){background:var(--hover);color:var(--text);font-weight:var(--fl-w-semi)}
+.fl-seg--gold > :is([aria-checked="true"],[aria-selected="true"],[aria-pressed="true"],[aria-current="page"],.is-on){background:var(--accent);color:var(--on-accent)}
+.fl-seg--sm > :is(button,a){min-height:26px;padding:0 10px;font-size:var(--fl-fs-12)}
+.fl-seg--block{display:flex}.fl-seg--block > :is(button,a){flex:1 1 0}
+.fl-seg :is(small,.fl-chip__n){font:var(--fl-w-med) var(--fl-fs-12)/1 var(--font-mono);font-feature-settings:var(--fl-num);color:inherit;opacity:.75}
+@media (pointer:coarse){.fl-seg > :is(button,a){min-height:40px}}
+
+/* ---------- .fl-tabs ---------- */
+.fl-tabs{display:flex;align-items:stretch;gap:var(--fl-6);border-bottom:1px solid var(--border);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0}
+.fl-tabs::-webkit-scrollbar{display:none}
+.fl-tabs > :is(a,button),.fl-tab{-webkit-appearance:none;appearance:none;position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 2px;border:0;background:none;
+  color:var(--text-2);font:var(--fl-w-med) var(--fl-fs-14)/1 var(--font-body);text-decoration:none;white-space:nowrap;cursor:pointer;transition:var(--fl-tr)}
+.fl-tabs > :is(a,button):hover,.fl-tab:hover{color:var(--text)}
+.fl-tabs > :is(a,button)::after,.fl-tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:var(--accent);transform:scaleX(0);transition:transform var(--fl-t2) var(--fl-ease)}
+.fl-tabs > :is([aria-selected="true"],[aria-current="page"],.is-on),.fl-tab:is([aria-selected="true"],[aria-current="page"],.is-on){color:var(--text);font-weight:var(--fl-w-semi)}
+.fl-tabs > :is([aria-selected="true"],[aria-current="page"],.is-on)::after,.fl-tab:is([aria-selected="true"],[aria-current="page"],.is-on)::after{transform:scaleX(1)}
+@media (pointer:coarse){.fl-tabs > :is(a,button),.fl-tab{min-height:44px}}
+
+/* ---------- .fl-chip ---------- */
+.fl-chip{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:transparent;
+  color:var(--text-2);font:var(--fl-w-med) var(--fl-fs-13)/1 var(--font-body);white-space:nowrap;cursor:pointer;text-decoration:none;transition:var(--fl-tr)}
+.fl-chip:hover{color:var(--text);border-color:var(--border-2)}
+.fl-chip:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"],.is-on){background:var(--hover);border-color:var(--border-2);color:var(--text);font-weight:var(--fl-w-semi)}
+.fl-chip__n{font:var(--fl-w-med) var(--fl-fs-12)/1 var(--font-mono);font-feature-settings:var(--fl-num);color:var(--text-2)}
+.fl-chip--live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live)}
+@media (pointer:coarse){.fl-chip{min-height:44px}}
+
+/* ---------- .fl-panel ---------- */
+.fl-panel{min-width:0;padding:var(--fl-5);border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);color:var(--text)}
+.fl-panel--flush{padding:0}
+.fl-panel--raised{background:var(--surface-2)}
+.fl-panel__head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--fl-3);margin:0 0 var(--fl-3)}
+.fl-panel__title{margin:0;font:var(--fl-w-semi) var(--fl-fs-16)/1.3 var(--font-display);letter-spacing:-.01em;color:var(--text)}
+.fl-panel__meta{font:var(--fl-w-reg) var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2)}
+.fl-sep{height:1px;margin:var(--fl-4) 0;border:0;background:var(--border)}
+@media (max-width:640px){.fl-panel{padding:var(--fl-4)}.fl-panel--flush{padding:0}}
+
+/* ---------- .fl-table ---------- */
+.fl-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.fl-table{width:100%;border-collapse:separate;border-spacing:0;font:var(--fl-w-reg) var(--fl-fs-13)/1.3 var(--font-body);color:var(--text);font-feature-settings:var(--fl-num)}
+.fl-table th{height:32px;padding:0 var(--fl-3);border-bottom:1px solid var(--border);background:var(--surface);color:var(--text-2);font:var(--fl-w-med) var(--fl-fs-12)/1.2 var(--font-body);text-align:left;white-space:nowrap;vertical-align:middle}
+.fl-table td{height:36px;padding:0 var(--fl-3);border-bottom:1px solid var(--border);vertical-align:middle}
+.fl-table tbody tr:last-child td{border-bottom:0}
+.fl-table :is(td,th):is(.num,[data-num]){text-align:right;font-family:var(--font-mono);font-feature-settings:var(--fl-num);white-space:nowrap}
+.fl-table tbody tr{transition:background-color var(--fl-t1) var(--fl-ease)}
+.fl-table tbody tr:hover td{background:color-mix(in oklab,var(--surface-2) 70%,transparent)}
+.fl-table tbody tr.is-on td{background:var(--surface-2)}
+.fl-table tbody tr.is-on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.fl-table--compact td{height:32px}
+.fl-table--sticky thead th{position:sticky;top:0;z-index:1}
+.fl-table th[aria-sort]{cursor:pointer}
+.fl-table th[aria-sort="ascending"],.fl-table th[aria-sort="descending"]{color:var(--text)}
+
+/* ---------- .fl-toast ---------- */
+.fl-toast{position:fixed;left:50%;bottom:var(--bottom-ui,24px);z-index:90;display:flex;align-items:center;gap:var(--fl-2);max-width:min(440px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--border-2);border-radius:var(--fl-r-comp);
+  background:var(--surface-2);color:var(--text);font:var(--fl-w-med) var(--fl-fs-14)/1.35 var(--font-body);box-shadow:var(--shadow-pop);opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity var(--fl-t2) var(--fl-ease),transform var(--fl-t2) var(--fl-ease)}
+.fl-toast.is-in{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.fl-toast :is(a,button){color:var(--blue);font-weight:var(--fl-w-semi);background:none;border:0;padding:0 0 0 var(--fl-2);cursor:pointer}
+.fl-toast--good::before,.fl-toast--bad::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good)}
+.fl-toast--bad::before{background:var(--bad)}
+
+/* ---------- .fl-skel ---------- */
+.fl-skel{display:block;min-height:12px;border-radius:6px;background:linear-gradient(90deg,var(--k-skel,rgba(146,157,184,.08)) 0,var(--k-skel-hi,rgba(146,157,184,.15)) 40%,var(--k-skel,rgba(146,157,184,.08)) 80%) 0 0/300% 100%;animation:flSkel 1.6s linear infinite}
+.fl-skel--text{height:12px;width:100%}.fl-skel--title{height:24px;width:40%}.fl-skel--circle{border-radius:50%;aspect-ratio:1}
+@keyframes flSkel{from{background-position:100% 0}to{background-position:0 0}}
+
+/* ---------- .fl-menu ---------- */
+.fl-menu{position:absolute;z-index:80;min-width:200px;max-width:min(320px,calc(100vw - 24px));padding:4px;border:1px solid var(--border-2);border-radius:var(--fl-r-comp);background:var(--surface-2);box-shadow:var(--shadow-pop);color:var(--text)}
+.fl-menu[hidden]{display:none}
+.fl-menu__item{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--text);font:var(--fl-w-reg) var(--fl-fs-14)/1.2 var(--font-body);text-align:left;text-decoration:none;cursor:pointer;transition:var(--fl-tr)}
+.fl-menu__item:is(:hover,:focus-visible){background:var(--hover)}
+.fl-menu__item .fl-ic{color:var(--text-2)}
+.fl-menu__item[aria-checked="true"]::after{content:"";margin-left:auto;width:14px;height:8px;border:solid var(--accent);border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
+.fl-menu__item[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.fl-menu__sep{height:1px;margin:4px 6px;background:var(--border)}
+.fl-menu__label{padding:8px 10px 4px;font:var(--fl-w-med) var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2)}
+@media (pointer:coarse){.fl-menu__item{min-height:44px}}
+
+/* ---------- .fl-dialog (a <dialog>), a bottom sheet on phones ---------- */
+.fl-dialog{width:min(560px,calc(100vw - 32px));max-height:min(86vh,760px);padding:0;border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface);color:var(--text);box-shadow:var(--shadow-pop);overflow:hidden;overscroll-behavior:contain}
+.fl-dialog[open]{display:flex;flex-direction:column;animation:flDlgIn var(--fl-t3) var(--fl-ease)}
+.fl-dialog::backdrop{background:rgba(2,5,14,.62)}
+.fl-dialog__head{display:flex;align-items:center;justify-content:space-between;gap:var(--fl-3);padding:var(--fl-4) var(--fl-5);border-bottom:1px solid var(--border)}
+.fl-dialog__head :is(h2,h3){margin:0;font:var(--fl-w-semi) var(--fl-fs-18)/1.3 var(--font-display);letter-spacing:-.01em}
+.fl-dialog__x{-webkit-appearance:none;appearance:none;display:grid;place-items:center;width:36px;height:36px;margin:-6px -8px -6px 0;border:0;border-radius:var(--fl-r-ctl);background:none;color:var(--text-2);cursor:pointer;transition:var(--fl-tr)}
+.fl-dialog__x:hover{background:var(--surface-2);color:var(--text)}
+.fl-dialog__body{flex:1 1 auto;min-height:0;padding:var(--fl-5);overflow:auto;overscroll-behavior:contain;font:var(--fl-w-reg) var(--fl-fs-14)/1.5 var(--font-body);color:var(--text-2)}
+.fl-dialog__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--fl-2);padding:var(--fl-3) var(--fl-5) var(--fl-4);border-top:1px solid var(--border)}
+@keyframes flDlgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:640px){
+  .fl-dialog{width:100%;max-width:100%;max-height:88vh;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--fl-r-panel) var(--fl-r-panel) 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .fl-dialog[open]{animation:flSheetIn var(--fl-t3) var(--fl-ease)}
+  .fl-dialog::before{content:"";flex:none;align-self:center;width:36px;height:4px;margin:8px 0 0;border-radius:2px;background:var(--border-2)}
+  .fl-dialog__head{padding:var(--fl-3) var(--fl-4)}.fl-dialog__body{padding:var(--fl-4)}
+  .fl-dialog__foot{padding:var(--fl-3) var(--fl-4)}.fl-dialog__foot > *{flex:1 1 auto}
+  .fl-dialog__x{width:44px;height:44px}
+}
+@keyframes flSheetIn{from{transform:translateY(100%)}to{transform:none}}
+
+/* ---------- .fl-input / .fl-select / .fl-label ---------- */
+.fl-label{display:block;margin:0 0 6px;font:var(--fl-w-med) var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2)}
+.fl-input,.fl-select{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-height:36px;padding:0 12px;border:1px solid var(--border-2);border-radius:var(--fl-r-ctl);background:var(--bg-2);color:var(--text);
+  font:var(--fl-w-reg) var(--fl-fs-14)/1.2 var(--font-body);transition:var(--fl-tr)}
+.fl-input::placeholder{color:var(--muted);opacity:1}
+.fl-input:hover,.fl-select:hover{border-color:color-mix(in oklab,var(--border-2) 70%,var(--text-2))}
+.fl-input:focus-visible,.fl-select:focus-visible{border-color:var(--blue)}
+.fl-input[aria-invalid="true"],.fl-select[aria-invalid="true"]{border-color:var(--bad)}
+.fl-select{padding-right:34px;cursor:pointer;background:var(--bg-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23929DB8' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center/16px no-repeat}
+.fl-input:disabled,.fl-select:disabled{opacity:.5;cursor:not-allowed}
+.fl-field-err{margin:6px 0 0;font:var(--fl-w-med) var(--fl-fs-12)/1.3 var(--font-body);color:var(--bad)}
+@media (pointer:coarse){.fl-input,.fl-select{min-height:44px;font-size:16px}}   /* 16 px stops iOS zooming into the field */
+
+/* ---------- .fl-live ---------- */
+.fl-live{display:inline-flex;align-items:center;gap:6px;color:var(--live);font:var(--fl-w-semi) var(--fl-fs-12)/1 var(--font-body)}
+.fl-live::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;animation:flLiveDot 1.5s ease-in-out infinite}
+@keyframes flLiveDot{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ---------- reduced motion: no movement anywhere in these components ---------- */
+@media (prefers-reduced-motion:reduce){
+  :is(.fl-btn,.fl-seg > *,.fl-tab,.fl-tabs > *,.fl-chip,.fl-menu__item,.fl-input,.fl-select,.fl-toast,.fl-table tbody tr){transition:none}
+  :is(.fl-tabs > *,.fl-tab)::after{transition:none}
+  .fl-skel,.fl-live::before,.fl-dialog[open],.fl-spin{animation:none}
+  .fl-btn:active{transform:none}
+}
+html[data-motion="reduce"] :is(.fl-btn,.fl-seg > *,.fl-tab,.fl-tabs > *,.fl-chip,.fl-menu__item,.fl-input,.fl-select,.fl-toast,.fl-table tbody tr){transition:none}
+html[data-motion="reduce"] :is(.fl-skel,.fl-live::before,.fl-dialog[open],.fl-spin){animation:none}
+
+/* ============================================================================================================
+   GLOBAL CONSISTENCY (Midnight, the one theme): the older shared pieces read as the system above. These rules
+   win over themes.css, pages.css and matchday.css; page owners override them in their own rd-*.css sheets.
+   ============================================================================================================ */
+
+/* ---- titles: one calm product title per page, 26 to 32 px on desktop, 24 px on phones; section titles 18 px ---- */
+@media (max-width:640px){html:root[data-theme="stadium-gold"]{--title-size:24px;--title-dense:24px;--t-sec:17px}}
+@media (max-width:640px){html:root[data-theme="stadium-gold"] :is(.pg-title,.livebar h2){--title-size:24px}}   /* mobile.css sets a 36 to 48 px poster size on the title itself under 400 px */
+html:root[data-theme="stadium-gold"] :is(.pg-title,.livebar h2){font-weight:var(--fl-w-semi)!important;font-style:normal!important;text-transform:none!important}
+html:root[data-theme="stadium-gold"] .pg-head{gap:12px 24px}
+html:root[data-theme="stadium-gold"] .pg-sub{margin-top:6px;font-size:15px;line-height:1.45;color:var(--text-2);max-width:68ch}
+@media (max-width:640px){html:root[data-theme="stadium-gold"] .pg-sub{font-size:14px}}
+
+/* ---- buttons: 36 px desktop / 44 px touch, 7 px corners, 14 px 600; gold only on the primary .bt ---- */
+html:root[data-theme="stadium-gold"] :is(.bt,.btn){min-height:36px;border-radius:var(--fl-r-ctl);font-size:14px;font-weight:600;letter-spacing:0;transition:var(--fl-tr)}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn):is(.ghost){color:var(--text)}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn):hover{transform:none}
+html:root[data-theme="stadium-gold"] :is(.bt,.btn).sm{min-height:32px;padding:0 12px;font-size:13px}
+@media (pointer:coarse){html:root[data-theme="stadium-gold"] :is(.bt,.btn){min-height:44px}html:root[data-theme="stadium-gold"] :is(.bt,.btn).sm{min-height:40px}}
+
+/* ---- chips, filters, segmented controls: quiet when off, a raised surface when on, no gold ---- */
+html:root[data-theme="stadium-gold"] :is(.cx,.qf,.chip:not(.st-val)){border-radius:var(--fl-r-ctl);border-color:var(--border);font-weight:500;color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .cx{min-height:36px;padding:0 12px;font-size:14px}
+html:root[data-theme="stadium-gold"] .cx.sm{min-height:32px;padding:0 10px;font-size:13px}
+html:root[data-theme="stadium-gold"] :is(.cx,.qf,.chip):hover{color:var(--text);border-color:var(--border-2)}
+html:root[data-theme="stadium-gold"] :is(.cx.on,.cx[aria-pressed="true"],.cx[aria-selected="true"],.cx[aria-checked="true"],.qf[aria-pressed="true"],.qf.on,.chip.on,.chip[aria-pressed="true"]){background:var(--hover);border-color:var(--border-2);color:var(--text);font-weight:600;box-shadow:none}
+@media (pointer:coarse){html:root[data-theme="stadium-gold"] .cx{min-height:44px}html:root[data-theme="stadium-gold"] .cx.sm{min-height:40px}}
+/* counts inside chips and segments: small mono figures, not filled bubbles; a live count is red text */
+html:root[data-theme="stadium-gold"] :is(.cx,.qf,.chip,.seg button,.tbs) :is(b.num,.lv-n,.gb-n,.cx-n){min-width:0;height:auto;padding:0;margin-left:2px;border-radius:0;background:none;box-shadow:none;color:var(--text-2);font:500 12px/1 var(--font-mono);font-feature-settings:var(--fl-num)}
+html:root[data-theme="stadium-gold"] :is(.cx,.qf,.chip) .lv-n{color:var(--live)}
+html:root[data-theme="stadium-gold"] .seg{padding:2px;gap:2px;border:1px solid var(--border);border-radius:calc(var(--fl-r-ctl) + 2px);background:var(--bg-2)}
+html:root[data-theme="stadium-gold"] .seg :is(button,a){min-height:30px;padding:0 12px;border-radius:var(--fl-r-ctl);font-size:13px;font-weight:500;color:var(--text-2);transition:var(--fl-tr)}
+html:root[data-theme="stadium-gold"] .seg :is(button,a):is(.on,[aria-checked="true"],[aria-selected="true"],[aria-pressed="true"]){background:var(--hover);color:var(--text);font-weight:600;box-shadow:none}
+html:root[data-theme="stadium-gold"] .seg button small{font:500 12px/1 var(--font-mono);opacity:.75}
+@media (pointer:coarse){html:root[data-theme="stadium-gold"] .seg :is(button,a){min-height:40px}}
+
+/* ---- tabs: underline tabs, the chosen one in full text with a 2 px gold rule ---- */
+html:root[data-theme="stadium-gold"] .tab{border-radius:0;background:none!important;box-shadow:none!important;color:var(--text-2);font-weight:500}
+html:root[data-theme="stadium-gold"] .tab:hover{color:var(--text)}
+html:root[data-theme="stadium-gold"] :is(.tab.on,.shell .tab.on,.tab[aria-selected="true"]){color:var(--text)!important;font-weight:600}
+
+/* ---- live: one small red marker; the dot breathes in opacity (1.5 s), no growing ring ---- */
+html:root[data-theme="stadium-gold"] :is(.pl.live,.mx-badge.live,.pill.live){display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:0 8px;border-radius:6px;background:color-mix(in oklab,var(--live) 14%,transparent);border-color:transparent;
+  color:var(--live);font:600 12px/1 var(--font-body);font-style:normal;letter-spacing:0!important;text-transform:none!important}
+html:root[data-theme="stadium-gold"] :is(.pl.live i,.mx-badge.live i,.dot-live,.qf .dot){width:6px;height:6px;border-radius:50%;background:var(--live);box-shadow:none;animation:flLiveDot 1.5s ease-in-out infinite}
+html:root[data-theme="stadium-gold"] :is(.pl.live i,.dot-live)::after{content:none;animation:none}
+@media (prefers-reduced-motion:reduce){html:root[data-theme="stadium-gold"] :is(.pl.live i,.mx-badge.live i,.dot-live,.qf .dot){animation:none}}
+html[data-motion="reduce"]:root[data-theme="stadium-gold"] :is(.pl.live i,.mx-badge.live i,.dot-live,.qf .dot){animation:none}
+/* scores and clocks: tabular figures in Geist Mono everywhere */
+html:root[data-theme="stadium-gold"] :is(.mx-sc,.mx-time,.tk .s,.gc-sc,.md-sc,.gx-sc){font-family:var(--font-mono);font-style:normal;font-feature-settings:var(--fl-num);font-variant-numeric:tabular-nums lining-nums}
+html:root[data-theme="stadium-gold"] .mx-n{font-style:normal;text-transform:none}
+
+/* ---- panels: --surface, 14 px corners, hairline, 20 px padding (16 on phones) ---- */
+html:root[data-theme="stadium-gold"] :is(.card,.kit-card,.st-card,.rail){border-radius:var(--fl-r-panel)}
+html:root[data-theme="stadium-gold"] .card{padding:var(--card-pad,20px)}
+@media (max-width:640px){html:root[data-theme="stadium-gold"]{--card-pad:16px}}
+/* a card inside a card loses its frame: the inner one reads as a group, separated by a hairline */
+html:root[data-theme="stadium-gold"] .card .card{background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;padding-inline:0}
+html:root[data-theme="stadium-gold"] .card .card:first-child{border-top:0}
+
+/* ---- tables: header labels in secondary text (never muted on raised panels), figures in tabular mono ---- */
+html:root[data-theme="stadium-gold"] th{color:var(--text-2)}
+html:root[data-theme="stadium-gold"] :is(td,th){font-feature-settings:var(--fl-num)}
+
+/* ---- text: no tiny low-contrast print. Meta under 13 px reads in secondary text, not muted ---- */
+html:root[data-theme="stadium-gold"] :is(.lb,.meta,.sub,.note){color:var(--text-2)}
+
+/* ---- date strip and day picker (sport pages): plain day cells, the chosen day raised with a gold rule ---- */
+html:root[data-theme="stadium-gold"] .fld-d{position:relative;border-radius:var(--fl-r-comp);color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .fld-d.on{background:var(--hover);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+html:root[data-theme="stadium-gold"] .fld-d.on :is(b,small){color:var(--text)}
+html:root[data-theme="stadium-gold"] .fld-d em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:5px;background:var(--bg);color:var(--accent);font:600 12px/1.2 var(--font-body);font-style:normal;white-space:nowrap}
+html:root[data-theme="stadium-gold"] .fld-d i{display:none}   /* the "has games" dot under the chosen day collided with its gold rule */
+html:root[data-theme="stadium-gold"] :is(.fld-nav,.fld-cal){border-radius:var(--fl-r-ctl);width:36px;height:36px}
+
+/* ---- focus: one ring everywhere ---- */
+html:root[data-theme="stadium-gold"] :is(.bt,.btn,.cx,.qf,.chip,.seg button,.tab,.ib,.lg,.fld-d,.tbs,.tbn,.lk):focus-visible{outline:none;box-shadow:var(--fl-focus)}
+
+/* ---- match cards: one flat panel; each side's colour is a short 2 px tick on its own edge, never a full rail ---- */
+html:root[data-theme="stadium-gold"] .m.mx,html:root[data-theme="stadium-gold"] .hm-cards .m.mx{border:1px solid var(--border);box-shadow:none;
+  background:linear-gradient(var(--hc,transparent),var(--hc,transparent)) left 0 top 18px/2px 22px no-repeat,linear-gradient(var(--ac,transparent),var(--ac,transparent)) right 0 top 18px/2px 22px no-repeat,var(--surface)}
+html:root[data-theme="stadium-gold"] .m.mx:hover{border-color:var(--border-2)}
