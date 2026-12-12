@@ -211,4 +211,55 @@
   .lnd-tbl :is(th,td){padding:0 6px}
   .lnd-ctl .fl-seg > button{padding:0 8px}
 }
-@media (prefers-reduced-motion:reduce){.lnd *{transition:none!important}}
+
+/* ---------- 2. onboarding: two optional steps in one dialog (onboard.js) ---------- */
+:root.obd-on{overflow:hidden}
+.obd{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:var(--fl-4)}
+.obd-scrim{position:absolute;inset:0;background:rgba(3,6,14,.72)}
+.obd .obd-card{position:relative;width:min(600px,100%);max-height:min(86vh,86dvh);display:flex;flex-direction:column;padding:0;overflow:hidden;border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:0 24px 64px rgba(0,0,0,.5);color:var(--text);font:400 15px/1.5 var(--font-body)}
+.onb-head{display:grid;gap:6px;padding:var(--fl-6) var(--fl-6) var(--fl-4)}
+.onb-step{margin:0;font:500 13px/1.2 var(--font-body);color:var(--text-2)}
+.onb-head h2{margin:0;font:600 24px/1.2 var(--font-display);letter-spacing:-.02em;color:var(--text);outline:none}
+.onb-lead{margin:0;color:var(--text-2)}
+.onb-body{display:grid;gap:var(--fl-6);align-content:start;padding:var(--fl-2) var(--fl-6) var(--fl-6);overflow:auto;overscroll-behavior:contain;min-height:0}
+.onb-grp{display:grid;gap:var(--fl-3)}
+.onb-chips{display:flex;flex-wrap:wrap;gap:var(--fl-2)}
+.obd .onb-chip{min-height:40px;padding:0 14px;font-size:14px;color:var(--text)}
+.obd .onb-chip img{width:20px;height:20px;object-fit:contain}
+.obd .onb-chip .fl-ic,.obd .onb-chip svg{width:16px;height:16px;margin-right:-4px;color:var(--good)}
+.onb-l{margin:0;font:500 14px/1.2 var(--font-body);color:var(--text)}
+.onb-q{display:flex;align-items:center;gap:var(--fl-2);min-height:44px;padding:0 var(--fl-3);border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--bg-2);color:var(--text-2)}
+.onb-q:focus-within{box-shadow:var(--fl-focus)}
+.onb-q svg{flex:none;width:16px;height:16px}
+.onb-in{flex:1;min-width:0;min-height:42px;border:0;background:transparent;color:var(--text);font:400 15px/1 var(--font-body);outline:none}
+.onb-in::placeholder{color:var(--muted)}
+.onb-note{margin:0;font-size:13px;color:var(--text-2)}
+.onb-pl{display:grid;margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:var(--fl-r-ctl);overflow:hidden}
+.onb-pl li + li{border-top:1px solid var(--border)}
+.onb-pb{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--fl-3);width:100%;min-height:52px;padding:6px var(--fl-3);border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.onb-pb:hover{background:var(--surface-2)}
+.onb-pb b{font-weight:500;font-size:14px}
+.onb-pb small{grid-column:1;font-size:12px;color:var(--text-2)}
+.onb-pb span{grid-column:2;grid-row:1/3;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--text-2)}
+.onb-pb span svg{width:16px;height:16px}
+.onb-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--fl-3);padding:var(--fl-4) var(--fl-6);border-top:1px solid var(--border)}
+.onb-nav{display:flex;gap:var(--fl-2)}
+.onb-foot .fl-btn{min-height:44px;padding:0 18px}
+.obd button:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+:root .obd .onb-head h2:focus,:root[data-theme] .obd .onb-in:is(:focus,:focus-visible){outline:none;box-shadow:none;border:0}
+@media (max-width:599px){
+  .obd{padding:0;place-items:end stretch}
+  .obd .obd-card{width:100%;max-height:92dvh;border-radius:var(--fl-r-panel) var(--fl-r-panel) 0 0;border-bottom:0}
+  .onb-head{padding:var(--fl-5) var(--fl-4) var(--fl-3)}
+  .onb-head h2{font-size:22px}
+  .onb-body{padding:var(--fl-2) var(--fl-4) var(--fl-5)}
+  .onb-foot{padding:var(--fl-3) var(--fl-4) calc(var(--fl-3) + env(safe-area-inset-bottom))}
+}
+
+/* ---------- 3. one-time hints: a small note the first time someone uses an unfamiliar feature (labacts.js) ---------- */
+.fl-hint{position:fixed;z-index:80;left:50%;bottom:calc(var(--fl-5) + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-start;gap:var(--fl-3);width:min(440px,calc(100% - 24px));padding:var(--fl-3) var(--fl-2) var(--fl-3) var(--fl-4);border:1px solid var(--border-2);border-radius:var(--fl-r-comp);background:var(--surface-2);box-shadow:0 12px 32px rgba(0,0,0,.45);color:var(--text);font:400 14px/1.45 var(--font-body)}
+.fl-hint p{margin:0;padding-top:6px}
+.fl-hint b{font-weight:600}
+.fl-hint .fl-btn{flex:none;min-height:36px;color:var(--text-2)}
+@media (max-width:599px){.fl-hint{bottom:calc(76px + env(safe-area-inset-bottom))}.fl-hint .fl-btn{min-height:44px;min-width:44px}}
+@media (prefers-reduced-motion:reduce){:is(.lnd,.obd) *{transition:none!important}}
