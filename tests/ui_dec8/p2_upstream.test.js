@@ -65,7 +65,9 @@ let B;
   await t('1280: the owner runs the probe and sees each read classified', async () => {
     const p = await status(1280);
     const b = p.locator('[data-dsprobe]'); assert.strictEqual(await b.innerText(), 'Run the provider probe');
-    const box = await b.boundingBox(); assert.ok(box.height >= 44, `probe button ${box.height}px tall`);
+    // the redesign's desktop size for a small button (rd-base.css: 32 px with a mouse, 44 px on touch screens)
+    const box = await b.boundingBox(); assert.ok(box.height >= 32, `probe button ${box.height}px tall`);
+    assert.ok(await b.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'the label fits the button');
     await b.focus(); await p.keyboard.press('Enter'); await p.waitForSelector('.ds-cap >> text=Probe from the Render server', { timeout: 5000 });
     const txt = await p.locator('.ds-up').nth(1).innerText();
     assert.ok(/Refused \(403\)/.test(txt) && /HTTP 403/.test(txt) && /Answered/.test(txt) && /182 ms/.test(txt), txt);
@@ -107,7 +109,7 @@ let B;
       const sum = await p.locator('#pbSub').innerText();
       assert.ok(/^1 open (NBA )?line/.test(sum.trim()), sum);   // the board names the sport it shows
       // the kept row carries its read time
-      assert.match(await p.locator('#pbB tr.pb-r .pb-stale').first().innerText(), /^Read 12:41\sPM$/);
+      assert.match(await p.locator('#pbB tr.pb-r .pbx-stale:visible').first().innerText(), /^Read 12:41\sPM$/);
       assert.ok(await noOverflow(p), 'the page scrolls sideways');
       await p.context().close();
     });
