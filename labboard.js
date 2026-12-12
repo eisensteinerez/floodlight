@@ -762,6 +762,9 @@
     if (!here() || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const t = ev.target, typing = t.matches?.('input[type="search"],input[type="text"],input:not([type]),select,textarea,[contenteditable="true"]');
     if (ev.key === 'Escape' && X.fsheet) { ev.preventDefault(); return closeSheetF() }
+    if (ev.key === 'Tab' && X.fsheet) {   // the sheet is modal: Tab cycles inside it
+      const its = [...($('pbFs')?.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex="-1"]#pbFsT') || [])].filter(n => n.getClientRects().length); if (!its.length) return;
+      const i = its.indexOf(document.activeElement), j = ev.shiftKey ? (i <= 0 ? its.length - 1 : i - 1) : (i < 0 || i === its.length - 1 ? 0 : i + 1); ev.preventDefault(); return its[j].focus() }
     if (ev.key === 'Escape' && X.dd) { ev.preventDefault(); return closeDd(true) }
     if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (X.drawer) { ev.preventDefault(); return closeDrawer() } if (t.closest?.('.pb-insp')) { ev.preventDefault(); return $('pbT')?.focus({ preventScroll: true }) } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
     // arrows move between a dropdown's options

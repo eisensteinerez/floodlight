@@ -276,14 +276,13 @@ html.pbx-fs-on::after{content:"";position:fixed;inset:0;z-index:1000;background:
 @media (max-width:640px){
   .pbx-t td{height:52px;padding:0 10px}
   .pbx-t tr.pb-r{height:52px}
-  .pbx-t .pbx-c-pl{min-width:0;width:172px;max-width:172px}
-  .pbx-t .pbx-c-pl .pbx-pl{width:150px}
+  .pbx-t .pbx-c-pl{min-width:0;width:196px;max-width:196px;padding-right:0}
+  .pbx-t .pbx-c-pl .pbx-pl{width:186px;gap:6px}
   /* phones read the game and the prop under the name; their own columns step aside */
   .pbx-t .pbx-c-tm,.pbx-t .pbx-c-op,.pbx-t .pbx-c-tt,.pbx-t .pbx-c-st,.pbx-t .pbx-c-li{display:none!important}
   .pbx-nm .pbx-nm-d{display:none}
   .pbx-nm .pbx-nm-p{display:block}
-  .pbx-pl{gap:8px}
-  .pbx-qv{display:none}
+  .pbx-qv{width:44px;height:44px;margin-right:-4px}
   .pbx-fav{width:44px;height:44px}
   .pbx-t .pbx-c-fv{width:52px}
 }
