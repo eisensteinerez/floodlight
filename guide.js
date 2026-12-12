@@ -1,5 +1,5 @@
 /* Floodlight · "How to use Floodlight": one short section per area, each with a small working picture and a link
-   to the real thing. Also holds What's new, Help and feedback, and the welcome tour.
+   to the real thing. Also holds What's new, Help and feedback, and the tour (opened only from this page).
    Nothing here reads match data. The pictures are drawn with the same shared pieces the real pages use. */
 (() => {
   const { esc } = flCore;
@@ -84,7 +84,7 @@
   function render(el) {
     const me = (() => { try { return S.me } catch (e) { return null } })();
     el.innerHTML = `<header class="pg-head"><div><h1 class="pg-title">How to use <em>Floodlight</em></h1><p class="pg-sub">Seven short sections. Each one takes you to the real thing.</p></div>
-        <button type="button" class="bt ghost" data-guide="tour">${ic('spark', 18)}Replay the welcome tour</button></header>
+        <button type="button" class="bt ghost" data-guide="tour">${ic('spark', 18)}Take the tour</button></header>
       <div class="gd-top"><label class="gd-search"><span class="sr-only">Search the guide</span>${ic('search', 18)}<input class="inp" type="search" id="gdQ" placeholder="Search the guide" autocomplete="off"></label>
         <nav class="cx-row scroll" aria-label="Guide sections">${SECTIONS.map(s => `<a class="cx sm" href="#gd-${s.id}" data-guide-jump="gd-${s.id}">${esc(s.title)}</a>`).join('')}
           <a class="cx sm" href="#gd-new" data-guide-jump="gd-new">What’s new</a><a class="cx sm" href="#gd-help" data-guide-jump="gd-help">Help and feedback</a></nav></div>
@@ -141,11 +141,11 @@
     btn.disabled = false;
   });
 
-  /* ---------- the welcome tour: five cards, one idea each ---------- */
+  /* ---------- the tour: five cards, one idea each, opened on request ---------- */
   const STEPS = [
     { icon: 'home', title: 'Welcome to Floodlight', text: 'Every sport on one page. Home shows tonight’s featured game, who is hot and what is live.', go: 'data-shell="home"', label: 'Open Home' },
     { icon: 'lab', title: 'The Lab answers the question', text: `Look up any player, team or prop and see how often it would have hit. Press ${KEY} from anywhere to start typing.`, go: 'data-shell="lab"', label: 'Open the Lab' },
-    { icon: 'bolt', title: 'Read the heat meter', text: 'One number from 0 to 100. Low is ice cold, the middle is a coin flip, high is on fire. It always comes with a label and an icon.', go: 'data-page="guide" data-arg="heat"', label: 'See every level' },
+    { icon: 'grid', title: 'The Prop Board', text: 'Every open player line in one table. “L10 7/10” means over in 7 of the last 10 games. Select a row for its chart.', go: 'data-shell="lab"', label: 'Open the Lab' },
     { icon: 'pred', title: 'Predictions show the edge', text: 'Picks are ranked by how far our number is from the market. Edge is ours minus theirs, and the track record is always on the page.', go: 'data-shell="pred"', label: 'Open Predictions' },
     { icon: 'palette', title: 'Make it yours', text: 'Text size, brightness and motion are in Settings. The round menu at the top right holds your profile and this guide.', go: 'data-page="settings" data-arg="theme"', label: 'Choose a theme' },
   ];
@@ -184,11 +184,8 @@
     function close(leaving) { if (!box || box.hidden) return; box.hidden = true; if (!leaving) back?.focus?.() }
     return { start, close, seen: () => { try { return !!localStorage.getItem('fl.tour') } catch (e) { return true } } };
   })();
-  // first visit after signing in (or on an open site): show the tour once
-  let offered = false;
-  function offer() { if (offered || tour.seen() || window.FL_PREVIEW) return; if (document.querySelector('.flg:not([hidden]),.modal:not([hidden]),[aria-modal="true"]:not([hidden])')) return; offered = true; tour.start(document.getElementById('flDots')) }
-  document.addEventListener('fl:me', () => { try { if (S.me) setTimeout(offer, 900) } catch (e) { flLog('guide', e) } });
-
+  // Dec 12 redesign: the tour never opens by itself (no popup after sign-in or onboarding). It opens from this page's
+  // "Take the tour" button; the Lab explains itself with one-time hints where they're needed (labacts.js).
   window.flTour = tour;
   window.flPages?.add('guide', { title: 'How to use Floodlight', render, onShow, fresh: true });
 })();
