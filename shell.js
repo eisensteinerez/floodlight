@@ -75,7 +75,7 @@
     <nav class="tb-nav" id="tbNav" aria-label="Sections">${nav('home', 'Home', 'data-shell="home"')}${nav('live', 'Live', 'data-shell="live"', '<b class="tb-live num" id="tbLive" hidden></b>')}${nav('lab', 'Lab', 'data-shell="lab"')}${nav('pred', 'Predictions', 'data-shell="pred"')}${nav('parlays', 'Parlays', 'data-shell="parlays"')}</nav>`);
   topIn.insertAdjacentHTML('beforeend', `<button class="tb-ic tb-search" id="tbSearch" aria-label="Search" aria-expanded="false">${ic('search')}</button>
     <button class="tb-members" id="tbMembers" data-shell="members">Members</button>
-    <button class="tb-ic tb-dots" id="flDots" aria-haspopup="menu" aria-expanded="false" aria-controls="flMenu" aria-label="Menu: profile, settings and help">${ic('dots')}</button>
+    <button class="tb-ic tb-dots" id="flDots" aria-haspopup="menu" aria-expanded="false" aria-controls="flMenu" aria-label="Account menu: sign in, settings and help">${ic('profile')}</button>
     <div class="flmenu" id="flMenu" role="menu" aria-labelledby="flDots" hidden></div>`);
   /* The sport chips sit in their own row under the bar, outside it, so only the bar itself (about 70px) stays at the top
      while scrolling. Home, Live and the sport pages show the row; Predictions and the Lab have their own sport filters,
@@ -149,6 +149,11 @@
   function openMenu(focusLast) { drawMenu(); menu.hidden = false; dots.setAttribute('aria-expanded', 'true'); const all = items(); (focusLast ? all[all.length - 1] : all[0])?.focus() }
   function closeMenu(back) { if (menu.hidden) return; menu.hidden = true; dots.setAttribute('aria-expanded', 'false'); if (back) dots.focus() }
   dots.addEventListener('click', () => menu.hidden ? openMenu() : closeMenu(true));
+  /* the menu's button is the account: the member's initials once signed in, a person icon before */
+  function drawAcct() { const u = me(); if (dots.dataset.who === (u?.username || '')) return; dots.dataset.who = u?.username || '';
+    dots.innerHTML = u ? `<span class="tb-av" aria-hidden="true">${initials(u.display)}</span>` : ic('profile');
+    dots.setAttribute('aria-label', u ? `Account menu for ${u.display || u.username}: profile, settings and help` : 'Account menu: sign in, settings and help') }
+  document.addEventListener('fl:me', drawAcct); drawAcct();
   dots.addEventListener('keydown', ev => { if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); openMenu(ev.key === 'ArrowUp') } });
   menu.addEventListener('keydown', ev => {
     const all = items(), i = all.indexOf(document.activeElement);
@@ -343,7 +348,7 @@
     document.addEventListener('focusin', () => { if (typing()) root.classList.remove('bar-hide') }) }
   /* Rows of chips that scroll sideways: a fade on the side with more to see, snap to the chips, and the chosen chip
      brought into view (sideways only, the page never jumps). */
-  const ROWS = '.tb-sports,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs,.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd';
+  const ROWS = '.tb-sports,.hm-strip-l,.fld-scroll,.quick,.chips,.cx-row.scroll,.hm-days,.tabs,.kit-tabs,.hm-uptabs,.ufc-years,.lt-fc,.hm-cmd';
   function edges(row) { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; row.classList.toggle('more-l', l); row.classList.toggle('more-r', r) }
   function wire(row) { if (row.dataset.edges) return; row.dataset.edges = '1'; row.addEventListener('scroll', () => { edges(row); row._sw = row.scrollWidth + 'x' + row.clientWidth }, { passive: true }) }   // the reader is scrolling: a width change noticed now must not pull the row back to the chosen chip
   /* A table too wide for its box scrolls inside it; keyboard users reach it with Tab and scroll it with the arrow keys,

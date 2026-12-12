@@ -1,1 +1,88 @@
 /* rd-shell.css: Dec 12 2026 redesign. Owner noted in docs/redesign-v2.md. Reads the fl-* tokens in tokens.css. */
+/* The top bar, the sports row and the phone tab bar, one look on every page: a 60 px bar on --bg-2 with a hairline,
+   quiet text links, and gold only as the thin mark under the section you are in. The wordmark keeps its italic.
+   Selectors start with `html:root[data-theme] body` so they outrank the older theme sheets' :is() lists. */
+
+/* ---------- the bar ---------- */
+html:root[data-theme] body .top{background:var(--bg-2);border-bottom:1px solid var(--border);box-shadow:none}
+html:root[data-theme] body .top.stuck{background:var(--bg-2);box-shadow:none}
+html:root[data-theme] body .top-in{height:60px;padding:0 var(--pad);gap:4px;background:none;align-items:center}
+html:root[data-theme] body .tb-brand{gap:10px;min-height:44px;padding:0 12px 0 0;margin-right:8px}
+html:root[data-theme] body .tb-brand::after,html:root[data-theme] body .tb-nav::after{display:none}
+html:root[data-theme] body .tb-brand b{font:italic 800 21px/1 var(--font-brand);letter-spacing:-.02em!important;color:var(--text)}
+html:root[data-theme] body .tb-dot{width:8px;height:8px;background:var(--accent);box-shadow:none}
+html:root[data-theme] body .tb-nav{align-items:center;gap:0;margin:0 8px 0 0;height:60px}
+html:root[data-theme] body .top .tbn{position:relative;height:44px;padding:0 12px;border-radius:var(--fl-r-ctl);background:none;border:0;box-shadow:none;color:var(--text-2);font:500 var(--fl-fs-14)/1 var(--font-body);font-style:normal;transition:color var(--fl-t1) var(--fl-ease),background-color var(--fl-t1) var(--fl-ease)}
+html:root[data-theme] body .top .tbn:hover{color:var(--text);background:var(--surface)}
+html:root[data-theme] body .top .tbn.on{color:var(--text);background:none;font-weight:600}
+html:root[data-theme] body .top .tbn.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-8px;height:2px;border-radius:2px 2px 0 0;background:var(--accent)}
+html:root[data-theme] body .top .tbn:focus-visible,html:root[data-theme] body :is(.tb-row2,.tb-sppop) .tbs:focus-visible,html:root[data-theme] body .top .tb-ic:focus-visible,html:root[data-theme] body .top .tb-members:focus-visible,html:root[data-theme] body .tb-brand:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+html:root[data-theme] body .tb-live{margin-left:2px;font:600 var(--fl-fs-12)/1 var(--font-mono);color:var(--live)}
+html:root[data-theme] body .top .tbn.on .tb-live{color:var(--live)}
+html:root[data-theme] body .tb-spbtn svg{color:var(--text-2)}
+/* search: the widest thing in the bar, quiet until used */
+html:root[data-theme] body .top .search{flex:1 1 280px;max-width:480px;margin:0 8px 0 auto}
+html:root[data-theme] body .search input{height:40px;padding:0 64px 0 40px;border-radius:var(--fl-r-ctl);border:1px solid var(--border);background:var(--surface);color:var(--text);font:500 var(--fl-fs-14)/1 var(--font-body);font-style:normal;transition:border-color var(--fl-t1),background-color var(--fl-t1)}
+html:root[data-theme] body .search input:hover{border-color:var(--border-2)}
+html:root[data-theme] body .search input:focus{outline:none;border-color:var(--blue);background:var(--bg-2);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+html:root[data-theme] body .search input::placeholder{color:var(--muted)}
+html:root[data-theme] body .top .search > svg{left:13px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--text-2)}
+html:root[data-theme] body .top .search .kbd-k{height:22px;padding:0 6px;border-radius:5px;border:1px solid var(--border-2);background:none;color:var(--text-2);font:500 var(--fl-fs-12)/1 var(--font-body)}
+html:root[data-theme] body .sresults{top:48px}
+/* icon buttons: bell, search (narrow), account */
+html:root[data-theme] body .top .tb-ic{width:40px;height:40px;border-radius:var(--fl-r-ctl);border:0;background:none;color:var(--text-2);transition:color var(--fl-t1),background-color var(--fl-t1)}
+html:root[data-theme] body .top .tb-ic:hover{color:var(--text);background:var(--surface)}
+html:root[data-theme] body .top .tb-ic svg{width:20px;height:20px}
+html:root[data-theme] body .top .tb-dots[aria-expanded="true"]{background:var(--surface-2);color:var(--text)}
+html:root[data-theme] body .top .tb-dots svg{fill:none}
+html:root[data-theme] body .tb-av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text);font:600 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.02em}
+html:root[data-theme] body .top .tb-dots[aria-expanded="true"] .tb-av{box-shadow:inset 0 0 0 1.5px var(--accent)}
+html:root[data-theme] body .tb-bell-n{font:600 var(--fl-fs-12)/1 var(--font-body)}
+html:root[data-theme] body .top .tb-members{height:36px;padding:0 12px;margin:0 4px;border-radius:var(--fl-r-ctl);border:0;background:none;box-shadow:inset 0 0 0 1px var(--border);color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);font-style:normal}
+html:root[data-theme] body .top .tb-members:hover{color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
+html:root[data-theme] body .top .tb-members.on{color:var(--text);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2)}
+/* the menu hangs from the bar */
+html:root[data-theme] body .flmenu{top:calc(100% + 6px);border-radius:var(--fl-r-panel);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-pop)}
+html:root[data-theme] body .flm-i{border-radius:var(--fl-r-ctl);font:500 var(--fl-fs-14)/1.2 var(--font-body)}
+html:root[data-theme] body .flm-h{font:500 var(--fl-fs-12)/1.2 var(--font-body);letter-spacing:0;text-transform:none;color:var(--muted)}
+
+/* ---------- the sports row: compact and quiet ---------- */
+html:root[data-theme] body .tb-row2{height:44px;padding:0 var(--pad);gap:12px;align-items:center}
+html:root[data-theme] body .tb-sports{gap:2px;padding:2px;margin:-2px}
+html:root[data-theme] body :is(.tb-row2,.tb-sppop) .tbs{height:32px;padding:0 10px;border-radius:var(--fl-r-ctl);border:0;background:none;box-shadow:none;color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);font-style:normal;transition:color var(--fl-t1),background-color var(--fl-t1)}
+html:root[data-theme] body :is(.tb-row2,.tb-sppop) .tbs:hover{color:var(--text);background:var(--surface)}
+html:root[data-theme] body :is(.tb-row2,.tb-sppop) .tbs.on{color:var(--text);background:var(--surface-2);font-weight:600;box-shadow:none}
+html:root[data-theme] body .tb-sppop{background:var(--surface);border:1px solid var(--border);border-radius:var(--fl-r-panel)}
+html:root[data-theme] body .tb-sppop .tbs{height:40px}
+html:root[data-theme] body .sync{font:500 var(--fl-fs-12)/1 var(--font-body);font-style:normal;color:var(--text-2)}
+@media (pointer:coarse){html:root[data-theme] body :is(.tb-row2,.tb-sppop) .tbs{height:36px}}
+
+/* ---------- tablet: the search folds into its icon ---------- */
+@media (max-width:1180px){html:root[data-theme] body .top .tbn{padding:0 10px}html:root[data-theme] body .top .tbn.on::after{left:10px;right:10px}}
+@media (max-width:1100px) and (min-width:821px){
+  html:root[data-theme] body .tb-search{display:grid;margin-left:auto}
+  html:root[data-theme] body .top.search-open .search{left:var(--pad);right:var(--pad);top:calc(100% + 8px);max-width:none}
+}
+
+/* ---------- phones: a 52 px bar, the tab bar along the bottom ---------- */
+@media (max-width:820px){
+  html:root[data-theme] body .top-in{height:52px;padding:0 max(12px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-left,0px));gap:2px}
+  html:root[data-theme] body .tb-brand b{font-size:20px}
+  html:root[data-theme] body .top .tb-ic{width:44px;height:44px}
+  html:root[data-theme] body .top.search-open .search{top:calc(100% + 8px)}
+  html:root[data-theme] body .top.search-open + .tb-row2{margin-top:56px}
+  html:root[data-theme] body .tb-row2{height:44px;padding:0 0 0 var(--pad)}
+  html:root[data-theme] body :is(.tb-row2,.tb-sppop) .tbs{height:36px;padding:0 12px}
+  /* the tab bar: full width, on the page's own surface, a hairline above, safe-area padding below */
+  html:root[data-theme] body .flbar{left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));padding:0 max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--border);border-radius:0;background:color-mix(in srgb,var(--bg-2) 94%,transparent);box-shadow:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  html:root[data-theme] body:has(.top) .flbar .flb{height:56px;min-height:44px;gap:4px;border-radius:0;color:var(--text-2);font:500 var(--fl-fs-12)/1 var(--font-body);font-style:normal;letter-spacing:0;background:none}
+  html:root[data-theme] body .flbar .flb svg{width:22px;height:22px}
+  html:root[data-theme] body .flbar .flb.on{color:var(--accent)}
+  html:root[data-theme] body .flbar .flb.on span{font-weight:600;color:var(--text)}
+  html:root[data-theme] body .flbar .flb.on::before{content:"";position:absolute;top:-1px;left:50%;width:24px;height:2px;margin-left:-12px;border-radius:0 0 2px 2px;background:var(--accent);box-shadow:none;top:0}
+  html:root[data-theme] body .flbar .flb:focus-visible{outline:none;box-shadow:inset var(--fl-focus)}
+  html:root[data-theme] body .flbar .flb b{top:6px;background:var(--live);color:var(--on-live);font:600 var(--fl-fs-12)/1.2 var(--font-body);box-shadow:0 0 0 2px var(--bg-2)}
+  html:root[data-theme] body.bar-hide .flbar,html:root.bar-hide[data-theme] body .flbar{transform:translateY(100%)}
+}
+@media (max-width:820px) and (prefers-reduced-transparency:reduce){html:root[data-theme] body .flbar{background:var(--bg-2);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){html:root[data-theme] body :is(.tbn,.tbs,.tb-ic,.flb){transition:none}}
