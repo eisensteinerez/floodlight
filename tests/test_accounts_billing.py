@@ -335,6 +335,26 @@ def test_limits_only_bite_when_the_owner_turns_them_on(server):
     owner.call("/api/admin/billing", {"action": "enforce", "on": False})
 
 
+def test_a_lab_warm_up_never_spends_a_free_search(server):
+    """flPrefetch warms a player the page is likely to open (/api/lab/player?...&warm=1, states.js) for every account,
+    Free included (warmIsFree, batch 1): the server must not count a warm-up against the Free daily limit."""
+    base, _ = server
+    free = _verified(base, "warmfree")
+    owner = _owner(base)
+    assert owner.call("/api/admin/billing", {"action": "enforce", "on": True})[0] == 200
+    try:
+        used = lambda: free.call("/api/me")[1]["user"]["plan"]["used"]["lab_search"]
+        assert used() == 0
+        for i in range(7):   # more than the Free limit of 5
+            st, d = free.call(f"/api/lab/player?sport=nba&name=Warm%20Player%20{i}&warm=1")
+            assert st == 202, (st, d)
+        assert used() == 0, "a warm-up was counted as a Lab search"
+        assert free.call("/api/plan/use", {"what": "lab_search", "item": "p0"})[0] == 200
+        assert used() == 1, "a real search still counts"
+    finally:
+        owner.call("/api/admin/billing", {"action": "enforce", "on": False})
+
+
 def test_owner_summary_counts_test_checkouts_apart(server):
     base, _ = server
     st, s = _owner(base).call("/api/admin/billing/summary")

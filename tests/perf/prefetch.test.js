@@ -95,10 +95,16 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   {
     const free = { plan: { enforced: () => true }, ent: { canUseUnlimitedLab: () => false } };
     const { P, calls } = boot({ plan: free });
+    // the server no longer counts a warm-up (&warm=1) as a Lab search (server.py, batch 1 integration), so warm-ups are
+    // free by default; with the switch off, a Free account is never warmed (each would spend a search)
+    assert.strictEqual(P.warmIsFree, true, 'warm-ups are free now that the server does not count them');
+    P.warmIsFree = false;
     assert.strictEqual(P.player('nba', 'Jalen Brunson'), false, 'a Free account would spend a Lab search');
+    assert.strictEqual(calls.length, 0);
     P.warmIsFree = true;
     assert.strictEqual(P.player('nba', 'Jalen Brunson'), true);
     assert.strictEqual(calls.length, 1);
+    assert.match(calls[0].url, /&warm=1$/, 'a warm-up is marked, so the server can leave it uncounted');
   }
   console.log('prefetch: all passed');
 })().catch(e => { console.error(e); process.exit(1) });
