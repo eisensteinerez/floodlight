@@ -123,7 +123,7 @@
         <div class="lab-views" id="labViews" hidden></div>
         <div class="lab-save" id="labSave" hidden></div>
         <div class="lab-frame" id="labFrameBox" hidden><div class="lab-skl" id="labSkl" role="status"><p class="lab-skl-t">${ic('lab', 18)}<span id="labSklT">Opening the workspace…</span></p><div class="skl" aria-hidden="true"></div><div class="skl" aria-hidden="true"></div><div class="skl" aria-hidden="true"></div></div>
-          <iframe id="labFrame" title="The Lab workspace" scrolling="no" loading="eager"></iframe></div>
+          <iframe id="labFrame" title="The Lab workspace" scrolling="no" loading="eager" allow="fullscreen; clipboard-write" allowfullscreen></iframe></div>
         <div class="lab-classic" id="labClassic" hidden></div>
         <div class="lab-toolws" id="labTool" hidden></div>
       </section>
@@ -447,6 +447,11 @@
     const t = $('labWsT'); if (!t) return;
     const c = L.cur, b = L.board ? L.boards.find(x => x.id === L.board) : null;
     if (title != null) t.textContent = title; else if (L.engine === 'lab' && c) t.textContent = c.view === 'board' ? 'Prop explorer' : c.view === 'home' ? (c.tab === 'team' ? 'Pick a team' : 'Pick a player') : c.name;
+    /* a player or team open in the Lab frame: the frame's own header names them (Dec 12 redesign: one heading, not two),
+       so this bar keeps only Save to a board and Close; the heading stays for screen readers and focus */
+    const slim = L.engine === 'lab' && !b && (c ? c.view === 'player' || c.view === 'team' : !!t.textContent);
+    t.classList.toggle('sr-only', slim); $('labWsK').hidden = slim; t.parentElement.parentElement.classList.toggle('is-slim', slim);
+    t.parentElement.parentElement.style.justifyContent = slim ? 'flex-end' : '';
     $('labWsK').textContent = b ? `Board: ${b.name}` : L.engine === 'classic' ? (L.hint || 'Other sports and leagues') : L.engine === 'props' ? 'Open lines' : L.engine === 'compare' ? 'Compare' : L.engine === 'trends' ? 'Trends' : c?.sport ? `Workspace · ${SPORT_NAME[c.sport] || ''}` : 'Workspace';
     $('labWsA').innerHTML = `${canSave() ? `<button type="button" class="bt ghost" data-lab="save" aria-expanded="${L.saving}">${ic('save', 18)}Save to a board</button>` : ''}${solo() ? '' : `<button type="button" class="ib" data-lab="closews" aria-label="Close the workspace">${ic('x', 18)}</button>`}`;   // on Prop Explorer's own page, Back to the Lab is the way out
     const vs = $('labViews'); vs.hidden = !b;
@@ -524,7 +529,7 @@
   }
   let scrollF = 0;
   const tellScroll = () => { scrollF = 0; const f = $('labFrame'); if (!f || !L.ready || L.engine !== 'lab' || $('labFrameBox')?.hidden) return;
-    try { f.contentWindow.postMessage({ flScroll: Math.round(siteTop() - f.getBoundingClientRect().top) }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ } };
+    try { f.contentWindow.postMessage({ flScroll: Math.round(siteTop() - f.getBoundingClientRect().top), flVh: Math.round(innerHeight - siteTop()) }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ } };
   addEventListener('scroll', () => { if (!scrollF) scrollF = requestAnimationFrame(tellScroll) }, { passive: true });
   addEventListener('resize', () => { if (!scrollF) scrollF = requestAnimationFrame(tellScroll) });
   document.addEventListener('fl:theme', () => { const f = frame(); if (L.ready && f?.contentWindow) f.contentWindow.postMessage({ flTheme: root.dataset.theme, flMotion: root.dataset.motion || '' }, location.origin) });
