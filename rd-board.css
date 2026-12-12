@@ -167,6 +167,8 @@
 .pbx-mv{font-size:var(--fl-fs-12);color:var(--text-2)}
 .pbx-mv.up{color:var(--good)}
 .pbx-mv.dn{color:var(--bad)}
+.pbx-stale{display:block;margin-top:2px;font-size:var(--fl-fs-12);line-height:1.1;color:var(--text-2);white-space:nowrap;text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+.pbx-nm-p .pbx-stale{display:inline;margin:0}
 
 /* hit rates: a restrained scale. Plain in the middle; green text from 60%, a quiet green ground from 80%; red text at
    40% or under, a quiet red ground at 20% or under; muted counts under 5 games */
