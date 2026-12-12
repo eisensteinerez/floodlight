@@ -346,6 +346,5 @@
   html:root[data-theme] .pb-fa > details > summary{width:100%;justify-content:center;min-height:44px}
   html:root[data-theme] .pb-fa .pb-pop{max-height:calc(100dvh - 150px);overflow:auto;overscroll-behavior:contain}
 }
-/* Page titles on the narrowest phones (msg-21): at 48px a twelve-letter word ("COMPETITIONS") is wider than a 360 or
-   375px screen and widened the page. The title scales with the screen below 400px; the Lab keeps its own size. */
-@media (max-width:400px){html:root[data-theme] .pg-title{--title-size:clamp(36px,11.5vw,48px)}}
+/* (Dec 12 redesign) The 48 px poster titles are gone: page titles are 26 to 32 px (rd-base.css), so the narrow-phone
+   title scale that lived here is no longer needed and no longer overrides them. */
