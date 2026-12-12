@@ -62,7 +62,7 @@
 .flc-c.is-neg .flc-f{transform:scaleY(-1)}
 .is-hit>.flc-b>.flc-f--hit,.is-miss>.flc-b>.flc-f--miss,.is-push>.flc-b>.flc-f--push,.is-neutral>.flc-b>.flc-f--neu{z-index:1;opacity:1;transition:opacity var(--flc-col) linear}
 .flc.is-drag .is-hit>.flc-b>.flc-f--hit,.flc.is-drag .is-miss>.flc-b>.flc-f--miss,.flc.is-drag .is-push>.flc-b>.flc-f--push{transition-duration:var(--flc-fast)}
-.flc-c.is-dnp>.flc-b{border:1.5px dashed var(--border-2);border-bottom:0;background:color-mix(in oklab,var(--text) 3%,transparent)}
+.flc-c.is-dnp>.flc-b{border:1.5px dashed var(--fl-axis);border-bottom:0;background:color-mix(in oklab,var(--text) 3%,transparent)}
 
 /* the value over each bar, in its outcome's colour */
 .flc-v{position:absolute;left:-14px;right:-14px;top:0;height:18px;text-align:center;font:600 13px/18px var(--font-mono);font-feature-settings:var(--fl-num);

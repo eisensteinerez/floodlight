@@ -202,7 +202,7 @@
 
     function makeCol(g) {
       const c = document.createElement('div');
-      c.className = 'flc-c';
+      c.className = 'flc-c'; c.setAttribute('aria-hidden', 'true');   // the hidden table and the live region speak for the bars
       c.innerHTML = '<i class="flc-hb"></i><div class="flc-b"><i class="flc-f flc-f--hit"></i><i class="flc-f flc-f--miss"></i><i class="flc-f flc-f--push"></i><i class="flc-f flc-f--neu"></i></div><span class="flc-v"></span><div class="flc-x"></div>';
       plot.appendChild(c);
       return { el: c, bar: c.children[1], v: c.children[2], x: c.children[3], k: g._k, xk: '', geo: null };
@@ -216,7 +216,7 @@
     function paintCol(c, g, i, ly) {
       const G = S.G, oc = ocOf(g), txt = vtxt(g.v);
       c.oc = oc; c.lw = txt.length * G.fs * 0.61; c.lt = labelTop(c);
-      c.el.className = `flc-c is-${oc}${c.geo.neg ? ' is-neg' : ''}${c.hide ? ' no-v' : ''}${S.hl === i ? ' is-hl' : ''}${c.out ? ' is-out' : ''}`;
+      c.el.className = `flc-c is-${oc}${c.geo.neg ? ' is-neg' : ''}${c.hide ? ' no-v' : ''}${S.hl === i ? ' is-hl' : ''}${c.out ? ' is-out' : ''}${c.el.classList.contains('x-mute') ? ' x-mute' : ''}`;
       if (c.v.textContent !== txt) c.v.textContent = txt;
       c.v.style.transform = `translate3d(0,${c.lt.toFixed(1)}px,0)`;
     }
@@ -387,9 +387,9 @@
       if (i != null && !S.g[i]) i = null;
       const prev = S.hl, tipWant = !!how.tip && i != null;
       if (prev === i && tipWant === S.tipOn) { if (tipWant) placeTip(i); return }
-      if (prev != null) colAt(prev)?.el.classList.remove('is-hl');
-      S.hl = i; root.classList.toggle('has-hl', i != null);
-      if (i != null) colAt(i)?.el.classList.add('is-hl');
+      S.hlEl?.classList.remove('is-hl');
+      S.hl = i; S.hlEl = i == null ? null : colAt(i)?.el || null; root.classList.toggle('has-hl', i != null);
+      S.hlEl?.classList.add('is-hl');
       muteX(i);
       if (tipWant) showTip(i); else hideTip();
       if (how.user && prev !== i) { if (o.onHover) try { o.onHover(i) } catch (e) { setTimeout(() => { throw e }) } emit('hover', i) }
@@ -473,6 +473,7 @@
       if (S.hl === i && S.tipOn) pick(i); else setHL(i, { tip: true, user: true });
     });
     on(document, 'pointerdown', e => { if (!root.contains(e.target) && S.hl != null && S.tipOn) setHL(null, { user: true }) }, { capture: true, passive: true });
+    on(document, 'keydown', e => { if (e.key === 'Escape' && S.tipOn && !plot.contains(e.target)) setHL(null, { user: true }) });   // WCAG 1.4.13: the tooltip can be dismissed
     on(sc, 'scroll', () => { sc.classList.toggle('is-more-l', sc.scrollLeft > 4); sc.classList.toggle('is-more-r', sc.scrollLeft < sc.scrollWidth - sc.clientWidth - 4); if (S.tipOn) setHL(null, { user: true }); if (!S.syncing) emit('scroll', sc.scrollLeft) }, { passive: true });
     on(plot, 'keydown', e => {
       const n = S.g.length; if (!n) return;
@@ -546,6 +547,7 @@
       ro = new ResizeObserver(es => {
         const w = Math.round(es[0].contentRect.width); if (!w || Math.abs(w - S.w) < 1) return;
         S.w = w; S.quiet = true; root.classList.add('no-anim'); layout(); S.quiet = false;
+        if (S.tipOn && S.hl != null) placeTip(S.hl);
         requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('no-anim')));
       });
       ro.observe(root);
@@ -572,6 +574,7 @@
         if ('games' in p) S.g = norm(o.games);
         if (S.drag && !('games' in p)) { applyLine(); return api }
         const was = sc.scrollLeft, wasMax = sc.scrollWidth - sc.clientWidth;
+        if ('games' in p && S.hl != null && S.g.map(g => g._k).join(',') !== ids) setHL(null);   // a different set of games: the old highlight means nothing
         layout();
         if (S.g.map(g => g._k).join(',') !== ids) { if (S.G.scroll) sc.scrollLeft = sc.scrollWidth }
         else if (S.G.scroll) sc.scrollLeft = was >= wasMax - 2 ? sc.scrollWidth : was;

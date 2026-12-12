@@ -131,6 +131,8 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
       const r = await p.$eval('#ch-main .flc-tip', e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, vw: document.documentElement.clientWidth, vh: innerHeight } });
       assert.ok(r.l >= 7 && r.r <= r.vw - 7 && r.t >= 7 && r.b <= r.vh, `bar ${i}: ${JSON.stringify(r)}`);
     }
+    await p.keyboard.press('Escape'); assert.ok(await p.$eval('#ch-main .flc-tip', e => e.hidden), 'Escape dismisses a hover tooltip');
+    const b9 = await barCenter(p, '#ch-main', 9); await p.mouse.move(b9.x - 3, b9.y); await p.waitForTimeout(150);
     await p.mouse.move(5, 5); await p.waitForTimeout(150);
     assert.ok(await p.$eval('#ch-main .flc-tip', e => e.hidden), 'leaving the chart closes the tooltip');
     assert.strictEqual(await p.evaluate(() => document.body.dataset.hover), '');
