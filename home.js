@@ -533,7 +533,7 @@
     const none = (t, d, btn = '') => `<div class="hm-noplays"><p><b>${t}</b><span>${d}</span></p><div class="hm-noplays-a">${lab}${btn}</div></div>`;
     // 8 seconds of skeleton at most, then the one panel. The skeleton is the featured play and four rows, so nothing jumps.
     const body = last && HEAT.picks == null ? last.html   // a return visit: the kept slate, not a skeleton, while the lines are read
-      : HEAT.picks == null ? ((skel = !!window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint())) ? `<div class="hm-tp hm-tp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span><div class="hm-ft-skl" aria-hidden="true"><i class="skl hm-sk-pt"></i><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-fig"></i><i class="skl hm-sk-fig"></i><i class="skl hm-sk-fig"></i></div><div class="hm-rk-skl" aria-hidden="true">${rowSkel(4)}</div></div>`
+      : HEAT.picks == null ? ((skel = !!window.flSkel?.within('home:heat', () => root.classList.contains('hub-on') && paint())) ? `<div class="hm-tp hm-tp-load" role="status" aria-live="polite"><span class="sr-only">Finding the top plays ${now}…</span><div class="hm-ft-skl" aria-hidden="true"><i class="skl hm-sk-pt"></i><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-fig"></i><i class="skl hm-sk-fig"></i><i class="skl hm-sk-fig"></i><div class="hm-sk-stats"><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div><div class="hm-rk-skl" aria-hidden="true">${rowSkel(4)}</div></div>`
         : none('Top plays are taking longer than usual', `The lines haven’t loaded yet. ${POSTS}`, retry('heat')))
       : HEAT.denied ? state('pred', 'Predictions are switched off for you', 'Ask your admin for access.')
       : HEAT.failed ? none('Prices didn’t load', 'The books didn’t answer, so there is nothing to rank yet.', retry('heat'))
@@ -801,7 +801,7 @@
   function trendsCard() {
     if (isOff('trends')) return '';
     const F = window.flFeed; if (!F || HEAT.denied || linesOver()) return '';
-    if (HEAT.picks == null) return slow(HEAT.t0) ? '' : railBox('trends', 'hmTrH', 'Recent trends', '', `<div role="status" aria-label="Loading trends">${rowSkel(3)}</div>`);
+    if (HEAT.picks == null) return slow(HEAT.t0) ? '' : railBox('trends', 'hmTrH', 'Recent trends', '', `<div class="hm-mr-skl" role="status"><span class="sr-only">Loading trends…</span>${'<div class="hm-mr-sk" aria-hidden="true"><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-mm"></i><i class="skl hm-sk-v"></i></div>'.repeat(4)}</div>`);
     /* Over the posted line in the last ten (the Lab's count): 7 or more of 10 is running hot, 3 or fewer is running
        cold. One line per player (the one with the most games behind it), today's open lines only. */
     const by = new Map(), now = Date.now();
