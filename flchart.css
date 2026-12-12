@@ -37,6 +37,7 @@
 .flc:has(.flc-plot:focus-visible)::after{content:"";position:absolute;left:var(--flc-yw,38px);right:var(--flc-rw,58px);top:0;bottom:0;border-radius:var(--fl-r-ctl);box-shadow:var(--fl-focus);pointer-events:none;z-index:4}
 .flc-plot{position:relative;height:100%;min-width:100%;outline:none;cursor:pointer}
 .flc-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--fl-fs-14,14px);color:var(--text-2)}
+.flc-empty[hidden]{display:none}  /* the hidden attribute must win over display:grid, or an invisible overlay eats every tap on the bars */
 .flc.is-empty .flc-sc,.flc.is-empty .flc-stage,.flc.is-empty .flc-y{visibility:hidden}
 
 .flc-c{position:absolute;left:0;top:0;bottom:0;

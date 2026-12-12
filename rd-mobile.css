@@ -9,9 +9,7 @@
      6. tablets (641 to 1180 px) */
 
 /* ---------- 1. shared ---------- */
-/* The chart's "no games" overlay is display:grid in flchart.css, which beat its hidden attribute: an invisible layer
-   covered every bar, so a tap or a click on a bar never opened the game breakdown (any width). */
-.flc-empty[hidden]{display:none}
+/* (The chart overlay fix that used to sit here now lives in flchart.css.) */
 
 /* Edge fades that follow the scroll position: a scroll-driven animation moves the two fade widths, so the left edge
    fades only once the row has scrolled and the right edge stops fading at the end. A row that fits has no timeline,

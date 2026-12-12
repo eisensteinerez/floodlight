@@ -102,9 +102,7 @@
   html:root:has(.la-tour) .flbar{transform:none}   /* the bar it rests on stays while the tour is open */
 }
 /* Landing page: a sample player's name wraps onto a second line on a narrow phone instead of ending in "…". */
-@media (max-width:400px){
-  .lp-who b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;line-height:1.15}
-}
+
 /* A section heading and its note stack on a phone, so the heading is never squeezed into two lines beside it. */
 @media (max-width:480px){
   .ufc-past .group-h{flex-wrap:wrap;row-gap:6px}
@@ -147,11 +145,6 @@
       .ll-snap small,
       .ll-ya,
       .ll-xa,
-      .lp-board thead th,
-      .lp-hr small,
-      .lp-proof dt,
-      .lp-mr small,
-      .lp-recnums dt,
       .al-t thead th,
       .hm-tick-h h2,
       .hm-rec-n,
