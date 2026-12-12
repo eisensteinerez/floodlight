@@ -1,4 +1,5 @@
-// Lab Core, Dec 11 editorial redesign: the player page's Prop overview and Game log as research tables.
+// Lab Core, Dec 11 editorial redesign, moved into the Dec 12 research tabs: the player page's Prop overview and Game
+// log as research tables, each its own lazily drawn tab under the chart (#lrTabs).
 // Prop overview: one title and one line of explanation, sortable headers with their state, the active window as a count
 // (8/10) with the rate under it, a selected row in gold, line sources told apart, and a row click that moves the chart.
 // Game log: no second heading, a toolbar (time range, presets, column picker), short names with the full name on hover
@@ -14,9 +15,12 @@ async function open(B, w, o = {}) {
   await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold') });
   await ctx.route(/\/api\/lab\/player\?/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.player(o)) }));
   const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
-  await p.goto(B.base + 'lab?player=Test%20Guard&sport=nba'); await p.waitForSelector('#s-props', { timeout: 15000 }); return p;
+  await p.goto(B.base + 'lab?player=Test%20Guard&sport=nba'); await p.waitForSelector(o.games === 0 ? '#lrChartBox .flc' : '#lrChartBox .flc-c', { timeout: 15000 });
+  if (o.tab !== false) await tab(p, o.tab || 'props'); return p;
 }
-const sel = p => p.evaluate(() => ({ chip: document.querySelector('.stats .qf.on')?.textContent.replace(/[\d.]+$/, '').trim(), row: document.querySelector('.po tr.is-sel .po-stat')?.textContent, col: document.querySelector('.glog th.gl-sel')?.textContent, pick: document.querySelector('#mini .pick')?.textContent }));
+// the research tabs draw one panel at a time
+const tab = async (p, id) => { await p.click(`#lrTabs [data-mt="${id}"]`); await p.waitForSelector(`#lrPanel #s-${id}`, { timeout: 5000 }) };
+const sel = p => p.evaluate(() => ({ chip: document.querySelector('.lr-st[aria-selected="true"]')?.firstChild?.textContent.trim(), row: document.querySelector('.po tr.is-sel .po-stat')?.textContent, col: document.querySelector('.glog th.gl-sel')?.textContent, pick: document.querySelector('#mini .pick')?.textContent }));
 
 (async () => {
   const B = await boot();
@@ -49,16 +53,17 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.stats .qf.on
     const p = await open(B, 1440);
     assert.strictEqual(await p.$eval('.po tr[data-k="pts"] .src', s => s.textContent), 'PP', 'a posted line names its book');
     assert.strictEqual(await p.$eval('.po tr[data-k="stl"] .src', s => s.textContent), 'Est.', 'no posted line: a research line');
-    let s = await sel(p); assert.strictEqual(s.row, 'Points'); assert.strictEqual(s.col, 'PTS');
-    const chart0 = await p.$eval('#chart', c => c.innerHTML.length + c.textContent);
+    let s = await sel(p); assert.strictEqual(s.row, 'Points');
+    const chart0 = await p.$eval('#lrChartBox .flc-tag-v', c => c.textContent);
     await p.click('.po tr[data-k="reb"] .po-stat');
     s = await sel(p);
-    assert.strictEqual(s.row, 'Rebounds'); assert.strictEqual(s.chip, 'Rebounds'); assert.strictEqual(s.col, 'REB'); assert.match(s.pick, /Rebounds/);
-    assert.notStrictEqual(await p.$eval('#chart', c => c.innerHTML.length + c.textContent), chart0, 'the chart redrew');
+    assert.strictEqual(s.row, 'Rebounds'); assert.strictEqual(s.chip, 'Rebounds'); assert.match(s.pick, /Rebounds/);
+    assert.notStrictEqual(await p.$eval('#lrChartBox .flc-tag-v', c => c.textContent), chart0, 'the chart moved to the rebounds line');
+    assert.strictEqual(await p.$eval('#lrChartBox .flc-tag-v', c => c.textContent), '7.5');
     assert.strictEqual(await p.$eval('.po tr.is-sel .po-stat', b => b.getAttribute('aria-pressed')), 'true');
     assert.strictEqual(await p.evaluate(() => document.activeElement?.closest('tr')?.dataset.k), 'reb', 'focus follows the row');
     // raise the line: the selected row is counted at your line, says so, and keeps the book's line beside it
-    await p.click('.linebar [data-step="1"]');
+    await p.click('#lrCtl [data-step="1"]');
     assert.strictEqual(await p.$eval('.po tr.is-sel .src', x => x.textContent), 'Yours');
     assert.match(await p.$eval('.po tr.is-sel .po-line', x => x.textContent), /8\.?\s*Yours\s*SL 7\.5/);
     assert.strictEqual(await p.$eval('#line', i => i.value), '8');
@@ -66,27 +71,31 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.stats .qf.on
     await p.click('.po tr[data-k="ast"] td.po-form'); assert.strictEqual((await sel(p)).row, 'Assists');
   });
 
-  await t('One time window: the Game log\'s range moves the Prop overview\'s active column, and a filter moves both', async () => {
+  await t('One time window: the hit-rate tabs move the Prop overview\'s active column and the Game log, and a filter moves both', async () => {
     const p = await open(B, 1440);
     assert.strictEqual(await p.$eval('.po th.is-act', th => th.textContent.replace(/[↕↑↓]/g, '').trim()), 'L10');
-    await p.click('.glog .gl-bar [data-r="l20"]');
+    await p.click('.lr-hit[data-r="l20"]');
     assert.strictEqual(await p.$eval('.po th.is-act', th => th.textContent.replace(/[↕↑↓]/g, '').trim()), 'L20');
-    assert.strictEqual(await p.$$eval('.glog tbody tr:not(.gl-more)', r => r.length), 20);
     assert.match(await p.$eval('.po tr.is-sel td.po-w.is-act b', b => b.textContent), /\/20$/);
     assert.strictEqual(await p.evaluate(() => document.activeElement?.dataset.r), 'l20', 'focus stays on the range');
-    await p.selectOption('select[data-f="venue"]', 'home');
+    await tab(p, 'log');
+    assert.strictEqual(await p.$$eval('.glog tbody tr:not(.gl-more)', r => r.length), 20);
+    assert.strictEqual(await p.$eval('.glog .gl-bar [data-r="l20"]', b => b.getAttribute('aria-pressed')), 'true', 'the log shows the same window');
+    await p.selectOption('#lrSheet select[data-f="venue"]', 'home');
     const n = await p.$$eval('.glog tbody tr:not(.gl-more)', r => r.length);
     assert.ok(n > 0 && n < 20, 'home games only: ' + n);
-    assert.match(await p.$eval('.po tr.is-sel td.po-w.is-act b', b => b.textContent), new RegExp('/' + n + '$'), 'the overview counts the same games');
     assert.ok((await p.$$eval('.glog tbody .gl-o', c => c.map(x => x.textContent))).every(x => /^vs /.test(x)), 'every game is at home');
+    await tab(p, 'props');
+    assert.match(await p.$eval('.po tr.is-sel td.po-w.is-act b', b => b.textContent), new RegExp('/' + n + '$'), 'the overview counts the same games');
   });
 
   await t('Game log: one heading, a toolbar, short names with full names, FG as made/attempted, competition only when it adds something, the selected stat tinted', async () => {
-    const p = await open(B, 1440);
+    const p = await open(B, 1440, { tab: 'log' });
     assert.strictEqual(await p.$$eval('#s-log ~ .glog .chh', x => x.length), 0, 'no second Game log heading');
     assert.ok(await p.$('.glog .gl-bar [role=group][aria-label="Time range"]'));
     const heads = await p.$$eval('.glog thead th', ths => ths.filter(t => getComputedStyle(t).display !== 'none').map(t => t.textContent.trim()));
-    assert.deepStrictEqual(heads, ['Date', 'Opponent', 'Result', 'MIN', 'PTS', 'REB', 'AST'], 'useful columns first');
+    assert.deepStrictEqual(heads.slice(0, 7), ['Date', 'Opponent', 'Result', 'MIN', 'PTS', 'REB', 'AST'], 'useful columns first');
+    assert.strictEqual(heads[heads.length - 1], 'More', 'every row opens to the full box line');
     const body = await p.$eval('.glog tbody', b => b.innerText);
     assert.ok(!/Regular season/.test(body), 'no "Regular season" under every opponent'); assert.match(body, /NBA Cup/, 'but the Cup game says so');
     assert.match(body, /W \d{3}–\d{2,3}/, 'a full result with the W');
@@ -95,12 +104,13 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.stats .qf.on
     const plain = await p.$eval('.glog td.gl-sel + td', td => getComputedStyle(td).backgroundColor);
     assert.notStrictEqual(tint, plain, 'the selected column is tinted');
     // full name on focus
-    await p.focus('.glog thead button.gl-h[data-k="reb"]');
+    await p.focus('.glog thead button.gl-h[data-k="pts"]'); await p.keyboard.press('Tab');   // from the keyboard, as :focus-visible wants
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.dataset.k), 'reb');
     assert.strictEqual(await p.$eval('.glog thead button.gl-h[data-k="reb"]', b => getComputedStyle(b, '::after').content), '"Rebounds · select to chart"');
     // presets and made/attempted
     await p.click('.glog [data-lpre="Shooting"]');
     const h2 = await p.$$eval('.glog thead th', ths => ths.filter(t => getComputedStyle(t).display !== 'none').map(t => t.textContent.trim()));
-    assert.deepStrictEqual(h2.slice(4), ['PTS', 'FG', '3P', 'FT']);
+    assert.deepStrictEqual(h2.slice(4).filter(h => h !== 'More'), ['PTS', 'FG', '3P', 'FT']);
     const fg = await p.$$eval('.glog tbody tr:not(.gl-more)', rs => rs.map(r => r.children[5].textContent));
     assert.ok(fg.every(x => /^\d+\/\d+$/.test(x)), 'FG 8/18 style: ' + fg.slice(0, 3));
     assert.strictEqual(await p.$eval('.glog [data-lpre="Shooting"]', b => b.getAttribute('aria-pressed')), 'true');
@@ -113,7 +123,7 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.stats .qf.on
     assert.strictEqual(await p.evaluate(() => document.activeElement?.tagName), 'SUMMARY');
     // header click picks the stat
     await p.click('.glog thead button.gl-h[data-k="stl"]');
-    assert.strictEqual((await sel(p)).row, 'Steals');
+    assert.strictEqual((await sel(p)).chip, 'Steals');
     const rh = await p.$eval('.glog tbody tr', tr => tr.getBoundingClientRect().height); assert.ok(rh >= 44 && rh <= 48, 'rows about 46px: ' + rh);
     const st = await p.$eval('.glog thead th', th => getComputedStyle(th).position); assert.strictEqual(st, 'sticky');
     const sc = await p.$eval('.glog td.gl-d', td => [getComputedStyle(td).position, getComputedStyle(td).left]); assert.deepStrictEqual(sc, ['sticky', '0px']);
@@ -121,7 +131,7 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.stats .qf.on
   });
 
   await t('Game log on a phone: date, opponent, minutes and the stat, the rest one tap away; nothing spills off the page', async () => {
-    const p = await open(B, 390);
+    const p = await open(B, 390, { tab: 'log' });
     const vis = await p.$$eval('.glog thead th', ths => ths.filter(t => getComputedStyle(t).display !== 'none').map(t => t.textContent.trim()));
     assert.deepStrictEqual(vis, ['Date', 'Opponent', 'MIN', 'PTS', 'More']);
     assert.match(await p.$eval('.glog tbody .gl-o', c => c.innerText), /^(vs|@) [A-Z]{2,3}/, 'the short opponent name');
@@ -134,14 +144,14 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.stats .qf.on
   });
 
   await t('Game log states: a range with no games says so and offers all games; a player with no logs says they are unavailable', async () => {
-    const p = await open(B, 1440);
-    await p.selectOption('select[data-f="res"]', 'W').catch(() => {});
+    const p = await open(B, 1440, { tab: 'log' });
     await p.evaluate(() => { S.res = 'X'; render() });   // a filter nothing matches
     assert.match(await p.$eval('.glog', g => g.innerText), /No games in this range with these filters\./);
     await p.click('.glog .gl-link');
-    const q = await open(B, 1440, { games: 0 });
+    const q = await open(B, 1440, { games: 0, tab: false });
     await q.waitForTimeout(600);
-    const txt = await q.evaluate(() => document.querySelector('.glog')?.innerText || document.querySelector('#view').innerText);
+    await q.click('#lrTabs [data-mt="log"]').catch(() => {}); await q.waitForTimeout(300);
+    const txt = await q.evaluate(() => document.querySelector('#lrPanel .glog')?.innerText || document.querySelector('#lrPanel')?.innerText || document.querySelector('#view').innerText);
     assert.match(txt, /aren’t available|No games|not enough|couldn/i, 'an unavailable state, not a broken table: ' + txt.slice(0, 120));
   });
 

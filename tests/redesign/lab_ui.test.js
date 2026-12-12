@@ -1,0 +1,284 @@
+// The Lab player research page, Dec 12 2026 redesign (lab.html, labresearch.css, statread.js, flchart.js).
+// One header, stat tabs, line controls, hit-rate tabs, filters in the chart header, the main chart (flChart) updated in
+// place, supporting stats with a synchronized secondary chart, a sidebar of numbers from flRead.describe, research
+// tabs drawn lazily, the game breakdown dialog, favorites, share, keyboard shortcuts, states and the site frame.
+// Real Dec 12 game logs (tests/fixtures/real_players.js) through tests/redesign/shoot.js.
+// Run: node tests/redesign/lab_ui.test.js   (ONLY=<part of a test name> runs just those)
+const assert = require('assert');
+const { boot } = require('./shoot');
+const REAL = require('../fixtures/real_players');
+
+let n = 0, failed = 0;
+async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); n++; console.log('ok', name) } catch (e) { failed++; console.log('FAIL', name, '\n  ', String(e.stack || e.message).split('\n').slice(0, 6).join('\n   ')) } }
+const BANE = 'lab?player=Desmond%20Bane&sport=nba&stat=reb';
+const BANE_REB = REAL.byName('Desmond Bane').games.slice(0, 10).map(g => g.v.reb);   // newest first
+const ready = p => p.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 });
+const txt = (p, s) => p.$eval(s, e => e.textContent.replace(/\s+/g, ' ').trim());
+const hitTab = (p, r) => p.$eval(`.lr-hit[data-r="${r}"]`, b => ({ on: b.getAttribute('aria-pressed') === 'true', p: b.querySelector('.lr-hit-p').textContent, m: b.querySelector('.lr-hit-m').textContent }));
+const cols = p => p.$$eval('#lrChartBox .flc--main .flc-c', cs => cs.length);
+const side = p => p.$$eval('#lrSide .lr-nums .lr-row', rs => Object.fromEntries(rs.map(r => [r.querySelector('dt').textContent.trim(), r.querySelector('dd').textContent.replace(/\s+/g, ' ').trim()])));
+const over = (vals, line) => vals.filter(v => v > line).length;
+
+(async () => {
+  const B = await boot();
+  const open = async (w, path = BANE, o = {}) => { const p = await B.page(w, path, { wait: 400, ...o }); if (!o.noWait) await ready(p); await p.waitForTimeout(250); return p };
+
+  await t('1440: one header with the player, no meter, rings or mini chart; the chart and the numbers agree with the games', async () => {
+    const p = await open(1440);
+    assert.deepStrictEqual(await p.$$eval('h1', hs => hs.map(h => h.textContent.trim())), ['Desmond Bane']);
+    for (const gone of ['.hero', '.ring', '.tiles', '.meterbox', '.spark', '.read', '.bars', '.readmini']) assert.strictEqual(await p.$(gone), null, gone + ' is still drawn');
+    const head = await p.$eval('.lr-head', e => e.getBoundingClientRect().height); assert.ok(head <= 150, 'header ' + head);
+    const P = REAL.byName('Desmond Bane'), szn = P.games.filter(g => g.date >= P.seasonStart), sAvg = k => String(Math.round(szn.reduce((a, g) => a + g.v[k], 0) / szn.length * 10) / 10);
+    const strip = await p.$$eval('.lr-szn > div', ds => ds.map(d => [d.querySelector('dt').textContent, d.querySelector('dd').textContent]));
+    assert.deepStrictEqual(strip.slice(0, 2), [['PTS', sAvg('pts')], ['REB', sAvg('reb')]], 'season line: real averages');
+    assert.strictEqual(strip[strip.length - 1][1], `${szn.length} GP`);
+    assert.match(await txt(p, '.lr-meta'), /ORL.*G.*#3/); assert.match(await txt(p, '.lr-next'), /Next\s*vs PHI/);
+    assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'reb');
+    assert.strictEqual(await cols(p), 10);
+    const h = await hitTab(p, 'l10'), want = over(BANE_REB, 3.5);
+    assert.ok(h.on); assert.strictEqual(h.p, Math.round(want * 10) + '%'); assert.match(h.m, new RegExp(`^${want}/10 · Avg 3.1$`));
+    const s = await side(p); assert.match(s['Hit rate'], new RegExp(`^${want * 10}%\\s*${want} of 10`)); assert.match(s['Average'], /^3\.1/); assert.match(s['Median'], /^2\.5/); assert.ok(s['Model estimate'], 'model estimate');
+    const body = await p.evaluate(() => document.body.innerText);
+    assert.doesNotMatch(body, /coin flip|loves this|hates this|likes this|dislikes this|confidence|heat meter|lean (over|under)/i);
+    const top = await p.$eval('#lrChartBox', e => e.getBoundingClientRect().top); assert.ok(top < 560, 'chart top ' + top);
+    const box = await p.$eval('.lr-main', e => e.getBoundingClientRect().width), all = await p.$eval('.lr-body', e => e.getBoundingClientRect().width);
+    assert.ok(box / all >= .72 && box / all <= .82, 'chart column ' + (box / all).toFixed(2));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('line: typing, the steppers, the chart tag and the posted-line chip stay in sync with every count', async () => {
+    const p = await open(1440);
+    const flc = await p.$('#lrChartBox .flc--main');
+    await p.fill('#line', '2.5'); await p.press('#line', 'Enter'); await p.waitForTimeout(250);
+    let want = over(BANE_REB, 2.5);
+    assert.strictEqual((await hitTab(p, 'l10')).p, want * 10 + '%');
+    assert.match(await txt(p, '#lrChartBox .flc-tag-v'), /2\.5/);
+    assert.match((await side(p))['Hit rate'], new RegExp(`${want} of 10`));
+    await p.click('[data-step="1"]'); await p.click('[data-step="1"]'); await p.waitForTimeout(250);
+    assert.strictEqual(await p.$eval('#line', i => i.value), '3.5');
+    assert.strictEqual(await p.$eval('.lr-book', b => b.getAttribute('aria-pressed')), 'true', 'the Sleeper chip lights at its line');
+    await p.focus('#lrChartBox .flc-tag'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.$eval('#line', i => i.value), '4');
+    assert.strictEqual(await p.$eval('.lr-book', b => b.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await txt(p, '#lrSrc'), 'Your line');
+    assert.strictEqual((await hitTab(p, 'l10')).p, over(BANE_REB, 4) * 10 + '%');
+    await p.click('.lr-book'); await p.waitForTimeout(250); assert.strictEqual(await p.$eval('#line', i => i.value), '3.5');
+    assert.ok(await flc.evaluate(e => e.isConnected), 'the chart was rebuilt instead of updated');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('Over and Under, sample tabs and stat tabs update the same chart in place', async () => {
+    const p = await open(1440);
+    const flc = await p.$('#lrChartBox .flc--main');
+    await p.click('[data-side="under"]'); await p.waitForTimeout(250);
+    const under = BANE_REB.filter(v => v < 3.5).length;
+    assert.strictEqual((await hitTab(p, 'l10')).p, under * 10 + '%');
+    assert.strictEqual(await p.$eval('[data-side="under"]', b => b.getAttribute('aria-pressed')), 'true');
+    await p.click('.lr-hit[data-r="l5"]'); await p.waitForTimeout(300); assert.strictEqual(await cols(p), 5); assert.ok((await hitTab(p, 'l5')).on);
+    await p.click('.lr-hit[data-r="l20"]'); await p.waitForTimeout(300); assert.strictEqual(await cols(p), 20);
+    await p.click('.lr-st[data-k="pts"]'); await p.waitForTimeout(300);
+    assert.strictEqual(await txt(p, '#lrStatT'), 'Points'); assert.strictEqual(await p.$eval('#line', i => i.value), '17.5');
+    assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'pts');
+    assert.ok(await flc.evaluate(e => e.isConnected), 'switching stat rebuilt the chart');
+    assert.strictEqual(await cols(p), 20, 'the sample stays when the stat changes');
+    const h2h = await hitTab(p, 'h2h'); assert.match(h2h.m, /\/2/);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('filters: Home only recounts everything, is kept for the sport after a reload, and Reset clears it', async () => {
+    const p = await open(1440);
+    await p.selectOption('#lrFilt [data-f="venue"]', 'home'); await p.waitForTimeout(300);
+    const homes = REAL.byName('Desmond Bane').games.filter(g => g.home === true).slice(0, 10);
+    assert.strictEqual(await cols(p), Math.min(10, homes.length));
+    assert.strictEqual((await hitTab(p, 'l10')).m.split(' ')[0], `${over(homes.map(g => g.v.reb), 3.5)}/${homes.length >= 10 ? 10 : homes.length}`);
+    assert.match(await txt(p, '#lrCap'), /Home only/);
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('lab.filters.nba')).venue), 'home');
+    await p.reload(); await ready(p); await p.waitForTimeout(250);
+    assert.strictEqual(await p.$eval('#lrFilt [data-f="venue"]', s => s.value), 'home');
+    await p.click('#lrFilt [data-lsp="reset"]'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.$eval('#lrFilt [data-f="venue"]', s => s.value), 'all'); assert.strictEqual(await cols(p), 10);
+    await p.click('#lrFilt [data-lsp="more"]'); assert.strictEqual(await p.$eval('#lspMore', e => e.hidden), false);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('supporting stats: Minutes opens a secondary chart on the same games, hover follows between the two', async () => {
+    const p = await open(1440);
+    assert.deepStrictEqual(await p.$$eval('.lr-tile', bs => bs.map(b => b.querySelector('span').textContent)), ['Minutes', 'FGA', '3PA', 'FTA']);
+    assert.strictEqual(await p.$eval('.lr-tile[data-sup="min"]', b => b.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$$eval('#lrChart2Box .flc--sec .flc-c', cs => cs.length), 10);
+    const m = await p.$$eval('#lrChartBox .flc--main .flc-c', cs => cs.map(c => Math.round(c.getBoundingClientRect().left)));
+    const s = await p.$$eval('#lrChart2Box .flc--sec .flc-c', cs => cs.map(c => Math.round(c.getBoundingClientRect().left)));
+    assert.deepStrictEqual(s, m, 'the two charts line up game for game');
+    const c = await p.$$('#lrChartBox .flc--main .flc-c'); const bb = await c[4].boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height - 60); await p.waitForTimeout(200);
+    assert.strictEqual(await p.$$eval('#lrChart2Box .flc-c', cs => cs.findIndex(x => x.classList.contains('is-hl'))), 4);
+    await p.click('.lr-tile[data-sup="fga"]'); await p.waitForTimeout(250);
+    const fga = REAL.byName('Desmond Bane').games.slice(0, 10).map(g => g.v.fga).reverse();
+    assert.deepStrictEqual(await p.$$eval('#lrChart2Box .flc-v', vs => vs.map(v => +v.textContent)), fga);
+    await p.click('.lr-tile[data-sup="fga"]'); await p.waitForTimeout(150); assert.strictEqual(await p.$eval('#lrChart2', e => e.hidden), true);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('game breakdown: a bar opens the game with its full box line; Older and Newer walk the sample; Escape closes', async () => {
+    const p = await open(1440);
+    const c = await p.$$('#lrChartBox .flc--main .flc-c'); const bb = await c[9].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height - 60); await p.waitForTimeout(300);
+    assert.ok(await p.$eval('#lrDlg', d => d.open)); assert.match(await txt(p, '#lrDlgT'), /vs Chicago Bulls/);
+    assert.ok(await p.$$eval('#lrDlg .lr-box tr', r => r.length) >= 12); assert.match(await txt(p, '#lrDlg .lr-dlg-sum'), /L 106–101\s*Minutes\s*34\s*Rebounds\s*2\s*Miss · Over 3\.5/);
+    await p.click('[data-lr="dlgprev"]'); await p.waitForTimeout(150); assert.match(await txt(p, '#lrDlgT'), /Cleveland/);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(150); assert.strictEqual(await p.$eval('#lrDlg', d => d.open), false);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('favorite and save: the watchlist store, kept after a reload; share copies a link that opens the same research', async () => {
+    const p = await open(1440);
+    await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await p.click('[data-lr="fav"]'); await p.waitForTimeout(100);
+    assert.strictEqual(await p.$eval('[data-lr="fav"]', b => b.getAttribute('aria-pressed')), 'true');
+    assert.match(await txt(p, '#lrToast'), /added to your watchlist/);
+    await p.click('[data-lr="savep"]');
+    const w = await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labWatch')).map(x => x.key));
+    assert.deepStrictEqual(w.sort(), ['p:nba:desmond bane', 'q:nba:desmond bane:reb']);
+    await p.reload(); await ready(p); await p.waitForTimeout(200);
+    assert.strictEqual(await p.$eval('[data-lr="fav"]', b => b.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('[data-lr="savep"]', b => b.getAttribute('aria-pressed')), 'true');
+    await p.click('[data-step="1"]'); await p.click('[data-side="under"]'); await p.waitForTimeout(150);
+    await p.click('[data-lr="copy"]'); await p.waitForTimeout(200);
+    const link = await p.evaluate(() => navigator.clipboard.readText());
+    assert.match(link, /\/lab\?player=Desmond\+Bane&sport=nba&stat=reb&line=4&side=under$/);
+    assert.match(await txt(p, '#lrToast'), /Link copied/);
+    const q = await p.context().newPage(); await q.goto(link); await q.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 }); await q.waitForTimeout(250);
+    assert.strictEqual(await q.$eval('#line', i => i.value), '4'); assert.strictEqual(await q.$eval('[data-side="under"]', b => b.getAttribute('aria-pressed')), 'true');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('keyboard: [ ] stats, - + line, O U side, 1–6 samples, arrows walk the games, F favorite, ? lists them; ignored while typing', async () => {
+    const p = await open(1440);
+    await p.click('.lr-cap');
+    await p.keyboard.press(']'); await p.waitForTimeout(150); const k2 = await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k); assert.notStrictEqual(k2, 'reb');
+    await p.keyboard.press('['); await p.waitForTimeout(150); assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'reb');
+    await p.keyboard.press('='); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('#line', i => i.value), '4');
+    await p.keyboard.press('-'); await p.keyboard.press('-'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('#line', i => i.value), '3');
+    await p.keyboard.press('u'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('[data-side="under"]', b => b.getAttribute('aria-pressed')), 'true');
+    await p.keyboard.press('o'); await p.keyboard.press('1'); await p.waitForTimeout(250); assert.ok((await hitTab(p, 'l5')).on); assert.strictEqual(await cols(p), 5);
+    await p.keyboard.press('5'); await p.waitForTimeout(250); assert.ok((await hitTab(p, 'szn')).on);
+    await p.keyboard.press('2'); await p.waitForTimeout(250);
+    await p.click('.lr-cap'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
+    assert.ok(await p.$eval('#lrChartBox .flc-tip', e => !e.hidden), 'the arrow key shows a game');
+    await p.keyboard.press('Escape'); await p.click('.lr-cap');
+    await p.keyboard.press('f'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('[data-lr="fav"]', b => b.getAttribute('aria-pressed')), 'true');
+    await p.keyboard.press('?'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('#lrKeys', e => e.hidden), false); assert.match(await txt(p, '#lrKeys'), /Previous or next stat/);
+    await p.keyboard.press('Escape'); assert.strictEqual(await p.$eval('#lrKeys', e => e.hidden), true);
+    await p.focus('#line'); await p.keyboard.press('u'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('[data-side="over"]', b => b.getAttribute('aria-pressed')), 'true', 'a shortcut fired while typing');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('research tabs: one panel at a time, drawn when opened; the Game log rows expand; Head-to-head lists the games against the next opponent', async () => {
+    const p = await open(1440);
+    assert.deepStrictEqual(await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent)), ['Matchup and splits', 'Head-to-head', 'Game log', 'Distribution', 'Trends', 'Prop overview']);
+    assert.ok(await p.$('#s-splits .lsp-sit')); assert.strictEqual(await p.$('#s-log'), null); assert.strictEqual(await p.$('#s-splits .lsp-bar'), null, 'the splits repeat the filter toolbar');
+    await p.click('.lr-tab[data-mt="log"]'); await p.waitForTimeout(150); assert.strictEqual(await p.$('#s-splits'), null);
+    assert.strictEqual(await p.$$eval('#s-log tbody tr:not(.gl-more)', r => r.length), 10);
+    await p.click('#s-log .gl-x'); assert.strictEqual(await p.$eval('#glx-0', r => r.hidden), false);
+    await p.click('.lr-tab[data-mt="h2h"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.$$eval('#s-h2h tbody tr', r => r.length), 2); assert.match(await txt(p, '.lr-h2h-s'), /in \d of 2 games, vs PHI/);
+    await p.click('.lr-tab[data-mt="dist"]'); await p.waitForTimeout(150); assert.ok(await p.$('#ladp'));
+    await p.click('.lr-tab[data-mt="props"]'); await p.waitForTimeout(150); assert.ok(await p.$('#s-props .po tr.is-sel'));
+    await p.click('#s-props .po-stat[data-k="pts"]'); await p.waitForTimeout(200); assert.strictEqual(await txt(p, '#lrStatT'), 'Points');
+    await p.reload(); await ready(p); assert.strictEqual(await p.$eval('.lr-tab[aria-selected="true"]', b => b.dataset.mt), 'props', 'the open tab is kept');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('rapid player switching: only the last lookup draws; a 404 says so inside the page frame', async () => {
+    const p = await open(1440);
+    await p.evaluate(() => { load('Tarik Skubal', 'player'); load("Ja'Marr Chase", 'player'); S.sport = 'soccer'; load('Stand-in Forward', 'player') });
+    await p.waitForTimeout(1500); assert.strictEqual(await txt(p, 'h1'), 'Stand-in Forward'); assert.strictEqual(await p.$$eval('.lr-head', h => h.length), 1);
+    await p.evaluate(() => { S.sport = 'nba'; load('Nobody Here', 'player') }); await p.waitForTimeout(1200);
+    assert.match(await txt(p, '.lh-miss h1'), /No player found for “Nobody Here”/); assert.ok(await p.$('#sf'));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('slow lookup: the header and controls draw at once, then after 8 s the chart area alone says it is slow, with Try again', async () => {
+    const p = await B.page(1440, BANE, { wait: 1000, slowPlayer: 14000 });
+    assert.strictEqual(await txt(p, 'h1'), 'Desmond Bane'); assert.ok(await p.$('.lr-sk-chart'));
+    assert.match(await txt(p, '.lr-status'), /^Loading Desmond Bane…$/);
+    const sk = await p.$eval('.lr-sk-chart', e => e.getBoundingClientRect().height); assert.ok(sk > 340 && sk < 400, 'skeleton ' + sk);
+    await p.waitForTimeout(8000);
+    assert.match(await txt(p, '.lr-chartmsg'), /Still waiting on Desmond Bane’s games.*Try again/); assert.strictEqual(await p.$eval('.lr-chartmsg', e => e.getAttribute('role')), 'status');
+    assert.strictEqual(await txt(p, 'h1'), 'Desmond Bane', 'the header stays');
+    assert.strictEqual(await p.$eval('.lr-sk', e => getComputedStyle(e).animationName), 'none', 'skeletons stop after 8 s');
+    await p.waitForTimeout(6000); await ready(p); assert.strictEqual(await cols(p), 10);
+    await p.context().close();
+  });
+
+  for (const [w, h] of [[390, 844], [375, 812], [320, 640], [430, 932], [768, 1024], [1024, 800]]) await t(`${w}×${h}: no sideways scroll, nothing under 12 px, touch targets, the chart near the top`, async () => {
+    const p = await B.page(w, BANE, { h, wait: 400 }); await ready(p); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => {
+      const de = document.documentElement, small = [], tiny = [], phone = innerWidth <= 640;
+      for (const el of document.querySelectorAll('.lr *')) { const cs = getComputedStyle(el); if (!el.childNodes.length || cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const own = [...el.childNodes].some(x => x.nodeType === 3 && x.textContent.trim()); if (own && parseFloat(cs.fontSize) < 12) small.push(el.className + ' ' + cs.fontSize) }
+      if (phone) for (const el of document.querySelectorAll('.lr-step,.lr-seg button,.lr-hit,.lr-st,.lr-tab,.lr-acts .lr-btn,.lr-ctl-a .lr-btn,.lr-filt-b,.lr-tile,.lr-book')) { const b = el.getBoundingClientRect(); if (b.width && (b.height < 40 || b.width < 40)) tiny.push(el.className + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)) }
+      return { over: de.scrollWidth - de.clientWidth, small, tiny, head: document.querySelector('.lr-head').getBoundingClientRect().height, chart: document.querySelector('#lrChartBox').getBoundingClientRect().top + scrollY };
+    });
+    assert.strictEqual(r.over, 0, 'sideways scroll ' + r.over); assert.deepStrictEqual(r.small, []); assert.deepStrictEqual(r.tiny, []);
+    if (w <= 430) { assert.ok(r.head <= 120, 'header ' + r.head); assert.ok(r.chart < h * 1.3 + 140, 'chart top ' + r.chart) }   // + the standalone Lab's own search bar
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('390: Filters is a bottom sheet; the game breakdown is a sheet', async () => {
+    const p = await B.page(390, BANE, { wait: 400 }); await ready(p); await p.waitForTimeout(300);
+    assert.ok(await p.$eval('.lr-filt-b', b => b.offsetWidth > 0));
+    await p.click('.lr-filt-b'); await p.waitForTimeout(350);
+    const sh = await p.$eval('#lrSheet', e => { const b = e.getBoundingClientRect(); return { bottom: Math.round(b.bottom), vis: getComputedStyle(e).visibility } });
+    assert.strictEqual(sh.vis, 'visible'); assert.strictEqual(sh.bottom, 844);
+    await p.selectOption('#lrSheet [data-f="venue"]', 'away'); await p.waitForTimeout(250); assert.match(await txt(p, '.lr-filt-b'), /Filters 1/);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(350); assert.strictEqual(await p.$eval('#lrSheet', e => getComputedStyle(e).visibility), 'hidden');
+    await p.selectOption('#lrSheet [data-f="venue"]', 'all').catch(() => {});
+    await p.evaluate(() => { S.venue = 'all'; refresh() });
+    const c = await p.$$('#lrChartBox .flc--main .flc-c'); const bb = await c[9].boundingBox();
+    await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + 120); await p.waitForTimeout(200); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + 120); await p.waitForTimeout(300);
+    const d = await p.$eval('#lrDlg', e => ({ open: e.open, bottom: Math.round(e.getBoundingClientRect().bottom), w: Math.round(e.getBoundingClientRect().width) }));
+    assert.ok(d.open); assert.strictEqual(d.bottom, 844); assert.strictEqual(d.w, 390);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('other sports: NFL, MLB innings, soccer and a 3-game player draw with their own stats and supporting tiles', async () => {
+    const p = await open(1440, "lab?player=Ja'Marr%20Chase&sport=nfl&stat=reyd");
+    assert.strictEqual(await p.$eval('.lr-st', b => b.dataset.k), 'rec', 'posted props lead');
+    assert.deepStrictEqual(await p.$$eval('.lr-tile span', s => s.map(x => x.textContent)), ['Targets', 'Receptions']);
+    await p.goto(B.base + 'lab?player=Tarik%20Skubal&sport=mlb&stat=pk'); await ready(p); await p.waitForTimeout(200);
+    assert.strictEqual(await txt(p, '#lrSrc'), 'Research line'); assert.match(await txt(p, '.lr-tile[data-sup="pout"]'), /Innings\s*\d\.\d/);
+    assert.match(await txt(p, '.lr-next'), /No game scheduled/);
+    await p.goto(B.base + 'lab?player=Short%20History&sport=nba'); await ready(p); await p.waitForTimeout(200);
+    assert.strictEqual(await cols(p), 3); assert.match(await txt(p, '.lr-nums'), /Small sample \(3 games\)/);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('a team page uses the same layout with its own tabs', async () => {
+    const team = () => { const b = REAL.byName('Desmond Bane'); return { sport: 'nba', sportLabel: 'NBA', name: 'Orlando Magic', team: 'Orlando Magic', record: '15-10', photo: '', crest: '', next: b.next, lines: [{ k: 'tot', line: 221.5, book: 'DraftKings', kind: 'standard', pOver: .5 }],
+      stats: [{ k: 'pf', l: 'Points for', n: 30 }, { k: 'pa', l: 'Points against', n: 30 }, { k: 'tot', l: 'Total points', n: 30 }, { k: 'mar', l: 'Margin', n: 30 }], seasonStart: b.seasonStart, at: b.at, roster: [{ name: 'Desmond Bane', num: '3', pos: 'G' }],
+      games: b.games.map(g => { const [x, y] = String(g.score).split('-').map(Number), pf = g.res === 'W' ? Math.max(x, y) : Math.min(x, y), pa = x + y - pf; return { ...g, min: null, v: { pf, pa, tot: x + y, mar: pf - pa } } }) } };
+    const p = await B.page(1440, 'lab?team=Orlando%20Magic&sport=nba', { wait: 400, before: ctx => ctx.route(/\/api\/lab\/team\?/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(team()) })) });
+    await ready(p); await p.waitForTimeout(250);
+    assert.strictEqual(await txt(p, 'h1'), 'Orlando Magic'); assert.strictEqual(await p.$('[data-lr="fav"]'), null);
+    assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'tot');
+    assert.ok((await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent))).includes('Roster'));
+    await p.click('.lr-tab[data-mt="roster"]'); assert.ok(await p.$('#s-roster .rp'));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('inside the site: one heading (the frame’s), Save to a board and Close kept, the frame sizes to its content', async () => {
+    const p = await B.page(1440, '#/lab', { wait: 2500 });
+    await p.evaluate(() => flLab.open({ kind: 'player', sport: 'nba', name: 'Desmond Bane', stat: 'reb' }));
+    const f = await (await p.waitForSelector('#labFrame')).contentFrame(); await f.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 }); await p.waitForTimeout(800);
+    assert.ok(await p.$eval('#labWsT', h => h.classList.contains('sr-only')), 'the workspace heading still shows');
+    assert.strictEqual(await p.$eval('#labWsK', e => e.hidden), true);
+    assert.ok(await p.$('[data-lab="save"]')); assert.ok(await p.$('[data-lab="closews"]'));
+    assert.strictEqual(await f.$eval('h1', h => h.textContent), 'Desmond Bane'); assert.strictEqual(await f.$eval('.top', e => getComputedStyle(e).display), 'none');
+    const fh = await p.$eval('#labFrame', e => e.getBoundingClientRect().height), inner = await f.evaluate(() => document.querySelector('.wrap').getBoundingClientRect().height);
+    assert.ok(Math.abs(fh - inner) < 30, `frame ${fh} vs content ${inner}`);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await B.close();
+  console.log(`\n${n} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();
