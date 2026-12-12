@@ -36,7 +36,9 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
     for (const [hash, want] of [['', 'home'], ['#/lab/props', 'props'], ['#/lab', 'props'], ['#/basketball', 'games'], ['#/live', 'games'], ['#/settings', 'account'], ['#/predictions', 'account']]) {
       const p = await open(390, hash); assert.deepStrictEqual(await lit(p), [want], hash || 'Home');
       const c = await p.evaluate(() => { const on = document.querySelector('.flbar .flb.on'), off = document.querySelector('.flbar .flb:not(.on)'); return { on: getComputedStyle(on).color, off: getComputedStyle(off).color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() } });
-      assert.strictEqual(c.on, 'rgb(237, 190, 85)', `the lit tab is ${c.on}`); assert.notStrictEqual(c.off, c.on); await p.context().close();
+      // amber = the theme's accent token (Midnight: #F5C65B), not a fixed hex that drifts with every palette pass
+      const hex = c.accent.replace('#', ''), acc = `rgb(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)})`;
+      assert.match(c.accent, /^#[0-9a-f]{6}$/i); assert.strictEqual(c.on, acc, `the lit tab is ${c.on}, the accent is ${c.accent}`); assert.notStrictEqual(c.off, c.on); await p.context().close();
     }
   });
 
@@ -114,9 +116,12 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
 
   await t('the installed app: standalone, Floodlight colours, icons, and a launch screen for each iPhone size', async () => {
     const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')), html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.strictEqual(m.display, 'standalone'); assert.strictEqual(m.theme_color, '#0A0B0D'); assert.strictEqual(m.background_color, '#0A0B0D'); assert.strictEqual(m.start_url, '/');
+    // the page colour: the default theme's entry in the first-paint script (Midnight, #070B18)
+    const one = /var ONE='([a-z-]+)'/.exec(html)[1], page = new RegExp(`'${one}':\\['dark','(#[0-9A-Fa-f]{6})'`).exec(html)[1], rgb = [1, 3, 5].map(i => parseInt(page.slice(i, i + 2), 16));
+    assert.strictEqual(one, 'stadium-gold'); assert.match(fs.readFileSync(path.join(ROOT, 'tokens.css'), 'utf8'), new RegExp(`--bg:${page}`, 'i'), 'the page colour is the theme background');
+    assert.strictEqual(m.display, 'standalone'); assert.strictEqual(m.theme_color, page); assert.strictEqual(m.background_color, page); assert.strictEqual(m.start_url, '/');
     assert.ok(m.icons.some(i => i.sizes === '192x192') && m.icons.some(i => i.sizes === '512x512' && i.purpose === 'any') && m.icons.some(i => i.purpose === 'maskable'));
-    assert.match(html, /<meta name="theme-color" content="#0A0B0D">/); assert.match(html, /apple-mobile-web-app-capable" content="yes"/); assert.match(html, /<link rel="apple-touch-icon"/);
+    assert.ok(html.includes(`<meta name="theme-color" content="${page}">`), 'theme-color meta is the page colour'); assert.match(html, /apple-mobile-web-app-capable" content="yes"/); assert.match(html, /<link rel="apple-touch-icon"/);
     const splash = [...html.matchAll(/apple-touch-startup-image" href="([^"]+)" media="\(device-width:(\d+)px\) and \(device-height:(\d+)px\) and \(-webkit-device-pixel-ratio:(\d)\)/g)];
     assert.ok(splash.length >= 8, `only ${splash.length} launch screens`);
     for (const f of [...m.icons.map(i => i.src), 'icons/apple-touch-icon.png', ...splash.map(s => s[1])]) {
@@ -125,7 +130,7 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
       if (s) assert.deepStrictEqual([w, h], [s[2] * s[4], s[3] * s[4]], `${f} is ${w}×${h}`);
       // the corner pixel is the page colour, so the launch screen and the icon meet the page without a seam
       const zlib = require('zlib'); let o = 8, idat = []; while (o < buf.length) { const len = buf.readUInt32BE(o), type = buf.toString('ascii', o + 4, o + 8); if (type === 'IDAT') idat.push(buf.subarray(o + 8, o + 8 + len)); o += 12 + len }
-      const px = zlib.inflateSync(Buffer.concat(idat)); assert.deepStrictEqual([px[1], px[2], px[3]], [10, 11, 13], `${f} corner`);
+      const px = zlib.inflateSync(Buffer.concat(idat)); assert.deepStrictEqual([px[1], px[2], px[3]], rgb, `${f} corner`);
     }
     const r = await fetch(B.base + 'manifest.webmanifest'); assert.strictEqual(r.status, 200);
   });
