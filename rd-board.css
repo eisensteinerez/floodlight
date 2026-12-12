@@ -287,6 +287,7 @@ html.pbx-fs-on::after{content:"";position:fixed;inset:0;z-index:1000;background:
   .pbx-qv{width:44px;height:44px;margin-right:-4px}
   .pbx-fav{width:44px;height:44px}
   .pbx-t .pbx-c-fv{width:52px}
+  .pbx-sb{height:44px}   /* the sort headings are touch targets too: 44 px on phones */
 }
 @media (prefers-reduced-motion:reduce){.pbx *{transition:none!important}}
 html[data-motion="reduce"] .pbx *{transition:none!important}
