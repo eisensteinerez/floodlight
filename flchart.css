@@ -1,0 +1,7 @@
+/* flchart.css: Floodlight's chart component (flchart.js), Dec 12 2026 redesign. Owner: Agent 2. Colours from fl-* tokens. */
+.flm{display:block;overflow:visible}
+.flm .flm-hit{fill:var(--fl-hit,#20D9A0)}
+.flm .flm-miss{fill:var(--fl-miss,#FF575F)}
+.flm .flm-push,.flm .flm-neutral{fill:var(--fl-push,#929DB8)}
+.flm .flm-dnp{fill:none;stroke:var(--fl-axis,#7885A3);stroke-width:1;stroke-dasharray:2 1.5}
+.flm .flm-line{stroke:var(--fl-line,#F5F7FF);stroke-width:1;stroke-dasharray:3 2;opacity:.85;vector-effect:non-scaling-stroke}

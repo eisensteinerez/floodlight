@@ -104,7 +104,8 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "tokens.css", "themes.css", "mobile.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
                 "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-wide-1280.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
-PUBLIC_FILES |= {"labacts.js", "labdesk.js"}   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
+PUBLIC_FILES |= {"labacts.js", "labdesk.js"}
+PUBLIC_FILES |= {"flchart.js", "statread.js", "labresearch.css", "rd-base.css", "flchart.css", "rd-shell.css", "rd-home.css", "rd-board.css", "rd-landing.css", "rd-mobile.css"}   # the Dec 12 redesign: chart component, one source of truth for statistical wording, the redesign stylesheets   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
 PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js", "labsplits.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py); labsplits.js: lab.html's Splits section
 PUBLIC_FILES |= {"boardcore.js", "labhub.js", "labboard.js"}   # the Lab home hub and the Prop Board (Lab Core, docs/lab-spec.md)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)

@@ -86,7 +86,7 @@ html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-u
 <link rel="preconnect" href="https://images.fotmob.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="theme.css" id="flTheme">
 <link rel="stylesheet" href="arena.css" id="flArena">
 <link rel="stylesheet" href="tokens.css" id="flTokens">
@@ -96,6 +96,13 @@ html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-u
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="matchday.css">
 <link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="rd-base.css" class="fl-rd">
+<link rel="stylesheet" href="flchart.css" class="fl-rd">
+<link rel="stylesheet" href="rd-shell.css" class="fl-rd">
+<link rel="stylesheet" href="rd-home.css" class="fl-rd">
+<link rel="stylesheet" href="rd-board.css" class="fl-rd">
+<link rel="stylesheet" href="rd-landing.css" class="fl-rd">
+<link rel="stylesheet" href="rd-mobile.css" class="fl-rd">
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
@@ -202,6 +209,8 @@ document.addEventListener('error', ev => {
 
 <!-- first: the shared components (flKit) every page script draws with -->
 <script src="kit.js"></script>
+<script src="flchart.js"></script>
+<script src="statread.js"></script>
 <script src="overlay.js"></script>
 <script src="players.js"></script>
 <script src="schedule.js"></script>
