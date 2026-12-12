@@ -11,7 +11,11 @@ const home = async (B, w, o = {}) => {
   if (!o.path) await p.waitForSelector(o.wait || '#hub .hm-ft', { timeout: 15000 }).catch(() => {});
   return p;
 };
-const spy = p => p.evaluate(() => { window.__lab = []; const o = window.flLab.open; window.flLab.open = a => { window.__lab.push(a); return o.call(window.flLab, a) } });
+// records flLab.open calls; with built files the Lab's bundle loads on first use and puts its own flLab in place of the
+// stand-in, so the spy wraps whichever object is current, the later one included
+const spy = p => p.evaluate(() => { window.__lab = [];
+  const wrap = o => { if (!o || o.__spied) return o; const f = o.open; o.open = function (a) { window.__lab.push(a); return f.call(this, a) }; o.__spied = true; return o };
+  let cur = wrap(window.flLab); Object.defineProperty(window, 'flLab', { configurable: true, get: () => cur, set: v => { cur = wrap(v) } }) });
 
 (async () => {
   const B = await boot();
@@ -54,6 +58,9 @@ const spy = p => p.evaluate(() => { window.__lab = []; const o = window.flLab.op
     await p.keyboard.press('Enter'); await p.waitForTimeout(800);
     const lab = await p.evaluate(() => ({ calls: window.__lab, hash: location.hash }));
     assert.strictEqual(lab.hash, '#/lab'); assert.strictEqual(lab.calls[0]?.sport, 'nba'); assert.strictEqual(lab.calls[0]?.name, at, 'the Lab opens on that player');
+    // and the player's page is what loads
+    await p.waitForFunction(() => /[?&]player=/.test(document.getElementById('labFrame')?.src || ''), null, { timeout: 5000 });
+    const src = new URL(await p.evaluate(() => document.getElementById('labFrame').src)); assert.strictEqual(src.searchParams.get('sport'), 'nba'); assert.strictEqual(src.searchParams.get('player'), at);
     await p.context().close();
   });
 
