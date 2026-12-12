@@ -118,31 +118,77 @@ def browser_link(opts, user=""):
     return f"{site}/lab?{urllib.parse.urlencode(q)}"
 
 
-def img_url(u):
-    return f"/api/lab/img?u={urllib.parse.quote(u, safe='')}" if u else ""
+def img_url(u, w=None):
+    """A picture through this server. w: the width the page draws it at (CSS px x 2); ESPN pictures are then fetched at
+    that size instead of the 1040 px original (a headshot drops from about 300 KB to about 30 KB)."""
+    if not u:
+        return ""
+    return f"/api/lab/img?u={urllib.parse.quote(u, safe='')}" + (f"&w={_img_w(w)}" if _img_w(w) else "")
 
 
-def img(u):
+IMG_WIDTHS = (64, 128, 256, 512)   # a few sizes only, so the kept copies are shared between pages
+IMG_KEEP_BYTES = 24_000_000        # pictures kept in memory, oldest out first (was 150 pictures, whatever their size)
+_img_bytes = [0]
+
+
+def _img_w(w):
+    try:
+        w = int(w or 0)
+    except (TypeError, ValueError):
+        return 0
+    return next((x for x in IMG_WIDTHS if x >= w), IMG_WIDTHS[-1]) if w > 0 else 0
+
+
+def _sized(u, w):
+    """ESPN's own resizer for its pictures (a.espncdn.com/combiner/i), or None for other hosts."""
+    p = urllib.parse.urlparse(u)
+    if not w or p.hostname != "a.espncdn.com" or not p.path.startswith("/i/") or not p.path.endswith(".png"):
+        return None
+    h = round(w * 0.73) if "/headshots/" in p.path else w   # headshots are 1040 x 760
+    return f"https://a.espncdn.com/combiner/i?img={urllib.parse.quote(p.path)}&w={w}&h={h}&scale=crop&cquality=60"
+
+
+def _img_get(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=12) as r:
+        return r.headers.get("Content-Type") or "image/png", r.read(2_000_000)
+
+
+def img(u, w=None):
     """-> (status, content_type, bytes)"""
     p = urllib.parse.urlparse(u or "")
     if p.scheme != "https" or p.hostname not in IMG_HOSTS:
         return 400, "text/plain", b"not allowed"
+    w = _img_w(w)
+    key = (u, w)
     with _lock:
-        hit = _imgs.get(u)
+        hit = _imgs.pop(key, None)
+        if hit:
+            _imgs[key] = hit   # most recently used last
     if hit:
         return 200, hit[0], hit[1]
-    try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=12) as r:
-            ct, data = r.headers.get("Content-Type") or "image/png", r.read(2_000_000)
-    except Exception:
-        return 404, "text/plain", b""
+    ct = data = None
+    small = _sized(u, w)
+    if small:
+        try:
+            ct, data = _img_get(small)
+            if not ct.startswith("image/"):
+                ct = data = None
+        except Exception:
+            ct = data = None   # the resizer failed: the full picture below
+    if data is None:
+        try:
+            ct, data = _img_get(u)
+        except Exception:
+            return 404, "text/plain", b""
     if not (ct.startswith("image/") or (p.hostname == "fonts.gstatic.com" and "font" in ct)):
         return 404, "text/plain", b""
     with _lock:
-        _imgs[u] = (ct, data)
-        if len(_imgs) > 150:
-            for k in list(_imgs)[:75]:
-                _imgs.pop(k, None)
+        old = _imgs.pop(key, None)
+        _img_bytes[0] += len(data) - (len(old[1]) if old else 0)
+        _imgs[key] = (ct, data)
+        while _img_bytes[0] > IMG_KEEP_BYTES and len(_imgs) > 1:
+            k = next(iter(_imgs))
+            _img_bytes[0] -= len(_imgs.pop(k)[1])
     return 200, ct, data
 
 
@@ -557,6 +603,7 @@ def player(sport, name, stat="", q_team="", mode="full"):
     print(f"lab: player {sport} {name!r} mode={mode} games={state} {took['games']:.2f}s deep={'kept' if deep and took.get('deep', 0) < 0.05 else 'read' if deep else 'later'} "
           f"{took.get('deep', 0):.2f}s lines={took['lines']:.2f}s extras={took['extras']:.2f}s total={took['total']:.2f}s partial={','.join(partial) or '-'}")
     return {"sport": sport, "sportLabel": bot.SPORTS[sport], "name": p["name"], "team": p.get("team") or "", "photo": img_url(p.get("photo")),
+            "thumb": img_url(p.get("photo"), 256),   # the same face at 256 px wide, for avatars and the hero (2x a 128 px box)
             "crest": img_url(ex.get("crest")), "pos": pos_label(ex.get("num"), ex.get("pos")), "next": nxt,
             "want": bot.stat_key(sport, stat) if stat else None, "teamOk": ok, "teamNote": team_note, "bookTeam": book_team,
             "fid": p.get("fid") or "", "registry": players.view(players.get(p["fid"], False)) if p.get("fid") else None,
@@ -1160,7 +1207,7 @@ def team(sport, name):
 def handle(path, q, signed_in=False):
     """GET /api/lab/<path> -> (status, obj or (content_type, bytes))"""
     if path == "img":
-        st, ct, data = img(q.get("u"))
+        st, ct, data = img(q.get("u"), q.get("w"))
         return st, (ct, data)
     if path == "fonts.css":
         return 200, ("text/css; charset=utf-8", fonts_css(q.get("theme") or "").encode())
