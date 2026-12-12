@@ -1293,7 +1293,7 @@ document.addEventListener('keydown', e => {
 // page shortcuts (the ? popover lists them); never while typing, never with a modifier
 const typing = el => !!el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (S.sheet) { toggleSheet(false); return } if (!$('#lrKeys')?.hidden) { toggleKeys(false); document.querySelector('[data-lr="keys"]')?.focus(); return } if (S.full && !document.fullscreenElement) { setFull(false); return } }
+  if (e.key === 'Escape') { const gp = document.querySelector('.gl-pick[open]'); if (gp) { gp.open = false; S.logPick = false; gp.querySelector('summary').focus(); return } if (S.sheet) { toggleSheet(false); return } if (!$('#lrKeys')?.hidden) { toggleKeys(false); document.querySelector('[data-lr="keys"]')?.focus(); return } if (S.full && !document.fullscreenElement) { setFull(false); return } }
   if (!S.p || S.mounted !== S.p || S.tab === 'board' || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.getElementById('lrDlg')?.open) return;
   const inChart = e.target.closest?.('.flc'), inTabs = e.target.closest?.('[role="tablist"]');
   const k = e.key;
