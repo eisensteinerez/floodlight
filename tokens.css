@@ -160,42 +160,65 @@
   --theme-color:#F5F5F3; color-scheme:light;
 }
 
-/* ---------- Stadium Gold: night stadium photography, gold light and broadcast type ---------- */
+/* ---------- Midnight (Dec 12 2026 redesign, Erez's brief): the one theme. It keeps the id "stadium-gold" so every
+   saved choice, test and theme switch still lands here, but the look is new: midnight navy surfaces that step up in
+   lightness, one Floodlight gold reserved for what is chosen and the main action, green and red only for outcomes,
+   blue for links and interactive accents. Geist for the interface, Geist Mono for figures that change. ---------- */
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{
-  /* the editorial palette (Erez, Dec 11): a near-black page, two surface steps, warm cream ink, one muted gold for
-     selection, the active line and the main action; hairlines are cream, never gold */
-  --bg:#090A0B; --surface:#111315; --surface-2:#17191C; --border:rgba(241,238,223,.1); --border-2:rgba(241,238,223,.2);
-  --text:#F1EEDF; --text-2:#A3A39A; --muted:#9A9A91;   /* secondary 6.9:1 and muted 6.0:1 on the raised #17191C, so 12 px labels stay readable */
-  --accent:#E7B94F; --accent-fill:#E7B94F; --on-accent:#150F02; --live:#F08A78; --live-fill:#E0604B; --on-live:#1A0805; --win:#E7B94F; --loss:#A3A39A;
-  --radius-card:10px; --radius-tile:8px; --radius-pill:8px;   /* 8 to 12 px for panels, 6 to 8 px for controls: no oversized rounding */
-   --card-pad:24px; --card-pad-sm:16px;   /* one card padding everywhere: 24 px, 16 px at phone width (Home, Lab, Predictions, Match, Soccer) */
-  --font-display:"Montserrat",sans-serif; --display-weight:800; --font-body:"Barlow",system-ui,sans-serif; --display-track:-.02em; --score-weight:900;
-  --sc-em:.58; --sc-pad:0px;   /* score width per character, and the score pill padding: small cards shrink a wide score to fit */
-  --lm-1:#C08A1E; --lm-2:#3590D0; --lm-3:#D9603D; --lm-4:#1E9A7A;   /* line movement chart, one colour per book in a fixed order (checked for colour-blind separation on this surface) */
-  --shadow-card:none; --shadow-pop:0 16px 40px rgba(0,0,0,.6);   /* depth is a surface step and a hairline; only pop-ups lift */
-  --chart-over:#C9C5B5; --chart-under:#5D5F5C; --chart-avg:#F1EEDF; --chart-line:rgba(241,238,223,.5);   /* flat, quiet chart fills: no gradients */
-  --chart-over-flat:#C9C5B5; --chart-under-flat:#5D5F5C;
-  --heat-ice:#7CC6FF; --heat-mid:#EDE6D6; --heat-warm:#FFB02E; --heat-fire:#FF4A22;
-  --panel:#111315; --inset:rgba(0,0,0,.3); --pill-bg:#E7B94F; --pill-fg:#150F02; --cta-bg:#E7B94F; --cta-fg:#150F02;
-  --page:#090A0B;
-  --good:#4FD1AE; --bad:#FF8A75; --gold-1:#2A2008; --gold-2:#E7B94F; --gold-text:#F6E7BF;
+  /* the palette, exactly as briefed */
+  --bg:#070B18; --bg-2:#0A1021; --surface:#0E152B; --surface-2:#161F38; --hover:#1D2945;
+  --border:#242E49; --border-2:#33405F;
+  --text:#F5F7FF; --text-2:#929DB8; --muted:#7885A3;   /* muted 4.9:1 on panels: meta text only, never on elevated panels at 12 px */
+  --accent:#F5C65B; --accent-fill:#F5C65B; --on-accent:#1A1405; --blue:#639DFF; --on-blue:#04112B;
+  --live:#FF575F; --live-fill:#FF575F; --on-live:#1A0507; --win:#20D9A0; --loss:#929DB8;
+  --radius-card:14px; --radius-tile:10px; --radius-pill:8px;   /* panels 12-16, components 8-12, controls 6-8 */
+  --card-pad:20px; --card-pad-sm:16px;
+  --font-display:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif; --display-weight:650; --font-body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace; --display-track:-.02em; --score-weight:650;
+  --sc-em:.6; --sc-pad:0px;
+  --lm-1:#F5C65B; --lm-2:#639DFF; --lm-3:#FF8A5C; --lm-4:#20D9A0;
+  --shadow-card:none; --shadow-pop:0 18px 48px rgba(2,5,14,.65),0 0 0 1px #242E49;
+  --chart-over:#20D9A0; --chart-under:#FF575F; --chart-avg:#F5F7FF; --chart-line:#F5F7FF;
+  --chart-over-flat:#20D9A0; --chart-under-flat:#FF575F;
+  --heat-ice:#639DFF; --heat-mid:#C9D1E6; --heat-warm:#F5C65B; --heat-fire:#FF575F;
+  --panel:#0E152B; --inset:#0A1021; --pill-bg:#F5C65B; --pill-fg:#1A1405; --cta-bg:#F5C65B; --cta-fg:#1A1405;
+  --page:#070B18;
+  --good:#20D9A0; --bad:#FF575F; --gold-1:#2A2210; --gold-2:#F5C65B; --gold-text:#FCE7B0;
   --heat-panel:var(--panel); --heat-panel-fg:var(--text); --heat-panel-muted:var(--muted); --heat-panel-border:var(--border); --heat-darken:0%; --heat-knob:#FFFFFF;
-  --ring-w:7px; --ring-track-w:7px; --chart-under-border:0;
-  --score-ink:#F6E7BF; --score-glow:none; --stripe:rgba(255,255,255,.02); --pop:#17191C; --ftr-score:clamp(72px,9vw,128px); --title-size:clamp(64px,9.6vw,150px);
-  /* this theme's own: the poster face, the metal gradients, the light it throws, the slant and the two stadium pictures */
-  --font-poster:"Barlow Condensed","Arial Narrow",sans-serif; --font-brand:"Syne",sans-serif;
-  /* the old metal gradients, rims and glows, kept as names and drawn flat: no decorative gradient, glow or glass */
-  --gold-grad:linear-gradient(#E7B94F,#E7B94F); --gold-edge:linear-gradient(rgba(241,238,223,.1),rgba(241,238,223,.1));
-  --ivory-grad:linear-gradient(#F1EEDF,#F1EEDF); --score-grad:linear-gradient(#F6E7BF,#F6E7BF);
+  --ring-w:6px; --ring-track-w:6px; --chart-under-border:0;
+  --score-ink:#F5F7FF; --score-glow:none; --stripe:rgba(146,157,184,.04); --pop:#161F38; --ftr-score:clamp(56px,6vw,84px); --title-size:clamp(28px,2.6vw,34px);
+  /* the old poster names point at the interface face: no condensed italics, no Barlow, no Montserrat */
+  --font-poster:var(--font-display); --font-brand:"Syne",sans-serif;
+  --gold-grad:linear-gradient(#F5C65B,#F5C65B); --gold-edge:linear-gradient(#242E49,#242E49);
+  --ivory-grad:linear-gradient(#F5F7FF,#F5F7FF); --score-grad:linear-gradient(#F5F7FF,#F5F7FF);
   --gold-glow:none; --gold-haze:transparent;
-  --ice-panel:#111315; --ice-edge:linear-gradient(rgba(241,238,223,.1),rgba(241,238,223,.1));
-  --slate-panel:#111315; --slate-edge:linear-gradient(rgba(241,238,223,.1),rgba(241,238,223,.1));
-  --chip-bg:#111315; --chip-edge:rgba(241,238,223,.14); --chip-edge-2:rgba(241,238,223,.28);
-  --slip-grad:linear-gradient(#E7B94F,#E7B94F);
-  --skew-card:0deg; --skew-tile:0deg; --skew-chip:0deg;   /* nothing leans */
-  --stadium-wide:url("/stadium-wide.webp"); --stadium-pitch:url("/stadium-pitch.webp");
-  --theme-color:#090A0B; color-scheme:dark;
+  --ice-panel:#0E152B; --ice-edge:linear-gradient(#242E49,#242E49);
+  --slate-panel:#0E152B; --slate-edge:linear-gradient(#242E49,#242E49);
+  --chip-bg:#0E152B; --chip-edge:#242E49; --chip-edge-2:#33405F;
+  --slip-grad:linear-gradient(#F5C65B,#F5C65B);
+  --skew-card:0deg; --skew-tile:0deg; --skew-chip:0deg;
+  --stadium-wide:none; --stadium-pitch:none;   /* no photo backdrops: the product is the picture */
+  --theme-color:#070B18; color-scheme:dark;
+
+  /* ---- the redesign's own tokens (fl-*): every new component reads these and nothing else ---- */
+  /* space: 4 8 12 16 20 24 32 40 */
+  --fl-1:4px; --fl-2:8px; --fl-3:12px; --fl-4:16px; --fl-5:20px; --fl-6:24px; --fl-7:32px; --fl-8:40px;
+  /* corners */
+  --fl-r-ctl:7px; --fl-r-comp:10px; --fl-r-panel:14px;
+  /* type: sizes, weights, line heights. 12 px is the floor. */
+  --fl-fs-12:12px; --fl-fs-13:13px; --fl-fs-14:14px; --fl-fs-16:16px; --fl-fs-18:18px; --fl-fs-20:20px; --fl-fs-24:24px; --fl-fs-28:28px; --fl-fs-32:32px;
+  --fl-w-reg:400; --fl-w-med:500; --fl-w-semi:600; --fl-w-bold:650;
+  --fl-num:"tnum" 1,"lnum" 1,"zero" 0;
+  /* motion: one curve, three steps; everything between 120 and 250 ms */
+  --fl-ease:cubic-bezier(.2,.7,.2,1); --fl-t1:120ms; --fl-t2:180ms; --fl-t3:240ms;
+  /* the chart: bar gradients exactly as briefed, the line, the push */
+  --fl-hit-top:#39DDAA; --fl-hit-bot:#07966E; --fl-miss-top:#FF666B; --fl-miss-bot:#DC3848;
+  --fl-hit:#20D9A0; --fl-miss:#FF575F; --fl-push:#929DB8; --fl-neutral-top:#6F7FA6; --fl-neutral-bot:#45537A;
+  --fl-line:#F5F7FF; --fl-line-tag-bg:#F5F7FF; --fl-line-tag-fg:#070B18; --fl-grid:rgba(146,157,184,.10); --fl-axis:#7885A3;
+  --fl-focus:0 0 0 2px #070B18,0 0 0 4px #639DFF;
 }
+@font-face{font-family:"Geist";font-style:normal;font-weight:100 900;font-display:swap;src:url("/geist.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url("/geist-mono.woff2") format("woff2")}
 
 /* ---------- names the older sheets use, pointed at the theme ---------- */
 :root[data-theme],[data-theme-preview],.tok-scope{
@@ -217,21 +240,22 @@
   /* referee cards are the same yellow and red in every theme, the way a team's colours are the team's */
   --card-yellow:#E8C21A; --card-red:#D7332B;
 }
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--f-mono:var(--font-mono); --f-num:var(--font-body)}
 /* the room floating controls leave at the bottom of the screen: 24px, or on phones clear of the bottom bar
    (its 10px gap + 62px height + 12px), plus the home-indicator inset */
 :root{--bottom-ui:24px}
 @media (max-width:820px){:root{--bottom-ui:calc(70px + env(safe-area-inset-bottom,0px))}}   /* the 56 px bar, its 6 px gap, 8 px air */
 /* Stadium Gold's condensed poster face needs a little more size to carry a working page's title */
-:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--sg-card-top:#111315}   /* the top of the card gradient, solid, for a sticky card header (Prop Board detail) */
-:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-size:clamp(48px,6vw,88px); --title-dense:var(--title-size); --t-sec:20px}   /* one page title (Home's gold TODAY, every page the same size) and one section title (Erez's v1.110 review, item 5) */
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--sg-card-top:#0E152B}   /* the top of the card gradient, solid, for a sticky card header (Prop Board detail) */
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-size:clamp(26px,2.4vw,32px); --title-dense:var(--title-size); --t-sec:18px}   /* one page title (Home's gold TODAY, every page the same size) and one section title (Erez's v1.110 review, item 5) */
 /* phones get the backdrop at 1280 px (87 KB instead of 244 KB): it sits under three gradients, dimmed, in a 300 px
    band, so the full 1920 px photo was a quarter of a phone's first-visit download (Lighthouse on Home, Dec 9) */
-@media (max-width:820px){:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--stadium-wide:url("/stadium-wide-1280.webp")}}
+
 /* Floodlight sets working-page titles at product size: a page title never outshouts the numbers under it */
 :root[data-theme="floodlight"],[data-theme-preview="floodlight"]{--title-dense:clamp(28px,2.8vw,36px); --r-ctl:10px}
 html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15s}   /* every hover and lift takes 150 ms (themes.css sets .18 s for the others) */
 /* ...but not so much that one long word ("COMPETITIONS", "DASHBOARD") runs off a 320px phone */
-@media (max-width:400px){:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-dense:34px}}
+@media (max-width:400px){:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-dense:24px}}
 /* warning reads as amber: bright on the dark themes, deep enough on the light ones to pass as text */
 :root[data-scheme="dark"],.tok-scope[data-scheme="dark"]{--warning:#F2B544}
 :root[data-scheme="light"],.tok-scope[data-scheme="light"]{--warning:#8A5A00}
@@ -341,8 +365,12 @@ html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15
 :root[data-theme="chrono"],[data-theme-preview="chrono"]{--k-line:var(--text)}
 /* Stadium Gold, editorial (Erez, Dec 11): the kit on the same palette. Raised is the #17191C step, kit chips 6 px,
    panels 10 to 12 px, shorter timings; the outcome colours are the dark kit's teal and coral above */
-:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--k-raised:#17191C; --k-sunken:#0D0E10; --k-hair:rgba(241,238,223,.08); --k-hair-2:rgba(241,238,223,.16);
-  --k-r-pill:6px; --k-r-lg:10px; --k-r-xl:12px; --k-e2:0 1px 0 var(--k-hair),0 8px 20px rgba(0,0,0,.35); --k-t1:120ms; --k-t2:160ms; --k-t3:200ms}
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--k-raised:#161F38; --k-sunken:#0A1021; --k-hair:#242E49; --k-hair-2:#33405F;
+  --k-hit:#20D9A0; --k-miss:#FF575F; --k-hit-ink:#20D9A0; --k-miss-ink:#FF6B72; --k-line:#F5F7FF; --k-font:"Geist",system-ui,sans-serif;
+  --k-r-pill:7px; --k-r-ctl:7px; --k-r-sm:8px; --k-r-md:10px; --k-r-lg:14px; --k-r-xl:16px; --k-r-panel:14px; --k-fs-sec:18px;
+  --k-e2:0 0 0 1px #242E49,0 12px 32px rgba(2,5,14,.55); --k-focus:0 0 0 2px #070B18,0 0 0 4px #639DFF;
+  --k-ease:cubic-bezier(.2,.7,.2,1); --k-t1:120ms; --k-t2:180ms; --k-t3:240ms;
+  --k-skel:rgba(146,157,184,.08); --k-skel-hi:rgba(146,157,184,.15)}
 
 /* Editorial research tables (the Lab's Prop overview and Game log, Dec 11). They now read the shared editorial tokens
    above, so the tables, the charts and the rest of the page are one palette: one teal and one coral for outcomes (the
