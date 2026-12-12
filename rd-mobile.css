@@ -1,1 +1,96 @@
-/* rd-mobile.css: Dec 12 2026 redesign. Owner noted in docs/redesign-v2.md. Reads the fl-* tokens in tokens.css. */
+/* rd-mobile.css: Dec 12 2026 redesign, Agent 6 (phones and tablets). Owner noted in docs/redesign-v2.md. Reads the
+   fl-* tokens in tokens.css. Loaded last on the site (index.html) and last in the Lab frame (lab.html), so the Lab
+   player page's phone rules live here too; every selector below is either a .lr-* Lab class or a site class.
+     1. shared: rows that scroll sideways fade only on the side with more to see; the chart's empty overlay
+     2. the Lab player page on a phone (standalone and inside the site)
+     3. the site's bar above the Lab player page
+     4. the Lab overview cards: laid out by their own width, not the screen's
+     5. touch targets on the site's pages
+     6. tablets (641 to 1180 px) */
+
+/* ---------- 1. shared ---------- */
+/* The chart's "no games" overlay is display:grid in flchart.css, which beat its hidden attribute: an invisible layer
+   covered every bar, so a tap or a click on a bar never opened the game breakdown (any width). */
+.flc-empty[hidden]{display:none}
+
+/* Edge fades that follow the scroll position: a scroll-driven animation moves the two fade widths, so the left edge
+   fades only once the row has scrolled and the right edge stops fading at the end. A row that fits has no timeline,
+   so it does not fade at all. Browsers without scroll timelines keep a plain right-hand fade. */
+@property --rdm-fl{syntax:'<length>';inherits:false;initial-value:0px}
+@property --rdm-fr{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes rdm-edge{0%{--rdm-fl:0px;--rdm-fr:28px}12%,88%{--rdm-fl:28px;--rdm-fr:28px}100%{--rdm-fl:28px;--rdm-fr:0px}}
+@media (max-width:640px){
+  :root[data-theme] :is(.lr-stats,.lr-hits,.lr-sup,body:not(.inpage) > .wrap #sports,body > .wrap > .recent){
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--rdm-fl),#000 calc(100% - var(--rdm-fr)),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 var(--rdm-fl),#000 calc(100% - var(--rdm-fr)),transparent);
+    animation:rdm-edge linear both;animation-timeline:scroll(self inline);overscroll-behavior-x:contain;scrollbar-width:none}
+  @supports not (animation-timeline:scroll()){
+    :root[data-theme] :is(.lr-stats,.lr-hits,.lr-sup,body:not(.inpage) > .wrap #sports,body > .wrap > .recent){--rdm-fr:28px;animation:none}
+  }
+}
+
+/* ---------- 2. the Lab player page on a phone ---------- */
+/* The stat tabs' labels sat at the top of their 44 px tabs (baseline alignment in a fixed-height row), leaving a gap
+   above the underline. The line of text is centred; the stat and its posted line still share a baseline. */
+:root[data-theme] .lr-st{flex-wrap:wrap;align-content:center}
+
+@media (max-width:640px){
+  /* every control pressed with a thumb is 44 px: the line stepper and Over/Under sit in 1 px borders, so the row is 46 */
+  :root[data-theme]{--lr-ctl:46px}
+  :root[data-theme] :is(.lr-acts,.lr-ctl-a) .lr-btn,:root[data-theme] .lr-filt-b{min-height:44px;height:44px}
+  :root[data-theme] :is(.lr-acts,.lr-ctl-a) .lr-btn{width:44px}
+  :root[data-theme] .lr-book{height:44px}
+  :root[data-theme] .lr-tile{height:44px}
+  :root[data-theme] .lr-st{scroll-snap-align:start}
+  :root[data-theme] .lr-stats{scroll-snap-type:x proximity;scroll-padding-inline:12px}
+  /* the title row: the stat's name gives way, so the posted lines (SL 3.5) are never cut at 320 px */
+  :root[data-theme] .lr-ctl{grid-template-columns:minmax(64px,1fr) minmax(0,auto) auto}
+  :root[data-theme] .lr-books{justify-self:end;max-width:100%}
+  :root[data-theme] .lr-ctl-a{gap:0}
+  :root[data-theme] .lr-ctl-a .lr-btn{border-color:transparent;background:none}
+  /* hit-rate tabs: three and a bit in view, so the row reads as one that scrolls; each rests on a whole tab */
+  :root[data-theme] .lr-hit{flex:0 0 max(112px,calc((100% - 16px) / 3.2))}
+  :root[data-theme] .lr-hits{scroll-padding-inline:12px}
+  :root[data-theme] .lr-tile{scroll-snap-align:start}
+  :root[data-theme] .lr-sup{scroll-snap-type:x proximity}
+  /* inside the site the site's own bar sits right above the frame: no second gap */
+  :root[data-theme] body.inpage .lr{margin-top:0}
+
+  /* standalone (lab.html on its own, the Discord activity): the search block folds from four rows into two or three.
+     Player / Team / Hot props and the sports share one row (the sports scroll in what is left); the search, Go and
+     the colour switch share the next; the recent row shows only when it holds more than the player on screen. */
+  :root[data-theme] body:not(.inpage) > .wrap > .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px}
+  :root[data-theme] body:not(.inpage) > .wrap #tabs{flex:none;margin:0}
+  :root[data-theme] body:not(.inpage) > .wrap #tabs button{min-height:44px;padding:0 10px}
+  :root[data-theme] body:not(.inpage) > .wrap #sports{flex:1 1 128px;min-width:0;overflow-x:auto;scroll-snap-type:x proximity}
+  :root[data-theme] body:not(.inpage) > .wrap #sports button{min-height:44px;scroll-snap-align:start}
+  :root[data-theme] body:not(.inpage) > .wrap .search{flex:1 1 calc(100% - 64px);min-width:0}
+  :root[data-theme] body:not(.inpage) > .wrap .ico{flex:none}
+  :root[data-theme] body:not(.inpage) > .wrap .recent{margin-top:8px}
+  :root[data-theme] body:not(.inpage) > .wrap .recent:not(:has(> :nth-child(2))){display:none}
+  :root[data-theme] body:not(.inpage) > .wrap .recent button{min-height:44px}
+  /* the game breakdown and the filters sheet rise from the bottom edge with the home indicator's room under them */
+  :root[data-theme] .lr-dlg:not(.is-framed){padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  :root[data-theme] .lr-sheet,:root[data-theme] .lr-dlg{overscroll-behavior:contain}
+  /* the breakdown's result reads in one piece ("W 115–105"), not broken over two lines */
+  :root[data-theme] .lr-dlg-sum b{font-size:16px;white-space:nowrap}
+}
+/* the narrowest phones: Player / Team / Hot props take their own row again so the sports keep room to be read */
+@media (max-width:359px){
+  :root[data-theme] body:not(.inpage) > .wrap #sports{flex-basis:100%}
+}
+/* the brand line costs a whole row on a phone; the page header below names the player */
+@media (max-width:480px){:root[data-theme] body:not(.embed) > .wrap .brand{display:none}:root[data-theme] body:not(.inpage) > .wrap #tabs{margin-left:0}}
+
+/* ---------- 3. the site's bar above the Lab player page ---------- */
+/* On a phone the bar was a bordered "Save to a board" button and a ringed Close, 50 px plus a gap above the frame.
+   It becomes one quiet 44 px row: the same two actions without their boxes, the frame right under it. */
+@media (max-width:640px){
+  html:root[data-theme] .lab-ws-h.is-slim{min-height:44px;margin:0;gap:0}
+  html:root[data-theme] .lab-ws-h.is-slim :is(.bt,button){min-height:44px;height:44px;border-color:transparent;background:none;box-shadow:none}
+  html:root[data-theme] .lab-ws-h.is-slim .bt.ghost{padding:0 10px;gap:6px;color:var(--text-2);font:500 14px/1 var(--font-body)}
+  html:root[data-theme] .lab-ws-h.is-slim .bt.ghost:hover,html:root[data-theme] .lab-ws-h.is-slim .bt.ghost[aria-expanded="true"]{color:var(--text)}
+  html:root[data-theme] .lab-ws-h.is-slim .ib{width:44px;color:var(--text-2)}
+  html:root[data-theme] .lab-ws:has(> .lab-ws-h.is-slim){row-gap:4px}
+}
+
