@@ -30,7 +30,7 @@ html:root[data-theme] body .top .search > svg{left:13px;top:50%;width:16px;heigh
 html:root[data-theme] body .top .search .kbd-k{height:22px;padding:0 6px;border-radius:5px;border:1px solid var(--border-2);background:none;color:var(--text-2);font:500 var(--fl-fs-12)/1 var(--font-body)}
 html:root[data-theme] body .sresults{top:48px}
 /* icon buttons: bell, search (narrow), account */
-html:root[data-theme] body .top .tb-ic{width:40px;height:40px;border-radius:var(--fl-r-ctl);border:0;background:none;color:var(--text-2);transition:color var(--fl-t1),background-color var(--fl-t1)}
+html:root[data-theme] body .top .tb-ic{width:44px;height:44px;border-radius:var(--fl-r-ctl);border:0;background:none;color:var(--text-2);transition:color var(--fl-t1),background-color var(--fl-t1)}
 html:root[data-theme] body .top .tb-ic:hover{color:var(--text);background:var(--surface)}
 html:root[data-theme] body .top .tb-ic svg{width:20px;height:20px}
 html:root[data-theme] body .top .tb-dots[aria-expanded="true"]{background:var(--surface-2);color:var(--text)}
@@ -38,9 +38,10 @@ html:root[data-theme] body .top .tb-dots svg{fill:none}
 html:root[data-theme] body .tb-av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text);font:600 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.02em}
 html:root[data-theme] body .top .tb-dots[aria-expanded="true"] .tb-av{box-shadow:inset 0 0 0 1.5px var(--accent)}
 html:root[data-theme] body .tb-bell-n{font:600 var(--fl-fs-12)/1 var(--font-body)}
-html:root[data-theme] body .top .tb-members{height:36px;padding:0 12px;margin:0 4px;border-radius:var(--fl-r-ctl);border:0;background:none;box-shadow:inset 0 0 0 1px var(--border);color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);font-style:normal}
+html:root[data-theme] body .top .tb-members{position:relative;height:36px;padding:0 12px;margin:0 4px;border-radius:var(--fl-r-ctl);border:0;background:none;box-shadow:inset 0 0 0 1px var(--border);color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);font-style:normal}
 html:root[data-theme] body .top .tb-members:hover{color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
 html:root[data-theme] body .top .tb-members.on{color:var(--text);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2)}
+html:root[data-theme] body .top .tb-members::before{content:"";position:absolute;inset:-4px 0}   /* a 44 px target around the 36 px outline */
 /* the menu hangs from the bar */
 html:root[data-theme] body .flmenu{top:calc(100% + 6px);border-radius:var(--fl-r-panel);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-pop)}
 html:root[data-theme] body .flm-i{border-radius:var(--fl-r-ctl);font:500 var(--fl-fs-14)/1.2 var(--font-body)}
