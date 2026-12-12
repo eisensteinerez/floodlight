@@ -262,7 +262,7 @@ html:root[data-theme="stadium-gold"] :is(.tab.on,.shell .tab.on,.tab[aria-select
 html:root[data-theme="stadium-gold"] :is(.pl.live,.mx-badge.live,.pill.live){display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:0 8px;border-radius:6px;background:color-mix(in oklab,var(--live) 14%,transparent);border-color:transparent;
   color:var(--live);font:600 12px/1 var(--font-body);font-style:normal;letter-spacing:0!important;text-transform:none!important}
 html:root[data-theme="stadium-gold"] :is(.pl.live i,.mx-badge.live i,.dot-live,.qf .dot){width:6px;height:6px;border-radius:50%;background:var(--live);box-shadow:none;animation:flLiveDot 1.5s ease-in-out infinite}
-html:root[data-theme="stadium-gold"] :is(.pl.live i,.dot-live)::after{content:none;animation:none}
+html:root[data-theme="stadium-gold"] :is(.pl.live i,.mx-badge.live i,.dot-live)::after{content:none;animation:none}
 @media (prefers-reduced-motion:reduce){html:root[data-theme="stadium-gold"] :is(.pl.live i,.mx-badge.live i,.dot-live,.qf .dot){animation:none}}
 html[data-motion="reduce"]:root[data-theme="stadium-gold"] :is(.pl.live i,.mx-badge.live i,.dot-live,.qf .dot){animation:none}
 /* scores and clocks: tabular figures in Geist Mono everywhere */
@@ -304,3 +304,33 @@ html:root[data-theme="stadium-gold"] .m.mx:hover{border-color:var(--border-2)}
    currentColor. Replaces the text glyphs (› ‹ ▾ ✓ ↑ ↓ ▲ ▼ + − !) the older sheets used as icons. ---- */
 :root{--fl-i-chev-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");--fl-i-chev-l:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E");--fl-i-chev-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");--fl-i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");--fl-i-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E");--fl-i-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M19 12l-7 7-7-7'/%3E%3C/svg%3E");--fl-i-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");--fl-i-minus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");--fl-i-alert:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E")}
 .fl-i-mask{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.125em;background:currentColor;-webkit-mask:var(--fl-i) center/contain no-repeat;mask:var(--fl-i) center/contain no-repeat}
+
+/* ---- disclosures: one chevron that turns, the whole summary row is the target (48 px) ---- */
+html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m) > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}
+html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m) > summary::-webkit-details-marker{display:none}
+html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m) > summary::after{content:"";flex:none;width:16px;height:16px;margin-left:auto;background:var(--text-2);-webkit-mask:var(--fl-i-chev-d) center/contain no-repeat;mask:var(--fl-i-chev-d) center/contain no-repeat;transition:transform var(--fl-t2) var(--fl-ease)}
+html:root[data-theme="stadium-gold"] :is(details.card,details.gd-faq,details.hm-why,details.ds-m)[open] > summary::after{transform:rotate(180deg)}
+html:root[data-theme="stadium-gold"] details.card{padding-block:4px}
+html:root[data-theme="stadium-gold"] details.card[open]{padding-bottom:var(--card-pad,20px)}
+@media (prefers-reduced-motion:reduce){html:root[data-theme="stadium-gold"] details > summary::after{transition:none}}
+
+/* ---- links: blue in running text (gold is for the main action and the chosen thing, not for every link) ---- */
+html:root[data-theme="stadium-gold"] :is(:is(p,dd,td,small,.lb,.pg-sub) > a:not([class]),.lab-how-a){color:var(--blue);text-underline-offset:3px}
+html:root[data-theme="stadium-gold"] :is(:is(p,dd,td,small,.lb,.pg-sub) > a:not([class]),.lab-how-a):hover{color:color-mix(in oklab,var(--blue) 80%,#fff)}
+
+/* ---- a page head whose only action is the help button: on a phone the button sits beside the title, not under it ---- */
+@media (max-width:640px){
+  html:root[data-theme="stadium-gold"] .pg-head:has(> div > .hlp-q:only-child){position:relative;flex-wrap:nowrap}
+  html:root[data-theme="stadium-gold"] .pg-head:has(> div > .hlp-q:only-child) > div:first-child{flex:1 1 auto;min-width:0;padding-right:48px}
+  html:root[data-theme="stadium-gold"] .pg-head > div:has(> .hlp-q:only-child){flex:0 0 0;min-width:0}
+  html:root[data-theme="stadium-gold"] .pg-head > div > .hlp-q:only-child{position:absolute;top:6px;right:0}
+}
+
+/* ---- raised surfaces (--surface-2): muted text would fall under 4.5:1 at 12 px there, so inside them "muted"
+   means the secondary ink. The palette keeps its values; only the role is re-pointed in these containers. ---- */
+html:root[data-theme="stadium-gold"] :is(.tile,.pop,.flmenu,.fl-menu,.fl-panel--raised,.fl-toast,.pf-car-cards > li,.pd-slip.has,.kit-tip,.toast){--muted:var(--text-2);--faint:var(--text-2);--k-ink-3:var(--text-2)}
+
+/* ---- Live: the five rows of controls read as one toolbar block (12 px apart), the game groups keep 24 px ---- */
+html:root[data-theme="stadium-gold"] #pg-live{row-gap:12px}
+html:root[data-theme="stadium-gold"] #pg-live > :is(.lv-g,.lv-empty,.kit-state){margin-top:12px}
+html:root[data-theme="stadium-gold"] #pg-live > .pg-head + .lv-upd{margin-top:-4px}

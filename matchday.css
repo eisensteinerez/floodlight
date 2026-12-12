@@ -434,7 +434,7 @@ html:root[data-theme] #sheet .sheet-body > .tabs > .tab:last-child{margin-right:
 /* Stadium Gold: gold does the highlighting on the dark card (the card itself is set below: one dark panel, a thin
    team-colour rule down each edge) */
 html:root[data-theme="stadium-gold"] .gc:hover{border-color:var(--border-2)}
-html:root[data-theme="stadium-gold"] .gc.is-live{border-color:color-mix(in oklab,var(--accent) 55%,var(--border))}
+html:root[data-theme="stadium-gold"] .gc.is-live{border-color:var(--border-2)}
 html:root[data-theme="stadium-gold"] .gc.gc-lead{box-shadow:inset 0 1px 0 rgba(255,236,190,.1),0 0 0 1px color-mix(in oklab,var(--accent) 18%,transparent)}
 html:root[data-theme="stadium-gold"] .gc .gc-sliver .a{background:var(--accent-fill)}
 html:root[data-theme="stadium-gold"] .gc .gc-sliver .b{background:color-mix(in oklab,var(--accent-fill) 45%,var(--k-ink-3))}
