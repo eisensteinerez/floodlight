@@ -12,13 +12,18 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
 (async () => {
   const B = await boot();
   // Dec 9 2026: Stadium Gold is the one theme (d19_one_theme covers the flag and Settings)
-  await t('1440 first visit: Stadium Gold, tabular figures, near-black page, nothing saved', async () => {
+  await t('1440 first visit: Stadium Gold, tabular figures, the theme’s midnight page (its --bg token, matched by theme-color), nothing saved', async () => {
     const p = await B.page(1440, '#/basketball', { before: fresh });
     const r = await p.evaluate(() => ({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('floodlight-theme'),
       num: getComputedStyle(document.body).fontVariantNumeric, bg: getComputedStyle(document.documentElement).backgroundColor,
+      token: (() => { const d = document.createElement('div'); d.style.background = 'var(--bg)'; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c })(),
       meta: document.querySelector('meta[name="theme-color"]').content }));
     assert.strictEqual(r.theme, 'stadium-gold'); assert.strictEqual(r.stored, null, 'a first visit saves nothing');
-    assert.match(r.num, /tabular-nums/); assert.strictEqual(r.bg, 'rgb(9, 10, 11)'); assert.strictEqual(r.meta, '#090A0B');   // the editorial page (Dec 11)
+    // redesign v2 (Dec 12): the page is the theme's --bg (midnight navy, #070B18), set once in tokens.css; the phone's
+    // bar colour (theme-color) follows it
+    assert.match(r.num, /tabular-nums/); assert.strictEqual(r.bg, r.token, 'the page is the --bg token');
+    const [R, G, Bl] = r.bg.match(/\d+/g).map(Number); assert.ok(Math.max(R, G, Bl) <= 32, 'a near-black page: ' + r.bg);
+    const hex = '#' + [R, G, Bl].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase(); assert.strictEqual(r.meta.toUpperCase(), hex, 'theme-color matches the page');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
   await t('a returning visitor on another theme moves to Stadium Gold, and another theme saved later still shows Stadium Gold', async () => {
@@ -70,7 +75,8 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
     const p = await B.page(1440, '#/basketball', { before: fresh });
     const c = p.locator('.cards .gc:not(.is-live)').first(); await c.waitFor({ timeout: 10000 });   // a live card keeps its live border colour (the stand-in games follow the clock)
     const rest = await c.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundImage, dur: s.transitionDuration, bc: s.borderTopColor, radius: s.borderTopLeftRadius } });
-    assert.match(rest.bg, /gradient/, 'team colours on the game card'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, '10px');   // panels take 8 to 12 px corners (Dec 11)
+    const panel = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--fl-r-panel').trim());
+    assert.match(rest.bg, /gradient/, 'team colours on the game card'); assert.match(rest.dur, /0\.15s/); assert.strictEqual(rest.radius, panel, 'the card takes the panel radius token');   // 14px since redesign v2 (tokens.css --fl-r-panel)
     await c.hover(); await p.waitForTimeout(400);
     const hov = await c.evaluate(el => { const s = getComputedStyle(el); return { tf: s.transform, bc: s.borderTopColor } });
     assert.match(hov.tf, /matrix\(1, 0, 0, 1, 0, -1\)/); assert.notStrictEqual(hov.bc, rest.bc);

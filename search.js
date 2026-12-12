@@ -208,17 +208,40 @@
   const key = it => `${it.sp}:${it.kind}:${it.id}`;
   function dedupe(list) { const seen = new Set(); return list.filter(it => { const k = it.kind === 'team' && it.sp === 'basketball' ? `bb:team:${norm(it.title)}` : key(it); if (seen.has(k)) return false; seen.add(k); return true }) }
 
+  /* Instant, local results (Dec 12 redesign): players with a line today from the one market feed (marketfeed.js), so a
+     name on tonight's board is found before any outside search answers, and statistics ("rebounds", "passing yards"):
+     today's lines for that stat on the Prop Board. Both open the Lab. */
+  const LG_SP = { nba: 'basketball', wnba: 'basketball', nfl: 'football', nhl: 'hockey', mlb: 'baseball', soccer: 'soccer' };
+  const LG_NAME = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer' };
+  function lined(q) {
+    const F = window.flFeed; if (!F?.now) return [];
+    let xs = []; try { xs = F.now() || [] } catch (e) { flLog('search', e) }
+    const w = norm(q).split(' ').filter(Boolean); if (!w.length) return [];
+    const by = new Map();
+    for (const m of xs) { const t = norm(m?.name); if (!t || !w.every(x => t.split(' ').some(h => h.startsWith(x)))) continue; const k = m.sport + ':' + t, o = by.get(k); if (o) o.n++; else by.set(k, { m, n: 1 }) }
+    return [...by.values()].slice(0, 6).map(({ m, n }, i) => ({ sp: LG_SP[m.sport] || '', kind: 'player', id: 'ln:' + m.sport + ':' + norm(m.name), title: m.name, team: m.teamName || m.team || '',
+      sub: [m.teamName || m.team, LG_NAME[m.sport], `${n} line${n === 1 ? '' : 's'} today`].filter(Boolean).join(' · '), lgKey: m.sport, rank: -2 + i, img: m.photo || '', face: m.photo ? 1 : 0, lined: 1, active: true,
+      lab: { sport: m.sport, name: m.name, player: m.name, kind: 'player', stat: m.k || '' } }));
+  }
+  function statRows(nl) {
+    if (!nl.stat || (nl.name && norm(nl.name).length > 1)) return [];
+    return Object.entries(nl.stat).filter(([lg]) => LG_NAME[lg]).map(([lg, k], i) => ({ sp: LG_SP[lg] || '', kind: 'stat', id: `st:${lg}:${k}`, title: `${LG_NAME[lg]} ${nl.label}`, sub: 'Today’s lines with hit rates, on the Prop Board', rank: i, lab: { sport: lg, tab: 'board', stat: k } }));
+  }
+  const CACHE = new Map();   // the last few finished searches, so typing back over a word answers at once
   async function query(raw, onUpdate) {
     const nl = parse(raw), q = nl.name || norm(raw);
     if (q.length < 2 && !nl.vs) return null;
-    const res = { raw, q, nl, players: [], teams: [], leagues: leagues(q), games: games(q, nl.vs), lab: [], fuzzy: '', pending: 3 };
+    const res = { raw, q, nl, players: [], teams: [], leagues: leagues(q), games: games(q, nl.vs), stats: statRows(nl), lab: [], fuzzy: '', pending: 3 };
     const merge = list => {
       for (const it of list) (it.kind === 'team' ? res.teams : it.kind === 'league' ? res.leagues : res.players).push(it);
       const qn = norm(q);
       for (const k of ['players', 'teams', 'leagues', 'games']) res[k] = dedupe(res[k]).map(it => (it.s = score(it, qn), it)).sort((a, b) => b.s - a.s);
+      // a player found both on tonight's board and in the outside search is listed once: the outside one, with tonight's lines said
+      const real = res.players.filter(p => !p.lined);
+      res.players = res.players.filter(p => { if (!p.lined) return true; const twin = real.find(r => r.sp === p.sp && norm(r.title) === norm(p.title)); if (twin) { twin.lab = twin.lab || p.lab; twin.next = twin.next || p.sub.split(' · ').pop(); return false } return true });
       res.lab = labRows(res);
     };
-    merge([]);
+    merge(nl.vs ? [] : lined(q)); onUpdate?.(res);   // what is already on this page draws at once
     const step = p => p.then(list => { res.pending--; merge(list || []); onUpdate?.(res) }, () => { res.pending--; onUpdate?.(res) });
     const local = ufcLocal(q);
     if (local.length) merge(local);
@@ -238,6 +261,7 @@
       if (best && best[1] >= .5) { const more = await espnAll(best[0]).catch(() => []); if (more.length) { res.fuzzy = best[0]; more.forEach(it => { if (norm(it.title) === norm(best[0])) it.rank = -10 }); merge(more) } }
       onUpdate?.(res);
     }
+    CACHE.set(raw, { at: Date.now(), res }); if (CACHE.size > 30) CACHE.delete(CACHE.keys().next().value);
     return res;
   }
   // UFC fighters and boxing cards already on the page
@@ -272,9 +296,9 @@
   }
 
   /* ---------- opening a result ---------- */
-  const DEST = { player: 'Profile', fighter: 'Profile', team: 'Team page', league: 'League', game: 'Match centre', lab: 'Lab' };
+  const DEST = { player: 'Profile', fighter: 'Profile', team: 'Team page', league: 'League', game: 'Match centre', lab: 'Lab', stat: 'Prop Board' };
   function remember(it) {
-    if (it.kind === 'lab' && (it.id === 'labask' || it.cmp)) return;
+    if ((it.kind === 'lab' && (it.id === 'labask' || it.cmp)) || it.kind === 'stat') return;
     const r = { key: key(it), sp: it.sp, kind: it.kind, lgKey: it.lgKey || '', fs: it.fs ? 1 : 0, id: it.id, title: it.title, sub: it.sub, img: it.img || '', face: it.face ? 1 : 0, attrs: it.attrs, lab: it.lab, at: Date.now() };
     if (it.kind === 'game') return;   // today's games change; the recent list keeps the lasting things
     G.recent = [r, ...G.recent.filter(x => x.key !== r.key)].slice(0, 8); store.set('fl.searchRecent', G.recent);
@@ -314,8 +338,14 @@
     ++G.seq; G.res = null; G.q = ''; input.value = ''; S.q = ''; clear.hidden = true; box.innerHTML = ''; live.textContent = ''; rows = [];
     document.querySelector('.top')?.classList.remove('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'false');
   }
+  /* a player in a prop league (NBA, WNBA, NFL, NHL, MLB) opens in the Lab, the research page; "Profile" on the row still
+     opens the profile. Soccer players and fighters keep their profile first (club, country, record), with "Lab" beside it;
+     a soccer player found on tonight's board (no profile known) opens in the Lab. */
+  const labbable = it => it.kind === 'player' && !it.fs && (it.lined || ['nba', 'wnba', 'nfl', 'nhl', 'mlb'].includes(LAB_SPORT(it)));
   function go(it, o = {}) {
     if (!o.replay) { remember(it); G.from = { hub: !!window.flHub?.on?.(), page: window.flPages?.current?.() || null } }
+    if (!o.replay && !o.profile && labbable(it)) it = { ...it, kind: 'lab', id: 'lab:' + it.id, lab: it.lab || { sport: LAB_SPORT(it), name: it.title, kind: 'player' } };
+    if (it.kind === 'stat') it = { ...it, kind: 'lab' };
     hide(true); if (!o.replay) reset();
     if (it.kind === 'lab') {
       if (it.cmp) window.flLab?.compare?.(it.cmp); else if (window.flLab?.open) window.flLab.open(it.lab); else document.querySelector('[data-shell="lab"]')?.click();
@@ -423,11 +453,11 @@
   const ph = it => it.img ? `<img class="${it.face ? 'face' : ''}" src="${esc(it.img)}" alt="" width="${it.face ? 34 : 28}" height="${it.face ? 42 : 28}" loading="lazy" onerror="this.onerror=null;this.src=${it.face ? 'SIL' : `'data:image/gif;base64,R0lGODlhAQABAAAAACw='`}">`
     : `<span class="gs-ic" aria-hidden="true">${window.flShell?.ic ? window.flShell.ic(it.kind === 'lab' ? 'research' : it.kind === 'league' ? (it.sp || 'live') : it.sp || 'live', 18) : ''}</span>`;
   function row(it, first) {
-    const i = rows.push(it) - 1, canLab = (it.kind === 'player' || it.kind === 'fighter') && LAB_SPORT(it) && !it.fs, canFollow = it.kind === 'team' && it.sp !== 'tennis';
+    const i = rows.push(it) - 1, toLab = labbable(it), canLab = !toLab && (it.kind === 'player' || it.kind === 'fighter') && LAB_SPORT(it) && !it.fs, canProf = toLab && !it.lined, canFollow = it.kind === 'team' && it.sp !== 'tennis';
     return `<li class="gs-row${it.live ? ' live' : ''}"><button type="button" class="sr gs-go" data-gs="${i}" id="gs${i}">${ph(it)}
       <span class="gs-t"><strong>${esc(it.title)}</strong><small>${it.reg ? `<span data-flreg="${esc(it.reg)}" data-flreg-show="sub" data-flreg-shown="${esc(it.regTeam || '')}" data-flreg-where="search">${esc(it.sub || '')}</span>` : esc(it.sub || '')}</small>${it.next ? `<small class="gs-next">${esc(it.next)}</small>` : ''}</span>
-      <span class="gs-dest">${it.live ? '<i class="gs-dot" aria-hidden="true"></i>Live' : esc(DEST[it.kind] || '')}${first ? '<kbd aria-hidden="true">↵</kbd>' : ''}</span></button>
-      ${canLab || canFollow ? `<span class="gs-acts">${canLab ? `<button type="button" class="gs-act" data-gsact="lab" data-gs="${i}" aria-label="Open ${esc(it.title)} in the Lab">Lab</button>` : ''}${canLab && window.flLab?.compare ? `<button type="button" class="gs-act" data-gsact="compare" data-gs="${i}" aria-label="Compare ${esc(it.title)} with another player">Compare</button>` : ''}${canFollow ? `<button type="button" class="gs-act" data-gsact="follow" data-gs="${i}" aria-pressed="${followed(it)}" aria-label="Follow ${esc(it.title)}">${followed(it) ? 'Following' : 'Follow'}</button>` : ''}</span>` : ''}</li>`;
+      <span class="gs-dest">${it.live ? '<i class="gs-dot" aria-hidden="true"></i>Live' : esc(toLab ? 'Lab' : DEST[it.kind] || '')}${first ? '<kbd aria-hidden="true">↵</kbd>' : ''}</span></button>
+      ${canLab || canProf || toLab || canFollow ? `<span class="gs-acts">${canLab ? `<button type="button" class="gs-act" data-gsact="lab" data-gs="${i}" aria-label="Open ${esc(it.title)} in the Lab">Lab</button>` : ''}${canProf ? `<button type="button" class="gs-act" data-gsact="profile" data-gs="${i}" aria-label="Open ${esc(it.title)}’s profile">Profile</button>` : ''}${(canLab || toLab) && window.flLab?.compare ? `<button type="button" class="gs-act" data-gsact="compare" data-gs="${i}" aria-label="Compare ${esc(it.title)} with another player">Compare</button>` : ''}${canFollow ? `<button type="button" class="gs-act" data-gsact="follow" data-gs="${i}" aria-pressed="${followed(it)}" aria-label="Follow ${esc(it.title)}">${followed(it) ? 'Following' : 'Follow'}</button>` : ''}</span>` : ''}</li>`;
   }
   const group = (title, list, firstSet) => list.length ? `<div class="gs-g" role="group" aria-label="${esc(title)}"><div class="sr-h">${esc(title)}</div><ul>${list.map((it, j) => row(it, firstSet && j === 0)).join('')}</ul></div>` : '';
   // the next game for a player's or team's side, from today's Live Hub list
@@ -439,6 +469,8 @@
     return g.state === 'in' ? `Live now v ${opp.name}` : `Next: v ${opp.name}, ${g.date.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`;
   }
   function draw(res) {
+    // late results keep the row the keys are on: the same result is focused again after the list is rebuilt
+    const fo = box.contains(document.activeElement) && document.activeElement.dataset?.gs != null ? { id: rows[+document.activeElement.dataset.gs]?.id, act: document.activeElement.dataset.gsact || '' } : null;
     rows = [];
     if (!res) return drawEmpty();
     for (const it of [...res.players, ...res.teams]) if (it.next == null) it.next = nextGame(it);
@@ -446,8 +478,10 @@
     // the order Erez asked for: players, teams, games, then leagues and research; a prop question puts research first, a matchup its games
     const order = labFirst ? ['lab', 'players', 'teams', 'games', 'leagues'] : res.games.length && res.nl.vs ? ['games', 'teams', 'players', 'leagues', 'lab']
       : (res.teams[0]?.s || 0) > (res.players[0]?.s || 0) + 8 ? ['teams', 'players', 'games', 'leagues', 'lab'] : (res.leagues[0]?.s || 0) > Math.max(res.players[0]?.s || 0, res.teams[0]?.s || 0) ? ['leagues', 'teams', 'players', 'games', 'lab'] : ['players', 'teams', 'games', 'leagues', 'lab'];
-    const caps = { players: 6, teams: 6, leagues: 4, games: 5, lab: 6 }, names = { players: 'Players', teams: 'Teams', leagues: 'Leagues', games: 'Games', lab: 'Research' };
-    const nothing = !res.players.length && !res.teams.length && !res.leagues.length && !res.games.length;
+    if (res.stats?.length) order.unshift('stats'); else order.push('stats');   // a statistic on its own ("rebounds") leads with today's lines for it
+    const caps = { players: 6, teams: 6, leagues: 4, games: 5, lab: 6, stats: 6 }, names = { players: 'Players', teams: 'Teams', leagues: 'Leagues', games: 'Games', lab: 'Research', stats: 'Statistics' };
+    res.stats = res.stats || [];
+    const nothing = !res.players.length && !res.teams.length && !res.leagues.length && !res.games.length && !res.stats.length;
     const n = res.players.length + res.teams.length + res.leagues.length + res.games.length;
     let h = '', first = true;
     if (res.fuzzy) h += `<p class="gs-note" role="note">No exact match for “${esc(res.raw.trim())}”. Showing results for <b>${esc(res.fuzzy)}</b>.</p>`;
@@ -456,6 +490,7 @@
     if (nothing && !res.pending && !res.fuzzy) h = `<div class="gs-none"><b>Nothing matches “${esc(res.raw.trim())}”</b><p>Check the spelling, try a last name (“Mahomes”), a team’s city or short name (“LAL”), or a league (“Premier League”). The Lab can also read the whole question.</p></div>` + h;
     if (res.pending) h += nothing ? `<div class="gs-skl" aria-hidden="true">${'<div class="gs-skr"><i class="skl"></i><span><i class="skl"></i><i class="skl"></i></span></div>'.repeat(3)}</div><p class="gs-note gs-wait" aria-hidden="true">Searching every sport…</p>` : `<p class="gs-note gs-wait" aria-hidden="true">Still searching…</p>`;
     box.innerHTML = h; show();
+    if (fo?.id) { const j = rows.findIndex(r => r.id === fo.id); box.querySelector(j < 0 ? '.gs-go' : `[data-gs="${j}"]${fo.act ? `[data-gsact="${fo.act}"]` : '.gs-go'}`)?.focus({ preventScroll: true }) }
     if (!res.pending) say(nothing ? `No results for ${res.raw.trim()}` : `${n} result${n === 1 ? '' : 's'}. Use the arrow keys to move through them.`);
   }
   function drawEmpty() {
@@ -484,9 +519,12 @@
   function hide(really) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); label?.classList.remove('gs-on'); if (really !== false) G.open = false }
 
   async function run(raw, now) {
-    const seq = ++G.seq; G.q = raw; clear.hidden = !raw;
-    if (!raw.trim()) { G.res = null; if (document.activeElement === input || now) drawEmpty(); return }
+    // the page's older 220 ms listener (soccer.js) asks again for what this one already asked at 120 ms: once is enough
+    if (!now && raw && G.ran === raw && !box.hidden) return;
+    const seq = ++G.seq; G.q = raw; G.ran = raw; G.open = true; clear.hidden = !raw;
+    if (!raw.trim()) { G.res = null; G.ran = ''; if (document.activeElement === input || now) drawEmpty(); return }
     if (norm(parse(raw).name || raw).length < 2 && !parse(raw).vs) { box.innerHTML = '<p class="gs-note">Keep typing: two letters or more.</p>'; show(); return }
+    const hit = CACHE.get(raw); if (hit && Date.now() - hit.at < 60e3) { G.res = hit.res; return drawSoon(hit.res) }
     const res = await query(raw, r => { if (seq === G.seq) { G.res = r; drawSoon(r) } });
     if (seq === G.seq && res) { G.res = res; drawSoon(res) }
   }
@@ -495,7 +533,8 @@
      was rebuilt, and the click landed on another row or none. While a result is pressed, the new list waits until the
      click has happened; the row that was pressed is the one that opens. */
   let pressing = null, queued = null;
-  function drawSoon(r) { if (pressing) { queued = r; return } draw(r) }
+  // a list closed with Esc stays closed: results that arrive after it never open it again
+  function drawSoon(r) { if (box.hidden && !G.open) return; if (pressing) { queued = r; return } draw(r) }
   box.addEventListener('pointerdown', ev => { const t = ev.target.closest?.('[data-gs]'); pressing = t ? { it: rows[+t.dataset.gs], act: t.dataset.gsact || '', el: t, at: Date.now() } : null }, true);
   const release = () => { if (!pressing) return; setTimeout(() => { pressing = null; const r = queued; queued = null; if (r && G.res === r && !box.hidden) draw(r) }, 0) };
   document.addEventListener('pointerup', release, true); document.addEventListener('pointercancel', release, true);
@@ -525,14 +564,16 @@
     else if (ev.key === 'ArrowRight' && inRes && ev.target.classList.contains('gs-go')) { const a = ev.target.parentElement.querySelector('.gs-act'); if (a) { ev.preventDefault(); a.focus() } }
     else if (ev.key === 'ArrowLeft' && inRes && ev.target.classList.contains('gs-act')) { ev.preventDefault(); ev.target.closest('.gs-row').querySelector('.gs-go').focus() }
     else if (ev.key === 'Enter' && inBox) {
-      ev.preventDefault(); ev.stopImmediatePropagation(); try { clearTimeout(qT) } catch (e) { flLog('search', e) }
+      ev.preventDefault(); ev.stopImmediatePropagation(); clearTimeout(typeT); try { clearTimeout(qT) } catch (e) { flLog('search', e) }
       const fresh = G.res && G.res.raw === input.value && !box.hidden;
       if (fresh && rows.length && box.querySelector('.gs-go')) return go(rows[+box.querySelector('.gs-go').dataset.gs]);
       S.q = input.value; run(input.value, true);
     }
   }, true);
   input.addEventListener('focus', () => { if (!input.value.trim()) drawEmpty(); else if (G.res && G.res.raw === input.value) draw(G.res); else run(input.value, true) });
-  input.addEventListener('input', () => { clear.hidden = !input.value; if (!input.value) run('', true) });
+  // results follow the typing after a 120 ms pause (Dec 12 redesign); tonight's players draw at once, outside sources fill in
+  let typeT = 0;
+  input.addEventListener('input', () => { clear.hidden = !input.value; clearTimeout(typeT); if (!input.value) return run('', true); typeT = setTimeout(() => run(input.value), 120) });
   box.addEventListener('click', ev => {
     const t = ev.target.closest('[data-gs],[data-gstry],[data-gsclear]'); if (!t) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -544,7 +585,8 @@
     const it = pr ? pr.it : rows[+t.dataset.gs]; if (!it) return;
     const a = pr ? pr.act : t.dataset.gsact;
     if (a === 'follow') return follow(it, t);
-    if (a === 'lab') return go({ ...it, kind: 'lab', id: 'lab:' + it.id, lab: { sport: LAB_SPORT(it), name: it.title, kind: 'player' } });
+    if (a === 'lab') return go({ ...it, kind: 'lab', id: 'lab:' + it.id, lab: it.lab || { sport: LAB_SPORT(it), name: it.title, kind: 'player' } });
+    if (a === 'profile') return go(it, { profile: true });
     if (a === 'compare') return go({ ...it, kind: 'lab', id: 'cmp:' + it.id, cmp: { sport: LAB_SPORT(it), name: it.title } });
     go(it);
   });
@@ -579,5 +621,12 @@
     ev.preventDefault(); ev.stopImmediatePropagation();
     if (document.activeElement === input && !box.hidden) { hide(); input.blur(); document.querySelector('.top')?.classList.remove('search-open') } else openSearch();
   }, true);
+  // "/" opens it too, unless you are typing somewhere or a dialog is open
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
+    const t = ev.target; if (t?.closest?.('input,textarea,select,[contenteditable=""],[contenteditable="true"]') || t?.isContentEditable) return;
+    if ([...document.querySelectorAll('dialog[open],[aria-modal="true"]')].some(d => d.getClientRects().length)) return;
+    ev.preventDefault(); ev.stopPropagation(); openSearch();   // before palette.js's own "/" (on window): Cmd/Ctrl+K already comes here
+  });
   window.flSearch = { query, go, parse, recent: () => G.recent, open: openSearch, last: () => G.last?.raw || '' };
 })();
