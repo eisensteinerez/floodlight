@@ -8,7 +8,19 @@
      opts:   { line, side: 'over'|'under', w: 120, h: 32, label: 'Rebounds' }
    A value equal to the line is a push (neutral). With no line, bars are neutral.
 
-   flChart.create(el, opts) → the main interactive chart. Contract in docs/redesign-v2.md (Agent 2 builds it). */
+   flChart.create(el, opts) → the main interactive bar chart (DOM + CSS, no canvas). Contract in docs/redesign-v2.md.
+     opts.games    oldest first: [{ id, date, opp, oppAbbr, home, res, score, min, v (null = DNP), extra: [{k,l,v}], logo }]
+     opts.line     number or null; opts.side 'over'|'under'; opts.step snap increment (0.5)
+     opts.label    'Rebounds'; opts.player 'Desmond Bane'; opts.variant 'main' | 'secondary'
+     opts.height   fixed height in px (optional; by default it follows the container width)
+     opts.onLine(line)   while the threshold is dragged or keyed (already snapped)
+     opts.onPick(game,i) click / Enter on a bar (second tap on touch)
+     opts.onHover(i|null) the hovered game changed by the person (for syncing another chart)
+     → { update(partial), highlight(i|null), destroy(), el, line, summary() }
+   flChart.link(a, b)            hover and horizontal scroll of two charts follow each other (main + secondary)
+   flChart.summary(games, line, side) → { n, hit, miss, push, dnp, pct, avg, median } — the one count every page shows,
+     so a summary always agrees with the bars: DNP excluded, a value equal to the line is a push, pct = hit/(hit+miss).
+   flChart.snap(v, step), flChart.scale(values, line, ticks, plotH), flChart.num(v): small pure helpers (tested). */
 (function () {
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,5 +52,513 @@
     return `M${x.toFixed(2)},${b.toFixed(2)}V${(y + r).toFixed(2)}Q${x.toFixed(2)},${y.toFixed(2)} ${(x + r).toFixed(2)},${y.toFixed(2)}H${(x + w - r).toFixed(2)}Q${(x + w).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + r).toFixed(2)}V${b.toFixed(2)}Z`;
   }
 
-  window.flChart = Object.assign(window.flChart || {}, { mini, outcome, fmt, esc, roundTop });
+  /* ---------------- pure helpers (no DOM; tested in tests/redesign/chart_unit.test.js) ---------------- */
+  const MINUS = '−';
+  // a game's value: a finite number, or null for did-not-play / missing (never turned into a zero)
+  const val = v => (v == null || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+  const lineOf = l => (l == null || l === '' || !isFinite(+l)) ? null : +l;
+  const sideOf = s => s === 'under' ? 'under' : 'over';
+  // a figure for display: integers as they are, small decimals to 2 places, larger to 1, a true minus sign
+  function num(v) {
+    if (v == null || !isFinite(v)) return '–';
+    const a = Math.abs(v), s = Number.isInteger(a) ? String(a) : String(+a.toFixed(a < 10 ? 2 : 1));
+    return (v < 0 && s !== '0' ? MINUS : '') + s;
+  }
+  const signed = d => d === 0 ? '0' : (d > 0 ? '+' : MINUS) + num(Math.abs(d));
+  const round = (v, p = 1e6) => Math.round(v * p) / p;
+  function snap(v, step) { const s = +step > 0 ? +step : 0.5; return round(Math.round(round(v / s, 1e9)) * s) }
+
+  function summary(games, line, side) {
+    const L = lineOf(line), sd = sideOf(side), real = [];
+    let hit = 0, miss = 0, push = 0, dnp = 0;
+    for (const g of games || []) {
+      const v = val(g != null && typeof g === 'object' ? g.v : g);
+      if (v == null) { dnp++; continue }
+      real.push(v);
+      const oc = outcome(v, L, sd);
+      if (oc === 'hit') hit++; else if (oc === 'miss') miss++; else if (oc === 'push') push++;
+    }
+    const n = real.length, s = real.slice().sort((a, b) => a - b);
+    return { n, hit, miss, push, dnp, pct: L != null && hit + miss ? hit / (hit + miss) : null,
+      avg: n ? real.reduce((a, b) => a + b, 0) / n : null, median: n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null, line: L, side: sd };
+  }
+
+  function niceStep(span, target, integer) {
+    const raw = span / Math.max(1, target), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    const steps = integer && p >= 1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+    return round((steps.find(s => m <= s + 1e-9) || 10) * p);
+  }
+  // the y scale: starts at 0 (or a nice step below the lowest negative), a nice maximum at or above max(values, line),
+  // never with the line sitting on the top edge; about `ticks` gridlines. plotH lets negatives keep room for labels.
+  function scale(values, line, ticks = 4, plotH = 280) {
+    const real = (values || []).map(val).filter(v => v != null), L = lineOf(line);
+    let max = Math.max(0, ...real, L == null ? 0 : L), min = Math.min(0, ...real, L == null ? 0 : L);
+    if (max === min) max = min + (L == null && !real.length ? 4 : 1);
+    const integer = real.every(Number.isInteger) && (L == null || Number.isInteger(L * 2));
+    const step = niceStep(max - min, ticks, integer && max - min >= 3);
+    let hi = round(Math.ceil(round(max / step, 1e9)) * step), lo = min < 0 ? round(Math.floor(round(min / step, 1e9)) * step) : 0;
+    if (L != null && hi - L < step * 0.2) hi = round(hi + step);
+    if (min < 0 && (min - lo) / (hi - lo) * plotH < 22) lo = round(min - 22 / Math.max(40, plotH - 22) * (hi - min), 1e4);   // room under the lowest bar for its label
+    const t = []; for (let v = round(Math.ceil(round(lo / step, 1e9)) * step); v <= hi + 1e-9; v = round(v + step)) t.push(v);
+    return { lo, hi, step, ticks: t };
+  }
+
+  const MON = typeof Intl !== 'undefined' ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }) : null;
+  const LONG = typeof Intl !== 'undefined' ? new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : null;
+  // "2026-12-11T00:00:00" and "2026-12-11" are calendar dates (local), not UTC instants
+  function pdate(s) {
+    if (!s) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00(?::00(?:\.0+)?)?)?$/.exec(String(s));
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(s); return isNaN(d) ? null : d;
+  }
+  const dShort = s => { const d = pdate(s); return d && MON ? MON.format(d) : '' };
+  const dLong = s => { const d = pdate(s); if (!d || !LONG) return ''; const t = LONG.format(d); return d.getFullYear() === new Date().getFullYear() ? t.replace(/, \d{4}$/, '') : t };
+  const mark = g => g.home === false ? '@' : g.home === true ? 'vs' : '';
+  const abbr = g => g.oppAbbr || String(g.opp || '').slice(0, 3).toUpperCase();
+  const reduced = () => (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.getAttribute('data-motion') === 'reduce';
+  const GRIP = '<svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1 4.5 4 1.5l3 3M1 7.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  /* ---------------- the interactive chart ---------------- */
+  function create(el, opts) {
+    if (!el) throw new Error('flChart.create needs an element');
+    const o = Object.assign({ games: [], line: null, side: 'over', step: 0.5, label: '', player: '', variant: 'main' }, opts || {});
+    const sec = o.variant === 'secondary', id = 'flc' + (++uid);
+    const root = document.createElement('div');
+    root.className = 'flc ' + (sec ? 'flc--sec' : 'flc--main');
+    root.innerHTML = `<div class="flc-y" aria-hidden="true"></div><div class="flc-stage" aria-hidden="true"><div class="flc-zero"></div></div>`
+      + `<div class="flc-sc"><div class="flc-plot" role="group" tabindex="0" aria-roledescription="chart"></div></div>`
+      + `<div class="flc-ln" hidden>${sec ? '' : '<div class="flc-ln-hit" aria-hidden="true"></div>'}<i class="flc-ln-l" aria-hidden="true"></i>`
+      + `<div class="flc-tag" ${sec ? 'aria-hidden="true"' : 'role="slider" tabindex="0" aria-orientation="vertical"'}><span class="flc-tag-v"></span>${sec ? '' : GRIP}</div></div>`
+      + `<div class="flc-tip" hidden></div><div class="flc-empty" hidden></div>`
+      + `<p class="flc-sr" role="status" aria-live="polite"></p><div class="flc-sr"><table id="${id}-t"></table></div>`;
+    const $ = s => root.querySelector(s);
+    const Y = $('.flc-y'), stage = $('.flc-stage'), zero = $('.flc-zero'), sc = $('.flc-sc'), plot = $('.flc-plot'), ln = $('.flc-ln'),
+      lnHit = $('.flc-ln-hit'), tag = $('.flc-tag'), tagV = $('.flc-tag-v'), tip = $('.flc-tip'), empty = $('.flc-empty'), live = $('p.flc-sr'), table = $('table');
+    const S = { g: [], cols: new Map(), ticks: new Map(), hl: null, tipOn: false, w: 0, G: null, sc: null, first: true, drag: null, raf: 0,
+      ptr: 'mouse', tagW: 0, tagH: 26, subs: { hover: [], scroll: [] }, quiet: false, timers: new Set(), dead: false };
+    el.appendChild(root);
+
+    const norm = gs => { const seen = new Set(); return (gs || []).map((g, i) => { let k = g && g.id != null ? String(g.id) : `${g && g.date || ''}|${i}`; if (seen.has(k)) k += '#' + i; seen.add(k); return { ...g, v: val(g && g.v), _k: k } }) };
+    const later = (fn, ms) => { const t = setTimeout(() => { S.timers.delete(t); if (!S.dead) fn() }, ms); S.timers.add(t); return t };
+    const L = () => sec ? avgOf() : lineOf(o.line);
+    const avgOf = () => { const s = summary(S.g); return s.avg == null ? null : round(s.avg, 100) };
+
+    function geometry() {
+      const w = Math.max(200, S.w || 600), n = S.g.length, narrow = w < 480;
+      const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      const yW = narrow ? 30 : 38, rW = narrow ? 50 : 58;
+      const H = +o.height || (sec ? (w >= 640 ? 140 : 120) : w >= 900 ? 380 : w >= 640 ? 350 : w >= 400 ? 310 : 290);
+      const plotW = Math.max(60, w - yW - rW), minBar = +o.minBar || (coarse ? 18 : 16), maxBar = +o.maxBar || (n <= 6 ? 64 : 88);
+      const fit = plotW / Math.max(1, n);
+      let gap = Math.min(8, Math.max(3, fit * 0.12)), bw = fit - gap, scroll = false;
+      if (bw < minBar && n > 20) { scroll = true; bw = minBar; gap = 4 }   // up to 20 games always fit; more scroll sideways
+      else if (bw < 4) { bw = 4; gap = Math.max(1, fit - 4) }
+      bw = Math.min(bw, maxBar);
+      const slot = bw + gap, contentW = scroll ? n * slot + 24 : plotW, gx = scroll ? 12 : (plotW - n * slot) / 2;
+      const T = sec ? 22 : 30, xl = sec ? !!o.xLabels : o.xLabels !== false;
+      const logos = xl && slot >= 28 && S.g.some(g => g.logo), B = xl ? (logos ? 70 : 48) : 6;
+      return { w, H, yW, rW, plotW, slot, bw, gap, gx, scroll, contentW, T, B, xl, logos, plotH: H - T - B, r: Math.min(10, Math.max(3, bw * 0.2)),
+        fs: bw >= 44 ? 15 : bw >= 28 ? 13 : 12, oppEvery: Math.ceil((oppW(slot >= 52) + 8) / slot), dateEvery: Math.ceil(48 / slot), wide: slot >= 52 };
+    }
+    // widest opponent label in px at 12 px (≈8 px an upper-case character, "vs " or "@" included)
+    const oppW = wide => Math.max(21, ...S.g.map(g => 8.2 * (abbr(g).length + (wide ? (g.home === false ? 2 : g.home === true ? 3 : 0) : g.home === false ? 1 : 0))));
+    const yOf = (v, G = S.G, s = S.sc) => G.T + (s.hi - v) / (s.hi - s.lo) * G.plotH;
+    const vOf = py => S.sc.hi - (py - S.G.T) / S.G.plotH * (S.sc.hi - S.sc.lo);
+
+    // bar geometry for one game: top and height in chart pixels, and its label's unnudged top
+    function barGeo(v) {
+      const G = S.G, y0 = yOf(0);
+      if (v == null) { const h = Math.round(Math.min(40, Math.max(22, G.plotH * 0.16))); return { top: y0 - h, h, lt: y0 - h - 23, neg: false } }
+      if (v < 0) { const h = Math.max(3, yOf(v) - y0); return { top: y0, h, lt: y0 + h + 4, neg: true } }
+      const h = Math.max(3, y0 - yOf(v)); return { top: y0 - h, h, lt: y0 - h - 23, neg: false };
+    }
+    // keep a value label off the threshold line: lift it above (or drop it below for negatives)
+    // and off the line's tag where the tag reaches into the plot (wide figures, the secondary chart's "Avg" tag)
+    function labelTop(c, ly) {
+      let t = c.geo.lt;
+      if (ly == null) return t;
+      if (ly > t - 3 && ly < t + 21) t = c.geo.neg ? ly + 5 : ly - 23;
+      const G = S.G, reach = S.tagW - G.rW + 4;
+      if (reach > 0 && !G.scroll && G.gx + (c.i + 1) * G.slot + 10 > G.plotW - reach) {
+        const half = S.tagH / 2 + 3;
+        if (t < ly + half && t + 18 > ly - half) t = c.geo.neg && t > ly ? ly + half : ly - half - 18;
+      }
+      return t;
+    }
+    const ocOf = g => sec ? (g.v == null ? 'dnp' : 'neutral') : outcome(g.v, L(), sideOf(o.side));
+
+    function makeCol(g) {
+      const c = document.createElement('div');
+      c.className = 'flc-c';
+      c.innerHTML = '<i class="flc-hb"></i><div class="flc-b"><i class="flc-f flc-f--hit"></i><i class="flc-f flc-f--miss"></i><i class="flc-f flc-f--push"></i><i class="flc-f flc-f--neu"></i></div><span class="flc-v"></span><div class="flc-x"></div>';
+      plot.appendChild(c);
+      return { el: c, bar: c.children[1], v: c.children[2], x: c.children[3], k: g._k, xk: '', geo: null };
+    }
+    function xHTML(g, G, i, n) {
+      const fromEnd = n - 1 - i, showO = fromEnd % G.oppEvery === 0, showD = fromEnd % G.dateEvery === 0;
+      const m = mark(g), opp = G.wide ? `${m ? `<small>${m}</small> ` : ''}${esc(abbr(g))}` : `${m === '@' ? '<small>@</small>' : ''}${esc(abbr(g))}`;
+      const logo = G.logos ? `<span class="flc-x-l">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''}</span>` : '';
+      return { k: `${G.logos}|${G.wide}|${g.logo}|${opp}|${showO}|${showD}|${g.date}`, html: `${logo}<span class="flc-x-o${showO ? '' : ' is-off'}">${opp}</span><span class="flc-x-d${showD ? '' : ' is-off'}">${esc(dShort(g.date))}</span>` };
+    }
+    function paintCol(c, g, i, ly) {
+      const G = S.G, oc = ocOf(g), txt = g.v == null ? 'DNP' : num(g.v);
+      c.oc = oc; c.lw = txt.length * G.fs * 0.61; c.lt = labelTop(c, ly);
+      c.el.className = `flc-c is-${oc}${c.geo.neg ? ' is-neg' : ''}${c.hide ? ' no-v' : ''}${S.hl === i ? ' is-hl' : ''}${c.out ? ' is-out' : ''}`;
+      if (c.v.textContent !== txt) c.v.textContent = txt;
+      c.v.style.transform = `translate3d(0,${c.lt.toFixed(1)}px,0)`;
+    }
+    // value labels never overlap: from the newest game back, a label that would touch the last one shown (side by
+    // side and at the same height) is hidden and shows on hover instead
+    function declutter() {
+      let p = null; const slot = S.G.slot;
+      for (let i = S.g.length - 1; i >= 0; i--) {
+        const c = colAt(i); if (!c) continue;
+        const clash = p && (p.i - i) * slot < (c.lw + p.lw) / 2 + 3 && Math.abs(c.lt - p.lt) < 17;
+        const hide = !!clash || c.lw > slot + S.G.gap * 2;
+        if (hide !== !!c.hide) { c.hide = hide; c.el.classList.toggle('no-v', hide) }
+        if (!hide) p = { i, lw: c.lw, lt: c.lt };
+      }
+    }
+    function placeCol(c, g, i, ly) {
+      const G = S.G; c.geo = barGeo(g.v); c.i = i; c.g = g; c.el.dataset.i = i;
+      c.el.style.transform = `translate3d(${(G.gx + i * G.slot).toFixed(2)}px,0,0)`;
+      c.el.style.width = G.slot.toFixed(2) + 'px';
+      const b = c.bar.style; b.left = (G.gap / 2).toFixed(2) + 'px'; b.width = G.bw.toFixed(2) + 'px';
+      b.height = c.geo.h.toFixed(1) + 'px'; b.transform = `translate3d(0,${c.geo.top.toFixed(1)}px,0)`;
+      c.v.style.fontSize = G.fs + 'px';
+      if (G.xl) { const x = xHTML(g, G, i, S.g.length); if (x.k !== c.xk) { c.xk = x.k; c.x.innerHTML = x.html; c.x.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.remove(), { once: true })) } }
+      else if (c.xk) { c.xk = ''; c.x.innerHTML = '' }
+      paintCol(c, g, i, ly);
+    }
+
+    function layoutTicks(prevSc) {
+      const G = S.G, s = S.sc, keep = new Set();
+      for (const t of s.ticks) {
+        const k = String(t); keep.add(k); let tk = S.ticks.get(k);
+        if (!tk) {
+          tk = { gl: document.createElement('i'), lb: document.createElement('span') };
+          tk.gl.className = 'flc-gl'; tk.lb.className = 'flc-yt'; tk.lb.textContent = num(t);
+          stage.insertBefore(tk.gl, zero); Y.appendChild(tk.lb); S.ticks.set(k, tk);
+          if (prevSc && !S.quiet) { const y0 = yOf(t, G, prevSc); tk.gl.style.transform = `translate3d(0,${y0}px,0)`; tk.lb.style.transform = `translate3d(0,${y0 - 6}px,0)`; tk.gl.style.opacity = tk.lb.style.opacity = '0'; tk.gl.getBoundingClientRect() }
+        }
+        const y = yOf(t).toFixed(1);
+        tk.gl.style.transform = `translate3d(0,${y}px,0)`; tk.lb.style.transform = `translate3d(0,${(y - 6).toFixed(1)}px,0)`; tk.gl.style.opacity = tk.lb.style.opacity = '';
+        tk.gl.classList.toggle('is-0', t === 0);
+      }
+      for (const [k, tk] of S.ticks) if (!keep.has(k)) {
+        S.ticks.delete(k); const y = yOf(+k);
+        tk.gl.style.transform = `translate3d(0,${y}px,0)`; tk.lb.style.transform = `translate3d(0,${y - 6}px,0)`; tk.gl.style.opacity = tk.lb.style.opacity = '0';
+        later(() => { tk.gl.remove(); tk.lb.remove() }, S.quiet || reduced() ? 0 : 260);
+      }
+      zero.style.transform = `translate3d(0,${yOf(0).toFixed(1)}px,0)`;
+    }
+
+    function layout() {
+      if (S.dead) return;
+      const prevSc = S.sc, n = S.g.length;
+      root.classList.toggle('is-empty', !n); empty.hidden = !!n;
+      if (!n) { empty.textContent = o.empty || 'No games in this sample yet'; hideTip(); }
+      const G = S.G = geometry(), ly0 = L();
+      S.sc = scale(S.g.map(g => g.v), ly0, sec ? 2 : (G.plotH < 200 ? 3 : 4), G.plotH);
+      const st = root.style;
+      if (root.classList.contains('is-narrow') !== G.w < 480) { root.classList.toggle('is-narrow', G.w < 480); S.tagW = 0 }
+      st.height = G.H + 'px'; st.setProperty('--flc-yw', G.yW + 'px'); st.setProperty('--flc-rw', G.rW + 'px'); st.setProperty('--flc-t', G.T + 'px');
+      st.setProperty('--flc-xt', (G.H - G.B + 10) + 'px'); st.setProperty('--flc-r', G.r.toFixed(1) + 'px');
+      sc.classList.toggle('is-scroll', G.scroll); plot.style.width = G.scroll ? G.contentW + 'px' : '';
+      layoutTicks(prevSc);
+      syncTag();
+      const ly = ly0 == null ? null : yOf(ly0), seen = new Set(), fresh = [];
+      S.g.forEach((g, i) => {
+        let c = S.cols.get(g._k);
+        if (!c) { c = makeCol(g); S.cols.set(g._k, c); fresh.push([c, g, i]) }
+        seen.add(g._k);
+      });
+      // new bars start flat on the baseline (and new labels hidden), then grow with everything else
+      if (fresh.length && !S.quiet) {
+        const y0 = yOf(0);
+        for (const [c, g, i] of fresh) {
+          placeCol(c, g, i, ly); c.bar.style.height = '0px'; c.bar.style.transform = `translate3d(0,${y0}px,0)`; c.el.classList.add('is-new');
+          if (S.first) { const d = Math.min(i * 18, 260) + 'ms'; c.bar.style.transitionDelay = d; c.v.style.transitionDelay = d }
+        }
+        plot.getBoundingClientRect();
+      }
+      S.g.forEach((g, i) => { const c = S.cols.get(g._k); c.el.classList.remove('is-new'); placeCol(c, g, i, ly) });
+      declutter();
+      if (S.first && fresh.length) later(() => fresh.forEach(([c]) => { c.bar.style.transitionDelay = c.v.style.transitionDelay = '' }), 700);
+      for (const [k, c] of S.cols) if (!seen.has(k)) {
+        S.cols.delete(k); c.out = true; c.el.classList.add('is-out');
+        c.bar.style.height = '0px'; c.bar.style.transform = `translate3d(0,${yOf(0)}px,0)`;
+        later(() => c.el.remove(), S.quiet || reduced() ? 0 : 260);
+      }
+      if (S.hl != null && S.hl >= n) setHL(null);
+      placeLine();
+      say();
+      S.first = false;
+    }
+
+    // the tag's text first, so labels near it can be kept clear of its measured width
+    function syncTag() {
+      const l = L(); if (l == null) return;
+      const t = sec ? `${o.avgLabel || 'Avg'} ${num(l)}` : num(l);
+      if (S.tagT !== t || !S.tagW) {
+        S.tagT = t; if (sec) tagV.innerHTML = `<span>${esc(o.avgLabel || 'Avg')}</span> <span>${num(l)}</span>`; else tagV.textContent = t;
+        ln.hidden = false; S.tagW = tag.offsetWidth; S.tagH = tag.offsetHeight || 26;
+      }
+    }
+    function placeLine() {
+      const l = L(), G = S.G;
+      ln.hidden = l == null || !S.g.length;
+      if (l == null) return;
+      ln.style.transform = `translate3d(0,${yOf(l).toFixed(1)}px,0)`;
+      if (!sec) {
+        const s = summary(S.g, l, o.side), sd = sideOf(o.side) === 'under' ? 'Under' : 'Over';
+        tag.setAttribute('aria-label', `${o.label ? o.label + ' line' : 'Line'}, drag or use the arrow keys`);
+        tag.setAttribute('aria-valuenow', String(l)); tag.setAttribute('aria-valuemin', String(Math.max(S.sc.lo, 0 > S.sc.lo ? S.sc.lo : 0))); tag.setAttribute('aria-valuemax', String(S.sc.hi));
+        tag.setAttribute('aria-valuetext', `${sd} ${num(l)}: ${s.hit} of ${s.n} games${s.push ? `, ${s.push} on the line` : ''}`);
+      }
+      void G;
+    }
+
+    // the cheap path while the line is dragged or keyed: recolour bars, nudge labels, move the line; no rescale
+    function applyLine() {
+      const l = L(), ly = l == null ? null : yOf(l);
+      syncTag();
+      for (const c of S.cols.values()) if (!c.out) paintCol(c, c.g, c.i, ly);
+      declutter();
+      placeLine();
+      if (S.tipOn && S.hl != null) fillTip(S.hl);
+      sayLabel();
+    }
+
+    function sayLabel() {
+      const n = S.g.length, s = summary(S.g, L(), o.side), lab = o.label || 'Value', sd = sideOf(o.side) === 'under' ? 'Under' : 'Over';
+      let t = `${lab}, ${sec ? '' : 'last '}${n} game${n === 1 ? '' : 's'}`;
+      if (s.dnp) t += `, ${s.dnp} not played`;
+      if (!sec && s.line != null && s.n) t += `. ${sd} ${num(s.line)} in ${s.hit} of ${s.n}${s.push ? `, ${s.push} on the line` : ''}`;
+      if (s.n) t += `. Average ${num(round(s.avg, 10))}, median ${num(s.median)}`;
+      t += '. Arrow keys read each game.';
+      plot.setAttribute('aria-label', t);
+    }
+    function say() {
+      sayLabel();
+      const l = L(), lab = o.label || 'Value', sd = sideOf(o.side) === 'under' ? 'Under' : 'Over', res = !sec && l != null;
+      const rows = S.g.map(g => { const oc = ocOf(g); return `<tr><th scope="row">${esc(dShort(g.date) || '–')}</th><td>${esc([mark(g), g.opp || abbr(g)].filter(Boolean).join(' '))}</td><td>${g.v == null ? 'Did not play' : num(g.v)}</td>${res ? `<td>${oc === 'hit' ? 'Hit' : oc === 'miss' ? 'Miss' : oc === 'push' ? 'Push' : '–'}</td>` : ''}</tr>` }).join('');
+      table.innerHTML = `<caption>${esc(lab)} by game, oldest first${res ? `, line ${sd} ${num(l)}` : ''}</caption><thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">${esc(lab)}</th>${res ? '<th scope="col">Result</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
+    }
+
+    /* ---- highlight and tooltip ---- */
+    const colAt = i => { const g = S.g[i]; return g ? S.cols.get(g._k) : null };
+    function emit(kind, v) { for (const f of S.subs[kind]) try { f(v) } catch (e) { setTimeout(() => { throw e }) } }
+    function setHL(i, how = {}) {
+      if (i != null && !S.g[i]) i = null;
+      const prev = S.hl, tipWant = !!how.tip && i != null;
+      if (prev === i && tipWant === S.tipOn) { if (tipWant) placeTip(i); return }
+      if (prev != null) colAt(prev)?.el.classList.remove('is-hl');
+      S.hl = i; root.classList.toggle('has-hl', i != null);
+      if (i != null) colAt(i)?.el.classList.add('is-hl');
+      muteX(i);
+      if (tipWant) showTip(i); else hideTip();
+      if (how.user && prev !== i) { if (o.onHover) try { o.onHover(i) } catch (e) { setTimeout(() => { throw e }) } emit('hover', i) }
+    }
+    // where x labels are thinned, the highlighted game shows its own; the neighbours it would overlap step aside
+    function muteX(i) {
+      for (const c of S.muted || []) c.el.classList.remove('x-mute');
+      S.muted = [];
+      const G = S.G; if (i == null || !G || !G.xl) return;
+      const k = Math.max(G.oppEvery, G.dateEvery) - 1;
+      for (let j = Math.max(0, i - k); j <= Math.min(S.g.length - 1, i + k); j++) if (j !== i) { const c = colAt(j); if (c) { c.el.classList.add('x-mute'); S.muted.push(c) } }
+    }
+    function tipHTML(g) {
+      const l = L(), oc = ocOf(g), sd = sideOf(o.side) === 'under' ? 'Under' : 'Over', m = mark(g);
+      const res = g.res === 'W' || g.res === 'L' ? `<b class="flc-tip-r is-${g.res}">${g.res}</b>` : '';
+      const score = g.score ? `${res}<span>${esc(String(g.score).replace(/-/g, '–'))}</span>` : '';
+      const ha = g.home === true ? 'Home' : g.home === false ? 'Away' : '';
+      const word = { hit: 'Hit', miss: 'Miss', push: 'Push', dnp: 'Did not play' }[oc] || '';
+      const rows = [];
+      if (!sec && l != null && g.v != null) { rows.push(['Line', `${sd} ${num(l)}`]); rows.push(['vs line', signed(round(g.v - l))]) }
+      if (sec && l != null && g.v != null) rows.push([o.avgLabel || 'Avg', num(l)]);
+      if (g.min != null && isFinite(g.min)) rows.push(['Minutes', num(+g.min)]);
+      for (const x of g.extra || []) if (x && x.v != null && x.v !== '') rows.push([x.l || x.k, typeof x.v === 'number' ? num(x.v) : x.v]);
+      return `${o.player ? `<p class="flc-tip-p">${esc(o.player)}</p>` : ''}`
+        + `<p class="flc-tip-h">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="20" height="20">` : ''}<b>${m ? `${m} ` : ''}${esc(g.opp || abbr(g))}</b></p>`
+        + `<p class="flc-tip-m"><span>${esc(dLong(g.date))}</span>${ha ? `<span>${ha}</span>` : ''}${score ? `<span class="flc-tip-sc">${score}</span>` : ''}</p>`
+        + `<div class="flc-tip-v is-${oc}"><b>${g.v == null ? 'DNP' : num(g.v)}</b><span>${esc(o.label || '')}</span>${word && !sec ? `<em>${word}</em>` : ''}</div>`
+        + (rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '')
+        + (S.ptr !== 'mouse' && o.onPick && !sec ? '<p class="flc-tip-k">Tap the bar again for the full game</p>' : '');
+    }
+    function fillTip(i) { tip.innerHTML = tipHTML(S.g[i]); tip.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.remove(), { once: true })) }
+    function showTip(i) {
+      const was = S.tipOn; fillTip(i); tip.hidden = false; S.tipOn = true;
+      if (!was) tip.classList.remove('is-on', 'is-glide');
+      placeTip(i);
+      if (!was) { tip.getBoundingClientRect(); tip.classList.add('is-on'); later(() => S.tipOn && tip.classList.add('is-glide'), 30) }
+    }
+    function hideTip() { if (!S.tipOn && tip.hidden) return; S.tipOn = false; tip.classList.remove('is-on', 'is-glide'); tip.hidden = true }
+    function placeTip(i) {
+      const c = colAt(i), G = S.G; if (!c) return;
+      const rr = root.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+      const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight, m = 8;
+      const cx = G.yW + G.gx + i * G.slot + G.slot / 2 - sc.scrollLeft;
+      const top0 = Math.min(c.geo.top, labelTop(c, L() == null ? null : yOf(L())));
+      let x = cx - tw / 2, y = top0 - th - 10;
+      const fitsX = xx => rr.left + xx >= m && rr.left + xx + tw <= vw - m;
+      if (rr.top + y < m) {                                     // no room above: beside the bar, else below the chart
+        const right = cx + G.slot / 2 + 4, left = cx - G.slot / 2 - 4 - tw, yy = Math.max(m - rr.top, Math.min(G.T, vh - m - rr.top - th));
+        if (fitsX(right)) { x = right; y = yy } else if (fitsX(left)) { x = left; y = yy } else y = Math.max(top0 + 24, G.H + 6 > vh - rr.top - th - m ? m - rr.top : G.H + 6);
+      }
+      x = Math.max(m - rr.left, Math.min(x, vw - m - rr.left - tw));
+      tip.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
+    }
+    const idxAt = cx => { const r = plot.getBoundingClientRect(), i = Math.floor((cx - r.left - S.G.gx) / S.G.slot); return i >= 0 && i < S.g.length ? i : null };
+    function pick(i) { if (i == null || !o.onPick || !S.g[i]) return; try { o.onPick(S.g[i], i) } catch (e) { setTimeout(() => { throw e }) } }
+    function sayGame(i) {
+      const g = S.g[i]; if (!g) return; const l = L(), oc = ocOf(g), sd = sideOf(o.side) === 'under' ? 'Under' : 'Over';
+      live.textContent = `${dShort(g.date)}, ${[mark(g), g.opp || abbr(g)].filter(Boolean).join(' ')}: ${g.v == null ? 'did not play' : `${num(g.v)} ${(o.label || '').toLowerCase()}`}${!sec && l != null && g.v != null ? `, ${oc} against ${sd} ${num(l)}` : ''}. Game ${i + 1} of ${S.g.length}.`;
+    }
+    function scrollIntoView(i) {
+      if (!S.G.scroll) return; const x = S.G.gx + i * S.G.slot, w = sc.clientWidth;
+      if (x < sc.scrollLeft + 8) sc.scrollLeft = x - 8; else if (x + S.G.slot > sc.scrollLeft + w - 8) sc.scrollLeft = x + S.G.slot - w + 8;
+    }
+
+    /* ---- events ---- */
+    const on = (t, ev, f, op) => { t.addEventListener(ev, f, op); offs.push(() => t.removeEventListener(ev, f, op)) };
+    const offs = [];
+    on(root, 'pointerdown', e => { S.ptr = e.pointerType || 'mouse' }, { capture: true, passive: true });
+    on(root, 'pointermove', e => {
+      if (S.drag || e.pointerType !== 'mouse' || tag.contains(e.target)) return;
+      setHL(idxAt(e.clientX), { tip: true, user: true });
+    }, { passive: true });
+    on(root, 'pointerleave', e => { if (e.pointerType === 'mouse' && !S.drag) setHL(null, { user: true }) }, { passive: true });
+    on(root, 'click', e => {
+      if (S.eat) { S.eat = false; return }
+      if (tag.contains(e.target) || tip.contains(e.target)) return;
+      const i = idxAt(e.clientX);
+      if (S.ptr === 'mouse') { pick(i); return }
+      if (i == null) { setHL(null, { user: true }); return }
+      if (S.hl === i && S.tipOn) pick(i); else setHL(i, { tip: true, user: true });
+    });
+    on(document, 'pointerdown', e => { if (!root.contains(e.target) && S.hl != null && S.tipOn) setHL(null, { user: true }) }, { capture: true, passive: true });
+    on(sc, 'scroll', () => { if (S.tipOn) setHL(null, { user: true }); if (!S.syncing) emit('scroll', sc.scrollLeft) }, { passive: true });
+    on(plot, 'keydown', e => {
+      const n = S.g.length; if (!n) return;
+      const cur = S.hl == null ? null : S.hl;
+      let i;
+      switch (e.key) {
+        case 'ArrowRight': i = cur == null ? n - 1 : Math.min(n - 1, cur + 1); break;
+        case 'ArrowLeft': i = cur == null ? n - 1 : Math.max(0, cur - 1); break;
+        case 'Home': i = 0; break;
+        case 'End': i = n - 1; break;
+        case 'Enter': case ' ': if (cur != null) { e.preventDefault(); pick(cur) } return;
+        case 'Escape': if (cur != null) { e.preventDefault(); setHL(null, { user: true }) } return;
+        default: return;
+      }
+      e.preventDefault(); S.ptr = 'key'; scrollIntoView(i); setHL(i, { tip: true, user: true }); sayGame(i);
+    });
+    on(plot, 'blur', () => { if (S.ptr === 'key') setHL(null, { user: true }) });
+
+    // the threshold: drag by the tag (mouse, touch, pen) or by the line itself (mouse), keys on the tag
+    function setLine(v, user) {
+      const s = S.sc, lo = Math.max(s.lo, 0 > s.lo ? s.lo : 0);
+      v = snap(Math.min(s.hi, Math.max(lo, v)), o.step);
+      if (v > s.hi) v = round(v - (+o.step || 0.5));
+      if (v === lineOf(o.line)) return false;
+      o.line = v;
+      if (!S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; if (S.dead) return; applyLine(); if (user && o.onLine) try { o.onLine(lineOf(o.line)) } catch (e) { setTimeout(() => { throw e }) } });
+      return true;
+    }
+    function dragStart(e, fromLine) {
+      if (sec || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      const t = e.currentTarget; try { t.setPointerCapture(e.pointerId) } catch {}
+      const top = root.getBoundingClientRect().top, l = lineOf(o.line);
+      S.drag = { id: e.pointerId, top, y: e.clientY, dy: l == null ? 0 : yOf(l) - (e.clientY - top), moved: !fromLine, t };   // keep the grab offset
+      if (!fromLine) { tag.focus({ preventScroll: true }); root.classList.add('is-drag') }
+      if (S.tipOn) setHL(null, { user: true });
+    }
+    function dragMove(e) {
+      const d = S.drag; if (!d || e.pointerId !== d.id) return;
+      if (!d.moved) { if (Math.abs(e.clientY - d.y) < 3) return; d.moved = true; root.classList.add('is-drag') }
+      setLine(vOf(e.clientY - d.top + d.dy), true);
+    }
+    function dragEnd(e) {
+      const d = S.drag; if (!d || e.pointerId !== d.id) return;
+      S.drag = null; root.classList.remove('is-drag'); try { d.t.releasePointerCapture(e.pointerId) } catch {}
+      if (d.t === lnHit && d.moved) S.eat = true;
+      later(() => { if (S.drag) return; const l = lineOf(o.line); if (l != null && S.sc.hi - l < S.sc.step * 0.2) layout(); else say() }, 0);
+    }
+    for (const t of [tag, lnHit].filter(Boolean)) {
+      on(t, 'pointerdown', e => dragStart(e, t === lnHit));
+      on(t, 'pointermove', dragMove);
+      on(t, 'pointerup', dragEnd); on(t, 'pointercancel', dragEnd);
+      on(t, 'lostpointercapture', dragEnd);
+    }
+    if (!sec) on(tag, 'keydown', e => {
+      const st = +o.step || 0.5, l = lineOf(o.line); if (l == null) return;
+      const dv = { ArrowUp: st, ArrowRight: st, ArrowDown: -st, ArrowLeft: -st, PageUp: st * 5, PageDown: -st * 5 }[e.key];
+      if (dv == null) return;
+      e.preventDefault();
+      let v = snap(l + dv, st); const lo = Math.min(0, S.sc.lo);
+      if (v < lo) v = lo;
+      if (v === l) return;
+      o.line = v;
+      if (v > S.sc.hi - S.sc.step * 0.2 || S.sc.hi - S.sc.step > Math.max(v, ...S.g.map(g => g.v ?? 0)) + 1e-9) layout(); else applyLine();
+      if (o.onLine) try { o.onLine(v) } catch (err) { setTimeout(() => { throw err }) }
+    });
+
+    // container width → geometry, without animating the resize
+    let ro = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(es => {
+        const w = Math.round(es[0].contentRect.width); if (!w || Math.abs(w - S.w) < 1) return;
+        S.w = w; S.quiet = true; root.classList.add('no-anim'); layout(); S.quiet = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('no-anim')));
+      });
+      ro.observe(root);
+    }
+
+    S.g = norm(o.games); S.w = Math.round(root.getBoundingClientRect().width) || 0;
+    if (reduced()) S.first = false;
+    layout();
+    if (S.G.scroll) sc.scrollLeft = sc.scrollWidth;
+
+    const api = {
+      el: root,
+      get line() { return lineOf(o.line) },
+      get games() { return S.g },
+      summary: () => summary(S.g, L(), o.side),
+      update(p = {}) {
+        if (S.dead) return api;
+        const keys = Object.keys(p);
+        if (!keys.length) return api;
+        if (keys.length === 1 && keys[0] === 'line' && lineOf(p.line) === lineOf(o.line)) return api;
+        const ids = S.g.map(g => g._k).join(',');
+        Object.assign(o, p);
+        if ('games' in p) S.g = norm(o.games);
+        if (S.drag && !('games' in p)) { applyLine(); return api }
+        const was = sc.scrollLeft, wasMax = sc.scrollWidth - sc.clientWidth;
+        layout();
+        if (S.g.map(g => g._k).join(',') !== ids) { if (S.G.scroll) sc.scrollLeft = sc.scrollWidth }
+        else if (S.G.scroll) sc.scrollLeft = was >= wasMax - 2 ? sc.scrollWidth : was;
+        if (S.hl != null && S.tipOn) placeTip(S.hl);
+        return api;
+      },
+      highlight(i) { setHL(i == null ? null : +i, { tip: false, user: false }); if (i != null) scrollIntoView(+i); return api },
+      destroy() {
+        if (S.dead) return; S.dead = true; ro?.disconnect(); offs.forEach(f => f()); S.timers.forEach(clearTimeout); if (S.raf) cancelAnimationFrame(S.raf); root.remove();
+      },
+      _on(kind, f) { S.subs[kind].push(f) },
+      _scrollTo(x) { if (!S.G.scroll) return; S.syncing = true; sc.scrollLeft = x; requestAnimationFrame(() => { S.syncing = false }) }
+    };
+    return api;
+  }
+
+  // two charts over the same games (main + secondary): hovering one highlights the other, scrolling one scrolls both
+  function link(a, b) {
+    if (!a || !b) return;
+    a._on('hover', i => b.highlight(i)); b._on('hover', i => a.highlight(i));
+    a._on('scroll', x => b._scrollTo(x)); b._on('scroll', x => a._scrollTo(x));
+  }
+
+  window.flChart = Object.assign(window.flChart || {}, { mini, outcome, fmt, esc, roundTop, create, link, summary, snap, scale, num, val });
 })();
