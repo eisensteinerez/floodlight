@@ -164,7 +164,10 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     assert.match(await p.locator('#hsBody .trku-plot').getAttribute('aria-label'), /: Game picks \d+–\d+(, \d+ push)? that day, .*running total [+−]?\d+\.\d units$/);
     assert.ok(await p.locator('#hsBody .trku-tip').isVisible());
     assert.match(await p.locator('#hsBody .trku-tip').innerText(), /Record that day\s*\d+–\d+[\s\S]*Running total\s*[+−]?\d+\.\du/);
-    const ln = await p.$eval('#hsBody .trku-ln', e => getComputedStyle(e).stroke); assert.doesNotMatch(ln, /rgb\((\d+), (\d+), (2[0-9]{2}|1[5-9][0-9])\)/, 'the line is gold, not blue: ' + ln);
+    // the units line is the theme's line token (Midnight: the white line of the redesign, gold in older themes), never a blue
+    const ln = await p.$eval('#hsBody .trku-ln', e => { const d = document.createElement('i'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue('--k-line'); document.body.append(d); const k = getComputedStyle(d).color; d.remove(); return { s: getComputedStyle(e).stroke, k } });
+    assert.strictEqual(ln.s, ln.k, 'the line is the theme line: ' + ln.s);
+    const [lr, , lb] = ln.s.match(/\d+/g).map(Number); assert.ok(lb - lr < 40, 'the line is not blue: ' + ln.s);
     assert.strictEqual(await p.locator('#hsBody .trku-0').count(), 1, 'a zero line');
     assert.ok((await p.locator('#hsBody .trku-dates span').count()) >= 2, 'date ticks');
     // the switch: Player props redraws the same chart for props only
