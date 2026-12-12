@@ -508,7 +508,7 @@
       const t = e.currentTarget; try { t.setPointerCapture(e.pointerId) } catch {}
       const top = root.getBoundingClientRect().top, l = lineOf(o.line);
       S.drag = { id: e.pointerId, top, y: e.clientY, dy: l == null ? 0 : yOf(l) - (e.clientY - top), moved: !fromLine, t };   // keep the grab offset
-      if (!fromLine) { tag.focus({ preventScroll: true }); root.classList.add('is-drag') }
+      if (!fromLine) { tag.focus({ preventScroll: true, focusVisible: false }); root.classList.add('is-drag') }   // keys work after a drag; no ring for a pointer
       if (S.tipOn) setHL(null, { user: true });
     }
     function dragMove(e) {
