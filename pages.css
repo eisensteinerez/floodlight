@@ -3714,6 +3714,7 @@ html:root[data-theme] .pfh .pfh-main > .face,html:root[data-theme] .pfh .pfh-mai
 html:root[data-theme] .pfh .pfh-id{gap:var(--k-2);align-content:center}
 html:root[data-theme] .pfh .pfh-name{font:var(--k-w-fig) clamp(26px,4.2cqi,38px)/1.1 var(--k-font)!important;letter-spacing:-.01em!important;text-transform:none;overflow-wrap:break-word;word-break:normal;hyphens:manual;text-wrap:balance;max-width:100%}
 html:root[data-theme="stadium-gold"] .pfh .pfh-name{font-family:var(--font-display)!important;text-transform:none;letter-spacing:-.01em!important}   /* Stadium Gold keeps its capital poster face, at the working size */
+html:root[data-theme] .pfh .pfh-name.is-wait{font-size:var(--title-dense)!important}   /* a name still waiting for its player is no bigger than a page title (themes.css .is-wait, outranked by the rule above) */
 html:root[data-theme] .pfh .pfh-sub,html:root[data-theme] .pfh .pfh-now{margin:0;font:var(--k-w-reg) var(--k-fs-md)/1.35 var(--k-font);color:var(--k-ink-2)}
 html:root[data-theme] .pfh .pfh-badges{gap:6px}
 html:root[data-theme] .pfh .pfh-chips{gap:6px}
