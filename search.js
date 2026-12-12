@@ -626,6 +626,8 @@
     if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
     const t = ev.target; if (t?.closest?.('input,textarea,select,[contenteditable=""],[contenteditable="true"]') || t?.isContentEditable) return;
     if ([...document.querySelectorAll('dialog[open],[aria-modal="true"]')].some(d => d.getClientRects().length)) return;
+    // a page with its own search on "/" (the Prop Board's #pbQ declares aria-keyshortcuts="/") keeps it
+    if ([...document.querySelectorAll('[aria-keyshortcuts="/"]')].some(e => e !== input && e.getClientRects().length)) return;
     ev.preventDefault(); ev.stopPropagation(); openSearch();   // before palette.js's own "/" (on window): Cmd/Ctrl+K already comes here
   });
   window.flSearch = { query, go, parse, recent: () => G.recent, open: openSearch, last: () => G.last?.raw || '' };
