@@ -29,21 +29,20 @@ async function open(B, w, hash, o = {}) {
 (async () => {
   const B = await boot();
 
-  await t('Tour: shows once per browser and only in the Lab; another page closes it; Esc or X ends it for good; it reopens from the shortcuts', async () => {
+  await t('Tour (Dec 12 redesign): never opens by itself, even on a first Lab visit; it opens from the shortcuts; Esc or X closes it', async () => {
     const p = await open(B, 1440, '#/lab', { tour: null, settle: 1600 });
-    await p.waitForSelector('.la-tour', { timeout: 4000 });
-    assert.strictEqual(await p.evaluate(() => localStorage.getItem('fl.labTour')), '"shown"', 'counted as seen when it shows');
-    await p.evaluate(() => { location.hash = '#/predictions' }); await p.waitForTimeout(600);
-    assert.strictEqual(await p.$('.la-tour'), null, 'leaving the Lab closes it');
-    await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(1500);
-    assert.strictEqual(await p.$('.la-tour'), null, 'it does not come back');
+    await p.waitForTimeout(1500);
+    assert.strictEqual(await p.$('.la-tour'), null, 'no automatic tour on a first Lab visit');
     await p.keyboard.press('Shift+Slash'); await p.waitForSelector('.la-keys');
     await p.click('.la-keys [data-lad="tour"]'); await p.waitForSelector('.la-tour');
     assert.ok(await p.$('.la-tour .la-tour-x'), 'it has a close button');
+    await p.evaluate(() => { location.hash = '#/predictions' }); await p.waitForTimeout(600);
+    assert.strictEqual(await p.$('.la-tour'), null, 'leaving the Lab closes it');
+    await p.evaluate(() => { location.hash = '#/lab' }); await p.waitForTimeout(800);
+    await p.evaluate(() => window.flLabActs.tour()); await p.waitForSelector('.la-tour');
     await p.locator('body').click({ position: { x: 5, y: 400 } }); await p.keyboard.press('Escape');
     assert.strictEqual(await p.$('.la-tour'), null, 'Esc closes it from anywhere');
-    const q = await open(B, 1440, '#/lab', { tour: null, settle: 1600 }); await q.waitForSelector('.la-tour');
-    await q.click('.la-tour-x'); assert.strictEqual(await q.$('.la-tour'), null);
+    await p.evaluate(() => window.flLabActs.tour()); await p.click('.la-tour-x'); assert.strictEqual(await p.$('.la-tour'), null);
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -207,7 +206,7 @@ async function open(B, w, hash, o = {}) {
     assert.match(sum, /Combined L10/); assert.match(sum, /\d+\/\d+ leg-games/); assert.match(sum, /Weakest leg/);
     assert.ok(!/odds|payout|\$/i.test(sum.replace('no payouts', '')), 'no odds or payouts');
 
-    const q = await open(B, 400, '#/lab', { tour: null, settle: 1600 }); await q.waitForSelector('.la-tour', { timeout: 4000 });
+    const q = await open(B, 400, '#/lab', { tour: null, settle: 1600 }); await q.evaluate(() => window.flLabActs.tour()); await q.waitForSelector('.la-tour', { timeout: 4000 });
     assert.match(await q.textContent('.la-tour-n'), /1 of 3/); assert.strictEqual(await q.textContent('#laTourT'), 'Prop Board');
     assert.strictEqual(await q.getAttribute('.la-tour-go', 'href'), '#/lab/explorer');
     await q.click('[data-latour="next"]'); assert.strictEqual(await q.textContent('#laTourT'), 'Trends');

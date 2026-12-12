@@ -2,8 +2,7 @@
 // signed-out pages (landing, plans, help), at every width Erez listed.
 // Run: node tests/ui_growth.test.js [--shots DIR]   (needs Playwright with Chromium; stand-in feeds from tests/ui_stub.js)
 //   1. Onboarding: a dialog with a name, focus inside, Tab stays inside, Escape closes and focus goes back.
-//   2. Onboarding step 6 explains one real open line from the verified feed (player, matchup, provider, verified time,
-//      hit rate, supported edge, evidence grade). With no open line it says so and uses a marked example.
+//   2. Onboarding is two optional steps (sports, then teams and players) with Skip on both (Dec 12 redesign).
 //   3. Finishing onboarding counts "onboarding_done" for the owner's funnel; skipping counts "onboarding_skip".
 //   4. Your week: the recap in plain sentences, a Share picture button, and the First followed prediction milestone.
 //   5. Trust and data: evidence quality and known limitations are explained.
@@ -80,7 +79,7 @@ const SMALL = () => [...document.querySelectorAll(':is(.obd-card, .flpage:not([h
   };
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: false }) };
   const openOnboarding = async p => { await p.waitForFunction(() => window.flOnboard && window.S?.me, null, { timeout: 15000 }); await p.evaluate(() => window.flOnboard.open()); await p.waitForSelector('.obd-card [role="dialog"], .obd-card'); };
-  const toStep = async (p, k) => { for (let i = 0; i < k; i++) { const force = p.locator('.obd [data-ob="force"]'); await p.click('.obd [data-ob="next"]'); if (await force.count()) await force.click() } };
+  const toStep = async (p, k) => { for (let i = 0; i < k; i++) { if (!(await p.locator('.obd [data-ob="next"]').count())) break; await p.click('.obd [data-ob="next"]') } };
 
   /* ---------- 1. onboarding is a proper dialog ---------- */
   await t('1 onboarding: named modal dialog, focus inside, Tab stays inside, Escape closes and returns focus', async () => {
@@ -101,35 +100,25 @@ const SMALL = () => [...document.querySelectorAll(':is(.obd-card, .flpage:not([h
     await p.ctx.close();
   });
 
-  /* ---------- 2. the tour shows a real verified line ---------- */
-  await t('2 onboarding step 6: one real open line from the verified feed, explained', async () => {
+  /* ---------- 2. two optional steps, Skip on both ---------- */
+  await t('2 onboarding: two steps, sports then teams and players, Skip on both, Done on the last', async () => {
     const p = await page({ w: 1366, h: 900, touch: false });
-    await openOnboarding(p); await toStep(p, 5);
-    await p.waitForSelector('.obd-live', { timeout: 10000 });
+    await openOnboarding(p);
+    assert.match(await p.locator('.obd-card').innerText(), /Step 1 of 2[\s\S]*What do you follow\?/);
+    assert.strictEqual(await p.locator('.obd [data-ob="skip"]').count(), 1);
+    await toStep(p, 1);
     const txt = await p.locator('.obd-card').innerText();
-    for (const want of ['Anthony Edwards', 'Points', 'Over 25.5', 'Timberwolves', 'PrizePicks', 'verified', 'Hit rate', 'Supported edge', 'Evidence quality', 'Follow', 'Save to a board', 'Prediction Card'])
-      assert.ok(txt.includes(want), `the tour should say "${want}"`);
-    assert.ok(/Over in \d+ of the last 10/.test(txt), 'the hit rate is the real count from the game log');
-    assert.ok(/This one is [ABCD]/.test(txt), 'the evidence grade is the line’s own');
-    assert.ok(!/made-up/.test(txt), 'a real line is not called an example');
-    await shot(p, 'onboarding-tour-1366');
+    assert.match(txt, /Step 2 of 2[\s\S]*Teams and players/); assert.match(txt, /Teams[\s\S]*Players/);
+    assert.strictEqual(await p.locator('.obd [data-ob="skip"]').count(), 1); assert.strictEqual(await p.locator('.obd [data-ob="finish"]').count(), 1);
+    await shot(p, 'onboarding-step2-1366');
     assert.deepStrictEqual(p.errors, []);
-    await p.ctx.close();
-  });
-  await t('2b onboarding step 6 with no open line: says so and marks the example', async () => {
-    const p = await page({ w: 390, h: 844, lines: EMPTY });
-    await openOnboarding(p); await toStep(p, 5);
-    await p.waitForFunction(() => /made-up numbers/.test(document.querySelector('.obd-card')?.innerText || ''), null, { timeout: 12000 });
-    const txt = await p.locator('.obd-card').innerText();
-    assert.ok(/No verified line is open right now/.test(txt) && /example uses made-up numbers/.test(txt));
-    assert.strictEqual(await p.locator('.obd-live').count(), 0);
     await p.ctx.close();
   });
 
   /* ---------- 3. the funnel hears about it ---------- */
   await t('3 finishing onboarding counts onboarding_done; skipping counts onboarding_skip', async () => {
     const p = await page({ w: 390, h: 844 });
-    await openOnboarding(p); await toStep(p, 6);
+    await openOnboarding(p); await toStep(p, 1);
     await p.waitForSelector('.obd [data-ob="finish"]'); await p.click('.obd [data-ob="finish"]');
     await openOnboarding(p); await p.click('.obd [data-ob="skip"]');
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -190,7 +179,7 @@ const SMALL = () => [...document.querySelectorAll(':is(.obd-card, .flpage:not([h
       for (const [name, hash, signedIn] of SCREENS) {
         const p = await page({ w, h, touch, hash, signedIn, seed: SEED });
         if (name === 'landing') await p.waitForSelector('#lpH1', { timeout: 15000 });
-        else if (name === 'onboarding') { await openOnboarding(p); await toStep(p, 5); await p.waitForTimeout(400) }
+        else if (name === 'onboarding') { await openOnboarding(p); await toStep(p, 1); await p.waitForTimeout(400) }
         else { await p.waitForSelector('.flpage:not([hidden]) h1', { timeout: 15000 }); await p.waitForTimeout(700) }
         const a = await p.evaluate(AUDIT), small = touch ? await p.evaluate(SMALL) : [];
         if (a.sw > 1 || a.past.length) bad.push(`${name}: ${a.sw}px sideways scroll ${a.past.join(' ')}`);
