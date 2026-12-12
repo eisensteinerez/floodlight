@@ -408,3 +408,5 @@ html #hub svg.flm{background:none;backdrop-filter:none;-webkit-backdrop-filter:n
 @media (max-width:1279px){ html #hub .hm-tp-load .hm-ft-skl{height:346px!important} html #hub .hm-rk-skl .hm-pr-sk{height:61px} }
 @media (max-width:899px){ html #hub .hm-tp-load .hm-ft-skl{height:443px!important;grid-template-columns:56px minmax(0,1fr)} html #hub .hm-tp-load .hm-ft-skl .hm-sk-fig{display:none} html #hub .hm-tp-load .hm-ft-skl .hm-sk-pt{width:56px;height:56px} html #hub .hm-rk-skl .hm-pr-sk{height:65px} }
 @media (max-width:560px){ html #hub .hm-tp-load .hm-ft-skl{height:500px!important} html #hub .hm-rk-skl .hm-pr-sk{height:120px;grid-template-columns:40px minmax(0,1fr);align-content:center} html #hub .hm-rk-skl .hm-pr-sk :is(.hm-sk-n,.hm-sk-mini,.hm-sk-r){display:none} }
+/* touch screens: the slate summary's filters are 44 px tall targets */
+@media (pointer:coarse){ html #hub .hm-sum-i{min-height:44px} html #hub .hm-sum{row-gap:0} }
