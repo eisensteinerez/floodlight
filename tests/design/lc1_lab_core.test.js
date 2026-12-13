@@ -451,7 +451,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('Prop Board table: headings at 12px or more; a name gets a hover title only when it is cut short', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     const fs = await p.$$eval('.pbx-t thead th', ts => ts.filter(t => t.getClientRects().length).map(t => parseFloat(getComputedStyle(t.querySelector('button span,button,span') || t).fontSize)));
-    assert.ok(fs.length >= 14 && fs.every(x => x >= 12), JSON.stringify(fs));
+    assert.ok(fs.length >= 8 && fs.every(x => x >= 12), JSON.stringify(fs));   // v3: 8 columns by default
     const r = await p.$$eval('#pbB .pbx-nm[data-full]', ns => ns.map(n => ({ cut: [...n.children].some(c => c.scrollWidth > c.clientWidth + 1), title: n.hasAttribute('title') })));
     assert.ok(r.length && r.every(x => x.cut === x.title), JSON.stringify(r.slice(0, 5)));
   });
@@ -460,9 +460,9 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const p = await open(B, 390, '#/lab/explorer', { labSport: 'nba' });
     const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `the page is ${over}px too wide`);
     const c = await p.$eval('#pbB tr.pb-r', tr => { const R = tr.getBoundingClientRect(), tw = document.getElementById('pbTw').getBoundingClientRect();
-      return { h: R.height, twR: tw.right, bars: tr.querySelectorAll('.pbx-c-gr svg.flm :is(path,rect)').length, name: tr.querySelector('.pbx-nm b')?.textContent, prop: tr.querySelector('.pbx-nm-p')?.textContent.trim(), cells: [...tr.children].filter(td => td.getClientRects().length).length } });
-    assert.ok(c.twR <= 390, JSON.stringify(c)); assert.ok(c.h >= 44 && c.h <= 56, `a row is ${c.h}px tall`);
-    assert.strictEqual(c.bars, 10); assert.ok(c.name && /^\S.* (O|U|Y|N) [\d.]* ?(· (v|@) [A-Z]+)?$/.test(c.prop), JSON.stringify(c));
+      return { h: R.height, twR: tw.right, bars: tr.querySelectorAll('.pbx-c-gr svg.flm :is(path,rect)').length, name: tr.querySelector('.pbx-nm b')?.textContent, prop: tr.querySelector('.pbx-nm-p')?.textContent.replace(/\u00a0/g, ' ').trim(), cells: [...tr.children].filter(td => td.getClientRects().length).length } });
+    assert.ok(c.twR <= 390, JSON.stringify(c)); assert.ok(c.h >= 52 && c.h <= 64, `a row is ${c.h}px tall`);   // v3: 60 px, the prop may take two lines
+    assert.strictEqual(c.bars, 10); assert.ok(c.name && /^\S.*?( (over|under) [\d.]+)? ?(· (v|@) [A-Z]+)?$/.test(c.prop) && !/ (O|U) \d/.test(c.prop), JSON.stringify(c));   // the side in words, not O/U
     const heads = await p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.textContent.trim()));
     assert.ok(heads.includes('L10') && heads.includes('L5'), JSON.stringify(heads)); assert.strictEqual(c.cells, heads.length, 'every cell under its heading');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -727,13 +727,14 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
 
   /* ---------- round 8 (live review, msg-21) ---------- */
-  await t('Fourteen columns by default (the research view briefed Dec 12) in 46px rows; the stat and the side in one cell, the line on its own; Model v market, one tick away, reads at 12px or more', async () => {
+  // v3 (Dec 13, Part 10): the compact default replaced the 14 columns; team, opponent and time sit under the name
+  await t('Eight columns by default (v3 brief, Part 10) in 56px rows; the stat and the side in one cell, the line on its own; Model v market, one tick away, reads at 12px or more', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     const v = await p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.textContent.replace(/[▲▼]/g, '').trim()));
-    assert.deepStrictEqual(v, ['Player', 'Team', 'Opp', 'Time', 'Statistic', 'Line', 'L5', 'L10', 'L20', 'Season', 'H2H', 'Avg', 'Last 10', 'Watch']);
+    assert.deepStrictEqual(v, ['Player', 'Statistic', 'Line', 'L5', 'L10', 'L20', 'Last 10', 'Watch']);
     const r = await p.$eval('#pbB tr.pb-r', tr => ({ h: Math.round(tr.getBoundingClientRect().height), cells: [...tr.children].filter(td => td.getClientRects().length).length }));
-    assert.strictEqual(r.h, 46, JSON.stringify(r)); assert.strictEqual(r.cells, 14);
-    assert.strictEqual(await p.textContent('[data-pbdd="cols"] .pbx-ddv'), '14');
+    assert.strictEqual(r.h, 56, JSON.stringify(r)); assert.strictEqual(r.cells, 8);
+    assert.strictEqual(await p.textContent('[data-pbdd="cols"] .pbx-ddv'), '8');
     const prop = await p.$eval('#pbB tr.pb-r', tr => [tr.querySelector('.pbx-st b').textContent, tr.querySelector('.pbx-sd').textContent, tr.querySelector('.pbx-c-li b').textContent]);
     assert.match(prop[1], /^(Over|Under|Yes|No)$/); assert.match(prop[2], /^\d+(\.\d)?$/); assert.ok(!/^(Over|Under)/.test(prop[0]), `Statistic is the stat: ${prop}`);
     await dd(p, 'cols'); await p.check('[data-pbcol="lean"]'); await ddClose(p);
@@ -745,16 +746,16 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('The Columns picker adds a column, a saved view keeps its columns, and opening the view brings them back', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     const vis = () => p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.dataset.col));
-    await dd(p, 'cols'); await p.check('[data-pbcol="streak"]'); await p.uncheck('[data-pbcol="team"]'); await p.waitForTimeout(100);
-    let v = await vis(); assert.ok(v.includes('streak') && !v.includes('team'), v.join());
-    assert.strictEqual(await p.textContent('[data-pbdd="cols"] .pbx-ddv'), '14');
+    await dd(p, 'cols'); await p.check('[data-pbcol="streak"]'); await p.uncheck('[data-pbcol="l20"]'); await p.waitForTimeout(100);   // v3: team is off by default, so L20 is the one taken off
+    let v = await vis(); assert.ok(v.includes('streak') && !v.includes('l20'), v.join());
+    assert.strictEqual(await p.textContent('[data-pbdd="cols"] .pbx-ddv'), '8');
     await ddClose(p);
     await p.click('.pbx-acts [data-pb="save"]'); await p.fill('#pbSaveN', 'Streaks view'); await p.press('#pbSaveN', 'Enter'); await p.waitForTimeout(150);
     await dd(p, 'cols'); await p.click('[data-pb="defcols"]'); await p.waitForTimeout(100); await ddClose(p);
-    v = await vis(); assert.ok(!v.includes('streak') && v.includes('team'), `back to the default: ${v}`);
+    v = await vis(); assert.ok(!v.includes('streak') && v.includes('l20'), `back to the default: ${v}`);
     await dd(p, 'views'); await p.click('[data-pbview]'); await p.waitForTimeout(200);
-    v = await vis(); assert.ok(v.includes('streak') && !v.includes('team'), `the view's columns: ${v}`);
-    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('fl.pbViews'))[0].cols); assert.ok(saved.includes('streak') && !saved.includes('team'));
+    v = await vis(); assert.ok(v.includes('streak') && !v.includes('l20'), `the view's columns: ${v}`);
+    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('fl.pbViews'))[0].cols); assert.ok(saved.includes('streak') && !saved.includes('l20'));
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

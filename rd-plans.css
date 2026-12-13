@@ -1,0 +1,36 @@
+/* rd-plans.css: v3 (Dec 13, W7). The plans page (#/pricing, pricing.js): the member's own plan first, the
+   comparison folded behind one disclosure, the feature names in the body face. Reads the tokens in tokens.css; the
+   older pp-* rules in pages.css still draw the cards. */
+
+/* your plan: name on the left, the facts in a row, one action */
+.pp-you{display:grid;grid-template-columns:minmax(140px,auto) 1fr auto;grid-template-areas:"id facts go" "lim lim lim";align-items:center;gap:var(--fl-3) var(--fl-6,24px);margin:0 0 var(--fl-5,20px);padding:var(--fl-4) var(--fl-5,20px);border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+.pp-you-id{grid-area:id;min-width:0}
+.pp-you-k{margin:0;font:var(--fl-w-med) var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2);letter-spacing:0;text-transform:none}
+.pp-you-n{margin:2px 0 0;font:var(--fl-w-semi) var(--fl-fs-20)/1.2 var(--font-display);color:var(--text)}
+.pp-you-f{grid-area:facts;display:flex;flex-wrap:wrap;gap:var(--fl-2) var(--fl-6,24px);margin:0;min-width:0}
+.pp-you-f > div{min-width:0}
+.pp-you-f dt{font:var(--fl-w-med) var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2)}
+.pp-you-f dd{margin:2px 0 0;font:var(--fl-w-med) var(--fl-fs-14)/1.35 var(--font-body);color:var(--text);font-feature-settings:var(--fl-num)}
+.pp-you-go{grid-area:go;white-space:nowrap}
+.pp-you-l{grid-area:lim;display:flex;flex-wrap:wrap;align-items:center;gap:6px var(--fl-2);margin:0;padding-top:var(--fl-3);border-top:1px solid var(--border);font-size:var(--fl-fs-13);color:var(--text-2)}
+.pp-you-l > span:first-child{font-weight:var(--fl-w-med);color:var(--text);margin-right:var(--fl-1)}
+.pp-you-li{padding:3px 8px;border-radius:var(--fl-r-ctl);background:var(--surface-2);color:var(--text-2)}
+
+/* the comparison: closed by default, the heading is the control */
+.pp-cmp > summary{display:flex;align-items:center;gap:var(--fl-3);min-height:44px;cursor:pointer;list-style:none;border-radius:var(--fl-r-ctl)}
+.pp-cmp > summary::-webkit-details-marker{display:none}
+.pp-cmp > summary .pp-h2{margin:0}
+.pp-cmp > summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid var(--text-2);border-bottom:2px solid var(--text-2);transform:rotate(45deg);transition:transform var(--fl-t2) var(--fl-ease)}
+.pp-cmp[open] > summary::after{transform:rotate(225deg)}
+.pp-cmp > summary:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+.pp-cmp-n{font-size:var(--fl-fs-13);color:var(--text-2);font-feature-settings:var(--fl-num)}
+.pp-cmp[open] .pp-tbl-wrap{margin-top:var(--fl-3)}
+/* feature names were picking up the mono face of a generic th rule */
+.pp-tbl th,.pp-tbl tbody th[scope="row"]{font-family:var(--font-body)}
+.pp-tbl tbody th[scope="row"]{font-size:var(--fl-fs-14);letter-spacing:0;text-transform:none}
+
+@media (max-width:760px){
+  .pp-you{grid-template-columns:1fr;grid-template-areas:"id" "facts" "go" "lim";padding:var(--fl-4)}
+  .pp-you-go{justify-self:stretch;min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){.pp-cmp > summary::after{transition:none}}

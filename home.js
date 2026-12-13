@@ -89,7 +89,7 @@
   // the personal counts (daily.js) arrive after the board: redraw once they settle, never while someone is using Home
   let dailyT = 0; document.addEventListener('fl:daily', () => { clearTimeout(dailyT); dailyT = setTimeout(() => { if (root.classList.contains('hub-on') && !sec.contains(document.activeElement)) paint() }, 400) });
   document.addEventListener('fl:injuries', () => { if (root.classList.contains('hub-on') && !sec.contains(document.activeElement)) paint() });
-  // a market taken off the board can put "Market expired" on a Continue researching card
+  // a market taken off the board changes what a Recently viewed row says about its matchup
   document.addEventListener('fl:markets', e => { if (e.detail?.removed?.length && root.classList.contains('hub-on') && !sec.contains(document.activeElement) && window.flRecent?.list().length) paint() });
   document.addEventListener('fl:recent', () => { if (root.classList.contains('hub-on') && !sec.contains(document.activeElement)) paint() });
 
@@ -621,7 +621,7 @@
   const playEdge = p => { const e = window.flMarket?.edge ? window.flMarket.edge(p) : null; return e != null && isFinite(e) && mktOf(p) != null ? Math.round(+e) : null };
   const labOf = p => esc(JSON.stringify(window.flFeed.labArgs(p)));
   // a portrait: the photo cropped to the frame, the initials under it for when there is none (or it fails to load)
-  const portrait = (p, cls, t = null) => `<span class="hm-pt ${cls}"><span class="hm-pt-i" aria-hidden="true">${ini(p.name)}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.remove()">` : ''}${t?.logo ? `<img class="hm-pt-tm" src="${esc(t.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
+  const portrait = (p, cls, t = null, tc = '') => `<span class="hm-pt ${cls}"${tc || t?.color ? ` style="--tc:${esc(tc || markCol(t.color))}"` : ''}><span class="hm-pt-i" aria-hidden="true">${ini(p.name)}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.remove()">` : ''}${t?.logo ? `<img class="hm-pt-tm" src="${esc(t.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
   /* The rest of the slate: the day's plays after the top five, in the same order, one per player. */
   function restPlays(list, top, n = 10) {
     if (!list || !window.flFeed) return [];
@@ -632,12 +632,9 @@
   // why the first play leads, in one sentence, from the numbers it was ranked on: the Prop Board's order compares the
   // record on tonight's line with the market's chance; an older server's order compares Floodlight's chance with it
   function whyLead(p, w) {
-    const s = sideOf(p), mk = mktOf(p), what = p.yes ? esc(p.text) : `${s} ${n1(p.line)} ${esc(String(p.label || '').toLowerCase())}`;
-    if (TP.mkt && w && w.dec >= 5) {
-      const rec = p.yes ? `${what} in ${w.hit} of ${esc(p.name)}’s last ${w.n} games` : `${esc(p.name)} finished ${what} in ${w.hit} of the last ${w.n} games`;
-      return `${rec}${w.push ? ` (${w.push} landed on the line)` : ''}${mk != null ? `, while the market gives the ${s} a ${mk}% chance` : ''}.`;
-    }
-    if (mk != null && typeof p.ours === 'number') return `Floodlight’s model gives the ${s} ${pct(p.ours)}%, the market ${mk}%.`;
+    // the figures are on the card already: the reason names what the order weighs, so nothing is said twice
+    if (TP.mkt && w && w.dec >= 5) return `first on the Prop Board’s edge, which weighs the record on this line, adjusted for a small sample, against the market’s chance.`;
+    if (mktOf(p) != null && typeof p.ours === 'number') return `first by supported edge: Floodlight’s chance against the market’s.`;
     return p.reasons?.[0] ? `${esc(p.reasons[0])}.` : '';
   }
   // where the line came from and when the provider was last read (the pick's own read time, never this page's)
@@ -659,6 +656,10 @@
      bar graph (flchart.js flChart.mini), with the line drawn through it. */
   const winOf = p => { const KT = window.flKit; if (!KT?.windows || !p.games?.length || p.line == null) return {}; try { const o = {}; for (const w of KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) || []) if (w?.key) o[w.key] = w; return o } catch (e) { globalThis.flLog?.('home', e); return {} } };
   const vals10 = p => (p.games || []).slice(0, 10).map(g => g && g.v != null && isFinite(g.v) ? +g.v : null).reverse();
+  /* the numbers behind a mini graph, for its hover readout (brief 9.6: numerical data on interaction): the last ten,
+     oldest first, each [value, opponent, date, home], with the line and side. The row itself says them in words. */
+  const mgOf = p => { if (!p.games?.length) return ''; try { const gs = (p.games || []).slice(0, 10).reverse().map(g => [g && g.v != null && isFinite(g.v) ? +g.v : null, g?.oppAbbr || g?.opp || '', g?.date ? String(g.date).slice(0, 10) : '', g?.home === true ? 1 : g?.home === false ? 0 : -1]);
+    return ` data-mg="${esc(JSON.stringify({ g: gs, l: p.yes ? .5 : p.line, s: p.side === 'under' ? 'under' : 'over', k: String(p.label || '') }))}"` } catch (e) { return '' } };
   const miniOf = (p, w = 112, h = 30) => { const C = window.flChart; if (!C?.mini || !p.games?.length) return ''; try { return C.mini(vals10(p), { line: p.yes ? .5 : p.line, side: p.side === 'under' ? 'under' : 'over', w, h, label: p.label }) } catch (e) { globalThis.flLog?.('home', e); return '' } };
   const rateCell = (k, w) => `<span class="hm-r" data-k="${k}">${w && w.dec ? `<b class="num">${pct(w.hit / w.dec)}%</b><small class="num">${w.hit}/${w.dec}</small>` : '<b>–</b><small>none</small>'}</span>`;
   const pickHTML = p => p.yes ? esc(p.text) : `${sideOf(p) === 'under' ? 'Under' : 'Over'} <b class="num">${n1(p.line)}</b> <span>${esc(String(p.label || '').toLowerCase())}</span>`;
@@ -670,27 +671,38 @@
   }
   const rowSkel = n => `<div class="hm-pr-skl">${'<div class="hm-pr hm-pr-sk"><i class="skl hm-sk-n"></i><i class="skl hm-sk-pt"></i><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-mini"></i><i class="skl hm-sk-r"></i></div>'.repeat(n)}</div>`;
   const rowCols = () => `<div class="hm-pr-cols" aria-hidden="true"><span></span><span>Player</span><span>Pick</span><span>Last 10</span><span>L5</span><span>L10</span><span>L20</span><span></span></div>`;
-  /* The featured play: the pick is the headline. Three figures with their own labels, so history and the model are
-     never read as one number: the record on tonight's line (the last ten as a mini bar graph of real values, the line
-     drawn), Floodlight's estimate, and the edge, measured against the market's chance (left out when no book prices
-     both sides). One sentence says why it leads. One action opens the research; Save keeps it on the watchlist. */
+  /* The featured play (premium brief 9.5, Dec 13): the player leads, not the line. On the left a portrait panel: the
+     headshot (ESPN's are cut-outs, so it stands on the panel) over a quiet wash of the team's colour, with the team's
+     logo, or the initials and the team's letters when there is no photo or logo. On the right: the name, the team and
+     the opponent with the start, the statistic (its words kept together), the last ten as a real bar graph with the
+     record beside it, and a strip of compact figures: L5 and L20, Floodlight's estimate, and the edge against the
+     market's chance (left out when no book prices both sides). Each figure appears once on the card; the reason it
+     leads names the ranking, not the numbers again. One action opens the research; Save keeps it on the watchlist. */
+  // a statistic in words that never breaks inside itself: "Over 1.5" stays together, "3-pointers made" stays together
+  const keepT = t => esc(String(t || '')).replace(/-/g, '\u2011').replace(/ /g, '\u00a0');
+  const statHTML = p => p.yes ? `<span class="hm-nw">${keepT(p.text)}</span>` : `<span class="hm-nw">${sideOf(p) === 'under' ? 'Under' : 'Over'}\u00a0<b class="num">${n1(p.line)}</b></span> <span class="hm-nw">${keepT(String(p.label || '').toLowerCase())}</span>`;
+  // a team's colour for the portrait panel (no purple: the game tiles' own rule), '' when the scoreboard has none
+  const tcOf = (p, t) => markCol(t?.color || teamColor(p.sport, p.team) || '');
   function featPlay(p) {
-    const w = l10Of(p), W = winOf(p), s = sideOf(p), em = playEdge(p), mk = mktOf(p), { bk, at } = srcOf([p]), t = teamOf(p.sport, p.team);
+    const w = l10Of(p), W = winOf(p), s = sideOf(p), em = playEdge(p), mk = mktOf(p), { bk, at } = srcOf([p]), t = teamOf(p.sport, p.team), tc = tcOf(p, t);
     const fig = (k, v, sub, more = '', cls = '') => `<div class="hm-fig${cls}"><dt>${k}</dt><dd class="hm-fig-v">${v}</dd>${sub ? `<dd class="hm-fig-s">${sub}</dd>` : ''}${more}</div>`;
-    const hist = w && w.dec ? fig(`Last ${w.n} games`, `<b class="num">${w.hit} of ${w.dec}</b>`, `${s}${p.yes ? '' : ' ' + n1(p.line)}, <span class="num">${pct(w.rate)}%</span>${w.push ? `, ${w.push} on the line left out` : ''}`,
-        `<dd class="hm-fig-oc">${miniOf(p, 200, 44)}</dd>`, ' hm-fig-h')
+    const spans = [W.l5, W.l20].filter(x => x && x.dec).map(x => `<span><span class="hm-ft-k">${x.key.toUpperCase()}</span> <b class="num">${x.hit}/${x.dec}</b></span>`).join(' ');
+    const hist = w && w.dec ? fig(`Last ${w.n} games`, `<b class="num">${w.hit} of ${w.dec}</b>`, `<span class="num">${pct(w.rate)}%</span>${w.push ? ` · ${w.push} on the line left out` : ''}${spans ? ` <span class="hm-ft-w">${spans}</span>` : ''}`,
+        `<dd class="hm-fig-oc"${mgOf(p)}>${miniOf(p, 260, 56)}</dd>`, ' hm-fig-h')
       : fig('Recent games', '<b>No game log yet</b>', 'The research page shows what is known.', '', ' hm-fig-h');
-    const model = typeof p.ours === 'number' ? fig('Model estimate', `<b class="num">${pct(p.ours)}%</b>`, `Floodlight’s chance of the ${s}${dayOf(p)}`) : '';
-    const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `model vs the market’s <span class="num">${mk}%</span>`) : '';
-    const why = whyLead(p, w);
-    const spans = [W.l5, W.l20].filter(x => x && x.dec).map(x => `<span><span class="hm-ft-k">${x.key.toUpperCase()}</span> <b class="num">${x.hit}/${x.dec}</b></span>`).join('');
-    return `<article class="hm-ft" aria-labelledby="hmFtH">
-      ${portrait(p, 'hm-ft-pt', t)}
-      <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span><span class="sr-only">: </span><span class="hm-ft-sel">${esc(p.text)}</span></h3>
-        <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span>` : ''}${p.opp ? `<span>${esc(vsWord(p))} ${esc(p.opp)}</span>` : !p.team && p.game ? `<span>${esc(p.game)}</span>` : ''}${whenOf(p) ? `<span>${esc(whenOf(p))}</span>` : ''}${spans ? `<span class="hm-ft-w">${spans}</span>` : ''}</p></div>
+    const model = typeof p.ours === 'number' ? fig('Model estimate', `<b class="num">${pct(p.ours)}%</b>`, `chance of the ${s}${dayOf(p)}`) : '';
+    const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `vs the market’s <span class="num">${mk}%</span>`) : '';
+    const why = whyLead(p, w), logo = t?.logo ? `<img class="hm-ft-logo" src="${esc(t.logo)}" alt="" width="40" height="40" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : '';
+    const src = bk.length || at ? `${bk.length ? `Line from ${esc(bk.join(' and '))}` : 'Line'}${at ? `, checked ${esc(atText(at))}` : ''}` : '';
+    return `<article class="hm-ft${p.photo ? ' has-shot' : ''}" aria-labelledby="hmFtH"${tc ? ` style="--tc:${esc(tc)}"` : ''}>
+      <div class="hm-ft-vis" aria-hidden="true"><span class="hm-ft-ini">${ini(p.name)}</span>${p.photo ? `<img class="hm-ft-img" src="${esc(p.photo)}" alt="" width="220" height="160" loading="lazy" decoding="async" onerror="this.closest('.hm-ft')?.classList.remove('has-shot');this.remove()">` : ''}
+        <span class="hm-ft-badge">${logo}${p.team ? `<span class="hm-ft-ab">${esc(p.team)}</span>` : ''}</span></div>
+      <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span></h3>
+        <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span>` : ''}${p.opp ? `<span>${esc(vsWord(p))} ${esc(p.opp)}</span>` : !p.team && p.game ? `<span>${esc(p.game)}</span>` : ''}${whenOf(p) ? `<span>${esc(whenOf(p))}</span>` : ''}</p>
+        <p class="hm-ft-sel">${statHTML(p)}</p></div>
+      <div class="hm-ft-act"><button type="button" class="bt hm-ft-go" data-hublab="${labOf(p)}">Open research${ico('arrow', 16)}</button>${saveBtn(p)}</div>
       <dl class="hm-figs">${hist}${model}${edge}</dl>
-      ${why ? `<p class="hm-ft-why"><b>Why it leads:</b> ${why}</p>` : ''}
-      <div class="hm-ft-act"><button type="button" class="bt hm-ft-go" data-hublab="${labOf(p)}">Open research${ico('arrow', 16)}</button>${saveBtn(p)}${bk.length || at ? `<p class="hm-ft-src">${bk.length ? `Line from ${esc(bk.join(' and '))}` : 'Line'}${at ? `, checked ${esc(atText(at))}` : ''}</p>` : ''}</div>
+      ${why || src ? `<p class="hm-ft-why">${why ? `<span><b>Why it leads:</b> ${why}</span>` : ''}${src ? `<span class="hm-ft-src">${src}</span>` : ''}</p>` : ''}
     </article>`;
   }
   /* A play as one row: rank, portrait (team logo on it when the scoreboard has one), player with matchup and start,
@@ -704,7 +716,7 @@
     return `<li class="${cls} hm-pr"><span class="hm-rk-n num" aria-hidden="true">${n}</span>${portrait(p, 'hm-rk-pt', t)}
       <span class="hm-pr-id"><button type="button" class="hm-rk-b hm-pr-go" data-hublab="${labOf(p)}"><span class="hm-rk-name">${esc(p.name)}</span><span class="sr-only">: ${esc(p.text)}.${esc(say)}</span></button>${meta ? `<span class="hm-rk-m">${meta}</span>` : ''}</span>
       <span class="hm-rk-sel hm-pr-pick" aria-hidden="true">${pickHTML(p)}</span>
-      <span class="hm-pr-mini" aria-hidden="true">${miniOf(p)}</span>
+      <span class="hm-pr-mini" aria-hidden="true"${mgOf(p)}>${miniOf(p, 132, 36)}</span>
       <span class="hm-pr-rates" aria-hidden="true">${rateCell('L5', W.l5)}${rateCell('L10', W.l10)}${rateCell('L20', W.l20)}</span>
       <span class="hm-pr-end">${starBtn(p)}<span class="hm-pr-chev" aria-hidden="true">${ico('right', 16)}</span></span></li>`;
   }
@@ -781,8 +793,10 @@
   const railBox = (k, id, title, link, body, cls = '') => `<section class="hm-rl hm-rl-${k}${cls}" aria-labelledby="${id}"><div class="hm-rl-h"><h2 id="${id}">${title}</h2>${link || ''}</div>${body}</section>`;
   const labLink = o => esc(JSON.stringify(o));
   // one compact row: name, what it is, the mini graph, one figure; the whole row opens the Lab
-  const miniRow = (o) => `<li class="hm-mr${o.cls || ''}"><button type="button" class="hm-mr-go" data-hublab="${labLink(o.lab)}"><span class="hm-mr-t"><b>${esc(o.name)}</b><small>${o.sub}</small></span><span class="sr-only">${esc(o.say || '')}</span></button>
-    <span class="hm-mr-mini" aria-hidden="true">${o.mini || ''}</span><span class="hm-mr-f" aria-hidden="true">${o.fig || ''}</span>${o.end || ''}</li>`;
+  // one compact row, the same parts as Top plays' rows: portrait, name with what it is, the last ten as a mini graph,
+  // one figure (or the row's own button); the whole row opens the Lab
+  const miniRow = (o) => `<li class="hm-mr${o.cls || ''}">${portrait({ name: o.name, photo: o.photo || '' }, 'hm-mr-pt', null, o.tc)}<button type="button" class="hm-mr-go" data-hublab="${labLink(o.lab)}"><span class="hm-mr-t"><b>${esc(o.name)}</b><small>${o.sub}</small></span><span class="sr-only">${esc(o.say || '')}</span></button>
+    <span class="hm-mr-mini" aria-hidden="true"${o.mg || ''}>${o.mini || ''}</span>${o.end || `<span class="hm-mr-f" aria-hidden="true">${o.fig || ''}</span>`}</li>`;
   const pickFor = (sport, name, k) => (HEAT.picks || []).find(m => m && (!sport || m.sport === sport) && flat(m.name) === flat(name) && (!k || m.k === k));
   function watchCard() {
     if (isOff('watch')) return '';
@@ -793,8 +807,9 @@
       const m = pickFor(w.sport, w.name, w.kind === 'player' ? '' : w.k), line = w.line ?? m?.line, side = w.side || m?.side || 'over';
       const g = m ? { ...m, line, side } : null, win = g ? l10Of(g) : null, moved = m && w.line != null && m.line != null && +m.line !== +w.line;
       const what = w.kind === 'player' ? 'Every line' : (w.text || [side, n1(line), w.label].filter(Boolean).join(' '));
-      return miniRow({ name: w.name, lab: { sport: w.sport, player: w.name, name: w.name, kind: 'player', stat: w.k || undefined, line: line ?? undefined, side }, sub: `${esc(what)}${moved ? ` <span class="hm-mv">now ${esc(n1(m.line))}</span>` : !m ? ' <span class="hm-dim">no line today</span>' : ''}`,
-        mini: g ? miniOf(g, 72, 22) : '', fig: win && win.dec ? `<b class="num">${win.hit}/${win.dec}</b>` : '', say: win && win.dec ? `Last ${win.n} games: ${win.hit} of ${win.dec}.` : '',
+      return miniRow({ name: w.name, photo: w.photo || m?.photo || '', tc: m ? tcOf(m, teamOf(m.sport, m.team)) : '', lab: { sport: w.sport, player: w.name, name: w.name, kind: 'player', stat: w.k || undefined, line: line ?? undefined, side },
+        sub: `${esc(what)}${moved ? ` <span class="hm-mv">now ${esc(n1(m.line))}</span>` : !m ? ' <span class="hm-dim">no line today</span>' : ''}${win && win.dec ? ` · <span class="num hm-mr-rec">${win.hit}/${win.dec}</span>` : ''}`,
+        mini: g ? miniOf(g, 110, 34) : '', mg: g ? mgOf(g) : '', say: win && win.dec ? `Last ${win.n} games: ${win.hit} of ${win.dec}.` : '',
         end: `<button type="button" class="hm-star" aria-pressed="true" data-hmunwatch="${esc(w.key)}" aria-label="Remove ${esc(w.name)} from your watchlist" title="Remove from your watchlist">${ico('star', 16)}</button>` });
     }).join('');
     return railBox('watch', 'hmWatchH', 'Watchlist', link, `<ul class="hm-mr-l">${rows}</ul>`);
@@ -809,9 +824,9 @@
     const by = new Map(), now = Date.now();
     for (const p of HEAT.picks) { if (!p || p.yes || p.line == null || (p.start && +new Date(p.start) < now)) continue; const w = l10Of({ ...p, side: 'over' }); if (!w || w.dec < 8) continue;
       const k = p.sport + flat(p.name), r = w.hit / w.dec, o = by.get(k); if (!o || Math.abs(r - .5) > Math.abs(o.r - .5)) by.set(k, { p: { ...p, side: 'over' }, w, r }) }
-    const all = [...by.values()], hot = all.filter(x => x.r >= .7).sort((a, b) => b.r - a.r || b.w.dec - a.w.dec).slice(0, 4), cold = all.filter(x => x.r <= .3).sort((a, b) => a.r - b.r || b.w.dec - a.w.dec).slice(0, 3);
-    const row = ({ p, w }) => miniRow({ name: p.name, lab: { ...window.flFeed.labArgs(p), side: 'over' }, sub: `Over ${n1(p.line)} ${esc(String(p.label || '').toLowerCase())}`,
-      mini: miniOf(p, 72, 22), fig: `<b class="num">${w.hit}/${w.dec}</b>`, say: `Over the line in ${w.hit} of the last ${w.dec} games.` });
+    const all = [...by.values()], hot = all.filter(x => x.r >= .7).sort((a, b) => b.r - a.r || b.w.dec - a.w.dec).slice(0, 3), cold = all.filter(x => x.r <= .3).sort((a, b) => a.r - b.r || b.w.dec - a.w.dec).slice(0, 2);   // a short list: the full one is on Trends
+    const row = ({ p, w }) => miniRow({ name: p.name, photo: p.photo, tc: tcOf(p, teamOf(p.sport, p.team)), lab: { ...window.flFeed.labArgs(p), side: 'over' }, sub: `Over ${n1(p.line)} ${esc(String(p.label || '').toLowerCase())}`,
+      mini: miniOf(p, 110, 34), mg: mgOf(p), fig: `<b class="num">${w.hit}/${w.dec}</b>`, say: `Over the line in ${w.hit} of the last ${w.dec} games.` });
     if (!hot.length && !cold.length) return '';
     return railBox('trends', 'hmTrH', 'Recent trends', '<a class="lk" href="#/lab/trends">Trends</a>',
       `${hot.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-hot" aria-hidden="true"></i>Running hot</h3><ul class="hm-mr-l">${hot.map(row).join('')}</ul>` : ''}${cold.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-cold" aria-hidden="true"></i>Running cold</h3><ul class="hm-mr-l">${cold.map(row).join('')}</ul>` : ''}`);
@@ -844,9 +859,22 @@
   /* The matchup strip: today's games as a row of score bugs, live first, then by start time, then finals. It scrolls
      sideways (snapping to each game) and has arrow buttons on wide screens. The featured game wears the selected mark.
      A game opens the way a game card does (its match centre or the sport's game sheet). */
+  /* the game clock in each sport's own words (brief 9.4): quarters for basketball and football ("Q3 8:01"), periods for
+     hockey ("P3 5:00"), halftime as "Half", overtime as "OT"; baseball's innings ("Top 5th") and soccer's minute ("67'")
+     read well as the feeds give them. Anything unrecognised is shown as the feed wrote it. */
+  const ORD = { '1st': 1, '2nd': 2, '3rd': 3, '4th': 4 };
+  function sportClock(g) {
+    const c = String(g.clock || '').trim(), pre = g.sport === 'hockey' ? 'P' : ['basketball', 'football'].includes(g.sport) ? 'Q' : '';
+    if (!c || !pre) return c;
+    if (/^half/i.test(c)) return 'Half';
+    let m = /^end of (?:the )?(1st|2nd|3rd|4th)/i.exec(c); if (m) return `End ${pre}${ORD[m[1].toLowerCase()]}`;
+    m = /^(\d{1,2}:\d{2}|\d+\.\d)\s*-\s*(1st|2nd|3rd|4th|\d?OT)/i.exec(c) || /^(1st|2nd|3rd|4th|\d?OT)\s+(\d{1,2}:\d{2}|\d+\.\d)/i.exec(c);
+    if (m) { const [t, p] = /:|\./.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]], q = ORD[p.toLowerCase()]; return `${q ? pre + q : p.toUpperCase()} ${t}` }
+    return c;
+  }
   function statusText(g) {
     const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key);
-    if (g.state === 'in') return hid ? 'Live' : g.clock || 'Live';
+    if (g.state === 'in') return hid ? 'Live' : sportClock(g) || 'Live';
     if (g.state === 'post') return /final|ft|full/i.test(g.final || '') ? g.final : 'Final';
     return sameLocalDay(g.date) ? hm(g.date) : `${g.date.toLocaleDateString([], { weekday: 'short' })} ${hm(g.date)}`;
   }
@@ -865,16 +893,18 @@
     if (noLive() || isOff('strip')) return '';
     if (!ready) return slow(H.t0) ? '' : `<section class="hm-strip is-load" aria-label="Today’s games" aria-busy="true"><ol class="hm-strip-l">${'<li><span class="hm-mt hm-mt-sk"><i class="skl"></i><i class="skl"></i><i class="skl"></i></span></li>'.repeat(8)}</ol></section>`;
     if (!list.length) return '';
-    const rank = g => g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2;
-    const gs = [...list].sort((a, b) => rank(a) - rank(b) || (a.state === 'post' ? b.date - a.date : a.date - b.date) || pts(b) - pts(a)).slice(0, 40);
-    const tile = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key), sc = g.state !== 'pre' && !hid;
+    // live first, then still to start, then finals; within each, games of followed teams and watched games first
+    const rank = g => g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2, F = favList(), yours = g => isMine(g, F) || watching(g.key) ? 0 : 1;
+    const gs = [...list].sort((a, b) => rank(a) - rank(b) || yours(a) - yours(b) || (a.state === 'post' ? b.date - a.date : a.date - b.date) || pts(b) - pts(a)).slice(0, 40);
+    const tab0 = Math.max(0, gs.indexOf(ftr));   // one tile in the Tab order; the arrow keys move along the strip
+    const tile = (g, i) => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key), sc = g.state !== 'pre' && !hid;
       const side = (t, o) => `<span class="hm-mt-t${g.state === 'post' && !hid && o.winner ? ' is-lose' : ''}">${teamMark(t)} <span class="hm-mt-ab">${esc(t.ab || t.name)}</span> ${sc ? `<b class="num">${esc(t.score)}</b>` : ''}</span>`;
-      return `<li><button type="button" class="hm-mt${g === ftr ? ' is-sel' : ''}${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)}${g === ftr ? ' aria-current="true"' : ''} aria-label="${esc(sayTile(g))}${g === ftr ? ', featured' : ''}">
+      return `<li><button type="button" class="hm-mt${g === ftr ? ' is-sel' : ''}${g.state === 'in' ? ' is-live' : ''}${yours(g) ? '' : ' is-yours'}" ${hubAttr(g)} tabindex="${i === tab0 ? 0 : -1}"${g === ftr ? ' aria-current="true"' : ''} aria-label="${esc(sayTile(g))}${g === ftr ? ', featured' : ''}">
         <span class="hm-mt-h" aria-hidden="true"><span class="hm-mt-lg">${esc(lgLabel(g))}</span> ${gameStatus(g)}</span> <span aria-hidden="true">${side(g.a, g.b)} ${side(g.b, g.a)}</span></button></li>` };
     const nLive = gs.filter(g => g.state === 'in').length;
     return `<section class="hm-strip" aria-labelledby="hmStripH"><h2 class="sr-only" id="hmStripH">Scores: ${gs.length} game${gs.length === 1 ? '' : 's'}${nLive ? `, ${nLive} live` : ''}</h2>
       <button type="button" class="hm-strip-ar is-l" data-hmstrip="-1" aria-label="Scroll games left" tabindex="-1">${ico('left', 18)}</button>
-      <ol class="hm-strip-l" role="list">${gs.map(tile).join('')}</ol>
+      <ol class="hm-strip-l" role="list" aria-keyshortcuts="ArrowLeft ArrowRight Home End">${gs.map(tile).join('')}</ol>
       <button type="button" class="hm-strip-ar is-r" data-hmstrip="1" aria-label="Scroll games right" tabindex="-1">${ico('right', 18)}</button></section>`;
   }
   /* Today's games as a compact list, grouped by league: status, the two teams with logos and scores, the channel. */
@@ -958,8 +988,8 @@
     const shown = BACK.all ? items.slice(0, 16) : items.slice(0, 5);
     const KIND = { player: 'Player', team: 'Team', compare: 'Comparison', trend: 'Trend', pred: 'Prediction', parlay: 'Parlay draft', game: 'Game', filters: 'Filters', props: 'Prop explorer', note: 'Note' };
     const live = x => { if (x.kind !== 'game') return ''; const g = list.find(y => 'game:' + y.key === x.key); return !g ? '' : g.state === 'in' ? '<span class="pl live"><i></i>Live</span>' : g.state === 'pre' ? `<span class="lb">${esc(hm(g.date))}</span>` : '<span class="lb">Final</span>' };
-    const faces = x => x.photo || x.photo2 ? `<span class="rc-faces" aria-hidden="true">${[x.photo, x.photo2].filter(Boolean).map((src, i) => face(src, i ? '' : x.label, 'avx av-sm')).join('')}</span>` : `<span class="rc-ic" aria-hidden="true">${ico(x.kind === 'compare' ? 'swap' : x.kind === 'trend' ? 'trend' : x.kind === 'pred' ? 'pred' : x.kind === 'parlay' ? 'ticket' : x.kind === 'game' ? 'live' : x.kind === 'filters' ? 'grid' : 'lab', 18)}</span>`;
-    const head = x => { const v = R.verb(x); return v ? `${v} ${x.label}` : x.label };
+    const faces = x => (x.kind === 'player' || x.open?.lab?.name) && !x.photo2 ? portrait({ name: x.open?.lab?.name || x.label, photo: x.photo || '' }, 'hm-mr-pt') : x.photo || x.photo2 ? `<span class="rc-faces" aria-hidden="true">${[x.photo, x.photo2].filter(Boolean).map((src, i) => face(src, i ? '' : x.label, 'avx av-sm')).join('')}</span>` : `<span class="rc-ic" aria-hidden="true">${ico(x.kind === 'compare' ? 'swap' : x.kind === 'trend' ? 'trend' : x.kind === 'pred' ? 'pred' : x.kind === 'parlay' ? 'ticket' : x.kind === 'game' ? 'live' : x.kind === 'filters' ? 'grid' : 'lab', 18)}</span>`;
+    const head = x => { if (x.kind === 'player') return x.label; const v = R.verb(x); return v ? `${v} ${x.label}` : x.label };   // a player is named as he is; other kinds keep their verb ("Back to", "Resume")
     // what changed since you looked: a line that moved, an injury report entry newer than your visit, a market that expired
     const who = x => ({ name: x.open?.lab?.name || (['player', 'pred', 'props'].includes(x.kind) ? x.label : ''), sport: x.open?.lab?.sport || x.open?.filters?.sport || '' });
     const badges = x => { const w = who(x); if (!w.name) return ''; const out = [], F = window.flFeed, I = window.flInjuries;
@@ -967,14 +997,23 @@
       if (mv) out.push(`<span class="pl rc-badge" title="${esc(`${mv.m.label || 'Line'}: ${mv.d.from} to ${mv.d.to}`)}">${ico('trend', 12)}Line ${esc(String(mv.d.from))} → ${esc(String(mv.d.to))}</span>`);
       if (I && I.PATH?.[w.sport]) { if (!I.ready(w.sport)) I.load(w.sport); const st = I.status(w.sport, w.name);
         if (st && st.date && st.date > x.at) out.push(`<span class="pl rc-badge rc-inj">${ico('help', 12)}Injury: ${esc(st.status || I.LEVEL_NAME?.[st.lv] || 'update')}</span>`) }
-      // the line you were looking at has left the board since (the verified feed's standing, the same on every page)
-      const lb = x.open?.lab, M = window.flMarkets;
-      if (lb?.stat && M?.standing && !mv) { const st = M.standing({ sport: lb.sport || w.sport, name: w.name, k: lb.stat });
-        if (!st.open && st.market && st.status !== 'awaiting_verification') out.unshift(`<span class="pl rc-badge rc-gone" title="${esc(st.reason || '')}">${ico('x', 12)}Market expired: ${esc(st.message || 'Market closed')}</span>`) }
       return out.length ? `<span class="rc-badges">${out.join('')}</span>` : '' };
-    const tile = x => { const k = esc(x.key);
-      return `<li class="rc${x.pinned ? ' pinned' : ''}"><button type="button" class="rc-open" data-hubrc="open|${k}">${faces(x)}<span class="rw-t"><small class="lb">${esc(KIND[x.kind] || '')}${x.pinned ? ' · pinned' : ''} · <time datetime="${new Date(x.at).toISOString()}">viewed ${esc(ago(x.at))}</time></small><b>${esc(head(x))}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${badges(x)}</span>${live(x)}</button>
-        <span class="rc-acts"><button type="button" class="ib" data-hubrc="pin|${k}" aria-pressed="${!!x.pinned}" aria-label="${x.pinned ? 'Unpin' : 'Pin'} ${esc(x.label)}" title="${x.pinned ? 'Unpin' : 'Pin to the top'}">${ico('star', 16)}</button>${window.flBoards ? `<button type="button" class="ib" data-hubrc="board|${k}" aria-label="Save ${esc(x.label)} to a board" title="Save to a board">${ico('save', 16)}</button>` : ''}<button type="button" class="ib" data-hubrc="drop|${k}" aria-label="Remove ${esc(x.label)} from history" title="Remove from history">${ico('x', 16)}</button></span></li>` };
+    /* whether the matchup you were researching is still current, in plain words (brief 9.7): the line still open, or what
+       happened to it (the game started or ended, the line was pulled, the game was postponed, the player ruled out). A
+       provider that has not answered yet says nothing: that is not news about the game. */
+    const GONE = { closed: 'This line is no longer offered', suspended: 'This line is no longer offered', voided: 'This line is no longer offered', postponed: 'That game was postponed',
+      player_out: 'Ruled out of that game', missing_matchup: 'Game details are not confirmed yet' };
+    const standingOf = x => { const lb = x.open?.lab, M = window.flMarkets, w = who(x); if (!lb?.stat || !M?.standing || !w.name) return null;
+      try { const st = M.standing({ sport: lb.sport || w.sport, name: w.name, k: lb.stat }); if (st.status === 'awaiting_verification' || st.status === 'provider_unavailable') return null;
+        if (st.open) { const t = st.market?.start ? new Date(+new Date(st.market.start)) : null; return { open: true, t: `Line still open${t && isFinite(t) ? ` · starts ${sameLocalDay(t) ? hm(t) : `${t.toLocaleDateString([], { weekday: 'short' })} ${hm(t)}`}` : ''}` } }
+        if (st.status === 'started' || st.status === 'expired') { const t = st.market?.start ? +new Date(st.market.start) : 0; return { open: false, t: !t ? 'That game has started' : Date.now() - t < 3.5 * 36e5 ? 'That game is under way' : 'That game has ended' } }
+        if (!st.market) return x.at < dayStart(Date.now()) ? { open: false, t: 'That game has ended' } : null;
+        return GONE[st.status] ? { open: false, t: GONE[st.status] } : null } catch (e) { return null } };
+    const tile = x => { const k = esc(x.key), st = standingOf(x), pl = x.kind === 'player' || !!x.open?.lab?.name;
+      const meta = `${pl ? '' : `${esc(KIND[x.kind] || '')} · `}${x.pinned ? 'Pinned · ' : ''}<time datetime="${new Date(x.at).toISOString()}">Viewed ${esc(ago(x.at))}</time>`;
+      const cur = st && !st.open && pl ? `<button type="button" class="lk rc-cur" data-hubrc="cur|${k}">Today’s research<span class="sr-only"> for ${esc(who(x).name || x.label)}</span></button>` : '';
+      return `<li class="rc${x.pinned ? ' pinned' : ''}${st ? (st.open ? ' is-open' : ' is-gone') : ''}"><button type="button" class="rc-open" data-hubrc="open|${k}">${faces(x)}<span class="rw-t"><b>${esc(head(x))}</b>${x.sub ? `<small class="rc-sub">${esc(x.sub)}</small>` : ''}<small class="rc-meta">${meta}${st ? ` · <span class="rc-st">${esc(st.t)}</span>` : ''}</small>${badges(x)}</span>${live(x)}</button>
+        <span class="rc-acts">${cur}<button type="button" class="ib" data-hubrc="pin|${k}" aria-pressed="${!!x.pinned}" aria-label="${x.pinned ? 'Unpin' : 'Pin'} ${esc(x.label)}" title="${x.pinned ? 'Unpin' : 'Pin to the top'}">${ico('star', 16)}</button>${window.flBoards ? `<button type="button" class="ib" data-hubrc="board|${k}" aria-label="Save ${esc(x.label)} to a board" title="Save to a board">${ico('save', 16)}</button>` : ''}<button type="button" class="ib" data-hubrc="drop|${k}" aria-label="Remove ${esc(x.label)} from history" title="Remove from history">${ico('x', 16)}</button></span></li>` };
     return `<section class="card hm-back" aria-labelledby="hmBackH"><div class="sec-h"><h2 id="hmBackH" tabindex="-1">Recently viewed</h2>
         ${BACK.confirm ? (n => `<span class="rc-ask" role="group" aria-label="Remove from history"><span class="lb">${n.pin ? `Remove ${n.rest} unpinned item${n.rest === 1 ? '' : 's'}, or all ${n.all} including ${n.pin} pinned?` : `Remove all ${n.all} item${n.all === 1 ? '' : 's'}?`}</span>${n.pin && n.rest ? '<button type="button" class="bt ghost sm" data-hubrc="clear|yes">Keep pinned</button>' : ''}<button type="button" class="bt danger sm" data-hubrc="clear|all">Remove all</button><button type="button" class="bt ghost sm" data-hubrc="clear|no">Cancel</button></span>`)({ all: items.length, pin: items.filter(x => x.pinned).length, rest: items.filter(x => !x.pinned).length })
           : `<button type="button" class="lk" data-hubrc="clear|ask">Remove all</button>`}</div>
@@ -1302,6 +1341,8 @@
     const rc = ev.target.closest('[data-hubrc]');
     if (rc && window.flRecent) { const i = rc.dataset.hubrc.indexOf('|'), act = rc.dataset.hubrc.slice(0, i), key = rc.dataset.hubrc.slice(i + 1), R = window.flRecent, x = R.list().find(y => y.key === key);
       if (act === 'open' && x) return R.open(x);
+      // the matchup researched before is over: the player's research as it stands today (no old line carried over)
+      if (act === 'cur' && x) { const lb = x.open?.lab || {}, name = lb.name || x.label; return openLab({ sport: lb.sport, player: name, name, kind: 'player', stat: lb.stat }) }
       if (act === 'pin' && x) { const on = R.pin(key); paint(); tell(on ? `Pinned ${x.label}.` : `Unpinned ${x.label}.`); return sec.querySelector(`[data-hubrc="pin|${CSS.escape(key)}"]`)?.focus() }
       if (act === 'board' && x) return window.flBoards?.offer(x, rc);
       if (act === 'drop' && x) { const all = R.list(), at = all.findIndex(y => y.key === key); R.drop(key); paint(); tell(`Removed ${x.label} from your history.`); const nx = R.list()[Math.min(at, R.list().length - 1)];
@@ -1351,6 +1392,37 @@
     const g = ev.target.closest('[data-hub]'); if (!g) return;
     const [sport, lg, id] = g.dataset.hub.split('|');
     openGame(sport, lg, id, g, g.dataset.hubtab);
+  });
+  /* a mini graph's numbers on hover: the game under the pointer, its value against the line, the opponent and the date,
+     in one small tip above the graph (pointer devices; on touch the row opens the research, which shows every game) */
+  let mtip = null;
+  const mtipHide = () => { if (mtip) mtip.hidden = true; sec.querySelector('.flm .is-hov')?.classList.remove('is-hov') };
+  sec.addEventListener('pointermove', ev => {
+    if (ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+    const box = ev.target.closest?.('[data-mg]'), svg = box?.querySelector('svg.flm'); if (!svg) return mtipHide();
+    let d; try { d = JSON.parse(box.dataset.mg) } catch (e) { return }
+    const r = svg.getBoundingClientRect(), n = d.g.length; if (!n || !r.width) return;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n))), [v, opp, date, home] = d.g[i];
+    const bars = svg.querySelectorAll('path,rect'); svg.querySelector('.is-hov')?.classList.remove('is-hov'); bars[i]?.classList.add('is-hov');
+    if (!mtip) { mtip = document.createElement('div'); mtip.className = 'hm-mtip'; mtip.setAttribute('aria-hidden', 'true'); document.body.appendChild(mtip) }
+    const when = date ? new Date(date + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
+    const res = v == null ? 'Did not play' : v === d.l ? 'On the line' : (d.s === 'under' ? v < d.l : v > d.l) ? 'Hit' : 'Miss';
+    mtip.innerHTML = `<b class="num">${v == null ? '–' : esc(n1(v))}</b> <span>${esc(String(d.k || '').toLowerCase())}</span><small>${[opp ? `${home === 1 ? 'vs' : home === 0 ? 'at' : 'v'} ${esc(opp)}` : '', esc(when), `${res}${v != null && d.l != null ? ` · line ${esc(n1(d.l))}` : ''}`].filter(Boolean).join(' · ')}</small>`;
+    mtip.hidden = false; mtip.dataset.res = res === 'Hit' ? 'hit' : res === 'Miss' ? 'miss' : '';
+    const tw = mtip.offsetWidth, x = Math.max(8, Math.min(innerWidth - tw - 8, r.left + (i + .5) * r.width / n - tw / 2));
+    mtip.style.left = x + 'px'; mtip.style.top = Math.max(8, r.top - mtip.offsetHeight - 8) + 'px';
+  }, { passive: true });
+  sec.addEventListener('pointerleave', mtipHide); addEventListener('scroll', mtipHide, { passive: true, capture: true });
+  // a click on a row's graph opens that row's play, like the rest of the row
+  sec.addEventListener('click', ev => { const m = ev.target.closest?.('.hm-pr-mini, .hm-mr-mini'); if (!m) return; m.closest('li')?.querySelector('[data-hublab]')?.click() });
+  // the matchup strip: Left and Right move from game to game (one tile is in the Tab order), Home and End to either end
+  sec.addEventListener('keydown', ev => {
+    const t = ev.target.closest?.('.hm-mt'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+    const all = [...t.closest('.hm-strip-l').querySelectorAll('.hm-mt')], i = all.indexOf(t);
+    const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : Math.max(0, Math.min(all.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));
+    ev.preventDefault(); if (j === i) return;
+    all.forEach((b, k) => b.tabIndex = k === j ? 0 : -1); all[j].focus({ preventScroll: true });
+    all[j].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   });
   sec.addEventListener('toggle', ev => { if (ev.target.matches?.('.hm-more')) H.moreOpen = ev.target.open }, true);
   sec.addEventListener('change', ev => { const k = ev.target.dataset?.hubsec; if (!k) return; const tok = OPT.includes(k) ? '+' + k : k, add = OPT.includes(k) ? ev.target.checked : !ev.target.checked;
