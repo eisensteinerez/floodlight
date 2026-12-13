@@ -46,7 +46,7 @@
     const [l5, l10, l20, season] = S.windows.map(win), last10 = gs.slice(0, 10), avg10 = last10.length ? Math.round(mean(last10.map(g => g.v)) * 10) / 10 : null;
     const move = K.movement ? K.movement({ ...p, side }) : null;
     return { id: p.mid || p.id, p, sport: p.sport, name: p.name, team: p.team || '', opp: p.opp || '', k: p.k, label: p.label || p.k, line: +p.line, side, yes: !!p.yes,
-      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, gameLabel: [p.team, p.opp].filter(Boolean).join(' v '),
+      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, home: p.v?.event?.home ?? p.home ?? null, gameLabel: matchup(p.team, p.opp, p.v?.event?.home ?? p.home ?? null),
       w: { l5, l10, l20, season, h2h: win(S.vsOpp) }, n: gs.length, avg10, diff: avg10 == null ? null : Math.round((avg10 - p.line) * 10) / 10,
       last10: last10.slice().reverse().map(g => g.v), streak: streak(gs, +p.line, side),
       lean: { side, chance: p.ours ?? null, conf: confOf(p.conf), market: p.market ?? null, edge: p.edge ?? null },
@@ -89,8 +89,16 @@
   const isLine = p => !!p && p.type !== 'match' && p.line != null && isFinite(p.line);
   // { total, by: { sport: n } } for a list of markets or rows
   function tally(list) { const by = {}; let total = 0; for (const p of list || []) { if (!(p && (p.p ? true : isLine(p)))) continue; by[p.sport] = (by[p.sport] || 0) + 1; total++ } return { total, by } }
+  // "vs" at home or when the venue is not known, "@" away (flFmt.matchup, docs/definitions.md)
+  const matchup = (team, opp, h) => root.flFmt ? root.flFmt.matchup(team, opp, h) : [team, opp].filter(Boolean).join(h === false ? ' @ ' : ' vs ');
   function rows(markets, o = {}) {
     const rs = (markets || []).filter(isLine).map(rowOf);
+    /* one venue per game: two lines of the same game must never read "LAL vs BOS" and "LAL @ BOS". A team's venue known
+       from any line of that game fills the lines that lack it; when the providers disagree the venue is not known, so
+       every line of that game says "vs" (never a guess). */
+    const venue = new Map(), vk = r => `${r.sport}|${tm(r.team)}|${tm(r.opp)}|${r.start || ''}`;
+    for (const r of rs) if (r.home != null && r.team && r.opp) { const k = vk(r), v = venue.get(k); venue.set(k, v === undefined || v === r.home ? r.home : null) }
+    for (const r of rs) { const v = venue.get(vk(r)); if (v !== undefined && v !== r.home) { r.home = v; r.gameLabel = matchup(r.team, r.opp, v) } }
     const table = oppRanks(rs), ext = o.ext || root.flMatchups?.rank || null;
     for (const r of rs) r.rank = rankFor(r, table, ext);
     return rs;
@@ -118,9 +126,9 @@
   /* ---------- filters, sorts, presets, the address ---------- */
   const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'edge', dir: 'desc' };
   const PRESETS = [
-    ['hot', 'Hot overs', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
-    ['fade', 'Fade candidates', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
-    ['streaks', 'Long streaks', '5 or more games in a row on the lean side', { streak: 5, sort: 'streak', dir: 'desc' }],
+    ['hot', 'Overs 70%+ L10', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
+    ['fade', 'Unders 70%+ L10', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
+    ['streaks', 'Long streaks', '5 or more games in a row on our pick’s side', { streak: 5, sort: 'streak', dir: 'desc' }],
     ['soft', 'Soft matchups', 'Opponents in the friendliest third for the stat', { soft: true, sort: 'rank', dir: 'asc' }],
   ];
   /* sport, stat, game, team and side take one value or several, comma separated (sport=nba,nhl): any of them matches.

@@ -12,7 +12,8 @@
      flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill unless asked (pill: true; same options as spark)
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
-     flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
+     flKit.icon(name, size, o) / window.flIcon -> the shell's SVG icon for a small action: o.fill, o.label, o.cls
+     flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word, label ('Model estimate') }
      flKit.mvm(o)                     -> Floodlight against the market, two bars and the gap: { ours, market, label }
      flKit.filterBar(o)               -> search, sort and actions in one sticky row: { search, sort, actions, say, label }
      flKit.table(el, o)               -> sortable table, virtual past 150 rows: { cols, rows, sort, rowKey, onRow, onSort } -> { set, sortBy }
@@ -330,7 +331,7 @@
      Returns a promise of the fresh data, or of the kept copy when the refresh failed (render is then not called again,
      and the tag keeps counting). A copy older than maxAge is not shown. Nothing here retries: states.js does that. */
   const CF = 'fl.cf.';
-  function ago(at) { const m = Math.max(0, Math.round((Date.now() - at) / 6e4)); return m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : m < 1440 ? `Updated ${Math.round(m / 60)} h ago` : `Updated ${Math.round(m / 1440)} d ago` }
+  function ago(at) { return `Updated ${window.flFmt ? window.flFmt.ago(at) : 'just now'}` }   // fmt.js: one rule for "… ago", singular and plural
   function updated(at, o = {}) { return `<span class="kit-upd${o.cached ? ' is-cached' : ''}" role="status" data-at="${+at}">${ago(at)}${o.cached ? '<span class="kit-upd-r"> · refreshing</span>' : ''}</span>` }
   function cacheFirst(o = {}) {
     const k = CF + o.key, maxAge = o.maxAge ?? 6 * 36e5, fresh = o.fresh ?? 12e4;
@@ -447,7 +448,7 @@
   const GRADE_WORD = { A: 'Strong', B: 'Good', C: 'Thin', D: 'Weak' };
   function conf(o = {}) {
     const g = /^[ABCD]$/.test(o.grade || '') ? o.grade : '', p = o.p == null || !isFinite(o.p) ? null : +o.p; if (!g && p == null) return '';
-    const word = o.word || GRADE_WORD[g] || '', say = [p == null ? '' : `Floodlight chance ${pc(p)}`, g ? `evidence ${g}${word ? ` (${word.toLowerCase()})` : ''}` : ''].filter(Boolean).join(', ');
+    const word = o.word || GRADE_WORD[g] || '', say = [p == null ? '' : `${o.label || 'Model estimate'} ${pc(p)}`, g ? `evidence ${g}${word ? ` (${word.toLowerCase()})` : ''}` : ''].filter(Boolean).join(', ');
     return `<span class="kit-conf${g ? ` g-${g}` : ''}" role="img" aria-label="${esc(say)}">${p == null ? '' : `<b>${pc(p)}</b>`}${g ? `<i aria-hidden="true">${g}</i>` : ''}</span>`;
   }
   /* Floodlight against the market: two bars on one scale and the gap between them in points. Without a market price
@@ -717,6 +718,24 @@
     document.body ? start2() : document.addEventListener('DOMContentLoaded', start2);
   }
 
-  window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, compact, lineLab, skel, cacheFirst, updated, state, empty, pc, fmt, reduced, reliability, calGap, spark,
+  /* flIcon(name, size = 16, o): the shell's own SVG icon (shell.js flShell.ic: one family, 1.8 px stroke, round joins) for
+     small actions that used to be text characters (★ ☆ ▲ ▼ ✓ ✗ × ‹ ›; brief Part 5 "Icons"). 16 px for small actions.
+       o.fill   a filled shape (a followed star)
+       o.label  the icon carries meaning on its own: role="img" with that accessible name (otherwise aria-hidden)
+       o.cls    extra class names
+     Unknown names return ''; callers keep a visible text label beside the icon wherever the character carried meaning. */
+  // the same paths as shell.js, for pages drawn before the shell script has run (soccer.js renders during its own load)
+  const IC0 = { star: '<path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', trend: '<path d="M3 17l6-6 4 4 8-8"/>' };
+  function icon(name, size = 16, o = {}) {
+    const svg = window.flShell?.ic?.(name, size) || (IC0[name] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC0[name]}</svg>` : ''); if (!svg) return '';
+    let out = svg.replace('<svg ', `<svg class="fl-ico${o.cls ? ' ' + esc(o.cls) : ''}" style="flex:none;vertical-align:-0.15em" `);
+    if (o.fill) out = out.replace('fill="none"', 'fill="currentColor"');
+    if (o.label) out = out.replace('aria-hidden="true"', `role="img" aria-label="${esc(o.label)}"`);
+    return out;
+  }
+  window.flIcon = icon;
+
+  window.flKit = { icon, tone, hr, windows, strip, bar, versus, bars, chart, compact, lineLab, skel, cacheFirst, updated, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs, outcomes, dotplot, step, dist, tipBody, vsLine, outcomeOf };
 })();

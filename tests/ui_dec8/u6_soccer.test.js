@@ -88,16 +88,17 @@ let B;
       if (!fin && my === 'home') continue;
       const c = await card(p, { conf, final: fin, my: my || null }), toss = conf === 'Toss-up', want = [];
       want.push(['head', toss ? 'Too close to call' : 'Blooming win']);
-      want.push(['tags', JSON.stringify([toss ? 'Slight lean' : 'Our pick'])]);
+      want.push(['tags', JSON.stringify([toss ? 'Our pick, within 6 points' : 'Our pick'])]);   // R2 (v3, brief 15.1): no "Slight lean"
       want.push(['pill', toss ? 'Toss-up' : conf + ' pick']);
-      if (toss) want.push(['sub', 'Blooming 40% · Draw 26% · Real Potosí 34%. Slight lean: Blooming.']);
-      if (fin) want.push(['chip', `${toss ? 'Lean missed' : 'Missed'} · finished 0–2`]);
+      if (toss) want.push(['sub', 'Blooming 40% · Draw 26% · Real Potosí 34%. Our pick: Blooming, within 6 points.']);
+      if (fin) want.push(['chip', 'Missed · finished 0–2']);
       want.push(['note', !fin ? (my ? 'Saved. Tap it again to remove' : 'Tap a card to save your own pick and track it in your profile') : my === 'away' ? 'You called it' : my === 'home' ? 'You picked Blooming · Not this time' : null]);
       for (const [k, v] of want) { const got = k === 'tags' ? JSON.stringify(c.tags) : c[k]; if (got !== v) bad.push(`${conf}/${fin ? 'post' : 'pre'}/${my || 'none'} ${k}: ${JSON.stringify(got)} ≠ ${JSON.stringify(v)}`) }
-      if (/Toss-up/.test(c.all) && /Our pick/.test(c.all)) bad.push(`${conf}: "Toss-up" beside "Our pick"`);
+      if (/Toss-up/.test(c.all) && /Our pick/.test(c.all) && !/within \d+ points?/.test(c.all)) bad.push(`${conf}: "Toss-up" beside a bare "Our pick"`);
+      if (/Slight lean|Lean hit|Lean missed/.test(c.all)) bad.push(`${conf}: lean wording`);
       if (/Close to a coin flip|You did not pick this one/.test(c.all)) bad.push(`${conf}: old wording`);
     }
-    const hit = await card(p, { conf: 'Toss-up', final: won }); if (hit.chip !== 'Lean hit · finished 1–0') bad.push('lean hit chip: ' + hit.chip);
+    const hit = await card(p, { conf: 'Toss-up', final: won }); if (hit.chip !== 'Called it · finished 1–0') bad.push('toss-up hit chip: ' + hit.chip);
     const st = await card(p, { conf: 'Strong', final: won }); if (st.chip !== 'Called it · finished 1–0') bad.push('called it chip: ' + st.chip);
     if (st.fair !== 'Fair price: the odds that match our chance with no bookmaker margin.') bad.push('fair title: ' + st.fair);
     assert.deepStrictEqual(bad, []); await p.context().close();

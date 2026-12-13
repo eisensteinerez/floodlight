@@ -69,7 +69,7 @@
   const watching = key => MY.watch.some(w => w.key === key);
   function watch(g, on = !watching(g.key)) { MY.watch = MY.watch.filter(w => w.key !== g.key); if (on) MY.watch.push({ key: g.key, sport: g.sport, id: g.id, a: g.a?.name || '', b: g.b?.name || '', at: Date.now() }); saveMine(); if (root.classList.contains('hub-on')) paint(); return on }
   function seen(g) { MY.recent = [{ key: g.key, sport: g.sport, id: g.id, a: g.a?.name || '', b: g.b?.name || '', at: Date.now() }, ...MY.recent.filter(r => r.key !== g.key)].slice(0, 8); store.set('fl.recentGames', MY.recent)
-    window.flRecent?.note({ kind: 'game', key: 'game:' + g.key, label: `${g.a?.name || ''} v ${g.b?.name || ''}`, sub: [g.lgName || g.short, g.date ? new Date(g.date).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '), photo: g.a?.logo || '', photo2: g.b?.logo || '', open: { game: { sport: g.sport, lg: g.lg || '', id: g.id } } }) }
+    window.flRecent?.note({ kind: 'game', key: 'game:' + g.key, label: `${g.a?.name || ''} vs ${g.b?.name || ''}`, sub: [g.lgName || g.short, g.date ? new Date(g.date).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '), photo: g.a?.logo || '', photo2: g.b?.logo || '', open: { game: { sport: g.sport, lg: g.lg || '', id: g.id } } }) }
   const likes = g => MY.sports.includes(g.sport);
   const PRE = { football: 'fb', basketball: 'bb', hockey: 'hk', baseball: 'bs' };   // the ids the sport pages give a followed team
   const favId = (g, t) => PRE[g.sport] ? `${PRE[g.sport]}-${g.lg}-${t.id}` : t.id;
@@ -251,10 +251,10 @@
   // (cards.js turns a violet or magenta club colour to the nearest blue)
   const tileCols = (hc, ac) => { const m = /--hc:([^;]*);--ac:([^;]*)/.exec(window.flGameColours?.({ hc, ac }) || ''); return m && hc && ac ? [m[1], m[2]] : [hc, ac] };
   const facts = g => ({ id: g.key, ...(([hc, ac]) => ({ hc, ac }))(tileCols(g.a.color || '', g.b.color || '')),   // no colour in the feed: the card falls back to the theme's own pair
-    label: `${g.a.full || g.a.name} ${g.state === 'pre' ? 'v' : g.a.score + ' to ' + g.b.score} ${g.b.full || g.b.name}, ${g.short}`, state: g.state, lg: g.lgName || g.short, tv: g.tv,
+    label: `${g.a.full || g.a.name} ${g.state === 'pre' ? 'vs' : g.a.score + ' to ' + g.b.score} ${g.b.full || g.b.name}, ${g.short}`, state: g.state, lg: g.lgName || g.short, tv: g.tv,
     a: { name: g.a.name, ab: g.a.ab, logo: g.a.logo, score: g.a.score, rank: g.a.rank, lose: g.state === 'post' && g.b.winner, win: g.a.winner }, b: { name: g.b.name, ab: g.b.ab, logo: g.b.logo, score: g.b.score, rank: g.b.rank, lose: g.state === 'post' && g.a.winner, win: g.b.winner },
     clock: g.clock, final: g.final, note: g.note, date: g.date });
-  const noSpoil = f => { if (f.state === 'pre' || !window.flMC?.spoil(f.id)) return f; f.spoil = true; f.label = f.label.replace(/ \S+ to \S+ /, ' v ') + ', score hidden by spoiler-free mode'; for (const t of [f.a, f.b]) { t.lose = false; t.win = false } return f };
+  const noSpoil = f => { if (f.state === 'pre' || !window.flMC?.spoil(f.id)) return f; f.spoil = true; f.label = f.label.replace(/ \S+ to \S+ /, ' vs ') + ', score hidden by spoiler-free mode'; for (const t of [f.a, f.b]) { t.lose = false; t.win = false } return f };
   const hubAttr = g => `data-hub="${esc(g.sport)}|${esc(g.lg || '')}|${esc(g.id)}"`;
   const card = g => window.flCard({ ...noSpoil(facts(g)), attrs: hubAttr(g) });
   const ico = (k, s = 16) => (window.flShell?.ic ? window.flShell.ic(k, s) : '');
@@ -271,7 +271,7 @@
       : H.loading && !H.part ? '<p class="hm-stamp hm-upd lb" role="status">Updating scores…</p>' : '' };   // gone once the first scoreboard has answered: the scores on screen are then this visit's
   const staleAge = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 5 ? '' : ` (${m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`} ago)` };
   const isToday = () => sameLocalDay(H.day);
-  const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago` };
+  const ago = d => window.flFmt ? window.flFmt.ago(d) : '';   // fmt.js: one rule for "… ago", singular and plural
 
   function countdown(ts) {
     const s = Math.max(0, Math.floor((ts - Date.now()) / 1000));
@@ -381,7 +381,7 @@
     const liveN = list.filter(x => x.state === 'in').length;
     // finished and still featured: what to watch next
     const next = g.state === 'post' && isToday() ? featured(list.filter(x => x !== g && x.state !== 'post')) : null;
-    const after = next ? `<p class="hm-next">${ico('clock', 16)}<span>${f.spoil ? 'This game is over.' : soccer ? 'Full time.' : 'Final.'} Next: <button type="button" class="lk" ${hubAttr(next)}>${esc(next.a.name)} v ${esc(next.b.name)}</button>${next.state === 'in' ? ', live now' : `, ${hm(next.date)}`}</span></p>` : '';
+    const after = next ? `<p class="hm-next">${ico('clock', 16)}<span>${f.spoil ? 'This game is over.' : soccer ? 'Full time.' : 'Final.'} Next: <button type="button" class="lk" ${hubAttr(next)}>${esc(next.a.name)} vs ${esc(next.b.name)}</button>${next.state === 'in' ? ', live now' : `, ${hm(next.date)}`}</span></p>` : '';
     const acts = `<button type="button" class="ftr-foot" ${hubAttr(g)} data-hubtab="centre">${soccer ? 'Open match centre' : 'Open game'}${ico('arrow', 16)}</button>
       ${soccer && !pre ? `<button type="button" class="bt ghost ftr-alt" ${hubAttr(g)} data-hubtab="pitch">Pitch view</button>` : ''}
       <span class="hm-count num">${liveN ? `${liveN} live · ` : ''}${list.length} game${list.length === 1 ? '' : 's'} ${isToday() ? 'today' : 'this day'}</span>`;
@@ -450,7 +450,7 @@
   function hotRec(p) { const w = l10Of(p); return w && w.dec ? `<span class="hm-tr-r"><span class="num">${w.hit} of ${w.dec}</span> ${esc(sideOf(p))}${p.yes ? '' : ' ' + n1(p.line)}<small>last ${w.n} games</small></span>` : '' }
   // who is running hot on today's open lines (the Lab's own rule): up to three rows for the Lab panel, none when nobody is
   const hotRows = () => { const F = window.flFeed; if (!F || !HEAT.picks?.length || HEAT.denied || linesOver()) return ''; const hot = F.hot(3, HEAT.picks);
-    return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Running hot</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
+    return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Cleared 70%+ of last 10</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
 
   /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions). The first three are
      cards: the player, the pick, the last-10 hit rate against the line as the big number with those games drawn beside
@@ -588,7 +588,7 @@
   function resultRow(e) {
     const r = e.raw || {}, hit = e.result === 'won', name = e.kind === 'prop' ? r.player || e.title : e.title;
     const what = e.kind === 'prop' ? e.title.slice(String(r.player || '').length).trim().replace(/^./, c => c.toUpperCase()) : e.market;
-    const figs = [e.ours != null ? `Floodlight chance <b class="num">${Math.round(e.ours * 100)}%</b>` : '', e.edge != null ? `edge vs market when published <b class="num">${sgn(Math.round(e.edge))} pts</b>` : ''].filter(Boolean).join(' · ');
+    const figs = [e.ours != null ? `${e.kind === 'prop' ? 'Model estimate' : 'Floodlight chance'} <b class="num">${Math.round(e.ours * 100)}%</b>` : '', e.edge != null ? `edge vs market when published <b class="num">${sgn(Math.round(e.edge))} pts</b>` : ''].filter(Boolean).join(' · ');
     return `<li class="hm-rs ${hit ? 'is-hit' : 'is-miss'}"><button type="button" class="hm-rs-b" data-page="history">${portrait({ name, photo: r.photo }, 'hm-rk-pt')}
       <span class="hm-rs-t"><b class="hm-rs-name">${esc(name)}</b><span class="hm-rs-sel">${esc(what)}</span>${e.sub ? `<small class="hm-rs-m">${esc(e.sub)}</small>` : ''}</span>
       <span class="hm-rs-o"><b class="hm-rs-w">${ico(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</b><small>${e.actual ? `Finished with <span class="num">${esc(e.actual)}</span>` : 'Graded from the final box score'}</small></span>
@@ -613,7 +613,8 @@
   const dayOf = p => { const d = startOf(p); if (!d) return ''; if (sameLocalDay(d)) return d.getHours() >= 17 ? ' tonight' : ' today';
     const days = Math.round((dayStart(+d) - dayStart(Date.now())) / 864e5); return days === 1 ? ' tomorrow' : days > 1 ? ` on ${d.toLocaleDateString([], { weekday: 'long' })}` : '' };
   // the matchup as the books list it: "SAS vs PHX" at home, "SAS at PHX" away, "SAS v PHX" when the venue is not known
-  const vsWord = p => p.home === true ? 'vs' : p.home === false ? 'at' : 'v';
+  // one rule (docs/definitions.md, flFmt.vs): "vs" at home or when the venue is not known, "@" away; never "v" or "at"
+  const vsWord = p => { const h = p.venue !== undefined ? p.venue : p.home; return window.flFmt ? window.flFmt.vs(h) : h === false ? '@' : 'vs' };   // p.venue: one venue per game (edge.js)
   const vsOf = p => p.team && p.opp ? `${p.team} ${vsWord(p)} ${p.opp}` : p.game || '';
   // the last ten against tonight's line, counted the way the Lab counts them (labcore splits through flKit.windows)
   const l10Of = p => { const KT = window.flKit; if (!KT?.windows || !p.games?.length || p.line == null) return null; try { const w = KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }).find(x => x && x.key === 'l10'); return w && w.n ? w : null } catch (e) { globalThis.flLog?.('home', e); return null } };
@@ -821,8 +822,8 @@
     if (isOff('trends')) return '';
     const F = window.flFeed; if (!F || HEAT.denied || linesOver()) return '';
     if (HEAT.picks == null) return slow(HEAT.t0) ? '' : railBox('trends', 'hmTrH', 'Recent trends', '', `<div class="hm-mr-skl" role="status"><span class="sr-only">Loading trends…</span>${'<div class="hm-mr-sk" aria-hidden="true"><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-mm"></i><i class="skl hm-sk-v"></i></div>'.repeat(4)}</div>`);
-    /* Over the posted line in the last ten (the Lab's count): 7 or more of 10 is running hot, 3 or fewer is running
-       cold. One line per player (the one with the most games behind it), today's open lines only. */
+    /* Over the posted line in the last ten (the Lab's count): 70% or more of the decided games, or 30% or fewer, worded
+       as history (no "running hot/cold" labels, brief Part 15.1). One line per player (the one with the most games behind it), today's open lines only. */
     const by = new Map(), now = Date.now();
     for (const p of HEAT.picks) { if (!p || p.yes || p.line == null || (p.start && +new Date(p.start) < now)) continue; const w = l10Of({ ...p, side: 'over' }); if (!w || w.dec < 8) continue;
       const k = p.sport + flat(p.name), r = w.hit / w.dec, o = by.get(k); if (!o || Math.abs(r - .5) > Math.abs(o.r - .5)) by.set(k, { p: { ...p, side: 'over' }, w, r }) }
@@ -831,7 +832,7 @@
       mini: miniOf(p, 110, 34), mg: mgOf(p), fig: `<b class="num">${w.hit}/${w.dec}</b>`, say: `Over the line in ${w.hit} of the last ${w.dec} games.` });
     if (!hot.length && !cold.length) return '';
     return railBox('trends', 'hmTrH', 'Recent trends', '<a class="lk" href="#/lab/trends">Trends</a>',
-      `${hot.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-hot" aria-hidden="true"></i>Running hot</h3><ul class="hm-mr-l">${hot.map(row).join('')}</ul>` : ''}${cold.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-cold" aria-hidden="true"></i>Running cold</h3><ul class="hm-mr-l">${cold.map(row).join('')}</ul>` : ''}`);
+      `${hot.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-hot" aria-hidden="true"></i>Over in 70%+ of last 10</h3><ul class="hm-mr-l">${hot.map(row).join('')}</ul>` : ''}${cold.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-cold" aria-hidden="true"></i>Over in 30% or less of last 10</h3><ul class="hm-mr-l">${cold.map(row).join('')}</ul>` : ''}`);
   }
   /* Injury updates: players with a line today who are on their league's injury report (injuries.js reads ESPN's
      reports). Nothing on the report, or no report loaded: no block. Never a guess. */
@@ -886,11 +887,11 @@
      its parts, so the shown text reads as words to assistive technology too. */
   const scored = g => g.state !== 'pre' && !window.flMC?.spoil?.(g.key), said = xs => xs.filter(x => x != null && x !== '').join(' ');
   const sayTile = g => `${said([lgLabel(g), statusText(g), g.a.ab || g.a.name, scored(g) ? g.a.score : '', g.b.ab || g.b.name, scored(g) ? g.b.score : ''])}: ${gameSay(g)}`;
-  const sayRow = g => `${said([statusText(g), g.a.name, scored(g) ? `${g.a.score}–${g.b.score}` : 'v', g.b.name, g.tv])}: ${gameSay(g)}`;
+  const sayRow = g => `${said([statusText(g), g.a.name, scored(g) ? `${g.a.score}–${g.b.score}` : 'vs', g.b.name, g.tv])}: ${gameSay(g)}`;
   // the club colour rings the mark; a violet or magenta one turns to the nearest blue, the same rule as the game cards
   const markCol = c => /^#?[0-9a-f]{3,8}$/i.test(c || '') ? tileCols(c, c)[0] : '';
   const teamMark = t => `<span class="hm-tmk"${markCol(t.color) ? ` style="--tc:${esc(markCol(t.color))}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" width="20" height="20" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;   // no logo: the club's colour ring alone (its short name is printed beside it)
-  const gameSay = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key); return `${g.a.full || g.a.name} ${g.state === 'pre' || hid ? 'v' : `${g.a.score} to ${g.b.score}`} ${g.b.full || g.b.name}, ${lgLabel(g)}, ${g.state === 'in' ? `live, ${g.clock}` : g.state === 'post' ? 'final' : hm(g.date)}` };
+  const gameSay = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key); return `${g.a.full || g.a.name} ${g.state === 'pre' || hid ? 'vs' : `${g.a.score} to ${g.b.score}`} ${g.b.full || g.b.name}, ${lgLabel(g)}, ${g.state === 'in' ? `live, ${g.clock}` : g.state === 'post' ? 'final' : hm(g.date)}` };
   function strip(list, ftr, ready) {
     if (noLive() || isOff('strip')) return '';
     if (!ready) return slow(H.t0) ? '' : `<section class="hm-strip is-load" aria-label="Today’s games" aria-busy="true"><ol class="hm-strip-l">${'<li><span class="hm-mt hm-mt-sk"><i class="skl"></i><i class="skl"></i><i class="skl"></i></span></li>'.repeat(8)}</ol></section>`;
@@ -914,7 +915,7 @@
     const by = new Map(); for (const g of gs) { const k = lgLabel(g); (by.get(k) || by.set(k, []).get(k)).push(g) }
     const row = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key), sc = g.state !== 'pre' && !hid, lose = t => g.state === 'post' && !hid && (t === g.a ? g.b.winner : g.a.winner);
       return `<li><button type="button" class="hm-gl-r${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)} aria-label="${esc(sayRow(g))}"><span aria-hidden="true" class="hm-gl-in">${gameStatus(g)}
-        <span class="hm-gl-t is-a${lose(g.a) ? ' is-lose' : ''}"><span class="hm-gl-n">${esc(g.a.name)}</span> ${teamMark(g.a)}</span> <span class="hm-gl-sc num">${sc ? `${esc(g.a.score)}<i>–</i>${esc(g.b.score)}` : '<i>v</i>'}</span>
+        <span class="hm-gl-t is-a${lose(g.a) ? ' is-lose' : ''}"><span class="hm-gl-n">${esc(g.a.name)}</span> ${teamMark(g.a)}</span> <span class="hm-gl-sc num">${sc ? `${esc(g.a.score)}<i>–</i>${esc(g.b.score)}` : '<i>vs</i>'}</span>
         <span class="hm-gl-t is-b${lose(g.b) ? ' is-lose' : ''}">${teamMark(g.b)} <span class="hm-gl-n">${esc(g.b.name)}</span></span> <span class="hm-gl-tv">${esc(g.tv || '')}</span>${ico('right', 16)}</span></button></li>` };
     return `<div class="hm-gl">${[...by].map(([lg, xs]) => `<div class="hm-gl-g"><h3 class="hm-gl-lg">${esc(lg)}<span class="num">${xs.length}</span></h3><ul>${xs.map(row).join('')}</ul></div>`).join('')}</div>`;
   }
@@ -933,7 +934,7 @@
     const boxes = (H.box || []).filter(e => !e.postponed);
     const liveB = boxes.find(e => /^(live|in)$/i.test(e.status || '')), nextB = boxes.filter(e => bxWhen(e) > now - 6 * 36e5 && e.status !== 'FT' && e !== liveB).sort((a, b) => bxWhen(a) - bxWhen(b))[0];
     const tile = o => `<article class="card hm-fight"><div class="sec-h"><span class="lb">${ico(o.kind === 'ufc' ? 'ufc' : 'boxing')} ${o.k}</span>${o.live ? '<span class="pl live"><i></i>Live</span>' : ''}</div>
-        <h3>${esc(o.title)}</h3>${o.a ? `<div class="hm-vs">${face(o.a.photo, o.a.name, 'avx av-lg')}<span><b>${esc(o.a.name || 'TBA')}</b><small class="lb">${esc(o.a.rec || '')}</small></span><i>v</i><span><b>${esc(o.b.name || 'TBA')}</b><small class="lb">${esc(o.b.rec || '')}</small></span>${face(o.b.photo, o.b.name, 'avx av-lg')}</div>` : ''}
+        <h3>${esc(o.title)}</h3>${o.a ? `<div class="hm-vs">${face(o.a.photo, o.a.name, 'avx av-lg')}<span><b>${esc(o.a.name || 'TBA')}</b><small class="lb">${esc(o.a.rec || '')}</small></span><i>vs</i><span><b>${esc(o.b.name || 'TBA')}</b><small class="lb">${esc(o.b.rec || '')}</small></span>${face(o.b.photo, o.b.name, 'avx av-lg')}</div>` : ''}
         ${o.when ? `<p class="hm-fwhen"><b>${esc(whenTz(o.when))}</b></p>` : ''}${o.note ? `<p class="hm-fwhen">${esc(o.note)}</p>` : ''}${o.cd ? countdown(+o.when) : ''}${o.place ? `<p class="lb">${esc(o.place)}</p>` : ''}
         <button type="button" class="bt ghost" data-hubgo="${o.kind}"${o.id ? ` data-hubid="${esc(o.id)}"` : ''} aria-label="${esc(o.aria)}">${esc(o.btn)}</button></article>`;
     const out = [];
@@ -957,7 +958,7 @@
     if (!rows.length) { const started = list.some(g => g.state !== 'pre');
       return list.length ? `<section class="card hm-thin" aria-label="Standout lines"><div class="sec-h"><h2>Standout lines</h2></div>${state('', started ? 'No standout lines to show' : 'Standout lines start with the first game', started ? 'The games in play have no player numbers yet, or their scores are hidden.' : `The first game ${isToday() ? 'today' : 'that day'} starts at ${hm([...list].sort((a, b) => a.date - b.date)[0].date)}.`)}</section>` : '' }
     return `<section class="card" aria-label="Standout players"><div class="sec-h"><h2>Standout lines</h2><span class="lb">From ${isToday() ? 'today’s' : 'this day’s'} games</span></div><div class="hm-rows hm-two">${rows.slice(0, 6).map(r => `
-      <button type="button" class="rw" ${hubAttr(r.g)}>${face(r.shot, r.name)}<span class="rw-t"><b>${esc(r.name)}</b><small>${esc((t => t ? `${t.name} v ${(t === r.g.a ? r.g.b : r.g.a).name}` : `${r.g.a.name} v ${r.g.b.name}`)([r.g.a, r.g.b].find(t => r.team && t.id === r.team)))}</small></span><span class="hm-val"><b class="num">${esc(r.show || r.val)}</b><small class="lb">${esc(r.abbr || r.cat)}</small></span></button>`).join('')}</div></section>`;
+      <button type="button" class="rw" ${hubAttr(r.g)}>${face(r.shot, r.name)}<span class="rw-t"><b>${esc(r.name)}</b><small>${esc((t => t ? `${t.name} vs ${(t === r.g.a ? r.g.b : r.g.a).name}` : `${r.g.a.name} vs ${r.g.b.name}`)([r.g.a, r.g.b].find(t => r.team && t.id === r.team)))}</small></span><span class="hm-val"><b class="num">${esc(r.show || r.val)}</b><small class="lb">${esc(r.abbr || r.cat)}</small></span></button>`).join('')}</div></section>`;
   }
   /* Your games: followed teams and watched games, live first. With no team followed yet, one thin line inviting a choice;
      with teams followed but none playing, one thin line saying so. Cards only when there are games to show. */
@@ -1139,7 +1140,7 @@
           <div class="hm-ord-t"><b>${esc(m.l)}</b>${m.sw.map(([s, l]) => `<label class="hm-sw"><input class="sw" type="checkbox" role="switch" data-hubsec="${s}" aria-label="${esc(m.sw.length > 1 ? l : `${m.l}: ${l}`)}" ${isOff(s) ? '' : 'checked'}> ${esc(l)}</label>`).join('')}${k === 'mine' ? '<small class="lb">Shown once you follow a sport or team</small>' : ''}</div>
           <div class="hm-mv"><button type="button" class="ib" data-hubmove="${k}|-1" aria-label="Move ${esc(m.l)} up"${i ? '' : ' disabled'}>${ico('up', 18)}</button><button type="button" class="ib" data-hubmove="${k}|1" aria-label="Move ${esc(m.l)} down"${i < o.length - 1 ? '' : ' disabled'}>${ico('down', 18)}</button></div></li>` }).join('')}</ol>
         ${customOrder() ? '<button type="button" class="lk" data-hubmy="reset">Put the sections back in the usual order</button>' : ''}</div>
-      ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} v ${esc(w.b)}">${esc(w.a)} v ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
+      ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} vs ${esc(w.b)}">${esc(w.a)} vs ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
   }
   /* The slate in one quiet line under the date (Erez, Dec 11): each figure with the words that say what it counts, each a
      way into that list (Live, the daily dashboard or Predictions, already filtered). A figure that is zero is left out,
@@ -1326,10 +1327,12 @@
     const ar = ev.target.closest('[data-hmstrip]');
     if (ar) { const l = ar.parentElement.querySelector('.hm-strip-l'); if (l) l.scrollBy({ left: +ar.dataset.hmstrip * Math.max(200, l.clientWidth * .8), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
     if (ev.target.closest('[data-hmmore]')) { MORE_ALL = !MORE_ALL; paint(); return sec.querySelector('[data-hmmore]')?.focus({ preventScroll: true }) }
-    // a star on the watchlist: off the list at once, with a note that says so
+    // a star on the watchlist: off the list at once, with a toast that says so and an Undo that puts it back where it was
     const uw = ev.target.closest('[data-hmunwatch]');
-    if (uw) { const W = window.flLabActs?.watch; if (!W) return; const was = W.remove(uw.dataset.hmunwatch);
-      if (was) window.flLabActs.notice?.(`Removed from your watchlist: ${was.name}${was.text ? `, ${was.text}` : ''}`, null);
+    if (uw) { const W = window.flLabActs?.watch; if (!W) return; const key = uw.dataset.hmunwatch, was = W.remove(key);
+      if (was) { const text = `Removed from your watchlist: ${was.name}${was.text ? `, ${was.text}` : ''}`;
+        const undo = () => { W.restore(was); $('hmWatchH') && sec.querySelector(`[data-hmunwatch="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }) };
+        if (window.flToast) window.flToast(text, { key: 'hm-unwatch-' + key, action: { label: 'Undo', run: undo } }); else window.flLabActs.notice?.(text, null) }
       return (sec.querySelector('[data-hmunwatch]') || $('hmWatchH'))?.focus?.({ preventScroll: true }) }
     // Save on the featured play: the watchlist's own toggle, with a note that says where it went and a way back
     const sv = ev.target.closest('[data-hmsave]');
@@ -1370,7 +1373,10 @@
         const x = pool.find(p => (p.t.full || p.t.name) === my.textContent.trim()) || pool[+m.hubfav]; if (x) follow(x.g, x.t); paint(); return [...sec.querySelectorAll('[data-hubfav]')].find(b => b.textContent.trim() === my.textContent.trim())?.focus() }
       if (m.hublv) { const i = m.hublv.lastIndexOf('|'), id = m.hublv.slice(0, i), lv = m.hublv.slice(i + 1); try { S.fav = S.fav.map(f => f.id === id ? { ...f, level: lv } : f); typeof savePrefs === 'function' && savePrefs() } catch (e) { flLog('home', e) } return paint() }
       if (m.hubunfav) { try { S.fav = S.fav.filter(f => f.id !== m.hubunfav); typeof savePrefs === 'function' && savePrefs() } catch (e) { flLog('home', e) } return paint() }
-      if (m.hubunwatch) { MY.watch = MY.watch.filter(w => w.key !== m.hubunwatch); saveMine(); return paint() }
+      if (m.hubunwatch) { const i = MY.watch.findIndex(w => w.key === m.hubunwatch), was = MY.watch[i]; MY.watch = MY.watch.filter(w => w.key !== m.hubunwatch); saveMine(); paint();
+        // the game is off the list at once; Undo puts it back in the same place
+        if (was && window.flToast) window.flToast(`Stopped watching ${was.a} vs ${was.b}`, { key: 'hub-unwatch-' + was.key, action: { label: 'Undo', run: () => { if (MY.watch.some(w => w.key === was.key)) return; MY.watch.splice(Math.min(i, MY.watch.length), 0, was); saveMine(); paint() } } });
+        return }
     }
     const mv = ev.target.closest('[data-hubmove]');
     if (mv) { const [k, d] = mv.dataset.hubmove.split('|'), o = order(), i = o.indexOf(k), j = i + +d; if (i < 0 || j < 0 || j >= o.length) return;
@@ -1409,7 +1415,7 @@
     if (!mtip) { mtip = document.createElement('div'); mtip.className = 'hm-mtip'; mtip.setAttribute('aria-hidden', 'true'); document.body.appendChild(mtip) }
     const when = date ? new Date(date + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
     const res = v == null ? 'Did not play' : v === d.l ? 'On the line' : (d.s === 'under' ? v < d.l : v > d.l) ? 'Hit' : 'Miss';
-    mtip.innerHTML = `<b class="num">${v == null ? '–' : esc(n1(v))}</b> <span>${esc(String(d.k || '').toLowerCase())}</span><small>${[opp ? `${home === 1 ? 'vs' : home === 0 ? 'at' : 'v'} ${esc(opp)}` : '', esc(when), `${res}${v != null && d.l != null ? ` · line ${esc(n1(d.l))}` : ''}`].filter(Boolean).join(' · ')}</small>`;
+    mtip.innerHTML = `<b class="num">${v == null ? '–' : esc(n1(v))}</b> <span>${esc(String(d.k || '').toLowerCase())}</span><small>${[opp ? `${home === 0 ? '@' : 'vs'} ${esc(opp)}` : '', esc(when), `${res}${v != null && d.l != null ? ` · line ${esc(n1(d.l))}` : ''}`].filter(Boolean).join(' · ')}</small>`;
     mtip.hidden = false; mtip.dataset.res = res === 'Hit' ? 'hit' : res === 'Miss' ? 'miss' : '';
     const tw = mtip.offsetWidth, x = Math.max(8, Math.min(innerWidth - tw - 8, r.left + (i + .5) * r.width / n - tw / 2));
     mtip.style.left = x + 'px'; mtip.style.top = Math.max(8, r.top - mtip.offsetHeight - 8) + 'px';

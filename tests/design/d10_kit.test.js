@@ -44,7 +44,7 @@ const open = (B, w) => B.page(w, '#/styleguide', { role: 'admin', before: async 
 
   await t('confidence and Floodlight-vs-market read as sentences; no market price means no gap', async () => {
     const r = await p.evaluate(() => ({ c: flKit.conf({ p: .62, grade: 'A' }), none: flKit.conf({}), m: flKit.mvm({ ours: .62, market: .55 }), n: flKit.mvm({ ours: .58 }), z: flKit.mvm({}) }));
-    assert.match(r.c, /aria-label="Floodlight chance 62%, evidence A \(strong\)"/); assert.strictEqual(r.none, '');
+    assert.match(r.c, /aria-label="Model estimate 62%, evidence A \(strong\)"/);   // R2: a prop chance is the Model estimate (docs/definitions.md) assert.strictEqual(r.none, '');
     assert.match(r.m, /market 55%, gap \+7\.0 points/); assert.match(r.n, /No market price, so no gap/); assert.doesNotMatch(r.n, /kit-mvm-gap/); assert.strictEqual(r.z, '');
   });
 

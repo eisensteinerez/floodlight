@@ -90,7 +90,7 @@ async function open(B, w, hash, o = {}) {
     const tops = await p.$$eval('.ld-col .ld-fc', fs => fs.map(f => Math.max(...[...f.querySelectorAll('.flc-yt')].map(t => +t.textContent).filter(Number.isFinite))));
     const say = await p.textContent('#ldScale');
     if (new Set(tops).size === 1) assert.match(say, /^Same scale, 0 to \d/); else assert.match(say, /^Scales differ: .+ up to \d.*, .+ up to \d/, say);
-    assert.match(await p.$eval('.ld-ct tr:has(th .la-q[data-latip="matchup"]) td', td => td.textContent), /games? v |No games v /, 'the matchup says how many games against the opponent');
+    assert.match(await p.$eval('.ld-ct tr:has(th .la-q[data-latip="matchup"]) td', td => td.textContent), /games? vs |No games vs /, 'the matchup says how many games against the opponent');
     for (const r of ['Opp rank', 'Average, last 10', 'Median, last 10', 'Minutes, last 5']) assert.ok(rows.includes(r), r);
     for (const r of ['Average, last 10', 'Median, last 10']) assert.ok((await p.$$eval(`.ld-ct tbody tr`, (trs, r) => trs.filter(tr => tr.querySelector('th').textContent.replace('?', '').trim() === r).flatMap(tr => [...tr.querySelectorAll('td')].map(td => td.textContent)), r)).every(x => /\d+ games?|–/.test(x)), `${r}: every number carries its games`);
     assert.match(await p.textContent('.ld-win-say'), /has the best number in \d+ of \d+ rows|No clear winner/, 'the winner is said in words');

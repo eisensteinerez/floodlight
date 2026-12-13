@@ -141,7 +141,7 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
       const none = await flKit.cacheFirst({ key: 't4', load: () => Promise.reject(new Error('down')), render: () => {} }).then(() => 'resolved', () => 'rejected');
       flKit.cacheFirst.clear('t'); return { seen, d, kept: kept.data.n, seen2, d2, d3, skel, none, left: Object.keys(localStorage).filter(k => k.startsWith('fl.cf.t')).length };
     });
-    assert.deepStrictEqual(r.seen, [[1, true, 'Updated 5 min ago · refreshing'], [2, false, 'Updated just now']]);
+    assert.deepStrictEqual(r.seen, [[1, true, 'Updated 5 minutes ago · refreshing'], [2, false, 'Updated just now']]);
     assert.strictEqual(r.d.n, 2); assert.strictEqual(r.kept, 2); assert.deepStrictEqual(r.seen2, [3]); assert.strictEqual(r.skel, 1, 'a skeleton only when nothing is kept');
     assert.strictEqual(r.d3.n, 4, 'a failed refresh keeps the copy'); assert.strictEqual(r.none, 'rejected'); assert.strictEqual(r.left, 0);
     await p.context().close();

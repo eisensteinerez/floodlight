@@ -149,7 +149,7 @@ function tnPlayerLine(e, side){
   const p = e[side], opp = side === 'home' ? 'away' : 'home', lose = e.state === 'post' && e.winner && e.winner !== side, rk = tnRankOf(e, side);
   const ppl = p.players?.length ? p.players : [{ name: p.name, photo: p.photo }];
   return `<div class="tm tn-row${lose ? ' lose' : ''}">${ppl.length > 1 ? `<span class="tn-pair">${ppl.slice(0, 2).map(x => `<img src="${esc(x.photo || SIL)}" alt="" loading="lazy" ${tnFaceErr}>`).join('')}</span>` : tnFace(e, side, 'tn-face')}
-    <span class="tn-nm">${e.state === 'in' && p.serving ? '<i class="tn-serve" title="Serving"></i>' : ''}${esc(p.name)}${rk ? ` <small class="tn-rk">${rk}</small>` : ''}${e.winner === side && e.state === 'post' ? ' <i class="tn-win">✓</i>' : ''}</span>
+    <span class="tn-nm">${e.state === 'in' && p.serving ? '<i class="tn-serve" title="Serving"></i>' : ''}${esc(p.name)}${rk ? ` <small class="tn-rk">${rk}</small>` : ''}${e.winner === side && e.state === 'post' ? ` <i class="tn-win">${flIcon('check', 14, { label: 'Winner' })}</i>` : ''}</span>
     <span class="tn-sets num">${e.state !== 'pre' ? `<b class="tn-s">${p.sets ?? ''}</b>` : ''}${tnSetsHTML(e, side, opp)}</span></div>`;
 }
 function tnStatus(e){
@@ -187,13 +187,13 @@ async function renderTennis(){
     const list = tnFiltered(d), live = list.filter(e => e.state === 'in').length, day = new Date(); day.setDate(day.getDate() + off);
     const groups = new Map(); for (const e of list) { if (!groups.has(e.tn)) groups.set(e.tn, []); groups.get(e.tn).push(e) }
     const order = TN_LEVELS.map(l => l.key);
-    const chips = `<div class="quick">${[['all', 'All'], ['live', `Live${live ? ' · ' + live : ''}`], ['fav', '★ My players']].map(([k, l]) => `<button class="qf" data-tnfilter="${k}" aria-pressed="${S.tn.filter === k}">${k === 'live' ? '<span class="dot"></span>' : ''}${l}</button>`).join('')}
+    const chips = `<div class="quick">${[['all', 'All'], ['live', `Live${live ? ' · ' + live : ''}`], ['fav', flIcon('star', 16) + 'My players']].map(([k, l]) => `<button class="qf" data-tnfilter="${k}" aria-pressed="${S.tn.filter === k}">${k === 'live' ? '<span class="dot"></span>' : ''}${l}</button>`).join('')}
       <span class="tn-sep"></span>${[['S', 'Singles'], ['D', 'Doubles'], ['all', 'Both']].map(([k, l]) => `<button class="qf" data-tndisc="${k}" aria-pressed="${S.tn.disc === k}">${l}</button>`).join('')}</div>`;
     const title = S.tn.lg === 'all' ? (off === 0 ? 'Today' : day.toLocaleDateString([], { weekday: 'long' })) : TNL[S.tn.lg].name;
     const html = tnDateBar(off) + chips + (S.tn.lg === 'all' && S.tn.filter === 'all' && list.length ? tnTourBanner(list) : '') + `<div class="livebar"><h2>${esc(title)}</h2><span class="count">${list.length} match${list.length === 1 ? '' : 'es'} · ${groups.size} tournament${groups.size === 1 ? '' : 's'}${live ? ` · <span class="pill live">${live} live</span>` : ''}</span></div>`
       + (list.length ? [...groups].sort((a, b) => { const ta = S.tn.tours[a[0]] || {}, tb = S.tn.tours[b[0]] || {}; return order.indexOf(ta.level) - order.indexOf(tb.level) || (ta.disc > tb.disc ? 1 : ta.disc < tb.disc ? -1 : 0) || (b[1].some(e => e.state === 'in') - a[1].some(e => e.state === 'in')) || String(ta.name).localeCompare(tb.name) })
           .map(([k, l]) => { const t = S.tn.tours[k] || {}, open = S.tn.open?.[k] || l.length <= TN_SHOW, sorted = [...l].sort((a, b) => (b.state === 'in') - (a.state === 'in') || (a.state === 'post') - (b.state === 'post') || a.date - b.date);
-            return `<div class="group">${tnTourHead(t, l.length)}<div class="cards">${(open ? sorted : sorted.slice(0, TN_SHOW)).map(tnCard).join('')}</div>${open ? '' : `<button class="linkbtn bb-more" data-tnact="more" data-to="${esc(k)}">Show all ${l.length} matches ›</button>`}</div>` }).join('')
+            return `<div class="group">${tnTourHead(t, l.length)}<div class="cards">${(open ? sorted : sorted.slice(0, TN_SHOW)).map(tnCard).join('')}</div>${open ? '' : `<button class="linkbtn bb-more" data-tnact="more" data-to="${esc(k)}">Show all ${l.length} matches${flIcon('right', 14)}</button>`}</div>` }).join('')
         : (d.down ? flKit.state({ kind: 'error', center: true, title: "Couldn't load matches", body: 'Tennis data is delayed.', actions: [{ label: 'Try again', attrs: 'data-kit-reload' }] })
           : flKit.empty({ icon: S.tn.filter === 'live' ? 'live' : 'calendar', title: 'No matches', body: S.tn.filter === 'live' ? 'Nothing live right now.' : 'Try another day, tour or singles/doubles.' })))
       + `<p class="srcnote">Scores, stats and odds from Flashscore; rankings from ESPN. Times are local.</p>`;
@@ -261,7 +261,7 @@ async function renderTnRank(){
     el.innerHTML = `<div class="livebar"><h2>${tour === 'atp' ? 'ATP' : 'WTA'} singles rankings</h2><span class="count">${R.list.length} players${R.date ? ' · ' + esc(fmtDate(R.date, { day: 'numeric', month: 'short', year: 'numeric' })) : ''}</span></div>` + tabs
       + (R.err ? `<div class="note">Couldn't load ESPN's rankings.</div>` : `<div class="tbl-wrap"><table class="ctable tn-rank"><thead><tr><th>#</th><th></th><th style="text-align:left">Player</th><th>Age</th><th>Points</th><th>Move</th></tr></thead><tbody>
         ${list.map(x => { const mv = +String(x.trend || '0').replace('+', '') || 0;
-          return `<tr><td class="num"><b>${x.rank}</b></td><td>${x.photo ? `<img class="tn-rface" src="${esc(x.photo)}" alt="" loading="lazy" ${tnFaceErr}>` : ''}</td><td style="text-align:left"><button class="linkbtn" data-tnfind="${esc(x.name)}" data-tnft="${tour}">${x.flag ? `<img class="tn-flag" src="${esc(x.flag)}" alt="" loading="lazy">` : ''}${esc(x.name)}</button> <small class="tn-mut">${esc(x.cc || x.country)}</small></td><td class="num">${x.age ?? '–'}</td><td class="num">${(+x.pts || 0).toLocaleString()}</td><td class="num ${mv > 0 ? 'tn-up' : mv < 0 ? 'tn-down' : ''}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '–'}</td></tr>` }).join('')}</tbody></table></div>`)
+          return `<tr><td class="num"><b>${x.rank}</b></td><td>${x.photo ? `<img class="tn-rface" src="${esc(x.photo)}" alt="" loading="lazy" ${tnFaceErr}>` : ''}</td><td style="text-align:left"><button class="linkbtn" data-tnfind="${esc(x.name)}" data-tnft="${tour}">${x.flag ? `<img class="tn-flag" src="${esc(x.flag)}" alt="" loading="lazy">` : ''}${esc(x.name)}</button> <small class="tn-mut">${esc(x.cc || x.country)}</small></td><td class="num">${x.age ?? '–'}</td><td class="num">${(+x.pts || 0).toLocaleString()}</td><td class="num ${mv > 0 ? 'tn-up' : mv < 0 ? 'tn-down' : ''}">${mv > 0 ? flIcon('up', 12, { label: 'Up' }) + mv : mv < 0 ? flIcon('down', 12, { label: 'Down' }) + -mv : '–'}</td></tr>` }).join('')}</tbody></table></div>`)
       + `<p class="srcnote">Rankings from ESPN, updated weekly on Mondays. Tap a player for their full profile and stats.</p>`;
   };
   paint(); await tnEspnRanks(tour); paint();
@@ -379,7 +379,7 @@ function tnOddsPane(v){
   const books = (o?.books || []).filter(b => b.ml);
   let h = '';
   if (books.length) { const bH = Math.max(...books.map(b => b.ml.home)), bA = Math.max(...books.map(b => b.ml.away)), M = tnMarket(e);
-    const mv = (x, x0) => x0 && Math.abs(x - x0) > .005 ? ` <small class="${x < x0 ? 'tn-up' : 'tn-down'}">${x < x0 ? '▼' : '▲'}</small>` : '';
+    const mv = (x, x0) => x0 && Math.abs(x - x0) > .005 ? ` <small class="${x < x0 ? 'tn-up' : 'tn-down'}">${x < x0 ? flIcon('down', 12, { label: 'Down' }) : flIcon('up', 12, { label: 'Up' })}</small>` : '';
     h += `<div class="sub-h" style="margin-top:0"><h5>Match winner · sportsbooks</h5><small>American odds · best price highlighted · arrows show the move since opening</small></div>
       <div class="tn-books"><div class="tn-bh"><span>Book</span><span>${esc(e.home.name)}</span><span>${esc(e.away.name)}</span><span>Opened</span></div>
       ${books.map(b => `<div class="tn-br"><span>${esc(b.name.replace('.us', ''))}</span><span class="num${b.ml.home === bH ? ' best' : ''}">${decAm(b.ml.home)}${mv(b.ml.home, b.ml.home0)}</span><span class="num${b.ml.away === bA ? ' best' : ''}">${decAm(b.ml.away)}${mv(b.ml.away, b.ml.away0)}</span><span class="num tn-mut">${b.ml.home0 ? decAm(b.ml.home0) + ' / ' + decAm(b.ml.away0) : '–'}</span></div>`).join('')}</div>
@@ -448,7 +448,7 @@ function tnPlayerHero(v, back){
     status: p?.injury ? `<span class="stat-badge injured">${esc(p.injury)}</span>` : '',
     chips: p ? [p.born ? 'Age ' + tnAge(p.born) : '', p.born ? 'Born ' + new Date(p.born * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '', b?.displayHeight, b?.displayWeight, b?.hand?.displayValue ? b.hand.displayValue + '-handed' : '', b?.displayExperience] : [],
     stats: p ? [p.rank ? { label: `${p.tour || 'Tour'} ranking`, value: 'No. ' + p.rank } : null, es?.pts ? { label: 'Ranking points', value: (+es.pts).toLocaleString() } : null] : [],
-    extra: p ? `<div class="tact"><button class="btn ghost tn-favbtn" data-tnact="fav">${fav ? '★ Following' : '☆ Follow'}</button></div>` : '' });
+    extra: p ? `<div class="tact"><button class="btn ghost tn-favbtn" data-tnact="fav">${fav ? flIcon('star', 16, { fill: true }) + 'Following' : flIcon('star', 16) + 'Follow'}</button></div>` : '' });
 }
 const tnPc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
 const tnWL = x => x ? `${x[0]}–${x[1]}` : '–';
@@ -468,7 +468,7 @@ function tnPlayerPane(v){
       <div class="tile"><b class="num">${es?.prize ? '$' + (es.prize >= 1e6 ? (es.prize / 1e6).toFixed(1) + 'M' : Math.round(es.prize / 1e3) + 'K') : '–'}</b><span>Career prize money</span></div></div>`;
     if (sp.form?.length) h += `<div class="sub-h"><h5>Form</h5><small>Last ${sp.form.length} singles, newest first</small></div><div class="tn-form">${sp.form.map(r => `<span class="res ${r}">${r}</span>`).join('')}</div>`;
     if (p.upcoming?.length) h += `<div class="sub-h"><h5>Next</h5></div><div class="cards">${p.upcoming.slice(0, 3).map(m => tnLogRow(m, p.id)).join('')}</div>`;
-    h += `<div class="sub-h"><h5>Latest matches</h5><button class="linkbtn" data-tab="log">All matches ›</button></div><div class="cards">${singles.slice(0, 6).map(m => tnLogRow(m, p.id)).join('') || '<div class="note">No recent singles matches.</div>'}</div>`;
+    h += `<div class="sub-h"><h5>Latest matches</h5><button class="linkbtn" data-tab="log">All matches${flIcon('right', 14)}</button></div><div class="cards">${singles.slice(0, 6).map(m => tnLogRow(m, p.id)).join('') || '<div class="note">No recent singles matches.</div>'}</div>`;
     if (sp.titles?.length) h += `<div class="sub-h"><h5>Recent titles</h5><small>${sp.titles.length} in this span</small></div>${tnTitles(sp.titles.slice(0, 5))}`;
     return h + `<p class="srcnote">${n ? `Season numbers cover the matches Flashscore lists since ${esc(fmtDate((singles[singles.length - 1]?.ts || 0) * 1000, { month: 'short', year: 'numeric' }))}. ` : ''}Career totals from ESPN for players in its top rankings.</p>`;
   }

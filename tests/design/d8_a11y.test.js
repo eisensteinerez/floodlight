@@ -4,7 +4,7 @@
 // the research panel's number lists are valid; a table too wide for its box can be reached and scrolled by keyboard;
 // chips and sort headers are 44 px tall on a phone; the sports row and the day strip move with the arrow keys; a
 // phone panel closes when pulled down by its header; Trust and data shows a slow state with Try again after 12 s;
-// the chance is called "Floodlight chance" everywhere it is labelled.
+// a prop's chance is called "Model estimate" everywhere it is labelled (R2, v3; game forecasts keep "Floodlight chance").
 // Run: node tests/design/d8_a11y.test.js [--shots before|after]
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const { boot, t, done, ROOT } = require('../ui_dec8/harness');
@@ -116,9 +116,10 @@ const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.l
     await shot(p, 'a11y-status-slow-1280'); await p.context().close();
   });
 
-  await t('one name for our number: "Floodlight chance" on the Predictions card and the research panel', async () => {
+  // R2 (v3): a prop's chance is the one "Model estimate" (docs/definitions.md); "Floodlight chance" is kept for game forecasts
+  await t('one name for our number: "Model estimate" on the prop research panel', async () => {
     const p = await B.page(1280, '#/lab/props', { before: both(board, theme('night-match')) }); await openPanel(p);
-    const txt = await p.locator('.rp-sheet').innerText(); assert.match(txt, /Floodlight chance/); assert.ok(!/Floodlight’s chance|Our chance/.test(txt)); await p.context().close();
+    const txt = await p.locator('.rp-sheet').innerText(); assert.match(txt, /Model estimate/); assert.ok(!/Floodlight’s chance|Floodlight chance|Our chance/.test(txt)); await p.context().close();
   });
 
   await done(B);

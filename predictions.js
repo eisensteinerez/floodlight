@@ -698,7 +698,7 @@
       <ul class="pd-heldl">${L.gone.slice(0, 30).map(g => `<li><b>${esc(g.name)}</b> ${esc(g.text)} <span class="pl pd-gst">${esc(g.label)}</span><small>${esc(g.note)}${g.start ? ` · ${esc(new Date(g.start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}` : ''}</small></li>`).join('')}</ul>
       <p class="lb">Props shown before their start are graded after the game. <button type="button" class="lk" data-page="history" data-fk="gone-hist">See the track record</button></p></section>`;
     if (L.done.length) h += `<section aria-label="Finished in the last day"><div class="sec-h"><h2>Finished</h2><span class="lb">Results stay here for a day</span></div><div class="card pd-done">${L.done.map(e => { const hit = e.result === 'won', pick = e.pick === 'draw' ? 'Draw' : `${e[e.pick]} to win`;
-      return `<div class="rw"><span class="rw-t"><b>${esc(pick)}</b><small>${esc(e.home)} ${Array.isArray(e.final) ? `${e.final[0]}–${e.final[1]}` : 'v'} ${esc(e.away)} · we said ${pct(e.top)}%</small></span><span class="pd-resw"><span class="pl pd-res ${hit ? 'hit' : 'miss'}">${ic(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</span>${['server', 'github'].includes(e.by) && e.locked && (e.first?.at || e.made) < e.ko ? lockTag(e) : ''}</span></div>` }).join('')}</div></section>`;
+      return `<div class="rw"><span class="rw-t"><b>${esc(pick)}</b><small>${esc(e.home)} ${Array.isArray(e.final) ? `${e.final[0]}–${e.final[1]}` : 'vs'} ${esc(e.away)} · we said ${pct(e.top)}%</small></span><span class="pd-resw"><span class="pl pd-res ${hit ? 'hit' : 'miss'}">${ic(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</span>${['server', 'github'].includes(e.by) && e.locked && (e.first?.at || e.made) < e.ko ? lockTag(e) : ''}</span></div>` }).join('')}</div></section>`;
     let foot = '';
     if (notes) { const sum = [L.incomplete.length && `${L.incomplete.length} incomplete`, held.length && `${held.length} held`, L.gone.length && `${L.gone.length} taken off`].filter(Boolean).join(' · ');
       foot = `<details class="pd-notes" data-pdfold="notes"${P.fold.has('notes') ? ' open' : ''}><summary><span>Data notes</span> <small class="num">${esc(sum)}</small></summary><div class="pd-notes-b">${notes}</div></details>` }
@@ -729,7 +729,7 @@
           <button type="button" class="bt ghost" data-pd="reload" data-fk="reload">Check again</button></div>`) + h;
       if (allDown) alert = '';
     }
-    const note = P.autoNote && P.when === 'tomorrow' ? `<p class="pd-auto" role="status"><span>Showing tomorrow’s picks because nothing is left today.</span> <button type="button" class="lk" data-pdwhen="tonight" data-fk="auto-today">Switch to ${esc(todayWord() === 'tonight' ? 'Tonight' : 'Today')}</button><button type="button" class="pd-auto-x" data-pd="autowhen-x" data-fk="auto-x" aria-label="Dismiss this note">×</button></p>` : '';
+    const note = P.autoNote && P.when === 'tomorrow' ? `<p class="pd-auto" role="status"><span>Showing tomorrow’s picks because nothing is left today.</span> <button type="button" class="lk" data-pdwhen="tonight" data-fk="auto-today">Switch to ${esc(todayWord() === 'tonight' ? 'Tonight' : 'Today')}</button><button type="button" class="pd-auto-x" data-pd="autowhen-x" data-fk="auto-x" aria-label="Dismiss this note">${ic('x', 16)}</button></p>` : '';
     el.innerHTML = note + alert + h + foot;
   }
 
@@ -858,7 +858,7 @@
   document.addEventListener('fl:record', () => { if (window.flPages.current() === 'predictions' && $('pdSide')) draw() });   // draw() keeps the keyboard's place and passes the lists drawSide needs
   function fadeCard(L) {
     const cold = window.flEdge ? window.flEdge.cold((L.open || []).filter(p => p.type === 'prop'), 3) : [];
-    return `<section class="card pd-fade" aria-labelledby="pdFadeH"><div class="sec-h"><h2 id="pdFadeH">Model leans under</h2><span class="lb">Lowest model estimates for the over tonight</span></div>
+    return `<section class="card pd-fade" aria-labelledby="pdFadeH"><div class="sec-h"><h2 id="pdFadeH">Lowest model estimates for the over</h2><span class="lb">Tonight’s lines, Model estimate under 40%</span></div>
       ${cold.length ? cold.map(p => `<button type="button" class="rw" data-pdlab="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" data-fk="fade-${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${esc(`${p.label} · line ${window.flEdge.fmt(p.line)}`)}</small></span><span class="pl num" title="Model estimate for the under">Under ${100 - p.heat}%</span></button>`).join('')
         : `<p class="lb"${P.loading ? ' role="status"' : ''}>${P.loading ? 'Loading…' : 'No line posted tonight has a model estimate under 40% for the over. A player is listed here when it does.'}</p>`}</section>`;
   }

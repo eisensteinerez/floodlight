@@ -722,7 +722,7 @@ function rsComboHTML(p, def){
   const opts = (q, cur) => rsStatsFor(q).map(s => `<option value="${s.k}" ${s.k === cur ? 'selected' : ''}>${esc(s.l)}</option>`).join('');
   return `<div class="rs-combo"><span class="rs-cl">Combo</span>
     ${r.combo.length ? `<span class="rs-leg"><b>${esc(p.name)}</b> ${esc(def.l)}</span>` : ''}
-    ${r.combo.map((c, i) => `<span class="rs-leg">+ <img src="${esc(c.p.photo || SIL)}" alt="" onerror="rsNoImg(this)"><b>${esc(c.p.name)}</b><select data-rscombo="${i}" aria-label="Stat for ${esc(c.p.name)}">${opts(c.p, c.k)}</select><button data-rs="rmleg" data-i="${i}" aria-label="Remove ${esc(c.p.name)} from the combo">✕</button></span>`).join('')}
+    ${r.combo.map((c, i) => `<span class="rs-leg">+ <img src="${esc(c.p.photo || SIL)}" alt="" onerror="rsNoImg(this)"><b>${esc(c.p.name)}</b><select data-rscombo="${i}" aria-label="Stat for ${esc(c.p.name)}">${opts(c.p, c.k)}</select><button data-rs="rmleg" data-i="${i}" aria-label="Remove ${esc(c.p.name)} from the combo">${flIcon('x', 16)}</button></span>`).join('')}
     <button class="qf" data-rs="addleg">+ Add a player</button><button class="qf" data-rs="addstat">+ Add another of ${esc(p.name.split(' ').slice(-1)[0])}'s stats</button>
     ${r.combo.length ? '<button class="linkbtn" data-rs="clearcombo">Clear combo</button>' : ''}
     ${r.comboAdd ? `<div class="rs-search rs-csearch"><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rsCq" type="search" placeholder="Player to add, e.g. Saquon Barkley" autocomplete="off" value="${esc(r.cq || '')}" aria-label="Player to add to the combo"></label><div class="rs-hits" id="rsCHits" hidden></div></div>` : ''}</div>`;
@@ -950,6 +950,7 @@ function rsPaintHits(){
 /* ---------- rendering ---------- */
 const rsPctCls = p => p == null ? '' : p >= .7 ? 'hi' : p >= .55 ? 'ok' : p <= .3 ? 'lo' : p <= .45 ? 'meh' : 'mid';
 const rsPctTxt = p => p == null ? '–' : Math.round(p * 100) + '%';
+const rsPctN = p => Math.round(p * 100);
 const rsFmt = (v, def) => v == null ? '–' : def?.dec ? (+v).toFixed(def.dec) : Number.isInteger(v) ? String(v) : (+v).toFixed(1);
 const rsLineTxt = l => (Math.round(l * 10) / 10).toString();
 const rsSportName = s => RS_SPORTS.find(x => x[0] === s)[1];
@@ -1016,20 +1017,13 @@ function rsPlayerHTML(){
   const sv = pool.map(def.get).filter(v => v != null), seas = rsRate(rsRangeGames(p, pool, 'season'), def, r.line, r.side), l5a = rsAvg(sv.slice(0, 5)), base = seas.avg ?? rsAvg(sv);
   let run = 0; const runCls = sv.length ? rsHitCls(sv[0], r.line, r.side) : ''; for (const v of sv) { if (rsHitCls(v, r.line, r.side) !== runCls) break; run++ }
   const trend = l5a != null && base ? (l5a - base) / Math.abs(base) : 0, f1 = v => v == null ? '–' : rsFmt(v, { dec: def.dec || 1 });
-  // the form meter blends the four spans into one reading: recent games count most
-  const parts = [['l5', .35], ['l10', .3], ['l20', .2], ['season', .15]].map(([k, w]) => [rsRate(rsRangeGames(p, pool, k), def, r.line, r.side).pct, w]).filter(x => x[0] != null);
-  const meter = parts.length ? parts.reduce((a, [v, w]) => a + v * w, 0) / parts.reduce((a, x) => a + x[1], 0) : null;
-  const mWord = meter == null ? '' : meter >= .7 ? 'Strong form' : meter >= .57 ? 'Warm' : meter > .43 ? 'Coin flip' : meter > .3 ? 'Cool' : 'Weak form';
-  const arcLen = Math.PI * 52, spark = sv.slice(0, 12).reverse(), sMax = Math.max(...spark, r.line * 1.1, 1);
-  const gauge = meter == null ? '' : `<div class="rs-meterbox" title="A blend of the last 5 (35%), last 10 (30%), last 20 (20%) and season (15%) hit rates for ${esc(yesNo('over', 'under'))} ${rsLineTxt(r.line)}">
-      <svg viewBox="0 0 128 76" aria-hidden="true"><defs><linearGradient id="rsMg" x1="0" x2="1"><stop offset="0" stop-color="var(--loss)"/><stop offset=".5" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--win)"/></linearGradient></defs>
-        <path class="t" d="M12 68a52 52 0 0 1 104 0"/><path class="v" d="M12 68a52 52 0 0 1 104 0" stroke="url(#rsMg)" stroke-dasharray="${(meter * arcLen).toFixed(1)} ${arcLen.toFixed(1)}"/>
-        ${[0, .25, .5, .75, 1].map(t => { const a = Math.PI * (1 - t), x = 64 + Math.cos(a) * 62, y = 68 - Math.sin(a) * 62, x2 = 64 + Math.cos(a) * 58, y2 = 68 - Math.sin(a) * 58; return `<path class="k" d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"/>` }).join('')}
-        <g transform="rotate(${(meter * 180 - 90).toFixed(1)} 64 68)"><path class="n" d="M64 68V26"/><circle class="h" cx="64" cy="68" r="5"/></g></svg>
-      <b class="num">${Math.round(meter * 100)}</b><span>Form meter</span><small class="${meter >= .57 ? 'up' : meter <= .43 ? 'down' : ''}">${mWord}</small></div>`;
-  const strip = def.yes || !sv.length ? '' : `<div class="rs-side">${gauge}<div class="rs-strip">
+  /* The old "Form meter" (a blend of the L5/L10/L20/season hit rates with "Strong form / Warm / Coin flip" words) is
+     retired from view (brief Part 15.1, docs/definitions.md audit): it was a third number beside the history and the
+     Model estimate, and a giant gauge (Part 20). The hit-rate tiles above already show each window as history. */
+  const sMax = Math.max(...sv.slice(0, 12), r.line * 1.1, 1), spark = sv.slice(0, 12).reverse();
+  const strip = def.yes || !sv.length ? '' : `<div class="rs-side"><div class="rs-strip">
     <div><span>${p.games.some(g => g.date >= rsSeasonStart(p.sport)) ? 'Season' : 'Last season'} avg</span><b class="num">${f1(base)}</b><small>${esc(def.l.toLowerCase())}</small></div>
-    <div><span>Last 5 avg</span><b class="num">${f1(l5a)}</b><small class="${trend > .03 ? 'up' : trend < -.03 ? 'down' : ''}">${trend > .03 ? '▲' : trend < -.03 ? '▼' : '●'} ${Math.abs(Math.round(trend * 100))}% vs season</small></div>
+    <div><span>Last 5 avg</span><b class="num">${f1(l5a)}</b><small class="${trend > .03 ? 'up' : trend < -.03 ? 'down' : ''}">${trend > .03 ? flIcon('up', 12, { label: 'Up' }) : trend < -.03 ? flIcon('down', 12, { label: 'Down' }) : flIcon('minus', 12, { label: 'Level' })} ${Math.abs(Math.round(trend * 100))}% vs season</small></div>
     <div><span>Best of last 20</span><b class="num">${f1(Math.max(...sv.slice(0, 20)))}</b><small>low ${f1(Math.min(...sv.slice(0, 20)))}</small></div>
     <div><span>Current run</span><b class="num">${run}</b><small class="${runCls === 'hit' ? 'up' : runCls === 'miss' ? 'down' : ''}">${runCls === 'hit' ? 'straight hits' : runCls === 'miss' ? 'straight misses' : 'pushes'}</small></div>
     <div class="rs-spark"><span>Last ${spark.length}</span>${window.flKit?.compact ? `<span class="rs-sp-k" aria-hidden="true">${flKit.compact({ games: sv.slice(0, 12).map(v => ({ v })), line: r.line, side: r.side, n: 12 })}</span>` : `<span class="rs-sp-b" aria-hidden="true">${spark.map(v => `<i class="${rsHitCls(v, r.line, r.side)}" style="height:${Math.max(8, v / sMax * 100)}%"></i>`).join('')}<u style="bottom:${r.line / sMax * 100}%"></u></span>`}</div></div></div>`;
@@ -1042,7 +1036,7 @@ function rsPlayerHTML(){
     <div class="rs-tiles">${tiles}</div>
     ${deepWait ? `<p class="rs-wait">Loading per-game detail… ${p.games.slice(0, 20).filter(g => g.deep !== undefined).length}/${Math.min(20, p.games.length)} games</p>` : ''}
     ${rsChart(shown, def, r.line, r.side)}
-    ${rsRead(p, pool, def, r.line, r.side, bookPct, meter)}
+    ${rsRead(p, pool, def, r.line, r.side, bookPct)}
     ${rsInsights(shown, def, r.line, r.side, posted, step)}
     ${rsSeasonMap(p, pool, def, r.line, r.side)}${rsDuels(p, pool, def, r.line, r.side)}
     <p class="rs-wait">${esc(careerNote)}${def.deep ? ' · this stat needs per-game detail, so it covers the last 20 games' : ''}</p>
@@ -1101,19 +1095,20 @@ function rsChart(games, def, line, side){
 // count or an average of games already played, and the lean is only called when recent form and the averages agree.
 const rsAmerican = p => p == null || p <= 0 || p >= 1 ? '–' : p >= .5 ? '−' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p);
 const rsQuant = (xs, q) => { if (!xs.length) return null; const a = [...xs].sort((x, y) => x - y), i = (a.length - 1) * q, lo = Math.floor(i); return a[lo] + (a[Math.min(a.length - 1, lo + 1)] - a[lo]) * (i - lo) };
-function rsRead(p, pool, def, line, side, bookPct, meter){
-  const gs = pool.filter(g => def.get(g) != null), vals = gs.map(def.get); if (def.yes || vals.length < 5 || meter == null) return '';
+/* The read: history only, worded as history (brief Part 15.1). No "Strong lean" or "Slight lean": the heading is the
+   last-10 count, the figures are that hit rate, its fair price and a weighted recent average, all labelled as history. */
+function rsRead(p, pool, def, line, side, bookPct){
+  const gs = pool.filter(g => def.get(g) != null), vals = gs.map(def.get); if (def.yes || vals.length < 5) return '';
   const over = side === 'over', sideTxt = over ? 'over' : 'under', f1 = v => rsFmt(v, { dec: def.dec || 1 }), who = p.kind === 'team' ? p.name : p.name.split(' ').slice(-1)[0];
   const avgN = n => rsAvg(vals.slice(0, n)), seasG = rsRangeGames(p, pool, 'season').filter(g => def.get(g) != null), seasAvg = seasG.length ? rsAvg(seasG.map(def.get)) : null;
   const ws = [[avgN(5), .35], [avgN(10), .3], [avgN(20), .2], [seasAvg, .15]].filter(x => x[0] != null), proj = ws.reduce((a, [v, w]) => a + v * w, 0) / ws.reduce((a, x) => a + x[1], 0);
   const l20 = vals.slice(0, 20), mean = rsAvg(l20), sd = Math.sqrt(rsAvg(l20.map(v => (v - mean) ** 2))), cv = mean ? sd / Math.abs(mean) : 0;
-  const cushion = (proj - line) * (over ? 1 : -1), agree = cushion > 0 === meter > .5;
-  const strength = !agree || Math.abs(meter - .5) < .07 ? 0 : Math.abs(meter - .5) >= .18 && Math.abs(cushion) >= sd * .25 ? 2 : 1;
-  const lean = strength === 0 ? 'No clear lean' : `${strength === 2 ? 'Strong' : 'Slight'} lean ${meter > .5 ? sideTxt : over ? 'under' : 'over'}`;
+  const cushion = (proj - line) * (over ? 1 : -1);
   const notes = [], add = (k, t) => notes.push(`<li class="${k}"><i></i><span>${t}</span></li>`), pc = v => rsPctTxt(v);
-  const R = n => rsRate(gs.slice(0, n), def, line, side), r10 = R(10), r5 = R(5);
+  const R = n => rsRate(gs.slice(0, n), def, line, side), r10 = R(10), r5 = R(5), dec10 = r10.n - r10.push, mine = r10.pct;
+  const head = dec10 ? `${over ? 'Over' : 'Under'} ${rsLineTxt(line)} in ${r10.hit} of the last ${dec10}` : 'No decided games yet';
   add(r10.pct >= .6 ? 'up' : r10.pct <= .4 ? 'down' : 'flat', `Went ${sideTxt} ${rsLineTxt(line)} in <b>${r10.hit} of the last ${r10.n - r10.push}</b>${r5.n >= 5 ? ` and ${r5.hit} of the last ${r5.n - r5.push}` : ''}.`);
-  add(cushion > 0 ? 'up' : 'down', `Recent form points to about <b>${f1(proj)}</b> ${esc(def.l.toLowerCase())}, ${f1(Math.abs(proj - line))} ${proj > line ? 'above' : 'below'} the line.`);
+  add(cushion > 0 ? 'up' : 'down', `Weighted recent average (last 5, 10, 20 and season): <b>${f1(proj)}</b> ${esc(def.l.toLowerCase())}, ${f1(Math.abs(proj - line))} ${proj > line ? 'above' : 'below'} the line.`);
   if (seasAvg != null && avgN(5) != null && Math.abs(avgN(5) - seasAvg) > Math.max(sd * .3, .01)) { const up = avgN(5) > seasAvg; add(up === over ? 'up' : 'down', `Trending ${up ? 'up' : 'down'}: <b>${f1(avgN(5))}</b> over the last five against ${f1(seasAvg)} on the season.`) }
   add(cv < .22 ? 'up' : cv > .4 ? 'down' : 'flat', `${cv < .22 ? 'Steady' : cv > .4 ? 'Swingy' : 'Fairly even'} output: most games land between <b>${f1(rsQuant(l20, .1))} and ${f1(rsQuant(l20, .9))}</b>${cv > .4 ? ', so one game can land far from the average' : ''}.`);
   const H = rsRate(gs.filter(g => g.home === true), def, line, side), A = rsRate(gs.filter(g => g.home === false), def, line, side);
@@ -1123,12 +1118,11 @@ function rsRead(p, pool, def, line, side, bookPct, meter){
   if (h2h && h2h.n - h2h.push >= 2) add(h2h.pct >= .6 ? 'up' : h2h.pct <= .4 ? 'down' : 'flat', `Against ${esc(p.next?.name || gs.find(g => rsSameOpp(g, r.opp))?.opp || 'this opponent')}: <b>${h2h.hit} of ${h2h.n - h2h.push}</b>, averaging ${f1(h2h.avg)}.`);
   const mins = gs.filter(g => g.min != null).map(g => g.min);
   if (def.k !== 'min' && mins.length >= 10) { const m5 = rsAvg(mins.slice(0, 5)), mAll = rsAvg(mins.slice(0, 30)); if (mAll && Math.abs(m5 - mAll) / mAll >= .1) add(m5 > mAll === over ? 'up' : 'down', `Playing ${m5 > mAll ? 'more' : 'less'} lately: <b>${Math.round(m5)} minutes</b> a game over the last five, ${Math.round(mAll)} before that.`) }
-  const mine = over ? meter : meter;   // the meter is already for the chosen side
-  if (bookPct != null) { const imp = over ? bookPct : 1 - bookPct, edge = mine - imp; add(edge > .04 ? 'up' : edge < -.04 ? 'down' : 'flat', `The books price the ${sideTxt} at <b>${pc(imp)}</b>; the games played say ${pc(mine)}, a gap of ${edge >= 0 ? '+' : '−'}${Math.abs(Math.round(edge * 100))} points.`) }
+  if (bookPct != null && mine != null) { const imp = over ? bookPct : 1 - bookPct, gap = rsPctN(mine) - rsPctN(imp); add(gap > 4 ? 'up' : gap < -4 ? 'down' : 'flat', `The books price the ${sideTxt} at <b>${pc(imp)}</b>; the last ${dec10} went ${sideTxt} ${pc(mine)} of the time, a gap of ${gap >= 0 ? '+' : '−'}${Math.abs(gap)} points.`) }
   if (vals.length < 12) add('flat', `Only ${vals.length} games to go on, so treat every number here as rough.`);
-  return `<div class="rs-card rs-read ${strength ? (meter > .5 ? 'pos' : 'neg') : ''}">
-    <div class="rs-read-v"><span>The read</span><strong>${lean}</strong>
-      <div class="rs-read-n"><div><b class="num">${pc(mine)}</b><small>blended hit rate</small></div><div><b class="num">${rsAmerican(mine)}</b><small>fair price at that rate</small></div><div><b class="num">${f1(proj)}</b><small>form projection</small></div></div>
+  return `<div class="rs-card rs-read ${mine == null ? '' : mine >= .6 ? 'pos' : mine <= .4 ? 'neg' : ''}">
+    <div class="rs-read-v"><span>Recent history</span><strong>${head}</strong>
+      <div class="rs-read-n"><div><b class="num">${pc(mine)}</b><small>last ${dec10} hit rate</small></div><div><b class="num">${rsAmerican(mine)}</b><small>fair price at that rate</small></div><div><b class="num">${f1(proj)}</b><small>weighted recent average</small></div></div>
       <p>${esc(who)} ${sideTxt} ${rsLineTxt(line)} ${esc(def.l.toLowerCase())}. A price better than the fair price is where the value would be; this is history, not a forecast.</p></div>
     <ul class="rs-read-l">${notes.join('')}</ul></div>`;
 }
@@ -1218,7 +1212,7 @@ function rsLog(games, def){
   return `<div class="sub-h"><h5>Game log</h5><small>${games.length} game${games.length === 1 ? '' : 's'}</small></div><div class="tbl-wrap"><table class="ctable rs-t"><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">Opponent</th><th>Result</th>${mins ? '<th>Min</th>' : ''}<th>${esc(def.l)}</th><th></th></tr></thead><tbody>
     ${list.map(g => { const v = def.get(g), cls = v === r.line ? 'push' : (r.side === 'over' ? v > r.line : v < r.line) ? 'hit' : 'miss';
       return `<tr><td class="rs-tl">${esc(fmtDate(g.date, { day: 'numeric', month: 'short', year: '2-digit' }))}</td><td class="rs-tl">${g.home === false ? '@ ' : g.home ? 'vs ' : ''}${g.oppLogo ? `<img src="${esc(g.oppLogo)}" alt="" onerror="this.remove()">` : ''}${esc(g.opp)}<small class="rs-comp">${esc(g.tn ? `${g.tn} · ${g.comp}` : g.comp)}</small></td>
-        <td>${g.res ? `<span class="res ${g.res}">${g.res}</span>` : ''} ${esc(g.score)}</td>${mins ? `<td>${g.min ?? ''}</td>` : ''}<td><b class="num">${def.yes ? (v ? 'Yes' : 'No') : rsFmt(v, def)}</b></td><td><span class="rs-dot ${cls}" aria-label="${cls}">${cls === 'hit' ? '✓' : cls === 'push' ? '=' : '✗'}</span></td></tr>` }).join('')}</tbody></table></div>
+        <td>${g.res ? `<span class="res ${g.res}">${g.res}</span>` : ''} ${esc(g.score)}</td>${mins ? `<td>${g.min ?? ''}</td>` : ''}<td><b class="num">${def.yes ? (v ? 'Yes' : 'No') : rsFmt(v, def)}</b></td><td><span class="rs-dot ${cls}" role="img" aria-label="${cls === 'hit' ? 'Hit' : cls === 'push' ? 'Push' : 'Miss'}">${cls === 'hit' ? flIcon('check', 12) : cls === 'push' ? flIcon('minus', 12) : flIcon('x', 12)}</span></td></tr>` }).join('')}</tbody></table></div>
     ${games.length > list.length ? `<button class="btn ghost" data-rs="logall" style="margin-top:10px">Show all ${games.length} games</button>` : ''}`;
 }
 

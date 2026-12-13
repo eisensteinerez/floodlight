@@ -178,5 +178,16 @@ const mc = async (B, w, sport, id) => { const p = await live(B, w); await p.eval
     const r = await p.evaluate(() => ['box', 'stats', 'lead'].map(k => !!document.querySelector(`#gxs-${k} .gx-hid`)));
     assert.deepStrictEqual(r, [true, true, true]); await p.evaluate(() => window.flMC.setSpoilAll(false)); await p.context().close();
   });
+  // R2 (v3): a player's name in the Match Centre opens that player's research in the Lab (flLab.open), with the stat
+  await t('Match Centre: player names open their research in the Lab directly', async () => {
+    const p = await mc(B, 1440, 'basketball', '401001');
+    const b = await p.$eval('#gxs-lead [data-gxp]', e => ({ tag: e.tagName, name: e.dataset.gxp, sport: e.dataset.gxs, k: e.dataset.gxk || '' }));
+    assert.strictEqual(b.tag, 'BUTTON'); assert.strictEqual(b.sport, 'nba'); assert.ok(b.name);
+    await p.evaluate(() => { window.__opened = []; const real = window.flLab.open; window.flLab.open = o => { window.__opened.push(o); return real(o) } });
+    await p.click('#gxs-lead [data-gxp]'); await p.waitForTimeout(1200);
+    const r = await p.evaluate(() => ({ o: window.__opened[0], mc: document.getElementById('flMC')?.hidden, hash: location.hash }));
+    assert.deepStrictEqual(r.o, { kind: 'player', sport: 'nba', name: b.name, ...(b.k ? { stat: b.k } : {}) }); assert.strictEqual(r.mc, true); assert.match(r.hash, /^#\/lab/);
+    await p.context().close();
+  });
   await done(B);
 })();

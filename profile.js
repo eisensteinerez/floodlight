@@ -382,7 +382,7 @@
       rows.sort((a, b) => { const x = col === 'Season' ? a.k : parseFloat(a.s.stats[i]), y = col === 'Season' ? b.k : parseFloat(b.s.stats[i]); return ((isNaN(x) ? -1e9 : x) - (isNaN(y) ? -1e9 : y)) * (dir === 'asc' ? 1 : -1) }) }
     const shown = st.all || q ? rows : rows.slice(0, 5);
     const ti = sets.trendCol ? labels.indexOf(sets.trendCol) : -1, max = ti < 0 ? 0 : Math.max(...cat.statistics.map(s => parseFloat(s.stats[ti]) || 0), 0);
-    const sortBtn = (l, name) => { const on = st.sort?.[0] === l; return `<button type="button" class="pf-sort" data-pfcar="sort" data-col="${esc(l)}" aria-label="Sort by ${esc(name || l)}${on ? (st.sort[1] === 'asc' ? ', lowest first' : ', highest first') : ''}">${esc(l)}${on ? `<span aria-hidden="true">${st.sort[1] === 'asc' ? '▲' : '▼'}</span>` : ''}</button>` };
+    const sortBtn = (l, name) => { const on = st.sort?.[0] === l; return `<button type="button" class="pf-sort" data-pfcar="sort" data-col="${esc(l)}" aria-label="Sort by ${esc(name || l)}${on ? (st.sort[1] === 'asc' ? ', lowest first' : ', highest first') : ''}">${esc(l)}${on ? `<span aria-hidden="true">${st.sort[1] === 'asc' ? ic('up', 12) : ic('down', 12)}</span>` : ''}</button>` };
     const aria = l => st.sort?.[0] === l ? (st.sort[1] === 'asc' ? 'ascending' : 'descending') : 'none';
     const seg = (name, cur, opts) => `<div class="pf-seg" role="radiogroup" aria-label="${esc(name)}">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${cur === k}" tabindex="${cur === k ? 0 : -1}" data-pfcar="${name === 'Numbers' ? 'basis' : 'type'}" data-to="${k}">${l}</button>`).join('')}</div>`;
     const bar = `<div class="pf-car-bar">

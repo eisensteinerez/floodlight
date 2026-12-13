@@ -24,6 +24,8 @@
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
   const book = b => BOOK[b] || b;
   const { fmt, pc } = B;
+  // averages always one decimal (docs/definitions.md "Average", flFmt.avg): never "3" beside "3.8"
+  const avg1 = v => window.flFmt ? window.flFmt.avg(v) : v == null || !isFinite(v) ? '–' : (+v).toFixed(1);
   // rows are a fixed height for the virtual list: 56 px on wide screens (a 36 px photo, the name and its game under
   // it), 60 px on phones (the prop may take two lines there); rd-board.css sets both
   const OVER = 8, ROW_H = 56, ROW_HP = 60, phone = () => matchMedia('(max-width: 640px)').matches;
@@ -55,7 +57,7 @@
   const COLS = [
     ['player', 'Player', 'The player and his team. Select a row to research this line in the Lab.', 'pbx-c-pl'],
     ['team', 'Team', 'The player’s team.', 'pbx-c-tm'],
-    ['opp', 'Opp', 'Tonight’s opponent: v at home, @ away.', 'pbx-c-op'],
+    ['opp', 'Opp', 'Tonight’s opponent: vs at home, @ away.', 'pbx-c-op'],
     ['start', 'Time', 'When tonight’s game starts, in your time zone.', 'n pbx-c-tt'],
     ['stat', 'Statistic', 'The stat and the side every hit rate on the row counts (over or under).', 'pbx-c-st'],
     ['line', 'Line', 'The line posted for this prop. An arrow shows how far it has moved since it opened.', 'n pbx-c-li'],
@@ -364,7 +366,7 @@
     const spW = sps && sps.length === 1 ? `${SPORT[sps[0]] || sps[0].toUpperCase()} ` : '';
     const narrowed = n !== pool, lw = k => k === 1 ? 'line' : 'lines';
     const said = narrowed ? `${n} of ${pool} ${spW}${lw(pool)} for your filters` : `${pool} ${X.past ? '' : 'open '}${spW}${lw(pool)}`;
-    if (X.cachedAt) sub.textContent = `${said} · updated ${ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
+    if (X.cachedAt) sub.textContent = `${said} · updated ${window.flFmt ? window.flFmt.ago(X.cachedAt) : `${ago} min ago`}${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
     else sub.textContent = X.past ? `No lines open · ${said} from the last slate${at ? ` · checked ${at}` : ''}` : `${said}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
     const cnt = $('pbCount'), SN = { mix: X.f.q ? 'L10 hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'hit rate vs market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
@@ -456,7 +458,7 @@
     const ttl = Math.max(0, ...Object.values(X.by || {}).map(v => +v?.ttl || 0));
     const head = window.flKit.state(bad.length ? { kind: 'error', title: `${bad.join(' and ')} didn’t answer`, body: `So we can’t tell whether lines are posted.${lastGood() ? ` The last good reading was at ${clockOf(lastGood())}.` : ''} The reason is on Trust and data.`, action: { label: 'Try again', attrs: 'data-pb="retry"' } }
       : { kind: 'empty', title: X.denied ? 'The Lab is switched off for your account' : 'No lines posted yet', body: X.denied ? 'Ask your admin to switch it on.' : ['Check back closer to game time.', postedBy() || 'Providers post most player lines on the morning of the game.', ttl ? `We check every ${Math.round(ttl / 60)} minutes.` : ''].filter(Boolean).join(' ') });
-    return `<div class="lb-ahead">${head}${!X.denied && !bad.length ? tell : ''}${games.length ? `<h2 class="pb-wh">Games ahead</h2><ul class="lb-games">${games.map(g => `<li><span>${esc(g.a?.name || '')} v ${esc(g.b?.name || '')}</span><small>${esc(String(g.lg || g.sport || '').toUpperCase())} · ${esc(H()?.when(+g.date) || clockOf(g.date))}</small></li>`).join('')}</ul>` : ''}</div>`;
+    return `<div class="lb-ahead">${head}${!X.denied && !bad.length ? tell : ''}${games.length ? `<h2 class="pb-wh">Games ahead</h2><ul class="lb-games">${games.map(g => `<li><span>${esc(g.a?.name || '')} vs ${esc(g.b?.name || '')}</span><small>${esc(String(g.lg || g.sport || '').toUpperCase())} · ${esc(H()?.when(+g.date) || clockOf(g.date))}</small></li>`).join('')}</ul>` : ''}</div>`;
   }
 
   /* the sport shown has no lines while others do: say so plainly, never a blank table (live review, msg-21), with the
@@ -502,7 +504,7 @@
   // the row's last 10: the shared mini graph (flchart.js flChart.mini) of the real values against the line, oldest first
   const spark = (r, o = {}) => window.flChart?.mini ? flChart.mini(r.last10, { line: r.yes ? null : r.line, side: r.side, w: o.w || 104, h: o.h || 26, label: r.label })
     : window.flKit?.compact ? flKit.compact({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, w: o.w || 104, h: o.h || 26 }) : B.spark(r.last10, r.line, r.side, o);
-  const homeOf = r => { const h = r.p?.v?.event?.home ?? r.p?.home; return h === false ? '@' : 'v' };
+  const homeOf = r => { const h = 'home' in r ? r.home : r.p?.v?.event?.home ?? r.p?.home ?? null; return window.flFmt ? window.flFmt.vs(h) : h === false ? '@' : 'vs' };   // r.home: one venue per game (boardcore rows)
   const LAi = r => { try { return LA()?.item?.(r.p || r) || null } catch (e) { return null } };
   /* the league injury report's word for a player on it (flInjuries; nothing until it has loaded, nothing for a
      player not listed). The name stays first; the tag sits beside it. */
@@ -519,7 +521,7 @@
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
-    const mvTag = mv ? `<span class="pbx-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : '';
+    const mvTag = mv ? `<span class="pbx-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? ic('up', 12) : ic('down', 12)}${fmt(Math.abs(mv.d))}</span>` : '';
     const hrTd = (k, cls, label) => `<td class="n ${cls}">${hr(r.w[k], label, r)}</td>`;
     // a provider that missed its last check: the server keeps its last good line (up to 6 h), and the row says when it was read
     const stale = r.stale ? `<small class="pbx-stale" data-tip="${esc(`The provider didn’t answer on its last check. This is its last good line${r.at ? `, read at ${clockOf(r.at)}` : ''}, and it may have moved.`)}">${r.at ? `Read ${esc(clockOf(r.at))}` : 'Last good read'}</small>` : '';
@@ -537,7 +539,7 @@
       l20: () => hrTd('l20', 'pbx-c-hr pbx-c-l20', 'Last 20'),
       season: () => hrTd('season', 'pbx-c-hr pbx-c-se', 'This season'),
       h2h: () => hrTd('h2h', 'pbx-c-hr pbx-c-h2', `Against ${r.opp || 'this opponent'}`),
-      avg: () => `<td class="n pbx-c-av">${r.avg10 == null ? '<span class="pbx-na">–</span>' : `<span class="pbx-avg" data-tip="${esc(`Average ${fmt(r.avg10)} over the last ${Math.min(10, r.n)} games, ${fmt(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the ${fmt(r.line)} line.`)}"><b>${(+r.avg10).toFixed(1)}</b>${r.diff != null ? `<small class="${dGood ? 'pos' : r.diff === 0 ? '' : 'neg'}">${r.diff > 0 ? '+' : r.diff < 0 ? '−' : ''}${Math.abs(r.diff).toFixed(1)}</small>` : '<small></small>'}</span>`}</td>`,
+      avg: () => `<td class="n pbx-c-av">${r.avg10 == null ? '<span class="pbx-na">–</span>' : `<span class="pbx-avg" data-tip="${esc(`Average ${avg1(r.avg10)} over the last ${Math.min(10, r.n)} games, ${avg1(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the ${fmt(r.line)} line.`)}"><b>${(+r.avg10).toFixed(1)}</b>${r.diff != null ? `<small class="${dGood ? 'pos' : r.diff === 0 ? '' : 'neg'}">${r.diff > 0 ? '+' : r.diff < 0 ? '−' : ''}${Math.abs(r.diff).toFixed(1)}</small>` : '<small></small>'}</span>`}</td>`,
       edge: () => `<td class="n pbx-c-ed">${edgeCell(r)}</td>`,
       lean: () => `<td class="pbx-c-ln"><span class="pbx-lean" data-tip="${esc(lean.chance != null ? `Model estimate for the ${side(r).toLowerCase()}: ${pc(lean.chance)}${lean.market != null ? `. The market’s, from a two-sided price with the margin taken out: ${pc(lean.market)}, so ${lean.edge >= 0 ? '+' : '−'}${Math.abs(lean.edge)} points` : '. No provider posts a two-sided price, so there is no market chance to compare'}. Confidence ${lean.conf || 'not rated'}: ${r.n} games behind it.` : 'No chance from the meter for this line.')}">${lean.chance != null ? `<b>${pc(lean.chance)}</b>` : '<span class="pbx-na">–</span>'}${lean.market != null ? ` <small>mkt ${pc(lean.market)}</small>` : ''}</span></td>`,
       streak: () => `<td class="n pbx-c-sk">${r.streak >= 2 ? `<span class="pbx-stk" data-tip="${esc(`${side(r)} ${fmt(r.line)} in each of the last ${r.streak} games.`)}"><b>${r.streak}</b></span>` : '<span class="pbx-na">–</span>'}</td>`,
@@ -556,7 +558,7 @@
     const verb = r.yes ? 'Hit' : r.side === 'under' ? 'Stayed under' : 'Cleared the line', parts = [];
     for (const [k, l] of [['l10', 'of the last 10'], ['l20', 'of the last 20'], ['season', 'this season']]) { const w = r.w[k]; if (w && w.dec >= B.MIN_N) parts.push(`${w.hit} ${k === 'season' ? `of ${w.dec} ${l}` : l.replace(/\d+$/, w.dec)}`) }
     if (!parts.length) return '';
-    const avg = r.avg10 != null && r.diff != null ? ` Averages ${fmt(r.avg10)} over the last 10, ${fmt(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the line.` : '';
+    const avg = r.avg10 != null && r.diff != null ? ` Averages ${avg1(r.avg10)} over the last 10, ${avg1(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the line.` : '';
     return `<p class="pb-isum">${esc(`${verb} in ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]}.${avg}`)}</p>`;
   }
   /* three small cards under the chart, each from numbers already on the row, each with its n (review, 4:10 AM):
@@ -578,7 +580,7 @@
     if (L.chance != null) items.push(['Model estimate', pc(L.chance), `${side(r).toLowerCase()} · ${r.n} games`]);
     if (L.market != null) items.push(['Market', pc(L.market), 'two-sided price']);
     if (E) items.push([HVM, `<b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b>`, E.n ? `n = ${E.n}` : 'points']);
-    if (r.avg10 != null && r.n) items.push(['L10 average', fmt(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
+    if (r.avg10 != null && r.n) items.push(['L10 average', avg1(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
     return items.length ? `<dl class="pb-proj" aria-label="Projection">${items.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v.startsWith('<b') ? v : `<b>${v}</b>`}<small>${esc(n)}</small></dd></div>`).join('')}</dl>` : '';
   }
   // "Why it ranks here": the three things the order reads, each with its sample
@@ -599,7 +601,7 @@
     if (ha.length) cards.push(`<li class="pb-mini"><span class="pb-mk">${ha.length > 1 ? 'Home and away' : ha[0][0]}, ${esc(word)} ${esc(fmt(r.line))}</span><span class="pb-m2">${ha.map(([l, x]) => `<span><i>${l}</i>${rec(x)}</span>`).join('')}</span></li>`);
     const avg = xs => xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 10) / 10 : null, sl = L.seasonLen ? L.seasonLen(gs) : gs.length;
     const a5 = avg(gs.slice(0, 5).map(g => g.v)), aS = avg(gs.slice(0, sl).map(g => g.v)), n5 = Math.min(5, gs.length), nS = Math.min(sl, gs.length);
-    if (a5 != null) cards.push(`<li class="pb-mini"><span class="pb-mk">Last 5 against the season</span>${`<span class="pb-m2"><span><i>Last 5</i><b>${fmt(a5)}</b><small>avg · n = ${n5}</small></span><span><i>Season</i><b>${aS == null ? '—' : fmt(aS)}</b><small>avg · n = ${nS}</small></span></span><small>${aS == null ? '' : a5 > aS ? `${fmt(Math.round((a5 - aS) * 10) / 10)} above the season average` : a5 < aS ? `${fmt(Math.round((aS - a5) * 10) / 10)} below the season average` : 'Level with the season average'} · line ${esc(fmt(r.line))}</small>`}</li>`);
+    if (a5 != null) cards.push(`<li class="pb-mini"><span class="pb-mk">Last 5 against the season</span>${`<span class="pb-m2"><span><i>Last 5</i><b>${avg1(a5)}</b><small>avg · n = ${n5}</small></span><span><i>Season</i><b>${aS == null ? '—' : avg1(aS)}</b><small>avg · n = ${nS}</small></span></span><small>${aS == null ? '' : a5 > aS ? `${avg1(a5 - aS)} above the season average` : a5 < aS ? `${avg1(aS - a5)} below the season average` : 'Level with the season average'} · line ${esc(fmt(r.line))}</small>`}</li>`);
     return cards.length ? `<ul class="pb-minis" aria-label="Matchup, home and away, and recent form">${cards.join('')}</ul>` : '';
   }
   // a scroll of the page or the quick view puts the chart's tooltip away, as the old chart did (its own sideways scroll does too)
@@ -637,7 +639,7 @@
       <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', r.opp ? `vs ${r.opp}` : 'H2H', `Against ${r.opp || 'this opponent'}`]].filter(([k]) => r.w[k]?.n).map(([k, s, l]) => `<span class="pb-is"><small>${esc(s)}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>
       ${sumLine(r)}
       ${(M => M ? `<h3 class="pb-sh">Matchup and splits</h3>${M}` : '')(minis(r))}
-      <h3 class="pb-sh pb-wh">Why this lean</h3>
+      <h3 class="pb-sh pb-wh">Why this pick</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
       <div class="pb-ia"><button type="button" class="pbx-btn is-primary" data-pb="research">Research in the Lab<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;

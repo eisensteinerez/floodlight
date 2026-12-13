@@ -37,7 +37,7 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     const h = await p.$eval('#pbB tr.pb-r', tr => tr.getBoundingClientRect().height);
     assert.ok(h >= 52 && h <= 64, `row height ${h}`);
     const ph = await p.$eval('#pbB tr.pb-r .pbx-pl .kit-face', f => f.getBoundingClientRect().height); assert.ok(ph >= 32 && ph <= 40, `photo ${ph}`);
-    assert.match(await p.textContent('#pbB tr.pb-r .pbx-nm-d'), /^[A-Z]{2,4} (v|@) [A-Z]{2,4} · /, 'team, opponent and time under the name');
+    assert.match(await p.textContent('#pbB tr.pb-r .pbx-nm-d'), /^[A-Z]{2,4} (vs|@) [A-Z]{2,4} · /, 'team, opponent and time under the name');
     assert.ok(await p.$('#pbB tr.pb-r td.pbx-c-gr svg.flm'), 'the shared mini graph in each row');
     const align = await p.$eval('#pbB tr.pb-r td.pbx-c-l10', td => [getComputedStyle(td).textAlign, getComputedStyle(td).fontFamily]);
     assert.strictEqual(align[0], 'right'); assert.match(align[1], /Geist Mono/);
@@ -54,7 +54,7 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     await p.click('[data-pbsort="player"]'); await p.waitForTimeout(120);
     assert.strictEqual(await p.getAttribute('th[data-col="player"]', 'aria-sort'), 'descending');
     await p.click('[data-pbsort="line"]'); await p.waitForTimeout(120);
-    const ln = (await col(p, 'pbx-c-li')).map(s => parseFloat(s.replace(/^[▲▼][\d.]+/, '')));
+    const ln = (await p.$$eval('#pbB tr.pb-r td.pbx-c-li', ts => ts.map(td => { const c = td.cloneNode(true); c.querySelector('.pbx-mv')?.remove(); return c.textContent.trim() }))).map(s => parseFloat(s));   // the line-move tag (an SVG arrow and its size) is left out
     assert.deepStrictEqual(ln, [...ln].sort((a, b) => a - b), 'line ascending');
     await p.click('[data-pbsort="l10"]'); await p.waitForTimeout(120);
     const l10 = (await col(p, 'pbx-c-l10')).map(s => pct(s.split(',')[0])).filter(x => x != null);

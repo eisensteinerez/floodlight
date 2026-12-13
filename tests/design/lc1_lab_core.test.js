@@ -86,7 +86,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(new Set(ed.map(x => x.right)).size, 1, 'the figures line up on the right');
     assert.ok(ed.every(x => /tabular-nums/.test(x.tnum)), 'tabular figures');
     assert.ok(await p.$('.lx-col.is-edge h3 .la-q, .lx-col.is-edge h3 button'), 'Edge has its plain explanation beside it');
-    assert.match(await p.textContent('.lx-night .lx-h .kit-upd'), /^Updated (just now|\d+ min ago)/, 'when the numbers were read');
+    assert.match(await p.textContent('.lx-night .lx-h .kit-upd'), /^Updated (just now|\d+ minutes? ago)/, 'when the numbers were read');
     // a row opens that player's research directly (premium v3: selection opens content, not another list)
     await p.click('.lx-col.is-edge .lx-row'); await p.waitForFunction(() => !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -462,7 +462,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const c = await p.$eval('#pbB tr.pb-r', tr => { const R = tr.getBoundingClientRect(), tw = document.getElementById('pbTw').getBoundingClientRect();
       return { h: R.height, twR: tw.right, bars: tr.querySelectorAll('.pbx-c-gr svg.flm :is(path,rect)').length, name: tr.querySelector('.pbx-nm b')?.textContent, prop: tr.querySelector('.pbx-nm-p')?.textContent.replace(/\u00a0/g, ' ').trim(), cells: [...tr.children].filter(td => td.getClientRects().length).length } });
     assert.ok(c.twR <= 390, JSON.stringify(c)); assert.ok(c.h >= 52 && c.h <= 64, `a row is ${c.h}px tall`);   // v3: 60 px, the prop may take two lines
-    assert.strictEqual(c.bars, 10); assert.ok(c.name && /^\S.*?( (over|under) [\d.]+)? ?(· (v|@) [A-Z]+)?$/.test(c.prop) && !/ (O|U) \d/.test(c.prop), JSON.stringify(c));   // the side in words, not O/U
+    assert.strictEqual(c.bars, 10); assert.ok(c.name && /^\S.*?( (over|under) [\d.]+)? ?(· (vs|@) [A-Z]+)?$/.test(c.prop) && !/ (O|U) \d/.test(c.prop), JSON.stringify(c));   // the side in words, not O/U
     const heads = await p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.textContent.trim()));
     assert.ok(heads.includes('L10') && heads.includes('L5'), JSON.stringify(heads)); assert.strictEqual(c.cells, heads.length, 'every cell under its heading');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -512,7 +512,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await p.$eval('[data-pbr="sort"][value="mix"]', i => i.checked), true);
     assert.strictEqual(await p.textContent('[data-pbdd="sort"] .pbx-ddv'), 'Best mix');
     await p.$eval('#pbTw', e => { e.style.height = '6000px' }).catch(() => {}); await p.evaluate(() => dispatchEvent(new Event('resize'))); await p.waitForTimeout(250);
-    const rows = await p.evaluate(() => [...document.querySelectorAll('#pbB tr.pb-r')].map(tr => [tr.querySelector('.pbx-nm b').textContent, tr.querySelector('.pbx-c-st').textContent.trim() + ' ' + tr.querySelector('.pbx-c-li').textContent.replace(/[▲▼][\d.]+/, '').trim()]));
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#pbB tr.pb-r')].map(tr => [tr.querySelector('.pbx-nm b').textContent, tr.querySelector('.pbx-c-st').textContent.trim() + ' ' + (c => { c.querySelector('.pbx-mv')?.remove(); return c.textContent })(tr.querySelector('.pbx-c-li').cloneNode(true)).trim()]));
     const per = {}; for (const [n] of rows) per[n] = (per[n] || 0) + 1;
     assert.ok(Object.values(per).every(c => c <= 2), JSON.stringify(per));
     assert.ok(rows.length < total);
@@ -530,7 +530,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     kept.at = F_NOW - 5 * 60000;
     const p = await open(B, 1440, '#/lab/explorer', { hang: true, slate: kept });
     await p.waitForSelector('#pbB tr.pb-r', { timeout: 3000 });
-    assert.match(await p.textContent('#pbSub'), /updated 5 min ago, refreshing$/);
+    assert.match(await p.textContent('#pbSub'), /updated 5 minutes ago, refreshing$/);
     assert.ok(!(await p.$('#pbB tr.pb-sk')), 'no skeleton rows over the kept board');
     await dd(p, 'sport');
     const chips = await p.$$eval('#pbdd-sport .pbx-opt', bs => bs.map(b => b.textContent.trim()));
