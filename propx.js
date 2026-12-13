@@ -6,7 +6,7 @@
      over or under, last 5/10/20 hit rates, supported edge, evidence grade, start time, injury, line movement, games
      and minutes). Filters and sort are kept in this browser.
    - The research panel opens from a row: the player, the matchup and start, the line at every provider, the numbers
-     (Floodlight chance, supported edge with its breakdown, evidence grade, sample), the game log as a chart and a
+     (Model estimate, supported edge with its breakdown, evidence grade, sample), the game log as a chart and a
      table, the splits, minutes, injury news and the line's history, and the actions (Prediction Card, Follow, Save to
      a board, Share).
    Plan limits come from plan.js (window.flPlan). Until it is loaded, or while the owner has limits off, everything is
@@ -97,7 +97,7 @@
     const v = X.f[k], find = (list, x) => (list.find(o => JSON.stringify(o[0]) === JSON.stringify(x)) || [, String(x)])[1], o = K.options(X.rows?.map(r => r.p) || []);
     const opt = name => (o[name].find(x => x[0] === v) || [, v])[1];
     return { q: `Player: ${v}`, league: `League: ${SPORT[v] || v}`, game: `Game: ${opt('game')}`, team: `Team: ${opt('team')}`, stat: `Stat: ${opt('stat')}`, provider: `Provider: ${book(v)}`, side: find(SIDE, v),
-      hot: 'Running hot', l5: `Last 5: ${find(RATE, v)}`, l10: `Last 10: ${find(RATE, v)}`, l20: `Last 20: ${find(RATE, v)}`, edge: `Supported edge ${find(EDGE, v)}`, grade: `Evidence ${find(GRADES, v)}`, when: find(WHEN, v),
+      hot: 'Cleared 70%+ of last 10', l5: `Last 5: ${find(RATE, v)}`, l10: `Last 10: ${find(RATE, v)}`, l20: `Last 20: ${find(RATE, v)}`, edge: `Supported edge ${find(EDGE, v)}`, grade: `Evidence ${find(GRADES, v)}`, when: find(WHEN, v),
       injury: find(INJ, v), lineup: `Lineup: ${find(LINEUP, v).toLowerCase()}`, moved: find(MOVED, v), games: `${find(GAMES, v)} games`, mins: `Minutes ${find(MINS, v)}` }[k] || k;
   };
   /* the explorer's own address, so a view can be shared or bookmarked: #/lab/explorer?sport=nba&stat=pts&hot=true&sort=edge
@@ -149,7 +149,7 @@
           ${select('pxStat', 'Statistic', 'stat', opts(o.stat, 'Every statistic'))}
           ${select('pxBook', 'Provider', 'provider', opts(o.provider.map(([k]) => [k, book(k)]), 'Every provider'), true)}
           ${select('pxSide', 'Over or under', 'side', SIDE)}
-          ${select('pxHot', 'Running hot', 'hot', [[false, 'Any line'], [true, 'Hot lines only']])}
+          ${select('pxHot', 'Recent run', 'hot', [[false, 'Any line'], [true, 'Cleared 70%+ of last 10']])}
           ${select('pxL5', 'Last 5 hit rate', 'l5', RATE, true)}
           ${select('pxL10', 'Last 10 hit rate', 'l10', RATE, true)}
           ${select('pxL20', 'Last 20 hit rate', 'l20', RATE, true)}
@@ -206,15 +206,15 @@
     const best = offers.reduce((a, o) => (over ? o.line < a.line : o.line > a.line) ? o : a, offers[0]);
     return `<td class="r num px-bk px-ln" data-k="Best line"><b>${fmt(best.line)}</b><small>${esc(book(best.book))}${offers.length > 1 ? ` <span class="px-of">· best of ${offers.length}</span>` : ''}</small></td>`;
   }
-  // our lean: the side, and how sure (Floodlight chance); the evidence grade sits in its own column beside it
+  // our pick: the side and its Model estimate (flRead.estimate via edge.js); the evidence grade sits in its own column beside it
   function lean(p) {
     const under = p.side === 'under', ch = p.ours == null ? '' : pct(p.ours);
-    return `<td class="px-lean" data-k="Our lean"><span class="px-side ${under ? 'u' : 'o'}"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${under ? 'M1 3h8L5 8z' : 'M1 7h8L5 2z'}"/></svg>${under ? 'Under' : 'Over'}</span><small>${ch ? `${esc(ch)} chance` : 'No chance yet'}</small></td>`;
+    return `<td class="px-lean" data-k="Our pick"><span class="px-side ${under ? 'u' : 'o'}"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${under ? 'M1 3h8L5 8z' : 'M1 7h8L5 2z'}"/></svg>${under ? 'Under' : 'Over'}</span><small>${ch ? `Model ${esc(ch)}` : 'No estimate yet'}</small></td>`;
   }
   function row(r) {
     const p = r.p, w = r.s.windows, mv = K.movement(p), se = p.sedge ?? null, o = opp(p), home = p.v?.event?.home;
     return `<tr data-pxrow="${esc(p.id)}">
-      <th scope="row" class="px-who"><button type="button" class="px-open" data-pxopen="${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b><span class="px-nm">${esc(p.name)}</span>${MK.isHot(p) ? ' <span class="pl px-hot" title="7 of the last 10 and 3 of the last 5 on this line, with 8 or more games">Hot</span>' : ''}</b><small>${esc([p.teamName || p.team, o ? `${home === false ? 'at' : 'v'} ${o}` : ''].filter(Boolean).join(' '))}</small></span></button></th>
+      <th scope="row" class="px-who"><button type="button" class="px-open" data-pxopen="${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b><span class="px-nm">${esc(p.name)}</span>${MK.isHot(p) ? ' <span class="pl px-hot" title="Cleared this line in 70% or more of the last 10 decided games and 60% or more of the last 5, with 8 or more games. History, not a forecast.">L10 70%+</span>' : ''}</b><small>${esc([p.teamName || p.team, o ? `${window.flFmt ? window.flFmt.vs(home) : home === false ? '@' : 'vs'} ${o}` : ''].filter(Boolean).join(' '))}</small></span></button></th>
       <td class="px-mk"><b>${esc(p.label || p.text)}</b><span class="sr-only">: ${esc(p.text)}</span><small>${esc(SPORT[p.sport] || p.sport)}${mv && mv.d ? ` · <span class="${mv.easier > 0 ? 'px-up' : 'px-dn'}">${mv.easier > 0 ? 'Moved for' : 'Moved against'} (was ${fmt(mv.from)})</span>` : ''}</small></td>
       ${lineCell(p)}${spark(p)}
       ${hr(w[0], 'Last 5')}${hr(w[1], 'Last 10')}${hr(w[2], 'Last 20')}
@@ -250,7 +250,7 @@
           <div class="px-emp-acts">${X.f.q ? '<button type="button" class="bt ghost" data-px="clearq">Clear the name</button>' : ''}<button type="button" class="bt${X.f.q ? ' ghost' : ''}" data-px="clear">Show all ${pool.length} open ${pool.length === 1 ? 'line' : 'lines'}</button></div>
           ${X.f.q ? tellBlock(X.notify) : ''}</div>`
       : `<div class="px-tw kit-tw"><table class="px-t kit-table"><caption class="sr-only">Open player lines, ${esc(K.SORTS.find(s => s[0] === X.sort)[1].toLowerCase())} first. Select a player for the research panel.</caption>
-          <thead><tr><th scope="col">Player</th><th scope="col">Prop</th><th scope="col" class="r">${can('provider_compare') ? 'Best line' : 'Line'}</th><th scope="col"><abbr title="Each of the last 10 games against tonight's line">Last 10</abbr></th><th scope="col" class="r"><abbr title="Hit rate over the last 5 games">L5</abbr></th>${by('hit', '<abbr title="Hit rate over the last 10 games">L10</abbr>', 'r')}<th scope="col" class="r"><abbr title="Hit rate over the last 20 games">L20</abbr></th><th scope="col">Our lean</th>${by('edge', 'Edge', 'r')}${by('evidence', 'Grade')}${by('soon', 'Starts', '', 'ascending')}</tr></thead>
+          <thead><tr><th scope="col">Player</th><th scope="col">Prop</th><th scope="col" class="r">${can('provider_compare') ? 'Best line' : 'Line'}</th><th scope="col"><abbr title="Each of the last 10 games against tonight's line">Last 10</abbr></th><th scope="col" class="r"><abbr title="Hit rate over the last 5 games">L5</abbr></th>${by('hit', '<abbr title="Hit rate over the last 10 games">L10</abbr>', 'r')}<th scope="col" class="r"><abbr title="Hit rate over the last 20 games">L20</abbr></th><th scope="col">Our pick</th>${by('edge', 'Edge', 'r')}${by('evidence', 'Grade')}${by('soon', 'Starts', '', 'ascending')}</tr></thead>
           <tbody>${shown.map(p => row(byId.get(p.id))).join('')}</tbody></table></div>
         ${list.length > shown.length ? `<button type="button" class="bt ghost wide" data-px="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>` : ''}`;
     const gone = X.removed.filter(p => X.f.sport === 'all' || p.sport === X.f.sport);
@@ -456,7 +456,7 @@
   function numbers(p, g, s) {
     const n = (p.games || []).filter(x => x.v != null).length;
     return `<dl class="rp-nums">
-      <div><dt>Floodlight chance</dt><dd class="fig num">${pct(p.ours)}</dd></div>
+      <div><dt>Model estimate</dt><dd class="fig num">${pct(p.ours)}</dd></div>
       <div><dt>Supported edge</dt><dd class="fig num">${p.sedge == null ? '–' : K.signed(p.sedge)}</dd>${p.sedge == null ? '<dd class="dd-n"><small class="lb">No market price, so no edge</small></dd>' : ''}</div>
       <div><dt>Evidence quality</dt><dd class="fig">${g ? g.grade : '–'}</dd>${g ? `<dd class="dd-n"><small class="lb">${esc(g.word)}</small></dd>` : ''}</div>
       <div><dt>Sample</dt><dd class="fig num">${n}</dd><dd class="dd-n"><small class="lb">${n === 1 ? 'game' : 'games'} on record</small></dd></div></dl>`;

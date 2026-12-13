@@ -450,7 +450,7 @@
   function hotRec(p) { const w = l10Of(p); return w && w.dec ? `<span class="hm-tr-r"><span class="num">${w.hit} of ${w.dec}</span> ${esc(sideOf(p))}${p.yes ? '' : ' ' + n1(p.line)}<small>last ${w.n} games</small></span>` : '' }
   // who is running hot on today's open lines (the Lab's own rule): up to three rows for the Lab panel, none when nobody is
   const hotRows = () => { const F = window.flFeed; if (!F || !HEAT.picks?.length || HEAT.denied || linesOver()) return ''; const hot = F.hot(3, HEAT.picks);
-    return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Running hot</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
+    return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Cleared 70%+ of last 10</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
 
   /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions). The first three are
      cards: the player, the pick, the last-10 hit rate against the line as the big number with those games drawn beside
@@ -588,7 +588,7 @@
   function resultRow(e) {
     const r = e.raw || {}, hit = e.result === 'won', name = e.kind === 'prop' ? r.player || e.title : e.title;
     const what = e.kind === 'prop' ? e.title.slice(String(r.player || '').length).trim().replace(/^./, c => c.toUpperCase()) : e.market;
-    const figs = [e.ours != null ? `Floodlight chance <b class="num">${Math.round(e.ours * 100)}%</b>` : '', e.edge != null ? `edge vs market when published <b class="num">${sgn(Math.round(e.edge))} pts</b>` : ''].filter(Boolean).join(' · ');
+    const figs = [e.ours != null ? `${e.kind === 'prop' ? 'Model estimate' : 'Floodlight chance'} <b class="num">${Math.round(e.ours * 100)}%</b>` : '', e.edge != null ? `edge vs market when published <b class="num">${sgn(Math.round(e.edge))} pts</b>` : ''].filter(Boolean).join(' · ');
     return `<li class="hm-rs ${hit ? 'is-hit' : 'is-miss'}"><button type="button" class="hm-rs-b" data-page="history">${portrait({ name, photo: r.photo }, 'hm-rk-pt')}
       <span class="hm-rs-t"><b class="hm-rs-name">${esc(name)}</b><span class="hm-rs-sel">${esc(what)}</span>${e.sub ? `<small class="hm-rs-m">${esc(e.sub)}</small>` : ''}</span>
       <span class="hm-rs-o"><b class="hm-rs-w">${ico(hit ? 'check' : 'x', 14)}${hit ? 'Hit' : 'Miss'}</b><small>${e.actual ? `Finished with <span class="num">${esc(e.actual)}</span>` : 'Graded from the final box score'}</small></span>
@@ -821,8 +821,8 @@
     if (isOff('trends')) return '';
     const F = window.flFeed; if (!F || HEAT.denied || linesOver()) return '';
     if (HEAT.picks == null) return slow(HEAT.t0) ? '' : railBox('trends', 'hmTrH', 'Recent trends', '', `<div class="hm-mr-skl" role="status"><span class="sr-only">Loading trends…</span>${'<div class="hm-mr-sk" aria-hidden="true"><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-mm"></i><i class="skl hm-sk-v"></i></div>'.repeat(4)}</div>`);
-    /* Over the posted line in the last ten (the Lab's count): 7 or more of 10 is running hot, 3 or fewer is running
-       cold. One line per player (the one with the most games behind it), today's open lines only. */
+    /* Over the posted line in the last ten (the Lab's count): 70% or more of the decided games, or 30% or fewer, worded
+       as history (no "running hot/cold" labels, brief Part 15.1). One line per player (the one with the most games behind it), today's open lines only. */
     const by = new Map(), now = Date.now();
     for (const p of HEAT.picks) { if (!p || p.yes || p.line == null || (p.start && +new Date(p.start) < now)) continue; const w = l10Of({ ...p, side: 'over' }); if (!w || w.dec < 8) continue;
       const k = p.sport + flat(p.name), r = w.hit / w.dec, o = by.get(k); if (!o || Math.abs(r - .5) > Math.abs(o.r - .5)) by.set(k, { p: { ...p, side: 'over' }, w, r }) }
@@ -831,7 +831,7 @@
       mini: miniOf(p, 110, 34), mg: mgOf(p), fig: `<b class="num">${w.hit}/${w.dec}</b>`, say: `Over the line in ${w.hit} of the last ${w.dec} games.` });
     if (!hot.length && !cold.length) return '';
     return railBox('trends', 'hmTrH', 'Recent trends', '<a class="lk" href="#/lab/trends">Trends</a>',
-      `${hot.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-hot" aria-hidden="true"></i>Running hot</h3><ul class="hm-mr-l">${hot.map(row).join('')}</ul>` : ''}${cold.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-cold" aria-hidden="true"></i>Running cold</h3><ul class="hm-mr-l">${cold.map(row).join('')}</ul>` : ''}`);
+      `${hot.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-hot" aria-hidden="true"></i>Over in 70%+ of last 10</h3><ul class="hm-mr-l">${hot.map(row).join('')}</ul>` : ''}${cold.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-cold" aria-hidden="true"></i>Over in 30% or less of last 10</h3><ul class="hm-mr-l">${cold.map(row).join('')}</ul>` : ''}`);
   }
   /* Injury updates: players with a line today who are on their league's injury report (injuries.js reads ESPN's
      reports). Nothing on the report, or no report loaded: no block. Never a guess. */

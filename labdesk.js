@@ -247,7 +247,7 @@
     return `<div class="card emp ld-emp">${ic('compare', 28)}<b>Line up 2 to 4 players on one stat</b>
       <p>Their hit rates, averages, splits and game logs sit side by side, against each player’s own line tonight. Add players with the box above, or with Compare on any line in the Lab.</p>
       ${startersHtml(sport)}${recentHtml(sport)}
-      ${hot.length ? `<div class="ld-sugg"><span class="lb">Open ${esc(SPORT[sport] || '')} lines with a hot run tonight</span><div class="ld-sg">${hot.map(p => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(p.name)}" data-k="${esc(p.k)}">${face(p.photo, p.name, 'avx av-xs')}${esc(p.name)}<small>${esc(p.text)}</small></button>`).join('')}</div></div>` : pool.length ? '' : (() => { const alt = SPORTS.find(([k]) => k !== sport && linesIn(k)); return `<p class="lb">No open ${esc(SPORT[sport] || '')} lines right now. You can still type any player’s name.</p>${alt ? `<button type="button" class="bt ghost sm" data-ldc="sport" data-v="${alt[0]}">Switch to ${esc(alt[1])}, ${linesIn(alt[0])} open lines</button>` : ''}` })()}
+      ${hot.length ? `<div class="ld-sugg"><span class="lb">${esc(SPORT[sport] || '')} lines tonight cleared in 70%+ of the last 10</span><div class="ld-sg">${hot.map(p => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(p.name)}" data-k="${esc(p.k)}">${face(p.photo, p.name, 'avx av-xs')}${esc(p.name)}<small>${esc(p.text)}</small></button>`).join('')}</div></div>` : pool.length ? '' : (() => { const alt = SPORTS.find(([k]) => k !== sport && linesIn(k)); return `<p class="lb">No open ${esc(SPORT[sport] || '')} lines right now. You can still type any player’s name.</p>${alt ? `<button type="button" class="bt ghost sm" data-ldc="sport" data-v="${alt[0]}">Switch to ${esc(alt[1])}, ${linesIn(alt[0])} open lines</button>` : ''}` })()}
       <button type="button" class="bt ghost" data-ldc="board">Browse the Prop Board</button></div>`;
   }
   /* tonight's matchup, in numbers we keep: where the game is, the player's games against this opponent (n always shown),
@@ -255,11 +255,11 @@
   const ord = n => { const v = n % 100, s = ['th', 'st', 'nd', 'rd']; return n + (s[(v - 20) % 10] || s[v] || s[0]) };
   function matchupCell(r, S) {
     if (!r.opp) return { html: '<span class="ld-na">–</span><small>no game tonight</small>', v: null };
-    const ab = r.opp.abbr || r.opp.name, venue = r.mk?.home === true ? 'Home v' : r.mk?.home === false ? 'Away at' : 'v';
+    const ab = r.opp.abbr || r.opp.name, venue = window.flFmt ? flFmt.vs(r.mk?.home ?? null) : r.mk?.home === false ? '@' : 'vs';
     const vs = r.games.filter(g => [g.opp, g.oppAbbr].some(x => x && norm(x) === norm(ab))), avg = mean(vs.map(g => g.v));
     const grpName = r.mu && window.flTrend?.groups ? (window.flTrend.groups(S.sport).find(g => g[0] === r.mu.grp)?.[1] || '').toLowerCase() : '';
     const lines = [`<b class="ld-mu-v">${esc(venue)} ${esc(ab)}</b>`,
-      `<small>${vs.length ? `${vs.length} ${vs.length === 1 ? 'game' : 'games'} v ${esc(ab)}, average ${fmt(Math.round(avg * 10) / 10)}` : `No games v ${esc(ab)} on record`}</small>`];
+      `<small>${vs.length ? `${vs.length} ${vs.length === 1 ? 'game' : 'games'} vs ${esc(ab)}, average ${fmt(Math.round(avg * 10) / 10)}` : `No games vs ${esc(ab)} on record`}</small>`];
     if (r.mu) lines.push(`<small>${gloss('dvp', 'DvP')} ${esc(ab)} is the ${ord(r.mu.rank)}-softest of ${r.mu.of}${grpName && r.mu.grp !== '*' ? ` v ${esc(grpName)}` : ''}, ${r.mu.n} games</small>`);
     else if (window.flPool?.get?.(S.sport)) lines.push('<small>Too few games to rank this defense</small>');
     return { html: `<span class="ld-mu">${lines.join('')}</span>`, v: null };
@@ -285,7 +285,7 @@
         const tone = e >= 5 ? 'ld-e-up' : e <= 0 ? 'ld-e-dn' : '';
         return { html: `<b class="num ld-edge ${tone}">${sg(Math.round(e * 10) / 10)}</b><small>${a ? `adjusted L10 ${pc(a.rate)} (${a.hit}/${a.n} games)` : 'adjusted L10'}${r.mk.pMkt != null ? ` vs market ${pc(r.mk.pMkt)}` : ''}</small>`, v: e,
           aria: `Hit rate vs market: ${sg(e)} points${a ? `, adjusted last-10 rate ${pc(a.rate)} from ${a.hit} of ${a.n} games` : ''}${r.mk.pMkt != null ? `, market ${pc(r.mk.pMkt)}` : ''}` } }, true],
-      ['Our lean', 'lean', r => ({ html: r.mk ? `<b class="ld-lean">${r.mk.side === 'under' ? 'Under' : 'Over'}</b><small>${r.mk.conf ? esc(r.mk.conf) + ' confidence' : ''}</small>` : '<span class="ld-na">–</span><small>no open line</small>', v: null }), false],
+      ['Our pick', 'lean', r => ({ html: r.mk ? `<b class="ld-lean">${r.mk.side === 'under' ? 'Under' : 'Over'}</b><small>${r.mk.ours != null ? `Model ${pc(r.mk.ours)}` : r.mk.n ? `${r.mk.n} games` : ''}</small>` : '<span class="ld-na">–</span><small>no open line</small>', v: null }), false],
       ['L5', 'l10', W(0, 'Last 5'), true], ['L10', 'l10', W(1, 'Last 10'), true], ['L20', 'l10', W(2, 'Last 20'), true],
       ['Season', 'season', W(4, 'This season'), true],
       ['H2H', 'h2h', r => { const w = r.r?.ws?.[3]; return r.r?.line == null ? noLine : r.opp ? rateCell(w, `Against ${r.opp.name}`) : { html: '<span class="ld-na">–</span><small>no opponent tonight</small>', v: null } }, true],
@@ -319,7 +319,7 @@
     const verdict = rows.length < 2 || !ranked ? '' : `<p class="ld-win-say" role="status">${lead >= 0 ? `${ic('up', 16)}<b>${esc(rows[lead].name)}</b> has the best number in <b class="num">${top} of ${ranked}</b> rows.` : `No clear winner: the best numbers are split ${wins.map((w, i) => `${esc(rows[i].name.split(' ').slice(-1)[0])} ${w}`).join(', ')}.`}</p>`;
     return `<div class="card ld-cmp${lead >= 0 ? ` ld-lead-${lead + 1}` : ''}">${verdict}<div class="ld-cmp-s"><table class="ld-ct" style="--cols:${rows.length}"><caption class="sr-only">${esc(label)}: ${rows.map(r => r.name).join(', ')} side by side. Rates are counted against each player’s own line; the best value in a row is marked Best.</caption>
       <thead><tr><th scope="col" class="ld-c0"><span class="lb">${esc(label)}</span></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
-      <p class="ld-foot lb">Rates are hit/games against each player’s line, on the side we lean (over when there is no lean). Pushes are left out. A split with fewer than ${MIN_N} games shows only its count.</p></div>`;
+      <p class="ld-foot lb">Rates are hit/games against each player’s line, on the side of our pick (over when there is none). Pushes are left out. A split with fewer than ${MIN_N} games shows only its count.</p></div>`;
   }
   /* ---------- side by side (premium v3, brief 11.2) ----------
      One column per player, equal widths: photo, team and position, tonight's line, then the same three figures for each
@@ -339,7 +339,7 @@
     const col = r => {
       const L = lineOf(r, rows), side = sideFor(r, rows), sm = r.games.length ? sumOf(r, L, side) : null, pos = posOf(r.d);
       const who = `<header class="ld-colh">${face(r.photo, r.name, 'avx av-lg')}<span class="ld-coln"><b title="${esc(r.name)}">${esc(r.name)}</b><small>${esc([r.team, pos].filter(Boolean).join(' · ') || SPORT[S.sport] || '')}</small>
-          <small class="ld-colm">${r.mk ? `Tonight${r.opp ? ` v ${esc(r.opp.abbr || r.opp.name)}` : ''} · line ${fmt(r.mk.line)}${r.mk.side ? `, our lean ${r.mk.side === 'under' ? 'under' : 'over'}` : ''}` : r.posted != null ? `Last posted line ${fmt(r.posted)}` : 'No line posted tonight'}</small></span>
+          <small class="ld-colm">${r.mk ? `Tonight${r.opp ? ` ${window.flFmt ? flFmt.vs(r.mk.home ?? null) : r.mk.home === false ? '@' : 'vs'} ${esc(r.opp.abbr || r.opp.name)}` : ''} · line ${fmt(r.mk.line)}${r.mk.side ? `, our pick ${r.mk.side === 'under' ? 'under' : 'over'}` : ''}` : r.posted != null ? `Last posted line ${fmt(r.posted)}` : 'No line posted tonight'}</small></span>
           <button type="button" class="ib ld-x" data-ldc="remove" data-name="${esc(r.p.name)}" aria-label="Remove ${esc(r.name)} from Compare">${ic('x', 16)}</button></header>`;
       let body;
       if (r.st.state === 'loading') body = `<div class="ld-colw">${slowGuard.slow.cmp ? slowState('This game log is taking longer than usual', 'data-ldc="retry"') : skel(4)}</div>`;

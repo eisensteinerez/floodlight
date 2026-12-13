@@ -858,7 +858,7 @@
   document.addEventListener('fl:record', () => { if (window.flPages.current() === 'predictions' && $('pdSide')) draw() });   // draw() keeps the keyboard's place and passes the lists drawSide needs
   function fadeCard(L) {
     const cold = window.flEdge ? window.flEdge.cold((L.open || []).filter(p => p.type === 'prop'), 3) : [];
-    return `<section class="card pd-fade" aria-labelledby="pdFadeH"><div class="sec-h"><h2 id="pdFadeH">Model leans under</h2><span class="lb">Lowest model estimates for the over tonight</span></div>
+    return `<section class="card pd-fade" aria-labelledby="pdFadeH"><div class="sec-h"><h2 id="pdFadeH">Lowest model estimates for the over</h2><span class="lb">Tonight’s lines, Model estimate under 40%</span></div>
       ${cold.length ? cold.map(p => `<button type="button" class="rw" data-pdlab="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" data-fk="fade-${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${esc(`${p.label} · line ${window.flEdge.fmt(p.line)}`)}</small></span><span class="pl num" title="Model estimate for the under">Under ${100 - p.heat}%</span></button>`).join('')
         : `<p class="lb"${P.loading ? ' role="status"' : ''}>${P.loading ? 'Loading…' : 'No line posted tonight has a model estimate under 40% for the over. A player is listed here when it does.'}</p>`}</section>`;
   }

@@ -12,7 +12,7 @@
      flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill unless asked (pill: true; same options as spark)
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
-     flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
+     flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word, label ('Model estimate') }
      flKit.mvm(o)                     -> Floodlight against the market, two bars and the gap: { ours, market, label }
      flKit.filterBar(o)               -> search, sort and actions in one sticky row: { search, sort, actions, say, label }
      flKit.table(el, o)               -> sortable table, virtual past 150 rows: { cols, rows, sort, rowKey, onRow, onSort } -> { set, sortBy }
@@ -447,7 +447,7 @@
   const GRADE_WORD = { A: 'Strong', B: 'Good', C: 'Thin', D: 'Weak' };
   function conf(o = {}) {
     const g = /^[ABCD]$/.test(o.grade || '') ? o.grade : '', p = o.p == null || !isFinite(o.p) ? null : +o.p; if (!g && p == null) return '';
-    const word = o.word || GRADE_WORD[g] || '', say = [p == null ? '' : `Floodlight chance ${pc(p)}`, g ? `evidence ${g}${word ? ` (${word.toLowerCase()})` : ''}` : ''].filter(Boolean).join(', ');
+    const word = o.word || GRADE_WORD[g] || '', say = [p == null ? '' : `${o.label || 'Model estimate'} ${pc(p)}`, g ? `evidence ${g}${word ? ` (${word.toLowerCase()})` : ''}` : ''].filter(Boolean).join(', ');
     return `<span class="kit-conf${g ? ` g-${g}` : ''}" role="img" aria-label="${esc(say)}">${p == null ? '' : `<b>${pc(p)}</b>`}${g ? `<i aria-hidden="true">${g}</i>` : ''}</span>`;
   }
   /* Floodlight against the market: two bars on one scale and the gap between them in points. Without a market price

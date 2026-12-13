@@ -173,7 +173,7 @@
     const name = m.pick === 'draw' ? 'Draw' : m.pick === 'home' ? m.home : m.away, t = TAG[m.conf] || ['Lean', 'mid'], lab = g.sport === 'soccer' ? 'soccer' : LAB[String(g.short || g.league || g.lg || '').toLowerCase()];
     const N = fcNums(m), model = N.led ? N.alone : N.p, market = N.mk, pc = v => Math.round(v * 100);
     return window.flGamePick({ name, tag: t[0], tone: t[1], model, market,
-      said: `Floodlight’s lean, made before the start: ${name}, ${t[0].toLowerCase()}${N.led ? `, market ${pc(market)} percent, the chance published for the pick, Floodlight model ${pc(model)} percent` : `${model != null ? `, model ${pc(model)} percent` : ''}${market != null ? `, market ${pc(market)} percent` : ''}`}`,
+      said: `Floodlight’s pick, made before the start: ${name}, ${t[0].toLowerCase()}${N.led ? `, market ${pc(market)} percent, the chance published for the pick, Floodlight model ${pc(model)} percent` : `${model != null ? `, model ${pc(model)} percent` : ''}${market != null ? `, market ${pc(market)} percent` : ''}`}`,
       href: lab ? `#/lab/explorer?sport=${lab}&q=${encodeURIComponent(m.home)}` : '', hrefLabel: `Open the props for ${m.home} v ${m.away} in the Lab` });
   }
   function predBlock(g, d, hide) {

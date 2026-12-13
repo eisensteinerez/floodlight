@@ -17,7 +17,7 @@
       return `<div class="gd-bars" style="--line:${line / max * 100}%">${v.map(x => `<i class="${x > line ? 'ov' : 'un'}" style="height:${x / max * 100}%"></i>`).join('')}<span class="gd-line"><em>Line 20.5</em></span></div>
         <span class="lb">Sample bars: over the line is filled, under is outlined</span>` },
     heat: () => `<div class="gd-heat"><div id="gdMeter">${window.flHeat?.meter(72, { compact: true }) || ''}</div>
-        <label class="fl-f gd-range"><span>Drag to see every level</span><input type="range" id="gdHeat" min="0" max="100" step="1" value="72" aria-valuetext="72, Heating up"></label></div>`,
+        <label class="fl-f gd-range"><span>Drag to see how each estimate reads</span><input type="range" id="gdHeat" min="0" max="100" step="1" value="72" aria-valuetext="Model 72%"></label></div>`,
     predictions: () => `<div class="gd-edge"><div class="gd-edge-r"><span class="lb">Our number</span><div class="trak"><i style="width:58%"></i></div><b class="num">58%</b></div>
         <div class="gd-edge-r"><span class="lb">Market</span><div class="trak mk"><i style="width:52%"></i></div><b class="num">52%</b></div>
         <div class="gd-edge-t"><span class="lb">Edge</span><b class="fig num">+6</b></div><span class="lb">A worked example, not a pick</span></div>`,
@@ -40,8 +40,8 @@
       text: `Home shows what is on tonight in every sport, and Live lists every game in play right now. Scores and clocks update on their own, so there is nothing to refresh. Open any game for its match centre: stats, lineups and play by play.` },
     { id: 'lab', title: 'The Lab', go: 'data-shell="lab"', words: 'lab research player team prop line search chart command bar hit rate',
       text: `The Lab is where you look up any player, team or prop. Type a name in the command bar, or press ${KEY} from anywhere, and you get their recent games as a chart with the line drawn across it. Move the line, switch the stat or pick an opponent to see how often it would have hit.` },
-    { id: 'heat', title: 'Heat meter', go: 'data-shell="lab"', words: 'heat meter ice cold cool coin flip heating up on fire colour color 0 100',
-      text: `The heat meter is one number from 0 to 100 for how a player is running against a line. Up to 19 is ice cold, 20 to 39 is cool, 40 to 59 is a coin flip, 60 to 79 is heating up, and 80 or more is on fire. It always shows the number, the label and an icon, so you never have to read it by color alone.` },
+    { id: 'heat', title: 'Model estimate', go: 'data-shell="lab"', words: 'model estimate heat meter chance percent calibration colour color 0 100 hit rate history',
+      text: `The Model estimate is Floodlight’s chance, from 0 to 100%, that a player lands on the side of the line shown. It is the same number on Home, the Prop Board, Predictions and the Lab. It is an estimate, not a promise: a 62% side still misses about 4 times in 10. Hit rates such as “8 of the last 10” are history, a different number. The percentage is always written out, so you never have to read it by colour alone.` },
     { id: 'predictions', title: 'Predictions', go: 'data-shell="pred"', words: 'predictions edge market odds track record calibration slip picks',
       text: `Predictions ranks the picks where our number and the market disagree most. Edge is our chance minus the market’s chance: if we say 58% and the odds imply 52%, the edge is +6. The track record shows how often picks at each confidence level really hit, and it stays on the page when the results are bad. These are estimates, never guarantees.` },
     { id: 'parlays', title: 'Parlays', go: 'data-shell="parlays"', words: 'parlays parlay tracker legs picks live read odds books record units stake slip lock',
@@ -63,8 +63,8 @@
     ['Five themes', 'Night Match, Team Colors, Members’ Club, Aurora Glass and Chrono. Choose yours in Settings. The old light and dark switch is now part of the themes.'],
     ['One menu for your account', 'The round button at the top right holds your profile, Settings, the theme, this guide and Sign out.'],
     ['One Lab for players, teams and props', 'The player, team and prop screens are now one place, with a command bar you can open from anywhere and boards you can save.'],
-    ['The heat meter', 'A single ice-to-fire reading for how a player is running against a line.'],
-    ['A new Home', 'The featured game, who is hot and who is cold, and everything live across sports.'],
+    ['One Model estimate', 'Floodlight’s chance for a prop’s side, the same number on every page, kept apart from hit rates, which are history.'],
+    ['A new Home', 'The featured game, recent hit rates against today’s lines, and everything live across sports.'],
     ['Predictions as an edge board', 'Picks ranked by how far our number is from the market, with an honest track record.'],
     ['Profiles, champions and transfers', 'Rebuilt player and fighter pages, a gold page for champions, and a transfer window that covers more sports.'],
   ];
@@ -73,7 +73,7 @@
     ['I can’t open the Lab, Predictions or Transfers', 'Your admin chooses which services each member can use. Ask them to switch it on for you from the Members page.'],
     ['How do I change my name or favorite teams?', 'Open the round menu at the top right and choose Edit profile.'],
     ['How do I change how the site looks?', 'Open the menu, choose Theme and pick one of the five. Text size, brightness and motion are in Settings.'],
-    ['What do “edge” and “heat” mean?', 'Edge is our chance minus the market’s chance for a pick. Heat is a 0 to 100 reading of how a player is running against a line. Both are explained in the sections above.'],
+    ['What do “edge” and “Model estimate” mean?', 'The Model estimate is Floodlight’s chance for the side shown. Edge is that chance minus the market’s chance for the same side, in points. Both are explained in the sections above.'],
   ];
 
   function section(s, i) {
@@ -113,7 +113,7 @@
   document.addEventListener('input', ev => {
     if (ev.target.id === 'gdQ') return filter(ev.target.value);
     if (ev.target.id === 'gdHeat') { const v = +ev.target.value, box = document.getElementById('gdMeter'); if (!box || !window.flHeat) return;
-      box.innerHTML = window.flHeat.meter(v, { compact: true }); ev.target.setAttribute('aria-valuetext', `${v}, ${window.flHeat.level(v).name}`) }
+      box.innerHTML = window.flHeat.meter(v, { compact: true }); ev.target.setAttribute('aria-valuetext', window.flHeat.words ? window.flHeat.words(v) : `Model ${v}%`) }
   });
   document.addEventListener('click', ev => {
     const j = ev.target.closest?.('[data-guide-jump]'); if (j) { ev.preventDefault(); return jump(j.dataset.guideJump, true) }
@@ -143,7 +143,7 @@
 
   /* ---------- the tour: five cards, one idea each, opened on request ---------- */
   const STEPS = [
-    { icon: 'home', title: 'Welcome to Floodlight', text: 'Every sport on one page. Home shows tonight’s featured game, who is hot and what is live.', go: 'data-shell="home"', label: 'Open Home' },
+    { icon: 'home', title: 'Welcome to Floodlight', text: 'Every sport on one page. Home shows tonight’s featured game, recent hit rates against today’s lines and what is live.', go: 'data-shell="home"', label: 'Open Home' },
     { icon: 'lab', title: 'The Lab answers the question', text: `Look up any player, team or prop and see how often it would have hit. Press ${KEY} from anywhere to start typing.`, go: 'data-shell="lab"', label: 'Open the Lab' },
     { icon: 'grid', title: 'The Prop Board', text: 'Every open player line in one table. “L10 7/10” means over in 7 of the last 10 games. Select a row for its chart.', go: 'data-shell="lab"', label: 'Open the Lab' },
     { icon: 'pred', title: 'Predictions show the edge', text: 'Picks are ranked by how far our number is from the market. Edge is ours minus theirs, and the track record is always on the page.', go: 'data-shell="pred"', label: 'Open Predictions' },

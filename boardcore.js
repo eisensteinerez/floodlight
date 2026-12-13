@@ -118,9 +118,9 @@
   /* ---------- filters, sorts, presets, the address ---------- */
   const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'edge', dir: 'desc' };
   const PRESETS = [
-    ['hot', 'Hot overs', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
-    ['fade', 'Fade candidates', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
-    ['streaks', 'Long streaks', '5 or more games in a row on the lean side', { streak: 5, sort: 'streak', dir: 'desc' }],
+    ['hot', 'Overs 70%+ L10', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
+    ['fade', 'Unders 70%+ L10', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
+    ['streaks', 'Long streaks', '5 or more games in a row on our pick’s side', { streak: 5, sort: 'streak', dir: 'desc' }],
     ['soft', 'Soft matchups', 'Opponents in the friendliest third for the stat', { soft: true, sort: 'rank', dir: 'asc' }],
   ];
   /* sport, stat, game, team and side take one value or several, comma separated (sport=nba,nhl): any of them matches.
