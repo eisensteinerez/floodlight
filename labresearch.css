@@ -503,9 +503,15 @@ body.has-p > .wrap > .recent{display:none}
   :root[data-theme] body.has-p:not(.inpage) .top .search{flex:1 1 auto}
   :root[data-theme] body.has-p:not(.inpage) .lr{margin-top:8px}
 }
-/* phones inside the site: Back to the Lab sits left of the headshot (the Lab's own tabs fold away there) */
+/* inside the site the Lab's own tabs fold away while a player is open (rd-labws.css), so Back to the Lab overview
+   sits left of the headshot: in the grid on phones and tablets, in the header's left padding on desktops */
 @media (max-width:820px){
   body.inpage .lr-back{display:inline-flex}
+}
+@media (min-width:821px){
+  body.inpage .lr-head{padding-left:60px}
+  body.inpage .lr-back{display:inline-flex;position:absolute;left:10px;top:50%;width:40px;height:40px;margin-top:-20px;padding:0;justify-content:center;border-color:transparent;background:none;color:var(--text-2)}
+  body.inpage .lr-back:hover{color:var(--text);background:var(--hover)}
 }
 @media (max-width:640px){
   body.inpage .lr-head{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"k f m a" "k f n n" "k f x x";padding-left:4px}
