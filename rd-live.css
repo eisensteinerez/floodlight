@@ -274,3 +274,14 @@ html:root[data-theme] .gx-tight .gz-kick,html:root[data-theme] .gx-tight .gz-ha{
   #flMC .gz-ha{font-size:12px}
 }
 @media (pointer:coarse){.gz-seg button{min-height:44px}}
+
+/* v3 fix round: the feed's source and timing behind an info button beside "Updated" (matchcentre.js data-gxsrc) */
+#flMC .gx-src-b{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--fl-r-ctl);background:none;color:var(--text-2);cursor:pointer}
+#flMC .gx-src-b::before{content:"";position:absolute;inset:-8px}
+#flMC .gx-src-b:hover,#flMC .gx-src-b[aria-expanded="true"]{color:var(--text);background:var(--surface-2)}
+#flMC .gx-src-b:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+#flMC .gx-src{flex-basis:100%}
+/* a three-letter team mark (flTeamMark: BOS, LAL) fits its small disc: the disc grows to 30 px when it holds letters */
+#flMC .gx-crest.sm:has(> .fl-mono[data-ini]){width:30px;height:30px;flex:none}
+#flMC .gz-seg .gx-crest.sm:has(> .fl-mono[data-ini]){width:18px;height:18px}
+#flMC .gz-seg .gx-crest.sm .fl-mono[data-ini]::before{content:none}   /* 18 px: the disc only, the team is named beside it (the shell's rule under 24 px) */
