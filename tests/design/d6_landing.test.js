@@ -31,11 +31,12 @@ const STATUS = { matches: { won: 0, lost: 0 }, props: { won: 0, lost: 0 }, recor
   };
   const shot = async (p, name, full) => { if (!SHOTS) return; const d = path.join(ROOT, 'docs', 'releases', 'next'); fs.mkdirSync(d, { recursive: true }); await p.screenshot({ path: path.join(d, `${name}-${SHOTS}.png`), fullPage: !!full }) };
 
-  await t('1280: a headline of at most three lines, the sign-up button and the whole chart in the first screen', async () => {
+  /* v4 (Dec 13, trust): the prototype's welcome hero, then the track record card; the example chart follows them */
+  await t('1280: a headline of at most three lines, the sign-up button and the record card in the first screen', async () => {
     const p = await open(1280);
-    const r = await p.evaluate(() => { const h = document.getElementById('lpH1'), cs = getComputedStyle(h), chart = document.querySelector('#lpChart .flc').getBoundingClientRect(), cta = document.querySelector('.lnd-cta .fl-btn--primary').getBoundingClientRect();
-      return { lines: Math.round(h.getBoundingClientRect().height / parseFloat(cs.lineHeight)), chart: chart.bottom, cta: cta.bottom, vh: innerHeight, navLink: getComputedStyle(document.querySelector('.lnd-nav nav a')).color, ink: getComputedStyle(document.querySelector('.lnd-lead')).color, gold: document.querySelectorAll('.lnd .fl-btn--primary').length } });
-    assert.ok(r.lines <= 3, `headline lines ${r.lines}`); assert.ok(r.cta < r.vh, `button ends at ${r.cta}`); assert.ok(r.chart <= r.vh, `chart ends at ${r.chart}`);
+    const r = await p.evaluate(() => { const h = document.getElementById('lpH1'), cs = getComputedStyle(h), chart = document.querySelector('.lnd-rbox').getBoundingClientRect(), cta = document.querySelector('.lnd-cta .fl-btn--primary').getBoundingClientRect();
+      return { lines: Math.round(h.getBoundingClientRect().height / parseFloat(cs.lineHeight)), chart: chart.top, cta: cta.bottom, vh: innerHeight, navLink: getComputedStyle(document.querySelector('.lnd-nav nav a')).color, ink: getComputedStyle(document.querySelector('.lnd-how > p')).color   /* v4: the hero's lead is full ink on the photo; the quiet ink is the copy under the record */, gold: document.querySelectorAll('.lnd .fl-btn--primary').length } });
+    assert.ok(r.lines <= 3, `headline lines ${r.lines}`); assert.ok(r.cta < r.vh, `button ends at ${r.cta}`); assert.ok(r.chart < r.vh, `the record card starts at ${r.chart}`);
     assert.strictEqual(r.navLink, r.ink, 'the header links are quiet ink, not the accent');
     await shot(p, 'landing-1280'); await shot(p, 'landing-1280-full', true); await p.context().close();
   });
@@ -47,12 +48,13 @@ const STATUS = { matches: { won: 0, lost: 0 }, props: { won: 0, lost: 0 }, recor
     await p.context().close();
   });
 
-  await t('the record in brief: real counts, a rate only from 25 graded, "limited sample" under 100, the rules when nothing is graded', async () => {
+  await t('the record card: real counts, a rate only from 25 graded, "limited sample" under 100, the rules beside it', async () => {
     let p = await open(1280, { statusBody: { matches: { won: 31, lost: 22, published: 4 }, props: { won: 7, lost: 3, published: 6 }, records: {} } });
-    await p.waitForSelector('#lpProof[data-live]', { timeout: 8000 });
-    const txt = (await p.locator('#lpProof').innerText()).replace(/\s+/g, ' ');
-    assert.match(txt, /Picks graded 63 /); assert.match(txt, /Game picks 58% 31–22 · limited sample/); assert.match(txt, /Player props 7–3 hits–misses, early results/); assert.match(txt, /Locked and waiting 10 /);
-    assert.strictEqual(await p.locator('#lpProof [data-count], #lpProof [data-n]').count(), 0, 'no count-up: the real text is drawn as is');
+    await p.waitForSelector('#lpRecord .lp-rec-k', { timeout: 8000 });
+    const txt = (await p.locator('#lpRecord').innerText()).replace(/\s+/g, ' ');
+    assert.match(txt, /63 picks graded in public/); assert.match(txt, /Game picks 58% 31 wins · 22 losses Limited sample 53 graded, likely \d+%–\d+%/); assert.match(txt, /Player props 7–3 7 wins · 3 losses Early results 10 graded so far/); assert.match(txt, /10 waiting for their games/);
+    assert.doesNotMatch(txt.split('Player props')[1], /\d+%/, 'no rate for props under 25');
+    assert.strictEqual(await p.locator('#lpRecord [data-count], .lnd [data-count]').count(), 0, 'no count-up: the real text is drawn as is');
     await p.context().close();
     p = await open(1280);
     await p.waitForSelector('#lpRecord .lp-rec-k'); assert.match(await p.locator('#lpProof').innerText(), /Locked before the start[\s\S]*Misses stay on the record/);
