@@ -27,23 +27,24 @@ const match = async (B, w) => { const p = await open(B, w, '#/basketball'); awai
 (async () => {
   const B = await boot();
   await t('predictions card: L5/L10/L20 chips with counts, the kit grade, an interface edge figure', async () => {
-    const p = await open(B, 1280, '#/predictions/edges'); await p.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
+    const p = await open(B, 1280, '#/predictions/edges'); await p.waitForSelector('.pd-pk .pd-pts', { timeout: 15000 });
     // F3-5: a pick is one dense row; L5/L10/L20 and the grade's word open under it
     await p.locator('.pd-pk', { hasText: 'Morant' }).first().locator('[data-pdev]').click(); await p.waitForSelector('.pd-pk .pd-hrc .kit-hr', { timeout: 15000 }); await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const c = [...document.querySelectorAll('.pd-pk')].find(x => /Morant/.test(x.textContent));
       return { chips: [...c.querySelectorAll('.pd-hrc .kit-hr')].map(h => h.getAttribute('aria-label')), grade: c.querySelector('.pd-eg .kit-grade')?.textContent,
-        edgeFont: getComputedStyle(c.querySelector('.pd-edge b')).fontFamily, display: getComputedStyle(document.documentElement).getPropertyValue('--font-display'), theme: document.documentElement.dataset.theme } });
+        edgeFont: getComputedStyle(c.querySelector('.pd-pts .num')).fontFamily, display: getComputedStyle(document.documentElement).getPropertyValue('--font-display'), theme: document.documentElement.dataset.theme } });
     assert.strictEqual(r.chips.length, 3); assert.match(r.chips[0], /^Last 5: \d+%, \d+ of 5/); assert.match(r.chips[1], /^Last 10: 70%, 7 of 10/);
     assert.ok(/^[ABCD]$/.test(r.grade)); // Stadium Gold (the one theme from PR 171) sets the edge in its display face on purpose; other themes use the interface face
     const inDisplay = r.edgeFont.includes(r.display.split(',')[0].trim().replace(/"/g, ''));
     assert.strictEqual(inDisplay, r.theme === 'stadium-gold', `edge face in ${r.theme}: ${r.edgeFont}`);
     await shot(p, 'pred-card-1280', '.pd-pk');
     await p.context().close();
-    const q = await open(B, 1280, '#/predictions/edges', 'stadium-gold'); await q.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
-    const sg = await q.evaluate(() => [getComputedStyle(document.querySelector('.pd-edge b')).fontFamily, getComputedStyle(document.documentElement).getPropertyValue('--font-display')]);
+    const q = await open(B, 1280, '#/predictions/edges', 'stadium-gold'); await q.waitForSelector('.pd-pk .pd-pts', { timeout: 15000 });
+    const sg = await q.evaluate(() => [getComputedStyle(document.querySelector('.pd-pts .num')).fontFamily, getComputedStyle(document.documentElement).getPropertyValue('--font-display')]);
     // one primary Edge (msg-22): the card's Edge is Floodlight chance minus market chance, the supported edge only in the title
-    const ed = await q.evaluate(() => [...document.querySelectorAll('.pd-pk .pd-edge')].slice(0, 6).map(e => [e.querySelector('.lb').textContent, e.querySelector('b').textContent, e.title]));
-    for (const [l, v, ti] of ed) { assert.strictEqual(l, 'Edge'); if (v !== '–') assert.match(ti, /^Edge: (Floodlight chance minus market chance|model estimate minus market estimate)\. Supported edge, used to rank: /) /* W6: a prop's chance is labelled Model estimate, as on Home, the Lab and the Prop Board */ }
+    // v4 (Dec 13): the edge is the prototype's "+N pts" outline button that opens the research; its definition stays in the title
+    const ed = await q.evaluate(() => [...document.querySelectorAll('.pd-pk .pd-pts')].slice(0, 6).map(e => [e.getAttribute('aria-label'), e.textContent.trim(), e.title]));
+    for (const [l, v, ti] of ed) { assert.match(l, v === 'Research' ? /No market price/ : /Edge [+−]?\d/); if (v !== 'Research') assert.match(ti, /^Edge: (Floodlight chance minus market chance|model estimate minus market estimate)\. Supported edge, used to rank: /) /* W6: a prop's chance is labelled Model estimate, as on Home, the Lab and the Prop Board */ }
     assert.ok(sg[0].includes(sg[1].split(',')[0].trim().replace(/"/g, '')), 'Stadium Gold keeps its display figures: ' + sg.join(' | '));
     await q.context().close();
   });
