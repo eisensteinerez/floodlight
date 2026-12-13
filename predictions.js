@@ -16,7 +16,8 @@
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const { pct } = flCore;
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
-  const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
+  // a team's crest falls back to its official abbreviation (cards.js flTeamMark); a player's photo to their initials
+  const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${/\bcrest\b/.test(cls) && window.flTeamMark ? esc(window.flTeamMark(name)) : initials(name)}</span></span>`;
   const SPORT_NAME = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer', cfb: 'College football' };
   const SPORT_ORDER = ['nba', 'nfl', 'nhl', 'mlb', 'wnba', 'soccer', 'cfb'];
   const WHEN = [['tonight', 'Tonight'], ['tomorrow', 'Tomorrow'], ['week', 'This week']];
@@ -528,40 +529,66 @@
   }
   const lockTag = e => e ? `<span class="pl fl-lock" title="Saved with its original numbers ${esc(new Date((e.first?.at || e.made) * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}, before the start. It is graded automatically on that line.">${ic('check', 12)}Locked before start</span>` : '';
   const WARN_IC = '<svg class="pd-wic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>';
-  /* a card: player, market and line, the matchup with its start and league, the provider and when it was verified,
-     the supported edge, the two chances, one sample sentence, the most important warning, and the group's other markets */
+  /* a pick is one dense row (premium v3, F3-5): the player and the prop with the game in small type, then the five
+     numbers in fixed columns (Model estimate, Market, Edge, L10 hit rate, Evidence quality) and the add button.
+     The row's button opens everything else under it: provider, both chances as bars, L5/L10/L20, warnings, reasons,
+     the lines each app posts, the evidence panel and the group's other markets. Labels follow docs/definitions.md. */
+  // the last-10 hit rate against the line, the Lab's own count; without the games, the one sample the pick carries
+  function l10Of(p) {
+    if (p.type !== 'prop') return null;
+    const KT = window.flKit, w = KT && p.games?.length ? KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }).find(x => x.key === 'l10') : null;
+    if (w && w.dec) return { pct: Math.round(w.rate * 100), hit: w.hit, n: w.dec, lab: 'L10', say: `${w.label}: ${Math.round(w.rate * 100)}%, ${w.hit} of ${w.dec}${w.push ? `, ${w.push} on the line` : ''}` };
+    if (p.smp?.n) return { pct: Math.round(p.smp.hits / p.smp.n * 100), hit: p.smp.hits, n: p.smp.n, lab: p.smp.n === 10 ? 'L10' : `L${p.smp.n}`, say: `Hit rate, ${p.smp.label}: ${p.smp.hits} of ${p.smp.n}` };
+    return null;
+  }
+  // the column names, once above the list on a wide board (each cell also carries its own label for screen readers and phones)
+  const colHead = () => `<div class="pd-colh" aria-hidden="true"><span class="pd-colh-m">Pick</span><span class="pd-nums"><span>Model estimate</span><span>Market</span><span>Edge</span><span title="Hit rate against this line, last 10 games">L10</span><span>Evidence</span></span><span class="pd-colh-a"></span></div>`;
   function card(p, rank, now, grp) {
-    const on = inSlip(p.id), k = keyOf(p), open = P.open.has(k), mv = moved(p), fol = following(p);
+    const on = inSlip(p.id), k = keyOf(p), open = P.open.has(k), mv = moved(p), fol = following(p), prop = p.type === 'prop';
     // W6 (brief 15.1): no heat word ("On fire", "Ice cold") on a prop: the card already shows the model's and the market's chance
     const badge = p.heat != null ? '' : p.conf ? `<span class="pl">${esc(p.conf)}</span>` : '';
     const W = warnsOf(p), lk = lockedRec(p);
     const mvTag = mv ? `<span class="pl pd-moved" title="${esc(mv.say)}">${ic(mv.to > mv.from ? 'up' : 'down', 14)}${esc(mv.txt)}<span class="sr-only">. ${esc(mv.say)}</span></span>` : '';
     // Floodlight against the market: the shared thick bars (flKit.versus), gold for ours, grey for the market
-    const vs = window.flKit?.versus ? `<div class="pd-vs">${flKit.versus({ ours: p.ours, market: p.market, oursLabel: p.type === 'prop' ? 'Model estimate' : 'Floodlight chance', marketLabel: p.type === 'prop' ? 'Market estimate' : 'Market chance' })}</div>` : '';
+    const vs = window.flKit?.versus ? `<div class="pd-vs">${flKit.versus({ ours: p.ours, market: p.market, oursLabel: prop ? 'Model estimate' : 'Floodlight chance', marketLabel: prop ? 'Market estimate' : 'Market chance' })}</div>` : '';
     // the same player line on every app that posts it
-    const lines = p.type === 'prop' ? [...new Map((p.offers || []).filter(o => o.line != null).map(o => [o.book + o.line, o])).values()] : [];
+    const lines = prop ? [...new Map((p.offers || []).filter(o => o.line != null).map(o => [o.book + o.line, o])).values()] : [];
     const multi = lines.some(o => o.line !== p.line);   // only when the apps post different lines
-    const why = p.type === 'prop' ? [p.smp?.texts.hit, p.smp?.texts.avg, p.smp?.texts.run].filter(Boolean) : p.reasons;
+    const why = prop ? [p.smp?.texts.hit, p.smp?.texts.avg, p.smp?.texts.run].filter(Boolean) : p.reasons;
     const more = grp && grp.more.length ? grp.more : null, gOpen = more && P.grp.has(grp.key), who = P.group === 'game' ? matchup(p).replace(/<[^>]+>/g, '') : p.name;
     const sedgeTxt = p.sedge == null ? '–' : edgeTxt(p.sedge);
     // one primary Edge everywhere (Erez, msg-22): Floodlight chance minus market chance, read through flMarket.edge;
     // the supported edge stays the ranking score and is named as such in the evidence
     const E = MK?.edge ? MK.edge(p) : p.edge, EL = MK?.EDGE_LABEL || 'Edge', eTxt = E == null ? '–' : edgeTxt(E);
-    return `<article class="card pd-pk${p.sedge != null && p.sedge < 0 ? ' neg' : ''}${open ? ' open' : ''}${p.v?.price === 'stale' ? ' stale' : ''}" data-pk="${esc(p.id)}" data-pdk="${esc(k)}">
+    const eSay = prop ? 'model estimate minus market estimate' : 'Floodlight chance minus market chance';
+    const L = l10Of(p), g = gradeOf(p), oursL = prop ? 'Model estimate' : 'Floodlight chance';
+    const w1 = W.length ? `<span class="pd-w1" title="${esc(W[0][1])}">${WARN_IC}<span>${esc(W[0][0])}</span><span class="sr-only">: ${esc(W[0][1])}</span></span>` : '';
+    const cell = (cls, lab, val, sub, title) => `<div class="pd-n ${cls}"${title ? ` title="${esc(title)}"` : ''}><dt class="lb">${lab}</dt><dd><b class="num">${val}</b>${sub || ''}</dd></div>`;
+    const nums = `<dl class="pd-nums">
+        ${cell('pd-n-o', esc(oursL), `${pct(p.ours)}%`)}
+        ${cell('pd-n-m', 'Market', p.market == null ? '–' : `${pct(p.market)}%`, p.market == null ? '<span class="sr-only">no verified market price</span>' : '', p.market == null ? 'No book prices both sides of this line' : 'The books’ chance with their margin taken out')}
+        <div class="pd-n pd-edge" title="${E == null ? 'No market price' : `${EL}: ${eSay}. Supported edge, used to rank: ${sedgeTxt}`}"><dt class="lb">${esc(EL)}</dt><dd><b class="num">${eTxt}</b>${E == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">${eSay}; supported edge ${sedgeTxt}</span>`}</dd></div>
+        ${L ? cell('pd-n-h', `${esc(L.lab)}<span class="pd-n-c num" aria-hidden="true"> · ${L.hit}/${L.n}</span>`, `${L.pct}%`, `<small class="num" aria-hidden="true">${L.hit}/${L.n}</small><span class="sr-only">${esc(L.say)}</span>`, L.say) : cell('pd-n-h', 'L10', '–', `<span class="sr-only">${prop ? 'no games on the log' : 'not used for a match forecast'}</span>`)}
+        ${g ? cell('pd-n-g', 'Evidence', `<span class="pd-gl kit-grade g-${g.grade}">${g.grade}</span>`, `<span class="sr-only">${esc(g.word)}</span>`, `Evidence quality: ${g.word}`) : cell('pd-n-g', 'Evidence', '–')}
+      </dl>`;
+    const sub = [matchup(p), esc(time(p.start)), esc(SPORT_NAME[p.sport] || '')].filter(Boolean).join('<span aria-hidden="true"> · </span>');
+    return `<article class="card pd-pk pd-row${p.sedge != null && p.sedge < 0 ? ' neg' : ''}${open ? ' open' : ''}${p.v?.price === 'stale' ? ' stale' : ''}" data-pk="${esc(p.id)}" data-pdk="${esc(k)}">
       <div class="pd-top">${rank ? `<span class="pd-rank num" aria-hidden="true">${rank}</span>` : ''}${face(p.photo, p.name, 'avx av-lg' + (p.type === 'match' ? ' crest' : ''))}
-        <button type="button" class="pd-open" data-pdev="${esc(k)}" data-fk="open-${esc(k)}" aria-expanded="${open}"${open ? ` aria-controls="ev-${esc(k)}"` : ''}><b>${esc(p.name)}</b><span>${esc(p.text)}</span>
-          <small class="pd-mu">${[matchup(p), esc(time(p.start)), esc(SPORT_NAME[p.sport] || '')].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</small>
-          <small class="pd-pv">${provider(p)}</small>
-          <em class="pd-cue">${open ? 'Hide the evidence' : 'See the evidence'}<svg class="pd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></em></button>
-        <span class="pd-tags">${badge}</span>
-        <div class="pd-edge" title="${E == null ? 'No market price' : `${EL}: ${p.type === 'prop' ? 'model estimate minus market estimate' : 'Floodlight chance minus market chance'}. Supported edge, used to rank: ${sedgeTxt}`}"><span class="lb">${esc(EL)}</span><b class="num">${eTxt}</b>${E == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">${p.type === 'prop' ? 'model estimate minus market estimate' : 'Floodlight chance minus market chance'}; supported edge ${sedgeTxt}</span>`}</div>
-        <button type="button" class="ib solid pd-add" data-pdadd="${esc(p.id)}" data-fk="add-${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)}, ${esc(p.text)}, ${on ? 'from' : 'to'} your slip">${ic(on ? 'check' : 'plus', 20)}</button></div>
-      ${vs}<dl class="pd-bars">${hitRow(p)}${gradeRow(p)}</dl>
-      ${(p.av && p.av.tag == null && p.av.avail !== 'Not checked') || W.length || lk ? `<p class="pd-ctx pd-warn1">${p.av && p.av.tag == null && p.av.avail !== 'Not checked' ? `<span class="pd-av ok">${esc(p.av.avail)}</span>` : ''}${W.length ? `<span class="pd-w1" title="${esc(W[0][1])}">${WARN_IC}<span>${esc(W[0][0])}</span><span class="sr-only">: ${esc(W[0][1])}</span></span>${W.length > 1 ? `<span class="pd-wmore">+${W.length - 1} additional ${W.length === 2 ? 'risk' : 'risks'}</span>` : ''}` : ''}${lk ? lockTag(lk) : ''}</p>` : ''}
-      ${mv || fol || multi ? `<div class="pd-meta">${mvTag}${fol ? `<span class="pl pd-fol">${ic('star', 14)}Following${fol.alert != null ? ` · alert at ${edgeTxt(fol.alert)}` : ''}</span>` : ''}${multi ? `<p class="pd-lines"><span class="lb">Lines posted</span>${lines.map(o => `<span class="pd-ln${o.line === p.line ? ' on' : ''}">${esc(BOOK[o.book] || o.book)} <b class="num">${fmtL(o.line)}</b></span>`).join('')}</p>` : ''}</div>` : ''}
-      ${why.length ? `<ul class="cx-row pd-why" aria-label="Why">${why.map(r => `<li class="pl">${esc(r)}</li>`).join('')}</ul>` : ''}
-      ${evidence(p)}
-      ${more ? `<div class="pd-grpf"><span class="lb">${more.length} additional ${more.length === 1 ? 'market' : 'markets'} ${P.group === 'game' ? 'from this game' : 'available'}</span><button type="button" class="bt ghost sm" data-pdgrp="${esc(grp.key)}" data-fk="grp-${esc(grp.key)}" aria-expanded="${!!gOpen}"${gOpen ? ` aria-controls="grp-${esc(grp.key)}"` : ''}>${gOpen ? 'Hide the other markets' : `Show all ${esc(who)} markets`}</button></div>
+        <button type="button" class="pd-open" data-pdev="${esc(k)}" data-fk="open-${esc(k)}" aria-expanded="${open}"${open ? ` aria-controls="xp-${esc(k)}"` : ''}><b>${esc(p.name)}</b><span>${esc(p.text)}</span>
+          <small class="pd-mu">${sub}</small>
+          ${w1 || fol || more ? `<small class="pd-flags">${w1}${fol ? `<span class="pd-folt">${ic('star', 12)}Following</span>` : ''}${more && !gOpen ? `<span class="pd-moret">+${more.length} ${more.length === 1 ? 'market' : 'markets'}</span>` : ''}</small>` : ''}
+          <span class="sr-only">${open ? 'Hide the evidence' : 'See the evidence'}</span><svg class="pd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        ${nums}
+        <button type="button" class="ib solid pd-add" data-pdadd="${esc(p.id)}" data-fk="add-${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)}, ${esc(p.text)}, ${on ? 'from' : 'to'} your slip">${ic(on ? 'check' : 'plus', 18)}</button></div>
+      ${open ? `<div class="pd-xp" id="xp-${esc(k)}">
+        <p class="pd-pv">${provider(p)}${badge ? ` ${badge}` : ''}</p>
+        ${vs}<dl class="pd-bars">${hitRow(p)}${gradeRow(p)}</dl>
+        ${(p.av && p.av.tag == null && p.av.avail !== 'Not checked') || W.length || lk ? `<p class="pd-ctx pd-warn1">${p.av && p.av.tag == null && p.av.avail !== 'Not checked' ? `<span class="pd-av ok">${esc(p.av.avail)}</span>` : ''}${W.length ? `${w1}${W.length > 1 ? `<span class="pd-wmore">+${W.length - 1} additional ${W.length === 2 ? 'risk' : 'risks'}</span>` : ''}` : ''}${lk ? lockTag(lk) : ''}</p>` : ''}
+        ${mv || fol || multi ? `<div class="pd-meta">${mvTag}${fol ? `<span class="pl pd-fol">${ic('star', 14)}Following${fol.alert != null ? ` · alert at ${edgeTxt(fol.alert)}` : ''}</span>` : ''}${multi ? `<p class="pd-lines"><span class="lb">Lines posted</span>${lines.map(o => `<span class="pd-ln${o.line === p.line ? ' on' : ''}">${esc(BOOK[o.book] || o.book)} <b class="num">${fmtL(o.line)}</b></span>`).join('')}</p>` : ''}</div>` : ''}
+        ${why.length ? `<ul class="cx-row pd-why" aria-label="Why">${why.map(r => `<li class="pl">${esc(r)}</li>`).join('')}</ul>` : ''}
+        ${evidence(p)}
+      </div>` : ''}
+      ${more && (open || gOpen) ? `<div class="pd-grpf"><span class="lb">${more.length} additional ${more.length === 1 ? 'market' : 'markets'} ${P.group === 'game' ? 'from this game' : 'available'}</span><button type="button" class="bt ghost sm" data-pdgrp="${esc(grp.key)}" data-fk="grp-${esc(grp.key)}" aria-expanded="${!!gOpen}"${gOpen ? ` aria-controls="grp-${esc(grp.key)}"` : ''}>${gOpen ? 'Hide the other markets' : `Show all ${esc(who)} markets`}</button></div>
         ${gOpen ? `<ul class="pd-grpl" id="grp-${esc(grp.key)}" aria-label="Other markets for ${esc(who)}">${more.map(q => mini(q)).join('')}</ul>` : ''}` : ''}</article>`;
   }
   /* another market in an opened group: one row (market, both chances, supported edge, add), its evidence on request */
@@ -659,8 +686,7 @@
   // a pick as something to come back to (Home's Continue researching) or to keep on a board
   const pickItem = (p, k = keyOf(p)) => ({ kind: 'pred', key: 'pred:' + k, label: `${p.name}: ${p.text}`, sub: [p.game, p.start ? new Date(p.start).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '), photo: p.photo || '', open: { page: 'predictions', pick: k } });
   function toggleEvidence(k) { const p = allPicks().find(x => keyOf(x) === k || x.id === k); if (!p) return; k = keyOf(p); if (P.open.has(k)) P.open.delete(k); else { P.open.add(k); loadEvidence(p); window.flRecent?.note(pickItem(p, k)) } draw() }
-  const skel = n => Array.from({ length: n }, () => `<div class="card pd-pk pd-skl" aria-hidden="true"><div class="pd-top"><span class="skl pd-sk-av"></span><span class="pd-sk-t"><i class="skl" style="width:46%"></i><i class="skl" style="width:64%"></i><i class="skl" style="width:38%"></i></span><span class="skl pd-sk-e"></span><span class="skl pd-sk-b"></span></div>
-    <div class="pd-bars"><i class="skl"></i><i class="skl"></i></div></div>`).join('');
+  const skel = n => Array.from({ length: n }, () => `<div class="card pd-pk pd-row pd-skl" aria-hidden="true"><div class="pd-top"><span class="skl pd-sk-av"></span><span class="pd-sk-t"><i class="skl" style="width:46%"></i><i class="skl" style="width:64%"></i><i class="skl" style="width:38%"></i></span><span class="pd-nums">${'<i class="skl pd-sk-n"></i>'.repeat(5)}</span><span class="skl pd-sk-b"></span></div></div>`).join('');
   function drawBoard(L) {
     const el = $('pdBoard'), now = Date.now();
     const src = sources(), waiting = src.filter(x => x.state === 'loading' && x.key !== 'rec'), down = src.filter(x => (x.state === 'failed' || x.state === 'stale') && x.note && x.key !== 'rec');
@@ -677,7 +703,7 @@
     let h = '', alert = !P.loading && H.late.some(x => x.state === 'failed' || (x.state === 'stale' && x.note))
       ? (window.flFeeds?.inline ? flFeeds.inline(lateText(), 'data-pd="reload" data-fk="reload-alert"') : `<p class="pd-delay" role="status">${esc(lateText())}</p>`) : '';
     const what = P.group === 'player' ? `${groups.length} ${groups.length === 1 ? 'player' : 'players'}, best supported market each` : P.group === 'game' ? `${groups.length} ${groups.length === 1 ? 'game' : 'games'}, best supported market each` : `${nMk} ${nMk === 1 ? 'market' : 'markets'}`;
-    if (shown.length) h += `<section aria-label="The edge board"><div class="sec-h"><h2>The edge board</h2><span class="lb">${esc(what)}${P.group !== 'all' && nMk > groups.length ? ` · ${nMk} markets in all` : ''}</span></div><div class="vst pd-list">${shown.map((g, i) => card(g.best, i + 1, now, g)).join('')}</div>
+    if (shown.length) h += `<section class="pd-bsec" aria-label="The edge board"><div class="sec-h"><h2>The edge board</h2><span class="lb">${esc(what)}${P.group !== 'all' && nMk > groups.length ? ` · ${nMk} markets in all` : ''}</span></div>${colHead()}<div class="vst pd-list">${shown.map((g, i) => card(g.best, i + 1, now, g)).join('')}</div>
       ${groups.length > CAP ? `<button type="button" class="bt ghost wide" data-pd="all" data-fk="all">${P.all ? 'Show the top ' + CAP : `Show all ${groups.length}`}</button>` : ''}</section>`;
     if (L.checking.length && !shown.length) h += `<p class="pd-chk-n lb" role="status"><span class="pd-spin" aria-hidden="true"></span>Checking ${L.checking.length} ${L.checking.length === 1 ? 'line' : 'lines'} against the league schedule…</p>`;
     // lines whose game or opponent can't be confirmed: listed with the reason, never ranked
@@ -690,7 +716,7 @@
     if (held.length) notes += `<section class="pd-note-s" aria-labelledby="pdn-held"><h3 id="pdn-held">Held for a team check <span class="num">${held.length}</span></h3>
       <p class="lb">These lines are posted, but the team rosters and the sportsbooks don’t agree on who the player plays for, so Floodlight doesn’t rank them yet.</p>
       <ul class="pd-heldl">${held.slice(0, 30).map(p => `<li><b>${esc(p.name)}</b> ${esc(p.text)} <span class="lb">${esc(SPORT_NAME[p.sport] || '')}</span><small>${esc(p.teamNote || 'Team information is being verified.')}</small></li>`).join('')}</ul></section>`;
-    if (L.bare.length) h += `<section aria-label="Picks with no market price"><div class="sec-h"><h2>Our number only</h2><span class="lb">No book posts both sides of these lines, so there is no edge to rank</span></div><div class="vst pd-list">${L.bare.slice(0, P.all ? 60 : 6).map(p => card(p, 0, now)).join('')}</div>
+    if (L.bare.length) h += `<section class="pd-bsec" aria-label="Picks with no market price"><div class="sec-h"><h2>Our number only</h2><span class="lb">No book posts both sides of these lines, so there is no edge to rank</span></div>${colHead()}<div class="vst pd-list">${L.bare.slice(0, P.all ? 60 : 6).map(p => card(p, 0, now)).join('')}</div>
       ${L.bare.length > 6 && !L.ranked.length ? `<button type="button" class="bt ghost wide" data-pd="all" data-fk="all">${P.all ? 'Show fewer' : `Show all ${L.bare.length}`}</button>` : ''}</section>`;
     // taken off the board during this visit: started, closed, cancelled or ruled out, with the state Pick history files it under
     if (L.gone.length) notes += `<section class="pd-note-s pd-gone" aria-labelledby="pdn-gone"><h3 id="pdn-gone">Taken off the board <span class="num">${L.gone.length}</span></h3>
@@ -901,6 +927,8 @@
     const pg = e.target.closest('#pg-predictions'); if (!pg) return;
     const t = e.target.closest('button, a, article'); if (!t) return;
     const d = t.dataset;
+    // a click anywhere on a pick's row (not on its buttons) opens it, as the row's own button does
+    if (t.tagName === 'ARTICLE' && d.pdk && t.classList.contains('pd-row') && e.target.closest('.pd-top') && !e.target.closest('label, select, input')) return toggleEvidence(d.pdk);
     if (d.pdsport) { P.sport = d.pdsport; P.all = false; if (P.sport !== 'all') window.flRecent?.note({ kind: 'filters', key: 'filters:predictions', label: `Predictions for ${t.firstChild?.textContent?.trim() || P.sport}`, sub: 'The last filter you chose', open: { page: 'predictions', filters: { sport: P.sport } } }); return draw() }
     if (d.pdwhen) { P.when = d.pdwhen; P.all = false; chooseWhen(d.pdwhen); return draw() }
     if (d.pdmin != null) { P.min = +d.pdmin; P.all = false; return draw() }

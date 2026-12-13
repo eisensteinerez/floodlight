@@ -274,8 +274,8 @@
     : d.halves && n <= 2 ? `${ord(n)} half` : d.halves ? 'overtime' : n > 4 ? 'overtime' : `${ord(n)} quarter`;
   const perShort = (d, n) => d.sport === 'soccer' ? (n === 1 ? '1H' : n === 2 ? '2H' : 'ET') : d.sport === 'baseball' ? String(n) : d.sport === 'hockey' ? (n > 3 ? 'OT' : 'P' + n) : d.halves ? (n <= 2 ? 'H' + n : 'OT') : n > 4 ? 'OT' : 'Q' + n;
   const when = (d, p) => p ? [d.sport === 'soccer' ? '' : perShort(d, p.period), p.clock].filter(Boolean).join(' ') : '';
-  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" data-name="${esc(t.name || t.full || '')}" loading="lazy" decoding="async">` : `<span class="fl-mono" aria-hidden="true" data-ini="${esc(ini(t.name || t.full))}"></span>`}</span>`;
-  const ini = n => { const w = String(n || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase() };
+  // a crest, or the team's mark (cards.js flTeamMark: the abbreviation, else the initials), the same as on Live and Home
+  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" data-name="${esc(t.full || t.name || '')}"${t.abbr ? ` data-abbr="${esc(t.abbr)}"` : ''} loading="lazy" decoding="async">` : `<span class="fl-mono" aria-hidden="true" data-ini="${esc(window.flTeamMark(t))}"></span>`}</span>`;
   const sideOf = (d, id) => id === d.a.id ? d.a : id === d.b.id ? d.b : null;
   const units = (d, n) => `${n} ${UNIT[d.sport][n === 1 ? 0 : 1]}`;
 
@@ -289,8 +289,10 @@
       return out;
     }
     const scoreTxt = `${Math.max(sa, sb)}–${Math.min(sa, sb)}`;
+    // the clock in the same words as the header and the Live rows ("Q3 · 8:01", not the feed's "3rd 8:01")
+    const det = d.state === 'in' && M.g && d.detail ? (window.flLive?.statusOf?.({ ...M.g, state: 'in', clock: d.detail, final: '', note: '' })?.t || d.detail) : d.detail;
     out.push(d.state === 'post' ? (top ? `${top.full || top.name} beat ${low.full || low.name} ${scoreTxt}.` : `${a.full || a.name} and ${b.full || b.name} finished level at ${sa}–${sb}.`)
-      : top ? `${top.full || top.name} lead ${low.full || low.name} ${scoreTxt}${d.detail ? ` (${d.detail})` : ''}.` : `It is level at ${sa}–${sb}${d.detail ? ` (${d.detail})` : ''}.`);
+      : top ? `${top.full || top.name} lead ${low.full || low.name} ${scoreTxt}${det ? ` (${det})` : ''}.` : `It is level at ${sa}–${sb}${det ? ` (${det})` : ''}.`);
     if (d.scoreOk && d.pts.length > 1) {
       const bits = [];
       if (d.changes) bits.push(`the lead has changed hands ${d.changes === 1 ? 'once' : d.changes + ' times'}`);
@@ -529,7 +531,7 @@
     const scroll = sheet.querySelector('.gx-body')?.scrollTop || 0;
     const fresh = M.gone ? `<p class="gx-fresh gx-gone" data-gxk="gone" role="alert"><span class="pd-dot warn" aria-hidden="true"></span><b>This match is no longer available.</b><span class="lb">The provider has taken it off the schedule.${M.d ? ' What loaded last is shown below.' : ''}</span></p>`
       : `<p class="gx-fresh" data-gxk="fresh">${M.err && !M.d && g.state === 'pre' ? `<span class="pd-dot" aria-hidden="true"></span><b>From the scoreboard</b><span class="lb">The game’s own feed has not opened yet.</span>` : M.err ? `<span class="pd-dot warn" aria-hidden="true"></span><b>${esc(M.err)}</b>${M.at ? ` <span class="lb">Showing what loaded <time data-gxago="${M.at}">${ago(M.at)}</time>.</span>` : ''}${M.d ? ' <button type="button" class="bt sm" data-gx="retry">Try again</button>' : ''}`
-      : M.at ? `<span class="pd-dot" aria-hidden="true"></span><b>Updated <time data-gxago="${M.at}">${ago(M.at)}</time></b><span class="lb">Source: ESPN game feed. ${live ? 'Checked every 20 seconds while the game is live; the feed can run behind the broadcast.' : 'Checked again every 90 seconds.'}</span>`
+      : M.at ? `<span class="pd-dot" aria-hidden="true"></span><b>Updated <time data-gxago="${M.at}">${ago(M.at)}</time></b><button type="button" class="gx-src-b" data-gxsrc aria-expanded="${!!M.srcOpen}" aria-controls="gxSrc" aria-label="About this feed" title="About this feed">${ic('help', 16)}</button><span class="lb gx-src" id="gxSrc"${M.srcOpen ? '' : ' hidden'}>Source: ESPN game feed. ${live ? 'Checked every 20 seconds while the game is live; the feed can run behind the broadcast.' : 'Checked again every 90 seconds.'}</span>`
       : `<span class="pd-spin" aria-hidden="true"></span><b>Loading the game feed…</b>`}</p>`;
     let body;
     // an upcoming game often has no detail feed yet: what the scoreboard knows is still worth showing
@@ -544,7 +546,7 @@
       const rc = hide || pre ? [] : recap(d), L = lineups(d), F = formBlock(d, hide), P = predBlock(g, d, hide);
       const xiName = d.xi.a || d.xi.b ? (pre ? 'Expected lineups' : 'Lineups') : d.five.a || d.five.b ? 'Starters' : pre ? 'Injury report and players to watch' : 'Leaders';
       const start = pre ? startCard(g, d) : '';
-      const recapCard = pre ? '' : `<section class="card gx-card" id="gxs-recap" data-gxk="recap" aria-labelledby="gxRecapH"><div class="sec-h"><h3 id="gxRecapH">${post ? 'Full recap' : 'Catch me up'}</h3><span class="lb">Counted from the plays, not written by AI</span></div>
+      const recapCard = pre ? '' : `<section class="card gx-card" id="gxs-recap" data-gxk="recap" aria-labelledby="gxRecapH"><div class="sec-h"><h3 id="gxRecapH">${post ? 'Full recap' : 'Catch me up'}</h3><span class="lb">Counted from the plays</span></div>
             ${hide ? hidden('The recap says who is winning') : rc.length ? `<ul class="gx-recap">${rc.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : '<p class="gx-none">Nothing to count yet.</p>'}</section>`;
       const flowCard = pre ? '' : `<section class="card gx-card" id="gxs-flow" data-gxk="flow" aria-labelledby="gxFlowH"><div class="sec-h"><h3 id="gxFlowH">Game flow</h3><span class="lb">${d.scoreOk && d.pts.length > 1 && !hide ? `${d.changes} lead change${d.changes === 1 ? '' : 's'}` : ''}</span></div>${flow(d, hide)}</section>`;
       const tlCard = pre ? '' : `<section class="card gx-card" id="gxs-tl" data-gxk="tl" aria-labelledby="gxTlH"><div class="sec-h"><h3 id="gxTlH">Timeline</h3><span class="lb">Newest first</span></div>${timeline(d, hide)}</section>`;
@@ -593,6 +595,8 @@
   sheet.addEventListener('scroll', ev => { if (ev.target.parentElement?.classList?.contains('gx-nav')) edges(ev.target.parentElement) }, true);
   sheet.addEventListener('scroll', ev => { if (!ev.target.classList?.contains('gx-body') || spyF) return; spyF = requestAnimationFrame(() => { spyF = 0; spy() }) }, true);
   // a section link scrolls the body to that section and moves focus to its heading, so the keyboard and the reader follow
+  // the feed's source and timing sit behind an info button beside "Updated" (v3 fix round, simplification rec 14)
+  sheet.addEventListener('click', ev => { const b = ev.target.closest('[data-gxsrc]'); if (!b) return; M.srcOpen = !M.srcOpen; b.setAttribute('aria-expanded', M.srcOpen); const t = sheet.querySelector('#gxSrc'); if (t) t.hidden = !M.srcOpen });
   sheet.addEventListener('click', ev => {
     const a = ev.target.closest('[data-gxgo]'); if (!a) return; ev.preventDefault();
     const b = sheet.querySelector('.gx-body'), el = sheet.querySelector('#gxs-' + a.dataset.gxgo); if (!b || !el) return;

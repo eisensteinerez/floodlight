@@ -27,7 +27,9 @@ const match = async (B, w) => { const p = await open(B, w, '#/basketball'); awai
 (async () => {
   const B = await boot();
   await t('predictions card: L5/L10/L20 chips with counts, the kit grade, an interface edge figure', async () => {
-    const p = await open(B, 1280, '#/predictions/edges'); await p.waitForSelector('.pd-pk .pd-hrc .kit-hr', { timeout: 15000 }); await p.waitForTimeout(400);
+    const p = await open(B, 1280, '#/predictions/edges'); await p.waitForSelector('.pd-pk .pd-edge b', { timeout: 15000 });
+    // F3-5: a pick is one dense row; L5/L10/L20 and the grade's word open under it
+    await p.locator('.pd-pk', { hasText: 'Morant' }).first().locator('[data-pdev]').click(); await p.waitForSelector('.pd-pk .pd-hrc .kit-hr', { timeout: 15000 }); await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const c = [...document.querySelectorAll('.pd-pk')].find(x => /Morant/.test(x.textContent));
       return { chips: [...c.querySelectorAll('.pd-hrc .kit-hr')].map(h => h.getAttribute('aria-label')), grade: c.querySelector('.pd-eg .kit-grade')?.textContent,
         edgeFont: getComputedStyle(c.querySelector('.pd-edge b')).fontFamily, display: getComputedStyle(document.documentElement).getPropertyValue('--font-display'), theme: document.documentElement.dataset.theme } });

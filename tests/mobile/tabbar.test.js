@@ -99,7 +99,7 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
       guest: [...d.querySelectorAll('.flsheet-acts .flsheet-i')].map(x => x.textContent.trim()), items: [...d.querySelectorAll('#flSheetMore .flsheet-i')].filter(x => !x.hidden).map(x => x.querySelector('span').textContent),
       small: [...d.querySelectorAll('button')].filter(x => x.getClientRects().length && x.getBoundingClientRect().height < 44).length, focus: !!document.activeElement.closest('.flsheet') } });
     assert.strictEqual(r.role, 'dialog'); assert.strictEqual(r.modal, 'true'); assert.ok(r.w >= 388 && r.bottom === 0 && r.top > 40, `not a bottom sheet: ${JSON.stringify(r)}`);
-    assert.deepStrictEqual(r.guest, ['Log in', 'Create account']); for (const x of ['Predictions', 'Parlays', 'Track record', 'Alerts', 'Settings']) assert.ok(r.items.includes(x), `${x} is missing from the sheet`);
+    assert.deepStrictEqual(r.guest, ['Sign in', 'Create account']); for (const x of ['Predictions', 'Parlays', 'Track record', 'Alerts', 'Settings']) assert.ok(r.items.includes(x), `${x} is missing from the sheet`);
     assert.strictEqual(r.small, 0); assert.ok(r.focus, 'focus did not move into the sheet'); assert.deepStrictEqual(await lit(p), ['more']);
     const h = await p.evaluate(() => ({ head: document.getElementById('flSheetH')?.textContent, x: !!document.querySelector('.flsheet [data-sheet-x]'), locked: getComputedStyle(document.body).overflow === 'hidden' }));
     assert.deepStrictEqual(h, { head: 'More', x: true, locked: true });

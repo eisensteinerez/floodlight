@@ -18,6 +18,30 @@
 :root{ /* was in arena.css */
   --t-fg:var(--fg); --t-muted:var(--muted); --t-line:var(--line); --t-surface:var(--surface); --t-surface-2:var(--surface-2)}
 
+/* ---------- v3 tokens for every theme (fix round, QA P2-24) ----------
+   The redesign's components and charts read the fl-* set and the Dec 13 additions (--control, the gold states, the
+   outcome shades). Stadium Gold defines them exactly as briefed below; every other theme gets them here, worked out
+   from its own colours, so a chart never falls back to black on another theme. :where() has no weight, so any theme
+   block that sets one of these wins; a theme preview ([data-theme-preview]) works them out from its own colours. */
+:where(:root,[data-theme-preview]){
+  --fl-1:4px; --fl-2:8px; --fl-3:12px; --fl-4:16px; --fl-5:20px; --fl-6:24px; --fl-7:32px; --fl-8:40px;
+  --fl-r-ctl:7px; --fl-r-comp:10px; --fl-r-panel:14px;
+  --fl-fs-12:12px; --fl-fs-13:13px; --fl-fs-14:14px; --fl-fs-16:16px; --fl-fs-18:18px; --fl-fs-20:20px; --fl-fs-22:22px; --fl-fs-24:24px; --fl-fs-28:28px; --fl-fs-32:32px;
+  --fl-w-reg:400; --fl-w-med:500; --fl-w-semi:600; --fl-w-bold:650;
+  --fl-num:"tnum" 1,"lnum" 1,"zero" 0;
+  --fl-ease:cubic-bezier(.2,.7,.2,1); --fl-t1:120ms; --fl-t2:180ms; --fl-t3:240ms;
+  --bg-2:var(--bg); --hover:color-mix(in oklab,var(--text) 10%,var(--surface-2)); --blue:#659EFF; --on-blue:#04112B; --warning:#F2B544;
+  --fl-hit:var(--good); --fl-miss:var(--bad);
+  --fl-hit-top:color-mix(in oklab,var(--good) 78%,#fff); --fl-hit-mid:var(--good); --fl-hit-bot:color-mix(in oklab,var(--good) 62%,#000);
+  --fl-miss-top:color-mix(in oklab,var(--bad) 85%,#fff); --fl-miss-mid:var(--bad); --fl-miss-bot:color-mix(in oklab,var(--bad) 70%,#000);
+  --fl-push:var(--text-2); --fl-neutral-top:color-mix(in oklab,var(--text-2) 55%,var(--surface-2)); --fl-neutral-bot:color-mix(in oklab,var(--text-2) 30%,var(--surface-2));
+  --fl-line:var(--accent); --fl-line-tag-bg:var(--accent); --fl-line-tag-fg:var(--on-accent);
+  --fl-grid:color-mix(in oklab,var(--text-2) 12%,transparent); --fl-axis:var(--muted);
+  --control:var(--surface-2); --accent-bright:color-mix(in oklab,var(--accent) 85%,#fff); --accent-hover:color-mix(in oklab,var(--accent) 80%,#fff); --accent-subtle:color-mix(in oklab,var(--accent) 10%,transparent);
+  --good-light:color-mix(in oklab,var(--good) 80%,#fff); --good-dark:color-mix(in oklab,var(--good) 62%,#000); --bad-light:color-mix(in oklab,var(--bad) 85%,#fff); --bad-dark:color-mix(in oklab,var(--bad) 75%,#000); --warn:var(--warning);
+  --fl-focus:0 0 0 2px var(--bg),0 0 0 4px var(--blue);
+}
+
 /* ---------- Floodlight (the default, Dec 2026): the product look ----------
    A near-black base with surfaces that step up in lightness, each edged by a 6% white hairline instead of a shadow.
    One accent, stadium-light amber. Green is a hit, red a miss, and nothing else is coloured. One face, Inter

@@ -22,7 +22,7 @@
     ['Can I cancel any time?', 'Yes. Go to Account, then Plan and billing, then Cancel plan. You keep Plus until the end of the period you paid for (or the end of your trial) and are not charged again. No email or call needed.'],
     ['What happens when the free trial ends?', 'On the date shown before you start, your card is charged the plan price and a receipt is emailed to you. Cancel before that date and you pay nothing.'],
     ['Do you give refunds?', `If you are charged for a renewal you meant to cancel and have not used Plus since, ask within ${refund} days for a full refund. The Refund Policy has the details.`],
-    ['Will your predictions make me money?', "No one can promise that, and we don't. Floodlight shows the evidence behind each line and publishes every graded pick, misses included, in Pick History. Past hit rates don't guarantee future results."],
+    ['Will your predictions make me money?', "No one can promise that, and we don't. Floodlight shows the evidence behind each line and publishes every graded pick, misses included, in the Track record. Past hit rates don't guarantee future results."],
     ['Is Floodlight a sportsbook?', "No. Floodlight doesn't take bets, hold money or pay out prizes. It's a research tool. Only bet where it's legal for you, and only what you can afford to lose."],
     ['How do I pay?', 'Visa, Mastercard, American Express and Discover cards, plus Apple Pay and Google Pay where your device supports them. Payments are processed by Stripe; Floodlight never sees or stores your card number.'],
     ['Can I switch between monthly and yearly?', 'Yes, from Plan and billing. The change is prorated: you are credited for unused time on the old plan.'],

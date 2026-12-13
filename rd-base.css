@@ -206,7 +206,7 @@
 /* ---------- .fl-live ---------- */
 .fl-live{display:inline-flex;align-items:center;gap:6px;color:var(--live);font:var(--fl-w-semi) var(--fl-fs-12)/1 var(--font-body)}
 .fl-live::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;animation:flLiveDot 1.5s ease-in-out infinite}
-@keyframes flLiveDot{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes flLiveDot{0%,100%{opacity:1}50%{opacity:.55}}
 
 /* ---------- reduced motion: no movement anywhere in these components ---------- */
 @media (prefers-reduced-motion:reduce){
@@ -441,8 +441,8 @@ html:root[data-theme="stadium-gold"] body .fl-seg > :is([aria-checked="true"],[a
 html:root[data-theme="stadium-gold"] body .fl-seg--gold > :is([aria-checked="true"],[aria-selected="true"],[aria-pressed="true"],[aria-current="page"],.is-on){background:var(--accent);color:var(--on-accent)}
 
 /* ---------- floating layers (17.2): menus, popovers, the sports and Lab "More" lists, the search results ---------- */
-.fl-pop,html:root[data-theme] body :is(.flmenu,.tb-sppop,.lab-more-pop,.fl-menu){background:var(--surface-2);border:1px solid var(--border-2);border-radius:var(--fl-r-comp,10px);box-shadow:var(--shadow-pop);color:var(--text)}
-html:root[data-theme] body :is(.fl-pop,.flmenu,.tb-sppop,.lab-more-pop,.fl-menu,.sresults):not([hidden]){animation:flPopIn 150ms var(--fl-ease,ease) both}
+.fl-pop,html:root[data-theme] body :is(.flmenu,.lab-more-pop,.fl-menu){background:var(--surface-2);border:1px solid var(--border-2);border-radius:var(--fl-r-comp,10px);box-shadow:var(--shadow-pop);color:var(--text)}
+html:root[data-theme] body :is(.fl-pop,.flmenu,.lab-more-pop,.fl-menu,.sresults):not([hidden]){animation:flPopIn 150ms var(--fl-ease,ease) both}
 .fl-pop.is-up:not([hidden]){animation-name:flPopUp}
 @keyframes flPopIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes flPopUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -454,14 +454,17 @@ html:root[data-theme] body :is(.fl-pop,.flmenu,.tb-sppop,.lab-more-pop,.fl-menu,
 .fl-pop :is([aria-checked="true"],[aria-selected="true"])::after{content:"";margin-left:auto;width:16px;height:16px;flex:none;background:var(--accent);-webkit-mask:var(--fl-i-check) center/contain no-repeat;mask:var(--fl-i-check) center/contain no-repeat}
 @media (pointer:coarse){.fl-pop :is([role="menuitem"],[role="menuitemradio"],[role="option"],.fl-pop__i){min-height:44px}}
 html:root[data-theme] body .flm-i{transition:background-color 120ms}
-@media (prefers-reduced-motion:reduce){html:root[data-theme] body :is(.fl-pop,.flmenu,.tb-sppop,.lab-more-pop,.fl-menu,.sresults):not([hidden]){animation:none}}
-html[data-motion="reduce"] body :is(.fl-pop,.flmenu,.tb-sppop,.lab-more-pop,.fl-menu,.sresults):not([hidden]){animation:none!important}
+@media (prefers-reduced-motion:reduce){html:root[data-theme] body :is(.fl-pop,.flmenu,.lab-more-pop,.fl-menu,.sresults):not([hidden]){animation:none}}
+html[data-motion="reduce"] body :is(.fl-pop,.flmenu,.lab-more-pop,.fl-menu,.sresults):not([hidden]){animation:none!important}
 
 /* ---------- toasts (17.3): one look, one place ---------- */
 html:root[data-theme] body .toasts{top:auto!important;bottom:24px;right:24px;left:auto;z-index:95;display:grid;justify-items:end;gap:8px;max-width:min(420px,calc(100vw - 32px));pointer-events:none}
 html:root[data-theme] body .toasts > *{pointer-events:auto}
 html:root[data-theme] body .toasts .toast{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;max-width:100%;padding:10px 44px 10px 14px;border:1px solid var(--border-2);border-radius:var(--fl-r-comp,10px);
   background:var(--surface-2);color:var(--text);box-shadow:var(--shadow-pop);font:500 14px/1.4 var(--font-body);text-align:left;cursor:default;animation:flToastIn var(--fl-t2,180ms) var(--fl-ease,ease) both}
+/* an alert toast also carries .fl-toast (inbox.js, predictions.js): inside the host it is placed by the stack, never by
+   .fl-toast's own fixed centring (its left:50% pushed it half off the screen) or its hidden-until-.is-in state */
+html:root[data-theme] body .toasts .toast.fl-toast{left:auto;bottom:auto;opacity:1;transform:none;pointer-events:auto}
 html:root[data-theme] body .toasts .toast.out{opacity:0;transform:translateY(4px);transition:opacity var(--fl-t2,180ms),transform var(--fl-t2,180ms)}
 html:root[data-theme] body .toasts .toast :is(span,p){font:500 14px/1.4 var(--font-body);color:var(--text);margin:0}
 html:root[data-theme] body .toasts .toast b{font:600 14px/1.4 var(--font-body);color:var(--text);letter-spacing:0}

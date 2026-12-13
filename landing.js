@@ -11,7 +11,7 @@
 (() => {
   const { esc } = flCore;
   const T = (n, p) => window.flTrack?.(n, p);
-  const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true" width="24" height="24"><rect x="14.5" y="12" width="3" height="18" rx="1" fill="currentColor"/><rect x="5" y="3" width="22" height="10" rx="2" fill="currentColor"/><g fill="var(--accent)"><circle cx="9.5" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>`;
+  // the app's own wordmark (shell.js .tb-brand): the gold dot and the italic name, so a visitor meets the same mark inside
   const X = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 
   /* ---------- the example: Desmond Bane's real game log (tests/fixtures/real/bane.txt, captured Dec 12 2026) ----------
@@ -162,7 +162,7 @@
     let s;
     try { const r = await fetch('/api/grading/status', { credentials: 'same-origin' }); if (!r.ok) throw 0; s = await r.json() } catch { s = null }
     clearTimeout(slow); if (run !== L.rec) return;
-    if (!s) { box.innerHTML = `<p class="lnd-rec-empty">The record didn’t load just now. Members can always see it in Pick history.</p>`; return }
+    if (!s) { box.innerHTML = `<p class="lnd-rec-empty">The record didn’t load just now. Members can always see it in the Track record.</p>`; return }
     const add = k => (s.matches?.[k] || 0) + (s.props?.[k] || 0);
     const push = add('push'), voided = add('void'), waiting = add('published') + add('locked') + add('started') + add('pending');
     const last = s.lastGraded ? new Date(s.lastGraded * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
@@ -197,9 +197,9 @@
   function page() {
     return `<div class="lnd">
       <a class="skip lnd-skip" href="#lpMain">Skip to content</a>
-      <header class="lnd-nav"><div class="lnd-nav-in"><a class="lnd-brand" href="#lpMain" translate="no">${LOGO}<span>Floodlight</span></a>
+      <header class="lnd-nav"><div class="lnd-nav-in"><a class="lnd-brand" href="#lpMain" translate="no"><i class="lnd-dot" aria-hidden="true"></i><span>Floodlight</span></a>
         <nav aria-label="Landing page"><a href="#lpFeat">Product</a><a href="#lpTrust">Track record</a><a href="#lpPrice">Pricing</a><button type="button" data-lp="help">Help</button></nav>
-        <div class="lnd-nav-acts"><button type="button" class="fl-btn fl-btn--ghost" data-g="login" data-lp-where="nav">Log in</button><button type="button" class="fl-btn fl-btn--primary" data-g="signup" data-lp-where="nav">Start free</button></div></div></header>
+        <div class="lnd-nav-acts"><button type="button" class="fl-btn fl-btn--ghost" data-g="login" data-lp-where="nav">Sign in</button><button type="button" class="fl-btn fl-btn--primary" data-g="signup" data-lp-where="nav">Start free</button></div></div></header>
       <main id="lpMain" tabindex="-1">
         <section class="lnd-hero" aria-labelledby="lpH1">
           <div class="lnd-hero-t">
