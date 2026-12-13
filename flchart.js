@@ -756,5 +756,5 @@
     a._on('scroll', x => b._scrollTo(x)); b._on('scroll', x => a._scrollTo(x));
   }
 
-  window.flChart = Object.assign(window.flChart || {}, { mini, outcome, fmt, esc, roundTop, create, link, summary, snap, scale, num, val, decimals, fmtValue, avg, innings, withMissed });
+  window.flChart = Object.assign(window.flChart || {}, { mini, outcome, fmt, esc, roundTop, create, link, summary, snap, scale, num, val, decimals, fmtValue, avg, innings, withMissed, absent });
 })();

@@ -144,7 +144,7 @@
       if (g.v == null) {
         const h = Math.max(28, plotH * .14); ctx.setLineDash([6, 5]); ctx.strokeStyle = C.axis; ctx.lineWidth = 2; ctx.beginPath();
         ctx.moveTo(x + 1, y0); ctx.lineTo(x + 1, y0 - h); ctx.lineTo(x + bw - 1, y0 - h); ctx.lineTo(x + bw - 1, y0); ctx.stroke(); ctx.setLineDash([]);
-        ctx.font = `500 18px ${T.body}`; ctx.fillStyle = T.text2; ctx.textAlign = 'center'; ctx.fillText('DNP', x + bw / 2, y0 - h - 10); ctx.textAlign = 'left';
+        ctx.font = `500 18px ${T.body}`; ctx.fillStyle = T.text2; ctx.textAlign = 'center'; ctx.fillText(F.absent ? F.absent(g) : 'DNP', x + bw / 2, y0 - h - 10); ctx.textAlign = 'left';
       } else {
         const yt = yv(g.v), neg = g.v < 0, h = Math.max(4, Math.abs(y0 - yt)), by = neg ? y0 : y0 - h;
         const gr = ctx.createLinearGradient(0, by, 0, by + h), stops = oc === 'hit' ? [C.hitT, C.hitM, C.hitB] : oc === 'miss' ? [C.missT, C.missM, C.missB] : oc === 'push' ? [C.push, C.push, C.axis] : [C.neuT, C.neuT, C.neuB];

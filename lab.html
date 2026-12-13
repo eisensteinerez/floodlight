@@ -1051,7 +1051,7 @@ const SHARER = () => { try { if (IN_PAGE && window.parent.flShare?.share) return
 const WIN_NAME = { l5: 'Last 5 games', l10: 'Last 10 games', l15: 'Last 15 games', l20: 'Last 20 games', szn: 'This season', all: 'All games' };
 // what the picture says: only what the chart shows now (the same games, line, side and sample), nothing made up
 function researchNow() {
-  const p = S.p, k = S.k, yes = isYes(k), shown = inRange(pool(k), S.range), games = chartGames(shown, undefined, false).map(g => ({ date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, v: g.v, live: g.live, status: g.status }));
+  const p = S.p, k = S.k, yes = isYes(k), shown = inRange(pool(k), S.range), games = chartGames(shown, undefined, false).map(g => ({ date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, v: g.v, live: g.live, status: g.status, reason: g.reason }));
   const book = !yes && S.lineFrom && !['custom', 'avg', 'yes'].includes(S.lineFrom) ? BOOK[S.lineFrom] || (S.lineFrom === 'DraftKings' ? 'DraftKings' : '') : '';
   const fl = flLabSplits?.chips ? flLabSplits.chips(p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '') : [];
   const win = (S.range === 'h2h' ? `vs ${oppName()}` : S.range === 'n' ? `Last ${S.back} games` : WIN_NAME[S.range] || '') + (fl.length ? ` · ${fl.length <= 2 ? fl.map(c => c[1]).join(' · ') : fl.length + ' filters'}` : '');
