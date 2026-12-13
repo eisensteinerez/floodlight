@@ -356,6 +356,11 @@ html:root[data-theme="stadium-gold"] .kit-bars-w{border-radius:5px;font-weight:5
 html:root[data-theme="stadium-gold"] .kit-bars-w.on{background:var(--hover);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px var(--border-2)}
 html:root[data-theme="stadium-gold"] .kit-bars-w:focus-visible{outline:0;box-shadow:var(--fl-focus)}
 html:root[data-theme="stadium-gold"] .kit-bars-svg .ln{stroke-dasharray:6 4;stroke-width:1.5px}
+/* v3 (R3): the threshold is gold on every chart (batch 1 rule, --fl-line); the older kit chart, its legend swatch and its
+   line marks read it too, with the same dark-on-gold value tag as flChart */
+html:root[data-theme="stadium-gold"] :is(.kit-bars-svg,.kit-gl-key,.kit-bar-m){--k-line:var(--fl-line)}
+html:root[data-theme="stadium-gold"] .kit-bars-svg .lnbg{fill:var(--fl-line-tag-bg,var(--fl-line))}
+html:root[data-theme="stadium-gold"] .kit-bars-svg .lnl{fill:var(--fl-line-tag-fg,var(--bg))}
 /* QA: links are blue (contract); the quick view's "Open full player page" was a gold link beside the gold primary action */
 html:root[data-theme="stadium-gold"] .pb-full{color:var(--blue);font-weight:500}
 
