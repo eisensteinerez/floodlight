@@ -736,15 +736,16 @@ function mount() {
         <div class="lr-chart" id="lrChart"><div class="lr-chart-h"><p class="lr-cap" id="lrCap"></p><div class="lr-filt" id="lrFilt"></div></div><div class="lr-chartbox" id="lrChartBox"></div></div>
         <section class="lr-supbox" id="lrSupBox" aria-label="Supporting stats"><div class="lr-sup" id="lrSup"></div>
           <div class="lr-chart2" id="lrChart2" hidden><div id="lrChart2Box"></div></div><p class="lr-sup-na" id="lrSupNa" hidden></p></section>
-        <section class="lr-log" id="lrLog" aria-labelledby="lrLogH"></section>
       </section>
       <aside class="lr-side" id="lrSide" aria-label="The numbers"></aside>
       <aside class="lr-game" id="lrGame" aria-label="Game detail" aria-live="polite" hidden></aside>
     </div>
+    <section class="lr-log" id="lrLog" aria-labelledby="lrLogH"></section>
     <section class="lr-more" aria-label="More research"><div class="lr-tabs" id="lrTabs" role="tablist" aria-label="More research"></div><div class="lr-panel" id="lrPanel" role="tabpanel" tabindex="-1"></div></section>
   </div>`;
 }
-// the game log has its own section under the charts (brief 8.4), so it is not one of these tabs
+// the game log has its own section under the charts (brief 8.4), so it is not one of these tabs. It spans the full
+// width below the chart column and the sidebar (brief 7.8: no blank rectangle beside it when the sidebar ends first)
 const MTABS_P = [['splits', 'Matchup and splits'], ['h2h', 'Head-to-head'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Prop overview']];
 const MTABS_T = [['splits', 'Splits'], ['h2h', 'Head-to-head'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Markets'], ['roster', 'Roster'], ['season', 'Season stats']];
 const mtabs = () => S.p.kind === 'team' ? MTABS_T : MTABS_P;

@@ -710,3 +710,20 @@ body.lr-full-on{overflow:hidden}
 /* wide screens: the filters row's "Reset filters" is the one reset (the toolbar's own stays in the phone sheet) */
 @media (min-width:641px){:root[data-theme] .lr-filt .lsp-bar [data-lsp="reset"]{display:none}}
 :root[data-theme] .lr-log .rt-t th button.gl-h{display:inline-flex;align-items:center;gap:5px;min-height:32px}
+
+/* ---------- R1 (v3 batch 2): "More filters" open, in the page and in full screen ----------
+   The extra fields (minutes, rest, result) were squeezed beside the caption, which fell to the middle of a two-row
+   block. With the panel open, the chart header becomes two rows: the caption left and the main selects right, then the
+   extra fields as their own band across the chart's width under a hairline, left-aligned like the caption. */
+@media (min-width:641px){
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) :is(.lr-filt,.lr-sheet,.lsp--bar){display:contents}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) .lr-cap{grid-column:1;grid-row:1}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) .lsp-bar{grid-column:2;grid-row:1}
+  :root[data-theme] .lr-filt .lsp-more:not([hidden]),:root[data-theme] .lr-chart-h .lsp-more:not([hidden]){grid-column:1/-1;grid-row:2;justify-content:flex-start;align-items:flex-end;margin:0;padding:10px 0 2px;border-top:1px solid var(--border)}
+}
+@media (min-width:641px) and (max-width:1023px){
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) .lsp-bar{grid-column:1;grid-row:2}
+  :root[data-theme] .lr-chart-h .lsp-more:not([hidden]){grid-row:3}
+}
