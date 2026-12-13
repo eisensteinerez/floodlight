@@ -769,7 +769,7 @@ function drawHits(gs) {
     b.setAttribute('aria-pressed', S.range === r);
     if (r === 'h2h') b.querySelector('.lr-hit-k').textContent = S.opp ? `vs ${oppName()}` : 'H2H';
     const pe = b.querySelector('.lr-hit-p'); pe.textContent = none ? 'No games' : d.words.rate; pe.className = `lr-hit-p is-${none ? 'none' : d.tone}`;
-    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !S.opp ? 'No opponent' : '–') : `${d.words.count}${isYes(S.k) ? '' : ` · Avg ${fmt(Math.round(d.avg * 10) / 10)}`}`;
+    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !S.opp ? 'No opponent' : '–') : `${!d.dec && d.push ? `${d.push} push${d.push > 1 ? 'es' : ''}` : d.words.count}${isYes(S.k) ? '' : ` · Avg ${fmt(Math.round(d.avg * 10) / 10)}`}`;   // QA: every game on the line read "– 0/0"
     b.setAttribute('aria-label', `${b.querySelector('.lr-hit-k').textContent}: ${none ? 'no games' : d.words.hit}`);
   }
 }
