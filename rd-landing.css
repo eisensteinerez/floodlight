@@ -17,11 +17,14 @@
 .lnd .is-good{color:var(--fl-hit,var(--good))}.lnd .is-bad{color:var(--fl-miss,var(--bad))}.lnd .is-dim{color:var(--muted)}
 .lnd-skip{z-index:200}
 
-/* header: brand, three links and Help, Log in (quiet) and the one gold button */
+/* header: brand, three links and Help, Sign in (quiet) and the one gold button */
 .lnd-nav{position:sticky;top:0;z-index:60;border-bottom:1px solid transparent;background:var(--bg);transition:border-color var(--fl-t2) var(--fl-ease)}
 .lnd-nav.stuck{border-bottom-color:var(--border)}
 .lnd-nav-in{display:flex;align-items:center;gap:var(--fl-5);min-height:64px;padding-inline:var(--lnd-pad)}
 .lnd-brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;min-width:44px;font:600 18px/1 var(--font-display);letter-spacing:-.01em;text-decoration:none}
+/* v3 fix round (QA P2-30): the app's wordmark, exactly as the top bar draws it (rd-shell.css .tb-brand) */
+.lnd-brand .lnd-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.lnd-brand span{font:italic 800 21px/1 var(--font-brand);letter-spacing:-.02em;color:var(--text)}
 .lnd-nav nav{display:flex;gap:2px;margin-inline:auto}
 .lnd-nav nav :is(a,button){display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:0;border-radius:var(--fl-r-ctl);background:none;font:500 14px/1 var(--font-body);color:var(--text-2);text-decoration:none;cursor:pointer;transition:color var(--fl-t1) var(--fl-ease),background-color var(--fl-t1) var(--fl-ease)}
 .lnd-nav nav :is(a,button):hover{color:var(--text);background:var(--surface)}
@@ -212,7 +215,7 @@
   .lnd-ctl .fl-seg > button{min-width:44px}
 }
 @media (max-width:359px){
-  .lnd-brand span{display:none}
+  .lnd-brand span{font-size:18px}
   .lnd-tbl :is(th,td){padding:0 6px}
   .lnd-ctl .fl-seg > button{padding:0 8px}
 }
