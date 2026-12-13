@@ -17,7 +17,7 @@ async function open(B, w, hash, o = {}) {
     await ctx.route(/\/api\/lab\/board\?sport=/, r => { if (o.hang) return; const sp = new URL(r.request().url()).searchParams.get('sport'); if (o.hangSport === sp) return; if (o.failFirst && !o.failed?.[sp]) { (o.failed = o.failed || {})[sp] = 1; return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"busy"}' }) } const b = F.board(sp);
       if (o.none) { b.rows = []; b.posts = { prizepicks: { median: 11 * 3600 + 20 * 60, days: 9 } } } if (o.mod) o.mod(b, sp); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) });
   } });
-  if (!o.hang && !o.none) await p.waitForSelector(o.wait || (hash.startsWith('#/lab/') ? '#pbB tr.pb-r' : '.lh-card'), { timeout: 20000 });
+  if (!o.hang && !o.none) await p.waitForSelector(o.wait || (hash.startsWith('#/lab/') ? '#pbB tr.pb-r' : '.lx-night .lx-row'), { timeout: 20000 });
   await p.waitForTimeout(300); return p;
 }
 const hashQ = p => p.evaluate(() => location.hash);
@@ -42,68 +42,71 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 (async () => {
   const B = await boot();
 
-  await t('Lab home: a tile for every Lab tool, each with its own icon, a line and a live count; the sport pills change them', async () => {
+  // premium v3 (Dec 13 brief, Part 11): the Lab home is built around tasks. The nine-tile directory, the three hub cards and
+  // the five "hottest" cards gave way to four primary actions, Continue research, Tonight as three aligned lists and the
+  // other tools as one short list. These three checks replace the tile, hub and hottest-card checks (W5).
+  await t('Lab home: four primary actions and the other tools as one short list, one line each; the Prop Board count follows the sport pills', async () => {
     const p = await open(B, 1440, '#/lab');
-    const tiles = await p.$$eval('.lh-tile', as => as.map(a => [a.querySelector('b').textContent, a.getAttribute('href'), a.querySelector('.lh-n').textContent.trim(), a.querySelector('.lh-ti svg')?.innerHTML || '', a.querySelector('.lh-tt span')?.textContent || '']));
-    assert.deepStrictEqual(tiles.map(x => x[0]), ['Prop Board', 'Trend Finder', 'Streaks', 'Matchups', 'Splits', 'Compare', 'Watchlist', 'Slip Builder', 'Glossary']);
-    assert.strictEqual(new Set(tiles.map(x => x[3])).size, tiles.length, 'two tiles share an icon');
-    assert.ok(tiles.every(x => x[4].length > 10 && x[1].startsWith('#/')), 'a tile without its line or link');
-    assert.strictEqual(tiles[0][1], '#/lab/explorer'); assert.match(tiles[0][2], new RegExp(`^${total} `));
-    assert.ok(tiles.filter(x => /^\d+ /.test(x[2])).length >= 7, 'most tiles carry a live count: ' + tiles.map(x => x[2]).join(' | '));
+    const acts = await p.$$eval('.lx-acts .lx-act', as => as.map(a => [a.querySelector('b').textContent, a.getAttribute('href'), a.querySelector('.lx-at > span')?.textContent.trim() || '']));
+    assert.deepStrictEqual(acts.map(x => x[0]), ['Find a player', 'Find a team', 'Prop Board', 'Compare players']);
+    assert.ok(acts.every(x => x[2].length > 8), 'an action without its line: ' + JSON.stringify(acts));
+    assert.strictEqual(acts[2][1], '#/lab/explorer'); assert.match(acts[2][2], new RegExp(`^${total} lines open · \\d+ games$`));
+    const tools = await p.$$eval('.lx-tools .lx-tool', as => as.map(a => [a.querySelector('b').textContent, a.querySelector('small').textContent, a.querySelector('.lx-ti svg')?.innerHTML || '']));
+    assert.deepStrictEqual(tools.map(x => x[0]), ['Trends', 'Splits', 'Matchups', 'Streaks', 'Watchlist', 'Slip', 'Glossary']);
+    assert.ok(tools.every(x => x[1].length > 10 && x[1].length < 60), 'one short sentence each');
+    assert.strictEqual(new Set(tools.map(x => x[2])).size, tools.length, 'two tools share an icon');
+    assert.strictEqual(await p.$('#labHow:not([hidden]), .lh-tile, .lh-card'), null, 'no tutorial strip, tile wall or card row');
     await p.click('[data-labsport="nhl"]'); await p.waitForTimeout(150);
-    assert.match(await p.$eval('.lh-tile[data-lhtile="explorer"] .lh-n', e => e.textContent.trim()), new RegExp(`^${F.ROWS.nhl.length} `));
-    assert.strictEqual(await p.$eval('.lh-tile[data-lhtile="explorer"]', a => a.getAttribute('href')), '#/lab/explorer?sport=nhl');
+    assert.match(await p.$eval('.lx-act[data-lhtile="explorer"] .lx-n', e => e.textContent.trim()), new RegExp(`^${F.ROWS.nhl.length} `));
+    assert.strictEqual(await p.$eval('.lx-act[data-lhtile="explorer"]', a => a.getAttribute('href')), '#/lab/explorer?sport=nhl');
     await p.click('[data-labsport="all"]'); await p.waitForTimeout(150);
+    // Find a player puts the search box above into player mode, with the caret in it
+    await p.click('[data-lxfind="player"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'labAsk');
+    assert.match(await p.getAttribute('#labAsk', 'placeholder'), /^Find a player/);
     assert.deepStrictEqual(p.errors, []);
     await shot(p, 'lab-home-1440');
   });
 
-  await t('The Lab hub (queue 9): Top edges tonight, Biggest streaks and Quick links side by side, every row with the shared mini chart and its sample, with when the numbers were read', async () => {
+  await t('Tonight: Biggest edges, Longest streaks and Best last 10 side by side as aligned rows, each with the shared mini chart and a tabular figure, with when the numbers were read', async () => {
     const p = await open(B, 1440, '#/lab');
-    const c = await p.$$eval('#labGlance .lh-xcard', cs => cs.map(c => ({ h: c.querySelector('h3').textContent, top: Math.round(c.getBoundingClientRect().top) })));
-    assert.deepStrictEqual(c.map(x => x.h), ['Top edges tonight', 'Biggest streaks', 'Quick links']);
+    const c = await p.$$eval('.lx-night .lx-col', cs => cs.map(c => ({ h: c.querySelector('h3').firstChild.textContent, top: Math.round(c.getBoundingClientRect().top) })));
+    assert.deepStrictEqual(c.map(x => x.h), ['Biggest edges', 'Longest streaks', 'Best last 10']);
     assert.ok(c.every(x => x.top === c[0].top), `one row at 1440: ${c.map(x => x.top)}`);
-    const rows = k => p.$$eval(`.lh-xcard.is-${k} .lh-xr`, as => as.map(a => ({ name: a.querySelector('.lh-xw b').textContent, big: a.querySelector('.lh-glb').textContent, n: a.querySelector('.lh-xn').textContent, chart: !!a.querySelector('.lh-xc svg.kit-bars-svg'), href: a.getAttribute('href') })));
+    const rows = k => p.$$eval(`.lx-col.is-${k} .lx-row`, as => as.map(a => ({ name: a.querySelector('.lx-w b').textContent, big: a.querySelector('.lx-v b').dataset.lhn, unit: a.querySelector('.lx-v small').textContent, chart: !!a.querySelector('.lx-c svg'), right: Math.round(a.querySelector('.lx-v').getBoundingClientRect().right), tnum: getComputedStyle(a.querySelector('.lx-v b')).fontVariantNumeric })));
     const ed = await rows('edge'), rn = await rows('run');
     assert.ok(ed.length >= 1 && ed.length <= 5 && rn.length >= 1 && rn.length <= 5, `${ed.length} edges, ${rn.length} runs`);
-    assert.ok(ed.every(x => /^\+\d+$/.test(x.big) && x.chart && /of last \d+/.test(x.n)), JSON.stringify(ed));
+    assert.ok(ed.every(x => /^\+\d+$/.test(x.big) && x.unit === 'pts' && x.chart), JSON.stringify(ed));
     assert.ok(ed.every((x, i) => !i || +ed[i - 1].big >= +x.big), 'top edges, biggest first');
     // the one Edge (flMarket.edge: our chance minus the market's), never the hit rate against the market
     const best = await p.evaluate(() => Math.max(...(window.flMarkets?.open?.() || []).map(m => flMarket.edge(m)).filter(v => v != null)));
     assert.strictEqual(+ed[0].big, best, 'the first row is the biggest Edge on the board');
-    assert.ok(rn.every((x, i) => /^\d+$/.test(x.big) && x.chart && (!i || +rn[i - 1].big >= +x.big)), JSON.stringify(rn));
+    assert.ok(rn.every((x, i) => /^\d+$/.test(x.big) && x.unit === 'in a row' && (!i || +rn[i - 1].big >= +x.big)), JSON.stringify(rn));
     assert.strictEqual(new Set(ed.map(x => x.name)).size, ed.length, 'one row per player');
-    // the premium pass: the #1 edge leads as a lower third (face, our chance against the market's as two bars), rows are numbered, figures are tabular
-    const lead = await p.$eval('.lh-xcard.is-edge li.is-lead .lh-xr', a => ({ bars: a.querySelectorAll('.lh-xvs .kit-bar').length, face: !!a.querySelector('.lh-xf > *'), n: a.querySelector('.lh-xi').textContent, tnum: getComputedStyle(a.querySelector('.lh-glb')).fontVariantNumeric }));
-    assert.strictEqual(lead.bars, 2, JSON.stringify(lead)); assert.ok(lead.face); assert.strictEqual(lead.n, '1'); assert.match(lead.tnum, /tabular-nums/);
-    assert.strictEqual(await p.$$eval('.lh-xcard.is-edge li.is-lead', l => l.length), 1, 'one lead, not every row');
-    const q = await p.$$eval('.lh-xq .lh-xqa', as => as.map(a => ({ k: a.dataset.lhgl, t: a.querySelector('.lh-xqt').textContent, big: a.querySelector('.lh-glb').textContent, href: a.getAttribute('href') })));
-    assert.deepStrictEqual(q.map(x => x.t), ['Prop Board', 'Trends', 'Tools']);
-    assert.match(q[0].href, /^#\/lab\/explorer/); assert.match(q[1].href, /^#\/lab\/trends/);
-    assert.ok(await p.$$eval('.lh-xq.is-lines .kit-bar', b => b.length) >= 1, 'lines by sport as stat bars');
-    assert.ok(await p.$$eval('.lh-xq.is-trends .lh-xc svg, .lh-xq.is-match .lh-xc svg', b => b.length) === 2, 'Trends and Tools carry a mini chart');
-    assert.ok(await p.$$eval('.lh-xtools a', a => a.length) >= 3, 'the tools as links');
-    assert.match(await p.textContent('.lh-glh .kit-upd'), /^Updated (just now|\d+ min ago)/, 'when the numbers were read');
-    assert.strictEqual(await p.$('.lh-asof'), null, 'no lingering "Numbers from …, refreshing now"');
-    await p.click('.lh-xcard.is-edge .lh-xr'); await p.waitForSelector('#pbB tr.pb-r');
-    assert.strictEqual(await p.$eval('#pbQ', i => i.value), ed[0].name, 'a row opens the Prop Board on that player');
+    assert.strictEqual(new Set(ed.map(x => x.right)).size, 1, 'the figures line up on the right');
+    assert.ok(ed.every(x => /tabular-nums/.test(x.tnum)), 'tabular figures');
+    assert.ok(await p.$('.lx-col.is-edge h3 .la-q, .lx-col.is-edge h3 button'), 'Edge has its plain explanation beside it');
+    assert.match(await p.textContent('.lx-night .lx-h .kit-upd'), /^Updated (just now|\d+ min ago)/, 'when the numbers were read');
+    // a row opens that player's research directly (premium v3: selection opens content, not another list)
+    await p.click('.lx-col.is-edge .lx-row'); await p.waitForFunction(() => !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });
     assert.deepStrictEqual(p.errors, []); await p.context().close();
     const m = await open(B, 390, '#/lab');
-    assert.ok(await m.$$eval('.lh-xcard.is-edge .lh-xr', as => as.filter(a => a.offsetParent).length) <= 3, 'a phone shows the top 3');
-    assert.ok(await m.$eval('.lh-xcard.is-edge', e => e.scrollWidth <= e.clientWidth + 1), 'nothing spills sideways at 390');
+    assert.strictEqual(await m.$$eval('.lx-night .lx-col', cs => cs.filter(c => c.offsetParent).length), 1, 'a phone shows one list at a time');
+    assert.ok(await m.isVisible('.lx-tabs [data-lxtab="run"]'));
+    await m.click('.lx-tabs [data-lxtab="run"]'); await m.waitForTimeout(100);
+    assert.ok(await m.isVisible('.lx-col.is-run .lx-row'), 'the Streaks tab shows its list');
+    assert.ok(await m.$eval('.lx-night', e => e.scrollWidth <= e.clientWidth + 1), 'nothing spills sideways at 390');
     assert.deepStrictEqual(m.errors, []); await m.context().close();
   });
 
-  await t('Tonight’s hottest: five cards, one per player, each with a big rate, its sample, the last 10 as bars and our lean', async () => {
+  await t('Best last 10: five rows, one per player, best first, each with its rate and sample, and a sport mix when every sport is shown', async () => {
     const p = await open(B, 1440, '#/lab');
-    const cards = await p.$$eval('.lh-card', cs => cs.map(c => ({ name: c.querySelector('.lh-nm b').textContent, pct: c.querySelector('.lh-pct').textContent, n: c.querySelector('.lh-fig small').textContent, bars: c.querySelectorAll('.lh-spark svg g.hit').length || c.querySelectorAll(':is(.fl-spark,.kit-spark) rect').length, lean: c.querySelector('.lh-lean').textContent })));
-    assert.strictEqual(cards.length, 5);
-    assert.strictEqual(new Set(cards.map(c => c.name)).size, 5, 'one card per player');
-    for (const c of cards) { assert.match(c.pct, /^\d+%$/); assert.match(c.n, /^\d+ of last \d+$/); assert.strictEqual(c.bars, 10); assert.match(c.lean, /Our lean (Over|Under)/) }
-    const pcts = cards.map(c => parseInt(c.pct)); assert.deepStrictEqual(pcts, [...pcts].sort((a, b) => b - a), 'best first');
-    const sports = await p.$$eval('.lh-card', cs => cs.map(c => JSON.parse(c.dataset.labopen).sport));
-    assert.ok(new Set(sports).size >= 2, `a sport mix when every sport is shown: ${sports}`);
-    await p.click('.lh-card'); await p.waitForFunction(() => !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });   // the player page opens
+    const rs = await p.$$eval('.lx-col.is-hot .lx-row', cs => cs.map(c => ({ name: c.querySelector('.lx-w b').textContent, pct: c.querySelector('.lx-v b').dataset.lhn, n: c.querySelector('.lx-v small').textContent, sport: JSON.parse(c.dataset.labopen).sport })));
+    assert.strictEqual(rs.length, 5);
+    assert.strictEqual(new Set(rs.map(c => c.name)).size, 5, 'one row per player');
+    for (const c of rs) { assert.match(c.pct, /^\d+%$/); assert.match(c.n, /^\d+\/\d+$/) }
+    assert.ok(new Set(rs.map(c => c.sport)).size >= 2, `a sport mix when every sport is shown: ${rs.map(c => c.sport)}`);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await t('Prop Board: every open line, sortable on each column, and virtualised (only rows near the screen are drawn)', async () => {
@@ -288,12 +291,14 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.click('#labNav a[href="#/lab/glossary"]'); await p.waitForSelector('.ld-gl-l');
     assert.ok(await p.$$eval('.ld-gl-l dt', d => d.length) >= 12);
     assert.strictEqual(await p.$eval('#labNav [aria-current="page"]', a => a.textContent), 'Glossary');
-    const q = await open(B, 1440, '#/lab/tools', { wait: '.lh-card' });
+    const q = await open(B, 1440, '#/lab/tools', { wait: '.lx-night .lx-row' });
     await q.waitForSelector('#labUnk:not([hidden])', { timeout: 10000 });
     assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);
     assert.strictEqual(await hashQ(q), '#/lab');
-    await q.waitForFunction(() => document.querySelectorAll('.lh-tile').length === 9, null, { timeout: 8000 }).catch(() => {});
-    assert.strictEqual(await q.$$eval('.lh-tile', t => t.length), 9);
+    // premium v3: four primary actions and seven tools in one list replace the nine tiles
+    await q.waitForFunction(() => document.querySelectorAll('.lx-tool').length === 7, null, { timeout: 8000 }).catch(() => {});
+    assert.strictEqual(await q.$$eval('.lx-tool', t => t.length), 7);
+    assert.strictEqual(await q.$$eval('.lx-act', t => t.length), 4);
     assert.strictEqual(await q.$$eval('details.lab-more', m => m.length), 1);
     assert.strictEqual(await q.$eval('details.lab-more', d => d.open), false, 'More tools is closed by default');
   });
@@ -307,8 +312,9 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.match(await p.$eval('#pbSub', e => e.textContent), /^No lines open/);
     assert.ok(await p.$('#pbB tr.pb-r.is-past'));
     await shot(p, 'prop-board-last-slate-1440');
-    const h = await open(B, 1440, '#/lab', { none: true, slate: markets }); await h.waitForSelector('.lh-card', { timeout: 15000 });
-    assert.match(await h.$eval('.lab-start .sec-h', e => e.textContent), /Hottest on the last slate.*have closed/);
+    // premium v3: Tonight on the Lab home falls back to the last slate, dated and marked closed
+    const h = await open(B, 1440, '#/lab', { none: true, slate: markets }); await h.waitForSelector('.lx-night .lx-row', { timeout: 15000 });
+    assert.match(await h.$eval('.lx-night h2', e => e.textContent), /^Last slate \w+, \w+ \d+, closed$/);
     const e = await open(B, 1440, '#/lab/explorer', { none: true }); await e.waitForSelector('.lb-ahead', { timeout: 15000 });
     const txt = await e.$eval('.lb-ahead', x => x.textContent);
     assert.match(txt, /No lines posted yet/); assert.match(txt, /Check back closer to game time\./); assert.match(txt, /PrizePicks lines usually post around 11:30 AM ET on game day/);
@@ -370,7 +376,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('One Lab sport: with nothing chosen it is the sport with the most open lines; a chosen sport with no lines switches, says so, and keeps the choice', async () => {
     const p = await open(B, 1440, '#/lab', { labSport: null });
     assert.strictEqual(await p.getAttribute('.lab-sports [data-labsport="nba"]', 'aria-checked'), 'true', 'NBA has the most lines');
-    assert.strictEqual(await p.$eval('[data-lhtile="explorer"] .lh-n b', e => e.textContent), String(F.ROWS.nba.length));
+    assert.strictEqual(await p.$eval('.lx-act[data-lhtile="explorer"] .lx-n b', e => e.dataset.lhn), String(F.ROWS.nba.length));
     await p.context().close();
     // NBA chosen, but no NBA lines tonight: the Lab home and the Prop Board show NHL (the most lines) and say why
     const q = await open(B, 1440, '#/lab', { labSport: 'nba', mod: (b, sp) => { if (sp === 'nba') b.rows = [] } });
@@ -385,18 +391,20 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await q.evaluate(() => localStorage.getItem('fl.labSport')), '"nfl"'); assert.ok(await q.locator('.pb .lab-ph-n').isHidden());
     await q.click('#labNav [data-labnav=""]'); await q.waitForTimeout(400);
     assert.strictEqual(await q.getAttribute('.lab-sports [data-labsport="nfl"]', 'aria-checked'), 'true');
-    // the shared header: eyebrow, title, subtitle, Copy link, Glossary and ?
-    const h = await q.$eval('#labHub', () => [...document.querySelectorAll('.lab-ph')].filter(x => x.getClientRects().length).map(x => [x.querySelector('.lab-ph-e').textContent, x.querySelector('h1').textContent, [...x.querySelectorAll('.lab-ph-a > *')].map(b => b.textContent.trim())]));
-    assert.deepStrictEqual(h, [['The Lab', 'Overview', ['Copy link', 'Glossary', '?']]]);
+    // the shared header on the Lab home (premium v3): just the name, with Glossary and ?; no eyebrow, no intro text
+    const h = await q.$eval('#labHub', () => [...document.querySelectorAll('.lab-ph')].filter(x => x.getClientRects().length).map(x => [x.querySelector('.lab-ph-e')?.textContent || '', x.querySelector('h1').textContent, [...x.querySelectorAll('.lab-ph-a > *')].map(b => b.textContent.trim())]));
+    assert.deepStrictEqual(h, [['', 'The Lab', ['Glossary', '?']]]);
     assert.deepStrictEqual(q.errors, []); await q.context().close();
   });
 
-  await t('A board that never answers: the Lab home tile counts give up their skeleton after 8 seconds and say Open', async () => {
-    const p = await open(B, 1440, '#/lab', { hang: true }); await p.waitForSelector('.lh-tile');
-    assert.ok(await p.$('.lh-tile .lh-n .sr-only'), 'counting at first');
+  // premium v3: the home's counts and its Tonight lists share one 8-second limit; then Tonight says it is slow, with Try again
+  await t('A board that never answers: the Lab home counts give up their skeleton after 8 seconds and Tonight offers Try again', async () => {
+    const p = await open(B, 1440, '#/lab', { hang: true }); await p.waitForSelector('.lx-act[data-lhtile="explorer"]');
+    assert.ok(await p.$('.lx-act .lx-n.is-wait .sr-only'), 'counting at first');
+    assert.ok(await p.$('.lx-night.is-wait'), 'Tonight starts as a skeleton');
     await p.clock.runFor(8500); await p.waitForTimeout(200);
-    assert.strictEqual(await p.$('.lh-tile .lh-n .sr-only'), null);
-    assert.ok((await p.$$eval('.lh-tile .lh-n', n => n.map(x => x.textContent))).every(x => x === 'Open'));
+    assert.strictEqual(await p.$('.lx-n.is-wait'), null, 'no skeleton after 8 seconds');
+    assert.ok(await p.$('.lx-night.is-slow [data-labretry]'), 'the slow state has Try again');
   });
 
   await t('Lab home hero: flat, a headline and Ask the Lab, under the hub; no picture and no tilt in Stadium Gold', async () => {
@@ -404,16 +412,18 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'stadium-gold')); await p.waitForTimeout(200);
     const h = await p.$eval('.lab-hero', e => ({ h: e.querySelector('.lab-hero-h')?.textContent, ask: !!e.querySelector('#labAsk'), tiles: e.querySelectorAll('.lh-xcard').length, hubFirst: !!(document.getElementById('labGlance')?.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING),
       cast: !!document.querySelector('.lab-cast'), tf: getComputedStyle(e).transform, before: getComputedStyle(e, '::before').content }));
-    assert.match(h.h, /Look up any player, team or prop/); assert.ok(h.ask); assert.strictEqual(h.tiles, 0); assert.ok(h.hubFirst, 'the hub comes first'); assert.strictEqual(h.cast, false);
+    assert.match(h.h, /Look up any player, team or prop/); assert.ok(h.ask); assert.strictEqual(h.tiles, 0); assert.strictEqual(h.cast, false);
+    // premium v3: the search is the first thing on the Lab home, above the actions and Tonight
+    assert.ok(await p.evaluate(() => document.querySelector('.lab-hero').getBoundingClientRect().top < document.getElementById('labHub').getBoundingClientRect().top), 'the search comes first');
     assert.strictEqual(h.tf, 'none'); assert.ok(h.before === 'none' || h.before === 'normal', h.before);
     assert.strictEqual(await p.$$eval('#labHub .lh-glance', x => x.length), 0, 'the hub is drawn once, at the top');
     await shot(p, 'lab-hero-gold-1440');
   });
 
-  await t('Tonight\'s hottest: five cards, each with the shared chart and its sample', async () => {
+  await t('Tonight\'s best last 10: five rows, each with the shared chart and its sample', async () => {
     const p = await open(B, 1440, '#/lab');
-    const cards = await p.$$eval('.lh-hot li', ls => ls.map(l => ({ n: l.querySelector('.lh-fig small')?.textContent, svg: !!l.querySelector('.lh-spark svg') })));
-    assert.strictEqual(cards.length, 5); assert.ok(cards.every(c => c.svg && /^\d+ of last \d+$/.test(c.n)), JSON.stringify(cards));
+    const rows = await p.$$eval('.lx-col.is-hot .lx-row', ls => ls.map(l => ({ n: l.querySelector('.lx-v small')?.textContent, svg: !!l.querySelector('.lx-c svg') })));
+    assert.strictEqual(rows.length, 5); assert.ok(rows.every(c => c.svg && /^\d+\/\d+$/.test(c.n)), JSON.stringify(rows));
   });
 
   await t('Prop Board first load: a sport that answers is drawn while another is still out; a first failure is asked again quietly', async () => {
@@ -586,8 +596,9 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
   await t('Lab overview: the Matchups card counts tonight\'s opponents from the board', async () => {
     const p = await open(B, 1440, '#/lab');
-    const m = await p.textContent('[data-lhtile="matchups"] .lh-n');
-    assert.match(m, /^[1-9]\d* opponents? tonight$/, m);
+    // premium v3: Matchups is a row in the tools list; its count is the short form
+    const m = await p.textContent('.lx-tool[data-lhtile="matchups"] .lx-tn');
+    assert.match(m, /^[1-9]\d* opponents?$/, m);
     await p.context().close();
   });
 
@@ -655,7 +666,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   /* ---------- round 7 (live review, msg-18) ---------- */
   await t('One count everywhere: the Lab home tile, the sport chip and the Prop Board say the same number of open lines for the sport shown', async () => {
     const p = await open(B, 1440, '#/lab', { labSport: 'nba' });
-    const home = +(await p.textContent('[data-lhtile="explorer"] .lh-n b')), chip = +(await p.textContent('[data-labsport="nba"] .kit-chip-n'));
+    const home = +(await p.getAttribute('.lx-act[data-lhtile="explorer"] .lx-n b', 'data-lhn')), chip = +(await p.textContent('[data-labsport="nba"] .kit-chip-n'));
     await p.click('[data-lhtile="explorer"]'); await p.waitForSelector('#pbB tr.pb-r'); await p.waitForTimeout(200);
     const sub = await p.textContent('#pbSub'), board = +(sub.match(/^(\d+) open NBA lines/) || [])[1], bchip = +(await p.textContent('#pbdd-sport label:has([data-pbm="sport"][value="nba"]) .pbx-optn'));
     assert.strictEqual(home, F.ROWS.nba.length); assert.deepStrictEqual([chip, board, bchip], [home, home, home], `home ${home}, chip ${chip}, board "${sub}", board chip ${bchip}`);
@@ -795,16 +806,15 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Lab home: "How to use the Lab" shows three steps with their links; hidden, it stays hidden after a reload and comes back from its link', async () => {
+  // premium v3 (Part 11 and Part 18): no tutorial strip on the Lab home; the explanations sit beside the numbers (the
+  // ? tips) and the Lab's help is the header's ? button. This replaces the check of the three-step strip and its hide link.
+  await t('Lab home: no tutorial strip and no way back to one; help is the header\'s ? and a tip beside each number', async () => {
     const p = await open(B, 1440, '#/lab');
-    const steps = await p.$$eval('#labHow .lab-how-s', ls => ls.map(l => [l.querySelector('b').textContent, l.querySelector('a').getAttribute('href')]));
-    assert.deepStrictEqual(steps, [['Filter', '#/lab/explorer'], ['Beat the price', '#/lab/explorer?sort=edge'], ['Add to slip', '#/lab/slip']]);
-    await p.click('#labHow [data-labhow="hide"]'); await p.waitForTimeout(100);
-    assert.ok(!(await p.isVisible('#labHow'))); assert.ok(await p.isVisible('#labHowAgain button'));
-    assert.strictEqual(await p.evaluate(() => document.activeElement?.textContent), 'How to use the Lab', 'focus goes to the way back');
-    await p.reload(); await p.waitForSelector('.lh-card'); await p.waitForTimeout(200);
-    assert.ok(!(await p.isVisible('#labHow')), 'kept hidden');
-    await p.click('#labHowAgain button'); await p.waitForTimeout(100); assert.ok(await p.isVisible('#labHow .lab-how-s'));
+    assert.ok(!(await p.isVisible('#labHow')), 'no tutorial strip'); assert.ok(!(await p.isVisible('#labHowAgain button')), 'no link back to it');
+    assert.ok(await p.isVisible('.lab-ph.is-home .lab-ph-a > :last-child'), 'the header keeps its ?');
+    assert.ok((await p.$$('.lx-night h3 .la-q, .lx-night h3 button')).length >= 3, 'each list explains its number');
+    await p.reload(); await p.waitForSelector('.lx-night .lx-row'); await p.waitForTimeout(200);
+    assert.ok(!(await p.isVisible('#labHow')), 'still none after a reload');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

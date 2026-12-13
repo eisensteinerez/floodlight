@@ -145,7 +145,8 @@
     const pills = all.length ? sportsHtml({ value: sp, all: true, counts: countRows(all), label: 'Sport' }) + (P.note ? `<p class="lab-ph-n lh-note" role="status">${esc(P.note)}</p>` : '') : '';
     const day = past ? new Date(past).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
     const head = `<div class="lx-h"><h2 id="lxNightH">${past ? `Last slate <span class="lx-hs">${esc(day)}, closed</span>` : 'Tonight'}</h2>${past ? '' : upd(m.at, m.cached)}</div>`;
-    if (!src.length) return `<section class="lx-sec lx-night" aria-labelledby="lxNightH">${head}${pills}${window.flKit?.state ? flKit.state({ kind: 'empty', title: 'No player lines are open yet', body: 'Providers post most lines on the morning of the game. The search above works on any player meanwhile.', action: { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''}</section>`;
+    // nothing open and no slate kept: labpage's note (#labToday: which providers refused, when lines post) shows above, so this stays short
+    if (!src.length) return `<section class="lx-sec lx-night is-none" aria-labelledby="lxNightH">${head}${pills}${window.flKit?.state ? flKit.state({ kind: 'empty', title: 'Nothing to rank yet', body: 'These lists fill in as lines post. The search above works on any player meanwhile.', action: { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''}</section>`;
     const edges = oneEach(src.filter(r => edgeOf(r) > 0).sort((a, b) => edgeOf(b) - edgeOf(a) || (b.w.l10?.dec || 0) - (a.w.l10?.dec || 0))).slice(0, 5);
     const runs = oneEach(src.filter(r => r.streak >= 3).sort((a, b) => b.streak - a.streak || (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0))).slice(0, 5);
     const hot = top5(src, sp === 'all');

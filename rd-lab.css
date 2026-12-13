@@ -49,6 +49,8 @@
 #pg-lab:not(.lab-sub-on) > .lab-more{order:7}
 #pg-lab:not(.lab-sub-on) > .lab-note{order:8}
 #pg-lab:not(.lab-sub-on) > :is(#labGlance,#labHow,#labToday){display:none}
+/* with no lines open and no slate kept, labpage's note says which providers refused and when lines post: it shows under the search */
+#pg-lab:not(.lab-sub-on):has(.lx-night.is-none) > #labToday:not([hidden]){display:block;order:3}
 #pg-lab #labGlance:empty{display:none}
 
 /* the page name: one line, the help and glossary on the right */
@@ -110,7 +112,7 @@
 .lx-tag{display:inline-block;margin-right:6px;font:600 12px/1 var(--font-body);color:var(--muted);letter-spacing:.02em}
 .lx-c{flex:none;width:96px;height:28px;display:block}
 .lx-c svg{display:block;width:96px;height:28px}
-.lx-v{flex:none;min-width:58px;display:grid;justify-items:end;gap:2px;font-feature-settings:var(--fl-num)}
+.lx-v{flex:none;min-width:58px;display:grid;justify-items:end;gap:2px;font-feature-settings:var(--fl-num);font-variant-numeric:tabular-nums}
 .lx-v b{font:650 18px/1 var(--font-mono);letter-spacing:-.01em;color:var(--text)}
 .lx-v small{font:500 12px/1 var(--font-body);color:var(--muted)}
 .is-edge .lx-v b{color:var(--good)}
@@ -298,3 +300,5 @@ html:root[data-theme] #pg-lab .ld-sgx span b{font-weight:var(--k-w-strong,600)}
   #pg-lab .ld-wsum{gap:10px 24px}
   #pg-lab .ld-wl{margin:0 -16px;border-radius:0;border-left:0;border-right:0}
 }
+/* tabular figures after every font shorthand above (the shorthand resets font-variant-numeric) */
+#pg-lab :is(.lx-v b,.lx-v small,.lx-tn,.lx-n,.lx-st,.ld-kpi dd,.ld-kpi dd b,.ld-log li,.ld-wsum-t,.ld-scale){font-variant-numeric:tabular-nums}
