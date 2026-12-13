@@ -45,6 +45,9 @@ const SMALL = () => [...document.querySelectorAll('.flpage:not([hidden]) :is(but
   const browser = await chromium.launch();
   const page = async (w = 390, h = 844, touch = false, hash = '', seed = true) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && w < 900 }); await stub(ctx);
+    // the Prop Board feed (/api/lab/board) is not in ui_stub; offline it hangs and Home's Top plays keeps its skeleton,
+    // so it gets the same stand-in board the redesign screenshots use (tests/redesign/board_stub.js)
+    await require('./redesign/board_stub').routeBoard(ctx, {});
     await ctx.addInitScript(s => { localStorage.setItem('floodlight-theme', 'night-match'); localStorage.setItem('fl.onboarded', '1');
       if (s && !localStorage.getItem('fl.seeded')) { localStorage.setItem('fl.seeded', '1');
         // a returning member: a followed player, a followed pick, some history and an alert
