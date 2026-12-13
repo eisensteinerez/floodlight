@@ -232,6 +232,7 @@ html.dragging .tip{display:none!important}
 <script src="/model/base.js"></script>
 <script src="/model/props.js"></script>
 <script src="/model/calibrate.js"></script>
+<script src="/grade.js"></script>
 <script src="/meter.js"></script>
 <script src="/market.js"></script>
 <script src="/edge.js"></script>
@@ -644,6 +645,9 @@ function swap(el, html) {
   return true;
 }
 let CH = null, CH2 = null;
+// the prototype's chart (Round v4): no y figures (the gridlines stay), the opponent over the date, the line's figure on a
+// plain gold tag at the right; the supporting chart's bars line up under the main chart's (same gutters)
+const LOOK = { yAxis: false, rightW: [50, 38], oppFirst: true, grip: false };
 function destroyCharts() { try { CH?.destroy() } catch (e) { /* already gone */ } try { CH2?.destroy() } catch (e) { /* already gone */ } CH = CH2 = null }
 
 /* the Share menu (Feature C): the research as a picture in three shapes, drawn from what is on screen (flShare.research),
@@ -664,12 +668,13 @@ function headHTML(p, loading) {
     ${IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon lr-back" data-lr="back" aria-label="Back to the Lab overview">${ic('left')}</button>` : ''}
     <span class="lr-face${team ? ' is-team' : ''}"><span class="lr-ini" aria-hidden="true">${esc(initials(p.name))}</span>${photo ? `<img src="${esc(photo)}" alt="" width="112" height="112" fetchpriority="high" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">` : ''}</span>
     <div class="lr-id">
-      <p class="lr-meta">${crest && !team ? `<img class="lr-crest" src="${esc(crest)}" alt="" width="22" height="22" onerror="this.remove()">` : ''}${loading ? '<span class="lr-sk lr-sk-meta"></span>' : meta.map(x => `<span>${esc(x)}</span>`).join('')}${injS ? `<span class="lr-inj${/out|ir\b|injured reserve|suspend/i.test(injS) ? ' is-out' : ''}" title="${esc(injD)}">${esc(injS)}</span>` : ''}</p>
+      <p class="lr-meta">${crest && !team ? `<img class="lr-crest" src="${esc(crest)}" alt="" width="22" height="22" onerror="this.remove()">` : ''}${loading ? '<span class="lr-sk lr-sk-meta"></span>' : meta.map((x, i) => `${i ? '<i class="lr-sl" aria-hidden="true">/</i>' : ''}<span>${esc(x)}</span>`).join('')}${injS ? `<span class="lr-inj${/out|ir\b|injured reserve|suspend/i.test(injS) ? ' is-out' : ''}" title="${esc(injD)}">${esc(injS)}</span>` : ''}</p>
       <h1 class="lr-name${p.name.length > 24 ? ' is-long' : ''}">${esc(p.name)}</h1>
       <p class="lr-next">${loading ? '<span class="lr-sk lr-sk-next"></span>' : nextLine(p, nx, na, nlogo)}</p>
     </div>
     <div class="lr-acts">
       ${loading ? '' : `<button type="button" class="lr-btn lr-fullx" id="lrFullX" data-lr="full" hidden>${ic('shrink', 18)}<span class="lr-btn-t">Exit full screen</span></button>`}
+      <button type="button" class="lr-btn lr-switch" data-lr="switch" aria-label="Switch ${team ? 'team' : FIGHT.has(p.sport) ? 'fighter' : 'player'}"><span class="lr-btn-t">Switch ${team ? 'team' : FIGHT.has(p.sport) ? 'fighter' : 'player'}</span>${ic('down', 16)}</button>
       ${team ? '' : `<button type="button" class="lr-btn lr-fav" data-lr="savep" aria-pressed="false"${loading ? ' disabled' : ''}>${ic('star')}<span class="lr-btn-t">Watch</span></button>`}
       ${IN_PAGE ? `<button type="button" class="lr-btn" data-lr="board"${loading ? ' disabled' : ''} title="Save this view (player, stat, line and filters) to a board">${ic('save')}<span class="lr-btn-t">Save</span></button>` : ''}
       <span class="lr-share"><button type="button" class="lr-btn" data-lr="share" id="lrShareB" aria-haspopup="menu" aria-expanded="false" aria-controls="lrSharePop" title="Share a picture of this chart or a link"${loading ? ' disabled' : ''}>${ic('share')}<span class="lr-btn-t">Share</span></button>${loading ? '' : SHARE_POP}</span>
@@ -723,13 +728,14 @@ function statsHTML() {
 }
 function skelShell(name, kind) {
   const sp = S.sport, fake = { kind, sport: sp, name, sportLabel: sportName(), stats: [], games: [], lines: [] };
-  return `<div class="lr is-loading" id="lr" aria-busy="true">${headHTML(fake, true)}
-    <div class="lr-stats lr-sk-row" aria-hidden="true">${'<span class="lr-sk lr-sk-tab"></span>'.repeat(8)}</div>
+  // Round v4: the prototype's frame (banner, main card with tabs, tools, windows and chart; grade and rolling cards)
+  return `<div class="lr lr4 is-loading" id="lr" aria-busy="true">${headHTML(fake, true)}
     <div class="lr-body"><section class="lr-main" aria-label="Chart">
+      <div class="lr-stats lr-sk-row" aria-hidden="true">${'<span class="lr-sk lr-sk-tab"></span>'.repeat(7)}</div>
       <div class="lr-ctl lr-sk-row" aria-hidden="true"><span class="lr-sk lr-sk-ctl"></span><span class="lr-sk lr-sk-ctl2"></span></div>
       <div class="lr-hits" aria-hidden="true">${'<span class="lr-hit lr-sk"></span>'.repeat(6)}</div>
       <div class="lr-chart" id="lrChart"><div class="lr-chartbox lr-sk lr-sk-chart" id="lrChartBox"></div><p class="lr-status" role="status">Loading ${esc(name)}…</p></div>
-    </section><aside class="lr-side" aria-hidden="true"><div class="lr-card lr-sk lr-sk-side"></div></aside></div></div>`;
+    </section><aside class="lr-side" aria-hidden="true"><div class="lr-card lr-sk lr-sk-side"></div><div class="lr-card lr-sk lr-sk-side2"></div></aside></div></div>`;
 }
 /* a late or failed lookup (brief 14.5): one short message where the games will be, never page-sized type. The header and
    controls stay. The upstream wording goes to the console only (CLAUDE.md); the page says what it knows plainly. */
@@ -745,20 +751,27 @@ function mount() {
   destroyCharts();
   const p = S.p; S.mounted = p; S.ctlKey = ''; S.hitsKey = '';
   const team = p.kind === 'team';
-  $('#view').innerHTML = `<div class="lr" id="lr" data-kind="${team ? 'team' : 'player'}">${headHTML(p)}
-    <div class="lr-stats" id="lrStats" role="tablist" aria-label="Stat"></div>
+  /* Round v4 (Erez's prototype): the banner; the main card (stat tabs, tools, the sample windows, the legend, the chart
+     and the supporting stats) beside the Floodlight grade and the rolling average; then line sensitivity, distribution
+     and the sample breakdown; workload; matchup splits and availability; the game log; More analysis. */
+  $('#view').innerHTML = `<div class="lr lr4" id="lr" data-kind="${team ? 'team' : 'player'}">${headHTML(p)}
     <div class="lr-body">
       <section class="lr-main" id="lrMain" aria-labelledby="lrStatT">
+        <div class="lr-stats" id="lrStats" role="tablist" aria-label="Stat"></div>
         <div class="lr-ctl" id="lrCtl"></div>
         <div class="lr-frow lsp" id="lrFrow"></div>
         <div class="lr-hits" id="lrHits" role="group" aria-label="Sample"></div>
+        <div class="lr-leg" id="lrLeg"></div>
         <div class="lr-chart" id="lrChart"><div class="lr-chart-h"><p class="lr-cap" id="lrCap"></p><div class="lr-filt" id="lrFilt"></div></div><div class="lr-chartbox" id="lrChartBox"></div></div>
         <section class="lr-supbox" id="lrSupBox" aria-label="Supporting stats"><div class="lr-sup" id="lrSup"></div>
           <div class="lr-chart2" id="lrChart2" hidden><div id="lrChart2Box"></div></div><p class="lr-sup-na" id="lrSupNa" hidden></p></section>
       </section>
-      <aside class="lr-side" id="lrSide" aria-label="The numbers"></aside>
+      <aside class="lr-side" id="lrSide" aria-label="Floodlight grade and rolling average"></aside>
       <aside class="lr-game" id="lrGame" aria-label="Game detail" aria-live="polite" hidden></aside>
     </div>
+    <div class="lr-deep" id="lrDeep"></div>
+    <section class="lr-card4 lr-work" id="lrWork" aria-label="Workload" hidden></section>
+    <div class="lr-duo" id="lrDuo"></div>
     <section class="lr-log" id="lrLog" aria-labelledby="lrLogH"></section>
     <details class="lr-more" id="lrMore"${S.more ? ' open' : ''}><summary class="lr-more-s"><span class="lr-more-t">More analysis</span><span class="lr-more-d">${mtabs().map(t => t[1]).join(' · ')}</span>${ic('down', 18)}</summary>
       <div class="lr-tabs" id="lrTabs" role="tablist" aria-label="More analysis"></div><div class="lr-panel" id="lrPanel" role="tabpanel" tabindex="-1"></div></details>
@@ -780,7 +793,7 @@ function render() {
 function refresh() {
   const p = S.p; if (!p || S.mounted !== p || !document.getElementById('lr')) return render();
   const k = S.k, yes = isYes(k), gs = pool(k), shown = inRange(gs, S.range), meter = meterOf(), bp = bookPct();
-  saveFilters(); drawStats(); drawCtl(); drawFrow(); drawHits(gs); drawFilt(gs); drawChart(shown); drawSup(shown); drawLog(shown, gs); drawSide(gs, shown, meter, bp); drawGame(); drawPanel(gs, shown, meter, bp); mini(shown); syncURL();
+  saveFilters(); drawStats(); drawCtl(); drawFrow(); drawHits(gs); drawFilt(gs); drawChart(shown); drawLeg(shown); drawSup(shown); drawLog(shown, gs); drawSide(gs, shown, meter, bp); drawDeep(shown); drawWork(shown); drawDuo(gs, shown); drawGame(); drawPanel(gs, shown, meter, bp); mini(shown); syncURL();
   tellPage({ view: p.kind, sport: p.sport, name: p.name, k, label: label(k), line: S.line, side: S.side, yes, heat: meter == null ? null : Math.round(meter * 100), photo: p.photo || '', team: p.team || '', lineMoved: !yes && mainLine(k).line !== S.line, ...viewState() });
 }
 function drawStats() {
@@ -806,12 +819,19 @@ function drawCtl() {
       ${posted.length ? `<div class="lr-books" role="group" aria-label="Posted lines">${posted.map(o => `<button type="button" class="lr-book" data-line="${o.line}" aria-pressed="false" title="${esc((BOOK[o.book] || o.book) + (o.kind && o.kind !== 'standard' ? ' ' + o.kind : '') + ' line')}"><b>${esc(BK[o.book] || String(o.book).slice(0, 2).toUpperCase())}</b><span>${yes ? pc(o.pOver) : fmt(o.line)}</span>${o.kind && o.kind !== 'standard' ? `<small>${esc(o.kind)}</small>` : ''}</button>`).join('')}</div>` : ''}
       <span class="lr-src" id="lrSrc"></span>
       ${yes ? '' : `<button type="button" class="lr-btn lr-reset" data-lr="resetline" hidden>${ic('reset', 16)}<span>Reset line</span></button>`}
-      ${document.fullscreenEnabled || !IN_PAGE ? `<div class="lr-ctl-a"><button type="button" class="lr-btn lr-btn--icon" data-lr="full" aria-pressed="false" aria-label="Full-screen chart" title="Full-screen chart">${ic('full', 18)}</button></div>` : ''}`;
+      <label class="lr-venue"><span class="sr-only">Venue</span><select data-f="venue" id="lrVenue"><option value="all">All games</option><option value="home">Home</option><option value="away">Away</option></select></label>
+      <div class="lr-ctl-a">
+        <button type="button" class="lr-btn lr-filt-b" data-lr="filters" aria-expanded="false" aria-controls="lrSheet">${ic('filter', 16)}<span>Filters</span> <span class="lr-cnt" hidden></span></button>
+        ${S.p.kind === 'team' ? '' : `<button type="button" class="lr-lk lr-slip-add" data-lr="slip" aria-pressed="false"></button><a class="lr-lk lr-slip-n" href="/#/lab/slip" target="_top"></a>`}</div>`;
   }
+  const ven = $('#lrVenue'); if (ven && ven.value !== S.venue) ven.value = S.venue;
+  const nf = flLabSplits?.chips ? flLabSplits.chips(S.p, filt(), nextOpp()).length : 0, fb = el.querySelector('.lr-filt-b');
+  if (fb) { fb.setAttribute('aria-expanded', !!S.sheet); const c = fb.querySelector('.lr-cnt'); c.hidden = !nf; c.textContent = nf || ''; fb.setAttribute('aria-label', nf ? `Filters, ${nf} on` : 'Filters') }
+  syncSlip();
   const inp = $('#line'); if (inp && document.activeElement !== inp && +inp.value !== S.line) inp.value = S.line;
   el.querySelectorAll('[data-side]').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === S.side));
   el.querySelectorAll('.lr-book').forEach(b => b.setAttribute('aria-pressed', !yes && +b.dataset.line === S.line));
-  const src = $('#lrSrc'); if (src) src.textContent = yes ? '' : lineSrc();
+  const src = $('#lrSrc'); if (src) { src.textContent = yes ? '' : lineSrc(); src.hidden = yes || [...el.querySelectorAll('.lr-book')].some(b => +b.dataset.line === S.line) }
   const m0 = yes ? null : mainLine(k), rs = el.querySelector('[data-lr="resetline"]');
   if (rs) { const off = m0 && m0.line !== S.line; rs.hidden = !off; if (off) { rs.title = `Back to the ${m0.from === 'avg' ? 'research' : BOOK[m0.from] || m0.from} line, ${fmt(m0.line)}`; rs.setAttribute('aria-label', `Reset the line to ${fmt(m0.line)}`) } }
   syncWatch();
@@ -829,14 +849,31 @@ function syncWatch() {
 function drawFrow() {
   const el = $('#lrFrow'), p = S.p; if (!el || !window.flLabSplits?.chips) return;
   const ch = flLabSplits.chips(p, filt(), nextOpp());
-  el.classList.toggle('has-chips', !!ch.length);
-  swap(el, `<button type="button" class="lr-btn lr-filt-b" data-lr="filters" aria-expanded="${!!S.sheet}" aria-controls="lrSheet">${ic('filter', 18)}Filters${ch.length ? ` <span class="lr-cnt">${ch.length}</span><span class="sr-only"> on</span>` : ''}</button>
-    ${ch.length ? `<ul class="lr-chips" aria-label="Active filters">${ch.map(([key, l]) => `<li><button type="button" class="lr-chip" data-lspx="${key}" aria-label="Remove filter: ${esc(l)}">${esc(l)}${ic('x', 14)}</button></li>`).join('')}</ul><button type="button" class="lr-lk lr-freset" data-lsp="reset">Reset filters</button>` : `<span class="lr-fnone">All games</span>`}
-    <div class="lr-frow-a">${document.fullscreenEnabled || !IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon" data-lr="full" aria-pressed="${!!S.full}" aria-label="${S.full ? 'Leave full screen' : 'Full-screen research'}">${ic(S.full ? 'shrink' : 'full', 18)}</button>` : ''}</div>`);
+  el.classList.toggle('has-chips', !!ch.length); el.hidden = !ch.length;
+  swap(el, ch.length ? `<ul class="lr-chips" aria-label="Active filters">${ch.map(([key, l]) => `<li><button type="button" class="lr-chip" data-lspx="${key}" aria-label="Remove filter: ${esc(l)}">${esc(l)}${ic('x', 14)}</button></li>`).join('')}</ul><button type="button" class="lr-lk lr-freset" data-lsp="reset">Reset filters</button>` : '');
 }
+/* Add to slip and the slip's count (Round v4 tools row): the site's research slip (labacts.js flLabActs.slip) when the
+   Lab runs inside the site, else this browser's copy of it (the same key, fl.labSlip) */
+function slipHas() { const A = PARENT(); if (A?.slip) { try { return A.slip.has(favItem('prop')) } catch (e) { /* fall through */ } }
+  const it = favItem('prop'), k = `${it.sport}:${wnorm(it.name)}:${it.k}`; return store.get('fl.labSlip', []).some(l => `${l.sport}:${wnorm(l.name)}:${l.k}` === k) }
+function slipCount() { const A = PARENT(); if (A?.slip) { try { return A.slip.list().length } catch (e) { /* fall through */ } } const l = store.get('fl.labSlip', []); return Array.isArray(l) ? l.length : 0 }
+function syncSlip() {
+  if (!S.p || S.p.kind === 'team') return; const on = slipHas(), n = slipCount(), it = favItem('prop');
+  const a = document.querySelector('.lr-slip-add'); if (a) { a.setAttribute('aria-pressed', on); a.textContent = on ? 'Remove from slip' : '+ Add to slip'; a.title = on ? `Take ${it.text} off your slip` : `Add ${it.text} to your slip` }
+  const b = document.querySelector('.lr-slip-n'); if (b) { b.textContent = `Slip (${n})`; b.setAttribute('aria-label', `Open your slip, ${n} leg${n === 1 ? '' : 's'}`) }
+}
+function toggleSlip() {
+  if (!S.p || S.p.kind === 'team') return; const it = favItem('prop'), A = PARENT(); let on;
+  if (A?.slip) on = A.slip.toggle(it);
+  else { let l = store.get('fl.labSlip', []); if (!Array.isArray(l)) l = []; const k = `${it.sport}:${wnorm(it.name)}:${it.k}`, had = l.some(x => `${x.sport}:${wnorm(x.name)}:${x.k}` === k);
+    if (had) { l = l.filter(x => `${x.sport}:${wnorm(x.name)}:${x.k}` !== k); on = false } else if (l.length >= 12) { toast('The slip holds 12 legs. Remove one to add another.'); return } else { l.push({ ...it, at: Date.now() }); on = true }
+    store.set('fl.labSlip', l) }
+  syncSlip(); toast(on ? `Added to your slip: ${it.text}` : `Removed from your slip: ${it.text}`);
+}
+try { feedDoc().addEventListener('fl:labstash', () => syncSlip()) } catch (e) { window.flLog?.('lab', e) }
 function drawHits(gs) {
   const el = $('#lrHits');
-  if (!el.firstChild || el.__k !== S.p.name) { el.__k = S.p.name; el.innerHTML = RANGES.map(([r, l], i) => `<button type="button" class="lr-hit" data-r="${r}" aria-pressed="false" aria-keyshortcuts="${i + 1}"><span class="lr-hit-h"><span class="lr-hit-k">${l}</span><span class="lr-hit-c num"></span></span><b class="lr-hit-p"></b><span class="lr-hit-m"></span></button>`).join('') }
+  if (!el.firstChild || el.__k !== S.p.name) { el.__k = S.p.name; el.innerHTML = RANGES.map(([r, l], i) => `<button type="button" class="lr-hit" data-r="${r}" aria-pressed="false" aria-keyshortcuts="${i + 1}"><span class="lr-hit-k">${l}</span><span class="lr-hit-r"><b class="lr-hit-p"></b><span class="lr-hit-c num"></span></span><span class="lr-hit-m"></span></button>`).join('') }
   const total = gs.length, WN = { l5: 5, l10: 10, l15: 15, l20: 20 }, cap = total ? Object.keys(WN).find(r => WN[r] > total) : null;
   for (const b of el.children) {
     const r = b.dataset.r, g = inRange(gs, r), d = describe(g), none = !d.n;
@@ -844,7 +881,8 @@ function drawHits(gs) {
     b.hidden = fold; b.classList.toggle('is-all', short && !fold);
     b.setAttribute('aria-pressed', S.range === r || (r === cap && WN[S.range] > total));
     b.querySelector('.lr-hit-k').textContent = r === 'h2h' ? (h2hOpp() ? `vs ${oppName()}` : 'H2H') : short ? `All ${total}` : RANGES.find(x => x[0] === r)[1];
-    const pe = b.querySelector('.lr-hit-p'); pe.textContent = none ? 'No games' : d.words.rate; pe.className = `lr-hit-p is-${none ? 'none' : d.tone}`;
+    // the prototype's rule for the windows: green at 50% or more, red below (a window of pushes only has no rate)
+    const pe = b.querySelector('.lr-hit-p'); pe.textContent = none ? 'No games' : d.words.rate; pe.className = `lr-hit-p is-${none || d.pct == null ? 'none' : d.pct >= .5 ? 'good' : 'bad'}`;
     // label and count on one line (L10 · 2/10), the rate, then the average: fits a 100 px tab on a phone
     b.querySelector('.lr-hit-c').textContent = none ? '' : !d.dec && d.push ? `${d.push} push${d.push > 1 ? 'es' : ''}` : d.words.count;   // QA: every game on the line read "– 0/0"
     b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !h2hOpp() ? 'No opponent' : '–') : isYes(S.k) ? `${d.n} game${d.n === 1 ? '' : 's'}` : `Avg ${f1(d.avg)}`;
@@ -857,6 +895,17 @@ function drawFilt(gs) {
   swap(el, `<div class="lr-sheet${S.sheet ? ' is-open' : ''}" id="lrSheet"><div class="lr-sheet-h"><b>Filters</b><button type="button" class="lr-btn lr-btn--icon" data-lr="filters" aria-label="Close filters">${ic('x', 18)}</button></div>
     <div class="lsp lsp--bar">${flLabSplits.bar(p, { k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOpp(), f })}</div></div>`);
   if (S.sheet) placeSheet();
+}
+/* the legend line over the chart (Round v4): "5 of 10 over 4.5", the Hit and Miss keys, a link down to the game log,
+   and full screen. Pushes (a value on a whole-number line) are left out of the count and named. */
+function drawLeg(shown) {
+  const el = $('#lrLeg'); if (!el) return;
+  const yes = isYes(S.k), d = describe(shown), sw = yes ? sideWord() : `${sideWord().toLowerCase()} ${fmt(S.line)}`;
+  const t = d.none ? 'No games in this sample' : yes ? `${d.hit} of ${d.dec} ${sideWord().toLowerCase()}` : `${d.hit} of ${d.dec} ${sw}`;
+  swap(el, `<p class="lr-leg-t"><b>${esc(t)}</b>${d.push ? `<span class="lr-leg-p">${d.push} push${d.push === 1 ? '' : 'es'} on ${fmt(S.line)}, left out</span>` : ''}</p>
+    <span class="lr-key"><i class="is-hit" aria-hidden="true"></i>Hit</span><span class="lr-key"><i class="is-miss" aria-hidden="true"></i>Miss</span>
+    <button type="button" class="lr-lk lr-leg-log" data-lr="log">Game log</button>
+    ${document.fullscreenEnabled || !IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon lr-leg-full" data-lr="full" aria-pressed="${!!S.full}" aria-label="${S.full ? 'Leave full screen' : 'Full-screen research'}" title="Full screen">${ic(S.full ? 'shrink' : 'full', 16)}</button>` : ''}`);
 }
 function extrasFor(g) {
   const k = S.k, pick = (ORDER[S.p.sport] || HERO[S.p.sport] || HERO_T).filter(x => x !== k && x !== 'min' && g.v[x] != null).slice(0, 3);
@@ -895,7 +944,7 @@ function drawChart(shown, force) {
     empty: S.p.games.length ? 'No games match these filters. Reset the filters to see every game.' : 'No game logs are available right now.' };
   const sig = JSON.stringify([games.map(g => g.id + ':' + g.v + ':' + (g.logo ? 1 : 0)), o.label, yes]);
   S.chIds = games.map(g => String(g.id));
-  if (!CH) { CH = flChart.create(box, { ...o, step: .5, height: S.full ? fullH() : undefined, onLine: l => { S.line = l; S.lineFrom = 'custom'; refresh() }, onPick: g => openGame(g.id), onHover: i => hoverGame(i) }); S.chSig = sig }
+  if (!CH) { CH = flChart.create(box, { ...o, ...LOOK, hFor: w => w >= 640 ? 350 : 318, step: .5, height: S.full ? fullH() : undefined, onLine: l => { S.line = l; S.lineFrom = 'custom'; refresh() }, onPick: g => openGame(g.id), onHover: i => hoverGame(i) }); S.chSig = sig }
   else if (sig !== S.chSig || force) { S.chSig = sig; CH.update(o) }
   else CH.update({ line: o.line, side: o.side, lineText: o.lineText });
   const cap = $('#lrCap'); if (cap) cap.textContent = capText(games);
@@ -917,46 +966,199 @@ const filt = () => ({ season: S.season, venue: S.venue, opp: S.opp, minMin: S.mi
 function supList() { const p = S.p; if (p.kind === 'team') return []; return (SUP[p.sport] || []).filter(m => m !== S.k && p.games.some(g => supVal(g, m) != null)).slice(0, 6) }
 function drawSup(shown) {
   const el = $('#lrSup'), wrap = $('#lrChart2'), list = supList();
-  if (!list.length) { el.hidden = true; wrap.hidden = true; return }
-  el.hidden = false;
-  if (S.sup == null || (S.sup && !list.includes(S.sup))) { const want = store.get('lab.sup.' + S.p.sport, list[0]); S.sup = want === '' ? '' : list.includes(want) ? want : list[0] }
-  const win = RANGES.find(r => r[0] === S.range)?.[1] || (S.range === 'all' ? 'All' : '');
-  swap(el, `<p class="lr-sup-k"><b>Supporting stats</b><span>Per game${win ? ` · ${esc(win === 'H2H' ? 'vs ' + oppName() : win === 'All' || WNS[S.range] > pool(S.k).length ? `All ${shown.length}` : win)}` : ''}</span></p><div class="lr-tiles" role="group" aria-label="Supporting stats: select one to chart it under the main chart, game for game">${list.map(m => {
-    const vs = shown.map(g => supVal(g, m)).filter(v => v != null), a = vs.length ? avg(vs) : null, miss = shown.length - vs.length;
-    const v = a == null ? '–' : m === 'pout' ? innings(a) : f1(a);
-    return `<button type="button" class="lr-tile" data-sup="${m}" aria-pressed="${S.sup === m}"${miss ? ` title="${miss} of ${shown.length} games have no ${esc((SUPL_FULL[m] || SUPL[m] || label(m)).toLowerCase())} on record"` : ''}><span>${esc(SUPL_FULL[m] || SUPL[m] || label(m))}</span><b class="num">${v}<small> avg</small></b></button>` }).join('')}</div>`);
+  if (!list.length) { el.hidden = true; wrap.hidden = true; $('#lrSupBox').hidden = true; return }
+  el.hidden = false; $('#lrSupBox').hidden = false;
+  // Round v4: one supporting stat at a time, picked in a select (the prototype's strip), its average beside the title
+  if (!S.sup || !list.includes(S.sup)) { const want = store.get('lab.sup.' + S.p.sport, list[0]); S.sup = list.includes(want) ? want : list[0] }
+  const m = S.sup, nm = SUPL_FULL[m] || SUPL[m] || label(m), vs = shown.map(g => supVal(g, m)).filter(v => v != null), a = vs.length ? avg(vs) : null, miss = shown.length - vs.length;
+  swap(el, `<h3 class="lr-sup-t">Supporting stats</h3><span class="lr-sup-a num"${miss ? ` title="${miss} of ${shown.length} games have no ${esc(nm.toLowerCase())} on record"` : ''}>${a == null ? '–' : m === 'pout' ? innings(a) : f1(a)} avg</span>
+    <label class="lr-sup-s"><span class="sr-only">Supporting stat</span><select id="lrSupSel" data-supsel="1">${list.map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${esc(SUPL_FULL[x] || SUPL[x] || label(x))}</option>`).join('')}</select></label>`);
   const na = $('#lrSupNa'); if (na) { const t = SUP_NA[S.p.sport]; na.hidden = !t; na.textContent = t ? `Not in our data sources: ${t}.` : '' }
-  if (!S.sup) { wrap.hidden = true; return }
   wrap.hidden = false;
-  const m = S.sup, games = chartGames(shown, g => supVal(g, m), false).map(g => ({ ...g, extra: [] }));
-  const lab = m === 'pout' ? 'Outs recorded' : SUPL[m] || label(m);
-  if (!CH2) { CH2 = flChart.create($('#lrChart2Box'), { games, label: lab, variant: 'secondary', player: S.p.name, team: teamAb(), avgLabel: 'Avg', onHover: i => hoverGame(i), onPick: g => openGame(g.id) }); if (CH) flChart.link(CH, CH2) }
+  const games = chartGames(shown, g => supVal(g, m), false).map(g => ({ ...g, extra: [] }));
+  const lab = m === 'pout' ? 'Outs recorded' : SUPL_FULL[m] || SUPL[m] || label(m);
+  if (!CH2) { CH2 = flChart.create($('#lrChart2Box'), { games, label: lab, variant: 'secondary', ...LOOK, inside: true, avgLine: false, hFor: w => w >= 640 ? 88 : 76, player: S.p.name, team: teamAb(), avgLabel: 'Avg', onHover: i => hoverGame(i), onPick: g => openGame(g.id) }); if (CH) flChart.link(CH, CH2) }
   else CH2.update({ games, label: lab });
 }
-function drawSide(gs, shown, meter, bp) {
-  const el = $('#lrSide'), p = S.p, k = S.k, yes = isYes(k);
-  const d = describe(shown, S.line, S.side, { window: winWords(S.range), model: S.J ? { p: S.J.p, mu: S.J.mu } : null, market: bp });
-  const row = (t, v, s = '', cls = '', tip = '') => `<div class="lr-row${cls ? ' ' + cls : ''}"${tip ? ` title="${esc(tip)}"` : ''}><dt>${t}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
-  const books = [...new Set(p.lines.map(x => BOOK[x.book] || x.book))];
-  const at = p.at ? new Date(p.at * 1000) : null, today = at && at.toDateString() === new Date().toDateString();
-  const F = FMT(), fresh = at ? `Checked ${F?.stamp ? F.stamp(at) : `${today ? '' : at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', '}${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}` : '';
-  const src = [STATS_SRC[p.sport] ? `Stats: ${STATS_SRC[p.sport]}` : '', books.length ? `Lines: ${books.join(', ')}` : 'No posted lines', fresh].filter(Boolean).join(' · ');
-  const WN = { l5: 5, l10: 10, l15: 15, l20: 20 }, all = gs.length;
-  const win = WN[S.range] && all && WN[S.range] > all ? `All ${all}` : RANGES.find(r => r[0] === S.range)?.[1] || (S.range === 'all' ? 'All games' : '');   // the sample tab's own label ("All 3", not "L10")
-  const nums = `<section class="lr-card lr-nums" aria-labelledby="lrNumH"><div class="lr-card-h"><h2 id="lrNumH">The numbers</h2><span>${esc(win === 'H2H' ? 'vs ' + oppName() : win)} · ${esc(yes ? sideWord() : `${sideWord()} ${fmt(S.line)}`)}</span></div>
-    <dl class="lr-dl">
-      ${row('Hit rate', `<b class="is-${d.none ? 'none' : d.tone}">${d.none ? '–' : d.words.rate}</b>`, d.none ? 'no games' : `${d.hit} of ${d.dec}${d.push ? ` · ${d.push} push${d.push === 1 ? '' : 'es'}` : ''}`)}
-      ${yes ? '' : row('Average', `<b>${flRead.dec1(d.avg)}</b>`)}
-      ${yes ? '' : row('Median', `<b>${flRead.dec1(d.median)}</b>`)}
-      ${d.model ? row('Model estimate', `<b>${pc(d.model.p)}</b>`, sideWord().toLowerCase() + (!yes && d.model.proj != null ? ` · expects ${flRead.dec1(d.model.proj)}` : ''), '', 'Floodlight’s chance for this side, the same number Home and the Prop Board show: recent games (newer count more) blended with where the average and spread sit against the line, adjusted for opponent and minutes, then calibrated on graded picks. Uses up to the last 60 games; the filters change the history above, not this estimate.') : ''}
-      ${d.market ? row('Market estimate', `<b>${pc(d.market.p)}</b>`, sideWord().toLowerCase(), '', 'The books’ chance for this side at this line, from a two-sided price with the margin taken out (averaged when several books price it).') : ''}
-    </dl>
-    ${d.small ? `<p class="lr-flag">${esc(d.words.sample)}. One game moves the rate a lot.</p>` : ''}
-    ${p.teamNote ? `<p class="lr-flag">Team check: ${esc(p.teamNote)}</p>` : ''}
-    <p class="lr-srcl">${esc(src)}</p></section>`;
-  // one place per number (simplification rec 4): the next game and its rest live in the header, the record
-  // against the opponent in the H2H sample tab, every posted line in the stat tabs
-  swap(el, nums);
+/* ---------- Round v4: the right column (the prototype's analysis.js) ----------
+   The Floodlight grade (grade.js flGrade): 50% the selected window + 30% the full history + 20% the last five, for this
+   line and side. Every filter but the opponent applies to all three (the venue, as the prototype does, and the season,
+   minutes, rest, result and competition filters the site adds); the opponent filter and H2H limit only the window.
+   Games he missed never count (pool() keeps played games only) and a value on a whole-number line is a push, left out.
+   It is historical fit, never a chance: the Model estimate sits in "At the posted line". */
+const winShort = () => { const all = pool(S.k).length; return S.range === 'h2h' ? `vs ${oppName()}` : WNS[S.range] && WNS[S.range] > all ? `All ${all}` : RANGES.find(r => r[0] === S.range)?.[1] || (S.range === 'all' ? 'All games' : S.range === 'n' ? `L${S.back}` : '') };
+function fullPool(k) { const o = S.opp; S.opp = ''; try { return pool(k) } finally { S.opp = o } }
+function gradeNow(shown) {
+  const k = S.k, full = fullPool(k), v = gs => gs.map(g => g.v[k]);
+  const g = window.flGrade ? flGrade.score([v(shown), v(full), v(full.slice(0, 5))], isYes(k) ? .5 : S.line, S.side) : null;
+  return { g, full };
+}
+const sideLine = () => isYes(S.k) ? sideWord() : `${sideWord()} ${fmt(S.line)}`;
+function drawSide(gs, shown) {
+  const el = $('#lrSide'), k = S.k, yes = isYes(k), win = winShort(), { g, full } = gradeNow(shown);
+  const pctW = p => p && p.rate != null ? Math.round(p.rate * 100) : null;
+  const bar = (t, p) => { const w = pctW(p); return `<div class="lr-fac"><span>${esc(t)}</span><div class="lr-fac-b" aria-hidden="true"><i style="width:${w ?? 0}%"></i></div><b class="num">${w == null ? '–' : w + '%'}</b></div>` };
+  const d = describe(shown), mg = d.avg == null ? null : Math.round((d.avg - S.line) * 10) / 10;
+  const verdict = d.none ? 'No games in this sample.' : yes ? `${esc(sideWord())} in <b class="num">${d.hit}</b> of ${d.dec} · ${esc(win)}`
+    : `${esc(win)} average <b class="num">${f1(d.avg)}</b> · ${mg === 0 ? 'on the line' : `${f1(Math.abs(mg))} ${mg > 0 ? 'above' : 'below'} the line`}`;
+  const parts = g ? g.parts : [null, null, null];
+  const grade = `<section class="lr-card4 lr-grade" aria-labelledby="lrGradeH"><div class="lr-ah"><h2 id="lrGradeH">Floodlight grade</h2><button type="button" class="lr-i" data-lr="gradehelp" aria-label="How the Floodlight grade works" aria-haspopup="dialog">i</button></div>
+    <p class="lr-as">Historical fit · ${esc(sideLine())}${g?.small ? ' · <span class="lr-small">Small sample</span>' : ''}</p>
+    <div class="lr-gbody"><div class="lr-dial">${window.flGrade ? flGrade.dial(g ? g.score : null) : ''}</div>
+      <div class="lr-facs">${bar(`${win} sample`, parts[0])}${bar(`${full.length} game${full.length === 1 ? '' : 's'}`, parts[1])}${bar('Last 5', parts[2])}</div></div>
+    <p class="lr-verdict">${verdict}</p></section>`;
+  swap(el, grade + rollHTML());
+}
+// the rolling average: each point the average of five games in a row, oldest to newest (the filters apply), with the
+// current line dashed in gold; the change from the first point to the last, green when it moves toward the chosen side
+function rollHTML() {
+  const k = S.k, yes = isYes(k), gs = pool(k).slice().reverse(), vs = gs.map(g => g.v[k]);
+  const head = d => `<section class="lr-card4 lr-roll" aria-labelledby="lrRollH"><div class="lr-ah"><h2 id="lrRollH">Rolling average</h2>${d}</div>`;
+  const fl = flLabSplits?.chips ? flLabSplits.chips(S.p, filt(), nextOpp()) : [], venue = S.venue === 'home' ? 'Home games' : S.venue === 'away' ? 'Away games' : 'All games';
+  const nf = fl.filter(c => c[0] !== 'venue').length, sub = `<p class="lr-as">5 games per point · ${esc(venue)}${nf ? ` · ${nf} filter${nf === 1 ? '' : 's'} on` : ''}</p>`;
+  if (yes || vs.length < 6) return head('') + sub + `<p class="lr-empty">${yes ? 'A yes or no market has no average to roll.' : `Needs 6 games or more (${vs.length} here).`}</p></section>`;
+  let roll = vs.map((_, i) => i < 4 ? null : avg(vs.slice(i - 4, i + 1))).map((a, i) => a == null ? null : { a: Math.round(a * 10) / 10, g: gs[i] }).filter(Boolean).slice(-16);
+  const a = roll.map(r => r.a), ref = S.line, hi = Math.max(...a, ref) + 1, lo = Math.min(...a, ref) - 1;
+  const x = i => 6 + 308 * i / Math.max(1, roll.length - 1), y = n => 109 - (n - lo) * 103 / (hi - lo), pts = roll.map((r, i) => `${x(i).toFixed(1)},${y(r.a).toFixed(1)}`).join(' ');
+  const delta = Math.round((a[a.length - 1] - a[0]) * 10) / 10, good = delta === 0 ? 'none' : (delta > 0) === (S.side === 'over') ? 'good' : 'bad';
+  const md = g => { const t = new Date(String(g.date).slice(0, 10) + 'T12:00:00'); return `${t.getMonth() + 1}/${t.getDate()}` };
+  const sgn = v => v === 0 ? '0.0' : (v > 0 ? '+' : '−') + f1(Math.abs(v)), lab = esc(label(k).toLowerCase());
+  const svg = `<svg class="lr-roll-g" viewBox="0 0 320 120" role="img" aria-label="Five-game rolling average of ${lab}, ${roll.length} points: from ${f1(a[0])} to ${f1(a[a.length - 1])}; the line is ${fmt(ref)}">
+    <defs><linearGradient id="lrRollF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="lr-roll-s0"/><stop offset="1" class="lr-roll-s1"/></linearGradient></defs>
+    ${[12, 42, 72, 102].map(h => `<path class="lr-roll-gl" d="M0 ${h}h320"/>`).join('')}
+    <polygon points="6,119 ${pts} ${x(roll.length - 1).toFixed(1)},119" fill="url(#lrRollF)"/>
+    <path class="lr-roll-ln" d="M0 ${y(ref).toFixed(1)}h320"/>
+    <polyline class="lr-roll-pl" points="${pts}"/>
+    ${roll.map((r, i) => `<circle class="lr-roll-pt" cx="${x(i).toFixed(1)}" cy="${y(r.a).toFixed(1)}" r="${i === roll.length - 1 ? 4 : 2.5}"><title>${esc(dayLong(r.g.date))}: ${f1(r.a)} ${lab} over five games</title></circle>`).join('')}</svg>`;
+  return head(`<b class="lr-delta is-${good} num" title="Change from the first point to the last">${sgn(delta)}</b>`) + sub + svg
+    + `<div class="lr-roll-x num"><span>${md(roll[0].g)} · ${f1(a[0])}</span><span class="lr-roll-l">Line ${fmt(ref)}</span><span>${md(roll[roll.length - 1].g)} · ${f1(a[a.length - 1])}</span></div></section>`;
+}
+function gradeHelp() {
+  let dlg = document.getElementById('lrHelp');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'lrHelp'; dlg.className = 'lr-dlg lr-help'; dlg.setAttribute('aria-labelledby', 'lrHelpT'); document.body.appendChild(dlg);
+    dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-help="x"]')) dlg.close() }); dlg.addEventListener('close', () => document.querySelector('[data-lr="gradehelp"]')?.focus({ preventScroll: true })) }
+  dlg.innerHTML = `<div class="lr-dlg-in"><header class="lr-dlg-h"><div><h2 id="lrHelpT">How the grade works</h2><p>Historical fit, from past games only</p></div><button type="button" class="lr-btn lr-btn--icon" data-help="x" aria-label="Close">${ic('x', 18)}</button></header><div class="lr-help-b">${window.flGrade ? flGrade.help() : ''}</div></div>`;
+  if (!dlg.open) { try { dlg.showModal() } catch (e) { dlg.setAttribute('open', '') } }
+  placeFloat(dlg); dlg.querySelector('[data-help="x"]').focus({ preventScroll: true });
+}
+/* ---------- Round v4: under the main card (the prototype's deep cards, workload and matchup rows) ---------- */
+const venueWord = () => S.venue === 'home' ? 'Home games' : S.venue === 'away' ? 'Away games' : 'All games';
+const card = (id, h, sub, body, cls = '') => `<section class="lr-card4${cls ? ' ' + cls : ''}" aria-labelledby="${id}"><h3 id="${id}">${h}</h3>${sub ? `<p class="lr-as">${sub}</p>` : ''}${body}</section>`;
+function drawDeep(shown) {
+  const el = $('#lrDeep'); if (!el) return;
+  const k = S.k, yes = isYes(k), vals = shown.map(g => g.v[k]).filter(v => v != null), n = vals.length, win = esc(winShort()), lab = esc(label(k)), sw = sideWord();
+  if (yes) { swap(el, card('lrSensH', 'Line sensitivity', '', `<p class="lr-empty">A yes or no market has one line, so there is nothing to vary.</p>`) + card('lrDistH', 'Distribution', '', `<p class="lr-empty">A yes or no market has no spread of results to chart.</p>`) + breakdown(shown)); return }
+  // five lines around the current one, a whole point apart (a nice wider step on big lines such as yards, so the rows
+  // differ); a press sets the line (a value on a whole-number line is a push and leaves that row's rate)
+  const L0 = S.line, st = Math.abs(L0) >= 30 ? [50, 25, 10, 5, 2].find(x => x <= Math.abs(L0) / 12) || 1 : 1;
+  const nonneg = vals.every(v => v >= 0) && L0 >= 0, start = nonneg ? Math.max(Math.round((L0 - Math.floor(L0)) * 100) / 100, L0 - 2 * st) : L0 - 2 * st;
+  const lines = Array.from({ length: 5 }, (_, j) => Math.round((start + j * st) * 100) / 100);
+  const sens = !n ? '<p class="lr-empty">No games in this sample.</p>' : `<div class="lr-sens" role="group" aria-label="Lines to try">${lines.map(t => { const R = rate(shown, k, t, S.side), dec = R.n - R.push, w = R.pct == null ? 0 : Math.round(R.pct * 100);
+    return `<button type="button" class="lr-fac lr-sens-r${t === L0 ? ' is-on' : ''}" data-line="${t}" aria-pressed="${t === L0}" aria-label="${esc(`${sw} ${fmt(t)}: ${R.hit} of ${dec}${R.pct == null ? '' : ` (${w}%)`}${R.push ? `, ${R.push} on the line` : ''}`)}"><span>${esc(sw)} ${fmt(t)}</span><div class="lr-fac-b" aria-hidden="true"><i style="width:${w}%"></i></div><b class="num">${R.pct == null ? '–' : w + '%'}</b></button>` }).join('')}</div>`;
+  // the histogram: whole-number stats in bins of whole numbers (at most seven), others in nice steps; each bin split by
+  // what happened at the line: hits on top, pushes, misses
+  let dist = '<p class="lr-empty">No games in this sample.</p>';
+  if (n) {
+    const lo = Math.min(...vals), hi = Math.max(...vals), ints = vals.every(Number.isInteger); let bins = [];
+    if (ints) { const span = hi - lo + 1, nb = Math.min(7, span), st = Math.ceil(span / nb); for (let a = lo; a <= hi; a += st) bins.push([a, Math.min(hi, a + st - 1), x => x >= a && x < a + st]) }
+    else { const nb = Math.min(7, Math.max(3, Math.ceil(Math.sqrt(n)))), st = nice((hi - lo) / nb || 1), b0 = Math.floor(lo / st) * st;
+      for (let a = b0; a <= hi + 1e-9; a = Math.round((a + st) * 1e6) / 1e6) { const z = Math.round((a + st) * 1e6) / 1e6; bins.push([a, z, x => x >= a && (x < z || (z > hi && x <= z))]) } }
+    const sets = bins.map(([a, b, f]) => { const xs = vals.filter(f), h = xs.filter(x => hitCls(x, L0, S.side) === 'hit').length, pu = xs.filter(x => x === L0).length; return { a, b, n: xs.length, h, pu, m: xs.length - h - pu } });
+    const peak = Math.max(...sets.map(x => x.n), 1), rl = x => ints ? (x.a === x.b ? fmt(x.a) : `${fmt(x.a)}–${fmt(x.b)}`) : `${fmt(x.a)}–${fmt(x.b)}`;
+    dist = `<div class="lr-hist" role="img" aria-label="${esc(`${label(k)} per game, ${n} games: ${sets.map(x => `${rl(x)}: ${x.n}`).join(', ')}`)}">${sets.map(x => `<div class="lr-hist-c" title="${esc(`${rl(x)}: ${x.n} game${x.n === 1 ? '' : 's'} · ${x.h} hit${x.h === 1 ? '' : 's'}${x.pu ? `, ${x.pu} push${x.pu === 1 ? '' : 'es'}` : ''}, ${x.m} miss${x.m === 1 ? '' : 'es'}`)}"><div class="lr-hist-b" style="height:${x.n / peak * 100}%">${x.n ? `<b class="num">${x.n}</b>` : ''}${x.h ? `<i class="is-hit" style="flex:${x.h}"></i>` : ''}${x.pu ? `<i class="is-push" style="flex:${x.pu}"></i>` : ''}${x.m ? `<i class="is-miss" style="flex:${x.m}"></i>` : ''}</div><small class="num">${rl(x)}</small></div>`).join('')}</div>`;
+  }
+  swap(el, card('lrSensH', 'Line sensitivity', `${win} · Select a line to recalculate`, sens, 'lr-sensc') + card('lrDistH', 'Distribution', `${n} game${n === 1 ? '' : 's'} · ${lab} per game`, dist, 'lr-distc') + breakdown(shown));
+}
+function breakdown(shown) {
+  const k = S.k, yes = isYes(k), d = describe(shown), vals = shown.map(g => g.v[k]).filter(v => v != null), n = vals.length;
+  const sd = n ? Math.sqrt(vals.reduce((a, v) => a + (v - d.avg) ** 2, 0) / n) : null, mg = d.avg == null ? null : d.avg - S.line;
+  const cells = yes ? [['Games', n], ['Hits', `${d.hit} / ${d.dec}`], [`${sideWord()} rate`, d.pct == null ? '–' : pc(d.pct)]]
+    : [['Median', flRead.dec1(d.median)], ['Std. deviation', sd == null ? '–' : f1(sd)], ['Low / high', n ? `${fmt(Math.min(...vals))} / ${fmt(Math.max(...vals))}` : '–'],
+      ['Avg. vs line', mg == null ? '–' : `${mg > .049 ? '+' : mg < -.049 ? '−' : ''}${f1(Math.abs(mg))}`], ['Hits', n ? `${d.hit} / ${d.dec}${d.push ? ` <small>${d.push} push${d.push === 1 ? '' : 'es'}</small>` : ''}` : '–'], ['Average', f1(d.avg)]];
+  return card('lrBrkH', 'Sample breakdown', `${esc(venueWord())} · ${esc(winShort())} · ${esc(label(k))}`, `<dl class="lr-brk">${cells.map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>`, 'lr-brkc');
+}
+/* workload: the stat against the supporting stat picked above, one dot per game (green hit, red miss, grey push), the line
+   dashed in gold and the sample's mean of the supporting stat as the split; then the two halves side by side */
+function drawWork(shown) {
+  const el = $('#lrWork'); if (!el) return; const m = S.sup, k = S.k;
+  const gs = m ? shown.filter(g => supVal(g, m) != null && g.v[k] != null) : [];
+  if (!m || isYes(k) || gs.length < 3) { el.hidden = true; swap(el, ''); return }
+  el.hidden = false;
+  const nm = SUPL_FULL[m] || SUPL[m] || label(m), lab = label(k), xs = gs.map(g => supVal(g, m)), ys = gs.map(g => g.v[k]);
+  const l = Math.min(...xs), r = Math.max(...xs), hi = Math.max(...ys, S.line), lo = Math.min(...ys, S.line, 0);
+  const X = x => 34 + 360 * (x - l) / (r - l || 1), Y = y => 154 - 130 * (y - lo) / (hi - lo || 1), mid = avg(xs);
+  const cuts = [gs.filter(g => supVal(g, m) < mid), gs.filter(g => supVal(g, m) >= mid)];
+  const xf = v => m === 'pout' ? innings(v) : fmt(Math.round(v * 10) / 10);
+  const dots = gs.map((g, i) => { const c = hitCls(ys[i], S.line, S.side); return `<circle class="lr-wk-d is-${c}" cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="6"><title>${esc(`${day(g.date)} ${vsMark(g.home)} ${g.oppAbbr || g.opp} · ${xf(xs[i])} ${nm.toLowerCase()} · ${fmt(ys[i])} ${lab.toLowerCase()}`)}</title></circle>` }).join('');
+  const row = (t, a) => { const d = describe(a); return `<div class="lr-wk-r"><span>${t}<small>${a.length} game${a.length === 1 ? '' : 's'}</small></span><strong class="num">${a.length ? f1(d.avg) : '–'}<small>Avg ${esc(lab)}</small></strong><strong class="num">${a.length && d.pct != null ? pc(d.pct) : '–'}<small>Hit rate</small></strong></div>` };
+  swap(el, `<div class="lr-wk-a"><h3 id="lrWkH">${esc(lab)} vs. ${esc(nm.toLowerCase())}</h3><p class="lr-as">Each dot is one game · ${esc(winShort())}</p>
+    <svg class="lr-wk-g" viewBox="0 0 420 190" role="img" aria-label="${esc(`Scatter of ${lab} by ${nm}, ${gs.length} games`)}">${[24, 89, 154].map(h => `<path class="lr-wk-gl" d="M30 ${h}h375"/>`).join('')}
+      <path class="lr-wk-ln" d="M30 ${Y(S.line).toFixed(1)}h375"/><path class="lr-wk-mid" d="M${X(mid).toFixed(1)} 10v155"/>
+      <g class="lr-wk-t"><text x="2" y="28">${fmt(hi)}</text><text x="2" y="158">${fmt(lo)}</text><text x="32" y="183">${xf(l)}</text><text x="214" y="183" text-anchor="middle">${esc(nm)}</text><text x="404" y="183" text-anchor="end">${xf(r)}</text></g>${dots}</svg></div>
+    <div class="lr-wk-b"><h3>Workload split</h3><p class="lr-as">Split at the sample mean of ${m === 'pout' ? innings(mid) : f1(mid)} ${esc(nm.toLowerCase())}.</p>
+      ${row('Below average', cuts[0])}${row('At or above average', cuts[1])}
+      <p class="lr-as lr-wk-n">Change Supporting stats above to compare another measure. These groups describe past games only.</p></div>`);
+  el.setAttribute('aria-labelledby', 'lrWkH');
+}
+/* matchup splits (home, away, the next opponent, from the game logs) with the line's real movement when the prop record has
+   it; availability and usage; and the Model estimate at the posted line (flRead.estimate), which a line you try does not move */
+const MOVES = new Map();
+function movesFor(p, k) {
+  const key = `${p.sport}|${p.name}|${k}`, have = MOVES.get(key); if (have) return have;
+  const st = p.next?.date ? Math.round(Date.parse(p.next.date) / 1000) || '' : '';
+  MOVES.set(key, { loading: true });
+  fetch('/api/props/moves?' + new URLSearchParams({ sport: p.sport, player: p.name, k, start: st }), { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))))
+    .then(d => MOVES.set(key, { props: Array.isArray(d.props) ? d.props : [] }), () => MOVES.set(key, { props: [] }))
+    .finally(() => { if (S.p === p && S.k === k) refresh() });
+  return MOVES.get(key);
+}
+function lineHist(p, k) {
+  const m = movesFor(p, k), rec = (m.props || []).find(x => Array.isArray(x.readings) && x.readings.length > 1);
+  const rs = rec ? rec.readings.filter(r => r && r.line != null && r.at) : [];
+  if (rs.length < 2 || rs.every(r => r.line === rs[0].line)) return '';   // no real movement on record: the row stays out
+  const pick = rs.length <= 4 ? rs : [rs[0], rs[Math.floor(rs.length / 3)], rs[Math.floor(rs.length * 2 / 3)], rs[rs.length - 1]];
+  const t = r => new Date(r.at * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return `<h3 class="lr-duo-h2">Line history</h3><div class="lr-lh">${pick.map((r, i) => `<div><small>${i === 0 ? 'Open' : i === pick.length - 1 ? 'Latest' : esc(t(r))}</small><b class="num">${fmt(r.line)}</b></div>`).join('')}</div>
+    <p class="lr-as">Readings from the prop record · ${esc(label(k))} · first ${esc(t(rs[0]))}, latest ${esc(t(rs[rs.length - 1]))}</p>`;
+}
+function drawDuo(gs, shown) {
+  const el = $('#lrDuo'); if (!el) return;
+  const p = S.p, k = S.k, yes = isYes(k), team = p.kind === 'team', all = S.p.games.filter(g => g.v[k] != null);
+  const of = a => { const d = describe(a); return a.length ? (yes ? (d.pct == null ? '–' : pc(d.pct)) : f1(d.avg)) : '–' };
+  const nx = nextOpp(), na = nx ? (nextAbbr(p) || nx) : '', vsN = nx ? all.filter(g => sameOpp(g, nx)) : [], dN = describe(vsN);
+  const tile = (t, v, cls = '') => `<div class="lr-tile4${cls}"><small>${esc(t)}</small><b class="num">${v}</b></div>`;
+  const nOver = nextOver();
+  const match = `<section class="lr-card4" aria-labelledby="lrMatchH"><h3 class="lr-duo-h" id="lrMatchH">Matchup splits</h3>
+    <div class="lr-tiles4">${tile('Home', of(all.filter(g => g.home === true)))}${tile('Away', of(all.filter(g => g.home === false)))}${tile(nx ? `vs ${na}` : 'Next opponent', nx ? of(vsN) : '–', ' is-end')}</div>
+    <p class="lr-as lr-duo-p">${!nx ? 'No next game posted yet.' : vsN.length ? `${vsN.length} meeting${vsN.length === 1 ? '' : 's'} against ${esc(na)}${nOver ? ' (last game listed)' : ''} · ${dN.hit} ${yes ? sideWord().toLowerCase() : S.side === 'over' ? 'above' : 'below'} ${yes ? '' : fmt(S.line)}${dN.push ? ` · ${dN.push} on the line` : ''}.` : `No games against ${esc(na)} on record.`} ${yes ? '' : 'Averages over every game on record.'}</p>
+    ${team ? '' : lineHist(p, k)}</section>`;
+  // availability: the status the player registry or the site's injury report gives, never assumed
+  let status = 'No injury listed', inj = p.registry?.injury;
+  if (inj) status = typeof inj === 'string' ? inj : inj.status || inj.type || status;
+  else { try { const I = window.parent !== window ? window.parent.flInjuries : null; if (I?.ready?.(p.sport)) { const st = I.status(p.sport, p.name); if (st && st.lv !== 'active') status = st.status || I.LEVEL_NAME?.[st.lv] || 'Listed' } } catch (e) { /* another origin */ } }
+  const use = (SUP[p.sport] || []).filter(m => m !== k && shown.some(g => supVal(g, m) != null)).slice(0, 2);
+  const avail = team ? '' : `<h3 class="lr-duo-h" id="lrAvH">Availability &amp; usage</h3><div class="lr-tiles4">${tile('Status', esc(status), / out|doubt|question|day-to-day|ir\b|suspend/i.test(' ' + status) ? ' is-warn' : '')}${use.map((m, i) => { const vs = shown.map(g => supVal(g, m)).filter(v => v != null); return tile(`Avg ${(SUPL[m] || label(m)).replace(/^Minutes$/, 'min')}`, vs.length ? (m === 'pout' ? innings(avg(vs)) : f1(avg(vs))) : '–', i === use.length - 1 ? ' is-end' : '') }).join('')}</div>
+    <p class="lr-as lr-duo-p">Using the ${shown.length} selected game${shown.length === 1 ? '' : 's'}.</p>`;
+  // the posted line: the Model estimate is computed there (and only there), so trying other lines never moves it
+  const posted = yes ? null : postedFor(k), m0 = yes ? null : mainLine(k), hasLine = yes || (m0 && m0.from !== 'avg');
+  let at = '';
+  if (hasLine) {
+    const L = yes ? .5 : m0.line, est = postedEst(L), mk = flRead.market(postedFor(k), L, yes), edge = est != null && mk ? Math.round(est * 100) - Math.round(mk.p * 100) : null;
+    at = `<h3 class="lr-duo-h" id="lrAtH">At the posted line</h3><div class="lr-tiles4">${tile(`Model estimate · ${yes ? sideWord() : `${sideWord()} ${fmt(L)}`}`, est == null ? '–' : pc(est))}${tile('Market', mk ? pc(mk.p) : '–')}${tile('Edge', edge == null ? '–' : `${edge > 0 ? '+' : edge < 0 ? '−' : ''}${Math.abs(edge)} pts`, ' is-end' + (edge == null || !edge ? '' : edge > 0 ? ' is-good' : ' is-bad'))}</div>
+      <p class="lr-as lr-duo-p">${yes ? '' : `The Model estimate is for the posted ${fmt(L)}${BOOK[m0.from] ? ` (${esc(BOOK[m0.from])})` : ''} and stays fixed while you try other lines. `}${mk ? 'Market: the books’ chance with the margin taken out.' : 'No two-sided price posted, so no market figure.'}</p>`;
+  } else at = `<h3 class="lr-duo-h" id="lrAtH">At the posted line</h3><p class="lr-as lr-duo-p">No book has posted a ${esc(label(k).toLowerCase())} line for ${esc(p.name)} yet. The Model estimate shows here once one is posted.</p>`;
+  const books = [...new Set(p.lines.map(x => BOOK[x.book] || x.book))], tAt = p.at ? new Date(p.at * 1000) : null, F = FMT();
+  const src = [STATS_SRC[p.sport] ? `Stats: ${STATS_SRC[p.sport]}` : '', books.length ? `Lines: ${books.join(', ')}` : 'No posted lines', tAt ? `Checked ${F?.stamp ? F.stamp(tAt) : tAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''].filter(Boolean).join(' · ');
+  swap(el, match + `<section class="lr-card4" aria-label="${team ? 'At the posted line' : 'Availability, usage and the posted line'}">${avail}${at}${p.teamNote ? `<p class="lr-flag">Team check: ${esc(p.teamNote)}</p>` : ''}<p class="lr-srcl">${esc(src)}</p></section>`);
+}
+// the Model estimate at the posted line, cached on its own inputs (the same call meterOf makes, at the posted line)
+function postedEst(L) {
+  const k = S.k, nx = S.p.next || null, key = [S.p.name, S.p.games.length, k, L, S.side, nx?.opp || ''].join('|');
+  if (S.Pkey === key) return S.P ? S.P.p : null;
+  S.Pkey = key;
+  S.P = flRead.estimate(S.p.games.filter(g => g.v[k] != null).map(g => ({ v: g.v[k], home: g.home, min: g.min, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })),
+    { line: L, side: S.side === 'over' ? 'over' : 'under', yes: isYes(k), team: S.p.kind === 'team', stat: k, sport: S.p.sport, opp: nx?.opp || '', nextHome: nx ? nx.home ?? null : null, date: nx?.date || null });
+  return S.P ? S.P.p : null;
 }
 // the research tabs: only the open one is drawn
 // Simple and Advanced (Feature G): the simple view ends with the game log; the research tabs sit in one "More analysis"
@@ -1333,14 +1535,17 @@ function gameLog(shown, gs) {
   const SC = S.lsort, keyOf = g => SC.col === 'date' ? g.date : SC.col === 'min' ? g.min : SC.col === 'ha' ? (g.home === true ? 1 : g.home === false ? 0 : -1) : g.v[SC.col];
   const rows = shown.map((g, i) => [g, i]); if (SC.col !== 'date' || SC.dir !== -1) rows.sort((a, b) => { const x = keyOf(a[0]), y = keyOf(b[0]); if (x == null || y == null) return (x == null) - (y == null) || a[1] - b[1]; return (x > y ? 1 : x < y ? -1 : 0) * SC.dir || a[1] - b[1] });
   const th = (id, ab, full, cls = 'r', sortable = true) => { const on = SC.col === id; return `<th scope="col" class="${cls}${on ? ' is-sort' : ''}" aria-sort="${on ? (SC.dir < 0 ? 'descending' : 'ascending') : 'none'}">${sortable ? `<button type="button" class="gl-h" data-lsort="${esc(id)}" data-full="${esc(full)}${id === k ? ' · selected' : ''} · sort" aria-label="${esc(full)}${id === k ? ', selected stat' : ''}, sort">${esc(ab)}<span class="sd" aria-hidden="true">${on ? (SC.dir < 0 ? '↓' : '↑') : '↕'}</span></button>` : `<span class="gl-h" tabindex="0" data-full="${esc(full)}" aria-label="${esc(full)}">${esc(ab)}</span>`}</th>` };
-  const more = (g, i) => `<tr class="gl-more" id="glx-${i}" hidden><td colspan="${cols.length + 8}"><dl><div><dt>Result</dt><dd>${res(g)}</dd></div>${g.min != null && !team ? `<div><dt>Minutes</dt><dd class="num">${Math.round(g.min)}</dd></div>` : ''}${statList().filter(s => s.k !== 'min' && g.v[s.k] != null).map(s => `<div><dt>${esc(s.l)}</dt><dd class="num">${val(g, { id: s.k })}</dd></div>`).join('')}</dl></td></tr>`;
+  const more = (g, i) => `<tr class="gl-more" id="glx-${i}" hidden><td colspan="${cols.length + 9}"><dl><div><dt>Result</dt><dd>${res(g)}</dd></div>${g.min != null && !team ? `<div><dt>Minutes</dt><dd class="num">${Math.round(g.min)}</dd></div>` : ''}${statList().filter(s => s.k !== 'min' && g.v[s.k] != null).map(s => `<div><dt>${esc(s.l)}</dt><dd class="num">${val(g, { id: s.k })}</dd></div>`).join('')}</dl></td></tr>`;
   return `<div class="rt glog">${head}<div class="rt-scroll gl-scroll" role="region" aria-label="Game log, scrolls sideways" tabindex="0"><table class="rt-t">
   <caption class="sr-only">Game log, ${shown.length} games. ${esc(label(k))} is the selected stat, at ${isYes(k) ? 'yes or no' : 'the line ' + fmt(S.line)}. Select a date to open that game.</caption>
-  <thead><tr>${th('date', 'Date', 'Date', 'l gl-d')}<th scope="col" class="l gl-o">Opponent</th>${th('ha', 'H/A', 'Home or away', 'l gl-ha')}<th scope="col" class="l gl-r">Final</th>${noMin ? '' : th('min', 'MIN', 'Minutes')}${th(k, selCol.ab, selCol.full, 'r gl-sel')}${cols.map(c => c.pair ? th(c.id, c.ab, c.full, 'r gl-opt', false) : th(c.id, c.ab, c.full, 'r gl-opt')).join('')}<th scope="col" class="gl-xc"><span class="sr-only">Box line</span></th></tr></thead>
-  <tbody>${rows.map(([g, i]) => { const id = String(g.id || g.date); return `<tr class="gl-row" data-gid="${esc(id)}"><td class="l gl-d num"><button type="button" class="gl-go" data-game="${esc(id)}" aria-label="Open the game on ${esc(dayLong(g.date))} ${g.home === false ? 'at' : 'against'} ${esc(g.opp)}">${esc(day(g.date))}</button></td><td class="l gl-o">${opp(g)}</td><td class="l gl-ha">${g.home === true ? 'Home' : g.home === false ? 'Away' : '–'}</td><td class="l gl-r num">${res(g)}</td>${noMin ? '' : `<td class="r num">${g.min == null ? '–' : Math.round(g.min)}</td>`}${selV(g)}${cols.map(c => `<td class="r num gl-opt">${val(g, c)}</td>`).join('')}
+  <thead><tr>${th('date', 'Date', 'Date', 'l gl-d')}<th scope="col" class="l gl-o">Opponent</th>${th('ha', 'H/A', 'Home or away', 'l gl-ha')}<th scope="col" class="l gl-r">Final</th>${noMin ? '' : th('min', 'MIN', 'Minutes')}${th(k, selCol.ab, selCol.full, 'r gl-sel')}${cols.map(c => c.pair ? th(c.id, c.ab, c.full, 'r gl-opt', false) : th(c.id, c.ab, c.full, 'r gl-opt')).join('')}<th scope="col" class="r gl-res">Result</th><th scope="col" class="gl-xc"><span class="sr-only">Box line</span></th></tr></thead>
+  <tbody>${rows.map(([g, i]) => { const id = String(g.id || g.date); return `<tr class="gl-row" data-gid="${esc(id)}"><td class="l gl-d num"><button type="button" class="gl-go" data-game="${esc(id)}" aria-label="Open the game on ${esc(dayLong(g.date))} ${g.home === false ? 'at' : 'against'} ${esc(g.opp)}">${esc(day(g.date))}</button></td><td class="l gl-o">${opp(g)}</td><td class="l gl-ha">${g.home === true ? 'Home' : g.home === false ? 'Away' : '–'}</td><td class="l gl-r num">${res(g)}</td>${noMin ? '' : `<td class="r num">${g.min == null ? '–' : Math.round(g.min)}</td>`}${selV(g)}${cols.map(c => `<td class="r num gl-opt">${val(g, c)}</td>`).join('')}${resCell(g)}
     <td class="gl-xc"><button type="button" class="gl-x" aria-expanded="false" aria-controls="glx-${i}" aria-label="Box line from ${esc(day(g.date))}"><span aria-hidden="true">+</span></button></td></tr>${more(g, i)}` }).join('')}</tbody></table></div>
   ${shown.length < all && S.range !== 'all' ? `<p class="lr-log-f"><button type="button" class="lr-lk" data-r="all">Show all ${all} games</button></p>` : ''}</div>`;
 }
+// the game log's Result column (Round v4): the selected stat against the line, in words; a push names itself
+function resCell(g) { const v = g.v[S.k]; if (v == null) return '<td class="r gl-res">–</td>'; const h = hitCls(v, S.line, S.side);
+  return `<td class="r gl-res is-${h}">${h === 'hit' ? 'Hit' : h === 'push' ? 'Push' : 'Miss'}</td>` }
 function drawLog(shown, gs) { const el = $('#lrLog'); if (!el) return; swap(el, gameLog(shown, gs)); markRow(S.hl) }
 /* Feature B: one game lit everywhere. i is the chart's index (oldest first); the row is found by the game's id. */
 function markRow(id) {
@@ -1473,6 +1678,10 @@ function toggleSheet(on) {
 function toggleKeys(on) { const k = $('#lrKeys'), b = document.querySelector('[data-lr="keys"]'); if (!k) return; const open = on == null ? k.hidden : on; k.hidden = !open; b?.setAttribute('aria-expanded', open); if (open) k.focus({ preventScroll: true }) }
 function act(a, el) {
   if (a === 'savep') return toggleFav('prop');
+  if (a === 'slip') return toggleSlip();
+  if (a === 'gradehelp') return gradeHelp();
+  if (a === 'switch') { if (IN_PAGE) { try { window.parent.postMessage({ lab: 'switch' }, location.origin); return } catch (e) { /* the site is gone: the Lab's own box */ } } scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); const q = $('#q'); if (q) { q.focus({ preventScroll: true }); q.select() } return }
+  if (a === 'log') { const h = document.getElementById('lrLogH'); if (!h) return; h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); if (IN_PAGE) { try { window.parent.postMessage({ lab: 'scrollTo', y: h.getBoundingClientRect().top + scrollY - 12 }, location.origin) } catch (e) { /* the site is gone */ } } else h.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); return }
   if (a === 'share') return sharePop(null, el);
   if (a === 'board') { try { window.parent.postMessage({ lab: 'save' }, location.origin) } catch (e) { /* the site is gone */ } return }
   if (a === 'back') { try { window.parent.postMessage({ lab: 'close' }, location.origin) } catch (e) { /* the site is gone */ } return }
@@ -1516,6 +1725,7 @@ document.addEventListener('change', e => {
   const t = e.target; if (!S.p) return;
   if (t.id === 'line') { const v = parseFloat(t.value); if (!isNaN(v)) setLine(v); else t.value = S.line; return }
   if (t.dataset.lcol) { const id = t.dataset.lcol, cur = logCols().map(c => c.id), next = t.checked ? [...cur, id] : cur.filter(x => x !== id); S.logCols = next; store.set(logKey(), next); S.logPick = true; return keepFocus(`[data-lcol="${CSS.escape(id)}"]`) }
+  if (t.dataset.supsel) { S.sup = t.value; store.set('lab.sup.' + S.p.sport, S.sup); return keepFocus('#lrSupSel') }
   if (t.dataset.f) { const f = t.dataset.f; S[f] = f === 'minMin' || f === 'maxMin' ? (+t.value || 0) : t.value; refresh() }   // the Opponent filter filters every view; H2H follows it
 });
 // the Share menu: arrows, Home and End move; Escape and Tab close it (focus back on Share for Escape)
