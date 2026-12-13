@@ -523,7 +523,7 @@ body.has-p > .wrap > .recent{display:none}
 }
 @media (max-width:640px){
   body.inpage .lr-head{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"k f m a" "k f n n" "k f x x";padding-left:4px}
-  body.inpage .lr-back{grid-area:k;width:36px;min-height:44px;height:44px;margin-right:-6px;border-color:transparent;background:none;color:var(--text-2)}
+  body.inpage .lr-back{grid-area:k;width:44px;min-height:44px;height:44px;margin:0 -12px 0 -4px;border-color:transparent;background:none;color:var(--text-2)}
   .lr-head{min-height:76px;padding:8px 4px 8px 12px}
   .lr-face{width:56px;height:56px}
 }
@@ -800,3 +800,11 @@ body.lr-full-on{overflow:hidden}
 :root[data-theme] .lr .gl-chip.on{border-color:transparent;background:var(--surface-2)}
 :root[data-theme] .lr .gl-pick>summary{border-color:transparent;background:var(--surface-2)}
 :root[data-theme] .lr :is(.lr-hit,.gl-x,.gl-chip,.gl-pick>summary):focus-visible{box-shadow:var(--fl-focus);outline:0}
+
+/* F1: inside the site at 320 the frame is 288 px: the avatar steps aside so "ORL · G · #3" keeps one line beside
+   Watch, Save and Share (it stacked one word per line); at 390 (a 358 px frame) the avatar stays */
+@media (max-width:300px){
+  body.inpage .lr-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"k m a" "k n n" "k x x"}
+  body.inpage .lr-face{display:none}
+  body.inpage .lr-meta{flex-wrap:nowrap;white-space:nowrap}
+}
