@@ -128,7 +128,7 @@
       const k = cmpKey(S.sport, p.name), have = C.data.get(k);
       if (have && !force && have.state !== 'err') continue;
       C.data.set(k, { state: 'loading' });
-      playerLog(S.sport, p.name, force).then(d => { C.data.set(k, { state: 'ok', d }); drawCompare() }, e => { C.data.set(k, { state: 'err', msg: e.message || 'It did not load.' }); drawCompare() });
+      playerLog(S.sport, p.name, force).then(d => { C.data.set(k, { state: 'ok', d }); drawCompare() }, e => { flCore.flLog('labdesk', e); C.data.set(k, { state: 'err', msg: 'It did not load.' }); drawCompare() });
     }
   }
   function compareRender(el, qs, api, fb) {
@@ -183,6 +183,10 @@
     exSet({ sport, k: x.k, by: x.by, label: x.label, names: x.rows.map(r => r.name) });
     A().compare.set({ sport, k: x.k, players: x.rows.map(r => ({ name: r.name, at: Date.now() })) }); loadCompare(); return true;
   }
+  /* the stat box while no player's log has loaded: it never says "Loading" for ever. It waits quietly, then (8 s, the
+     slow guard) says the logs are slow, and says so plainly when every lookup failed */
+  const statWait = rows => !rows.length ? 'Add a player first' : rows.every(r => r.st.state === 'err') ? 'No stats: the game logs didn’t load'
+    : slowGuard.slow.cmp ? 'Game logs are slow to arrive' : 'Waiting for game logs';
   function drawCompare() {
     const el = C.el; if (!el?.isConnected) return;
     { const S0 = A().compare.get(); if (!S0.players.length && prefill(S0.sport || labSport('nba')?.sport || 'nba')) return drawCompare() }
@@ -192,7 +196,7 @@
     const pool = S.sport ? namesIn(S.sport).filter(p => !rows.some(r => norm(r.name) === norm(p.name))) : [];
     const bar = `<div class="ld-ctl card" role="group" aria-label="Compare settings">
       ${sportPick(S.sport || 'nba')}
-      <label class="ld-f lt-sel"><span class="lb">Stat</span><select class="inp sm" id="ldCmpStat" data-ldc="stat"${stats.length ? '' : ' disabled'}>${stats.length ? stats.map(s => `<option value="${esc(s.k)}"${s.k === S.k ? ' selected' : ''}>${esc(s.l)}</option>`).join('') : `<option>${n ? 'Loading stats…' : 'Add a player first'}</option>`}</select></label>
+      <label class="ld-f lt-sel"><span class="lb">Stat</span><select class="inp sm" id="ldCmpStat" data-ldc="stat"${stats.length ? '' : ' disabled'}>${stats.length ? stats.map(s => `<option value="${esc(s.k)}"${s.k === S.k ? ' selected' : ''}>${esc(s.l)}</option>`).join('') : `<option>${statWait(rows)}</option>`}</select></label>
       <form class="ld-add" data-ldc="add"${need ? '' : ' hidden'}><label class="ld-f"><span class="lb">Add a player (${n} of 4)</span><span class="ld-addr"><input id="ldCmpQ" list="ldCmpL" placeholder="Type a name…" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="submit" class="bt sm">${ic('plus', 16)}Add</button></span></label>
         <datalist id="ldCmpL">${pool.slice(0, 300).map(p => `<option value="${esc(p.name)}">${esc([p.team, p.text].filter(Boolean).join(' · '))}</option>`).join('')}</datalist></form>
       ${n ? `<div class="ld-ctl-x"><button type="button" class="lk" data-ldc="share">${ic('share', 16)}Copy link</button><button type="button" class="lk" data-ldc="clear">${ic('trash', 16)}Clear</button></div>` : ''}</div>`;
@@ -245,7 +249,7 @@
         <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>${x.by === 'edge' ? `Biggest edges on ${esc(st)} lines, with last-10 records (8+ games each)` : `Best last-10 hit rates on ${esc(st)} lines, 8+ games each`}</small></button>` }).join('')}</div></div>`;
   }
   const exNote = S => { const x = exState(), st = String(x.label || label0(S)).toLowerCase();
-    return `<p class="ld-note ld-exn card">${ic('trend', 16)}<span><b>An example from tonight’s board.</b> ${x.by === 'edge' ? `The two biggest edges on ${esc(st)} lines.` : `The two best last-10 records on ${esc(st)} lines.`} Clear it to pick your own players.</span><button type="button" class="bt ghost sm" data-ldc="clear">Clear</button></p>` };
+    return `<p class="ld-note ld-exn card">${ic('trend', 16)}<span><b>An example from tonight’s board.</b> ${x.by === 'edge' ? `The two biggest edges on ${esc(st)} lines.` : `The two best last-10 records on ${esc(st)} lines.`} Use Clear above to pick your own players.</span></p>` };
   const label0 = S => C.mk.find(p => p.k === S.k)?.label || S.k || 'stat';
   function emptyCompare(sport, pool) {
     const hot = (MK()?.hot?.(6, { sport }) || []).filter((p, i, xs) => xs.findIndex(x => norm(x.name) === norm(p.name)) === i).slice(0, 4);
@@ -311,7 +315,7 @@
     const head = rows.map(r => `<th scope="col" class="ld-pc" style="--s:${SERIES[r.i]}">
         <div class="ld-pch">${key(r.i)}${face(r.photo, r.name)}<span class="ld-pcn" title="${esc([r.name, r.team, r.opp ? `v ${r.opp.name}` : ''].filter(Boolean).join(' · '))}"><b>${esc(r.name)}</b><small>${esc([r.team, r.opp ? `v ${r.opp.name}` : ''].filter(Boolean).join(' · ') || SPORT[S.sport] || '')}</small></span>
         <button type="button" class="ib ld-x" data-ldc="remove" data-name="${esc(r.p.name)}" aria-label="Remove ${esc(r.name)} from Compare">${ic('x', 16)}</button></div>
-        ${r.st.state === 'err' ? `<p class="ld-err" role="alert">${esc(r.st.msg)} <button type="button" class="lk" data-ldc="retry">Try again</button></p>` : ''}
+        ${r.st.state === 'err' ? `<p class="ld-err" role="alert">The game log didn’t load. <button type="button" class="lk" data-ldc="retry">Try again</button></p>` : ''}
         <div class="ld-pca">${r.mk ? A().html(r.mk, { only: ['watch', 'slip', 'link'], size: 'sm' }) : A().html({ sport: S.sport, name: r.name, team: r.team, photo: r.photo }, { only: ['watch'], size: 'sm' })}
         <button type="button" class="lk ld-open" data-ldc="open" data-name="${esc(r.name)}">Player page</button></div></th>`).join('');
     const wins = rows.map(() => 0); let ranked = 0;
@@ -337,7 +341,7 @@
   const sampleOf = (games, n) => (n ? games.slice(0, n) : games.slice()).reverse();   // oldest first, as the chart reads them
   const chartGames = r => (r.games || []).map((g, i) => ({ id: `${norm(r.name)}-${g.date || i}`, date: g.date ? new Date(g.date).toISOString() : '', opp: g.opp || '', oppAbbr: g.oppAbbr || '', home: g.home ?? null, min: g.min, v: g.v }));
   // one line for every column means one side too (the first player's, or the one chosen), so the hit rates count the same thing
-  const sideFor = (r, rows) => C.one ? (C.oneSide || (rows[0]?.side === 'under' ? 'under' : 'over')) : r.side === 'under' ? 'under' : 'over';
+  const sideFor = (r, rows) => C.one ? (syncOne(rows), C.oneSide || (rows[0]?.side === 'under' ? 'under' : 'over')) : r.side === 'under' ? 'under' : 'over';
   const posOf = d => String(d?.pos || '').replace(/^#\d+\s*·\s*/, '').trim();
   function cmpCols(rows, label, S) {
     const N = C.win, sumOf = (r, L, side) => window.flChart?.summary ? flChart.summary(sampleOf(chartGames(r), N), L, side) : null;
@@ -348,7 +352,7 @@
           <button type="button" class="ib ld-x" data-ldc="remove" data-name="${esc(r.p.name)}" aria-label="Remove ${esc(r.name)} from Compare">${ic('x', 16)}</button></header>`;
       let body;
       if (r.st.state === 'loading') body = `<div class="ld-colw">${slowGuard.slow.cmp ? slowState('This game log is taking longer than usual', 'data-ldc="retry"') : skel(4)}</div>`;
-      else if (r.st.state === 'err') body = `<p class="ld-err" role="alert">${esc(r.st.msg)} <button type="button" class="lk" data-ldc="retry">Try again</button></p>`;
+      else if (r.st.state === 'err') body = window.flFeeds?.inline ? flFeeds.inline(`The game log for ${r.name} didn’t load.`, 'data-ldc="retry"') : `<p class="ld-err" role="alert">The game log for ${esc(r.name)} didn’t load. <button type="button" class="lk" data-ldc="retry">Try again</button></p>`;
       else if (!r.games.length) body = `<p class="ld-colw lb">No ${esc(label.toLowerCase())} on record for ${esc(r.name)}.</p>`;
       else {
         const n = sm?.n || 0, dec = sm ? sm.hit + sm.miss : 0, few = dec && dec < MIN_N;
@@ -412,14 +416,18 @@
      numbers. Each bar is a game, coloured over or under that player's own line; the line is drawn across. */
   /* the line the charts measure against: each player's own line, or one line for every player (the default), so the
      panels sit side by side on one scale with the line at the same height. The one line starts at the first player's. */
-  const lineOf = (r, rows) => { if (!C.one) return r.line; if (C.oneLine == null || !isFinite(C.oneLine)) C.oneLine = rows.find(x => x.line != null)?.line ?? null; return C.oneLine };
+  /* a new set of players (or a new stat) starts again from the first player's line, whoever asks first: the hit rate in
+     the columns used to read the previous example's line (12.5) beside a card that said 17.5 */
+  const oneSigOf = rows => rows.map(r => norm(r.name)).join('|') + '|' + (A().compare.get()?.k || '');
+  function syncOne(rows) { const sig = oneSigOf(rows); if (C.oneSig !== sig) { C.oneSig = sig; C.oneLine = null; C.oneSide = null } }
+  const lineOf = (r, rows) => { if (!C.one) return r.line; syncOne(rows);
+    if (C.oneLine == null || !isFinite(C.oneLine)) C.oneLine = rows.find(x => x.line != null)?.line ?? null; return C.oneLine };
   const hitsOn = (games, line, side, n) => { const g = games.slice(0, n).filter(q => q.v !== line), h = g.filter(q => side === 'under' ? q.v < line : q.v > line).length; return { h, n: g.length } };
   function cmpBars(rows, label) {
     const live = rows.filter(r => r.games.length);
     if (!live.length) return chartWait(rows);
     const N = Math.min(C.win, 20), bw = C.el.querySelector('.ld-body')?.clientWidth || 800;
     const cols = Math.max(1, Math.min(rows.length, Math.floor((bw - 40) / 290))), w = Math.max(280, Math.floor((bw - 50 - (cols - 1) * 16) / cols));
-    { const sig = rows.map(r => norm(r.name)).join('|') + '|' + label; if (C.oneSig !== sig) { C.oneSig = sig; C.oneLine = null } }
     const one = lineOf(rows[0], rows), same = rows.every(r => r.line === rows[0].line);
     const top = nice(Math.max(1, ...live.flatMap(r => r.games.slice(0, N).map(g => g.v)), ...live.map(r => lineOf(r, rows) ?? 0)) * 1.08);
     const wi = N === 5 ? 0 : N === 10 ? 1 : 2;
@@ -1183,7 +1191,7 @@
     const c = t.dataset.ldc, w = t.dataset.ldw, s = t.dataset.lds;
     if (c === 'board') { location.hash = '#/lab/explorer'; return }
     if (c === 'remove') { const name = t.dataset.name; A().compare.remove(name); delete C.lines[cmpKey(S.sport, name)]; say(`Removed ${name} from Compare.`); drawCompare(); return C.el.querySelector('#ldCmpQ')?.focus() }
-    if (c === 'clear') { const was = A().compare.get(); if (isEx(was) || exState()?.names) exSet('cleared'); A().compare.clear(); drawCompare(); C.el.querySelector('.ld-st, #ldCmpQ')?.focus({ preventScroll: true }); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
+    if (c === 'clear') { const was = A().compare.get(); if (isEx(was) || exState()?.names) exSet('cleared'); A().compare.clear(); C.lines = {}; C.oneLine = null; C.oneSide = null; C.oneSig = null; drawCompare(); C.el.querySelector('.ld-st, #ldCmpQ')?.focus({ preventScroll: true }); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
     if (c === 'starter') { A().compare.set({ sport: S.sport || 'nba', k: t.dataset.k, players: [t.dataset.a, t.dataset.b].map(name => ({ name, at: Date.now() })) }); loadCompare(); drawCompare(); return C.el.querySelector('.ld-ct, .ld-body')?.scrollIntoView?.({ block: 'nearest' }) }
     if (c === 'oneside') { C.oneSide = t.dataset.v === 'under' ? 'under' : 'over'; drawCompare(); return C.el.querySelector(`[data-ldc="oneside"][data-v="${C.oneSide}"]`)?.focus({ preventScroll: true }) }
     if (c === 'one') { C.one = t.dataset.v === '1'; drawCompare(); return C.el.querySelector(`[data-ldc="one"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }) }

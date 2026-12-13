@@ -319,3 +319,8 @@ html:root[data-theme] #pg-lab .ld-sgx span b{font-weight:var(--k-w-strong,600)}
 /* tabular figures after every font shorthand above (the shorthand resets font-variant-numeric) */
 #pg-lab :is(.lx-v b,.lx-v small,.lx-tn,.lx-n,.lx-st,.ld-kpi dd,.ld-kpi dd b,.ld-log li,.ld-wsum-t,.ld-scale){font-variant-numeric:tabular-nums}
 @media (max-width:640px){#ldOneLine{min-height:44px}}
+
+/* Compare and the other Lab desks: a chosen option in a segmented control is a selection, not an action. It takes the
+   selection fill (--fl-sel) and keeps the text colour, so the only gold on the page is the primary button (Add). */
+html:root[data-theme] #pg-lab .ld-seg button[aria-checked="true"],html:root[data-theme] #pg-lab .ld-seg button[aria-pressed="true"]{background:var(--fl-sel,var(--hover));color:var(--text);font-weight:var(--k-w-med,560);box-shadow:inset 0 0 0 1px var(--border-2)}
+@media (pointer:coarse){html:root[data-theme] #pg-lab .ld-seg button{height:44px}}
