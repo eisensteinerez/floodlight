@@ -83,7 +83,7 @@ let B;
     // the version on each row and the filter
     const opts = await p.$$eval('[data-hsver] option', xs => xs.map(x => x.textContent));
     assert.deepStrictEqual(opts, ['All versions', 'football-server-1 (10)', 'props-meter-1 (12)', 'Before versioning (112)']);
-    assert.match(await p.locator('.hs-list tbody tr').first().innerText(), /Model props-meter-1|Before versioning/);
+    assert.match(await p.locator('#hsBody .tr-gl > li').first()   /* v4: Graded results, one row a pick */.innerText(), /Model props-meter-1|Before versioning/);
     await p.selectOption('[data-hsver]', 'football-server-1'); await p.waitForTimeout(300);
     assert.match(await p.locator('[data-two="match"]').innerText(), /10 picks graded/);
     assert.match(await p.locator('[data-two="prop"]').innerText(), /Nothing graded yet/);
