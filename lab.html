@@ -858,7 +858,8 @@ function drawFilt(gs) {
 }
 function extrasFor(g) {
   const k = S.k, pick = (ORDER[S.p.sport] || HERO[S.p.sport] || HERO_T).filter(x => x !== k && x !== 'min' && g.v[x] != null).slice(0, 3);
-  return pick.map(x => ({ k: x, l: shortLabel(x), v: g.v[x] }));
+  const ab = (LOG[S.p.sport] || LOG.team || {}).ab || {};   // the tooltip's one line of extras: "6 REB · 2 AST"
+  return pick.map(x => ({ k: x, l: ab[x] || shortLabel(x), v: g.v[x] }));
 }
 /* The DNP rule (docs/premium-v3.md): "L10" is the last ten games played. The team's games he missed in that stretch
    (lab.py "missed", from the schedule) are drawn beside them as DNP placeholders and never counted. A missed game
@@ -1014,6 +1015,8 @@ function stepGame(d) { const list = inRange(pool(S.k), S.range), i = list.findIn
 /* Inside the site the frame doesn't scroll (the site page does), so anything floating is placed at the visible part of the
    frame: VIS is how far down the frame the visible top is, VH the visible height (both sent by labpage.js). */
 let VH = null;
+// the chart's tooltip keeps to the part of the frame the reader can see (flchart.js placeTip)
+if (window.flChart) flChart.viewport = () => IN_PAGE && VIS != null && VH ? { top: VIS, height: VH } : null;
 function placeFloat(el) {
   if (VIS == null || !IN_PAGE) { el.style.removeProperty('--lr-top'); el.classList.remove('is-framed'); return }
   el.classList.add('is-framed'); el.style.setProperty('--lr-top', (VIS + 12) + 'px'); if (VH) el.style.setProperty('--lr-vh', (VH - 24) + 'px');

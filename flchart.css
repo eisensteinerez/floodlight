@@ -148,38 +148,36 @@
 
 /* the tooltip: position: fixed (never clipped by an overflow container), placed in JS beside its bar and kept on screen */
 .flc-tip-o{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;visibility:hidden}
-.flc-tip{position:fixed;left:0;top:0;z-index:1000;width:max-content;min-width:216px;max-width:min(272px,calc(100vw - 16px));padding:12px 14px;
+.flc-tip{position:fixed;left:0;top:0;z-index:1000;width:max-content;min-width:168px;max-width:min(216px,calc(100vw - 16px));padding:10px 12px;
   border-radius:var(--fl-r-comp,10px);background:var(--surface-2);border:1px solid var(--border-2);box-shadow:var(--shadow-pop);
-  font:400 13px/18px var(--font-body);color:var(--text);text-align:left;white-space:normal;pointer-events:none;opacity:0;transition:opacity var(--flc-fast) linear}
+  font:400 12px/16px var(--font-body);color:var(--text-2);text-align:left;white-space:normal;pointer-events:none;opacity:0;transition:opacity var(--flc-fast) linear}
 .flc-tip.is-on{opacity:1}
 .flc-tip.is-glide{transition:opacity var(--flc-fast) linear,transform var(--flc-fast) var(--flc-ease)}
 .flc-tip p{margin:0}
-.flc-tip-p{color:var(--text-2);font-size:12px;line-height:16px;margin-bottom:2px!important}
-.flc-tip-h{display:flex;align-items:center;gap:8px;font-size:var(--fl-fs-14,14px);line-height:20px}
-.flc-tip-h b{font-weight:600}
-.flc-tip-h img{width:20px;height:20px;object-fit:contain;flex:none}
-.flc-tip-m{display:flex;flex-wrap:wrap;gap:0 6px;color:var(--text-2);font-size:12px;line-height:16px;margin-top:1px!important}
-.flc-tip-m span+span::before{content:"·";margin-right:6px;color:var(--fl-axis)}
-.flc-tip-v{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;padding-top:10px;border-top:1px solid var(--border)}
-.flc-tip-v span{color:var(--text-2);flex:1}
-.flc-tip-v b{font:600 18px/22px var(--font-mono);font-feature-settings:var(--fl-num);color:var(--text)}
-.flc-tip-v em{font-style:normal;font-weight:600;font-size:12px;line-height:16px;padding:2px 7px;border-radius:6px;align-self:center}
-.flc-tip-v.is-hit b,.flc-tip-v.is-hit em{color:var(--fl-hit)}
+.flc-tip-h{display:flex;align-items:center;gap:6px;font-size:var(--fl-fs-14,14px);line-height:18px;color:var(--text)}
+.flc-tip-h b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flc-tip-h img{width:18px;height:18px;object-fit:contain;flex:none}
+.flc-tip-m,.flc-tip-x{display:flex;flex-wrap:wrap;gap:0 6px}
+.flc-tip-m span+span::before,.flc-tip-x span+span::before{content:"·";margin-right:6px;color:var(--fl-axis)}
+.flc-tip-v{display:flex;align-items:baseline;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.flc-tip-v b{font:600 20px/22px var(--font-mono);font-feature-settings:var(--fl-num);color:var(--text)}
+.flc-tip-u{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flc-tip-v em{font-style:normal;font-weight:600;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;align-self:center}
+.flc-tip-v.is-hit b,.flc-tip-v.is-hit em,.flc-tip-v.is-hit+.flc-tip-vs .flc-tip-d{color:var(--fl-hit)}
 .flc-tip-v.is-hit em{background:color-mix(in oklab,var(--fl-hit) 14%,transparent)}
-.flc-tip-v.is-miss b,.flc-tip-v.is-miss em{color:var(--fl-miss)}
+.flc-tip-v.is-miss b,.flc-tip-v.is-miss em,.flc-tip-v.is-miss+.flc-tip-vs .flc-tip-d{color:var(--fl-miss)}
 .flc-tip-v.is-miss em{background:color-mix(in oklab,var(--fl-miss) 14%,transparent)}
 .flc-tip-v.is-push em,.flc-tip-v.is-dnp em,.flc-tip-v.is-live em{color:var(--text);background:color-mix(in oklab,var(--text) 10%,transparent)}
 .flc-tip-v.is-dnp b{color:var(--text-2)}
-.flc-tip-dl{margin:0;display:grid;gap:2px}
-.flc-tip-dl div{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
-.flc-tip-dl dt{color:var(--text-2)}
-.flc-tip-dl dd{margin:0;font-family:var(--font-mono);font-feature-settings:var(--fl-num);color:var(--text);text-align:right}
-.flc-tip-more{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.flc-tip-vs{margin-top:2px!important;font-feature-settings:var(--fl-num)}
+.flc-tip-d{font:600 12px/16px var(--font-mono);font-feature-settings:var(--fl-num)}
+.flc-tip-x{margin-top:6px!important;font-feature-settings:var(--fl-num)}
+.flc-tip-x b,.flc-tip-s span{font-family:var(--font-mono);font-weight:500;color:var(--text)}
+.flc-tip-s{margin-top:2px!important;font-feature-settings:var(--fl-num)}
 .flc-tip-r{font-weight:600;font-family:var(--font-body)}
 .flc-tip-r.is-W{color:var(--fl-hit)}
 .flc-tip-r.is-L,.flc-tip-r.is-D{color:var(--text-2)}
-.flc-tip-n{margin-top:8px!important;color:var(--text-2);font-size:12px;line-height:16px}
-.flc-tip-k{margin-top:8px!important;color:var(--text-2);font-size:12px;line-height:16px}
+.flc-tip-n,.flc-tip-k{margin-top:6px!important;color:var(--text-2)}
 
 /* the secondary chart (brief 8.2): restrained blue-grey bars, so the main chart stays the priority; an average line
    with a quiet tag */

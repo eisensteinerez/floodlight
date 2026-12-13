@@ -170,7 +170,12 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     const b = await barCenter(p, '#ch-main', 6); await p.mouse.move(b.x, b.y); await p.waitForTimeout(250);
     const tip = await p.$eval('#ch-main .flc-tip', e => ({ hidden: e.hidden, text: e.textContent }));
     assert.ok(!tip.hidden);
-    for (const s of ['Desmond Bane', '@ Detroit Pistons', 'Sun, Nov 29', 'Away', 'W', '108–101', '6', 'Rebounds', 'Line', 'Over 3.5', 'Difference', '+2.5', 'Minutes', '34', 'Points', '27', 'Final score', 'Hit']) assert.ok(tip.text.includes(s), 'tooltip lacks ' + s + ': ' + tip.text);
+    // F1 (QA): a compact tooltip, matchup, date · venue, the value against the line with the difference, minutes and at
+    // most two other stats on one line, the final score; no player name (the chart is his) and no row labels
+    for (const s of ['@ Detroit Pistons', 'Nov 29', 'Away', 'W', '108–101', '6', 'Rebounds', 'Over 3.5', '+2.5', '34 min', '27 Points', 'Hit']) assert.ok(tip.text.includes(s), 'tooltip lacks ' + s + ': ' + tip.text);
+    for (const s of ['Desmond Bane', 'Difference', 'Final score', 'Minutes']) assert.ok(!tip.text.includes(s), 'tooltip still says ' + s);
+    const box = await p.$eval('#ch-main .flc-tip', e => { const r = e.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(e).pointerEvents] });
+    assert.ok(box[0] <= 220 && box[1] <= 175 && box[2] === 'none', 'compact and click-through: ' + box);
     const pos = await p.$eval('#ch-main .flc-tip', e => getComputedStyle(e).position); assert.strictEqual(pos, 'fixed', 'no overflow container can clip it');
     assert.strictEqual(await p.evaluate(() => document.body.dataset.hover), '6');
     const dim = await p.$$eval('#ch-main .flc-c', cs => cs.sort((a, b) => a.dataset.i - b.dataset.i).map(c => getComputedStyle(c.querySelector('.flc-b')).opacity));

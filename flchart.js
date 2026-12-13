@@ -537,29 +537,29 @@
       const k = Math.max(G.X.oppEvery, G.X.dateEvery) - 1;
       for (let j = Math.max(0, i - k); j <= Math.min(S.g.length - 1, i + k); j++) if (j !== i) { const c = colAt(j); if (c) { c.el.classList.add('x-mute'); S.muted.push(c) } }
     }
+    // the tooltip (fix round F1, QA): compact, about 200 x 170. Matchup; date and venue; the value against the line with
+    // the difference; minutes and at most two other stats on one line; the final score. No repeated labels.
     function tipHTML(g) {
       const l = L(), oc = ocOf(g), m = mark(g), dpl = Math.max(S.dp, decimals([l]));
       const ha = g.home === true ? 'Home' : g.home === false ? 'Away' : '';
       const word = { hit: 'Hit', miss: 'Miss', push: 'Push', dnp: absentWords[absent(g)], live: 'Live' }[oc] || '';
       const who = o.team ? `${esc(o.team)} ${g.home === false ? '@' : 'vs'} ${esc(abbr(g))}` : `${m ? `${m} ` : ''}${esc(g.opp || abbr(g))}`;
-      const main = [], more = [];
-      if (!sec && l != null && g.v != null && !o.lineFixed) { main.push(['Line', lineWords(l)]); main.push(['Difference', signed(round(g.v - l), o.notation === 'innings' ? null : dpl)]) }
-      if (!sec && o.avg && S.avg != null && g.v != null && !o.fmt) main.push([`${S.g.length}-game avg`, avg(S.avg)]);
-      if (sec && l != null && g.v != null) main.push([o.avgLabel || 'Avg', avg(l)]);
-      if (g.v == null && g.reason) more.push(['Why', g.reason]);
-      if (g.min != null && isFinite(g.min)) more.push(['Minutes', mmss(+g.min)]);
-      for (const x of g.extra || []) if (x && x.v != null && x.v !== '') more.push([x.l || x.k, typeof x.v === 'number' ? num(x.v) : x.v]);
+      let vs = '';
+      if (!sec && l != null && g.v != null && !o.lineFixed) vs = `<span class="flc-tip-d">${esc(signed(round(g.v - l), o.notation === 'innings' ? null : dpl))}</span> against ${esc(lineWords(l))}`;
+      else if (sec && l != null && g.v != null) vs = `${esc(o.avgLabel || 'Avg')} ${esc(avg(l))}`;
+      const bits = [];
+      if (g.min != null && isFinite(g.min)) bits.push(`<span><b>${esc(mmss(+g.min))}</b> min</span>`);
+      for (const x of (g.extra || []).filter(x => x && x.v != null && x.v !== '').slice(0, 2)) bits.push(`<span><b>${esc(typeof x.v === 'number' ? num(x.v) : x.v)}</b> ${esc(x.l || x.k)}</span>`);
       const res = g.res === 'W' || g.res === 'L' || g.res === 'D' ? `<b class="flc-tip-r is-${g.res}">${g.res}</b> ` : '';
-      if (g.score) more.push(['Final score', `${res}${esc(String(g.score).replace(/-/g, '–'))}`, true]);
-      const why = oc === 'push' ? 'On the line: not counted in the hit rate' : oc === 'dnp' ? 'Not counted in the hit rate' : oc === 'live' ? 'In progress: counted once it is final' : '';
-      const dl = (rows, cls) => rows.length ? `<dl class="${cls}">${rows.map(([k, v, raw]) => `<div><dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd></div>`).join('')}</dl>` : '';
-      return `${o.player ? `<p class="flc-tip-p">${esc(o.player)}</p>` : ''}`
-        + `<p class="flc-tip-h">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="20" height="20">` : ''}<b>${who}</b></p>`
-        + `<p class="flc-tip-m"><span>${esc(dLong(g.date))}</span>${ha ? `<span>${ha}</span>` : ''}${g.comp && !/regular season/i.test(g.comp) ? `<span>${esc(g.comp)}</span>` : ''}</p>`
-        + `<div class="flc-tip-v is-${oc}"><span>${esc(o.label || 'Value')}</span><b>${esc(g.v == null ? '–' : vtxt(g.v))}</b>${word && !sec ? `<em>${esc(word)}</em>` : ''}</div>`
-        + dl(main, 'flc-tip-dl') + dl(more, 'flc-tip-dl flc-tip-more')
-        + (why && !sec ? `<p class="flc-tip-n">${why}</p>` : '')
-        + (S.ptr !== 'mouse' && o.onPick && !sec ? `<p class="flc-tip-k">${S.ptr === 'key' ? 'Press Enter for the full game' : 'Tap the bar again for the full game'}</p>` : '');
+      const why = g.v == null && g.reason ? g.reason : oc === 'push' ? 'On the line: not counted' : oc === 'dnp' ? 'Not counted in the hit rate' : oc === 'live' ? 'In progress: counted once final' : '';
+      return `<p class="flc-tip-h">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="18" height="18">` : ''}<b>${who}</b></p>`
+        + `<p class="flc-tip-m"><span>${esc(dShort(g.date))}</span>${ha ? `<span>${ha}</span>` : ''}${g.comp && !/regular season/i.test(g.comp) ? `<span>${esc(g.comp)}</span>` : ''}</p>`
+        + `<div class="flc-tip-v is-${oc}"><b>${esc(g.v == null ? '–' : vtxt(g.v))}</b><span class="flc-tip-u">${esc(o.unit || o.label || 'Value')}</span>${word && !sec ? `<em>${esc(word)}</em>` : ''}</div>`
+        + (vs ? `<p class="flc-tip-vs">${vs}</p>` : '')
+        + (bits.length ? `<p class="flc-tip-x">${bits.join('')}</p>` : '')
+        + (g.score ? `<p class="flc-tip-s">${res}<span>${esc(String(g.score).replace(/-/g, '–'))}</span></p>` : '')
+        + (why && !sec ? `<p class="flc-tip-n">${esc(why)}</p>` : '')
+        + (S.ptr !== 'mouse' && o.onPick && !sec ? `<p class="flc-tip-k">${S.ptr === 'key' ? 'Enter: full game' : 'Tap again: full game'}</p>` : '');
     }
     function fillTip(i) { tip.innerHTML = tipHTML(S.g[i]); tip.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.remove(), { once: true })) }
     function showTip(i) {
@@ -574,14 +574,20 @@
     function placeTip(i) {
       const c = colAt(i); if (!c) return;
       const br = c.bar.getBoundingClientRect(), vr = c.v.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
-      const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight, m = 8;
-      const cx = br.left + br.width / 2, top0 = Math.min(br.top, c.hide ? br.top : vr.top);
-      let x = cx - tw / 2, y = top0 - th - 10;
-      if (y < m) {                                     // no room above: beside the bar, else below it
-        const right = br.right + 8, left = br.left - 8 - tw, yy = clamp(br.top, m, vh - m - th);
+      // flChart.viewport(): the part of the page the reader sees, when it is not this window's (the Lab inside the site
+      // is a frame that does not scroll: lab.html says where its visible part is)
+      let V = null; try { V = window.flChart.viewport?.() || null } catch (e) { V = null }
+      const vw = document.documentElement.clientWidth || innerWidth, vt = V ? V.top : 0, vh = V ? V.top + V.height : innerHeight, m = 8, mt = vt + m;
+      const cx = br.left + br.width / 2, top0 = Math.min(br.top, c.hide ? br.top : vr.top), pt = plot.getBoundingClientRect().top;
+      // above the plot when there is room, so it never covers the next bars (F1, QA); else just above this bar's value,
+      // offset to the side so its neighbours stay readable
+      let x = cx - tw / 2, y = pt - th - 6;
+      if (y < mt) { y = top0 - th - 10; x = cx + br.width / 2 + 6; if (x + tw > vw - m) x = cx - br.width / 2 - 6 - tw }
+      if (y < mt) {                                    // no room above: beside the bar, else below it
+        const right = br.right + 8, left = br.left - 8 - tw, yy = clamp(br.top, mt, vh - m - th);
         if (right + tw <= vw - m) { x = right; y = yy } else if (left >= m) { x = left; y = yy } else y = Math.min(br.bottom + 8, vh - m - th);
       }
-      x = clamp(x, m, vw - m - tw); y = Math.max(m, y);
+      x = clamp(x, m, vw - m - tw); y = Math.max(mt, y);
       const z = probe.getBoundingClientRect();         // where (0,0) really lands: not the viewport corner under a transformed ancestor
       tip.style.transform = `translate3d(${Math.round(x - z.left)}px,${Math.round(y - z.top)}px,0)`;
     }
