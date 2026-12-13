@@ -162,9 +162,9 @@
       <header class="pbx-head">
         <div class="pbx-ht"><h1 class="pbx-title" id="pbH" tabindex="-1">Prop Board</h1><p class="pbx-sub" id="pbSub" role="status"></p><p class="lab-ph-n pbx-note" role="status" hidden></p></div>
         <div class="pbx-acts">
-          <button type="button" class="pbx-btn" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${SV(I.bookmark)}<span>Save view</span></button>
+          <button type="button" class="pbx-btn" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${SV(I.filter)}<span>Save view</span></button>
           <button type="button" class="pbx-btn" data-pb="copy">${SV(I.link)}<span>Copy link</span></button>
-          ${window.flBoards?.offer ? `<button type="button" class="pbx-btn is-icon" data-pb="board" aria-label="Save to a board" data-tip="Save to a board">${SV(I.board)}</button>` : ''}
+          ${window.flBoards?.offer ? `<button type="button" class="pbx-btn is-icon" data-pb="board" aria-label="Save to a board" data-tip="Save to a board">${SV(I.bookmark)}</button>` : ''}
           <a class="pbx-btn is-icon" href="#/lab/glossary" aria-label="Glossary" data-tip="Glossary: what every number means">${SV(I.book)}</a>
         </div>
       </header>
@@ -196,8 +196,8 @@
   const RATES = [[0, 'Any'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
   // the board's last-10 measure is not the Edge (Model, v1.149: flMarket.EDGE_LABEL is ours minus the market): it is this
   const HVM = window.flMarket?.HIT_VS_MARKET_LABEL || 'Hit rate vs market';
-  const SORTS = [['edge', 'Hit rate vs market'], ['mix', 'Best mix'], ['l10', 'L10 hit rate'], ['games', 'Sample size']];
-  const SORTNAME = { ...Object.fromEntries(COLS.map(c => [SORTK[c[0]] || c[0], c[1]])), streak: 'Streak', fav: 'Watched first', start: 'Game time', l10: 'L10 hit rate', edge: 'Hit rate vs market', mix: 'Best mix', games: 'Sample size', lean: 'Model v market', avg: 'Average', opp: 'Opponent', prop: 'Statistic' };
+  const SORTS = [['edge', 'Hit rate vs market'], ['medge', 'Edge'], ['mix', 'Best mix'], ['l10', 'L10 hit rate'], ['games', 'Sample size']];
+  const SORTNAME = { ...Object.fromEntries(COLS.map(c => [SORTK[c[0]] || c[0], c[1]])), streak: 'Streak', fav: 'Watched first', start: 'Game time', l10: 'L10 hit rate', edge: 'Hit rate vs market', medge: 'Edge', mix: 'Best mix', games: 'Sample size', lean: 'Model v market', avg: 'Average', opp: 'Opponent', prop: 'Statistic' };
   const GAMES = [[0, 'Any'], [5, '5+'], [10, '10+'], [20, '20+']];
   const CONFS = [['all', 'Any'], ['High', 'High'], ['Medium', 'Medium or better'], ['Low', 'Low']];
   const STREAKS = [[0, 'Any'], [3, '3+ in a row'], [5, '5+ in a row']];
@@ -242,7 +242,7 @@
     const now = B.encode(X.f), same = X.views.some(v => v.qs === now);
     return `<p class="pbx-ddh">Quick sets</p><div class="pbx-ol">${B.PRESETS.map(([k, name, what]) => `<button type="button" class="pbx-opt pbx-vb" data-pbpreset="${k}" aria-pressed="${preset === k}"><span class="pbx-optt">${esc(name)}</span><small>${esc(what)}</small></button>`).join('')}</div>
       <p class="pbx-ddh">Your views</p>${X.views.length ? `<ul class="pbx-views pb-views">${X.views.map(v => `<li class="pbx-view"><button type="button" class="pbx-opt pbx-vb" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === now}" data-tip="${esc(viewWhat(v))}"><span class="pbx-optt">${esc(v.name)}</span><small>${esc(viewWhat(v))}</small></button><button type="button" class="pbx-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${SV(I.x, 14)}</button></li>`).join('')}</ul>` : '<p class="pbx-none">None yet. Set the filters, sort and columns you want, then save them here.</p>'}
-      <div class="pbx-ddf">${same ? '<span class="pbx-hint">This view is saved</span>' : `<button type="button" class="pbx-btn is-primary pbx-vadd" data-pb="save" aria-controls="pbSaveF">${SV(I.bookmark, 14)}Save this view</button>`}</div>`;
+      <div class="pbx-ddf">${same ? '<span class="pbx-hint">This view is saved</span>' : `<button type="button" class="pbx-btn is-primary pbx-vadd" data-pb="save" aria-controls="pbSaveF">${SV(I.filter, 14)}Save this view</button>`}</div>`;
   }
   // what a view holds, in words: "NBA · Points · sorted by L10 hit rate · 2 filters · 9 columns"
   function viewWhat(v) {
@@ -270,7 +270,7 @@
   function syncBar() {
     const bar = $('pbBar'); if (!bar) return;
     const o = opts(), f = X.f, n = activeCount() + (f.q ? 1 : 0), S = sections(o);
-    const dd = s => `<div class="pbx-dd${X.dd === s.key ? ' is-open' : ''}" data-dd="${s.key}"><button type="button" class="pbx-ddb${s.on ? ' is-on' : ''}" data-pbdd="${s.key}" aria-expanded="${X.dd === s.key}" aria-controls="pbdd-${s.key}"${s.key === 'sort' ? ` aria-label="Sort: ${esc(s.value)}"` : s.key === 'cols' ? ` aria-label="Columns, ${esc(s.value)} of ${COLS.length} shown"` : ''}>${s.key === 'sort' ? SV(I.sort, 14) : s.key === 'cols' ? SV(I.cols, 14) : s.key === 'views' ? SV(I.bookmark, 14) : ''}<span class="pbx-ddl">${esc(s.label)}</span>${s.value ? `<span class="pbx-ddv">${esc(s.value)}</span>` : ''}${SV(I.chev, 14)}</button>
+    const dd = s => `<div class="pbx-dd${X.dd === s.key ? ' is-open' : ''}" data-dd="${s.key}"><button type="button" class="pbx-ddb${s.on ? ' is-on' : ''}" data-pbdd="${s.key}" aria-expanded="${X.dd === s.key}" aria-controls="pbdd-${s.key}"${s.key === 'sort' ? ` aria-label="Sort: ${esc(s.value)}"` : s.key === 'cols' ? ` aria-label="Columns, ${esc(s.value)} of ${COLS.length} shown"` : ''}>${s.key === 'sort' ? SV(I.sort, 14) : s.key === 'cols' ? SV(I.cols, 14) : s.key === 'views' ? SV(I.filter, 14) : ''}<span class="pbx-ddl">${esc(s.label)}</span>${s.value ? `<span class="pbx-ddv">${esc(s.value)}</span>` : ''}${SV(I.chev, 14)}</button>
       <div class="pbx-ddp${s.wide ? ' is-wide' : ''}${s.right ? ' is-right' : ''}" id="pbdd-${s.key}" role="group" aria-label="${esc(s.aria)}"${X.dd === s.key ? '' : ' hidden'}>${s.html}</div></div>`;
     const search = `<form class="pbx-qf" role="search" onsubmit="return false"><label class="pbx-q">${SV(I.search)}<span class="sr-only">Find a player or team</span><input class="pbx-inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form>`;
     const count = `<p class="pbx-count" id="pbCount" aria-hidden="true">${esc(X.countText || '')}</p>`;
@@ -369,7 +369,7 @@
     if (X.cachedAt) sub.textContent = `${said} · updated ${window.flFmt ? window.flFmt.ago(X.cachedAt) : `${ago} min ago`}${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
     else sub.textContent = X.past ? `No lines open · ${said} from the last slate${at ? ` · checked ${at}` : ''}` : `${said}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
-    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'L10 hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'hit rate vs market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
+    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'L10 hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'hit rate vs market', medge: 'edge', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
     X.countText = `${narrowed ? `${n} of ${pool}` : n} ${spW}${lw(pool)}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
     if (cnt) cnt.textContent = X.countText;
     const dn = $('pbBar')?.querySelector('.pbx-fs-f [data-pb="sheetx"]'); if (dn) dn.textContent = `Show ${n} ${n === 1 ? 'line' : 'lines'}`;
@@ -565,7 +565,8 @@
      the matchup (tonight's opponent against this stat), home and away, and the last 5 against the season */
   // Edge (Model, propprior.py): the shrunk last-10 rate minus the market's chance, in points, with its n
   const edgeOf = r => { const a = r.adj10, e = r.edgeM; if (e == null || !a || a.rate == null) return null; return { e, rate: a.rate, mkt: Math.max(0, Math.min(1, a.rate - e / 100)), n: a.n ?? null, hit: a.hit ?? null } };
-  const sgn = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(Math.round(x * 10) / 10))}`;
+  // whole points (docs/definitions.md): hit rate vs market and the Edge are both said in whole percentage points
+  const sgn = x => { const v = Math.round(x); return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}` };
   function edgeCell(r, cls = '') {
     const E = edgeOf(r);
     if (!E) return `<span class="pb-ed is-none${cls}" data-tip="No provider prices both sides of this line, so there is no market chance to set the hit rate against.">—</span>`;
@@ -575,11 +576,13 @@
   /* the projection beside the chart: our chance and the market's, the edge between them, and the last-10 average against
      the line. Only what the row has; a figure with nothing behind it is left out */
   function proj(r) {
-    const E = edgeOf(r), L = r.lean, items = [];
+    const L = r.lean, items = [];
     // statread.js wording (QA, Dec 12): "Model estimate", as the Lab says it; no "High confidence" beside a 58% lean
     if (L.chance != null) items.push(['Model estimate', pc(L.chance), `${side(r).toLowerCase()} · ${r.n} games`]);
     if (L.market != null) items.push(['Market', pc(L.market), 'two-sided price']);
-    if (E) items.push([HVM, `<b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b>`, E.n ? `n = ${E.n}` : 'points']);
+    // the one Edge (Model estimate minus the market, whole points), the figure Home and the Lab overview show for this line
+    const ed = L.chance != null && L.market != null ? Math.round(L.chance * 100) - Math.round(L.market * 100) : null;
+    if (ed != null) items.push(['Edge', `<b class="${ed > 0 ? 'pos' : ed < 0 ? 'neg' : ''}">${sgn(ed)}</b>`, 'pts, model minus market']);
     if (r.avg10 != null && r.n) items.push(['L10 average', avg1(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
     return items.length ? `<dl class="pb-proj" aria-label="Projection">${items.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v.startsWith('<b') ? v : `<b>${v}</b>`}<small>${esc(n)}</small></dd></div>`).join('')}</dl>` : '';
   }
@@ -626,9 +629,8 @@
     const chart = window.flChart && games.length
       ? `<div class="fl-seg pb-icw" role="group" aria-label="Games shown">${wins.map(([k, l]) => `<button type="button" class="fl-seg__b" data-pbw="${k}" aria-pressed="${String(k) === String(cw)}">${l}</button>`).join('')}</div><div class="pb-icb" id="pbIcB"></div>`
       : spark(r, { w: 300, h: 72 });
-    // the player's own page, first thing under the name (live review, msg-21): a real link where the page has an address
-    const full = playerAddr(r) ? `<a class="pb-full" href="${esc(playerAddr(r))}" data-pbrow="open">Open full player page<span class="sr-only">: ${esc(r.name)}</span></a>`
-      : `<button type="button" class="pb-full" data-pb="open">Open full player page<span class="sr-only">: ${esc(r.name)}</span></button>`;
+    // the player's research, first thing under the name: the one player page the board opens (the row does the same)
+    const full = `<a class="pb-full" href="${esc(playerAddr(r))}" data-pb="research">Open research<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></a>`;
     const html = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small>${full}</div>
         ${X.sheet ? `<button type="button" class="pbx-back" data-pb="closesheet" aria-label="Back to the Prop Board">${SV('<path d="m15 18-6-6 6-6"/>', 18)}<span>Back</span></button>` : X.drawer ? `<button type="button" class="ib" data-pb="closedrawer" aria-label="Close the detail">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Model estimate ${pc(r.lean.chance)} ${esc(side(r).toLowerCase())}</span>` : ''}</p>
@@ -641,7 +643,7 @@
       ${(M => M ? `<h3 class="pb-sh">Matchup and splits</h3>${M}` : '')(minis(r))}
       <h3 class="pb-sh pb-wh">Why this pick</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
-      <div class="pb-ia"><button type="button" class="pbx-btn is-primary" data-pb="research">Research in the Lab<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
+      <div class="pb-ia"><button type="button" class="pbx-btn is-primary" data-pb="research">Open research<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
     /* a refresh that changes nothing leaves the detail as it is: its chart keeps the window chosen, and a button that
        opened something (the research panel) is still there to take the focus back when that closes */
@@ -666,7 +668,13 @@
      returns to the board with its filters. The address names the player, so the page header has the name at once
      while the game log loads. Without a known ESPN id (soccer, a name no roster lists) the Lab workspace opens. */
   const PAGE_OF = { nba: ['bbplayer', 'nba'], wnba: ['bbplayer', 'wnba'], nfl: ['fbplayer', 'nfl'], nhl: ['hkplayer', 'nhl'] };
-  const playerAddr = r => { const t = PAGE_OF[r.sport], id = r.p?.espnId; return t && id && window.flRoutes?.playerHref ? window.flRoutes.playerHref(t[0], id, t[1], r.name) : '' };
+  const profileAddr = r => { const t = PAGE_OF[r.sport], id = r.p?.espnId; return t && id && window.flRoutes?.playerHref ? window.flRoutes.playerHref(t[0], id, t[1], r.name) : '' };
+  /* One player page from the board (QA P2-20, fix round): the Lab research, on this line. Its address is the one a
+     search result gives a research page (search.js, #/go/ with the Lab's arguments), so Cmd-click and a shared link
+     open the same research; the profile is reached from inside it. */
+  const labArgs = r => ({ sport: r.sport, name: r.name, player: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side });
+  const playerAddr = r => r?.name ? '#/go/' + new URLSearchParams({ k: 'lab', sp: '', id: 'lab:' + r.sport + ':' + r.name, t: r.name, lab: JSON.stringify(labArgs(r)) }) : '';
+  void profileAddr;
   function openRow(i) {
     const r = X.rows[i]; if (!r) return; track('board_row', { sport: r.sport, stat: r.k });
     keepBack(); closeSheet(true); closeDrawer(true); hideTip();
@@ -780,6 +788,7 @@
     const tr = t.closest('tr[data-pbi]'); if (tr && (nm || !t.closest('a,button,select,input,label'))) return openRow(+tr.dataset.pbi);
     const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); keepBack(); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
     if (t.closest('[data-pbrow="open"]')) { track('board_row', { sport: X.rows[X.sel]?.sport, stat: X.rows[X.sel]?.k }); keepBack(); closeSheet(true); closeDrawer(true); return }
+    if (t.closest('a.pb-full')) { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault() }   // Cmd-click opens the research in a new tab
     const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
     if (a === 'retry') { window.flSkel?.restart('lab:board'); window.flSkel?.restart('lab:board:again'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
     if (a === 'clear' || a === 'clearall') { track('board_filter', { key: 'clearall' }); const q = $('pbQ'); if (q) q.value = ''; setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir, q: '' }); say('Cleared every filter.'); if (!X.el.contains(document.activeElement) || document.activeElement === document.body) $('pbQ')?.focus({ preventScroll: true }); return }

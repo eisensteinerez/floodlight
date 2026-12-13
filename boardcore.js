@@ -147,7 +147,7 @@
   const KEY = { player: r => r.name.toLowerCase(), prop: r => `${r.label} ${r.line}`.toLowerCase(), line: r => r.line, l5: r => rate(r.w.l5), l10: r => rate(r.w.l10), l20: r => rate(r.w.l20),
     season: r => rate(r.w.season), h2h: r => rate(r.w.h2h), avg: r => r.diff == null ? null : r.side === 'under' ? -r.diff : r.diff, streak: r => r.streak, rank: r => r.rank?.fav ?? null,
     lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, team: r => String(r.team || '').toLowerCase() || null, opp: r => String(r.opp || '').toLowerCase() || null,
-    stat: r => `${String(r.label || r.k).toLowerCase()} ${r.side}`, fav: r => r.fav ? 1 : 0, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, mix: r => rate(r.w.l10) };
+    stat: r => `${String(r.label || r.k).toLowerCase()} ${r.side}`, fav: r => r.fav ? 1 : 0, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, medge: r => r.lean.edge, mix: r => rate(r.w.l10) };
   const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc', team: 'asc', opp: 'asc', stat: 'asc' };
   /* the default order, "Best mix": the best last-10 hit rates, at most 2 lines a player, and the same prop (say Under 0.5
      goals) never twice in a row while another is within the next 8. Hit rate, or any column, shows every line. */
@@ -167,6 +167,12 @@
     if (key === 'mix') return mix(rs);
     const get = KEY[key] || KEY.l10, d = (dir || (SORT_DIR[key] || 'desc')) === 'asc' ? 1 : -1;
     // Edge, biggest first: labcore's edgeCmp, the one Home's Top plays uses too (no market price last, by the shrunk rate)
+    /* Edge (docs/definitions.md): the Model estimate minus the market's, in whole points (edge.js, flMarket.edge). The one
+       ranking Home's Top plays, the Lab's Biggest edges and the board's "Edge" sort share, so their order is the same:
+       biggest first, ties to the higher Model estimate, then the last-10 rate; lines with no two-sided price last. */
+    if (key === 'medge') return rs.map((r, i) => [r, i]).sort((a, b) => { const x = a[0].lean.edge, y = b[0].lean.edge;
+      if (x == null || y == null) return (x == null) - (y == null) || a[1] - b[1];
+      return (y - x) * -d || (b[0].lean.chance ?? 0) - (a[0].lean.chance ?? 0) || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[1] - b[1] }).map(x => x[0]);
     if (key === 'edge' && d < 0 && LC()?.edgeCmp) return rs.map((r, i) => [r, i]).sort((a, b) => LC().edgeCmp(a[0], b[0]) || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[1] - b[1]).map(x => x[0]);
     return rs.map((r, i) => [r, get(r), i]).sort((a, b) => {
       if (a[1] == null && b[1] == null) return key === 'edge' ? ((b[0].adj10?.rate ?? -1) - (a[0].adj10?.rate ?? -1)) || a[2] - b[2] : a[2] - b[2];   // no market price: the shrunk rate decides

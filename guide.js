@@ -84,7 +84,7 @@
   function render(el) {
     const me = (() => { try { return S.me } catch (e) { return null } })();
     el.innerHTML = `<header class="pg-head"><div><h1 class="pg-title">How to use <em>Floodlight</em></h1><p class="pg-sub">Seven short sections. Each one takes you to the real thing.</p></div>
-        <button type="button" class="bt ghost" data-guide="tour">${ic('spark', 18)}Take the tour</button></header>
+        <button type="button" class="bt ghost" data-guide="tour">${ic('help', 18)}Take the tour</button></header>
       <div class="gd-top"><label class="gd-search"><span class="sr-only">Search the guide</span>${ic('search', 18)}<input class="inp" type="search" id="gdQ" placeholder="Search the guide" autocomplete="off"></label>
         <nav class="cx-row scroll" aria-label="Guide sections">${SECTIONS.map(s => `<a class="cx sm" href="#gd-${s.id}" data-guide-jump="gd-${s.id}">${esc(s.title)}</a>`).join('')}
           <a class="cx sm" href="#gd-new" data-guide-jump="gd-new">What’s new</a><a class="cx sm" href="#gd-help" data-guide-jump="gd-help">Help and feedback</a></nav></div>

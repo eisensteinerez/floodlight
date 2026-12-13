@@ -25,6 +25,9 @@
   const avg1 = v => window.flFmt ? window.flFmt.avg(v) : v == null || !isFinite(v) ? '–' : (+v).toFixed(1);
   const pc = r => r == null || !isFinite(r) ? '–' : Math.round(r * 100) + '%';
   const sg = v => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v));
+  /* the one Edge (docs/definitions.md): the Model estimate minus the market's chance, whole points (flMarket.edge, the
+     figure Home and the Lab overview show). "Hit rate vs market" (edgeMkt) is a different number and keeps that name. */
+  const edgeOf = p => { if (!p) return null; const e = window.flMarket?.edge ? window.flMarket.edge(p) : p.edge; return typeof e === 'number' && isFinite(e) && p.market != null ? Math.round(e) : null };
   const norm = s => A()?.norm ? A().norm(s) : String(s || '').toLowerCase().trim();
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   const median = xs => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 };
@@ -125,7 +128,7 @@
       const k = cmpKey(S.sport, p.name), have = C.data.get(k);
       if (have && !force && have.state !== 'err') continue;
       C.data.set(k, { state: 'loading' });
-      playerLog(S.sport, p.name, force).then(d => { C.data.set(k, { state: 'ok', d }); drawCompare() }, e => { C.data.set(k, { state: 'err', msg: e.message || 'It did not load.' }); drawCompare() });
+      playerLog(S.sport, p.name, force).then(d => { C.data.set(k, { state: 'ok', d }); drawCompare() }, e => { flCore.flLog('labdesk', e); C.data.set(k, { state: 'err', msg: 'It did not load.' }); drawCompare() });
     }
   }
   function compareRender(el, qs, api, fb) {
@@ -180,6 +183,10 @@
     exSet({ sport, k: x.k, by: x.by, label: x.label, names: x.rows.map(r => r.name) });
     A().compare.set({ sport, k: x.k, players: x.rows.map(r => ({ name: r.name, at: Date.now() })) }); loadCompare(); return true;
   }
+  /* the stat box while no player's log has loaded: it never says "Loading" for ever. It waits quietly, then (8 s, the
+     slow guard) says the logs are slow, and says so plainly when every lookup failed */
+  const statWait = rows => !rows.length ? 'Add a player first' : rows.every(r => r.st.state === 'err') ? 'No stats: the game logs didn’t load'
+    : slowGuard.slow.cmp ? 'Game logs are slow to arrive' : 'Waiting for game logs';
   function drawCompare() {
     const el = C.el; if (!el?.isConnected) return;
     { const S0 = A().compare.get(); if (!S0.players.length && prefill(S0.sport || labSport('nba')?.sport || 'nba')) return drawCompare() }
@@ -189,7 +196,7 @@
     const pool = S.sport ? namesIn(S.sport).filter(p => !rows.some(r => norm(r.name) === norm(p.name))) : [];
     const bar = `<div class="ld-ctl card" role="group" aria-label="Compare settings">
       ${sportPick(S.sport || 'nba')}
-      <label class="ld-f lt-sel"><span class="lb">Stat</span><select class="inp sm" id="ldCmpStat" data-ldc="stat"${stats.length ? '' : ' disabled'}>${stats.length ? stats.map(s => `<option value="${esc(s.k)}"${s.k === S.k ? ' selected' : ''}>${esc(s.l)}</option>`).join('') : `<option>${n ? 'Loading stats…' : 'Add a player first'}</option>`}</select></label>
+      <label class="ld-f lt-sel"><span class="lb">Stat</span><select class="inp sm" id="ldCmpStat" data-ldc="stat"${stats.length ? '' : ' disabled'}>${stats.length ? stats.map(s => `<option value="${esc(s.k)}"${s.k === S.k ? ' selected' : ''}>${esc(s.l)}</option>`).join('') : `<option>${statWait(rows)}</option>`}</select></label>
       <form class="ld-add" data-ldc="add"${need ? '' : ' hidden'}><label class="ld-f"><span class="lb">Add a player (${n} of 4)</span><span class="ld-addr"><input id="ldCmpQ" list="ldCmpL" placeholder="Type a name…" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="submit" class="bt sm">${ic('plus', 16)}Add</button></span></label>
         <datalist id="ldCmpL">${pool.slice(0, 300).map(p => `<option value="${esc(p.name)}">${esc([p.team, p.text].filter(Boolean).join(' · '))}</option>`).join('')}</datalist></form>
       ${n ? `<div class="ld-ctl-x"><button type="button" class="lk" data-ldc="share">${ic('share', 16)}Copy link</button><button type="button" class="lk" data-ldc="clear">${ic('trash', 16)}Clear</button></div>` : ''}</div>`;
@@ -215,9 +222,9 @@
     for (const r of rows || []) { if (!r?.k || !r.w?.l10 || r.w.l10.dec < 8) continue; (byK.get(r.k) || byK.set(r.k, []).get(r.k)).push(r) }
     const byL10 = (x, y) => y.w.l10.rate - x.w.l10.rate || y.w.l10.dec - x.w.l10.dec || x.name.localeCompare(y.name);
     return [...byK.values()].sort((a, b) => b.length - a.length).map(rs => {
-      // the board's Edge column (edgeM, the model's edge vs the market) when two players or more have one, else last-10 hit rate
-      const ed = rs.filter(r => typeof r.edgeM === 'number' && isFinite(r.edgeM)), by = new Set(ed.map(r => norm(r.name))).size >= 2 ? 'edge' : 'l10';
-      const seen = new Set(), top = (by === 'edge' ? ed : rs).slice().sort(by === 'edge' ? (x, y) => y.edgeM - x.edgeM || byL10(x, y) : byL10).filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).slice(0, 2);
+      // the Edge (Model estimate minus the market, whole points) when two players or more have one, else last-10 hit rate
+      const ed = rs.filter(r => edgeOf(r.p || r) != null), by = new Set(ed.map(r => norm(r.name))).size >= 2 ? 'edge' : 'l10';
+      const seen = new Set(), top = (by === 'edge' ? ed : rs).slice().sort(by === 'edge' ? (x, y) => edgeOf(y.p || y) - edgeOf(x.p || x) || byL10(x, y) : byL10).filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).slice(0, 2);
       return top.length === 2 ? { k: top[0].k, label: top[0].label, sport: top[0].sport, by, rows: top } : null;
     }).filter(Boolean).slice(0, max);
   }
@@ -237,12 +244,12 @@
     const B = window.flBoardCore; if (!B?.rows) return '';
     const st = starters(B.rows(openNow(sport)));
     if (!st.length) return '';
-    return `<div class="ld-starts"><span class="lb">Or start with one of tonight’s pairs</span><div class="ld-st-l">${st.map(x => { const [a, b] = x.rows, st = String(x.label || x.k).toLowerCase(), fr = r => x.by === 'edge' ? `${sg(Math.round(r.edgeM * 10) / 10)} · ${r.w.l10.hit}/${r.w.l10.dec}` : `${r.w.l10.hit}/${r.w.l10.dec}`;
-      return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(st)} ${x.by === 'edge' ? 'lines vs the market' : 'plays'}</b>
-        <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>${x.by === 'edge' ? `Biggest hit rate vs market on ${esc(st)} lines, with last-10 records (8+ games each)` : `Best last-10 hit rates on ${esc(st)} lines, 8+ games each`}</small></button>` }).join('')}</div></div>`;
+    return `<div class="ld-starts"><span class="lb">Or start with one of tonight’s pairs</span><div class="ld-st-l">${st.map(x => { const [a, b] = x.rows, st = String(x.label || x.k).toLowerCase(), fr = r => x.by === 'edge' ? `Edge ${sg(edgeOf(r.p || r))} · ${r.w.l10.hit}/${r.w.l10.dec}` : `${r.w.l10.hit}/${r.w.l10.dec}`;
+      return `<button type="button" class="card ld-st" data-ldc="starter" data-k="${esc(x.k)}" data-a="${esc(a.name)}" data-b="${esc(b.name)}"><b>Compare tonight’s top 2 ${esc(st)} ${x.by === 'edge' ? 'edges' : 'plays'}</b>
+        <span>${esc(a.name)} <small class="num">${fr(a)}</small> · ${esc(b.name)} <small class="num">${fr(b)}</small></span><small>${x.by === 'edge' ? `Biggest edges on ${esc(st)} lines, with last-10 records (8+ games each)` : `Best last-10 hit rates on ${esc(st)} lines, 8+ games each`}</small></button>` }).join('')}</div></div>`;
   }
   const exNote = S => { const x = exState(), st = String(x.label || label0(S)).toLowerCase();
-    return `<p class="ld-note ld-exn card">${ic('spark', 16)}<span><b>An example from tonight’s board.</b> ${x.by === 'edge' ? `The two biggest hit rates vs the market on ${esc(st)} lines.` : `The two best last-10 records on ${esc(st)} lines.`} Clear it to pick your own players.</span><button type="button" class="bt ghost sm" data-ldc="clear">Clear</button></p>` };
+    return `<p class="ld-note ld-exn card">${ic('trend', 16)}<span><b>An example from tonight’s board.</b> ${x.by === 'edge' ? `The two biggest edges on ${esc(st)} lines.` : `The two best last-10 records on ${esc(st)} lines.`} Use Clear above to pick your own players.</span></p>` };
   const label0 = S => C.mk.find(p => p.k === S.k)?.label || S.k || 'stat';
   function emptyCompare(sport, pool) {
     const hot = (MK()?.hot?.(6, { sport }) || []).filter((p, i, xs) => xs.findIndex(x => norm(x.name) === norm(p.name)) === i).slice(0, 4);
@@ -274,10 +281,10 @@
     const W = (idx, lbl) => r => r.r?.line == null ? noLine : rateCell(r.r?.ws?.[idx], lbl);
     const defs = [
       ['Line', 'line', r => ({ html: `<label class="ld-lin"><span class="sr-only">Line for ${esc(r.name)}</span><input type="number" inputmode="decimal" step="0.5" min="0" value="${r.line ?? ''}" data-ldline="${esc(r.name)}" placeholder="–"></label><small>${r.mk ? 'posted tonight' : r.posted != null ? 'last posted' : 'no line tonight'}</small>`, v: null }), false],
-      // the edge row: the supported edge the Prop Board shows for this line (markets.js), with its evidence grade. No price, no edge.
+      // the edge row: the Edge (Model estimate minus the market, whole points, as Home and the Lab overview show it), with its evidence grade. No price, no edge.
       ['Edge', 'sedge', r => { if (!r.mk) return { html: '<span class="ld-na">–</span><small>no open line</small>', v: null };
-        if (r.mk.sedge == null) return { html: '<span class="ld-na">–</span><small>no price posted</small>', v: null, aria: 'Edge: no price posted, so no edge' };
-        const g = LC()?.grade ? LC().grade(r.mk) : null, e = Math.round(r.mk.sedge), tone = e >= 5 ? 'ld-e-up' : e <= 0 ? 'ld-e-dn' : '';
+        if (edgeOf(r.mk) == null) return { html: '<span class="ld-na">–</span><small>no price posted</small>', v: null, aria: 'Edge: no price posted, so no edge' };
+        const g = LC()?.grade ? LC().grade(r.mk) : null, e = edgeOf(r.mk), tone = e >= 5 ? 'ld-e-up' : e <= 0 ? 'ld-e-dn' : '';
         return { html: `<b class="num ld-edge ${tone}">${LC()?.signed ? LC().signed(e) : sg(e)}</b><small>percentage points on the ${r.mk.side === 'under' ? 'under' : 'over'}${g ? ` · ${esc(g.grade)} evidence` : ''}</small>`, v: e, aria: `Edge: ${sg(e)} percentage points on the ${r.mk.side === 'under' ? 'under' : 'over'}${g ? `, evidence grade ${g.grade}` : ''}` } }, true, 'ld-er'],
       // the model's market edge (propprior.py via edge.js): the shrunk last-10 rate minus the market's chance, in points.
       // It belongs to tonight's posted line and side, so a line typed in here, or a line with no two-sided price, has none.
@@ -285,8 +292,8 @@
         if (!r.mk) return na('no open line'); if (r.line !== r.mk.line || r.side !== (r.mk.side === 'under' ? 'under' : 'over')) return na('only for tonight’s line and side');
         const e = r.mk.edgeMkt, a = r.mk.adj?.l10; if (e == null || !isFinite(e)) return na('no two-sided price posted');
         const tone = e >= 5 ? 'ld-e-up' : e <= 0 ? 'ld-e-dn' : '';
-        return { html: `<b class="num ld-edge ${tone}">${sg(Math.round(e * 10) / 10)}</b><small>${a ? `adjusted L10 ${pc(a.rate)} (${a.hit}/${a.n} games)` : 'adjusted L10'}${r.mk.pMkt != null ? ` vs market ${pc(r.mk.pMkt)}` : ''}</small>`, v: e,
-          aria: `Hit rate vs market: ${sg(e)} points${a ? `, adjusted last-10 rate ${pc(a.rate)} from ${a.hit} of ${a.n} games` : ''}${r.mk.pMkt != null ? `, market ${pc(r.mk.pMkt)}` : ''}` } }, true],
+        return { html: `<b class="num ld-edge ${tone}">${sg(Math.round(e))}</b><small>${a ? `adjusted L10 ${pc(a.rate)} (${a.hit}/${a.n} games)` : 'adjusted L10'}${r.mk.pMkt != null ? ` vs market ${pc(r.mk.pMkt)}` : ''}</small>`, v: e,
+          aria: `Hit rate vs market: ${sg(Math.round(e))} points${a ? `, adjusted last-10 rate ${pc(a.rate)} from ${a.hit} of ${a.n} games` : ''}${r.mk.pMkt != null ? `, market ${pc(r.mk.pMkt)}` : ''}` } }, true],
       ['Our pick', 'lean', r => ({ html: r.mk ? `<b class="ld-lean">${r.mk.side === 'under' ? 'Under' : 'Over'}</b><small>${r.mk.ours != null ? `Model ${pc(r.mk.ours)}` : r.mk.n ? `${r.mk.n} games` : ''}</small>` : '<span class="ld-na">–</span><small>no open line</small>', v: null }), false],
       ['L5', 'l10', W(0, 'Last 5'), true], ['L10', 'l10', W(1, 'Last 10'), true], ['L20', 'l10', W(2, 'Last 20'), true],
       ['Season', 'season', W(4, 'This season'), true],
@@ -308,7 +315,7 @@
     const head = rows.map(r => `<th scope="col" class="ld-pc" style="--s:${SERIES[r.i]}">
         <div class="ld-pch">${key(r.i)}${face(r.photo, r.name)}<span class="ld-pcn" title="${esc([r.name, r.team, r.opp ? `v ${r.opp.name}` : ''].filter(Boolean).join(' · '))}"><b>${esc(r.name)}</b><small>${esc([r.team, r.opp ? `v ${r.opp.name}` : ''].filter(Boolean).join(' · ') || SPORT[S.sport] || '')}</small></span>
         <button type="button" class="ib ld-x" data-ldc="remove" data-name="${esc(r.p.name)}" aria-label="Remove ${esc(r.name)} from Compare">${ic('x', 16)}</button></div>
-        ${r.st.state === 'err' ? `<p class="ld-err" role="alert">${esc(r.st.msg)} <button type="button" class="lk" data-ldc="retry">Try again</button></p>` : ''}
+        ${r.st.state === 'err' ? `<p class="ld-err" role="alert">The game log didn’t load. <button type="button" class="lk" data-ldc="retry">Try again</button></p>` : ''}
         <div class="ld-pca">${r.mk ? A().html(r.mk, { only: ['watch', 'slip', 'link'], size: 'sm' }) : A().html({ sport: S.sport, name: r.name, team: r.team, photo: r.photo }, { only: ['watch'], size: 'sm' })}
         <button type="button" class="lk ld-open" data-ldc="open" data-name="${esc(r.name)}">Player page</button></div></th>`).join('');
     const wins = rows.map(() => 0); let ranked = 0;
@@ -334,7 +341,7 @@
   const sampleOf = (games, n) => (n ? games.slice(0, n) : games.slice()).reverse();   // oldest first, as the chart reads them
   const chartGames = r => (r.games || []).map((g, i) => ({ id: `${norm(r.name)}-${g.date || i}`, date: g.date ? new Date(g.date).toISOString() : '', opp: g.opp || '', oppAbbr: g.oppAbbr || '', home: g.home ?? null, min: g.min, v: g.v }));
   // one line for every column means one side too (the first player's, or the one chosen), so the hit rates count the same thing
-  const sideFor = (r, rows) => C.one ? (C.oneSide || (rows[0]?.side === 'under' ? 'under' : 'over')) : r.side === 'under' ? 'under' : 'over';
+  const sideFor = (r, rows) => C.one ? (syncOne(rows), C.oneSide || (rows[0]?.side === 'under' ? 'under' : 'over')) : r.side === 'under' ? 'under' : 'over';
   const posOf = d => String(d?.pos || '').replace(/^#\d+\s*·\s*/, '').trim();
   function cmpCols(rows, label, S) {
     const N = C.win, sumOf = (r, L, side) => window.flChart?.summary ? flChart.summary(sampleOf(chartGames(r), N), L, side) : null;
@@ -345,7 +352,7 @@
           <button type="button" class="ib ld-x" data-ldc="remove" data-name="${esc(r.p.name)}" aria-label="Remove ${esc(r.name)} from Compare">${ic('x', 16)}</button></header>`;
       let body;
       if (r.st.state === 'loading') body = `<div class="ld-colw">${slowGuard.slow.cmp ? slowState('This game log is taking longer than usual', 'data-ldc="retry"') : skel(4)}</div>`;
-      else if (r.st.state === 'err') body = `<p class="ld-err" role="alert">${esc(r.st.msg)} <button type="button" class="lk" data-ldc="retry">Try again</button></p>`;
+      else if (r.st.state === 'err') body = window.flFeeds?.inline ? flFeeds.inline(`The game log for ${r.name} didn’t load.`, 'data-ldc="retry"') : `<p class="ld-err" role="alert">The game log for ${esc(r.name)} didn’t load. <button type="button" class="lk" data-ldc="retry">Try again</button></p>`;
       else if (!r.games.length) body = `<p class="ld-colw lb">No ${esc(label.toLowerCase())} on record for ${esc(r.name)}.</p>`;
       else {
         const n = sm?.n || 0, dec = sm ? sm.hit + sm.miss : 0, few = dec && dec < MIN_N;
@@ -409,14 +416,18 @@
      numbers. Each bar is a game, coloured over or under that player's own line; the line is drawn across. */
   /* the line the charts measure against: each player's own line, or one line for every player (the default), so the
      panels sit side by side on one scale with the line at the same height. The one line starts at the first player's. */
-  const lineOf = (r, rows) => { if (!C.one) return r.line; if (C.oneLine == null || !isFinite(C.oneLine)) C.oneLine = rows.find(x => x.line != null)?.line ?? null; return C.oneLine };
+  /* a new set of players (or a new stat) starts again from the first player's line, whoever asks first: the hit rate in
+     the columns used to read the previous example's line (12.5) beside a card that said 17.5 */
+  const oneSigOf = rows => rows.map(r => norm(r.name)).join('|') + '|' + (A().compare.get()?.k || '');
+  function syncOne(rows) { const sig = oneSigOf(rows); if (C.oneSig !== sig) { C.oneSig = sig; C.oneLine = null; C.oneSide = null } }
+  const lineOf = (r, rows) => { if (!C.one) return r.line; syncOne(rows);
+    if (C.oneLine == null || !isFinite(C.oneLine)) C.oneLine = rows.find(x => x.line != null)?.line ?? null; return C.oneLine };
   const hitsOn = (games, line, side, n) => { const g = games.slice(0, n).filter(q => q.v !== line), h = g.filter(q => side === 'under' ? q.v < line : q.v > line).length; return { h, n: g.length } };
   function cmpBars(rows, label) {
     const live = rows.filter(r => r.games.length);
     if (!live.length) return chartWait(rows);
     const N = Math.min(C.win, 20), bw = C.el.querySelector('.ld-body')?.clientWidth || 800;
     const cols = Math.max(1, Math.min(rows.length, Math.floor((bw - 40) / 290))), w = Math.max(280, Math.floor((bw - 50 - (cols - 1) * 16) / cols));
-    { const sig = rows.map(r => norm(r.name)).join('|') + '|' + label; if (C.oneSig !== sig) { C.oneSig = sig; C.oneLine = null } }
     const one = lineOf(rows[0], rows), same = rows.every(r => r.line === rows[0].line);
     const top = nice(Math.max(1, ...live.flatMap(r => r.games.slice(0, N).map(g => g.v)), ...live.map(r => lineOf(r, rows) ?? 0)) * 1.08);
     const wi = N === 5 ? 0 : N === 10 ? 1 : 2;
@@ -529,7 +540,7 @@
   const l10Of = p => { const g = (p.games || []).slice(0, 10).filter(x => x.v != null && x.v !== p.line); return g.length ? g.filter(x => p.side === 'under' ? x.v < p.line : x.v > p.line).length / g.length : null };
   const bestOf = (r, f) => { const vs = r.n.lines.map(f).filter(v => v != null && isFinite(v)); return vs.length ? Math.max(...vs) : null };
   function sortWatch(rows, by = Wv.sort) {
-    const key = r => by === 'edge' ? bestOf(r, p => p.edgeMkt) : by === 'hit' ? bestOf(r, l10Of) : null;
+    const key = r => by === 'edge' ? bestOf(r, edgeOf) : by === 'hit' ? bestOf(r, l10Of) : null;
     return rows.map(r => ({ r, k: key(r) })).sort((a, b) => {
       if (by === 'edge' || by === 'hit') return (b.k != null) - (a.k != null) || (b.k ?? 0) - (a.k ?? 0) || (b.r.w.at || 0) - (a.r.w.at || 0);
       if (by === 'new') return (b.r.w.at || 0) - (a.r.w.at || 0);
@@ -560,7 +571,7 @@
         <button type="button" class="lk ld-wclear" data-ldw="clear">${ic('trash', 16)}Remove all ${list.length}</button></div>`;
       body = sum + tools + `<ul class="ld-wl" aria-label="Your watchlist">${rows.map(watchRow).join('')}</ul>`;
     }
-    el.querySelector('.ld-body').innerHTML = add + myViews() + body;
+    el.querySelector('.ld-body').innerHTML = savedNav(list.length) + add + myViews() + body;
     if (fid && el.querySelector('#' + CSS.escape(fid))) el.querySelector('#' + CSS.escape(fid)).focus({ preventScroll: true });
   }
   /* the line now against the line when it was starred (labacts.js keeps both); easier means the move helps the side shown */
@@ -570,10 +581,10 @@
     const from = w.first?.[p.k] ?? (w.kind === 'prop' && w.k === p.k ? w.line : null);
     return from != null && p.line != null ? `<span class="ld-mv is-flat">${ic('minus', 14)}<span>No move since added</span></span>` : '';
   }
-  // Edge now: the board's Edge for this line and side (edgeMkt), or why there is none
-  const edgeNow = p => { const e = p.edgeMkt;
+  // Edge now: the Edge for this line and side (Model estimate minus the market, whole points), or why there is none
+  const edgeNow = p => { const e = edgeOf(p);
     return e == null || !isFinite(e) ? `<span class="kit-hr ld-ledge is-na" role="img" aria-label="Edge now: none, no two-sided price"><small aria-hidden="true">Edge now</small><b aria-hidden="true">–</b><span class="kit-hr-f" aria-hidden="true">no price</span></span>`
-      : `<span class="kit-hr ld-ledge ${e >= 5 ? 'is-hit' : e <= 0 ? 'is-miss' : ''}" role="img" aria-label="Edge now ${sg(Math.round(e * 10) / 10)} points"><small aria-hidden="true">Edge now</small><b aria-hidden="true">${sg(Math.round(e * 10) / 10)}</b><span class="kit-hr-f" aria-hidden="true">pts</span></span>` };
+      : `<span class="kit-hr ld-ledge ${e >= 5 ? 'is-hit' : e <= 0 ? 'is-miss' : ''}" role="img" aria-label="Edge now ${sg(e)} points"><small aria-hidden="true">Edge now</small><b aria-hidden="true">${sg(e)}</b><span class="kit-hr-f" aria-hidden="true">pts</span></span>` };
   function sinceStar(w, p) {
     const from = w.first?.[p.k] ?? (w.kind === 'prop' && w.k === p.k ? w.line : null);
     if (from == null || p.line == null || from === p.line) return null;
@@ -667,12 +678,20 @@
       f.side === 'over' ? 'overs' : f.side === 'under' ? 'unders' : '', +f.min ? `L10 ${f.min}%+` : '', +f.games ? `${f.games}+ games` : '',
       +f.streak ? `${f.streak}+ in a row` : '', f.conf && f.conf !== (D.conf || 'all') ? `${f.conf} confidence` : '', f.q ? `“${f.q}”` : ''].filter(Boolean);
   }
+  /* one saving model (premium v3 fix round): the star follows a player or a line (this Watchlist); the bookmark,
+     "Save to a board", keeps research together in a board (#/boards, labpage.js). The phone's Saved tab opens here, so
+     the page says which is which and links to the boards in one tap. */
+  function savedNav(nWatch) {
+    const nb = (() => { try { return (window.flBoards?.list?.() || []).length } catch (e) { return 0 } })();
+    return `<nav class="ld-saved" aria-label="Saved"><a class="ld-saved-t" aria-current="page" href="#/lab/watchlist">${ic('star', 16)}<span>Watchlist</span><b class="num">${nWatch}</b></a><a class="ld-saved-t" href="#/boards">${ic('save', 16)}<span>Boards</span><b class="num">${nb}</b></a></nav>
+      <p class="ld-saved-k lb">The star follows a player or a line here. Save to a board keeps research together in a board.</p>`;
+  }
   function myViews() {
     const vs = savedViews(), B = BC();
     if (!vs.length && !A().watch.list().length) return '';   // the empty watchlist card explains saved views
-    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">My views</h2><p class="lb">None yet. Save a filter set on the Prop Board to reopen it here in one tap.</p></section>`;
+    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">Saved Prop Board views</h2><p class="lb">None yet. Use Save view on the Prop Board to reopen a filter set here in one tap.</p></section>`;
     const ms = SPORTS.flatMap(([k]) => openNow(k)), have = ms.length > 0, rows = B && have ? B.rows(ms) : [];
-    return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">My views</h2><span class="lb">Saved on the Prop Board · rename or delete them there</span></div>
+    return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">Saved Prop Board views</h2><span class="lb">Rename or delete them on the Prop Board</span></div>
       <ul class="ld-vl">${vs.map(v => { const f = B ? B.decode(v.qs) : {}, n = B && have ? B.filter(rows, f).length : null;
         return `<li><a class="card ld-v" href="#/lab/explorer${v.qs ? '?' + esc(v.qs) : ''}"><b>${esc(v.name)}</b><small>${esc(viewWords(f, rows).join(' · '))}</small>
           <span class="ld-v-n">${n == null ? '<span class="lb" role="status">Counting tonight’s lines…</span>' : `<b class="num">${n}</b> ${n === 1 ? 'line matches' : 'lines match'} tonight`}${ic('right', 16)}</span></a></li>` }).join('')}</ul></section>`;
@@ -683,16 +702,16 @@
   function suggestRows(max = 3) {
     const B = window.flBoardCore; if (!B?.rows) return [];
     const rows = B.rows(SPORTS.flatMap(([k]) => openNow(k))).filter(r => r.w?.l10 && r.w.l10.dec >= 8 && r.line != null && !r.yes);
-    const ed = rows.filter(r => typeof r.edgeM === 'number' && isFinite(r.edgeM) && r.edgeM > 0), pool = ed.length >= max ? ed : rows;
+    const ed = rows.filter(r => (edgeOf(r.p) ?? 0) > 0), pool = ed.length >= max ? ed : rows;
     const seen = new Set();
-    return pool.slice().sort((x, y) => (pool === ed ? y.edgeM - x.edgeM : 0) || y.w.l10.rate - x.w.l10.rate || y.w.l10.dec - x.w.l10.dec || x.name.localeCompare(y.name))
+    return pool.slice().sort((x, y) => (pool === ed ? edgeOf(y.p) - edgeOf(x.p) : 0) || y.w.l10.rate - x.w.l10.rate || y.w.l10.dec - x.w.l10.dec || x.name.localeCompare(y.name))
       .filter(r => !seen.has(r.sport + norm(r.name)) && seen.add(r.sport + norm(r.name))).slice(0, max);
   }
   function suggestHtml(to) {
     const rs = SG.rows = suggestRows(3); if (!rs.length) return '';
     // full names (a last name alone gave "Watch Jr. O21.5"), and the line in words
     const what = r => `${r.side === 'under' ? 'Under' : 'Over'} ${fmt(r.line)} ${String(r.label || r.k).toLowerCase()}`;
-    return `<div class="ld-sugg ld-sgs"><span class="lb">From tonight’s board</span><div class="ld-sg">${rs.map((r, i) => `<button type="button" class="cx ld-sgx" data-ldsg="${to}" data-i="${i}" aria-label="${to === 'slip' ? 'Add' : 'Watch'} ${esc(r.name)}, ${esc(r.side)} ${fmt(r.line)} ${esc(String(r.label || r.k).toLowerCase())}">${ic(to === 'slip' ? 'plus' : 'star', 14)}<span>${to === 'slip' ? 'Add' : 'Watch'} <b>${esc(r.name)}</b> ${esc(what(r))}</span><small class="num">${r.edgeM != null && r.edgeM > 0 ? `Edge ${sg(Math.round(r.edgeM * 10) / 10)} · ` : ''}L10 ${r.w.l10.hit}/${r.w.l10.dec}</small></button>`).join('')}</div></div>`;
+    return `<div class="ld-sugg ld-sgs"><span class="lb">From tonight’s board</span><div class="ld-sg">${rs.map((r, i) => `<button type="button" class="cx ld-sgx" data-ldsg="${to}" data-i="${i}" aria-label="${to === 'slip' ? 'Add' : 'Watch'} ${esc(r.name)}, ${esc(r.side)} ${fmt(r.line)} ${esc(String(r.label || r.k).toLowerCase())}">${ic(to === 'slip' ? 'plus' : 'star', 14)}<span>${to === 'slip' ? 'Add' : 'Watch'} <b>${esc(r.name)}</b> ${esc(what(r))}</span><small class="num">${(edgeOf(r.p) ?? 0) > 0 ? `Edge ${sg(edgeOf(r.p))} · ` : ''}L10 ${r.w.l10.hit}/${r.w.l10.dec}</small></button>`).join('')}</div></div>`;
   }
   // the shared empty state (flKit.empty), with a plain fallback if kit.js is missing
   const emptyBox = o => Kit()?.empty ? Kit().empty(o) : `<div class="card emp">${ic(o.icon === 'star' ? 'star' : 'ticket', 28)}<b>${esc(o.title)}</b><p>${esc(o.body)}</p></div>`;
@@ -700,7 +719,7 @@
     // premium v3 (Part 11): what to do, in one line, and the action; the symbol in brackets is gone (the Watch button carries it)
     return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'star', title: 'Star a player line to follow it here', body: 'Tonight’s line, how it has moved since you starred it, and the last 10 games, on one page.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
       ${suggestHtml('watch')}
-      <p class="lb ld-emp-f">Filter sets you save on the Prop Board are listed here too.</p></div>`;
+      <p class="lb ld-emp-f">Prop Board views you save are listed here too.</p></div>`;
   }
 
   /* =====================================================================================================
@@ -767,7 +786,7 @@
   }
   const legEdge = l => { const x = legEdgeOf(l); if (!x) return '';
     if (x.why) return `<span class="kit-hr ld-ledge is-na" role="img" aria-label="Hit rate vs market: none, ${esc(x.why)}"><small aria-hidden="true">vs market</small><b aria-hidden="true">–</b><span class="kit-hr-f" aria-hidden="true">${esc(x.why)}</span></span>`;
-    return `<span class="kit-hr ld-ledge ${x.e >= 5 ? 'is-hit' : x.e <= 0 ? 'is-miss' : ''}" title="Percentage points our adjusted last-10 rate sits above the market's chance" role="img" aria-label="Hit rate vs market ${sg(x.e)} points${x.n ? `, adjusted last 10 from ${x.hit} of ${x.n} games` : ''}${x.mkt != null ? `, market ${pc(x.mkt)}` : ''}"><small aria-hidden="true">vs market</small><b aria-hidden="true">${sg(x.e)}</b><span class="kit-hr-f" aria-hidden="true">${x.n ? `n ${x.n}` : ''}</span></span>` };
+    return `<span class="kit-hr ld-ledge ${x.e >= 5 ? 'is-hit' : x.e <= 0 ? 'is-miss' : ''}" title="Percentage points our adjusted last-10 rate sits above the market's chance" role="img" aria-label="Hit rate vs market ${sg(Math.round(x.e))} points${x.n ? `, adjusted last 10 from ${x.hit} of ${x.n} games` : ''}${x.mkt != null ? `, market ${pc(x.mkt)}` : ''}"><small aria-hidden="true">vs market</small><b aria-hidden="true">${sg(Math.round(x.e))}</b><span class="kit-hr-f" aria-hidden="true">${x.n ? `n ${x.n}` : ''}</span></span>` };
   /* the model's chance against the market's for the whole slip, from each leg's posted line only (edge.js: ours is the
      model's chance for the lean side, market the chance a two-sided price implies, margin out). A leg on the other side
      takes 1 minus each; a leg on another line, or with no two-sided price, has none, and then there is no slip number.
@@ -1142,7 +1161,7 @@
         return `<div class="ld-gl-i card${k === t ? ' on' : ''}" id="ldterm-${k}" data-gq="${esc(norm(x.name + ' ' + x.short + ' ' + x.long + ' ' + k))}" tabindex="-1"><dt>${esc(x.name)}</dt><dd><b>${esc(x.short)}</b> ${esc(x.long)}</dd></div>` }).join('')}</dl></section>`).join('')}
       <p class="ld-gl-none card" id="ldGlNone" role="status" hidden>No term matches “<span></span>”. Try “hit”, “line” or “edge”.</p>
       <section class="card ld-gl-more"><h2>Getting around</h2><p class="lb">Press <kbd>?</kbd> on any Lab page for keyboard shortcuts, or take the short tour again.</p>
-        <span class="ld-ctl-x"><button type="button" class="bt ghost sm" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="bt ghost sm" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></span></section></div>`;
+        <span class="ld-ctl-x"><button type="button" class="bt ghost sm" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="bt ghost sm" data-lad="tour">${ic('help', 16)}Take the Lab tour</button></span></section></div>`;
     filterGloss(); loadExample(); drawExample();
     // ?t=hr opens on "How to read a chart" (the Prop Board's chart key links here), the same way its index link does
     const hr = t === 'hr' && el.querySelector('#ldHrH'), on = !hr && t && el.querySelector('#ldterm-' + CSS.escape(t));
@@ -1180,7 +1199,7 @@
     const c = t.dataset.ldc, w = t.dataset.ldw, s = t.dataset.lds;
     if (c === 'board') { location.hash = '#/lab/explorer'; return }
     if (c === 'remove') { const name = t.dataset.name; A().compare.remove(name); delete C.lines[cmpKey(S.sport, name)]; say(`Removed ${name} from Compare.`); drawCompare(); return C.el.querySelector('#ldCmpQ')?.focus() }
-    if (c === 'clear') { const was = A().compare.get(); if (isEx(was) || exState()?.names) exSet('cleared'); A().compare.clear(); drawCompare(); C.el.querySelector('.ld-st, #ldCmpQ')?.focus({ preventScroll: true }); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
+    if (c === 'clear') { const was = A().compare.get(); if (isEx(was) || exState()?.names) exSet('cleared'); A().compare.clear(); C.lines = {}; C.oneLine = null; C.oneSide = null; C.oneSig = null; drawCompare(); C.el.querySelector('.ld-st, #ldCmpQ')?.focus({ preventScroll: true }); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
     if (c === 'starter') { A().compare.set({ sport: S.sport || 'nba', k: t.dataset.k, players: [t.dataset.a, t.dataset.b].map(name => ({ name, at: Date.now() })) }); loadCompare(); drawCompare(); return C.el.querySelector('.ld-ct, .ld-body')?.scrollIntoView?.({ block: 'nearest' }) }
     if (c === 'oneside') { C.oneSide = t.dataset.v === 'under' ? 'under' : 'over'; drawCompare(); return C.el.querySelector(`[data-ldc="oneside"][data-v="${C.oneSide}"]`)?.focus({ preventScroll: true }) }
     if (c === 'one') { C.one = t.dataset.v === '1'; drawCompare(); return C.el.querySelector(`[data-ldc="one"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }) }

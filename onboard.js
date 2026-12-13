@@ -17,7 +17,7 @@
   const KEY = 'fl.onboarded';
   const done = () => { try { return !!localStorage.getItem(KEY) } catch { return true } };
   const mark = how => { try { localStorage.setItem(KEY, JSON.stringify({ how, at: Date.now() })) } catch { /* storage blocked (private browsing): carry on without it */ } };
-  const O = { step: 0, sports: [], from: null, el: null, q: '', pq: '', phits: null, pseq: 0, said: '' };
+  const O = { step: 0, sports: [], from: null, el: null, q: '', pq: '', phits: null, pseq: 0, said: '', addedT: new Set(), addedP: new Set() };
   const STEPS = [['What do you follow?', 'Pick any. Your sports come first on Home and in Live.'], ['Teams and players', 'Optional. The ones you follow lead Home and get their own lines and alerts.']];
   // the sports a person picks on step 1: [key, label, home.js sports, leagues]
   const PICKS = [['nfl', 'NFL', ['football'], ['nfl']], ['nba', 'NBA', ['basketball'], ['nba']], ['soccer', 'Soccer', ['soccer'], []], ['nhl', 'NHL', ['hockey'], ['nhl']], ['mlb', 'MLB', ['baseball'], ['mlb']],
@@ -57,10 +57,18 @@
   function loadTeams(k) {
     const L = leagueOf(k); if (!L || !L[3] || TEAMS.has(k)) return;
     TEAMS.set(k, { list: null, loading: true });
-    fetch(`${ESPN}${L[3]}/teams?limit=400`).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(d => {
+    // 8 seconds at most (the loading rule in states.js), then the built-in popular teams stand in
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, lim = setTimeout(() => ac?.abort(), 8000);
+    fetch(`${ESPN}${L[3]}/teams?limit=400`, ac ? { signal: ac.signal } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(d => {
       const list = (d.sports?.[0]?.leagues?.[0]?.teams || []).map(x => x.team || x).filter(t => t?.id && (t.displayName || t.name)).map(t => ({ id: String(t.id), name: t.shortDisplayName || t.name || t.displayName, full: t.displayName || t.name, ab: t.abbreviation || '', logo: t.logos?.[0]?.href || t.logo || '' }));
+      if (!list.length) throw new Error('no teams');
       TEAMS.set(k, { list });
-    }).catch(() => TEAMS.set(k, { list: [], err: true })).finally(() => { if (O.el && O.step === 1) paint(refocus()) });
+    }).catch(e => { globalThis.flLog?.('onboard', e); TEAMS.set(k, { list: popular(L), err: true }) }).finally(() => { clearTimeout(lim); if (O.el && O.step === 1) paint(refocus()) });
+  }
+  /* ESPN's list didn't load: the league's popular teams from the lists above (US and SOCCER_POP), by name, so the step
+     still offers something to follow. The id is the name (no ESPN id is known); Settings can swap it later. */
+  function popular(L) {
+    return (L[4] || []).map(name => ({ id: 'pop-' + flat(name).replace(/\s+/g, '-'), name, full: name, ab: '', logo: '', pop: true }));
   }
   // a team in the shape S.fav keeps (the same id the team pages and home.js give it)
   function favOf(lgKey, t) {
@@ -145,7 +153,7 @@
     const ph = hits === null && !rec.length && !mine.length;
     const pl = O.phits, myP = favPlayers();
     return `<div class="onb-grp">${field('obQ', 'Teams', favLeagues().length ? 'Search a team…' : 'Pick a sport first, or search…', O.q)}
-        ${shown.length ? `<div class="onb-chips" role="group" aria-label="${hits ? 'Matching teams' : 'Suggested teams'}">${shown.map(teamChip).join('')}</div>`
+        ${shown.length ? `${!hits && favLeagues().some(k => TEAMS.get(k)?.err) ? '<p class="onb-note">The full team list didn’t load, so these are popular teams. Add others later in Settings.</p>' : ''}<div class="onb-chips" role="group" aria-label="${hits ? 'Matching teams' : 'Suggested teams'}">${shown.map(teamChip).join('')}</div>`
           : hits ? `<p class="onb-note">No team matches “${esc(O.q)}”.</p>`
           : loading ? '<p class="onb-note" role="status">Loading teams…</p>'
           : favLeagues().some(k => TEAMS.get(k)?.err) ? '<p class="onb-note">The team list didn’t load. Search by name, or add teams later in Settings.</p>'
@@ -164,7 +172,7 @@
         <h2 id="obTitle" tabindex="-1">${esc(STEPS[O.step][0])}</h2><p class="onb-lead">${esc(STEPS[O.step][1])}</p></header>
       <div class="onb-body">${body()}</div>
       <p class="sr-only" role="status" id="obSay">${esc(O.said)}</p>
-      <footer class="onb-foot"><button type="button" class="fl-btn fl-btn--ghost" data-ob="skip">Skip</button>
+      <footer class="onb-foot"><span class="onb-nav"><button type="button" class="fl-btn fl-btn--ghost" data-ob="skip">Skip</button>${hasSel() ? '<button type="button" class="fl-btn fl-btn--ghost" data-ob="clear">Clear selection</button>' : ''}</span>
         <span class="onb-nav">${O.step ? '<button type="button" class="fl-btn" data-ob="back">Back</button>' : ''}<button type="button" class="fl-btn fl-btn--primary" data-ob="${last ? 'finish' : 'next'}">${last ? 'Done' : 'Next'}</button></span></footer>`;
     const f = focusSel ? el.querySelector(focusSel) : el.querySelector('#obTitle');
     f?.focus({ preventScroll: !!focusSel }); if (caret != null && f?.setSelectionRange && f.type === 'search') try { f.setSelectionRange(caret, caret) } catch { /* this element can't take that here: nothing to do */ }
@@ -184,16 +192,26 @@
     (O.from && O.from !== document.body && document.contains(O.from) ? O.from : document.querySelector('#hub h1, .tb-brand'))?.focus?.({ preventScroll: true });   // a first visit opened over nothing: land on Home's heading
   }
   const parse = s => { try { return JSON.parse(s) } catch { return null } };
+  /* Clear selection: the sports picked on step 1, or the teams and players followed on step 2 during this setup (what
+     was followed before it stays) */
+  const hasSel = () => O.step === 0 ? PICKS.some(x => picked(x[0])) : favs().some(f => O.addedT.has(f.id)) || favPlayers().some(p => O.addedP.has(String(p.id)));
+  function clearSel() {
+    if (O.step === 0) { for (const x of PICKS) if (picked(x[0])) togglePick(x[0]); return }
+    for (const f of favs().filter(f => O.addedT.has(f.id))) setFav(f, null);
+    for (const p of favPlayers().filter(p => O.addedP.has(String(p.id)))) setPlayer(p, false);
+    O.addedT.clear(); O.addedP.clear();
+  }
   const say = t => { O.said = t };
   document.addEventListener('click', ev => {
     if (!O.el || !O.el.contains(ev.target)) { const s = ev.target.closest?.('[data-obagain]'); if (s) open(true, s); return }
     const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.obpick) { const on = togglePick(d.obpick); say(`${on ? 'Added' : 'Removed'} ${PICKS.find(x => x[0] === d.obpick)?.[1]}.`); return paint(`[data-obpick="${d.obpick}"]`) }
     if (d.oblg) { const on = !favLeagues().includes(d.oblg); setLeague(d.oblg, on); if (on) loadTeams(d.oblg); say(`${on ? 'Following' : 'Stopped following'} ${leagueOf(d.oblg)?.[1] || d.oblg}.`); return paint(`[data-oblg="${CSS.escape(d.oblg)}"]`) }
-    if (d.obteam) { const f = parse(d.obteam); if (!f) return; const on = !findFav(f); setFav(f, on ? 'follow' : null); say(on ? `Following ${f.name}.` : `Stopped following ${f.name}.`); return paint(`[data-obteam="${CSS.escape(d.obteam)}"]`) }
-    if (d.obpl) { const p = parse(d.obpl); if (!p) return; const on = !favPlayers().some(x => String(x.id) === String(p.id)); setPlayer(p, on); say(on ? `Following ${p.name}.` : `Stopped following ${p.name}.`); return paint('#obPq') }
+    if (d.obteam) { const f = parse(d.obteam); if (!f) return; const on = !findFav(f); setFav(f, on ? 'follow' : null); O.addedT[on ? 'add' : 'delete'](f.id); say(on ? `Following ${f.name}.` : `Stopped following ${f.name}.`); return paint(`[data-obteam="${CSS.escape(d.obteam)}"]`) }
+    if (d.obpl) { const p = parse(d.obpl); if (!p) return; const on = !favPlayers().some(x => String(x.id) === String(p.id)); setPlayer(p, on); O.addedP[on ? 'add' : 'delete'](String(p.id)); say(on ? `Following ${p.name}.` : `Stopped following ${p.name}.`); return paint('#obPq') }
     if (d.ob === 'next') { O.step = 1; O.said = ''; return paint() }
     if (d.ob === 'back') { O.step = 0; O.said = ''; return paint() }
+    if (d.ob === 'clear') { clearSel(); say('Selection cleared.'); return paint('#obTitle') }
     if (d.ob === 'finish') return close('finished');
     if (d.ob === 'skip') return close('skipped');
   });

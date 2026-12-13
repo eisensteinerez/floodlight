@@ -124,7 +124,10 @@
   };
 
   /* ---------- a short message with one action (Open, Undo) ---------- */
+  /* one toast for the whole site (shell.js flToast, styled in rd-base.css): one close button, at most one action. The
+     older Lab toast below (its own × inside the shared toast-x, so two crosses showed) is kept only for a page without it. */
   function notice(text, act) {
+    if (window.flToast) { window.flToast(text, { key: 'la:' + text, action: act ? { label: act.label, href: act.href, run: act.run } : undefined }); return }
     const host = document.getElementById('toasts'); say(text); if (!host) return;
     const d = document.createElement('div'); d.className = 'toast la-toast';
     d.innerHTML = `<span>${esc(text)}</span>${act ? (act.href ? `<a class="la-ta" href="${esc(act.href)}">${esc(act.label)}</a>` : `<button type="button" class="la-ta">${esc(act.label)}</button>`) : ''}<button type="button" class="toast-x" aria-label="Dismiss">${ic('x', 14)}</button>`;
@@ -169,7 +172,7 @@
     track('lab_copy_link', { sport: it.sport });
   }
   function act(a, it, from) {
-    if (a === 'watch') { const on = watch.toggle(it, it.k ? 'prop' : 'player'); notice(on ? `Watching ${it.name}${it.k ? ', ' + it.text : ''}` : `Removed ${it.name} from your watchlist`, on ? { label: 'Open watchlist', href: '#/lab/watchlist' } : null) }
+    if (a === 'watch') { const kind = it.k ? 'prop' : 'player', on = watch.toggle(it, kind); notice(on ? `Added to your watchlist: ${it.name}${it.k ? ', ' + it.text : ''}` : `Removed ${it.name} from your watchlist`, { label: 'Undo', run: () => watch.toggle(it, kind) }) }
     else if (a === 'slip') { const had = slip.has(it), on = slip.toggle(it); if (on) notice(`Added to slip: ${it.name}, ${it.text} (${T.slip.length} ${T.slip.length === 1 ? 'leg' : 'legs'})`, { label: 'Open slip', href: '#/lab/slip' }); else if (had) notice(`Removed from slip: ${it.name}, ${it.text}`) }
     else if (a === 'compare') {
       const r = compare.add(it), n = T.cmp.players.length;
@@ -335,7 +338,7 @@
       <div class="la-sf"><label class="sr-only" for="laGlQ">Find a term</label><input id="laGlQ" type="search" placeholder="Find a term, like L10 or CLV…" autocomplete="off" spellcheck="false"></div>
       <dl class="la-gl" id="laGl">${TERMS.map(([k, name, short, long]) => `<div class="la-gi" id="la-term-${k}" data-term="${k}" data-q="${esc(norm(name + ' ' + short + ' ' + long))}" tabindex="-1"><dt>${esc(name)}</dt><dd><b>${esc(short)}</b> ${esc(long)}</dd></div>`).join('')}</dl>
       <p class="la-gl-none lb" id="laGlNone" hidden>No term matches. Try “hit”, “line” or “edge”.</p>
-      <footer class="la-sfoot"><button type="button" class="lk" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="lk" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></footer></section>`;
+      <footer class="la-sfoot"><button type="button" class="lk" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="lk" data-lad="tour">${ic('help', 16)}Take the Lab tour</button></footer></section>`;
     document.body.appendChild(el); G.el = el; root.classList.add('la-open');
     const q = el.querySelector('#laGlQ');
     q.addEventListener('input', () => { const v = norm(q.value); let n = 0; el.querySelectorAll('.la-gi').forEach(x => { const on = !v || x.dataset.q.includes(v); x.hidden = !on; if (on) n++ }); el.querySelector('#laGlNone').hidden = n > 0 });
@@ -370,7 +373,7 @@
     el.innerHTML = `<div class="la-scrim" data-lad="close"></div><section class="la-sheet la-keys" role="dialog" aria-modal="true" aria-labelledby="laKyT">
       <header class="la-sh"><div><h2 id="laKyT">Keyboard shortcuts</h2><p class="lb">They work while you’re not typing in a box</p></div><button type="button" class="ib" data-lad="close" aria-label="Close keyboard shortcuts">${ic('x', 18)}</button></header>
       <div class="la-kb">${groups.map(g => `<section><h3>${esc(g)}</h3><dl>${KEYS.filter(k => k.where === g).map(k => `<div><dt>${kb(k)}</dt><dd>${esc(k.what)}</dd></div>`).join('')}</dl></section>`).join('')}</div>
-      <footer class="la-sfoot"><button type="button" class="lk" data-lad="gloss">${ic('book', 16)}Open the glossary</button><button type="button" class="lk" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></footer></section>`;
+      <footer class="la-sfoot"><button type="button" class="lk" data-lad="gloss">${ic('book', 16)}Open the glossary</button><button type="button" class="lk" data-lad="tour">${ic('help', 16)}Take the Lab tour</button></footer></section>`;
     document.body.appendChild(el); G.el = el; root.classList.add('la-open');
     el.querySelector('.ib').focus();
   }
@@ -437,15 +440,22 @@
     line: '<b>The numbers follow the line.</b> As you move it, the bars recolour and the hit rate recounts. The arrow keys move it in steps.',
   };
   function hideHint() { clearTimeout(HN.t); HN.el?.remove(); HN.el = null }
+  /* QA (premium v3, P2-11): a hint belongs to the screen it was shown on, and never sits over a sheet or a dialog. It is
+     not shown while one is open (and stays unseen, so it can come once later), and it goes as soon as the route
+     changes, a sheet opens, or the reader clicks anything else. */
+  const routeKey = () => (location.hash || '#/').split('?')[0];
+  const sheetOpen = () => [...document.querySelectorAll('[aria-modal="true"],[role="dialog"],.fl-sheet.is-open,.flsheet')].some(e => e.getClientRects().length && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden');
   function hint(key, html) {
-    const seen = store.get('fl.hints', {}); if (seen[key] || HN.el || root.classList.contains('lab-embed')) return false;
+    const seen = store.get('fl.hints', {}); if (seen[key] || HN.el || root.classList.contains('lab-embed') || sheetOpen()) return false;
     store.set('fl.hints', { ...seen, [key]: Date.now() });
     const el = document.createElement('div'); el.className = 'fl-hint'; el.setAttribute('role', 'status'); el.dataset.hint = key;
     el.innerHTML = `<p>${html || HINTS[key] || ''}</p><button type="button" class="fl-btn fl-btn--ghost fl-btn--sm" data-lahint aria-label="Dismiss the tip">${ic('x', 16)}</button>`;
-    document.body.appendChild(el); HN.el = el; HN.t = setTimeout(hideHint, 15000); track('hint', { key });
+    document.body.appendChild(el); HN.el = el; HN.route = routeKey(); HN.t = setTimeout(hideHint, 15000); track('hint', { key });
     return true;
   }
-  document.addEventListener('click', ev => { if (ev.target.closest?.('[data-lahint]')) hideHint() });
+  document.addEventListener('click', ev => { if (HN.el && (ev.target.closest?.('[data-lahint]') || !HN.el.contains(ev.target))) hideHint() }, true);
+  const leftScreen = () => { if (HN.el && routeKey() !== HN.route) hideHint() };
+  addEventListener('hashchange', leftScreen); addEventListener('popstate', leftScreen); document.addEventListener('fl:page', leftScreen);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && HN.el) hideHint() });
   // a chart's line, here or in the Lab's workspace frame (lab.html, same origin): the first drag or arrow key shows the tip
   const lineUsed = ev => { const t = ev.target?.closest?.('.flc-ln,.flc-tag'); if (!t || (ev.type === 'keydown' && !/^(Arrow|Page)/.test(ev.key))) return; setTimeout(() => hint('line'), ev.type === 'keydown' ? 600 : 900) };
