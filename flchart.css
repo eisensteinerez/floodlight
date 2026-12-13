@@ -97,8 +97,10 @@
 .flc-x-l img{display:block;width:18px;height:18px;object-fit:contain}
 .flc-x-d{font:400 12px/14px var(--font-mono);color:var(--fl-axis);font-feature-settings:var(--fl-num);letter-spacing:-.02em}
 .flc-x-d.is-live{font-family:var(--font-body);font-weight:600;color:var(--text);letter-spacing:0}
-.flc-x-o{color:var(--text-2)}
-.flc-x-o.is-lo{margin-top:16px}
+.flc-x-o{position:relative;color:var(--text-2);transform:scaleX(var(--flc-sx,1))}
+/* an away game when "@BOS" does not fit the slot: a small dot under the code (the tooltip says "Away") */
+.flc-x-o.is-away::after{content:"";position:absolute;left:50%;bottom:-5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--fl-axis)}
+.flc-c.is-hl .flc-x-o.is-away::after{background:var(--text)}
 .flc-x .is-off{visibility:hidden}
 .flc-c.is-hl .is-off{visibility:visible}
 .flc-c.is-hl .flc-x-o,.flc-c.is-hl .flc-x-d{color:var(--text)}
@@ -177,8 +179,9 @@
 .flc-tip-n{margin-top:8px!important;color:var(--text-2);font-size:12px;line-height:16px}
 .flc-tip-k{margin-top:8px!important;color:var(--text-2);font-size:12px;line-height:16px}
 
-/* the secondary chart: neutral blue bars, an average line with a quiet tag */
-.flc--sec .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 82%,var(--text)),color-mix(in oklab,var(--blue) 72%,var(--bg)))}
+/* the secondary chart (brief 8.2): restrained blue-grey bars, so the main chart stays the priority; an average line
+   with a quiet tag */
+.flc--sec .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 30%,var(--text-2)),color-mix(in oklab,var(--blue) 18%,var(--surface-2)))}
 .flc--sec .flc-v,.flc--sec .is-neutral>.flc-v{color:var(--text-2);font-weight:500}
 .flc--sec .flc-c.is-hl>.flc-v{color:var(--text)}
 .flc--sec .flc-ln-l{background:repeating-linear-gradient(90deg,var(--text-2) 0 4px,transparent 4px 8px);height:1.5px;filter:none;opacity:.9}

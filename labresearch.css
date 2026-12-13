@@ -552,9 +552,8 @@ body.has-p > .wrap > .recent{display:none}
 .lr-supbox .lr-chart2{padding:8px 0 0;border:0;border-radius:0;background:none}
 .lr-sup-na{margin:2px 0 6px 12px;font:400 12px/1.4 var(--font-body);color:var(--muted)}
 .lr-sup-na[hidden]{display:none}
-/* the supporting chart in a restrained blue-grey (brief 8.2), so the main chart keeps the colour */
+/* the supporting tiles' underline in the same restrained blue-grey as the supporting chart's bars (flchart.css) */
 :root[data-theme]{--fl-sup:color-mix(in oklab,var(--blue) 55%,var(--text-2))}
-.lr-chart2 .flc--sec .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 46%,var(--text-2)),color-mix(in oklab,var(--blue) 34%,var(--surface-2)))}
 
 /* ---------- the game log (8.4): its own section under the charts ---------- */
 .lr-log{min-width:0;padding:4px 0 0}

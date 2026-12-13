@@ -369,6 +369,14 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     assert.ok(await p.$eval('#ch-l20 .flc-sc', e => e.classList.contains('is-scroll') && e.scrollLeft > 0 && Math.abs(e.scrollLeft - (e.scrollWidth - e.clientWidth)) < 2), 'scrolled to newest');
     await p.evaluate(() => charts.l20.update({ games: DEMO.games('pts', 20) }));
   });
+  await t('opts.yMax: two charts of one stat share one scale (Compare)', async () => {
+    const r = await p.evaluate(() => { const box = document.createElement('div'); box.style.width = '600px'; document.body.appendChild(box); const a = document.createElement('div'), b = document.createElement('div'); box.append(a, b);
+      const gs = vs => vs.map((v, i) => ({ id: 'y' + i, date: `2026-11-${10 + i}`, oppAbbr: 'BOS', home: true, v }));
+      const A = flChart.create(a, { games: gs([2, 3, 4]), line: 3.5, yMax: 14 }), B = flChart.create(b, { games: gs([9, 12, 13]), line: 3.5, yMax: 14 });
+      const top = el => [...el.querySelectorAll('.flc-yt')].map(e => +e.textContent.replace('−', '-')).sort((x, y) => y - x)[0];
+      const out = [top(a), top(b)]; A.destroy(); B.destroy(); box.remove(); return out });
+    assert.strictEqual(r[0], r[1], 'same top ' + r); assert.ok(r[0] >= 14, 'holds the yMax ' + r);
+  });
   await p.context().close();
 
   // ---- phone
@@ -382,10 +390,21 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
   });
 
 
-  await t('phone: the opponent shows for every L10 bar (dates thinned instead), no two labels overlap', async () => {
-    const r = await p.$$eval('#ch-main .flc-x-o', a => a.map(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return { on: s.visibility !== 'hidden', l: r.left, r: r.right, t: r.top } }));
-    assert.ok(r.every(x => x.on), 'every opponent visible');
-    for (let i = 1; i < r.length; i++) assert.ok(r[i - 1].r <= r[i].l + 0.5 || Math.abs(r[i - 1].t - r[i].t) > 8, 'labels ' + (i - 1) + '/' + i + ' overlap');
+  // R1 (v3 batch 2): one clean opponent row on every bar (no second staggered row), one date row on every other bar
+  const xRows = sel => p.evaluate(sel => { const cols = [...document.querySelectorAll(sel + ' .flc-c:not(.is-out)')].sort((a, b) => a.dataset.i - b.dataset.i), box = document.querySelector(sel + ' .flc').getBoundingClientRect();
+    const r = e => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return { on: s.visibility !== 'hidden', l: b.left, r: b.right, t: b.top, b: b.bottom } };
+    return { box: { l: box.left, r: box.right }, o: cols.map(c => r(c.querySelector('.flc-x-o'))), d: cols.map(c => r(c.querySelector('.flc-x-d'))) } }, sel);
+  const oneRow = (r, w, all = true) => {
+    if (all) assert.ok(r.o.every(x => x.on), w + ': every opponent visible');
+    assert.ok(r.o.every(x => Math.abs(x.t - r.o[0].t) < 1), w + ': opponents on one row');
+    const os = r.o.filter(x => x.on); for (let i = 1; i < os.length; i++) assert.ok(os[i - 1].r <= os[i].l + 0.5, `${w}: opponents ${i - 1}/${i} overlap`);
+    const ds = r.d.filter(x => x.on); for (let i = 1; i < ds.length; i++) assert.ok(ds[i - 1].r <= ds[i].l + 0.5, `${w}: dates overlap`);
+    assert.ok(r.d[r.d.length - 1].on, w + ': the newest date shows');
+    assert.ok(ds.length >= Math.floor(r.d.length / 2), w + ': dates on at least every other bar');
+    assert.ok(r.o.every(x => x.l >= r.box.l - 0.5 && x.r <= r.box.r + 0.5), w + ': no label clipped');
+  };
+  await t('phone: the opponent shows for every L10 bar on one row, dates on every other bar, nothing overlaps', async () => {
+    oneRow(await xRows('#ch-main'), '390');
   });
   await t('phone: 30 games scroll sideways, axis fixed, newest in view', async () => {
     const r = await p.$eval('#ch-30', e => { const sc = e.querySelector('.flc-sc'); return { scroll: sc.classList.contains('is-scroll'), atEnd: Math.abs(sc.scrollLeft - (sc.scrollWidth - sc.clientWidth)) < 2, axisOut: !sc.contains(e.querySelector('.flc-y')), bw: e.querySelector('.flc-b').getBoundingClientRect().width } });
@@ -415,6 +434,17 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     assert.strictEqual(await logText(p), 'onLine 5.5');
   });
   await p.context().close();
+
+  for (const w of [375, 320]) {
+    p = await H.page(w);
+    // the demo's 320 column is 278 px (narrower than the Lab's 282-296): there a code may be thinned to every other bar,
+    // still on one row; the Lab page itself is checked at 320 with every code in tests/redesign/mobile_ui.test.js
+    await t(`phone ${w}: one opponent row (every bar at 375), no overlap, no clipping, no page overflow`, async () => {
+      oneRow(await xRows('#ch-main'), String(w), w >= 375);
+      assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), w);
+    });
+    await p.context().close();
+  }
 
   // ---- reduced motion: no transitions at all
   for (const how of ['media', 'attr']) {

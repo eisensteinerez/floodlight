@@ -21,6 +21,8 @@
      opts.decimals the stat's decimals (optional; by default one rule for the sample, see fmtValue below)
      opts.notation 'innings': values are innings pitched (6.333…) shown in thirds (6.1)
      opts.foot     false: no note row under the chart (small embedded charts)
+     opts.yMax     the smallest top the y scale may have (Compare passes one value to every chart of a stat, so they
+                   share one scale); the games and the line can still raise it
      opts.onLine(line)   while the threshold is dragged or keyed (already snapped)
      opts.onPick(game,i) click / Enter on a bar (second tap on touch)
      opts.onHover(i|null) the hovered game changed by the person (for syncing another chart)
@@ -219,21 +221,29 @@
     const counted = g => g.v != null && !g.live && !calledOff(g);
     const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-    // how the labels under the bars fit: the opponent on every bar if it can ("@BOS", else "BOS", else on two
-    // staggered rows, else every k-th), the date thinned to every k-th; the newest game always keeps both
+    // how the labels under the bars fit (one row each, never staggered): the opponent on every bar, as "@BOS" when
+    // every marked code fits its slot, else the bare code with a small dot over away games (the tooltip says "Away");
+    // a code still wider than its slot is condensed a little (never below 12 px, never under 74 % width). Samples too
+    // dense for a code per bar (L20 and longer on a phone) show every k-th, all on tap. The date row is thinned to
+    // every k-th bar (every other on a phone); the newest game always keeps both.
     function xFit(slot) {
-      const cs = getComputedStyle(root), F = `500 12px ${cs.fontFamily}`, FD = `400 12px ${cs.getPropertyValue('--font-mono') || 'monospace'}`, room = slot - 4;
+      const cs = getComputedStyle(root), F = `500 12px ${cs.fontFamily}`, FD = `400 12px ${cs.getPropertyValue('--font-mono') || 'monospace'}`, cap = slot - 2, MIN = 0.74;
       const g = S.g.length ? S.g : [{}];
       const wMark = Math.max(...g.map(x => textW((x.home === false ? '@' : '') + abbr(x), F))), wBare = Math.max(...g.map(x => textW(abbr(x), F)));
       const wd = Math.max(...g.map(x => textW(dNum(x.date) || '00/00', FD)));
       let mode = 'mark', every = 1;
-      if (wMark > room) { if (wBare <= room) mode = 'bare'; else if (wMark <= slot * 2 - 6 && S.g.length <= 15) mode = 'stagger'; else { mode = 'thin'; every = Math.ceil((wMark + 8) / slot) } }   // L20 and longer: fewer labels, every one on tap
-      return { mode, oppEvery: every, dateEvery: Math.max(1, Math.ceil((wd + 8) / slot)) };
+      if (wMark > cap) { if (wBare * MIN <= cap) mode = 'dot'; else { mode = 'thin'; every = Math.ceil((wBare * MIN + 6) / slot) } }
+      const fitW = t => { const w = textW(t, F); return w > cap ? Math.max(MIN, cap / w) : 1 };
+      return { mode, oppEvery: every, dateEvery: Math.max(1, Math.ceil((wd + 8) / slot)), fitW };
     }
 
     function geometry() {
       const w = Math.max(200, S.w || 600), n = S.g.length, narrow = w < 480, touch = narrow || coarse();
-      const yW = narrow ? 30 : 40, rW = narrow ? 50 : 60;
+      // phones, up to 15 games: every bar carries its value and the line has its tag, so the y axis steps aside (the
+      // gridlines stay) and its width goes to the bars and their labels. The rule reads only the width and the game
+      // count, so a main chart and its secondary chart (same games, same width) keep their columns aligned.
+      const noY = narrow && n > 0 && n <= 15 && o.yAxis !== true;
+      const yW = noY ? 6 : narrow ? 30 : 40, rW = narrow ? 50 : 60;
       const H = +o.height || (sec ? (w >= 640 ? 140 : 120) : w >= 900 ? 410 : w >= 640 ? 380 : 344);
       const plotW = Math.max(60, w - yW - rW), fit = plotW / Math.max(1, n);
       // L10 on a desktop: 6-10 px gaps (84-90 % of the slot is bar); phones 3-5 px; very dense samples 2-4 px
@@ -248,13 +258,16 @@
       const T = sec ? 22 : 30, xl = sec ? !!o.xLabels : o.xLabels !== false;
       const X = xl ? xFit(slot) : { mode: 'mark', oppEvery: 1, dateEvery: 1 };
       const logos = xl && slot >= 30 && S.g.some(g => g.logo);
-      const B = xl ? (logos ? 22 : 0) + 34 + (X.mode === 'stagger' ? 16 : 0) + 4 : 6;
+      const B = xl ? (logos ? 22 : 0) + 34 + 4 : 6;
       const odd = S.g.some(g => g.v == null || g.live || (g.team && g.team !== S.g[0].team));   // notes that can run to two lines on a phone
       const F = !sec && o.foot !== false && o.line != null ? (narrow && odd ? 34 : 20) : 0;
       const fs = bw >= 44 ? 15 : bw >= 26 ? 13 : 12;
       const r = bw >= 36 ? clamp(bw * .13, 7, 10) : clamp(bw * .3, Math.min(4, bw / 2.5), 6);   // 7-10 px on big bars, 4-6 on small
-      return { w, H, yW, rW, plotW, slot, bw, gap, gx, scroll, contentW, T, B, F, xl, logos, X, plotH: H - T - B - F, r, fs, LH: fs + 3 };
+      return { w, H, yW, rW, noY, plotW, slot, bw, gap, gx, scroll, contentW, T, B, F, xl, logos, X, plotH: H - T - B - F, r, fs, LH: fs + 3 };
     }
+    // the values the y scale must hold: the games, and opts.yMax when given (Compare: every chart of one stat shares one top)
+    function scaleVals() { const vs = S.g.map(g => g.v), m = lineOf(o.yMax); return m != null && m > 0 ? vs.concat(m) : vs }
+    const tickTxt = t => o.notation === 'innings' && !Number.isInteger(t) ? innings(t) : num(t);
     const yOf = (v, G = S.G, s = S.sc) => G.T + (s.hi - v) / (s.hi - s.lo) * G.plotH;
     const vOf = py => S.sc.hi - (py - S.G.T) / S.G.plotH * (S.sc.hi - S.sc.lo);
 
@@ -297,11 +310,12 @@
     }
     function xHTML(g, G, i, n) {
       const fromEnd = n - 1 - i, X = G.X, showO = fromEnd % X.oppEvery === 0, showD = fromEnd % X.dateEvery === 0;
-      const away = g.home === false && X.mode !== 'bare', opp = `${away ? '<small>@</small>' : ''}${esc(abbr(g))}`;
-      const d = g.live ? 'Live' : dNum(g.date), lo = X.mode === 'stagger' && fromEnd % 2 === 1;
+      const away = g.home === false, marked = away && X.mode === 'mark', dot = away && X.mode !== 'mark';
+      const code = abbr(g), sx = X.mode === 'mark' || !X.fitW ? 1 : X.fitW(code), opp = `${marked ? '<small>@</small>' : ''}${esc(code)}`;
+      const d = g.live ? 'Live' : dNum(g.date);
       const logo = G.logos ? `<span class="flc-x-l">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''}</span>` : '';
-      return { k: `${G.logos}|${X.mode}|${g.logo}|${opp}|${showO}|${showD}|${d}|${lo}`,
-        html: `${logo}<span class="flc-x-d${showD ? '' : ' is-off'}${g.live ? ' is-live' : ''}">${esc(d)}</span><span class="flc-x-o${showO ? '' : ' is-off'}${lo ? ' is-lo' : ''}">${opp}</span>` };
+      return { k: `${G.logos}|${X.mode}|${g.logo}|${opp}|${dot}|${sx}|${showO}|${showD}|${d}`,
+        html: `${logo}<span class="flc-x-d${showD ? '' : ' is-off'}${g.live ? ' is-live' : ''}">${esc(d)}</span><span class="flc-x-o${showO ? '' : ' is-off'}${dot ? ' is-away' : ''}"${sx < 1 ? ` style="--flc-sx:${sx.toFixed(3)}"` : ''}>${opp}</span>` };
     }
     function paintCol(c, g, i) {
       const G = S.G, oc = ocOf(g), txt = vtxt(g.v, g);
@@ -341,7 +355,7 @@
         const k = String(t); keep.add(k); let tk = S.ticks.get(k);
         if (!tk) {
           tk = { gl: document.createElement('i'), lb: document.createElement('span') };
-          tk.gl.className = 'flc-gl'; tk.lb.className = 'flc-yt'; tk.lb.textContent = o.notation === 'innings' && !Number.isInteger(t) ? innings(t) : num(t);
+          tk.gl.className = 'flc-gl'; tk.lb.className = 'flc-yt'; tk.lb.textContent = tickTxt(t);
           stage.insertBefore(tk.gl, zero); Y.appendChild(tk.lb); S.ticks.set(k, tk);
           if (prevSc && !S.quiet) { const y0 = yOf(t, G, prevSc); tk.gl.style.transform = `translate3d(0,${y0}px,0)`; tk.lb.style.transform = `translate3d(0,${y0 - 6}px,0)`; tk.gl.style.opacity = tk.lb.style.opacity = '0'; tk.gl.getBoundingClientRect() }
         }
@@ -376,14 +390,14 @@
       if (!n) { empty.textContent = o.empty || 'No games in this sample yet'; hideTip(); }
       S.dp = o.decimals != null ? +o.decimals : decimals(S.g.filter(g => !g.live));
       const G = S.G = geometry(), ly0 = L();
-      S.sc = scale(S.g.map(g => g.v), ly0, sec ? 2 : (G.plotH < 200 ? 3 : 4), G.plotH);
+      S.sc = scale(scaleVals(), ly0, sec ? 2 : (G.plotH < 200 ? 3 : 4), G.plotH);
       const st = root.style;
       if (root.classList.contains('is-narrow') !== G.w < 480) { root.classList.toggle('is-narrow', G.w < 480); S.tagW = 0 }
       st.height = G.H + 'px'; st.setProperty('--flc-yw', G.yW + 'px'); st.setProperty('--flc-rw', G.rW + 'px'); st.setProperty('--flc-t', G.T + 'px');
       st.setProperty('--flc-xt', (G.T + G.plotH + 8) + 'px'); st.setProperty('--flc-r', G.r.toFixed(1) + 'px'); st.setProperty('--flc-f', G.F + 'px');
       sc.classList.toggle('is-scroll', G.scroll); plot.style.width = G.scroll ? G.contentW + 'px' : '';
       layoutTicks(prevSc);
-      Y.hidden = o.yAxis === false || (o.yAxis == null && !!o.fmt);   // a yes/no stat has no scale worth reading
+      Y.hidden = o.yAxis === false || G.noY || (o.yAxis == null && !!o.fmt);   // a yes/no stat has no scale worth reading
       syncTag(); prepAvg();
       const ly = ly0 == null ? null : yOf(ly0), seen = new Set(), fresh = [];
       obstacles(ly);
