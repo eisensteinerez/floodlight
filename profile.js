@@ -237,7 +237,7 @@
     if (!cat || !o.id || !gs.length) return marker(o);   // no awards: no shelf, never an empty trophy case (the marker lets an owner add one)
     const tiles = gs.map((g, i) => `<article class="tile pfa-t${i === 0 ? ' pfa-first' : ''}">${icon(g.icon, 28)}<b>${esc(g.name)}${g.detail ? `<small>${esc(g.detail)}</small>` : ''}</b><span class="num">${esc(years(g))}</span></article>`).join('');
     const n = list.filter(a => cat.some(c => c[0] === a.award)).length;
-    return `<section class="card pfa" aria-labelledby="pfaH"><div class="sec-h"><h2 id="pfaH">${ic('spark', 20)}Awards and honors</h2>${n ? `<span class="lb">${n} career ${n === 1 ? 'honor' : 'honors'}</span>` : ''}
+    return `<section class="card pfa" aria-labelledby="pfaH"><div class="sec-h"><h2 id="pfaH">${ic('trophy', 20)}Awards and honors</h2>${n ? `<span class="lb">${n} career ${n === 1 ? 'honor' : 'honors'}</span>` : ''}
       ${editing() ? `<button type="button" class="ib own-pen" data-owntool="awards" aria-label="Edit awards for ${esc(o.name || 'this athlete')}" title="Edit awards">${pencil(18)}</button>` : ''}</div>
       <div class="pfa-row">${tiles}</div>${marker(o)}</section>`;
   }
