@@ -153,7 +153,7 @@
   }
   function drawPop() {
     const list = bad();
-    pop.innerHTML = `<div class="feed-pop-top"><h2 id="feedPopH" tabindex="-1">Some data is delayed</h2><button type="button" class="feed-pop-x" data-feedclose aria-label="Close">×</button></div>
+    pop.innerHTML = `<div class="feed-pop-top"><h2 id="feedPopH" tabindex="-1">Some data is delayed</h2><button type="button" class="feed-pop-x" data-feedclose aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       ${list.length ? `<ul>${list.map(r => `<li><p><b>${esc(r.name)}:</b> ${esc(line(r))}</p><button type="button" class="bt ghost sm" data-feedretry="${esc(r.id)}">Try again</button></li>`).join('')}</ul>` : '<p>Everything is answering again.</p>'}
       <p class="lb">Details for each source are on <a class="lk" href="#/status" data-page="status">Trust and data</a>.</p>`;
   }
@@ -257,6 +257,12 @@
     if (!S.stack.includes(v) && S.stack[S.stack.length - 1]?.type !== v.type && typeof renderSheet === 'function') renderSheet();
   });
   window.flSkel = flSkel;
+  /* One empty state for every page (premium brief 17.4): a short plain line, an optional second line, and at most one
+     action that fixes it ("No games match these filters." [Clear filters]). No icon, no illustration. The action is a
+     secondary button carrying the page's own attributes, so the page's existing click handling does the work.
+       flEmpty('No games match these filters.', { action: { label: 'Clear filters', attrs: 'data-lv="clear"' } })
+       options: sub (second line), center (centred, for a whole page), panel (its own panel on the app background) */
+  window.flEmpty = (text, o = {}) => `<div class="fl-empty${o.center ? ' fl-empty--center' : ''}${o.panel ? ' fl-empty--panel' : ''}"><p class="fl-empty__t">${esc(text)}</p>${o.sub ? `<p class="fl-empty__s">${esc(o.sub)}</p>` : ''}${o.action ? (o.action.href ? `<a class="fl-btn fl-btn--sm" href="${esc(o.action.href)}">${esc(o.action.label)}</a>` : `<button type="button" class="fl-btn fl-btn--sm" ${o.action.attrs || ''}>${esc(o.action.label)}</button>`) : ''}</div>`;
 
   /* 6. player answers read ahead and shared */
   const flPrefetch = (() => {

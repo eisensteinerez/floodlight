@@ -15,7 +15,7 @@ async function feeds(ctx, tennisDelay) {
   await ctx.route(/\/api\/(bb|hk)\/search/, r => r.fulfill({ contentType: 'application/json', body: '{}' }));
 }
 // phones open search from the bottom bar's Search tab (Design, Dec 9); the header's search button before that
-const openSearch = async (p, w) => { if (w < 900) await p.click('.flb[data-k="search"]', { timeout: 3000 }).catch(() => p.click('#tbSearch', { timeout: 3000 })).catch(() => {}) };
+const openSearch = async (p, w) => { if (w < 900) await p.click('#tbSearch', { timeout: 3000 }).catch(() => p.click('#tbSearch', { timeout: 3000 })).catch(() => {}) };
 (async () => {
   const B = await boot();
   for (const w of [1280, 390]) await t(`${w}px: Profile on Messi opens Messi (soccer), even when tennis results arrive mid-click`, async () => {

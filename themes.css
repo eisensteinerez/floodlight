@@ -965,7 +965,7 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 .feed-pop-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .feed-pop h2{margin:0;font:700 17px/1.25 var(--font-body)!important;letter-spacing:0!important;text-transform:none!important}
 .feed-pop h2:focus{outline:none}
-.feed-pop-x{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--muted);font:400 22px/1 var(--font-body);cursor:pointer}
+.feed-pop-x{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--fl-r-ctl,7px);border:0;background:transparent;color:var(--text-2);cursor:pointer}
 .feed-pop-x:hover{background:var(--surface-2)}
 @media (pointer:coarse){.feed-pop-x{width:44px;height:44px}}
 .feed-pop ul{list-style:none;margin:0;padding:0}
@@ -1756,7 +1756,7 @@ html:root[data-theme] .gc-sliver .a{background:var(--accent-fill)}html:root[data
 .st-pv-nav{display:flex;gap:6px}.st-pv-nav b{padding:6px 10px;border-radius:6px;font:500 12px/1 var(--font-body);color:var(--text-2)}.st-pv-nav b.on{background:var(--hover,var(--surface-2));color:var(--text)}
 .st-pv-title{font:600 clamp(24px,3.4vw,30px)/1.15 var(--font-display)!important;letter-spacing:-.02em;color:var(--text)}
 .st-pv-row{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;min-height:0}
-.st-pv-card{display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0;padding:12px;border-radius:10px;background:var(--panel,var(--surface));border:1px solid var(--border)}
+.st-pv-card{display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0;padding:12px;border-radius:10px;background:var(--panel,var(--surface));border:0}   /* v3: the preview's cards are surfaces, not boxes in a box */
 .st-pv-h{width:46%;height:8px;border-radius:4px;background:var(--border-2)}
 .st-pv-bars{position:relative;display:flex;align-items:flex-end;gap:5px;min-height:0;border-bottom:1px solid var(--border)}
 .st-pv-bars i{flex:1;border-radius:3px 3px 0 0;background:var(--k-hit,#12A87A)}.st-pv-bars i.u{background:var(--k-miss,#F2594B)}

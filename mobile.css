@@ -1,6 +1,6 @@
 /* Floodlight · the phone pass (Mobile thread). Loaded last, after themes.css, and only ever adds rules for small
    screens, touch and the installed app. It reads the shared tokens (tokens.css) and restyles nothing above 820 px.
-     1. the bottom tab bar: Home, Props, Games, Search, Account
+     1. the bottom tab bar: Home, Live, Lab, Saved, More (premium brief 13.2, Dec 13)
      2. the Account sheet the last tab opens
      3. the top bar on a phone
      4. the installed app (standalone)
@@ -61,10 +61,9 @@
 :root[data-theme] .flsheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
 /* ---------- 3. the top bar on a phone ----------
-   Search has its own tab at the bottom, so the top bar's magnifier steps aside; alerts and the menu stay. */
+   Search is the magnifier in the top bar (Dec 13: the tab bar's fourth tab is Saved, premium brief 13.2). */
 @media (max-width:820px){
-  :root[data-theme] .top .tb-search{display:none}
-  /* the results fill the screen down to the tab bar, which stays: Search is lit, and pressing it again closes them */
+  /* the results fill the screen down to the tab bar, which stays; pressing the magnifier again closes them */
   html:root[data-theme] .top.search-open .sresults:not([hidden]){bottom:calc(56px + env(safe-area-inset-bottom,0px));border-radius:0;border-left:0;border-right:0;padding-bottom:16px}
   html:root[data-theme]:has(.top.search-open .sresults:not([hidden])) .flbar{display:grid!important;transform:none}
 }
@@ -214,7 +213,7 @@
   html:root[data-theme] .lab-nav.more-l.more-r ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
   html:root[data-theme] .lab-nav::after,html:root[data-theme] .lab-nav::before{content:none}
   /* the right end is the More button (shell.js), so no arrow there */
-  html:root[data-theme] .lab-nav.more-l::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+  html:root[data-theme] .lab-nav.more-l::before{content:"";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;pointer-events:none;background:var(--text-2);-webkit-mask:var(--fl-i-chev-l) center/16px no-repeat;mask:var(--fl-i-chev-l) center/16px no-repeat}   /* a drawn chevron, not the "‹" character */
 }
 /* Glossary: its jump links are 44 px targets on touch screens. */
 @media (max-width:820px) and (hover:none) and (pointer:coarse){

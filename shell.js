@@ -27,7 +27,7 @@
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
     members: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.600-5-4-5.700"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.500 6.500l4 4"/>',
-    gear: '<circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/>',
+    gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     palette: '<path d="M12 3a9 9 0 1 0 0 18c1.400 0 2-1 2-2 0-1.700 1-2.500 2.500-2.500H18a3 3 0 0 0 3-3C21 7.600 17 3 12 3z"/><circle cx="7.500" cy="11.500" r="1"/><circle cx="10.500" cy="7.500" r="1"/><circle cx="15" cy="8" r="1"/>',
     book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
     spark: '<path d="M12 3l1.900 5.600L19.500 10.500 13.900 12.400 12 18l-1.900-5.600L4.500 10.500l5.600-1.900z"/><path d="M19 16.500v4M17 18.500h4"/>',
@@ -36,6 +36,7 @@
     dots: '<circle cx="5.500" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="18.500" cy="12" r="1.300"/>',
     more: '<circle cx="5.500" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="18.500" cy="12" r="1.300"/>',
     grid: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
     left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     bolt: '<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.500 20h7M10 17h4"/>',
@@ -82,7 +83,7 @@
      so the row is left out there and while a player profile is open; every other page folds it into a Sports menu in the
      bar (data-chrome on <html>: full, bare or menu). */
   const row = document.createElement('div'); row.className = 'tb-row2';
-  row.innerHTML = `<div class="tb-sports" id="tbSports" role="toolbar" aria-label="Sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${l}</button>`).join('')}</div>`;
+  row.innerHTML = `<div class="tb-sports" id="tbSports" role="toolbar" aria-label="Sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 16)}<span>${l}</span></button>`).join('')}</div>`;
   top.after(row); if (syncEl) row.appendChild(syncEl);
   el('tbNav').insertAdjacentHTML('beforeend', `<span class="tb-sp-w"><button class="tbn tb-spbtn" id="tbSpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tbSpPop">Sports<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="tb-sppop" id="tbSpPop" role="group" aria-label="Sports" hidden>${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 18)}${l}</button>`).join('')}</div></span>`);
@@ -101,7 +102,17 @@
   const topH = () => root.style.setProperty('--top-h', (matchMedia('(min-width:821px)').matches ? top.offsetHeight : 0) + 'px');
   new ResizeObserver(topH).observe(top, { box: 'border-box' }); addEventListener('resize', topH); topH();   // border-box: a theme's padding counts too
   let stuckT = 0; addEventListener('scroll', () => { if (stuckT) return; stuckT = requestAnimationFrame(() => { stuckT = 0; top.classList.toggle('stuck', scrollY > 4) }) }, { passive: true });
-  el('tbSearch').addEventListener('click', () => { const on = !top.classList.contains('search-open'); top.classList.toggle('search-open', on); el('tbSearch').setAttribute('aria-expanded', on); if (on) search?.querySelector('input')?.focus() });
+  /* The magnifier (tablets and phones): opens the search with the cursor in it; a second press closes it and, when it
+     was opened on Home, goes back to Home. Whether it was open is read on pointerdown, because a press outside the
+     search closes it before the click arrives. */
+  let searchWas = false, searchFromHome = false;
+  el('tbSearch').addEventListener('pointerdown', () => { searchWas = top.classList.contains('search-open') }, true);
+  el('tbSearch').addEventListener('click', () => {
+    if (top.classList.contains('search-open') || searchWas) { searchWas = false; top.classList.remove('search-open'); el('tbSearch').setAttribute('aria-expanded', 'false'); document.getElementById('q')?.blur();
+      if (searchFromHome && !pages()?.current() && !root.classList.contains('hub-on')) window.flHub?.show?.();   // back to Home, where the search was opened
+      searchFromHome = false; return }
+    searchFromHome = root.classList.contains('hub-on'); top.classList.add('search-open'); el('tbSearch').setAttribute('aria-expanded', 'true');
+    if (window.flSearch?.open && matchMedia('(max-width:1100px)').matches) window.flSearch.open(); else search?.querySelector('input')?.focus() });
 
   // College football and College basketball are the Football and Basketball pages with the college league chosen first
   document.addEventListener('click', ev => {
@@ -150,7 +161,13 @@
   function closeMenu(back) { if (menu.hidden) return; menu.hidden = true; dots.setAttribute('aria-expanded', 'false'); if (back) dots.focus() }
   dots.addEventListener('click', () => menu.hidden ? openMenu() : closeMenu(true));
   /* the menu's button is the account: the member's initials once signed in, a person icon before */
-  function drawAcct() { const u = me(); if (dots.dataset.who === (u?.username || '')) return; dots.dataset.who = u?.username || '';
+  /* Beside it, one quiet text button: "Sign in" for a guest (the brief's account access), "Members" for the owners and
+     admins it serves, nothing for a member (the avatar is their way in). Same press as before: data-shell="members"
+     opens the Members page for staff and the sign-in form for everyone else. */
+  function drawMem() { const u = me(), b = el('tbMembers'); if (!b) return; const s = staff(u);
+    b.hidden = !!u && !s; b.textContent = s ? 'Members' : 'Sign in'; b.classList.toggle('is-signin', !u) }
+  document.addEventListener('fl:me', drawMem);
+  function drawAcct() { drawMem(); const u = me(); if (dots.dataset.who === (u?.username || '')) return; dots.dataset.who = u?.username || '';
     dots.innerHTML = u ? `<span class="tb-av" aria-hidden="true">${initials(u.display)}</span>` : ic('profile');
     dots.setAttribute('aria-label', u ? `Account menu for ${u.display || u.username}: profile, settings and help` : 'Account menu: sign in, settings and help') }
   document.addEventListener('fl:me', drawAcct); drawAcct();
@@ -228,15 +245,10 @@
     if (a === 'live') { if (pages()?.show('live')) return; if (soccer) clickAttr('data-f', 'live'); else firstRail(); return scrollTo({ top: 0 }) }
     if (a === 'fav') { if (soccer) clickAttr('data-f', 'fav'); else typeof openProfile === 'function' && openProfile(); return }
     if (a === 'sports') return openSheetUI();
-    /* the phone tab bar (mobile pass): Props is the prop board, Games is the sport you last had open (the same press as
-       its chip in the sports row), Search opens the search the top bar has, and a second press closes it */
+    /* the phone tab bar: Saved is the watchlist's own address (a second press goes back to its top); Props (the Prop
+       Board) stays for older links */
+    if (a === 'saved') { if (/^#\/lab\/watchlist/.test(location.hash)) return scrollTo({ top: 0 }); location.hash = '#/lab/watchlist'; return }
     if (a === 'props') { if (pages()?.current() === 'lab' && /^#\/lab\/(explorer|props)/.test(location.hash)) return scrollTo({ top: 0 }); location.hash = '#/lab/explorer'; return }   // the Prop Board's own address
-    if (a === 'games') { if (root.classList.contains('sport-on')) return scrollTo({ top: 0 }); const chip = el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) || el('tbSports').querySelector('.tbs'); return chip?.click() }
-    if (a === 'search') { if (top.classList.contains('search-open') || searchWas) { searchWas = false; top.classList.remove('search-open'); el('tbSearch').setAttribute('aria-expanded', 'false'); document.getElementById('q')?.blur();
-        if (searchFromHome && !pages()?.current() && !root.classList.contains('hub-on')) window.flHub?.show?.();   // back to Home, where the search was opened
-        searchFromHome = false; return sync() }
-      searchFromHome = root.classList.contains('hub-on') || homeWas;
-      if (window.flSearch?.open) window.flSearch.open(); else el('tbSearch').click(); return sync() }
     if (a === 'signup') { try { S.prof.mode = 'signup' } catch (e) { flLog('shell', e) } return typeof openProfile === 'function' && openProfile() }
   });
   // run one of the page's own filter clicks without drawing a second button for it
@@ -246,24 +258,25 @@
   /* ---------- bottom bar and the More sheet (phones) ---------- */
   const bar = document.createElement('nav'); bar.id = 'flBar'; bar.className = 'flbar'; bar.setAttribute('aria-label', 'Sections');
   const tab = (k, icon, label, attrs, extra = '') => `<button class="flb" data-k="${k}" ${attrs}>${ic(icon, 22)}<span>${label}</span>${extra}</button>`;
-  /* Five tabs, the way a phone app has them: Home, Props, Games, Search, Account. Games wears the icon of the sport it
-     opens and the count of live games; Account opens the sheet with the member's own pages, the rest of the app and
-     the sports. */
-  bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('props', 'bars', 'Props', 'data-shell="props"')}${tab('games', 'soccer', 'Games', 'data-shell="games"', '<b class="num" id="flBarLive" hidden></b>')}${tab('search', 'search', 'Search', 'data-shell="search" aria-expanded="false"')}${tab('account', 'profile', 'Account', 'data-shell="sports" aria-haspopup="dialog" aria-expanded="false"')}`;
+  /* Five tabs, the same sections as the top bar (premium brief 13.2): Home, Live, Lab, Saved (the watchlist) and More.
+     Live carries the count of live games; More opens the sheet with the member, the rest of the app and the sports.
+     Search is the magnifier in the top bar, the way a phone sports app has it. */
+  bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('live', 'live', 'Live', 'data-shell="live"', '<b class="num" id="flBarLive" hidden></b>')}${tab('lab', 'lab', 'Lab', 'data-shell="lab"')}${tab('saved', 'save', 'Saved', 'data-shell="saved"')}${tab('more', 'menu', 'More', 'data-shell="sports" aria-haspopup="dialog" aria-expanded="false" aria-controls="flSheet"')}`;
   document.body.appendChild(bar);
-  // was the search open when the Search tab was touched? (a press outside the search closes it before the click arrives)
-  let searchWas = false, searchFromHome = false, homeWas = false;
-  bar.addEventListener('pointerdown', ev => { const s = !!ev.target.closest('.flb[data-k="search"]'); searchWas = s && top.classList.contains('search-open'); homeWas = s && root.classList.contains('hub-on') }, true);
-  /* More: Parlays and Members first (Members only for owners and admins, who are the only ones it serves), then the
-     record, the rest of the app, and the member's own pages. Order only: what each opens is unchanged. */
-  const MORE = [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['pred', 'Predictions', 'data-shell="pred"', 'pred'], ['live', 'Live', 'data-shell="live"', 'live'], ['trophy', 'Track record', 'data-page="history"'],
-    ['transfers', 'Transfers', 'data-shell="transfers"'], ['bell', 'Alerts', 'data-page="inbox"'], ['gear', 'Settings', 'data-page="settings"'], ['book', 'How to use', 'data-page="guide"'],
-    ['profile', 'My profile', 'data-page="profile"'], ['sun', 'Your day', 'data-page="today"'], ['trophy', 'Competitions', 'data-page="groups"'], ['week', 'Your week', 'data-page="recap"'],
-    ['fav', 'Favorites', 'data-shell="fav"'], ['help', 'Help center', 'data-page="help"'], ['clock', 'Trust and data', 'data-page="status"']];
+  /* More: a calm grouped list (premium brief 13.2: the 17 bordered tiles were the heaviest thing on a phone). Research
+     first (Parlays, Members for owners and admins, Predictions, the record, Transfers), then the member's own pages,
+     then the app, then the sports. Order only: what each opens is unchanged. */
+  const MORE = [['Research', [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['pred', 'Predictions', 'data-shell="pred"', 'pred'],
+      ['trophy', 'Track record', 'data-page="history"'], ['transfers', 'Transfers', 'data-shell="transfers"']]],
+    ['Yours', [['profile', 'My profile', 'data-page="profile"', 'profile'], ['bell', 'Alerts', 'data-page="inbox"', 'inbox'], ['fav', 'Favorites', 'data-shell="fav"'], ['sun', 'Your day', 'data-page="today"'],
+      ['week', 'Your week', 'data-page="recap"'], ['members', 'Competitions', 'data-page="groups"']]],
+    ['App', [['gear', 'Settings', 'data-page="settings"'], ['book', 'How to use', 'data-page="guide"'], ['help', 'Help center', 'data-page="help"'], ['shield', 'Trust and data', 'data-page="status"']]]];
+  const row1 = ([icon, label, attrs, k]) => `<button class="flsheet-i" ${attrs}${k ? ` data-more="${k}"` : ''}>${ic(icon)}<span>${label}</span>${k === 'parlays' || k === 'inbox' ? '<b class="flsheet-n num" hidden></b>' : ''}</button>`;
   const sheet = document.createElement('div'); sheet.id = 'flSheet'; sheet.className = 'flsheet-bg'; sheet.hidden = true;
-  sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-label="Account and more"><div class="flsheet-me" id="flSheetMe"></div>
-    <h4>More</h4><div class="flsheet-grid" id="flSheetMore">${MORE.map(([icon, label, attrs, k]) => `<button class="flsheet-i" ${attrs}${k ? ` data-more="${k}"` : ''}>${ic(icon)}<span>${label}</span>${k === 'parlays' || k === 'live' ? '<b class="flsheet-n num" hidden></b>' : ''}</button>`).join('')}</div>
-    <h4>Sports</h4><div class="flsheet-grid">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k)}<span>${l}</span></button>`).join('')}</div></div>`;
+  sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-labelledby="flSheetH"><div class="flsheet-hd"><h2 id="flSheetH">More</h2><button type="button" class="flsheet-x" data-sheet-x aria-label="Close">${ic('x', 20)}</button></div>
+    <div class="flsheet-me" id="flSheetMe"></div>
+    <div id="flSheetMore">${MORE.map(([h, items], i) => `<section class="flsheet-grp" aria-labelledby="flSheetG${i}"><h3 class="flsheet-gh" id="flSheetG${i}">${h}</h3><div class="flsheet-grid">${items.map(row1).join('')}</div></section>`).join('')}</div>
+    <section class="flsheet-grp" aria-labelledby="flSheetGs"><h3 class="flsheet-gh" id="flSheetGs">Sports</h3><div class="flsheet-sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i flsheet-sp" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 18)}<span>${l}</span></button>`).join('')}</div></section></div>`;
   document.body.appendChild(sheet);
   /* the sheet's first row is the member: who is signed in and the way to their profile, or the two ways in */
   function drawSheetMe() {
@@ -272,12 +285,22 @@
         <div class="flsheet-acts"><button class="flsheet-i" data-page="account">${ic('ticket')}<span>Account and plan</span></button><button class="flsheet-i danger" data-act="logout">${ic('out')}<span>Sign out</span></button></div>`
       : `<div class="flsheet-guest"><b>You're browsing as a guest</b><small>Log in to keep your picks, parlays and favorites on every device.</small></div>
         <div class="flsheet-acts"><button class="flsheet-i primary" data-shell="profile">${ic('profile')}<span>Log in</span></button><button class="flsheet-i" data-shell="signup">${ic('plus')}<span>Create account</span></button></div>`;
+    const mp = sheet.querySelector('[data-more="profile"]'); if (mp) mp.hidden = !u;   // a guest's profile is the Log in above it
   }
   document.addEventListener('fl:me', () => { if (!sheet.hidden) drawSheetMe() });
-  function openSheetUI() { drawSheetMe(); sheet.hidden = false; sheet.querySelector('.flsheet-who,.flsheet-i')?.focus({ preventScroll: true }); sync() }
-  function closeSheetUI() { if (!sheet.hidden) { sheet.hidden = true; sync() } }
-  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('.flsheet-i,.flsheet-who')) setTimeout(closeSheetUI, 0) });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheetUI() });
+  /* The page behind an open sheet stays where it was: no scrolling through the scrim (iOS included, where overflow on
+     <html> alone is not enough), and focus stays inside the sheet until it closes, then goes back to More. */
+  let lockY = 0, sheetFrom = null;
+  const lock = on => { const b = document.body; if (on === root.classList.contains('fl-locked')) return;
+    if (on) { lockY = scrollY; root.classList.add('fl-locked'); b.style.top = `-${lockY}px` } else { root.classList.remove('fl-locked'); b.style.top = ''; scrollTo({ top: lockY, behavior: 'instant' }) } };
+  function openSheetUI() { drawSheetMe(); sheetFrom = document.activeElement; sheet.hidden = false; lock(true);
+    (sheet.querySelector('.flsheet-who,.flsheet-acts .flsheet-i') || sheet.querySelector('.flsheet-x'))?.focus({ preventScroll: true }); sync() }
+  function closeSheetUI(back) { if (sheet.hidden) return; sheet.hidden = true; lock(false); if (back && sheetFrom?.isConnected) sheetFrom.focus({ preventScroll: true }); sheetFrom = null; sync() }
+  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('[data-sheet-x]')) return closeSheetUI(true); if (ev.target.closest('.flsheet-i,.flsheet-who')) setTimeout(() => closeSheetUI(), 0) });
+  sheet.addEventListener('keydown', ev => { if (ev.key !== 'Tab') return; const f = [...sheet.querySelectorAll('button:not([hidden]):not([disabled])')].filter(b => b.getClientRects().length); if (!f.length) return;
+    const i = f.indexOf(document.activeElement); if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus() } else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus() } });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !sheet.hidden) closeSheetUI(true) });
+  addEventListener('hashchange', () => closeSheetUI());
 
   /* ---------- keep the highlight on what is showing ---------- */
   const PAGE_KEY = { lab: 'lab', predictions: 'pred', transfers: 'transfers', live: 'live', members: 'members', parlays: 'parlays' };
@@ -312,15 +335,13 @@
     const chip = onSport ? el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) : null; mark([...el('tbSports').querySelectorAll('.tbs')], chip);
     el('tbMembers').classList.toggle('on', k === 'members');
     const lv = el('tbLive'); lv.hidden = !n; lv.textContent = n; lv.setAttribute('aria-label', `${n} live`);
-    // the tab that is lit: the sheet and the search while they are open, then Home, Props for the Lab, Games for a
-    // sport, a match or Live, and Account for every other page (they are all reached from its sheet)
-    const searching = top.classList.contains('search-open');
-    const which = !sheet.hidden ? 'account' : searching ? 'search' : k === 'home' ? 'home' : k === 'lab' ? 'props' : onSport || k === 'live' ? 'games' : 'account';
+    // the tab that is lit: More while its sheet is open, then Home, Saved for the watchlist, Lab for the rest of the Lab,
+    // Live for Live, a sport or a match, and More for every other page (they are all reached from its sheet)
+    el('tbSearch').setAttribute('aria-expanded', top.classList.contains('search-open'));
+    const which = !sheet.hidden ? 'more' : k === 'home' ? 'home' : k === 'lab' ? (/^#\/lab\/watchlist/.test(location.hash) ? 'saved' : 'lab') : onSport || k === 'live' ? 'live' : 'more';
     mark([...bar.querySelectorAll('.flb')], bar.querySelector(`.flb[data-k="${which}"]`));
-    bar.querySelector('.flb[data-k="search"]').setAttribute('aria-expanded', searching); bar.querySelector('.flb[data-k="account"]').setAttribute('aria-expanded', !sheet.hidden);
-    const gb = bar.querySelector('.flb[data-k="games"]'), sk = chipKey(); if (gb.dataset.sp !== sk) { gb.dataset.sp = sk; gb.querySelector('svg').outerHTML = ic(sk, 22) }
-    const bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n; gb.setAttribute('aria-label', n ? `Games, ${n} live` : 'Games');
-    const sl = sheet.querySelector('[data-more="live"] .flsheet-n'); if (sl) { sl.hidden = !n; sl.textContent = n || ''; sl.setAttribute('aria-label', `${n} live`) }
+    bar.querySelector('.flb[data-k="more"]').setAttribute('aria-expanded', !sheet.hidden);
+    const lb = bar.querySelector('.flb[data-k="live"]'), bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n; lb.setAttribute('aria-label', n ? `Live, ${n} live now` : 'Live');
     moreMarks();
     sheet.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('on', onSport && b.dataset.k === chipKey()));
     document.dispatchEvent(new CustomEvent('fl:shell', { detail: { view: k, live: n } }));
@@ -332,10 +353,11 @@
     const legs = (() => { try { return window.flParlays?.state?.draft?.legs?.length || 0 } catch (e) { return 0 } })(), unread = (() => { try { return window.flInbox?.unread?.() || 0 } catch (e) { return 0 } })();
     const pn = sheet.querySelector('[data-more="parlays"] .flsheet-n'); if (pn) { pn.hidden = !legs; pn.textContent = legs || ''; pn.setAttribute('aria-label', `${legs} in your slip`) }
     const mem = sheet.querySelector('[data-more="members"]'); if (mem) mem.hidden = (() => { try { return S.me?.role !== 'admin' } catch (e) { return true } })();
-    const mb = bar.querySelector('.flb[data-k="account"]'); if (!mb) return;
+    const mb = bar.querySelector('.flb[data-k="more"]'); if (!mb) return;
     let tag = mb.querySelector('.flb-mark'); if (!tag) { tag = document.createElement('i'); tag.className = 'flb-mark'; mb.appendChild(tag) }
     tag.hidden = !legs && !unread; tag.textContent = legs || ''; tag.classList.toggle('dot', !legs && !!unread);
-    mb.setAttribute('aria-label', `Account${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
+    const ib = sheet.querySelector('[data-more="inbox"] .flsheet-n'); if (ib) { ib.hidden = !unread; ib.textContent = unread || ''; ib.setAttribute('aria-label', `${unread} unread`) }
+    mb.setAttribute('aria-label', `More${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
   }
   /* The bar steps out of the way while you scroll down and comes back when you scroll up. Never while the More sheet,
      a text field or the keyboard is in use, and not at all with reduced motion. */
@@ -428,7 +450,75 @@
     const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : Math.max(0, Math.min(bs.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));
     ev.preventDefault(); bs[j].focus(); bs[j].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   });
-  window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu };
+  /* ---------- toasts (premium brief 17.3): one call for every page ----------
+     flToast('Removed from your watchlist', { action: { label: 'Undo', run: () => watch.toggle(it) } })
+     options: action { label, run() | href }, kind 'good' | 'bad' (a coloured dot), key (what counts as "the same"),
+     ms (how long; 4 s, 6 s with an action). The same key is never shown twice within 4 s, so a background refresh
+     cannot repeat a note; at most two show at once (soccer.js trims the oldest). Hovering or focusing one holds it.
+     The host (#toasts) is a polite live region; rd-base.css places it bottom right, above the tab bar on phones. */
+  const toastSeen = new Map();
+  function flToast(text, o = {}) {
+    const host = el('toasts'); if (!host || !text) return null;
+    const key = String(o.key || text), now = Date.now(); if (toastSeen.get(key) > now - 4000) return null; toastSeen.set(key, now);
+    host.querySelectorAll('.toast[data-key]').forEach(x => { if (x.dataset.key === key) x.remove() });
+    const d = document.createElement('div'); d.className = 'toast' + (o.kind ? ' is-' + o.kind : ''); d.dataset.key = key;
+    const act = o.action ? (o.action.href ? `<a class="toast-act" href="${esc(o.action.href)}">${esc(o.action.label)}</a>` : `<button type="button" class="toast-act">${esc(o.action.label)}</button>`) : '';
+    d.innerHTML = `<span>${esc(text)}</span>${act}<button type="button" class="toast-x" aria-label="Dismiss"></button>`;
+    const kill = () => { if (!d.isConnected) return; d.classList.add('out'); setTimeout(() => d.remove(), 200) };
+    d.querySelector('.toast-x').addEventListener('click', kill);
+    d.querySelector('.toast-act')?.addEventListener('click', ev => { if (o.action.run) { ev.preventDefault(); o.action.run() } kill() });
+    host.appendChild(d);
+    let t = setTimeout(kill, o.ms || (o.action ? 6000 : 4000));
+    d.addEventListener('pointerenter', () => clearTimeout(t)); d.addEventListener('focusin', () => clearTimeout(t));
+    d.addEventListener('pointerleave', () => { clearTimeout(t); t = setTimeout(kill, 2500) });
+    return { close: kill };
+  }
+  window.flToast = flToast;
+
+  /* ---------- floating menus (premium brief 17.2): flPop.bind(trigger, pop, opts) ----------
+     Aligns the pop to its trigger (opts.align 'start' | 'end', opts.match: at least the trigger's width), keeps it
+     inside the viewport (opens upward when there is more room above, shortens and scrolls when neither fits), opens
+     on click or Arrow Down/Up, moves with the arrow keys, Home and End, closes on Escape (focus back to the trigger),
+     Tab, a pick, or a press outside. The pop gets .fl-pop (rd-base.css: elevated surface, 150 ms opacity and rise).
+     opts.portal moves it to <body> so no scrolling or clipped container can cut it off or hide it behind a chart. */
+  const flPop = (() => {
+    function place(pop, trig, o = {}) {
+      const r = trig.getBoundingClientRect(), gap = o.gap ?? 6, vw = document.documentElement.clientWidth, vh = innerHeight;
+      Object.assign(pop.style, { position: 'fixed', left: '0px', top: '0px', maxHeight: '', minWidth: o.match ? Math.round(r.width) + 'px' : '' });
+      const pw = pop.offsetWidth, ph = pop.offsetHeight, below = vh - r.bottom - gap - 8, above = r.top - gap - 8, up = ph > below && above > below;
+      const left = Math.max(8, Math.min(o.align === 'end' ? r.right - pw : r.left, vw - pw - 8));
+      let top = up ? r.top - gap - ph : r.bottom + gap;
+      if (!up && ph > below) pop.style.maxHeight = Math.max(120, below) + 'px';
+      if (up && ph > above) { pop.style.maxHeight = Math.max(120, above) + 'px'; top = 8 }
+      pop.style.left = Math.round(left) + 'px'; pop.style.top = Math.round(Math.max(8, top)) + 'px'; pop.classList.toggle('is-up', up);
+    }
+    function bind(trig, pop, o = {}) {
+      if (o.portal) document.body.appendChild(pop);
+      pop.classList.add('fl-pop'); pop.hidden = true; trig.setAttribute('aria-expanded', 'false'); if (!trig.hasAttribute('aria-haspopup')) trig.setAttribute('aria-haspopup', 'true'); if (pop.id) trig.setAttribute('aria-controls', pop.id);
+      const items = () => [...pop.querySelectorAll('[role^="menuitem"],[role="option"],button:not([disabled]),a[href],input')].filter(x => x.getClientRects().length);
+      const re = () => { if (!pop.hidden) place(pop, trig, o) };
+      function open(which) { pop.hidden = false; trig.setAttribute('aria-expanded', 'true'); place(pop, trig, o);
+        const all = items(), sel = pop.querySelector('[aria-checked="true"],[aria-selected="true"]'); (which === 'last' ? all[all.length - 1] : sel || all[0])?.focus({ preventScroll: true });
+        addEventListener('resize', re); addEventListener('scroll', re, { passive: true, capture: true }); o.onOpen?.() }
+      function close(back) { if (pop.hidden) return; pop.hidden = true; trig.setAttribute('aria-expanded', 'false');
+        removeEventListener('resize', re); removeEventListener('scroll', re, { capture: true }); if (back) trig.focus({ preventScroll: true }); o.onClose?.() }
+      trig.addEventListener('click', () => pop.hidden ? open() : close(true));
+      trig.addEventListener('keydown', ev => { if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); open(ev.key === 'ArrowUp' ? 'last' : null) } });
+      pop.addEventListener('keydown', ev => { const all = items(), i = all.indexOf(document.activeElement);
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); return close(true) }
+        if (ev.key === 'Tab') return close();
+        if (document.activeElement?.matches('input') && !/^Arrow(Up|Down)$/.test(ev.key)) return;
+        const j = ev.key === 'ArrowDown' ? (i + 1) % all.length : ev.key === 'ArrowUp' ? (i - 1 + all.length) % all.length : ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : -1;
+        if (j >= 0) { ev.preventDefault(); all[j].focus() } });
+      pop.addEventListener('click', ev => { if (o.keepOpen) return; if (ev.target.closest('[role^="menuitem"],[role="option"],a[href],button')) setTimeout(() => close(true), 0) });
+      document.addEventListener('pointerdown', ev => { if (!pop.hidden && !pop.contains(ev.target) && !trig.contains(ev.target)) close() }, true);
+      return { open, close, place: re };
+    }
+    return { place, bind };
+  })();
+  window.flPop = flPop;
+
+  window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu, lock, toast: flToast, pop: flPop };
 })();
 
 /* Phone sheets close on a downward swipe (mobile pass, msg-19). The drag starts on the sheet's header, or anywhere
