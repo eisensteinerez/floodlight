@@ -309,6 +309,31 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
+  // F1 (QA P2): on a phone inside the site, Filters is the site's own bottom sheet (.fl-sheet, page scroll locked) with
+  // Reset and Apply; Escape discards, Apply filters the frame, focus goes back to the Filters button
+  await t('390 inside the site: Filters open the site’s bottom sheet; Escape discards, Reset only resets the fields, Apply filters the page', async () => {
+    const p = await B.page(390, '#/lab', { wait: 2500 });
+    await p.evaluate(() => flLab.open({ kind: 'player', sport: 'nba', name: 'Desmond Bane', stat: 'reb' }));
+    const f = await (await p.waitForSelector('#labFrame')).contentFrame(); await f.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 }); await p.waitForTimeout(600);
+    await f.click('.lr-filt-b'); await p.waitForSelector('#labFs.fl-sheet');
+    const st = await p.evaluate(() => { const s = document.getElementById('labFs'); return { role: s.getAttribute('role'), modal: s.getAttribute('aria-modal'), h: s.querySelector('#labFsH').textContent,
+      locked: document.documentElement.classList.contains('fl-locked'), scrim: !!document.querySelector('.fl-scrim'), focus: document.activeElement?.name,
+      tall: [...s.querySelectorAll('select,input,button')].every(c => c.getBoundingClientRect().height >= 44), names: [...s.querySelectorAll('[name]')].map(c => c.name) } });
+    assert.deepStrictEqual([st.role, st.modal, st.h, st.locked, st.scrim, st.focus, st.tall], ['dialog', 'true', 'Filters', true, true, 'season', true]);
+    for (const n of ['season', 'venue', 'opp', 'minMin', 'maxMin', 'rest', 'res']) assert.ok(st.names.includes(n), 'the sheet lacks ' + n);
+    assert.strictEqual(await f.$eval('.lr-filt-b', b => b.getAttribute('aria-expanded')), 'true');
+    assert.strictEqual(await f.$('#lrSheet.is-open'), null, 'not the frame’s own sheet');
+    await p.selectOption('#labFs [name="venue"]', 'home'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.$('#labFs'), null); assert.ok(!(await p.evaluate(() => document.documentElement.classList.contains('fl-locked'))), 'scroll unlocked');
+    assert.deepStrictEqual(await f.evaluate(() => [S.venue, document.activeElement.classList.contains('lr-filt-b')]), ['all', true]);
+    await f.click('.lr-filt-b'); await p.waitForSelector('#labFs'); await p.selectOption('#labFs [name="venue"]', 'home'); await p.click('#labFs [type="submit"]'); await p.waitForTimeout(400);
+    assert.strictEqual(await f.evaluate(() => S.venue), 'home'); assert.match(await f.$eval('#lrCap', e => e.textContent), /Home only/);
+    await f.click('.lr-filt-b'); await p.waitForSelector('#labFs'); assert.strictEqual(await p.$eval('#labFs [name="venue"]', s => s.value), 'home');
+    await p.click('#labFs [data-labfs="reset"]'); assert.strictEqual(await p.$eval('#labFs [name="venue"]', s => s.value), 'all'); assert.strictEqual(await f.evaluate(() => S.venue), 'home', 'Reset waits for Apply');
+    await p.click('#labFs [type="submit"]'); await p.waitForTimeout(300); assert.strictEqual(await f.evaluate(() => S.venue), 'all');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
   // premium v3 (W3, brief 7.1): a player opens as a focused research view. The Lab's overview steps aside, the page starts
   // at the research, and Save (to a board) moved into the frame's own header beside Watch and Share; the Lab's
   // Overview tab (on phones the header's Back) is the way out, so the bar above the frame no longer carries buttons.

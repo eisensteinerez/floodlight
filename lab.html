@@ -1434,7 +1434,35 @@ function loadFilters(p) {
   S.minMin = +f.minMin || 0; S.maxMin = +f.maxMin || 0; S.rest = ['all', 'b2b', '1', '2'].includes(f.rest) ? f.rest : 'all'; S.res = ['all', 'W', 'L', 'D'].includes(f.res) ? f.res : 'all';
   S.comp = f.comp && p.games.some(g => g.comp === f.comp) ? f.comp : 'all';
 }
-function toggleSheet(on) { S.sheet = on == null ? !S.sheet : on; const s = $('#lrSheet'), b = document.querySelector('.lr-filt-b'); if (s) s.classList.toggle('is-open', S.sheet); if (b) b.setAttribute('aria-expanded', S.sheet);
+/* Phone filters inside the site (F1, QA P2): the site draws them as its own bottom sheet (.fl-sheet, with the page's
+   scroll locked), so it covers the whole screen and not just the frame. The frame sends the fields (the same options
+   as the toolbar, flLabSplits.bar) as data; the site sends back the values on Apply, or null when closed. */
+const SHEET_PHONE = () => IN_PAGE && matchMedia('(max-width:640px)').matches;
+function sheetSpec() {
+  const t = document.createElement('div');
+  t.innerHTML = flLabSplits.bar(S.p, { k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOpp(), f: filt() });
+  return [...t.querySelectorAll('[data-f]')].map(e => { const sel = e.tagName === 'SELECT';
+    return { name: e.dataset.f, label: e.closest('label')?.querySelector('span')?.textContent || e.dataset.f, group: e.closest('fieldset')?.querySelector('legend')?.textContent || '',
+      type: sel ? 'select' : 'number', value: sel ? e.value : e.getAttribute('value') || '', min: e.min, max: e.max, placeholder: e.placeholder || '',
+      options: sel ? [...e.options].map(o => [o.value, o.textContent]) : null, dflt: sel ? e.options[0]?.value ?? '' : '' } });
+}
+function applySheet(v) {
+  const b = document.querySelector('.lr-filt-b'); b?.setAttribute('aria-expanded', 'false');
+  if (v && typeof v === 'object') {
+    for (const k of ['season', 'venue', 'rest', 'res', 'comp']) if (typeof v[k] === 'string' && v[k]) S[k] = v[k];
+    if (typeof v.opp === 'string') S.opp = v.opp;
+    for (const k of ['minMin', 'maxMin']) if (v[k] != null) S[k] = Math.max(0, +v[k] || 0);
+    refresh();
+  }
+  document.querySelector('.lr-filt-b')?.focus({ preventScroll: true });
+}
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !('flLabFilters' in e.data)) return; applySheet(e.data.flLabFilters) });
+function toggleSheet(on) {
+  if (SHEET_PHONE() && on !== false && S.p && window.flLabSplits?.bar) {
+    document.querySelector('.lr-filt-b')?.setAttribute('aria-expanded', 'true');
+    try { window.parent.postMessage({ lab: 'filters', fields: sheetSpec(), name: S.p.name }, location.origin); return } catch (e) { /* the site is gone: the frame's own sheet */ }
+  }
+  S.sheet = on == null ? !S.sheet : on; const s = $('#lrSheet'), b = document.querySelector('.lr-filt-b'); if (s) s.classList.toggle('is-open', S.sheet); if (b) b.setAttribute('aria-expanded', S.sheet);
   document.body.classList.toggle('lr-sheet-on', S.sheet && matchMedia('(max-width:640px)').matches); if (S.sheet) { placeSheet(); s?.querySelector('select,input,button:not([data-lr])')?.focus({ preventScroll: true }) } else b?.focus({ preventScroll: true }) }
 function toggleKeys(on) { const k = $('#lrKeys'), b = document.querySelector('[data-lr="keys"]'); if (!k) return; const open = on == null ? k.hidden : on; k.hidden = !open; b?.setAttribute('aria-expanded', open); if (open) k.focus({ preventScroll: true }) }
 function act(a, el) {
