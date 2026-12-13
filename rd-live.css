@@ -280,6 +280,7 @@ html:root[data-theme] .gx-tight .gz-kick,html:root[data-theme] .gx-tight .gz-ha{
 #flMC .gx-src-b::before{content:"";position:absolute;inset:-8px}
 #flMC .gx-src-b:hover,#flMC .gx-src-b[aria-expanded="true"]{color:var(--text);background:var(--surface-2)}
 #flMC .gx-src-b:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+@media (pointer:coarse){#flMC .gx-src-b{width:44px;height:44px;margin:-8px -8px -8px 0}#flMC .gx-src-b::before{inset:0}}   /* a full 44 px target on touch screens, without moving the line it sits on */
 #flMC .gx-src{flex-basis:100%}
 /* a three-letter team mark (flTeamMark: BOS, LAL) fits its small disc: the disc grows to 30 px when it holds letters */
 #flMC .gx-crest.sm:has(> .fl-mono[data-ini]){width:30px;height:30px;flex:none}
