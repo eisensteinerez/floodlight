@@ -205,3 +205,74 @@ html[data-motion="reduce"] :is(.lx-act,.lx-act > svg){transition:none}
   .lx-tool .lx-w small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
   #pg-lab:not(.lab-sub-on) > #labBoards .card.emp{flex-wrap:wrap;gap:4px 10px}
 }
+
+/* ============================================================ Compare: side by side (labdesk.js cmpCols) */
+.ld-side{margin-top:16px}
+.ld-sync{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.ld-sync-l{margin-right:4px}
+.ld-sync .ld-ol input{width:84px}
+.ld-scale{margin-left:auto;font-size:13px;color:var(--text-2)}
+.ld-cols{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:16px;align-items:start}
+.ld-col{min-width:0;display:flex;flex-direction:column;gap:16px;padding:16px;border:1px solid var(--border);border-top:3px solid var(--s,var(--border-2));border-radius:var(--fl-r-panel);background:var(--surface)}
+.ld-colh{display:flex;align-items:center;gap:12px;min-width:0}
+.ld-colh .avx{flex:none}
+.ld-coln{flex:1;min-width:0;display:grid;gap:3px}
+.ld-coln b{font:650 20px/1.15 var(--font-display);letter-spacing:-.01em;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-coln small{font:400 13px/1.3 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-coln .ld-colm{color:var(--text);font-weight:500;font-feature-settings:var(--fl-num)}
+.ld-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.ld-kpi{min-width:0;padding:10px 12px 10px 0}
+.ld-kpi + .ld-kpi{padding-left:12px;border-left:1px solid var(--border)}
+.ld-kpi dt{font:600 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;gap:4px}
+.ld-kpi dd{margin:0;display:grid;gap:4px}
+.ld-kpi dd b{font:650 26px/1 var(--font-mono);letter-spacing:-.02em;color:var(--text);font-feature-settings:var(--fl-num)}
+.ld-kpi dd small{font:400 12px/1.3 var(--font-body);color:var(--text-2);font-feature-settings:var(--fl-num)}
+.ld-fc{min-height:290px}
+.ld-logw{display:grid;gap:6px}
+.ld-logh{margin:0;font:600 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ld-log{list-style:none;margin:0;padding:0}
+.ld-log li{display:grid;grid-template-columns:64px 1fr 48px 64px;align-items:center;gap:8px;min-height:36px;border-top:1px solid var(--border);font:400 13px/1 var(--font-body);color:var(--text-2);font-feature-settings:var(--fl-num)}
+.ld-log li:first-child{border-top:0}
+.ld-lv{justify-self:end;font:600 15px/1 var(--font-mono);color:var(--text)}
+.ld-lv.is-hit{color:var(--good)}.ld-lv.is-miss{color:var(--bad)}.ld-lv.is-push{color:var(--fl-push)}
+.ld-lr{justify-self:end;font-size:12px;color:var(--muted)}
+.ld-col .ld-pca{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:4px;border-top:1px solid var(--border)}
+.ld-col .ld-open{margin-left:auto}
+.ld-col .ld-err{margin:0}
+.ld-colw{min-height:120px}
+.ld-col-add{border-style:dashed;border-top-width:1px;background:transparent;justify-content:center;min-height:320px}
+.ld-adds{display:grid;justify-items:center;gap:8px;text-align:center;color:var(--text-2)}
+.ld-adds > svg{color:var(--muted)}
+.ld-adds b{font:600 16px/1.2 var(--font-body);color:var(--text)}
+.ld-adds .ld-sugg{margin-top:8px}
+.ld-all{margin-top:16px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+.ld-all > summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:52px;padding:8px 16px;cursor:pointer;list-style:none;font:600 14px/1.2 var(--font-body);color:var(--text)}
+.ld-all > summary::-webkit-details-marker{display:none}
+.ld-all > summary small{font:400 13px/1.3 var(--font-body);color:var(--text-2)}
+.ld-all > summary:focus-visible{outline:none;box-shadow:var(--fl-focus);border-radius:var(--fl-r-panel)}
+.ld-all[open] > summary{border-bottom:1px solid var(--border)}
+.ld-all > .card{border:0;border-radius:0;background:transparent;box-shadow:none;margin:0}
+.ld-all .ld-chart-all{padding:16px}
+@media (max-width:760px){
+  .ld-sync{gap:8px}
+  .ld-scale{margin-left:0;flex-basis:100%}
+  /* one column at a time, swiped, the next one peeking */
+  .ld-cols{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+  .ld-cols::-webkit-scrollbar{display:none}
+  .ld-col{flex:0 0 calc(100% - 28px);scroll-snap-align:start;padding:14px 12px}
+  .ld-coln b{font-size:18px}
+  .ld-kpi dd b{font-size:22px}
+  .ld-fc{min-height:270px}
+  .ld-log li{grid-template-columns:56px 1fr 44px 56px}
+}
+@media (max-width:760px){
+  .ld-cols{scroll-padding:0 16px}
+  /* the controls: sport and stat on one row, the add box under them */
+  .ld-page .ld-ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:end}
+  .ld-page .ld-ctl > :is(.ld-add,.ld-ctl-x){grid-column:1/-1}
+  .ld-page .ld-ctl .lt-sel select{width:100%}
+  /* every Lab page head: the name and its one line on the left, the small buttons on the right */
+  #pg-lab .lab-ph{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 12px}
+  #pg-lab .lab-ph .lab-ph-a{margin:0;padding-top:2px}
+}
+@media (max-width:760px){.ld-coln .ld-colm{white-space:normal}}
