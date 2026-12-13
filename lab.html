@@ -496,7 +496,10 @@ async function load(name, kind, o = {}) {
   } catch (e) {
     if (seq !== loadSeq || e.name === 'AbortError') return; S.p = null; $('#msg').innerHTML = '';
     if (e.status === 404 || e.status === 400 || /couldn.t find|no player|no team|not found|was found/i.test(e.message || '')) notFound(name, kind, e.message);
-    else chartMsg('error', name, kind, e.message);
+    else { chartMsg('error', name, kind, e.message);
+      // the site's header says "Some data delayed" (states.js flFeedErr, recorded once by the site page: this frame's
+      // fetches are outside its watch); the upstream wording stays in the console
+      try { if (IN_PAGE) window.parent.postMessage({ lab: 'feedErr', status: e.status || 0, url: '/api/lab/' + kind }, location.origin) } catch (x) { /* the other frame is gone */ } }
   }
   finally { clearTimeout(slowT) }
 }
@@ -761,7 +764,7 @@ function refresh() {
   const p = S.p; if (!p || S.mounted !== p || !document.getElementById('lr')) return render();
   const k = S.k, yes = isYes(k), gs = pool(k), shown = inRange(gs, S.range), meter = meterOf(gs), bp = bookPct();
   saveFilters(); drawStats(); drawCtl(); drawFrow(); drawHits(gs); drawFilt(gs); drawChart(shown); drawSup(shown); drawLog(shown, gs); drawSide(gs, shown, meter, bp); drawGame(); drawPanel(gs, shown, meter, bp); mini(shown); syncURL();
-  tellPage({ view: p.kind, sport: p.sport, name: p.name, k, label: label(k), line: S.line, side: S.side, yes, heat: meter == null ? null : Math.round(meter * 100), photo: p.photo || '', team: p.team || '', ...viewState() });
+  tellPage({ view: p.kind, sport: p.sport, name: p.name, k, label: label(k), line: S.line, side: S.side, yes, heat: meter == null ? null : Math.round(meter * 100), photo: p.photo || '', team: p.team || '', lineMoved: !yes && mainLine(k).line !== S.line, ...viewState() });
 }
 function drawStats() {
   const el = $('#lrStats'); const key = S.p.name + '|' + S.p.stats.length + '|' + S.p.lines.length;
@@ -1030,7 +1033,8 @@ function toggleFav(kind) {
 }
 function shareURL() {
   const p = S.p, yes = isYes(S.k);
-  if (IN_PAGE) { try { const u = new URL(window.parent.location.href); u.search = ''; u.hash = '#/lab?px=' + encodeURIComponent([p.sport, p.name, S.k, yes ? '' : S.line, S.side].join('|')); return u.toString() } catch (e) { /* fall back to the Lab's own address */ } }
+  // inside the site: the page's own address, which labpage.js keeps in step with this research (#/lab/player/…)
+  if (IN_PAGE) { try { const u = new URL(window.parent.location.href); if (/^#\/lab\/(player|team)\//.test(u.hash)) { u.search = ''; return u.toString() } } catch (e) { /* fall back to the Lab's own address */ } }
   const q = new URLSearchParams({ [p.kind === 'team' ? 'team' : 'player']: p.name, sport: p.sport, stat: S.k }); if (!yes) q.set('line', S.line); if (S.side === 'under') q.set('side', 'under');
   const vw = viewState(); if (vw.range && vw.range !== 'l10') q.set('range', vw.range); if (Object.keys(vw.filters).length) q.set('filters', JSON.stringify(vw.filters));
   return location.origin + '/lab?' + q;
