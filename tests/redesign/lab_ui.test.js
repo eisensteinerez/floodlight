@@ -277,7 +277,7 @@ const over = (vals, line) => vals.filter(v => v > line).length;
   // premium v3 (W3, brief 7.1): a player opens as a focused research view. The Lab's overview steps aside, the page starts
   // at the research, and Save (to a board) moved into the frame's own header beside Favorite and Share; the Lab's
   // Overview tab (on phones the header's Back) is the way out, so the bar above the frame no longer carries buttons.
-  await t('inside the site: a focused view with one heading (the frame’s), Save in the frame header, Overview returns, the frame sizes to its content', async () => {
+  await t('inside the site: a focused view with one heading (the frame’s), Save in the frame header, Back returns to the overview, the frame sizes to its content', async () => {
     const p = await B.page(1440, '#/', { wait: 2500 });
     await p.evaluate(() => flLab.open({ kind: 'player', sport: 'nba', name: 'Desmond Bane', stat: 'reb' }));
     const f = await (await p.waitForSelector('#labFrame')).contentFrame(); await f.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 }); await p.waitForTimeout(800);
@@ -292,7 +292,9 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.strictEqual(await f.$eval('h1', h => h.textContent), 'Desmond Bane'); assert.strictEqual(await f.$eval('.top', e => getComputedStyle(e).display), 'none');
     const fh = await p.$eval('#labFrame', e => e.getBoundingClientRect().height), inner = await f.evaluate(() => document.querySelector('.wrap').getBoundingClientRect().height);
     assert.ok(Math.abs(fh - inner) < 30, `frame ${fh} vs content ${inner}`);
-    await p.click('#labNav [data-labnav=""]'); await p.waitForTimeout(400);
+    // the focused view folds the Lab's own tabs away (R1, v3): Back in the player header returns to the overview
+    assert.strictEqual(await p.$eval('#labNav', e => e.offsetHeight), 0, 'the Lab sub-nav folds away in the focused view');
+    await f.click('[data-lr="back"]'); await p.waitForTimeout(400);
     assert.strictEqual(await p.$eval('#pg-lab', e => e.classList.contains('lab-focus')), false, 'Overview closes the research'); assert.ok(await p.$eval('#labHub', e => e.offsetHeight > 0));
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
