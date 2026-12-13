@@ -710,6 +710,7 @@ body.lr-full-on{overflow:hidden}
 /* wide screens: the filters row's "Reset filters" is the one reset (the toolbar's own stays in the phone sheet) */
 @media (min-width:641px){:root[data-theme] .lr-filt .lsp-bar [data-lsp="reset"]{display:none}}
 :root[data-theme] .lr-log .rt-t th button.gl-h{display:inline-flex;align-items:center;gap:5px;min-height:32px}
+@media (max-width:640px){:root[data-theme] .lr-log .rt-t th button.gl-h{min-height:44px}}
 
 /* ---------- R1 (v3 batch 2): "More filters" open, in the page and in full screen ----------
    The extra fields (minutes, rest, result) were squeezed beside the caption, which fell to the middle of a two-row
@@ -772,4 +773,18 @@ body.lr-full-on{overflow:hidden}
 }
 @media (max-width:360px){
   :root[data-theme] .mini .mp small{display:none}
+}
+
+/* Fix round F1, phones: every tap target 44 px (QA P2). Small in-table buttons grow to fill their row or header cell
+   rather than adding boxes; the game log's "+" and the column picker rows reach 44 x 44. */
+@media (max-width:640px){
+  :root[data-theme] .lr .gl-chip,:root[data-theme] .lr .gl-pick>summary,:root[data-theme] .lr .lsp-btn,.lr-panel select,:root[data-theme] .lr :is(.lr-lk,.lsp-lk){min-height:44px}
+  :root[data-theme] .lr :is(.lr-lk,.lsp-lk){display:inline-flex;align-items:center}
+  :root[data-theme] .lr .gl-pick label{min-height:44px;display:flex;align-items:center}
+  :root[data-theme] .lr .gl-h,:root[data-theme] .lr th>button[data-sort],:root[data-theme] .lr .lsp-sort{min-height:44px;min-width:44px}
+  :root[data-theme] .lr .gl-h,:root[data-theme] .lr th>button[data-sort]{display:inline-flex;align-items:center;justify-content:inherit}
+  :root[data-theme] .lr .gl-go,:root[data-theme] .lr .po-stat{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  :root[data-theme] .lr .gl-x{width:44px;height:44px}
+  :root[data-theme] .lr .lsp-rb{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  :root[data-theme] .lr .lsp-ob{min-height:44px}
 }
