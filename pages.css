@@ -6196,3 +6196,100 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
   html:root[data-theme] #pg-settings .st-tabs .cx:focus-visible{outline:none;box-shadow:var(--fl-focus)!important}
 }
 .lab-ws-h.is-slim{justify-content:flex-end}   /* the Lab player page: its own header is the only one, the frame bar keeps only its actions */
+
+/* ---------- Predictions edge board: one dense row per pick (premium v3, F3-5) ----------
+   rank · photo · player and prop (game in small type) · Model estimate · Market · Edge · L10 · Evidence · add.
+   The five numbers sit in fixed columns named once above the list; on a narrow board each cell shows its own label.
+   Everything else opens under the row. Written over the older card rules, every theme included. */
+.pd-bsec{container:pdb / inline-size;width:100%;min-width:0;align-self:stretch}
+.pd-cols > .pd-board:has(> .pd-bsec){align-self:stretch;min-width:0}
+html:root[data-theme] .pd-bsec .pd-list{gap:0}
+/* one continuous list: hairlines between rows, the outer corners rounded once */
+html:root[data-theme] .pd-bsec .pd-list > .pd-pk.pd-row.card{border-radius:0;border-top-width:0;box-shadow:none}
+html:root[data-theme] .pd-bsec .pd-list > .pd-pk.pd-row.card:first-child{border-top-width:1px;border-top-left-radius:var(--radius-card);border-top-right-radius:var(--radius-card)}
+html:root[data-theme] .pd-bsec .pd-list > .pd-pk.pd-row.card:last-child{border-bottom-left-radius:var(--radius-card);border-bottom-right-radius:var(--radius-card)}
+html:root[data-theme] .pd-bsec .pd-list > .pd-pk.pd-row.card.open{box-shadow:inset 3px 0 0 var(--accent)}
+html:root[data-theme] .pd-pk.pd-row.card{display:block;gap:0;padding:0;cursor:pointer;overflow:hidden}
+html:root[data-theme] .pd-pk.pd-row .pd-top{display:grid;grid-template-columns:22px 40px minmax(0,1fr) auto 44px;align-items:center;gap:12px;min-height:0;padding:10px 14px 10px 12px;position:static}
+html:root[data-theme] .pd-pk.pd-row .pd-top:not(:has(.pd-rank)){grid-template-columns:40px minmax(0,1fr) auto 44px;padding-left:16px}
+html:root[data-theme] .pd-pk.pd-row .pd-rank{position:static;min-width:0;font:600 13px/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--text-2);text-align:right}
+html:root[data-theme] .pd-pk.pd-row .pd-top .avx.av-lg{width:40px;height:40px;margin:0;font-size:13px;border-radius:50%}
+html:root[data-theme] .pd-pk.pd-row .pd-top .avx.av-lg.crest{border-radius:var(--fl-r-comp,10px)}
+html:root[data-theme] .pd-pk.pd-row .pd-open{position:relative;display:grid;gap:1px;align-content:center;min-height:44px;padding:0 22px 0 0;border-radius:8px;text-align:left;color:var(--text)}
+html:root[data-theme] .pd-pk.pd-row .pd-open b{font:650 15px/1.25 var(--font-body);letter-spacing:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:root[data-theme] .pd-pk.pd-row .pd-open > span:not(.sr-only){font:500 14px/1.3 var(--font-body);color:var(--text)}
+html:root[data-theme] .pd-pk.pd-row .pd-open small{font:500 12px/1.35 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:root[data-theme] .pd-pk.pd-row .pd-flags{display:flex;flex-wrap:wrap;gap:2px 10px;white-space:normal}
+html:root[data-theme] .pd-pk.pd-row .pd-flags > span{display:inline-flex;align-items:center;gap:4px;font:500 12px/1.35 var(--font-body);color:var(--text-2)}
+html:root[data-theme] .pd-pk.pd-row .pd-flags > span > span{font:inherit;color:inherit}
+html:root[data-theme] .pd-pk.pd-row .pd-flags .pd-w1{color:var(--warning,var(--text))}.pd-row .pd-flags .pd-w1 .pd-wic{width:12px;height:12px}
+.pd-row .pd-flags .pd-folt svg{color:var(--accent)}
+html:root[data-theme] .pd-pk.pd-row .pd-chev{position:absolute;right:0;top:50%;margin-top:-8px;color:var(--text-2);transition:transform var(--fl-dur-1,.15s) ease}
+html:root[data-theme] .pd-pk.pd-row .pd-open:hover .pd-chev{color:var(--text)}
+html:root[data-theme] .pd-pk.pd-row .pd-open[aria-expanded="true"] .pd-chev{transform:rotate(180deg);color:var(--accent)}
+html:root[data-theme] .pd-pk.pd-row .pd-open:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+/* the five numbers: fixed columns, the same widths as the header above the list */
+.pd-nums{display:grid;grid-template-columns:76px 56px 56px 60px 56px;gap:0 8px;margin:0;align-items:center}
+.pd-nums .pd-n{display:grid;justify-items:end;min-width:0;margin:0}
+.pd-nums .pd-n dt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pd-nums .pd-n dd{margin:0;display:grid;justify-items:end;gap:1px}
+html:root[data-theme] .pd-row .pd-nums .pd-n b{font:650 16px/1.1 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--text)}
+html:root[data-theme] .pd-row .pd-nums .pd-n-m b{color:var(--text-2);font-weight:550}
+html:root[data-theme] .pd-row .pd-nums .pd-edge{display:grid;grid-row:auto;grid-column:auto;justify-self:stretch;min-width:0;padding:0;border:0;align-self:center}
+html:root[data-theme] .pd-row .pd-nums .pd-edge b{font:700 19px/1 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--accent)}
+html:root[data-theme] .pd-pk.pd-row.neg .pd-nums .pd-edge b{color:var(--text-2)}
+.pd-nums .pd-n small{font:500 12px/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--text-2)}
+html:root[data-theme] .pd-row .pd-nums .pd-gl.kit-grade{width:26px;height:26px;border:0;font-size:14px}
+html:root[data-theme] .pd-pk.pd-row .pd-add{width:40px;height:40px;justify-self:end;box-shadow:none;background:transparent;color:var(--text);border:1px solid var(--border-2)}
+html:root[data-theme] .pd-pk.pd-row .pd-add:hover{border-color:var(--accent);color:var(--accent)}
+html:root[data-theme] .pd-pk.pd-row .pd-add[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,var(--bg));border-color:var(--accent)}
+.pd-colh{display:grid;grid-template-columns:22px 40px minmax(0,1fr) auto 44px;gap:12px;align-items:end;padding:0 15px 6px 13px;font:600 12px/1.2 var(--font-body);color:var(--text-2)}
+.pd-colh .pd-colh-m{grid-column:2 / 4}
+.pd-colh .pd-nums span{text-align:right}.pd-colh .pd-nums span:last-child{text-align:center}
+.pd-nums .pd-n-g,.pd-nums .pd-n-g dd{justify-items:center}
+.pd-nums .pd-n-c{display:none}
+.pd-bsec .pd-colh:has(+ .pd-list .pd-top:not(:has(.pd-rank))){grid-template-columns:40px minmax(0,1fr) auto 44px;padding-left:17px}
+.pd-bsec .pd-colh:has(+ .pd-list .pd-top:not(:has(.pd-rank))) .pd-colh-m{grid-column:1 / 3}
+html:root[data-theme] .pd-pk.pd-row:hover{border-color:var(--border-2);background:var(--hover,var(--surface-2))}
+html:root[data-theme] .pd-pk.pd-row.open{border-color:var(--border-2)}
+/* the opened row: everything that used to fill the card, in one quiet panel */
+html:root[data-theme] .pd-row .pd-xp{display:grid;gap:12px;padding:4px 16px 16px;border-top:1px solid var(--border);cursor:default}
+html:root[data-theme] .pd-row .pd-xp > *{margin:0;padding-inline:0;border-radius:0;background:transparent}
+html:root[data-theme] .pd-row .pd-xp > .pd-pv{padding-top:10px;font:500 13px/1.4 var(--font-body);color:var(--text-2)}
+html:root[data-theme] .pd-row .pd-xp > .pd-vs{padding-top:0;border-top:0}
+html:root[data-theme] .pd-row .pd-xp > .pd-bars{padding-block:0;border-top:0}
+html:root[data-theme] .pd-row .pd-xp > .pd-evbar{padding-block:4px 0}
+html:root[data-theme] .pd-row .pd-xp > .pd-ev{padding:0}
+html:root[data-theme] .pd-row > .pd-grpf{margin:0;padding:8px 16px;cursor:default}
+html:root[data-theme] .pd-row > .pd-grpl{padding:0 16px 12px;cursor:default}
+/* the skeleton is the row's own layout */
+html:root[data-theme] .pd-row.pd-skl .pd-sk-av{width:40px;height:40px}
+html:root[data-theme] .pd-row.pd-skl .pd-sk-t i{height:12px}html:root[data-theme] .pd-row.pd-skl .pd-sk-t i:first-child{height:14px}
+html:root[data-theme] .pd-row.pd-skl .pd-sk-n{height:16px;width:100%}
+html:root[data-theme] .pd-row.pd-skl .pd-sk-b{width:40px;height:40px}
+html:root[data-theme] .pd-row.pd-skl .pd-top{grid-template-columns:40px minmax(0,1fr) auto 44px;padding-left:16px}
+/* a narrow board (phones): the name on top, the five numbers in a band under it, each with its own label */
+@container pdb (max-width:620px){
+  .pd-colh{display:none}
+  html:root[data-theme] .pd-pk.pd-row .pd-top,html:root[data-theme] .pd-pk.pd-row .pd-top:not(:has(.pd-rank)){grid-template-columns:40px minmax(0,1fr) 44px;grid-template-areas:"av main add" "nums nums nums";gap:8px 12px;padding:12px 12px 10px 14px}
+  html:root[data-theme] .pd-pk.pd-row .pd-rank{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  html:root[data-theme] .pd-pk.pd-row .pd-top .avx{grid-area:av;align-self:start;margin-top:2px}
+  html:root[data-theme] .pd-pk.pd-row .pd-open{grid-area:main}
+  html:root[data-theme] .pd-pk.pd-row .pd-add{grid-area:add;align-self:start;width:44px;height:44px}
+  html:root[data-theme] .pd-pk.pd-row .pd-open b,html:root[data-theme] .pd-pk.pd-row .pd-open small{white-space:normal}
+  .pd-row .pd-nums{grid-area:nums;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding-top:8px;border-top:1px solid var(--border)}
+  .pd-row .pd-nums .pd-n{justify-items:center;text-align:center;display:flex;flex-direction:column-reverse;align-items:center;gap:3px;padding-inline:2px}
+  .pd-row .pd-nums .pd-n + .pd-n{border-left:1px solid var(--border)}
+  .pd-row .pd-nums .pd-n dt{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;font:500 12px/1.15 var(--font-body);color:var(--text-2)}
+  .pd-row .pd-nums .pd-n dd{justify-items:center}
+  .pd-row .pd-nums .pd-n dd small{display:none}.pd-row .pd-nums .pd-n-c{display:inline}
+  html:root[data-theme] .pd-row .pd-nums .pd-n{align-self:start}
+  html:root[data-theme] .pd-row .pd-nums .pd-edge{display:flex}
+  html:root[data-theme] .pd-row .pd-nums .pd-edge b{font-size:17px}
+  html:root[data-theme] .pd-row .pd-xp{padding-inline:14px}
+  html:root[data-theme] .pd-row > :is(.pd-grpf,.pd-grpl){padding-inline:14px}
+  html:root[data-theme] .pd-row.pd-skl .pd-nums{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){html:root[data-theme] .pd-pk.pd-row .pd-chev{transition:none}}
+html:root[data-theme="stadium-gold"] .pd-row .pd-nums .pd-edge b{font-family:var(--font-display)}   /* Stadium Gold keeps its display figures for the Edge (PR 171) */
