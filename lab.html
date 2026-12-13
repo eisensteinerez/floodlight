@@ -539,14 +539,16 @@ const label = k => (S.p.stats.find(s => s.k === k) || { l: k }).l;
 const short = g => (g.oppAbbr || g.opp.replace(/^(FC|AC|AS|SC|CF|RC|SS|1\. ?)\s+/i, '').slice(0, 3)).toUpperCase();
 const lineTxt = v => fmt(v);
 function pickStat(k, line) { S.k = k; const m = mainLine(k); S.line = line != null && !isYes(k) ? line : m.line; S.lineFrom = line != null ? (postedFor(k).find(o => o.line === line)?.book || 'custom') : m.from; S.side = S.side0 || 'over'; S.side0 = null; render() }
-const bookPct = () => { const o = postedFor(S.k).find(x => x.pOver != null && (isYes(S.k) || x.line === S.line)); return o ? o.pOver : null };
+const bookPct = () => flRead.market(postedFor(S.k), S.line, isYes(S.k));   // W6: the books' no-vig chance, averaged as edge.js does
 // The meter is flMeter.judge (meter.js), the one every page uses, so the Lab and Home can't disagree. This maps the
 // Lab's state onto it: the stat's values, the venue filter (home/away only counts when no venue filter is on), the
 // opponent as the Lab already resolved it, and a team page (no minutes adjustment).
 function meterOf(gs) {
   const k = S.k, nh = S.p.next ? S.p.next.home : null;
-  S.J = flMeter.judge(gs.map(g => ({ v: g.v[k], home: g.home, min: g.min, opp: g.opp, oppAbbr: g.oppAbbr })),
-    { line: S.line, side: S.side === 'over' ? 'over' : 'under', yes: isYes(k), team: S.p.kind === 'team', stat: k, opp: S.opp, oppExact: true, nextHome: S.venue === 'all' ? nh : null });
+  // W6 (Dec 13): the one Model estimate (statread.js flRead.estimate, the steps edge.js takes for Home and the Prop Board,
+  // calibration included), on every game with this stat, not the filtered pool: filters change the history only
+  S.J = flRead.estimate(S.p.games.filter(g => g.v[k] != null).map(g => ({ v: g.v[k], home: g.home, min: g.min, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })),
+    { line: S.line, side: S.side === 'over' ? 'over' : 'under', yes: isYes(k), team: S.p.kind === 'team', stat: k, sport: S.p.sport, opp: S.opp, oppExact: true, nextHome: nh, date: S.p.next?.date || null });
   return S.J ? S.J.p : null;
 }
 
@@ -837,11 +839,11 @@ function drawSide(gs, shown, meter, bp) {
   const nums = `<section class="lr-card lr-nums" aria-labelledby="lrNumH"><div class="lr-card-h"><h2 id="lrNumH">The numbers</h2><span>${esc(win === 'H2H' ? 'vs ' + oppName() : win)} · ${esc(yes ? sideWord() : `${sideWord()} ${fmt(S.line)}`)}</span></div>
     <dl class="lr-dl">
       ${row('Hit rate', `<b class="is-${d.none ? 'none' : d.tone}">${d.none ? '–' : d.words.rate}</b>`, d.none ? 'no games' : `${d.hit} of ${d.dec}${d.push ? ` · ${d.push} push` : ''}`)}
-      ${yes ? '' : row('Average', `<b>${d.avg == null ? '–' : f1(d.avg)}</b>`)}
-      ${yes ? '' : row('Median', `<b>${d.median == null ? '–' : fmt(d.median)}</b>`)}
-      ${d.model && !yes && d.model.proj != null ? row('Projection', `<b>${f1(d.model.proj)}</b>`, 'model', '', 'The model’s expected value for the next game, from every game that passes the filters.') : ''}
-      ${d.model ? row('Model estimate', `<b>${pc(d.model.p)}</b>`, sideWord().toLowerCase(), '', 'Recent hit rate (newer games count more) blended with where the average and spread sit against the line, adjusted for venue, opponent and minutes.') : ''}
-      ${d.market ? row('Market implied', `<b>${pc(d.market.p)}</b>`, sideWord().toLowerCase(), '', 'The books’ price for this side at this line, with the margin left in.') : ''}
+      ${yes ? '' : row('Average', `<b>${flRead.dec1(d.avg)}</b>`)}
+      ${yes ? '' : row('Median', `<b>${flRead.dec1(d.median)}</b>`)}
+      ${d.model && !yes && d.model.proj != null ? row('Projection', `<b>${flRead.dec1(d.model.proj)}</b>`, 'model', '', 'The model’s expected value for the next game, from every game that passes the filters.') : ''}
+      ${d.model ? row('Model estimate', `<b>${pc(d.model.p)}</b>`, sideWord().toLowerCase(), '', 'Floodlight’s chance for this side, the same number Home and the Prop Board show: recent games (newer count more) blended with where the average and spread sit against the line, adjusted for opponent and minutes, then calibrated on graded picks. Uses up to the last 60 games; the filters change the history above, not this estimate.') : ''}
+      ${d.market ? row('Market estimate', `<b>${pc(d.market.p)}</b>`, sideWord().toLowerCase(), '', 'The books’ chance for this side at this line, from a two-sided price with the margin taken out (averaged when several books price it).') : ''}
     </dl>
     ${d.small ? `<p class="lr-flag">${esc(d.words.sample)}. One game moves the rate a lot.</p>` : ''}
     ${p.teamNote ? `<p class="lr-flag">Team check: ${esc(p.teamNote)}</p>` : ''}

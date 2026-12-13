@@ -114,7 +114,7 @@
   }
   /* ---------- freshness: what was read, when, and what did not answer ---------- */
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
-  const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 10 ? 'just now' : s < 60 ? `${s} seconds ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago` };
+  const ago = t => window.flFmt.ago(t);   // fmt.js: one rule for "… ago", singular and plural
   const agoTag = t => t ? `<time data-pdago="${+t}" datetime="${new Date(t).toISOString()}" title="${esc(new Date(t).toLocaleString())}">${ago(t)}</time>` : '–';
   function sources() {   // one row per source: { key, name, from, at, state: 'ok' | 'loading' | 'stale' | 'failed' | 'off', note }
     const now = Date.now(), rows = LAB_SPORTS().map(k => { const r = P.props?.by?.[k], wait = P.pending.has(k), down = Object.keys(r?.errors || {}).map(b => BOOK[b] || b);
@@ -287,8 +287,8 @@
 
   /* ---------- the page ---------- */
   const DEFS = `<dl class="pd-dl">
-        <div><dt>Floodlight chance</dt><dd>Our projection for this side of the line, from past games with the recent ones counting more. It is the number we stand behind.</dd></div>
-        <div><dt>Market chance</dt><dd>What the app’s price says, with its margin taken out. Shown only where an app posts both sides.</dd></div>
+        <div><dt>Model estimate</dt><dd>A prop: our chance for this side of the line, from past games with the recent ones counting more, calibrated on graded picks. The same number the Lab, Home and the Prop Board show. A game: the Floodlight chance we publish.</dd></div>
+        <div><dt>Market estimate</dt><dd>What the app’s price says, with its margin taken out. Shown only where an app posts both sides.</dd></div>
         <div><dt>Hit rate</dt><dd>What actually happened: how often this side came in over recent games. It feeds our chance but is not the same thing.</dd></div>
         <div><dt>Raw and supported edge</dt><dd><span class="pd-short">In short: the raw edge is the gap between our chance and the market’s. The supported edge is that gap cut down by what stands behind it.</span><details class="pd-how"><summary>How it is calculated</summary>The cut depends on how many games, how recent, whether the matchup is confirmed, the injury report, role and minutes, how fresh the price is and how many providers post it. The board ranks by supported edge; each pick’s evidence shows both and why they differ.</details></dd></div>
         <div><dt>Things to weigh</dt><dd>A card shows the most important one, such as Small sample · 7 games. Open the pick to read every one.</dd></div>
@@ -532,11 +532,12 @@
      the supported edge, the two chances, one sample sentence, the most important warning, and the group's other markets */
   function card(p, rank, now, grp) {
     const on = inSlip(p.id), k = keyOf(p), open = P.open.has(k), mv = moved(p), fol = following(p);
-    const badge = p.heat != null ? window.flHeat.badge(p.heat) : p.conf ? `<span class="pl">${esc(p.conf)}</span>` : '';
+    // W6 (brief 15.1): no heat word ("On fire", "Ice cold") on a prop: the card already shows the model's and the market's chance
+    const badge = p.heat != null ? '' : p.conf ? `<span class="pl">${esc(p.conf)}</span>` : '';
     const W = warnsOf(p), lk = lockedRec(p);
     const mvTag = mv ? `<span class="pl pd-moved" title="${esc(mv.say)}">${ic(mv.to > mv.from ? 'up' : 'down', 14)}${esc(mv.txt)}<span class="sr-only">. ${esc(mv.say)}</span></span>` : '';
     // Floodlight against the market: the shared thick bars (flKit.versus), gold for ours, grey for the market
-    const vs = window.flKit?.versus ? `<div class="pd-vs">${flKit.versus({ ours: p.ours, market: p.market, oursLabel: 'Floodlight chance', marketLabel: 'Market chance' })}</div>` : '';
+    const vs = window.flKit?.versus ? `<div class="pd-vs">${flKit.versus({ ours: p.ours, market: p.market, oursLabel: p.type === 'prop' ? 'Model estimate' : 'Floodlight chance', marketLabel: p.type === 'prop' ? 'Market estimate' : 'Market chance' })}</div>` : '';
     // the same player line on every app that posts it
     const lines = p.type === 'prop' ? [...new Map((p.offers || []).filter(o => o.line != null).map(o => [o.book + o.line, o])).values()] : [];
     const multi = lines.some(o => o.line !== p.line);   // only when the apps post different lines
@@ -553,7 +554,7 @@
           <small class="pd-pv">${provider(p)}</small>
           <em class="pd-cue">${open ? 'Hide the evidence' : 'See the evidence'}<svg class="pd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></em></button>
         <span class="pd-tags">${badge}</span>
-        <div class="pd-edge" title="${E == null ? 'No market price' : `${EL}: Floodlight chance minus market chance. Supported edge, used to rank: ${sedgeTxt}`}"><span class="lb">${esc(EL)}</span><b class="num">${eTxt}</b>${E == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">Floodlight chance minus market chance; supported edge ${sedgeTxt}</span>`}</div>
+        <div class="pd-edge" title="${E == null ? 'No market price' : `${EL}: ${p.type === 'prop' ? 'model estimate minus market estimate' : 'Floodlight chance minus market chance'}. Supported edge, used to rank: ${sedgeTxt}`}"><span class="lb">${esc(EL)}</span><b class="num">${eTxt}</b>${E == null ? '<span class="sr-only">no market price</span>' : `<span class="sr-only">${p.type === 'prop' ? 'model estimate minus market estimate' : 'Floodlight chance minus market chance'}; supported edge ${sedgeTxt}</span>`}</div>
         <button type="button" class="ib solid pd-add" data-pdadd="${esc(p.id)}" data-fk="add-${esc(p.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)}, ${esc(p.text)}, ${on ? 'from' : 'to'} your slip">${ic(on ? 'check' : 'plus', 20)}</button></div>
       ${vs}<dl class="pd-bars">${hitRow(p)}${gradeRow(p)}</dl>
       ${(p.av && p.av.tag == null && p.av.avail !== 'Not checked') || W.length || lk ? `<p class="pd-ctx pd-warn1">${p.av && p.av.tag == null && p.av.avail !== 'Not checked' ? `<span class="pd-av ok">${esc(p.av.avail)}</span>` : ''}${W.length ? `<span class="pd-w1" title="${esc(W[0][1])}">${WARN_IC}<span>${esc(W[0][0])}</span><span class="sr-only">: ${esc(W[0][1])}</span></span>${W.length > 1 ? `<span class="pd-wmore">+${W.length - 1} additional ${W.length === 2 ? 'risk' : 'risks'}</span>` : ''}` : ''}${lk ? lockTag(lk) : ''}</p>` : ''}
@@ -601,7 +602,7 @@
   function support(p) {
     const W = warnsOf(p), e = p.v?.event, cut = p.cut || [];
     const edges = p.edge == null ? `<p class="lb">No provider posts both sides of this line, so there is no market price and no edge. The pick is listed for our number only.</p>`
-      : `<dl class="pd-se"><div><dt>Floodlight chance</dt><dd class="num">${pct(p.ours)}%</dd></div><div class="on"><dt>Supported edge</dt><dd class="num">${edgeTxt(p.sedge)}</dd></div><div><dt>Evidence quality</dt><dd>${esc(gradeOf(p)?.grade || '–')}</dd></div>${p.type === 'prop' ? `<div><dt>Sample</dt><dd class="num">${(p.games || []).filter(g => g.v != null).length} games</dd></div>` : ''}</dl>
+      : `<dl class="pd-se"><div><dt>${p.type === 'prop' ? 'Model estimate' : 'Floodlight chance'}</dt><dd class="num">${pct(p.ours)}%</dd></div><div class="on"><dt>Supported edge</dt><dd class="num">${edgeTxt(p.sedge)}</dd></div><div><dt>Evidence quality</dt><dd>${esc(gradeOf(p)?.grade || '–')}</dd></div>${p.type === 'prop' ? `<div><dt>Sample</dt><dd class="num">${(p.games || []).filter(g => g.v != null).length} games</dd></div>` : ''}</dl>
         ${breakdownTable(p) || (cut.length ? `<p class="pd-se-h">${p.sedge === p.edge ? 'Checked, with little effect:' : 'Reduced because:'}</p><ul class="ev-list pd-se-l">${cut.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '')}
         ${cut.length ? '' : '<p class="lb">Nothing reduced it: a full, recent game log, a confirmed matchup and a fresh price from more than one provider.</p>'}
         ${(() => { const g = gradeOf(p); return g ? `<details class="pd-egd"><summary>Why evidence quality is ${g.grade}</summary><ul class="ev-list">${g.points.map(x => `<li>${x.ok ? '' : '<span class="sr-only">Weakness: </span>'}${esc(x.text)}</li>`).join('')}</ul></details>` : '' })()}`;
@@ -857,9 +858,9 @@
   document.addEventListener('fl:record', () => { if (window.flPages.current() === 'predictions' && $('pdSide')) draw() });   // draw() keeps the keyboard's place and passes the lists drawSide needs
   function fadeCard(L) {
     const cold = window.flEdge ? window.flEdge.cold((L.open || []).filter(p => p.type === 'prop'), 3) : [];
-    return `<section class="card pd-fade" aria-label="Fade list"><div class="sec-h"><h2>Fade list</h2><span class="lb">The coldest players tonight</span></div>
-      ${cold.length ? cold.map(p => `<button type="button" class="rw" data-pdlab="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" data-fk="fade-${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${esc(`${p.label} · line ${window.flEdge.fmt(p.line)}`)}</small></span>${window.flHeat.badge(p.heat)}</button>`).join('')
-        : `<p class="lb"${P.loading ? ' role="status"' : ''}>${P.loading ? 'Loading…' : 'Nobody with a line posted tonight reads cold. A player lands here when their heat reading is under 40.'}</p>`}</section>`;
+    return `<section class="card pd-fade" aria-labelledby="pdFadeH"><div class="sec-h"><h2 id="pdFadeH">Model leans under</h2><span class="lb">Lowest model estimates for the over tonight</span></div>
+      ${cold.length ? cold.map(p => `<button type="button" class="rw" data-pdlab="${esc(JSON.stringify(window.flEdge.labArgs(p)))}" data-fk="fade-${esc(p.id)}">${face(p.photo, p.name)}<span class="rw-t"><b>${esc(p.name)}</b><small>${esc(`${p.label} · line ${window.flEdge.fmt(p.line)}`)}</small></span><span class="pl num" title="Model estimate for the under">Under ${100 - p.heat}%</span></button>`).join('')
+        : `<p class="lb"${P.loading ? ' role="status"' : ''}>${P.loading ? 'Loading…' : 'No line posted tonight has a model estimate under 40% for the over. A player is listed here when it does.'}</p>`}</section>`;
   }
   /* the picks you follow: their edge now, or where they went */
   function followCard() {

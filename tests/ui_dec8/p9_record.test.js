@@ -78,7 +78,7 @@ let B;
     assert.match(pr, /43–32[\s\S]*75 picks graded/); assert.match(pr, /57%[\s\S]*likely 46% to 68%/);
     assert.match(pr, /Break-even at the saved prices[\s\S]*% [\s\S]*over 75 priced/i); assert.match(pr, /ROI [−+]?[\d.]+%, likely [−+]?[\d.]+% to [−+]?[\d.]+% over 75 priced/);
     assert.match(g, /Last 30 days/); assert.match(pr, /Last 30 days/);
-    assert.match(await p.locator('.hs-status').innerText(), /Last graded 2 h ago/);
+    assert.match(await p.locator('.hs-status').innerText(), /Last graded 2 hours ago/);
     assert.match(await p.locator('.hs-late').innerText(), /Waiting too long for a grade[\s\S]*Late Player/);
     // the version on each row and the filter
     const opts = await p.$$eval('[data-hsver] option', xs => xs.map(x => x.textContent));

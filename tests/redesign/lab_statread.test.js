@@ -41,7 +41,7 @@ t('model and market: the chosen side, labelled as an estimate and as implied', (
   assert.strictEqual(d.model.p, 0.57); assert.strictEqual(d.model.proj, 5.2);
   assert.match(d.words.model, /^Model estimate 57% under · projection 5\.2$/);
   assert.strictEqual(Math.round(d.market.p * 100), 52, 'the market is turned to the chosen side');
-  assert.match(d.words.market, /^Market implied 52% under$/);
+  assert.match(d.words.market, /^Market estimate 52% under$/);   // W6 (Dec 13): the books' no-vig chance is an estimate, not an implied price with the margin left in
   const none = R.describe({ values: [1, 2], line: 1.5, side: 'over' });
   assert.strictEqual(none.model, null); assert.strictEqual(none.words.model, ''); assert.strictEqual(none.words.market, '');
 });
