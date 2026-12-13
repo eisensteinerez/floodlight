@@ -20,29 +20,34 @@ const mount = (p, html) => p.evaluate(h => { document.getElementById('edT')?.rem
   // newest first, as the game logs are: 5 2 4 3 6 1 4 5 3 7 (oldest last)
   const VALS = [5, 2, 4, 3, 6, 1, 4, 5, 3, 7, 2, 4];
 
-  await t('tokens: the editorial palette, flat panels, tabular figures', async () => {
+  await t('tokens: the Stadium Gold palette, flat panels, tabular figures', async () => {
     const p = await open(B, 1440); await p.waitForTimeout(1200);
     const r = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim().toUpperCase();
       return { bg: v('--bg'), surface: v('--surface'), raised: v('--surface-2'), text: v('--text'), text2: v('--text-2'), accent: v('--accent'), card: v('--radius-card'),
         body: getComputedStyle(document.documentElement).backgroundColor, num: getComputedStyle(document.body).fontVariantNumeric, shadow: v('--shadow-card') } });
     assert.deepStrictEqual([r.bg, r.surface, r.raised, r.text, r.text2, r.accent], ['#080A0F', '#10141D', '#151B27', '#F5F6F8', '#A8B1C2', '#EBC66D']);
     assert.strictEqual(r.card, '14PX'); assert.strictEqual(r.shadow, 'NONE');
-    assert.match(r.body, /rgb\(7, 11, 24\)/); assert.match(r.num, /tabular-nums/);
+    // v3 (Dec 13): the Stadium Gold app background #080A0F (was the Dec 12 #070B18)
+    assert.match(r.body, /rgb\(8, 10, 15\)/); assert.match(r.num, /tabular-nums/);
     await p.context().close();
   });
 
-  for (const [w, lo, hi] of [[1440, 26, 32], [390, 24, 24]]) {
-    await t(`${w}: the Dec 12 system: a calm product page title, quiet chosen chips, no photo backdrop, mono scores`, async () => {
+  // v3 (Dec 13): titles are 700 (brief Part 5: main page heading 28-34 px, weight 700), 28-32 px on desktop (the 28 px
+  // floor from batch 1), 24 px on phones; a chosen chip is the lighter --fl-sel fill: not gold and not the resting control
+  for (const [w, lo, hi] of [[1440, 28, 32], [390, 24, 24]]) {
+    await t(`${w}: the v3 system: a calm 700 page title, lighter chosen chips, no photo backdrop, mono scores`, async () => {
       const p = await B.page(w, '#/live', { role: 'member', before: async ctx => ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'stadium-gold')) });
       await p.waitForSelector('.pg-title', { timeout: 8000 }); await p.waitForTimeout(800);
       const r = await p.evaluate(() => { const h = getComputedStyle(document.querySelector('.pg-title')), on = document.querySelector('.cx[aria-pressed="true"], .seg button[aria-pressed="true"], .seg button.on, .seg button[aria-checked="true"]');
         const sc = document.querySelector('.mx-sc'), bd = getComputedStyle(document.body, '::before');
         return { size: parseFloat(h.fontSize), weight: +h.fontWeight, style: h.fontStyle, upper: h.textTransform, clip: h.webkitBackgroundClip || h.backgroundClip,
-          onBg: on ? getComputedStyle(on).backgroundColor : null, back: bd.backgroundImage, scFont: sc ? getComputedStyle(sc).fontFamily : 'Geist Mono' } });
+          onBg: on ? getComputedStyle(on).backgroundColor : null, offBg: (() => { const off = on && [...on.parentElement.children].find(x => x !== on && x.matches('.cx,button')); return off ? getComputedStyle(off.matches('.seg button') ? off.parentElement : off).backgroundColor : null })(),
+          back: bd.backgroundImage, scFont: sc ? getComputedStyle(sc).fontFamily : 'Geist Mono' } });
       await p.context().close();
-      assert.ok(r.size >= lo && r.size <= hi, 'page title size ' + r.size); assert.strictEqual(r.weight, 600); assert.strictEqual(r.style, 'normal'); assert.strictEqual(r.upper, 'none');
+      assert.ok(r.size >= lo && r.size <= hi, 'page title size ' + r.size); assert.strictEqual(r.weight, 700); assert.strictEqual(r.style, 'normal'); assert.strictEqual(r.upper, 'none');
       assert.notStrictEqual(r.clip, 'text', 'no metal gradient text');
-      assert.ok(r.onBg && r.onBg !== 'rgb(235, 198, 109)', 'a chosen chip or segment is a raised surface, not gold: ' + r.onBg);
+      assert.ok(r.onBg && r.onBg !== 'rgb(235, 198, 109)', 'a chosen chip or segment is a lighter fill, not gold: ' + r.onBg);
+      assert.ok(!r.offBg || r.offBg !== r.onBg, `the chosen one stands apart from the resting ones (${r.onBg} vs ${r.offBg})`);
       assert.ok(!/url\(/.test(r.back), 'no photo behind the heading'); assert.match(r.scFont, /Geist Mono/, 'scores in tabular mono');
     });
   }
