@@ -79,25 +79,13 @@
     <button class="tb-ic tb-dots" id="flDots" aria-haspopup="menu" aria-expanded="false" aria-controls="flMenu" aria-label="Account menu: sign in, settings and help">${ic('profile')}</button>
     <div class="flmenu" id="flMenu" role="menu" aria-labelledby="flDots" hidden></div>`);
   /* The sport chips sit in their own row under the bar, outside it, so only the bar itself (about 70px) stays at the top
-     while scrolling. Home, Live and the sport pages show the row; Predictions and the Lab have their own sport filters,
-     so the row is left out there and while a player profile is open; every other page folds it into a Sports menu in the
-     bar (data-chrome on <html>: full, bare or menu). */
+     while scrolling. One header everywhere (v3 fix round, director's decision): the same bar and the same sports row on
+     every page. Only the Lab and Predictions, which carry their own sport filter, and an open player profile leave the
+     row out (data-chrome on <html>: full or bare); the bar above never changes shape. Phones hide the row on Live, which
+     has its own sport select (rd-shell.css). */
   const row = document.createElement('div'); row.className = 'tb-row2';
   row.innerHTML = `<div class="tb-sports" id="tbSports" role="toolbar" aria-label="Sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 16)}<span>${l}</span></button>`).join('')}</div>`;
   top.after(row); if (syncEl) row.appendChild(syncEl);
-  el('tbNav').insertAdjacentHTML('beforeend', `<span class="tb-sp-w"><button class="tbn tb-spbtn" id="tbSpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tbSpPop">Sports<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="tb-sppop" id="tbSpPop" role="group" aria-label="Sports" hidden>${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 18)}${l}</button>`).join('')}</div></span>`);
-  const spBtn = el('tbSpBtn'), spPop = el('tbSpPop');
-  const spOpen = on => { spPop.hidden = !on; spBtn.setAttribute('aria-expanded', on); if (on) spPop.querySelector('button')?.focus() };
-  spBtn.addEventListener('click', () => spOpen(spPop.hidden));
-  document.addEventListener('click', ev => { if (!spPop.hidden && !ev.target.closest?.('.tb-sp-w')) spOpen(false); else if (ev.target.closest?.('#tbSpPop .tbs')) setTimeout(() => spOpen(false), 0) });
-  spPop.addEventListener('keydown', ev => {
-    const all = [...spPop.querySelectorAll('button')], i = all.indexOf(document.activeElement);
-    if (ev.key === 'Escape') { ev.preventDefault(); spOpen(false); return spBtn.focus() }
-    const j = /Down|Right/.test(ev.key) ? (i + 1) % all.length : /Up|Left/.test(ev.key) ? (i - 1 + all.length) % all.length : -1;
-    if (j >= 0) { ev.preventDefault(); all[j].focus() }
-  });
-  spPop.addEventListener('focusout', ev => { if (!spPop.hidden && !ev.relatedTarget?.closest?.('.tb-sp-w')) spOpen(false) });
   // the bar stays at the top while scrolling (wide screens); pages that keep something sticky below it read --top-h
   const topH = () => root.style.setProperty('--top-h', (matchMedia('(min-width:821px)').matches ? top.offsetHeight : 0) + 'px');
   new ResizeObserver(topH).observe(top, { box: 'border-box' }); addEventListener('resize', topH); topH();   // border-box: a theme's padding counts too
@@ -142,7 +130,7 @@
   function drawMenu() {
     const u = me(), theme = window.flTheme?.name?.() || '';
     const head = u ? `<div class="flm-me"><span class="flm-av${u.prefs?.photo ? ' has-pic' : ''}" style="--av:${esc(u.prefs?.color || 'var(--accent-fill)')}">${initials(u.display)}${u.prefs?.photo ? `<img class="av-pic" src="/api/avatar?u=${encodeURIComponent(u.username)}&amp;v=${+u.prefs.photo}" alt="" decoding="async" onerror="this.remove()">` : ''}</span><span><b>${esc(u.display)}</b><small>${accessLine(u)}</small></span></div>`
-      : `<div class="flm-auth">${mi('profile', 'Sign in', 'data-menu="signin"')}${mi('plus', 'Create account', 'data-menu="signup"')}</div>`;
+      : `<div class="flm-auth">${el('tbMembers')?.getClientRects().length ? '' : mi('profile', 'Sign in', 'data-menu="signin"')}${mi('plus', 'Create account', 'data-menu="signup"')}</div>`;   // the bar's own "Sign in" button is the one way in where it shows (phones and narrow tablets hide it)
     menu.innerHTML = head
       + grp('acc', 'Account', (u ? mi('profile', 'My profile', 'data-page="profile"') + mi('edit', 'Edit profile', 'data-menu="edit"') : '')
         + mi('bell', 'Alerts', 'data-page="inbox"') + mi('ticket', 'My parlays', 'data-shell="parlays"') + mi('trophy', 'Private competitions', 'data-page="groups"')
@@ -309,10 +297,14 @@
   addEventListener('hashchange', () => closeSheetUI());
 
   /* ---------- keep the highlight on what is showing ---------- */
-  const PAGE_KEY = { lab: 'lab', predictions: 'pred', transfers: 'transfers', live: 'live', members: 'members', parlays: 'parlays' };
+  /* the section each page belongs to: Track record and Injuries sit under Predictions, the Lab's boards under the Lab, and
+     every page reached from the account menu (Settings, Plans, Account, Alerts, Your day and week, Transfers, Help…)
+     under the account button */
+  const PAGE_KEY = { lab: 'lab', board: 'lab', boards: 'lab', predictions: 'pred', history: 'pred', injuries: 'pred', live: 'live', members: 'members', parlays: 'parlays' };
+  const ACCOUNT = new Set(['account', 'settings', 'pricing', 'profile', 'inbox', 'groups', 'invite', 'today', 'recap', 'guide', 'help', 'status', 'legal', 'owner', 'transfers', 'auth']);
   function chipKey() { try { if (S.sport === 'football' && S.fb?.lg === 'fbs') return 'cfb'; if (S.sport === 'basketball' && S.bb?.lg === 'cbb') return 'cbb' } catch (e) { flLog('shell', e) } return S.sport || 'soccer' }
   function current() {
-    const pg = pages()?.current(); if (pg) return PAGE_KEY[pg] || pg;
+    const pg = pages()?.current(); if (pg) return PAGE_KEY[pg] || (ACCOUNT.has(pg) ? 'account' : pg);
     if (root.classList.contains('hub-on')) return 'home';
     if (S.sport === 'soccer' && !S.scope && S.page !== 'transfers') { if (S.filter === 'live') return 'live'; if (S.filter === 'fav') return 'fav' }
     return chipKey();
@@ -334,10 +326,11 @@
     const shEl = document.getElementById('sheet');
     const profile = !!v && /player$/.test(v.type || '') && !!shEl?.classList.contains('open') && shEl.getClientRects().length > 0 && !root.classList.contains('hub-on');
     const early = !pg && (/^#\/(lab|predictions)(\/|\?|$)/.exec(location.hash) || [])[1];   // before the page has opened: the address decides (index.html sets the same)
-    const chrome = profile || pg === 'predictions' || pg === 'lab' || early ? 'bare' : !pg || pg === 'live' ? 'full' : 'menu';
-    if (root.dataset.chrome !== chrome) { root.dataset.chrome = chrome; if (chrome !== 'menu') spOpen(false) }
-    spBtn.classList.toggle('on', chrome === 'menu' && onSport);
+    const chrome = profile || pg === 'predictions' || pg === 'lab' || early ? 'bare' : 'full';
+    if (root.dataset.chrome !== chrome) root.dataset.chrome = chrome;
     mark([...el('tbNav').querySelectorAll('.tbn')], el('tbNav').querySelector(`.tbn[data-k="${k}"]`));
+    // the account pages (Settings, Plans, Account, Alerts, the guide…) light the account button, the way a section lights its link
+    dots.classList.toggle('is-here', k === 'account');
     const chip = onSport ? el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) : null; mark([...el('tbSports').querySelectorAll('.tbs')], chip);
     el('tbMembers').classList.toggle('on', k === 'members');
     const lv = el('tbLive'); lv.hidden = !n; lv.textContent = n; lv.setAttribute('aria-label', `${n} live`);
