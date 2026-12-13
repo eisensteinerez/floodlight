@@ -83,7 +83,7 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.lr-st[aria-s
     // sample the tabs above chose
     assert.strictEqual(await p.$$eval('#lrLog .glog tbody tr.gl-row', r => r.length), 20);
     assert.match(await p.$eval('#lrLog .lr-log-n', e => e.textContent), /^20 games · L20/, 'the log names the same window');
-    await p.selectOption('#lrFilt select[data-f="venue"]', 'home');
+    await p.selectOption('#lrVenue', 'home');   // Round v4: the venue select sits in the tools row
     const n = await p.$$eval('#lrLog .glog tbody tr.gl-row', r => r.length);
     assert.ok(n > 0 && n < 20, 'home games only: ' + n);
     assert.ok((await p.$$eval('#lrLog .glog tbody .gl-o', c => c.map(x => x.textContent))).every(x => /^vs /.test(x)), 'every game is at home');
@@ -126,7 +126,8 @@ const sel = p => p.evaluate(() => ({ chip: document.querySelector('.lr-st[aria-s
     // presets and made/attempted
     await p.click('#lrLog [data-lpre="Shooting"]');
     const h2 = await p.$$eval('#lrLog thead th', ths => ths.filter(t => getComputedStyle(t).display !== 'none').map(t => t.textContent.replace(/[↕↑↓]/g, '').trim()));
-    assert.deepStrictEqual(h2.slice(5).filter(h => h !== 'Box line'), ['PTS', 'FG', '3P', 'FT']);
+    assert.deepStrictEqual(h2.slice(5).filter(h => h !== 'Box line' && h !== 'Result'), ['PTS', 'FG', '3P', 'FT']);
+    assert.ok(h2.includes('Result'), 'Round v4: a Hit or Miss column against the line');
     const fg = await p.$$eval('#lrLog tbody tr.gl-row', rs => rs.map(r => r.children[6].textContent));
     assert.ok(fg.every(x => /^\d+\/\d+$/.test(x)), 'FG 8/18 style: ' + fg.slice(0, 3));
     assert.strictEqual(await p.$eval('#lrLog [data-lpre="Shooting"]', b => b.getAttribute('aria-pressed')), 'true');

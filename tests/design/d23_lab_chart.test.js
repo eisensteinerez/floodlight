@@ -41,7 +41,7 @@ const settle = p => p.waitForTimeout(260);
     assert.ok(/^Last 10 games · all opponents/.test(c.cap) &&   // F1: the caption names the sample and the opponents
        c.cap.includes(DAY(GAMES[9].date)) && c.cap.includes(DAY(GAMES[0].date)), 'caption: ' + c.cap);
     const box = await p.$eval('#lrChart', e => { const r = e.getBoundingClientRect(), b = e.closest('.lr-body').getBoundingClientRect(); return r.width / b.width });
-    assert.ok(box > 0.7 && box < 0.82, 'the chart column is about three quarters of the page: ' + box);
+    assert.ok(box > 0.62 && box < 0.74, 'the chart is about two thirds of the page (Round v4: the prototype’s 7:3 split, inside the main card): ' + box);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
