@@ -226,7 +226,7 @@ html[data-motion="reduce"] :is(.fl-skel,.fl-live::before,.fl-dialog[open],.fl-sp
 /* ---- titles: one calm product title per page, 26 to 32 px on desktop, 24 px on phones; section titles 18 px ---- */
 @media (max-width:640px){html:root[data-theme="stadium-gold"]{--title-size:24px;--title-dense:24px;--t-sec:17px}}
 @media (max-width:640px){html:root[data-theme="stadium-gold"] :is(.pg-title,.livebar h2){--title-size:24px}}   /* mobile.css sets a 36 to 48 px poster size on the title itself under 400 px */
-html:root[data-theme="stadium-gold"] :is(.pg-title,.livebar h2){font-weight:var(--fl-w-semi)!important;font-style:normal!important;text-transform:none!important}
+html:root[data-theme="stadium-gold"] :is(.pg-title,.livebar h2){font-weight:700!important;letter-spacing:-.02em;font-style:normal!important;text-transform:none!important}   /* premium brief, Part 5: main page heading 28-34 px, weight 700 */
 html:root[data-theme="stadium-gold"] .pg-head{gap:12px 24px}
 html:root[data-theme="stadium-gold"] .pg-sub{margin-top:6px;font-size:15px;line-height:1.45;color:var(--text-2);max-width:68ch}
 @media (max-width:640px){html:root[data-theme="stadium-gold"] .pg-sub{font-size:14px}}
