@@ -33,6 +33,7 @@
     { k: 'top', l: 'Featured game', col: 'main', sw: [['ftr', 'Show it']] },
     { k: 'low', l: 'Fight nights', col: 'main', sw: [['fights', 'UFC and boxing nights']] },
     { k: 'more', l: 'Extras', col: 'main', sw: [['wire', 'Transfer wire'], ['standouts', 'Standout lines']] },
+    { k: 'slate', l: 'More of the slate', col: 'rail', sw: [['slate', 'Show it']] },
     { k: 'watch', l: 'Watchlist', col: 'rail', sw: [['watch', 'Show it']] },
     { k: 'trends', l: 'Recent trends', col: 'rail', sw: [['trends', 'Show them']] },
     { k: 'inj', l: 'Injury updates', col: 'rail', sw: [['inj', 'Show them']] },
@@ -41,7 +42,10 @@
     { k: 'lab', l: 'Research tools', col: 'rail', sw: [['lab', 'Show them']] }];
   /* extras, off until a member switches them on. The big featured-game scoreboard joined them in the Dec 12 redesign:
      the matchup strip at the top now carries every game, with the featured one marked. */
-  const OPT = ['wire', 'standouts', 'ftr'];
+  /* fix round (simplification report, recommendation 13): Home said several things twice. The list of today's games
+     repeated the strip at the top (and its "Live (3)" the header's count), Recent trends repeated Top plays, and
+     Research tools repeated the Lab's own tabs. They join the extras: off until a member switches them on. */
+  const OPT = ['wire', 'standouts', 'ftr', 'live', 'trends', 'lab'];
   const isOff = k => OPT.includes(k) ? !MY.off.includes('+' + k) : MY.off.includes(k);
   // the saved order, with any section added since slotted in where it sits by default
   function order() {
@@ -536,7 +540,7 @@
       : last ? last.html
       : linesOver() ? none(`${isNight() ? 'Tonight' : 'Today'}’s plays have started`, 'Every priced line is in play. Tomorrow’s lines post in the morning.', tomorrow)
       : !top.length ? none('No top plays yet', `A top play needs a line priced on both sides. ${isToday() ? POSTS : 'Lines post on the day of the games.'}`, tomorrow)
-      : `<div class="hm-tp">${featPlay(top[0])}${top.length > 1 ? `<div class="hm-rk-w">${rowCols()}<ol class="hm-rk-l" start="2" aria-label="Plays 2 to ${top.length}">${top.slice(1).map((p, i) => rankRow(p, i + 2)).join('')}</ol></div>` : morePlays()}</div>${browse(restPlays(HEAT.picks, top))}${stamp('heat')}`;
+      : `<div class="hm-tp">${featPlay(top[0])}${top.length > 1 ? `<div class="hm-rk-w">${rowCols()}<ol class="hm-rk-l" start="2" aria-label="Plays 2 to ${top.length}">${top.slice(1).map((p, i) => rankRow(p, i + 2)).join('')}</ol></div>` : morePlays()}</div>${stamp('heat')}`;
     const empty = !top.length && !last && !skel;   // the skeleton is laid out like the plays, so it sits on the page as they will
     const dayName = later ? (later - dayStart(Date.now()) <= 864e5 * 1.5 ? 'tomorrow' : new Date(later).toLocaleDateString([], { weekday: 'long' })) : now;
     const dayNote = later ? `<p class="lb hm-pl-day">For ${esc(new Date(later).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}. ${over || HEAT.picks?.some(p => p.start && +new Date(p.start) < Date.now()) ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play` : `No lines are open for ${now}`}, so these are the earliest open ones.</p>` : '';
@@ -593,7 +597,7 @@
      history and the model are never read as one number: the record on tonight's line ("7 of 10", the share second, the
      ten games as marks), Floodlight's estimate for tonight, and the edge with its unit and the market chance it is
      measured against (left out when no book prices both sides). One sentence says why it leads, from the numbers it
-     was ranked on. One action opens the research; Save keeps it on the watchlist (labacts.js: this browser and the
+     was ranked on. One action opens the research; Watch (the star) keeps it on the watchlist (labacts.js: this browser and the
      account). Plays two to five are rows with their marks; the rest of the slate follows as a dense list. No grades,
      no count-ups and no chart entrance: every figure is drawn once, as it is. */
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
@@ -672,7 +676,7 @@
      the opponent with the start, the statistic (its words kept together), the last ten as a real bar graph with the
      record beside it, and a strip of compact figures: L5 and L20, Floodlight's estimate, and the edge against the
      market's chance (left out when no book prices both sides). Each figure appears once on the card; the reason it
-     leads names the ranking, not the numbers again. One action opens the research; Save keeps it on the watchlist. */
+     leads names the ranking, not the numbers again. One action opens the research; Watch (the star) keeps it on the watchlist. */
   // a statistic in words that never breaks inside itself: "Over 1.5" stays together, "3-pointers made" stays together
   const keepT = t => esc(String(t || '')).replace(/-/g, '\u2011').replace(/ /g, '\u00a0');
   const statHTML = p => p.yes ? `<span class="hm-nw">${keepT(p.text)}</span>` : `<span class="hm-nw">${sideOf(p) === 'under' ? 'Under' : 'Over'}\u00a0<b class="num">${n1(p.line)}</b></span> <span class="hm-nw">${keepT(String(p.label || '').toLowerCase())}</span>`;
@@ -689,8 +693,10 @@
     const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `vs the market’s <span class="num">${mk}%</span>`) : '';
     const why = whyLead(p, w), logo = t?.logo ? `<img class="hm-ft-logo" src="${esc(t.logo)}" alt="" width="40" height="40" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : '';
     const src = bk.length || at ? `${bk.length ? `Line from ${esc(bk.join(' and '))}` : 'Line'}${at ? `, checked ${esc(atText(at))}` : ''}` : '';
-    return `<article class="hm-ft${p.photo ? ' has-shot' : ''}" aria-labelledby="hmFtH"${tc ? ` style="--tc:${esc(tc)}"` : ''}>
-      <div class="hm-ft-vis" aria-hidden="true"><span class="hm-ft-ini">${ini(p.name)}</span>${p.photo ? `<img class="hm-ft-img" src="${esc(p.photo)}" alt="" width="220" height="160" loading="lazy" decoding="async" onerror="this.closest('.hm-ft')?.classList.remove('has-shot');this.remove()">` : ''}
+    // no headshot: a compact identity block (a team-tinted disc with the initials and the team badge) instead of a tall
+    // panel of initials; a headshot that fails to load falls back to the same block
+    return `<article class="hm-ft${p.photo ? ' has-shot' : ' no-shot'}" aria-labelledby="hmFtH"${tc ? ` style="--tc:${esc(tc)}"` : ''}>
+      <div class="hm-ft-vis" aria-hidden="true"><span class="hm-ft-ini">${ini(p.name)}</span>${p.photo ? `<img class="hm-ft-img" src="${esc(p.photo)}" alt="" width="220" height="160" loading="lazy" decoding="async" onerror="this.closest('.hm-ft')?.classList.replace('has-shot','no-shot');this.remove()">` : ''}
         <span class="hm-ft-badge">${logo}${p.team ? `<span class="hm-ft-ab">${esc(p.team)}</span>` : ''}</span></div>
       <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span></h3>
         <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span>` : ''}${p.opp ? `<span>${esc(vsWord(p))} ${esc(p.opp)}</span>` : !p.team && p.game ? `<span>${esc(p.game)}</span>` : ''}${whenOf(p) ? `<span>${esc(whenOf(p))}</span>` : ''}</p>
@@ -715,14 +721,22 @@
       <span class="hm-pr-rates" aria-hidden="true">${rateCell('L5', W.l5)}${rateCell('L10', W.l10)}${rateCell('L20', W.l20)}</span>
       <span class="hm-pr-end">${starBtn(p)}<span class="hm-pr-chev" aria-hidden="true">${ico('right', 16)}</span></span></li>`;
   }
-  // the rest of the slate: the same rows, five at first and the rest one press away
+  /* the rest of the slate (plays 6 on, the same Edge order, one per player), in the rail beside Top plays: compact rows
+     with the rank, the last ten as the mini graph, the L10 record and the star. Five at first, the rest one press away.
+     In the rail it balances the page at 1440 (the rail stood about 600 px short) and on phones it follows Top plays. */
   let MORE_ALL = false;
-  function browse(rest) {
-    if (!rest.length) return '';
+  function slateCard() {
+    if (isOff('slate') || isOff('plays') || HEAT.denied || !HEAT.picks?.length) return '';
+    const top = topPlays(); if (!top.length) return '';
+    const rest = restPlays(HEAT.picks, top); if (!rest.length) return '';
     const shown = MORE_ALL ? rest : rest.slice(0, 5);
-    return `<div class="hm-br" role="region" aria-labelledby="hmBrH"><div class="sec-h hm-sub-h"><h3 id="hmBrH">More of the slate</h3><a class="lk" href="#/lab/explorer">Prop Board</a></div>
-      <ol class="hm-sl-l" start="6">${shown.map((p, i) => rankRow(p, i + 6, 'hm-sl')).join('')}</ol>
-      ${rest.length > 5 ? `<button type="button" class="hm-more-b" data-hmmore aria-expanded="${MORE_ALL}">${MORE_ALL ? 'Show fewer' : `Show ${rest.length - 5} more`}</button>` : ''}</div>`;
+    const row = (p, i) => { const W = winOf(p).l10;
+      return miniRow({ cls: ' hm-sl', name: p.name, photo: p.photo, tc: tcOf(p, teamOf(p.sport, p.team)), lab: window.flFeed.labArgs(p),
+        sub: `<span class="hm-sl-n num" aria-hidden="true">${i + 6}</span>${pickHTML(p)}`, mini: miniOf(p, 64, 30), mg: mgOf(p),
+        say: `Play ${i + 6}: ${p.text}.${W && W.dec ? ` Last ${W.n} games: ${W.hit} of ${W.dec}.` : ''}`,
+        end: `<span class="hm-mr-f hm-sl-f" aria-hidden="true">${W && W.dec ? `<b class="num">${W.hit}/${W.dec}</b><small>L10</small>` : '<small>–</small>'}</span>${starBtn(p)}` }) };
+    return railBox('slate', 'hmBrH', 'More of the slate', '<a class="lk" href="#/lab/explorer">Prop Board</a>',
+      `<ol class="hm-mr-l hm-sl-l" start="6">${shown.map(row).join('')}</ol>${rest.length > 5 ? `<button type="button" class="hm-more-b" data-hmmore aria-expanded="${MORE_ALL}">${MORE_ALL ? 'Show fewer' : `Show ${rest.length - 5} more`}</button>` : ''}`);
   }
   /* The last ten games against the line as marks, oldest on the left, with "7/10 over 3.5" beside them: Design's shared
      preview (kit.js flKit.outcomes), so Home and the Lab draw outcomes one way. It brings the game on hover, tap and
@@ -962,7 +976,8 @@
     if (MY.edit) return editor(list);
     // nobody followed yet: one thin line, not a card that pushes the featured game off the first screen
     const banner = (t, d, acts) => `<section class="hm-banner" aria-labelledby="hmBanH"><p><b id="hmBanH">${t}</b><span>${d}</span></p><div class="hm-ban-acts">${acts}</div></section>`;
-    if (!F.length && !MY.watch.length) return MY.skip ? '' : banner('Personalize Floodlight', 'Follow teams to put their games first.',
+    // finished or skipped onboarding (onboard.js keeps fl.onboarded): Settings has "Set up Home again", so no banner
+    if (!F.length && !MY.watch.length) return MY.skip || store.get('fl.onboarded', null) ? '' : banner('Personalize Floodlight', 'Follow teams to put their games first.',
       `<button type="button" class="bt ghost sm" data-hubmy="edit">Choose teams</button><button type="button" class="ib" data-hubmy="skip" aria-label="Hide this for now" title="Hide this for now">${ico('x', 16)}</button>`);
     const rank = g => (g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2), isFav = g => [g.a, g.b].some(t => level(g, t) === 'fav'), games = list.filter(g => isMine(g, F) || watching(g.key)).sort((a, b) => (isFav(b) ? 1 : 0) - (isFav(a) ? 1 : 0) || rank(a) - rank(b) || a.date - b.date);
     const live = games.filter(g => g.state === 'in').length, gone = MY.watch.filter(w => !list.some(g => g.key === w.key)).length;
@@ -1246,6 +1261,7 @@
       low: () => { const f = today && !isOff('fights') ? fightTiles() : ''; return f ? `<div class="g3 hm-fights">${f}</div>` : '' },
       more: () => `${isOff('wire') ? '' : wireCard()}${isOff('standouts') ? '' : standouts(list)}`,
       watch: () => watchCard(),
+      slate: () => slateCard(),
       trends: () => trendsCard(),
       inj: () => injCard(),
       record: () => isOff('record') ? '' : recordCard(),
@@ -1258,6 +1274,7 @@
     const dateLine = today ? H.day.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : H.day.toLocaleDateString([], { month: 'long', day: 'numeric' });
     draw(`
       <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title hm-title" tabindex="-1">${title}</h1><p class="hm-date">${esc(dateLine)}</p></div>${ready ? slateSum(list) : today && !noLive() ? '<div class="hm-sum hm-sum-wait" aria-hidden="true"></div>' : ''}<div class="hm-hr">${days()}<button type="button" class="hm-cust" data-hubmy="edit" aria-label="Customize Home: reorder or hide sections">${ico('filter', 16)}<span>Customize</span></button></div></header>
+      <button type="button" class="hm-q" data-hmq aria-label="Search players, teams and games">${ico('search', 18)}<span aria-hidden="true">Search players, teams, games</span></button>
       ${staleNote(ready)}
       ${strip(list, ftr, ready)}
       <div class="hm-grid${cols.rail.length ? '' : ' no-rail'}"><div class="hm-main">${cols.main.join('')}</div>${cols.rail.length ? `<aside class="hm-rail" aria-label="Your research">${cols.rail.join('')}</aside>` : ''}</div>`);
@@ -1321,6 +1338,7 @@
     // the matchup strip's arrows: a screenful of games at a time
     const ar = ev.target.closest('[data-hmstrip]');
     if (ar) { const l = ar.parentElement.querySelector('.hm-strip-l'); if (l) l.scrollBy({ left: +ar.dataset.hmstrip * Math.max(200, l.clientWidth * .8), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
+    if (ev.target.closest('[data-hmq]')) { window.flSearch?.open?.(); return }
     if (ev.target.closest('[data-hmmore]')) { MORE_ALL = !MORE_ALL; paint(); return sec.querySelector('[data-hmmore]')?.focus({ preventScroll: true }) }
     // a star on the watchlist: off the list at once, with a toast that says so and an Undo that puts it back where it was
     const uw = ev.target.closest('[data-hmunwatch]');
