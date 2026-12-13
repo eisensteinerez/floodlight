@@ -206,7 +206,7 @@
 /* ---------- .fl-live ---------- */
 .fl-live{display:inline-flex;align-items:center;gap:6px;color:var(--live);font:var(--fl-w-semi) var(--fl-fs-12)/1 var(--font-body)}
 .fl-live::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;animation:flLiveDot 1.5s ease-in-out infinite}
-@keyframes flLiveDot{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes flLiveDot{0%,100%{opacity:1}50%{opacity:.55}}
 
 /* ---------- reduced motion: no movement anywhere in these components ---------- */
 @media (prefers-reduced-motion:reduce){

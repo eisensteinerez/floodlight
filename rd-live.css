@@ -80,7 +80,7 @@
 .k-post .lw-stt{color:var(--muted)}
 .k-off .lw-stt{color:var(--warn);white-space:normal}
 .k-off .lw-ts{opacity:.8}
-.lw-dot{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;animation:flLiveDot 1.5s ease-in-out infinite}
+.lw-dot{flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;animation:flLiveDot 1.5s ease-in-out infinite}   /* QA P3-25: 8 px, it read as dim at 6 */
 /* the scores have stopped arriving: no row says it is live */
 .lw-list.is-stale .lw-dot{display:none}
 .lw-list.is-stale .k-in .lw-stt{color:var(--text-2)}
