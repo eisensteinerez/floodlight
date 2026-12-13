@@ -187,7 +187,7 @@ html #hub .hm-save[aria-pressed="true"] svg{fill:currentColor;color:var(--accent
   html #hub .hm-ft{grid-template-columns:104px minmax(0,1fr);grid-template-areas:"vis id" "figs figs" "act act" "why why";column-gap:14px;row-gap:14px;padding:0 16px 0 0;min-height:0}
   html #hub .hm-ft > :is(.hm-figs,.hm-ft-act,.hm-ft-why){margin-left:16px}
   html #hub .hm-ft > .hm-ft-id{padding:14px 0 12px}
-  html #hub .hm-ft-vis{border-radius:var(--fl-r-panel) 0 var(--fl-r-panel) 0;box-shadow:inset -1px -1px 0 var(--border)}
+  html #hub .hm-ft-vis{border-radius:var(--fl-r-panel) 0 var(--fl-r-panel) 0;box-shadow:none}   /* v3 sweep: the tone change is the edge; a hairline inside the card read as a second border */
   html #hub .hm-ft-ini{font-size:34px}
   html #hub .hm-ft-badge{left:8px;top:8px}
   html #hub .hm-ft-logo{width:24px;height:24px}

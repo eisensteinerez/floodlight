@@ -2773,7 +2773,7 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .ac-help{display:block;font-size:14px;color:var(--muted)}
 .pp-note,.lg-draft,.ac-alert,.ac-note{margin:0;padding:14px 18px;border-radius:var(--radius-tile);border:1px solid var(--border-2);background:var(--surface-2);font:500 14px/1.5 var(--font-body);color:var(--text-2)}
 .pp-note strong,.lg-draft strong,.ac-alert strong{color:var(--text)}
-.pp-note,.lg-draft{border-left:4px solid var(--warning,var(--accent))}
+/* v3 sweep: no gold side stripe; the bold lead ("Test checkout.", "Draft.") carries the warning */
 .ac-alert{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;border-color:var(--bad);border-left-width:4px}
 .ac-alert .bt{margin-left:auto}
 .ac-note{padding:8px 14px;font-size:13px;width:fit-content}
@@ -2785,23 +2785,22 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .pp-err{margin:0;color:var(--bad);font:600 14px/1.4 var(--font-body);text-align:center}
 .pp-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
 .pp-plan{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:26px 24px;border-radius:var(--radius-tile);border:1px solid var(--border);background:var(--surface);color:var(--text)}
-.pp-plan.pp-feat{border:2px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-card)}
+.pp-plan.pp-feat{border:1px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-card)}   /* v3: one gold edge and the gold button mark the plan; badge and price stay neutral */
 .pp-name{margin:0;font:var(--display-weight,800) 26px/1 var(--font-display);letter-spacing:var(--display-track,0)}
 .pp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
-.pp-badge{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 12px/1 var(--font-body);letter-spacing:.02em;white-space:nowrap}
+.pp-badge{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--radius-pill);background:var(--control,var(--surface-2));color:var(--text);font:600 12px/1 var(--font-body);letter-spacing:.02em;white-space:nowrap}
 .pp-badge.mine{background:transparent;color:var(--good);border:1px solid currentColor}
 .pp-plan.pp-mine{border-color:var(--good)}
 .pp-blurb{margin:0;min-height:2.9em;font:500 14px/1.45 var(--font-body);color:var(--text-2)}
 .pp-price{display:flex;align-items:baseline;gap:6px;margin:4px 0 0}
 .pp-num{font:var(--display-weight,800) clamp(40px,4.6vw,56px)/.95 var(--font-display);letter-spacing:var(--display-track,0);font-variant-numeric:tabular-nums}
-.pp-feat .pp-num{color:var(--accent)}
 .pp-per{font:600 15px/1 var(--font-body);color:var(--muted)}
 .pp-eff{margin:0;font:600 13px/1.4 var(--font-body);color:var(--good)}
 .pp-renew{margin:0;font:500 13px/1.45 var(--font-body);color:var(--muted)}
 .pp-cur{margin:0;min-height:46px;display:flex;align-items:center;font:600 14px/1.3 var(--font-body);color:var(--text-2)}
 .pp-list{list-style:none;margin:6px 0 0;padding:16px 0 0;border-top:1px solid var(--border);display:grid;gap:10px;font:500 14px/1.4 var(--font-body);color:var(--text-2)}
 .pp-list li{position:relative;padding-left:24px}
-.pp-list li::before{content:"";position:absolute;left:2px;top:.32em;width:10px;height:6px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}
+.pp-list li::before{content:"";position:absolute;left:2px;top:.32em;width:10px;height:6px;border-left:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg)}   /* v3 sweep: neutral ticks, gold stays for the one primary action */
 .pp-pay{margin:-12px 0 0;text-align:center;font:500 13px/1.5 var(--font-body);color:var(--muted)}
 .pp-sec{display:grid;gap:16px;min-width:0}
 
@@ -3129,8 +3128,9 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 @media (max-width:820px){.ow-two{grid-template-columns:1fr}.ow-fun li{grid-template-columns:minmax(0,1fr) 4em;row-gap:4px}.ow-fun .ow-bt{grid-column:1 / -1;grid-row:2}.ow-fun small{grid-column:1 / -1}}
 
 /* ---------- Pick history: sample-size tiers, voided and corrected, admin grade correction ---------- */
-.hs-tier{margin:0;padding:10px 14px;border:1px solid var(--border-2);border-left-width:4px;border-radius:var(--radius-tile);background:var(--surface-2);font:500 14px/1.45 var(--font-body);color:var(--text)}
-.hs-tier b{font-weight:700}.hs-tier.early{border-left-color:var(--muted)}.hs-tier.small{border-left-color:var(--accent)}
+/* v3: a quiet note, no coloured side stripe; the bold lead ("Limited sample.", "Early days.") says which kind it is */
+.hs-tier{margin:0;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-tile);background:var(--surface-2);font:500 14px/1.45 var(--font-body);color:var(--text-2)}
+.hs-tier b{font-weight:700;color:var(--text)}
 .hs-h3{margin:14px 0 4px;font:700 15px/1.3 var(--font-body);color:var(--text)}
 .hs-vlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
 .hs-vlist li{padding:8px 0;border-bottom:1px solid var(--border);display:grid;gap:2px}.hs-vlist li:last-child{border-bottom:0}
@@ -4525,10 +4525,10 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 /* Lab Tools, round 2: the "?" beside a stat term, Compare's edge and matchup rows and its bar charts per player, the
    watchlist's moves since starring, the slip's links, and the glossary page */
 .la-tip{display:inline-flex;align-items:center;gap:6px}
-.la-q{position:relative;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;padding:0;border:1px solid var(--k-hair-2);border-radius:50%;background:transparent;color:var(--k-ink-2);font:var(--k-w-strong) 12px/1 var(--k-font);cursor:help;vertical-align:middle;margin-inline-start:6px}
+.la-q{position:relative;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:var(--control,var(--k-surface-2));color:var(--k-ink-2);font:var(--k-w-strong) 12px/1 var(--k-font);cursor:help;vertical-align:middle;margin-inline-start:6px}
 .la-tip .la-q{margin-inline-start:0}
 .la-q::after{content:"";position:absolute;inset:-13px}   /* a 44px target around an 18px mark */
-.la-q:hover,.la-q[aria-expanded="true"]{color:var(--k-ink);border-color:var(--k-ink-3)}
+.la-q:hover,.la-q[aria-expanded="true"]{color:var(--k-ink);background:var(--hover,var(--k-surface-2))}
 .la-q:focus-visible{outline:0;box-shadow:var(--k-focus)}
 .la-bub{position:fixed;z-index:1200;display:grid;gap:4px;padding:var(--k-3) var(--k-4);border:1px solid var(--k-hair-2);border-radius:var(--k-r-md);background:var(--k-raised);color:var(--k-ink-2);box-shadow:var(--k-e2);font:var(--k-w-reg) var(--k-fs-xs)/1.45 var(--k-font);text-align:left;text-transform:none;letter-spacing:0;pointer-events:none}
 .la-bub[hidden]{display:none}
@@ -5496,15 +5496,15 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
   .ld-pca{flex-wrap:wrap;row-gap:4px}
 }
 /* Track record (#/history): the summary that stays on screen, and the fold for the detail sections (Dec 9 review) */
-.hs-sb{position:sticky;top:calc(var(--top-h,0px) + 8px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:10px 16px;border:1px solid var(--k-hair);border-radius:var(--k-r-md);background:color-mix(in oklab,var(--k-surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--k-e1,0 4px 16px rgba(0,0,0,.25))}
+.hs-sb{position:sticky;top:calc(var(--top-h,0px) + 8px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:10px 16px;border:1px solid var(--k-hair);border-radius:var(--k-r-md);background:color-mix(in oklab,var(--k-surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:none}   /* one edge: the kit's e1 is a 1px ring, which doubled the border (v3 sweep) */
 .hs-sb-k{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
 .hs-sb-n{color:var(--k-ink-2);font-size:13px}
 .hs-sb-k b{font:var(--k-w-fig,800) 20px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hs-sb-k .is-up{color:var(--k-hit-ink);font-weight:700}.hs-sb-k .is-dn{color:var(--k-miss-ink);font-weight:700}
 .hs-sb-k small{color:var(--k-ink-3);font-size:12px}
 .hs-sb-js{display:inline-flex;gap:6px;margin-left:auto}
-.hs-sb-j{min-height:36px;padding:0 12px;border:1px solid var(--k-hair-2);border-radius:var(--k-r-pill);background:transparent;color:var(--k-ink);font:600 13px/1 var(--k-font);cursor:pointer}
-.hs-sb-j:hover{background:color-mix(in oklab,var(--k-ink) 6%,transparent)}.hs-sb-j:focus-visible{outline:none;box-shadow:var(--k-focus)}
+.hs-sb-j{min-height:36px;padding:0 12px;border:0;border-radius:var(--fl-r-ctl,7px);background:var(--control,var(--surface-2));color:var(--k-ink);font:600 13px/1 var(--k-font);cursor:pointer}
+.hs-sb-j:hover{background:var(--hover,var(--surface-2))}.hs-sb-j:active{background:var(--fl-press,var(--hover))}.hs-sb-j:focus-visible{outline:none;box-shadow:var(--fl-focus,var(--k-focus))}
 .hs-more{display:grid;gap:inherit}
 .hs-more > summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-height:48px;padding:12px 16px;border:1px dashed var(--k-hair-2);border-radius:var(--k-r-md);cursor:pointer;list-style:none;color:var(--k-ink)}
 .hs-more > summary::-webkit-details-marker{display:none}
@@ -6183,7 +6183,7 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
   html:root[data-theme] #pg-settings .st-tabs .cx:hover{background:var(--surface-2)!important;color:var(--text)!important}
   html:root[data-theme] #pg-settings .st-tabs .cx[aria-selected="true"]{position:relative;background:var(--surface-2)!important;color:var(--text)!important;box-shadow:none!important}
   html:root[data-theme] #pg-settings .st-tabs .cx[aria-selected="true"]::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}   /* v3: a straight gold mark, not a bracket following the corner */
-  #pg-settings .st-tabs .cx[aria-selected="true"] svg{color:var(--accent)}
+  #pg-settings .st-tabs .cx[aria-selected="true"] svg{color:var(--text)}   /* v3 sweep: one gold mark per chosen tab, the bar */
   html:root[data-theme] #pg-settings .st-tabs .cx:focus-visible{outline:none;box-shadow:var(--fl-focus)!important}
 }
 .lab-ws-h.is-slim{justify-content:flex-end}   /* the Lab player page: its own header is the only one, the frame bar keeps only its actions */

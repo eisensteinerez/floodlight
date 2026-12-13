@@ -172,9 +172,9 @@
   .lx-ai{width:32px;height:32px}
   .lx-at b{font-size:14px}
   .lx-at > span,.lx-n{font-size:12px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-  .lx-tabs{display:flex;gap:4px;margin:0 0 8px;padding:3px;border-radius:var(--fl-r-comp);background:var(--surface);border:1px solid var(--border)}
+  .lx-tabs{display:flex;gap:4px;margin:0 0 8px;padding:3px;border-radius:var(--fl-r-comp);background:var(--control);border:0}   /* v3 sweep: a filled segmented control, no outline */
   .lx-tabs button{flex:1;min-height:44px;border:0;border-radius:var(--fl-r-ctl);background:transparent;color:var(--text-2);font:600 14px/1 var(--font-body);cursor:pointer}
-  .lx-tabs button[aria-selected="true"]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+  .lx-tabs button[aria-selected="true"]{background:var(--fl-sel);color:var(--text);box-shadow:none}
   .lx-tabs button:focus-visible{outline:none;box-shadow:var(--fl-focus)}
   .lx-cols{grid-template-columns:1fr;border-top:0}
   .lx-col{padding:0;border-left:0!important}

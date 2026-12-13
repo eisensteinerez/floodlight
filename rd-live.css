@@ -41,8 +41,12 @@
 .lw-daysel{display:none}
 .lw-sport option{background:var(--surface);color:var(--text)}
 .lw-fbtn{display:inline-flex;align-items:center;gap:8px;margin-left:auto;padding:0 14px;font:600 14px/1 var(--font-body);cursor:pointer}
-.lw-fbtn:hover,.lw-sport:hover,.lw-day:hover{border-color:var(--border-2)}
-.lw-fbtn.on{border-color:color-mix(in oklab,var(--accent) 55%,var(--border))}
+.lw-sport:hover,.lw-day:hover{border-color:var(--border-2)}
+/* v3: Filters is a control, not a field: filled, no outline; the count badge says filters are on */
+.lw-fbtn{border-color:transparent;background:var(--control,var(--surface-2))}
+.lw-fbtn:hover{background:var(--hover,var(--surface-2))}
+.lw-fbtn:active{background:var(--fl-press,var(--hover))}
+.lw-fbtn.on{background:var(--fl-sel,var(--hover))}
 .lw-fbtn b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--accent);color:var(--on-accent);font:700 12px/1 var(--font-body)}
 .lw-scope{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .lw-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 8px 0 12px;border:1px solid color-mix(in oklab,var(--accent) 35%,var(--border));border-radius:var(--fl-r-ctl);background:var(--accent-subtle);color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer}
