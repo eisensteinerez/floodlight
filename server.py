@@ -106,6 +106,7 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
 PUBLIC_FILES |= {"labacts.js", "labdesk.js"}
 PUBLIC_FILES |= {"flchart.js", "statread.js", "labresearch.css", "rd-base.css", "flchart.css", "rd-shell.css", "rd-home.css", "rd-board.css", "rd-landing.css", "rd-mobile.css"}   # the Dec 12 redesign: chart component, one source of truth for statistical wording, the redesign stylesheets   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
+PUBLIC_FILES |= {"rd-plans.css"}   # v3 (Dec 13, W7): the plans page
 PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js", "labsplits.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py); labsplits.js: lab.html's Splits section
 PUBLIC_FILES |= {"boardcore.js", "labhub.js", "labboard.js"}   # the Lab home hub and the Prop Board (Lab Core, docs/lab-spec.md)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
