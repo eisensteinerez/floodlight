@@ -167,7 +167,7 @@ const isDefault = f => (!f.season || f.season === 'all') && (!f.venue || f.venue
 
   function situational(o, m) {
     const ref = m.all.pct, cols = o.yes ? 4 : 5;
-    const scale = `<span class="lsp-scale" aria-hidden="true"><i style="left:0">0%</i><i style="left:50%">50%</i><i style="left:100%">100%</i>${ref == null ? '' : `<b class="lsp-refl" style="left:${(ref * 100).toFixed(1)}%">All ${pc(ref)}</b>`}</span>`;
+    const scale = `<span class="lsp-scale" aria-hidden="true"><i style="left:0">0%</i><i style="left:50%">50%</i><i style="left:100%">100%</i>${ref == null ? '' : `<b class="lsp-refl${ref > .85 ? ' is-end' : ref < .15 ? ' is-start' : ''}" style="left:${(ref * 100).toFixed(1)}%">All ${pc(ref)}</b>`}</span>`;
     const body = m.groups.map(g => `<tbody class="lsp-g" role="rowgroup"><tr class="lsp-gh" role="row"><th scope="rowgroup" role="columnheader" colspan="${cols}">${esc(g.label)}</th></tr>
       ${g.rows.length ? g.rows.map(r => sitRow(r, o, m)).join('') : `<tr class="lsp-r is-off" role="row"><td role="cell" class="lsp-why" colspan="${cols}">${esc(g.none || 'No games in this sample')}</td></tr>`}
       ${g.note ? `<tr class="lsp-gn" role="row"><td role="cell" colspan="${cols}">${esc(g.note)}</td></tr>` : ''}</tbody>`).join('');

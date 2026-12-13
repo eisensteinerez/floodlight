@@ -538,6 +538,7 @@
 :root[data-theme] .lsp-scale i{position:absolute;bottom:8px;font:500 12px/1 var(--font-body);font-style:normal;color:var(--ls-tx2);transform:translateX(-50%)}
 :root[data-theme] .lsp-scale i:first-child{transform:none}:root[data-theme] .lsp-scale i:nth-child(3){transform:translateX(-100%)}
 :root[data-theme] .lsp-refl{position:absolute;top:2px;font:600 12px/1 var(--font-body);color:var(--ls-tx);white-space:nowrap;transform:translateX(-50%)}
+:root[data-theme] .lsp-refl.is-end{transform:translateX(-100%)}:root[data-theme] .lsp-refl.is-start{transform:none}   /* near an end the label keeps inside the plot (F1: Short History at 390) */
 /* the selected row: gold dot, gold rate and a gold edge; everything else stays neutral */
 :root[data-theme] .lsp-r.is-sel>th{box-shadow:inset 2px 0 0 var(--ls-gold)}
 :root[data-theme] .lsp-r.is-sel .lsp-dot{background:var(--ls-gold);border-color:var(--ls-gold)}
