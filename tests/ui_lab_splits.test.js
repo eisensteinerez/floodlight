@@ -78,13 +78,14 @@ async function t(name, fn) { try { await fn(); n++; console.log('ok', name) } ca
     await p.selectOption('[data-f="venue"]', 'home'); await p.waitForTimeout(100);
     assert.match(await txt(p, '.lsp-r:has([data-lspsel="venue:away"])'), /Left out by the Home only filter/);
     const games = +(await txt(p, '.lsp-ctx')).match(/(\d+) games?/)[1]; assert.ok(games < 70);
-    // the sample and the splits count the same games: with the time range at All (in the Game log tab, the one place it is
-    // offered), the log, the chart caption and the splits' All games row all count the filtered games
+    // the sample and the splits count the same games: with the time range at All (the Game log's "Show all", its own
+    // section under the charts since the Dec 12 redesign), the log, the chart caption and the splits' All games row all
+    // count the filtered games; the caption names the sample in words (fix round F1)
     const all = await txt(p, '.lsp-allr .lsp-hits');
-    await p.click('#lrTabs [data-mt="log"]'); await p.click('.glog [data-r="all"]'); await p.waitForTimeout(100);
-    const logN = +(await txt(p, '.gl-n')).match(/^(\d+) games?/)[1];
+    if (await p.$('#lrLog [data-r="all"]')) { await p.click('#lrLog [data-r="all"]'); await p.waitForTimeout(100) }   // offered only when the sample holds fewer
+    const logN = +(await txt(p, '.lr-log-n')).match(/^(\d+) games?/)[1];
     assert.strictEqual(logN, +all.split('/')[1], `the log counts ${logN} games, the splits ${all}`);
-    assert.match(await txt(p, '#lrCap'), new RegExp(`^${logN} games? `));
+    assert.match(await txt(p, '#lrCap'), new RegExp(`^All ${logN} games? · all opponents`));
     await p.click('#lrTabs [data-mt="splits"]'); await p.waitForSelector('#s-splits .lsp'); await p.waitForTimeout(100);
     assert.strictEqual(await txt(p, '.lsp-allr .lsp-hits'), all, 'the splits are unchanged by the tab switch');
     assert.match(await txt(p, '#lrCap'), /Home only/);
@@ -106,9 +107,11 @@ async function t(name, fn) { try { await fn(); n++; console.log('ok', name) } ca
     assert.strictEqual(await txt(p, '.lsp-sit thead .lsp-n'), 'Under hit rate'); assert.match(await txt(p, '.lsp-ot thead'), /Under hit rate/);
   });
 
-  await t('opponents: tonight’s opponent first and gold, a visible sort state, six rows until View all', async () => {
+  await t('opponents: tonight’s opponent first, gold only once an opponent is picked, a visible sort state, six rows until View all', async () => {
     const p = await open(1440);
-    assert.match(await txt(p, '.lsp-ot tbody tr:first-child'), /Boston Celtics ?Next/); assert.ok(await p.$('.lsp-ot tbody tr:first-child.is-sel'));
+    // fix round F1: the Opponent control is a real filter that starts at All opponents, so nothing is selected (no gold)
+    // until one is picked; tonight's opponent still leads the table, with its Next tag
+    assert.match(await txt(p, '.lsp-ot tbody tr:first-child'), /Boston Celtics ?Next/); assert.strictEqual(await p.$('.lsp-ot tbody tr.is-sel'), null);
     assert.strictEqual(await p.$$eval('.lsp-ot tbody tr', x => x.length), 6);
     assert.strictEqual(await p.getAttribute('.lsp-ot th:has([data-lspsort="n"])', 'aria-sort'), 'descending');
     await p.click('[data-lspsort="rate"]'); assert.strictEqual(await p.getAttribute('.lsp-ot th:has([data-lspsort="rate"])', 'aria-sort'), 'descending');

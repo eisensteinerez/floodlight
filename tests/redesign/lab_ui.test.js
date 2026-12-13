@@ -102,6 +102,32 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
+  await t('the Model estimate ignores the filters (QA P1-3): the published path on every game and the next opponent; the Opponent filter is a real filter and clearing it keeps H2H', async () => {
+    const p = await open(1440, 'lab?player=Desmond%20Bane&sport=nba&stat=pts');
+    // the number the page shows is flRead.estimate on every game with the stat and the NEXT opponent, as edge.js propPick reads it
+    const est = () => p.evaluate(() => { const k = S.k, nx = S.p.next || {}, games = S.p.games.filter(g => g.v[k] != null).map(g => ({ v: g.v[k], home: g.home, min: g.min, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date }));
+      const E = flRead.estimate(games, { line: S.line, side: S.side, yes: false, stat: k, sport: S.p.sport, opp: nx.opp || '', nextHome: nx.home ?? null, date: nx.date || null });
+      const row = [...document.querySelectorAll('#lrSide .lr-row')].find(r => /Model estimate/.test(r.querySelector('dt').textContent));
+      return { want: Math.round(E.p * 100) + '%', page: Math.round(S.J.p * 100) + '%', shown: row?.querySelector('dd b')?.textContent };
+    });
+    const a = await est(); assert.strictEqual(a.page, a.want); assert.strictEqual(a.shown, a.want);
+    // the Opponent control starts at All opponents (the chart shows every opponent and says so)
+    assert.strictEqual(await p.$eval('#lrFilt [data-f="opp"]', s => s.value), ''); assert.match(await txt(p, '#lrCap'), /^Last 10 games · all opponents/);
+    const det = await p.$eval('#lrFilt [data-f="opp"]', s => [...s.options].find(o => /Detroit/.test(o.text)).value);
+    await p.selectOption('#lrFilt [data-f="venue"]', 'home'); await p.waitForTimeout(200);
+    await p.selectOption('#lrFilt [data-f="opp"]', det); await p.waitForTimeout(300);
+    const vsDet = REAL.byName('Desmond Bane').games.filter(g => g.home === true && /Detroit/.test(g.opp));
+    assert.strictEqual(await cols(p), vsDet.length, 'the chart follows the Opponent filter');
+    assert.match(await txt(p, '#lrCap'), /vs Detroit/); assert.match(await txt(p, '.lr-hit[data-r="h2h"] .lr-hit-k'), /vs DET/);
+    assert.deepStrictEqual(await est(), a, 'filters on: the estimate does not move');
+    await p.selectOption('#lrFilt [data-f="opp"]', ''); await p.waitForTimeout(200); await p.selectOption('#lrFilt [data-f="venue"]', 'all'); await p.waitForTimeout(300);
+    assert.deepStrictEqual(await est(), a, 'filters off again: the same estimate');
+    // clearing the Opponent filter leaves H2H on the next opponent, with its games
+    const h = await hitTab(p, 'h2h'); assert.match(await txt(p, '.lr-hit[data-r="h2h"] .lr-hit-k'), /vs PHI/); assert.notStrictEqual(h.p, 'No games');
+    await p.click('.lr-hit[data-r="h2h"]'); await p.waitForTimeout(200); assert.ok(await cols(p) > 0); assert.match(await txt(p, '#lrCap'), /^vs PHI/);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
   await t('supporting stats: Minutes opens a secondary chart on the same games, hover follows between the two', async () => {
     const p = await open(1440);
     assert.deepStrictEqual(await p.$$eval('.lr-tile', bs => bs.map(b => b.querySelector('span').textContent)), ['Minutes', 'FG attempts', '3-pt attempts', 'FT attempts'], 'full names in the metric row (premium v3, brief 8.1)');

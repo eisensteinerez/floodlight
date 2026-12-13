@@ -481,7 +481,7 @@ async function load(name, kind, o = {}) {
     // season label and days of rest before each game, for the filters
     prepGames(p);
     loadFilters(p);
-    S.opp = nextOpp();
+    S.opp = '';   // the Opponent filter starts at All opponents; H2H reads the next opponent until one is picked
     const rec = store.get('lab.recent', []).filter(r => !(r.n === p.name && r.s === p.sport));
     rec.unshift({ n: p.name, s: p.sport, t: kind }); store.set('lab.recent', rec.slice(0, 8)); drawRecent();
     const want = p.want && p.stats.some(s => s.k === p.want) ? p.want : p.stats.some(s => s.k === o.stat) ? o.stat : defaultStat();
@@ -514,13 +514,13 @@ const isYes = k => YES.has(k);
 function pool(k) {
   return S.p.games.filter(g => g.v[k] != null && (S.venue === 'all' || (S.venue === 'home' ? g.home === true : g.home === false)) && (S.comp === 'all' || g.comp === S.comp)
     && (S.res === 'all' || g.res === S.res) && (!S.minMin || (g.min != null && g.min >= S.minMin)) && (!S.maxMin || (g.min != null && g.min <= S.maxMin))
-    && (S.season === 'all' || g.season === S.season)
+    && (S.season === 'all' || g.season === S.season) && (!S.opp || sameOpp(g, S.opp))
     && (S.rest === 'all' || (g.rest != null && (S.rest === 'b2b' ? g.rest === 0 : S.rest === '1' ? g.rest === 1 : g.rest >= 2))));
 }
 function inRange(gs, r) {
   if (r === 'l5') return gs.slice(0, 5); if (r === 'l10') return gs.slice(0, 10); if (r === 'l15') return gs.slice(0, 15); if (r === 'l20') return gs.slice(0, 20);
   if (r === 'n') return gs.slice(0, S.back);
-  if (r === 'szn') return gs.filter(g => g.date >= S.p.seasonStart); if (r === 'h2h') return S.opp ? gs.filter(g => sameOpp(g, S.opp)) : [];
+  if (r === 'szn') return gs.filter(g => g.date >= S.p.seasonStart); if (r === 'h2h') { const o = h2hOpp(); return o ? gs.filter(g => sameOpp(g, o)) : [] }
   return gs;
 }
 function rate(gs, k, line, side) {
@@ -552,12 +552,18 @@ const bookPct = () => flRead.market(postedFor(S.k), S.line, isYes(S.k));   // W6
 // The meter is flMeter.judge (meter.js), the one every page uses, so the Lab and Home can't disagree. This maps the
 // Lab's state onto it: the stat's values, the venue filter (home/away only counts when no venue filter is on), the
 // opponent as the Lab already resolved it, and a team page (no minutes adjustment).
-function meterOf(gs) {
-  const k = S.k, nh = S.p.next ? S.p.next.home : null;
-  // W6 (Dec 13): the one Model estimate (statread.js flRead.estimate, the steps edge.js takes for Home and the Prop Board,
-  // calibration included), on every game with this stat, not the filtered pool: filters change the history only
+function meterOf() {
+  const k = S.k, nx = S.p.next || null;
+  /* W6 (Dec 13) and fix round F1 (QA P1-3): the one Model estimate (statread.js flRead.estimate, the steps edge.js
+     propPick takes for Home and the Prop Board, calibration included). Its inputs are fixed by the player, stat, line and
+     side alone: every game with this stat (never the filtered pool) and the NEXT opponent as the schedule names it
+     (never the Opponent filter, which changes the history only), venue and date as the published path passes them.
+     So no filter, set or cleared, moves it (docs/definitions.md "Model estimate"). */
+  const key = [S.p.name, S.p.games.length, k, S.line, S.side, nx?.opp || ''].join('|');
+  if (S.Jkey === key) return S.J ? S.J.p : null;
+  S.Jkey = key;
   S.J = flRead.estimate(S.p.games.filter(g => g.v[k] != null).map(g => ({ v: g.v[k], home: g.home, min: g.min, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date })),
-    { line: S.line, side: S.side === 'over' ? 'over' : 'under', yes: isYes(k), team: S.p.kind === 'team', stat: k, sport: S.p.sport, opp: S.opp, oppExact: true, nextHome: nh, date: S.p.next?.date || null });
+    { line: S.line, side: S.side === 'over' ? 'over' : 'under', yes: isYes(k), team: S.p.kind === 'team', stat: k, sport: S.p.sport, opp: nx?.opp || '', nextHome: nx ? nx.home ?? null : null, date: nx?.date || null });
   return S.J ? S.J.p : null;
 }
 
@@ -636,7 +642,9 @@ const vsMark = h => h === true ? 'vs' : h === false ? '@' : 'vs';
 const sideWord = () => isYes(S.k) ? (S.side === 'over' ? 'Yes' : 'No') : (S.side === 'over' ? 'Over' : 'Under');
 const RANGES = [['l5', 'L5'], ['l10', 'L10'], ['l15', 'L15'], ['l20', 'L20'], ['szn', 'Season'], ['h2h', 'H2H']];
 const winWords = r => ({ l5: 'last 5', l10: 'last 10', l15: 'last 15', l20: 'last 20', szn: 'this season', all: 'all games', n: `last ${S.back}` })[r] || (r === 'h2h' ? `vs ${oppName()}` : '');
-const oppName = () => { const g = S.opp && S.p.games.find(x => sameOpp(x, S.opp)); return g?.oppAbbr || g?.opp || S.opp || 'next opponent' };
+// the head-to-head opponent: the one the Opponent filter picked, else the next opponent
+const h2hOpp = () => S.opp || nextOpp();
+const oppName = () => { const o = h2hOpp(), g = o && S.p.games.find(x => sameOpp(x, o)); return g?.oppAbbr || g?.opp || o || 'next opponent' };
 const describe = (games, line = S.line, side = S.side, extra = {}) => flRead.describe({ values: games.map(g => g.v[S.k]), line, side, yes: isYes(S.k), ...extra });
 // swap a region's markup only when it changed, and give focus back to the same control
 function swap(el, html) {
@@ -762,7 +770,7 @@ function render() {
 }
 function refresh() {
   const p = S.p; if (!p || S.mounted !== p || !document.getElementById('lr')) return render();
-  const k = S.k, yes = isYes(k), gs = pool(k), shown = inRange(gs, S.range), meter = meterOf(gs), bp = bookPct();
+  const k = S.k, yes = isYes(k), gs = pool(k), shown = inRange(gs, S.range), meter = meterOf(), bp = bookPct();
   saveFilters(); drawStats(); drawCtl(); drawFrow(); drawHits(gs); drawFilt(gs); drawChart(shown); drawSup(shown); drawLog(shown, gs); drawSide(gs, shown, meter, bp); drawGame(); drawPanel(gs, shown, meter, bp); mini(shown); syncURL();
   tellPage({ view: p.kind, sport: p.sport, name: p.name, k, label: label(k), line: S.line, side: S.side, yes, heat: meter == null ? null : Math.round(meter * 100), photo: p.photo || '', team: p.team || '', lineMoved: !yes && mainLine(k).line !== S.line, ...viewState() });
 }
@@ -809,7 +817,7 @@ function drawCtl() {
    chips and Reset are labsplits.js controls (.lsp), so every filter changes every count on the page together. */
 function drawFrow() {
   const el = $('#lrFrow'), p = S.p; if (!el || !window.flLabSplits?.chips) return;
-  const ch = flLabSplits.chips(p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '');
+  const ch = flLabSplits.chips(p, filt(), nextOpp());
   el.classList.toggle('has-chips', !!ch.length);
   swap(el, `<button type="button" class="lr-btn lr-filt-b" data-lr="filters" aria-expanded="${!!S.sheet}" aria-controls="lrSheet">${ic('filter', 18)}Filters${ch.length ? ` <span class="lr-cnt">${ch.length}</span><span class="sr-only"> on</span>` : ''}</button>
     ${ch.length ? `<ul class="lr-chips" aria-label="Active filters">${ch.map(([key, l]) => `<li><button type="button" class="lr-chip" data-lspx="${key}" aria-label="Remove filter: ${esc(l)}">${esc(l)}${ic('x', 14)}</button></li>`).join('')}</ul><button type="button" class="lr-lk lr-freset" data-lsp="reset">Reset filters</button>` : `<span class="lr-fnone">All games</span>`}
@@ -824,17 +832,17 @@ function drawHits(gs) {
     const short = WN[r] && total && WN[r] > total, fold = short && r !== cap;
     b.hidden = fold; b.classList.toggle('is-all', short && !fold);
     b.setAttribute('aria-pressed', S.range === r || (r === cap && WN[S.range] > total));
-    b.querySelector('.lr-hit-k').textContent = r === 'h2h' ? (S.opp ? `vs ${oppName()}` : 'H2H') : short ? `All ${total}` : RANGES.find(x => x[0] === r)[1];
+    b.querySelector('.lr-hit-k').textContent = r === 'h2h' ? (h2hOpp() ? `vs ${oppName()}` : 'H2H') : short ? `All ${total}` : RANGES.find(x => x[0] === r)[1];
     const pe = b.querySelector('.lr-hit-p'); pe.textContent = none ? 'No games' : d.words.rate; pe.className = `lr-hit-p is-${none ? 'none' : d.tone}`;
     // label and count on one line (L10 · 2/10), the rate, then the average: fits a 100 px tab on a phone
     b.querySelector('.lr-hit-c').textContent = none ? '' : !d.dec && d.push ? `${d.push} push${d.push > 1 ? 'es' : ''}` : d.words.count;   // QA: every game on the line read "– 0/0"
-    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !S.opp ? 'No opponent' : '–') : isYes(S.k) ? `${d.n} game${d.n === 1 ? '' : 's'}` : `Avg ${f1(d.avg)}`;
+    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !h2hOpp() ? 'No opponent' : '–') : isYes(S.k) ? `${d.n} game${d.n === 1 ? '' : 's'}` : `Avg ${f1(d.avg)}`;
     b.setAttribute('aria-label', `${short ? `All ${total} games` : b.querySelector('.lr-hit-k').textContent}: ${none ? 'no games' : d.words.hit}`);
   }
 }
 function drawFilt(gs) {
   const el = $('#lrFilt'), p = S.p; if (!window.flLabSplits?.bar) return;
-  const f = { season: S.season, venue: S.venue, opp: S.opp, minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp };
+  const f = filt();
   swap(el, `<div class="lr-sheet${S.sheet ? ' is-open' : ''}" id="lrSheet"><div class="lr-sheet-h"><b>Filters</b><button type="button" class="lr-btn lr-btn--icon" data-lr="filters" aria-label="Close filters">${ic('x', 18)}</button></div>
     <div class="lsp lsp--bar">${flLabSplits.bar(p, { k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOpp(), f })}</div></div>`);
   if (S.sheet) placeSheet();
@@ -852,7 +860,7 @@ function missedFor(range) {
   const p = S.p, ms = Array.isArray(p.missed) ? p.missed : []; if (!ms.length || p.kind === 'team') return [];
   if (S.minMin || S.maxMin || S.res !== 'all' || S.rest !== 'all') return [];
   return ms.filter(m => m && m.date && (S.venue === 'all' || (S.venue === 'home' ? m.home === true : m.home === false)) && (S.comp === 'all' || !m.comp || m.comp === S.comp)
-    && (S.season === 'all' || seasonOf(p.sport, m.date) === S.season) && (range !== 'szn' || m.date >= p.seasonStart) && (range !== 'h2h' || (S.opp && sameOpp(m, S.opp))));
+    && (S.season === 'all' || seasonOf(p.sport, m.date) === S.season) && (range !== 'szn' || m.date >= p.seasonStart) && (!S.opp || sameOpp(m, S.opp)) && (range !== 'h2h' || (h2hOpp() && sameOpp(m, h2hOpp()))));
 }
 const asChartGame = (g, val, logos) => ({ id: g.id || g.date, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr || short(g), home: g.home, res: g.res, score: g.score, min: S.k === 'min' ? null : g.min, comp: g.comp,
   logo: logos ? logoFor(espnLogo(S.p.sport, g.oppAbbr), relogo) : '', v: val(g), extra: g.v ? extrasFor(g) : [], status: g.status, reason: g.reason });
@@ -878,11 +886,22 @@ function drawChart(shown, force) {
   if (!CH) { CH = flChart.create(box, { ...o, step: .5, height: S.full ? fullH() : undefined, onLine: l => { S.line = l; S.lineFrom = 'custom'; refresh() }, onPick: g => openGame(g.id), onHover: i => hoverGame(i) }); S.chSig = sig }
   else if (sig !== S.chSig || force) { S.chSig = sig; CH.update(o) }
   else CH.update({ line: o.line, side: o.side, lineText: o.lineText });
-  const cap = $('#lrCap'); if (cap) { const n = games.filter(g => g.v != null).length, miss = games.length - n, a = games[0], z = games[games.length - 1];
-    const ch = flLabSplits?.chips ? flLabSplits.chips(S.p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '') : [], fl = ch.length;
-    // the caption names the sample: up to two filters by name, more as a count (the chips below list them all)
-    cap.textContent = !n ? '' : `${n} game${n === 1 ? '' : 's'}${miss ? ` · ${miss} missed` : ''} · ${day(a.date)}${games.length > 1 ? ` – ${day(z.date)}` : ''}${S.range === 'h2h' ? ` · vs ${oppName()}` : ''}${fl ? ' · ' + (fl <= 2 ? ch.map(c => c[1]).join(' · ') : `${fl} filters on`) : ''}` }
+  const cap = $('#lrCap'); if (cap) cap.textContent = capText(games);
 }
+/* the chart's caption always names the sample it shows (fix round F1): the window in words, whose games (all opponents,
+   or the opponent the filter picked), the count, the dates, games missed, then the filters by name (more than two as a
+   count; the chips list them all) */
+function capText(games) {
+  const n = games.filter(g => g.v != null).length; if (!n) return '';
+  const miss = games.length - n, a = games[0], z = games[games.length - 1], N = WNS[S.range] || (S.range === 'n' ? S.back : 0);
+  const win = S.range === 'h2h' ? `vs ${oppName()} · ${n} game${n === 1 ? '' : 's'}` : N ? (n >= N ? `Last ${N} games` : `All ${n} game${n === 1 ? '' : 's'}`)
+    : S.range === 'szn' ? `This season · ${n} game${n === 1 ? '' : 's'}` : `All ${n} game${n === 1 ? '' : 's'}`;
+  const ch = flLabSplits?.chips ? flLabSplits.chips(S.p, filt(), nextOpp()) : [], fl = ch.length;
+  const who = S.range === 'h2h' || S.opp ? '' : ' · all opponents';
+  return `${win}${who}${miss ? ` · ${miss} missed` : ''} · ${day(a.date)}${games.length > 1 ? ` – ${day(z.date)}` : ''}${fl ? ' · ' + (fl <= 2 ? ch.map(c => c[1]).join(' · ') : `${fl} filters on`) : ''}`;
+}
+// the filters as labsplits.js reads them
+const filt = () => ({ season: S.season, venue: S.venue, opp: S.opp, minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp });
 function supList() { const p = S.p; if (p.kind === 'team') return []; return (SUP[p.sport] || []).filter(m => m !== S.k && p.games.some(g => supVal(g, m) != null)).slice(0, 6) }
 function drawSup(shown) {
   const el = $('#lrSup'), wrap = $('#lrChart2'), list = supList();
@@ -960,10 +979,11 @@ function drawPanel(gs, shown, meter, bp) {
   swap(panel, body);
 }
 function h2hPanel(gs) {
-  const k = S.k, yes = isYes(k), opp = S.opp || nextOpp(), vsG = opp ? gs.filter(g => sameOpp(g, opp)) : [];
+  // the opponent is the Opponent filter's when one is picked, else the next opponent; picking one here sets that filter
+  const k = S.k, yes = isYes(k), opp = h2hOpp(), nx = nextOpp(), vsG = opp ? gs.filter(g => sameOpp(g, opp)) : [];
   const nm = vsG[0]?.opp || opp, d = describe(vsG, S.line, S.side, { window: 'vs ' + (vsG[0]?.oppAbbr || nm) });
   const opps = [...new Map(S.p.games.map(g => [g.opp, g])).values()].filter(g => g.opp).sort((a, b) => a.opp.localeCompare(b.opp));
-  const pickOpp = `<label class="lr-sel"><span>Opponent</span><select data-f="opp">${opp ? '' : '<option value="">Pick an opponent</option>'}${opp && !opps.some(g => sameOpp(g, opp)) ? `<option value="${esc(opp)}" selected>${esc(opp)} (next, no games yet)</option>` : ''}${opps.map(g => `<option value="${esc(g.opp)}"${sameOpp(g, opp) ? ' selected' : ''}>${esc(g.opp)}${nextOpp() && sameOpp(g, nextOpp()) ? ' (next)' : ''}</option>`).join('')}</select></label>`;
+  const pickOpp = `<label class="lr-sel"><span>Opponent</span><select data-f="opp" aria-describedby="lrH2hN"><option value=""${S.opp ? '' : ' selected'}>${nx ? `Next opponent (${esc(nextAbbr(S.p) || nx)})` : 'Pick an opponent'}</option>${opps.map(g => `<option value="${esc(g.opp)}"${S.opp && sameOpp(g, S.opp) ? ' selected' : ''}>${esc(g.opp)}${nx && sameOpp(g, nx) ? ' (next)' : ''}</option>`).join('')}</select></label><span class="lr-h2h-note" id="lrH2hN">Sets the Opponent filter for the whole page</span>`;
   if (!vsG.length) return `<div id="s-h2h" class="lr-h2h">${pickOpp}<p class="lr-empty">${opp ? `No games against ${esc(nm)} on record${S.p.games.length ? ` in the last ${S.p.games.length}` : ''}.` : 'No opponent picked.'}</p></div>`;
   return `<div id="s-h2h" class="lr-h2h"><div class="lr-h2h-h">${pickOpp}<p class="lr-h2h-s"><b class="is-${d.tone}">${d.words.rate}</b> ${esc(d.words.hit)}${yes ? '' : ` · ${esc(d.words.avg)}`}${d.small ? ` · <span class="lr-flag-i">${esc(d.words.sample)}</span>` : ''}</p></div>
     <div class="rt-scroll"><table class="rt-t lr-h2h-t"><caption class="sr-only">Games against ${esc(nm)}, newest first</caption><thead><tr><th scope="col" class="l">Date</th><th scope="col" class="l">Venue</th><th scope="col" class="l">Result</th>${S.p.kind === 'team' ? '' : '<th scope="col" class="r">MIN</th>'}<th scope="col" class="r">${esc(shortLabel(k))}</th><th scope="col" class="r">vs line</th></tr></thead>
@@ -1057,7 +1077,7 @@ const WIN_NAME = { l5: 'Last 5 games', l10: 'Last 10 games', l15: 'Last 15 games
 function researchNow() {
   const p = S.p, k = S.k, yes = isYes(k), shown = inRange(pool(k), S.range), games = chartGames(shown, undefined, false).map(g => ({ date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, v: g.v, live: g.live, status: g.status, reason: g.reason }));
   const book = !yes && S.lineFrom && !['custom', 'avg', 'yes'].includes(S.lineFrom) ? BOOK[S.lineFrom] || (S.lineFrom === 'DraftKings' ? 'DraftKings' : '') : '';
-  const fl = flLabSplits?.chips ? flLabSplits.chips(p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '') : [];
+  const fl = flLabSplits?.chips ? flLabSplits.chips(p, filt(), nextOpp()) : [];
   const win = (S.range === 'h2h' ? `vs ${oppName()}` : S.range === 'n' ? `Last ${S.back} games` : WIN_NAME[S.range] || '') + (fl.length ? ` · ${fl.length <= 2 ? fl.map(c => c[1]).join(' · ') : fl.length + ' filters'}` : '');
   return { player: p.name, team: teamAb() || p.team || '', sport: p.sportLabel || sportName(), stat: label(k), side: S.side, line: yes ? null : S.line, lineSrc: book, games, window: win,
     at: p.at ? p.at * 1000 : null, source: STATS_SRC[p.sport] ? `${STATS_SRC[p.sport]} game logs` : 'Game logs', notation: notationOf(k) };
@@ -1204,7 +1224,7 @@ function duels(gs) {
 // filtered games as the rest of the page
 function splitsSection(gs) {
   return window.flLabSplits ? flLabSplits.html(S.p, gs, { bar: false, k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOpp(),
-    f: { season: S.season, venue: S.venue, opp: S.opp, minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp } }) : '';
+    f: filt() }) : '';
 }
 // tonight's opponent as the filters name it (the log's own spelling when there are games against them)
 function nextOpp() { const nx = S.p?.next?.opp; return nx ? (S.p.games.find(g => sameOpp(g, nx))?.opp || nx) : '' }
@@ -1393,7 +1413,7 @@ const FKEYS = ['venue', 'season', 'minMin', 'maxMin', 'rest', 'res', 'comp'];
 const RANGE_OUT = r => r === 'szn' ? 'season' : r, RANGE_IN = r => r === 'season' ? 'szn' : r;
 function viewState() {
   const f = {}; for (const k of FKEYS) { const v = S[k]; if (v && v !== 'all') f[k] = v }
-  if (S.opp && S.opp !== nextOpp()) f.opp = S.opp;
+  if (S.opp) f.opp = S.opp;
   return { range: RANGE_OUT(S.range), filters: f };
 }
 // put back a sample and filters (validated against this player's games); unknown values are ignored
@@ -1431,7 +1451,7 @@ function act(a, el) {
   if (a === 'full') return toggleFull();
   if (a === 'keys') return toggleKeys();
   if (a === 'filters') return toggleSheet();
-  if (a === 'resetf') { Object.assign(S, { season: 'all', venue: 'all', comp: 'all', res: 'all', rest: 'all', minMin: 0, maxMin: 0 }); refresh(); return }
+  if (a === 'resetf') { Object.assign(S, { season: 'all', venue: 'all', comp: 'all', res: 'all', rest: 'all', minMin: 0, maxMin: 0, opp: '' }); refresh(); return }
   if (a === 'resetline') { const m = mainLine(S.k); S.line = m.line; S.lineFrom = m.from; refresh(); return document.querySelector('#line')?.focus({ preventScroll: true }) }
   if (a === 'dlgclose') return document.getElementById('lrDlg')?.close();
   if (a === 'dlgprev') return stepGame(1);
@@ -1468,7 +1488,7 @@ document.addEventListener('change', e => {
   const t = e.target; if (!S.p) return;
   if (t.id === 'line') { const v = parseFloat(t.value); if (!isNaN(v)) setLine(v); else t.value = S.line; return }
   if (t.dataset.lcol) { const id = t.dataset.lcol, cur = logCols().map(c => c.id), next = t.checked ? [...cur, id] : cur.filter(x => x !== id); S.logCols = next; store.set(logKey(), next); S.logPick = true; return keepFocus(`[data-lcol="${CSS.escape(id)}"]`) }
-  if (t.dataset.f) { const f = t.dataset.f; S[f] = f === 'minMin' || f === 'maxMin' ? (+t.value || 0) : t.value; if (f === 'opp') S.range = t.value ? 'h2h' : (S.range === 'h2h' ? 'l10' : S.range); refresh() }
+  if (t.dataset.f) { const f = t.dataset.f; S[f] = f === 'minMin' || f === 'maxMin' ? (+t.value || 0) : t.value; refresh() }   // the Opponent filter filters every view; H2H follows it
 });
 // the Share menu: arrows, Home and End move; Escape and Tab close it (focus back on Share for Escape)
 document.addEventListener('keydown', e => {
