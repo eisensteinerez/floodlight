@@ -216,7 +216,8 @@
   --fl-hit-top:#3BDEAF; --fl-hit-bot:#078B68; --fl-miss-top:#FF696F; --fl-miss-bot:#CC3543;
   --fl-hit-mid:#19C797; --fl-miss-mid:#F34F5A;   /* three-stop bars, Dec 13 brief: top / middle / bottom */
   --fl-hit:#22D3A0; --fl-miss:#FF6269; --fl-push:#A8B1C2; --fl-neutral-top:#6F7FA6; --fl-neutral-bot:#45537A;
-  --fl-line:#F5F6F8; --fl-line-tag-bg:#F5F6F8; --fl-line-tag-fg:#080A0F; --fl-grid:rgba(168,177,194,.10); --fl-axis:#8490A5;
+  --fl-line:#EBC66D; --fl-line-tag-bg:#EBC66D; --fl-line-tag-fg:#080A0F;   /* gold: the brief reserves gold for the selected threshold (Part 5); W2 compared neutral vs gold, Dec 13 */
+  --fl-grid:rgba(168,177,194,.10); --fl-axis:#8490A5;
   /* Dec 13 brief additions: the control layer, gold states, the light and dark outcome shades, warning */
   --control:#1A2130; --accent-bright:#F4D47F; --accent-hover:#F7DA8B; --accent-subtle:rgba(235,198,109,.10);
   --good-light:#3DE0B0; --good-dark:#078B69; --bad-light:#FF787D; --bad-dark:#C93647; --warn:#F6B84B;
@@ -252,7 +253,7 @@
 @media (max-width:820px){:root{--bottom-ui:calc(70px + env(safe-area-inset-bottom,0px))}}   /* the 56 px bar, its 6 px gap, 8 px air */
 /* Stadium Gold's condensed poster face needs a little more size to carry a working page's title */
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--sg-card-top:#10141D}   /* the top of the card gradient, solid, for a sticky card header (Prop Board detail) */
-:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-size:clamp(26px,2.4vw,32px); --title-dense:var(--title-size); --t-sec:18px}   /* one page title (Home's gold TODAY, every page the same size) and one section title (Erez's v1.110 review, item 5) */
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-size:clamp(28px,2.4vw,32px); --title-dense:var(--title-size); --t-sec:18px}   /* one page title (Home's gold TODAY, every page the same size) and one section title (Erez's v1.110 review, item 5) */
 /* phones get the backdrop at 1280 px (87 KB instead of 244 KB): it sits under three gradients, dimmed, in a 300 px
    band, so the full 1920 px photo was a quarter of a phone's first-visit download (Lighthouse on Home, Dec 9) */
 

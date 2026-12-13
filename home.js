@@ -777,6 +777,8 @@
     window.flTransfers.latest(fav, 3).then(d => { WIRE.rows = d.rows; WIRE.denied = d.denied; WIRE.failed = d.failed && !d.rows.length }).catch(() => { WIRE.rows = WIRE.rows || []; WIRE.failed = !WIRE.rows.length })
       .finally(() => { WIRE.loading = false; WIRE.at = Date.now(); if (root.classList.contains('hub-on')) paint() });
   }
+  // the Transfer window's code loads after the first screen (tools/build.mjs LAZY): draw the wire once it is in
+  document.addEventListener('fl:lazy', e => { if (e.detail?.group === 'transfers' && root.classList.contains('hub-on')) paint() });
   function wireCard() {
     const rows = WIRE.rows, day = d => d.toLocaleDateString([], { day: 'numeric', month: 'short' });
     const body = rows == null ? (slow(WIRE.t0) ? slowState(3, 'The latest moves are taking longer than expected.', 'wire') : loadingRows(3, 'Loading the latest moves…'))

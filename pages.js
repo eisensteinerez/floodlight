@@ -16,7 +16,7 @@
   /* Pages whose code is loaded on first use (tools/build.mjs LAZY): the Lab, Prop Explorer, the Lab tools and boards, Predictions.
      The built page lists their bundle in window.FL_LAZY instead of loading it up front; it is fetched when one of these
      pages is opened, or once the browser is idle after the first screen. Unbundled, everything is already loaded. */
-  const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage', predictions: 'predpage' };
+  const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage', predictions: 'predpage', transfers: 'transfers' };   // transfers: lazy since v3 (Dec 13) to keep the first load under budget; Home's wire, profiles and recent.js wait for it
   const lazyState = new Map();
   /* the Lab's player line card reads Predictions' grade and warnings (linecard.js), so its code comes first; both are
      added at once and run in order */
@@ -44,7 +44,7 @@
      grades and warnings). The Lab's code (130 KB) is only downloaded: running it while Home drew cost a phone about
      0.4 s of blocked taps (Lighthouse, Dec 9). It runs at the reader's first tap, key or focus (the search box), or
      after 10 s, so a Lab page opened later is still instant. */
-  const IDLE_RUN = ['predpage'];
+  const IDLE_RUN = ['predpage', 'transfers'];
   const idle = () => {
     const ric = window.requestIdleCallback || (f => setTimeout(f, 1200));
     ric(() => IDLE_RUN.forEach(flLazy), { timeout: 4000 });
