@@ -192,16 +192,122 @@ html[data-motion="reduce"] .lw-dot{animation:none}
 html[data-motion="reduce"] .lw-sc.bump{animation:none;background:var(--accent-subtle);box-shadow:inset 0 -2px 0 var(--accent)}
 
 /* ============================ Match Centre ============================ */
-/* the header: each team's colour at low strength from its own side, nothing behind the score */
-html:root[data-theme] #flMC .gx-head{background:linear-gradient(90deg,color-mix(in oklab,var(--hcs,var(--surface)) 26%,transparent) 0%,transparent 34%,transparent 66%,color-mix(in oklab,var(--acs,var(--surface)) 26%,transparent) 100%),var(--surface)}
-html:root[data-theme] #flMC .gx-head::before,html:root[data-theme] #flMC .gx-head::after{display:none}
-#flMC .gz-ha{display:block;margin-top:2px;font:500 13px/1.3 var(--font-body);letter-spacing:0;color:var(--text-2)}
-#flMC .gz-ha .num{font-variant-numeric:tabular-nums}
-#flMC .gx-head .gx-team > small.lb{display:none}
-.gz-kick{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 0;margin:-4px 0 0;font:500 13px/1.4 var(--font-body);color:var(--text-2);text-align:center}
-.gz-kick > span + span::before{content:"·";margin:0 8px;color:var(--muted)}
-html:root[data-theme] .gx-tight .gz-kick,html:root[data-theme] .gx-tight .gz-ha{display:none}
-#flMC .gx-lines td:nth-last-child(-n+3){min-width:22px}
+/* v4 (round v4): the prototype's match page. The sheet fills the screen like a page (page background, the site's
+   content width); a title bar (the competition, Share, "All games"), the stadium hero (.fl-photo-hero) with the duel,
+   then one card of tabs. Sections inside a tab lose their own card and sit on the tab card, divided by a rule. */
+html:root[data-theme] #flMC.gx{align-items:stretch;justify-items:stretch}
+html:root[data-theme] #flMC .gx-sheet{width:100vw;max-width:none;height:100dvh;border:0;border-radius:0;background:var(--bg);box-shadow:none}
+html:root[data-theme] #flMC .gx-body{display:block;padding:0 max(16px,calc((100vw - 1320px) / 2)) 40px}
+#flMC .gz-page{display:grid;gap:18px;min-width:0}
+#flMC .gz-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:20px 0 0}
+#flMC .gz-h1{margin:0;min-width:0;font:700 30px/1.2 var(--font-display,var(--font-body));letter-spacing:-.04em;color:var(--text)}
+html:root[data-theme] #flMC .gz-bar .gx-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-left:auto;padding-right:0;overflow:visible}
+html:root[data-theme] #flMC .gz-bar .gx-share svg{margin-right:6px}
+html:root[data-theme] #flMC .gz-bar .bt{min-height:40px;padding:0 18px;border:1px solid var(--border-2);border-radius:var(--fl-r-ctl);background:var(--surface-2);color:var(--text);font:500 14px/1 var(--font-body)}
+html:root[data-theme] #flMC .gz-bar .bt:hover{background:var(--hover)}
+html:root[data-theme] #flMC .gz-bar .bt:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+
+/* the stadium hero */
+#flMC .gz-hero{display:grid;justify-items:center;gap:0;padding:26px 12px;text-align:center}
+#flMC .gz-top{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;font:750 12px/1.3 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--text)}
+#flMC .gz-top span:empty{display:none}
+#flMC .gz-duel{display:block;width:100%;max-width:690px;margin:22px auto;padding:0;font:inherit}
+#flMC .gz-tv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:12px;text-shadow:0 2px 6px color-mix(in oklab,var(--bg) 80%,transparent)}
+#flMC .gz-side{display:grid;justify-items:center;gap:7px;min-width:0}
+#flMC .gz-crest{position:relative;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;filter:drop-shadow(0 5px 6px color-mix(in oklab,var(--bg) 60%,transparent))}
+#flMC .gz-crest img{width:100%;height:100%;object-fit:contain}
+#flMC .gz-crest .fl-mono[data-ini]{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:linear-gradient(145deg,color-mix(in oklab,var(--hcs,var(--muted)) 80%,var(--bg)),color-mix(in oklab,var(--hcs,var(--muted)) 15%,var(--bg)));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--text) 19%,transparent)}
+#flMC .gz-side:last-child .gz-crest .fl-mono[data-ini]{background:linear-gradient(145deg,color-mix(in oklab,var(--acs,var(--muted)) 80%,var(--bg)),color-mix(in oklab,var(--acs,var(--muted)) 15%,var(--bg)))}
+#flMC .gz-crest .fl-mono[data-ini]::before{content:attr(data-ini);font:700 20px/1 var(--font-body);letter-spacing:-.02em;color:var(--text)}
+#flMC .gz-tn{display:block;max-width:100%;font:700 22px/1.2 var(--font-body);letter-spacing:-.02em;color:var(--text);overflow-wrap:anywhere}
+#flMC .gz-ha{display:block;margin:0;font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+#flMC .gz-mid{display:grid;justify-items:center;gap:4px;min-width:0;margin-top:calc((78px - clamp(34px,4.4vw,66px)) / 2 - 4px)}   /* the score sits level with the crests, whatever a long name does below them */
+#flMC .gz-score,#flMC .gz-time{display:inline-flex;align-items:center;font:800 clamp(34px,4.4vw,66px)/1 var(--font-body);letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text)}
+#flMC .gz-score .gx-sc{font:inherit;letter-spacing:inherit}
+#flMC .gz-colon{margin:0 .14em;font-style:normal;color:var(--accent)}
+#flMC .gz-mid small{font:500 14px/1.2 var(--font-body);color:var(--text)}
+#flMC .gz-kick{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 0;margin:0 0 16px;font:500 13px/1.4 var(--font-body);color:var(--text-2)}
+#flMC .gz-kick > span + span::before{content:"·";margin:0 8px;color:var(--muted)}
+#flMC .gz-kick:empty{display:none}
+/* a section whose name is the tab's name keeps its heading for screen readers only (its legend stays) */
+#flMC :is(#gzp-stats #gxs-stats,#gzp-info #gxs-info,#gzp-teams #gxs-teams,#gzp-tl #gxs-tl:first-child,#gzp-box #gxs-box:first-child) .sec-h h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#flMC #gzp-stats #gxs-stats .sec-h{justify-content:flex-end;min-height:0}
+#flMC .gz-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#flMC .gz-glass{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 18px;border:1px solid color-mix(in oklab,var(--text) 33%,transparent);border-radius:8px;background:color-mix(in oklab,var(--bg) 78%,transparent);color:var(--text);font:600 14px/1 var(--font-body);cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#flMC .gz-glass:hover{background:var(--surface-2)}
+#flMC .gz-glass[aria-pressed="true"]{border-color:color-mix(in oklab,var(--accent) 60%,transparent);color:var(--accent)}
+#flMC .gz-glass:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+#flMC .gz-hero .gc-pick{width:100%;max-width:720px;margin:16px auto 0;box-sizing:border-box;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:color-mix(in oklab,var(--surface) 78%,transparent);text-align:left}
+#flMC .gz-hero .gx-now{max-width:720px;margin:14px auto 0;font:500 13px/1.4 var(--font-body);color:var(--text-2)}
+#flMC .gx-poss{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--accent);vertical-align:middle}
+#flMC .gx-poss i{display:none}
+
+/* the card of tabs */
+#flMC .gz-card-tabs{min-width:0;padding:18px 21px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+#flMC .gz-tabs{position:relative;display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--border);scrollbar-width:none}
+#flMC .gz-tabs::-webkit-scrollbar{display:none}
+#flMC .gz-tabs button{-webkit-appearance:none;appearance:none;flex:none;height:48px;margin:0 0 -1px;padding:0 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 14px/1 var(--font-body);cursor:pointer;white-space:nowrap}
+#flMC .gz-tabs button:hover{color:var(--text)}
+#flMC .gz-tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+#flMC .gz-tabs button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--blue);border-radius:var(--fl-r-ctl) var(--fl-r-ctl) 0 0}
+#flMC .gz-pane{display:grid;gap:0;min-width:0;padding-top:6px}
+#flMC .gz-pane[hidden]{display:none}
+#flMC .gz-pane:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:var(--fl-r-ctl)}
+html:root[data-theme] #flMC .gz-pane > .gx-card,html:root[data-theme] #flMC .gz-pane > .card{min-width:0;margin:0;padding:18px 0;border:0;border-radius:0;background:none;box-shadow:none}
+html:root[data-theme] #flMC .gz-pane > .gx-card + .gx-card,html:root[data-theme] #flMC .gz-pane > * + .gx-card{border-top:1px solid var(--border)}
+#flMC .gz-pane .sec-h h3{font:650 16px/1.25 var(--font-body);letter-spacing:-.01em}
+#flMC .gz-note{margin:16px 0;font:400 15px/1.45 var(--font-body);color:var(--text-2)}
+#flMC .gz-wait{display:grid;gap:14px;padding:18px 0}
+#flMC .gx-fresh{margin:0}
+#flMC .gx-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0;border:0}
+/* the Teams tab: the prototype's team rows, the follow switch beside each */
+#flMC .gz-teams{display:grid;margin:0;padding:0;list-style:none}
+#flMC .gz-team{display:flex;align-items:center;gap:12px;border-top:1px solid var(--border)}
+#flMC .gz-team:first-child{border-top:0}
+#flMC .gz-trow{-webkit-appearance:none;appearance:none;flex:1 1 auto;display:flex;align-items:center;gap:12px;min-width:0;min-height:64px;padding:12px 3px;border:0;border-radius:var(--fl-r-ctl);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+#flMC .gz-trow:hover{background:var(--hover)}
+#flMC .gz-trow:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+#flMC .gz-trow > span:not(.gx-crest){display:grid;gap:3px;min-width:0}
+#flMC .gz-trow b{font:650 15px/1.25 var(--font-body)}
+#flMC .gz-trow small{font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+#flMC .gz-tgo{margin-left:auto;color:var(--muted)}
+#flMC .gz-tcrest{width:40px;height:40px;flex:none}
+#flMC .gz-tcrest img{width:40px;height:40px;object-fit:contain}
+#flMC .gz-tcrest .fl-mono[data-ini]{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:color-mix(in oklab,var(--text) 10%,transparent)}
+#flMC .gz-tcrest .fl-mono[data-ini]::before{content:attr(data-ini);font:700 12px/1 var(--font-body);color:var(--text)}
+/* the score by period (Box score tab) */
+#flMC .gz-lines{width:100%;border-collapse:collapse;font:500 14px/1.2 var(--font-body);color:var(--text)}
+#flMC .gz-lines th,#flMC .gz-lines td{padding:10px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#flMC .gz-lines thead th{font:600 12px/1.2 var(--font-body);color:var(--text-2)}
+#flMC .gz-lines th[scope="row"],#flMC .gz-lines thead th:first-child{text-align:left}
+#flMC .gz-lines th[scope="row"]{display:flex;align-items:center;gap:8px;font-weight:600}
+#flMC .gz-lines tbody tr:last-child > *{border-bottom:0}
+
+@media (max-width:760px){
+  html:root[data-theme] #flMC .gx-body{padding:0 12px 96px}
+  #flMC .gz-bar{padding-top:14px}
+  #flMC .gz-h1{font-size:23px}
+  #flMC .gz-bar .gx-tl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  html:root[data-theme] #flMC .gz-bar .gx-share svg{margin-right:0}
+  html:root[data-theme] #flMC .gz-bar .bt{min-height:44px;padding:0 14px}
+  #flMC .gz-hero{padding:17px 5px}
+  #flMC .gz-duel{margin:16px auto}
+  #flMC .gz-tv{gap:6px}
+  #flMC .gz-crest{width:54px;height:54px}
+  #flMC .gz-crest .fl-mono[data-ini]::before{font-size:14px}
+  #flMC .gz-tn{font-size:16px}
+  #flMC .gz-score,#flMC .gz-time{font-size:27px}
+  #flMC .gz-mid{margin-top:12px}
+  #flMC #gxs-stats .sec-h{flex-wrap:wrap;gap:6px}
+  #flMC .gz-key{margin-left:0}
+  #flMC .gz-ha{font-size:12px}
+  #flMC .gz-glass{min-height:44px}
+  #flMC .gz-card-tabs{padding:14px}
+  #flMC .gz-tabs{gap:2px}
+  #flMC .gz-tabs button{height:44px;padding:0 8px;font-size:14px}
+}
+@media (max-width:360px){#flMC .gz-tn{font-size:14px}#flMC .gz-crest{width:46px;height:46px}#flMC .gz-mid{margin-top:8px}}
+@media (max-width:420px){#flMC .gz-ld{grid-template-columns:minmax(0,1fr)}}
 
 /* section controls: team switch, player group switch */
 .gz-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
@@ -227,27 +333,21 @@ html:root[data-theme] .gx-tight .gz-kick,html:root[data-theme] .gx-tight .gz-ha{
 .gz-box tfoot > tr > *{border-bottom:0;font-weight:650;color:var(--text);background:var(--surface)}
 .gz-dnp{margin:10px 0 0}
 
-/* team stats: the two values either side, the stat between, a pair of bars meeting in the middle */
+/* team stats (v4): the prototype's stat line: values at the ends, the stat between, one 7 px bar with the first side's
+   share in gold and the rest in slate */
 .gz-key{display:inline-flex;align-items:center;gap:6px;margin-left:12px;font:600 12px/1 var(--font-body);color:var(--text-2)}
-.gz-key i{width:10px;height:10px;border-radius:3px;background:var(--hcs,var(--text-2))}
-.gz-key i.b{background:var(--acs,var(--muted))}
-.gz-poss{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 12px;margin:0 0 16px}
-.gz-poss b{font:650 20px/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--text)}
-.gz-poss small{grid-column:1/-1;grid-row:2;justify-self:center;font:500 12px/1 var(--font-body);color:var(--text-2)}
-.gz-pbar{display:flex;gap:3px;height:10px}
-.gz-pbar i{border-radius:3px;background:var(--hcs,var(--text-2))}
-.gz-pbar i.b{background:var(--acs,var(--muted))}
-.gz-stl{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-.gz-sr{display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr) minmax(52px,auto);align-items:baseline;gap:6px 10px}
-.gz-va,.gz-vb{font:500 14px/1.1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--text-2)}
+.gz-key i{width:10px;height:10px;border-radius:3px;background:var(--accent)}
+.gz-key i.b{background:color-mix(in oklab,var(--fl-neutral-top) 70%,var(--fl-neutral-bot))}
+.gz-stl{display:grid;gap:0;margin:0 auto;padding:0;list-style:none;max-width:750px;width:100%}
+#flMC .gz-poss{max-width:750px;width:100%;margin:0 auto}
+.gz-sr{display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr) minmax(52px,auto);align-items:baseline;gap:9px 10px;margin:9px 0}
+.gz-va,.gz-vb{font:650 16px/1.1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--text)}
 .gz-vb{text-align:right}
-.gz-va.hi,.gz-vb.hi{font-weight:650;color:var(--text)}
-.gz-sl{font:500 13px/1.2 var(--font-body);color:var(--text-2);text-align:center}
-.gz-sb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;height:5px}
-.gz-sb i{display:flex;border-radius:3px;background:color-mix(in oklab,var(--text) 6%,transparent);overflow:hidden}
-.gz-sb i.a{justify-content:flex-end}
-.gz-sb u{display:block;height:100%;border-radius:3px;background:var(--hcs,var(--text-2))}
-.gz-sb i.b u{background:var(--acs,var(--muted))}
+.gz-va.hi,.gz-vb.hi{color:var(--text)}
+.gz-sl{font:500 16px/1.2 var(--font-body);color:var(--text);text-align:center}
+.gz-sb{grid-column:1/-1;display:block;height:7px;border-radius:7px;background:color-mix(in oklab,var(--fl-neutral-top) 70%,var(--fl-neutral-bot));overflow:hidden}
+.gz-sb i{display:block;height:100%;background:var(--accent)}
+@media (max-width:760px){.gz-va,.gz-vb,.gz-sl{font-size:15px}}
 
 /* game leaders: a category, then each team's leader */
 .gz-lds{display:grid;gap:14px}
@@ -292,3 +392,44 @@ html:root[data-theme] .gx-tight .gz-kick,html:root[data-theme] .gx-tight .gz-ha{
 #flMC .gz-seg .gx-crest.sm .fl-mono[data-ini]::before{content:none}   /* 18 px: the disc only, the team is named beside it (the shell's rule under 24 px) */
 /* the Filters popover sits above the site footer (both are z-index 1 stacks: the footer came later and won on a short list) */
 html:has(#lvFilt.is-pop[open]) #flMain{z-index:2}
+/* v4 Match Centre: the Teams section is a list, not the old row of follow chips; the period table in the body font */
+html:root[data-theme] #flMC #gxs-teams{display:block;margin:0;overflow:visible}
+html:root[data-theme] #flMC .gz-lines{width:100%;margin:0;max-width:none;font:500 14px/1.2 var(--font-body);color:var(--text)}
+html:root[data-theme] #flMC .gz-lines :is(th,td){padding:10px;border:0;border-bottom:1px solid var(--border);background:none;text-align:right;font-family:var(--font-body)}
+html:root[data-theme] #flMC .gz-lines thead th{font:600 12px/1.2 var(--font-body);color:var(--text-2)}
+html:root[data-theme] #flMC .gz-lines :is(th[scope="row"],thead th:first-child){text-align:left}
+html:root[data-theme] #flMC .gz-lines th[scope="row"]{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text)}
+html:root[data-theme] #flMC .gz-lines tbody tr:last-child > *{border-bottom:0}
+/* v4: a team's page inside the Match Centre (the prototype's team view): crest, name and competition, fixtures as score
+   rows (competition and time on top, the two teams with small crests and scores), then player research rows */
+#flMC .gz-thead{display:flex;align-items:center;gap:12px;min-width:0}
+#flMC .gz-thead .gz-crest{width:60px;height:60px;flex:none}
+#flMC .gz-thead .gz-crest .fl-mono[data-ini]{background:color-mix(in oklab,var(--text) 10%,transparent)}
+#flMC .gz-thead .gz-crest .fl-mono[data-ini]::before{font-size:16px}
+#flMC .gz-thead > div{display:grid;gap:3px;min-width:0;flex:1 1 auto}
+#flMC .gz-thead h2{margin:0;font:700 20px/1.2 var(--font-body);letter-spacing:-.02em;color:var(--text)}
+#flMC .gz-thead small{font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+#flMC .gz-fxlab{margin:16px 0 4px;font:500 15px/1.4 var(--font-body);color:var(--text-2)}
+#flMC .gz-sub{margin:14px 0 2px;font:600 12px/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#flMC .gz-fxs{display:grid}
+#flMC .gz-fx{-webkit-appearance:none;appearance:none;display:block;width:100%;margin:0;padding:13px 3px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;color:var(--text);font:inherit;text-align:left}
+#flMC button.gz-fx{cursor:pointer}
+#flMC button.gz-fx:hover{background:var(--hover)}
+#flMC button.gz-fx:focus-visible{outline:none;box-shadow:var(--fl-focus);border-radius:var(--fl-r-ctl)}
+#flMC .gz-fh{display:flex;justify-content:space-between;gap:12px;font:500 12px/1.2 var(--font-body);color:var(--muted)}
+#flMC .gz-fh small{font:inherit}
+#flMC .gz-fh .on{color:var(--live);font-weight:600}
+#flMC .gz-fl{display:flex;align-items:center;gap:12px;margin-top:6px;font:650 15px/1.25 var(--font-body);color:var(--text)}
+#flMC .gz-fl.lose{color:var(--text-2);font-weight:500}
+#flMC .gz-fl b{margin-left:auto;font-variant-numeric:tabular-nums}
+#flMC .gz-fl .gx-crest.sm{width:28px;height:28px;flex:none}
+#flMC .gz-sech{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;margin:0 0 6px}
+#flMC .gz-sech h2{margin:0;font:650 20px/1.2 var(--font-body);letter-spacing:-.02em;color:var(--text)}
+#flMC .gz-prs{display:grid;margin:0;padding:0;list-style:none}
+#flMC .gz-pr{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 3px;border-top:1px solid var(--border)}
+#flMC .gz-av{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);font:700 13px/1 var(--font-body);color:var(--text)}
+#flMC .gz-pn2{display:grid;gap:3px;min-width:0}
+#flMC .gz-pn2 small{font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+#flMC .gz-pr .gz-tgo{margin-left:auto;font-size:20px;color:var(--muted)}
+#flMC .gz-tfol{flex:none}
+@media (pointer:coarse){#flMC .gz-tfol{min-height:44px}}

@@ -47,24 +47,24 @@ const match = async (B, w) => { const p = await open(B, w, '#/basketball'); awai
     assert.ok(sg[0].includes(sg[1].split(',')[0].trim().replace(/"/g, '')), 'Stadium Gold keeps its display figures: ' + sg.join(' | '));
     await q.context().close();
   });
-  await t('match centre: quiet section links, the accent only under the active one', async () => {
+  await t('match centre: quiet tabs, the accent only under the selected one (v4)', async () => {
     const p = await match(B, 1280);
-    const r = await p.evaluate(() => { const as = [...document.querySelectorAll('.gx-nav a')], acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-      const cur = as.find(a => a.getAttribute('aria-current') === 'true'), other = as.find(a => a !== cur);
+    const r = await p.evaluate(() => { const as = [...document.querySelectorAll('#flMC [role="tab"]')], acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      const cur = as.find(a => a.getAttribute('aria-selected') === 'true'), other = as.find(a => a !== cur);
       const rgb = c => { const d = document.createElement('i'); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v };
       return { other: getComputedStyle(other).color, accent: rgb(acc), line: getComputedStyle(cur).borderBottomColor } });
     assert.notStrictEqual(r.other, r.accent, 'inactive links are not in the accent'); assert.strictEqual(r.line, r.accent, 'the active link carries the accent line');
     await shot(p, 'match-1280');
     await p.context().close();
   });
-  await t('match centre on a phone: tools on one row, follow buttons on one row, nothing clipped, names read as shown', async () => {
-    const p = await match(B, 390);
+  await t('match centre on a phone: tools on one row, each team\'s follow button on its own team row (v4 Teams tab), nothing clipped, names read out', async () => {
+    const p = await match(B, 390); await p.click('[data-gztab="teams"]'); await p.waitForTimeout(300);
     const r = await p.evaluate(() => { const tops = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().top));
       const vis = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length);
       const inView = e => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth };
       return { tools: tops('.gx-tools .bt'), follow: tops('.gx-follow .cx'), allIn: [...vis('.gx-tools .bt'), ...vis('.gx-follow .cx')].every(inView),
-        names: vis('.gx-follow .cx').map(b => b.innerText.replace(/\s+/g, ' ').trim()), share: document.querySelector('.gx-share')?.innerText.trim(), over: document.documentElement.scrollWidth > innerWidth } });
-    assert.strictEqual(new Set(r.tools).size, 1, 'tools wrap: ' + r.tools); assert.strictEqual(new Set(r.follow).size, 1, 'follow buttons wrap: ' + r.follow);
+        names: vis('.gx-follow .cx').map(b => b.getAttribute('aria-label') || b.innerText.replace(/\s+/g, ' ').trim()), rows: [...document.querySelectorAll('#flMC .gz-team')].map(li => { const a = li.querySelector('.gz-trow').getBoundingClientRect(), b = li.querySelector('.cx')?.getBoundingClientRect(); return !!b && b.top >= a.top - 1 && b.bottom <= a.bottom + 1 }), share: document.querySelector('.gx-share')?.innerText.trim(), over: document.documentElement.scrollWidth > innerWidth } });
+    assert.strictEqual(new Set(r.tools).size, 1, 'tools wrap: ' + r.tools); assert.strictEqual(r.follow.length, 2, 'a follow button for each team'); assert.deepStrictEqual(r.rows, [true, true], 'each follow button sits on its team row');
     assert.ok(r.allIn, 'a button is cut off at the edge'); assert.ok(!r.over);
     assert.ok(r.names.every(n => /^Follow \S/.test(n)), r.names.join('|'));
     await shot(p, 'match-390');

@@ -155,5 +155,16 @@ async function routeLive(ctx, o = {}) {
     const ev = all().find(e => e.id === id); if (!ev || !BY[sport]) return r.fallback();
     r.fulfill({ contentType: 'application/json', headers: CORS, body: JSON.stringify(BY[sport](ev)) });
   });
+  /* a team's schedule (the Match Centre's team page, v4): every stand-in game of that team on the boards, in ESPN's
+     schedule shape (scores as { value, displayValue }); o.sched: 'down' answers 503 */
+  const { BOARD: BASE2 } = require('../ui_stub');
+  await ctx.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/[a-z-]+\/[a-z.\-_0-9]+\/teams\/([^/]+)\/schedule/, r => {
+    if (o.sched === 'down') return r.fulfill({ status: 503, contentType: 'application/json', headers: CORS, body: '{}' });
+    const [, lg, id] = /sports\/([a-z-]+\/[a-z.\-_0-9]+)\/teams\/([^/]+)\/schedule/.exec(r.request().url()), sport = lg.split('/')[0];
+    const boards = { ...(BASE2 || {}), ...BOARD }, mine = Object.entries(boards).filter(([k]) => k.split('/')[0] === sport).flatMap(([, v]) => v);
+    const events = mine.filter(e => e.competitions[0].competitors.some(c => String(c.team.id) === id)).map(e => ({ id: e.id, date: e.date, name: e.name,
+      competitions: [{ ...e.competitions[0], competitors: e.competitions[0].competitors.map(c => ({ ...c, score: c.score === '' ? undefined : { value: +c.score, displayValue: c.score } })) }] }));
+    r.fulfill({ contentType: 'application/json', headers: CORS, body: JSON.stringify({ events }) });
+  });
 }
 module.exports = { routeLive, BOARD };
