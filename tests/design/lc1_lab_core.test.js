@@ -621,7 +621,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.match(why, /^Why it ranks here Hit rate vs market [+−]?[\d.]+ \(\d+% against the market’s \d+%, n = \d+\) · L10 .+ \(\d+ of \d+, n = \d+\)/);
     assert.ok(await p.$eval('#pbI', I => !!(I.querySelector('.pb-ic').compareDocumentPosition(I.querySelector('.pb-proj')) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(I.querySelector('.pb-proj').compareDocumentPosition(I.querySelector('.pb-rank')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'chart, then projection, then why it ranks');
     const pj = await p.$$eval('#pbI .pb-proj > div', ds => ds.map(d => [d.querySelector('dt').textContent, d.querySelector('small').textContent]));
-    assert.deepStrictEqual(pj.map(x => x[0]), ['Our chance', 'Market', 'Hit rate vs market', 'L10 average']); assert.match(pj[2][1], /^n = \d+$/);
+    assert.deepStrictEqual(pj.map(x => x[0]), ['Model estimate', 'Market', 'Hit rate vs market', 'L10 average']); assert.match(pj[2][1], /^n = \d+$/); assert.doesNotMatch(pj[0][1], /confidence/i, 'statread wording: no confidence label beside the model estimate (QA)');
     await p.keyboard.press('Escape'); await p.waitForTimeout(150); assert.strictEqual(await p.evaluate(() => document.documentElement.classList.contains('pb-drawer-on')), false, 'Esc puts the drawer away');
     // the bars' key became one line under the table that links to the Glossary
     assert.strictEqual(await p.getAttribute('.pbx-foot a', 'href'), '#/lab/glossary?t=hr');
