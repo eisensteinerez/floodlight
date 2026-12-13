@@ -1218,7 +1218,7 @@ function crestInitials(img, team){
   name = name || (team && teamNames.get(team[1])) || img.alt || '';
   if (!name) { img.style.visibility = 'hidden'; return null }
   const b = document.createElement('span'); b.className = `${img.className} crest-ini`.trim(); b.setAttribute('aria-hidden', 'true');
-  b.textContent = initials(name); img.replaceWith(b); return b;
+  b.textContent = img.dataset.abbr && window.flTeamMark ? window.flTeamMark({ abbr: img.dataset.abbr, name }) : initials(name); img.replaceWith(b); return b;   // the club's own abbreviation when the crest carried it (cards.js flTeamMark)
 }
 
 /* dark-only logos (black league and club marks vanish on dark backgrounds): measure each logo once, and give the dark ones a light chip */

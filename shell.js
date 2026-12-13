@@ -220,7 +220,7 @@
       const near = t => t && t.nodeType === 3 ? t.textContent : t?.nodeType === 1 && !t.matches('img,.fl-mono') ? t.textContent : '';
       const name = img.alt || img.dataset.name || img.title || near(img.nextSibling).trim().split(/[\s–-]+/)[0] || near(img.previousSibling).trim().split(/[\s–-]+/).pop();
       const m = document.createElement('span');
-      m.className = 'fl-mono ' + img.className; m.textContent = monoText(name);
+      m.className = 'fl-mono ' + img.className; m.textContent = img.dataset.abbr && window.flTeamMark ? window.flTeamMark({ abbr: img.dataset.abbr, name }) : monoText(name);   // a team's own abbreviation first (cards.js flTeamMark)
       m.style.width = m.style.height = size + 'px'; m.style.fontSize = size < 24 ? '0' : Math.max(12, Math.round(size * .4)) + 'px';   // no letters under 12 px: a mark under 24 px keeps its disc, its name is beside it
       if (img.alt) { m.setAttribute('role', 'img'); m.setAttribute('aria-label', img.alt) } else m.setAttribute('aria-hidden', 'true');
       img.replaceWith(m);

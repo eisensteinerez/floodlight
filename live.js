@@ -179,9 +179,9 @@
   }
 
   /* ---------- one game: a row ---------- */
-  const ini = n => { const w = String(n || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase() };
-  // a crest, or the team's initials on its own colour (low strength) when the feed has no logo or the picture fails
-  const crest = t => `<span class="lw-logo"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" onerror="this.nextElementSibling.hidden=false;this.remove()">` : ''}<span class="lw-ini" aria-hidden="true"${t.logo ? ' hidden' : ''}>${esc(ini(t.full || t.name))}</span></span>`;
+  // a crest, or the team's mark (cards.js flTeamMark: its abbreviation, else its initials) on its own colour (low
+  // strength) when the feed has no logo or the picture fails
+  const crest = t => `<span class="lw-logo"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" onerror="this.nextElementSibling.hidden=false;this.remove()">` : ''}<span class="lw-ini" aria-hidden="true"${t.logo ? ' hidden' : ''}>${esc(window.flTeamMark(t))}</span></span>`;
   const sp = g => g.state !== 'pre' && !!window.flMC?.spoil(g.key);
   function said(g, st) {
     const hide = sp(g), A = g.a.full || g.a.name, B = g.b.full || g.b.name;
