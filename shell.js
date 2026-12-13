@@ -348,10 +348,23 @@
     mark([...bar.querySelectorAll('.flb')], bar.querySelector(`.flb[data-k="${which}"]`));
     bar.querySelector('.flb[data-k="more"]').setAttribute('aria-expanded', !sheet.hidden);
     const lb = bar.querySelector('.flb[data-k="live"]'), bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n; lb.setAttribute('aria-label', n ? `Live, ${n} live now` : 'Live');
-    moreMarks();
+    moreMarks(); placeWarn();
     sheet.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('on', onSport && b.dataset.k === chipKey()));
     document.dispatchEvent(new CustomEvent('fl:shell', { detail: { view: k, live: n } }));
   }
+  /* The header's "Some data delayed" notice (states.js puts it beside the clock in the sports row). Where that row is
+     not shown (phones, where the row is a scrolling strip it would crowd, and the pages without the row: the Lab,
+     Predictions, every other page) it moves into the top bar beside the bell, compact; it goes back on a wide Home,
+     Live or sport page. The button and its panel are states.js's own; only its place changes. */
+  const phoneQ = matchMedia('(max-width:820px)');
+  function placeWarn() {
+    const w = el('syncWarn'); if (!w) return;
+    const inTop = phoneQ.matches || root.dataset.chrome !== 'full';
+    if (inTop && w.parentElement !== topIn) { (el('tbBell') || el('tbSearch')).before(w); w.classList.add('is-top') }
+    else if (!inTop && w.parentElement === topIn) { (el('sync') ? el('sync').before(w) : row.appendChild(w)); w.classList.remove('is-top') }
+  }
+  phoneQ.addEventListener?.('change', placeWarn);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(placeWarn, 0)); else setTimeout(placeWarn, 0);
   /* More's marks: the parlay slip's legs as a count on Parlays and on More, an unread alert as a dot on More; the
      Members item only for owners and admins */
   document.addEventListener('fl:slip', () => moreMarks()); document.addEventListener('fl:inbox', () => moreMarks()); document.addEventListener('fl:me', () => moreMarks());

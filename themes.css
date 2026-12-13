@@ -953,11 +953,11 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 @media (pointer:coarse){.gs-back button{min-height:44px}.gs-back .gs-back-x{width:44px}}
 
 /* ---------- late and failed data (states.js): the header notice, its panel, the one-line state, loading headings ---------- */
-.sync-warn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid color-mix(in oklab,var(--warning,#F2B544) 55%,transparent);
+.sync-warn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:var(--fl-r-ctl,8px);border:0;
   background:color-mix(in oklab,var(--warning,#F2B544) 12%,transparent);color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer;white-space:nowrap}
 .sync-warn i{width:8px;height:8px;border-radius:50%;background:var(--warning,#F2B544);flex:none}
 .sync-warn:hover{background:color-mix(in oklab,var(--warning,#F2B544) 20%,transparent)}
-.sync-warn:focus-visible,.feed-pop :focus-visible,.fl-inline button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sync-warn:focus-visible,.feed-pop :focus-visible,.fl-inline button:focus-visible{outline:0;box-shadow:var(--fl-focus)}
 .sync.sync-off{display:none!important}
 @media (pointer:coarse){.sync-warn{min-height:44px}}
 .feed-pop{position:fixed;z-index:80;width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;padding:16px;border-radius:var(--radius-card);
