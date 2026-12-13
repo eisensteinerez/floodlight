@@ -3,6 +3,15 @@
    Lab home order: the Lab's own tabs, the page name, the search box, the open workspace (a player or team found by the
    search), the primary actions, Continue research, Tonight, the other tools, saved boards. */
 
+/* ============================================================ "Back to results", docked in the header (search.js dockAt)
+   Over the search field on a wide screen, over the wordmark on a phone: part of the header, never over the page, and
+   clear of the tab bar. left and width come from the slot it covers. */
+.gs-back.is-docked{position:absolute;top:50%;bottom:auto;transform:translateY(-50%);z-index:6;max-width:none;padding:0 2px;
+  border-radius:var(--radius-pill);background:var(--raised);box-shadow:none;border:1px solid color-mix(in oklab,var(--accent) 45%,var(--border-2))}
+.gs-back.is-docked button{min-height:44px;padding:0 12px}
+.gs-back.is-docked .gs-back-x{width:44px;padding:0}
+@media (prefers-reduced-motion:no-preference){.gs-back.is-docked{animation:gsDock .18s ease-out}@keyframes gsDock{from{opacity:0}}}
+
 /* ============================================================ search rows (header and the Lab's box) */
 .gs-av{position:relative;flex:none;width:40px;height:40px;display:grid;place-items:center;overflow:hidden;border-radius:50%;
   background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);font:600 12px/1 var(--font-body);letter-spacing:.02em;font-feature-settings:var(--fl-num)}

@@ -332,6 +332,7 @@
   const addr = it => { const a = it.attrs || {}, q = new URLSearchParams({ k: it.kind, sp: it.sp || '', id: it.id, t: it.title || '' });
     for (const [k, v] of Object.entries(a)) q.set('a.' + k, v);
     if (it.kind === 'game' && it.g) q.set('g', `${it.g.sport}|${it.g.lg || ''}|${it.g.id}`);
+    if (it.kind === 'lab' && it.lab) q.set('lab', JSON.stringify(it.lab));   // a research page: the player or team, stat, line and side it opened on
     return (it.kind === 'player' || it.kind === 'fighter') && window.flRoutes?.playerHrefOf?.(it) || '#/go/' + q };
   // a result's address: #/go/… or, for a player, the player's own page address #/player/<league>/<name>-<id> (routes.js)
   const isGo = h => /^#\/(go|player)\//.test(h || '');
@@ -340,7 +341,8 @@
     const q = new URLSearchParams(h.replace(/^#\/go\/?/, '')), attrs = {};
     for (const [k, v] of q) if (k.startsWith('a.')) attrs[k.slice(2)] = v;
     const g = q.get('g'), [sport, lg, id] = (g || '').split('|');
-    return { kind: q.get('k'), sp: q.get('sp'), id: q.get('id'), title: q.get('t'), attrs, gref: g ? { sport, lg, id } : null };
+    let lab = null; try { lab = q.get('lab') ? JSON.parse(q.get('lab')) : null } catch (e) { lab = null }
+    return { kind: q.get('k'), sp: q.get('sp'), id: q.get('id'), title: q.get('t'), attrs, gref: g ? { sport, lg, id } : null, ...(lab && typeof lab === 'object' ? { lab } : {}) };
   }
   // the destination's heading, once it has drawn: the sheet's title, a page's h1, or the match centre's title
   function focusHeading(kind) {
@@ -371,8 +373,13 @@
     if (it.kind === 'team' && it.local && !Object.keys(it.attrs || {}).length) it = { ...it, kind: 'lab', id: 'lab:' + it.id };   // a team from the built-in list: its research page
     hide(true); if (!o.replay) reset();
     if (it.kind === 'lab') {
+      /* a research result gets its own #/go/ address too (QA: reload and a shared link lost it). The Lab page pushes
+         #/lab as it opens; that entry is replaced by the result's address. A cold load or Back/Forward replays it. */
+      const own = !it.cmp && it.lab && it.id !== 'labask' && !it.lab.q, want = own ? addr(it) : '', was = location.hash;
+      if (own && o.replay) try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab') } catch (e) { flLog('search', e) }
       if (it.cmp) window.flLab?.compare?.(it.cmp); else if (window.flLab?.open) window.flLab.open(it.lab); else document.querySelector('[data-shell="lab"]')?.click();
-      backBar(); return focusHeading('lab');
+      if (own) try { if (!o.replay && location.hash === was) history.pushState({ flGo: 1 }, '', want); else history.replaceState({ flGo: 1 }, '', want); atGo = true } catch (e) { flLog('search', e) }
+      if (!o.replay) backBar(); return focusHeading('lab');
     }
     // a game opens in the match centre over the page you are on, the same as from Home and Live
     if (it.kind === 'game' && (it.g || it.gref) && window.flMC?.open(it.g || it.gref, document.body)) {
@@ -398,13 +405,31 @@
     if (!o.replay && location.hash !== want) { history.pushState({ flGo: 1 }, '', want); atGo = true }
     backBar(); focusHeading(it.kind);
   }
-  // "Back to results": a small bar under the header after a result opens, until you move on
+  /* "Back to results", docked in the header after a result opens, until you move on (QA, premium v3: floating over the
+     page it covered the chart at 1440 and the game card's Older/Newer on phones). It sits in the header's own slots:
+     over the search field on a wide screen (it is the way back to that field's results), over the wordmark on a phone,
+     so it never covers the page and always clears the bottom bar. Without a header it floats as before. */
+  function dockAt(b) {
+    const top = document.querySelector('.top-in'); if (!top || !b.isConnected) return false;
+    const wide = matchMedia('(min-width:821px)').matches, vis = e => e && e.offsetParent !== null && e.offsetWidth > 0;
+    let left, right;
+    if (wide && vis(label)) { left = label.offsetLeft; right = left + label.offsetWidth }
+    // a phone: over the wordmark, the bell and the search icon (the pill is the way back to that search), up to the account button
+    else { const brand = top.querySelector('.tb-brand'), stop = [top.querySelector('#profileBtn'), top.querySelector('#tbMembers'), top.querySelector('#flDots')].filter(vis).sort((x, y) => x.offsetLeft - y.offsetLeft).find(e => e.offsetLeft > 160)
+        || [top.querySelector('#tbSearch'), top.querySelector('.tb-bell')].filter(vis).sort((x, y) => x.offsetLeft - y.offsetLeft).find(e => e.offsetLeft > 40);
+      if (!vis(brand) || !stop) return false; left = brand.offsetLeft; right = stop.offsetLeft - 8 }
+    if (right - left < 120) return false;
+    b.style.left = left + 'px'; b.style.width = (right - left) + 'px'; return true;
+  }
+  addEventListener('resize', () => { const b = document.getElementById('gsBack'); if (b?.classList.contains('is-docked') && !dockAt(b)) b.remove() });
   function backBar() {
     document.getElementById('gsBack')?.remove();
     if (!G.last) return;
     const b = document.createElement('div'); b.id = 'gsBack'; b.className = 'gs-back';
-    b.innerHTML = `<button type="button" class="gs-back-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="gs-back-q">Back to results for “${esc(G.last.raw)}”</span></button><button type="button" class="gs-back-x" aria-label="Dismiss back to results">${'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</button>`;
-    document.body.appendChild(b);
+    const wide = matchMedia('(min-width:821px)').matches;
+    b.innerHTML = `<button type="button" class="gs-back-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="gs-back-q">${wide ? 'Back to results' : 'Results'} for “${esc(G.last.raw)}”</span></button><button type="button" class="gs-back-x" aria-label="Dismiss back to results">${'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</button>`;
+    const top = document.querySelector('.top-in');
+    if (top) { b.classList.add('is-docked'); top.appendChild(b); if (!dockAt(b)) { b.classList.remove('is-docked'); b.removeAttribute('style'); document.body.appendChild(b) } } else document.body.appendChild(b);
     b.querySelector('.gs-back-go').addEventListener('click', () => { const l = G.last; b.remove(); if (!l) return;
       if (matchMedia('(max-width:820px)').matches) { document.querySelector('.top')?.classList.add('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'true') }
       input.value = l.raw; G.q = l.raw; G.res = l.res; clear.hidden = false; input.focus(); draw(l.res) });
