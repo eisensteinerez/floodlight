@@ -197,7 +197,7 @@
 /* oppFirst: the opponent's code on top in the text ink, the date under it in the axis ink ("WSH" over "11/23") */
 .flc--oppfirst .flc-x{gap:3px;line-height:16px}
 .flc--oppfirst .flc-x-o{order:-1;font-weight:600;color:var(--text)}
-.flc--oppfirst .flc-x-at{order:-2}
+.flc--oppfirst .flc-x-at{display:none}   /* dense phone columns: the code alone, as in the prototype; home or away stays in the tooltip, the table and the game log */
 .flc--oppfirst .flc-x-l{order:-3}
 .flc--oppfirst .flc-x-d{font-family:var(--font-body);letter-spacing:0;color:var(--text-2)}
 /* grip off: the tag is the line's figure on a gold pill, as in the prototype */
