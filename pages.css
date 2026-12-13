@@ -5722,8 +5722,8 @@ html:root .ld-today .ld-td-a{font-size:14px}
 .lt-mutab th .lt-sorted{margin-left:var(--k-1);color:var(--k-accent)}
 .lt-mutab th[aria-sort]{color:var(--k-ink)}
 /* the record strip sits in the page flow under the header, not floating beside it (msg-18) */
-.pd-rec-row{display:block;min-width:0;min-height:62px;margin-top:-4px}
-.pd-rec-row:empty{min-height:62px}
+.pd-rec-row{display:block;min-width:0;min-height:44px;margin-top:-4px}
+.pd-rec-row:empty{min-height:44px}   /* QA P3-3: the reserved space is the loaded bar's own height, no gap under it */
 .pd-rec-row .rc.rc-c{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 28px;padding:10px 16px}
 .pd-rec-row .rc-c .rc-k{flex-direction:row;align-items:baseline;gap:10px}
 .pd-rec-row .rc-c .rc-name{font-size:13px;color:var(--k-ink-2)}
@@ -6127,12 +6127,12 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
    "Game picks" and "Player props" to "Game …". Full labels, figures in aligned tabular columns, one hairline between rows. */
 .pd-rec-row .rc-c .rc-line{font-variant-numeric:tabular-nums}
 @media (max-width:520px){
-  html:root[data-theme] .pd-rec-row,html:root[data-theme] .pd-rec-row:empty{min-height:122px}
+  html:root[data-theme] .pd-rec-row,html:root[data-theme] .pd-rec-row:empty{min-height:146px}
   html:root[data-theme] .pd-rec-row .rc.rc-c{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:4px 16px}
   html:root[data-theme] .pd-rec-row .rc-c .rc-k{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--k-hair)}
   html:root[data-theme] .pd-rec-row .rc-c .rc-name{overflow:visible;white-space:nowrap;text-overflow:clip}
   html:root[data-theme] .pd-rec-row .rc-c .rc-line{display:grid;grid-template-columns:3.4em 4.4em 4.6em;justify-items:end;align-items:baseline;gap:0}
-  html:root[data-theme] .pd-rec-row .rc-c .rc-more{grid-column:1;justify-self:start;min-height:44px;margin-left:0}
+  html:root[data-theme] .pd-rec-row .rc-c .rc-more{grid-column:1;justify-self:start;min-height:44px;margin:0}   /* QA P3-4: the link sits inside the card, not on its border */
 }
 /* Day switch at phone width: each label and its count stay on one line ("Today 9"), so the switch is one row tall */
 @media (max-width:520px){
