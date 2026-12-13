@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="stadium-gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research graphic: Desmond Bane, real game logs (Dec 12 2026)</title>
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);padding:24px}
+  .shots{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  .shots figure{margin:0}.shots img{display:block;width:360px;height:auto;border-radius:12px;border:1px solid var(--border)}
+  .shots figcaption{font-size:13px;color:var(--text-2);margin-top:6px}
+</style>
+</head>
+<body>
+<h1 style="font-size:20px;margin:0 0 16px">Research graphic: square, portrait, landscape</h1>
+<div class="shots" id="shots"></div>
+<script src="/flchart.js"></script>
+<script src="/share.js"></script>
+<script>
+// W2, Dec 13 2026: the share graphic (share.js flShare.research) from the real Desmond Bane log captured on Dec 12
+// (tests/fixtures/real/bane.txt), rebounds against the Sleeper line of that capture. window.makeShare(format) -> Blob.
+(async function () {
+  'use strict';
+  const txt = await (await fetch('/tests/fixtures/real/bane.txt')).text(), rows = txt.trim().split('\n'), head = rows[0].split(';'), keys = rows[1].split(' ').slice(1);
+  const lines = Object.fromEntries(head[5].split(',').map(x => { const [k, r] = x.split(':'); return [k, +r.split('/')[0]] }));
+  const all = rows.slice(2).map(ln => {
+    const f = ln.trim().split(/\s+/), d = f[0], [opp, ha] = f.slice(1, 3), rest = f.slice(6), s = {};
+    keys.forEach((k, j) => { s[k] = +rest[j] });
+    return { date: `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}T00:00:00`, oppAbbr: opp, home: ha === 'H', v: s.reb };
+  }).reverse();
+  const R = { player: head[0], team: head[1], sport: 'NBA', stat: 'Rebounds', side: 'over', line: lines.reb, lineSrc: 'Sleeper', window: 'Last 10 games played',
+    games: all.slice(-10), at: Date.parse('2026-12-12T18:00:00Z'), source: 'ESPN game logs' };
+  window.makeShare = f => flShare.research(R, f);
+  for (const f of ['square', 'portrait', 'landscape']) {
+    const b = await window.makeShare(f), fig = document.createElement('figure');
+    fig.innerHTML = `<img alt="Research graphic, ${f}" src="${URL.createObjectURL(b)}"><figcaption>${f} · ${flShare.FORMATS[f].join(' × ')}</figcaption>`;
+    document.getElementById('shots').appendChild(fig);
+  }
+})();
+</script>
+</body>
+</html>
