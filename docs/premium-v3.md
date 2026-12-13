@@ -51,3 +51,19 @@ Nothing is merged into main or deployed without Erez's go-ahead.
 
 Batch 2 (after merge): independent QA (part 22), product simplification (part 18), mobile sweep (part 13) and the
 functional test matrix (part 23). Their findings go back to the owners above.
+
+## Batch 1 results and new shared rules (Dec 13, director)
+- **Threshold colour:** gold (`--fl-line*` in tokens.css). Part 5 reserves gold for the selected threshold.
+- **DNP rule:** "L10" means the last ten games played. Games the team played without the player come from the team
+  schedule (`lab.py`, field `missed`, entries `{v:null, dnp, status, reason}`) and are drawn beside them as DNP by
+  `flChart.withMissed(games, missed, {latest})`; they never count in rates, averages or medians.
+- **Decimal rule:** every value of one stat in one view has the same decimals (`flChart.decimals`/`fmtValue`); averages
+  always one decimal (`flChart.avg`, `flRead.dec1`); innings in thirds (`flChart.innings`, `notation:'innings'`).
+- **One model estimate:** `flRead.estimate` is the only path to a prop's "Model estimate" (meter, then the calibration
+  map, Over + Under = 100 %). The 65 % vs 61 % Siakam mismatch was the Lab skipping calibration. Full audit:
+  `docs/definitions.md`. Game forecasts keep "Floodlight chance" (a different, market-blended number).
+- **Formatter:** `flFmt` (fmt.js) for `ago`, `plural`, `vs`/`matchup` ("vs" home, "@" away), times with zone, dates.
+- **New chart options:** `team`, `notation`, `decimals`, `foot`, `lineReset`, `api.reset()`, `flShare.research(r, format)`.
+- **Shared UI:** `.fl-btn` states, `.fl-pop` + `flPop.bind`, `flToast(text,{action})`, `.fl-empty` + `flEmpty`, `.fl-sheet`
+  + `flShell.lock()` (rd-base.css header documents them).
+- **Bundles:** the Transfer window loads on first use (LAZY); first load must stay under 850 KB gzip.
