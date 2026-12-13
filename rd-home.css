@@ -21,9 +21,12 @@ html #hub .hm-days::-webkit-scrollbar{display:none}
 html #hub .hm-day{flex:none;display:grid;place-items:center;align-content:center;width:44px;height:44px;gap:2px;padding:0;border:0;border-radius:var(--fl-r-ctl);background:none;color:var(--text-2);font:500 12px/1 var(--font-body);transition:background-color var(--fl-t1) var(--hm-ease),color var(--fl-t1) var(--hm-ease)}
 html #hub .hm-day b{font:600 var(--fl-fs-14)/1 var(--font-body);color:var(--text)}
 html #hub .hm-day:hover{background:var(--surface);color:var(--text)}
-html #hub .hm-day.is-today:not(.on){box-shadow:inset 0 0 0 1px var(--border)}
-html #hub .hm-day.on{background:var(--surface-2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
-html #hub .hm-day.on b{color:var(--accent)}
+html #hub .hm-day.is-today:not(.on) b{color:var(--accent)}
+/* the chosen day: a compact gold block with dark text (brief 9.3); the others stay neutral with a hover ground */
+html #hub .hm-day.on{background:var(--accent);color:var(--on-accent);box-shadow:none}
+html #hub .hm-day.on b{color:var(--on-accent)}
+html #hub .hm-day.on:hover{background:var(--accent-hover,var(--accent))}
+html #hub .hm-day:focus-visible{box-shadow:var(--fl-focus)}
 html #hub .hm-cust{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:var(--fl-r-ctl);box-shadow:inset 0 0 0 1px var(--border);color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);cursor:pointer;transition:color var(--fl-t1),box-shadow var(--fl-t1)}
 html #hub .hm-cust:hover{color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
 html #hub .hm-cust:focus-visible{box-shadow:var(--fl-focus)}
@@ -32,9 +35,9 @@ html #hub .hm-cust:focus-visible{box-shadow:var(--fl-focus)}
 html #hub .hm-strip{position:relative;margin:0 0 8px}
 html #hub .hm-strip-l{display:flex;gap:8px;margin:0;padding:0 0 2px;list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 html #hub .hm-strip-l::-webkit-scrollbar{display:none}
-html #hub .hm-strip-l > li{flex:1 0 148px;max-width:200px;scroll-snap-align:start}
+html #hub .hm-strip-l > li{flex:1 0 160px;max-width:185px;scroll-snap-align:start}
 html #hub .hm-strip-l > li > .hm-mt{width:100%}
-html #hub .hm-mt{all:unset;box-sizing:border-box;position:relative;display:grid;gap:6px;width:156px;min-height:84px;padding:10px 12px;border-radius:var(--fl-r-comp);background:var(--surface);cursor:pointer;transition:background-color var(--fl-t1) var(--hm-ease)}
+html #hub .hm-mt{all:unset;box-sizing:border-box;position:relative;display:grid;gap:6px;width:160px;min-height:84px;max-height:95px;padding:10px 12px;border-radius:var(--fl-r-comp);background:var(--surface);cursor:pointer;transition:background-color var(--fl-t1) var(--hm-ease)}
 html #hub .hm-mt:hover{background:var(--hover)}
 html #hub .hm-mt:focus-visible{box-shadow:var(--fl-focus)}
 html #hub .hm-mt.is-sel::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:0 0 2px 2px;background:var(--accent)}
@@ -203,8 +206,9 @@ html #hub .hm-pr-cols > span:nth-child(n+5):nth-child(-n+7){text-align:right}
 html #hub .hm-pr-cols > span:nth-child(2){grid-column:3}
 html #hub .hm-pr{position:relative;min-height:var(--hm-row);padding:6px 8px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none;transition:background-color var(--fl-t1) var(--hm-ease)}
 html #hub .hm-pr:hover{background:var(--surface)}
-html #hub .hm-rk-n{grid-column:1;font:500 var(--fl-fs-13)/1 var(--font-mono);color:var(--muted);text-align:center}
-html #hub .hm-rk-pt{grid-column:2;width:44px;height:44px}
+html #hub .hm-pr{grid-template-areas:none}
+html #hub .hm-rk-n{grid-area:auto / 1;font:500 var(--fl-fs-13)/1 var(--font-mono);color:var(--muted);text-align:center}
+html #hub .hm-rk-pt{grid-area:auto / 2;width:44px;height:44px}
 html #hub .hm-pr-id{grid-column:3;display:grid;gap:4px;min-width:0}
 html #hub .hm-pr-go{all:unset;box-sizing:border-box;min-width:0;cursor:pointer}
 html #hub .hm-pr-go::after{content:"";position:absolute;inset:0;z-index:1}
@@ -250,14 +254,15 @@ html #hub .hm-br{margin:0}
 /* phones: one compact row. Portrait; name, game and pick; the last ten with the L10 record under it; the star */
 @container hmmain (max-width:560px){
   html #hub .hm-pr-cols{display:none}
-  html #hub .hm-pr{grid-template-columns:44px minmax(0,1fr) 112px 40px;grid-template-areas:"pt id mini end" "pt pick rates end";row-gap:4px;column-gap:10px;padding:10px 0;align-items:center}
+  html #hub .hm-pr{grid-template-columns:44px minmax(0,1fr) 104px 40px;grid-template-areas:"pt id mini end" "pt pick rates end";row-gap:4px;column-gap:8px;padding:10px 0;align-items:center}
+  html #hub .hm-rk-m{flex-wrap:wrap;gap:0 8px}
   html #hub .hm-rk-n{display:none}
   html #hub .hm-rk-pt{grid-area:pt;align-self:center}
   html #hub .hm-pr-id{grid-area:id;gap:2px}
-  html #hub .hm-pr-pick{grid-area:pick;font-size:var(--fl-fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html #hub .hm-pr-pick{grid-area:pick;font-size:var(--fl-fs-13);white-space:normal;overflow:visible;text-wrap:balance}
   html #hub .hm-pr-pick b{font-size:var(--fl-fs-13)}
-  html #hub .hm-pr-mini{grid-area:mini;justify-self:end;width:112px}
-  html #hub .hm-pr-mini .flm{width:112px;height:34px}
+  html #hub .hm-pr-mini{grid-area:mini;justify-self:end;width:104px}
+  html #hub .hm-pr-mini .flm{width:104px;height:34px}
   html #hub .hm-pr-rates{grid-area:rates;display:flex;justify-content:flex-end;gap:10px}
   html #hub .hm-r,html #hub .hm-r[data-k]{display:flex;align-items:baseline;gap:4px}
   html #hub .hm-r[data-k="L5"],html #hub .hm-r[data-k="L20"]{display:none}
@@ -399,15 +404,29 @@ html #hub .hm-rec-k small{font-size:var(--fl-fs-12)}
 html #hub .hm-back .rc-list{margin:0;padding:0;list-style:none;display:grid;gap:0}
 html #hub .hm-back .rc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none}
 html #hub .hm-back .rc:first-child{border-top:0}
-html #hub .hm-back .rc-open{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;text-align:left;background:none;border:0;min-width:0}
+html #hub .hm-back .rc-open{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;text-align:left;background:none;border:0;min-width:0}
+html #hub .hm-back .rc-open .rw-t small{white-space:normal}
 html #hub .hm-back .rc-open .rw-t{min-width:0}
 html #hub .hm-back .rc-open .rw-t b{display:block;font:600 var(--fl-fs-13)/1.25 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html #hub .hm-back .rc-open .rw-t small{font-size:var(--fl-fs-12)}
-html #hub .hm-back .rc-acts{display:flex;gap:0;opacity:.0;transition:opacity var(--fl-t1)}
+html #hub .hm-back .rc{position:relative;display:block}
+html #hub .hm-back .rc-acts{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:row;align-items:center;gap:0;padding:0 0 0 16px;border:0;background:linear-gradient(90deg,transparent,var(--surface) 16px);opacity:0;transition:opacity var(--fl-t1)}
+html #hub .hm-back .rc.is-gone .rc-open{padding-right:132px}
 html #hub .hm-back .rc:hover .rc-acts,html #hub .hm-back .rc:focus-within .rc-acts{opacity:1}
-@media (hover:none){html #hub .hm-back .rc-acts{opacity:1}}
+@media (hover:none){html #hub .hm-back .rc-acts{opacity:1;position:static;transform:none;background:none;justify-content:flex-end;padding:0;margin:-6px 0 6px}html #hub .hm-back .rc.is-gone .rc-open{padding-right:0}html #hub .hm-back .rc-acts .ib{width:44px;height:44px}}
 html #hub .hm-back .rc-acts .ib{width:32px;height:32px;min-height:32px}
 html #hub .hm-back .rc-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+html #hub .hm-back .rc-open .rw-t{display:grid;gap:2px}
+html #hub .hm-back .rc-sub{color:var(--text);font:500 var(--fl-fs-12)/1.3 var(--font-body)}
+html #hub .hm-back .rc-meta{color:var(--text-2);font:500 var(--fl-fs-12)/1.3 var(--font-body)}
+html #hub .hm-back .rc.is-open .rc-st{color:var(--good)}
+html #hub .hm-back .rc.is-gone .rc-st{color:var(--text)}
+html #hub .hm-back .rc-cur{min-height:32px;padding:0 6px;color:var(--blue);white-space:nowrap}
+html #hub .hm-back .rc.is-gone .rc-acts{opacity:1}
+html #hub .hm-back .rc.is-gone .rc-acts .ib{opacity:.0}
+html #hub .hm-back .rc.is-gone:is(:hover,:focus-within) .rc-acts .ib{opacity:1}
+@media (hover:none){html #hub .hm-back .rc.is-gone .rc-acts .ib{opacity:1}}
+html #hub .hm-back .rc-open .avx,html #hub .hm-back .rc-faces .avx{width:40px;height:40px}
 /* "Personalize" and the briefing stay quiet lines in the main column */
 html #hub .hm-banner{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;margin:0;padding:12px 16px;border-radius:var(--fl-r-comp);background:var(--surface);border:0;box-shadow:none}
 html #hub .hm-banner p{flex:1 1 260px;display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;font:500 var(--fl-fs-13)/1.4 var(--font-body);color:var(--text-2)}
@@ -416,15 +435,20 @@ html #hub .hm-ban-acts{display:flex;align-items:center;gap:8px}
 
 /* ---------- phones and small tablets ---------- */
 @media (max-width:899px){
-  html #hub .hm-head{padding:0 0 4px!important;gap:8px 12px}
-  html #hub .hm-hr{order:3;width:100%;margin:0}
-  html #hub .hm-days{flex:1 1 auto}
-  html #hub .hm-sum{order:4;width:100%;flex-wrap:wrap;overflow:visible;gap:0 10px;margin-left:-6px}
+  html #hub .hm-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"when cust" "days days" "sum sum";padding:0 0 8px!important;gap:8px 12px}
+  html #hub .hm-head > .hm-when{grid-area:when}
+  html #hub .hm-hr{display:contents!important}
+  html #hub .hm-cust{grid-area:cust;align-self:center}
+  html #hub .hm-days{grid-area:days;justify-content:space-between;margin:0;padding:2px 0}
+  html #hub .hm-day{flex:1 1 0;width:auto;min-width:40px;max-width:56px;height:48px}
+  html #hub .hm-sum{grid-area:sum}
+  html #hub .hm-sum{width:100%;flex-wrap:wrap;overflow:visible;gap:0 10px;margin-left:-6px}
   html #hub .hm-sum-i + .hm-sum-i::before{display:none}
   html #hub .hm-sum::-webkit-scrollbar{display:none}
   html #hub .hm-sum-i{flex:none}
   html #hub .hm-strip{margin:0 calc(-1 * var(--pad)) 20px;padding:0}
   html #hub .hm-strip-l{padding:0 var(--pad) 2px;scroll-padding:0 var(--pad)}
+  html #hub .hm-strip-l > li{flex:0 0 140px;max-width:none}
   html #hub .hm-mt{width:140px;min-height:80px}
   html #hub .hm-ft-go{justify-content:center;height:44px}
   html #hub .hm-save{height:44px}
@@ -441,7 +465,7 @@ html #hub .hm-ban-acts{display:flex;align-items:center;gap:8px}
 html[data-motion="reduce"] #hub *,html[data-motion="reduce"] #hub *::before,html[data-motion="reduce"] #hub *::after{transition-duration:0s!important}
 html #hub svg.flm{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}   /* theme.css has an older .flm (a dimmed backdrop) that otherwise paints behind the mini graphs */
 /* the narrowest phones: Customize keeps its icon (its name stays in aria-label) so the day picker has room */
-@media (max-width:359px){ html #hub .hm-cust span{display:none} html #hub .hm-cust{min-width:44px;padding:0;justify-content:center} }
+@media (max-width:479px){ html #hub .hm-cust span{display:none} html #hub .hm-cust{min-width:44px;height:44px;padding:0;justify-content:center} }
 /* skeleton heights follow the real card and rows at each width */
 @media (max-width:1279px){ html #hub .hm-tp-load .hm-ft-skl{height:346px!important} html #hub .hm-rk-skl .hm-pr-sk{height:61px} }
 @media (max-width:899px){ html #hub .hm-tp-load .hm-ft-skl{height:443px!important;grid-template-columns:56px minmax(0,1fr)} html #hub .hm-tp-load .hm-ft-skl .hm-sk-fig{display:none} html #hub .hm-tp-load .hm-ft-skl .hm-sk-pt{width:56px;height:56px} html #hub .hm-rk-skl .hm-pr-sk{height:65px} }
@@ -463,3 +487,14 @@ html #hub svg.flm{background:none;backdrop-filter:none;-webkit-backdrop-filter:n
 .hm-mtip small{grid-column:1 / -1;margin-top:3px;font-size:var(--fl-fs-12);color:var(--text-2)}
 html #hub .flm .is-hov{filter:brightness(1.25)}
 html #hub [data-mg] svg.flm:hover > :not(.is-hov):not(.flm-line){opacity:.55}
+/* phones: the slate line keeps to its first three figures (games, live, still to start), so the header stays three short rows */
+@media (max-width:599px){ html #hub .hm-sum-i:nth-child(n+4){display:none} }
+@media (max-width:359px){ html #hub .hm-day{min-width:36px} html #hub .hm-days{gap:1px} }
+
+/* very narrow phones (320–359): a smaller mini keeps the name and game on one line each */
+@container hmmain (max-width: 340px){
+  html #hub .hm-pr{grid-template-columns:40px minmax(0,1fr) 84px 40px}
+  html #hub .hm-rk-pt{width:40px;height:40px}
+  html #hub .hm-pr-mini{width:84px}
+  html #hub .hm-pr-mini .flm{width:84px;height:32px}
+}

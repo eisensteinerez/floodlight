@@ -171,7 +171,8 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     assert.deepStrictEqual(p.errors, []);
   });
 
-  await t('Home, Continue researching: a line that left the board says Market expired, with the reason', async () => {
+  // premium v3 (brief 9.7): plain words for a matchup that is no longer current, and a way to today's research for the player
+  await t('Home, Recently viewed: a line whose game started says so in plain words and offers today’s research', async () => {
     const p = await page(); await explorer(p);
     await p.evaluate(() => {
       window.flRecent.note({ kind: 'player', key: 'player:nba:Ja Morant:ast', label: 'Ja Morant', sub: 'Over 7.5 assists', open: { lab: { sport: 'nba', name: 'Ja Morant', kind: 'player', stat: 'ast', line: 7.5, side: 'over' } } });
@@ -181,8 +182,8 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     });
     await p.waitForSelector('#hmBackH', { timeout: 15000 }); await p.waitForTimeout(300);
     const card = await p.locator('.rc', { hasText: 'Ja Morant' }).first().textContent();
-    assert.match(card, /Market expired: Game started/);
-    assert.match(card, /viewed/); assert.ok(await p.$('.rc [data-hubrc^="pin|player:nba:Ja Morant"]'), 'it can still be pinned');
+    assert.match(card, /That game has started/); assert.doesNotMatch(card, /Market expired/);
+    assert.match(card, /Viewed/); assert.ok(await p.$('.rc [data-hubrc^="cur|player:nba:Ja Morant"]'), 'a way to the player’s research today'); assert.ok(await p.$('.rc [data-hubrc^="pin|player:nba:Ja Morant"]'), 'it can still be pinned');
     assert.deepStrictEqual(p.errors, []);
   });
 
