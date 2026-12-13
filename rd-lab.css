@@ -47,6 +47,13 @@
 #pg-lab .lab-hits .gs-go.is-on,#pg-lab .lab-hits .gs-chip.is-on{background:var(--hover);box-shadow:inset 2px 0 0 var(--accent)}
 #pg-lab .lab-hits .gs-chip.is-on{box-shadow:0 0 0 2px var(--accent)}
 
+/* ============================================================ one container for every Lab page (QA P2-15, fix round)
+   The overview already sat in the site's container (rd-labws.css); the Prop Board, Compare, Watchlist and the other
+   #/lab/<page> pages were 1680 px wide with 25 px gutters and a forced scrollbar, so the header moved 7 px between tabs.
+   Every Lab page now uses the site's container and gutters, and the same scrollbar behaviour as the rest of the site. */
+@media (min-width:1300px){html:root #pg-lab.lab-sub-on{width:auto;max-width:none;margin-left:0}}
+html:root:has(#pg-lab.lab-sub-on:not([hidden])){scrollbar-gutter:auto}
+
 /* ============================================================ the Lab home */
 #pg-lab:not(.lab-sub-on) > .lab-nav{order:0}
 #pg-lab:not(.lab-sub-on) > :is(.lab-ph,.pg-head){order:1}
