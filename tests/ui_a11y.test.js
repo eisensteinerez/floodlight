@@ -112,9 +112,14 @@ const UNNAMED = () => {
     assert.ok(hit, 'Live is reachable from the header with Tab');
     await p.keyboard.press('Enter'); await p.waitForTimeout(800);
     assert.strictEqual(await p.evaluate(() => window.flPages.current()), 'live');
+    // the secondary filters live in the Filters panel since the v3 redesign (Dec 13 2026): open it with the keyboard
+    await p.focus('#lvFiltBtn'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+    assert.ok(await focusIn(p, '#lvFilt'), 'Enter opens Filters and focus moves into it');
     await p.focus('[data-liveonly="close"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
     assert.strictEqual(await p.getAttribute('[data-liveonly="close"]', 'aria-pressed'), 'true', 'Enter picks Close games');
     await p.focus('[data-liveonly="all"]'); await p.keyboard.press(' '); await p.waitForTimeout(300);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'lvFiltBtn', 'Escape closes Filters and focus returns to its button');
     const game = p.locator('#pg-live [data-live^="basketball|"]').first(); await game.focus();
     const id = await game.getAttribute('data-live');
     await p.keyboard.press('Enter'); await p.waitForSelector('#flMC:not([hidden])'); await p.waitForTimeout(400);
@@ -165,11 +170,12 @@ const UNNAMED = () => {
     await p.evaluate(() => window.flMC.setSpoilAll(false)); await p.context().close();
   });
   await t('15 Live filters say what they keep', async () => {
-    const p = await page(390, 844, false, '#/live'); await p.waitForSelector('[data-liveonly]');
+    // v3 (W4): the options sit in the Filters sheet, so they are read from the closed dialog's markup
+    const p = await page(390, 844, false, '#/live'); await p.waitForSelector('[data-liveonly]', { state: 'attached' });
     const labels = await p.$$eval('[data-liveonly]', bs => bs.map(b => b.textContent.trim()));
     assert.deepStrictEqual(labels, ['Every game', 'Close games', 'Potential upsets', 'Overtime', 'On TV', 'My teams', 'Predictions available']);
     assert.ok(await p.$$eval('[data-liveonly]', bs => bs.every(b => document.getElementById(b.getAttribute('aria-describedby'))?.textContent.length > 10)), 'each has a description');
-    assert.ok(/Live now/.test(await p.textContent('[data-liveshow="live"]')));
+    assert.ok(/^\s*Live(?! now)/.test(await p.textContent('[data-liveshow="live"]')), 'the status switch starts with Live (v3: Live / Upcoming / Finished / All)');
     await p.context().close();
   });
 
