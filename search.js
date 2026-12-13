@@ -437,7 +437,10 @@
     b.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); retireBack(); G.last = null } });
     // 8 seconds, paused while the pointer or the keyboard is on the bar (so it never goes from under a reader)
     const pause = () => clearTimeout(G.backT), resume = () => { clearTimeout(G.backT); G.backT = setTimeout(retireBack, BACK_MS) };
-    b.addEventListener('pointerenter', pause); b.addEventListener('pointerleave', resume);
+    // a pointer that only finds the bar under it as it appears (the phone's search icon sits where the docked bar now is)
+    // is not a reader on it: only a real move onto the bar pauses it; touch has no hover, so a tap never pauses it
+    const onBar = ev => { if (ev.pointerType === 'mouse' && Date.now() - (G.backAt || 0) > 700) pause() };
+    b.addEventListener('pointerenter', onBar); b.addEventListener('pointermove', onBar); b.addEventListener('pointerleave', resume);
     b.addEventListener('focusin', pause); b.addEventListener('focusout', ev => { if (!b.contains(ev.relatedTarget)) resume() });
     resume(); G.backAt = Date.now();
   }

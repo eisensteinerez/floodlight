@@ -18,7 +18,8 @@ async function open(B, w, hash = H, o = {}) {
   await p.waitForTimeout(1200); return p;
 }
 const col = (p, cls) => p.$$eval(`#pbB tr.pb-r td.${cls}`, ts => ts.map(td => td.textContent.trim()));
-const names = p => p.$$eval('#pbB tr.pb-r .pbx-nm > b', bs => bs.map(b => b.textContent));
+// fix round: every name is now a link (to the Lab research), so the name sits inside a.pbx-nml
+const names = p => p.$$eval('#pbB tr.pb-r :is(.pbx-nm > b, .pbx-nm > a.pbx-nml > b)', bs => bs.map(b => b.textContent));
 const visCols = p => p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.dataset.col));
 const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
 
@@ -175,11 +176,12 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     await p.waitForFunction(() => !/explorer/.test(location.hash), null, { timeout: 8000 });
     await p.goBack(); await p.waitForSelector('#pbB tr.pb-r', { timeout: 8000 }); await p.waitForTimeout(500);
     const top = await p.$eval('#pbTw', e => e.scrollTop); assert.ok(Math.abs(top - 600) < 60, `scroll back at ${top}`);
-    // the name is a real link to the player's own page (a new tab opens it); a plain click still opens the Lab
+    // fix round (item 5, one player page from the board): the name is a real link to that player's Lab research (a
+    // #/go/ address, so a new tab opens the same page); a plain click opens the Lab research too
     const hrefs = await p.$$eval('#pbB .pbx-nml', a => a.map(x => x.getAttribute('href')));
-    assert.ok(hrefs.length > 0 && hrefs.every(h => /^#\/player\//.test(h)), `name links: ${hrefs.slice(0, 3)}`);
+    assert.ok(hrefs.length > 0 && hrefs.every(h => /^#\/go\/k=lab&/.test(h)), `name links: ${hrefs.slice(0, 3)}`);
     await p.click('#pbB tr.pb-r .pbx-nml >> nth=0');
-    await p.waitForFunction(() => /^#\/lab/.test(location.hash) && !/explorer/.test(location.hash), null, { timeout: 8000 });
+    await p.waitForFunction(() => /^#\/(lab|go\/)/.test(location.hash) && !/explorer/.test(location.hash), null, { timeout: 8000 });
     await p.context().close();
   });
 

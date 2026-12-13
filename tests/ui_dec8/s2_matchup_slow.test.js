@@ -26,7 +26,9 @@ const frameOf = p => p.frames().find(f => /\/lab\?/.test(f.url()));
       assert.strictEqual(v.skel, 0, 'still moving skeletons after 9.5 s');
       // the redesigned Lab page keeps the team's name as its heading and says it is slow where the games would be
       assert.strictEqual(v.h.trim(), 'Buffalo Bills');
-      assert.match(v.slow, /^Still waiting on Buffalo Bills’ games\s+The stats source hasn’t answered yet\./, 'slow state: ' + v.slow);
+      // fix round: lab.html's slow line now reads "Game history is still loading." (copy owned by the Lab page); the
+      // behaviour checked here (a slow state with Try again by 9 s, no moving skeletons) is unchanged
+      assert.match(v.slow, /^(Still waiting on Buffalo Bills’ games|Game history is still loading\.)\s+The stats source hasn’t answered yet\./, 'slow state: ' + v.slow);
       assert.ok(!/Loading/.test(v.h + v.slow), 'still says Loading: ' + v.h + ' | ' + v.slow);
       // 44 px on touch screens; 36 px with a mouse (the redesign's desktop button height)
       const again = v.btn.find(b => b[0] === 'Try again'); assert.ok(again && again[1] >= (w < 600 ? 44 : 36), 'Try again: ' + JSON.stringify(v.btn));

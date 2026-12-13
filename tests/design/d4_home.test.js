@@ -82,9 +82,10 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     assert.match(model.v, /^\d+%$/); assert.strictEqual(model.s, 'chance of the over tonight', 'the model is the chance; the hit rate never is');
     assert.match(edge.v, /^[+−]\d+ pts$/, 'the edge with its unit'); assert.match(edge.s, /^vs the market’s \d+%$/, 'and what it is measured against');
     assert.strictEqual(+edge.v.replace('−', '-').split(' ')[0], +model.v.slice(0, -1) - +edge.s.match(/(\d+)%/)[1], 'Edge is the model minus the market');
-    assert.match(r.why, /^Why it leads: first by supported edge: Floodlight’s chance against the market’s\./, r.why);
+    // fix round (one Edge): with a market price the ranking is said once, in the footnote, so no "Why it leads" line
+    assert.doesNotMatch(r.why || '', /Why it leads/, r.why);
     assert.ok(r.pt, 'a portrait panel (initials when there is no photo)'); assert.strictEqual(r.tag, 'MEM'); assert.match(r.meta, /(vs|@) MIN · \d{1,2}:\d{2}\s?PM$/);   // R2: flFmt.vs, never "v" or "at"
-    assert.deepStrictEqual(r.go, ['Open research'], 'one action'); assert.strictEqual(r.save, 'false'); assert.match(r.saveText, /^Save: Ja Morant, Over 7\.5 assists$/);
+    assert.deepStrictEqual(r.go, ['Open research'], 'one action'); assert.strictEqual(r.save, 'false'); assert.match(r.saveText, /^Watch: Ja Morant, Over 7\.5 assists$/);   // fix round: the star is Watch (the watchlist)
     assert.match(r.src, /^Line from PrizePicks and Sleeper, checked \d{1,2}:\d{2}\s?PM$/);
     assert.strictEqual(r.rows.length, 4);
     for (const x of r.rows) { assert.match(x.sel, /^(Over|Under) [\d.]+ \w+/); assert.match(x.meta, /^[A-Z]{2,4} (vs|@) [A-Z]{2,4} · \d{1,2}:\d{2}\s?PM$/); assert.strictEqual(x.marks, 10);
@@ -93,25 +94,30 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     await shot(p, 'home-1440');
     await p.context().close();
   });
-  await t('one clear order: the main column runs top plays, the rest of the slate, today’s games; the rail runs watchlist, trends, the record, research tools; the name is "Top plays" everywhere', async () => {
-    const p = await home(B, 1440, { record: graded(26, 14) });
+  // fix round (item 9, simplification report rec. 13): the rest of the slate moved to the rail (it balances the page at
+  // 1440), and the list of today's games, Recent trends and Research tools became extras (they repeated the strip,
+  // Top plays and the Lab's tabs). The order checks follow.
+  await t('one clear order: the main column runs top plays; the rail runs the rest of the slate, watchlist, the record; nothing repeated; the name is "Top plays" everywhere', async () => {
+    // three more players, so there is a rest of the slate after the five top plays
+    const more = ['Julius Randle', 'Mike Conley', 'Naz Reid'].map((player, i) => row({ player, line: 14.5 + i, pOver: .56, vals: [16, 18, 13, 17, 19, 15, 16, 20, 14, 18, 17, 16] }));
+    const p = await home(B, 1440, { rows: [...ROWS, ...more], record: graded(26, 14) });
     const r = await p.evaluate(() => { const rec = document.querySelector('.hm-rec'), y = e => e.getBoundingClientRect().top + scrollY, q = s => document.querySelector(s);
-      const ys = list => list.map(s => q(s) ? Math.round(y(q(s))) : -1);
+      const ys = list => list.map(s => q(s) ? Math.round(y(q(s))) : -1), bottom = s => q(s) ? Math.round(q(s).getBoundingClientRect().bottom + scrollY) : -1;
       return { cells: [...rec.querySelectorAll('.hm-rec-k')].map(c => c.dataset.rec), units: rec.querySelector('[data-rec="units"]')?.innerText.replace(/\s+/g, ' '),
-        main: ys(['.hm-tp', '#hmUp']), rail: ys(['.hm-rl-watch', '.hm-rl-trends', '.hm-rec', '.hm-rl-lab']), inMain: !!q('.hm-main #hmUp') && !!q('.hm-main .hm-tp'), inRail: !!q('.hm-rail .hm-rec') && !!q('.hm-rail .hm-rl-lab'),
+        rail: ys(['.hm-rl-slate', '.hm-rl-watch', '.hm-rec']), inMain: !!q('.hm-main .hm-tp'), inRail: !!q('.hm-rail .hm-rec') && !!q('.hm-rail .hm-rl-slate'),
         h2: [...document.querySelectorAll('#hub h2')].filter(h => !h.classList.contains('sr-only')).map(h => h.textContent.trim()), text: document.getElementById('hub').innerText,
-        hot: document.querySelectorAll('.hm-rl-trends .hm-mr').length, links: [...document.querySelectorAll('.hm-rl-lab .hm-tool')].map(a => a.getAttribute('href')),
-        games: document.querySelectorAll('#hmUp .hm-gl-r').length, gamesH: document.getElementById('hmUpH').textContent.trim(), logos: document.querySelectorAll('#hmUp .hm-gl-r .hm-tmk').length } });
+        gone: ['#hmUp', '.hm-rl-trends', '.hm-rl-lab', '.hm-main .hm-sl'].filter(s => q(s)), slate: document.querySelectorAll('.hm-rl-slate .hm-sl').length,
+        tiles: document.querySelectorAll('.hm-strip .hm-mt:not(.hm-mt-sk)').length, mainEnd: bottom('.hm-main'), railEnd: bottom('.hm-rail') } });
     assert.deepStrictEqual(r.cells.slice(0, 2), ['match', 'prop']); assert.ok(r.cells.includes('units'));
     assert.match(r.units, /Units \+[\d.]+ ROI \+[\d.]+% 1 unit a pick, over 40 priced · Limited sample/);
-    assert.ok(r.inMain && r.inRail, 'top plays and games in the main column, the record and the tools in the rail');
-    for (const ys of [r.main, r.rail]) { assert.ok(ys.every(v => v >= 0), 'a block is missing: ' + ys); assert.deepStrictEqual(ys, [...ys].sort((a, b) => a - b), 'order: ' + ys) }
-    assert.deepStrictEqual(r.h2, ['Top plays today', 'Today’s games', 'Watchlist', 'Recent trends', 'Our record', 'Research tools'], 'the headings, main column then rail');
+    assert.ok(r.inMain && r.inRail, 'top plays in the main column, the slate and the record in the rail');
+    assert.ok(r.rail.every(v => v >= 0), 'a block is missing: ' + r.rail); assert.deepStrictEqual(r.rail, [...r.rail].sort((a, b) => a - b), 'order: ' + r.rail);
+    assert.deepStrictEqual(r.h2, ['Top plays today', 'More of the slate', 'Watchlist', 'Our record'], 'the headings, main column then rail');
+    assert.deepStrictEqual(r.gone, [], 'repeated blocks are extras now');
+    assert.ok(r.slate >= 1 && r.slate <= 5, 'slate rows in the rail: ' + r.slate);
+    assert.ok(r.tiles >= 1, 'the strip still shows today’s games');
+    assert.ok(Math.abs(r.mainEnd - r.railEnd) < 360, `the two columns end near each other (${r.mainEnd} and ${r.railEnd})`);
     assert.doesNotMatch(r.text, /best plays|Trending props|Transfer wire|Standout lines|in 60 seconds|Good (morning|afternoon|evening)/i);
-    assert.ok(r.hot >= 1 && r.hot <= 7, 'trend rows in the rail: ' + r.hot);
-    assert.deepStrictEqual(r.links, ['#/lab/explorer', '#/lab/trends', '#/lab/compare', '#/lab/matchups', '#/lab/streaks', '#/predictions']);
-    assert.ok(r.games >= 1 && r.games <= 12, 'games shown: ' + r.games);   // the stand-in feed dates its upcoming games from the real clock, so the count varies
-    assert.match(r.gamesH, /Today’s games/); assert.strictEqual(r.logos, r.games * 2, 'every game shows both clubs’ marks');
     await p.context().close();
   });
   for (const w of [1440, 390]) await t(`${w}px no plays and nothing graded: one panel that says when lines go up, then the games and the Lab; no stack of empty cards`, async () => {
@@ -119,13 +125,15 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     const r = await p.evaluate(() => { const hub = document.getElementById('hub'), pl = document.querySelector('.hm-pl');
       return { h: pl.querySelector('h2').textContent, text: pl.innerText.replace(/\s+/g, ' '), acts: [...pl.querySelectorAll('.hm-noplays-a .bt')].map(b => b.textContent.trim()),
         empties: [...hub.querySelectorAll('.hm-state, .hm-noplays, .emp')].filter(e => e.getClientRects().length).length, retry: hub.querySelectorAll('[data-hubretry]').length, all: hub.innerText,
-        rec: !!document.querySelector('.hm-rec [data-rec="prop"] b'), games: document.querySelectorAll('#hmUp .hm-gl-r').length, lab: !!document.querySelector('.hm-rl-lab .hm-tool'), hot: !!document.querySelector('.hm-rl-trends'),
+        rec: !!document.querySelector('.hm-rec [data-rec="prop"] b'), games: document.querySelectorAll('.hm-strip .hm-mt:not(.hm-mt-sk)').length, hot: !!document.querySelector('.hm-rl-trends'),
         over: document.documentElement.scrollWidth > innerWidth } });
     assert.strictEqual(r.h, 'Top plays today'); assert.match(r.text, /No top plays yet/); assert.match(r.text, /Lines usually go up in the morning of game day/);
     assert.deepStrictEqual(r.acts, ['Open the Lab', 'Predictions', 'See tomorrow']);   // v1.140 review: an empty night offers tomorrow's board
     assert.strictEqual(r.empties, 1, 'empty panels on Home: ' + r.empties); assert.strictEqual(r.retry, 0, 'nothing failed, so nothing to try again');
     assert.doesNotMatch(r.all, /No hot reads|No standout|No qualifying markets|Trending props/);
-    assert.ok(r.games >= 1, 'the games still show'); assert.ok(r.lab, 'the research tools still show'); assert.ok(!r.hot, 'no empty trends card');
+    // fix round: the games show in the strip (the list by league is an extra now); the panel's own "Open the Lab" is
+    // the way to the research tools (the Research tools card repeated the Lab's tabs and is an extra too)
+    assert.ok(r.games >= 1, 'the games still show'); assert.ok(!r.hot, 'no empty trends card');
     assert.ok(!r.over, 'the page scrolls sideways'); assert.deepStrictEqual(p.errors, []);
     await shot(p, `home-noplays-${w}`);
     await p.context().close();
@@ -185,7 +193,8 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     assert.ok(await p.$('[aria-label^="Standout"]'), 'standout lines, switched on');
     await p.evaluate(() => document.querySelector('[data-hubmy="edit"]').click()); await p.waitForSelector('[data-hubsec="wire"]');
     const sw = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-hubsec]')].map(i => [i.dataset.hubsec, i.checked])));
-    assert.deepStrictEqual(sw, { plays: false, strip: true, live: true, brief: true, ftr: false, fights: true, wire: true, standouts: true, watch: true, trends: true, inj: true, record: true, back: true, lab: true });
+    // fix round: the games list, Recent trends and Research tools are extras (off until switched on); More of the slate is new
+    assert.deepStrictEqual(sw, { plays: false, strip: true, live: false, brief: true, ftr: false, fights: true, wire: true, standouts: true, slate: true, watch: true, trends: false, inj: true, record: true, back: true, lab: false });
     await p.evaluate(() => document.querySelector('[data-hubsec="wire"]').click()); await p.waitForTimeout(200);
     assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('fl.homeOff'))), ['plays', '+standouts']);
     assert.deepStrictEqual(await clipped(p), []);
@@ -219,8 +228,9 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
       foot: document.querySelector('.hm-pl-foot').textContent }));
     assert.equal(r.names.length, 5); assert.equal(new Set(r.names).size, 5, 'one play per player: ' + r.names);
     assert.ok(!r.picks.some(x => /0\.5 goals/.test(x)), 'zero-log lines stay out while five readable plays exist: ' + r.picks);
-    assert.ok(new Set(r.picks.map(x => x.replace(/^\S+ [\d.]+ /, ''))).size >= 3, 'stats are mixed: ' + r.picks);
-    assert.match(r.foot, /^Ranked by supported edge.* One play per player\./);
+    // fix round (one Edge): Top plays follow the Edge order exactly, one play per player; the stat mix cap went (it put
+    // a smaller edge ahead of a bigger one, so Home disagreed with the Prop Board and the Lab's Biggest edges)
+    assert.match(r.foot, /^Ranked by edge.* One play per player\./);
     await p.context().close();
     // with nothing else open, the zero-log lines still show: real plays are never hidden to make room for nothing
     const q = await home(B, 1440, { rows: rows.slice(0, 3) });
@@ -327,7 +337,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
         small: texts.filter(e => parseFloat(getComputedStyle(e).fontSize) < 12).map(e => `${e.className}:${e.textContent.trim().slice(0, 20)}:${getComputedStyle(e).fontSize}`),
         out: scope.flatMap(s => [...s.querySelectorAll('.hm-ft, .hm-ft *, .hm-pr, .hm-pr *, .hm-sum-i, .hm-gl-r, .hm-gl-r *')]).filter(e => vis(e) && !e.closest('.scroll,.hm-uptabs') && (e.getBoundingClientRect().right > vw + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className).slice(0, 6),
         cut: scope.flatMap(s => [...s.querySelectorAll('.hm-fig *, .hm-r *, .hm-rk-sel *, .hm-rk-m *, .hm-ft-h *')]).filter(e => vis(e) && !e.closest('svg') && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).display !== 'inline').map(e => e.className + ':' + e.textContent.trim()).slice(0, 6),
-        plays: document.querySelectorAll('.hm-ft, .hm-rk').length, sum: sum ? sum.innerText.replace(/\s+/g, ' ') : null, games: document.querySelectorAll('#hmUp .hm-gl-r').length } });
+        plays: document.querySelectorAll('.hm-ft, .hm-rk').length, sum: sum ? sum.innerText.replace(/\s+/g, ' ') : null, games: document.querySelectorAll('.hm-strip .hm-mt:not(.hm-mt-sk)').length } });   // fix round: the games are in the strip
     assert.equal(r.plays, 5); assert.ok(r.games >= 1); assert.match(r.sum, /^\d+ games?\b/, 'the slate summary starts with the count of games: ' + r.sum); assert.doesNotMatch(r.sum, /best prediction/i);
     assert.equal(r.over, false, 'no sideways scroll'); assert.deepEqual(r.out, [], 'nothing runs off the screen'); assert.deepEqual(r.cut, [], 'no figure is cut: ' + JSON.stringify(r.cut));
     assert.deepEqual(r.small, [], 'text under 12px');
@@ -346,12 +356,13 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
       const ft = document.querySelector('.hm-ft'), e = [...ft.querySelectorAll('.hm-fig')].find(f => f.querySelector('dt').textContent === 'Edge');
       return { names: [...document.querySelectorAll('.hm-ft-name, .hm-rk .hm-rk-name')].map(e => e.textContent), chip: e ? e.querySelector('.hm-fig-v b').textContent : null,
         want: sg(M.edge(open.find(x => x.name === ft.querySelector('.hm-ft-name').textContent))), why: ft.querySelector('.hm-ft-why').textContent,
-        board: BC.sort(BC.rows(open), 'edge').filter(x => x.edgeM > 0 && !(typeof x.p.sedge === 'number' && x.p.sedge <= 0)).map(x => x.name), foot: document.querySelector('.hm-pl-foot').textContent } });
-    // Morant's +0.1 against the market leaves a supported edge of 0, so it is not a Top play (msg-21, home.js edgePool)
-    assert.deepEqual(r.names, ['Jayson Tatum', 'Rudy Gobert', 'LeBron James']); assert.deepEqual(r.names, r.board, 'the same order as the Prop Board’s Edge sort');
-    assert.equal(r.chip, r.want, 'the featured play shows its own Edge (flMarket.edge), not the hit rate vs market'); assert.match(r.foot, /^Ranked by the Prop Board’s edge/);
-    // the figures are on the card already, so the reason names the ranking rather than restating them (premium v3, 9.5)
-    assert.match(r.why, /^Why it leads: first on the Prop Board’s edge, which weighs the record on this line, adjusted for a small sample, against the market’s chance\./, r.why);
+        board: BC.sort(BC.rows(open), 'medge').filter(x => M.edge(x.p) > 0 && !(typeof x.p.sedge === 'number' && x.p.sedge <= 0)).map(x => x.name), foot: document.querySelector('.hm-pl-foot').textContent } });
+    // fix round (one Edge): the order is the one Edge (flMarket.edge, boardcore sort 'medge'), the same as the Prop
+    // Board's Edge column and the Lab's Biggest edges; positive edges only, and a supported edge of 0 or less stays out
+    assert.ok(r.names.length >= 1); assert.deepEqual(r.names, r.board.slice(0, r.names.length), 'the same order as the Prop Board’s Edge sort');
+    assert.equal(r.chip, r.want, 'the featured play shows its own Edge (flMarket.edge), not the hit rate vs market'); assert.match(r.foot, /^Ranked by edge/);
+    // the ranking is said once, in the footnote: no "Why it leads" line restates it
+    assert.doesNotMatch(r.why, /Why it leads/, r.why);
     await p.context().close();
   });
 

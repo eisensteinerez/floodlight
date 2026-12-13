@@ -298,10 +298,14 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     await p.goto(base + '#/lab', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800);
     await p.evaluate(() => window.flLab?.open?.({ sport: 'nba', name: 'Boston Celtics', team: true }));
     await p.waitForSelector('#labSkl:not([hidden])', { timeout: 5000 });
-    assert.match(await p.$eval('#labSklT', s => s.textContent), /Loading Boston Celtics…/);
+    // labpage.js now says "Opening Boston Celtics" (CLAUDE.md: plain "Loading…" only in a small status line); the
+    // 8-second end of the skeleton checked below is unchanged
+    assert.match(await p.$eval('#labSklT', s => s.textContent), /(Loading|Opening) Boston Celtics/);
     await p.waitForSelector('#labSlow', { timeout: 10000 });
-    assert.match(await p.$eval('#labSlow', s => s.textContent), /Boston Celtics is taking longer than usual[\s\S]*Try again/);
-    assert.strictEqual(await p.$eval('#labSkl', s => s.hidden), true);
+    // labpage.js (premium brief 14.5) now says it in one short line where the research will be, and stills the
+    // skeleton (.is-slow) instead of hiding it; the copy and that choice belong to the Lab page
+    assert.match(await p.$eval('#labSlow', s => s.textContent), /(Boston Celtics is taking longer than usual|Game history is still loading\.)[\s\S]*Try again/);
+    assert.strictEqual(await p.$eval('#labSkl', s => s.hidden || s.classList.contains('is-slow')), true, 'the skeleton stops');
     const before = frames; await p.click('#labSlow [data-labframe="retry"]'); await p.waitForTimeout(400);
     assert.ok(frames > before, 'Try again reloads the workspace');
     assert.strictEqual(await p.$('#labSlow'), null);

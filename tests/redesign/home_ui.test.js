@@ -57,7 +57,8 @@ const spy = p => p.evaluate(() => { window.__lab = [];
     assert.match(at || '', /^Anthony /, 'the arrows walk the results');
     await p.keyboard.press('Enter'); await p.waitForTimeout(800);
     const lab = await p.evaluate(() => ({ calls: window.__lab, hash: location.hash }));
-    assert.strictEqual(lab.hash, '#/lab'); assert.strictEqual(lab.calls[0]?.sport, 'nba'); assert.strictEqual(lab.calls[0]?.name, at, 'the Lab opens on that player');
+    // fix round (item 7): a research result gets its own address (#/go/…), so a reload or Back reopens it
+    assert.match(lab.hash, /^#\/go\/k=lab&/); assert.strictEqual(lab.calls[0]?.sport, 'nba'); assert.strictEqual(lab.calls[0]?.name, at, 'the Lab opens on that player');
     // and the player's page is what loads
     await p.waitForFunction(() => /[?&]player=/.test(document.getElementById('labFrame')?.src || ''), null, { timeout: 5000 });
     const src = new URL(await p.evaluate(() => document.getElementById('labFrame').src)); assert.strictEqual(src.searchParams.get('sport'), 'nba'); assert.strictEqual(src.searchParams.get('player'), at);
@@ -101,7 +102,7 @@ const spy = p => p.evaluate(() => { window.__lab = [];
     assert.strictEqual(await star.getAttribute('aria-pressed'), 'true', 'pressed at once');
     await p.waitForTimeout(250);
     const said = await p.evaluate(() => [...document.querySelectorAll('[role=status], [role=alert]')].map(e => e.textContent).join(' '));
-    assert.match(said, /Saved to your watchlist/); assert.ok(await p.locator(`#hub .hm-rl-watch`).innerText().then(x => x.includes(want.player)), 'the watchlist card shows it');
+    assert.match(said, /Added to your watchlist/);   // fix round: one toast wording for the star everywhere (flToast via labacts), with Undo assert.ok(await p.locator(`#hub .hm-rl-watch`).innerText().then(x => x.includes(want.player)), 'the watchlist card shows it');
     await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('#hub .hm-rk [data-hmsave]', { timeout: 15000 });
     assert.strictEqual(await p.locator(`#hub [data-hmsave="${key}"]`).first().getAttribute('aria-pressed'), 'true', 'still saved after a reload');
     await p.context().close();

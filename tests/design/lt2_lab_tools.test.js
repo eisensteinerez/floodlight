@@ -128,7 +128,7 @@ async function open(B, w, hash, o = {}) {
   await t('Round 5: Compare offers tonight’s top-2 starters and recent players; the Glossary chart draws at once from the kept example; an empty Watchlist explains saved views; the "+" adds to the slip', async () => {
     const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: '', players: [] }, ls: { 'fl.labCmpEx': 'cleared' } });
     await p.waitForSelector('.ld-st', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ (plays|lines vs the market)/);
+    assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ (plays|edges)/);   // fix round: starters rank by the one Edge
     await p.click('.ld-st'); await p.waitForSelector('.ld-ct tr.ld-er', { state: 'attached', timeout: 8000 });
     assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 2);
     assert.ok((await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labCmpRecent') || '[]').length)) >= 2, 'the pair is remembered');
@@ -139,7 +139,7 @@ async function open(B, w, hash, o = {}) {
     assert.ok(await p.$('#ldHrEx .kit-bars-svg'), 'drawn at once from the kept example, before the board answers');
     assert.match(await p.textContent('#ldHrEx .ld-foot'), /From the board you last loaded/);
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-emp'), /save on the Prop Board/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
+    assert.match(await p.textContent('.ld-emp'), /(save on the Prop Board|Prop Board views you save)/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));   // fix round: the views are named "Prop Board views" (the star is the Watchlist, the bookmark is Boards)
     assert.match(await p.textContent('.ld-emp .kit-state'), /Star a player line to follow it here/, 'the empty state says what to do (premium v3)');
     const leg = F.ROWS.nba.find(r => r.k === 'pts');
     await p.evaluate(r => { const d = document.createElement('div'); d.id = 'plusHost'; d.innerHTML = window.flLabActs.plus({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }); document.querySelector('.ld-page').prepend(d) }, leg);
@@ -163,13 +163,15 @@ async function open(B, w, hash, o = {}) {
     await p.waitForSelector('.ld-ct tr.ld-er', { state: 'attached', timeout: 8000 });
     const em = await p.$$eval('.ld-ct tbody tr', trs => { const tr = trs.find(x => x.querySelector('th').textContent.replace('?', '').trim() === 'Hit rate vs market'); return tr ? [...tr.querySelectorAll('td')].map(td => td.textContent) : null });
     assert.ok(em, 'a Hit rate vs market row');
-    assert.match(em[0], /\+12\.3/); assert.match(em[0], /6\/10 games/, 'the edge carries its games');
+    // fix round: points against the market are shown whole (+12, not +12.3), like the Edge; a decimal claimed a precision
+    // a 10-game sample does not have
+    assert.match(em[0], /\+12(?![\d.])/); assert.match(em[0], /6\/10 games/, 'the edge carries its games');
     assert.match(em[1], /^[+−±]\d[\d.]* ?adjusted L10 \d+% \(\d+\/\d+ games\)|no two-sided price|only for tonight/, 'an edge with its games, or the reason there is none in words');
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), a);
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line + 5, side: 'over' }), b);
     await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-ledge', { timeout: 8000 });
     const le = await p.$$eval('.ld-ledge', s => s.map(x => x.textContent));
-    assert.match(le[0], /\+12\.3/); assert.match(le[0], /n 10/); assert.match(le[1], /other line or side/);
+    assert.match(le[0], /\+12(?![\d.])/); assert.match(le[0], /n 10/); assert.match(le[1], /other line or side/);
     assert.ok(!/odds|payout|\$/i.test(await p.textContent('.ld-page')), 'no odds or payouts');
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
     const td = await p.$$eval('.ld-today', s => s.map(x => x.textContent));
@@ -188,7 +190,7 @@ async function open(B, w, hash, o = {}) {
     assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 2, 'two players from tonight’s board');
     assert.match(await p.textContent('.ld-exn'), /example from tonight’s board/i);
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labCmpRecent') || '[]').length), 0, 'the example is not a recent comparison');
-    await p.click('.ld-exn [data-ldc="clear"]'); await p.waitForSelector('.ld-st', { timeout: 8000 });
+    await p.click('.ld-ctl-x [data-ldc="clear"]');   // fix round: one Clear (the toolbar's); the example banner lost its own await p.waitForSelector('.ld-st', { timeout: 8000 });
     assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 0);
     assert.ok((await p.$$('.ld-st')).length >= 1 && (await p.$$('.ld-st')).length <= 3, 'one to three one-tap pairs');
     await p.reload(); await p.waitForSelector('.ld-st', { timeout: 8000 });

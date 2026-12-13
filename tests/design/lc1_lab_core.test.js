@@ -369,7 +369,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     // the quick view (it replaced the hover preview)
     await qv(p, 0);
     assert.match(await p.textContent('#pbI .pb-isum'), /^(Cleared the line|Stayed under|Hit) in \d+ of the last 10, \d+ of the last \d+ and \d+ of \d+ this season\. Averages /);
-    assert.match(await p.textContent('#pbI .pb-full'), /^Open full player page/);
+    assert.match(await p.textContent('#pbI .pb-full'), /^Open research/);   // fix round (item 5): one player page from the board, the Lab research
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -435,16 +435,19 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   });
 
   const davis = b => b.rows.forEach(r => { if (r.player === 'Anthony Davis') r.espnId = '6583' });
-  await t('A row\'s quick view opens the detail drawer; the drawer\'s Full page is a link to the player\'s own page at #/player/<league>/<name>-<id>; Back returns', async () => {
+  // fix round (item 5): one player page from the board. The drawer's link is the Lab research for that line (a #/go/
+  // address, so a new tab opens the same page); the profile is reached from inside the research.
+  await t('A row\'s quick view opens the detail drawer; the drawer\'s link is the player\'s Lab research at a #/go/ address; Back returns', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba', mod: davis });
     const i = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Anthony Davis/.test(r.textContent)));
     await p.click(`#pbB tr.pb-r >> nth=${i} >> [data-pbqv]`); await p.waitForTimeout(400);
     assert.strictEqual(await hashQ(p).then(h => h.startsWith('#/lab/explorer')), true, 'the quick view opens the detail, not another page');
-    assert.strictEqual(await p.getAttribute('#pbI.is-drawer .pb-ih a.pb-full[data-pbrow="open"]', 'href'), '#/player/nba/anthony-davis-6583');
-    assert.match(await p.textContent('#pbI .pb-ih a.pb-full'), /^Open full player page/);
-    await p.click('#pbI .pb-ih a[data-pbrow="open"]'); await p.waitForTimeout(400);
-    assert.match(await hashQ(p), /^#\/player\/nba\/[a-z-]+-6583$/);
-    assert.strictEqual(await p.evaluate(() => document.documentElement.classList.contains('pb-drawer-on')), false, 'the drawer is put away');   // the stand-in ESPN answers with its one player's name, and the address follows it
+    const href = await p.getAttribute('#pbI.is-drawer .pb-ih a.pb-full[data-pb="research"]', 'href');
+    assert.match(href, /^#\/go\/k=lab&/); assert.match(decodeURIComponent(href.replace(/\+/g, " ")), /"player":"Anthony Davis".*"stat":"reb"/);
+    assert.match(await p.textContent('#pbI .pb-ih a.pb-full'), /^Open research/);
+    await p.click('#pbI .pb-ih a.pb-full'); await p.waitForTimeout(600);
+    assert.ok(!/^#\/lab\/explorer/.test(await hashQ(p)), 'the research opens');
+    assert.strictEqual(await p.evaluate(() => document.documentElement.classList.contains('pb-drawer-on')), false, 'the drawer is put away');
     await p.goBack(); await p.waitForTimeout(800);
     assert.match(await hashQ(p), /^#\/lab\/explorer/);
   });
@@ -579,7 +582,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('A row name is a real link to the player\'s page, so a new tab opens it; a plain click still does what the row does (opens the Lab on that line)', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba', mod: davis });
     const j = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Anthony Davis/.test(r.textContent)));
-    assert.strictEqual(await p.getAttribute(`#pbB tr.pb-r >> nth=${j} >> a.pbx-nml`, 'href'), '#/player/nba/anthony-davis-6583');
+    // fix round (item 5): the name links to the player's Lab research (one player page from the board)
+    assert.match(await p.getAttribute(`#pbB tr.pb-r >> nth=${j} >> a.pbx-nml`, 'href'), /^#\/go\/k=lab&.*Anthony\+Davis/);
     assert.strictEqual(await p.getAttribute(`#pbB tr.pb-r >> nth=${j} >> a.pbx-nml`, 'tabindex'), '-1', 'the row keeps one tab stop');
     await p.click(`#pbB tr.pb-r >> nth=${j} >> a.pbx-nml`);
     await p.waitForFunction(() => /player=Anthony(\+|%20| )Davis/.test(document.getElementById('labFrame')?.src || ''), null, { timeout: 8000 });
@@ -630,7 +634,9 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.match(why, /^Why it ranks here Hit rate vs market [+−]?[\d.]+ \(\d+% against the market’s \d+%, n = \d+\) · L10 .+ \(\d+ of \d+, n = \d+\)/);
     assert.ok(await p.$eval('#pbI', I => !!(I.querySelector('.pb-ic').compareDocumentPosition(I.querySelector('.pb-proj')) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(I.querySelector('.pb-proj').compareDocumentPosition(I.querySelector('.pb-rank')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'chart, then projection, then why it ranks');
     const pj = await p.$$eval('#pbI .pb-proj > div', ds => ds.map(d => [d.querySelector('dt').textContent, d.querySelector('small').textContent]));
-    assert.deepStrictEqual(pj.map(x => x[0]), ['Model estimate', 'Market', 'Hit rate vs market', 'L10 average']); assert.match(pj[2][1], /^n = \d+$/); assert.doesNotMatch(pj[0][1], /confidence/i, 'statread wording: no confidence label beside the model estimate (QA)');
+    // fix round (one Edge): the drawer's third tile is the Edge (model minus market, whole points); the hit rate vs
+    // market keeps its own name in the column and in Why it ranks here
+    assert.deepStrictEqual(pj.map(x => x[0]), ['Model estimate', 'Market', 'Edge', 'L10 average']); assert.match(pj[2][1], /^pts, model minus market$/); assert.doesNotMatch(pj[0][1], /confidence/i, 'statread wording: no confidence label beside the model estimate (QA)');
     await p.keyboard.press('Escape'); await p.waitForTimeout(150); assert.strictEqual(await p.evaluate(() => document.documentElement.classList.contains('pb-drawer-on')), false, 'Esc puts the drawer away');
     // the bars' key became one line under the table that links to the Glossary
     assert.strictEqual(await p.getAttribute('.pbx-foot a', 'href'), '#/lab/glossary?t=hr');
@@ -780,13 +786,15 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('The drawer starts below the filter controls, never over them, and its first link opens the full player page', async () => {
+  await t('The drawer starts below the filter controls, never over them, and its first link opens the Lab research', async () => {
     const p = await open(B, 1280, '#/lab/explorer', { labSport: 'nba' });
     await p.click('#pbr-2 [data-pbqv]'); await p.waitForTimeout(700);
     const d = await p.evaluate(() => ({ bar: document.getElementById('pbBar').getBoundingClientRect().bottom, top: document.getElementById('pbI').getBoundingClientRect().top,
       link: document.querySelector('#pbI .pb-ih .pb-full')?.textContent, above: document.querySelector('#pbI .pb-full').getBoundingClientRect().bottom <= document.querySelector('#pbI .pb-ic').getBoundingClientRect().top }));
-    assert.ok(d.top >= d.bar, JSON.stringify(d)); assert.match(d.link, /^Open full player page/); assert.ok(d.above, 'the link sits above the chart');
+    assert.ok(d.top >= d.bar, JSON.stringify(d)); assert.match(d.link, /^Open research/); assert.ok(d.above, 'the link sits above the chart');
     await p.evaluate(() => scrollBy(0, 600)); await p.waitForTimeout(250);
+    // the drawer follows on the next frame after the scroll; on a loaded machine that can take longer than 250 ms
+    await p.waitForFunction(() => { const t = document.getElementById('pbI').getBoundingClientRect().top, b = document.getElementById('pbBar').getBoundingClientRect().bottom; return t >= b && t <= b + 24 }, null, { timeout: 3000 }).catch(() => {});
     // the bar is pinned while the page scrolls (queue 9): the drawer stays under it, never over it
     const g = await p.evaluate(() => ({ top: document.getElementById('pbI').getBoundingClientRect().top, bar: document.getElementById('pbBar').getBoundingClientRect().bottom }));
     assert.ok(g.top >= g.bar && g.top <= g.bar + 24, `with the page scrolled the drawer sits right under the pinned bar: ${JSON.stringify(g)}`);
@@ -823,7 +831,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
   await t('Last 10: the shared mini chart in its own column, and a miss in the full miss red, not a muted one', async () => {
     const p = await open(B, 1440, '#/lab/explorer?sport=nba');
-    const c = await p.$eval('#pbB .pbx-c-gr .flm-miss', m => { const s = m.closest('svg'), td = s.closest('td'), probe = document.createElement('i'); probe.style.color = 'var(--fl-miss)'; td.appendChild(probe);
+    // flchart also puts the class on gradient stops; the bar is the path
+    const c = await p.$eval('#pbB .pbx-c-gr path.flm-miss', m => { const s = m.closest('svg'), td = s.closest('td'), probe = document.createElement('i'); probe.style.color = 'var(--fl-miss)'; td.appendChild(probe);
       const miss = getComputedStyle(probe).color; probe.style.color = 'var(--fl-miss-top)'; const top = getComputedStyle(probe).color; probe.style.color = 'var(--fl-miss-bot)'; const bot = getComputedStyle(probe).color; probe.remove();
       // v3 (Dec 13): bars are drawn with the briefed three-stop gradient; a miss passes when its fill is the miss red or a gradient whose stops are the miss tokens
       let fill = getComputedStyle(m).fill; const g = /url\("?#([^")]+)"?\)/.exec(fill), gr = g && document.getElementById(g[1]);
