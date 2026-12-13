@@ -7,7 +7,7 @@ global.document = { hidden: false, documentElement: {}, addEventListener() {}, d
 global.CustomEvent = class { constructor(type, o) { this.type = type; this.detail = o?.detail } };
 const disk = new Map(); global.localStorage = { getItem: k => disk.has(k) ? disk.get(k) : null, setItem: (k, v) => disk.set(k, String(v)), removeItem: k => disk.delete(k) };
 global.location = { search: '', hash: '' };
-for (const f of ['core.js', 'model/base.js', 'model/props.js', 'meter.js', 'market.js', 'labcore.js', 'edge.js']) require(path.join(ROOT, f));
+for (const f of ['core.js', 'model/base.js', 'model/props.js', 'meter.js', 'market.js', 'labcore.js', 'statread.js', 'edge.js']) require(path.join(ROOT, f));
 const P = window.flModel.props, E = window.flEdge, K = window.flLabCore;
 
 let pass = 0, fail = 0;

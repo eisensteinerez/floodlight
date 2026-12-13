@@ -1,7 +1,7 @@
 /* Floodlight · picks: the one list Home and Predictions both read.
    A pick is a player prop from the Lab's board (the lines posted on PrizePicks and Sleeper today) or a match forecast
-   the server has made. "Ours" is the Lab's own estimate for that side of the line (meter.js, the same number as the
-   heat meter). "Market" is the price a book posts for it, turned into a chance with the book's margin taken out; it
+   the server has made. "Ours" is the Model estimate for that side of the line (flRead.estimate in statread.js, the
+   one path every page uses). "Market" is the price a book posts for it, turned into a chance with the book's margin taken out; it
    is null when no book posts a two-sided price, and such a pick has no edge. Nothing here is made up: a sport with no
    lines today simply returns no picks. */
 (() => {
@@ -16,21 +16,21 @@
   function propPick(r, sport) {
     const games = (r.games || []).map(g => ({ v: g[0], home: g[1] == null ? null : !!g[1], min: g[2], opp: g[3] || '', oppAbbr: g[4] || '', date: g[5] ? Date.parse(g[5].length === 10 ? g[5] + 'T12:00:00Z' : g[5]) || null : null }));
     const yes = YES.has(r.k), pct = x => Math.round(x * 100);
-    // v2 (fl.flag.propsV2) also reads the venue, the date (for back-to-backs) and the sport; v1 is called as it always was
-    const v2 = window.flMeter?.v2 ? { nextHome: r.home ?? null, date: r.start || null, sport } : {};
-    const read = side => window.flMeter?.judge(games, { line: r.line, side, yes, stat: r.k, opp: r.opp, ...v2 });
     // the market: a two-sided price at this exact line, averaged when more than one book posts it
     const priced = (r.offers || []).filter(o => o.pOver != null && o.line === r.line);
     const mOver = priced.length ? priced.reduce((a, o) => a + o.pOver, 0) / priced.length : null;
-    // the side: the one the model prefers on its own (over 50% for that side), never chosen by looking at the market,
-    // so a pick's edge can be negative when the market is keener than we are. An even reading keeps the board's side.
-    const Jo = read('over'); if (!Jo) return null;
-    const side = Jo.p > .5 ? 'over' : Jo.p < .5 ? 'under' : (r.side === 'under' ? 'under' : 'over'), J = side === 'over' ? Jo : read('under');
-    const market = mOver == null ? null : side === 'over' ? mOver : 1 - mOver;
-    // the calibration layer (model/calibrate.js): the side's chance through the map fitted for this sport and stat on
-    // graded picks, if one beat the raw chances on held-out picks; otherwise it is the meter's number unchanged
-    const CAL = window.flModel?.calibrate, cal = CAL ? CAL.pickSide(CAL.params(), `prop:${sport}:${r.k}`, J.p, J.n) : { p: J.p, method: null };
-    const ours = cal.p, over = side === 'over';
+    /* The Model estimate has one path for every page: flRead.estimate (statread.js, docs/definitions.md). It reads the
+       meter on the published options, takes the side the model prefers on its own (over 50% for that side, never chosen
+       by looking at the market, so a pick's edge can be negative when the market is keener than we are; an even reading
+       keeps the board's side), and puts that side's chance through the calibration map fitted for this sport and stat. */
+    const E = window.flRead?.estimate(games, { line: r.line, side: r.side === 'under' ? 'under' : 'over', yes, stat: r.k, sport, opp: r.opp, nextHome: r.home ?? null, date: r.start || null });
+    if (!E) return null;
+    const side = E.lean, over = side === 'over', ours = E.pLean;
+    const market = mOver == null ? null : over ? mOver : 1 - mOver;
+    // props model v2 only (fl.flag.propsV2): the meter's push chance, range and drivers for the evidence panel; flRead
+    // hands back the reading it used when it can, otherwise the same reading is taken again for these extras
+    const J = E.judge || (window.flMeter?.v2 ? window.flMeter.judge(games, { line: r.line, side, yes, stat: r.k, opp: r.opp, nextHome: r.home ?? null, date: r.start || null, sport }) || {} : {});
+    const rawLean = E.method ? (E.side === side ? E.raw : 1 - E.raw) : null;
     // reasons, counted from the same games the reading uses
     const hits = n => { const gs = games.filter(g => g.v != null).slice(0, n).filter(g => g.v !== r.line); return gs.length ? { n: gs.length, hit: gs.filter(g => over ? g.v > r.line : g.v < r.line).length } : null };
     const h5 = hits(5), h10 = hits(10), h20 = hits(20), rate = h => h ? h.hit / h.n : null;
@@ -39,19 +39,19 @@
     const start = r.start ? new Date(r.start) : null;
     return { id: `prop:${sport}:${r.player}:${r.k}:${r.line}`, sk: `prop:${sport}:${r.player}:${r.k}`, type: 'prop', sport, name: r.player, team: r.team || '', opp: r.opp || '', photo: r.photo || '',
       k: r.k, label: r.label, line: r.line, side, yes, text: yes ? `${r.label}: ${over ? 'Yes' : 'No'}` : `${over ? 'Over' : 'Under'} ${fmt(r.line)} ${String(r.label).toLowerCase()}`,
-      ours, market, edge: market == null ? null : pct(ours) - pct(market), heat: pct(ours), n: J.n, reasons: reasons.slice(0, 3),
+      ours, market, edge: market == null ? null : pct(ours) - pct(market), heat: pct(ours), n: E.n, reasons: reasons.slice(0, 3),
       // the books' team and the team of the player whose games were read disagree: the reading may be someone else's, so it is low confidence and says why
-      conf: r.teamOk === false ? 'low' : J.conf, teamNote: r.teamOk === false ? (r.teamNote || 'The books’ team for this player does not match the team the stats come from.') : '',
+      conf: r.teamOk === false ? 'low' : E.conf, teamNote: r.teamOk === false ? (r.teamNote || 'The books’ team for this player does not match the team the stats come from.') : '',
       // who it is for: the player record's team (players.py), the same one every page shows; hold = being checked
       fid: r.fid || '', espnId: r.espnId || '', teamName: r.teamName || '', teamStatus: r.teamStatus || 'unknown', bookTeam: r.bookTeam || '', prev: r.prev || null, flags: r.flags || [], hold: !!r.hold,
       start: start && !isNaN(start) ? start : null, game: [r.team, r.opp].filter(Boolean).join(' v '), gameKey: `${sport}:${[r.team, r.opp].filter(Boolean).sort().join('|') || r.player}`,
       books: r.books || [], l5: rate(h5), l10: rate(h10), l20: rate(h20), h10,
       // the server's shrunk hit rates (propprior.py: each stat's prior, so 10 of 10 is not read as certain), the
       // market's chance for this side, and the shrunk last-10 rate minus it in points (null when no book prices both sides)
-      adj: side === r.side || !r.bySide ? r.adj || null : { l10: r.bySide[side]?.adj10 || null }, edgeMkt: r.bySide?.[side] ? r.bySide[side].edgeMkt ?? null : side === r.side ? r.edgeMkt ?? null : null, avg: S ? S.avg : r.avg, smp: S, mu: J.mu, sd: J.sd,
-      games: games.slice(0, 60), offers: r.offers || [], neff: J.neff,   // the games and prices behind the reading, for the evidence panel   // mu and sd: what the reading expects, used to follow the pick live
+      adj: side === r.side || !r.bySide ? r.adj || null : { l10: r.bySide[side]?.adj10 || null }, edgeMkt: r.bySide?.[side] ? r.bySide[side].edgeMkt ?? null : side === r.side ? r.edgeMkt ?? null : null, avg: S ? S.avg : r.avg, smp: S, mu: E.mu, sd: E.sd,
+      games: games.slice(0, 60), offers: r.offers || [], neff: E.neff,   // the games and prices behind the reading, for the evidence panel   // mu and sd: what the reading expects, used to follow the pick live
       // v2 only (undefined with v1): the push chance at a whole-number line, the range for our chance, the top 3 factors
-      pPush: J.p_push, range: J.interval, drivers: J.drivers, dist: J.dist, r: J.r, calibrated: J.calibrated, modelVersion: (window.flMeter?.VERSION || '') + (CAL && cal.method ? CAL.versionTag(cal) : ''), raw: cal.method ? J.p : null,
+      pPush: J.p_push, range: J.interval, drivers: J.drivers, dist: J.dist, r: J.r, calibrated: J.calibrated, modelVersion: E.version, raw: rawLean,
       // the verified market service's record (markets.py): ids, status, the provider's real read time, the game it belongs to
       ...mrec(r),
       // running hot: the one rule (market.js hotRead), on this pick's own side and line, the same games every page reads

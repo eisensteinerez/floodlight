@@ -105,3 +105,16 @@ test('fmt: plural grammar, one "ago" rule, vs/@ for home and away, game days nev
   const d = F.gameDay('2026-12-11T00:00:00'); assert.deepStrictEqual([d.getFullYear(), d.getMonth(), d.getDate()], [2026, 11, 11]);
   assert.match(F.time(now), /^\d{1,2}:\d\d [AP]M( \S+)?$/);
 });
+
+test('one path: edge.js propPick takes its Model estimate from flRead.estimate and keeps no copy of the steps', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'edge.js'), 'utf8');
+  assert.match(src, /flRead\?\.estimate\(/);
+  assert.doesNotMatch(src, /calibrate\.pickSide|\.pickSide\(/, 'edge.js must not run the calibration map itself');
+  // a stand-in estimate flows straight through: whatever flRead says is what Home, the Prop Board and Predictions show
+  const real = window.flRead.estimate; let calls = 0;
+  window.flRead.estimate = (g, o) => { calls++; return { ...real(g, o), lean: 'under', pLean: 0.6123, side: 'under' } };
+  try {
+    const r = LB.board('nba').rows[0], p = window.flEdge.propPick(r, 'nba');
+    assert.strictEqual(calls, 1); assert.strictEqual(p.side, 'under'); assert.strictEqual(p.ours, 0.6123); assert.strictEqual(p.heat, 61);
+  } finally { window.flRead.estimate = real }
+});
