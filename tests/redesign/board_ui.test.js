@@ -54,7 +54,7 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     await p.click('[data-pbsort="player"]'); await p.waitForTimeout(120);
     assert.strictEqual(await p.getAttribute('th[data-col="player"]', 'aria-sort'), 'descending');
     await p.click('[data-pbsort="line"]'); await p.waitForTimeout(120);
-    const ln = (await col(p, 'pbx-c-li')).map(s => parseFloat(s.replace(/^[▲▼][\d.]+/, '')));
+    const ln = (await p.$$eval('#pbB tr.pb-r td.pbx-c-li', ts => ts.map(td => { const c = td.cloneNode(true); c.querySelector('.pbx-mv')?.remove(); return c.textContent.trim() }))).map(s => parseFloat(s));   // the line-move tag (an SVG arrow and its size) is left out
     assert.deepStrictEqual(ln, [...ln].sort((a, b) => a - b), 'line ascending');
     await p.click('[data-pbsort="l10"]'); await p.waitForTimeout(120);
     const l10 = (await col(p, 'pbx-c-l10')).map(s => pct(s.split(',')[0])).filter(x => x != null);

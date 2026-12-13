@@ -46,7 +46,7 @@
     const [l5, l10, l20, season] = S.windows.map(win), last10 = gs.slice(0, 10), avg10 = last10.length ? Math.round(mean(last10.map(g => g.v)) * 10) / 10 : null;
     const move = K.movement ? K.movement({ ...p, side }) : null;
     return { id: p.mid || p.id, p, sport: p.sport, name: p.name, team: p.team || '', opp: p.opp || '', k: p.k, label: p.label || p.k, line: +p.line, side, yes: !!p.yes,
-      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, gameLabel: (h => root.flFmt ? root.flFmt.matchup(p.team, p.opp, h) : [p.team, p.opp].filter(Boolean).join(h === false ? ' @ ' : ' vs '))(p.v?.event?.home ?? p.home ?? null),
+      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, home: p.v?.event?.home ?? p.home ?? null, gameLabel: matchup(p.team, p.opp, p.v?.event?.home ?? p.home ?? null),
       w: { l5, l10, l20, season, h2h: win(S.vsOpp) }, n: gs.length, avg10, diff: avg10 == null ? null : Math.round((avg10 - p.line) * 10) / 10,
       last10: last10.slice().reverse().map(g => g.v), streak: streak(gs, +p.line, side),
       lean: { side, chance: p.ours ?? null, conf: confOf(p.conf), market: p.market ?? null, edge: p.edge ?? null },
@@ -89,8 +89,16 @@
   const isLine = p => !!p && p.type !== 'match' && p.line != null && isFinite(p.line);
   // { total, by: { sport: n } } for a list of markets or rows
   function tally(list) { const by = {}; let total = 0; for (const p of list || []) { if (!(p && (p.p ? true : isLine(p)))) continue; by[p.sport] = (by[p.sport] || 0) + 1; total++ } return { total, by } }
+  // "vs" at home or when the venue is not known, "@" away (flFmt.matchup, docs/definitions.md)
+  const matchup = (team, opp, h) => root.flFmt ? root.flFmt.matchup(team, opp, h) : [team, opp].filter(Boolean).join(h === false ? ' @ ' : ' vs ');
   function rows(markets, o = {}) {
     const rs = (markets || []).filter(isLine).map(rowOf);
+    /* one venue per game: two lines of the same game must never read "LAL vs BOS" and "LAL @ BOS". A team's venue known
+       from any line of that game fills the lines that lack it; when the providers disagree the venue is not known, so
+       every line of that game says "vs" (never a guess). */
+    const venue = new Map(), vk = r => `${r.sport}|${tm(r.team)}|${tm(r.opp)}|${r.start || ''}`;
+    for (const r of rs) if (r.home != null && r.team && r.opp) { const k = vk(r), v = venue.get(k); venue.set(k, v === undefined || v === r.home ? r.home : null) }
+    for (const r of rs) { const v = venue.get(vk(r)); if (v !== undefined && v !== r.home) { r.home = v; r.gameLabel = matchup(r.team, r.opp, v) } }
     const table = oppRanks(rs), ext = o.ext || root.flMatchups?.rank || null;
     for (const r of rs) r.rank = rankFor(r, table, ext);
     return rs;

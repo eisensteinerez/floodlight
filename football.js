@@ -171,10 +171,10 @@ async function renderFootball(){
     const slate = window.flSlate, big = !!slate && slate.isBig(list.length) && !q && (S.fb.filter || 'all') === 'all';
     if (slate) slate.repaint.fb = paint;
     const days = new Map(); for (const e of list) { const k = e.date.toDateString(); if (!days.has(k)) days.set(k, []); days.get(k).push(e) }
-    const navs = key !== 'all' ? `<div class="datebar"><button class="dnav" data-fbact="wk" data-to="-1" aria-label="Previous week">‹</button>
+    const navs = key !== 'all' ? `<div class="datebar"><button class="dnav" data-fbact="wk" data-to="-1" aria-label="Previous week">${flIcon('left', 16)}</button>
         <button class="dtoggle" data-fbact="wk" data-to="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>${esc(meta.label || (wk ? 'That week' : 'This week'))}${wk || !meta.label ? '' : ' · this week'}${total ? ` · ${total} game${total === 1 ? '' : 's'}` : ''}</span></button>
-        <button class="dnav" data-fbact="wk" data-to="1" aria-label="Next week">›</button></div>` : '';
-    const chips = `<div class="quick">${[['all', 'All'], ['live', `Live${live ? ' · ' + live : ''}`], ...(FBL[key]?.college || key === 'all' ? [['top25', 'Top 25']] : []), ['fav', '★ My teams']].map(([k, l]) => `<button class="qf" data-fbfilter="${k}" aria-pressed="${(S.fb.filter || 'all') === k}">${k === 'live' ? '<span class="dot"></span>' : ''}${l}</button>`).join('')}</div>`;
+        <button class="dnav" data-fbact="wk" data-to="1" aria-label="Next week">${flIcon('right', 16)}</button></div>` : '';
+    const chips = `<div class="quick">${[['all', 'All'], ['live', `Live${live ? ' · ' + live : ''}`], ...(FBL[key]?.college || key === 'all' ? [['top25', 'Top 25']] : []), ['fav', flIcon('star', 16) + 'My teams']].map(([k, l]) => `<button class="qf" data-fbfilter="${k}" aria-pressed="${(S.fb.filter || 'all') === k}">${k === 'live' ? '<span class="dot"></span>' : ''}${l}</button>`).join('')}</div>`;
     el.innerHTML = navs + chips + `<div class="livebar"><h2>${esc(title)}</h2><span class="count" role="status">${esc(said.tone === 'filtered' || said.tone === 'none-match' ? said.text : said.head || said.text)}${live ? ` · <span class="pill live">${live} live</span>` : ''}${said.clear && list.length ? ` <button type="button" class="linkbtn" data-fbact="clearf">Show all ${total}</button>` : ''}</span>
       ${key !== 'all' && !FBL[key].tsdb ? `<button class="btn ghost lginfo" data-fbact="lginfo">Standings${FBL[key].college ? ', rankings' : ''} & odds</button>` : ''}</div>`
       // a big slate (a college Saturday): top games first, days that fold, and each day's games a dozen at a time
@@ -388,7 +388,7 @@ function fbOddsPane(e){
   if (o.spread?.length) h += `<div class="sub-h"><h5>Spread · win by more than</h5></div><div class="lines">${o.spread.map(x => `<div class="ln${flashKey(e.id + 's' + x.side + x.line, x.p)}"><span><b>${esc(e[x.side].abbr)} −${x.line}</b> <small>${esc(e[x.side].name)} by ${Math.ceil(x.line)}+</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:${x.side === 'home' ? e.hc : e.ac}"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>`;
   if (o.total?.length) { const main = o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a);
     h += `<div class="sub-h"><h5>Total points · over</h5><small>Main line ${main.line}</small></div><div class="lines">${o.total.map(x => `<div class="ln${x === main ? ' main' : ''}${flashKey(e.id + 't' + x.line, x.p)}"><span><b>Over ${x.line}</b> <small>Under ${pct(1 - x.p)}%</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:var(--accent)"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>` }
-  return h + `<p class="srcnote">Prices from Kalshi${o.at ? `, ${flCore.asOf(o.at)}` : ''}, refreshed when you open this tab. ▲▼ show the 24-hour change. American odds are converted from the price and ignore fees.</p>`;
+  return h + `<p class="srcnote">Prices from Kalshi${o.at ? `, ${flCore.asOf(o.at)}` : ''}, refreshed when you open this tab. The arrows show the 24-hour change. American odds are converted from the price and ignore fees.</p>`;
 }
 function fbPredPane(e){
   if (!S.fb.stand[e.lg] && !FBL[e.lg].tsdb) { fbStandings(e.lg).then(() => renderSheet()); return `<div class="skel" style="height:260px"></div>` }
@@ -425,7 +425,7 @@ function fbTeamHero(v, back){
   const favId = `fb-${v.lg}-${v.id}`;
   return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${t ? `<img class="crest" src="${esc(t.logo || t.logos?.[0]?.href || '')}" alt="">` : ''}<div><h3>${window.flSkel ? flSkel.title(t?.displayName) : esc(t?.displayName || '')}</h3>
     <p>${t?.recordSummary ? `<span>${esc(t.recordSummary)}</span>` : row ? `<span>${row.w}-${row.l}${row.t ? '-' + row.t : ''}</span>` : ''}${t?.standingSummary ? `<span>${confImg(row?.groupLogo, 'conf-logo sm')}${esc(t.standingSummary)}</span>` : row?.group ? `<span>${confImg(row.groupLogo, 'conf-logo sm')}${esc(row.group)}</span>` : ''}<span>${esc(l.name)}</span></p>
-    ${t ? `<button class="favbtn" data-fbact="fav" aria-pressed="${S.fav.some(f => f.id === favId)}">${S.fav.some(f => f.id === favId) ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
+    ${t ? `<button class="favbtn" data-fbact="fav" aria-pressed="${S.fav.some(f => f.id === favId)}">${S.fav.some(f => f.id === favId) ? flIcon('star', 16, { fill: true }) + 'Following' : flIcon('star', 16) + 'Follow'}</button>` : ''}</div></div>
     ${row ? `<div class="tiles"><div class="tile"><b class="num">${row.w}-${row.l}</b><span>Record</span></div><div class="tile"><b class="num">${(row.pf / Math.max(1, row.w + row.l + row.t)).toFixed(1)}</b><span>Points a game</span></div><div class="tile"><b class="num">${(row.pa / Math.max(1, row.w + row.l + row.t)).toFixed(1)}</b><span>Allowed a game</span></div><div class="tile"><b class="num">${esc(row.streak || '–')}</b><span>Streak</span></div></div>` : ''}</div>`;
 }
 function fbTeamPane(v){
@@ -457,7 +457,7 @@ function fbTeamPane(v){
     const rows = F.groups.filter(g => g.lg === (FBL[v.lg].college ? 'college' : 'nfl') && !PLAYER_MARKETS.has(g.series) && !COACH_MARKETS.has(g.series)).map(g => { const r = g.rows.find(x => teamSim(x.name, name) >= .6 || (loc && teamSim(x.name, loc) >= .85)); return r ? { g, r } : null }).filter(Boolean);
     if (!rows.length) return `<div class="note">Kalshi has no title or playoff markets for this team right now.</div>`;
     return `<div class="tiles" style="grid-template-columns:repeat(${Math.min(4, rows.length)},minmax(0,1fr))">${rows.map(({ g, r }) => `<div class="tile"><b class="num">${r.p < .01 ? '<1' : pct(r.p)}%</b><span>${esc(g.label)}</span>${r.prev != null ? `<div style="margin-top:6px">${moveTag(r.p, r.prev)}</div>` : ''}</div>`).join('')}</div>
-      <p class="srcnote">Live Kalshi prices; 25¢ means the market gives a 25% chance. ▲▼ show the 24-hour change.</p>${RG}`;
+      <p class="srcnote">Live Kalshi prices; 25¢ means the market gives a 25% chance. The arrows show the 24-hour change.</p>${RG}`;
   }
   return '';
 }
@@ -810,7 +810,7 @@ async function renderFbFutures(){
         return `<div class="sub-h"><h5>${esc(g.label)}</h5><small>${esc(g.title)}</small></div><div class="futs">${rows.map((x, i) => { const pic = people ? fbFaceFor(x.name, scope) : coach ? '' : fbLogoFor(x.name, scope);
           return `<div class="fut${flashKey(g.s + x.name, x.p)}"><b class="rk num">${i + 1}</b>${pic ? `<img class="${people ? 'fut-face' : ''}" src="${esc(pic)}" alt="" onerror="this.onerror=null;this.src=SIL">` : `<span class="av sm" style="width:22px;height:22px;font-size:12px;--av:#5C677D">${esc(initials(x.name))}</span>`}<span class="nm">${esc(x.name)}</span><span class="bar"><i style="width:${Math.max(2, x.p / top * 100)}%"></i></span><span class="pv num">${x.p < .01 ? '<1' : pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>` }).join('')}</div>
           ${g.rows.length > 10 ? `<button class="btn ghost" style="margin-top:8px" data-fbact="futall" data-to="${esc(g.s)}">${all ? 'Show top 10' : `Show all ${g.rows.length}`}</button>` : ''}` }).join('') }).join('')
-      + `<p class="srcnote">Prices from Kalshi, refreshed every 30 seconds while this page is open; 25¢ means a 25% chance. ▲▼ show the 24-hour change.</p>${RG}`;
+      + `<p class="srcnote">Prices from Kalshi, refreshed every 30 seconds while this page is open; 25¢ means a 25% chance. The arrows show the 24-hour change.</p>${RG}`;
   };
   paint(); await fbLoadFutures(); if (S.sport === 'football' && S.fb.view === 'futures') paint();
 }

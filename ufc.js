@@ -211,7 +211,7 @@ function ufcEventCard(e, i = 0){
     <span class="ufc-ev-faces">${ufcFace(A, 'ufc-ev-face')}${ufcFace(B, 'ufc-ev-face')}</span>
     <span class="ufc-ev-b"><small class="ufc-ev-when"><time datetime="${e.date.toISOString()}">${esc(ufcDay(e.date))} · ${esc(ufcTime(e.date))}</time>${e.state === 'in' ? ' · <em class="lv">Live</em>' : ''}</small><b>${esc(e.name.replace(/:.*/, ''))}</b>
       <span class="ufc-ev-m">${esc(A.name || 'TBA')} <i>vs</i> ${esc(B.name || 'TBA')}</span>
-      ${e.state === 'post' && w ? `<span class="ufc-ev-w">✓ ${esc(w.name)}</span>` : `<span class="ufc-ev-v">${esc([e.venue, e.city].filter(Boolean).join(' · '))}</span>`}</span>
+      ${e.state === 'post' && w ? `<span class="ufc-ev-w">${flIcon('check', 14, { label: 'Winner' })} ${esc(w.name)}</span>` : `<span class="ufc-ev-v">${esc([e.venue, e.city].filter(Boolean).join(' · '))}</span>`}</span>
     <span class="ufc-ev-n num">${e.bouts.length}<small>fights</small></span></button>`;
 }
 async function renderUfc(){

@@ -512,7 +512,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await p.$eval('[data-pbr="sort"][value="mix"]', i => i.checked), true);
     assert.strictEqual(await p.textContent('[data-pbdd="sort"] .pbx-ddv'), 'Best mix');
     await p.$eval('#pbTw', e => { e.style.height = '6000px' }).catch(() => {}); await p.evaluate(() => dispatchEvent(new Event('resize'))); await p.waitForTimeout(250);
-    const rows = await p.evaluate(() => [...document.querySelectorAll('#pbB tr.pb-r')].map(tr => [tr.querySelector('.pbx-nm b').textContent, tr.querySelector('.pbx-c-st').textContent.trim() + ' ' + tr.querySelector('.pbx-c-li').textContent.replace(/[▲▼][\d.]+/, '').trim()]));
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#pbB tr.pb-r')].map(tr => [tr.querySelector('.pbx-nm b').textContent, tr.querySelector('.pbx-c-st').textContent.trim() + ' ' + (c => { c.querySelector('.pbx-mv')?.remove(); return c.textContent })(tr.querySelector('.pbx-c-li').cloneNode(true)).trim()]));
     const per = {}; for (const [n] of rows) per[n] = (per[n] || 0) + 1;
     assert.ok(Object.values(per).every(c => c <= 2), JSON.stringify(per));
     assert.ok(rows.length < total);

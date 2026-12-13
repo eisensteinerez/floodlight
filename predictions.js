@@ -729,7 +729,7 @@
           <button type="button" class="bt ghost" data-pd="reload" data-fk="reload">Check again</button></div>`) + h;
       if (allDown) alert = '';
     }
-    const note = P.autoNote && P.when === 'tomorrow' ? `<p class="pd-auto" role="status"><span>Showing tomorrow’s picks because nothing is left today.</span> <button type="button" class="lk" data-pdwhen="tonight" data-fk="auto-today">Switch to ${esc(todayWord() === 'tonight' ? 'Tonight' : 'Today')}</button><button type="button" class="pd-auto-x" data-pd="autowhen-x" data-fk="auto-x" aria-label="Dismiss this note">×</button></p>` : '';
+    const note = P.autoNote && P.when === 'tomorrow' ? `<p class="pd-auto" role="status"><span>Showing tomorrow’s picks because nothing is left today.</span> <button type="button" class="lk" data-pdwhen="tonight" data-fk="auto-today">Switch to ${esc(todayWord() === 'tonight' ? 'Tonight' : 'Today')}</button><button type="button" class="pd-auto-x" data-pd="autowhen-x" data-fk="auto-x" aria-label="Dismiss this note">${ic('x', 16)}</button></p>` : '';
     el.innerHTML = note + alert + h + foot;
   }
 

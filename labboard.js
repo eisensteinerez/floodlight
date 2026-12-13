@@ -504,7 +504,7 @@
   // the row's last 10: the shared mini graph (flchart.js flChart.mini) of the real values against the line, oldest first
   const spark = (r, o = {}) => window.flChart?.mini ? flChart.mini(r.last10, { line: r.yes ? null : r.line, side: r.side, w: o.w || 104, h: o.h || 26, label: r.label })
     : window.flKit?.compact ? flKit.compact({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, w: o.w || 104, h: o.h || 26 }) : B.spark(r.last10, r.line, r.side, o);
-  const homeOf = r => { const h = r.p?.v?.event?.home ?? r.p?.home ?? null; return window.flFmt ? window.flFmt.vs(h) : h === false ? '@' : 'vs' };
+  const homeOf = r => { const h = r.home ?? r.p?.v?.event?.home ?? r.p?.home ?? null; return window.flFmt ? window.flFmt.vs(h) : h === false ? '@' : 'vs' };   // r.home: one venue per game (boardcore rows)
   const LAi = r => { try { return LA()?.item?.(r.p || r) || null } catch (e) { return null } };
   /* the league injury report's word for a player on it (flInjuries; nothing until it has loaded, nothing for a
      player not listed). The name stays first; the tag sits beside it. */
@@ -521,7 +521,7 @@
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
-    const mvTag = mv ? `<span class="pbx-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? '▲' : '▼'}${fmt(Math.abs(mv.d))}</span>` : '';
+    const mvTag = mv ? `<span class="pbx-mv ${mv.easier > 0 ? 'up' : 'dn'}" data-tip="${esc(`The line opened at ${fmt(mv.from)} and is now ${fmt(mv.to)}: ${mv.easier > 0 ? 'easier' : 'harder'} for the ${side(r).toLowerCase()}.`)}">${mv.d > 0 ? ic('up', 12) : ic('down', 12)}${fmt(Math.abs(mv.d))}</span>` : '';
     const hrTd = (k, cls, label) => `<td class="n ${cls}">${hr(r.w[k], label, r)}</td>`;
     // a provider that missed its last check: the server keeps its last good line (up to 6 h), and the row says when it was read
     const stale = r.stale ? `<small class="pbx-stale" data-tip="${esc(`The provider didn’t answer on its last check. This is its last good line${r.at ? `, read at ${clockOf(r.at)}` : ''}, and it may have moved.`)}">${r.at ? `Read ${esc(clockOf(r.at))}` : 'Last good read'}</small>` : '';

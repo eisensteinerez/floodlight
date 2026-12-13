@@ -187,7 +187,7 @@ async function renderBaseball(){
     const groups = new Map(); const order = BS_LEAGUES.map(l => l.key);
     for (const e of [...list].sort((a, b) => order.indexOf(a.lg) - order.indexOf(b.lg) || a.date - b.date)) { if (!groups.has(e.lg)) groups.set(e.lg, []); groups.get(e.lg).push(e) }
     const navs = `<div class="datebar">${flDates({ sport: 'baseball', sel: new Date(ymd + 'T12:00:00'), days: flDates.range(Math.abs(new Date(ymd + 'T12:00:00') - new Date(bsToday() + 'T12:00:00')) > 7 * 864e5 ? new Date(ymd + 'T12:00:00') : new Date()), attr: d => `data-bsact="setday" data-to="${isoDay(d)}"`, prev: 'data-bsact="day" data-to="-1"', next: 'data-bsact="day" data-to="1"', cal: flDates.cal(`id="bsDate" value="${ymd}"`, 'Pick a date') })}</div>`;
-    const chips = `<div class="quick">${[['all', 'All'], ['live', `Live${live ? ' · ' + live : ''}`], ['fav', '★ My teams']].map(([k, l]) => `<button class="qf" data-bsfilter="${k}" aria-pressed="${(S.bsb.filter || 'all') === k}">${k === 'live' ? '<span class="dot"></span>' : ''}${l}</button>`).join('')}
+    const chips = `<div class="quick">${[['all', 'All'], ['live', `Live${live ? ' · ' + live : ''}`], ['fav', flIcon('star', 16) + 'My teams']].map(([k, l]) => `<button class="qf" data-bsfilter="${k}" aria-pressed="${(S.bsb.filter || 'all') === k}">${k === 'live' ? '<span class="dot"></span>' : ''}${l}</button>`).join('')}
       ${ymd !== bsToday() ? `<button class="qf" data-bsact="today">Back to today</button>` : ''}
       ${bsLgSelect()}</div>`;
     const lgInfo = key !== 'all' ? `<button class="btn ghost lginfo" data-bsact="lginfo">Standings & leaders</button>` : '';
@@ -546,7 +546,7 @@ function bsKalshiHTML(e){
   if (o.spread?.length) h += `<div class="sub-h"><h5>Run line · win by more than</h5></div><div class="lines">${o.spread.map(x => `<div class="ln${flashKey(e.id + 's' + x.side + x.line, x.p)}"><span><b>${esc(e[x.side].abbr)} −${x.line}</b> <small>${esc(e[x.side].name)} by ${Math.ceil(x.line)}+</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:${x.side === 'home' ? e.hc : e.ac}"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>`;
   if (o.total?.length) { const main = o.total.reduce((a, b) => Math.abs(b.p - .5) < Math.abs(a.p - .5) ? b : a);
     h += `<div class="sub-h"><h5>Total runs · over</h5><small>Main line ${main.line}</small></div><div class="lines">${o.total.map(x => `<div class="ln${x === main ? ' main' : ''}${flashKey(e.id + 't' + x.line, x.p)}"><span><b>Over ${x.line}</b> <small>Under ${pct(1 - x.p)}%</small></span><span class="bar"><i style="width:${pct(x.p)}%;background:var(--accent)"></i></span><span class="num pv">${pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>`).join('')}</div>` }
-  return h + `<p class="srcnote">${o.at ? `Kalshi prices ${flCore.asOf(o.at)}. ` : ''}Kalshi prices refresh every 30 seconds while this tab is open. ▲▼ show the 24-hour change.</p>`;
+  return h + `<p class="srcnote">${o.at ? `Kalshi prices ${flCore.asOf(o.at)}. ` : ''}Kalshi prices refresh every 30 seconds while this tab is open. The arrows show the 24-hour change.</p>`;
 }
 function bsPredPane(v){
   const e = v.e;
@@ -625,7 +625,7 @@ function bsTeamHero(v, back){
   const favId = `bs-${v.lg}-${v.id}`, logo = l.src === 'bb' ? (t?.logo || '') : l.src === 'fs' ? (t?.logo || bsFsLogo(v.lg, v.id)) : bsLogo(v.id);
   return `<div class="hero solo" style="--tc:${col}">${topBar(back)}<div class="thead">${t ? `<img class="crest" src="${esc(logo)}" alt="" ${bsLogoErr}>` : ''}<div><h3>${window.flSkel ? flSkel.title(t?.name) : esc(t?.name || '')}</h3>
     <p>${row ? `<span>${row.w}-${row.l}</span>` : ''}${row?.group || t?.division?.name ? `<span>${esc(t?.division?.name || row.group)}</span>` : ''}<span>${esc(l.name)}</span>${t?.venue?.name ? `<span>${esc(t.venue.name)}</span>` : ''}${v.fsTeam?.coach ? `<span>Manager ${esc(v.fsTeam.coach)}</span>` : ''}</p>
-    ${t ? `<button class="favbtn" data-bsact="fav" aria-pressed="${S.fav.some(f => f.id === favId)}">${S.fav.some(f => f.id === favId) ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
+    ${t ? `<button class="favbtn" data-bsact="fav" aria-pressed="${S.fav.some(f => f.id === favId)}">${S.fav.some(f => f.id === favId) ? flIcon('star', 16, { fill: true }) + 'Following' : flIcon('star', 16) + 'Follow'}</button>` : ''}</div></div>
     ${row ? `<div class="tiles"><div class="tile"><b class="num">${row.w}-${row.l}</b><span>Record${row.pct ? ' · ' + esc(row.pct) : ''}</span></div><div class="tile"><b class="num">${(row.rs / Math.max(1, row.gp)).toFixed(2)}</b><span>${l.src === 'bb' ? 'Points' : 'Runs'} a game</span></div><div class="tile"><b class="num">${(row.ra / Math.max(1, row.gp)).toFixed(2)}</b><span>Allowed a game</span></div><div class="tile"><b class="num">${row.rs - row.ra > 0 ? '+' : ''}${row.rs - row.ra}</b><span>${l.src === 'bb' ? 'Point' : 'Run'} differential</span></div></div>` : ''}</div>`;
 }
 function bsSchedRow(v, e){

@@ -117,7 +117,7 @@ function fcBlock(e){
     const score = fb ? `${s.away} ${s.score[1]}–${s.score[0]} ${s.home}` : `${s.score[0]}–${s.score[1]}`;
     const extra = fb ? `${s.margin >= 0 ? esc(s.home) : esc(s.away)} by ${Math.abs(s.margin).toFixed(1)} · total ${s.total}` : `xG ${s.xg?.[0]}–${s.xg?.[1]}`;
     return `<li><span class="cp-dot ${p.stage === 'final' ? 'final' : 'day'}"></span><div><strong>${esc(label)}</strong> <small>${esc(fcTime(s.at))}${s.lineup?.type ? ' · ' + esc((LINEUP_LABEL[s.lineup.type] || '').replace(/ \(.*\)/, '')) : ''}</small>
-      <p>${esc(fcPickLabel(s))} · ${pct(s.top)}%${d ? ` <em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''} · ${esc(score)}${changed ? ' · <em class="down">pick changed</em>' : ''}${ai ? ' <span class="fc-ai">Claude</span>' : ''}</p>
+      <p>${esc(fcPickLabel(s))} · ${pct(s.top)}%${d ? ` <em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? flIcon('up', 12, { label: 'Up' }) : flIcon('down', 12, { label: 'Down' })}${Math.abs(d)}</em>` : ''} · ${esc(score)}${changed ? ' · <em class="down">pick changed</em>' : ''}${ai ? ' <span class="fc-ai">Claude</span>' : ''}</p>
       <small>${extra}</small>
       <details class="fc-more"><summary>${ai ? 'Read the analysis' : 'What went into it'}</summary>
         ${ai ? `${ai.changed ? `<p><strong>What changed:</strong> ${esc(ai.changed)}</p>` : ''}<p>${esc(ai.summary || '')}</p>
