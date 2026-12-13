@@ -191,7 +191,7 @@ const shot = async (p, name, o = {}) => { if (!SHOTS) return; fs.mkdirSync(DIR, 
     const op = await p.$eval('#hsBody .trku-dn', e => +getComputedStyle(e).opacity); assert.ok(op <= .12, 'the area under zero is a tint, not a block: ' + op);
     assert.ok(await p.locator('#hsBody .trku-end').isVisible(), 'the latest point is marked');
     // by sport: one row a sport, its units signed in text, and the rows add up to the headline
-    const sp = await p.$$eval('#hsBody .trks-r', rs => rs.map(r => [r.querySelector('.trks-n').textContent, r.querySelector('.trks-v').textContent]));
+    const sp = await p.$$eval('#hsBody .trks .trks-r', rs =>   /* W6: .trks scopes it to the sport split; Week by week reuses the row style */ rs.map(r => [r.querySelector('.trks-n').textContent, r.querySelector('.trks-v').textContent]));
     assert.ok(sp.length >= 2, 'per-sport rows: ' + JSON.stringify(sp));
     const num = x => +x.replace('−', '-').replace('u', ''); const sum = sp.reduce((a, [, v]) => a + num(v), 0);
     assert.ok(Math.abs(sum - num(hero)) < .15, `sports add up: ${sum} v ${hero}`);

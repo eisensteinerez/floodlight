@@ -118,7 +118,8 @@
     const J = lean === 'over' ? Jo : M.judge(games, { ...base, side: 'under' });
     const C = calib(), cal = !o.team && C && typeof C.pickSide === 'function' && o.sport && o.stat ? C.pickSide(C.params(), `prop:${o.sport}:${o.stat}`, J.p, J.n) : { p: J.p, method: null };
     const pLean = isNum(cal.p) ? cal.p : J.p, same = asked === lean;
-    return { p: same ? pLean : 1 - pLean, side: asked, lean, pLean, raw: same ? J.p : 1 - J.p, method: cal.method || null, mu: J.mu, sd: J.sd, n: J.n, neff: J.neff, conf: J.conf,
+    const flip = x => isNum(x) ? (same ? x : 1 - x) : x;   // the meter's own parts, for the asked side (before calibration)
+    return { p: same ? pLean : 1 - pLean, side: asked, lean, pLean, raw: flip(J.p), emp: flip(J.emp), model: flip(J.model), method: cal.method || null, mu: J.mu, base: J.base, sd: J.sd, fair: J.fair, n: J.n, neff: J.neff, conf: J.conf,
       notes: J.notes || [], version: (M.VERSION || '') + (cal.method && C.versionTag ? C.versionTag(cal) : '') };
   }
   // the market: a two-sided no-vig price at this exact line, averaged when more than one book posts it (edge.js does the same)

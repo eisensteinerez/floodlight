@@ -51,7 +51,7 @@ function labMeter() {
     if (lines[i].startsWith('const ') || /\}\s*$/.test(lines[i]) && !lines[i].trimEnd().endsWith('{')) return lines[i];
     let j = i; while (j < lines.length && lines[j] !== '}') j++; return lines.slice(i, j + 1).join('\n') };
   const code = ['norm', 'avg', 'YES', 'isYes', 'sameOpp', 'erf', 'Phi', 'poisCdf', 'judge', 'meterOf'].map(grab).filter(Boolean).join('\n');
-  const ctx = browser(['core.js', 'model/props.js', 'meter.js']);
+  const ctx = browser(['core.js', 'model/props.js', 'meter.js', 'statread.js']);   // W6: meterOf reads flRead.estimate (statread.js)
   vm.runInContext(code + '\n;globalThis.__lab = { meterOf, setS: s => { S = s } };', Object.assign(ctx, {}), { filename: 'lab.html' });
   return ctx;
 }
@@ -70,13 +70,15 @@ const LABCASES = {
 t('the Lab’s meter (lab.html meterOf) gives today’s numbers, fair line and notes included', () => {
   const L = labMeter();
   for (const [k, [gs, s]] of Object.entries(LABCASES)) {
-    const S = { ...LAB, ...s }; vm.runInContext('0', L); L.__lab.setS(S);
+    // W6 (Dec 13): meterOf reads every game the player has for the stat (S.p.games), not the filtered pool it is given
+    const S = { ...LAB, ...s, p: { sport: 'nba', ...s.p, games: gs } }; vm.runInContext('0', L); L.__lab.setS(S);
     const p = L.__lab.meterOf(gs); pin('lab.' + k, { p, J: S.J });
   }
 });
 t('the Lab and every other page read the same chance for the same games, line and side', () => {
-  const L = labMeter(), S = { ...LAB, ...LABCASES.points[1] }; L.__lab.setS(S); L.__lab.meterOf(LABCASES.points[0]);
-  const j = M.flMeter.judge(CASES.points[0], { line: 27.5, side: 'over', stat: 'pts', opp: 'Boston Celtics', nextHome: true });
+  const L = labMeter(), S = { ...LAB, ...LABCASES.points[1] }; S.p = { sport: 'nba', ...S.p, games: LABCASES.points[0] }; L.__lab.setS(S); L.__lab.meterOf(LABCASES.points[0]);
+  // W6 (Dec 13): the published options (edge.js propPick, v1): no venue nudge, the opponent as given
+  const j = M.flMeter.judge(CASES.points[0], { line: 27.5, side: 'over', stat: 'pts', opp: 'Boston Celtics' });
   for (const k of ['p', 'emp', 'model', 'mu', 'sd', 'n', 'conf']) assert.strictEqual(round(S.J[k]), round(j[k]), k);
 });
 

@@ -760,7 +760,7 @@
       .catch(() => { msg.textContent = 'It wasn’t saved. Check the connection and try again.' });
   });
   /* the few W6 pieces pages.css does not have yet, in tokens only (the director may move them to pages.css) */
-  if (typeof document !== 'undefined' && !document.getElementById('hs-w6-css')) { const st = document.createElement('style'); st.id = 'hs-w6-css'; st.textContent = `
+  if (typeof document !== 'undefined' && typeof document.createElement === 'function' && document.head && !document.getElementById('hs-w6-css')) { const st = document.createElement('style'); st.id = 'hs-w6-css'; st.textContent = `
 .hs-cov{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border:1px solid var(--k-hair);border-radius:var(--fl-r-comp);background:var(--surface)}
 .hs-cov-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--k-fs-sm);color:var(--text-2);font-feature-settings:var(--fl-num)}
 .hs-cov-l b{color:var(--text);font-weight:600;margin-right:6px}
