@@ -53,10 +53,10 @@
     { id: 'profiles', title: 'Profiles and awards', go: 'data-guide="search"', goLabel: 'Search for a player', words: 'profile player fighter awards trophies champion career season belt',
       text: `Open any player or fighter to see this season, their career and their recent form on one page. Awards appear on a profile when we have a record of them. A reigning UFC or boxing champion gets a gold page.` },
     { id: 'themes', get title() { return window.flTheme?.one ? 'Look and settings' : 'Themes and settings' }, go: 'data-page="settings" data-arg="theme"', words: 'themes settings night match team colors members club aurora glass chrono stadium gold text size brightness motion contrast appearance',
-      get text() { return window.flTheme?.one ? 'Floodlight has one look, Midnight. Text size, brightness, reduced motion and high contrast are in Settings.' : 'Floodlight comes in six looks: Night Match, Team Colors, Members’ Club, Aurora Glass, Chrono and Stadium Gold. Choose one here or in Settings; it applies at once and follows your account. Text size, brightness, reduced motion and high contrast live in Settings too.' } },
+      get text() { return window.flTheme?.one ? 'Floodlight has one look, Stadium Gold. Text size, brightness, reduced motion and high contrast are in Settings.' : 'Floodlight comes in six looks: Night Match, Team Colors, Members’ Club, Aurora Glass, Chrono and Stadium Gold. Choose one here or in Settings; it applies at once and follows your account. Text size, brightness, reduced motion and high contrast live in Settings too.' } },
   ];
   const NEWS = [
-    ['One look: Midnight', 'Midnight navy, gold kept for the main action, and Geist type with even-width numbers.'],
+    ['One look: Stadium Gold', 'Night-stadium charcoal, gold kept for selection and the main action, and Geist type with even-width numbers.'],
     ['UFC: official rankings and champion gold', 'Ranks and champions now come from the UFC’s own list. Champions wear a gold belt beside their name, upcoming events reach further ahead, and every fighter profile shows their prime and how close they are to it now.'],
     ['Parlays you can follow live', 'Lock in your picks before the games start. During the games, see how each one is doing, our live read on the whole parlay and the books’ live price.'],
     ['Your record on your profile', 'Wins, losses, hit rate, units and a chart, counted from your own finished parlays. Plus favorite themes you can switch between from the menu.'],

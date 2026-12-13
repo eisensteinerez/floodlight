@@ -160,45 +160,46 @@
   --theme-color:#F5F5F3; color-scheme:light;
 }
 
-/* ---------- Midnight (Dec 12 2026 redesign, Erez's brief): the one theme. It keeps the id "stadium-gold" so every
-   saved choice, test and theme switch still lands here, but the look is new: midnight navy surfaces that step up in
+/* ---------- Stadium Gold (Dec 13 2026 premium brief, Erez): the default theme, id "stadium-gold". The Dec 12 round
+   named it Midnight and used navy; the Dec 13 brief gives the palette below (night-stadium charcoal with a cool cast)
+   and keeps the Stadium Gold name. Surfaces step up in
    lightness, one Floodlight gold reserved for what is chosen and the main action, green and red only for outcomes,
    blue for links and interactive accents. Geist for the interface, Geist Mono for figures that change. ---------- */
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{
   /* the palette, exactly as briefed */
-  --bg:#070B18; --bg-2:#0A1021; --surface:#0E152B; --surface-2:#161F38; --hover:#1D2945;
-  --border:#242E49; --border-2:#33405F;
-  --text:#F5F7FF; --text-2:#929DB8; --muted:#7885A3;   /* muted 4.9:1 on panels: meta text only, never on elevated panels at 12 px */
-  --accent:#F5C65B; --accent-fill:#F5C65B; --on-accent:#1A1405; --blue:#639DFF; --on-blue:#04112B;
-  --live:#FF575F; --live-fill:#FF575F; --on-live:#1A0507; --win:#20D9A0; --loss:#929DB8;
+  --bg:#080A0F; --bg-2:#0B0E15; --surface:#10141D; --surface-2:#151B27; --hover:#20293A;
+  --border:#252D3B; --border-2:#344155;
+  --text:#F5F6F8; --text-2:#A8B1C2; --muted:#8490A5;   /* muted 4.9:1 on panels: meta text only, never on elevated panels at 12 px */
+  --accent:#EBC66D; --accent-fill:#EBC66D; --on-accent:#1A1405; --blue:#659EFF; --on-blue:#04112B;
+  --live:#FF6269; --live-fill:#FF6269; --on-live:#1A0507; --win:#22D3A0; --loss:#A8B1C2;
   --radius-card:14px; --radius-tile:10px; --radius-pill:8px;   /* panels 12-16, components 8-12, controls 6-8 */
   --card-pad:20px; --card-pad-sm:16px;
   --font-display:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif; --display-weight:650; --font-body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace; --display-track:-.02em; --score-weight:650;
   --sc-em:.6; --sc-pad:0px;
-  --lm-1:#F5C65B; --lm-2:#639DFF; --lm-3:#FF8A5C; --lm-4:#20D9A0;
-  --shadow-card:none; --shadow-pop:0 18px 48px rgba(2,5,14,.65),0 0 0 1px #242E49;
-  --chart-over:#20D9A0; --chart-under:#FF575F; --chart-avg:#F5F7FF; --chart-line:#F5F7FF;
-  --chart-over-flat:#20D9A0; --chart-under-flat:#FF575F;
-  --heat-ice:#639DFF; --heat-mid:#C9D1E6; --heat-warm:#F5C65B; --heat-fire:#FF575F;
-  --panel:#0E152B; --inset:#0A1021; --pill-bg:#F5C65B; --pill-fg:#1A1405; --cta-bg:#F5C65B; --cta-fg:#1A1405;
-  --page:#070B18;
-  --good:#20D9A0; --bad:#FF575F; --gold-1:#2A2210; --gold-2:#F5C65B; --gold-text:#FCE7B0;
+  --lm-1:#EBC66D; --lm-2:#659EFF; --lm-3:#FF8A5C; --lm-4:#22D3A0;
+  --shadow-card:none; --shadow-pop:0 18px 48px rgba(0,0,0,.65),0 0 0 1px #252D3B;
+  --chart-over:#22D3A0; --chart-under:#FF6269; --chart-avg:#F5F6F8; --chart-line:#F5F6F8;
+  --chart-over-flat:#22D3A0; --chart-under-flat:#FF6269;
+  --heat-ice:#659EFF; --heat-mid:#C9D1E6; --heat-warm:#EBC66D; --heat-fire:#FF6269;
+  --panel:#10141D; --inset:#0B0E15; --pill-bg:#EBC66D; --pill-fg:#1A1405; --cta-bg:#EBC66D; --cta-fg:#1A1405;
+  --page:#080A0F;
+  --good:#22D3A0; --bad:#FF6269; --gold-1:#2A2210; --gold-2:#EBC66D; --gold-text:#F7E3B0;
   --heat-panel:var(--panel); --heat-panel-fg:var(--text); --heat-panel-muted:var(--muted); --heat-panel-border:var(--border); --heat-darken:0%; --heat-knob:#FFFFFF;
   --ring-w:6px; --ring-track-w:6px; --chart-under-border:0;
-  --score-ink:#F5F7FF; --score-glow:none; --stripe:rgba(146,157,184,.04); --pop:#161F38; --ftr-score:clamp(56px,6vw,84px); --title-size:clamp(28px,2.6vw,34px);
+  --score-ink:#F5F6F8; --score-glow:none; --stripe:rgba(168,177,194,.04); --pop:#151B27; --ftr-score:clamp(56px,6vw,84px); --title-size:clamp(28px,2.6vw,34px);
   /* the old poster names point at the interface face: no condensed italics, no Barlow, no Montserrat */
   --font-poster:var(--font-display); --font-brand:"Syne",sans-serif;
-  --gold-grad:linear-gradient(#F5C65B,#F5C65B); --gold-edge:linear-gradient(#242E49,#242E49);
-  --ivory-grad:linear-gradient(#F5F7FF,#F5F7FF); --score-grad:linear-gradient(#F5F7FF,#F5F7FF);
+  --gold-grad:linear-gradient(#EBC66D,#EBC66D); --gold-edge:linear-gradient(#252D3B,#252D3B);
+  --ivory-grad:linear-gradient(#F5F6F8,#F5F6F8); --score-grad:linear-gradient(#F5F6F8,#F5F6F8);
   --gold-glow:none; --gold-haze:transparent;
-  --ice-panel:#0E152B; --ice-edge:linear-gradient(#242E49,#242E49);
-  --slate-panel:#0E152B; --slate-edge:linear-gradient(#242E49,#242E49);
-  --chip-bg:#0E152B; --chip-edge:#242E49; --chip-edge-2:#33405F;
-  --slip-grad:linear-gradient(#F5C65B,#F5C65B);
+  --ice-panel:#10141D; --ice-edge:linear-gradient(#252D3B,#252D3B);
+  --slate-panel:#10141D; --slate-edge:linear-gradient(#252D3B,#252D3B);
+  --chip-bg:#10141D; --chip-edge:#252D3B; --chip-edge-2:#344155;
+  --slip-grad:linear-gradient(#EBC66D,#EBC66D);
   --skew-card:0deg; --skew-tile:0deg; --skew-chip:0deg;
   --stadium-wide:none; --stadium-pitch:none;   /* no photo backdrops: the product is the picture */
-  --theme-color:#070B18; color-scheme:dark;
+  --theme-color:#080A0F; color-scheme:dark;
 
   /* ---- the redesign's own tokens (fl-*): every new component reads these and nothing else ---- */
   /* space: 4 8 12 16 20 24 32 40 */
@@ -212,10 +213,14 @@
   /* motion: one curve, three steps; everything between 120 and 250 ms */
   --fl-ease:cubic-bezier(.2,.7,.2,1); --fl-t1:120ms; --fl-t2:180ms; --fl-t3:240ms;
   /* the chart: bar gradients exactly as briefed, the line, the push */
-  --fl-hit-top:#39DDAA; --fl-hit-bot:#07966E; --fl-miss-top:#FF666B; --fl-miss-bot:#DC3848;
-  --fl-hit:#20D9A0; --fl-miss:#FF575F; --fl-push:#929DB8; --fl-neutral-top:#6F7FA6; --fl-neutral-bot:#45537A;
-  --fl-line:#F5F7FF; --fl-line-tag-bg:#F5F7FF; --fl-line-tag-fg:#070B18; --fl-grid:rgba(146,157,184,.10); --fl-axis:#7885A3;
-  --fl-focus:0 0 0 2px #070B18,0 0 0 4px #639DFF;
+  --fl-hit-top:#3BDEAF; --fl-hit-bot:#078B68; --fl-miss-top:#FF696F; --fl-miss-bot:#CC3543;
+  --fl-hit-mid:#19C797; --fl-miss-mid:#F34F5A;   /* three-stop bars, Dec 13 brief: top / middle / bottom */
+  --fl-hit:#22D3A0; --fl-miss:#FF6269; --fl-push:#A8B1C2; --fl-neutral-top:#6F7FA6; --fl-neutral-bot:#45537A;
+  --fl-line:#F5F6F8; --fl-line-tag-bg:#F5F6F8; --fl-line-tag-fg:#080A0F; --fl-grid:rgba(168,177,194,.10); --fl-axis:#8490A5;
+  /* Dec 13 brief additions: the control layer, gold states, the light and dark outcome shades, warning */
+  --control:#1A2130; --accent-bright:#F4D47F; --accent-hover:#F7DA8B; --accent-subtle:rgba(235,198,109,.10);
+  --good-light:#3DE0B0; --good-dark:#078B69; --bad-light:#FF787D; --bad-dark:#C93647; --warn:#F6B84B;
+  --fl-focus:0 0 0 2px #080A0F,0 0 0 4px #659EFF;
 }
 @font-face{font-family:"Geist";font-style:normal;font-weight:100 900;font-display:swap;src:url("/geist.woff2") format("woff2")}
 @font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url("/geist-mono.woff2") format("woff2")}
@@ -246,7 +251,7 @@
 :root{--bottom-ui:24px}
 @media (max-width:820px){:root{--bottom-ui:calc(70px + env(safe-area-inset-bottom,0px))}}   /* the 56 px bar, its 6 px gap, 8 px air */
 /* Stadium Gold's condensed poster face needs a little more size to carry a working page's title */
-:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--sg-card-top:#0E152B}   /* the top of the card gradient, solid, for a sticky card header (Prop Board detail) */
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--sg-card-top:#10141D}   /* the top of the card gradient, solid, for a sticky card header (Prop Board detail) */
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--title-size:clamp(26px,2.4vw,32px); --title-dense:var(--title-size); --t-sec:18px}   /* one page title (Home's gold TODAY, every page the same size) and one section title (Erez's v1.110 review, item 5) */
 /* phones get the backdrop at 1280 px (87 KB instead of 244 KB): it sits under three gradients, dimmed, in a 300 px
    band, so the full 1920 px photo was a quarter of a phone's first-visit download (Lighthouse on Home, Dec 9) */
@@ -365,12 +370,12 @@ html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15
 :root[data-theme="chrono"],[data-theme-preview="chrono"]{--k-line:var(--text)}
 /* Stadium Gold, editorial (Erez, Dec 11): the kit on the same palette. Raised is the #17191C step, kit chips 6 px,
    panels 10 to 12 px, shorter timings; the outcome colours are the dark kit's teal and coral above */
-:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--k-raised:#161F38; --k-sunken:#0A1021; --k-hair:#242E49; --k-hair-2:#33405F;
-  --k-hit:#20D9A0; --k-miss:#FF575F; --k-hit-ink:#20D9A0; --k-miss-ink:#FF6B72; --k-line:#F5F7FF; --k-font:"Geist",system-ui,sans-serif;
+:root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--k-raised:#151B27; --k-sunken:#0B0E15; --k-hair:#252D3B; --k-hair-2:#344155;
+  --k-hit:#22D3A0; --k-miss:#FF6269; --k-hit-ink:#22D3A0; --k-miss-ink:#FF6B72; --k-line:#F5F6F8; --k-font:"Geist",system-ui,sans-serif;
   --k-r-pill:7px; --k-r-ctl:7px; --k-r-sm:8px; --k-r-md:10px; --k-r-lg:14px; --k-r-xl:16px; --k-r-panel:14px; --k-fs-sec:18px;
-  --k-e2:0 0 0 1px #242E49,0 12px 32px rgba(2,5,14,.55); --k-focus:0 0 0 2px #070B18,0 0 0 4px #639DFF;
+  --k-e2:0 0 0 1px #252D3B,0 12px 32px rgba(0,0,0,.55); --k-focus:0 0 0 2px #080A0F,0 0 0 4px #659EFF;
   --k-ease:cubic-bezier(.2,.7,.2,1); --k-t1:120ms; --k-t2:180ms; --k-t3:240ms;
-  --k-skel:rgba(146,157,184,.08); --k-skel-hi:rgba(146,157,184,.15)}
+  --k-skel:rgba(168,177,194,.08); --k-skel-hi:rgba(168,177,194,.15)}
 
 /* Editorial research tables (the Lab's Prop overview and Game log, Dec 11). They now read the shared editorial tokens
    above, so the tables, the charts and the rest of the page are one palette: one teal and one coral for outcomes (the

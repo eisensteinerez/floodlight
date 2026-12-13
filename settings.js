@@ -14,7 +14,7 @@
     ['members-club', 'Members’ Club', 'Deep green, champagne and serif type.'],
     ['aurora-glass', 'Aurora Glass', 'Frosted glass over glowing color.'],
     ['chrono', 'Chrono', 'Clean white, thin numerals, watch-dial details.'],
-    ['stadium-gold', 'Midnight', 'Midnight navy, gold for the main action, Geist type.'],
+    ['stadium-gold', 'Stadium Gold', 'Night-stadium charcoal, gold for selection and the main action, Geist type.'],
   ];
   // Dec 9 2026 (Erez): Stadium Gold is the one theme. index.html keeps only it in FL_THEMES unless the design flag is on,
   // so this list, the menu, the profile stars and the guide all follow without their own switch.

@@ -36,7 +36,7 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
     for (const [hash, want] of [['', 'home'], ['#/lab/props', 'props'], ['#/lab', 'props'], ['#/basketball', 'games'], ['#/live', 'games'], ['#/settings', 'account'], ['#/predictions', 'account']]) {
       const p = await open(390, hash); assert.deepStrictEqual(await lit(p), [want], hash || 'Home');
       const c = await p.evaluate(() => { const on = document.querySelector('.flbar .flb.on'), off = document.querySelector('.flbar .flb:not(.on)'); return { on: getComputedStyle(on).color, off: getComputedStyle(off).color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() } });
-      // amber = the theme's accent token (Midnight: #F5C65B), not a fixed hex that drifts with every palette pass
+      // amber = the theme's accent token (Stadium Gold: #EBC66D), not a fixed hex that drifts with every palette pass
       const hex = c.accent.replace('#', ''), acc = `rgb(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)})`;
       assert.match(c.accent, /^#[0-9a-f]{6}$/i); assert.strictEqual(c.on, acc, `the lit tab is ${c.on}, the accent is ${c.accent}`); assert.notStrictEqual(c.off, c.on); await p.context().close();
     }
@@ -116,7 +116,7 @@ const lit = p => p.evaluate(() => [...document.querySelectorAll('.flbar .flb[ari
 
   await t('the installed app: standalone, Floodlight colours, icons, and a launch screen for each iPhone size', async () => {
     const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')), html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    // the page colour: the default theme's entry in the first-paint script (Midnight, #070B18)
+    // the page colour: the default theme's entry in the first-paint script (Stadium Gold, #080A0F)
     const one = /var ONE='([a-z-]+)'/.exec(html)[1], page = new RegExp(`'${one}':\\['dark','(#[0-9A-Fa-f]{6})'`).exec(html)[1], rgb = [1, 3, 5].map(i => parseInt(page.slice(i, i + 2), 16));
     assert.strictEqual(one, 'stadium-gold'); assert.match(fs.readFileSync(path.join(ROOT, 'tokens.css'), 'utf8'), new RegExp(`--bg:${page}`, 'i'), 'the page colour is the theme background');
     assert.strictEqual(m.display, 'standalone'); assert.strictEqual(m.theme_color, page); assert.strictEqual(m.background_color, page); assert.strictEqual(m.start_url, '/');

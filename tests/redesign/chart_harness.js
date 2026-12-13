@@ -7,7 +7,7 @@ const path = require('path'), net = require('net'), { spawn } = require('child_p
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..', '..');
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)) }) });
-const badge = ab => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#33405F"/><text x="20" y="25" font-family="Arial" font-size="${ab.length > 3 ? 11 : 13}" font-weight="700" fill="#F5F7FF" text-anchor="middle">${ab}</text></svg>`;
+const badge = ab => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#344155"/><text x="20" y="25" font-family="Arial" font-size="${ab.length > 3 ? 11 : 13}" font-weight="700" fill="#F5F6F8" text-anchor="middle">${ab}</text></svg>`;
 
 async function boot() {
   const port = await freePort(), base = `http://127.0.0.1:${port}/`;

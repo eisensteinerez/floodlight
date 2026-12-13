@@ -19,7 +19,7 @@ const returning = th => ctx => ctx.addInitScript(x => { if (!sessionStorage.getI
       token: (() => { const d = document.createElement('div'); d.style.background = 'var(--bg)'; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c })(),
       meta: document.querySelector('meta[name="theme-color"]').content }));
     assert.strictEqual(r.theme, 'stadium-gold'); assert.strictEqual(r.stored, null, 'a first visit saves nothing');
-    // redesign v2 (Dec 12): the page is the theme's --bg (midnight navy, #070B18), set once in tokens.css; the phone's
+    // redesign v2 (Dec 12): the page is the theme's --bg (midnight navy, #080A0F), set once in tokens.css; the phone's
     // bar colour (theme-color) follows it
     assert.match(r.num, /tabular-nums/); assert.strictEqual(r.bg, r.token, 'the page is the --bg token');
     const [R, G, Bl] = r.bg.match(/\d+/g).map(Number); assert.ok(Math.max(R, G, Bl) <= 32, 'a near-black page: ' + r.bg);
