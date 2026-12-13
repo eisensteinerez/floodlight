@@ -167,6 +167,13 @@
     return { p, mk, alone, led: p != null && mk != null && alone != null && Math.abs(p - mk) < .001 && r(alone) !== r(p) } };
   /* Our pick under the scoreboard: the same forecast the Prediction card reads, as the game card's strip (confidence
      tag, Model % against Market %, and a way into the Lab's props where the Lab covers the league). */
+  /* A player's name opens that player's research in the Lab at once (flLab.open), with the stat when the row says which,
+     wherever the Lab covers the league; elsewhere it stays plain text. */
+  const labOf = g => g ? (g.sport === 'soccer' ? 'soccer' : LAB[String(g.short || g.league || g.lg || '').toLowerCase()] || null) : null;
+  const STATK = { points: 'pts', rebounds: 'reb', assists: 'ast', steals: 'stl', blocks: 'blk', 'passing yards': 'pyd', 'rushing yards': 'ryd', 'receiving yards': 'reyd', receptions: 'rec', goals: 'goals', hits: 'h', 'home runs': 'hr', 'runs batted in': 'rbi', strikeouts: 'pk' };
+  const pname = (name, cat) => { const lab = labOf(M.g); if (!lab || !name) return esc(name || '');
+    const k = STATK[String(cat || '').toLowerCase()] || '';
+    return `<button type="button" class="linkbtn gx-pn" data-gxp="${esc(name)}" data-gxs="${lab}"${k ? ` data-gxk="${k}"` : ''}>${esc(name)}<span class="sr-only">, open research</span></button>` };
   const LAB = { nba: 'nba', wnba: 'wnba', nfl: 'nfl', nhl: 'nhl', mlb: 'mlb' }, TAG = { Strong: ['Strong lean', 'hi'], Lean: ['Lean', 'mid'], 'Toss-up': ['Toss-up', 'lo'] };
   function leanStrip(g, d, hide) {
     const m = fcFor(g, d); if (!m || !m.pick || !window.flGamePick) return '';
@@ -368,9 +375,9 @@
     // in play or final, the box score carries the starters and the leaders card the leaders
     const during = d.state !== 'pre', boxed = during && (d.box?.a || d.box?.b), led = during && BOX_SPORTS.has(d.sport);
     const col = (t, k) => { const X = d.xi[k], F = boxed ? null : d.five[k], L = led ? [] : d.leaders[k], I = d.hurt[k]; let h = '';
-      if (X?.start.length) h += `<p class="lb">${X.formation ? `Formation ${esc(X.formation)}` : 'Starting eleven'}</p><ul class="gx-xi">${X.start.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${esc(p.name)}${p.off ? ' <em class="lb">off</em>' : ''}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>${X.bench.length ? `<p class="lb">Came on</p><ul class="gx-xi">${X.bench.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${esc(p.name)}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>` : ''}`;
-      else if (F) h += `<div class="tbx-wrap"><table class="tbx gx-five"><thead><tr><th scope="col">Starters</th>${F.cols.map(c => `<th scope="col" class="r">${c}</th>`).join('')}</tr></thead><tbody>${F.start.map(p => `<tr><th scope="row">${esc(p.name)} <small class="lb">${esc(p.pos)}</small></th>${p.stats.map(s => `<td class="r num">${esc(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-      else if (L.length) h += `<ul class="gx-xi">${L.slice(0, 4).map(l => `<li><span>${esc(l.name)}</span><small class="lb">${esc(l.cat)} · ${esc(l.val)}</small></li>`).join('')}</ul>`;
+      if (X?.start.length) h += `<p class="lb">${X.formation ? `Formation ${esc(X.formation)}` : 'Starting eleven'}</p><ul class="gx-xi">${X.start.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${pname(p.name)}${p.off ? ' <em class="lb">off</em>' : ''}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>${X.bench.length ? `<p class="lb">Came on</p><ul class="gx-xi">${X.bench.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${pname(p.name)}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>` : ''}`;
+      else if (F) h += `<div class="tbx-wrap"><table class="tbx gx-five"><thead><tr><th scope="col">Starters</th>${F.cols.map(c => `<th scope="col" class="r">${c}</th>`).join('')}</tr></thead><tbody>${F.start.map(p => `<tr><th scope="row">${pname(p.name)} <small class="lb">${esc(p.pos)}</small></th>${p.stats.map(s => `<td class="r num">${esc(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      else if (L.length) h += `<ul class="gx-xi">${L.slice(0, 4).map(l => `<li><span>${pname(l.name, l.cat)}</span><small class="lb">${esc(l.cat)} · ${esc(l.val)}</small></li>`).join('')}</ul>`;
       if (I.length) h += `<p class="lb">Injury report</p><ul class="gx-xi">${I.map(p => `<li><span>${esc(p.name)} <small class="lb">${esc(p.pos)}</small></span><em class="pl">${esc(p.status)}</em></li>`).join('')}</ul>`;
       return h ? `<div class="gx-col"><h4>${crest(t, 'gx-crest sm')}${esc(t.full || t.name)}</h4>${h}</div>` : '' };
     const a = col(d.a, 'a'), b = col(d.b, 'b');
@@ -403,7 +410,7 @@
     const teams = [['a', d.a], ['b', d.b]].filter(([k]) => d.box[k]).map(([k, x]) => [k, `${crest(x, 'gx-crest sm')}<span>${esc(x.abbr || x.name)}</span>`]);
     const played = grp.rows.filter(r => !r.dnp), out = grp.rows.filter(r => r.dnp);
     const split = d.sport === 'basketball' && played.some(r => r.starter) && played.some(r => !r.starter);
-    const rowH = r => `<tr><th scope="row"><span class="gz-pn">${esc(r.name)}</span>${r.pos ? ` <small>${esc(r.pos)}</small>` : ''}</th>${grp.labels.map((_, i) => `<td class="num">${esc(r.stats[i] ?? '–')}</td>`).join('')}</tr>`;
+    const rowH = r => `<tr><th scope="row"><span class="gz-pn">${pname(r.name)}</span>${r.pos ? ` <small>${esc(r.pos)}</small>` : ''}</th>${grp.labels.map((_, i) => `<td class="num">${esc(r.stats[i] ?? '–')}</td>`).join('')}</tr>`;
     const body = split ? `${played.filter(r => r.starter).map(rowH).join('')}<tr class="gz-sub"><th scope="rowgroup" colspan="${grp.labels.length + 1}">Bench</th></tr>${played.filter(r => !r.starter).map(rowH).join('')}` : played.map(rowH).join('');
     const tot = grp.totals ? `<tfoot><tr><th scope="row">Team</th>${grp.labels.map((_, i) => `<td class="num">${esc(grp.totals[i] ?? '')}</td>`).join('')}</tr></tfoot>` : '';
     const name = t.full || t.name;
@@ -449,7 +456,7 @@
     if (d.state === 'pre' || !BOX_SPORTS.has(d.sport)) return '';
     const cats = [...new Set([...d.leaders.a, ...d.leaders.b].map(l => l.cat))].slice(0, 6); if (!cats.length) return '';
     if (hide) return sec('lead', 'Game leaders', '', hidden('The leaders show who is playing well'));
-    const one = (t, l) => l ? `<span class="gz-lp">${crest(t, 'gx-crest sm')}<span><b>${esc(l.name)}</b><span class="num">${esc(l.val)}</span></span></span>` : '<span class="gz-lp lb">–</span>';
+    const one = (t, l) => l ? `<span class="gz-lp">${crest(t, 'gx-crest sm')}<span><b>${pname(l.name, l.cat)}</b><span class="num">${esc(l.val)}</span></span></span>` : '<span class="gz-lp lb">–</span>';
     return sec('lead', 'Game leaders', '', `<div class="gz-lds">${cats.map(c => `<div class="gz-ld"><h4>${esc(c)}</h4>${one(d.a, d.leaders.a.find(l => l.cat === c))}${one(d.b, d.leaders.b.find(l => l.cat === c))}</div>`).join('')}</div>`);
   }
   function goalsCard(d, hide) {
@@ -673,6 +680,13 @@
     const fl = ev.target.closest('[data-gxflow]'); if (fl && M.d) { const id = nearest({ currentTarget: fl, clientX: ev.clientX }); if (id) { M.sel = id; paint(); sheet.querySelector('[data-gxflow]')?.focus({ preventScroll: true }) } return }
     const bt = ev.target.closest('[data-gzteam]'); if (bt) { M.boxT = bt.dataset.gzteam; return paint() }
     const bc = ev.target.closest('[data-gzcat]'); if (bc) { M.boxC = bc.dataset.gzcat; return paint() }
+    // a player's name: close the game and open that player's research in the Lab
+    const pl = ev.target.closest('[data-gxp]'); if (pl) { const o = { kind: 'player', sport: pl.dataset.gxs, name: pl.dataset.gxp, ...(pl.dataset.gxk ? { stat: pl.dataset.gxk } : {}) };
+      const go = () => { if (window.flLab?.open) window.flLab.open(o); else location.hash = '#/lab' };
+      // closing steps the address back from #/match/…; open the Lab only once that step has landed, or it would win
+      if (history.state?.flMatch) { let done = false; const run = () => { if (done) return; done = true; removeEventListener('hashchange', run); setTimeout(go, 0) };
+        addEventListener('hashchange', run); close(); setTimeout(run, 600) } else { close(); go() }
+      return }
     const t = ev.target.closest('[data-gx],[data-gxplay],[data-gxmode]'); if (!t) return;
     if (t.dataset.gxplay) return select(t.dataset.gxplay, true);
     if (t.dataset.gxmode) { M.mode = t.dataset.gxmode; M.sel = null; return paint() }
