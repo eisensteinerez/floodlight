@@ -159,7 +159,7 @@
       let gap = Math.min(8, Math.max(3, fit * 0.12)), bw = fit - gap, scroll = false;
       if (bw < minBar && n > 20) { scroll = true; bw = minBar; gap = 4 }   // up to 20 games always fit; more scroll sideways
       else if (bw < 4) { bw = 4; gap = Math.max(1, fit - 4) }
-      if (bw > maxBar) { gap = Math.max(gap, Math.min(fit - maxBar, maxBar * .5)); bw = maxBar }   // capped bars spread over the plot (QA: at 1920 they bunched in the middle under a full-width line)
+      bw = Math.min(bw, maxBar);
       const slot = bw + gap, contentW = scroll ? n * slot + 24 : plotW, gx = scroll ? 12 : (plotW - n * slot) / 2;
       const T = sec ? 22 : 30, xl = sec ? !!o.xLabels : o.xLabels !== false;
       const logos = xl && slot >= 28 && S.g.some(g => g.logo), B = xl ? (logos ? 70 : 48) : 6;
