@@ -726,7 +726,7 @@
      Unknown names return ''; callers keep a visible text label beside the icon wherever the character carried meaning. */
   // the same paths as shell.js, for pages drawn before the shell script has run (soccer.js renders during its own load)
   const IC0 = { star: '<path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
-    x: '<path d="M6 6l12 12M18 6 6 18"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>' };
+    x: '<path d="M6 6l12 12M18 6 6 18"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', trend: '<path d="M3 17l6-6 4 4 8-8"/>' };
   function icon(name, size = 16, o = {}) {
     const svg = window.flShell?.ic?.(name, size) || (IC0[name] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC0[name]}</svg>` : ''); if (!svg) return '';
     let out = svg.replace('<svg ', `<svg class="fl-ico${o.cls ? ' ' + esc(o.cls) : ''}" style="flex:none;vertical-align:-0.15em" `);

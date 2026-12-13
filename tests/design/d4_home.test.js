@@ -83,11 +83,11 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     assert.match(edge.v, /^[+−]\d+ pts$/, 'the edge with its unit'); assert.match(edge.s, /^vs the market’s \d+%$/, 'and what it is measured against');
     assert.strictEqual(+edge.v.replace('−', '-').split(' ')[0], +model.v.slice(0, -1) - +edge.s.match(/(\d+)%/)[1], 'Edge is the model minus the market');
     assert.match(r.why, /^Why it leads: first by supported edge: Floodlight’s chance against the market’s\./, r.why);
-    assert.ok(r.pt, 'a portrait panel (initials when there is no photo)'); assert.strictEqual(r.tag, 'MEM'); assert.match(r.meta, /v MIN · \d{1,2}:\d{2}\s?PM$/);
+    assert.ok(r.pt, 'a portrait panel (initials when there is no photo)'); assert.strictEqual(r.tag, 'MEM'); assert.match(r.meta, /(vs|@) MIN · \d{1,2}:\d{2}\s?PM$/);   // R2: flFmt.vs, never "v" or "at"
     assert.deepStrictEqual(r.go, ['Open research'], 'one action'); assert.strictEqual(r.save, 'false'); assert.match(r.saveText, /^Save: Ja Morant, Over 7\.5 assists$/);
     assert.match(r.src, /^Line from PrizePicks and Sleeper, checked \d{1,2}:\d{2}\s?PM$/);
     assert.strictEqual(r.rows.length, 4);
-    for (const x of r.rows) { assert.match(x.sel, /^(Over|Under) [\d.]+ \w+/); assert.match(x.meta, /^[A-Z]{2,4} (vs|at|v) [A-Z]{2,4} · \d{1,2}:\d{2}\s?PM$/); assert.strictEqual(x.marks, 10);
+    for (const x of r.rows) { assert.match(x.sel, /^(Over|Under) [\d.]+ \w+/); assert.match(x.meta, /^[A-Z]{2,4} (vs|@) [A-Z]{2,4} · \d{1,2}:\d{2}\s?PM$/); assert.strictEqual(x.marks, 10);
       assert.strictEqual(x.rates.length, 3); x.rates.forEach((c, i) => assert.match(c, new RegExp(`^L${[5, 10, 20][i]} (\\d+% \\d+\\/\\d+|– none)$`), 'each window with its sample: ' + c));
       assert.strictEqual(x.extra, 0, 'the rows do not repeat the featured figures'); assert.ok(x.pt); assert.strictEqual(x.star, 'false', 'a star to follow it') }
     await shot(p, 'home-1440');

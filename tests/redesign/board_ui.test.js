@@ -37,7 +37,7 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     const h = await p.$eval('#pbB tr.pb-r', tr => tr.getBoundingClientRect().height);
     assert.ok(h >= 52 && h <= 64, `row height ${h}`);
     const ph = await p.$eval('#pbB tr.pb-r .pbx-pl .kit-face', f => f.getBoundingClientRect().height); assert.ok(ph >= 32 && ph <= 40, `photo ${ph}`);
-    assert.match(await p.textContent('#pbB tr.pb-r .pbx-nm-d'), /^[A-Z]{2,4} (v|@) [A-Z]{2,4} · /, 'team, opponent and time under the name');
+    assert.match(await p.textContent('#pbB tr.pb-r .pbx-nm-d'), /^[A-Z]{2,4} (vs|@) [A-Z]{2,4} · /, 'team, opponent and time under the name');
     assert.ok(await p.$('#pbB tr.pb-r td.pbx-c-gr svg.flm'), 'the shared mini graph in each row');
     const align = await p.$eval('#pbB tr.pb-r td.pbx-c-l10', td => [getComputedStyle(td).textAlign, getComputedStyle(td).fontFamily]);
     assert.strictEqual(align[0], 'right'); assert.match(align[1], /Geist Mono/);

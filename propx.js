@@ -621,7 +621,7 @@
     const scroll = el.querySelector('.rp-b0')?.scrollTop || 0;
     el.innerHTML = `<div class="rp-scrim" data-rp="close"></div><div class="rp-sheet" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpSub">
       <header class="rp-h">${face(p.photo, p.name, 'avx av-lg')}<div class="rp-ht"><h2 id="rpT" tabindex="-1">${esc(p.name)}</h2>
-        <p id="rpSub">${esc([[p.teamName || p.team, o ? `${e.home === false ? 'at' : 'v'} ${o}` : ''].filter(Boolean).join(' '), SPORT[p.sport] || p.sport].filter(Boolean).join(' · '))}</p><p class="lb">${esc(startTxt(p))}</p></div>
+        <p id="rpSub">${esc([[p.teamName || p.team, o ? `${window.flFmt ? window.flFmt.vs(e.home) : e.home === false ? '@' : 'vs'} ${o}` : ''].filter(Boolean).join(' '), SPORT[p.sport] || p.sport].filter(Boolean).join(' · '))}</p><p class="lb">${esc(startTxt(p))}</p></div>
         <button type="button" class="ib" data-rp="close" aria-label="Close the research panel">${ic('x', 18)}</button></header>
       <div class="rp-b0">
       ${gone ? `<p class="px-err" role="alert">${ic('help', 16)}This line has left the board (its game started, the provider closed it or it could not be verified). What follows is the last reading.</p>` : ''}

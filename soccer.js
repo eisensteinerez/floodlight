@@ -447,7 +447,7 @@ function renderQuick(){
   const b = (f, label, extra = '') => `<button class="qf" data-f="${f}" aria-pressed="${S.filter===f}"${S.scope && LG[S.scope] ? ` aria-label="${esc(`${label.replace(/ · \d+$/, '')} in ${LG[S.scope].name}`)}"` : ''}>${extra}${label}</button>`;
   $('quick').innerHTML = b('all', 'All') + b('live', `Live${live ? ' · ' + live : ''}`, '<span class="dot"></span>') + b('tv', 'On TV') + b('fav', `My teams${S.fav.length ? ' · ' + S.fav.length : ''}`, flIcon('star', 16))
     + (S.view === 'rows' ? `<button class="qf" data-act="sort" aria-pressed="${S.sort==='time'}">${S.sort==='time' ? 'By time' : 'By league'}</button>` : '')
-    + `<button class="qf" data-act="picks" aria-pressed="${S.page==='picks'}">% Predictions</button>`
+    + `<button class="qf" data-act="picks" aria-pressed="${S.page==='picks'}">${flIcon('trend', 16)}Predictions</button>`
     + `<button class="qf" data-act="tables" aria-label="${esc(`Tables: ${LG[mdTableLeague()]?.name || 'Premier League'}`)}">Tables</button>`
     + `<button class="qf" data-act="tc">Transfers</button>`
     + `<span class="md-view" role="group" aria-label="Layout"><button type="button" class="qf" data-act="mdview" data-v="cards" aria-pressed="${S.view!=='rows'}">Cards</button><button type="button" class="qf" data-act="mdview" data-v="rows" aria-pressed="${S.view==='rows'}">Compact</button></span>`;
@@ -840,7 +840,7 @@ function mdGoalsChart(t, evs, top){
 function mdFormCard(e, s){
   const l5 = s.lastFiveGames || [], top = mdGoalsTop(l5), row = side => { const t = e[side], blk = l5.find(x => String(x.team?.id) === String(t.id)) || l5.find(x => teamSide(x.team) === side), evs = (blk?.events || []).filter(g => /^[WDL]$/.test(g.gameResult || '')).slice(0, 5);
     if (!evs.length) return '';
-    return `<div class="md-fm-r"><span class="md-fm-t">${mdCrest(t)}<b>${esc(t.name)}</b></span><ol class="md-fm" aria-label="${esc(t.name)}, last ${evs.length}, newest first">${evs.map(g => `<li><i class="r-${g.gameResult}" aria-hidden="true">${g.gameResult}</i><span class="sr-only">${g.gameResult === 'W' ? 'Won' : g.gameResult === 'L' ? 'Lost' : 'Drew'} </span><b class="num">${esc(g.score || '')}</b><small>${g.atVs === '@' ? '@' : 'v'} ${esc(g.opponent?.abbreviation || g.opponent?.displayName || '')}</small></li>`).join('')}</ol>${mdGoalsChart(t, evs, top)}</div>` };
+    return `<div class="md-fm-r"><span class="md-fm-t">${mdCrest(t)}<b>${esc(t.name)}</b></span><ol class="md-fm" aria-label="${esc(t.name)}, last ${evs.length}, newest first">${evs.map(g => `<li><i class="r-${g.gameResult}" aria-hidden="true">${g.gameResult}</i><span class="sr-only">${g.gameResult === 'W' ? 'Won' : g.gameResult === 'L' ? 'Lost' : 'Drew'} </span><b class="num">${esc(g.score || '')}</b><small>${g.atVs === '@' ? '@' : 'vs'} ${esc(g.opponent?.abbreviation || g.opponent?.displayName || '')}</small></li>`).join('')}</ol>${mdGoalsChart(t, evs, top)}</div>` };
   return row('home') + row('away');
 }
 // head to head: the tally and the last three meetings (the H2H tab has them all)
@@ -3448,7 +3448,7 @@ function fmFixtureRow(f, teamFm){
   const d = new Date(f.utc);
   return `<button class="fx fx-btn" data-fmmatch="${esc(f.id)}" aria-label="${esc(`${f.home.name} ${done && f.score ? f.score.join(' – ') : 'versus'} ${f.away.name}, ${d.toLocaleDateString()}`)}">
     <span class="d">${f.tbd ? 'TBC' : esc(fmtDate(d))}<br>${done || f.tbd ? '' : d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
-    <span class="vs fmvs"><img src="${esc(f.home.logo)}" alt=""><span>${esc(f.home.short || f.home.name)}</span><b class="num">${done && f.score ? esc(f.score.join('–')) : f.started ? `<span class="pill live">${esc(f.live || 'Live')}</span>` : 'v'}</b><span>${esc(f.away.short || f.away.name)}</span><img src="${esc(f.away.logo)}" alt=""></span>
+    <span class="vs fmvs"><img src="${esc(f.home.logo)}" alt=""><span>${esc(f.home.short || f.home.name)}</span><b class="num">${done && f.score ? esc(f.score.join('–')) : f.started ? `<span class="pill live">${esc(f.live || 'Live')}</span>` : 'vs'}</b><span>${esc(f.away.short || f.away.name)}</span><img src="${esc(f.away.logo)}" alt=""></span>
     <span class="r">${res ? `<span class="res ${res}">${res}</span>` : f.tournament ? `<small style="color:var(--muted);font-family:var(--f-body);font-weight:500">${esc(f.tournament)}</small>` : ''}</span></button>`;
 }
 function openFMMatch(id, slug){

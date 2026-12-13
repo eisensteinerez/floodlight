@@ -462,7 +462,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const c = await p.$eval('#pbB tr.pb-r', tr => { const R = tr.getBoundingClientRect(), tw = document.getElementById('pbTw').getBoundingClientRect();
       return { h: R.height, twR: tw.right, bars: tr.querySelectorAll('.pbx-c-gr svg.flm :is(path,rect)').length, name: tr.querySelector('.pbx-nm b')?.textContent, prop: tr.querySelector('.pbx-nm-p')?.textContent.replace(/\u00a0/g, ' ').trim(), cells: [...tr.children].filter(td => td.getClientRects().length).length } });
     assert.ok(c.twR <= 390, JSON.stringify(c)); assert.ok(c.h >= 52 && c.h <= 64, `a row is ${c.h}px tall`);   // v3: 60 px, the prop may take two lines
-    assert.strictEqual(c.bars, 10); assert.ok(c.name && /^\S.*?( (over|under) [\d.]+)? ?(· (v|@) [A-Z]+)?$/.test(c.prop) && !/ (O|U) \d/.test(c.prop), JSON.stringify(c));   // the side in words, not O/U
+    assert.strictEqual(c.bars, 10); assert.ok(c.name && /^\S.*?( (over|under) [\d.]+)? ?(· (vs|@) [A-Z]+)?$/.test(c.prop) && !/ (O|U) \d/.test(c.prop), JSON.stringify(c));   // the side in words, not O/U
     const heads = await p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.textContent.trim()));
     assert.ok(heads.includes('L10') && heads.includes('L5'), JSON.stringify(heads)); assert.strictEqual(c.cells, heads.length, 'every cell under its heading');
     assert.deepStrictEqual(p.errors, []); await p.context().close();

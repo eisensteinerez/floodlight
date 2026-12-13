@@ -915,7 +915,7 @@
     const by = new Map(); for (const g of gs) { const k = lgLabel(g); (by.get(k) || by.set(k, []).get(k)).push(g) }
     const row = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key), sc = g.state !== 'pre' && !hid, lose = t => g.state === 'post' && !hid && (t === g.a ? g.b.winner : g.a.winner);
       return `<li><button type="button" class="hm-gl-r${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)} aria-label="${esc(sayRow(g))}"><span aria-hidden="true" class="hm-gl-in">${gameStatus(g)}
-        <span class="hm-gl-t is-a${lose(g.a) ? ' is-lose' : ''}"><span class="hm-gl-n">${esc(g.a.name)}</span> ${teamMark(g.a)}</span> <span class="hm-gl-sc num">${sc ? `${esc(g.a.score)}<i>–</i>${esc(g.b.score)}` : '<i>v</i>'}</span>
+        <span class="hm-gl-t is-a${lose(g.a) ? ' is-lose' : ''}"><span class="hm-gl-n">${esc(g.a.name)}</span> ${teamMark(g.a)}</span> <span class="hm-gl-sc num">${sc ? `${esc(g.a.score)}<i>–</i>${esc(g.b.score)}` : '<i>vs</i>'}</span>
         <span class="hm-gl-t is-b${lose(g.b) ? ' is-lose' : ''}">${teamMark(g.b)} <span class="hm-gl-n">${esc(g.b.name)}</span></span> <span class="hm-gl-tv">${esc(g.tv || '')}</span>${ico('right', 16)}</span></button></li>` };
     return `<div class="hm-gl">${[...by].map(([lg, xs]) => `<div class="hm-gl-g"><h3 class="hm-gl-lg">${esc(lg)}<span class="num">${xs.length}</span></h3><ul>${xs.map(row).join('')}</ul></div>`).join('')}</div>`;
   }
@@ -934,7 +934,7 @@
     const boxes = (H.box || []).filter(e => !e.postponed);
     const liveB = boxes.find(e => /^(live|in)$/i.test(e.status || '')), nextB = boxes.filter(e => bxWhen(e) > now - 6 * 36e5 && e.status !== 'FT' && e !== liveB).sort((a, b) => bxWhen(a) - bxWhen(b))[0];
     const tile = o => `<article class="card hm-fight"><div class="sec-h"><span class="lb">${ico(o.kind === 'ufc' ? 'ufc' : 'boxing')} ${o.k}</span>${o.live ? '<span class="pl live"><i></i>Live</span>' : ''}</div>
-        <h3>${esc(o.title)}</h3>${o.a ? `<div class="hm-vs">${face(o.a.photo, o.a.name, 'avx av-lg')}<span><b>${esc(o.a.name || 'TBA')}</b><small class="lb">${esc(o.a.rec || '')}</small></span><i>v</i><span><b>${esc(o.b.name || 'TBA')}</b><small class="lb">${esc(o.b.rec || '')}</small></span>${face(o.b.photo, o.b.name, 'avx av-lg')}</div>` : ''}
+        <h3>${esc(o.title)}</h3>${o.a ? `<div class="hm-vs">${face(o.a.photo, o.a.name, 'avx av-lg')}<span><b>${esc(o.a.name || 'TBA')}</b><small class="lb">${esc(o.a.rec || '')}</small></span><i>vs</i><span><b>${esc(o.b.name || 'TBA')}</b><small class="lb">${esc(o.b.rec || '')}</small></span>${face(o.b.photo, o.b.name, 'avx av-lg')}</div>` : ''}
         ${o.when ? `<p class="hm-fwhen"><b>${esc(whenTz(o.when))}</b></p>` : ''}${o.note ? `<p class="hm-fwhen">${esc(o.note)}</p>` : ''}${o.cd ? countdown(+o.when) : ''}${o.place ? `<p class="lb">${esc(o.place)}</p>` : ''}
         <button type="button" class="bt ghost" data-hubgo="${o.kind}"${o.id ? ` data-hubid="${esc(o.id)}"` : ''} aria-label="${esc(o.aria)}">${esc(o.btn)}</button></article>`;
     const out = [];
