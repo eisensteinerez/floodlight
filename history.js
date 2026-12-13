@@ -11,6 +11,7 @@
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const { pct } = flCore;
+  const F = window.flFmt;   // fmt.js (core bundle, loaded before this one)
   const LG = { nfl: 'NFL', fbs: 'College football', fcs: 'College football (FCS)', ufl: 'UFL' };
   const PROP_SPORT = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer' };
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
@@ -126,7 +127,7 @@
     return { kind: 'match', key: e.key, t: e.ko, made: e.made || first?.at || null, move, sport: e.sport === 'soccer' ? 'Soccer' : LG[e.lg] || 'Football', league: leagueOf(e), evidence: null, providers: [mk == null ? 'No price saved' : 'Sportsbooks'],
       market: e.pick === 'draw' ? 'Match result: draw' : 'Match result: win', ours: e.top, mkt: mk, edge: mk == null ? null : pct(e.top) - pct(mk), conf: e.conf || '', result: e.result || null,
       state: e.state || (e.result || 'pending'), clv, clvNote: clv?.moved || '', price: null,
-      title: e.pick === 'draw' ? 'Draw' : `${e[e.pick]} to win`, sub: `${e.home} ${fin || 'v'} ${e.away}`, actual: fin, why: e.why || '', raw: e };
+      title: e.pick === 'draw' ? 'Draw' : `${e[e.pick]} to win`, sub: fin ? `${e.home} ${fin} ${e.away}` : `${e.home} vs ${e.away}`, actual: fin, why: e.why || '', raw: e };
   }
   // how far the market moved for our side between publication and the close, at the same line, in points of chance
   function propMove(e) {
@@ -139,13 +140,13 @@
     return { kind: 'prop', key: e.key, t: e.start, made: e.made || null, move: propMove(e), sedge: e.sedge ?? null, rec: typeof e.rec === 'boolean' ? e.rec : null, sport: PROP_SPORT[e.sport] || e.sport, league: PROP_SPORT[e.sport] || e.sport, evidence: e.evidence || e.receipt?.evidence || null, providers: (e.books || []).map(b => BOOK[b] || b).filter(Boolean), market: e.label,
       ours: e.ours, mkt: e.market, edge: e.edge, conf: e.conf || '', result: e.result || null, state: e.state || (e.result || 'pending'), price: e.first?.price ?? null,
       clv: e.clv && e.clv.beat != null && !['published', 'locked'].includes(e.state) ? e.clv : null, clvNote: e.clv?.moved || '',   // the close is only known after the lock
-      title: `${e.player} ${what.charAt(0).toLowerCase() + what.slice(1)}`, sub: [e.team, e.opp].filter(Boolean).join(' v '), actual: e.actual || '', why: e.why || '', raw: e };
+      title: `${e.player} ${what.charAt(0).toLowerCase() + what.slice(1)}`, sub: F.matchup(e.team, e.opp, typeof e.home === 'boolean' ? e.home : null), actual: e.actual || '', why: e.why || '', raw: e };
   }
   function fromUpcoming(e) {
     const mk = e.market && typeof e.market[e.pick] === 'number' ? e.market[e.pick] : null;
     return { kind: 'match', key: e.key, t: e.ko, made: e.made, sport: e.sport === 'soccer' ? 'Soccer' : LG[e.lg] || 'Football', league: leagueOf(e), evidence: null, providers: [], market: e.pick === 'draw' ? 'Match result: draw' : 'Match result: win',
       ours: e.top, mkt: mk, edge: mk == null ? null : pct(e.top) - pct(mk), conf: e.conf || '', result: null, state: e.state, clv: null, clvNote: '', price: null,
-      title: e.pick === 'draw' ? 'Draw' : `${e[e.pick]} to win`, sub: `${e.home} v ${e.away}`, actual: '', why: '', raw: { ...e, upcoming: true } };
+      title: e.pick === 'draw' ? 'Draw' : `${e[e.pick]} to win`, sub: `${e.home} vs ${e.away}`, actual: '', why: '', raw: { ...e, upcoming: true } };
   }
   const all = (matches, props, upcoming) => [...(matches || []).map(fromMatch), ...(props || []).map(fromProp), ...(upcoming || []).map(fromUpcoming)].sort((a, b) => b.t - a.t);
   // a hit or a miss whose start has passed: a pick for a game still to come is never counted, whatever it says
@@ -186,7 +187,8 @@
     evidence: ['Evidence quality', rows => { const xs = group(rows, e => e.evidence ? GRADE_WORD[e.evidence] || e.evidence : 'Not recorded'), at = k => k === 'Not recorded' ? 99 : 'ABCD'.indexOf(k[0]); return xs.sort((a, b) => at(a.k) - at(b.k)) }],
     sedge: ['Supported edge', rows => { const xs = group(rows, e => e.sedge == null ? 'Not recorded' : inBand(EDGES, e.sedge)), at = k => k === 'Not recorded' ? 99 : EDGES.findIndex(x => x[2] === k); return xs.sort((a, b) => at(a.k) - at(b.k)) }],
   };
-  const signed = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  // a signed figure; one that rounds to zero at this many decimals has no sign (never "+0.0u")
+  const signed = (v, d = 1) => { if (v == null) return '–'; const z = Math.abs(v) < .5 * Math.pow(10, -d); return (z ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(d) };
   // by sport, a sport under 25 graded says "Early results" (the record's own tier rule); other groupings show a rate from 10
   const groupRate = (r, by) => by === 'sport' && r.n < EARLY ? `<span class="lb" title="${r.won} of ${r.n} graded">Early results</span>` : rateCell(r);
   // the 95% range for a hit rate (Wilson), shown once there are enough picks to rate; under 25 it says limited
@@ -194,8 +196,9 @@
   // the actual hit rate as a short bar on 0–100%, with what we expected marked on it; only once a row can be rated
   const rateBar = (r, by) => r.n < (by === 'sport' ? EARLY : 10) || Hs.early || r.rate == null ? '' : `<span class="hs-rb${r.rate >= r.said ? ' is-up' : ''}" role="img" aria-label="${esc(`Hit rate ${pct(r.rate)}%, we expected ${pct(r.said)}%`)}"><span class="hs-rb-f" style="width:${(r.rate * 100).toFixed(1)}%"></span><i style="left:${(r.said * 100).toFixed(1)}%"></i></span>`;
   const rateCell = r => r.n >= 10 && !Hs.early ? `<b>${pct(r.rate)}%</b>` : r.n ? `<span class="lb" title="${r.n} graded: too few to rate">${r.won} of ${r.n}</span>` : '–';
-  const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago` };
-  const when = t => new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  // fmt.js: one rule for "… ago" (singular and plural) and one date-and-time form with its zone ("Dec 11, 7:30 PM ET")
+  const ago = t => F.ago(t);
+  const when = t => `${F.date(t * 1000)}, ${F.time(t * 1000)}`;
 
   /* ---------- "How we have done": the same record and the same sums, short, for the Predictions page ----------
      Never a loading failure when the truth is "nothing graded yet": with no graded pick it says so and counts the picks
@@ -353,13 +356,65 @@
       const { S, iv, roll } = kindRecord(rows, k), t = tier(S.n), rated = S.n >= EARLY;
       const tag = !S.n ? '' : t === 'early' ? '<span class="trk-tag">Early results</span>' : '';
       return `<div class="trk-row" data-trk="${k}" role="group" aria-labelledby="trk-${k}"><div class="trk-name"><h2 id="trk-${k}">${esc(name)}</h2>${tag}</div>
-        ${cell('Record', S.n ? `${S.won}–${S.lost}` : '–', S.n ? `${nPicks(S.n)} graded${S.push ? ` · ${S.push} push` : ''}` : 'nothing graded yet')}
+        ${cell('Record', S.n ? `${S.won}–${S.lost}` : '–', S.n || S.push || S.void ? `${S.n} graded · ${F.plural(S.push, 'push', 'pushes')} · ${F.plural(S.void, 'void')}` : 'nothing graded yet')}
         ${cell('Hit rate', rated ? pc(S.rate) : '–', rated ? `likely ${pc(iv[0])}–${pc(iv[1])}` : S.n ? `shown from ${EARLY} graded` : '', rated ? ' is-key' : '')}
         ${cell('Units', S.units == null || !rated ? '–' : `${signed(S.units)}u`, S.units == null ? 'no price saved' : !rated ? `shown from ${EARLY} graded` : `ROI ${signed(S.roi * 100)}% · ${S.staked} priced`, rated && S.units != null ? (S.units >= 0 ? ' is-up' : ' is-dn') : '')}
         ${cell('Beat the close', S.clvN && rated ? pc(S.clv) : '–', S.clvN ? `of ${S.clvN} where the line moved` : 'once a line moves')}
         ${cell('Last 30 days', roll.n ? `${roll.won}–${roll.lost}` : '–', roll.n ? (roll.n >= EARLY ? `${pc(roll.rate)} of ${roll.n}` : `${nPicks(roll.n)}`) : 'nothing graded')}</div>`;
     };
     return `<section class="trk" aria-label="The record at a glance">${kinds.map(line).join('')}</section>`;
+  }
+  /* ---------- what the record covers, and why hit rate and profit differ (W6, brief 15.3) ----------
+     Per kind: the graded count, the dates the graded picks span, the pushes and voids that are listed but never
+     counted, and the picks still waiting. Then one plain paragraph on why a high hit rate is not proof of profit,
+     with this record's own break-even when prices were saved. Nothing here is a new number: it is the same rows. */
+  const dayTxt = t => F.date(t * 1000);
+  function coverage(rows) {
+    const kinds = TWO.filter(([k]) => (Hs.kind === 'all' || Hs.kind === k) && rows.some(e => e.kind === k)); if (!kinds.length) return '';
+    const line = ([k, name]) => {
+      const xs = rows.filter(e => e.kind === k), g = xs.filter(graded).sort((a, b) => a.t - b.t), S = stats(xs), wait = xs.filter(isWaiting).length;
+      const span = g.length ? (g.length === 1 || dayTxt(g[0].t) === dayTxt(g[g.length - 1].t) ? `on ${dayTxt(g[0].t)}` : `from ${dayTxt(g[0].t)} to ${dayTxt(g[g.length - 1].t)}`) : '';
+      const bits = [g.length ? `${nPicks(g.length)} graded ${span}` : 'nothing graded yet', S.push || S.void ? `${F.plural(S.push, 'push', 'pushes')} and ${F.plural(S.void, 'void')} listed, not counted` : '', wait ? `${wait} waiting for ${wait === 1 ? 'its game' : 'their games'}` : ''].filter(Boolean);
+      return `<li><b>${esc(name)}</b> <span>${esc(bits.join(' · '))}</span></li>`;
+    };
+    const p = kindRecord(rows, 'prop'), be = Hs.kind !== 'match' && p.be != null ? ` On this record’s saved prices the break-even is <b class="num">${(p.be * 100).toFixed(1)}%</b>.` : '';
+    return `<section class="hs-cov" aria-labelledby="hs-cov-h"><h2 id="hs-cov-h" class="sr-only">What the record covers</h2><ul class="hs-cov-l">${kinds.map(line).join('')}</ul>
+      <details class="hs-why-d"><summary data-fk="hs-why">Why hit rate and profit can disagree</summary>
+        <p>The hit rate counts hits and misses only. Profit depends on the price each pick paid: at −110 a pick needs 52.4% to break even, at +150 it needs 40%, at −200 it needs 66.7%. So a 60% hit rate on short prices can lose money, and 45% on long prices can make it.${be}</p>
+        <p>Units pay 1 unit a pick at the saved price; a pick with no saved price counts toward the hit rate, not the units. The “likely” range beside a hit rate is the 95% range for that many picks: a short run of hits or misses inside it is ordinary variation, not a trend, and no past rate guarantees the next result.</p></details></section>`;
+  }
+  /* ---------- week by week (W6, brief 15.3: losing periods stay visible) ----------
+     The selected kind (the same switch as the chart above), one row a week (Monday to Sunday, local time), newest first:
+     record, units at the saved price (or wins minus losses while no price is saved), as a bar either side of zero.
+     Above it, plainly: how many weeks lost, the longest run of misses and the deepest drop from a high. */
+  const weekOf = t => { const d = new Date(t * 1000); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Math.round(+d / 1000) };
+  function weekly(rows) {
+    const kinds = TWO.filter(([k]) => (Hs.kind === 'all' || Hs.kind === k) && rows.some(e => e.kind === k)); if (!kinds.length) return '';
+    const K = kinds.some(([k]) => k === Hs.tuKind) ? Hs.tuKind : kinds[0][0], name = kinds.find(([k]) => k === K)[1];
+    const xs = rows.filter(e => e.kind === K && e.t && e.t * 1000 <= Date.now() && ['won', 'lost', 'push', 'void'].includes(e.result)).sort((a, b) => a.t - b.t);
+    const g = xs.filter(graded); if (g.length < TU_MIN) return '';
+    const by = new Map();
+    for (const e of xs) { const w = weekOf(e.t), o = by.get(w) || { t: w, w: 0, l: 0, p: 0, v: 0, u: 0, priced: 0 }; by.set(w, o);
+      if (e.result === 'push') { o.p++; continue } if (e.result === 'void') { o.v++; continue }
+      e.result === 'won' ? o.w++ : o.l++; const d = dec(e.price, e.mkt); if (d) { o.priced++; o.u += e.result === 'won' ? d - 1 : -1 } }
+    const W = [...by.values()].filter(o => o.w + o.l), U = W.filter(o => o.priced).length >= 2;
+    // the longest run of misses (pushes and voids neither break nor extend it) and the deepest drop from a running high
+    let run = 0, best = { n: 0, a: 0, b: 0 }, cur = 0, peak = 0, dd = 0;
+    g.forEach((e, i) => { if (e.result === 'lost') { run++; if (run > best.n) best = { n: run, a: g[i - run + 1].t, b: e.t } } else run = 0;
+      const d = dec(e.price, e.mkt); cur += U ? (d ? (e.result === 'won' ? d - 1 : -1) : 0) : (e.result === 'won' ? 1 : -1); peak = Math.max(peak, cur); dd = Math.min(dd, cur - peak) });
+    const val = o => U ? (o.priced ? Math.round(o.u * 10) / 10 : null) : o.w - o.l, lost = W.filter(o => (val(o) ?? 0) < 0).length, max = Math.max(1, ...W.map(o => Math.abs(val(o) || 0)));
+    const fmtV = n => U ? `${signed(n)}u` : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+    const range = t => { const a = new Date(t * 1000), b = new Date(t * 1000); b.setDate(b.getDate() + 6); return a.getMonth() === b.getMonth() ? `${F.date(a)}–${b.getDate()}` : `${F.date(a)} – ${F.date(b)}` };
+    const row = o => { const n = val(o), w = n == null ? 0 : Math.abs(n) / max * 50, dn = o.w + o.l;
+      return `<li class="trks-r"><span class="trks-n num">${esc(range(o.t))}${o.t + 7 * 86400 > Date.now() / 1000 ? ' <small class="lb">so far</small>' : ''}</span><span class="trks-rec num">${o.w}–${o.l}<small class="lb">${dn >= 10 ? `${pc(o.w / dn)} of ${dn}` : `${nPicks(dn)}`}${o.p ? ` · ${F.plural(o.p, 'push', 'pushes')}` : ''}${o.v ? ` · ${o.v} void` : ''}</small></span>
+        <span class="trks-bar" aria-hidden="true"><i class="trks-mid"></i>${n ? `<i class="trks-f ${n > 0 ? 'is-up' : 'is-dn'}" style="${n > 0 ? 'left' : 'right'}:50%;width:${w.toFixed(1)}%"></i>` : ''}</span>
+        <b class="trks-v num ${n == null ? '' : n > 0 ? 'is-up' : n < 0 ? 'is-dn' : ''}">${n == null ? '<span class="lb">no price</span>' : fmtV(n)}</b></li>` };
+    const facts = [`${F.plural(lost, 'losing week')} of ${W.length}`, best.n ? `longest run of misses ${best.n} (${best.a && dayTxt(best.a) !== dayTxt(best.b) ? `${dayTxt(best.a)} to ${dayTxt(best.b)}` : dayTxt(best.b)})` : 'no misses yet',
+      dd < 0 ? `deepest drop from a high ${U ? `${signed(dd)}u` : `${Math.abs(dd)} more misses than hits`}` : 'never below its high'];
+    return `<section class="card hs-card hs-wk" aria-labelledby="hs-wk-h"><div class="sec-h"><h2 id="hs-wk-h">Week by week</h2><span class="lb">${esc(name)} · ${U ? 'units at the saved price' : 'wins minus losses'}</span></div>
+      <p class="hs-wk-s">${esc(facts.join(' · ').replace(/^./, c => c.toUpperCase()))}.</p>
+      <ul class="trks-l" role="list">${[...W].reverse().slice(0, 26).map(row).join('')}</ul>
+      <p class="lb">Every graded week is listed, losing weeks included. Weeks run Monday to Sunday${W.length > 26 ? '; the 26 most recent are shown' : ''}. Pushes and voids are listed, never counted.</p></section>`;
   }
   /* ---------- units over time (supervisor review, Dec 9): one kind at a time, a gold running-total line from a zero
      line, green where it stands above zero and red below, one point a day. Game picks and props are never added
@@ -646,7 +701,9 @@
       ${rows.length ? (S.n ? sampleNote(rows) : zeroNote(rows.filter(isWaiting).length)) : ''}
       ${!rows.length ? `<div class="card emp">${ic('bars', 28) || ic('trophy', 28)}<b>No picks in this period</b><p>A pick lands here the moment it is published: a match forecast when the model first makes it, a player prop the first time the Predictions page shows it. Widen the period or choose another sport.</p></div>` : `
       ${ticker(rows)}
+      ${coverage(rows)}
       ${unitsChart(rows)}
+      ${weekly(rows)}
       ${posEdge(rows)}
       ${byMarket()}
       ${rulesBacktest()}
@@ -702,6 +759,16 @@
         msg.textContent = d.changed ? 'Saved. The correction is in the history and the public log.' : 'Nothing changed.'; window.flAdmin?.say?.('Grade corrected.'); load(true) })
       .catch(() => { msg.textContent = 'It wasn’t saved. Check the connection and try again.' });
   });
+  /* the few W6 pieces pages.css does not have yet, in tokens only (the director may move them to pages.css) */
+  if (typeof document !== 'undefined' && !document.getElementById('hs-w6-css')) { const st = document.createElement('style'); st.id = 'hs-w6-css'; st.textContent = `
+.hs-cov{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border:1px solid var(--k-hair);border-radius:var(--fl-r-comp);background:var(--surface)}
+.hs-cov-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--k-fs-sm);color:var(--text-2);font-feature-settings:var(--fl-num)}
+.hs-cov-l b{color:var(--text);font-weight:600;margin-right:6px}
+.hs-why-d summary{cursor:pointer;font-size:var(--k-fs-sm);color:var(--text);font-weight:600;padding:6px 0;width:max-content;max-width:100%}
+.hs-why-d summary:focus-visible{outline:0;box-shadow:var(--fl-focus);border-radius:4px}
+.hs-why-d p{margin:6px 0 0;font-size:var(--k-fs-sm);color:var(--text-2);line-height:1.55;max-width:78ch}
+.hs-wk-s{margin:0 0 8px;font-size:var(--k-fs-sm);color:var(--text);font-feature-settings:var(--fl-num)}
+@media (max-width:620px){.hs-why-d summary{padding:12px 0}}`; document.head.appendChild(st) }
   window.flPages?.add('history', { title: 'Track record', render, onShow() { load() } });
   window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, overdueList, changelog, statusLine };
 })();
