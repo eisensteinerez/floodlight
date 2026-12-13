@@ -645,15 +645,32 @@
       : !L.length ? '<p class="lb">No model changes recorded yet.</p>'
       : `<ol class="hs-log">${L.map(x => `<li><p><b>${esc(x.version)}</b> <span class="lb">${esc(x.date)}${x.pr ? ` · change ${esc(x.pr)}` : ''} · ${x.live ? 'in use' : 'built, switched off'}</span></p><p>${esc(x.what)}</p>${x.backtest ? `<p class="lb">Measured: ${esc(x.backtest)}</p>` : ''}</li>`).join('')}</ol>
         <p class="lb">Picks saved before versions started show as Before versioning. Use the Model version filter to see one version’s record.</p>`;
-    return `<details class="card hs-how hs-logbox"><summary data-fk="hs-log">Model changelog</summary>${body}</details>`;
+    return `<h3 class="hs-h3">Model changelog</h3>${body}`;
+  }
+  /* Methodology (v3 fix round, simplification rec 14): how the record is kept and the model changelog sit together in
+     one closed disclosure at the foot of the page, out of the main flow. */
+  function methodology() {
+    return `<details class="card hs-how hs-logbox hs-meth"><summary data-fk="hs-log">Methodology and model changes</summary>
+        <h3 class="hs-h3">How the record is kept</h3>
+        <p>A pick is saved the moment it is published, with the player, team, opponent, market, line, side, our chance, the market’s chance, any book price, the edge, the time and where the line came from. Those numbers are never replaced. Later readings are saved beside them, and they stop five minutes before the start, when the pick is locked.</p>
+        <p>After the game, the grader reads the final score or the player’s game log (ESPN; MLB’s own log for baseball) and grades the pick on its original line. It runs on the Floodlight server and every hour on GitHub, which also keeps a copy so a site update can’t lose a pick. A day later it checks the result once more in case a stat was corrected; any change is listed in the pick’s correction history.</p>
+        <p>Hit rate counts hits and misses only. A push, a void (did not play, or postponed) and a pick that could not be graded are listed but never counted as hits. Units pay 1 unit a pick at the book’s price when one was saved, else at the market’s chance with the margin removed. Test picks are never shown or counted. Soccer props aren’t graded yet. This is a record of research, not betting advice.</p>
+        ${changelog()}</details>`;
   }
 
+  /* The grading status line. Where the record is stored and when the GitHub backup ran are operations notes: only the
+     owner and admins see them (v3 fix round, QA P1-5). Members and visitors see when picks were last graded and how many
+     are waiting, in neutral type, or nothing when there is nothing to say. */
+  const staff = () => { try { return ['admin', 'owner', 'manager'].includes(window.S?.me?.role) } catch (e) { return false } };
   function statusLine() {
     const s = Hs.status; if (!s) return '';
     const run = s.lastRun?.at || s.lastGraded, gh = s.github?.at, stale = run && Date.now() / 1000 - run > 3 * 3600 && s.pending;
+    const graded = s.lastGraded ? `Last graded ${ago(s.lastGraded)} (${esc(when(s.lastGraded))})` : '', wait = s.pending ? `${s.pending} waiting for a result` : '';
+    if (!staff()) { const txt = [graded, wait].filter(Boolean).join(' · '); return txt ? `<p class="hs-status" role="status">${ic('check', 16)}<span>${txt}</span></p>` : '' }
     const where = s.storage === 'database' ? 'Kept in the database' : s.storage === 'github' ? `Backed up on GitHub ${ago(gh)}` : 'Kept on the server only, so a deploy can wipe it until the GitHub backup runs';
-    return `<p class="hs-status${stale || s.storage === 'disk' ? ' warn' : ''}" role="status">${ic(stale || s.storage === 'disk' ? 'help' : 'check', 16)}<span>${s.lastGraded ? `Last graded ${ago(s.lastGraded)} (${esc(when(s.lastGraded))})` : 'Nothing graded yet'}${s.lastRun?.at ? ` · grader last ran ${ago(s.lastRun.at)}${s.lastRun.by === 'github' ? ' on GitHub' : ''}` : ''}${s.pending ? ` · ${s.pending} waiting for a result` : ''} · ${esc(where)}</span></p>`;
+    return `<p class="hs-status is-ops${stale || s.storage === 'disk' ? ' warn' : ''}" role="status">${ic(stale || s.storage === 'disk' ? 'help' : 'check', 16)}<span><b class="hs-ops-tag">Owner view</b> ${graded || 'Nothing graded yet'}${s.lastRun?.at ? ` · grader last ran ${ago(s.lastRun.at)}${s.lastRun.by === 'github' ? ' on GitHub' : ''}` : ''}${wait ? ` · ${wait}` : ''} · ${esc(where)}</span></p>`;
   }
+  document.addEventListener('fl:me', () => { if (document.getElementById('hsBody')) draw() });
 
   function render(el) {
     el.innerHTML = `<div class="vst hs"><header class="pg-head"><div><h1 class="pg-title" tabindex="-1">Track record</h1><p class="pg-sub">Every pick we publish is saved with its numbers, locked before the start and graded from the official result. Misses stay on the list.</p></div>
@@ -695,7 +712,7 @@
       ${open ? `<tr class="hs-rc-row" id="${id}"><td colspan="7">${receipt(e)}</td></tr>` : ''}` };
     const small = S.n < SMALL, rateOk = S.n >= MIN_RATE, early = tier(S.n) === 'early'; Hs.early = early;
     const voided = rows.filter(e => e.result === 'void'), fixed = rows.filter(e => (e.raw?.corrections || []).length);
-    el.innerHTML = `${statusLine()}<div class="pd-filters"><div class="cx-row scroll" role="radiogroup" aria-label="Sport">${[['all', 'All sports'], ...sports.map(s => [s, s])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.sport === k}" tabindex="${Hs.sport === k ? 0 : -1}" data-hssport="${esc(k)}" data-fk="sp-${esc(k)}">${esc(l)}</button>`).join('')}</div>
+    el.innerHTML = `${statusLine()}<div class="pd-filters">${sports.length > 1 || Hs.sport !== 'all' ? `<div class="cx-row scroll" role="radiogroup" aria-label="Sport">${[['all', 'All sports'], ...sports.map(s => [s, s])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.sport === k}" tabindex="${Hs.sport === k ? 0 : -1}" data-hssport="${esc(k)}" data-fk="sp-${esc(k)}">${esc(l)}</button>`).join('')}</div>` : ''}
         <div class="pd-ctl">${seg('kind', 'Kind of pick', KINDS, Hs.kind)}${seg('days', 'Period', RANGE, Hs.days)}<label class="fl-f hs-ver"><span>Model version</span><select class="inp" data-hsver data-fk="ver"><option value="all">All versions</option>${vers.map(([v, n]) => `<option value="${esc(v)}"${Hs.ver === v ? ' selected' : ''}>${esc(v === RM.BEFORE ? 'Before versioning' : v)} (${n})</option>`).join('')}</select></label><span class="lb hs-at">${Hs.loading ? 'Checking…' : `Record read ${new Date(Hs.at || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}${Hs.err ? ' · the last check failed, showing the earlier reading' : ''}${Hs.propErr ? ' · the props record did not load' : ''}</span><button type="button" class="bt ghost sm" data-hs="reload" data-fk="reload"${Hs.loading ? ' disabled' : ''}>Refresh</button></div></div>
       ${rows.length ? stickyBar(rows) : ''}
       ${rows.length ? (S.n ? sampleNote(rows) : zeroNote(rows.filter(isWaiting).length)) : ''}
@@ -723,11 +740,7 @@
         <div class="cx-row scroll" role="radiogroup" aria-label="Show picks that are">${[['all', `All ${rows.length}`], ...STATES.filter(([k]) => byState[k]).map(([k, l]) => [k, `${l} ${byState[k]}`])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.res === k}" tabindex="${Hs.res === k ? 0 : -1}" data-hsres="${k}" data-fk="res-${k}">${esc(l)}</button>`).join('')}</div>
         ${list.length ? `<div class="tbx-wrap"><table class="tbx hs-list"><thead><tr><th scope="col">Start</th><th scope="col">Pick</th><th scope="col" class="r">We said</th><th scope="col" class="r">Market</th><th scope="col">Closing line</th><th scope="col">State</th><th scope="col"><span class="sr-only">Receipt</span></th></tr></thead><tbody>${list.slice(0, Hs.shown).map(row).join('')}</tbody></table></div>
           ${list.length > Hs.shown ? `<button type="button" class="bt ghost wide" data-hs="more" data-fk="more">Show ${Math.min(40, list.length - Hs.shown)} more of ${list.length}</button>` : ''}` : '<p class="lb">Nothing in this view.</p>'}</section>`}
-      ${changelog()}
-      <details class="card hs-how"><summary>How the record is kept</summary>
-        <p>A pick is saved the moment it is published, with the player, team, opponent, market, line, side, our chance, the market’s chance, any book price, the edge, the time and where the line came from. Those numbers are never replaced. Later readings are saved beside them, and they stop five minutes before the start, when the pick is locked.</p>
-        <p>After the game, the grader reads the final score or the player’s game log (ESPN; MLB’s own log for baseball) and grades the pick on its original line. It runs on the Floodlight server and every hour on GitHub, which also keeps a copy so a site update can’t lose a pick. A day later it checks the result once more in case a stat was corrected; any change is listed in the pick’s correction history.</p>
-        <p>Hit rate counts hits and misses only. A push, a void (did not play, or postponed) and a pick that could not be graded are listed but never counted as hits. Units pay 1 unit a pick at the book’s price when one was saved, else at the market’s chance with the margin removed. Test picks are never shown or counted. Soccer props aren’t graded yet. This is a record of research, not betting advice.</p></details>`;
+      ${methodology()}`;
     if (act) [...document.querySelectorAll('#pg-history [data-fk]')].find(x => x.dataset.fk === act)?.focus({ preventScroll: true });
   }
   document.addEventListener('click', ev => {
@@ -760,5 +773,5 @@
       .catch(() => { msg.textContent = 'It wasn’t saved. Check the connection and try again.' });
   });
   window.flPages?.add('history', { title: 'Track record', render, onShow() { load() } });
-  window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, overdueList, changelog, statusLine };
+  window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, overdueList, changelog, methodology, statusLine };
 })();
