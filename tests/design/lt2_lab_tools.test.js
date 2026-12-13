@@ -79,22 +79,27 @@ async function open(B, w, hash, o = {}) {
     const nba = F.ROWS.nba.filter(r => r.k === 'pts').slice(0, 2).map(r => r.player);
     await p.evaluate(names => window.flLabActs.compare.set({ sport: 'nba', k: 'pts', players: names.map(name => ({ name })) }), nba);
     await p.evaluate(() => { location.hash = '#/lab/overview'; }); await p.evaluate(() => { location.hash = '#/lab/compare' });
-    await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 }); await p.waitForSelector('.ld-smp .kit-gl-svg', { timeout: 8000 });
+    // premium v3 (W5): one column per player with the Lab's chart (flChart); the full table moved into "All numbers side by side"
+    await p.waitForSelector('.ld-ct tr.ld-er', { state: 'attached', timeout: 8000 }); await p.waitForSelector('.ld-col .ld-fc .flc', { timeout: 8000 });
     const rows = await p.$$eval('.ld-ct tbody th', th => th.map(x => x.textContent.replace('?', '').trim()));
     for (const r of ['Line', 'Edge', 'L5', 'L10', 'L20', 'Season', 'H2H', 'Matchup']) assert.ok(rows.includes(r), r);
     assert.ok(rows.indexOf('Season') === rows.indexOf('L20') + 1, 'Season sits beside L20');
-    assert.strictEqual(await p.$$eval('.ld-smp', f => f.length), 2, 'one chart per player');
-    const tops = await p.$$eval('.ld-smp .kit-gl-svg', ss => ss.map(s => [...s.querySelectorAll('text.ax')].map(t => +t.textContent).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), 0)));
-    assert.strictEqual(new Set(tops).size, 1, 'the same scale in every chart');
+    assert.strictEqual(await p.$$eval('.ld-col .ld-fc .flc', f => f.length), 2, 'one chart per player');
+    // the scales: the same top when flChart can be given one, otherwise said in words (a common top waits on flChart's yMax, W2)
+    await p.waitForFunction(() => document.getElementById('ldScale')?.textContent, null, { timeout: 4000 });
+    const tops = await p.$$eval('.ld-col .ld-fc', fs => fs.map(f => Math.max(...[...f.querySelectorAll('.flc-yt')].map(t => +t.textContent).filter(Number.isFinite))));
+    const say = await p.textContent('#ldScale');
+    if (new Set(tops).size === 1) assert.match(say, /^Same scale, 0 to \d/); else assert.match(say, /^Scales differ: .+ up to \d.*, .+ up to \d/, say);
     assert.match(await p.$eval('.ld-ct tr:has(th .la-q[data-latip="matchup"]) td', td => td.textContent), /games? v |No games v /, 'the matchup says how many games against the opponent');
     for (const r of ['Opp rank', 'Average, last 10', 'Median, last 10', 'Minutes, last 5']) assert.ok(rows.includes(r), r);
     for (const r of ['Average, last 10', 'Median, last 10']) assert.ok((await p.$$eval(`.ld-ct tbody tr`, (trs, r) => trs.filter(tr => tr.querySelector('th').textContent.replace('?', '').trim() === r).flatMap(tr => [...tr.querySelectorAll('td')].map(td => td.textContent)), r)).every(x => /\d+ games?|–/.test(x)), `${r}: every number carries its games`);
     assert.match(await p.textContent('.ld-win-say'), /has the best number in \d+ of \d+ rows|No clear winner/, 'the winner is said in words');
     assert.ok(await p.$('.ld-ct td.ld-best'), 'the best number in a row is marked');
+    await p.click('[data-ldall] > summary'); await p.waitForSelector('.ld-ct tr.ld-er .la-q', { state: 'visible' });
     await p.click('.ld-ct tr.ld-er .la-q'); await p.waitForSelector('.la-bub:not([hidden])');
     assert.match(await p.textContent('.la-bub'), /Supported edge/);
     await p.keyboard.press('Escape'); assert.ok(await p.$eval('.la-bub', b => b.hidden));
-    await p.click('[data-ldview="lines"]'); await p.waitForSelector('.ld-svg');
+    assert.ok(await p.$('.ld-all .ld-svg'), 'every player on one chart, under All numbers');
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -124,7 +129,7 @@ async function open(B, w, hash, o = {}) {
     const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: '', players: [] }, ls: { 'fl.labCmpEx': 'cleared' } });
     await p.waitForSelector('.ld-st', { timeout: 8000 });
     assert.match(await p.textContent('.ld-st b'), /Compare tonight’s top 2 \w+ (plays|lines vs the market)/);
-    await p.click('.ld-st'); await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 });
+    await p.click('.ld-st'); await p.waitForSelector('.ld-ct tr.ld-er', { state: 'attached', timeout: 8000 });
     assert.strictEqual(await p.evaluate(() => window.flLabActs.compare.get().players.length), 2);
     assert.ok((await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labCmpRecent') || '[]').length)) >= 2, 'the pair is remembered');
     await p.evaluate(() => { location.hash = '#/lab/glossary' }); await p.waitForSelector('#ldHrEx .kit-bars-svg', { timeout: 8000 });
@@ -134,7 +139,8 @@ async function open(B, w, hash, o = {}) {
     assert.ok(await p.$('#ldHrEx .kit-bars-svg'), 'drawn at once from the kept example, before the board answers');
     assert.match(await p.textContent('#ldHrEx .ld-foot'), /From the board you last loaded/);
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-emp'), /Saved views/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
+    assert.match(await p.textContent('.ld-emp'), /save on the Prop Board/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
+    assert.match(await p.textContent('.ld-emp .kit-state'), /Star a player line to follow it here/, 'the empty state says what to do (premium v3)');
     const leg = F.ROWS.nba.find(r => r.k === 'pts');
     await p.evaluate(r => { const d = document.createElement('div'); d.id = 'plusHost'; d.innerHTML = window.flLabActs.plus({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }); document.querySelector('.ld-page').prepend(d) }, leg);
     await p.click('#plusHost [data-laplus]'); await p.waitForSelector('.la-pm [role="menuitem"]');
@@ -154,7 +160,7 @@ async function open(B, w, hash, o = {}) {
     const p = await open(B, 400, '#/lab/compare', { wait: '.ld-page', cmp, watch, before: async q => q.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); const bd = F.board(sp);
       bd.rows = bd.rows.map(x => x.player === a.player && x.k === 'pts' ? { ...x, edgeMkt: 12.3, pMkt: 0.5, adj: { l10: { rate: 0.62, hit: 6, n: 10, k: 5, m: 0.5, prior: 0.5 } } } : x);
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(bd) }) }) });
-    await p.waitForSelector('.ld-ct tr.ld-er', { timeout: 8000 });
+    await p.waitForSelector('.ld-ct tr.ld-er', { state: 'attached', timeout: 8000 });
     const em = await p.$$eval('.ld-ct tbody tr', trs => { const tr = trs.find(x => x.querySelector('th').textContent.replace('?', '').trim() === 'Hit rate vs market'); return tr ? [...tr.querySelectorAll('td')].map(td => td.textContent) : null });
     assert.ok(em, 'a Hit rate vs market row');
     assert.match(em[0], /\+12\.3/); assert.match(em[0], /6\/10 games/, 'the edge carries its games');
@@ -191,13 +197,13 @@ async function open(B, w, hash, o = {}) {
     await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp .kit-state', { timeout: 8000 });
     await p.waitForSelector('.ld-sgx', { timeout: 8000 });
     const wl = await p.$$eval('.ld-sgx', b => b.map(x => x.textContent));
-    assert.ok(wl.length >= 1 && wl.length <= 3); assert.ok(wl.every(x => /^Watch \S+ [OU]\d/.test(x) && /L10 \d+\/\d+/.test(x)), wl.join(' | '));
+    assert.ok(wl.length >= 1 && wl.length <= 3); assert.ok(wl.every(x => /^Watch \S.* (Over|Under) \d/.test(x) && /L10 \d+\/\d+/.test(x)), wl.join(' | '));   // premium v3: the full name and the line in words
     await p.click('.ld-sgx'); assert.strictEqual(await p.evaluate(() => window.flLabActs.watch.list().length), 1);
     assert.match(await p.textContent('#toasts'), /Watching/);
 
     await p.evaluate(() => { location.hash = '#/lab/slip' }); await p.waitForSelector('.ld-emp .kit-state', { timeout: 8000 });
     await p.waitForSelector('.ld-sgx', { timeout: 8000 });
-    assert.match(await p.textContent('.ld-sgx'), /^Add \S+ [OU]\d/);
+    assert.match(await p.textContent('.ld-sgx'), /^Add \S.* (Over|Under) \d/);
     await p.click('.ld-sgx'); assert.strictEqual(await p.evaluate(() => window.flLabActs.slip.list().length), 1);
     const leg = F.ROWS.nba.filter(r => r.k === 'pts')[3];
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), leg);
@@ -221,12 +227,13 @@ async function open(B, w, hash, o = {}) {
     const watch = [{ key: 'q:nba:nobody tonight:pts', kind: 'prop', sport: 'nba', name: 'Nobody Tonight', team: 'DEN', k: 'pts', label: 'Points', line: 20.5, side: 'over', at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } }];
     const p = await open(B, 1440, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: 'pts', players: [{ name: a.player }, { name: b.player }] }, watch,
       before: async q => q.route(/\/api\/lab\/team\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Denver Nuggets', next: { date: new Date(F.NOW + 26 * 36e5).toISOString(), opp: 'Phoenix Suns', home: true }, games: [] }) })) });
-    await p.waitForSelector('.ld-smp .kit-gl-svg', { timeout: 8000 });
+    await p.waitForSelector('.ld-col .ld-fc .flc', { timeout: 8000 });
     assert.strictEqual(await p.getAttribute('[data-ldc="one"][data-v="1"]', 'aria-checked'), 'true', 'one line by default');
     assert.strictEqual(+(await p.inputValue('#ldOneLine')), a.line, 'it starts at the first player’s line');
-    const caps = await p.$$eval('.ld-smp figcaption small', s => s.map(x => x.textContent)); assert.ok(caps.every(x => x.includes(` ${a.line} in`)), 'every chart against that line: ' + caps.join(' / '));
-    await p.fill('#ldOneLine', String(a.line + 3)); await p.press('#ldOneLine', 'Enter'); await p.dispatchEvent('#ldOneLine', 'change'); await p.waitForTimeout(200);
-    assert.ok((await p.$$eval('.ld-smp figcaption small', s => s.map(x => x.textContent))).every(x => x.includes(` ${a.line + 3} in`)), 'the line can be changed');
+    // each column's hit rate says the line it counts against (premium v3: columns replaced the small charts)
+    const caps = await p.$$eval('.ld-col .ld-kpi:last-child dd small', s => s.map(x => x.textContent)); assert.ok(caps.length === 2 && caps.every(x => x.includes(` ${a.line} in`)), 'every column against that line: ' + caps.join(' / '));
+    await p.fill('#ldOneLine', String(a.line + 3)); await p.press('#ldOneLine', 'Enter'); await p.dispatchEvent('#ldOneLine', 'change'); await p.waitForTimeout(400);
+    assert.ok((await p.$$eval('.ld-col .ld-kpi:last-child dd small', s => s.map(x => x.textContent))).every(x => x.includes(` ${a.line + 3} in`)), 'the line can be changed');
 
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), a);
     await p.evaluate(r => window.flLabActs.slip.toggle({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' }), b);
@@ -248,14 +255,15 @@ async function open(B, w, hash, o = {}) {
   await t('Round 9: the slip prices itself leg by leg and flags a shared game; Watchlist moves and Edge now; one games switch drives both Compare charts; tooltips link to the Glossary', async () => {
     const pts = F.ROWS.nba.filter(r => r.k === 'pts'), a = pts[0], b = pts.find(r => r.player !== a.player && r.team === a.team) || pts.find(r => r.player !== a.player);
     const p = await open(B, 1440, '#/lab/compare', { wait: '.ld-page', cmp: { sport: 'nba', k: 'pts', players: [{ name: a.player }, { name: b.player }] } });
-    await p.waitForSelector('.ld-smp .kit-gl-svg', { timeout: 8000 });
-    assert.strictEqual(await p.$('.ld-ctl [data-ldwin]'), null, 'the games switch is not up in the controls');
-    assert.ok(await p.$('#ldChH ~ .ld-ch-ctl [data-ldwin], .ld-ch-ctl [data-ldwin]'), 'it sits with the charts');
-    await p.click('.ld-ch-ctl [data-ldwin="5"]'); await p.waitForTimeout(300);
-    assert.match(await p.textContent('#ldChH'), /last 5 side by side/);
-    assert.strictEqual(await p.getAttribute('.ld-ch-ctl [data-ldwin="5"]', 'aria-checked'), 'true');
-    const bars = await p.$$eval('.ld-smp .kit-gl-svg', s => s.map(x => x.querySelectorAll('path.bar').length));
+    // premium v3: one sample switch above the columns (with the line switch) drives both players' charts
+    await p.waitForSelector('.ld-col .ld-fc .flc', { timeout: 8000 });
+    assert.strictEqual(await p.$('.ld-ctl [data-ldwin]'), null, 'the games switch is not up in the page controls');
+    assert.ok(await p.$('.ld-sync [data-ldwin]'), 'it sits with the columns');
+    await p.click('.ld-sync [data-ldwin="5"]'); await p.waitForTimeout(500);
+    assert.strictEqual(await p.getAttribute('.ld-sync [data-ldwin="5"]', 'aria-checked'), 'true');
+    const bars = await p.$$eval('.ld-col .ld-fc', s => s.map(x => x.querySelectorAll('.flc-b').length));
     assert.ok(bars.length === 2 && bars.every(n => n > 0 && n <= 5), 'both charts show the last 5 games: ' + bars);
+    assert.ok((await p.$$eval('.ld-col .ld-kpi:nth-child(2) dd small', s => s.map(x => x.textContent))).every(x => /^[1-5] games?$/.test(x)), 'the numbers use the same 5 games');
 
     const leg = r => ({ sport: 'nba', name: r.player, team: r.team, opp: r.opp, k: 'pts', label: 'Points', line: r.line, side: 'over' });
     await p.evaluate(([x, y]) => { window.flLabActs.slip.toggle(x); window.flLabActs.slip.toggle(y) }, [leg(a), leg(b)]);

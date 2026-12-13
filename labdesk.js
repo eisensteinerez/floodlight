@@ -193,9 +193,15 @@
       ${n ? `<div class="ld-ctl-x"><button type="button" class="lk" data-ldc="share">${ic('share', 16)}Copy link</button><button type="button" class="lk" data-ldc="clear">${ic('trash', 16)}Clear</button></div>` : ''}</div>`;
     let body;
     if (!n) body = emptyCompare(S.sport || 'nba', pool);
-    else body = `${isEx(S) ? exNote(S) : ''}${n === 1 ? `<p class="ld-note card">${ic('plus', 16)}Add one more player to line them up. Players with an open ${esc(label.toLowerCase())} line tonight are listed in the box.</p>` : ''}${n === 1 ? recentHtml(S.sport, S.players.map(p => p.name)) : ''}
-      ${cmpTable(rows, label, S)}${C.view === 'lines' ? cmpChart(rows, label) : cmpBars(rows, label)}`;
+    else body = `${isEx(S) ? exNote(S) : ''}
+      ${cmpCols(rows, label, S)}
+      <details class="ld-all"${C.tableOpen2 ? ' open' : ''} data-ldall><summary>${ic('grid', 16)}All numbers side by side<small>Edge, splits, matchup, minutes and the game logs on one chart</small></summary>${cmpTable(rows, label, S)}${cmpChart(rows, label)}</details>`;
+    // the charts keep their own DOM across a redraw: lift them out before the page is rewritten
+    for (const x of C.fc.values()) if (x.box?.isConnected) x.box.remove();
+    // one top for every chart (the same stat, the same unit): passed as yMax, which flChart may honour
+    C.yMax = (() => { const N = C.win, vs = rows.flatMap(r => (N ? r.games.slice(0, N) : r.games).map(g => g.v)).concat(rows.map(r => lineOf(r, rows)).filter(v => v != null)); return vs.length && window.flChart?.scale ? flChart.scale(vs, null).hi : null })();
     el.querySelector('.ld-body').innerHTML = bar + body;
+    if (n) mountCharts(rows, label);
     if (rows.some(r => r.st.state === 'loading')) slowGuard('cmp', el, drawCompare);
     if (fid && fid !== 'ldCmpQ' && el.querySelector('#' + CSS.escape(fid))) el.querySelector('#' + CSS.escape(fid)).focus({ preventScroll: true });
     else if (fid === 'ldCmpQ') { const q = el.querySelector('#ldCmpQ'); if (q && !q.closest('[hidden]')) q.focus({ preventScroll: true }) }
@@ -315,6 +321,82 @@
       <thead><tr><th scope="col" class="ld-c0"><span class="lb">${esc(label)}</span></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
       <p class="ld-foot lb">Rates are hit/games against each player’s line, on the side we lean (over when there is no lean). Pushes are left out. A split with fewer than ${MIN_N} games shows only its count.</p></div>`;
   }
+  /* ---------- side by side (premium v3, brief 11.2) ----------
+     One column per player, equal widths: photo, team and position, tonight's line, then the same three figures for each
+     (average, median, hit rate, from the same sample against each player's line), the game log as the Lab's own chart
+     (flChart, docs/redesign-v2.md) and the last five games. One set of controls above drives every column: the stat,
+     the sample (L5, L10, L20, Season) and the line (each player's own, or one line for both). The charts follow each
+     other's hover. When the charts' scales differ (one player's numbers run higher), the page says so in words. A phone
+     shows one column at a time, swiped sideways, with the next one peeking. */
+  const SAMPLES = [[5, 'L5'], [10, 'L10'], [20, 'L20'], [0, 'Season']];
+  const sampleOf = (games, n) => (n ? games.slice(0, n) : games.slice()).reverse();   // oldest first, as the chart reads them
+  const chartGames = r => (r.games || []).map((g, i) => ({ id: `${norm(r.name)}-${g.date || i}`, date: g.date ? new Date(g.date).toISOString() : '', opp: g.opp || '', oppAbbr: g.oppAbbr || '', home: g.home ?? null, min: g.min, v: g.v }));
+  // one line for every column means one side too (the first player's, or the one chosen), so the hit rates count the same thing
+  const sideFor = (r, rows) => C.one ? (C.oneSide || (rows[0]?.side === 'under' ? 'under' : 'over')) : r.side === 'under' ? 'under' : 'over';
+  const posOf = d => String(d?.pos || '').replace(/^#\d+\s*·\s*/, '').trim();
+  function cmpCols(rows, label, S) {
+    const N = C.win, sumOf = (r, L, side) => window.flChart?.summary ? flChart.summary(sampleOf(chartGames(r), N), L, side) : null;
+    const col = r => {
+      const L = lineOf(r, rows), side = sideFor(r, rows), sm = r.games.length ? sumOf(r, L, side) : null, pos = posOf(r.d);
+      const who = `<header class="ld-colh">${face(r.photo, r.name, 'avx av-lg')}<span class="ld-coln"><b title="${esc(r.name)}">${esc(r.name)}</b><small>${esc([r.team, pos].filter(Boolean).join(' · ') || SPORT[S.sport] || '')}</small>
+          <small class="ld-colm">${r.mk ? `Tonight${r.opp ? ` v ${esc(r.opp.abbr || r.opp.name)}` : ''} · line ${fmt(r.mk.line)}${r.mk.side ? `, our lean ${r.mk.side === 'under' ? 'under' : 'over'}` : ''}` : r.posted != null ? `Last posted line ${fmt(r.posted)}` : 'No line posted tonight'}</small></span>
+          <button type="button" class="ib ld-x" data-ldc="remove" data-name="${esc(r.p.name)}" aria-label="Remove ${esc(r.name)} from Compare">${ic('x', 16)}</button></header>`;
+      let body;
+      if (r.st.state === 'loading') body = `<div class="ld-colw">${slowGuard.slow.cmp ? slowState('This game log is taking longer than usual', 'data-ldc="retry"') : skel(4)}</div>`;
+      else if (r.st.state === 'err') body = `<p class="ld-err" role="alert">${esc(r.st.msg)} <button type="button" class="lk" data-ldc="retry">Try again</button></p>`;
+      else if (!r.games.length) body = `<p class="ld-colw lb">No ${esc(label.toLowerCase())} on record for ${esc(r.name)}.</p>`;
+      else {
+        const n = sm?.n || 0, dec = sm ? sm.hit + sm.miss : 0, few = dec && dec < MIN_N;
+        const hr = L == null ? '<b class="num ld-na">–</b><small>no line to count against</small>' : !dec ? '<b class="num ld-na">–</b><small>no games decided</small>'
+          : `<b class="num">${few ? `${sm.hit}/${dec}` : pc(sm.pct)}</b><small>${side} ${fmt(L)} in ${sm.hit} of ${dec}${sm.push ? `, ${sm.push} on the line` : ''}</small>`;
+        const kpi = (k, l, v, small) => `<div class="ld-kpi"><dt>${gloss(k, l)}</dt><dd>${v}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+        const log = r.games.slice(0, 5).map(g => { const o = L == null ? '' : g.v === L ? 'push' : (side === 'under' ? g.v < L : g.v > L) ? 'hit' : 'miss';
+          return `<li><span class="ld-ld">${esc(shortDate(g.date))}</span><span class="ld-lo">${g.home === false ? '@' : g.home ? 'vs' : ''} ${esc(g.oppAbbr || g.opp || '')}</span><b class="num ld-lv ${o ? 'is-' + o : ''}">${fmt(g.v)}</b><span class="ld-lr">${o === 'hit' ? (side === 'under' ? 'Under' : 'Over') : o === 'miss' ? 'Missed' : o === 'push' ? 'Push' : ''}</span></li>` }).join('');
+        body = `<dl class="ld-kpis">${kpi('avg', 'Average', `<b class="num">${fmt(sm?.avg == null ? null : Math.round(sm.avg * 10) / 10)}</b>`, L != null && sm?.avg != null ? `${sg(Math.round((sm.avg - L) * 10) / 10)} vs line` : '')}
+            ${kpi('median', 'Median', `<b class="num">${fmt(sm?.median)}</b>`, `${n} ${n === 1 ? 'game' : 'games'}`)}${kpi('n', 'Hit rate', hr, '')}</dl>
+          <div class="ld-fc" data-ldfc="${r.i}" aria-label="${esc(`${r.name}, ${label}`)}"></div>
+          <div class="ld-logw"><h3 class="ld-logh">Last 5 games</h3><ol class="ld-log">${log}</ol></div>`;
+      }
+      const acts = `<div class="ld-pca">${r.mk ? A().html(r.mk, { only: ['watch', 'slip', 'link'], size: 'sm' }) : A().html({ sport: S.sport, name: r.name, team: r.team, photo: r.photo }, { only: ['watch'], size: 'sm' })}<button type="button" class="lk ld-open" data-ldc="open" data-name="${esc(r.name)}">Open research</button></div>`;
+      return `<section class="ld-col" style="--s:${SERIES[r.i]}" aria-label="${esc(r.name)}">${who}${body}${acts}</section>`;
+    };
+    const add = rows.length < 2 ? `<section class="ld-col ld-col-add" aria-label="Add a second player"><div class="ld-adds">${ic('plus', 22)}<b>Add a second player</b><span>Type a name in the box above, or pick one here.</span>${recentHtml(S.sport, rows.map(r => r.name))}${pickHtml(S.sport, rows.map(r => r.name))}</div></section>` : '';
+    const ctl = `<div class="ld-sync" role="group" aria-label="Every column uses"><span class="ld-sync-l lb">Every column</span>
+        <div class="ld-seg ld-seg-sm ld-winseg" role="radiogroup" aria-label="Sample">${SAMPLES.map(([w, t]) => `<button type="button" role="radio" aria-checked="${C.win === w}" data-ldwin="${w}" id="ldWin${w}">${t}</button>`).join('')}</div>
+        <span class="ld-seg ld-seg-sm" role="radiogroup" aria-label="Line">${[[0, 'Each player’s line'], [1, 'One line']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${+C.one === v}" data-ldc="one" data-v="${v}">${t}</button>`).join('')}</span>
+        ${C.one ? `<span class="ld-seg ld-seg-sm" role="radiogroup" aria-label="Side">${['over', 'under'].map(v => `<button type="button" role="radio" aria-checked="${sideFor(rows[0], rows) === v}" data-ldc="oneside" data-v="${v}">${v === 'over' ? 'Over' : 'Under'}</button>`).join('')}</span>` : ''}
+        ${C.one ? `<label class="ld-f ld-ol"><span class="sr-only">One line for every column</span><input class="inp sm num" id="ldOneLine" type="number" inputmode="decimal" step="0.5" min="0" value="${lineOf(rows[0], rows) ?? ''}" data-ldc="oneline" aria-label="One line for every column"></label>` : ''}
+        <span class="ld-scale lb" id="ldScale" role="status"></span></div>`;
+    return `<div class="ld-side">${ctl}<div class="ld-cols" style="--cols:${Math.max(2, rows.length)}">${rows.map(col).join('')}${add}</div></div>`;
+  }
+  // players to add from tonight's open lines on this stat (or any stat), skipping those already in
+  const pickHtml = (sport, skip = []) => { const S = A().compare.get(), pool = openNow(sport).filter(p => !skip.some(n => norm(n) === norm(p.name)));
+    const xs = [...new Map([...pool.filter(p => p.k === S.k), ...pool].map(p => [norm(p.name), p])).values()].slice(0, 5);
+    return xs.length ? `<div class="ld-sugg"><span class="lb">With a line tonight</span><div class="ld-sg">${xs.map(p => `<button type="button" class="cx sm" data-ldc="pick" data-name="${esc(p.name)}" data-k="${esc(p.k)}">${face(p.photo, p.name, 'avx av-xs')}${esc(p.name)}</button>`).join('')}</div></div>` : '' };
+  /* the charts: mounted after the columns are drawn, kept across redraws while nothing they show has changed */
+  C.fc = new Map();
+  function mountCharts(rows, label) {
+    const F = window.flChart; if (!F?.create || !C.el) return;
+    const live = new Set(), made = [];
+    for (const r of rows) {
+      const host = C.el.querySelector(`[data-ldfc="${r.i}"]`); if (!host) continue;
+      const L = lineOf(r, rows), games = sampleOf(chartGames(r), C.win), sig = `${norm(r.name)}|${label}|${C.win}|${sideFor(r, rows)}|${games.length}|${games[games.length - 1]?.id || ''}`;
+      live.add(r.i); let have = C.fc.get(r.i);
+      if (have && have.sig === sig && have.box) { host.replaceWith(have.box); have.box.dataset.ldfc = r.i; have.name = r.name; if (have.line !== L) { have.chart.update({ line: L }); have.line = L } made.push(have); continue }
+      if (have) { try { have.chart.destroy() } catch (e) { flCore.flLog('labdesk', e) } }
+      const chart = F.create(host, { games, line: L, side: sideFor(r, rows), label, player: r.name, step: 0.5, yMax: C.yMax || undefined, empty: 'No games in this sample',
+        onLine: v => { const key = cmpKey(A().compare.get().sport, r.name); if (C.one) { C.oneLine = v; for (const x of C.fc.values()) if (x.chart !== chart) { x.chart.update({ line: v }); x.line = v } const o = C.el.querySelector('#ldOneLine'); if (o) o.value = v } else C.lines[key] = v;
+          clearTimeout(C.lineT); C.lineT = setTimeout(drawCompare, 260) } });
+      have = { sig, chart, box: host, line: L, name: r.name }; C.fc.set(r.i, have); made.push(have);
+    }
+    for (const [i, x] of C.fc) if (!live.has(i)) { try { x.chart.destroy() } catch (e) { flCore.flLog('labdesk', e) } C.fc.delete(i) }
+    if (made.length === 2 && !made[0].linked) { try { F.link(made[0].chart, made[1].chart); made[0].linked = made[1].linked = true } catch (e) { flCore.flLog('labdesk', e) } }
+    // the same stat is the same unit: say whether the charts' scales agree (they do once flChart takes yMax; until then they may not)
+    requestAnimationFrame(() => { const out = C.el?.querySelector('#ldScale'); if (!out) return;
+      const tops = made.map(x => { const t = [...x.box.querySelectorAll('.flc-yt')].map(e => parseFloat(e.textContent.replace('−', '-'))).filter(isFinite); return t.length ? Math.max(...t) : null }).filter(v => v != null);
+      out.textContent = tops.length < 2 ? '' : tops.every(t => t === tops[0]) ? `Same scale, 0 to ${fmt(tops[0])}` : `Scales differ: ${made.map((x, j) => `${x.name.split(' ').slice(-1)[0]} up to ${fmt(tops[j])}`).join(', ')}`;
+    });
+  }
   const nice = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p };
   // two ways to see the game logs: a bar chart per player (the default), or every player on one chart
   // one L5 / L10 / L20 switch with the charts: it drives every player's chart at once
@@ -357,7 +439,7 @@
   function cmpChart(rows, label) {
     const live = rows.filter(r => r.games.length);
     if (!live.length) return chartWait(rows);
-    const N = Math.min(C.win, Math.max(...live.map(r => r.games.length)));
+    const N = Math.min(C.win || 20, Math.max(...live.map(r => r.games.length)));
     // drawn at the width it is shown, so its text stays the size of the page's text
     const W = Math.round(Math.max(300, Math.min(1240, (C.el.querySelector('.ld-body')?.clientWidth || 800) - 42))), H = W < 520 ? 220 : 280, pl = 36, pr = W < 520 ? 84 : 112, pt = 16, pb = 30, iw = W - pl - pr, ih = H - pt - pb;
     const vals = live.flatMap(r => r.games.slice(0, N).map(g => g.v)).concat(live.map(r => r.line).filter(v => v != null));
@@ -381,7 +463,7 @@
     const table = `<details class="ld-tbl"${C.tableOpen ? ' open' : ''}><summary>Show the games as a table</summary><div class="tbx-wrap"><table class="tbx"><caption class="sr-only">${esc(label)} by game, newest first</caption>
       <thead><tr><th scope="col">Games ago</th>${live.map(r => `<th scope="col" class="r">${esc(r.name)}</th>`).join('')}</tr></thead>
       <tbody>${Array.from({ length: N }, (_, j) => `<tr><th scope="row" class="num">${j === 0 ? 'Last game' : j + 1}</th>${live.map(r => { const g = r.games[j]; return `<td class="r num">${g ? `${fmt(g.v)} <small>${esc(g.oppAbbr || g.opp || '')}${g.date ? ', ' + esc(shortDate(g.date)) : ''}</small>` : '–'}</td>` }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
-    return `<section class="card ld-chart" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, game by game</h2>${legend}<span class="ld-ch-ctl">${winSeg()}${viewSeg()}</span></div>
+    return `<section class="ld-chart ld-chart-all" aria-labelledby="ldChH"><div class="ld-sec-h"><h2 id="ldChH">${esc(label)}, game by game, together</h2>${legend}</div>
       <div class="ld-svgw">${svg}<div class="ld-tt" data-ldtt hidden role="presentation"></div></div>${table}</section>`;
   }
   // the crosshair and the tooltip: the nearest game under the pointer, every player's value for it
@@ -396,6 +478,7 @@
     const left = (X / vb.width) * box.width; tt.style.left = Math.min(box.width - 200, Math.max(0, left + 12)) + 'px';
   }
   document.addEventListener('pointermove', ev => { if (ev.target.closest?.('[data-ldchart]')) chartHover(ev) }, { passive: true });
+  document.addEventListener('toggle', ev => { if (ev.target?.matches?.('[data-ldall]')) C.tableOpen2 = ev.target.open }, true);
   document.addEventListener('pointerout', ev => { const h = ev.target.closest?.('[data-ldchart]'); if (!h) return; const svg = h.ownerSVGElement; svg.querySelector('[data-ldhov]').hidden = true; svg.parentElement.querySelector('[data-ldtt]').hidden = true });
 
   /* =====================================================================================================
@@ -585,7 +668,7 @@
   function myViews() {
     const vs = savedViews(), B = BC();
     if (!vs.length && !A().watch.list().length) return '';   // the empty watchlist card explains saved views
-    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">My views</h2><p class="lb">No saved views yet. On the Prop Board, set the filters you check every night and choose Save view. It is listed here to reopen in one tap.</p></section>`;
+    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">My views</h2><p class="lb">None yet. Save a filter set on the Prop Board to reopen it here in one tap.</p></section>`;
     const ms = SPORTS.flatMap(([k]) => openNow(k)), have = ms.length > 0, rows = B && have ? B.rows(ms) : [];
     return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">My views</h2><span class="lb">Saved on the Prop Board · rename or delete them there</span></div>
       <ul class="ld-vl">${vs.map(v => { const f = B ? B.decode(v.qs) : {}, n = B && have ? B.filter(rows, f).length : null;
@@ -605,15 +688,17 @@
   }
   function suggestHtml(to) {
     const rs = SG.rows = suggestRows(3); if (!rs.length) return '';
-    const last = n => String(n).split(' ').slice(-1)[0], what = r => `${r.side === 'under' ? 'U' : 'O'}${fmt(r.line)} ${String(r.label || r.k).toLowerCase()}`;
-    return `<div class="ld-sugg ld-sgs"><span class="lb">From tonight’s board</span><div class="ld-sg">${rs.map((r, i) => `<button type="button" class="cx ld-sgx" data-ldsg="${to}" data-i="${i}" aria-label="${to === 'slip' ? 'Add' : 'Watch'} ${esc(r.name)}, ${esc(r.side)} ${fmt(r.line)} ${esc(String(r.label || r.k).toLowerCase())}">${ic(to === 'slip' ? 'plus' : 'star', 14)}<span>${to === 'slip' ? 'Add' : 'Watch'} ${esc(last(r.name))} ${esc(what(r))}</span><small class="num">${r.edgeM != null && r.edgeM > 0 ? `Edge ${sg(Math.round(r.edgeM * 10) / 10)} · ` : ''}L10 ${r.w.l10.hit}/${r.w.l10.dec}</small></button>`).join('')}</div></div>`;
+    // full names (a last name alone gave "Watch Jr. O21.5"), and the line in words
+    const what = r => `${r.side === 'under' ? 'Under' : 'Over'} ${fmt(r.line)} ${String(r.label || r.k).toLowerCase()}`;
+    return `<div class="ld-sugg ld-sgs"><span class="lb">From tonight’s board</span><div class="ld-sg">${rs.map((r, i) => `<button type="button" class="cx ld-sgx" data-ldsg="${to}" data-i="${i}" aria-label="${to === 'slip' ? 'Add' : 'Watch'} ${esc(r.name)}, ${esc(r.side)} ${fmt(r.line)} ${esc(String(r.label || r.k).toLowerCase())}">${ic(to === 'slip' ? 'plus' : 'star', 14)}<span>${to === 'slip' ? 'Add' : 'Watch'} <b>${esc(r.name)}</b> ${esc(what(r))}</span><small class="num">${r.edgeM != null && r.edgeM > 0 ? `Edge ${sg(Math.round(r.edgeM * 10) / 10)} · ` : ''}L10 ${r.w.l10.hit}/${r.w.l10.dec}</small></button>`).join('')}</div></div>`;
   }
   // the shared empty state (flKit.empty), with a plain fallback if kit.js is missing
   const emptyBox = o => Kit()?.empty ? Kit().empty(o) : `<div class="card emp">${ic(o.icon === 'star' ? 'star' : 'ticket', 28)}<b>${esc(o.title)}</b><p>${esc(o.body)}</p></div>`;
   function emptyWatch() {
-    return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'star', title: 'Your watchlist is empty', body: 'Tap Watch (☆) on any player or line in the Lab, and this page shows their lines tonight and what moved since.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
+    // premium v3 (Part 11): what to do, in one line, and the action; the symbol in brackets is gone (the Watch button carries it)
+    return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'star', title: 'Star a player line to follow it here', body: 'Tonight’s line, how it has moved since you starred it, and the last 10 games, on one page.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
       ${suggestHtml('watch')}
-      <p class="lb ld-emp-f">Saved views: set the filters you check every night on the Prop Board and choose Save view. They are listed here under My views.</p></div>`;
+      <p class="lb ld-emp-f">Filter sets you save on the Prop Board are listed here too.</p></div>`;
   }
 
   /* =====================================================================================================
@@ -1095,6 +1180,7 @@
     if (c === 'remove') { const name = t.dataset.name; A().compare.remove(name); delete C.lines[cmpKey(S.sport, name)]; say(`Removed ${name} from Compare.`); drawCompare(); return C.el.querySelector('#ldCmpQ')?.focus() }
     if (c === 'clear') { const was = A().compare.get(); if (isEx(was) || exState()?.names) exSet('cleared'); A().compare.clear(); drawCompare(); C.el.querySelector('.ld-st, #ldCmpQ')?.focus({ preventScroll: true }); return A().notice('Cleared Compare', { label: 'Undo', run: () => { A().compare.set(was); loadCompare(); drawCompare() } }) }
     if (c === 'starter') { A().compare.set({ sport: S.sport || 'nba', k: t.dataset.k, players: [t.dataset.a, t.dataset.b].map(name => ({ name, at: Date.now() })) }); loadCompare(); drawCompare(); return C.el.querySelector('.ld-ct, .ld-body')?.scrollIntoView?.({ block: 'nearest' }) }
+    if (c === 'oneside') { C.oneSide = t.dataset.v === 'under' ? 'under' : 'over'; drawCompare(); return C.el.querySelector(`[data-ldc="oneside"][data-v="${C.oneSide}"]`)?.focus({ preventScroll: true }) }
     if (c === 'one') { C.one = t.dataset.v === '1'; drawCompare(); return C.el.querySelector(`[data-ldc="one"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }) }
     if (c === 'pick') { A().compare.add({ sport: S.sport || 'nba', name: t.dataset.name, k: t.dataset.k }); loadCompare(); return drawCompare() }
     if (c === 'retry') { slowGuard.slow.cmp = false; loadCompare(true); return drawCompare() }
@@ -1151,7 +1237,7 @@
 
   /* ---------- the three pages, in the Lab's registry (or on their own until it exists) ---------- */
   const PAGES = {
-    compare: { title: 'Compare', sub: 'Up to 4 players on one stat, side by side, against each player’s own line.', render: compareRender, tile: { line: 'Players side by side on one stat', icon: 'compare' },
+    compare: { title: 'Compare', sub: 'Two players on one stat, side by side, on the same games.', render: compareRender, tile: { line: 'Players side by side on one stat', icon: 'compare' },
       count: () => { const n = A().compare.get().players.length; return { n, label: n === 1 ? 'player picked' : 'players picked' } } },
     watchlist: { title: 'Watchlist', sub: 'Players and lines you starred, and what changed since your last visit.', render: watchRender, tile: { line: 'What moved for the players you follow', icon: 'star' },
       count: ctx => { const ws = A().watch.list(), mk = ctx?.markets || openNow(); const n = ws.filter(w => mk.some(p => p.sport === w.sport && norm(p.name) === norm(w.name))).length; return ws.length ? { n, label: n === 1 ? 'with a line tonight' : 'with lines tonight' } : { n: 0, label: 'watched' } } },
