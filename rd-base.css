@@ -348,3 +348,13 @@ html:root[data-theme] body header.top,html:root[data-theme] body header.top.stuc
    It now says "Skip to content", lands on <main>, and uses the ink colour on gold. */
 html:root[data-theme] a.skip{color:var(--on-accent);text-decoration:none}
 html:root[data-theme] main#flMain:focus{outline:0}
+/* QA (Dec 12): the older game-log chart (flKit.chart: the Prop Board quick view and phone sheet) still had a white pill
+   for the chosen window and a solid white line, unlike every redesigned chart. Same look as flChart: the neutral raised
+   segment and a dashed line. */
+html:root[data-theme="stadium-gold"] .kit-bars-win{border-radius:var(--fl-r-ctl);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+html:root[data-theme="stadium-gold"] .kit-bars-w{border-radius:5px;font-weight:500;color:var(--text-2)}
+html:root[data-theme="stadium-gold"] .kit-bars-w.on{background:var(--hover);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px var(--border-2)}
+html:root[data-theme="stadium-gold"] .kit-bars-w:focus-visible{outline:0;box-shadow:var(--fl-focus)}
+html:root[data-theme="stadium-gold"] .kit-bars-svg .ln{stroke-dasharray:6 4;stroke-width:1.5px}
+/* QA: links are blue (contract); the quick view's "Open full player page" was a gold link beside the gold primary action */
+html:root[data-theme="stadium-gold"] .pb-full{color:var(--blue);font-weight:500}

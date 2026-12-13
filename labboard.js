@@ -508,7 +508,7 @@
       h2h: () => hrTd('h2h', 'pbx-c-hr pbx-c-h2', `Against ${r.opp || 'this opponent'}`),
       avg: () => `<td class="n pbx-c-av">${r.avg10 == null ? '<span class="pbx-na">–</span>' : `<span class="pbx-avg" data-tip="${esc(`Average ${fmt(r.avg10)} over the last ${Math.min(10, r.n)} games, ${fmt(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the ${fmt(r.line)} line.`)}"><b>${fmt(r.avg10)}</b>${r.diff != null ? `<small class="${dGood ? 'pos' : r.diff === 0 ? '' : 'neg'}">${B.signed(r.diff)}</small>` : '<small></small>'}</span>`}</td>`,
       edge: () => `<td class="n pbx-c-ed">${edgeCell(r)}</td>`,
-      lean: () => `<td class="pbx-c-ln"><span class="pbx-lean" data-tip="${esc(lean.chance != null ? `Our chance for the ${side(r).toLowerCase()}: ${pc(lean.chance)}${lean.market != null ? `. The market’s, from a two-sided price with the margin taken out: ${pc(lean.market)}, so ${lean.edge >= 0 ? '+' : '−'}${Math.abs(lean.edge)} points` : '. No provider posts a two-sided price, so there is no market chance to compare'}. Confidence ${lean.conf || 'not rated'}: ${r.n} games behind it.` : 'No chance from the meter for this line.')}">${lean.chance != null ? `<b>${pc(lean.chance)}</b>` : '<span class="pbx-na">–</span>'}${lean.market != null ? ` <small>mkt ${pc(lean.market)}</small>` : ''}</span></td>`,
+      lean: () => `<td class="pbx-c-ln"><span class="pbx-lean" data-tip="${esc(lean.chance != null ? `Model estimate for the ${side(r).toLowerCase()}: ${pc(lean.chance)}${lean.market != null ? `. The market’s, from a two-sided price with the margin taken out: ${pc(lean.market)}, so ${lean.edge >= 0 ? '+' : '−'}${Math.abs(lean.edge)} points` : '. No provider posts a two-sided price, so there is no market chance to compare'}. Confidence ${lean.conf || 'not rated'}: ${r.n} games behind it.` : 'No chance from the meter for this line.')}">${lean.chance != null ? `<b>${pc(lean.chance)}</b>` : '<span class="pbx-na">–</span>'}${lean.market != null ? ` <small>mkt ${pc(lean.market)}</small>` : ''}</span></td>`,
       streak: () => `<td class="n pbx-c-sk">${r.streak >= 2 ? `<span class="pbx-stk" data-tip="${esc(`${side(r)} ${fmt(r.line)} in each of the last ${r.streak} games.`)}"><b>${r.streak}</b></span>` : '<span class="pbx-na">–</span>'}</td>`,
       rank: () => `<td class="n pbx-c-rk">${rk ? `<span class="pbx-rk z-${z}" data-tip="${esc(rk.src === 'dvp' ? `Defense against the position: rank ${rk.r} of ${rk.of}${rk.games ? `, ${rk.games} games` : ''}. 1 allows the most.` : `${r.opp} ranks ${ordinal(rk.r)} of ${rk.of} for ${String(r.label).toLowerCase()} allowed, from ${rk.games} games by players on tonight’s board, each against that player’s own average. 1 allows the most. Not split by position.`)}"><b>${ordinal(rk.r)}</b><small>/${rk.of}</small></span>` : '<span class="pbx-na">–</span>'}</td>`,
       best: () => `<td class="n pbx-c-be">${r.best ? `<span class="pbx-best${r.best.better ? ' is-better' : ''}" data-tip="${esc(`${fmt(r.best.line)} at ${r.best.books.map(book).join(', ')}${r.best.n > 1 ? `; ${r.best.n} providers post this player and stat` : ''}.${r.best.better ? ` Friendlier than the ${fmt(r.line)} shown.` : ''}${r.stale ? ` The provider didn’t answer on its last check; this is its last good line${r.at ? `, read at ${clockOf(r.at)}` : ''}.` : ''}`)}"><b>${fmt(r.best.line)}</b> <small>${esc(r.best.books.length > 1 ? `${r.best.books.length} books` : book(r.best.books[0] || ''))}</small></span>` : '<span class="pbx-na">–</span>'}</td>`,
@@ -543,7 +543,8 @@
      the line. Only what the row has; a figure with nothing behind it is left out */
   function proj(r) {
     const E = edgeOf(r), L = r.lean, items = [];
-    if (L.chance != null) items.push(['Our chance', pc(L.chance), L.conf ? `${L.conf} confidence` : `${r.n} games`]);
+    // statread.js wording (QA, Dec 12): "Model estimate", as the Lab says it; no "High confidence" beside a 58% lean
+    if (L.chance != null) items.push(['Model estimate', pc(L.chance), `${side(r).toLowerCase()} · ${r.n} games`]);
     if (L.market != null) items.push(['Market', pc(L.market), 'two-sided price']);
     if (E) items.push([HVM, `<b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b>`, E.n ? `n = ${E.n}` : 'points']);
     if (r.avg10 != null && r.n) items.push(['L10 average', fmt(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
@@ -582,7 +583,7 @@
       : `<button type="button" class="pb-full" data-pb="open">Open full player page<span class="sr-only">: ${esc(r.name)}</span></button>`;
     const html = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small>${full}</div>
         ${X.sheet || X.drawer ? `<button type="button" class="ib" data-pb="${X.sheet ? 'closesheet' : 'closedrawer'}" aria-label="Close the detail">${ic('x', 18)}</button>` : ''}</div>
-      <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Our lean ${esc(side(r))} ${pc(r.lean.chance)}${r.lean.conf ? ` · ${esc(r.lean.conf)} confidence` : ''}</span>` : ''}</p>
+      <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Model estimate ${pc(r.lean.chance)} ${esc(side(r).toLowerCase())}</span>` : ''}</p>
       <div class="pb-ic">${chart}</div>
       ${(P => P ? `<h3 class="pb-sh">Projection</h3>${P}` : '')(proj(r))}
       ${ranks(r)}
