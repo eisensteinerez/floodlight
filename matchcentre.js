@@ -257,7 +257,7 @@
   document.addEventListener('fl:lm', () => { if (M.g && !host.hidden) paint() });
 
   /* ---------- pieces ---------- */
-  const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 5 ? 'just now' : s < 60 ? `${s} seconds ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago` };
+  const ago = t => window.flFmt ? window.flFmt.ago(t) : '';   // fmt.js: one rule for "… ago" ("just now" under 90 s), singular and plural
   const hm = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const until = t => { const s = Math.round((t - Date.now()) / 1000); if (s <= 0) return 'starting now'; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
     return d ? `in ${d} day${d === 1 ? '' : 's'} ${h} h` : h ? `in ${h} h ${String(m).padStart(2, '0')} min` : m ? `in ${m} min ${String(s % 60).padStart(2, '0')} s` : `in ${s % 60} s` };

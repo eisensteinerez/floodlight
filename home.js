@@ -69,7 +69,7 @@
   const watching = key => MY.watch.some(w => w.key === key);
   function watch(g, on = !watching(g.key)) { MY.watch = MY.watch.filter(w => w.key !== g.key); if (on) MY.watch.push({ key: g.key, sport: g.sport, id: g.id, a: g.a?.name || '', b: g.b?.name || '', at: Date.now() }); saveMine(); if (root.classList.contains('hub-on')) paint(); return on }
   function seen(g) { MY.recent = [{ key: g.key, sport: g.sport, id: g.id, a: g.a?.name || '', b: g.b?.name || '', at: Date.now() }, ...MY.recent.filter(r => r.key !== g.key)].slice(0, 8); store.set('fl.recentGames', MY.recent)
-    window.flRecent?.note({ kind: 'game', key: 'game:' + g.key, label: `${g.a?.name || ''} v ${g.b?.name || ''}`, sub: [g.lgName || g.short, g.date ? new Date(g.date).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '), photo: g.a?.logo || '', photo2: g.b?.logo || '', open: { game: { sport: g.sport, lg: g.lg || '', id: g.id } } }) }
+    window.flRecent?.note({ kind: 'game', key: 'game:' + g.key, label: `${g.a?.name || ''} vs ${g.b?.name || ''}`, sub: [g.lgName || g.short, g.date ? new Date(g.date).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '), photo: g.a?.logo || '', photo2: g.b?.logo || '', open: { game: { sport: g.sport, lg: g.lg || '', id: g.id } } }) }
   const likes = g => MY.sports.includes(g.sport);
   const PRE = { football: 'fb', basketball: 'bb', hockey: 'hk', baseball: 'bs' };   // the ids the sport pages give a followed team
   const favId = (g, t) => PRE[g.sport] ? `${PRE[g.sport]}-${g.lg}-${t.id}` : t.id;
@@ -251,10 +251,10 @@
   // (cards.js turns a violet or magenta club colour to the nearest blue)
   const tileCols = (hc, ac) => { const m = /--hc:([^;]*);--ac:([^;]*)/.exec(window.flGameColours?.({ hc, ac }) || ''); return m && hc && ac ? [m[1], m[2]] : [hc, ac] };
   const facts = g => ({ id: g.key, ...(([hc, ac]) => ({ hc, ac }))(tileCols(g.a.color || '', g.b.color || '')),   // no colour in the feed: the card falls back to the theme's own pair
-    label: `${g.a.full || g.a.name} ${g.state === 'pre' ? 'v' : g.a.score + ' to ' + g.b.score} ${g.b.full || g.b.name}, ${g.short}`, state: g.state, lg: g.lgName || g.short, tv: g.tv,
+    label: `${g.a.full || g.a.name} ${g.state === 'pre' ? 'vs' : g.a.score + ' to ' + g.b.score} ${g.b.full || g.b.name}, ${g.short}`, state: g.state, lg: g.lgName || g.short, tv: g.tv,
     a: { name: g.a.name, ab: g.a.ab, logo: g.a.logo, score: g.a.score, rank: g.a.rank, lose: g.state === 'post' && g.b.winner, win: g.a.winner }, b: { name: g.b.name, ab: g.b.ab, logo: g.b.logo, score: g.b.score, rank: g.b.rank, lose: g.state === 'post' && g.a.winner, win: g.b.winner },
     clock: g.clock, final: g.final, note: g.note, date: g.date });
-  const noSpoil = f => { if (f.state === 'pre' || !window.flMC?.spoil(f.id)) return f; f.spoil = true; f.label = f.label.replace(/ \S+ to \S+ /, ' v ') + ', score hidden by spoiler-free mode'; for (const t of [f.a, f.b]) { t.lose = false; t.win = false } return f };
+  const noSpoil = f => { if (f.state === 'pre' || !window.flMC?.spoil(f.id)) return f; f.spoil = true; f.label = f.label.replace(/ \S+ to \S+ /, ' vs ') + ', score hidden by spoiler-free mode'; for (const t of [f.a, f.b]) { t.lose = false; t.win = false } return f };
   const hubAttr = g => `data-hub="${esc(g.sport)}|${esc(g.lg || '')}|${esc(g.id)}"`;
   const card = g => window.flCard({ ...noSpoil(facts(g)), attrs: hubAttr(g) });
   const ico = (k, s = 16) => (window.flShell?.ic ? window.flShell.ic(k, s) : '');
@@ -271,7 +271,7 @@
       : H.loading && !H.part ? '<p class="hm-stamp hm-upd lb" role="status">Updating scores…</p>' : '' };   // gone once the first scoreboard has answered: the scores on screen are then this visit's
   const staleAge = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 5 ? '' : ` (${m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`} ago)` };
   const isToday = () => sameLocalDay(H.day);
-  const ago = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago` };
+  const ago = d => window.flFmt ? window.flFmt.ago(d) : '';   // fmt.js: one rule for "… ago", singular and plural
 
   function countdown(ts) {
     const s = Math.max(0, Math.floor((ts - Date.now()) / 1000));
@@ -381,7 +381,7 @@
     const liveN = list.filter(x => x.state === 'in').length;
     // finished and still featured: what to watch next
     const next = g.state === 'post' && isToday() ? featured(list.filter(x => x !== g && x.state !== 'post')) : null;
-    const after = next ? `<p class="hm-next">${ico('clock', 16)}<span>${f.spoil ? 'This game is over.' : soccer ? 'Full time.' : 'Final.'} Next: <button type="button" class="lk" ${hubAttr(next)}>${esc(next.a.name)} v ${esc(next.b.name)}</button>${next.state === 'in' ? ', live now' : `, ${hm(next.date)}`}</span></p>` : '';
+    const after = next ? `<p class="hm-next">${ico('clock', 16)}<span>${f.spoil ? 'This game is over.' : soccer ? 'Full time.' : 'Final.'} Next: <button type="button" class="lk" ${hubAttr(next)}>${esc(next.a.name)} vs ${esc(next.b.name)}</button>${next.state === 'in' ? ', live now' : `, ${hm(next.date)}`}</span></p>` : '';
     const acts = `<button type="button" class="ftr-foot" ${hubAttr(g)} data-hubtab="centre">${soccer ? 'Open match centre' : 'Open game'}${ico('arrow', 16)}</button>
       ${soccer && !pre ? `<button type="button" class="bt ghost ftr-alt" ${hubAttr(g)} data-hubtab="pitch">Pitch view</button>` : ''}
       <span class="hm-count num">${liveN ? `${liveN} live · ` : ''}${list.length} game${list.length === 1 ? '' : 's'} ${isToday() ? 'today' : 'this day'}</span>`;
@@ -613,7 +613,8 @@
   const dayOf = p => { const d = startOf(p); if (!d) return ''; if (sameLocalDay(d)) return d.getHours() >= 17 ? ' tonight' : ' today';
     const days = Math.round((dayStart(+d) - dayStart(Date.now())) / 864e5); return days === 1 ? ' tomorrow' : days > 1 ? ` on ${d.toLocaleDateString([], { weekday: 'long' })}` : '' };
   // the matchup as the books list it: "SAS vs PHX" at home, "SAS at PHX" away, "SAS v PHX" when the venue is not known
-  const vsWord = p => p.home === true ? 'vs' : p.home === false ? 'at' : 'v';
+  // one rule (docs/definitions.md, flFmt.vs): "vs" at home or when the venue is not known, "@" away; never "v" or "at"
+  const vsWord = p => window.flFmt ? window.flFmt.vs(p.home) : p.home === false ? '@' : 'vs';
   const vsOf = p => p.team && p.opp ? `${p.team} ${vsWord(p)} ${p.opp}` : p.game || '';
   // the last ten against tonight's line, counted the way the Lab counts them (labcore splits through flKit.windows)
   const l10Of = p => { const KT = window.flKit; if (!KT?.windows || !p.games?.length || p.line == null) return null; try { const w = KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }).find(x => x && x.key === 'l10'); return w && w.n ? w : null } catch (e) { globalThis.flLog?.('home', e); return null } };
@@ -886,11 +887,11 @@
      its parts, so the shown text reads as words to assistive technology too. */
   const scored = g => g.state !== 'pre' && !window.flMC?.spoil?.(g.key), said = xs => xs.filter(x => x != null && x !== '').join(' ');
   const sayTile = g => `${said([lgLabel(g), statusText(g), g.a.ab || g.a.name, scored(g) ? g.a.score : '', g.b.ab || g.b.name, scored(g) ? g.b.score : ''])}: ${gameSay(g)}`;
-  const sayRow = g => `${said([statusText(g), g.a.name, scored(g) ? `${g.a.score}–${g.b.score}` : 'v', g.b.name, g.tv])}: ${gameSay(g)}`;
+  const sayRow = g => `${said([statusText(g), g.a.name, scored(g) ? `${g.a.score}–${g.b.score}` : 'vs', g.b.name, g.tv])}: ${gameSay(g)}`;
   // the club colour rings the mark; a violet or magenta one turns to the nearest blue, the same rule as the game cards
   const markCol = c => /^#?[0-9a-f]{3,8}$/i.test(c || '') ? tileCols(c, c)[0] : '';
   const teamMark = t => `<span class="hm-tmk"${markCol(t.color) ? ` style="--tc:${esc(markCol(t.color))}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" width="20" height="20" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;   // no logo: the club's colour ring alone (its short name is printed beside it)
-  const gameSay = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key); return `${g.a.full || g.a.name} ${g.state === 'pre' || hid ? 'v' : `${g.a.score} to ${g.b.score}`} ${g.b.full || g.b.name}, ${lgLabel(g)}, ${g.state === 'in' ? `live, ${g.clock}` : g.state === 'post' ? 'final' : hm(g.date)}` };
+  const gameSay = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key); return `${g.a.full || g.a.name} ${g.state === 'pre' || hid ? 'vs' : `${g.a.score} to ${g.b.score}`} ${g.b.full || g.b.name}, ${lgLabel(g)}, ${g.state === 'in' ? `live, ${g.clock}` : g.state === 'post' ? 'final' : hm(g.date)}` };
   function strip(list, ftr, ready) {
     if (noLive() || isOff('strip')) return '';
     if (!ready) return slow(H.t0) ? '' : `<section class="hm-strip is-load" aria-label="Today’s games" aria-busy="true"><ol class="hm-strip-l">${'<li><span class="hm-mt hm-mt-sk"><i class="skl"></i><i class="skl"></i><i class="skl"></i></span></li>'.repeat(8)}</ol></section>`;
@@ -957,7 +958,7 @@
     if (!rows.length) { const started = list.some(g => g.state !== 'pre');
       return list.length ? `<section class="card hm-thin" aria-label="Standout lines"><div class="sec-h"><h2>Standout lines</h2></div>${state('', started ? 'No standout lines to show' : 'Standout lines start with the first game', started ? 'The games in play have no player numbers yet, or their scores are hidden.' : `The first game ${isToday() ? 'today' : 'that day'} starts at ${hm([...list].sort((a, b) => a.date - b.date)[0].date)}.`)}</section>` : '' }
     return `<section class="card" aria-label="Standout players"><div class="sec-h"><h2>Standout lines</h2><span class="lb">From ${isToday() ? 'today’s' : 'this day’s'} games</span></div><div class="hm-rows hm-two">${rows.slice(0, 6).map(r => `
-      <button type="button" class="rw" ${hubAttr(r.g)}>${face(r.shot, r.name)}<span class="rw-t"><b>${esc(r.name)}</b><small>${esc((t => t ? `${t.name} v ${(t === r.g.a ? r.g.b : r.g.a).name}` : `${r.g.a.name} v ${r.g.b.name}`)([r.g.a, r.g.b].find(t => r.team && t.id === r.team)))}</small></span><span class="hm-val"><b class="num">${esc(r.show || r.val)}</b><small class="lb">${esc(r.abbr || r.cat)}</small></span></button>`).join('')}</div></section>`;
+      <button type="button" class="rw" ${hubAttr(r.g)}>${face(r.shot, r.name)}<span class="rw-t"><b>${esc(r.name)}</b><small>${esc((t => t ? `${t.name} vs ${(t === r.g.a ? r.g.b : r.g.a).name}` : `${r.g.a.name} vs ${r.g.b.name}`)([r.g.a, r.g.b].find(t => r.team && t.id === r.team)))}</small></span><span class="hm-val"><b class="num">${esc(r.show || r.val)}</b><small class="lb">${esc(r.abbr || r.cat)}</small></span></button>`).join('')}</div></section>`;
   }
   /* Your games: followed teams and watched games, live first. With no team followed yet, one thin line inviting a choice;
      with teams followed but none playing, one thin line saying so. Cards only when there are games to show. */
@@ -1139,7 +1140,7 @@
           <div class="hm-ord-t"><b>${esc(m.l)}</b>${m.sw.map(([s, l]) => `<label class="hm-sw"><input class="sw" type="checkbox" role="switch" data-hubsec="${s}" aria-label="${esc(m.sw.length > 1 ? l : `${m.l}: ${l}`)}" ${isOff(s) ? '' : 'checked'}> ${esc(l)}</label>`).join('')}${k === 'mine' ? '<small class="lb">Shown once you follow a sport or team</small>' : ''}</div>
           <div class="hm-mv"><button type="button" class="ib" data-hubmove="${k}|-1" aria-label="Move ${esc(m.l)} up"${i ? '' : ' disabled'}>${ico('up', 18)}</button><button type="button" class="ib" data-hubmove="${k}|1" aria-label="Move ${esc(m.l)} down"${i < o.length - 1 ? '' : ' disabled'}>${ico('down', 18)}</button></div></li>` }).join('')}</ol>
         ${customOrder() ? '<button type="button" class="lk" data-hubmy="reset">Put the sections back in the usual order</button>' : ''}</div>
-      ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} v ${esc(w.b)}">${esc(w.a)} v ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
+      ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} vs ${esc(w.b)}">${esc(w.a)} v ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
   }
   /* The slate in one quiet line under the date (Erez, Dec 11): each figure with the words that say what it counts, each a
      way into that list (Live, the daily dashboard or Predictions, already filtered). A figure that is zero is left out,
@@ -1409,7 +1410,7 @@
     if (!mtip) { mtip = document.createElement('div'); mtip.className = 'hm-mtip'; mtip.setAttribute('aria-hidden', 'true'); document.body.appendChild(mtip) }
     const when = date ? new Date(date + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
     const res = v == null ? 'Did not play' : v === d.l ? 'On the line' : (d.s === 'under' ? v < d.l : v > d.l) ? 'Hit' : 'Miss';
-    mtip.innerHTML = `<b class="num">${v == null ? '–' : esc(n1(v))}</b> <span>${esc(String(d.k || '').toLowerCase())}</span><small>${[opp ? `${home === 1 ? 'vs' : home === 0 ? 'at' : 'v'} ${esc(opp)}` : '', esc(when), `${res}${v != null && d.l != null ? ` · line ${esc(n1(d.l))}` : ''}`].filter(Boolean).join(' · ')}</small>`;
+    mtip.innerHTML = `<b class="num">${v == null ? '–' : esc(n1(v))}</b> <span>${esc(String(d.k || '').toLowerCase())}</span><small>${[opp ? `${home === 0 ? '@' : 'vs'} ${esc(opp)}` : '', esc(when), `${res}${v != null && d.l != null ? ` · line ${esc(n1(d.l))}` : ''}`].filter(Boolean).join(' · ')}</small>`;
     mtip.hidden = false; mtip.dataset.res = res === 'Hit' ? 'hit' : res === 'Miss' ? 'miss' : '';
     const tw = mtip.offsetWidth, x = Math.max(8, Math.min(innerWidth - tw - 8, r.left + (i + .5) * r.width / n - tw / 2));
     mtip.style.left = x + 'px'; mtip.style.top = Math.max(8, r.top - mtip.offsetHeight - 8) + 'px';

@@ -86,7 +86,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(new Set(ed.map(x => x.right)).size, 1, 'the figures line up on the right');
     assert.ok(ed.every(x => /tabular-nums/.test(x.tnum)), 'tabular figures');
     assert.ok(await p.$('.lx-col.is-edge h3 .la-q, .lx-col.is-edge h3 button'), 'Edge has its plain explanation beside it');
-    assert.match(await p.textContent('.lx-night .lx-h .kit-upd'), /^Updated (just now|\d+ min ago)/, 'when the numbers were read');
+    assert.match(await p.textContent('.lx-night .lx-h .kit-upd'), /^Updated (just now|\d+ minutes? ago)/, 'when the numbers were read');
     // a row opens that player's research directly (premium v3: selection opens content, not another list)
     await p.click('.lx-col.is-edge .lx-row'); await p.waitForFunction(() => !document.getElementById('labWs')?.hidden, null, { timeout: 5000 });
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -530,7 +530,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     kept.at = F_NOW - 5 * 60000;
     const p = await open(B, 1440, '#/lab/explorer', { hang: true, slate: kept });
     await p.waitForSelector('#pbB tr.pb-r', { timeout: 3000 });
-    assert.match(await p.textContent('#pbSub'), /updated 5 min ago, refreshing$/);
+    assert.match(await p.textContent('#pbSub'), /updated 5 minutes ago, refreshing$/);
     assert.ok(!(await p.$('#pbB tr.pb-sk')), 'no skeleton rows over the kept board');
     await dd(p, 'sport');
     const chips = await p.$$eval('#pbdd-sport .pbx-opt', bs => bs.map(b => b.textContent.trim()));
@@ -659,7 +659,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const p = await open(B, 1440, '#/lab', { init: [([k, at]) => { localStorage.setItem(k, JSON.stringify({ at, data: { n: 1, html: '<ol class="lt-tod-g"><li class="kept">Kept card</li></ol>' } }));
       const t = setInterval(() => { const td = document.getElementById('labToday'); if (td && /Kept card/.test(td.textContent)) { window.__kept = td.textContent; clearInterval(t) } }, 20) }, [key, F_NOW - 4 * 60000]] });
     await p.waitForFunction(() => window.__kept, null, { timeout: 4000 });
-    assert.match(await p.evaluate(() => window.__kept), /Trend of the day.*4 min ago/s);
+    assert.match(await p.evaluate(() => window.__kept), /Trend of the day.*4 minutes ago/s);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

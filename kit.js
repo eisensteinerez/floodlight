@@ -330,7 +330,7 @@
      Returns a promise of the fresh data, or of the kept copy when the refresh failed (render is then not called again,
      and the tag keeps counting). A copy older than maxAge is not shown. Nothing here retries: states.js does that. */
   const CF = 'fl.cf.';
-  function ago(at) { const m = Math.max(0, Math.round((Date.now() - at) / 6e4)); return m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : m < 1440 ? `Updated ${Math.round(m / 60)} h ago` : `Updated ${Math.round(m / 1440)} d ago` }
+  function ago(at) { return `Updated ${window.flFmt ? window.flFmt.ago(at) : 'just now'}` }   // fmt.js: one rule for "… ago", singular and plural
   function updated(at, o = {}) { return `<span class="kit-upd${o.cached ? ' is-cached' : ''}" role="status" data-at="${+at}">${ago(at)}${o.cached ? '<span class="kit-upd-r"> · refreshing</span>' : ''}</span>` }
   function cacheFirst(o = {}) {
     const k = CF + o.key, maxAge = o.maxAge ?? 6 * 36e5, fresh = o.fresh ?? 12e4;

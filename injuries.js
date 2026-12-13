@@ -58,7 +58,7 @@
 
   /* ---------- the page ---------- */
   const I = { sport: 'nba', lv: 'all', mine: false, lines: false, q: '' };
-  const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago` };
+  const ago = t => window.flFmt ? window.flFmt.ago(t) : '';   // fmt.js: one rule for "… ago", singular and plural
   const day = t => t ? new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
   const linesToday = () => new Set((window.flPredictions?.picks?.() || []).filter(p => p.type === 'prop' && p.sport === I.sport).map(p => norm(p.name)));
   const myTeams = () => { try { return new Set((window.S?.fav || []).map(f => norm(f.abbr || f.short || f.name || ''))) } catch { return new Set() } };

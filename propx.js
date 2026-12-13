@@ -18,12 +18,14 @@
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
   const pct = x => flCore.pct(x, { label: true }), fmt = v => v == null ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+  // averages always one decimal (docs/definitions.md "Average", flFmt.avg): never "3" beside "3.8"
+  const avg1 = v => window.flFmt ? window.flFmt.avg(v) : v == null || !isFinite(v) ? '–' : (+v).toFixed(1);
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" width="44" height="44" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
   const SPORT = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', soccer: 'Soccer', cfb: 'College football' };
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
   const book = b => BOOK[b] || b;
-  const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago` };
+  const ago = t => window.flFmt ? window.flFmt.ago(t) : '';   // fmt.js: one rule for "… ago", singular and plural
   const can = f => { try { return window.flPlan?.can?.(f) ?? true } catch (e) { return true } };
   const upsell = (f, what) => { try { if (window.flPlan?.upsell) return window.flPlan.upsell(f) } catch (e) { flLog('propx', e) } return `<p class="px-plus" data-pxplus="${esc(f)}">${ic('lock', 14)}<span>${esc(what)} <a href="#/pricing">See Plus</a></span></p>` };
   const track = (ev, o) => { try { window.flTrack?.(ev, o) } catch(e) { /* usage statistics must never break the page */ } };
@@ -640,7 +642,7 @@
       ${deep(p, gs, o)}
       ${lensBox(p, gone)}
       <section class="rp-sec"><h3>Splits</h3>
-        <dl class="rp-mini"><div><dt>Average</dt><dd class="num">${fmt(s.avg)}</dd></div><div><dt>Median</dt><dd class="num">${fmt(s.med)}</dd></div><div><dt>Line</dt><dd class="num">${fmt(p.line)}</dd></div></dl>
+        <dl class="rp-mini"><div><dt>Average</dt><dd class="num">${avg1(s.avg)}</dd></div><div><dt>Median</dt><dd class="num">${avg1(s.med)}</dd></div><div><dt>Line</dt><dd class="num">${fmt(p.line)}</dd></div></dl>
         ${splitTable(s, full)}${full ? '' : upsell('splits_full', 'Last 5, last 20, season, home and away and opponent splits are part of Plus.')}</section>
       ${edgeBox(p)}${gradeBox(g)}${availability(p, s)}${providers(p)}${lineHist(p, s)}
       <p class="lb rp-foot">Past results describe what happened, not what will happen next. This is research, not betting advice.

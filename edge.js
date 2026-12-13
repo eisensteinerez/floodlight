@@ -44,7 +44,7 @@
       conf: r.teamOk === false ? 'low' : E.conf, teamNote: r.teamOk === false ? (r.teamNote || 'The books’ team for this player does not match the team the stats come from.') : '',
       // who it is for: the player record's team (players.py), the same one every page shows; hold = being checked
       fid: r.fid || '', espnId: r.espnId || '', teamName: r.teamName || '', teamStatus: r.teamStatus || 'unknown', bookTeam: r.bookTeam || '', prev: r.prev || null, flags: r.flags || [], hold: !!r.hold,
-      start: start && !isNaN(start) ? start : null, game: [r.team, r.opp].filter(Boolean).join(' v '), gameKey: `${sport}:${[r.team, r.opp].filter(Boolean).sort().join('|') || r.player}`,
+      start: start && !isNaN(start) ? start : null, game: window.flFmt ? window.flFmt.matchup(r.team, r.opp, r.home ?? null) : [r.team, r.opp].filter(Boolean).join(r.home === false ? ' @ ' : ' vs '), gameKey: `${sport}:${[r.team, r.opp].filter(Boolean).sort().join('|') || r.player}`,
       books: r.books || [], l5: rate(h5), l10: rate(h10), l20: rate(h20), h10,
       // the server's shrunk hit rates (propprior.py: each stat's prior, so 10 of 10 is not read as certain), the
       // market's chance for this side, and the shrunk last-10 rate minus it in points (null when no book prices both sides)

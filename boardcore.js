@@ -46,7 +46,7 @@
     const [l5, l10, l20, season] = S.windows.map(win), last10 = gs.slice(0, 10), avg10 = last10.length ? Math.round(mean(last10.map(g => g.v)) * 10) / 10 : null;
     const move = K.movement ? K.movement({ ...p, side }) : null;
     return { id: p.mid || p.id, p, sport: p.sport, name: p.name, team: p.team || '', opp: p.opp || '', k: p.k, label: p.label || p.k, line: +p.line, side, yes: !!p.yes,
-      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, gameLabel: [p.team, p.opp].filter(Boolean).join(' v '),
+      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, gameLabel: (h => root.flFmt ? root.flFmt.matchup(p.team, p.opp, h) : [p.team, p.opp].filter(Boolean).join(h === false ? ' @ ' : ' vs '))(p.v?.event?.home ?? p.home ?? null),
       w: { l5, l10, l20, season, h2h: win(S.vsOpp) }, n: gs.length, avg10, diff: avg10 == null ? null : Math.round((avg10 - p.line) * 10) / 10,
       last10: last10.slice().reverse().map(g => g.v), streak: streak(gs, +p.line, side),
       lean: { side, chance: p.ours ?? null, conf: confOf(p.conf), market: p.market ?? null, edge: p.edge ?? null },

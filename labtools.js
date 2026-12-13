@@ -372,7 +372,7 @@
         ${table}</figure>` : `<p class="lc-none">No games match. Try a longer window.</p>`}
       <div class="lc-cols">${tile(na, sa, 'a', labA)}${tile(nb, sb, 'b', labB)}</div>`;
   }
-  const agoT = t => { const ms = t > 1e11 ? t : t * 1000, s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago` };
+  const agoT = t => window.flFmt ? window.flFmt.ago(t) : '';   // fmt.js: seconds or ms, one rule for "… ago"
   // the combined section's own bars, newest on the right (kept for Same stat; Combined total draws it in the shared chart)
   function bars(vals, line, label, W = 320) {
     if (!vals.length) return '';

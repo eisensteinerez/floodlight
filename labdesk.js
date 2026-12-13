@@ -21,6 +21,8 @@
   const ic = (n, s = 18) => window.flShell?.ic?.(n, s) || '';
   const A = () => window.flLabActs, Kit = () => window.flKit, LC = () => window.flLabCore;
   const fmt = v => v == null || v === '' || !isFinite(v) ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+  // averages always one decimal (docs/definitions.md "Average", flFmt.avg): never "3" beside "3.8"
+  const avg1 = v => window.flFmt ? window.flFmt.avg(v) : v == null || !isFinite(v) ? '–' : (+v).toFixed(1);
   const pc = r => r == null || !isFinite(r) ? '–' : Math.round(r * 100) + '%';
   const sg = v => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v));
   const norm = s => A()?.norm ? A().norm(s) : String(s || '').toLowerCase().trim();
@@ -32,7 +34,7 @@
   const SPORT = Object.fromEntries(SPORTS);
   const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const face = (src, name, cls = 'avx') => `<span class="${cls}">${src ? `<img src="${esc(src)}" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${initials(name)}</span></span>`;
-  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago` };
+  const ago = t => window.flFmt ? window.flFmt.ago(t) : '';   // fmt.js: one rule for "… ago", singular and plural
   const day = t => { if (!t) return ''; const d = new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` };
   const shortDate = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '' };
   // a stat term with its "?": the meaning on the spot (labacts.js flLabActs.tip), the full list at #/lab/glossary
@@ -259,7 +261,7 @@
     const vs = r.games.filter(g => [g.opp, g.oppAbbr].some(x => x && norm(x) === norm(ab))), avg = mean(vs.map(g => g.v));
     const grpName = r.mu && window.flTrend?.groups ? (window.flTrend.groups(S.sport).find(g => g[0] === r.mu.grp)?.[1] || '').toLowerCase() : '';
     const lines = [`<b class="ld-mu-v">${esc(venue)} ${esc(ab)}</b>`,
-      `<small>${vs.length ? `${vs.length} ${vs.length === 1 ? 'game' : 'games'} vs ${esc(ab)}, average ${fmt(Math.round(avg * 10) / 10)}` : `No games vs ${esc(ab)} on record`}</small>`];
+      `<small>${vs.length ? `${vs.length} ${vs.length === 1 ? 'game' : 'games'} vs ${esc(ab)}, average ${avg1(avg)}` : `No games vs ${esc(ab)} on record`}</small>`];
     if (r.mu) lines.push(`<small>${gloss('dvp', 'DvP')} ${esc(ab)} is the ${ord(r.mu.rank)}-softest of ${r.mu.of}${grpName && r.mu.grp !== '*' ? ` v ${esc(grpName)}` : ''}, ${r.mu.n} games</small>`);
     else if (window.flPool?.get?.(S.sport)) lines.push('<small>Too few games to rank this defense</small>');
     return { html: `<span class="ld-mu">${lines.join('')}</span>`, v: null };
@@ -294,8 +296,8 @@
       ['Opp rank', 'opprank', r => { const opp = r.pm?.opp || r.opp?.abbr; const k = opp && window.flMatchups?.rank ? window.flMatchups.rank(S.sport, S.k, opp, null) : null;
         if (!k) return { html: `<span class="ld-na">–</span><small>${!r.opp ? 'no game tonight' : window.flPool?.get?.(S.sport) ? 'too few games to rank' : 'loading the pool'}</small>`, v: null };
         return { html: `<b class="num">${ord(k.rank)}</b><small>of ${k.of} in ${esc(label.toLowerCase())} allowed · ${k.n} games</small>`, v: r.side === 'under' ? k.rank : -k.rank, aria: `${opp} rank ${k.rank} of ${k.of} for ${label} allowed, from ${k.n} games` } }, true],
-      [`Average, last ${Math.min(10, Math.max(0, ...rows.map(r => r.r?.n10 || 0))) || 10}`, 'avg', r => ({ html: `<b class="num">${fmt(r.r?.avg10 == null ? null : Math.round(r.r.avg10 * 10) / 10)}</b><small>${r.r?.line != null && r.r?.avg10 != null ? `${sg(Math.round((r.r.avg10 - r.r.line) * 10) / 10)} vs line · ` : ''}${r.r?.n10 || 0} games</small>`, v: r.r?.line != null && r.r?.avg10 != null ? (r.side === 'under' ? r.r.line - r.r.avg10 : r.r.avg10 - r.r.line) : null }), true],
-      ['Median, last 10', 'median', r => ({ html: `<b class="num">${fmt(r.r?.med10)}</b><small>${r.r?.n10 || 0} games</small>`, v: r.r?.med10 }), false],
+      [`Average, last ${Math.min(10, Math.max(0, ...rows.map(r => r.r?.n10 || 0))) || 10}`, 'avg', r => ({ html: `<b class="num">${avg1(r.r?.avg10)}</b><small>${r.r?.line != null && r.r?.avg10 != null ? `${sg(Math.round((r.r.avg10 - r.r.line) * 10) / 10)} vs line · ` : ''}${r.r?.n10 || 0} games</small>`, v: r.r?.line != null && r.r?.avg10 != null ? (r.side === 'under' ? r.r.line - r.r.avg10 : r.r.avg10 - r.r.line) : null }), true],
+      ['Median, last 10', 'median', r => ({ html: `<b class="num">${avg1(r.r?.med10)}</b><small>${r.r?.n10 || 0} games</small>`, v: r.r?.med10 }), false],
       ['Home', 'split', r => r.r?.line == null ? noLine : rateCell(r.r?.sp?.home, 'Home'), true], ['Away', 'split', r => r.r?.line == null ? noLine : rateCell(r.r?.sp?.away, 'Away'), true],
       // minutes: the last 5 against the player's whole log, so a role change shows
       ['Minutes, last 5', 'mins', r => { const m = r.r?.mins5, a = r.r?.minsAll; if (m == null) return { html: '<span class="ld-na">–</span><small>no minutes on record</small>', v: null };
@@ -352,8 +354,8 @@
         const kpi = (k, l, v, small) => `<div class="ld-kpi"><dt>${gloss(k, l)}</dt><dd>${v}${small ? `<small>${small}</small>` : ''}</dd></div>`;
         const log = r.games.slice(0, 5).map(g => { const o = L == null ? '' : g.v === L ? 'push' : (side === 'under' ? g.v < L : g.v > L) ? 'hit' : 'miss';
           return `<li><span class="ld-ld">${esc(shortDate(g.date))}</span><span class="ld-lo">${g.home === false ? '@' : g.home ? 'vs' : ''} ${esc(g.oppAbbr || g.opp || '')}</span><b class="num ld-lv ${o ? 'is-' + o : ''}">${fmt(g.v)}</b><span class="ld-lr">${o === 'hit' ? (side === 'under' ? 'Under' : 'Over') : o === 'miss' ? 'Missed' : o === 'push' ? 'Push' : ''}</span></li>` }).join('');
-        body = `<dl class="ld-kpis">${kpi('avg', 'Average', `<b class="num">${fmt(sm?.avg == null ? null : Math.round(sm.avg * 10) / 10)}</b>`, L != null && sm?.avg != null ? `${sg(Math.round((sm.avg - L) * 10) / 10)} vs line` : '')}
-            ${kpi('median', 'Median', `<b class="num">${fmt(sm?.median)}</b>`, `${n} ${n === 1 ? 'game' : 'games'}`)}${kpi('n', 'Hit rate', hr, '')}</dl>
+        body = `<dl class="ld-kpis">${kpi('avg', 'Average', `<b class="num">${avg1(sm?.avg)}</b>`, L != null && sm?.avg != null ? `${sg(Math.round((sm.avg - L) * 10) / 10)} vs line` : '')}
+            ${kpi('median', 'Median', `<b class="num">${avg1(sm?.median)}</b>`, `${n} ${n === 1 ? 'game' : 'games'}`)}${kpi('n', 'Hit rate', hr, '')}</dl>
           <div class="ld-fc" data-ldfc="${r.i}" aria-label="${esc(`${r.name}, ${label}`)}"></div>
           <div class="ld-logw"><h3 class="ld-logh">Last 5 games</h3><ol class="ld-log">${log}</ol></div>`;
       }
