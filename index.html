@@ -148,7 +148,7 @@ var b=document.querySelector('#flGate .sp-h');if(!c||!b)return;var t=document.cr
 /* 12 seconds at most for the splash: after that it says so and offers Try again (a reload) */
 setTimeout(function(){var s=document.getElementById('flSplashSlow');if(!s||!s.closest('.fl-splash'))return;s.innerHTML='Still loading. The connection looks slow.<button type="button" onclick="location.reload()">Try again</button>'},12000);
 </script>
-<a class="skip" href="#groups">Skip to matches</a>
+<a class="skip" href="#flMain">Skip to content</a>
 <script>
 document.addEventListener('error', ev => {
   const img = ev.target;
@@ -173,7 +173,7 @@ document.addEventListener('error', ev => {
 </header>
 <div class="sr-only" id="announce" aria-live="assertive" role="status"></div>
 
-<main class="shell">
+<main class="shell" id="flMain" tabindex="-1">
   <nav class="rail" id="rail" aria-label="Competitions"></nav>
   <div class="chips" id="chips"></div>
   <section id="list" aria-label="Fixtures">

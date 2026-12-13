@@ -343,3 +343,8 @@ html:root[data-theme] body header.top,html:root[data-theme] body header.top.stuc
 /* the Lab player page draws its own header; the site's bar above it keeps only Save to a board and Close, compactly */
 .lab-ws-h.is-slim{min-height:0;margin:0 0 -8px;gap:8px}
 .lab-ws-h.is-slim :is(button,.bt){min-height:36px;height:36px}
+/* QA (Dec 12): the skip link (first Tab on every page) was gold text on its gold ground (themes.css colours every link
+   gold), so it read as an empty gold box; and it pointed at the scoreboard, hidden on Home, the Lab and the Prop Board.
+   It now says "Skip to content", lands on <main>, and uses the ink colour on gold. */
+html:root[data-theme] a.skip{color:var(--on-accent);text-decoration:none}
+html:root[data-theme] main#flMain:focus{outline:0}
