@@ -504,3 +504,12 @@ html #hub [data-mg] svg.flm:hover > :not(.is-hov):not(.flm-line){opacity:.55}
   html #hub .hm-pr-mini{width:84px}
   html #hub .hm-pr-mini .flm{width:84px;height:32px}
 }
+
+/* ---------- carried over from pages.css (v3, R3): the old #hub .hm-ft-* / .hm-rk rules there are retired; these
+   are the few of their properties that still showed (checked by a computed-style diff at 1440, 1024 and 390) ---------- */
+html #hub :is(.hm-ft-sel,.hm-rk-name){overflow-wrap:anywhere}   /* a very long name or pick breaks instead of overflowing */
+html #hub .hm-ft-act{flex-wrap:wrap}
+html #hub .hm-ft-why{max-width:72ch}
+@media (max-width:1100px){html #hub .hm-rk-n{padding-top:4px}}
+@media (max-width:760px){html #hub .hm-ft-go{flex:1 1 auto;justify-content:center}}
+@container hmmain (max-width:560px){html #hub .hm-rk-l{border-top:1px solid var(--border)}}   /* no column heads on phones: the list keeps its top hairline */

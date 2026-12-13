@@ -759,16 +759,6 @@
         msg.textContent = d.changed ? 'Saved. The correction is in the history and the public log.' : 'Nothing changed.'; window.flAdmin?.say?.('Grade corrected.'); load(true) })
       .catch(() => { msg.textContent = 'It wasn’t saved. Check the connection and try again.' });
   });
-  /* the few W6 pieces pages.css does not have yet, in tokens only (the director may move them to pages.css) */
-  if (typeof document !== 'undefined' && typeof document.createElement === 'function' && document.head && !document.getElementById('hs-w6-css')) { const st = document.createElement('style'); st.id = 'hs-w6-css'; st.textContent = `
-.hs-cov{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border:1px solid var(--k-hair);border-radius:var(--fl-r-comp);background:var(--surface)}
-.hs-cov-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--k-fs-sm);color:var(--text-2);font-feature-settings:var(--fl-num)}
-.hs-cov-l b{color:var(--text);font-weight:600;margin-right:6px}
-.hs-why-d summary{cursor:pointer;font-size:var(--k-fs-sm);color:var(--text);font-weight:600;padding:6px 0;width:max-content;max-width:100%}
-.hs-why-d summary:focus-visible{outline:0;box-shadow:var(--fl-focus);border-radius:4px}
-.hs-why-d p{margin:6px 0 0;font-size:var(--k-fs-sm);color:var(--text-2);line-height:1.55;max-width:78ch}
-.hs-wk-s{margin:0 0 8px;font-size:var(--k-fs-sm);color:var(--text);font-feature-settings:var(--fl-num)}
-@media (max-width:620px){.hs-why-d summary{padding:12px 0}}`; document.head.appendChild(st) }
   window.flPages?.add('history', { title: 'Track record', render, onShow() { load() } });
   window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, overdueList, changelog, statusLine };
 })();
