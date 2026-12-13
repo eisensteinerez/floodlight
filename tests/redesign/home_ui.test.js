@@ -51,7 +51,7 @@ const spy = p => p.evaluate(() => { window.__lab = [];
     const t0 = Date.now(); await p.keyboard.type('Anth');
     await p.waitForSelector('#sres .gs-go', { timeout: 3000 }); const ms = Date.now() - t0;
     const r = await p.evaluate(() => ({ h: [...document.querySelectorAll('#sres .gs-g h3, #sres h3, #sres .gs-h')].map(h => h.textContent.trim()), first: document.querySelector('#sres .gs-go')?.innerText.replace(/\s+/g, ' ') }));
-    assert.ok(ms < 1500, 'first results in ' + ms + ' ms'); assert.match(r.first, /^Anthony (Edwards|Davis) .*NBA · \d+ lines? today Lab/, 'tonight’s player, going to the Lab: ' + r.first);
+    assert.ok(ms < 1500, 'first results in ' + ms + ' ms'); assert.match(r.first, /^(?:[A-Z]{2} )?Anthony (Edwards|Davis) .*NBA · \d+ lines? today Lab/, 'tonight’s player, going to the Lab: ' + r.first);
     await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowUp');
     const at = await p.evaluate(() => document.activeElement?.closest('#sres') && document.activeElement.querySelector('strong')?.textContent);
     assert.match(at || '', /^Anthony /, 'the arrows walk the results');

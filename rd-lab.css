@@ -302,3 +302,4 @@ html:root[data-theme] #pg-lab .ld-sgx span b{font-weight:var(--k-w-strong,600)}
 }
 /* tabular figures after every font shorthand above (the shorthand resets font-variant-numeric) */
 #pg-lab :is(.lx-v b,.lx-v small,.lx-tn,.lx-n,.lx-st,.ld-kpi dd,.ld-kpi dd b,.ld-log li,.ld-wsum-t,.ld-scale){font-variant-numeric:tabular-nums}
+@media (max-width:640px){#ldOneLine{min-height:44px}}

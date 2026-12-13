@@ -828,8 +828,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('Last 10: the shared mini chart in its own column, and a miss in the full miss red, not a muted one', async () => {
     const p = await open(B, 1440, '#/lab/explorer?sport=nba');
     const c = await p.$eval('#pbB .pbx-c-gr .flm-miss', m => { const s = m.closest('svg'), td = s.closest('td'), probe = document.createElement('i'); probe.style.color = 'var(--fl-miss)'; td.appendChild(probe);
-      const miss = getComputedStyle(probe).color; probe.remove();
-      return { w: Math.round(s.getBoundingClientRect().width), td: Math.round(td.getBoundingClientRect().width), fill: getComputedStyle(m).fill, op: getComputedStyle(m).opacity, miss } });
+      const miss = getComputedStyle(probe).color; probe.style.color = 'var(--fl-miss-top)'; const top = getComputedStyle(probe).color; probe.style.color = 'var(--fl-miss-bot)'; const bot = getComputedStyle(probe).color; probe.remove();
+      // v3 (Dec 13): bars are drawn with the briefed three-stop gradient; a miss passes when its fill is the miss red or a gradient whose stops are the miss tokens
+      let fill = getComputedStyle(m).fill; const g = /url\("?#([^")]+)"?\)/.exec(fill), gr = g && document.getElementById(g[1]);
+      if (gr) { const stops = [...gr.querySelectorAll('stop')].map(x => getComputedStyle(x).stopColor); fill = stops.includes(top) || stops.includes(bot) || stops.includes(miss) ? miss : 'gradient ' + stops.join(' ') }
+      return { w: Math.round(s.getBoundingClientRect().width), td: Math.round(td.getBoundingClientRect().width), fill, op: getComputedStyle(m).opacity, miss } });
     assert.ok(c.w >= 96 && c.td >= c.w, JSON.stringify(c));
     assert.strictEqual(c.fill, c.miss, `misses are the miss red: ${JSON.stringify(c)}`); assert.strictEqual(c.op, '1', 'at full strength');
     assert.deepStrictEqual(p.errors, []); await p.context().close();

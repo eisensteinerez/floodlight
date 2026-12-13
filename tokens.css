@@ -372,7 +372,7 @@ html:root:is([data-theme="floodlight"],[data-theme="stadium-gold"]){--t-fast:.15
 /* Stadium Gold, editorial (Erez, Dec 11): the kit on the same palette. Raised is the #17191C step, kit chips 6 px,
    panels 10 to 12 px, shorter timings; the outcome colours are the dark kit's teal and coral above */
 :root[data-theme="stadium-gold"],[data-theme-preview="stadium-gold"]{--k-raised:#151B27; --k-sunken:#0B0E15; --k-hair:#252D3B; --k-hair-2:#344155;
-  --k-hit:#22D3A0; --k-miss:#FF6269; --k-hit-ink:#22D3A0; --k-miss-ink:#FF6B72; --k-line:#F5F6F8; --k-font:"Geist",system-ui,sans-serif;
+  --k-hit:#22D3A0; --k-miss:#FF6269; --k-hit-ink:#22D3A0; --k-miss-ink:#FF6B72; --k-line:var(--fl-line); --k-font:"Geist",system-ui,sans-serif;
   --k-r-pill:7px; --k-r-ctl:7px; --k-r-sm:8px; --k-r-md:10px; --k-r-lg:14px; --k-r-xl:16px; --k-r-panel:14px; --k-fs-sec:18px;
   --k-e2:0 0 0 1px #252D3B,0 12px 32px rgba(0,0,0,.55); --k-focus:0 0 0 2px #080A0F,0 0 0 4px #659EFF;
   --k-ease:cubic-bezier(.2,.7,.2,1); --k-t1:120ms; --k-t2:180ms; --k-t3:240ms;

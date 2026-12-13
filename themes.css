@@ -1953,3 +1953,5 @@ button.kit-dp-b:focus-visible{outline:2px solid var(--k-accent);outline-offset:2
 .kit-dist-svg .ln{stroke:var(--k-gold,var(--k-accent));stroke-width:1.5;vector-effect:non-scaling-stroke}
 .kit-dist-svg .lnt{fill:var(--k-gold,var(--k-accent));font-size:12px;font-weight:650}
 .kit-dist-svg .ds-d{fill:color-mix(in oklab,var(--k-ink) 45%,transparent)}.kit-dist-svg .ds-d.is-hit{fill:var(--k-hit)}.kit-dist-svg .ds-d.is-miss{fill:var(--k-miss)}.kit-dist-svg .ds-d.is-push{fill:none;stroke:var(--k-ink-2);stroke-width:1.5}
+/* v3 (Dec 13): icons drawn by flIcon/flKit.icon sit on the text baseline and never shrink */
+.fl-ico{flex:none;vertical-align:-.15em}
