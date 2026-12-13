@@ -16,16 +16,17 @@
 .pbx-acts{display:flex;gap:var(--fl-2);flex:none}
 
 /* buttons: compact ghost, one gold primary */
-.pbx-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 var(--fl-3);border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:transparent;color:var(--text);font:var(--fl-w-med) var(--fl-fs-13)/1 var(--font-body);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pbx-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 var(--fl-3);border:0;border-radius:var(--fl-r-ctl);background:var(--control);color:var(--text);font:var(--fl-w-med) var(--fl-fs-13)/1 var(--font-body);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .pbx-btn svg{color:var(--text-2);flex:none}
-.pbx-btn:hover{background:var(--hover);border-color:var(--border-2)}
+.pbx-btn:hover{background:var(--hover)}
+.pbx-btn:active{background:var(--fl-press,var(--hover))}
 .pbx-btn:focus-visible,.pbx-ddb:focus-visible,.pbx-sb:focus-visible,.pbx-fav:focus-visible,.pbx-qv:focus-visible,.pbx-lk:focus-visible,.pbx-clear:focus-visible,.pbx-vx:focus-visible,.pbx-vb:focus-visible,.pbx-inp:focus-visible{outline:none;box-shadow:var(--fl-focus)}
 .pbx-btn.is-icon{width:32px;padding:0}
-.pbx-btn.is-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pbx-btn.is-primary{background:var(--accent);color:var(--on-accent)}
 .pbx-btn.is-primary svg{color:currentColor}
 .pbx-btn.is-primary:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
 .pbx-btn[disabled]{opacity:.5;cursor:default}
-.pbx-btn.is-on{border-color:color-mix(in srgb,var(--accent) 60%,var(--border))}
+.pbx-btn.is-on{background:var(--fl-sel,var(--hover))}
 .pbx-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on-accent);font:var(--fl-w-semi) var(--fl-fs-12)/1 var(--font-mono);font-feature-settings:var(--fl-num)}
 
 .pbx-savef:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:var(--fl-2);margin:0 0 var(--fl-3);padding:var(--fl-3);border:1px solid var(--border);border-radius:var(--fl-r-comp);background:var(--surface)}
@@ -52,15 +53,16 @@
 .pbx-clear:hover,.pbx-lk:hover{text-decoration:underline;text-underline-offset:3px}
 
 .pbx-dd{position:relative}
-.pbx-ddb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 var(--fl-2) 0 var(--fl-3);border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface);color:var(--text-2);font:var(--fl-w-med) var(--fl-fs-13)/1 var(--font-body);cursor:pointer;white-space:nowrap;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease)}
+.pbx-ddb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 var(--fl-2) 0 var(--fl-3);border:0;border-radius:var(--fl-r-ctl);background:var(--control);color:var(--text-2);font:var(--fl-w-med) var(--fl-fs-13)/1 var(--font-body);cursor:pointer;white-space:nowrap;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease)}
 .pbx-ddb:hover{background:var(--hover);color:var(--text)}
 .pbx-ddb > svg:last-child{color:var(--muted);transition:transform var(--fl-t2) var(--fl-ease)}
-.pbx-ddb[aria-expanded="true"]{background:var(--surface-2);border-color:var(--border-2);color:var(--text)}
+.pbx-ddb[aria-expanded="true"]{background:var(--hover);color:var(--text)}
 .pbx-ddb[aria-expanded="true"] > svg:last-child{transform:rotate(180deg)}
 .pbx-ddv{color:var(--text);max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .pbx-ddv::before{content:":";margin:0 4px 0 -4px;color:var(--text-2)}
-.pbx-ddb.is-on{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));color:var(--text)}
-.pbx-ddb.is-on .pbx-ddv{color:var(--accent)}
+/* a filter in use: the chosen fill and full-strength text, no gold edge (v3 R3: gold marks the one primary action and the threshold) */
+.pbx-ddb.is-on{background:var(--fl-sel,var(--hover));color:var(--text)}
+.pbx-ddb.is-on .pbx-ddv{color:var(--text);font-weight:var(--fl-w-semi,600)}
 .pbx-ddp{position:absolute;top:calc(100% + 6px);left:0;z-index:40;box-sizing:border-box;min-width:232px;max-width:min(340px,calc(100vw - 16px));padding:6px;border:1px solid var(--border-2);border-radius:var(--fl-r-comp);background:var(--surface-2);box-shadow:0 16px 40px rgba(2,5,14,.6)}
 .pbx-ddp.is-wide{min-width:300px}
 .pbx-ddp.is-right,.pbx-ddp.is-flip{left:auto;right:0}

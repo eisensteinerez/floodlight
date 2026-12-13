@@ -11,7 +11,7 @@ html #hub .num{font-feature-settings:var(--fl-num)}
 /* ---------- the header: today, the date, the slate in one line, the day picker, Customize ---------- */
 html #hub .hm-head{display:flex!important;align-items:center!important;flex-wrap:wrap;gap:8px 20px;margin:0!important;padding:4px 0 12px!important;border:0}
 html #hub .hm-head > .hm-when{display:flex!important;align-items:baseline;gap:12px;min-width:0}
-html #hub .hm-head .pg-title{margin:0!important;padding:0!important;font:650 var(--fl-fs-24,24px)/1.1 var(--font-display)!important;letter-spacing:-.02em!important;text-transform:none!important;color:var(--text)!important}
+html #hub .hm-head .pg-title{margin:0!important;padding:0!important;font:700 var(--title-size,30px)/1.1 var(--font-display)!important;letter-spacing:-.02em!important;text-transform:none!important;color:var(--text)!important}
 html #hub .hm-date{margin:0;font:500 var(--fl-fs-14)/1.3 var(--font-body);color:var(--text-2);white-space:nowrap}
 html #hub .hm-sum{flex:1 1 auto;margin:0;min-width:0;gap:0 12px}
 html #hub .hm-sum-i{min-height:32px;padding:6px;font-size:var(--fl-fs-13)}
@@ -27,8 +27,11 @@ html #hub .hm-day.on{background:var(--accent);color:var(--on-accent);box-shadow:
 html #hub .hm-day.on b{color:var(--on-accent)}
 html #hub .hm-day.on:hover{background:var(--accent-hover,var(--accent))}
 html #hub .hm-day:focus-visible{box-shadow:var(--fl-focus)}
-html #hub .hm-cust{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:var(--fl-r-ctl);box-shadow:inset 0 0 0 1px var(--border);color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);cursor:pointer;transition:color var(--fl-t1),box-shadow var(--fl-t1)}
-html #hub .hm-cust:hover{color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
+/* v3 (R3): Customize and Save are secondary controls: the --control fill with no outline at rest (rd-base.css) */
+html #hub .hm-cust{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:var(--fl-r-ctl);background:var(--control);color:var(--text);font:500 var(--fl-fs-13)/1 var(--font-body);cursor:pointer;transition:color 140ms,background-color 140ms}
+html #hub .hm-cust:hover{background:var(--hover)}
+html #hub .hm-cust:active{background:var(--fl-press,var(--hover))}
+html #hub .hm-cust svg{color:var(--text-2)}
 html #hub .hm-cust:focus-visible{box-shadow:var(--fl-focus)}
 
 /* ---------- the matchup strip: score bugs that scroll sideways ---------- */
@@ -164,10 +167,13 @@ html #hub .hm-ft-src{flex-basis:100%;margin:0;font:inherit;text-align:left;color
 html #hub .hm-ft-act{grid-area:act;display:flex;align-items:center;justify-content:flex-end;gap:8px}
 html #hub .hm-ft-go{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--fl-r-ctl);background:var(--accent);color:var(--on-accent);font:600 var(--fl-fs-14)/1 var(--font-body);border:0;box-shadow:none}
 html #hub .hm-ft-go:hover{filter:brightness(1.06)}
-html #hub .hm-save{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:var(--fl-r-ctl);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text);font:500 var(--fl-fs-14)/1 var(--font-body);cursor:pointer;transition:color var(--fl-t1),box-shadow var(--fl-t1)}
-html #hub .hm-save:hover{box-shadow:inset 0 0 0 1px var(--text-2)}
-html #hub .hm-save[aria-pressed="true"]{color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent)}
-html #hub .hm-save[aria-pressed="true"] svg{fill:currentColor}
+html #hub .hm-save{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:var(--fl-r-ctl);background:var(--control);color:var(--text);font:500 var(--fl-fs-14)/1 var(--font-body);cursor:pointer;transition:color 140ms,background-color 140ms}
+html #hub .hm-save:hover{background:var(--hover)}
+html #hub .hm-save:active{background:var(--fl-press,var(--hover))}
+html #hub .hm-save:focus-visible{box-shadow:var(--fl-focus)}
+/* saved: the chosen fill; the star alone carries the gold (a selection) */
+html #hub .hm-save[aria-pressed="true"]{background:var(--fl-sel,var(--hover));color:var(--text)}
+html #hub .hm-save[aria-pressed="true"] svg{fill:currentColor;color:var(--accent)}
 
 /* a narrower main column (1024 to 1199): the actions go under the figures */
 @container hmmain (max-width:760px){
