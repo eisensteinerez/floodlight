@@ -118,3 +118,15 @@ test('one path: edge.js propPick takes its Model estimate from flRead.estimate a
     assert.strictEqual(calls, 1); assert.strictEqual(p.side, 'under'); assert.strictEqual(p.ours, 0.6123); assert.strictEqual(p.heat, 61);
   } finally { window.flRead.estimate = real }
 });
+
+test('a board read before the calibration maps arrive waits for them, so Home never shows the raw 82% beside the Lab\'s 84%', async () => {
+  const C = window.flModel.calibrate, real = window.flBoardFetch, store = new Map();
+  global.localStorage = global.localStorage || { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  global.document = global.document || { dispatchEvent() {} }; global.CustomEvent = global.CustomEvent || class { constructor(t, o) { this.type = t; this.detail = o?.detail } };
+  window.flBoardFetch = async () => JSON.parse(JSON.stringify(LB.board('nba')));
+  C.setParams(null); setTimeout(() => C.setParams(CALP), 150);
+  try {
+    const b = await window.flEdge.board('nba', true), d = b.picks.find(p => p.name === 'Anthony Davis' && p.k === 'reb');
+    assert.strictEqual(b.cal, true); assert.strictEqual(R.pct(d.ours), '84%'); assert.strictEqual(R.pct(d.raw), '82%');
+  } finally { window.flBoardFetch = real; C.setParams(CALP) }
+});

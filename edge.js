@@ -73,14 +73,22 @@
      reason: nothing questionable is published as a pick. */
   // at: a pick's price time is its provider's real read (verifiedAt), never the time this page asked
   const shape = (d, sport, got) => { const at = d.at ? d.at * 1000 : got, all = (d.rows || []).map(r => propPick(r, sport)).filter(Boolean).map(p => ({ ...p, at: p.verifiedAt || at }));
-    return { sport, picks: all.filter(p => !p.hold), held: all.filter(p => p.hold), checked: d.checked || 0, note: d.note || '', errors: d.errors || {}, at, got,
+    return { sport, cal: calOn(), picks: all.filter(p => !p.hold), held: all.filter(p => p.hold), checked: d.checked || 0, note: d.note || '', errors: d.errors || {}, at, got,
       verified: !!d.verified, removed: d.removed || [], counts: d.counts || {}, providers: d.providers || {}, schedule: d.schedule || null, injuries: d.injuries || null,
       ttl: d.ttl || 0, posts: d.posts || {} } };
   function kept(sport) { const v = disk.get(sport); if (!v) return null; try { return { ...shape(v.d, sport, v.got), kept: true } } catch { return null } }
+  /* The calibration maps (model/params/calibration.json) arrive by their own request. A board shaped before them would
+     publish the meter's raw chance (Anthony Davis rebounds 11.5: 82%) while the Lab, a moment later, shows the calibrated
+     Model estimate (84%): the very mismatch docs/definitions.md closes. So a board waits for the maps, at most 3 s;
+     without them it is shaped as the meter reads it, as before. A board kept from the last visit that was shaped before
+     the maps came is shaped again from the same answer once they are in (have()). */
+  const calOn = () => !!window.flModel?.calibrate?.params?.();
+  let calP = null;
+  const calReady = () => !window.flModel?.calibrate || calOn() ? Promise.resolve() : calP || (calP = new Promise(res => { const t0 = Date.now(), tick = () => calOn() || Date.now() - t0 > 3000 ? res() : setTimeout(tick, 60); tick() }));
   function board(sport, force) {
     const c = cache.get(sport);
     if (c && !force && (c.promise || Date.now() - c.at < TTL)) return c.promise || Promise.resolve(c.data);
-    const promise = get('/api/lab/board?sport=' + encodeURIComponent(sport), 45000).then(d => { const got = Date.now(); disk.set(sport, d, got); return shape(d, sport, got) })
+    const promise = get('/api/lab/board?sport=' + encodeURIComponent(sport), 45000).then(d => calReady().then(() => d)).then(d => { const got = Date.now(); disk.set(sport, d, got); return shape(d, sport, got) })
       .catch(e => { const old = (c?.data?.picks ? c.data : null) || kept(sport), err = { error: e.message || 'It did not load.', status: e.status || 0, failedAt: Date.now() };
         return old && old.at ? { ...old, ...err, stale: true } : { sport, picks: [], checked: 0, at: 0, ...err } })
       .then(data => { cache.set(sport, { at: Date.now(), data }); try { document.dispatchEvent(new CustomEvent('fl:board', { detail: { sport } })) } catch (e) { globalThis.flLog?.('edge', e) } return data });
@@ -101,7 +109,8 @@
     return { picks: upcoming(res.flatMap(r => r.picks)), by: Object.fromEntries(res.map(r => [r.sport, r])), denied: res.length > 0 && res.every(r => r.status === 401 || r.status === 403) };
   }
   // what is in hand for a sport right now: this visit's answer, or the reading kept from the last visit
-  const have = sport => { const c = cache.get(sport); if (c?.data) return c.data; const k = kept(sport); if (k) cache.set(sport, { at: 0, data: k, promise: c?.promise }); return k };
+  const have = sport => { const c = cache.get(sport); if (c?.data && (c.data.cal || !calOn() || !c.data.kept)) return c.data;
+    const k = kept(sport); if (k) cache.set(sport, { at: c?.at || 0, data: k, promise: c?.promise }); return k || c?.data || null };
   const all = () => upcoming([...cache.values()].flatMap(c => c.data?.picks || []));
   const held = () => [...cache.values()].flatMap(c => c.data?.held || []);
   // one reading per player for the hot and cold lists: their strongest line either way
