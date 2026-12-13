@@ -979,7 +979,7 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 .fl-fail p{margin:0}
 
 /* honest states: offline / signed out bar, and the note on a placeholder that is taking too long (2026-11-23) */
-.fl-netbar{position:fixed;z-index:70;left:50%;top:12px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:var(--radius-tile);background:var(--raised);border:1px solid var(--border-2);border-left:4px solid var(--warning,#F2B544);box-shadow:var(--shadow-pop);font:500 14px/1.4 var(--font-body);color:var(--text-2)}
+.fl-netbar{position:fixed;z-index:70;left:50%;top:calc(max(var(--top-h,0px),52px) + 8px);transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:var(--radius-tile);background:var(--raised);border:1px solid var(--border-2);border-left:4px solid var(--warning,#F2B544);box-shadow:var(--shadow-pop);font:500 14px/1.4 var(--font-body);color:var(--text-2)}
 .fl-netbar b{color:var(--text)}
 .fl-netbar[data-kind="online"]{border-left-color:var(--success)}
 .fl-netbar[data-kind="auth"]{border-left-color:var(--error)}

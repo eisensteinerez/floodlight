@@ -462,6 +462,9 @@ html:root[data-theme] body .toasts{top:auto!important;bottom:24px;right:24px;lef
 html:root[data-theme] body .toasts > *{pointer-events:auto}
 html:root[data-theme] body .toasts .toast{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;max-width:100%;padding:10px 44px 10px 14px;border:1px solid var(--border-2);border-radius:var(--fl-r-comp,10px);
   background:var(--surface-2);color:var(--text);box-shadow:var(--shadow-pop);font:500 14px/1.4 var(--font-body);text-align:left;cursor:default;animation:flToastIn var(--fl-t2,180ms) var(--fl-ease,ease) both}
+/* an alert toast also carries .fl-toast (inbox.js, predictions.js): inside the host it is placed by the stack, never by
+   .fl-toast's own fixed centring (its left:50% pushed it half off the screen) or its hidden-until-.is-in state */
+html:root[data-theme] body .toasts .toast.fl-toast{left:auto;bottom:auto;opacity:1;transform:none;pointer-events:auto}
 html:root[data-theme] body .toasts .toast.out{opacity:0;transform:translateY(4px);transition:opacity var(--fl-t2,180ms),transform var(--fl-t2,180ms)}
 html:root[data-theme] body .toasts .toast :is(span,p){font:500 14px/1.4 var(--font-body);color:var(--text);margin:0}
 html:root[data-theme] body .toasts .toast b{font:600 14px/1.4 var(--font-body);color:var(--text);letter-spacing:0}
