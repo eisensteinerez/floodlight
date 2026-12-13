@@ -452,33 +452,27 @@
   const hotRows = () => { const F = window.flFeed; if (!F || !HEAT.picks?.length || HEAT.denied || linesOver()) return ''; const hot = F.hot(3, HEAT.picks);
     return hot.length ? `<div class="hm-lab-hot"><h3 class="ovl">Cleared 70%+ of last 10</h3><div class="hm-rows">${hot.map(heatRow).join('')}</div></div>` : '' };
 
-  /* Top plays: the five best open lines today by supported edge (the same ranking as Predictions). The first three are
-     cards: the player, the pick, the last-10 hit rate against the line as the big number with those games drawn beside
-     it, then Floodlight's chance, the edge, the last 5 and 20 and the evidence grade. The other two are the same card at
-     its compact size. Under them the record from Pick history as a strip of figures, with its sample size said plainly.
-     With no play to show there is one panel, not a stack of empty cards: what is missing, when lines usually go up,
-     and the ways into the Lab. Nothing here is new data: the lines are the feed every page reads, the record is the
-     graded ledger. */
-  /* Which five. The order is still the feed's supported edge, with three rules on top so the block reads well:
-     one play per player; no more than two of one stat, and no more than three from one sport when several are open;
-     and a line whose last ten games draw as real bars comes before one whose log is mostly zeros (an "under 0.5"
-     on a player who rarely scores draws an empty chart). Those zero-log lines still fill in when nothing else
-     qualifies. Nothing is re-scored: this only chooses among the feed's own ranked plays. */
+  /* Top plays: the five best open lines today by Edge, one per player. The first is the featured card (the pick, the
+     last 10 against the line, the Model estimate and the Edge against the market's chance); the next four are rows.
+     A line whose last ten games draw as real bars comes before one whose log is mostly zeros (an "under 0.5" on a
+     player who rarely scores draws an empty chart); those still fill in when nothing else qualifies. With no play
+     there is one panel, not a stack of empty cards. Nothing here is new data. */
   const logOf = p => (p.games || []).filter(g => g && g.v != null && isFinite(g.v)).slice(0, 10);
   const readable = p => { const gs = logOf(p); return gs.length >= 5 && gs.filter(g => g.v > 0).length * 2 > gs.length };
-  const statOf = p => String(p.k || p.label || p.stat || '').toLowerCase();
-  /* The order is the Prop Board's own Edge sort (boardcore.js sort(rows, 'edge'): the shrunk last-10 rate minus the
-     market's chance, highest first), so Home's first play is the board's first Edge row once the variety rules are
-     applied. Only plays with an edge above zero; a line with no two-sided price comes after every priced one. A board from an older server with no market edge on any line falls
-     back to the feed's supported edge. A play whose supported edge is 0 (below its market's minimum edge, market.js
-     MIN_EDGE, or not ranked) is not a Top play (msg-21), though the Lab still shows it. */
+  /* The order is the one Edge (docs/definitions.md): the Model estimate minus the market's chance, in whole points
+     (flMarket.edge), ranked by boardcore's sort 'medge', the same call the Lab's "Biggest edges" and the Prop Board's
+     "Edge" sort make, so the three lists agree line for line. Only plays with an edge above zero (a line no book prices
+     on both sides has none). A play whose supported edge is 0 (below its market's minimum edge, market.js MIN_EDGE, or
+     not ranked) is not a Top play (msg-21), though the Lab still shows it. */
   let TP = { list: null, at: 0, pool: [], mkt: false };
   function edgePool(list) {
     if (TP.list === list && Date.now() - TP.at < 30000) return TP;
     const F = window.flFeed, BC = window.flBoardCore, now = Date.now(), open = list.filter(p => p && !(p.start && +new Date(p.start) < now) && (!p.status || p.status === 'open'));
-    let pool = [], mkt = false;
-    try { if (BC?.rows && open.some(p => typeof p.edgeMkt === 'number')) { pool = BC.sort(BC.rows(open), 'edge').filter(r => r.edgeM != null ? r.edgeM > 0 : (F.edge(r.p) || 0) > 0).filter(r => !(typeof r.p.sedge === 'number' && r.p.sedge <= 0)).map(r => r.p); mkt = true } } catch (e) { globalThis.flLog?.('home', e) }
-    if (!mkt) pool = F.ranked(list).filter(p => (F.edge(p) || 0) > 0 && !(p.start && p.start < now));
+    const E = p => window.flMarket?.edge ? window.flMarket.edge(p) : p.edge, pos = p => (E(p) || 0) > 0 && !(typeof p.sedge === 'number' && p.sedge <= 0);
+    let pool = [];
+    try { pool = BC?.rows ? BC.sort(BC.rows(open.filter(pos)), 'medge').map(r => r.p) : null } catch (e) { globalThis.flLog?.('home', e); pool = null }
+    if (!pool) pool = open.filter(pos).sort((a, b) => E(b) - E(a) || b.ours - a.ours);
+    const mkt = true;
     return (TP = { list, at: now, pool, mkt });
   }
   /* Which day the five are for. Today's open lines first. When today has none left (every game has started, or the
@@ -496,10 +490,10 @@
   function topPlays(list = HEAT.picks, n = 5) {
     const F = window.flFeed; if (!F || !list) return [];
     const all = edgePool(list).pool, pool = dayPool(all);
-    const out = [], who = new Set(), stat = {}, sport = {}, many = new Set(pool.map(p => p.sport)).size > 1;
-    const take = ok => { for (const p of pool) { if (out.length >= n) return; const w = F.flat(p.name) || F.key(p), s = statOf(p); if (who.has(w) || !ok(p, s)) continue;
-      who.add(w); stat[s] = (stat[s] || 0) + 1; sport[p.sport] = (sport[p.sport] || 0) + 1; out.push(p) } };
-    take((p, s) => readable(p) && (stat[s] || 0) < 2 && (!many || (sport[p.sport] || 0) < 3));
+    // one play per player, in the Edge order; zero-heavy logs only when nothing readable is left (premium v3 fix round:
+    // the old caps on stats and sports reordered the list, so Home's first five no longer matched the Lab's Biggest edges)
+    const out = [], who = new Set();
+    const take = ok => { for (const p of pool) { if (out.length >= n) return; const w = F.flat(p.name) || F.key(p); if (who.has(w) || !ok(p)) continue; who.add(w); out.push(p) } };
     take(p => readable(p));
     const shown = out.length; take(() => true);
     return [...out.slice(0, shown).sort((a, b) => pool.indexOf(a) - pool.indexOf(b)), ...out.slice(shown)];
@@ -547,7 +541,7 @@
     const dayName = later ? (later - dayStart(Date.now()) <= 864e5 * 1.5 ? 'tomorrow' : new Date(later).toLocaleDateString([], { weekday: 'long' })) : now;
     const dayNote = later ? `<p class="lb hm-pl-day">For ${esc(new Date(later).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}. ${over || HEAT.picks?.some(p => p.start && +new Date(p.start) < Date.now()) ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play` : `No lines are open for ${now}`}, so these are the earliest open ones.</p>` : '';
     return `<section class="hm-today" aria-label="Top plays"><div class="hm-pl${empty ? ' is-empty' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">${last ? last.title : `Top plays ${dayName}`}</h2>${empty ? '' : last ? '<button type="button" class="lk" data-page="history">Pick history</button>' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${last ? '' : dayNote}${body}
-      ${top.length ? `<p class="lb hm-pl-foot">${TP.mkt ? 'Ranked by the Prop Board’s edge: the record on the posted line, adjusted for small samples, against the market’s chance.' : 'Ranked by supported edge: Floodlight’s chance against the market’s.'} One play per player. Hit rates describe past games, not tonight’s chance.${srcLine(top)}</p>` : ''}</div></section>`;
+      ${top.length ? `<p class="lb hm-pl-foot">Ranked by edge: the Model estimate minus the market’s chance, the same order as the Lab’s Biggest edges. One play per player. Hit rates describe past games, not tonight’s chance.${srcLine(top)}</p>` : ''}</div></section>`;
   }
   /* With no open play for today or a later day, the block is never an empty box: it shows how the last graded slate
      went, from the same ledger Pick history reads (flHistory: /api/record and /api/props/record). One kind of pick,
@@ -634,8 +628,8 @@
   // record on tonight's line with the market's chance; an older server's order compares Floodlight's chance with it
   function whyLead(p, w) {
     // the figures are on the card already: the reason names what the order weighs, so nothing is said twice
-    if (TP.mkt && w && w.dec >= 5) return `first on the Prop Board’s edge, which weighs the record on this line, adjusted for a small sample, against the market’s chance.`;
-    if (mktOf(p) != null && typeof p.ours === 'number') return `first by supported edge: Floodlight’s chance against the market’s.`;
+    // the ranking is said once, under the list (simplification report, rec 13): the card only adds a reason the figures don't show
+    if (mktOf(p) != null && typeof p.ours === 'number') return '';
     return p.reasons?.[0] ? `${esc(p.reasons[0])}.` : '';
   }
   // where the line came from and when the provider was last read (the pick's own read time, never this page's)
@@ -1338,7 +1332,8 @@
     const sv = ev.target.closest('[data-hmsave]');
     if (sv) { const W = window.flLabActs?.watch; let it = null; try { it = JSON.parse(sv.dataset.hmitem) } catch (e) { return } if (!W || !it) return;
       const on = W.toggle(it, 'prop'), say = `${it.name}, ${it.text}`;
-      window.flLabActs.notice?.(on ? `Saved to your watchlist: ${say}` : `Removed from your watchlist: ${say}`, on ? { label: 'Open watchlist', href: '#/lab/watchlist' } : null);
+      // one toast, one close and an Undo (premium brief 17.3): the toggle again puts the watchlist back as it was
+      window.flLabActs.notice?.(on ? `Added to your watchlist: ${say}` : `Removed from your watchlist: ${say}`, { label: 'Undo', run: () => { W.toggle(it, 'prop') } });
       return sec.querySelector(`[data-hmsave="${CSS.escape(sv.dataset.hmsave)}"]`)?.focus({ preventScroll: true }) }   // the fl:labstash listener has drawn it again
     const d = ev.target.closest('[data-hubday]');
     if (d) { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + +d.dataset.hubday); if (+t === +H.day) return; H.day = t; H.games = []; paint(); load(true);

@@ -147,7 +147,8 @@
     const head = `<div class="lx-h"><h2 id="lxNightH">${past ? `Last slate <span class="lx-hs">${esc(day)}, closed</span>` : 'Tonight'}</h2>${past ? '' : upd(m.at, m.cached)}</div>`;
     // nothing open and no slate kept: labpage's note (#labToday: which providers refused, when lines post) shows above, so this stays short
     if (!src.length) return `<section class="lx-sec lx-night is-none" aria-labelledby="lxNightH">${head}${pills}${window.flKit?.state ? flKit.state({ kind: 'empty', title: 'Nothing to rank yet', body: 'These lists fill in as lines post. The search above works on any player meanwhile.', action: { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''}</section>`;
-    const edges = oneEach(src.filter(r => edgeOf(r) > 0).sort((a, b) => edgeOf(b) - edgeOf(a) || (b.w.l10?.dec || 0) - (a.w.l10?.dec || 0))).slice(0, 5);
+    // the one Edge ranking (boardcore sort 'medge'), the same order Home's Top plays and the board's Edge sort use
+    const edges = oneEach(B.sort(src.filter(r => edgeOf(r) > 0), 'medge')).slice(0, 5);
     const runs = oneEach(src.filter(r => r.streak >= 3).sort((a, b) => b.streak - a.streak || (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0))).slice(0, 5);
     const hot = top5(src, sp === 'all');
     const row = (r, i, k, big, unit, say) => `<li><button type="button" class="lx-row" data-labopen="${open1(r)}" data-lhgl="${k}" data-i="${i}" aria-label="${esc(`${r.name}, ${propText(r)}: ${say}. Open the player’s research`)}">
@@ -156,7 +157,7 @@
     const none = t => `<p class="lx-none">${esc(t)}</p>`;
     const col = (k, title, term, go, href, body) => `<div class="lx-col is-${k}" role="tabpanel" id="lxP-${k}" aria-labelledby="lxT-${k}"><div class="lx-ch"><h3>${esc(title)}${qTip(term)}</h3></div>${body}<a class="lx-more" href="${esc(href)}">${esc(go)}${ic('right', 14)}</a></div>`;
     const cols = [
-      col('edge', 'Biggest edges', 'edge', 'All lines on the Prop Board', boardQ(sp !== 'all' ? { sport: sp } : {}),
+      col('edge', 'Biggest edges', 'edge', 'All lines by edge on the Prop Board', boardQ({ ...(sp !== 'all' ? { sport: sp } : {}), sort: 'medge', dir: 'desc' }),
         edges.length ? `<ol class="lx-rows">${edges.map((r, i) => row(r, i, 'edge', `+${edgeOf(r)}`, 'pts', `${EDGE} plus ${edgeOf(r)} points${r.lean?.chance != null && r.lean?.market != null ? `, ours ${B.pc(r.lean.chance)}, market ${B.pc(r.lean.market)}` : ''}`)).join('')}</ol>` : none('No line has a two-sided market price to compare yet.')),
       col('run', 'Longest streaks', 'streak', 'Streaks', tab('streaks', boardQ({ streak: 3, sort: 'streak', dir: 'desc' })),
         runs.length ? `<ol class="lx-rows">${runs.map((r, i) => row(r, i, 'run', String(r.streak), 'in a row', `${r.streak} games in a row`)).join('')}</ol>` : none('No run of 3 games or more tonight.')),

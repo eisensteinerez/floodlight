@@ -196,8 +196,8 @@
   const RATES = [[0, 'Any'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
   // the board's last-10 measure is not the Edge (Model, v1.149: flMarket.EDGE_LABEL is ours minus the market): it is this
   const HVM = window.flMarket?.HIT_VS_MARKET_LABEL || 'Hit rate vs market';
-  const SORTS = [['edge', 'Hit rate vs market'], ['mix', 'Best mix'], ['l10', 'L10 hit rate'], ['games', 'Sample size']];
-  const SORTNAME = { ...Object.fromEntries(COLS.map(c => [SORTK[c[0]] || c[0], c[1]])), streak: 'Streak', fav: 'Watched first', start: 'Game time', l10: 'L10 hit rate', edge: 'Hit rate vs market', mix: 'Best mix', games: 'Sample size', lean: 'Model v market', avg: 'Average', opp: 'Opponent', prop: 'Statistic' };
+  const SORTS = [['edge', 'Hit rate vs market'], ['medge', 'Edge'], ['mix', 'Best mix'], ['l10', 'L10 hit rate'], ['games', 'Sample size']];
+  const SORTNAME = { ...Object.fromEntries(COLS.map(c => [SORTK[c[0]] || c[0], c[1]])), streak: 'Streak', fav: 'Watched first', start: 'Game time', l10: 'L10 hit rate', edge: 'Hit rate vs market', medge: 'Edge', mix: 'Best mix', games: 'Sample size', lean: 'Model v market', avg: 'Average', opp: 'Opponent', prop: 'Statistic' };
   const GAMES = [[0, 'Any'], [5, '5+'], [10, '10+'], [20, '20+']];
   const CONFS = [['all', 'Any'], ['High', 'High'], ['Medium', 'Medium or better'], ['Low', 'Low']];
   const STREAKS = [[0, 'Any'], [3, '3+ in a row'], [5, '5+ in a row']];
@@ -369,7 +369,7 @@
     if (X.cachedAt) sub.textContent = `${said} · updated ${window.flFmt ? window.flFmt.ago(X.cachedAt) : `${ago} min ago`}${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
     else sub.textContent = X.past ? `No lines open · ${said} from the last slate${at ? ` · checked ${at}` : ''}` : `${said}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
-    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'L10 hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'hit rate vs market', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
+    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'L10 hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'hit rate vs market', medge: 'edge', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
     X.countText = `${narrowed ? `${n} of ${pool}` : n} ${spW}${lw(pool)}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
     if (cnt) cnt.textContent = X.countText;
     const dn = $('pbBar')?.querySelector('.pbx-fs-f [data-pb="sheetx"]'); if (dn) dn.textContent = `Show ${n} ${n === 1 ? 'line' : 'lines'}`;
@@ -565,7 +565,8 @@
      the matchup (tonight's opponent against this stat), home and away, and the last 5 against the season */
   // Edge (Model, propprior.py): the shrunk last-10 rate minus the market's chance, in points, with its n
   const edgeOf = r => { const a = r.adj10, e = r.edgeM; if (e == null || !a || a.rate == null) return null; return { e, rate: a.rate, mkt: Math.max(0, Math.min(1, a.rate - e / 100)), n: a.n ?? null, hit: a.hit ?? null } };
-  const sgn = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(Math.round(x * 10) / 10))}`;
+  // whole points (docs/definitions.md): hit rate vs market and the Edge are both said in whole percentage points
+  const sgn = x => { const v = Math.round(x); return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}` };
   function edgeCell(r, cls = '') {
     const E = edgeOf(r);
     if (!E) return `<span class="pb-ed is-none${cls}" data-tip="No provider prices both sides of this line, so there is no market chance to set the hit rate against.">—</span>`;
@@ -575,11 +576,13 @@
   /* the projection beside the chart: our chance and the market's, the edge between them, and the last-10 average against
      the line. Only what the row has; a figure with nothing behind it is left out */
   function proj(r) {
-    const E = edgeOf(r), L = r.lean, items = [];
+    const L = r.lean, items = [];
     // statread.js wording (QA, Dec 12): "Model estimate", as the Lab says it; no "High confidence" beside a 58% lean
     if (L.chance != null) items.push(['Model estimate', pc(L.chance), `${side(r).toLowerCase()} · ${r.n} games`]);
     if (L.market != null) items.push(['Market', pc(L.market), 'two-sided price']);
-    if (E) items.push([HVM, `<b class="${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}">${sgn(E.e)}</b>`, E.n ? `n = ${E.n}` : 'points']);
+    // the one Edge (Model estimate minus the market, whole points), the figure Home and the Lab overview show for this line
+    const ed = L.chance != null && L.market != null ? Math.round(L.chance * 100) - Math.round(L.market * 100) : null;
+    if (ed != null) items.push(['Edge', `<b class="${ed > 0 ? 'pos' : ed < 0 ? 'neg' : ''}">${sgn(ed)}</b>`, 'pts, model minus market']);
     if (r.avg10 != null && r.n) items.push(['L10 average', avg1(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
     return items.length ? `<dl class="pb-proj" aria-label="Projection">${items.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v.startsWith('<b') ? v : `<b>${v}</b>`}<small>${esc(n)}</small></dd></div>`).join('')}</dl>` : '';
   }
