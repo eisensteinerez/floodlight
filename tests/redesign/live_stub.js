@@ -109,7 +109,7 @@ function nhl(ev) {
 function soccer(ev) {
   const c = ev.competitions[0], home = H2(c, 'home').team, away = H2(c, 'away').team;
   if (c.status.type.state === 'pre') return { header: header(ev, 'eng.1'), gameInfo: { venue: { fullName: c.venue.fullName } } };
-  const ke = (id, slug, text, clk, t, who, extra = {}) => ({ id, type: { type: slug, text }, text: `${text}: ${who}`, clock: { displayValue: clk }, period: { number: parseInt(clk, 10) > 45 ? 2 : 1 }, team: t ? { id: t.id } : undefined, participants: who ? [{ athlete: { displayName: who } }] : [], ...extra });
+  const ke = (id, slug, text, clk, t, who, extra = {}) => ({ id, type: { type: slug, text }, text: who ? `${text}: ${who}` : text, clock: { displayValue: clk }, period: { number: parseInt(clk, 10) > 45 ? 2 : 1 }, team: t ? { id: t.id } : undefined, participants: who ? [{ athlete: { displayName: who } }] : [], ...extra });
   const XI = (t, f, names) => ({ team: { id: t.id }, formation: f, roster: names.map(([n, pos, j, st, ext], i) => ({ athlete: { displayName: n }, jersey: String(j), position: { abbreviation: pos }, starter: st, subbedIn: !!(ext && ext.in), subbedOut: !!(ext && ext.out), formationPlace: st ? String(i + 1) : '0' })) });
   const ts = (pos, sh, on, cor, fo, yc) => [{ name: 'possessionPct', label: 'Possession', displayValue: pos }, { name: 'totalShots', label: 'SHOTS', displayValue: sh }, { name: 'shotsOnTarget', label: 'ON GOAL', displayValue: on }, { name: 'wonCorners', label: 'Corner Kicks', displayValue: cor }, { name: 'foulsCommitted', label: 'Fouls', displayValue: fo }, { name: 'yellowCards', label: 'Yellow Cards', displayValue: yc }];
   return { header: header(ev, 'eng.1'),
