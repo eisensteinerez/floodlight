@@ -32,7 +32,7 @@ html #hub .hm-cust:focus-visible{box-shadow:var(--fl-focus)}
 html #hub .hm-strip{position:relative;margin:0 0 8px}
 html #hub .hm-strip-l{display:flex;gap:8px;margin:0;padding:0 0 2px;list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 html #hub .hm-strip-l::-webkit-scrollbar{display:none}
-html #hub .hm-strip-l > li{flex:1 0 156px;max-width:200px;scroll-snap-align:start}
+html #hub .hm-strip-l > li{flex:1 0 148px;max-width:200px;scroll-snap-align:start}
 html #hub .hm-strip-l > li > .hm-mt{width:100%}
 html #hub .hm-mt{all:unset;box-sizing:border-box;position:relative;display:grid;gap:6px;width:156px;min-height:84px;padding:10px 12px;border-radius:var(--fl-r-comp);background:var(--surface);cursor:pointer;transition:background-color var(--fl-t1) var(--hm-ease)}
 html #hub .hm-mt:hover{background:var(--hover)}

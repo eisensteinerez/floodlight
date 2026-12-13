@@ -88,3 +88,7 @@ html:root[data-theme] body .sync{font:500 var(--fl-fs-12)/1 var(--font-body);fon
 }
 @media (max-width:820px) and (prefers-reduced-transparency:reduce){html:root[data-theme] body .flbar{background:var(--bg-2);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){html:root[data-theme] body :is(.tbn,.tbs,.tb-ic,.flb){transition:none}}
+/* QA (Dec 12): the More sheet's live count was a gold pill while the bottom bar shows the same count in the live red;
+   the live count is red everywhere, the slip count a neutral raised pill (gold is for the primary action only) */
+html:root[data-theme="stadium-gold"] .flsheet-n{background:var(--hover);color:var(--text);font-weight:600}
+html:root[data-theme="stadium-gold"] [data-more="live"] .flsheet-n{background:var(--live);color:var(--on-live)}
