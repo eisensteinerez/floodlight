@@ -32,7 +32,7 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     const strip = await p.$$eval('.lr-szn > div', ds => ds.map(d => [d.querySelector('dt').textContent, d.querySelector('dd').textContent]));
     assert.deepStrictEqual(strip.slice(0, 2), [['PTS', sAvg('pts')], ['REB', sAvg('reb')]], 'season line: real averages');
     assert.strictEqual(strip[strip.length - 1][1], `${szn.length} GP`);
-    assert.match(await txt(p, '.lr-meta'), /ORL.*G.*#3/); assert.match(await txt(p, '.lr-next'), /Next\s*vs PHI/);
+    assert.match(await txt(p, '.lr-meta'), /ORL.*G.*#3/); assert.match(await txt(p, '.lr-next'), /(Next|Last game)\s*vs PHI/);   // the Dec 12 fixture's next game has started, so it reads "Last game" (F1)
     assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'reb');
     assert.strictEqual(await cols(p), 10);
     const h = await hitTab(p, 'l10'), want = over(BANE_REB, 3.5);

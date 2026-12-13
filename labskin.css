@@ -167,9 +167,9 @@
 :root[data-theme] .kpis{gap:10px}
 :root[data-theme] .kpis>div,:root[data-theme] .read-n div,:root[data-theme] .sgrid>div{padding:14px 16px;border-radius:var(--radius-tile);background:var(--surface-2);border:1px solid var(--border)}
 :root[data-theme] .kpis span,:root[data-theme] .sgrid .l{font:500 12.5px/1.25 var(--font-body);color:var(--muted)}
-:root[data-theme] .kpis b,:root[data-theme] .read-n b,:root[data-theme] .sgrid .v,:root[data-theme] .du b,:root[data-theme] .ladr b{font-family:var(--font-display);font-weight:var(--display-weight)}
+:root[data-theme] .kpis b,:root[data-theme] .read-n b,:root[data-theme] .sgrid .v,:root[data-theme] .ladr b{font-family:var(--font-display);font-weight:var(--display-weight)}
 :root[data-theme] .kpis b{font-size:30px}:root[data-theme] .read-n b{font-size:28px}
-:root[data-theme] .kpis small,:root[data-theme] .read-n small,:root[data-theme] .du small{font:500 12.5px/1.3 var(--font-body);color:var(--muted)}
+:root[data-theme] .kpis small,:root[data-theme] .read-n small{font:500 12.5px/1.3 var(--font-body);color:var(--muted)}
 :root[data-theme] .kpis .bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 10%,transparent)}:root[data-theme] .kpis .bar i{border-radius:3px;background:var(--accent-fill)}
 :root[data-theme] .read{gap:20px 28px}
 :root[data-theme] .read-v>span{font:500 13px/1.2 var(--font-body);color:var(--muted)}
@@ -191,9 +191,6 @@
 :root[data-theme] .mc em{color:var(--text);font-family:var(--font-body)}
 :root[data-theme] .scale i{background:color-mix(in oklab,var(--chart-under-flat) calc(var(--a)*100%),var(--surface-2))!important}
 :root[data-theme] .scale i.hit{background:color-mix(in oklab,var(--chart-over-flat) calc(var(--a)*100%),var(--surface-2))!important}
-:root[data-theme] .du span,:root[data-theme] .dvs em{font:500 12.5px/1.2 var(--font-body);color:var(--muted)}
-:root[data-theme] .du b{font-size:44px}:root[data-theme] .du.hi b{color:var(--good)}:root[data-theme] .du.lo b{color:var(--bad)}
-:root[data-theme] .dvs i{font:700 13px/1 var(--font-body);color:var(--muted)}
 :root[data-theme] .dbar{height:8px;border-radius:4px}:root[data-theme] .dbar u{background:var(--muted)}:root[data-theme] .dbar u.hi{background:var(--good)}:root[data-theme] .dbar u.lo{background:var(--bad)}
 
 /* tables */
