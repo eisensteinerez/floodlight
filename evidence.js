@@ -19,7 +19,7 @@
   const { pct } = flCore, fmt = v => Number.isInteger(v) ? String(v) : (+v).toFixed(1);
   const avg = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
-  const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago` };
+  const ago = t => window.flFmt.ago(t);   // fmt.js: one rule for "… ago", singular and plural
   const tile = (k, v, sub = '') => `<div class="tile inset ev-tile"><span class="lb">${k}</span><b class="fig num">${v}</b>${sub ? `<small class="lb">${sub}</small>` : ''}</div>`;
   const sec = (title, body, note = '') => body ? `<section class="ev-sec"><h4>${title}</h4>${note ? `<p class="lb">${note}</p>` : ''}${body}</section>` : '';
 
@@ -232,7 +232,7 @@
       ${sec('What would change this pick', `<ul class="ev-list">${what.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`)}
       ${wrong(p, R, gs)}
       ${coverage(p, gs)}
-      <p class="lb ev-how">How it is made: the Lab's heat reading. Recent games count more than old ones, and the hit rate is blended with a projection for this line. The range is one standard error either side, so it is wider when fewer games are behind it. This is research from past games, not a guarantee.</p>`;
+      <p class="lb ev-how">How it is made: the Model estimate, the same number the Lab, Home and the Prop Board show. Recent games count more than old ones, the hit rate is blended with a projection for this line, and the result is calibrated on graded picks. The range is one standard error either side, so it is wider when fewer games are behind it. This is research from past games, not a guarantee.</p>`;
   }
 
   /* Why Floodlight may be wrong: the plain limits of this number, and why a big edge can sit beside middling confidence.
