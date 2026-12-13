@@ -337,7 +337,7 @@ async function start() {
   if (['board', 'team'].includes(QS.get('tab'))) S.tab = QS.get('tab');
   drawSports(); drawRecent(); tabs();
   if (QS.get('side') === 'under') S.wantSide = 'under';
-  S.mt = store.get('lab.mtab', 'splits'); if (QS.get('mode') === 'table') S.mt = 'log'; else if (QS.get('mode') === 'trend') S.mt = 'trends';   // the old chart modes open the matching research tab
+  S.more = store.get('lab.more', false) === true; S.mt = store.get('lab.mtab', 'splits'); if (QS.get('mode') === 'trend') { S.mt = 'trends'; S.more = true }   // the old chart modes open the matching research tab
   if (want.team) load(want.team, 'team');
   else if (want.player) load(want.player, 'player', { stat: QS.get('stat') || '', line: QS.get('line'), view: viewFromQS(QS) });
   else render();
@@ -562,7 +562,7 @@ function meterOf() {
      header · stat tabs · [controls, hit-rate tabs, filters, main chart, supporting stats + secondary chart] [sidebar]
      · research tabs (Matchup and splits, Head-to-head, Game log, Distribution, Trends, Prop overview), drawn lazily.
    Every number and word about the sample comes from flRead.describe (statread.js), counted like flChart.summary. */
-const ICON = {
+const ICON = { down: '<path d="m6 9 6 6 6-6"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.7l5.9-.9z"/>',
   share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>',
   link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
@@ -759,7 +759,8 @@ function mount() {
       <aside class="lr-game" id="lrGame" aria-label="Game detail" aria-live="polite" hidden></aside>
     </div>
     <section class="lr-log" id="lrLog" aria-labelledby="lrLogH"></section>
-    <section class="lr-more" aria-label="More research"><div class="lr-tabs" id="lrTabs" role="tablist" aria-label="More research"></div><div class="lr-panel" id="lrPanel" role="tabpanel" tabindex="-1"></div></section>
+    <details class="lr-more" id="lrMore"${S.more ? ' open' : ''}><summary class="lr-more-s"><span class="lr-more-t">More analysis</span><span class="lr-more-d">${mtabs().map(t => t[1]).join(' · ')}</span>${ic('down', 18)}</summary>
+      <div class="lr-tabs" id="lrTabs" role="tablist" aria-label="More analysis"></div><div class="lr-panel" id="lrPanel" role="tabpanel" tabindex="-1"></div></details>
   </div>`;
 }
 // the game log has its own section under the charts (brief 8.4), so it is not one of these tabs. It spans the full
@@ -953,8 +954,12 @@ function drawSide(gs, shown, meter, bp) {
   swap(el, nums);
 }
 // the research tabs: only the open one is drawn
+// Simple and Advanced (Feature G): the simple view ends with the game log; the research tabs sit in one "More analysis"
+// disclosure that remembers being open (lab.more) and draws nothing while closed
 function drawPanel(gs, shown, meter, bp) {
-  const tabsEl = $('#lrTabs'), panel = $('#lrPanel'), T = mtabs();
+  const tabsEl = $('#lrTabs'), panel = $('#lrPanel'), T = mtabs(), more = $('#lrMore');
+  if (more && !more.__on) { more.__on = true; more.addEventListener('toggle', () => { if (S.more === more.open) return; S.more = more.open; store.set('lab.more', S.more); if (S.more) refresh() }) }
+  if (more && !more.open) return;
   if (!T.some(t => t[0] === S.mt)) S.mt = T[0][0];
   if (tabsEl.__k !== S.p.kind) { tabsEl.__k = S.p.kind; tabsEl.innerHTML = T.map(([k, l]) => `<button type="button" role="tab" class="lr-tab" id="mt-${k}" data-mt="${k}" aria-controls="lrPanel" aria-selected="false" tabindex="-1">${l}</button>`).join('') }
   tabsEl.querySelectorAll('.lr-tab').forEach(b => { const on = b.dataset.mt === S.mt; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1 });
@@ -1438,7 +1443,7 @@ function act(a, el) {
   if (a === 'dlgprev') return stepGame(1);
   if (a === 'dlgnext') return stepGame(-1);
 }
-function openTab(k, scroll) { S.mt = k; store.set('lab.mtab', k); refresh(); if (scroll) { const t = document.getElementById('mt-' + k); t?.focus({ preventScroll: true }); t?.closest('.lr-more')?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }) } }
+function openTab(k, scroll) { S.mt = k; store.set('lab.mtab', k); const m = $('#lrMore'); if (m && !m.open) { S.more = true; store.set('lab.more', true); m.open = true } refresh(); if (scroll) { const t = document.getElementById('mt-' + k); t?.focus({ preventScroll: true }); t?.closest('.lr-more')?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }) } }
 document.addEventListener('click', e => {
   const t = e.target;
   const br = t.closest('.brow'); if (br) return load(br.dataset.n, 'player', { stat: br.dataset.k, line: br.dataset.l });

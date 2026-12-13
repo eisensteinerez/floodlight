@@ -216,7 +216,19 @@ span.lr-hit{height:74px;cursor:default}
 .lr-mk.has-img{color:transparent}.lr-mk.has-img img{opacity:1}
 
 /* ---------- research tabs ---------- */
-.lr-more{margin-top:8px;min-width:0}
+/* More analysis (Feature G): one disclosure under the game log; a surface-filled row, not a boxed card */
+.lr-more{margin-top:16px;min-width:0}
+.lr-more-s{display:flex;align-items:center;gap:6px 16px;min-height:56px;padding:12px 16px;border-radius:var(--fl-r-comp);background:var(--surface);color:var(--text);cursor:pointer;list-style:none;transition:background-color var(--fl-t1)}
+.lr-more-s::-webkit-details-marker{display:none}
+.lr-more-s:hover{background:var(--surface-2)}
+.lr-more-s:focus-visible{outline:0;box-shadow:var(--fl-focus)}
+.lr-more-t{flex:none;font:600 16px/1.2 var(--font-body)}
+.lr-more-d{flex:1;min-width:0;font:500 13px/1.4 var(--font-body);color:var(--muted)}
+.lr-more-s .lr-ic{flex:none;margin-left:auto;color:var(--text-2);transition:transform var(--fl-t2) var(--fl-ease)}
+.lr-more[open] .lr-more-s{margin-bottom:8px}
+.lr-more[open] .lr-more-s .lr-ic{transform:rotate(180deg)}
+@media (max-width:640px){.lr-more-s{flex-wrap:wrap;padding:12px}.lr-more-d{order:3;flex-basis:100%}}
+@media (prefers-reduced-motion:reduce){.lr-more-s .lr-ic{transition:none}}
 .lr-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
 .lr-tabs::-webkit-scrollbar{display:none}
 .lr-tab{position:relative;flex:none;height:44px;padding:0 14px;border:0;background:none;color:var(--text-2);font:500 14px/1 var(--font-body);cursor:pointer;transition:color var(--fl-t1)}

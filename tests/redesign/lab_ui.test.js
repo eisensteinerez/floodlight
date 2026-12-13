@@ -201,6 +201,11 @@ const over = (vals, line) => vals.filter(v => v > line).length;
 
   await t('research tabs: one panel at a time, drawn when opened; the Game log rows expand; Head-to-head lists the games against the next opponent', async () => {
     const p = await open(1440);
+    // F1 (Feature G): the research tabs sit in one "More analysis" disclosure, closed and undrawn by default, remembered
+    assert.deepStrictEqual(await p.$eval('#lrMore', d => [d.open, document.querySelector('#lrPanel').innerHTML]), [false, '']);
+    assert.match(await txt(p, '#lrMore summary'), /^More analysis/);
+    await p.click('#lrMore summary'); await p.waitForTimeout(200);
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('lab.more')), 'true');
     // premium v3 (brief 8.4): the Game log left the tabs for its own section under the charts
     assert.deepStrictEqual(await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent)), ['Matchup and splits', 'Head-to-head', 'Distribution', 'Trends', 'Prop overview']);
     assert.ok(await p.$('#s-splits .lsp-sit')); assert.strictEqual(await p.$('#s-splits .lsp-bar'), null, 'the splits repeat the filter toolbar');
@@ -295,6 +300,7 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     await ready(p); await p.waitForTimeout(250);
     assert.strictEqual(await txt(p, 'h1'), 'Orlando Magic'); assert.strictEqual(await p.$('[data-lr="fav"]'), null);
     assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'tot');
+    await p.evaluate(() => { const m = document.querySelector('#lrMore'); if (m && !m.open) m.querySelector('summary').click() }); await p.waitForTimeout(150);   // F1: the tabs sit in "More analysis"
     assert.ok((await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent))).includes('Roster'));
     await p.click('.lr-tab[data-mt="roster"]'); assert.ok(await p.$('#s-roster .rp'));
     assert.deepStrictEqual(p.errors, []); await p.context().close();
