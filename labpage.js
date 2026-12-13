@@ -40,7 +40,7 @@
     const pg = $('pg-lab'), box = $('labSub'); if (!pg || !box) return;
     const was = SUB.key;
     if (was && was !== key) { try { SUBS.get(was)?.onLeave?.() } catch (e) { flLog('labpage', e) } }
-    pg.classList.toggle('lab-sub-on', !!key); box.hidden = !key; SUB.key = key || null; drawNav();
+    pg.classList.toggle('lab-sub-on', !!key); box.hidden = !key; SUB.key = key || null; drawNav(); setFocus();
     if (!key) { if (was) { box.innerHTML = ''; drawHub() } return }
     const d = SUBS.get(key);
     const fresh = was !== key || !$('labSubB');
@@ -128,7 +128,7 @@
           <div class="lab-ws-a" id="labWsA"></div></div>
         <div class="lab-views" id="labViews" hidden></div>
         <div class="lab-save" id="labSave" hidden></div>
-        <div class="lab-frame" id="labFrameBox" hidden><div class="lab-skl" id="labSkl" role="status"><p class="lab-skl-t">${ic('lab', 18)}<span id="labSklT">Opening the workspace…</span></p><div class="skl" aria-hidden="true"></div><div class="skl" aria-hidden="true"></div><div class="skl" aria-hidden="true"></div></div>
+        <div class="lab-frame" id="labFrameBox" hidden>${sklHtml('')}
           <iframe id="labFrame" title="The Lab workspace" scrolling="no" loading="eager" allow="fullscreen; clipboard-write" allowfullscreen></iframe></div>
         <div class="lab-classic" id="labClassic" hidden></div>
         <div class="lab-toolws" id="labTool" hidden></div>
@@ -138,13 +138,21 @@
       <details class="card lab-more"><summary><span class="lab-more-t"><b>More tools</b><span class="lb">Tennis, college and minor leagues, two-player combos, team props</span></span></summary>
         <div class="cx-row">${[['tennis', 'Tennis players'], ['combo', 'Combo of two players'], ['teamprops', 'Team props for today'], ['browse', 'Browse teams by league'], ['classic', 'College and minor leagues']].map(([k, l]) => `<button type="button" class="cx" data-labmore="${k}">${l}</button>`).join('')}</div></details>
       <p class="lb lab-note">Hit rates describe the past, not the next game. Bet only what you can afford to lose.<span class="lab-how-again" id="labHowAgain" hidden> <button type="button" class="lk" data-labhow="show">How to use the Lab</button></span></p>`;
-    L.loaded = true; L.ready = false; L.engine = null;
+    L.loaded = true; L.ready = false; L.engine = null; setFocus();
     const back = $('labBack'); if (back) back.hidden = !solo();
     window.flLabHub?.how?.($('labHow'), $('labHowAgain'));
     drawTry(); drawNav(); drawHub(); drawStart(); drawBoards(); loadPicks();
     // drawn again (a sign-in, say): the open Lab page stays open, as it was
     if (SUB.key && keep) { $('labSub').replaceWith(keep); $('pg-lab')?.classList.add('lab-sub-on'); drawNav() }
     else if (SUB.key) { const k = SUB.key, q = SUB.qs; SUB.key = null; setSub(k, q) }
+  }
+  /* the workspace's first frame (premium brief 14.3): the known identity at once, then shapes the size of the real
+     header, stat tabs, controls, sample tabs, chart and sidebar. No numbers, no anonymous blocks. */
+  function sklHtml(name) {
+    return `<div class="lab-skl lws-sk" id="labSkl" role="status"><p class="sr-only" id="labSklT">${name ? `Opening ${esc(name)}` : 'Opening the workspace'}</p>
+      <div class="lws-sk-head" aria-hidden="true"><span class="skl lws-sk-face"></span><span class="lws-sk-id"><span class="skl lws-sk-line"></span>${name ? `<b class="lws-sk-name">${esc(name)}</b>` : '<span class="skl lws-sk-nm"></span>'}<span class="skl lws-sk-line lws-sk-line2"></span></span></div>
+      <div class="lws-sk-tabs" aria-hidden="true">${'<span class="skl"></span>'.repeat(9)}</div>
+      <div class="lws-sk-body" aria-hidden="true"><div class="lws-sk-main"><span class="skl lws-sk-ctl"></span><div class="lws-sk-hits">${'<span class="skl"></span>'.repeat(6)}</div><span class="skl lws-sk-chart"></span></div><span class="skl lws-sk-side"></span></div></div>`;
   }
   /* the Lab's own navigation, on every Lab page: real links, so each can be shared, bookmarked and opened in a new tab */
   const NAV = [['', 'Overview'], ['explorer', 'Prop Board'], ['trends', 'Trends'], ['streaks', 'Streaks'], ['matchups', 'Matchups'], ['splits', 'Splits', true], ['compare', 'Compare'], ['watchlist', 'Watchlist'], ['slip', 'Slip'], ['glossary', 'Glossary']];
@@ -334,8 +342,19 @@
     L.engine = e; const ws = $('labWs'); if (!ws) return;
     ws.hidden = !e; $('labFrameBox').hidden = e !== 'lab'; $('labClassic').hidden = e !== 'classic'; $('labTool').hidden = !['compare', 'trends', 'props'].includes(e);
     if (e !== 'classic') { try { typeof closeResearch === 'function' && S.rs.open && closeResearch() } catch (x) { flLog('labpage', x) } }
-    drawStart(); drawHead();
+    setFocus(); drawStart(); drawHead();
   }
+  /* A player, team or other-sports page open in the workspace is a focused research view (premium brief 7.1): the Lab's
+     overview (welcome, tools, trending players, starters, boards) steps aside, so whatever opened the player (Home,
+     search, the Prop Board, Match Centre, a saved board) lands on the research itself, at the top of the page. The
+     Lab's own navigation stays above it; its Overview tab, or Back, returns to the overview. */
+  const focused = () => !!$('pg-lab')?.classList.contains('lab-focus');
+  function setFocus() {
+    const pg = $('pg-lab'); if (!pg) return;
+    const on = (L.engine === 'lab' || L.engine === 'classic') && !SUB.key;
+    pg.classList.toggle('lab-focus', on);
+  }
+  function closeWs() { L.board = null; L.cur = null; L.saving = false; tool(null); setEngine(null) }
   /* The four tools are tabs: one workspace below them, and only one tool in it at a time. With a player or team open
      from search, no tab is selected and the workspace is a plain region named "Workspace". Arrow keys move between tabs. */
   function tool(k) {
@@ -371,7 +390,7 @@
     setEngine('lab'); tool(m.tab === 'board' ? 'props' : m.kind === 'team' ? 'matchup' : m.mode === 'trend' ? 'trends' : null);
     const f = frame(); L.cur = null; drawHead(m.name || (m.tab === 'board' ? 'Prop explorer' : ''));
     if (L.ready && f.contentWindow) f.contentWindow.postMessage({ flLab: m }, location.origin);
-    else { L.pending = null; $('labSkl').hidden = false; $('labSklT').textContent = m.name ? `Loading ${m.name}…` : m.tab === 'board' ? 'Loading the prop explorer…' : 'Opening the workspace…';
+    else { L.pending = null; $('labSkl').outerHTML = sklHtml(m.name || ''); $('labSkl').hidden = false;
       const q = new URLSearchParams({ embed: 'page', theme: root.dataset.theme || 'night-match' });
       if (m.sport) q.set('sport', m.sport); if (m.name) q.set(m.kind === 'team' ? 'team' : 'player', m.name); if (m.stat) q.set('stat', m.stat);
       if (m.line != null && m.line !== '' && !isNaN(m.line)) q.set('line', m.line); if (m.side) q.set('side', m.side); if (m.tab) q.set('tab', m.tab); if (m.mode) q.set('mode', m.mode);
@@ -384,15 +403,15 @@
     clearTimeout(L.sklT); $('labSlow')?.remove();
     L.sklT = setTimeout(() => {
       const sk = $('labSkl'), box = $('labFrameBox'); if (!sk || sk.hidden || !box || box.hidden) return;
-      sk.hidden = true;
-      const el = document.createElement('div'); el.id = 'labSlow'; el.className = 'lab-slow';
-      el.innerHTML = window.flKit?.state ? window.flKit.state({ kind: 'slow', title: name ? `${name} is taking longer than usual` : 'The workspace is taking longer than usual', body: 'The data source hasn’t answered yet. Try again, or come back in a minute.', action: { label: 'Try again', attrs: 'data-labframe="retry"' } })
-        : `<div class="card emp" role="status"><b>This is taking longer than usual.</b><p>The data source hasn’t answered yet.</p><button type="button" class="bt sm" data-labframe="retry">Try again</button></div>`;
+      const el = document.createElement('div'); el.id = 'labSlow'; el.className = 'lab-slow lws-slow';
+      // premium brief 14.5: a short line where the research will be, never a page-sized message
+      sk.hidden = false; sk.classList.add('is-slow');
+      el.innerHTML = `<p role="status"><b>${name ? 'Game history is still loading.' : 'The workspace is still loading.'}</b> <span>The data source hasn’t answered yet.</span></p><button type="button" class="bt ghost sm" data-labframe="retry">Retry</button>`;
       box.prepend(el); L.slowName = name;
     }, 8000);
   }
   document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-labframe="retry"]')) return; const f = frame(); if (!f) return;
-    $('labSlow')?.remove(); $('labSkl').hidden = false; L.ready = false; const u = f.src; f.src = 'about:blank'; f.src = u; armSkl(L.slowName || ''); $('labSkl')?.focus?.() });
+    $('labSlow')?.remove(); $('labSkl').hidden = false; $('labSkl').classList.remove('is-slow'); L.ready = false; const u = f.src; f.src = 'about:blank'; f.src = u; armSkl(L.slowName || ''); $('labSkl')?.focus?.() });
   function openClassic(o) {
     L.board = null; setEngine('classic'); tool(o.compare ? 'compare' : null);
     const host = $('labClassic');
@@ -401,7 +420,7 @@
     drawHead(o.compare ? (o.name ? `${o.name} and another player` : 'Compare two players') : o.name || (o.tab === 'team' ? 'Team props' : o.sport === 'tennis' ? 'Tennis' : 'Other sports and leagues'));
     focusWs();
   }
-  function focusWs() { const ws = $('labWs'); if (!ws || L.kbTab) return; if (solo()) return setTimeout(() => { scrollTo({ top: 0 }); $('labWsT')?.focus({ preventScroll: true }) }, 60); setTimeout(() => { ws.scrollIntoView({ behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }); $('labWsT')?.focus({ preventScroll: true }) }, 60) }
+  function focusWs() { const ws = $('labWs'); if (!ws || L.kbTab) return; if (solo() || focused()) return setTimeout(() => { scrollTo({ top: 0 }); $('labWsT')?.focus({ preventScroll: true }) }, 60); setTimeout(() => { ws.scrollIntoView({ behavior: root.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }); $('labWsT')?.focus({ preventScroll: true }) }, 60) }
   function runTool(k, o = {}) {
     const c = L.cur, sport = c?.sport || store.get('lab.sport', 'nba');
     if (k === 'props') return openTools('props', { sport: o.sport || (c?.sport && L.engine === 'lab' ? c.sport : ''), filters: o.filters, sort: o.sort, board: o.board, stat: o.stat });
@@ -460,9 +479,11 @@
        so this bar keeps only Save to a board and Close; the heading stays for screen readers and focus */
     const slim = L.engine === 'lab' && !b && (c ? c.view === 'player' || c.view === 'team' : !!t.textContent);
     t.classList.toggle('sr-only', slim); $('labWsK').hidden = slim; t.parentElement.parentElement.classList.toggle('is-slim', slim);
+    // the focused view: the frame's header has Save (to a board), Favorite and Share; the Lab's tabs are the way out
+    const bare = slim && focused() && !!c && (c.view === 'player' || c.view === 'team'); t.parentElement.parentElement.classList.toggle('is-bare', bare);
     t.parentElement.parentElement.style.justifyContent = slim ? 'flex-end' : '';
     $('labWsK').textContent = b ? `Board: ${b.name}` : L.engine === 'classic' ? (L.hint || 'Other sports and leagues') : L.engine === 'props' ? 'Open lines' : L.engine === 'compare' ? 'Compare' : L.engine === 'trends' ? 'Trends' : c?.sport ? `Workspace · ${SPORT_NAME[c.sport] || ''}` : 'Workspace';
-    $('labWsA').innerHTML = `${canSave() ? `<button type="button" class="bt ghost" data-lab="save" aria-expanded="${L.saving}">${ic('save', 18)}Save to a board</button>` : ''}${solo() ? '' : `<button type="button" class="ib" data-lab="closews" aria-label="Close the workspace">${ic('x', 18)}</button>`}`;   // on Prop Explorer's own page, Back to the Lab is the way out
+    $('labWsA').innerHTML = bare ? '' : `${canSave() ? `<button type="button" class="bt ghost" data-lab="save" aria-expanded="${L.saving}">${ic('save', 18)}Save to a board</button>` : ''}${solo() ? '' : `<button type="button" class="ib" data-lab="closews" aria-label="Close the workspace">${ic('x', 18)}</button>`}`;   // on Prop Explorer's own page, Back to the Lab is the way out
     const vs = $('labViews'); vs.hidden = !b;
     if (b) vs.innerHTML = `<span class="lb">In this board</span><div class="cx-row scroll">${b.items.map((v, i) => `<span class="lab-view"><button type="button" class="cx sm${!!c && viewKey(c) === viewKey(v) ? " on" : ""}"${!!c && viewKey(c) === viewKey(v) ? " aria-current=\"true\"" : ""} data-labview="${i}">${esc(viewLabel(v))}</button><button type="button" class="lab-rm" data-labrm="${i}" aria-label="Remove ${esc(viewLabel(v))} from this board">${ic('x', 14)}</button></span>`).join('')}</div>`;
     drawSave();
@@ -522,6 +543,8 @@
     if (d.lab === 'height') { f.style.height = Math.max(320, d.h + 8) + 'px'; $('labSkl').hidden = true; clearTimeout(L.sklT); $('labSlow')?.remove(); if (!scrollF) scrollF = requestAnimationFrame(tellScroll) }
     if (d.lab === 'ready') { L.ready = true; f.contentWindow.postMessage({ flTheme: root.dataset.theme, flMotion: root.dataset.motion || '' }, location.origin) }
     if (d.lab === 'scrollTo') { const r = f.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top + (+d.y || 0) - siteTop()), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return }
+    if (d.lab === 'save' && canSave()) { L.saving = true; drawHead(); scrollTo({ top: 0, behavior: 'auto' }); setTimeout(() => $('labSaveN')?.focus(), 30); return }
+    if (d.lab === 'close') { closeWs(); scrollTo({ top: 0 }); return $('labAsk')?.focus({ preventScroll: true }) }
     if (d.lab === 'loaded') remember(d.name, { sport: d.sport, name: d.name, team: d.kind === 'team' });
     if (d.lab === 'state' && (d.view === 'player' || d.view === 'team') && d.name) window.flRecent?.note({ kind: d.view, key: `${d.view}:${d.sport}:${d.name}${d.view === 'player' && d.k ? ':' + d.k : ''}`, label: d.name,
       sub: d.view === 'player' && d.k ? (d.yes ? d.label : `${d.side === 'under' ? 'Under' : 'Over'} ${fmt(d.line)} ${String(d.label || '').toLowerCase()}`) : `${SPORT_NAME[d.sport] || ''} team`, photo: d.photo || '',
@@ -569,6 +592,7 @@
     if (t.closest('[data-labretry]')) { window.flSkel?.restart('lab:start'); L.loadingPicks = false; loadPicks(); return drawStart() }
     if (L.hits && !t.closest('.lab-bar')) closeHits();
     if (!pg.contains(t)) return;
+    const ov = t.closest('[data-labnav=""]'); if (ov && focused() && !SUB.key && location.hash.replace(/\?.*$/, '') === '#/lab' && !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button)) { ev.preventDefault(); closeWs(); scrollTo({ top: 0 }); return $('labAsk')?.focus({ preventScroll: true }) }
     if (t.closest('[data-lhtile]')) L.subFromLab = true;   // "Back to the Lab" then returns where the reader was
     const hit = t.closest('[data-labhit]'); if (hit) return choose(flat()[+hit.dataset.labhit]);
     const o = t.closest('[data-labopen]'); if (o) { if (L.engine === 'compare' && o.dataset.cmpdrag && window.flLabTools) { try { return window.flLabTools.add(JSON.parse(o.dataset.cmpdrag)) } catch(e) { /* not valid JSON: keep the default */ } } let a = {}; try { a = JSON.parse(o.dataset.labopen) } catch(e) { /* not valid JSON: keep the default */ } return open(a) }
@@ -586,7 +610,7 @@
     if (a === 'allboards') { L.allBoards = !L.allBoards; return drawBoards() }
     if (a === 'tolab' && SUB.key) { if (L.subFromLab) { L.subFromLab = false; return history.back() } return window.flPages.show('lab') }
     if (a === 'tolab' || (a === 'closews' && solo())) return toLab();
-    if (a === 'closews') { L.board = null; L.cur = null; L.saving = false; tool(null); setEngine(null); return $('labAsk')?.focus() }
+    if (a === 'closews') { closeWs(); return $('labAsk')?.focus() }
   });
   document.addEventListener('submit', ev => { if (ev.target.id !== 'labSaveF') return; ev.preventDefault(); saveView($('labSaveN').value) });
 
