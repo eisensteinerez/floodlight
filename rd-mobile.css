@@ -38,32 +38,12 @@
   :root[data-theme] :is(.lr-acts,.lr-ctl-a) .lr-btn,:root[data-theme] .lr-filt-b{min-height:44px;height:44px}
   :root[data-theme] :is(.lr-acts,.lr-ctl-a,.lr-sheet-h) .lr-btn{width:44px;min-height:44px;height:44px}
   :root[data-theme] .lr-book{height:44px}
-  :root[data-theme] .lr-tile{height:44px}
   :root[data-theme] .lr-st{scroll-snap-align:start;min-width:44px;justify-content:center}
   :root[data-theme] .lr-stats{scroll-snap-type:x proximity;scroll-padding-inline:28px}
-  /* two rows: the stat's name, the posted lines and the two icons; then the line stepper and Over/Under. A flex row
-     with a forced break (the ::before) instead of a grid, so the stepper's width no longer squeezes the posted lines
-     (SL 3.5 was cut to "SL" at 320 px): the stat's name is what gives way. */
-  :root[data-theme] .lr-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
-  :root[data-theme] .lr-ctl::before{content:"";order:1;flex:0 0 100%;height:8px}
-  :root[data-theme] .lr-ctl-t{order:0;flex:1 1 0;min-width:0;white-space:nowrap}
-  :root[data-theme] .lr-books{order:0;flex:0 1 auto;min-width:0;max-width:60%}
-  :root[data-theme] .lr-ctl-a{order:0;flex:none}
-  :root[data-theme] .lr-line{order:2;flex:none}
-  :root[data-theme] .lr-seg{order:2;flex:1 1 0;min-width:0}
-  :root[data-theme] .lr-ctl:not(:has(.lr-line)) .lr-seg{flex-basis:100%}
-  :root[data-theme] .lr-ctl-a{gap:0}
-  :root[data-theme] .lr-ctl-a .lr-btn{border-color:transparent;background:none}
-  /* hit-rate tabs: three and a bit in view, so the row reads as one that scrolls; each rests on a whole tab */
-  :root[data-theme] .lr-hit{flex:0 0 max(122px,calc((100% - 16px) / 3.2))}
-  :root[data-theme] .lr-hits{scroll-padding-inline:28px}
-  :root[data-theme] .lr-tile{scroll-snap-align:start}
-  :root[data-theme] .lr-sup{scroll-snap-type:x proximity}
-  /* the header and the hit-rate tabs give back a few pixels each, so the chart rises into the first screen */
-  :root[data-theme] .lr-head{padding:8px 4px 10px 12px}
+  /* the headshot and the hit-rate tabs give back a few pixels each, so the chart rises into the first screen (the
+     controls row, the sample tabs' widths and the header's padding live with the page, in labresearch.css) */
   :root[data-theme] .lr-face{width:52px;height:52px}
   :root[data-theme] .lr-ini{font-size:18px}
-  :root[data-theme] .lr-hit{padding:7px 10px;gap:2px}
   :root[data-theme] span.lr-hit{height:62px}
   /* inside the site the site's own bar sits right above the frame: no second gap */
   :root[data-theme] body.inpage .lr{margin-top:0}

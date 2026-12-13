@@ -516,7 +516,7 @@ body.has-p > .wrap > .recent{display:none}
 @media (max-width:640px){
   body.inpage .lr-head{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"k f m a" "k f n n" "k f x x";padding-left:4px}
   body.inpage .lr-back{grid-area:k;width:36px;min-height:44px;height:44px;margin-right:-6px;border-color:transparent;background:none;color:var(--text-2)}
-  .lr-head{min-height:76px;padding-top:8px;padding-bottom:8px}
+  .lr-head{min-height:76px;padding:8px 4px 8px 12px}
   .lr-face{width:56px;height:56px}
 }
 @media (min-width:641px) and (max-width:820px){
@@ -641,7 +641,11 @@ body.lr-full-on{overflow:hidden}
   .lr-chip{height:36px}
   .lr-freset{display:none}
   .lr-hits{gap:6px}
-  .lr-hit{flex:0 0 100px;min-width:100px;max-width:none;min-height:68px;padding:8px 10px}
+  .lr-hit{flex:0 0 100px;min-width:100px;max-width:none;min-height:68px;padding:8px 10px;gap:2px}
+  /* sideways rows rest on a whole tab, clear of the 28 px edge fade (rd-mobile.css, section 1) */
+  .lr .lr-hits,body:not(.inpage) .lr .lr-hits{scroll-padding-inline:28px}
+  .lr-sup{scroll-snap-type:x proximity}
+  .lr-tile{scroll-snap-align:start}
   .lr-chart-h{padding:0 12px 0 12px;min-height:0}
   .lr-chart-h .lr-filt{flex:0 0 0;min-width:0}
   .lr-chart{padding-top:6px}
@@ -671,25 +675,13 @@ body.lr-full-on{overflow:hidden}
   html:root[data-theme] body.has-p:not(.inpage) > .wrap > .top:focus-within{flex-wrap:wrap}
   html:root[data-theme] body.has-p:not(.inpage) > .wrap > .top .search{flex:1 1 auto}
 }
-@media (max-width:640px){html:root[data-theme] .lr .lr-ctl{display:grid;flex-wrap:nowrap}}
-/* phones: these out-rank the earlier mobile pass (rd-mobile.css), which still described the two-row controls */
-@media (max-width:640px){
-  html:root[data-theme] .lr .lr-ctl::before{content:none}
-  html:root[data-theme] .lr .lr-books{max-width:96px}
-  html:root[data-theme] .lr .lr-hit{flex:0 0 100px;min-width:100px;padding:8px 10px}
-  html:root[data-theme] .lr .lr-tile{height:52px}
-  html:root[data-theme] .lr .lr-head{padding-top:8px;padding-bottom:8px}
-  html:root[data-theme] body.inpage .lr .lr-head{padding-left:4px}
-}
 @media (max-width:360px){
-  html:root[data-theme] .lr .lr-step{width:44px}
+  .lr .lr-step{width:44px}
   /* 320 px: every control keeps 44 px; the line field gives up 4 px and the gaps 2 px each */
-  html:root[data-theme] .lr .lr-ctl{column-gap:6px}
-  html:root[data-theme] .lr .lr-lin{width:40px;min-width:40px}
-  html:root[data-theme] .lr .lr-seg button{min-width:44px;padding:0 4px;font-size:13px}
-  html:root[data-theme] .lr .lr-books{max-width:76px}
-  html:root[data-theme] .lr .lr-book{padding:0 6px;gap:4px}
-  html:root[data-theme] .lr .lr-hit{flex-basis:92px;min-width:92px}
+  .lr .lr-ctl{column-gap:6px}
+  .lr .lr-lin{width:40px;min-width:40px}
+  .lr .lr-seg button{min-width:44px;padding:0 4px;font-size:13px}
+  .lr .lr-book{padding:0 6px;gap:4px}
 }
 .lr-hit-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;width:100%;min-width:0}
 .lr-hit-c{font:500 12px/1.2 var(--font-mono);color:var(--text-2);white-space:nowrap}
