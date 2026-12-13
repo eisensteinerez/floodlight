@@ -53,7 +53,7 @@ const ROUTES = [
   ['settings', '#/settings'], ['account', '#/account'], ['profile', '#/profile'], ['guide', '#/guide'], ['help', '#/help'], ['status', '#/status'],
   ['pricing', '#/pricing'], ['terms', '#/terms'], ['privacy', '#/privacy'], ['notfound', '#/no-such-page'],
   ['search', '', async p => { await tap('#tbSearch')(p); await p.keyboard.type('lak'); await p.clock.runFor(1500); await p.waitForTimeout(900) }],
-  ['account-sheet', '', tap('.flb[data-k="more"]')],
+  ['account-sheet', '', tap('#flDots')],
 ];
 const routes = ONLY ? ROUTES.filter(r => ONLY.includes(r[0])) : ROUTES;
 

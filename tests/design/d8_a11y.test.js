@@ -80,7 +80,7 @@ const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.l
 
   await t('390 px: chips, the sort headers and small selects are at least 44 px tall', async () => {
     const p = await B.page(390, '#/lab/props', { before: both(board, theme('night-match')) }); await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 });
-    const small = await p.evaluate(() => [...document.querySelectorAll('.kit-chip, .pbx-t thead th button, .pbx-bar button, .pbx-fav, .pbx-qv, .cx.sm, .tbs, .hub-chip')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map(e => `${e.className} “${e.textContent.trim().slice(0, 20)}” ${Math.round(e.getBoundingClientRect().height)}`));
+    const small = await p.evaluate(() => { return [...document.querySelectorAll('.kit-chip, .pbx-t thead th button, .pbx-bar button, .pbx-fav, .pbx-qv, .cx.sm, .tbs, .hub-chip')].filter(e => e.getClientRects().length && hit(e) < 43.5).map(e => `${e.className} “${e.textContent.trim().slice(0, 20)}” ${Math.round(hit(e))}`); function hit(e) { const t = e.classList.contains('tbs') ? -parseFloat(getComputedStyle(e, '::before').top) || 0 : 0; return e.getBoundingClientRect().height + 2 * Math.max(0, t) } });   // v4: the sport chips are drawn 36 px tall on a phone (the prototype) and pressed on a 46 px area (their ::before)
     assert.deepStrictEqual(small, []); await shot(p, 'a11y-targets-390'); await p.context().close();
     const q = await B.page(390, '#/predictions', { before: theme('night-match') }); await q.waitForTimeout(800);
     // a select inside its <label> is pressed anywhere on the label

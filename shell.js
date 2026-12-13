@@ -72,11 +72,11 @@
   const top = document.querySelector('header.top'), topIn = top.querySelector('.top-in'), search = topIn.querySelector('label.search'), syncEl = el('sync');
   topIn.querySelector('.brand')?.remove(); topIn.querySelector('.sport-sw')?.remove();
   const nav = (k, label, attrs, extra = '') => `<button class="tbn" data-k="${k}" ${attrs}>${label}${extra}</button>`;
-  topIn.insertAdjacentHTML('afterbegin', `<button class="tb-brand" data-shell="home" aria-label="Floodlight, home"><i class="tb-dot" aria-hidden="true"></i><b>Floodlight</b></button>
+  topIn.insertAdjacentHTML('afterbegin', `<button class="tb-brand" data-shell="home" aria-label="Floodlight, home"><i class="tb-glyph" aria-hidden="true"></i><b>Floodlight</b></button>
     <nav class="tb-nav" id="tbNav" aria-label="Sections">${nav('home', 'Home', 'data-shell="home"')}${nav('live', 'Live', 'data-shell="live"', '<b class="tb-live num" id="tbLive" hidden></b>')}${nav('lab', 'Lab', 'data-shell="lab"')}${nav('pred', 'Predictions', 'data-shell="pred"')}${nav('parlays', 'Parlays', 'data-shell="parlays"')}</nav>`);
   topIn.insertAdjacentHTML('beforeend', `<button class="tb-ic tb-search" id="tbSearch" aria-label="Search" aria-expanded="false">${ic('search')}</button>
     <button class="tb-members is-signin" id="tbMembers" data-signin>Sign in</button>
-    <button class="tb-ic tb-dots" id="flDots" aria-haspopup="menu" aria-expanded="false" aria-controls="flMenu" aria-label="Account menu: sign in, settings and help">${ic('profile')}</button>
+    <button class="tb-ic tb-dots" id="flDots" aria-haspopup="menu" aria-expanded="false" aria-controls="flMenu" aria-label="Account menu: sign in, settings and help">${ic('dots', 22)}</button>
     <div class="flmenu" id="flMenu" role="menu" aria-labelledby="flDots" hidden></div>`);
   /* The sport chips sit in their own row under the bar, outside it, so only the bar itself (about 70px) stays at the top
      while scrolling. One header everywhere (v3 fix round, director's decision): the same bar and the same sports row on
@@ -84,7 +84,9 @@
      (data-chrome on <html>: full or bare); the bar above never changes shape. Phones hide the row on Live, which
      has its own sport select (rd-shell.css). */
   const row = document.createElement('div'); row.className = 'tb-row2';
-  row.innerHTML = `<div class="tb-sports" id="tbSports" role="toolbar" aria-label="Sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 16)}<span>${l}</span></button>`).join('')}</div>`;
+  /* v4 (prototype sportbar): bordered pills with no icons, "All" first (every sport: Home and Live), the chosen one
+     gold-tinted. Their own class (.tbs) so the pages' filter chips (.fl-chip, .cx) keep their look. */
+  row.innerHTML = `<div class="tb-sports" id="tbSports" role="toolbar" aria-label="Sports"><button class="tbs tbs-all" data-k="all" data-shell="live">All</button>${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}><span>${l}</span></button>`).join('')}</div>`;
   top.after(row); if (syncEl) row.appendChild(syncEl);
   // the bar stays at the top while scrolling (wide screens); pages that keep something sticky below it read --top-h
   const topH = () => root.style.setProperty('--top-h', (matchMedia('(min-width:821px)').matches ? top.offsetHeight : 0) + 'px');
@@ -147,7 +149,15 @@
   const items = () => [...menu.querySelectorAll('[role="menuitem"],[role="menuitemcheckbox"]')];
   function openMenu(focusLast) { drawMenu(); menu.hidden = false; dots.setAttribute('aria-expanded', 'true'); const all = items(); (focusLast ? all[all.length - 1] : all[0])?.focus() }
   function closeMenu(back) { if (menu.hidden) return; menu.hidden = true; dots.setAttribute('aria-expanded', 'false'); if (back) dots.focus() }
-  dots.addEventListener('click', () => menu.hidden ? openMenu() : closeMenu(true));
+  /* v4 (prototype header): the three dots are the "more" button. On wide screens they drop the account menu; on phones
+     (where the tab bar holds the five sections) they open the More sheet, with the member, every other page and the
+     sports, the way the More tab did before. */
+  const phoneDots = matchMedia('(max-width:820px)');
+  dots.addEventListener('click', () => { if (phoneDots.matches) { closeMenu(); return sheet.hidden ? openSheetUI() : closeSheetUI(true) } menu.hidden ? openMenu() : closeMenu(true) });
+  function dotsRole() { const ph = phoneDots.matches, u = me();
+    dots.setAttribute('aria-haspopup', ph ? 'dialog' : 'menu'); dots.setAttribute('aria-controls', ph ? 'flSheet' : 'flMenu');
+    dots.setAttribute('aria-label', ph ? `More: ${u ? 'your account' : 'sign in'}, settings, help and every page` : u ? `Account menu for ${u.display || u.username}: profile, settings and help` : 'Account menu: sign in, settings and help') }
+  phoneDots.addEventListener?.('change', () => { closeMenu(); dotsRole() });
   /* the menu's button is the account: the member's initials once signed in, a person icon before */
   /* Beside it, one quiet text button: "Sign in" for a guest (the brief's account access), "Members" for the owners and
      admins it serves, nothing for a member (the avatar is their way in). Same press as before: data-shell="members"
@@ -155,17 +165,20 @@
   /* v3 (R3): the guest's button carries its own action (data-signin: the sign-in form), so nothing a visitor presses
      here can route to the admin Members page, even before /api/me has answered. It is not a data-shell press, so the
      page behind (Home included) stays where it is while the form is open. */
+  /* v4 (prototype header): the outlined account button. A guest: "Sign in". Staff: "Members" (the Members page). A
+     member: their initials and "Profile" (My profile), since the three dots beside it no longer carry the initials. */
   function drawMem() { const u = me(), b = el('tbMembers'); if (!b) return; const s = staff(u);
-    b.hidden = !!u && !s; b.textContent = s ? 'Members' : 'Sign in'; b.classList.toggle('is-signin', !u);
-    if (s) { b.dataset.shell = 'members'; delete b.dataset.signin } else { delete b.dataset.shell; b.dataset.signin = '' } }
+    b.hidden = false; b.classList.toggle('is-signin', !u); b.classList.toggle('is-me', !!u && !s);
+    delete b.dataset.shell; delete b.dataset.signin; delete b.dataset.page; b.removeAttribute('aria-label');
+    if (s) { b.textContent = 'Members'; b.dataset.shell = 'members' }
+    else if (u) { b.innerHTML = `<span class="tb-av" aria-hidden="true">${initials(u.display)}</span><span>Profile</span>`; b.dataset.page = 'profile'; b.setAttribute('aria-label', `Profile, signed in as ${u.display || u.username}`) }
+    else { b.textContent = 'Sign in'; b.dataset.signin = '' } }
   document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-signin]')) return; closeMenu();
     try { if (!me()) S.prof.mode = 'login' } catch (e) { flLog('shell', e) } typeof openProfile === 'function' && openProfile() });
   document.addEventListener('fl:me', drawMem);
-  function drawAcct() { drawMem(); const u = me(); if (dots.dataset.who === (u?.username || '')) return; dots.dataset.who = u?.username || '';
-    dots.innerHTML = u ? `<span class="tb-av" aria-hidden="true">${initials(u.display)}</span>` : ic('profile');
-    dots.setAttribute('aria-label', u ? `Account menu for ${u.display || u.username}: profile, settings and help` : 'Account menu: sign in, settings and help') }
+  function drawAcct() { drawMem(); dotsRole() }
   document.addEventListener('fl:me', drawAcct); drawAcct();
-  dots.addEventListener('keydown', ev => { if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); openMenu(ev.key === 'ArrowUp') } });
+  dots.addEventListener('keydown', ev => { if (phoneDots.matches) return; if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); openMenu(ev.key === 'ArrowUp') } });
   menu.addEventListener('keydown', ev => {
     const all = items(), i = all.indexOf(document.activeElement);
     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); return closeMenu(true) }
@@ -251,16 +264,19 @@
 
   /* ---------- bottom bar and the More sheet (phones) ---------- */
   const bar = document.createElement('nav'); bar.id = 'flBar'; bar.className = 'flbar'; bar.setAttribute('aria-label', 'Sections');
-  const tab = (k, icon, label, attrs, extra = '') => `<button class="flb" data-k="${k}" ${attrs}>${ic(icon, 22)}<span>${label}</span>${extra}</button>`;
+  const tab = (k, label, attrs, extra = '') => `<button class="flb" data-k="${k}" ${attrs}><span class="flb-p">${label}${extra}</span></button>`;
   /* Five tabs, the same sections as the top bar (premium brief 13.2): Home, Live, Lab, Saved (the watchlist) and More.
      Live carries the count of live games; More opens the sheet with the member, the rest of the app and the sports.
      Search is the magnifier in the top bar, the way a phone sports app has it. */
-  bar.innerHTML = `${tab('home', 'home', 'Home', 'data-shell="home"')}${tab('live', 'live', 'Live', 'data-shell="live"', '<b class="num" id="flBarLive" hidden></b>')}${tab('lab', 'lab', 'Lab', 'data-shell="lab"')}${tab('saved', 'save', 'Saved', 'data-shell="saved"')}${tab('more', 'menu', 'More', 'data-shell="sports" aria-haspopup="dialog" aria-expanded="false" aria-controls="flSheet"')}`;
+  /* v4 (prototype tab bar): the five sections of the top bar, in words, the one in view on a gold pill. Live carries
+     its live count, Parlays the legs in the slip. Everything else (the member, the watchlist, Settings, the sports) is
+     in the More sheet, opened by the three dots in the top bar. */
+  bar.innerHTML = `${tab('home', 'Home', 'data-shell="home"')}${tab('live', 'Live', 'data-shell="live"', '<b class="num" id="flBarLive" hidden></b>')}${tab('lab', 'Lab', 'data-shell="lab"')}${tab('pred', 'Predictions', 'data-shell="pred"')}${tab('parlays', 'Parlays', 'data-shell="parlays"')}`;
   document.body.appendChild(bar);
   /* More: a calm grouped list (premium brief 13.2: the 17 bordered tiles were the heaviest thing on a phone). Research
      first (Parlays, Members for owners and admins, Predictions, the record, Transfers), then the member's own pages,
      then the app, then the sports. Order only: what each opens is unchanged. */
-  const MORE = [['Research', [['ticket', 'Parlays', 'data-shell="parlays"', 'parlays'], ['members', 'Members', 'data-shell="members"', 'members'], ['pred', 'Predictions', 'data-shell="pred"', 'pred'],
+  const MORE = [['Research', [['save', 'Watchlist', 'data-shell="saved"'], ['members', 'Members', 'data-shell="members"', 'members'],
       ['trophy', 'Track record', 'data-page="history"'], ['transfers', 'Transfers', 'data-shell="transfers"']]],
     ['Yours', [['profile', 'My profile', 'data-page="profile"', 'profile'], ['bell', 'Alerts', 'data-page="inbox"', 'inbox'], ['fav', 'Favorites', 'data-shell="fav"'], ['sun', 'Your day', 'data-page="today"'],
       ['week', 'Your week', 'data-page="recap"'], ['members', 'Competitions', 'data-page="groups"']]],
@@ -332,15 +348,16 @@
     mark([...el('tbNav').querySelectorAll('.tbn')], el('tbNav').querySelector(`.tbn[data-k="${k}"]`));
     // the account pages (Settings, Plans, Account, Alerts, the guide…) light the account button, the way a section lights its link
     dots.classList.toggle('is-here', k === 'account');
-    const chip = onSport ? el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) : null; mark([...el('tbSports').querySelectorAll('.tbs')], chip);
+    const chip = onSport ? el('tbSports').querySelector(`.tbs[data-k="${chipKey()}"]`) : k === 'home' || k === 'live' ? el('tbSports').querySelector('.tbs[data-k="all"]') : null;   // "All": Home and Live, every sport
+    mark([...el('tbSports').querySelectorAll('.tbs')], chip);
     el('tbMembers').classList.toggle('on', k === 'members');
     const lv = el('tbLive'); lv.hidden = !n; lv.textContent = n; lv.setAttribute('aria-label', `${n} live`);
     // the tab that is lit: More while its sheet is open, then Home, Saved for the watchlist, Lab for the rest of the Lab,
     // Live for Live, a sport or a match, and More for every other page (they are all reached from its sheet)
     el('tbSearch').setAttribute('aria-expanded', top.classList.contains('search-open'));
-    const which = !sheet.hidden ? 'more' : k === 'home' ? 'home' : k === 'lab' ? (/^#\/lab\/watchlist/.test(location.hash) ? 'saved' : 'lab') : onSport || k === 'live' ? 'live' : 'more';
-    mark([...bar.querySelectorAll('.flb')], bar.querySelector(`.flb[data-k="${which}"]`));
-    bar.querySelector('.flb[data-k="more"]').setAttribute('aria-expanded', !sheet.hidden);
+    const which = k === 'home' ? 'home' : k === 'lab' ? 'lab' : onSport || k === 'live' ? 'live' : k === 'pred' ? 'pred' : k === 'parlays' ? 'parlays' : '';
+    mark([...bar.querySelectorAll('.flb')], which ? bar.querySelector(`.flb[data-k="${which}"]`) : null);
+    if (phoneDots.matches) dots.setAttribute('aria-expanded', !sheet.hidden);
     const lb = bar.querySelector('.flb[data-k="live"]'), bl = el('flBarLive'); bl.hidden = !n; bl.textContent = n; lb.setAttribute('aria-label', n ? `Live, ${n} live now` : 'Live');
     moreMarks(); placeWarn();
     sheet.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('on', onSport && b.dataset.k === chipKey()));
@@ -366,11 +383,12 @@
     const legs = (() => { try { return window.flParlays?.state?.draft?.legs?.length || 0 } catch (e) { return 0 } })(), unread = (() => { try { return window.flInbox?.unread?.() || 0 } catch (e) { return 0 } })();
     const pn = sheet.querySelector('[data-more="parlays"] .flsheet-n'); if (pn) { pn.hidden = !legs; pn.textContent = legs || ''; pn.setAttribute('aria-label', `${legs} in your slip`) }
     const mem = sheet.querySelector('[data-more="members"]'); if (mem) mem.hidden = (() => { try { return S.me?.role !== 'admin' } catch (e) { return true } })();
-    const mb = bar.querySelector('.flb[data-k="more"]'); if (!mb) return;
-    let tag = mb.querySelector('.flb-mark'); if (!tag) { tag = document.createElement('i'); tag.className = 'flb-mark'; mb.appendChild(tag) }
-    tag.hidden = !legs && !unread; tag.textContent = legs || ''; tag.classList.toggle('dot', !legs && !!unread);
     const ib = sheet.querySelector('[data-more="inbox"] .flsheet-n'); if (ib) { ib.hidden = !unread; ib.textContent = unread || ''; ib.setAttribute('aria-label', `${unread} unread`) }
-    mb.setAttribute('aria-label', `More${legs ? `, ${legs} in your parlay slip` : ''}${unread ? `, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : ''}`);
+    // the slip's legs ride on the Parlays tab
+    const mb = bar.querySelector('.flb[data-k="parlays"]'); if (!mb) return;
+    let tag = mb.querySelector('.flb-mark'); if (!tag) { tag = document.createElement('i'); tag.className = 'flb-mark num'; (mb.querySelector('.flb-p') || mb).appendChild(tag) }
+    tag.hidden = !legs; tag.textContent = legs || '';
+    mb.setAttribute('aria-label', `Parlays${legs ? `, ${legs} in your slip` : ''}`);
   }
   /* The bar steps out of the way while you scroll down and comes back when you scroll up. Never while the More sheet,
      a text field or the keyboard is in use, and not at all with reduced motion. */

@@ -10,7 +10,7 @@ const { boot } = require('./landing_boot');
     for (let i = 2; i <= 5; i++) { const b = await p.$('.ob-next, [data-ob="next"], .onb [data-act="next"], button:has-text("Continue"), button:has-text("Next")'); if (!b) break; await b.click().catch(() => {}); await p.waitForTimeout(700); await p.screenshot({ path: path.join(out, `onboard-${w}-${i}.png`) }) }
     console.log('onboard', w, p.errors.join('|')); await p.context().close();
   }
-  const p = await B.app(390, { wait: 2500 }); await p.click('.flb[data-k="more"]').catch(e => console.log('acct', e.message)); await p.waitForTimeout(600); await p.screenshot({ path: path.join(out, 'account-sheet-390.png') });
+  const p = await B.app(390, { wait: 2500 }); await p.click('#flDots').catch(e => console.log('acct', e.message)); await p.waitForTimeout(600); await p.screenshot({ path: path.join(out, 'account-sheet-390.png') });
   await p.click('#tbSearch').catch(() => {}); await p.waitForTimeout(400); await p.keyboard.type('Desmond'); await p.waitForTimeout(1200); await p.screenshot({ path: path.join(out, 'search-390.png') }); await p.context().close();
   await B.close();
 })();

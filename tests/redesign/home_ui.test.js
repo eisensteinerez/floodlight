@@ -1,4 +1,5 @@
-// Redesign v2 (Dec 12), Home and navigation in the browser: the 60 px bar with gold only as the active mark, the global
+// Redesign v2 (Dec 12), Home and navigation in the browser: the bar (68 px since v4, Dec 13: the prototype's header, the
+// active item on a gold pill) with gold only as the active mark, the global
 // search (tonight's players at once, arrows and Enter into the Lab, "/" and Ctrl+K, a statistic on its own), the
 // matchup strip, a play row opening the Lab with its stat and line, a star that keeps after a reload, the loading,
 // slow, empty and failed states of Top plays, the phone bar and nothing wider than a 320 px phone.
@@ -20,17 +21,17 @@ const spy = p => p.evaluate(() => { window.__lab = [];
 (async () => {
   const B = await boot();
 
-  await t('1440 the bar: 60 px on the second background with a hairline, gold only as the active mark, 44 px targets, Live with its count', async () => {
+  await t('1440 the bar: 68 px on the second background with a hairline, the active item on a gold pill and gold nowhere else, 44 px targets, Live with its count', async () => {
     const p = await home(B, 1440); await p.waitForTimeout(600);
     const r = await p.evaluate(() => { const top = document.querySelector('.top'), cs = (e, ps) => getComputedStyle(e, ps), on = document.querySelector('.top .tbn.on'), off = document.querySelector('.top .tbn:not(.on)');
       const tok = v => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.body.appendChild(d); const c = cs(d).color; d.remove(); return c };
       const bar = document.querySelector('.top-in') || top;
       return { h: Math.round(bar.getBoundingClientRect().height), bg: cs(top).backgroundColor, line: cs(top).borderBottomWidth, accent: tok('--accent'),
-        on: on?.dataset.k, onBg: cs(on).backgroundColor, onAfter: cs(on, '::after').backgroundColor, offColor: cs(off).color, offAfter: cs(off, '::after').content,
+        on: on?.dataset.k, onBg: cs(on).backgroundColor, onPill: cs(on).backgroundColor, onClip: cs(on).backgroundClip, offPill: cs(off).backgroundColor, offColor: cs(off).color,
         tH: [...document.querySelectorAll('.top .tbn, .top .tb-ic, .top .tb-members')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height) + (e.classList.contains('tb-members') ? -2 * parseFloat(cs(e, '::before').top || 0) : 0)),
         names: [...document.querySelectorAll('.top .tbn')].map(b => b.childNodes[0]?.textContent.trim()), live: document.getElementById('tbLive')?.textContent, brand: cs(document.querySelector('.tb-brand b, .tb-brand strong, .tb-brand') ).fontStyle } });
-    assert.ok(r.h >= 56 && r.h <= 60, 'bar height ' + r.h); assert.match(r.bg, /oklab|rgb/); assert.notStrictEqual(r.line, '0px', 'a hairline under the bar');
-    assert.strictEqual(r.on, 'home'); assert.match(r.onBg, /rgba\(0, 0, 0, 0\)|transparent/, 'no pill behind the active item'); assert.strictEqual(r.onAfter, r.accent, 'the active mark is gold: ' + JSON.stringify(r));
+    assert.ok(r.h >= 66 && r.h <= 70, 'bar height ' + r.h); assert.match(r.bg, /oklab|rgb/); assert.notStrictEqual(r.line, '0px', 'a hairline under the bar');
+    assert.strictEqual(r.on, 'home'); assert.strictEqual(r.onPill, r.accent, 'the active item sits on a gold pill: ' + JSON.stringify(r)); assert.strictEqual(r.onClip, 'padding-box', 'the pill is inset in the 44 px target'); assert.notStrictEqual(r.offPill, r.accent, 'no gold pill behind the others');
     assert.notStrictEqual(r.offColor, r.accent, 'gold only on the active item');
     assert.ok(r.tH.every(h => h >= 44), '44 px targets: ' + r.tH);
     assert.deepStrictEqual(r.names.slice(0, 5), ['Home', 'Live', 'Lab', 'Predictions', 'Parlays']); assert.match(r.live || '', /^\d+$/, 'Live carries its count');
@@ -57,7 +58,7 @@ const spy = p => p.evaluate(() => { window.__lab = [];
     assert.match(at || '', /^Anthony /, 'the arrows walk the results');
     await p.keyboard.press('Enter'); await p.waitForTimeout(800);
     const lab = await p.evaluate(() => ({ calls: window.__lab, hash: location.hash }));
-    assert.strictEqual(lab.hash, '#/lab'); assert.strictEqual(lab.calls[0]?.sport, 'nba'); assert.strictEqual(lab.calls[0]?.name, at, 'the Lab opens on that player');
+    assert.match(lab.hash, /^#\/(lab$|go\/k=lab&)/); assert.strictEqual(lab.calls[0]?.sport, 'nba'); assert.strictEqual(lab.calls[0]?.name, at, 'the Lab opens on that player');
     // and the player's page is what loads
     await p.waitForFunction(() => /[?&]player=/.test(document.getElementById('labFrame')?.src || ''), null, { timeout: 5000 });
     const src = new URL(await p.evaluate(() => document.getElementById('labFrame').src)); assert.strictEqual(src.searchParams.get('sport'), 'nba'); assert.strictEqual(src.searchParams.get('player'), at);
@@ -101,7 +102,7 @@ const spy = p => p.evaluate(() => { window.__lab = [];
     assert.strictEqual(await star.getAttribute('aria-pressed'), 'true', 'pressed at once');
     await p.waitForTimeout(250);
     const said = await p.evaluate(() => [...document.querySelectorAll('[role=status], [role=alert]')].map(e => e.textContent).join(' '));
-    assert.match(said, /Saved to your watchlist/); assert.ok(await p.locator(`#hub .hm-rl-watch`).innerText().then(x => x.includes(want.player)), 'the watchlist card shows it');
+    assert.match(said, /Added to your watchlist/); assert.ok(await p.locator(`#hub .hm-rl-watch`).innerText().then(x => x.includes(want.player)), 'the watchlist card shows it');
     await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('#hub .hm-rk [data-hmsave]', { timeout: 15000 });
     assert.strictEqual(await p.locator(`#hub [data-hmsave="${key}"]`).first().getAttribute('aria-pressed'), 'true', 'still saved after a reload');
     await p.context().close();
