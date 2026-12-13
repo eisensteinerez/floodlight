@@ -79,7 +79,8 @@
       const keep = g => g.rest != null && g.rest <= 30;
       const rows = bands.map(([a, b, l]) => row('rest:' + a, l, gs.filter(g => keep(g) && g.rest >= a && g.rest <= b))).filter(r => r.n);
       // tonight's rest, when the next game's date is known: the days between the last game and the next one
-      const last = p.games[0]?.date, nd = p.next?.date;
+      // o.nextOver: the listed game is already over (a stale schedule, lab.html decides), so no "Next game" rest to mark
+      const last = p.games[0]?.date, nd = o.nextOver ? null : p.next?.date;
       if (last && nd) { const d = Math.round((localDay(nd) - dayOf(last)) / 864e5) - 1; if (d >= 0 && d <= 30) { const b = bands.find(([a, z]) => d >= a && d <= z); if (b) nextRest = { id: 'rest:' + b[0], days: d, label: b[2] } } }
       groups.push({ id: 'schedule', label: 'Schedule', rows, none: rows.length ? '' : 'No rest days on record for these games.', note: rOff ? 'The Rest filter is on, so only that rest is counted.' : '' });
     }

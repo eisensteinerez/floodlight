@@ -685,6 +685,8 @@ function restBefore(p) {
   const a = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 12), b = new Date(String(last).slice(0, 10) + 'T12:00:00');
   const d = Math.round((a - b) / 864e5) - 1; return d >= 0 && d <= 30 ? d : null;
 }
+// the listed next game started over 4 hours ago: the splits stop calling its opponent "Next"
+const nextOver = () => { const d = S.p?.next?.date, t = d ? new Date(d) : null; return !!t && !isNaN(t) && Date.now() - t > PAST_MS };
 const restWords = d => d === 0 ? 'Back-to-back' : d === 1 ? '1 day off' : `${d} days off`;
 function nextLine(p, nx, na, nlogo) {
   if (!nx) return '<span class="lr-next-k">No game scheduled</span>';
@@ -1221,7 +1223,7 @@ function seasonMap(pool_) {
 // The Splits section (labsplits.js): the filters toolbar, situational dot plots and the opponents, from the same
 // filtered games as the rest of the page
 function splitsSection(gs) {
-  return window.flLabSplits ? flLabSplits.html(S.p, gs, { bar: false, k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOpp(),
+  return window.flLabSplits ? flLabSplits.html(S.p, gs, { bar: false, k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOver() ? '' : nextOpp(), nextOver: nextOver(),
     f: filt() }) : '';
 }
 // tonight's opponent as the filters name it (the log's own spelling when there are games against them)

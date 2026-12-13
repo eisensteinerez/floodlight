@@ -26,7 +26,8 @@ async function t(name, fn) { try { await fn(); n++; console.log('ok', name) } ca
     await ctx.route(/\/api\/lab\/session/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"token":"t"}' }));
     await ctx.route(/\/api\/lab\/player\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(player()) }));
     await ctx.route(/\/api\/lab\/(board|img)/, r => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
-    await ctx.addInitScript(() => localStorage.setItem('lab.more', 'true'));   // F1: the splits sit in "More analysis", kept open here
+    await ctx.addInitScript(() => localStorage.setItem('lab.more', 'true'));
+    await ctx.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));   // the fixture's day: its next game (Dec 11, 17:00Z) is still ahead (F1: a game over 4 h past is not "Next")   // F1: the splits sit in "More analysis", kept open here
     const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.goto(base + 'lab?player=Anthony%20Edwards&sport=nba'); await p.waitForSelector('#s-splits .lsp', { timeout: 15000 }); await p.waitForTimeout(300);
     return p;

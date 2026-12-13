@@ -250,6 +250,7 @@ span.lr-hit{height:74px;cursor:default}
 .lr-sel select{height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface);color:var(--text);font:500 13px/1 var(--font-body)}
 .lr-h2h-t b{font-weight:600}
 .lr-next-s,.lr-next-v{display:contents}
+@media (max-width:1180px){.lr-next-s{display:none!important}}   /* the note only where the line has room for it */
 .lr-next-s{color:var(--muted)}
 @media (max-width:640px){.lr-next-s,.lr-next-v{display:none}}
 .lr-h2h-note{flex-basis:100%;font:500 12px/1.4 var(--font-body);color:var(--muted)}
