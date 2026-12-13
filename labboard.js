@@ -629,9 +629,8 @@
     const chart = window.flChart && games.length
       ? `<div class="fl-seg pb-icw" role="group" aria-label="Games shown">${wins.map(([k, l]) => `<button type="button" class="fl-seg__b" data-pbw="${k}" aria-pressed="${String(k) === String(cw)}">${l}</button>`).join('')}</div><div class="pb-icb" id="pbIcB"></div>`
       : spark(r, { w: 300, h: 72 });
-    // the player's own page, first thing under the name (live review, msg-21): a real link where the page has an address
-    const full = playerAddr(r) ? `<a class="pb-full" href="${esc(playerAddr(r))}" data-pbrow="open">Open full player page<span class="sr-only">: ${esc(r.name)}</span></a>`
-      : `<button type="button" class="pb-full" data-pb="open">Open full player page<span class="sr-only">: ${esc(r.name)}</span></button>`;
+    // the player's research, first thing under the name: the one player page the board opens (the row does the same)
+    const full = `<a class="pb-full" href="${esc(playerAddr(r))}" data-pb="research">Open research<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></a>`;
     const html = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small>${full}</div>
         ${X.sheet ? `<button type="button" class="pbx-back" data-pb="closesheet" aria-label="Back to the Prop Board">${SV('<path d="m15 18-6-6 6-6"/>', 18)}<span>Back</span></button>` : X.drawer ? `<button type="button" class="ib" data-pb="closedrawer" aria-label="Close the detail">${ic('x', 18)}</button>` : ''}</div>
       <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Model estimate ${pc(r.lean.chance)} ${esc(side(r).toLowerCase())}</span>` : ''}</p>
@@ -644,7 +643,7 @@
       ${(M => M ? `<h3 class="pb-sh">Matchup and splits</h3>${M}` : '')(minis(r))}
       <h3 class="pb-sh pb-wh">Why this pick</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
-      <div class="pb-ia"><button type="button" class="pbx-btn is-primary" data-pb="research">Research in the Lab<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
+      <div class="pb-ia"><button type="button" class="pbx-btn is-primary" data-pb="research">Open research<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
         ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
     /* a refresh that changes nothing leaves the detail as it is: its chart keeps the window chosen, and a button that
        opened something (the research panel) is still there to take the focus back when that closes */
@@ -669,7 +668,13 @@
      returns to the board with its filters. The address names the player, so the page header has the name at once
      while the game log loads. Without a known ESPN id (soccer, a name no roster lists) the Lab workspace opens. */
   const PAGE_OF = { nba: ['bbplayer', 'nba'], wnba: ['bbplayer', 'wnba'], nfl: ['fbplayer', 'nfl'], nhl: ['hkplayer', 'nhl'] };
-  const playerAddr = r => { const t = PAGE_OF[r.sport], id = r.p?.espnId; return t && id && window.flRoutes?.playerHref ? window.flRoutes.playerHref(t[0], id, t[1], r.name) : '' };
+  const profileAddr = r => { const t = PAGE_OF[r.sport], id = r.p?.espnId; return t && id && window.flRoutes?.playerHref ? window.flRoutes.playerHref(t[0], id, t[1], r.name) : '' };
+  /* One player page from the board (QA P2-20, fix round): the Lab research, on this line. Its address is the one a
+     search result gives a research page (search.js, #/go/ with the Lab's arguments), so Cmd-click and a shared link
+     open the same research; the profile is reached from inside it. */
+  const labArgs = r => ({ sport: r.sport, name: r.name, player: r.name, kind: 'player', stat: r.k, line: r.line, side: r.side });
+  const playerAddr = r => r?.name ? '#/go/' + new URLSearchParams({ k: 'lab', sp: '', id: 'lab:' + r.sport + ':' + r.name, t: r.name, lab: JSON.stringify(labArgs(r)) }) : '';
+  void profileAddr;
   function openRow(i) {
     const r = X.rows[i]; if (!r) return; track('board_row', { sport: r.sport, stat: r.k });
     keepBack(); closeSheet(true); closeDrawer(true); hideTip();
@@ -783,6 +788,7 @@
     const tr = t.closest('tr[data-pbi]'); if (tr && (nm || !t.closest('a,button,select,input,label'))) return openRow(+tr.dataset.pbi);
     const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); keepBack(); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
     if (t.closest('[data-pbrow="open"]')) { track('board_row', { sport: X.rows[X.sel]?.sport, stat: X.rows[X.sel]?.k }); keepBack(); closeSheet(true); closeDrawer(true); return }
+    if (t.closest('a.pb-full')) { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault() }   // Cmd-click opens the research in a new tab
     const a = t.closest('[data-pb]')?.dataset.pb; if (!a) return;
     if (a === 'retry') { window.flSkel?.restart('lab:board'); window.flSkel?.restart('lab:board:again'); X.t0 = Date.now(); X.err = ''; draw(); return load(true) }
     if (a === 'clear' || a === 'clearall') { track('board_filter', { key: 'clearall' }); const q = $('pbQ'); if (q) q.value = ''; setF({ ...B.DEFAULTS, sport: X.f.sport, sort: X.f.sort, dir: X.f.dir, q: '' }); say('Cleared every filter.'); if (!X.el.contains(document.activeElement) || document.activeElement === document.body) $('pbQ')?.focus({ preventScroll: true }); return }

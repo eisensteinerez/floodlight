@@ -357,6 +357,20 @@ html[data-motion="reduce"] .pbx *{transition:none!important}
 /* the quick view's projection: two figures a row, so labels like "Hit rate vs market" are not broken into three lines */
 .pbx .pb-insp .pb-proj{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pbx .pb-insp .pb-proj dd b{font-feature-settings:var(--fl-num)}
+/* beside the drawer (>= 1360 px, labboard.js pads the table): the name stays readable (QA P2-19). The drawer carries
+   L5, L20, the season, the matchup and the team, so those columns step back while it is open; the statistic and graph
+   give the rest of their room to the name */
+@media (min-width:1360px){
+  html.pb-drawer-on .pbx-t :is(.pbx-c-l5,.pbx-c-l20,.pbx-c-se,.pbx-c-h2,.pbx-c-tm,.pbx-c-op,.pbx-c-tt,.pbx-c-sk,.pbx-c-rk,.pbx-c-be,.pbx-c-av){display:none}
+  html.pb-drawer-on .pbx-t .pbx-c-pl{width:300px;min-width:280px}
+  html.pb-drawer-on .pbx-t td.pbx-c-pl .pbx-pl{min-width:264px}
+  html.pb-drawer-on .pbx-t .pbx-nml{white-space:normal;overflow-wrap:anywhere}
+}
+/* phones: a long name takes a second line rather than an ellipsis ("Jaren Jackson Jr.", "Anthony Edwards") */
+@media (max-width:640px){
+  .pbx-t .pbx-nml{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2}
+  .pbx-t .pbx-nm b{white-space:normal}
+}
 /* beside the drawer (>= 1360 px, labboard.js pads the table): the statistic and graph give room to the name */
 @media (min-width:1360px){
   html.pb-drawer-on .pbx-t .pbx-c-st{min-width:0;width:132px}
