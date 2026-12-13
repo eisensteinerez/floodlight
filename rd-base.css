@@ -358,12 +358,6 @@ html:root[data-theme="stadium-gold"] .kit-bars-w:focus-visible{outline:0;box-sha
 html:root[data-theme="stadium-gold"] .kit-bars-svg .ln{stroke-dasharray:6 4;stroke-width:1.5px}
 /* QA: links are blue (contract); the quick view's "Open full player page" was a gold link beside the gold primary action */
 html:root[data-theme="stadium-gold"] .pb-full{color:var(--blue);font-weight:500}
-/* QA (Dec 12): the Lab overview's card links ("Prop Board", "Streaks") were gold, while Home's section links ("All
-   predictions", "Trends") are quiet grey; one style for section links. The leading edge row drew a bordered box inside
-   its card (a card in a card); it keeps its ground and loses the frame. */
-html:root[data-theme="stadium-gold"] .lh-xgo{color:var(--text-2);font-weight:500}
-html:root[data-theme="stadium-gold"] .lh-xgo:hover{color:var(--text)}
-html:root[data-theme="stadium-gold"] .lh-xr.is-lead{border-color:transparent}
 
 /* ============================================================================================================
    PREMIUM V3 (Dec 13 2026, W1): surfaces, controls and shared patterns for the Stadium Gold palette.

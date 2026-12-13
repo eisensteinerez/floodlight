@@ -115,7 +115,7 @@
 .lx-v{flex:none;min-width:58px;display:grid;justify-items:end;gap:2px;font-feature-settings:var(--fl-num);font-variant-numeric:tabular-nums}
 .lx-v b{font:650 18px/1 var(--font-mono);letter-spacing:-.01em;color:var(--text)}
 .lx-v small{font:500 12px/1 var(--font-body);color:var(--muted)}
-.is-edge .lx-v b{color:var(--good)}
+.is-edge .lx-v b{color:var(--text)}   /* v3 (R3): an edge is a model gap, not an outcome: neutral text (gold and green stay for selection and results) */
 .lx-r{flex:none;display:grid;justify-items:end;gap:3px;text-align:right}
 .lx-st{font:500 13px/1.2 var(--font-body);color:var(--text-2);font-feature-settings:var(--fl-num)}
 .lx-st.is-ended{color:var(--muted)}
