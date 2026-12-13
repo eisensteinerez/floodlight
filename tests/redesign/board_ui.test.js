@@ -25,15 +25,19 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
 (async () => {
   const B = await boot();
 
-  await t('the board renders: compact title, one line of context, the 14 briefed columns, rows 46 px, no page errors', async () => {
+  // v3 (Dec 13, Part 10): a compact default of 8 columns (team, opponent and time sit under the name; the rest are one
+  // tick away in Columns) and 56 px rows with a 36 px photo, in the brief's 52-64 px range
+  await t('the board renders: compact title, one line of context, the 8 default columns, rows 52-64 px, no page errors', async () => {
     const p = await open(B, 1440);
     assert.strictEqual(await p.textContent('#pbH'), 'Prop Board');
     const fs = await p.$eval('#pbH', h => [parseFloat(getComputedStyle(h).fontSize), getComputedStyle(h).fontStyle]);
     assert.ok(fs[0] >= 26 && fs[0] <= 32 && fs[1] === 'normal', `title ${fs}`);
     assert.match(await p.textContent('#pbSub'), new RegExp(`^${NBA} open NBA lines · checked \\d`));
-    assert.deepStrictEqual(await visCols(p), ['player', 'team', 'opp', 'start', 'stat', 'line', 'l5', 'l10', 'l20', 'season', 'h2h', 'avg', 'graph', 'fav']);
+    assert.deepStrictEqual(await visCols(p), ['player', 'stat', 'line', 'l5', 'l10', 'l20', 'graph', 'fav']);
     const h = await p.$eval('#pbB tr.pb-r', tr => tr.getBoundingClientRect().height);
-    assert.ok(h >= 44 && h <= 48, `row height ${h}`);
+    assert.ok(h >= 52 && h <= 64, `row height ${h}`);
+    const ph = await p.$eval('#pbB tr.pb-r .pbx-pl .kit-face', f => f.getBoundingClientRect().height); assert.ok(ph >= 32 && ph <= 40, `photo ${ph}`);
+    assert.match(await p.textContent('#pbB tr.pb-r .pbx-nm-d'), /^[A-Z]{2,4} (v|@) [A-Z]{2,4} · /, 'team, opponent and time under the name');
     assert.ok(await p.$('#pbB tr.pb-r td.pbx-c-gr svg.flm'), 'the shared mini graph in each row');
     const align = await p.$eval('#pbB tr.pb-r td.pbx-c-l10', td => [getComputedStyle(td).textAlign, getComputedStyle(td).fontFamily]);
     assert.strictEqual(align[0], 'right'); assert.match(align[1], /Geist Mono/);
@@ -56,6 +60,7 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     const l10 = (await col(p, 'pbx-c-l10')).map(s => pct(s.split(',')[0])).filter(x => x != null);
     assert.deepStrictEqual(l10, [...l10].sort((a, b) => b - a), 'L10 descending');
     assert.strictEqual(await p.getAttribute('th[data-col="l10"]', 'aria-sort'), 'descending');
+    await p.click('[data-pbdd="cols"]'); await p.click('[data-pb="allcols"]'); await p.keyboard.press('Escape'); await p.waitForTimeout(100);   // the columns off by default sort too
     for (const k of ['team', 'opp', 'start', 'stat', 'l5', 'l20', 'season', 'h2h', 'avg', 'streak', 'fav']) {
       await p.click(`#pbT th:visible [data-pbsort="${k}"]`); await p.waitForTimeout(40);
       const th = await p.$(`#pbT th:has([data-pbsort="${k}"])`); assert.notStrictEqual(await th.getAttribute('aria-sort'), 'none', k);
@@ -103,6 +108,23 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     await p.context().close();
   });
 
+  await t('active filters show as chips under the toolbar: each x takes off one, Clear all ends the row', async () => {
+    const p = await open(B, 1440);
+    assert.strictEqual(await p.$('.pbx-chips'), null, 'no chips with no filters');
+    await p.click('[data-pbdd="stat"]'); await p.check('[data-pbm="stat"][value="pts"]'); await p.keyboard.press('Escape');
+    await p.click('[data-pbdd="side"]'); await p.check('[data-pbm="side"][value="over"]'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    assert.deepStrictEqual(await p.$$eval('.pbx-chip', b => b.map(x => x.textContent.trim())), ['Points', 'Over']);
+    const n = (await names(p)).length;
+    await p.click('.pbx-chip[data-pbchip="side|over"]'); await p.waitForTimeout(150);
+    assert.deepStrictEqual(await p.$$eval('.pbx-chip', b => b.map(x => x.textContent.trim())), ['Points']);
+    assert.ok((await names(p)).length >= n, 'taking off Over shows at least as many lines');
+    assert.match(await p.evaluate(() => location.hash), /stat=pts/); assert.doesNotMatch(await p.evaluate(() => location.hash), /side=/);
+    assert.ok(await p.$('.pbx-chips [data-pb="clearall"]'), 'Clear all ends the chip row');
+    await p.click('.pbx-chips [data-pb="clearall"]'); await p.waitForTimeout(150);
+    assert.strictEqual(await p.$('.pbx-chips'), null);
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  });
   await t('columns: hide and show, kept after a reload, headers and cells agree', async () => {
     const p = await open(B, 1440);
     await p.click('[data-pbdd="cols"]'); await p.uncheck('[data-pbcol="team"]'); await p.check('[data-pbcol="edge"]'); await p.waitForTimeout(100);
@@ -111,7 +133,7 @@ const pct = s => s.endsWith('%') ? +s.slice(0, -1) : null;
     const v = await visCols(p); assert.ok(!v.includes('team') && v.includes('edge'), v.join());
     const cells = await p.$eval('#pbB tr.pb-r', tr => [...tr.children].filter(td => td.getClientRects().length).length); assert.strictEqual(cells, v.length);
     await p.click('[data-pbdd="cols"]'); await p.click('[data-pb="defcols"]'); await p.waitForTimeout(100);
-    assert.strictEqual((await visCols(p)).length, 14);
+    assert.strictEqual((await visCols(p)).length, 8);
     await p.context().close();
   });
 
