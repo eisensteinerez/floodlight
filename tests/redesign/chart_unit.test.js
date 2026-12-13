@@ -34,7 +34,7 @@ t('a push counts in n but not in pct', () => {
 });
 t('all pushes: pct is null, not 0 or NaN', () => assert.strictEqual(C.summary([3, 3], 3).pct, null));
 t('no line: pct null, avg and median still real', () => { const s = C.summary([1, 2, 6]); assert.strictEqual(s.pct, null); assert.strictEqual(s.avg, 3); assert.strictEqual(s.median, 2); assert.strictEqual(s.hit, 0) });
-t('no games: nothing invented', () => assert.deepStrictEqual(C.summary([], 3.5), { n: 0, hit: 0, miss: 0, push: 0, dnp: 0, pct: null, avg: null, median: null, line: 3.5, side: 'over' }));
+t('no games: nothing invented', () => assert.deepStrictEqual(C.summary([], 3.5), { n: 0, hit: 0, miss: 0, push: 0, dnp: 0, live: 0, pct: null, avg: null, median: null, line: 3.5, side: 'over' }));
 t('only DNPs: n 0, avg null', () => { const s = C.summary([null, null], 1.5); assert.strictEqual(s.n, 0); assert.strictEqual(s.dnp, 2); assert.strictEqual(s.avg, null) });
 t('zero is a real value (a miss over 0.5, a hit under)', () => { assert.strictEqual(C.summary([0, 0, 1], 0.5, 'over').hit, 1); assert.strictEqual(C.summary([0, 0, 1], 0.5, 'under').hit, 2) });
 t('negatives: plus/minus over -0.5', () => { const s = C.summary([-12, 4, 9, -3, 0, 15, -7, 2, -18, 6], -0.5, 'over'); assert.deepStrictEqual([s.hit, s.miss], [6, 4]); assert.strictEqual(s.avg, -0.4); assert.strictEqual(s.median, 1) });
@@ -63,6 +63,36 @@ t('val: DNP stays null, numbers stay numbers', () => { assert.strictEqual(C.val(
 
 // ---- mini keeps its API
 t('mini still renders bars and an outlined DNP stub', () => { const s = C.mini([3, null, 5], { line: 3.5 }); assert.ok(s.startsWith('<svg class="flm"')); assert.ok(s.includes('flm-dnp')); assert.ok(s.includes('flm-hit')); assert.ok(s.includes('flm-miss')) });
+
+// ---- one decimal rule per stat (Dec 13 brief 6.4: "3" beside "3.8" came from a formatter that dropped trailing zeros)
+t('whole-number stats stay whole', () => { assert.strictEqual(C.decimals([8, 3, 2, 0]), 0); assert.strictEqual(C.fmtValue(3, 0), '3') });
+t('a stat with decimals gives every value the same decimals: 3.0 beside 3.8', () => {
+  const dp = C.decimals([3, 3.8, 4.25]); assert.strictEqual(dp, 2, 'small figures keep the two decimals they need');
+  assert.strictEqual(C.decimals([12.3, 8, 15]), 1, 'figures of 10 or more: one decimal');
+  assert.deepStrictEqual([3, 3.8].map(v => C.fmtValue(v, C.decimals([3, 3.8]))), ['3.0', '3.8']);
+});
+t('decimals reads game objects and skips DNPs', () => assert.strictEqual(C.decimals([{ v: 3 }, { v: null }, { v: 2.5 }]), 1));
+t('averages always carry one decimal', () => { assert.strictEqual(C.avg(3), '3.0'); assert.strictEqual(C.avg(3.14), '3.1'); assert.strictEqual(C.avg(null), '–') });
+t('negative values use a true minus, never "−0"', () => { assert.strictEqual(C.fmtValue(-2.5, 1), '−2.5'); assert.strictEqual(C.fmtValue(-0.01, 1), '0.0') });
+t('innings in thirds: 6⅓ is 6.1, 5⅔ is 5.2, 7 is 7.0', () => { assert.strictEqual(C.innings(6 + 1 / 3), '6.1'); assert.strictEqual(C.innings(5 + 2 / 3), '5.2'); assert.strictEqual(C.innings(7), '7.0') });
+
+// ---- special games are never counted
+t('a live game and a postponed one are left out of every count', () => {
+  const s = C.summary([{ v: 5 }, { v: 2 }, { v: 12, live: true }, { v: null, status: 'postponed' }, { v: 4, status: 'suspended' }, { v: null }], 3.5);
+  assert.deepStrictEqual([s.n, s.hit, s.miss, s.live, s.dnp], [2, 1, 1, 1, 3]); assert.strictEqual(s.pct, 0.5); assert.strictEqual(s.avg, 3.5);
+});
+t('a push is out of the denominator', () => { const s = C.summary([3, 3, 4, 2], 3); assert.deepStrictEqual([s.hit, s.miss, s.push, s.pct], [1, 1, 2, 0.5]) });
+
+// ---- the DNP join: "L10" is ten games played; the games missed in that stretch are drawn beside them
+const P = [5, 6, 7].map(d => ({ id: 'g' + d, date: `2026-11-0${d}T00:00:00`, v: d }));
+const M = [{ id: 'm4', date: '2026-11-04T00:00:00', v: null, dnp: true }, { id: 'm55', date: '2026-11-05T12:00:00', v: null, dnp: true }, { id: 'm8', date: '2026-11-08T00:00:00', v: null, dnp: true, reason: 'Roster status now: Out' }];
+t('withMissed: only the missed games inside the window, oldest first, values null', () => {
+  const g = C.withMissed(P, M); assert.deepStrictEqual(g.map(x => x.id), ['g5', 'm55', 'g6', 'g7']); assert.strictEqual(g[1].v, null);
+  assert.strictEqual(C.summary(g, 4.5).n, 3, 'the played games are still the sample');
+});
+t('withMissed latest: the games missed after the newest one too (a player out right now)', () => assert.deepStrictEqual(C.withMissed(P, M, { latest: true }).map(x => x.id), ['g5', 'm55', 'g6', 'g7', 'm8']));
+t('withMissed: nothing missed, nothing changed', () => { assert.deepStrictEqual(C.withMissed(P, []), P); assert.deepStrictEqual(C.withMissed(P, undefined), P) });
+t('mini: three-stop gradients from the tokens, a dashed DNP', () => { const s = C.mini([3, null, 5], { line: 3.5 }); assert.ok(/<stop class="flm-s flm-hit m"/.test(s)); assert.ok(/fill="url\(#flm\d+-hit\)"/.test(s)) });
 
 console.log(`${n - failed}/${n} passed`);
 if (failed) process.exit(1);

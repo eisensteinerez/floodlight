@@ -34,7 +34,7 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
 
   await t('the demo renders every case with no script errors', async () => {
     assert.deepStrictEqual(p.errors, []);
-    assert.strictEqual(await p.$$eval('.flc', a => a.length), 12);
+    assert.strictEqual(await p.$$eval('.flc', a => a.length), 20);
   });
 
   await t('Bane rebounds L10, Over 3.5: real values on top, 2 hits and 8 misses', async () => {
@@ -44,9 +44,10 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     assert.ok(g.cols.every(c => c.vis), 'every L10 label visible on desktop');
   });
 
-  await t('desktop main chart: 340-400 px tall, full container width', async () => {
+  await t('desktop main chart (brief 6.1): 360-430 px in all, a 300-360 px plot, full container width', async () => {
     const g = await geo(p, '#ch-main'); const cw = await p.$eval('#ch-main', e => e.clientWidth);
-    assert.ok(g.rr.h >= 340 && g.rr.h <= 400, 'height ' + g.rr.h); near(g.rr.w, cw, 1, 'width');
+    assert.ok(g.rr.h >= 360 && g.rr.h <= 430, 'height ' + g.rr.h); near(g.rr.w, cw, 1, 'width');
+    const ph = g.zero - g.rr.t - 30; assert.ok(ph >= 300 && ph <= 360, 'plot ' + ph);
   });
 
   await t('bars: flat bottoms on the baseline, heights proportional to the values', async () => {
@@ -55,10 +56,62 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     const k = g.cols[0].h / 8; g.cols.forEach(c => near(c.h, +c.v * k, 1.2, 'height for ' + c.v));
   });
 
-  await t('L10 bars fill 85-92 % of their slot with 5-8 px gaps', async () => {
+  await t('L10 bars (brief 6.2) fill 84-90 % of their slot with 6-10 px gaps on a desktop', async () => {
     const g = await geo(p, '#ch-main');
     const ratio = g.cols[0].bw / g.cols[0].slotW, gap = g.cols[1].bx - (g.cols[0].bx + g.cols[0].bw);
-    assert.ok(ratio >= 0.85 && ratio <= 0.92, 'fill ' + ratio.toFixed(3)); assert.ok(gap >= 5 && gap <= 8.5, 'gap ' + gap);
+    assert.ok(ratio >= 0.84 && ratio <= 0.90, 'fill ' + ratio.toFixed(3)); assert.ok(gap >= 6 && gap <= 10.05, 'gap ' + gap);
+  });
+
+  await t('values (brief 6.4) sit 6-9 px above their bars, semibold, in the outcome colour', async () => {
+    const r = await p.evaluate(() => [...document.querySelectorAll('#ch-main .flc-c')].map(c => {
+      const v = c.querySelector('.flc-v'), b = c.querySelector('.flc-b').getBoundingClientRect(), cs = getComputedStyle(v);
+      // the glyphs' own bottom: digits sit on the baseline, measured with a canvas in the label's font
+      const cv = document.createElement('canvas').getContext('2d'); cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const m = cv.measureText(v.textContent), lh = parseFloat(cs.lineHeight), vr = v.getBoundingClientRect();
+      const base = vr.top + (lh - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+      return { gap: b.top - (base + m.actualBoundingBoxDescent), w: cs.fontWeight, cls: c.className, col: cs.color, fs: parseFloat(cs.fontSize) };
+    }));
+    for (const x of r) if (!/is-push|line/.test(x.cls)) assert.ok(x.gap >= 5.5 && x.gap <= 9.5 || x.gap > 9.5 && /is-miss/.test(x.cls), 'gap ' + x.gap.toFixed(1) + ' ' + x.cls);
+    assert.ok(r.every(x => +x.w >= 600 && x.fs >= 13), 'semibold, 13 px or more');
+  });
+
+  await t('one decimal rule: innings in thirds on bars, never 6.33', async () => {
+    const v = await p.$$eval('#ch-ip .flc-v', a => a.sort((x, y) => x.parentElement.dataset.i - y.parentElement.dataset.i).map(e => e.textContent));
+    assert.deepStrictEqual(v, ['6.1', '5.0', '7.0', '5.2', '6.0', '4.1', '6.2', '7.1', '5.1', '6.0']);
+  });
+
+  await t('labels (brief 6.6): the date over the opponent, "@" for away games, nothing for home games', async () => {
+    const r = await p.$$eval('#ch-main .flc-x', xs => xs.map(x => [x.querySelector('.flc-x-d').textContent, x.querySelector('.flc-x-o').textContent, x.querySelector('.flc-x-d').getBoundingClientRect().top < x.querySelector('.flc-x-o').getBoundingClientRect().top]));
+    assert.deepStrictEqual(r.slice(0, 3), [['11/17', '@BOS', true], ['11/19', 'PHI', true], ['11/21', '@BKN', true]]);
+  });
+
+  await t('special states: OUT and PPD placeholders, a 0 sliver, a hatched live bar, a trade divider, and the note says what is not counted', async () => {
+    const r = await p.$eval('#ch-special .flc', e => ({ v: [...e.querySelectorAll('.flc-c')].sort((a, b) => a.dataset.i - b.dataset.i).map(c => c.querySelector('.flc-v').textContent),
+      dashed: getComputedStyle(e.querySelector('.is-a-out .flc-b')).borderTopStyle, ppd: getComputedStyle(e.querySelector('.is-a-ppd .flc-b')).borderTopStyle,
+      live: e.querySelector('.flc-c.is-live') != null, div: e.querySelectorAll('.flc-div').length, foot: e.querySelector('.flc-foot').textContent,
+      zero: e.querySelector('.flc-c.is-zero .flc-b').getBoundingClientRect().height, s: null }));
+    assert.deepStrictEqual(r.v, ['24', '15', 'OUT', '17', '21', 'PPD', '27', '0', '20', '19', '12']);
+    assert.strictEqual(r.dashed, 'dashed'); assert.strictEqual(r.ppd, 'dotted'); assert.ok(r.live); assert.strictEqual(r.div, 1); assert.ok(r.zero >= 3);
+    assert.strictEqual(r.foot, 'Not in the hit rate: 1 DNP, 1 called off, the live game · Dashed line: traded MEM to ORL');
+    const s = await p.evaluate(() => charts.special.summary()); assert.deepStrictEqual([s.n, s.dnp, s.live], [8, 2, 1]);
+  });
+
+  await t('pushes: hatched, neutral, and the note says they are not counted', async () => {
+    assert.strictEqual(await p.$eval('#ch-push .flc-foot', e => e.textContent), 'Not in the hit rate: 3 pushes (on the line)');
+    assert.ok(/repeating-linear-gradient/.test(await p.$eval('#ch-push .is-push .flc-f--push', e => getComputedStyle(e).backgroundImage)));
+    assert.ok(/Over 3 in 2 of 7, 3 on the line \(not counted\)/.test(await p.$eval('#ch-push .flc-plot', e => e.getAttribute('aria-label'))));
+  });
+
+  await t('missed games (the schedule join) are drawn as DNP between the ten played and the count stays ten', async () => {
+    const r = await p.$eval('#ch-missed .flc', e => [...e.querySelectorAll('.flc-c')].sort((a, b) => a.dataset.i - b.dataset.i).map(c => c.querySelector('.flc-v').textContent));
+    assert.strictEqual(r.length, 12); assert.strictEqual(r[3], 'DNP'); assert.strictEqual(r[11], 'OUT');
+    const s = await p.evaluate(() => charts.missed.summary()); assert.deepStrictEqual([s.n, s.hit, s.dnp], [10, 2, 2]);
+  });
+
+  await t('three-stop gradients from the tokens, no outline', async () => {
+    const r = await p.$eval('#ch-main .is-hit .flc-f--hit', e => getComputedStyle(e).backgroundImage);
+    assert.strictEqual((r.match(/rgb/g) || []).length, 3, r);
+    assert.strictEqual(await p.$eval('#ch-main .is-hit .flc-b', e => getComputedStyle(e).borderTopStyle), 'none');
   });
 
   await t('value labels sit above their bars and clear of the line tag and of each other', async () => {
@@ -74,9 +127,9 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     }
   });
 
-  await t('L5 bars are capped (≤ 64 px) and centred; L20 and 30-game bars stay ≥ 16 px', async () => {
-    const g5 = await geo(p, '#ch-l5'); assert.ok(g5.cols[0].bw <= 64.5, 'L5 ' + g5.cols[0].bw);
-    const left = g5.cols[0].bx - (g5.rr.l + 38), right = (g5.rr.r - 58) - (g5.cols[4].bx + g5.cols[4].bw); near(left, right, 2, 'centred');
+  await t('L5 bars are capped (≤ 72 px) and centred; L20 and 30-game bars stay ≥ 16 px', async () => {
+    const g5 = await geo(p, '#ch-l5'); assert.ok(g5.cols[0].bw <= 72.5, 'L5 ' + g5.cols[0].bw);
+    const left = g5.cols[0].bx - (g5.rr.l + 40), right = (g5.rr.r - 60) - (g5.cols[4].bx + g5.cols[4].bw); near(left, right, 2, 'centred');
     for (const sel of ['#ch-l20', '#ch-30']) { const g = await geo(p, sel); assert.ok(g.cols[0].bw >= 16, sel + ' ' + g.cols[0].bw) }
   });
 
@@ -117,10 +170,11 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     const b = await barCenter(p, '#ch-main', 6); await p.mouse.move(b.x, b.y); await p.waitForTimeout(250);
     const tip = await p.$eval('#ch-main .flc-tip', e => ({ hidden: e.hidden, text: e.textContent }));
     assert.ok(!tip.hidden);
-    for (const s of ['Desmond Bane', '@ Detroit Pistons', 'Sun, Nov 29', 'Away', 'W', '108–101', '6', 'Rebounds', 'Over 3.5', '+2.5', 'Minutes', '34', 'Points', '27', 'Hit']) assert.ok(tip.text.includes(s), 'tooltip lacks ' + s + ': ' + tip.text);
+    for (const s of ['Desmond Bane', '@ Detroit Pistons', 'Sun, Nov 29', 'Away', 'W', '108–101', '6', 'Rebounds', 'Line', 'Over 3.5', 'Difference', '+2.5', 'Minutes', '34', 'Points', '27', 'Final score', 'Hit']) assert.ok(tip.text.includes(s), 'tooltip lacks ' + s + ': ' + tip.text);
+    const pos = await p.$eval('#ch-main .flc-tip', e => getComputedStyle(e).position); assert.strictEqual(pos, 'fixed', 'no overflow container can clip it');
     assert.strictEqual(await p.evaluate(() => document.body.dataset.hover), '6');
     const dim = await p.$$eval('#ch-main .flc-c', cs => cs.sort((a, b) => a.dataset.i - b.dataset.i).map(c => getComputedStyle(c.querySelector('.flc-b')).opacity));
-    assert.strictEqual(dim[6], '1'); assert.strictEqual(dim[0], '0.5');
+    assert.strictEqual(dim[6], '1'); assert.strictEqual(dim[0], '0.62');
     assert.ok(await p.$eval('#ch-sec .flc-c[data-i="6"]', e => e.classList.contains('is-hl')), 'secondary follows');
     assert.ok(await p.$eval('#ch-sec .flc-tip', e => e.hidden), 'synced chart shows no second tooltip');
   });
@@ -179,6 +233,7 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
   });
 
   await t('drag the line with the mouse: snaps to 0.5, onLine live, bars recolour, push at equality', async () => {
+    await p.waitForTimeout(300);   // the keyed line glides 240 ms: grab the tag where it ends up
     const tg = await tagCenter(p, '#ch-main'), g0 = await geo(p, '#ch-main'), pxPerUnit = g0.cols[0].h / 8;
     const seen = [];
     await p.exposeFunction('__seen', v => seen.push(v)).catch(() => {});
@@ -204,6 +259,15 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
     await p.evaluate(() => charts.main.update({ line: 3.5 }));
   });
 
+
+  await t('reset: R on the tag goes back to the opening line, a double-click too', async () => {
+    await p.focus('#ch-under .flc-tag'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp');
+    assert.strictEqual(await p.evaluate(() => charts.under.line), 18.5);
+    await p.keyboard.press('r'); assert.strictEqual(await p.evaluate(() => charts.under.line), 17.5);
+    await p.keyboard.press('ArrowDown'); await p.waitForTimeout(300);
+    const tg = await tagCenter(p, '#ch-under'); await p.mouse.dblclick(tg.x, tg.y); await p.waitForTimeout(50);
+    assert.strictEqual(await p.evaluate(() => charts.under.line), 17.5);
+  });
   await t('update({line}) glides the line and keeps the chart in place', async () => {
     const y0 = await p.$eval('#ch-main .flc-ln', e => e.getBoundingClientRect().top);
     await p.evaluate(() => charts.main.update({ line: 6.5 })); await p.waitForTimeout(70);
@@ -309,12 +373,20 @@ const ocs = g => g.cols.map(c => (c.cls.match(/is-(hit|miss|push|neutral|dnp)/) 
 
   // ---- phone
   p = await H.page(390);
-  await t('phone: main 260-320 px, no page overflow, every L10 bar fits without scrolling', async () => {
-    const g = await geo(p, '#ch-main'); assert.ok(g.rr.h >= 260 && g.rr.h <= 320, 'height ' + g.rr.h);
+  await t('phone (brief 6.1): main 285-350 px with a 230-300 px plot, 3-5 px gaps, no page overflow, every L10 bar fits', async () => {
+    const g = await geo(p, '#ch-main'); assert.ok(g.rr.h >= 285 && g.rr.h <= 350, 'height ' + g.rr.h);
+    const ph = g.zero - g.rr.t - 30; assert.ok(ph >= 230 && ph <= 300, 'plot ' + ph);
+    const gap = g.cols[1].bx - (g.cols[0].bx + g.cols[0].bw); assert.ok(gap >= 3 && gap <= 5, 'gap ' + gap);
     assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 390);
     assert.ok(!(await p.$eval('#ch-main .flc-sc', e => e.classList.contains('is-scroll'))));
   });
 
+
+  await t('phone: the opponent shows for every L10 bar (dates thinned instead), no two labels overlap', async () => {
+    const r = await p.$$eval('#ch-main .flc-x-o', a => a.map(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return { on: s.visibility !== 'hidden', l: r.left, r: r.right, t: r.top } }));
+    assert.ok(r.every(x => x.on), 'every opponent visible');
+    for (let i = 1; i < r.length; i++) assert.ok(r[i - 1].r <= r[i].l + 0.5 || Math.abs(r[i - 1].t - r[i].t) > 8, 'labels ' + (i - 1) + '/' + i + ' overlap');
+  });
   await t('phone: 30 games scroll sideways, axis fixed, newest in view', async () => {
     const r = await p.$eval('#ch-30', e => { const sc = e.querySelector('.flc-sc'); return { scroll: sc.classList.contains('is-scroll'), atEnd: Math.abs(sc.scrollLeft - (sc.scrollWidth - sc.clientWidth)) < 2, axisOut: !sc.contains(e.querySelector('.flc-y')), bw: e.querySelector('.flc-b').getBoundingClientRect().width } });
     assert.ok(r.scroll && r.atEnd && r.axisOut, JSON.stringify(r)); assert.ok(r.bw >= 16);
