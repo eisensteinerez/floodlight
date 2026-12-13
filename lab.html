@@ -280,7 +280,7 @@ const HERO_T = ['pf','pa','tot','mar','win'];
 const YES = new Set(['win','btts','cs','dd','g1']);
 const BK = { prizepicks:'PP', sleeper:'SL', DraftKings:'DK' }, BOOK = { prizepicks:'PrizePicks', sleeper:'Sleeper' };
 const S = { tab:'player', sport:'nba', pass:'', p:null, k:null, line:null, side:'over', range:'l10', back:10, mt:'splits', sup:null, sheet:false, full:false, mounted:null, opp:'', venue:'all', comp:'all', res:'all', minMin:0, maxMin:0, season:'all', rest:'all',
-  sort:{ col:'l10', dir:-1 }, board:{}, drag:null, chartKey:'' };
+  sort:{ col:'l10', dir:-1 }, lsort:{ col:'date', dir:-1 }, hl:null, board:{}, drag:null, chartKey:'' };
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked (private browsing): carry on without it */ } } };
 const $ = s => document.querySelector(s);
 const { esc } = flCore;
@@ -566,7 +566,9 @@ const ICON = {
   keys: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
-  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  save: '<path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/>', reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>'
 };
 const ic = (n, s = 20) => `<svg class="lr-ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ''}</svg>`;
 // the stat tabs, in the order a prop player reads them; anything else the player has follows
@@ -583,6 +585,13 @@ const shortLabel = k => SHORT[k] || label(k);
 // supporting statistics under the chart: the workload behind the number, only where the data has them
 const SUP = { nba: ['min', 'fga', '3pa', 'fta', 'fgm', 'ftm'], wnba: ['min', 'fga', '3pa', 'fta', 'fgm', 'ftm'], nfl: ['tgt', 'rec', 'ratt', 'patt', 'pcmp', 'snaps'],
   mlb: ['pc', 'pout', 'pha', 'pbb', 'per'], soccer: ['min', 'shots', 'sot', 'passes', 'touches', 'xg'], nhl: ['toi', 'sog', 'hits', 'blk'] };
+const WNS = { l5: 5, l10: 10, l15: 15, l20: 20 };
+// full names for the metric row (the short ones stay for the game log's columns)
+const SUPL_FULL = { min: 'Minutes', fga: 'FG attempts', '3pa': '3-pt attempts', fta: 'FT attempts', fgm: 'FG made', ftm: 'FT made', tgt: 'Targets', rec: 'Receptions', ratt: 'Carries', patt: 'Pass attempts', pcmp: 'Completions', snaps: 'Snaps',
+  pc: 'Pitch count', pout: 'Innings', pha: 'Hits allowed', pbb: 'Walks', per: 'Earned runs', shots: 'Shots', sot: 'Shots on target', passes: 'Passes', touches: 'Touches', xg: 'Expected goals', toi: 'Time on ice', sog: 'Shots on goal', hits: 'Hits', blk: 'Blocked shots' };
+// what the brief (part 8.3) asks for that no source we read carries: said plainly, never estimated
+const SUP_NA = { nba: 'rebound chances, potential assists, usage rate and starting status', wnba: 'rebound chances, potential assists, usage rate and starting status',
+  nfl: 'routes run, snap share and red-zone touches', mlb: 'batters faced and plate appearances', soccer: 'expected assists', nhl: 'power-play time' };
 const SUPL = { min: 'Minutes', fga: 'FGA', '3pa': '3PA', fta: 'FTA', fgm: 'FGM', ftm: 'FTM', tgt: 'Targets', rec: 'Receptions', ratt: 'Rush att', patt: 'Pass att', pcmp: 'Completions', snaps: 'Snaps',
   pc: 'Pitches', pout: 'Innings', pha: 'Hits allowed', pbb: 'Walks', per: 'Earned runs', shots: 'Shots', sot: 'On target', passes: 'Passes', touches: 'Touches', xg: 'xG', toi: 'TOI', sog: 'SOG', hits: 'Hits', blk: 'Blocks' };
 const supVal = (g, m) => { const v = g.v[m]; return v != null ? v : m === 'min' ? (g.min ?? null) : null };
@@ -643,14 +652,17 @@ function headHTML(p, loading) {
   const nx = p.next, na = nx ? nextAbbr(p) : '', nlogo = na ? espnLogo(p.sport, na) : '';
   const fav = !team && !loading && isFav('player');
   return `<header class="lr-head${loading ? ' is-loading' : ''}" id="lrHead" style="--team:${T ? T.hex : 'var(--lr-navy)'}">
+    ${IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon lr-back" data-lr="back" aria-label="Back to the Lab overview">${ic('left')}</button>` : ''}
     <span class="lr-face${team ? ' is-team' : ''}"><span class="lr-ini" aria-hidden="true">${esc(initials(p.name))}</span>${photo ? `<img src="${esc(photo)}" alt="" width="112" height="112" fetchpriority="high" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">` : ''}</span>
     <div class="lr-id">
-      <p class="lr-meta">${crest && !team ? `<img class="lr-crest" src="${esc(crest)}" alt="" width="18" height="18" onerror="this.remove()">` : ''}${loading ? '<span class="lr-sk lr-sk-meta"></span>' : meta.map(x => `<span>${esc(x)}</span>`).join('')}${injS ? `<span class="lr-inj${/out|ir\b|injured reserve|suspend/i.test(injS) ? ' is-out' : ''}" title="${esc(injD)}">${esc(injS)}</span>` : ''}</p>
+      <p class="lr-meta">${crest && !team ? `<img class="lr-crest" src="${esc(crest)}" alt="" width="22" height="22" onerror="this.remove()">` : ''}${loading ? '<span class="lr-sk lr-sk-meta"></span>' : meta.map(x => `<span>${esc(x)}</span>`).join('')}${injS ? `<span class="lr-inj${/out|ir\b|injured reserve|suspend/i.test(injS) ? ' is-out' : ''}" title="${esc(injD)}">${esc(injS)}</span>` : ''}</p>
       <h1 class="lr-name${p.name.length > 24 ? ' is-long' : ''}">${esc(p.name)}</h1>
       <p class="lr-next">${loading ? '<span class="lr-sk lr-sk-next"></span>' : nx ? `<span class="lr-next-k">Next</span>${nlogo ? `<img src="${esc(nlogo)}" alt="" width="18" height="18" onerror="this.remove()">` : ''}<b>${vsMark(nx.home)} ${esc(na || nx.opp)}</b>${nx.date ? `<span class="lr-dot" aria-hidden="true"></span><span>${esc(nextWhen(nx.date))}</span>` : ''}${nx.home === true ? '<span class="lr-dot" aria-hidden="true"></span><span>Home</span>' : nx.home === false ? '<span class="lr-dot" aria-hidden="true"></span><span>Away</span>' : ''}` : `<span class="lr-next-k">No game scheduled</span>`}</p>
     </div>
     <div class="lr-acts">
+      ${loading ? '' : `<button type="button" class="lr-btn lr-fullx" id="lrFullX" data-lr="full" hidden>${ic('shrink', 18)}<span class="lr-btn-t">Exit full screen</span></button>`}
       ${team ? '' : `<button type="button" class="lr-btn lr-fav" data-lr="fav" aria-pressed="${fav}"${loading ? ' disabled' : ''}>${ic('star')}<span class="lr-btn-t">${fav ? 'Favorited' : 'Favorite'}</span></button>`}
+      ${IN_PAGE ? `<button type="button" class="lr-btn" data-lr="board"${loading ? ' disabled' : ''} aria-label="Save to a board">${ic('save')}<span class="lr-btn-t">Save</span></button>` : ''}
       <button type="button" class="lr-btn" data-lr="share"${loading ? ' disabled' : ''}>${ic('share')}<span class="lr-btn-t">Share</span></button>
       <button type="button" class="lr-btn lr-btn--icon lr-keys-b" data-lr="keys" aria-expanded="false" aria-controls="lrKeys" aria-label="Keyboard shortcuts" aria-keyshortcuts="?">${ic('keys')}</button>
     </div>${loading ? '' : seasonStrip(p)}${loading ? '' : KEYS_HTML}</header>`;
@@ -678,7 +690,7 @@ function statList() {
 function postedMap() { const has = new Map(); for (const x of S.p.lines) if (!has.has(x.k) || (x.book === 'prizepicks' && x.kind === 'standard')) has.set(x.k, x.line); return has }
 function statsHTML() {
   const has = postedMap();
-  return statList().map(s => `<button type="button" role="tab" class="lr-st" data-k="${esc(s.k)}" id="st-${esc(s.k)}" aria-selected="${s.k === S.k}" tabindex="${s.k === S.k ? 0 : -1}" title="${esc(s.l)}"><span>${esc(shortLabel(s.k))}</span>${has.has(s.k) && !isYes(s.k) ? `<small class="lr-st-l">${fmt(has.get(s.k))}</small>` : ''}</button>`).join('');
+  return statList().map(s => `<button type="button" role="tab" class="lr-st" data-k="${esc(s.k)}" id="st-${esc(s.k)}" aria-selected="${s.k === S.k}" tabindex="${s.k === S.k ? 0 : -1}" title="${esc(s.l)}" aria-label="${esc(s.l)}${has.has(s.k) && !isYes(s.k) ? `, posted line ${fmt(has.get(s.k))}` : ''}"><span>${esc(shortLabel(s.k))}</span>${has.has(s.k) && !isYes(s.k) ? `<small class="lr-st-l">${fmt(has.get(s.k))}</small>` : ''}</button>`).join('');
 }
 function skelShell(name, kind) {
   const sp = S.sport, fake = { kind, sport: sp, name, sportLabel: sportName(), stats: [], games: [], lines: [] };
@@ -690,12 +702,15 @@ function skelShell(name, kind) {
       <div class="lr-chart" id="lrChart"><div class="lr-chartbox lr-sk lr-sk-chart" id="lrChartBox"></div><p class="lr-status" role="status">Loading ${esc(name)}…</p></div>
     </section><aside class="lr-side" aria-hidden="true"><div class="lr-card lr-sk lr-sk-side"></div></aside></div></div>`;
 }
+/* a late or failed lookup (brief 14.5): one short message where the games will be, never page-sized type. The header and
+   controls stay. The upstream wording goes to the console only (CLAUDE.md); the page says what it knows plainly. */
 function chartMsg(kind, name, k2, why) {
   const box = document.getElementById('lrChart'); if (!box) return;
   document.getElementById('lr')?.classList.add('is-slow');
-  const t = kind === 'slow' ? { h: `Still waiting on ${name}${/s$/i.test(name) ? '’' : '’s'} games`, p: 'The stats source hasn’t answered yet. The page fills in as soon as it does.' }
-    : { h: `Couldn’t load ${name}`, p: why || 'Something went wrong on the way. Try again in a moment.' };
-  box.innerHTML = `<div class="lr-chartmsg" role="${kind === 'slow' ? 'status' : 'alert'}"><b>${esc(t.h)}</b><p>${esc(t.p)}</p><button type="button" class="lr-btn lr-btn--primary" data-ex="${esc(name)}" data-exs="${S.sport}" data-ext="${k2}">Try again</button></div>`;
+  if (why) console.warn('Lab: lookup for', name, 'failed:', why);
+  const t = kind === 'slow' ? { h: 'Game history is still loading.', p: 'The stats source hasn’t answered yet. This fills in as soon as it does.' }
+    : { h: 'Game history didn’t load.', p: 'The stats source didn’t answer. Try again in a moment.' };
+  box.innerHTML = `<div class="lr-chartmsg" role="${kind === 'slow' ? 'status' : 'alert'}"><div class="lr-chartmsg-sk" aria-hidden="true">${'<i></i>'.repeat(10)}</div><p class="lr-chartmsg-t"><b>${esc(t.h)}</b> <span>${esc(t.p)}</span></p><button type="button" class="lr-btn" data-ex="${esc(name)}" data-exs="${S.sport}" data-ext="${k2}">Try again</button></div>`;
 }
 function mount() {
   destroyCharts();
@@ -706,18 +721,22 @@ function mount() {
     <div class="lr-body">
       <section class="lr-main" id="lrMain" aria-labelledby="lrStatT">
         <div class="lr-ctl" id="lrCtl"></div>
+        <div class="lr-frow lsp" id="lrFrow"></div>
         <div class="lr-hits" id="lrHits" role="group" aria-label="Sample"></div>
         <div class="lr-chart" id="lrChart"><div class="lr-chart-h"><p class="lr-cap" id="lrCap"></p><div class="lr-filt" id="lrFilt"></div></div><div class="lr-chartbox" id="lrChartBox"></div></div>
-        <div class="lr-sup" id="lrSup"></div>
-        <div class="lr-chart2" id="lrChart2" hidden><div id="lrChart2Box"></div></div>
+        <section class="lr-supbox" id="lrSupBox" aria-label="Supporting stats"><div class="lr-sup" id="lrSup"></div>
+          <div class="lr-chart2" id="lrChart2" hidden><div id="lrChart2Box"></div></div><p class="lr-sup-na" id="lrSupNa" hidden></p></section>
+        <section class="lr-log" id="lrLog" aria-labelledby="lrLogH"></section>
       </section>
       <aside class="lr-side" id="lrSide" aria-label="The numbers"></aside>
+      <aside class="lr-game" id="lrGame" aria-label="Game detail" aria-live="polite" hidden></aside>
     </div>
     <section class="lr-more" aria-label="More research"><div class="lr-tabs" id="lrTabs" role="tablist" aria-label="More research"></div><div class="lr-panel" id="lrPanel" role="tabpanel" tabindex="-1"></div></section>
   </div>`;
 }
-const MTABS_P = [['splits', 'Matchup and splits'], ['h2h', 'Head-to-head'], ['log', 'Game log'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Prop overview']];
-const MTABS_T = [['splits', 'Splits'], ['h2h', 'Head-to-head'], ['log', 'Game log'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Markets'], ['roster', 'Roster'], ['season', 'Season stats']];
+// the game log has its own section under the charts (brief 8.4), so it is not one of these tabs
+const MTABS_P = [['splits', 'Matchup and splits'], ['h2h', 'Head-to-head'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Prop overview']];
+const MTABS_T = [['splits', 'Splits'], ['h2h', 'Head-to-head'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Markets'], ['roster', 'Roster'], ['season', 'Season stats']];
 const mtabs = () => S.p.kind === 'team' ? MTABS_T : MTABS_P;
 
 function render() {
@@ -730,7 +749,7 @@ function render() {
 function refresh() {
   const p = S.p; if (!p || S.mounted !== p || !document.getElementById('lr')) return render();
   const k = S.k, yes = isYes(k), gs = pool(k), shown = inRange(gs, S.range), meter = meterOf(gs), bp = bookPct();
-  saveFilters(); drawStats(); drawCtl(); drawHits(gs); drawFilt(gs); drawChart(shown); drawSup(shown); drawSide(gs, shown, meter, bp); drawPanel(gs, shown, meter, bp); mini(shown); syncURL();
+  saveFilters(); drawStats(); drawCtl(); drawFrow(); drawHits(gs); drawFilt(gs); drawChart(shown); drawSup(shown); drawLog(shown, gs); drawSide(gs, shown, meter, bp); drawGame(); drawPanel(gs, shown, meter, bp); mini(shown); syncURL();
   tellPage({ view: p.kind, sport: p.sport, name: p.name, k, label: label(k), line: S.line, side: S.side, yes, heat: meter == null ? null : Math.round(meter * 100), photo: p.photo || '', team: p.team || '' });
 }
 function drawStats() {
@@ -738,8 +757,12 @@ function drawStats() {
   if (el.__k !== key) { el.__k = key; el.innerHTML = statsHTML() }
   let on = null;
   el.querySelectorAll('.lr-st').forEach(b => { const sel = b.dataset.k === S.k; b.setAttribute('aria-selected', sel); b.tabIndex = sel ? 0 : -1; if (sel) on = b });
-  if (on && (on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth || on.offsetLeft < el.scrollLeft)) el.scrollTo({ left: Math.max(0, on.offsetLeft - 24), behavior: reduced() ? 'auto' : 'smooth' });
+  if (on && (on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth - 28 || on.offsetLeft < el.scrollLeft + 28)) el.scrollTo({ left: Math.max(0, on.offsetLeft - Math.max(28, (el.clientWidth - on.offsetWidth) / 2)), behavior: reduced() ? 'auto' : 'smooth' });
+  if (!el.__edges) { el.__edges = true; const ed = () => statEdges(el); el.addEventListener('scroll', ed, { passive: true }); addEventListener('resize', ed); document.fonts?.ready.then(ed) }
+  requestAnimationFrame(() => statEdges(el));
 }
+// premium brief 7.3: a fade on each side that has more stats, so no tab is cut without a cue
+function statEdges(el) { const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2; el.classList.toggle('more-l', l); el.classList.toggle('more-r', r) }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce';
 const lineSrc = () => { const f = S.lineFrom; return f === 'custom' ? 'Your line' : f === 'avg' ? 'Research line' : f === 'yes' ? '' : `${BOOK[f] || (f === 'DraftKings' ? 'DraftKings' : f)} line` };
 function drawCtl() {
@@ -751,6 +774,7 @@ function drawCtl() {
       <div class="lr-seg" role="group" aria-label="Side"><button type="button" data-side="over" aria-pressed="false" aria-keyshortcuts="O">${yes ? 'Yes' : 'Over'}</button><button type="button" data-side="under" aria-pressed="false" aria-keyshortcuts="U">${yes ? 'No' : 'Under'}</button></div>
       ${posted.length ? `<div class="lr-books" role="group" aria-label="Posted lines">${posted.map(o => `<button type="button" class="lr-book" data-line="${o.line}" aria-pressed="false" title="${esc((BOOK[o.book] || o.book) + (o.kind && o.kind !== 'standard' ? ' ' + o.kind : '') + ' line')}"><b>${esc(BK[o.book] || String(o.book).slice(0, 2).toUpperCase())}</b><span>${yes ? pc(o.pOver) : fmt(o.line)}</span>${o.kind && o.kind !== 'standard' ? `<small>${esc(o.kind)}</small>` : ''}</button>`).join('')}</div>` : ''}
       <span class="lr-src" id="lrSrc"></span>
+      ${yes ? '' : `<button type="button" class="lr-btn lr-reset" data-lr="resetline" hidden>${ic('reset', 16)}<span>Reset line</span></button>`}
       <div class="lr-ctl-a">
         <button type="button" class="lr-btn lr-btn--icon" data-lr="savep" aria-pressed="false" aria-label="Save this prop to your watchlist">${ic('star', 18)}</button>
         <button type="button" class="lr-btn lr-btn--icon" data-lr="copy" aria-label="Copy a link to this research">${ic('link', 18)}</button>
@@ -761,26 +785,43 @@ function drawCtl() {
   el.querySelectorAll('[data-side]').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === S.side));
   el.querySelectorAll('.lr-book').forEach(b => b.setAttribute('aria-pressed', !yes && +b.dataset.line === S.line));
   const src = $('#lrSrc'); if (src) src.textContent = yes ? '' : lineSrc();
-  const sp = el.querySelector('[data-lr="savep"]'); if (sp) { const on = isFav('prop'); sp.setAttribute('aria-pressed', on); sp.setAttribute('aria-label', on ? 'Saved to your watchlist. Remove this prop' : 'Save this prop to your watchlist') }
+  const m0 = yes ? null : mainLine(k), rs = el.querySelector('[data-lr="resetline"]');
+  if (rs) { const off = m0 && m0.line !== S.line; rs.hidden = !off; if (off) { rs.title = `Back to the ${m0.from === 'avg' ? 'research' : BOOK[m0.from] || m0.from} line, ${fmt(m0.line)}`; rs.setAttribute('aria-label', `Reset the line to ${fmt(m0.line)}`) } }
+  const on = isFav('prop');
+  document.querySelectorAll('[data-lr="savep"]').forEach(sp => { sp.setAttribute('aria-pressed', on); sp.setAttribute('aria-label', on ? 'Saved to your watchlist. Remove this prop' : 'Save this prop to your watchlist') });
+}
+/* the filters row (brief 7.4): on phones the Filters button (a bottom sheet), the active filters as removable chips and
+   Reset; on wider screens the selects sit in the chart's header and this row shows only while a filter is on. The
+   chips and Reset are labsplits.js controls (.lsp), so every filter changes every count on the page together. */
+function drawFrow() {
+  const el = $('#lrFrow'), p = S.p; if (!el || !window.flLabSplits?.chips) return;
+  const ch = flLabSplits.chips(p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '');
+  el.classList.toggle('has-chips', !!ch.length);
+  swap(el, `<button type="button" class="lr-btn lr-filt-b" data-lr="filters" aria-expanded="${!!S.sheet}" aria-controls="lrSheet">${ic('filter', 18)}Filters${ch.length ? ` <span class="lr-cnt">${ch.length}</span><span class="sr-only"> on</span>` : ''}</button>
+    ${ch.length ? `<ul class="lr-chips" aria-label="Active filters">${ch.map(([key, l]) => `<li><button type="button" class="lr-chip" data-lspx="${key}" aria-label="Remove filter: ${esc(l)}">${esc(l)}${ic('x', 14)}</button></li>`).join('')}</ul><button type="button" class="lr-lk lr-freset" data-lsp="reset">Reset filters</button>` : `<span class="lr-fnone">All games</span>`}
+    <div class="lr-frow-a"><button type="button" class="lr-btn lr-btn--icon" data-lr="savep" aria-pressed="${isFav('prop')}" aria-label="Save this prop to your watchlist">${ic('star', 18)}</button>${document.fullscreenEnabled || !IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon" data-lr="full" aria-pressed="${!!S.full}" aria-label="${S.full ? 'Leave full screen' : 'Full-screen research'}">${ic(S.full ? 'shrink' : 'full', 18)}</button>` : ''}</div>`);
 }
 function drawHits(gs) {
   const el = $('#lrHits');
-  if (!el.firstChild || el.__k !== S.p.name) { el.__k = S.p.name; el.innerHTML = RANGES.map(([r, l], i) => `<button type="button" class="lr-hit" data-r="${r}" aria-pressed="false" aria-keyshortcuts="${i + 1}"><span class="lr-hit-k">${l}</span><b class="lr-hit-p"></b><span class="lr-hit-m"></span></button>`).join('') }
+  if (!el.firstChild || el.__k !== S.p.name) { el.__k = S.p.name; el.innerHTML = RANGES.map(([r, l], i) => `<button type="button" class="lr-hit" data-r="${r}" aria-pressed="false" aria-keyshortcuts="${i + 1}"><span class="lr-hit-h"><span class="lr-hit-k">${l}</span><span class="lr-hit-c num"></span></span><b class="lr-hit-p"></b><span class="lr-hit-m"></span></button>`).join('') }
+  const total = gs.length, WN = { l5: 5, l10: 10, l15: 15, l20: 20 }, cap = total ? Object.keys(WN).find(r => WN[r] > total) : null;
   for (const b of el.children) {
     const r = b.dataset.r, g = inRange(gs, r), d = describe(g), none = !d.n;
-    b.setAttribute('aria-pressed', S.range === r);
-    if (r === 'h2h') b.querySelector('.lr-hit-k').textContent = S.opp ? `vs ${oppName()}` : 'H2H';
+    const short = WN[r] && total && WN[r] > total, fold = short && r !== cap;
+    b.hidden = fold; b.classList.toggle('is-all', short && !fold);
+    b.setAttribute('aria-pressed', S.range === r || (r === cap && WN[S.range] > total));
+    b.querySelector('.lr-hit-k').textContent = r === 'h2h' ? (S.opp ? `vs ${oppName()}` : 'H2H') : short ? `All ${total}` : RANGES.find(x => x[0] === r)[1];
     const pe = b.querySelector('.lr-hit-p'); pe.textContent = none ? 'No games' : d.words.rate; pe.className = `lr-hit-p is-${none ? 'none' : d.tone}`;
-    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !S.opp ? 'No opponent' : '–') : `${!d.dec && d.push ? `${d.push} push${d.push > 1 ? 'es' : ''}` : d.words.count}${isYes(S.k) ? '' : ` · Avg ${fmt(Math.round(d.avg * 10) / 10)}`}`;   // QA: every game on the line read "– 0/0"
-    b.setAttribute('aria-label', `${b.querySelector('.lr-hit-k').textContent}: ${none ? 'no games' : d.words.hit}`);
+    // label and count on one line (L10 · 2/10), the rate, then the average: fits a 100 px tab on a phone
+    b.querySelector('.lr-hit-c').textContent = none ? '' : !d.dec && d.push ? `${d.push} push${d.push > 1 ? 'es' : ''}` : d.words.count;   // QA: every game on the line read "– 0/0"
+    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !S.opp ? 'No opponent' : '–') : isYes(S.k) ? `${d.n} game${d.n === 1 ? '' : 's'}` : `Avg ${fmt(Math.round(d.avg * 10) / 10)}`;
+    b.setAttribute('aria-label', `${short ? `All ${total} games` : b.querySelector('.lr-hit-k').textContent}: ${none ? 'no games' : d.words.hit}`);
   }
 }
 function drawFilt(gs) {
   const el = $('#lrFilt'), p = S.p; if (!window.flLabSplits?.bar) return;
   const f = { season: S.season, venue: S.venue, opp: S.opp, minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp };
-  const n = flLabSplits.chips(p, f, nextOpp()).filter(c => c[0] !== 'opp').length;
-  swap(el, `<button type="button" class="lr-btn lr-filt-b" data-lr="filters" aria-expanded="${!!S.sheet}" aria-controls="lrSheet">${ic('filter', 18)}Filters${n ? ` <span class="lr-cnt">${n}</span>` : ''}</button>
-    <div class="lr-sheet${S.sheet ? ' is-open' : ''}" id="lrSheet"><div class="lr-sheet-h"><b>Filters</b><button type="button" class="lr-btn lr-btn--icon" data-lr="filters" aria-label="Close filters">${ic('x', 18)}</button></div>
+  swap(el, `<div class="lr-sheet${S.sheet ? ' is-open' : ''}" id="lrSheet"><div class="lr-sheet-h"><b>Filters</b><button type="button" class="lr-btn lr-btn--icon" data-lr="filters" aria-label="Close filters">${ic('x', 18)}</button></div>
     <div class="lsp lsp--bar">${flLabSplits.bar(p, { k: S.k, stat: label(S.k), line: S.line, side: S.side, yes: isYes(S.k), sameOpp, nextOpp: nextOpp(), f })}</div></div>`);
   if (S.sheet) placeSheet();
 }
@@ -802,12 +843,14 @@ function drawChart(shown, force) {
     fmt: yes ? (v => v ? 'Yes' : 'No') : undefined, lineFixed: yes, lineText: yes ? (S.side === 'over' ? 'Yes' : 'No') : undefined, sideWords: yes ? { over: 'Yes', under: 'No' } : undefined,
     empty: S.p.games.length ? 'No games match these filters. Reset the filters to see every game.' : 'No game logs are available right now.' };
   const sig = JSON.stringify([games.map(g => g.id + ':' + g.v + ':' + (g.logo ? 1 : 0)), o.label, yes]);
-  if (!CH) { CH = flChart.create(box, { ...o, step: .5, height: S.full ? fullH() : undefined, onLine: l => { S.line = l; S.lineFrom = 'custom'; refresh() }, onPick: g => openGame(g.id) }); S.chSig = sig }
+  S.chIds = games.map(g => String(g.id));
+  if (!CH) { CH = flChart.create(box, { ...o, step: .5, height: S.full ? fullH() : undefined, onLine: l => { S.line = l; S.lineFrom = 'custom'; refresh() }, onPick: g => openGame(g.id), onHover: i => hoverGame(i) }); S.chSig = sig }
   else if (sig !== S.chSig || force) { S.chSig = sig; CH.update(o) }
   else CH.update({ line: o.line, side: o.side, lineText: o.lineText });
   const cap = $('#lrCap'); if (cap) { const n = games.length, a = games[0], z = games[n - 1];
-    const fl = flLabSplits?.chips ? flLabSplits.chips(S.p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '').map(c => c[1]) : [];
-    cap.textContent = !n ? '' : `${n} game${n === 1 ? '' : 's'} · ${day(a.date)}${n > 1 ? ` – ${day(z.date)}` : ''}${S.range === 'h2h' ? ` · vs ${oppName()}` : ''}${fl.length ? ' · ' + fl.join(', ') : ''}` }
+    const ch = flLabSplits?.chips ? flLabSplits.chips(S.p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '') : [], fl = ch.length;
+    // the caption names the sample: up to two filters by name, more as a count (the chips below list them all)
+    cap.textContent = !n ? '' : `${n} game${n === 1 ? '' : 's'} · ${day(a.date)}${n > 1 ? ` – ${day(z.date)}` : ''}${S.range === 'h2h' ? ` · vs ${oppName()}` : ''}${fl ? ' · ' + (fl <= 2 ? ch.map(c => c[1]).join(' · ') : `${fl} filters on`) : ''}` }
 }
 function supList() { const p = S.p; if (p.kind === 'team') return []; return (SUP[p.sport] || []).filter(m => m !== S.k && p.games.some(g => supVal(g, m) != null)).slice(0, 6) }
 function drawSup(shown) {
@@ -816,15 +859,16 @@ function drawSup(shown) {
   el.hidden = false;
   if (S.sup == null || (S.sup && !list.includes(S.sup))) { const want = store.get('lab.sup.' + S.p.sport, list[0]); S.sup = want === '' ? '' : list.includes(want) ? want : list[0] }
   const win = RANGES.find(r => r[0] === S.range)?.[1] || (S.range === 'all' ? 'All' : '');
-  swap(el, `<p class="lr-sup-k">Per game${win ? ` · ${esc(win === 'H2H' ? 'vs ' + oppName() : win)}` : ''}</p><div class="lr-tiles" role="group" aria-label="Supporting stats: select one to chart it under the main chart">${list.map(m => {
-    const vs = shown.map(g => supVal(g, m)).filter(v => v != null), a = vs.length ? avg(vs) : null;
+  swap(el, `<p class="lr-sup-k"><b>Supporting stats</b><span>Per game${win ? ` · ${esc(win === 'H2H' ? 'vs ' + oppName() : win === 'All' || WNS[S.range] > pool(S.k).length ? `All ${shown.length}` : win)}` : ''}</span></p><div class="lr-tiles" role="group" aria-label="Supporting stats: select one to chart it under the main chart, game for game">${list.map(m => {
+    const vs = shown.map(g => supVal(g, m)).filter(v => v != null), a = vs.length ? avg(vs) : null, miss = shown.length - vs.length;
     const v = a == null ? '–' : m === 'pout' ? innings(a) : f1(a);
-    return `<button type="button" class="lr-tile" data-sup="${m}" aria-pressed="${S.sup === m}"><span>${esc(SUPL[m] || label(m))}</span><b class="num">${v}</b></button>` }).join('')}</div>`);
+    return `<button type="button" class="lr-tile" data-sup="${m}" aria-pressed="${S.sup === m}"${miss ? ` title="${miss} of ${shown.length} games have no ${esc((SUPL_FULL[m] || SUPL[m] || label(m)).toLowerCase())} on record"` : ''}><span>${esc(SUPL_FULL[m] || SUPL[m] || label(m))}</span><b class="num">${v}<small> avg</small></b></button>` }).join('')}</div>`);
+  const na = $('#lrSupNa'); if (na) { const t = SUP_NA[S.p.sport]; na.hidden = !t; na.textContent = t ? `Not in our data sources: ${t}.` : '' }
   if (!S.sup) { wrap.hidden = true; return }
   wrap.hidden = false;
   const m = S.sup, games = chartGames(shown, g => supVal(g, m), false).map(g => ({ ...g, extra: [] }));
   const lab = m === 'pout' ? 'Outs recorded' : SUPL[m] || label(m);
-  if (!CH2) { CH2 = flChart.create($('#lrChart2Box'), { games, label: lab, variant: 'secondary', player: S.p.name, avgLabel: 'Avg' }); if (CH) flChart.link(CH, CH2) }
+  if (!CH2) { CH2 = flChart.create($('#lrChart2Box'), { games, label: lab, variant: 'secondary', player: S.p.name, avgLabel: 'Avg', onHover: i => hoverGame(i), onPick: g => openGame(g.id) }); if (CH) flChart.link(CH, CH2) }
   else CH2.update({ games, label: lab });
 }
 function drawSide(gs, shown, meter, bp) {
@@ -877,7 +921,6 @@ function drawPanel(gs, shown, meter, bp) {
   const k = S.k, posted = postedFor(k), team = S.p.kind === 'team';
   const body = S.mt === 'splits' ? `<div id="s-splits">${splitsSection(gs) || '<p class="lr-empty">Not enough games to split.</p>'}</div>`
     : S.mt === 'h2h' ? h2hPanel(gs)
-    : S.mt === 'log' ? `<div id="s-log" class="rt-sec">${gameLog(shown)}</div>`
     : S.mt === 'dist' ? `<div id="s-lines">${insights(shown, posted) || `<p class="lr-empty">${isYes(k) ? 'A yes or no market has no spread of results to chart.' : 'Needs at least 4 games with different results.'}</p>`}</div>`
     : S.mt === 'trends' ? `<div id="s-season">${(seasonMap(gs) + duels(gs)) || '<p class="lr-empty">Needs at least 8 games.</p>'}</div>`
     : S.mt === 'props' ? `<div id="s-props" class="rt-sec"><p class="rt-sub">Historical results at the selected lines.</p>${propTable()}</div>`
@@ -980,21 +1023,42 @@ function toast(t) {
   el.textContent = t; placeFloat(el); if (VIS != null && IN_PAGE && VH) el.style.setProperty('--lr-top', (VIS + VH - 72) + 'px');
   el.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('is-on'), 2600);
 }
-/* ---------- full-screen chart ---------- */
-const fullH = () => Math.max(300, Math.min(720, innerHeight - 260));
+/* ---------- full-screen research (Feature A) ----------
+   The player's identity, the stat tabs, the controls and sample tabs, the main and supporting charts, and a panel with the
+   game under the pointer (the newest game until one is pointed at). The site, the sidebar, the game log and the research
+   tabs step aside. Leave with the button, or Escape. */
+const fullH = () => Math.max(300, Math.min(640, innerHeight - (S.sup ? 470 : 330)));
 async function toggleFull() {
-  const m = $('#lrMain'); if (!m) return;
+  const m = $('#lr'); if (!m) return;
   if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); return }
   if (S.full) { setFull(false); return }
   if (m.requestFullscreen && document.fullscreenEnabled) { try { await m.requestFullscreen(); return } catch (e) { /* fall back to the overlay */ } }
   setFull(true);
 }
 function setFull(on) {
-  S.full = on; const m = $('#lrMain'); if (!m) return; m.classList.toggle('is-full', on);
-  const b = m.querySelector('[data-lr="full"]'); if (b) { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full-screen chart'); b.innerHTML = ic(on ? 'shrink' : 'full', 18) }
-  requestAnimationFrame(() => CH?.update({ height: on ? fullH() : undefined }));
+  S.full = on; const m = $('#lr'); if (!m) return; m.classList.toggle('is-full', on); document.body.classList.toggle('lr-full-on', on);
+  document.querySelectorAll('[data-lr="full"]:not(#lrFullX)').forEach(b => { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full-screen research'); b.innerHTML = ic(on ? 'shrink' : 'full', 18) });
+  const x = $('#lrFullX'); if (x) x.hidden = !on;
+  drawGame();
+  requestAnimationFrame(() => { CH?.update({ height: on ? fullH() : undefined }); if (on) $('#lrFullX')?.focus({ preventScroll: true }) });
 }
-document.addEventListener('fullscreenchange', () => setFull(!!document.fullscreenElement));
+// the game panel: what happened in the game under the pointer, against the line
+function drawGame(id = S.hl) {
+  const el = $('#lrGame'); if (!el) return; el.hidden = !S.full; if (!S.full || !S.p) return;
+  const list = inRange(pool(S.k), S.range), g = (id != null && list.find(x => String(x.id || x.date) === String(id))) || list[0];
+  if (!g) { el.innerHTML = '<p class="lr-empty">No games in this sample.</p>'; return }
+  const k = S.k, v = g.v[k], c = v == null ? '' : hitCls(v, S.line, S.side), m = S.sup, sv = m ? supVal(g, m) : null, logo = espnLogo(S.p.sport, g.oppAbbr);
+  const box = statList().filter(x => x.k !== k && g.v[x.k] != null).slice(0, 8);
+  el.innerHTML = `<div class="lr-card-h"><h2>Game</h2><span>${id == null ? 'Newest in the sample' : 'Under the pointer'}</span></div>
+    <div class="lr-nx-m"><span class="lr-mk">${esc((g.oppAbbr || short(g)).slice(0, 4))}${logo ? `<img src="${esc(logo)}" alt="" width="28" height="28" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">` : ''}</span><div><b>${g.home === false ? '@' : 'vs'} ${esc(g.opp)}</b><small>${esc(dayLong(g.date))}</small></div></div>
+    <dl class="lr-dl">${g.res || g.score ? `<div class="lr-row"><dt>Final</dt><dd>${g.res ? `<span class="gl-wl ${g.res === 'W' ? 'w' : g.res === 'L' ? 'l' : 'd'}">${esc(g.res)}</span> ` : ''}<b>${esc(String(g.score || '').replace(/-/g, '–'))}</b></dd></div>` : ''}
+      <div class="lr-row"><dt>${esc(label(k))}</dt><dd><b class="is-${c === 'hit' ? 'good' : c === 'miss' ? 'bad' : 'none'}">${v == null ? '–' : isYes(k) ? (v ? 'Yes' : 'No') : fmt(v)}</b><small>${v == null ? 'did not play' : isYes(k) ? '' : c === 'push' ? `push at ${fmt(S.line)}` : `${c === 'hit' ? 'hit' : 'miss'} · ${sideWord().toLowerCase()} ${fmt(S.line)}`}</small></dd></div>
+      ${g.min != null && S.p.kind !== 'team' && k !== 'min' ? `<div class="lr-row"><dt>Minutes</dt><dd><b>${Math.round(g.min)}</b></dd></div>` : ''}
+      ${m && m !== 'min' ? `<div class="lr-row"><dt>${esc(SUPL_FULL[m] || SUPL[m] || label(m))}</dt><dd><b>${sv == null ? '–' : m === 'pout' ? innings(sv) : fmt(sv)}</b></dd></div>` : ''}
+      ${box.map(x => `<div class="lr-row"><dt>${esc(x.l)}</dt><dd><b>${isYes(x.k) ? (g.v[x.k] ? 'Yes' : 'No') : fmt(g.v[x.k])}</b></dd></div>`).join('')}</dl>
+    <button type="button" class="lr-lk" data-game="${esc(String(g.id || g.date))}">Full box line</button>`;
+}
+document.addEventListener('fullscreenchange', () => setFull(!!document.fullscreenElement && document.fullscreenElement === $('#lr')));
 /* ---------- the address: the open research, so a reload or a shared link comes back to it ---------- */
 function syncURL() {
   if (IN_DISCORD || IN_PAGE || !S.p) return;
@@ -1162,35 +1226,47 @@ function logCols() {
   return want.filter(id => ids.has(id) && id !== S.k).map(id => av.find(c => c.id === id));
 }
 const isReg = c => !c || /regular|^league$|^season$/i.test(c);
-function gameLog(shown) {
+/* The game log (brief 8.4): its own section under the charts, the same games as the chart above (the sample tab and every
+   filter), newest first unless sorted. Date, opponent, home or away, final score, minutes, the selected stat (tinted, with
+   a hit mark), then the columns the reader picks. A row opens the game's full box line; its + shows it inline. Hovering a
+   row lights its bar in both charts, and hovering a bar lights its row (Feature B). */
+function gameLog(shown, gs) {
   const p = S.p, team = p.kind === 'team', C = logCfg(), av = logAvail(), cols = logCols(), k = S.k;
-  const selCol = { id: k, ab: C.ab[k] || label(k).slice(0, 4).toUpperCase(), full: label(k) };
+  const selCol = { id: k, ab: C.ab[k] || shortLabel(k).slice(0, 5).toUpperCase(), full: label(k) };
   const wantIds = new Set(cols.map(c => c.id));
-  // the competition only shows when it tells you something: not "Regular season" on every row
   const comps = new Set(shown.map(g => g.comp || '')), showComp = c => c && !(comps.size === 1 && !/playoff|cup|final/i.test(c)) && !isReg(c);
-  const ranges = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['szn', 'Season'], ['all', 'All']];
-  const bar = `<div class="gl-bar"><div class="seg sm" role="group" aria-label="Time range">${ranges.map(([r, l]) => `<button type="button" data-r="${r}" aria-pressed="${S.range === r}"${S.range === r ? ' class="on"' : ''}>${l}</button>`).join('')}</div>
-    <span class="gl-n">${shown.length} game${shown.length === 1 ? '' : 's'}${['l5', 'l10', 'l20', 'szn', 'all'].includes(S.range) ? '' : ` · ${esc(winName(S.range))}`}, newest first</span>
-    ${C.pre.length > 1 ? `<div class="gl-pre" role="group" aria-label="Column presets">${C.pre.map(([n, ids]) => { const on = ids.filter(id => av.some(c => c.id === id)); if (!on.length) return ''; const cur = on.length === cols.length + (on.includes(k) ? 1 : 0) && on.every(id => id === k || wantIds.has(id)); return `<button type="button" class="gl-chip${cur ? ' on' : ''}" data-lpre="${esc(n)}" aria-pressed="${cur}">${esc(n)}</button>` }).join('')}</div>` : ''}
+  const all = (gs || []).length, win = S.range === 'h2h' ? `vs ${oppName()}` : WNS[S.range] && WNS[S.range] > all ? `All ${all}` : winName(S.range);
+  const head = `<div class="lr-log-h"><h2 id="lrLogH">Game log</h2><p class="lr-log-n"><span class="num">${shown.length}</span> game${shown.length === 1 ? '' : 's'} · ${esc(win)}${S.lsort.col !== 'date' || S.lsort.dir !== -1 ? '' : ', newest first'}</p>
+    <div class="lr-log-t">${C.pre.length > 1 ? `<div class="gl-pre" role="group" aria-label="Column presets">${C.pre.map(([n, ids]) => { const on = ids.filter(id => av.some(c => c.id === id)); if (!on.length) return ''; const cur = on.length === cols.length + (on.includes(k) ? 1 : 0) && on.every(id => id === k || wantIds.has(id)); return `<button type="button" class="gl-chip${cur ? ' on' : ''}" data-lpre="${esc(n)}" aria-pressed="${cur}">${esc(n)}</button>` }).join('')}</div>` : ''}
     <details class="gl-pick"${S.logPick ? ' open' : ''}><summary>Columns <span class="num">${cols.length + 1}</span></summary><fieldset><legend class="sr-only">Columns to show</legend>
       ${av.map(c => `<label${c.id === k ? ' class="is-sel"' : ''}><input type="checkbox" data-lcol="${esc(c.id)}"${c.id === k || wantIds.has(c.id) ? ' checked' : ''}${c.id === k ? ' disabled' : ''}><span>${esc(c.full)}</span><abbr>${esc(c.ab)}</abbr></label>`).join('')}
-      <p>The selected stat (${esc(label(k))}) is always shown.</p></fieldset></details></div>`;
-  if (!p.games.length) return `<div class="rt glog">${bar}<p class="rt-empty" role="status">Game logs aren’t available for this ${team ? 'team' : 'player'} right now. The rest of the page uses the same games, so it is empty too.</p></div>`;
-  if (!shown.length) return `<div class="rt glog">${bar}<p class="rt-empty" role="status">No games in this range with these filters. <button type="button" class="gl-link" data-r="all">Show all games</button></p></div>`;
-  const hd = (c, sel) => c.pair || sel === undefined ? `<span class="gl-h" tabindex="0" data-full="${esc(c.full)}" aria-label="${esc(c.full)}">${esc(c.ab)}</span>`
-    : `<button type="button" class="gl-h" data-k="${esc(c.id)}" data-full="${esc(c.full)}${sel ? ' · selected' : ' · select to chart'}" aria-label="${esc(c.full)}${sel ? ', selected stat' : ', select to chart'}">${esc(c.ab)}</button>`;
+      <p>The selected stat (${esc(label(k))}) is always shown.</p></fieldset></details></div></div>`;
+  if (!p.games.length) return `<div class="rt glog">${head}<p class="rt-empty" role="status">Game logs aren’t available for this ${team ? 'team' : 'player'} right now. The rest of the page uses the same games, so it is empty too.</p></div>`;
+  if (!shown.length) return `<div class="rt glog">${head}<p class="rt-empty" role="status">No games in this sample with these filters. <button type="button" class="gl-link" data-lr="resetf">Reset the filters</button></p></div>`;
   const val = (g, c) => { if (c.pair) { const [m, a] = c.pair; return g.v[m] == null || g.v[a] == null ? '–' : `${fmt(g.v[m])}/${fmt(g.v[a])}` } const v = g.v[c.id]; return isYes(c.id) && v != null ? (v ? 'Yes' : 'No') : fmt(v) };
-  const res = g => { const s = String(g.score || '').replace(/-/g, '–'); return g.res ? `<span class="gl-wl ${g.res === 'W' ? 'w' : g.res === 'L' ? 'l' : 'd'}" aria-label="${g.res === 'W' ? 'Win' : g.res === 'L' ? 'Loss' : 'Draw'}">${esc(g.res)}</span> ${esc(s)}` : esc(s) || '–' };
-  const opp = g => `${g.home === false ? '@' : 'vs'} <span class="gl-on" title="${esc(g.opp)}">${esc(g.opp)}</span><span class="gl-oa">${esc(short(g))}</span>${showComp(g.comp) ? `<small>${esc(g.comp)}</small>` : ''}`;
+  const res = g => { const sc = String(g.score || '').replace(/-/g, '–'); return g.res ? `<span class="gl-wl ${g.res === 'W' ? 'w' : g.res === 'L' ? 'l' : 'd'}" aria-label="${g.res === 'W' ? 'Win' : g.res === 'L' ? 'Loss' : 'Draw'}">${esc(g.res)}</span> ${esc(sc)}` : esc(sc) || '–' };
+  const opp = g => `<span class="gl-vs">${g.home === false ? '@' : 'vs'}</span> <span class="gl-on" title="${esc(g.opp)}">${esc(g.opp)}</span><span class="gl-oa">${esc(short(g))}</span>${showComp(g.comp) ? `<small>${esc(g.comp)}</small>` : ''}`;
   const selV = g => { const v = g.v[k], t = val(g, selCol); if (v == null) return `<td class="r gl-sel">${t}</td>`; const h = hitCls(v, S.line, S.side);
-    return `<td class="r gl-sel"><span class="gl-hm ${h}" aria-hidden="true"></span>${t}<span class="sr-only"> (${h === 'hit' ? 'over the line' : h === 'push' ? 'on the line' : 'not over'})</span></td>` };
-  const more = (g, i) => `<tr class="gl-more" id="glx-${i}" hidden><td colspan="${cols.length + 6}"><dl><div><dt>Result</dt><dd>${res(g)}</dd></div>${g.min != null && !team ? `<div><dt>Minutes</dt><dd class="num">${Math.round(g.min)}</dd></div>` : ''}${statList().filter(s => s.k !== 'min' && g.v[s.k] != null).map(s => `<div><dt>${esc(s.l)}</dt><dd class="num">${val(g, { id: s.k })}</dd></div>`).join('')}</dl></td></tr>`;
-  return `<div class="rt glog">${bar}<div class="rt-scroll gl-scroll" role="region" aria-label="Game log, scrolls sideways" tabindex="0"><table class="rt-t">
-  <caption class="sr-only">Game log, ${shown.length} games, newest first. ${esc(label(k))} is the selected stat, at ${isYes(k) ? 'yes or no' : 'the line ' + fmt(S.line)}.</caption>
-  <thead><tr><th scope="col" class="l gl-d">Date</th><th scope="col" class="l gl-o">Opponent</th><th scope="col" class="l gl-r gl-opt">Result</th>${team ? '' : `<th scope="col" class="r">${hd({ ab: 'MIN', full: 'Minutes', pair: 1 })}</th>`}<th scope="col" class="r gl-sel" aria-sort="none">${hd(selCol, true)}</th>${cols.map(c => `<th scope="col" class="r gl-opt">${hd(c, c.pair ? undefined : false)}</th>`).join('')}<th scope="col" class="gl-xc"><span class="sr-only">More</span></th></tr></thead>
-  <tbody>${shown.map((g, i) => `<tr><td class="l gl-d num">${esc(day(g.date))}</td><td class="l gl-o">${opp(g)}</td><td class="l gl-r gl-opt num">${res(g)}</td>${team ? '' : `<td class="r num">${g.min == null ? '–' : Math.round(g.min)}</td>`}${selV(g)}${cols.map(c => `<td class="r num gl-opt">${val(g, c)}</td>`).join('')}
-    <td class="gl-xc"><button type="button" class="gl-x" aria-expanded="false" aria-controls="glx-${i}" aria-label="More from ${esc(day(g.date))}"><span aria-hidden="true">+</span></button></td></tr>${more(g, i)}`).join('')}</tbody></table></div></div>`;
+    return `<td class="r gl-sel num"><span class="gl-hm ${h}" aria-hidden="true"></span>${t}<span class="sr-only"> (${h === 'hit' ? 'over the line' : h === 'push' ? 'on the line' : 'not over'})</span></td>` };
+  // sorting: date (newest first by default), minutes, the selected stat or any shown column; ties keep the date order
+  const SC = S.lsort, keyOf = g => SC.col === 'date' ? g.date : SC.col === 'min' ? g.min : SC.col === 'ha' ? (g.home === true ? 1 : g.home === false ? 0 : -1) : g.v[SC.col];
+  const rows = shown.map((g, i) => [g, i]); if (SC.col !== 'date' || SC.dir !== -1) rows.sort((a, b) => { const x = keyOf(a[0]), y = keyOf(b[0]); if (x == null || y == null) return (x == null) - (y == null) || a[1] - b[1]; return (x > y ? 1 : x < y ? -1 : 0) * SC.dir || a[1] - b[1] });
+  const th = (id, ab, full, cls = 'r', sortable = true) => { const on = SC.col === id; return `<th scope="col" class="${cls}${on ? ' is-sort' : ''}" aria-sort="${on ? (SC.dir < 0 ? 'descending' : 'ascending') : 'none'}">${sortable ? `<button type="button" class="gl-h" data-lsort="${esc(id)}" data-full="${esc(full)}${id === k ? ' · selected' : ''} · sort" aria-label="${esc(full)}${id === k ? ', selected stat' : ''}, sort">${esc(ab)}<span class="sd" aria-hidden="true">${on ? (SC.dir < 0 ? '↓' : '↑') : '↕'}</span></button>` : `<span class="gl-h" tabindex="0" data-full="${esc(full)}" aria-label="${esc(full)}">${esc(ab)}</span>`}</th>` };
+  const more = (g, i) => `<tr class="gl-more" id="glx-${i}" hidden><td colspan="${cols.length + 8}"><dl><div><dt>Result</dt><dd>${res(g)}</dd></div>${g.min != null && !team ? `<div><dt>Minutes</dt><dd class="num">${Math.round(g.min)}</dd></div>` : ''}${statList().filter(s => s.k !== 'min' && g.v[s.k] != null).map(s => `<div><dt>${esc(s.l)}</dt><dd class="num">${val(g, { id: s.k })}</dd></div>`).join('')}</dl></td></tr>`;
+  return `<div class="rt glog">${head}<div class="rt-scroll gl-scroll" role="region" aria-label="Game log, scrolls sideways" tabindex="0"><table class="rt-t">
+  <caption class="sr-only">Game log, ${shown.length} games. ${esc(label(k))} is the selected stat, at ${isYes(k) ? 'yes or no' : 'the line ' + fmt(S.line)}. Select a date to open that game.</caption>
+  <thead><tr>${th('date', 'Date', 'Date', 'l gl-d')}<th scope="col" class="l gl-o">Opponent</th>${th('ha', 'H/A', 'Home or away', 'l gl-ha')}<th scope="col" class="l gl-r">Final</th>${team ? '' : th('min', 'MIN', 'Minutes')}${th(k, selCol.ab, selCol.full, 'r gl-sel')}${cols.map(c => c.pair ? th(c.id, c.ab, c.full, 'r gl-opt', false) : th(c.id, c.ab, c.full, 'r gl-opt')).join('')}<th scope="col" class="gl-xc"><span class="sr-only">Box line</span></th></tr></thead>
+  <tbody>${rows.map(([g, i]) => { const id = String(g.id || g.date); return `<tr class="gl-row" data-gid="${esc(id)}"><td class="l gl-d num"><button type="button" class="gl-go" data-game="${esc(id)}" aria-label="Open the game on ${esc(dayLong(g.date))} ${g.home === false ? 'at' : 'against'} ${esc(g.opp)}">${esc(day(g.date))}</button></td><td class="l gl-o">${opp(g)}</td><td class="l gl-ha">${g.home === true ? 'Home' : g.home === false ? 'Away' : '–'}</td><td class="l gl-r num">${res(g)}</td>${team ? '' : `<td class="r num">${g.min == null ? '–' : Math.round(g.min)}</td>`}${selV(g)}${cols.map(c => `<td class="r num gl-opt">${val(g, c)}</td>`).join('')}
+    <td class="gl-xc"><button type="button" class="gl-x" aria-expanded="false" aria-controls="glx-${i}" aria-label="Box line from ${esc(day(g.date))}"><span aria-hidden="true">+</span></button></td></tr>${more(g, i)}` }).join('')}</tbody></table></div>
+  ${shown.length < all && S.range !== 'all' ? `<p class="lr-log-f"><button type="button" class="lr-lk" data-r="all">Show all ${all} games</button></p>` : ''}</div>`;
 }
+function drawLog(shown, gs) { const el = $('#lrLog'); if (!el) return; swap(el, gameLog(shown, gs)); markRow(S.hl) }
+/* Feature B: one game lit everywhere. i is the chart's index (oldest first); the row is found by the game's id. */
+function markRow(id) {
+  document.querySelectorAll('#lrLog tr.is-hl').forEach(r => r.classList.remove('is-hl'));
+  if (id == null) return; const r = document.querySelector(`#lrLog tr.gl-row[data-gid="${CSS.escape(String(id))}"]`); if (r) r.classList.add('is-hl');
+}
+function hoverGame(i) { const id = i == null ? null : S.chIds?.[i] ?? null; S.hl = id; markRow(id); if (S.full) drawGame(id) }
 function teamStats() {
   const p = S.p, cats = {};
   for (const x of p.seasonStats || []) (cats[x.cat] = cats[x.cat] || []).push(x);
@@ -1266,10 +1342,14 @@ function act(a, el) {
   if (a === 'fav') return toggleFav('player');
   if (a === 'savep') return toggleFav('prop');
   if (a === 'share') return share(false);
+  if (a === 'board') { try { window.parent.postMessage({ lab: 'save' }, location.origin) } catch (e) { /* the site is gone */ } return }
+  if (a === 'back') { try { window.parent.postMessage({ lab: 'close' }, location.origin) } catch (e) { /* the site is gone */ } return }
   if (a === 'copy') return share(true);
   if (a === 'full') return toggleFull();
   if (a === 'keys') return toggleKeys();
   if (a === 'filters') return toggleSheet();
+  if (a === 'resetf') { Object.assign(S, { season: 'all', venue: 'all', comp: 'all', res: 'all', rest: 'all', minMin: 0, maxMin: 0 }); refresh(); return }
+  if (a === 'resetline') { const m = mainLine(S.k); S.line = m.line; S.lineFrom = m.from; refresh(); return document.querySelector('#line')?.focus({ preventScroll: true }) }
   if (a === 'dlgclose') return document.getElementById('lrDlg')?.close();
   if (a === 'dlgprev') return stepGame(1);
   if (a === 'dlgnext') return stepGame(-1);
@@ -1279,9 +1359,13 @@ document.addEventListener('click', e => {
   const t = e.target;
   const br = t.closest('.brow'); if (br) return load(br.dataset.n, 'player', { stat: br.dataset.k, line: br.dataset.l });
   const rp = t.closest('[data-player]'); if (rp) { scrollTo({ top: 0, behavior: 'smooth' }); return load(rp.dataset.player, 'player') }
+  if (t.closest('[data-lr="back"]')) return act('back');
   if (!S.p) return;
   const ak = t.closest('[data-lr]'); if (ak) return act(ak.dataset.lr, ak);
   const gx = t.closest('.gl-x'); if (gx) { const row = document.getElementById(gx.getAttribute('aria-controls')), open = gx.getAttribute('aria-expanded') !== 'true'; gx.setAttribute('aria-expanded', open); gx.firstElementChild.textContent = open ? '−' : '+'; if (row) row.hidden = !open; return }
+  const gm = t.closest('[data-game]'); if (gm) return openGame(gm.dataset.game);
+  const ls = t.closest('[data-lsort]'); if (ls) { const c = ls.dataset.lsort; S.lsort = { col: c, dir: S.lsort.col === c ? -S.lsort.dir : -1 }; return keepFocus(`[data-lsort="${CSS.escape(c)}"]`) }
+  const gr = t.closest('#lrLog tr.gl-row'); if (gr && !t.closest('button,a,input,summary')) return openGame(gr.dataset.gid);
   const lp0 = t.closest('[data-lpre]'); if (lp0) { const pr = logCfg().pre.find(x => x[0] === lp0.dataset.lpre); if (pr) { S.logCols = pr[1]; store.set(logKey(), pr[1]); keepFocus(`[data-lpre="${CSS.escape(pr[0])}"]`) } return }
   const mt = t.closest('[data-mt]'); if (mt) return openTab(mt.dataset.mt, !mt.closest('.lr-tabs'));
   const su = t.closest('[data-sup]'); if (su) { S.sup = S.sup === su.dataset.sup ? '' : su.dataset.sup; store.set('lab.sup.' + S.p.sport, S.sup); return refresh() }
@@ -1312,7 +1396,7 @@ document.addEventListener('keydown', e => {
 // page shortcuts (the ? popover lists them); never while typing, never with a modifier
 const typing = el => !!el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { const gp = document.querySelector('.gl-pick[open]'); if (gp) { gp.open = false; S.logPick = false; gp.querySelector('summary').focus(); return } if (S.sheet) { toggleSheet(false); return } if (!$('#lrKeys')?.hidden) { toggleKeys(false); document.querySelector('[data-lr="keys"]')?.focus(); return } if (S.full && !document.fullscreenElement) { setFull(false); return } }
+  if (e.key === 'Escape') { const gp = document.querySelector('.gl-pick[open]'); if (gp) { gp.open = false; S.logPick = false; gp.querySelector('summary').focus(); return } if (S.sheet) { toggleSheet(false); return } if (!$('#lrKeys')?.hidden) { toggleKeys(false); document.querySelector('[data-lr="keys"]')?.focus(); return } if (S.full) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else setFull(false); return } }
   if (!S.p || S.mounted !== S.p || S.tab === 'board' || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.getElementById('lrDlg')?.open) return;
   const inChart = e.target.closest?.('.flc'), inTabs = e.target.closest?.('[role="tablist"]');
   const k = e.key;
@@ -1330,6 +1414,10 @@ document.addEventListener('keydown', e => {
   if (k === 's' || k === 'S') { e.preventDefault(); share(true); return }
   if (k === '?') { e.preventDefault(); toggleKeys(); return }
 });
+document.addEventListener('pointerover', e => { const r = e.target.closest?.('#lrLog tr.gl-row'); if (!r || !S.chIds) return; const i = S.chIds.indexOf(r.dataset.gid);
+  if (i < 0 || S.hlRow === r.dataset.gid) return; S.hlRow = r.dataset.gid; CH?.highlight(i); CH2?.highlight(i); markRow(r.dataset.gid) });
+document.addEventListener('pointerout', e => { if (!S.hlRow || !e.target.closest?.('#lrLog tbody') || e.relatedTarget?.closest?.('#lrLog tr.gl-row')) return; S.hlRow = null; CH?.highlight(null); CH2?.highlight(null); markRow(null) });
+document.addEventListener('focusin', e => { const r = e.target.closest?.('#lrLog tr.gl-row'); if (!r || !S.chIds) return; const i = S.chIds.indexOf(r.dataset.gid); if (i >= 0) { CH?.highlight(i); CH2?.highlight(i); markRow(r.dataset.gid) } });
 // hover cards (season map, distribution)
 const tip = $('#tip');
 function showTip(el, x, y) { tip.innerHTML = el.dataset.tip; tip.style.display = 'block'; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + 'px'; tip.style.top = (y + h + 24 > innerHeight ? Math.max(8, y - h - 14) : y + 16) + 'px' }
