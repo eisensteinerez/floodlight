@@ -450,7 +450,75 @@
     const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : Math.max(0, Math.min(bs.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));
     ev.preventDefault(); bs[j].focus(); bs[j].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   });
-  window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu };
+  /* ---------- toasts (premium brief 17.3): one call for every page ----------
+     flToast('Removed from your watchlist', { action: { label: 'Undo', run: () => watch.toggle(it) } })
+     options: action { label, run() | href }, kind 'good' | 'bad' (a coloured dot), key (what counts as "the same"),
+     ms (how long; 4 s, 6 s with an action). The same key is never shown twice within 4 s, so a background refresh
+     cannot repeat a note; at most two show at once (soccer.js trims the oldest). Hovering or focusing one holds it.
+     The host (#toasts) is a polite live region; rd-base.css places it bottom right, above the tab bar on phones. */
+  const toastSeen = new Map();
+  function flToast(text, o = {}) {
+    const host = el('toasts'); if (!host || !text) return null;
+    const key = String(o.key || text), now = Date.now(); if (toastSeen.get(key) > now - 4000) return null; toastSeen.set(key, now);
+    host.querySelectorAll('.toast[data-key]').forEach(x => { if (x.dataset.key === key) x.remove() });
+    const d = document.createElement('div'); d.className = 'toast' + (o.kind ? ' is-' + o.kind : ''); d.dataset.key = key;
+    const act = o.action ? (o.action.href ? `<a class="toast-act" href="${esc(o.action.href)}">${esc(o.action.label)}</a>` : `<button type="button" class="toast-act">${esc(o.action.label)}</button>`) : '';
+    d.innerHTML = `<span>${esc(text)}</span>${act}<button type="button" class="toast-x" aria-label="Dismiss"></button>`;
+    const kill = () => { if (!d.isConnected) return; d.classList.add('out'); setTimeout(() => d.remove(), 200) };
+    d.querySelector('.toast-x').addEventListener('click', kill);
+    d.querySelector('.toast-act')?.addEventListener('click', ev => { if (o.action.run) { ev.preventDefault(); o.action.run() } kill() });
+    host.appendChild(d);
+    let t = setTimeout(kill, o.ms || (o.action ? 6000 : 4000));
+    d.addEventListener('pointerenter', () => clearTimeout(t)); d.addEventListener('focusin', () => clearTimeout(t));
+    d.addEventListener('pointerleave', () => { clearTimeout(t); t = setTimeout(kill, 2500) });
+    return { close: kill };
+  }
+  window.flToast = flToast;
+
+  /* ---------- floating menus (premium brief 17.2): flPop.bind(trigger, pop, opts) ----------
+     Aligns the pop to its trigger (opts.align 'start' | 'end', opts.match: at least the trigger's width), keeps it
+     inside the viewport (opens upward when there is more room above, shortens and scrolls when neither fits), opens
+     on click or Arrow Down/Up, moves with the arrow keys, Home and End, closes on Escape (focus back to the trigger),
+     Tab, a pick, or a press outside. The pop gets .fl-pop (rd-base.css: elevated surface, 150 ms opacity and rise).
+     opts.portal moves it to <body> so no scrolling or clipped container can cut it off or hide it behind a chart. */
+  const flPop = (() => {
+    function place(pop, trig, o = {}) {
+      const r = trig.getBoundingClientRect(), gap = o.gap ?? 6, vw = document.documentElement.clientWidth, vh = innerHeight;
+      Object.assign(pop.style, { position: 'fixed', left: '0px', top: '0px', maxHeight: '', minWidth: o.match ? Math.round(r.width) + 'px' : '' });
+      const pw = pop.offsetWidth, ph = pop.offsetHeight, below = vh - r.bottom - gap - 8, above = r.top - gap - 8, up = ph > below && above > below;
+      const left = Math.max(8, Math.min(o.align === 'end' ? r.right - pw : r.left, vw - pw - 8));
+      let top = up ? r.top - gap - ph : r.bottom + gap;
+      if (!up && ph > below) pop.style.maxHeight = Math.max(120, below) + 'px';
+      if (up && ph > above) { pop.style.maxHeight = Math.max(120, above) + 'px'; top = 8 }
+      pop.style.left = Math.round(left) + 'px'; pop.style.top = Math.round(Math.max(8, top)) + 'px'; pop.classList.toggle('is-up', up);
+    }
+    function bind(trig, pop, o = {}) {
+      if (o.portal) document.body.appendChild(pop);
+      pop.classList.add('fl-pop'); pop.hidden = true; trig.setAttribute('aria-expanded', 'false'); if (!trig.hasAttribute('aria-haspopup')) trig.setAttribute('aria-haspopup', 'true'); if (pop.id) trig.setAttribute('aria-controls', pop.id);
+      const items = () => [...pop.querySelectorAll('[role^="menuitem"],[role="option"],button:not([disabled]),a[href],input')].filter(x => x.getClientRects().length);
+      const re = () => { if (!pop.hidden) place(pop, trig, o) };
+      function open(which) { pop.hidden = false; trig.setAttribute('aria-expanded', 'true'); place(pop, trig, o);
+        const all = items(), sel = pop.querySelector('[aria-checked="true"],[aria-selected="true"]'); (which === 'last' ? all[all.length - 1] : sel || all[0])?.focus({ preventScroll: true });
+        addEventListener('resize', re); addEventListener('scroll', re, { passive: true, capture: true }); o.onOpen?.() }
+      function close(back) { if (pop.hidden) return; pop.hidden = true; trig.setAttribute('aria-expanded', 'false');
+        removeEventListener('resize', re); removeEventListener('scroll', re, { capture: true }); if (back) trig.focus({ preventScroll: true }); o.onClose?.() }
+      trig.addEventListener('click', () => pop.hidden ? open() : close(true));
+      trig.addEventListener('keydown', ev => { if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); open(ev.key === 'ArrowUp' ? 'last' : null) } });
+      pop.addEventListener('keydown', ev => { const all = items(), i = all.indexOf(document.activeElement);
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); return close(true) }
+        if (ev.key === 'Tab') return close();
+        if (document.activeElement?.matches('input') && !/^Arrow(Up|Down)$/.test(ev.key)) return;
+        const j = ev.key === 'ArrowDown' ? (i + 1) % all.length : ev.key === 'ArrowUp' ? (i - 1 + all.length) % all.length : ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : -1;
+        if (j >= 0) { ev.preventDefault(); all[j].focus() } });
+      pop.addEventListener('click', ev => { if (o.keepOpen) return; if (ev.target.closest('[role^="menuitem"],[role="option"],a[href],button')) setTimeout(() => close(true), 0) });
+      document.addEventListener('pointerdown', ev => { if (!pop.hidden && !pop.contains(ev.target) && !trig.contains(ev.target)) close() }, true);
+      return { open, close, place: re };
+    }
+    return { place, bind };
+  })();
+  window.flPop = flPop;
+
+  window.flShell = { sync, ic, SPORTS, CHIPS, current, liveCount, closeMenu, lock, toast: flToast, pop: flPop };
 })();
 
 /* Phone sheets close on a downward swipe (mobile pass, msg-19). The drag starts on the sheet's header, or anywhere
