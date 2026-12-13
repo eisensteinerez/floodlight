@@ -638,10 +638,12 @@ html:root[data-theme] .tw-busy th[scope="row"]{padding:6px 12px 6px 0;border-bot
 .mb-ask-in p{margin:0;font:500 15px/1.5 var(--font-body);color:var(--text-2)}
 .mb-ask-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:8px}
 /* the page a member sees in place of a service that is switched off for them */
-.na-card{padding:56px 24px}
-.na-h{font:var(--display-weight) clamp(30px,4.4vw,48px)/1 var(--font-display)!important;letter-spacing:var(--display-track)!important;margin:6px 0 2px;color:var(--text)}
-.na-have{font-size:13px!important;color:var(--muted)!important}
-.na-go{justify-content:center;margin-top:10px}
+/* v3 (R3): a calm notice, left aligned, the shared page-title size (28-32 px, 24 on phones) at 700, no icon */
+:root[data-theme] .na-card{justify-items:start;max-width:720px;padding:28px 28px 24px;text-align:left}
+:root[data-theme] .na-h{font:700 var(--title-size,30px)/1.15 var(--font-display)!important;letter-spacing:-.02em!important;margin:0 0 2px;color:var(--text);text-transform:none!important}
+:root[data-theme] .na-card p{max-width:60ch}
+.na-have{font-size:13px!important;color:var(--text-2)!important}
+.na-go{justify-content:flex-start;margin-top:10px}
 @media (max-width:1100px){.mb-main{grid-template-columns:minmax(0,1fr)}:root[data-theme] .mb-detail{position:static}:root[data-theme] .mb-detail.mb-none{display:none}:root[data-theme] .mb-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){
   .mb-form,#mbAdd.mb-form{grid-template-columns:minmax(0,1fr)}
@@ -666,7 +668,7 @@ html:root[data-theme] .tw-busy th[scope="row"]{padding:6px 12px 6px 0;border-bot
   .mb-tbl tr.on{box-shadow:inset 3px 0 0 var(--accent-fill);padding-left:10px}.mb-tbl tr.on td:first-child{box-shadow:none}
   .mb-log-l li{flex-direction:column;gap:2px}
   .mb-ask-b .bt{flex:1 1 100%}
-  .na-card{padding:40px 18px}
+  :root[data-theme] .na-card{padding:20px 16px}
 }
 @media (max-width:420px){.mb-tiles{gap:10px}.mb-tile{padding:14px}}
 @media (max-width:900px){:root[data-theme] .mb-tbl th{background:none}}
@@ -2771,7 +2773,7 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .ac-help{display:block;font-size:14px;color:var(--muted)}
 .pp-note,.lg-draft,.ac-alert,.ac-note{margin:0;padding:14px 18px;border-radius:var(--radius-tile);border:1px solid var(--border-2);background:var(--surface-2);font:500 14px/1.5 var(--font-body);color:var(--text-2)}
 .pp-note strong,.lg-draft strong,.ac-alert strong{color:var(--text)}
-.pp-note,.lg-draft{border-left:4px solid var(--warning,var(--accent))}
+/* v3 sweep: no gold side stripe; the bold lead ("Test checkout.", "Draft.") carries the warning */
 .ac-alert{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;border-color:var(--bad);border-left-width:4px}
 .ac-alert .bt{margin-left:auto}
 .ac-note{padding:8px 14px;font-size:13px;width:fit-content}
@@ -2783,23 +2785,22 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 .pp-err{margin:0;color:var(--bad);font:600 14px/1.4 var(--font-body);text-align:center}
 .pp-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
 .pp-plan{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:26px 24px;border-radius:var(--radius-tile);border:1px solid var(--border);background:var(--surface);color:var(--text)}
-.pp-plan.pp-feat{border:2px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-card)}
+.pp-plan.pp-feat{border:1px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-card)}   /* v3: one gold edge and the gold button mark the plan; badge and price stay neutral */
 .pp-name{margin:0;font:var(--display-weight,800) 26px/1 var(--font-display);letter-spacing:var(--display-track,0)}
 .pp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
-.pp-badge{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--on-accent);font:700 12px/1 var(--font-body);letter-spacing:.02em;white-space:nowrap}
+.pp-badge{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--radius-pill);background:var(--control,var(--surface-2));color:var(--text);font:600 12px/1 var(--font-body);letter-spacing:.02em;white-space:nowrap}
 .pp-badge.mine{background:transparent;color:var(--good);border:1px solid currentColor}
 .pp-plan.pp-mine{border-color:var(--good)}
 .pp-blurb{margin:0;min-height:2.9em;font:500 14px/1.45 var(--font-body);color:var(--text-2)}
 .pp-price{display:flex;align-items:baseline;gap:6px;margin:4px 0 0}
 .pp-num{font:var(--display-weight,800) clamp(40px,4.6vw,56px)/.95 var(--font-display);letter-spacing:var(--display-track,0);font-variant-numeric:tabular-nums}
-.pp-feat .pp-num{color:var(--accent)}
 .pp-per{font:600 15px/1 var(--font-body);color:var(--muted)}
 .pp-eff{margin:0;font:600 13px/1.4 var(--font-body);color:var(--good)}
 .pp-renew{margin:0;font:500 13px/1.45 var(--font-body);color:var(--muted)}
 .pp-cur{margin:0;min-height:46px;display:flex;align-items:center;font:600 14px/1.3 var(--font-body);color:var(--text-2)}
 .pp-list{list-style:none;margin:6px 0 0;padding:16px 0 0;border-top:1px solid var(--border);display:grid;gap:10px;font:500 14px/1.4 var(--font-body);color:var(--text-2)}
 .pp-list li{position:relative;padding-left:24px}
-.pp-list li::before{content:"";position:absolute;left:2px;top:.32em;width:10px;height:6px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}
+.pp-list li::before{content:"";position:absolute;left:2px;top:.32em;width:10px;height:6px;border-left:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg)}   /* v3 sweep: neutral ticks, gold stays for the one primary action */
 .pp-pay{margin:-12px 0 0;text-align:center;font:500 13px/1.5 var(--font-body);color:var(--muted)}
 .pp-sec{display:grid;gap:16px;min-width:0}
 
@@ -3127,8 +3128,9 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
 @media (max-width:820px){.ow-two{grid-template-columns:1fr}.ow-fun li{grid-template-columns:minmax(0,1fr) 4em;row-gap:4px}.ow-fun .ow-bt{grid-column:1 / -1;grid-row:2}.ow-fun small{grid-column:1 / -1}}
 
 /* ---------- Pick history: sample-size tiers, voided and corrected, admin grade correction ---------- */
-.hs-tier{margin:0;padding:10px 14px;border:1px solid var(--border-2);border-left-width:4px;border-radius:var(--radius-tile);background:var(--surface-2);font:500 14px/1.45 var(--font-body);color:var(--text)}
-.hs-tier b{font-weight:700}.hs-tier.early{border-left-color:var(--muted)}.hs-tier.small{border-left-color:var(--accent)}
+/* v3: a quiet note, no coloured side stripe; the bold lead ("Limited sample.", "Early days.") says which kind it is */
+.hs-tier{margin:0;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-tile);background:var(--surface-2);font:500 14px/1.45 var(--font-body);color:var(--text-2)}
+.hs-tier b{font-weight:700;color:var(--text)}
 .hs-h3{margin:14px 0 4px;font:700 15px/1.3 var(--font-body);color:var(--text)}
 .hs-vlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
 .hs-vlist li{padding:8px 0;border-bottom:1px solid var(--border);display:grid;gap:2px}.hs-vlist li:last-child{border-bottom:0}
@@ -3693,26 +3695,11 @@ html[data-theme].hub-on body::before{display:none}
 #hub .hm-pl-foot{margin:20px 0 0;max-width:90ch;font:500 13px/1.5 var(--k-font);color:var(--text-2)}
 
 /* the featured play */
-#hub .hm-ft{display:grid;grid-template-columns:136px minmax(0,1fr);grid-template-areas:"pt id" "figs figs" "why why" "act act";gap:20px 24px;
-  padding:24px;border:1px solid var(--border);border-radius:var(--k-r-panel);background:var(--surface);box-shadow:none}
 #hub .hm-pt{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--surface-2);color:var(--text-2)}
 #hub .hm-pt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
 #hub .hm-pt:has(img) .hm-pt-i{visibility:hidden}
 #hub .hm-pt-i{font:600 15px/1 var(--k-font);letter-spacing:.02em}
-#hub .hm-ft-pt{grid-area:pt;width:136px;aspect-ratio:4/5;border-radius:8px;box-shadow:inset 0 -1px 0 var(--border-2)}
-#hub .hm-ft-pt .hm-pt-i{font-size:30px}
-#hub .hm-ft-id{grid-area:id;align-self:end;min-width:0}
-#hub .hm-ft-h{margin:0;display:grid;gap:8px}
-#hub .hm-ft-name{font:650 17px/1.25 var(--k-font);color:var(--text);overflow-wrap:anywhere}
-#hub .hm-ft-sel{font:700 clamp(30px,2.9vw,42px)/1.04 var(--font-display,var(--k-font));letter-spacing:-.025em;color:var(--text);overflow-wrap:anywhere}
-#hub .hm-ft-m{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:12px 0 0;font:500 14px/1.3 var(--k-font);color:var(--text-2)}
 #hub .hm-tm{display:inline-flex;align-items:center;height:22px;padding:0 6px;border:1px solid var(--border-2);border-radius:4px;font:650 12px/1 var(--k-font);color:var(--text)}
-#hub .hm-save{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;
-  border:1px solid var(--border-2);border-radius:var(--k-r-ctl);font:600 13px/1 var(--k-font);color:var(--text-2);cursor:pointer;transition:color var(--k-t1) ease,border-color var(--k-t1) ease,background-color var(--k-t1) ease}
-#hub .hm-save:hover{color:var(--text);border-color:var(--text-2)}
-#hub .hm-save[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 55%,transparent)}
-#hub .hm-save[aria-pressed="true"] svg{fill:currentColor}
-#hub .hm-save:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #hub .hm-figs{grid-area:figs;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 0;margin:0;padding:20px 0 0;border-top:1px solid var(--border)}
 #hub .hm-fig{display:grid;align-content:start;gap:6px;min-width:0;padding:0 20px;border-left:1px solid var(--border)}
 #hub .hm-fig:first-child{padding-left:0;border-left:0}
@@ -3723,27 +3710,9 @@ html[data-theme].hub-on body::before{display:none}
 #hub .hm-fig-s{font:500 13px/1.45 var(--k-font);color:var(--text-2)}
 #hub .hm-fig-s .num{font-feature-settings:var(--k-num);color:var(--text)}
 #hub .hm-fig-oc{margin-top:6px}
-#hub .hm-ft-why{grid-area:why;margin:0;max-width:72ch;font:500 15px/1.55 var(--k-font);color:var(--text-2)}
-#hub .hm-ft-why b{font-weight:650;color:var(--text)}
-#hub .hm-ft-act{grid-area:act;display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
 /* Open research is the page's one gold button: Design's .bt as it is */
-#hub .hm-ft-src{margin:0 0 0 auto;font:500 13px/1.4 var(--k-font);color:var(--text-2);text-align:right}
 
 /* plays two to five: rows on the page background, a hairline between them; the whole row opens the research */
-#hub .hm-rk-l{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}
-#hub .hm-rk{position:relative;display:grid;grid-template-columns:18px 48px minmax(0,1fr) auto;align-items:center;gap:4px 14px;min-height:88px;padding:14px 8px 14px 4px;border-bottom:1px solid var(--border);transition:background-color var(--k-t1) ease}
-#hub .hm-rk:hover{background:color-mix(in oklab,var(--surface-2) 70%,transparent)}
-#hub .hm-rk-n{font:600 14px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--text-2);text-align:right}
-#hub .hm-rk-pt{width:48px;height:48px;border-radius:50%}
-#hub .hm-rk-t{min-width:0}
-#hub .hm-rk-h{margin:0;font:inherit}
-#hub .hm-rk-b{all:unset;display:grid;gap:3px;cursor:pointer;min-width:0}
-#hub .hm-rk-b::after{content:"";position:absolute;inset:0}
-#hub .hm-rk-b:focus-visible::after{box-shadow:inset 0 0 0 2px var(--accent);border-radius:var(--k-r-ctl)}
-#hub .hm-rk-name{font:650 15px/1.3 var(--k-font);color:var(--text);overflow-wrap:anywhere}
-#hub .hm-rk-sel{font:500 15px/1.3 var(--k-font);color:var(--text)}
-#hub .hm-rk-m{margin:4px 0 0;font:500 13px/1.3 var(--k-font);color:var(--text-2)}
-#hub .hm-rk-oc{position:relative;z-index:1;justify-self:end}
 
 /* the marks: Design's preview, set in the row; under the text on narrow screens */
 #hub .hm-fig-oc .kit-oc{margin-left:-2px}
@@ -3770,11 +3739,6 @@ html[data-theme].hub-on body::before{display:none}
 #hub .hm-br-c{text-align:right;font:600 15px/1.2 var(--k-font);font-feature-settings:var(--k-num);color:var(--text);white-space:nowrap}
 
 /* the waiting state: the featured play and four rows, the same size as the real ones */
-#hub .hm-tp-load .hm-ft-skl{height:500px;border-radius:var(--k-r-panel)}
-#hub .hm-rk-skl{display:grid;gap:8px}
-#hub .hm-rk-skl .skl{height:84px;border-radius:8px}
-@media (max-width:1100px){#hub .hm-tp-load .hm-ft-skl{height:530px}}
-@media (max-width:760px){#hub .hm-tp-load .hm-ft-skl{height:620px}#hub .hm-rk-skl .skl{height:118px}}
 /* one play: the Prop Board beside it */
 #hub .hm-tp > .hm-more{display:flex;min-height:100%}
 #hub .hm-tp .hm-more-a{flex:1;display:grid;align-content:center;justify-items:start;gap:10px;padding:24px;border:1px solid var(--border);border-radius:var(--k-r-panel);background:none;color:var(--text);text-decoration:none}
@@ -3819,27 +3783,16 @@ html[data-theme].hub-on body::before{display:none}
 /* 1024 and below: the rows go under the featured play; the dense list keeps its columns down to tablets */
 @media (max-width:1100px){#hub .hm-tp{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
   /* the rows' column is narrow here: the marks go under the player and pick, so names never break mid-word */
-  #hub .hm-rk{grid-template-areas:"n pt t" ". . oc";align-items:start}
-  #hub .hm-rk-n{grid-area:n;padding-top:4px}#hub .hm-rk-pt{grid-area:pt}#hub .hm-rk-t{grid-area:t;align-self:center}
-  #hub .hm-rk-oc{grid-area:oc;justify-self:start;margin-top:8px}}
+}
 @media (max-width:900px){#hub .hm-tp{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
   #hub .hm-head{grid-template-columns:minmax(0,1fr)}
   #hub .hm-hr{justify-self:start}
-  #hub .hm-ft{grid-template-columns:88px minmax(0,1fr);gap:16px;padding:18px}
-  #hub .hm-ft-pt{width:88px}
-  #hub .hm-ft-pt .hm-pt-i{font-size:22px}
-  #hub .hm-ft-name{font-size:16px}
-  #hub .hm-ft-sel{font-size:28px}
   #hub .hm-figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:18px}
   #hub .hm-fig:nth-child(odd){padding-left:0;border-left:0}
   #hub .hm-fig.hm-fig-h{grid-column:1/-1;padding:0 0 16px;border-left:0;border-bottom:1px solid var(--border)}
   #hub .hm-fig.hm-fig-h ~ .hm-fig:nth-child(2){padding-left:0;border-left:0}
   #hub .hm-fig.hm-fig-h ~ .hm-fig:nth-child(3){padding-left:16px;border-left:1px solid var(--border)}
-  #hub .hm-ft-go{flex:1 1 auto;justify-content:center}
-  #hub .hm-ft-src{flex-basis:100%;margin:0;text-align:left}
-  #hub .hm-rk{grid-template-columns:16px 40px minmax(0,1fr);padding:14px 4px}
-  #hub .hm-rk-pt{width:40px;height:40px}
   #hub .hm-br-cols{display:none}
   #hub .hm-br-r{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"n who c1" "n who c2" "n g c3";column-gap:12px;row-gap:2px}
   #hub .hm-br-n{grid-area:n;align-self:start;padding-top:3px}
@@ -4202,7 +4155,27 @@ html.gb-on{overflow:hidden}
   .trk-name{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding:12px 16px}
   .trk-c{border-top:1px solid var(--k-hair)}.trk-c:nth-child(3n+2){border-left:0}
 }
-@media (max-width:520px){.trk-row{grid-template-columns:repeat(2,minmax(0,1fr))}.trk-c{border-left:1px solid var(--k-hair)}.trk-c:nth-child(2n){border-left:0}.trk-c.is-key{grid-column:1/-1;border-left:0}.trk-c{padding:12px 14px}}
+/* phones: two columns. The hit rate (when rated) leads at full width, then the other four in a 2 x 2 grid; without a
+   rated hit rate the five cells are 2 + 2 + the last at full width, so no cell is left empty (v3, R3: at 390 the key
+   cell spanning the second row left holes beside Record and Last 30 days). Hairlines are drawn per cell, never doubled. */
+@media (max-width:520px){
+  .trk-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trk-c{padding:12px 14px;border-left:0}
+  .trk-c.is-key{order:-1;grid-column:1/-1}
+  .trk-name{order:-2}
+  .trk-row:has(.is-key) .trk-c:is(:nth-child(4),:nth-child(6)),.trk-row:not(:has(.is-key)) .trk-c:is(:nth-child(3),:nth-child(5)){border-left:1px solid var(--k-hair)}   /* the right-hand column (child 1 is the name, 3 the hit rate) */
+  .trk-row:not(:has(.is-key)) .trk-c:last-child{grid-column:1/-1;border-left:0}
+}
+/* the record's coverage line and the week-by-week summary (history.js; moved here from a style tag it injected) */
+.hs-cov{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border:1px solid var(--k-hair);border-radius:var(--fl-r-comp);background:var(--surface)}
+.hs-cov-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--k-fs-sm);color:var(--text-2);font-feature-settings:var(--fl-num)}
+.hs-cov-l b{color:var(--text);font-weight:600;margin-right:6px}
+.hs-why-d summary{cursor:pointer;font-size:var(--k-fs-sm);color:var(--text);font-weight:600;padding:6px 0;width:max-content;max-width:100%}
+.hs-why-d summary:focus-visible{outline:0;box-shadow:var(--fl-focus);border-radius:4px}
+.hs-why-d p{margin:6px 0 0;font-size:var(--k-fs-sm);color:var(--text-2);line-height:1.55;max-width:78ch}
+.hs-wk-s{margin:0 0 8px;font-size:var(--k-fs-sm);color:var(--text);font-feature-settings:var(--fl-num)}
+@media (max-width:620px){.hs-why-d summary{padding:12px 0}}
+
 .trku-fig{position:relative;margin:0;display:flex;flex-direction:column;gap:6px}
 .tu .sec-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
 .trku-kind button small{margin-left:4px;color:var(--k-ink-3);font-weight:500}.trku-kind button.on small{color:inherit;opacity:.8}
@@ -4552,10 +4525,10 @@ html:root[data-theme] .ld-ct thead th.ld-pc .ld-open{font-size:var(--k-fs-xs)!im
 /* Lab Tools, round 2: the "?" beside a stat term, Compare's edge and matchup rows and its bar charts per player, the
    watchlist's moves since starring, the slip's links, and the glossary page */
 .la-tip{display:inline-flex;align-items:center;gap:6px}
-.la-q{position:relative;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;padding:0;border:1px solid var(--k-hair-2);border-radius:50%;background:transparent;color:var(--k-ink-2);font:var(--k-w-strong) 12px/1 var(--k-font);cursor:help;vertical-align:middle;margin-inline-start:6px}
+.la-q{position:relative;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:var(--control,var(--k-surface-2));color:var(--k-ink-2);font:var(--k-w-strong) 12px/1 var(--k-font);cursor:help;vertical-align:middle;margin-inline-start:6px}
 .la-tip .la-q{margin-inline-start:0}
 .la-q::after{content:"";position:absolute;inset:-13px}   /* a 44px target around an 18px mark */
-.la-q:hover,.la-q[aria-expanded="true"]{color:var(--k-ink);border-color:var(--k-ink-3)}
+.la-q:hover,.la-q[aria-expanded="true"]{color:var(--k-ink);background:var(--hover,var(--k-surface-2))}
 .la-q:focus-visible{outline:0;box-shadow:var(--k-focus)}
 .la-bub{position:fixed;z-index:1200;display:grid;gap:4px;padding:var(--k-3) var(--k-4);border:1px solid var(--k-hair-2);border-radius:var(--k-r-md);background:var(--k-raised);color:var(--k-ink-2);box-shadow:var(--k-e2);font:var(--k-w-reg) var(--k-fs-xs)/1.45 var(--k-font);text-align:left;text-transform:none;letter-spacing:0;pointer-events:none}
 .la-bub[hidden]{display:none}
@@ -4841,40 +4814,11 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .lab-hub{display:grid;gap:var(--k-4,16px);margin:0 0 var(--k-6,32px)}
 .lh-sports .kit-chip{gap:8px}
 .lh-sp-i svg{display:block;width:16px;height:16px;opacity:.8}
-.lh-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-3,12px)}
-.lh-tile{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:var(--k-3,12px);row-gap:var(--k-3,12px);
-  padding:var(--k-4,16px) var(--k-4,16px) var(--k-3,12px);border-radius:var(--k-r-md,12px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair);
-  color:var(--k-ink);text-decoration:none;min-height:112px;transition:background-color var(--k-t1,150ms) var(--k-ease),box-shadow var(--k-t1,150ms) var(--k-ease)}
-.lh-tile:hover{background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
-.lh-tile:focus-visible{outline:2px solid var(--k-line);outline-offset:2px}
-.lh-ti{width:36px;height:36px;border-radius:var(--k-r-sm,8px);display:grid;place-items:center;background:var(--k-sunken);color:var(--k-ink-2)}
-.lh-ti svg{width:20px;height:20px}
-.lh-tt{display:grid;gap:2px;min-width:0}
-.lh-tt b{color:var(--k-ink);font:var(--k-w-strong,650) var(--k-fs-base,16px)/1.25 var(--k-font,inherit)}
-.lh-tt span{font-size:var(--k-fs-sm,13px);line-height:1.4;color:var(--k-ink-3)}
-.lh-n{grid-column:1/-1;align-self:end;display:flex;align-items:baseline;gap:6px;padding-top:var(--k-3,12px);border-top:1px solid var(--k-hair);font-size:var(--k-fs-sm,13px);color:var(--k-ink-3)}
-.lh-n b{font:var(--k-w-fig,750) var(--k-fs-lg,18px)/1 var(--k-font,inherit);font-feature-settings:var(--k-num);color:var(--k-ink)}
-.lh-n0{color:var(--k-ink-2)}
-.lh-n .kit-skel{height:14px}
 /* Tonight's hottest: the moment on the Lab home. A big rate, the last 10 games against the line, our lean */
-.lh-hot{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k-3,12px)}
-.lh-card{width:100%;height:100%;display:grid;grid-template-columns:1fr auto;grid-template-areas:"who who" "prop prop" "fig spark" "lean lean";gap:var(--k-3,12px) var(--k-4,16px);
-  padding:var(--k-4,16px);border:0;border-radius:var(--k-r-lg,16px);background:var(--k-surface);box-shadow:inset 0 0 0 1px var(--k-hair);color:var(--k-ink);text-align:left;font:inherit;cursor:pointer;
-  transition:background-color var(--k-t1,150ms) var(--k-ease),box-shadow var(--k-t1,150ms) var(--k-ease)}
-.lh-card:hover{background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
-.lh-card:focus-visible{outline:2px solid var(--k-line);outline-offset:2px}
-.lh-who{grid-area:who;display:flex;align-items:center;gap:var(--k-3,12px);min-width:0}
 .avx.av-md{width:44px;height:44px;font-size:14px}
 .lh-nm,.pb-nm{display:grid;min-width:0}
 .lh-nm b,.pb-nm b{font-weight:var(--k-w-strong,650);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lh-nm small,.pb-nm small{font-size:var(--k-fs-xs,12px);color:var(--k-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lh-prop{grid-area:prop;font-size:var(--k-fs-md,14px);color:var(--k-ink-2)}
-.lh-fig{grid-area:fig;display:grid;align-content:end}
-.lh-pct{font:var(--k-w-fig,750) var(--k-fs-fig,44px)/.95 var(--k-font,inherit);font-feature-settings:var(--k-num);letter-spacing:-.02em;color:var(--k-hit-ink)}
-.lh-fig small{font-size:var(--k-fs-xs,12px);color:var(--k-ink-3);margin-top:4px}
-.lh-spark{grid-area:spark;align-self:end}
-.lh-lean{grid-area:lean;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:var(--k-3,12px);border-top:1px solid var(--k-hair);font-size:var(--k-fs-sm,13px);color:var(--k-ink-3)}
-.lh-lean b{color:var(--k-ink);font-feature-settings:var(--k-num)}
 .lh-conf,.pb-cf{display:inline-block;padding:2px 8px;border-radius:var(--k-r-pill,999px);font-size:var(--k-fs-2xs,11px);font-weight:var(--k-w-strong,650);background:var(--k-sunken);color:var(--k-ink-2);box-shadow:inset 0 0 0 1px var(--k-hair)}
 .lh-conf.c-high,.pb-cf.c-high{color:var(--k-ink)}
 .lh-conf.c-low,.pb-cf.c-low{color:var(--k-ink-3)}
@@ -4884,17 +4828,8 @@ form.ld-add > .ld-f{flex:0 1 560px}
 .fl-spark .sp-m{fill:var(--k-miss);opacity:.85}
 .fl-spark .sp-p{fill:var(--k-push,var(--k-ink-3))}
 .fl-spark .sp-l{stroke:var(--k-line);stroke-width:var(--k-line-w,2px);shape-rendering:crispEdges}
-@media (max-width:1100px){.lh-tiles,.lh-hot{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
   /* phones: one list, each tool with its icon, its line and its count on the right */
-  .lh-tiles{grid-template-columns:1fr;gap:0;border-radius:var(--k-r-md,12px);overflow:hidden;box-shadow:inset 0 0 0 1px var(--k-hair)}
-  .lh-tile{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;padding:12px 14px;min-height:64px;border-radius:0;box-shadow:none;background:var(--k-surface)}
-  .lh-tile + .lh-tile{border-top:1px solid var(--k-hair)}
-  .lh-tt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lh-n{grid-column:auto;padding:0;border:0;flex-direction:column;align-items:flex-end;gap:0;text-align:right;font-size:var(--k-fs-2xs,11px);max-width:96px}
-  .lh-n b{font-size:var(--k-fs-md,16px)}
-  .lh-hot{grid-template-columns:1fr}
-  .lh-pct{font-size:var(--k-fs-3xl,36px)}
 }
 
 /* the Prop Board */
@@ -5035,7 +4970,6 @@ html:has(#pg-lab:not([hidden])){scrollbar-gutter:stable}
   .pb-pl .avx{display:none}
   .pb-acts .bt{min-height:44px}
 }
-@media (prefers-reduced-motion:reduce){.lh-tile,.lh-card{transition:none}}
 
 /* the Lab's own navigation: on every Lab page, one row of real links; the current page carries an ink underline */
 .lab-nav{margin:0 0 calc(-1 * var(--k-2,8px));border-bottom:1px solid var(--k-hair)}
@@ -5192,22 +5126,8 @@ html:root[data-theme] .lab-nav a[aria-current="page"]{color:var(--k-ink)}
 }
 @media (forced-colors:active){.prr-bar i{background:CanvasText}.prr-ln{stroke:CanvasText}}
 /* Tonight at a glance: four numbers, each a door into the tool with the rest */
-.lh-glance{display:grid;gap:var(--k-2,8px)}
-.lh-glance.is-wait{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--k-3,12px);min-height:96px}
-.lh-glt{margin:0;font:var(--k-w-strong,650) var(--k-fs-sm,13px)/1.3 var(--k-font,inherit);color:var(--k-ink-2);display:flex;gap:8px;align-items:baseline}
-.lh-glance ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--k-3,12px)}
-html:root[data-theme] .lh-gl{color:var(--k-ink)}
-.lh-gl{display:grid;align-content:start;gap:2px;height:100%;padding:var(--k-3,12px) var(--k-4,16px);border-radius:var(--k-r-md,12px);background:var(--k-sunken);box-shadow:inset 0 0 0 1px var(--k-hair);color:var(--k-ink);text-decoration:none;min-width:0;
-  transition:background-color var(--k-t1,150ms) var(--k-ease),box-shadow var(--k-t1,150ms) var(--k-ease)}
-.lh-gl:hover{background:var(--k-raised);box-shadow:inset 0 0 0 1px var(--k-hair-2)}
-.lh-gl:focus-visible{outline:2px solid var(--k-line);outline-offset:2px}
 .lh-glb{font:var(--k-w-fig,750) var(--k-fs-2xl,28px)/1.05 var(--k-font-display,var(--k-font,inherit));font-feature-settings:var(--k-num);letter-spacing:-.01em}
-.lh-glw{font-size:var(--k-fs-sm,13px);color:var(--k-ink-2)}
-.lh-gl small{font-size:var(--k-fs-xs,12px);color:var(--k-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html:root[data-theme] .lh-gl[data-lhgl="hit"] .lh-glb{color:var(--k-hit-ink)}
-@media (max-width:1100px){.lh-glance ul,.lh-glance.is-wait{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.lh-glance ul{gap:var(--k-2,8px)}.lh-gl{padding:10px 12px}.lh-glb{font-size:var(--k-fs-xl,22px)}}
-@media (prefers-reduced-motion:reduce){.lh-gl{transition:none}}
+@media (max-width:640px){.lh-glb{font-size:var(--k-fs-xl,22px)}}
 /* the Prop Board's column chooser */
 .pb-colsd{position:relative}
 .pb-colsd > summary{list-style:none}
@@ -5396,7 +5316,7 @@ html:root[data-theme="stadium-gold"] .lt-hm-c small{color:var(--k-ink)}html:root
 .gb-thin{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
 .gb-strip{padding:16px 18px;border:1px solid var(--k-hair);border-radius:var(--k-r-lg);background:var(--k-surface)}
 .gb-sh-r{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.gb-sh{margin:0 0 10px;font:var(--k-w-strong,700) var(--k-fs-md,16px)/1.2 var(--k-font);color:var(--k-ink)}
+.gb-sh{margin:0 0 10px;font:600 16px/1.3 var(--k-font);color:var(--k-ink)}   /* a card heading: 15-17 px, 600 (brief Part 5); --k-fs-md is 14 px */
 .gb-tallies{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 10px;color:var(--k-ink-2);font-size:var(--k-fs-sm)}
 .gb-tally b{font:var(--k-w-fig,800) 22px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);margin-right:4px}
 .gb-rcs,.gb-nx{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -5444,13 +5364,8 @@ html:root[data-theme] .lab-hero{transform:none;background:var(--k-surface)}
 .lab-hero-h{margin:0;max-width:30ch;font:var(--k-w-strong,650) clamp(20px,2.2vw,28px)/1.2 var(--k-font-display,var(--k-font,inherit));letter-spacing:-.01em;color:var(--k-ink);text-wrap:balance}
 html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:normal}
 .lab-hero-s:empty{display:none}
-.lab-hero-s .lh-glance{padding-top:var(--k-4,16px);border-top:1px solid var(--k-hair)}
 @media (max-width:640px){.lab-hero{padding:var(--card-pad-sm,16px);gap:var(--k-3,12px)}}
 /* Tonight's hottest: five cards in one row on wide screens; the shared chart takes the card's full width */
-.lh-card{grid-template-columns:1fr;grid-template-areas:"who" "prop" "fig" "spark" "lean"}
-.lh-spark{align-self:stretch}
-.lh-spark svg{display:block;width:100%;height:auto;max-height:64px}
-@media (min-width:1300px){.lh-hot{grid-template-columns:repeat(5,minmax(0,1fr))}.lh-pct{font-size:var(--k-fs-3xl,36px)}}
 /* phones: three example searches are enough to show what the box takes */
 @media (max-width:640px){.lab-try .cx:nth-of-type(n+4){display:none}}
 /* ---- phones (live review, 4:10 AM): each Prop Board line is a card, not a clipped table row.
@@ -5581,15 +5496,15 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
   .ld-pca{flex-wrap:wrap;row-gap:4px}
 }
 /* Track record (#/history): the summary that stays on screen, and the fold for the detail sections (Dec 9 review) */
-.hs-sb{position:sticky;top:calc(var(--top-h,0px) + 8px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:10px 16px;border:1px solid var(--k-hair);border-radius:var(--k-r-md);background:color-mix(in oklab,var(--k-surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--k-e1,0 4px 16px rgba(0,0,0,.25))}
+.hs-sb{position:sticky;top:calc(var(--top-h,0px) + 8px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:10px 16px;border:1px solid var(--k-hair);border-radius:var(--k-r-md);background:color-mix(in oklab,var(--k-surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:none}   /* one edge: the kit's e1 is a 1px ring, which doubled the border (v3 sweep) */
 .hs-sb-k{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
 .hs-sb-n{color:var(--k-ink-2);font-size:13px}
 .hs-sb-k b{font:var(--k-w-fig,800) 20px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink)}
 .hs-sb-k .is-up{color:var(--k-hit-ink);font-weight:700}.hs-sb-k .is-dn{color:var(--k-miss-ink);font-weight:700}
 .hs-sb-k small{color:var(--k-ink-3);font-size:12px}
 .hs-sb-js{display:inline-flex;gap:6px;margin-left:auto}
-.hs-sb-j{min-height:36px;padding:0 12px;border:1px solid var(--k-hair-2);border-radius:var(--k-r-pill);background:transparent;color:var(--k-ink);font:600 13px/1 var(--k-font);cursor:pointer}
-.hs-sb-j:hover{background:color-mix(in oklab,var(--k-ink) 6%,transparent)}.hs-sb-j:focus-visible{outline:none;box-shadow:var(--k-focus)}
+.hs-sb-j{min-height:36px;padding:0 12px;border:0;border-radius:var(--fl-r-ctl,7px);background:var(--control,var(--surface-2));color:var(--k-ink);font:600 13px/1 var(--k-font);cursor:pointer}
+.hs-sb-j:hover{background:var(--hover,var(--surface-2))}.hs-sb-j:active{background:var(--fl-press,var(--hover))}.hs-sb-j:focus-visible{outline:none;box-shadow:var(--fl-focus,var(--k-focus))}
 .hs-more{display:grid;gap:inherit}
 .hs-more > summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-height:48px;padding:12px 16px;border:1px dashed var(--k-hair-2);border-radius:var(--k-r-md);cursor:pointer;list-style:none;color:var(--k-ink)}
 .hs-more > summary::-webkit-details-marker{display:none}
@@ -5605,7 +5520,6 @@ html:root[data-theme] .lab-hero-h{text-transform:none!important;font-style:norma
 /* small captions (Mkt 76% +8, H2H few, 7/10 under a rate, game and prop lines): 12px at least, in the second ink, not the third */
 .pb-hr small,.pb-ln small.pb-mk,.pb-pr small,.pb-avg small,.pb-stk small,.pb-rk small,.pb-best small,.pb-is,.pb-f,.lh-conf,.pb-cf,.pb-t td .pb-stale,.pb-q kbd,.pb-foot kbd{font-size:max(12px,var(--k-fs-2xs,11px))}
 .pb-hr small,.pb-ln small.pb-mk,.pb-pr small,.pb-avg small:not(.pos):not(.neg),.pb-stk small,.pb-rk small,.pb-best small,.pb-is,.pb-f{color:var(--k-ink-2)}
-@media (min-width:641px){.lh-n{font-size:max(12px,var(--k-fs-2xs,11px))}}
 /* the player's name is a real link (Cmd, Ctrl or Shift opens the player's page in a new tab); it reads as the name */
 .pb-nml{color:inherit;text-decoration:none}
 .pb-nml:hover b{text-decoration:underline;text-underline-offset:3px}
@@ -5907,24 +5821,9 @@ html:root .ld-today .ld-td-a{font-size:14px}
 .pb-insp .pb-rank{margin:0}
 /* the Lab home's front door: four big tiles (lines, top edge, hottest streak, best matchup), each naming the tab it opens,
    and when the numbers were read */
-.lh-glance{gap:var(--k-3,12px)}
-.lh-glh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3,12px);flex-wrap:wrap}
-.lab-hero-s .lh-glt,.lh-glt{font-size:var(--k-fs-base,16px);color:var(--k-ink)}
-.lh-glance ul{gap:var(--k-3,12px)}
-.lh-gl{position:relative;gap:4px;min-height:148px;padding:var(--k-4,16px) var(--k-5,20px);border-radius:var(--k-r-lg,16px)}
-.lh-glk{display:inline-flex;align-items:center;gap:2px;justify-self:start;margin-bottom:6px;font-size:12px;font-weight:var(--k-w-strong,650);letter-spacing:.04em;text-transform:uppercase;color:var(--k-ink-2)}
-.lh-glk svg{width:14px;height:14px;transition:transform var(--k-t1,150ms) var(--k-ease)}
-.lh-gl:hover .lh-glk{color:var(--k-ink)}
-.lh-gl:hover .lh-glk svg{transform:translateX(2px)}
 .lh-glb{font-size:clamp(32px,3.2vw,44px)}
-.lh-glw{font-size:var(--k-fs-sm,14px);color:var(--k-ink)}
-.lh-gl small{display:block;font-size:12px;color:var(--k-ink-2);white-space:normal;overflow:visible;text-overflow:clip}   /* never cut: the sample size is at the end */
-html:root[data-theme] .lh-gl[data-lhgl="gap"] .lh-glb{color:var(--k-hit-ink)}
-html:root[data-theme] .lh-gl[data-lhgl="lines"] .lh-glb{color:var(--k-accent)}
-@media (max-width:640px){.lh-gl{min-height:0;padding:12px 14px}.lh-glb{font-size:28px}.lh-glk{margin-bottom:2px}}
-@media (prefers-reduced-motion:reduce){.lh-glk svg{transition:none}}
+@media (max-width:640px){.lh-glb{font-size:28px}}
 .lab-hero-s.is-top{order:-1}
-.lab-hero-s.is-top .lh-glance{padding:0 0 var(--k-5,20px);border-top:0;border-bottom:1px solid var(--k-hair)}
 /* ---------- Lab Tools round 7: Compare's example note, the shared empty state with suggestions, the slip summary ---------- */
 .ld-exn{flex-wrap:wrap;margin-bottom:var(--k-3);box-shadow:inset 3px 0 0 var(--k-accent),inset 0 0 0 1px var(--k-hair)}
 .ld-exn > span{flex:1 1 260px;min-width:0}
@@ -6131,54 +6030,6 @@ a.la-bub-g:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
    sport as shared stat bars. The cards wear the one Stadium Gold card (16 px corners, ivory hairline, card gradient). */
 .lab-top:empty{display:none}
 .lab-top{margin:0 0 var(--k-6,24px)}
-.lh-x{gap:var(--k-4,16px)}
-html:root[data-theme] h2.lh-glt{margin:0;font:800 var(--t-sec,24px)/1.1 var(--font-display);letter-spacing:-.015em;text-transform:none;color:var(--text)}
-.lh-xg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr);gap:var(--k-4,16px);align-items:stretch}
-.lh-xcard{display:flex;flex-direction:column;gap:var(--k-3,12px);min-width:0;padding:var(--k-5,20px);border:1px solid var(--border);border-radius:var(--radius-card,16px);background:var(--sg-card,var(--surface));box-shadow:var(--shadow-card,none)}
-.lh-xh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--k-3,12px)}
-.lh-xh h3{margin:0;font:var(--k-w-strong,650) 18px/1.2 var(--font-display,inherit);color:var(--text)}
-html:root[data-theme] .lh-xgo{display:inline-flex;align-items:center;gap:2px;min-height:32px;font-size:13px;font-weight:650;color:var(--k-accent);text-decoration:none;white-space:nowrap}
-.lh-xgo:hover{text-decoration:underline;text-underline-offset:3px}
-.lh-xgo svg{width:14px;height:14px}
-.lh-xs{margin:-6px 0 0;font-size:13px;line-height:1.4;color:var(--text-2)}
-.lh-xl{list-style:none;margin:0;padding:0;display:grid}
-.lh-xl li+li{border-top:1px solid var(--k-hair)}
-html:root[data-theme] .lh-xr{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;align-items:center;gap:var(--k-3,12px);padding:10px 8px;margin:0 -8px;border-radius:10px;color:var(--text);text-decoration:none}
-.lh-xr:hover{background:var(--k-raised)}
-.lh-xr:focus-visible,.lh-xqa:focus-visible,.lh-xgo:focus-visible{outline:2px solid var(--k-line);outline-offset:2px}
-.lh-xw{display:grid;gap:2px;min-width:0}
-.lh-xw b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lh-xw small{font-size:13px;color:var(--text-2);line-height:1.35}
-.lh-xw small.lh-xn{font-size:12px;color:var(--text-3,var(--text-2))}
-.lh-xt{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:12px;font-weight:650;letter-spacing:.02em;line-height:18px;color:var(--text-2)}
-.lh-xc{display:block;width:120px}
-.lh-xc svg{display:block;width:100%;height:auto}
-.lh-xv{display:grid;justify-items:end;text-align:right}
-html:root[data-theme] .lh-xv .lh-glb{font-size:26px;line-height:1}
-html:root[data-theme] .lh-xcard.is-edge .lh-xv .lh-glb{color:var(--k-hit-ink)}
-.lh-xv small{font-size:12px;color:var(--text-2);white-space:nowrap}
-.lh-x0{display:grid;gap:4px;padding:var(--k-4,16px) 0;font-size:13px;color:var(--text-2)}
-.lh-x0 b{font-size:15px;color:var(--text)}
-.lh-xq{display:grid;gap:8px;padding:12px 0}
-.lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}
-html:root[data-theme] .lh-xqa{display:grid;gap:2px;color:var(--text);text-decoration:none;border-radius:8px}
-.lh-xqt{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
-.lh-xqt svg{width:14px;height:14px;transition:transform var(--k-t1,150ms) var(--k-ease,ease)}
-.lh-xqa:hover .lh-xqt{color:var(--text)}
-.lh-xqa:hover .lh-xqt svg{transform:translateX(2px)}
-.lh-xqn{font-size:14px;color:var(--text)}
-html:root[data-theme] .lh-xqn .lh-glb{font-size:24px;line-height:1.1;margin-right:4px}
-.lh-xq .lh-xc{width:150px}
-.lh-xqf{font-size:12px;line-height:1.35;color:var(--text-2)}
-.lh-xb{gap:4px}
-.lh-xb .kit-bar{min-height:22px;font-size:12px}
-.lh-xtools{display:flex;flex-wrap:wrap;gap:6px}
-.lh-xtools .cx{min-height:36px;padding:0 12px;font-size:13px}
-@media (max-width:1180px){.lh-xg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lh-xcard.is-links{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--k-4,16px)}.lh-xcard.is-links .lh-xh{grid-column:1/-1}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:0}}
-@media (max-width:760px){.lh-xg{grid-template-columns:minmax(0,1fr)}.lh-xcard.is-links{display:flex}.lh-xcard.is-links .lh-xq+.lh-xq{border-top:1px solid var(--k-hair)}}
-@media (max-width:640px){.lh-xcard{padding:var(--k-4,16px)}.lh-xr{grid-template-columns:minmax(0,1fr) 96px 56px}.lh-xc{width:96px}.lh-xq .lh-xc{width:150px}html:root[data-theme] .lh-xv .lh-glb{font-size:22px}}
-@media (prefers-reduced-motion:reduce){.lh-xqt svg{transition:none}}
-@media (max-width:640px){.lh-xl li:nth-child(n+4){display:none}}   /* a phone shows the top 3 of each list */
 
 /* ---- Lab Core round 9 (queue 9, item 2): the Prop Board's bar and header row stay in view; Last 10 reads at a glance ----
    Wide screens: the filter bar pins under the site header and the table fills the screen under it (its header row is
@@ -6245,44 +6096,8 @@ html:root[data-theme="stadium-gold"] .pb-insp :is(.pb-proj > div,.pb-mini){borde
    Every figure in tabular lining numerals (columns line up); units and card notes as 12 px uppercase micro labels;
    a rank figure and a thin rule on each row (gold on the lead; no team colours, some are purple); the #1 edge is the one
    gold figure on the page; rows lift 1 px on hover (160 ms); the loading state has the hub's own shape. */
-.lh-x :is(.lh-glb,.lh-xv,.lh-xqn,.lh-xn,.lh-xi,.kit-bar-v),.lh-xw small{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:var(--k-num)}
-html:root[data-theme] .lh-xv small,html:root[data-theme] .lh-xqn > span{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
-html:root[data-theme] .lh-xqn > span{text-transform:none;letter-spacing:0;font-weight:500;font-size:14px;color:var(--text)}
-.lh-xh h3{letter-spacing:-.01em}
-html:root[data-theme] .lh-xr{position:relative;grid-template-columns:20px minmax(0,1fr) auto 64px;padding-left:14px;transition:transform 160ms var(--k-ease,ease),background-color 160ms var(--k-ease,ease)}
-.lh-xr::before{content:"";position:absolute;left:2px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--k-hair-2)}
-.lh-xr.is-lead::before{background:var(--k-accent)}
-.lh-xr:hover{transform:translateY(-1px)}
-.lh-xi{align-self:start;padding-top:2px;font-size:13px;font-weight:750;color:var(--text-3,var(--text-2))}
-html:root[data-theme] .lh-xcard.is-edge li:first-child .lh-xv .lh-glb{color:var(--k-accent);font-size:32px}
-html:root[data-theme] .lh-xcard.is-edge li:first-child .lh-xi{color:var(--k-accent)}
 /* the loading shape */
-.lh-x.is-wait{min-height:0}
-.lh-x.is-wait .lh-xg{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr)}
-.lh-sk-t{display:block;width:220px;height:26px;border-radius:6px}
-.lh-sk-h{display:block;width:45%;height:18px;border-radius:4px;margin-bottom:8px}
-.lh-sk-r{display:grid;grid-template-columns:minmax(0,1fr) 120px 48px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--k-hair)}
-.lh-sk-a{height:30px;border-radius:4px}.lh-sk-c{height:36px;border-radius:4px}.lh-sk-v{height:26px;border-radius:4px}
-@media (max-width:1180px){.lh-x.is-wait .lh-xg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media (max-width:760px){.lh-x.is-wait .lh-xg{grid-template-columns:minmax(0,1fr)}.lh-x.is-wait .lh-xcard:nth-child(n+2){display:none}}
-@media (max-width:640px){html:root[data-theme] .lh-xr{grid-template-columns:16px minmax(0,1fr) 96px 56px;padding-left:12px}html:root[data-theme] .lh-xcard.is-edge li:first-child .lh-xv .lh-glb{font-size:26px}}
-@media (prefers-reduced-motion:reduce){html:root[data-theme] .lh-xr{transition:none}.lh-xr:hover{transform:none}}
 /* the lead: the #1 edge as a lower third (headshot, team strip, our chance against the market's as two bars) */
-.lh-xl li.is-lead{margin-bottom:6px}
-.lh-xl li.is-lead + li{border-top:0}
-html:root[data-theme] .lh-xr.is-lead{grid-template-columns:20px 48px minmax(0,1fr) 150px;row-gap:12px;padding:14px 12px 14px 16px;margin:0 -8px;border:1px solid var(--border);border-radius:12px;background:var(--k-sunken,rgba(255,255,255,.03))}
-.lh-xr.is-lead::before{left:4px;top:14px;bottom:14px}
-.lh-xr.is-lead .lh-xw b{font-size:17px}
-.lh-xr.is-lead .lh-xi{grid-column:1;grid-row:1}.lh-xr.is-lead .lh-xf{grid-column:2;grid-row:1}.lh-xr.is-lead .lh-xw{grid-column:3;grid-row:1}.lh-xr.is-lead .lh-xv{grid-column:4;grid-row:1}
-.lh-xr.is-lead .lh-xc{grid-column:4;grid-row:2;width:150px;align-self:center}
-.lh-xr.is-lead .lh-xvs{grid-column:2/span 2;grid-row:2;min-width:0}
-.lh-xvs .kit-bars{gap:4px}
-.lh-xvs .kit-bar{min-height:24px;font-size:13px}
-.lh-glance.lh-x.is-wait{grid-template-columns:minmax(0,1fr);min-height:0}
-.lh-x.is-wait .skl{min-height:0}
-@media (max-width:640px){html:root[data-theme] .lh-xr.is-lead{grid-template-columns:16px 48px minmax(0,1fr) auto;padding:12px 10px 12px 14px}.lh-xr.is-lead .lh-xvs{grid-column:2/-1;grid-row:2}.lh-xr.is-lead .lh-xc{grid-column:2/-1;grid-row:3;width:100%;max-width:220px}}
-.lh-xr.is-lead .lh-xvs{padding-right:12px}
-@media (max-width:640px){.lh-xr.is-lead .lh-xvs{padding-right:0}}
 /* Lab Trends rows, premium pass (Dec 10): every stat in tabular lining figures so columns line up row to row; the two
    micro labels in bold at 12 px; the hit rate is the row's one big number; the top-ranked trend carries the page's
    single gold mark; a 150 ms hover lift. No blur, no glow, no new colour, and no motion when the reader asks for none. */
@@ -6368,7 +6183,7 @@ html:root[data-theme] .lh-xr.is-lead{grid-template-columns:20px 48px minmax(0,1f
   html:root[data-theme] #pg-settings .st-tabs .cx:hover{background:var(--surface-2)!important;color:var(--text)!important}
   html:root[data-theme] #pg-settings .st-tabs .cx[aria-selected="true"]{position:relative;background:var(--surface-2)!important;color:var(--text)!important;box-shadow:none!important}
   html:root[data-theme] #pg-settings .st-tabs .cx[aria-selected="true"]::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}   /* v3: a straight gold mark, not a bracket following the corner */
-  #pg-settings .st-tabs .cx[aria-selected="true"] svg{color:var(--accent)}
+  #pg-settings .st-tabs .cx[aria-selected="true"] svg{color:var(--text)}   /* v3 sweep: one gold mark per chosen tab, the bar */
   html:root[data-theme] #pg-settings .st-tabs .cx:focus-visible{outline:none;box-shadow:var(--fl-focus)!important}
 }
 .lab-ws-h.is-slim{justify-content:flex-end}   /* the Lab player page: its own header is the only one, the frame bar keeps only its actions */

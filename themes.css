@@ -953,11 +953,11 @@ button.rw:hover .rw-t b,a.rw:hover .rw-t b{color:var(--accent)}
 @media (pointer:coarse){.gs-back button{min-height:44px}.gs-back .gs-back-x{width:44px}}
 
 /* ---------- late and failed data (states.js): the header notice, its panel, the one-line state, loading headings ---------- */
-.sync-warn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid color-mix(in oklab,var(--warning,#F2B544) 55%,transparent);
+.sync-warn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:var(--fl-r-ctl,8px);border:0;
   background:color-mix(in oklab,var(--warning,#F2B544) 12%,transparent);color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer;white-space:nowrap}
 .sync-warn i{width:8px;height:8px;border-radius:50%;background:var(--warning,#F2B544);flex:none}
 .sync-warn:hover{background:color-mix(in oklab,var(--warning,#F2B544) 20%,transparent)}
-.sync-warn:focus-visible,.feed-pop :focus-visible,.fl-inline button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sync-warn:focus-visible,.feed-pop :focus-visible,.fl-inline button:focus-visible{outline:0;box-shadow:var(--fl-focus)}
 .sync.sync-off{display:none!important}
 @media (pointer:coarse){.sync-warn{min-height:44px}}
 .feed-pop{position:fixed;z-index:80;width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;padding:16px;border-radius:var(--radius-card);
@@ -1512,16 +1512,27 @@ a.kit-chip{text-decoration:none}
 }
 @media (prefers-reduced-motion:reduce){:root[data-theme] .fl-foot-col a{transition:none}}
 
-/* ---------- Empty states (Erez's list, item 6) ----------
-   Lists and sections draw flKit.empty(): a picture, the reason in one line and the next useful thing to do. Markup
-   still written the old way (.empty-state: a <strong> title and a line of text) gets the same card and a picture, so
-   nothing reads as a hollow box while it moves over. */
-:root[data-theme] .empty-state{display:grid;justify-items:center;gap:6px;padding:40px 20px;text-align:center;border:0;border-radius:var(--k-r-lg,14px);
-  background:var(--k-surface,var(--surface));box-shadow:inset 0 0 0 1px var(--k-hair,var(--line));color:var(--k-ink-2,var(--text-2));font:400 14px/1.5 var(--font-body)}
-:root[data-theme] .empty-state::before{content:"";width:44px;height:44px;border-radius:12px;margin-bottom:6px;background:var(--k-raised,var(--surface-2)) no-repeat center/22px;
-  box-shadow:inset 0 0 0 1px var(--k-hair-2,var(--line));
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9BEC7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5.5' width='16' height='14' rx='2'/%3E%3Cpath d='M4 10h16M9 3.5v4M15 3.5v4'/%3E%3C/svg%3E")}
-:root[data-theme] .empty-state strong{font:600 16px/1.3 var(--font-body);letter-spacing:0;text-transform:none;color:var(--text);margin:0}
+/* ---------- Empty states (Erez's list, item 6; premium v3, R3) ----------
+   One pattern everywhere, the shared .fl-empty (rd-base.css): the reason in one short line, at most one line more,
+   and one action. No picture: the brief (Part 17.4) asks for no illustrations, so flKit.empty / flKit.state's empty
+   kind keeps its icon in the markup for older callers but never draws it, and the action is the secondary control
+   (the page's one gold button stays the page's own). Markup still written the old way (.empty-state: a <strong> and
+   a line of text) gets the same card. Error and slow states keep their small coloured mark: it carries meaning. */
+:root[data-theme] .empty-state{display:grid;justify-items:start;gap:6px;padding:20px;text-align:left;border:0;border-radius:var(--fl-r-panel,14px);
+  background:var(--k-surface,var(--surface));box-shadow:inset 0 0 0 1px var(--k-hair,var(--line));color:var(--k-ink-2,var(--text-2));font:400 14px/1.45 var(--font-body)}
+:root[data-theme] .empty-state::before{content:none}
+:root[data-theme] .empty-state strong{font:500 15px/1.4 var(--font-body);letter-spacing:0;text-transform:none;color:var(--text);margin:0}
+html:root[data-theme] .kit-state.is-empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px;text-align:left}
+html:root[data-theme] .kit-state.is-empty.is-center{align-items:center;text-align:center;padding:32px 16px}
+html:root[data-theme] .kit-state.is-empty.is-inline{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px}
+html:root[data-theme] .kit-state.is-empty .kit-state-i{display:none}
+html:root[data-theme] .kit-state.is-empty b{font:500 15px/1.4 var(--font-body);color:var(--text)}
+html:root[data-theme] .kit-state.is-empty p{margin:0;max-width:60ch;font:400 14px/1.45 var(--font-body);color:var(--text-2)}
+html:root[data-theme] .kit-state.is-empty .kit-state-a{margin-top:8px}
+html:root[data-theme] .kit-state.is-empty.is-inline .kit-state-a{margin:0 0 0 auto}
+html:root[data-theme] body .kit-state.is-empty .kit-state-a :is(.bt,.btn):not(.ghost){background:var(--control,var(--surface-2));color:var(--text);border-color:transparent}
+html:root[data-theme] body .kit-state.is-empty .kit-state-a :is(.bt,.btn):not(.ghost):hover{background:var(--hover)}
+html:root[data-theme] body .kit-state.is-empty .kit-state-a :is(.bt,.btn):not(.ghost):active{background:var(--fl-press,var(--hover))}
 :root[data-theme] .kit-state.is-center{padding:40px 20px}
 :root[data-theme] .kit-state.is-center p{max-width:56ch}
 

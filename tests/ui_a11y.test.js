@@ -142,10 +142,17 @@ const UNNAMED = () => {
   await t('14 keyboard only: the Settings tabs move with the arrow keys and keep the open tab in view', async () => {
     const p = await page(320, 640, true, '#/settings/appearance'); await p.waitForSelector('#stTab-appearance');
     await p.focus('#stTab-appearance');
-    for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120) }
-    assert.strictEqual(await p.getAttribute('#stTab-advanced', 'aria-selected'), 'true');
-    const inView = await p.evaluate(() => { const t = document.getElementById('stTab-advanced').getBoundingClientRect(), r = document.querySelector('.st-tabs').getBoundingClientRect(); return t.left >= r.left - 1 && t.right <= r.right + 1 });
+    /* the list grew an About tab before Advanced (Dec 12, settings.js), so five presses now land on About: walk to the
+       last tab whatever the count, check it is chosen, focused and in view, then one more press wraps to the first */
+    const ids = await p.$$eval('.st-tabs [role="tab"]', ts => ts.map(t => t.id)), last = ids[ids.length - 1];
+    assert.strictEqual(last, 'stTab-advanced', 'Advanced is the last tab: ' + ids);
+    for (let i = 0; i < ids.length - 1; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120) }
+    assert.strictEqual(await p.getAttribute('#' + last, 'aria-selected'), 'true');
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.id), last, 'focus moves with the choice');
+    const inView = await p.evaluate(id => { const t = document.getElementById(id).getBoundingClientRect(), r = document.querySelector('.st-tabs').getBoundingClientRect(); return t.left >= r.left - 1 && t.right <= r.right + 1 }, last);
     assert.ok(inView, 'the selected tab is scrolled into view');
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120);
+    assert.strictEqual(await p.getAttribute('#' + ids[0], 'aria-selected'), 'true', 'Right on the last tab wraps to the first');
     await p.context().close();
   });
 

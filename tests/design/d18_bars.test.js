@@ -1,5 +1,5 @@
 // Erez's top priority (A): one shared bar chart, flKit.bars, modelled on a game-log chart. Chunky rounded bars coloured
-// by the result (hit green, miss muted red, push grey, no purple), a solid gold line with a value pill, values on top,
+// by the result (hit green, miss muted red, push grey, no purple), a dashed gold line with a value pill, values on top,
 // opponent and date under full-size bars, a tooltip with date, opponent, value, minutes and result, no grow-in
 // (Dec 11), a stub for 0, and no chart under 5 games. Checked at 1440 and 390.
 // Run: node tests/design/d18_bars.test.js
@@ -18,7 +18,7 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
   const B = await boot();
   const VALS = [31, 24, 0, 33, 22, 26.5, 35, 27, 30, 25, 26, 29, 21, 28];
   for (const w of [1440, 390]) {
-    await t(`${w}: bars coloured by result, rounded, a 0 stub, the solid gold line with its pill`, async () => {
+    await t(`${w}: bars coloured by result, rounded, a 0 stub, the dashed gold line with its pill`, async () => {
       const p = await open(B, w); await p.waitForTimeout(1500);
       await mount(p, { games: G(VALS), line: 26.5, side: 'over', stat: 'Points', size: 'full', w: Math.min(640, w - 40) });
       const r = await p.evaluate(() => {
@@ -26,7 +26,8 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
         const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });   // any CSS colour (oklab too) to rgb
         const stop = k => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = getComputedStyle(s.querySelector(`.g-${k}.b`)).stopColor; cv.fillRect(0, 0, 1, 1); return `rgb(${[...cv.getImageData(0, 0, 1, 1).data].slice(0, 3)})` };
         return { n: bars.length, kinds: bars.map(b => b.classList[1]), round: bars.filter(b => !b.classList.contains('z')).every(b => /Q/.test(b.getAttribute('d'))),
-          dash: cs.strokeDasharray, sw: parseFloat(cs.strokeWidth), line: cs.stroke, gold: getComputedStyle(document.documentElement).getPropertyValue('--k-line').trim(),
+          dash: cs.strokeDasharray, sw: parseFloat(cs.strokeWidth), line: (() => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = cs.stroke; cv.fillRect(0, 0, 1, 1); return `rgb(${[...cv.getImageData(0, 0, 1, 1).data].slice(0, 3)})` })(),
+          gold: (() => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fl-line').trim(); cv.fillRect(0, 0, 1, 1); return `rgb(${[...cv.getImageData(0, 0, 1, 1).data].slice(0, 3)})` })(),
           pill: s.querySelector('.lnl')?.textContent, o: stop('o'), u: stop('u'), p: stop('p'), vals: [...s.querySelectorAll('.vl')].map(v => parseFloat(getComputedStyle(v).fontSize)),
           ax: [...s.querySelectorAll('.ax:not(.d)')].map(a => a.textContent), dates: [...s.querySelectorAll('.ax.d')].map(a => a.textContent),
           border: getComputedStyle(s).borderStyle, sw2: s.getBoundingClientRect().width, box: document.getElementById('kbT').getBoundingClientRect().width };
@@ -35,8 +36,11 @@ const hue = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m
       assert.strictEqual(r.n, 10, 'full charts open on L10');
       assert.deepStrictEqual(r.kinds, ['u', 'o', 'o', 'o', 'p', 'u', 'o', 'z', 'u', 'o'], 'oldest left; hit, miss, push and the 0 stub');
       assert.ok(r.round, 'rounded tops');
-      assert.ok(r.dash === 'none' || r.dash === '', 'the line is solid, not dotted: ' + r.dash);
-      assert.strictEqual(r.sw, 2, 'a 2 px line (msg-18)');
+      // v3 (Dec 13): the threshold is the dashed gold line every chart draws (rd-base.css dashes the older kit chart on
+      // purpose so it matches flChart; batch 1 made the threshold gold, --fl-line). Was: a solid 2 px line.
+      assert.ok(r.dash && r.dash !== 'none', 'the line is dashed, like flChart: ' + r.dash);
+      assert.strictEqual(r.line, r.gold, 'the line is the gold threshold colour (--fl-line)');
+      assert.ok(r.sw >= 1.5 && r.sw <= 2, 'a 1.5 to 2 px line: ' + r.sw);
       assert.strictEqual(r.pill, '26.5', 'the value pill at the end of the line');
       const ho = hue(r.o), hu = hue(r.u);
       assert.ok(ho > 90 && ho < 190, 'hits are green: ' + r.o);

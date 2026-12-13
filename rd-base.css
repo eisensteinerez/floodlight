@@ -356,14 +356,13 @@ html:root[data-theme="stadium-gold"] .kit-bars-w{border-radius:5px;font-weight:5
 html:root[data-theme="stadium-gold"] .kit-bars-w.on{background:var(--hover);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px var(--border-2)}
 html:root[data-theme="stadium-gold"] .kit-bars-w:focus-visible{outline:0;box-shadow:var(--fl-focus)}
 html:root[data-theme="stadium-gold"] .kit-bars-svg .ln{stroke-dasharray:6 4;stroke-width:1.5px}
+/* v3 (R3): the threshold is gold on every chart (batch 1 rule, --fl-line); the older kit chart, its legend swatch and its
+   line marks read it too, with the same dark-on-gold value tag as flChart */
+html:root[data-theme="stadium-gold"] :is(.kit-bars-svg,.kit-gl-key,.kit-bar-m){--k-line:var(--fl-line)}
+html:root[data-theme="stadium-gold"] .kit-bars-svg .lnbg{fill:var(--fl-line-tag-bg,var(--fl-line))}
+html:root[data-theme="stadium-gold"] .kit-bars-svg .lnl{fill:var(--fl-line-tag-fg,var(--bg))}
 /* QA: links are blue (contract); the quick view's "Open full player page" was a gold link beside the gold primary action */
 html:root[data-theme="stadium-gold"] .pb-full{color:var(--blue);font-weight:500}
-/* QA (Dec 12): the Lab overview's card links ("Prop Board", "Streaks") were gold, while Home's section links ("All
-   predictions", "Trends") are quiet grey; one style for section links. The leading edge row drew a bordered box inside
-   its card (a card in a card); it keeps its ground and loses the frame. */
-html:root[data-theme="stadium-gold"] .lh-xgo{color:var(--text-2);font-weight:500}
-html:root[data-theme="stadium-gold"] .lh-xgo:hover{color:var(--text)}
-html:root[data-theme="stadium-gold"] .lh-xr.is-lead{border-color:transparent}
 
 /* ============================================================================================================
    PREMIUM V3 (Dec 13 2026, W1): surfaces, controls and shared patterns for the Stadium Gold palette.
@@ -512,3 +511,6 @@ html[data-motion="reduce"] body :is(.skl,.skel,.kit-skel,.fl-skel){animation:non
 /* ---------- a text link inside a sentence stays in the sentence (the .lk button style is 44 px tall with negative
    margins, which opened gaps around "track record" in running text); inline links are exempt from the target size ---------- */
 html:root[data-theme] body :is(p,li,small,.lb,.pg-sub) > .lk{display:inline;min-height:0;margin:0;padding:0;white-space:normal}
+/* v3 (R3): a link that stands alone at the end of a flex note row (Settings' "Star favorite themes") is not running text:
+   it keeps a 44 px press area on touch screens (ui_a11y 16) */
+@media (pointer:coarse){html:root[data-theme] body .st-favnote > .lk{display:inline-flex;align-items:center;min-height:44px}}
