@@ -222,19 +222,19 @@
     const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
     // how the labels under the bars fit (one row each, never staggered): the opponent on every bar, as "@BOS" when
-    // every marked code fits its slot, else the bare code with a small dot over away games (the tooltip says "Away");
-    // a code still wider than its slot is condensed a little (never below 12 px, never under 74 % width). Samples too
-    // dense for a code per bar (L20 and longer on a phone) show every k-th, all on tap. The date row is thinned to
+    // every marked code ("@BOS") fits its slot, else the bare code with the "@" on its own small row above it (F1, QA:
+    // no squeezed letters, no unexplained dot). Codes are always 12 px at full width; samples too dense for a code per
+    // bar (L20 and longer on a phone) show every k-th, all on hover or tap. The date row is thinned to
     // every k-th bar (every other on a phone); the newest game always keeps both.
     function xFit(slot) {
-      const cs = getComputedStyle(root), F = `500 12px ${cs.fontFamily}`, FD = `400 12px ${cs.getPropertyValue('--font-mono') || 'monospace'}`, cap = slot - 2, MIN = 0.74;
+      const cs = getComputedStyle(root), F = `500 12px ${cs.fontFamily}`, FD = `400 12px ${cs.getPropertyValue('--font-mono') || 'monospace'}`, cap = slot + .5;   // glyph side bearings keep neighbours apart
       const g = S.g.length ? S.g : [{}];
       const wMark = Math.max(...g.map(x => textW((x.home === false ? '@' : '') + abbr(x), F))), wBare = Math.max(...g.map(x => textW(abbr(x), F)));
       const wd = Math.max(...g.map(x => textW(dNum(x.date) || '00/00', FD)));
       let mode = 'mark', every = 1;
-      if (wMark > cap) { if (wBare * MIN <= cap) mode = 'dot'; else { mode = 'thin'; every = Math.ceil((wBare * MIN + 6) / slot) } }
-      const fitW = t => { const w = textW(t, F); return w > cap ? Math.max(MIN, cap / w) : 1 };
-      return { mode, oppEvery: every, dateEvery: Math.max(1, Math.ceil((wd + 8) / slot)), fitW };
+      if (wMark > cap) { if (wBare <= cap) mode = 'stack'; else { mode = 'thin'; every = Math.ceil((wBare + 6) / slot) } }
+      const away = g.some(x => x.home === false);
+      return { mode, at: mode !== 'mark' && away, oppEvery: every, dateEvery: Math.max(1, Math.ceil((wd + 8) / slot)) };
     }
 
     function geometry() {
@@ -258,7 +258,7 @@
       const T = sec ? 22 : 30, xl = sec ? !!o.xLabels : o.xLabels !== false;
       const X = xl ? xFit(slot) : { mode: 'mark', oppEvery: 1, dateEvery: 1 };
       const logos = xl && slot >= 30 && S.g.some(g => g.logo);
-      const B = xl ? (logos ? 22 : 0) + 34 + 4 : 6;
+      const B = xl ? (logos ? 22 : 0) + 34 + 4 + (X.at ? 16 : 0) : 6;
       const odd = S.g.some(g => g.v == null || g.live || (g.team && g.team !== S.g[0].team));   // notes that can run to two lines on a phone
       const F = !sec && o.foot !== false && o.line != null ? (narrow && odd ? 34 : 20) : 0;
       const fs = bw >= 44 ? 15 : bw >= 26 ? 13 : 12;
@@ -310,12 +310,13 @@
     }
     function xHTML(g, G, i, n) {
       const fromEnd = n - 1 - i, X = G.X, showO = fromEnd % X.oppEvery === 0, showD = fromEnd % X.dateEvery === 0;
-      const away = g.home === false, marked = away && X.mode === 'mark', dot = away && X.mode !== 'mark';
-      const code = abbr(g), sx = X.mode === 'mark' || !X.fitW ? 1 : X.fitW(code), opp = `${marked ? '<small>@</small>' : ''}${esc(code)}`;
+      const away = g.home === false, marked = away && X.mode === 'mark';
+      const code = abbr(g), opp = `${marked ? '<small>@</small>' : ''}${esc(code)}`;
+      const at = X.at ? `<span class="flc-x-at${showO ? '' : ' is-off'}">${away ? '@' : ''}</span>` : '';
       const d = g.live ? 'Live' : dNum(g.date);
       const logo = G.logos ? `<span class="flc-x-l">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''}</span>` : '';
-      return { k: `${G.logos}|${X.mode}|${g.logo}|${opp}|${dot}|${sx}|${showO}|${showD}|${d}`,
-        html: `${logo}<span class="flc-x-d${showD ? '' : ' is-off'}${g.live ? ' is-live' : ''}">${esc(d)}</span><span class="flc-x-o${showO ? '' : ' is-off'}${dot ? ' is-away' : ''}"${sx < 1 ? ` style="--flc-sx:${sx.toFixed(3)}"` : ''}>${opp}</span>` };
+      return { k: `${G.logos}|${X.mode}|${X.at}|${g.logo}|${opp}|${showO}|${showD}|${d}`,
+        html: `${logo}<span class="flc-x-d${showD ? '' : ' is-off'}${g.live ? ' is-live' : ''}">${esc(d)}</span>${at}<span class="flc-x-o${showO ? '' : ' is-off'}">${opp}</span>` };
     }
     function paintCol(c, g, i) {
       const G = S.G, oc = ocOf(g), txt = vtxt(g.v, g);

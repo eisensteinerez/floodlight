@@ -97,10 +97,11 @@
 .flc-x-l img{display:block;width:18px;height:18px;object-fit:contain}
 .flc-x-d{font:400 12px/14px var(--font-mono);color:var(--fl-axis);font-feature-settings:var(--fl-num);letter-spacing:-.02em}
 .flc-x-d.is-live{font-family:var(--font-body);font-weight:600;color:var(--text);letter-spacing:0}
-.flc-x-o{position:relative;color:var(--text-2);transform:scaleX(var(--flc-sx,1))}
-/* an away game when "@BOS" does not fit the slot: a small dot under the code (the tooltip says "Away") */
-.flc-x-o.is-away::after{content:"";position:absolute;left:50%;bottom:-5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--fl-axis)}
-.flc-c.is-hl .flc-x-o.is-away::after{background:var(--text)}
+.flc-x-o{position:relative;color:var(--text-2)}
+/* an away game when "@BOS" does not fit the slot: the "@" on its own row above the code, the same 12 px; home games
+   keep the row empty so every code sits on one line */
+.flc-x-at{min-height:14px;font:400 12px/14px var(--font-body);color:var(--fl-axis)}
+.flc-c.is-hl .flc-x-at{color:var(--text)}
 .flc-x .is-off{visibility:hidden}
 .flc-c.is-hl .is-off{visibility:visible}
 .flc-c.is-hl .flc-x-o,.flc-c.is-hl .flc-x-d{color:var(--text)}

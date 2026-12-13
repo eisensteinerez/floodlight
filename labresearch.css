@@ -741,7 +741,7 @@ body.lr-full-on{overflow:hidden}
   .lr .lr-seg{min-width:0}
   .lr .lr-seg button{min-width:0;padding:0 6px}
 }
-@media (max-width:360px){
+@media (max-width:340px){   /* the books chip gets its own row only where Over and Under would drop under 52 px */
   .lr .lr-lin{width:64px;min-width:64px}
   .lr .lr-ctl{grid-template-columns:auto minmax(0,1fr)}
   .lr .lr-ctl .lr-books{grid-area:2/1/3/3;max-width:none}
@@ -760,7 +760,7 @@ body.lr-full-on{overflow:hidden}
 .mini .lr-sharepop{top:calc(100% + 8px)}
 @media (max-width:640px){
   .lr-acts .lr-btn{width:44px;height:44px}
-  .lr-acts{margin:-6px -6px -8px 0}
+  .lr-acts{margin:-6px 0 -8px}
   :root[data-theme] .mini-in{gap:8px;padding:4px 8px 4px 12px}
   :root[data-theme] .mini .who{flex:1 1 auto;min-width:0;font-size:16px}
   .mini .who-n{min-width:0;overflow:hidden;text-overflow:ellipsis;font:inherit}
