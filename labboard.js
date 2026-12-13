@@ -571,13 +571,28 @@
     if (a5 != null) cards.push(`<li class="pb-mini"><span class="pb-mk">Last 5 against the season</span>${`<span class="pb-m2"><span><i>Last 5</i><b>${fmt(a5)}</b><small>avg · n = ${n5}</small></span><span><i>Season</i><b>${aS == null ? '—' : fmt(aS)}</b><small>avg · n = ${nS}</small></span></span><small>${aS == null ? '' : a5 > aS ? `${fmt(Math.round((a5 - aS) * 10) / 10)} above the season average` : a5 < aS ? `${fmt(Math.round((aS - a5) * 10) / 10)} below the season average` : 'Level with the season average'} · line ${esc(fmt(r.line))}</small>`}</li>`);
     return cards.length ? `<ul class="pb-minis" aria-label="Matchup, home and away, and recent form">${cards.join('')}</ul>` : '';
   }
+  // a scroll of the page or the quick view puts the chart's tooltip away, as the old chart did (its own sideways scroll does too)
+  addEventListener('scroll', e => { if (X.ich && !(e.target?.closest && e.target.closest('.flc-sc'))) X.ich.highlight?.(null) }, { capture: true, passive: true });
+  function mountChart(box, r, games, n) {
+    const el = box.querySelector('#pbIcB'); if (!el || !window.flChart) return;
+    const gs = games.filter(g => g).slice(0, n).reverse().map((g, i) => ({ id: (g.date || '') + ':' + i, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, v: g.v == null || isNaN(g.v) ? null : +g.v }));
+    X.ich = flChart.create(el, { games: gs, line: r.line, side: r.side, label: r.label, player: r.name, step: .5, height: X.drawer ? (innerHeight < 880 ? 190 : 230) : 200,
+      onPick: () => openRow(X.sel), empty: 'No games on record for this player yet.' });
+    box.querySelector('.pb-icw')?.addEventListener('click', e => { const b = e.target.closest('[data-pbw]'); if (!b || b.getAttribute('aria-pressed') === 'true') return; X.cw = b.dataset.pbw === 'all' ? 'all' : +b.dataset.pbw; inspect() });
+  }
   function inspect() {
     const box = $('pbI'); if (!box) return;
     const r = X.rows[X.sel]; if (!r || (!X.drawer && !X.sheet)) { box.innerHTML = ''; X.ih = ''; return }   // drawn only while the quick view is open
     const chips = B.why(r), A = window.flLabActs || window.flLabActions;
     // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
     const games = r.p.games || [];
-    const chart = window.flKit?.chart && games.length ? flKit.chart({ games, line: r.line, side: r.side, stat: r.label, n: 10, w: X.drawer ? 460 : 300, ...(X.drawer ? { h: innerHeight < 880 ? 136 : 176 } : {}), zeros: 'label' }) : spark(r, { w: 300, h: 72 });
+    /* the quick view's chart is the Lab's own chart (flchart.js, redesign Dec 13): same bars, same dashed line, same
+       hit/miss/push counting, so the board, the quick view and the Lab never disagree. L5/L10/L20/Season switch its window. */
+    const cwN = { 5: 5, 10: 10, 20: 20, all: 82 }, cw = cwN[X.cw] ? X.cw : 10, nG = games.filter(g => g && g.v != null).length;
+    const wins = [[5, 'L5'], [10, 'L10'], [20, 'L20'], ['all', 'Season']].filter(([k], ix) => ix === 0 || k === 'all' ? nG > 0 : nG > cwN[[5, 10, 20][ix - 1]]);
+    const chart = window.flChart && games.length
+      ? `<div class="fl-seg pb-icw" role="group" aria-label="Games shown">${wins.map(([k, l]) => `<button type="button" class="fl-seg__b" data-pbw="${k}" aria-pressed="${String(k) === String(cw)}">${l}</button>`).join('')}</div><div class="pb-icb" id="pbIcB"></div>`
+      : spark(r, { w: 300, h: 72 });
     // the player's own page, first thing under the name (live review, msg-21): a real link where the page has an address
     const full = playerAddr(r) ? `<a class="pb-full" href="${esc(playerAddr(r))}" data-pbrow="open">Open full player page<span class="sr-only">: ${esc(r.name)}</span></a>`
       : `<button type="button" class="pb-full" data-pb="open">Open full player page<span class="sr-only">: ${esc(r.name)}</span></button>`;
@@ -599,7 +614,9 @@
        opened something (the research panel) is still there to take the focus back when that closes */
     if (box.firstElementChild && X.ih === html) return;
     const oldA = box.querySelector(':scope > .pb-ia'), was = oldA?.outerHTML, f = document.activeElement, fk = f && box.contains(f) ? (f.id ? `#${f.id}` : f.dataset?.pb ? `[data-pb="${f.dataset.pb}"]` : null) : null;
+    X.ich?.destroy?.(); X.ich = null;
     X.ih = html; box.innerHTML = html;
+    mountChart(box, r, games, cwN[cw]);
     const nuA = box.querySelector(':scope > .pb-ia'); if (oldA && nuA && nuA.outerHTML === was) nuA.replaceWith(oldA);   // the same buttons, the same nodes
     if (fk && !box.contains(document.activeElement)) { const n = box.querySelector(fk); if (n && !n.hasAttribute('tabindex') && n.matches('h1,h2,h3,div,section,p,span')) n.tabIndex = -1; n?.focus({ preventScroll: true }) }   // a heading that held focus (the drawer's) gets it back after a redraw
   }

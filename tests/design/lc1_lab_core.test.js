@@ -542,23 +542,24 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(r.labels, 0, `no number on each bar: ${JSON.stringify(r)}`); assert.strictEqual(r.bars, 10); assert.ok(r.line, 'the line is drawn');
     assert.ok(r.z.length >= 8 && r.z.every(h => h >= 1.4), `every 0 is a visible stub: ${JSON.stringify(r.z)}`);
     await qv(p, i);
-    const d = await p.$eval('#pbI .kit-gl-svg', s => ({ z: [...s.querySelectorAll('path.bar.z')].map(x => x.getBBox().height), zl: [...s.querySelectorAll('text.vl')].map(t => t.textContent).filter(t => t === '0') }));
-    assert.ok(d.z.length >= 8 && d.z.every(h => h >= 4), JSON.stringify(d)); assert.strictEqual(d.zl.length, d.z.length, `every 0 is labelled: ${JSON.stringify(d)}`);
+    // the quick view's chart is the Lab's flChart (Dec 13): a 0 is a visible stub with its value written above it
+    const d = await p.$$eval('#pbI .flc-c:not([hidden])', cs => cs.filter(c => c.offsetParent && c.querySelector('.flc-v')?.textContent === '0').map(c => ({ h: c.querySelector('.flc-b').getBoundingClientRect().height, label: getComputedStyle(c.querySelector('.flc-v')).visibility !== 'hidden' && !c.classList.contains('no-v') })));
+    assert.ok(d.length >= 8 && d.every(x => x.h >= 2), JSON.stringify(d)); assert.ok(d.every(x => x.label), `every 0 is labelled: ${JSON.stringify(d)}`);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await t('The chart tooltip goes away when the pointer leaves, on a scroll and on a tap elsewhere', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     await qv(p, 0); await p.waitForTimeout(250);   // the detail drawer
-    const tipShown = () => p.$eval('#pbI .kit-gl-tip', t => !t.hidden);
-    await p.$eval('#pbI .kit-gl-svg', s => s.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);   // a scroll hides the tip, so none during the hovers
-    await p.hover('#pbI .kit-gl-svg g.hit >> nth=1'); await p.waitForTimeout(400);   // the pointer crossed other rows on its way: let the pane settle
-    await p.hover('#pbI .kit-gl-svg g.hit >> nth=2'); await p.waitForTimeout(80); assert.ok(await tipShown(), 'the tip shows on hover');
+    const tipShown = () => p.$eval('#pbI .flc-tip', t => !t.hidden);
+    await p.$eval('#pbI .flc-plot', s => s.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);   // a scroll hides the tip, so none during the hovers
+    await p.hover('#pbI .flc-c.is-hit >> nth=1'); await p.waitForTimeout(400);   // the pointer crossed other rows on its way: let the pane settle
+    await p.hover('#pbI .flc-c.is-hit >> nth=2'); await p.waitForTimeout(80); assert.ok(await tipShown(), 'the tip shows on hover');
     await p.hover('#pbI h2'); await p.waitForTimeout(80); assert.ok(!(await tipShown()), 'pointer left the chart');
-    await p.hover('#pbI .kit-gl-svg g.hit >> nth=4'); await p.waitForTimeout(80); assert.ok(await tipShown());
-    await p.evaluate(() => { const s = document.querySelector('#pbI .kit-gl-svg'); s.closest('.pb-insp')?.dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')) }); await p.waitForTimeout(80);
+    await p.hover('#pbI .flc-c.is-hit >> nth=4'); await p.waitForTimeout(80); assert.ok(await tipShown());
+    await p.evaluate(() => { const s = document.querySelector('#pbI .flc-plot'); s.closest('.pb-insp')?.dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')) }); await p.waitForTimeout(80);
     assert.ok(!(await tipShown()), 'a scroll hides it');
-    await p.hover('#pbI .kit-gl-svg g.hit >> nth=1'); await p.waitForTimeout(80); assert.ok(await tipShown());
+    await p.hover('#pbI .flc-c.is-hit >> nth=1'); await p.waitForTimeout(80); assert.ok(await tipShown());
     await p.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(80);
     assert.ok(!(await tipShown()), 'a tap elsewhere hides it');
     assert.deepStrictEqual(p.errors, []); await p.context().close();

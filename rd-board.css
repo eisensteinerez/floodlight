@@ -293,3 +293,7 @@ html.pbx-fs-on::after{content:"";position:fixed;inset:0;z-index:1000;background:
 }
 @media (prefers-reduced-motion:reduce){.pbx *{transition:none!important}}
 html[data-motion="reduce"] .pbx *{transition:none!important}
+
+/* quick view chart (Dec 13): the Lab's flChart with an L5/L10/L20/Season switch above it */
+.pb-ic .pb-icw{margin:0 0 8px}
+.pb-ic .pb-icb{min-height:180px}
