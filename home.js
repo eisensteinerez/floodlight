@@ -1140,7 +1140,7 @@
           <div class="hm-ord-t"><b>${esc(m.l)}</b>${m.sw.map(([s, l]) => `<label class="hm-sw"><input class="sw" type="checkbox" role="switch" data-hubsec="${s}" aria-label="${esc(m.sw.length > 1 ? l : `${m.l}: ${l}`)}" ${isOff(s) ? '' : 'checked'}> ${esc(l)}</label>`).join('')}${k === 'mine' ? '<small class="lb">Shown once you follow a sport or team</small>' : ''}</div>
           <div class="hm-mv"><button type="button" class="ib" data-hubmove="${k}|-1" aria-label="Move ${esc(m.l)} up"${i ? '' : ' disabled'}>${ico('up', 18)}</button><button type="button" class="ib" data-hubmove="${k}|1" aria-label="Move ${esc(m.l)} down"${i < o.length - 1 ? '' : ' disabled'}>${ico('down', 18)}</button></div></li>` }).join('')}</ol>
         ${customOrder() ? '<button type="button" class="lk" data-hubmy="reset">Put the sections back in the usual order</button>' : ''}</div>
-      ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} vs ${esc(w.b)}">${esc(w.a)} v ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
+      ${MY.watch.length ? `<div class="hm-ed"><h3>Watchlist</h3><div class="cx-row">${MY.watch.map(w => `<button type="button" class="cx sm" aria-pressed="true" data-hubunwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.a)} vs ${esc(w.b)}">${esc(w.a)} vs ${esc(w.b)}${ico('x', 14)}</button>`).join('')}</div><p class="lb">Add a game with the Watch button in its match centre.</p></div>` : '<p class="lb">To watch a single game, open it and press Watch. It then sits in Your games with live updates.</p>'}</section>`;
   }
   /* The slate in one quiet line under the date (Erez, Dec 11): each figure with the words that say what it counts, each a
      way into that list (Live, the daily dashboard or Predictions, already filtered). A figure that is zero is left out,
@@ -1327,10 +1327,12 @@
     const ar = ev.target.closest('[data-hmstrip]');
     if (ar) { const l = ar.parentElement.querySelector('.hm-strip-l'); if (l) l.scrollBy({ left: +ar.dataset.hmstrip * Math.max(200, l.clientWidth * .8), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
     if (ev.target.closest('[data-hmmore]')) { MORE_ALL = !MORE_ALL; paint(); return sec.querySelector('[data-hmmore]')?.focus({ preventScroll: true }) }
-    // a star on the watchlist: off the list at once, with a note that says so
+    // a star on the watchlist: off the list at once, with a toast that says so and an Undo that puts it back where it was
     const uw = ev.target.closest('[data-hmunwatch]');
-    if (uw) { const W = window.flLabActs?.watch; if (!W) return; const was = W.remove(uw.dataset.hmunwatch);
-      if (was) window.flLabActs.notice?.(`Removed from your watchlist: ${was.name}${was.text ? `, ${was.text}` : ''}`, null);
+    if (uw) { const W = window.flLabActs?.watch; if (!W) return; const key = uw.dataset.hmunwatch, was = W.remove(key);
+      if (was) { const text = `Removed from your watchlist: ${was.name}${was.text ? `, ${was.text}` : ''}`;
+        const undo = () => { W.restore(was); $('hmWatchH') && sec.querySelector(`[data-hmunwatch="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }) };
+        if (window.flToast) window.flToast(text, { key: 'hm-unwatch-' + key, action: { label: 'Undo', run: undo } }); else window.flLabActs.notice?.(text, null) }
       return (sec.querySelector('[data-hmunwatch]') || $('hmWatchH'))?.focus?.({ preventScroll: true }) }
     // Save on the featured play: the watchlist's own toggle, with a note that says where it went and a way back
     const sv = ev.target.closest('[data-hmsave]');
@@ -1371,7 +1373,10 @@
         const x = pool.find(p => (p.t.full || p.t.name) === my.textContent.trim()) || pool[+m.hubfav]; if (x) follow(x.g, x.t); paint(); return [...sec.querySelectorAll('[data-hubfav]')].find(b => b.textContent.trim() === my.textContent.trim())?.focus() }
       if (m.hublv) { const i = m.hublv.lastIndexOf('|'), id = m.hublv.slice(0, i), lv = m.hublv.slice(i + 1); try { S.fav = S.fav.map(f => f.id === id ? { ...f, level: lv } : f); typeof savePrefs === 'function' && savePrefs() } catch (e) { flLog('home', e) } return paint() }
       if (m.hubunfav) { try { S.fav = S.fav.filter(f => f.id !== m.hubunfav); typeof savePrefs === 'function' && savePrefs() } catch (e) { flLog('home', e) } return paint() }
-      if (m.hubunwatch) { MY.watch = MY.watch.filter(w => w.key !== m.hubunwatch); saveMine(); return paint() }
+      if (m.hubunwatch) { const i = MY.watch.findIndex(w => w.key === m.hubunwatch), was = MY.watch[i]; MY.watch = MY.watch.filter(w => w.key !== m.hubunwatch); saveMine(); paint();
+        // the game is off the list at once; Undo puts it back in the same place
+        if (was && window.flToast) window.flToast(`Stopped watching ${was.a} vs ${was.b}`, { key: 'hub-unwatch-' + was.key, action: { label: 'Undo', run: () => { if (MY.watch.some(w => w.key === was.key)) return; MY.watch.splice(Math.min(i, MY.watch.length), 0, was); saveMine(); paint() } } });
+        return }
     }
     const mv = ev.target.closest('[data-hubmove]');
     if (mv) { const [k, d] = mv.dataset.hubmove.split('|'), o = order(), i = o.indexOf(k), j = i + +d; if (i < 0 || j < 0 || j >= o.length) return;
