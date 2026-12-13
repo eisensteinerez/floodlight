@@ -579,7 +579,7 @@
 
   /* ---------- the box itself ---------- */
   box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Search results');
-  input.placeholder = 'Search players, teams, leagues and games';
+  input.placeholder = 'Search players, teams, games';   // v3: the longer "…, leagues and games" was cut off at 360 px; the label below still names leagues
   input.setAttribute('aria-label', 'Search players, teams, leagues and games in every sport');
   input.setAttribute('enterkeyhint', 'search'); input.spellcheck = false;
   const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'gs-clear'; clear.hidden = !input.value; clear.setAttribute('aria-label', 'Clear search');
