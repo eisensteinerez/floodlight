@@ -187,6 +187,8 @@ function mdDock(on){
   sh.classList.toggle('md-soccer', on);
   if (on) { if (ch.previousElementSibling !== host) host.after(ch) } else if (ch.parentElement !== sh) sh.insertBefore(ch, $('list'));
 }
+// a scoreboard marked late (or back) after the list drew: an empty soccer list draws again so it says one thing (states.js)
+document.addEventListener('fl:feeds', () => { try { if (S.sport === 'soccer' && !S.page && !S.loading && !document.querySelector('#groups [data-ev]')) window.render() } catch (e) { window.flLog?.('soccer', e) } });
 function render(){
   document.querySelectorAll('.sport-sw button').forEach(b => { const on = b.dataset.sport === S.sport; b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
     if (on && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.parentElement.scrollLeft = Math.max(0, b.offsetLeft - b.parentElement.offsetLeft - 40) });
@@ -217,13 +219,17 @@ function render(){
   const live = evs.filter(e=>e.state==='in').length;
   const today = sameDay(S.date, new Date());
   $('listTitle').textContent = S.scope && LG[S.scope] ? LG[S.scope].name + (S.filter !== 'all' ? ' · ' + QUICK_LABEL[S.filter] : '') : S.filter === 'live' ? 'Live now' : S.filter === 'tv' ? 'On TV' : S.filter === 'fav' ? 'My teams' : today ? 'Today' : S.date.toLocaleDateString([], {weekday:'long', day:'numeric', month:'short', ...(S.date.getFullYear() !== new Date().getFullYear() ? {year:'numeric'} : {})});
-  $('listCount').innerHTML = `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}${S.lastSync ? ` · <span class="md-upd">${flCore.asOf(S.lastSync, 'Updated')}</span>` : ''}`;
+  /* the scoreboard failed and nothing is on screen: the line above the list (states.js, with Try again) says so, and the
+     list says nothing more, never "0 matches · Updated" or "No matches" beside it (v3 fix round, QA P2-21) */
+  const late = !evs.length && !S.q && !S.loading && !!(window.flFeeds?.delayedFor?.('soccer') || []).length;
+  $('listCount').innerHTML = late ? '' : `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}${S.lastSync ? ` · <span class="md-upd">${flCore.asOf(S.lastSync, 'Updated')}</span>` : ''}`;
   $('lgInfo')?.remove();
   if (scopeLeague()) $('listCount').insertAdjacentHTML('afterend', `<button class="btn ghost lginfo" id="lgInfo" data-act="lginfo">Table, top scorers & odds</button>`);
   $('lgModes')?.remove();
   if (scopeLeague()) $('lgInfo').insertAdjacentHTML('afterend', leagueModesHTML());
   if (leagueModeOn()) return renderLeagueSched();
   if (S.loading) return;
+  if (late) { $('groups').innerHTML = ''; return }
   if (!evs.length) {
     $('groups').innerHTML = flKit.empty({ icon: S.q ? 'search' : S.filter==='live' ? 'live' : S.filter==='fav' ? 'star' : 'calendar',
       title: S.filter==='live' ? (S.scope && LG[S.scope] ? `Nothing live in ${LG[S.scope].name}` : 'Nothing live right now') : S.filter==='fav' && S.scope ? `None of your teams play in ${LG[S.scope].name} today` : 'No matches',
