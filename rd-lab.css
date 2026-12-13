@@ -276,3 +276,25 @@ html[data-motion="reduce"] :is(.lx-act,.lx-act > svg){transition:none}
   #pg-lab .lab-ph .lab-ph-a{margin:0;padding-top:2px}
 }
 @media (max-width:760px){.ld-coln .ld-colm{white-space:normal}}
+
+/* ---------- Watchlist: one panel of hairline rows, like the Lab home's lists (Part 11, W5) ---------- */
+/* the add box is a quiet row under the page head, not a full-width card */
+#pg-lab form.ld-add.card{background:transparent;border:0;box-shadow:none;padding:0;margin:0 0 4px}
+#pg-lab form.ld-add > .ld-f{flex:0 1 520px}
+/* the three numbers on one ruled line, the sort and Remove all at the end of the same band */
+#pg-lab .ld-wsum{padding:12px 0;border-top:1px solid var(--border);gap:12px 40px}
+#pg-lab .ld-wsum-t{font-variant-numeric:tabular-nums}
+#pg-lab .ld-wtools{margin:0 0 12px;padding-top:12px}
+#pg-lab .ld-wl{gap:0;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);overflow:hidden}
+#pg-lab .ld-wl > .ld-wi{background:transparent;border:0;border-radius:0;box-shadow:none;margin:0}
+#pg-lab .ld-wl > .ld-wi + .ld-wi{border-top:1px solid var(--border)}
+#pg-lab .ld-wl > .ld-wi.has-ch{box-shadow:inset 3px 0 0 var(--accent)}
+#pg-lab .ld-wlines li .kit-hr,#pg-lab .ld-wlines li .ld-ledge{font-variant-numeric:tabular-nums}
+#pg-lab .ld-views.is-empty{margin:12px 0 8px}
+/* suggestions: the full name strong, the line in words beside it */
+html:root[data-theme] #pg-lab .ld-sgx span{font-weight:var(--k-w-reg,400)!important}
+html:root[data-theme] #pg-lab .ld-sgx span b{font-weight:var(--k-w-strong,600)}
+@media (max-width:760px){
+  #pg-lab .ld-wsum{gap:10px 24px}
+  #pg-lab .ld-wl{margin:0 -16px;border-radius:0;border-left:0;border-right:0}
+}
