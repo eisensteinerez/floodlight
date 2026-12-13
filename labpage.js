@@ -406,7 +406,7 @@
       const el = document.createElement('div'); el.id = 'labSlow'; el.className = 'lab-slow lws-slow';
       // premium brief 14.5: a short line where the research will be, never a page-sized message
       sk.hidden = false; sk.classList.add('is-slow');
-      el.innerHTML = `<p role="status"><b>${name ? 'Game history is still loading.' : 'The workspace is still loading.'}</b> <span>The data source hasn’t answered yet.</span></p><button type="button" class="bt ghost sm" data-labframe="retry">Retry</button>`;
+      el.innerHTML = `<p role="status"><b>${name ? 'Game history is still loading.' : 'The workspace is still loading.'}</b> <span>The data source hasn’t answered yet.</span></p><button type="button" class="bt ghost sm" data-labframe="retry">Try again</button>`;
       box.prepend(el); L.slowName = name;
     }, 8000);
   }
