@@ -77,7 +77,6 @@
   const hm = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   /* ---------- status in each sport's own words ---------- */
-  const ordN = s => { const m = /(\d+)/.exec(s); return m ? +m[1] : 0 };
   const sfx = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   function liveWord(g, raw) {
     const s = raw.replace(/\s+/g, ' ').trim(), sp = g.sport;
