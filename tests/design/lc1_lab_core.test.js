@@ -45,25 +45,26 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   // premium v3 (Dec 13 brief, Part 11): the Lab home is built around tasks. The nine-tile directory, the three hub cards and
   // the five "hottest" cards gave way to four primary actions, Continue research, Tonight as three aligned lists and the
   // other tools as one short list. These three checks replace the tile, hub and hottest-card checks (W5).
-  await t('Lab home: four primary actions and the other tools as one short list, one line each; the Prop Board count follows the sport pills', async () => {
+  // fix round (item 8): one tool directory and one search box. The four shortcut cards and "More research tools" both
+  // repeated the Lab's tabs (and Find a player / Find a team repeated the search box), so they are gone; the Prop Board
+  // count moved onto Tonight's header and still follows the sport pills. At 1440 the header's search steps aside for the
+  // Lab's own box (the same engine), and the Glossary is reached by its tab, not a second button.
+  await t('Lab home: one directory (the tabs) and one search box; the Prop Board count sits on Tonight and follows the sport pills', async () => {
     const p = await open(B, 1440, '#/lab');
-    const acts = await p.$$eval('.lx-acts .lx-act', as => as.map(a => [a.querySelector('b').textContent, a.getAttribute('href'), a.querySelector('.lx-at > span')?.textContent.trim() || '']));
-    assert.deepStrictEqual(acts.map(x => x[0]), ['Find a player', 'Find a team', 'Prop Board', 'Compare players']);
-    assert.ok(acts.every(x => x[2].length > 8), 'an action without its line: ' + JSON.stringify(acts));
-    assert.strictEqual(acts[2][1], '#/lab/explorer'); assert.match(acts[2][2], new RegExp(`^${total} lines open · \\d+ games$`));
-    const tools = await p.$$eval('.lx-tools .lx-tool', as => as.map(a => [a.querySelector('b').textContent, a.querySelector('small').textContent, a.querySelector('.lx-ti svg')?.innerHTML || '']));
-    assert.deepStrictEqual(tools.map(x => x[0]), ['Trends', 'Splits', 'Matchups', 'Streaks', 'Watchlist', 'Slip', 'Glossary']);
-    assert.ok(tools.every(x => x[1].length > 10 && x[1].length < 60), 'one short sentence each');
-    assert.strictEqual(new Set(tools.map(x => x[2])).size, tools.length, 'two tools share an icon');
+    assert.strictEqual(await p.$('.lx-acts, .lx-tools, [data-lxfind]'), null, 'no shortcut cards or second tool list');
     assert.strictEqual(await p.$('#labHow:not([hidden]), .lh-tile, .lh-card'), null, 'no tutorial strip, tile wall or card row');
+    assert.strictEqual(await p.$('#pg-lab .lab-ph a[href="#/lab/glossary"]'), null, 'the Glossary tab is the one way there');
+    const bd = await p.$eval('.lx-night .lx-h .lx-act[data-lhtile="explorer"]', a => [a.getAttribute('href'), a.querySelector('.lx-n').textContent.trim(), a.textContent]);
+    assert.strictEqual(bd[0], '#/lab/explorer'); assert.match(bd[1], new RegExp(`^${total} lines open · \\d+ games$`)); assert.match(bd[2], /Prop Board/);
+    const vis = await p.evaluate(() => [...document.querySelectorAll('input[type=search], #q, #labAsk')].filter(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden]') && getComputedStyle(e.closest('label') || e).visibility !== 'hidden' }).map(e => e.id));
+    assert.deepStrictEqual(vis, ['labAsk'], 'one search box on screen: ' + vis);
     await p.click('[data-labsport="nhl"]'); await p.waitForTimeout(150);
     assert.match(await p.$eval('.lx-act[data-lhtile="explorer"] .lx-n', e => e.textContent.trim()), new RegExp(`^${F.ROWS.nhl.length} `));
     assert.strictEqual(await p.$eval('.lx-act[data-lhtile="explorer"]', a => a.getAttribute('href')), '#/lab/explorer?sport=nhl');
     await p.click('[data-labsport="all"]'); await p.waitForTimeout(150);
-    // Find a player puts the search box above into player mode, with the caret in it
-    await p.click('[data-lxfind="player"]'); await p.waitForTimeout(150);
+    // Ctrl K goes to the Lab's own box while it shows
+    await p.keyboard.press('Control+k'); await p.waitForTimeout(150);
     assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'labAsk');
-    assert.match(await p.getAttribute('#labAsk', 'placeholder'), /^Find a player/);
     assert.deepStrictEqual(p.errors, []);
     await shot(p, 'lab-home-1440');
   });
@@ -295,10 +296,9 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await q.waitForSelector('#labUnk:not([hidden])', { timeout: 10000 });
     assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);
     assert.strictEqual(await hashQ(q), '#/lab');
-    // premium v3: four primary actions and seven tools in one list replace the nine tiles
-    await q.waitForFunction(() => document.querySelectorAll('.lx-tool').length === 7, null, { timeout: 8000 }).catch(() => {});
-    assert.strictEqual(await q.$$eval('.lx-tool', t => t.length), 7);
-    assert.strictEqual(await q.$$eval('.lx-act', t => t.length), 4);
+    // fix round (item 8): the tabs are the one directory; the overview keeps a single Prop Board link on Tonight
+    assert.strictEqual(await q.$$eval('.lx-tool', t => t.length), 0);
+    assert.strictEqual(await q.$$eval('.lx-act', t => t.length), 1);
     assert.strictEqual(await q.$$eval('details.lab-more', m => m.length), 1);
     assert.strictEqual(await q.$eval('details.lab-more', d => d.open), false, 'More tools is closed by default');
   });
@@ -391,9 +391,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await q.evaluate(() => localStorage.getItem('fl.labSport')), '"nfl"'); assert.ok(await q.locator('.pb .lab-ph-n').isHidden());
     await q.click('#labNav [data-labnav=""]'); await q.waitForTimeout(400);
     assert.strictEqual(await q.getAttribute('.lab-sports [data-labsport="nfl"]', 'aria-checked'), 'true');
-    // the shared header on the Lab home (premium v3): just the name, with Glossary and ?; no eyebrow, no intro text
+    // the shared header on the Lab home (premium v3): just the name and ?; no eyebrow, no intro text. Fix round: the
+    // Glossary button went (the Glossary tab is the one way there)
     const h = await q.$eval('#labHub', () => [...document.querySelectorAll('.lab-ph')].filter(x => x.getClientRects().length).map(x => [x.querySelector('.lab-ph-e')?.textContent || '', x.querySelector('h1').textContent, [...x.querySelectorAll('.lab-ph-a > *')].map(b => b.textContent.trim())]));
-    assert.deepStrictEqual(h, [['', 'The Lab', ['Glossary', '?']]]);
+    assert.deepStrictEqual(h, [['', 'The Lab', ['?']]]);
     assert.deepStrictEqual(q.errors, []); await q.context().close();
   });
 
@@ -594,13 +595,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Lab overview: the Matchups card counts tonight\'s opponents from the board', async () => {
-    const p = await open(B, 1440, '#/lab');
-    // premium v3: Matchups is a row in the tools list; its count is the short form
-    const m = await p.textContent('.lx-tool[data-lhtile="matchups"] .lx-tn');
-    assert.match(m, /^[1-9]\d* opponents?$/, m);
-    await p.context().close();
-  });
+  // fix round (item 8): "Lab overview: the Matchups card counts tonight's opponents" is gone with the tools list it
+  // checked (the list repeated the Lab's tabs). Matchups' own page shows its counts.
 
   // R1 (v3 batch 2): the Lab home drops its Try chips and its Trend of the day (Lab Trends keeps Trend of the day);
   // the search box runs on the site's one engine (search.js flSearch), and flLab.open({ q }) types into it

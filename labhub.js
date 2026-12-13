@@ -90,28 +90,24 @@
     const ctx = { markets: markets || [], rows: rows || [], sport: sp };
     const tonight = night(all, sp, P, { at: o.asOf || o.at || null, cached: !!o.asOf });
     const keepTab = box.querySelector('.lx-night')?.dataset.on;
-    box.innerHTML = `${actions(ctx, !!rows)}${again()}${tonight}${tools(ctx, !!rows)}`;
+    // premium v3 fix round: one tool directory (the Lab's tabs above) and one search box (this page's). The four
+    // shortcut cards and "More research tools" repeated the tabs; the Prop Board count now sits on Tonight's header.
+    box.innerHTML = `${again()}${tonight.replace('<!--lx-board-->', boardLink(ctx, !!rows))}`;
     if (keepTab) setTab(box.querySelector('.lx-night'), keepTab);
     if (all) countUp(box);
     // a skeleton shows for 8 seconds at most: then Tonight says the lines are slow, with Try again
     clearTimeout(box._lhSlow); if (!all) box._lhSlow = setTimeout(() => { if (!box.isConnected) return; const n = box.querySelector('.lx-night.is-wait'); if (!n) return;
-      n.outerHTML = `<section class="lx-sec lx-night is-slow" aria-labelledby="lxNightH"><div class="lx-h"><h2 id="lxNightH">Tonight</h2></div>${window.flKit?.state ? flKit.state({ kind: 'slow', title: 'Tonight’s lines are taking longer than usual', body: 'The search above works meanwhile.', action: { label: 'Try again', attrs: 'data-labretry' } }) : '<p role="status">Tonight’s lines are taking longer than usual. <button type="button" class="bt ghost sm" data-labretry>Try again</button></p>'}</section>`;
+      n.outerHTML = `<section class="lx-sec lx-night is-slow" aria-labelledby="lxNightH"><div class="lx-h"><h2 id="lxNightH">Tonight</h2>${boardLink(ctx, false)}</div>${window.flKit?.state ? flKit.state({ kind: 'slow', title: 'Tonight’s lines are taking longer than usual', body: 'The search above works meanwhile.', action: { label: 'Try again', attrs: 'data-labretry' } }) : '<p role="status">Tonight’s lines are taking longer than usual. <button type="button" class="bt ghost sm" data-labretry>Try again</button></p>'}</section>`;
       box.querySelectorAll('.lx-n.is-wait').forEach(n => { n.className = 'lx-n'; n.textContent = '' }) }, 8000);
   }
 
-  /* the primary actions: four ways in, one line each. Find a player / team scope the search box above. */
-  function actions(c, ready) {
+  /* the one way to the Prop Board from the overview, on Tonight's header: how many lines are open and in how many games
+     (the same count as the board's own), counting until the lines arrive */
+  function boardLink(c, ready) {
     const n = c.rows.length, gm = new Set(c.rows.map(r => r.game)).size;
-    const cnt = (t, w) => ready ? `<span class="lx-n">${t}</span>` : `<span class="lx-n is-wait">${window.flKit?.skel ? flKit.skel('line', 1, w) : ''}<span class="sr-only">Counting</span></span>`;
-    const A = [
-      ['player', 'profile', 'Find a player', 'Game logs, hit rates and splits', '', 'button'],
-      ['team', 'shield', 'Find a team', 'Results, totals and tonight’s lines', '', 'button'],
-      ['explorer', 'bars', 'Prop Board', '', boardQ(c.sport !== 'all' ? { sport: c.sport } : {}), cnt(n ? `<b class="lh-glb" data-lhn="${n}">${n}</b> ${n === 1 ? 'line' : 'lines'} open · ${gm} ${gm === 1 ? 'game' : 'games'}` : 'No lines open yet', '9em')],
-      ['compare', 'compare', 'Compare players', 'Two players, one stat, side by side', '#/lab/compare', ''],
-    ];
-    return `<nav class="lx-acts" aria-label="Start researching">${A.map(([k, icon, name, line, href, extra]) => {
-      const inner = `<span class="lx-ai" aria-hidden="true">${ic(icon, 20) || ic('search', 20)}</span><span class="lx-at"><b>${esc(name)}</b>${line ? `<span>${esc(line)}</span>` : extra}</span>${ic('right', 16)}`;
-      return extra === 'button' ? `<button type="button" class="lx-act" data-lxfind="${k}">${inner}</button>` : `<a class="lx-act" href="${esc(href)}" data-lhtile="${k}">${inner}</a>` }).join('')}</nav>`;
+    const cnt = ready ? `<span class="lx-n">${n ? `<b class="lh-glb num" data-lhn="${n}">${n}</b> ${n === 1 ? 'line' : 'lines'} open · ${gm} ${gm === 1 ? 'game' : 'games'}` : 'No lines open yet'}</span>`
+      : `<span class="lx-n is-wait">${window.flKit?.skel ? flKit.skel('line', 1, '9em') : ''}<span class="sr-only">Counting</span></span>`;
+    return `<a class="lx-act lx-bd" href="${esc(boardQ(c.sport !== 'all' ? { sport: c.sport } : {}))}" data-lhtile="explorer">${cnt}<span class="lx-bd-go">Prop Board${ic('right', 14)}</span></a>`;
   }
 
   /* Continue research (Feature D): the last players, teams and comparisons, with what they were set to. recent.js says
@@ -139,12 +135,12 @@
   const l10 = r => r.w.l10 && r.w.l10.dec ? `${r.w.l10.hit} of last ${r.w.l10.dec}` : '';
   function night(all, sp, P, m) {
     if (!all) { const rowS = '<li class="lx-sk"><span class="skl lx-sk-a"></span><span class="skl lx-sk-b"></span><span class="skl lx-sk-c"></span></li>';
-      return `<section class="lx-sec lx-night is-wait" aria-labelledby="lxNightH"><div class="lx-h"><h2 id="lxNightH">Tonight</h2><span class="sr-only" role="status">Reading tonight’s lines</span></div><div class="lx-cols" aria-hidden="true">${[0, 1, 2].map(() => `<div class="lx-col"><span class="skl lx-sk-h"></span><ul class="lx-rows">${rowS.repeat(4)}</ul></div>`).join('')}</div></section>` }
+      return `<section class="lx-sec lx-night is-wait" aria-labelledby="lxNightH"><div class="lx-h"><h2 id="lxNightH">Tonight</h2><span class="sr-only" role="status">Reading tonight’s lines</span><!--lx-board--></div><div class="lx-cols" aria-hidden="true">${[0, 1, 2].map(() => `<div class="lx-col"><span class="skl lx-sk-h"></span><ul class="lx-rows">${rowS.repeat(4)}</ul></div>`).join('')}</div></section>` }
     let src = sp === 'all' ? all : all.filter(r => r.sport === sp), past = null;
     if (!all.length) { const sl = store.get('fl.pbSlate', null); if (sl?.markets?.length) { src = B.rows(sl.markets); past = sl.at } }
     const pills = all.length ? sportsHtml({ value: sp, all: true, counts: countRows(all), label: 'Sport' }) + (P.note ? `<p class="lab-ph-n lh-note" role="status">${esc(P.note)}</p>` : '') : '';
     const day = past ? new Date(past).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
-    const head = `<div class="lx-h"><h2 id="lxNightH">${past ? `Last slate <span class="lx-hs">${esc(day)}, closed</span>` : 'Tonight'}</h2>${past ? '' : upd(m.at, m.cached)}</div>`;
+    const head = `<div class="lx-h"><h2 id="lxNightH">${past ? `Last slate <span class="lx-hs">${esc(day)}, closed</span>` : 'Tonight'}</h2>${past ? '' : upd(m.at, m.cached)}<!--lx-board--></div>`;
     // nothing open and no slate kept: labpage's note (#labToday: which providers refused, when lines post) shows above, so this stays short
     if (!src.length) return `<section class="lx-sec lx-night is-none" aria-labelledby="lxNightH">${head}${pills}${window.flKit?.state ? flKit.state({ kind: 'empty', title: 'Nothing to rank yet', body: 'These lists fill in as lines post. The search above works on any player meanwhile.', action: { label: 'Open the Prop Board', attrs: 'data-lhgo="explorer"' } }) : ''}</section>`;
     // the one Edge ranking (boardcore sort 'medge'), the same order Home's Top plays and the board's Edge sort use
@@ -173,22 +169,6 @@
   }
 
   /* the other tools: one short list, one sentence each, with a live count where tonight's board gives one */
-  function tools(c, ready) {
-    const TOOLS = [
-      ['trends', 'trend', 'Trends', 'Players who keep clearing the same line', tab('trends', '#/lab/trends'), x => { const n = x.rows.filter(r => r.w.l10 && r.w.l10.dec >= 8 && r.w.l10.rate >= .7).length; return n ? `${n} at 70%+` : '' }],
-      ['splits', 'grid', 'Splits', 'Home, away, rest and opponent for one player', sub('splits') ? '#/lab/splits' : '', () => ''],
-      ['matchups', 'versus', 'Matchups', 'Which defenses give up the most on a stat', tab('matchups', '#/lab/matchup'), x => { const n = new Set(x.rows.filter(r => r.opp).map(r => `${r.sport}|${r.opp}`)).size; return n ? `${n} ${n === 1 ? 'opponent' : 'opponents'}` : '' }],
-      ['streaks', 'bolt', 'Streaks', 'Runs on one side of the line, longest first', tab('streaks', boardQ({ streak: 3, sort: 'streak', dir: 'desc' })), x => { const n = x.rows.filter(r => r.streak >= 5).length; return n ? `${n} of 5+` : '' }],
-      ['watchlist', 'star', 'Watchlist', 'The players and lines you follow, and what changed', '#/lab/watchlist', () => { const n = (window.flLabActs?.watch?.list?.() || []).length; return n ? `${n} saved` : '' }],
-      ['slip', 'ticket', 'Slip', 'Lines together, with how often they hit together', '#/lab/slip', () => ''],
-      ['glossary', 'book', 'Glossary', 'What every number in the Lab means', '#/lab/glossary', () => `${TERMS.length} terms`],
-    ];
-    return `<section class="lx-sec lx-tools" aria-labelledby="lxToolsH"><div class="lx-h"><h2 id="lxToolsH">More research tools</h2></div><ul class="lx-tl">${TOOLS.map(([k, icon, name, line, href, count]) => {
-      let n = ''; if (ready) { try { n = count(c) || '' } catch (e) { n = '' } }
-      const inner = `<span class="lx-ti" aria-hidden="true">${ic(icon, 18)}</span><span class="lx-w"><b>${esc(name)}</b><small>${esc(line)}</small></span><span class="lx-tn">${esc(n)}</span>${ic('right', 14)}`;
-      return `<li>${href ? `<a class="lx-tool" href="${esc(href)}" data-lhtile="${k}">${inner}</a>` : `<button type="button" class="lx-tool" data-lxfind="player" data-lhtile="${k}">${inner}</button>`}</li>` }).join('')}</ul></section>`;
-  }
-
   /* the hub's big figures count up once when they first arrive (about 200 ms, eased): the real number from the first
      frame for screen readers (the text is set, only the painted digits run), none of it with reduced motion */
   function countUp(el) {
@@ -317,8 +297,9 @@
      extra: your own buttons' HTML, placed first. note: a one-line role=status note under the subtitle (pick().note). */
   function head(o = {}) {
     // the Lab home (labpage.js asks for "Overview"): just the name, no eyebrow or paragraph; the search under it is the page
-    if (o.id === 'labPhT' && o.title === 'Overview') o = { ...o, title: 'The Lab', eyebrow: ' ', sub: '', actions: ['glossary', 'help'], home: true };
-    const acts = o.actions || ['copy', 'glossary', 'help'], A = {
+    // the Glossary is a tab of its own, so the header no longer repeats it as a button
+    if (o.id === 'labPhT' && o.title === 'Overview') o = { ...o, title: 'The Lab', eyebrow: ' ', sub: '', actions: ['help'], home: true };
+    const acts = (o.actions || ['copy', 'help']).filter(k => k !== 'glossary'), A = {
       copy: `<button type="button" class="bt ghost sm" data-labui="copy">${ic('share', 16)}<span class="lab-ph-tx">Copy link</span></button>`,
       glossary: `<a class="bt ghost sm" href="#/lab/glossary">${ic('book', 16)}<span class="lab-ph-tx">Glossary</span></a>`,
       help: `<button type="button" class="bt ghost sm lab-ph-q" data-labui="help" aria-label="How the Lab works">?</button>` };
