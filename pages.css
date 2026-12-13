@@ -2977,34 +2977,25 @@ html:root[data-theme="stadium-gold"] .pd-mini-o span{font-size:16px}html:root[da
    Every section runs the full width of the window and keeps its content in a 1200 px column. Colour is spent on the
    data (hit and miss), the line and the main button; everything else is ink on near-black. */
 
-h2,h3){font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-track);text-wrap:balance;margin:0}
 
 /* the hero: the light comes from above the headline; a faint pitch grid fades out under it */
 
 /* the product window */
 
-tbody,tr,th,td){background:none;border-radius:0;box-shadow:none;position:static}
 
-td){border-bottom:0}
 
-.is-hit2){background:var(--k-hit-bg)}.is-miss2){background:var(--k-miss-bg)}
-.is-hit2) b{color:var(--k-hit-ink)}.is-miss2) b{color:var(--k-miss-ink)}
 
 /* the example: a player's last 20 games against a line you can move */
 
 /* the game log in the sample card is the shared bar chart (kit.js bars); it only needs room */
 
-.is-hit2){background:var(--k-hit-bg)}.is-miss2){background:var(--k-miss-bg)}
 
-.is-hit2) b{color:var(--k-hit-ink)}.is-miss2) b{color:var(--k-miss-ink)}
 
 /* the record in brief, straight under the product */
 
 /* three features */
 
-.is-hit2){background:var(--k-hit-bg)}.is-miss2){background:var(--k-miss-bg)}
 
-.is-hit2) b{color:var(--k-hit-ink)}.is-miss2) b{color:var(--k-miss-ink)}
 
    /* the landing sample: the shared chart, scaled to its card */
 
