@@ -504,7 +504,7 @@
   // the row's last 10: the shared mini graph (flchart.js flChart.mini) of the real values against the line, oldest first
   const spark = (r, o = {}) => window.flChart?.mini ? flChart.mini(r.last10, { line: r.yes ? null : r.line, side: r.side, w: o.w || 104, h: o.h || 26, label: r.label })
     : window.flKit?.compact ? flKit.compact({ games: r.p.games || [], line: r.line, side: r.side, stat: r.label, n: 10, w: o.w || 104, h: o.h || 26 }) : B.spark(r.last10, r.line, r.side, o);
-  const homeOf = r => { const h = r.home ?? r.p?.v?.event?.home ?? r.p?.home ?? null; return window.flFmt ? window.flFmt.vs(h) : h === false ? '@' : 'vs' };   // r.home: one venue per game (boardcore rows)
+  const homeOf = r => { const h = 'home' in r ? r.home : r.p?.v?.event?.home ?? r.p?.home ?? null; return window.flFmt ? window.flFmt.vs(h) : h === false ? '@' : 'vs' };   // r.home: one venue per game (boardcore rows)
   const LAi = r => { try { return LA()?.item?.(r.p || r) || null } catch (e) { return null } };
   /* the league injury report's word for a player on it (flInjuries; nothing until it has loaded, nothing for a
      player not listed). The name stays first; the tag sits beside it. */

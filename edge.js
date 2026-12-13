@@ -72,7 +72,13 @@
      isn't in) is held back from every list, Predictions, Home, the Lab and parlays alike, and listed apart with the
      reason: nothing questionable is published as a pick. */
   // at: a pick's price time is its provider's real read (verifiedAt), never the time this page asked
-  const shape = (d, sport, got) => { const at = d.at ? d.at * 1000 : got, all = (d.rows || []).map(r => propPick(r, sport)).filter(Boolean).map(p => ({ ...p, at: p.verifiedAt || at }));
+  /* one venue per game for the words (boardcore.js rows does the same for the Prop Board): two lines of one game never
+     read "LAL vs BOS" and "LAL @ BOS". A venue known from any line fills the others; providers that disagree give
+     "vs" (venue not known). p.venue holds it; p.home stays what the provider sent. */
+  const oneVenue = picks => { const v = new Map(), k = p => `${p.team}|${p.opp}|${p.start ? +p.start : ''}`;
+    for (const p of picks) if (p.home != null && p.team && p.opp) { const x = v.get(k(p)); v.set(k(p), x === undefined || x === p.home ? p.home : null) }
+    return picks.map(p => { const x = v.has(k(p)) ? v.get(k(p)) : p.home ?? null; return { ...p, venue: x, game: window.flFmt && p.team && p.opp ? window.flFmt.matchup(p.team, p.opp, x) : p.game } }) };
+  const shape = (d, sport, got) => { const at = d.at ? d.at * 1000 : got, all = oneVenue((d.rows || []).map(r => propPick(r, sport)).filter(Boolean)).map(p => ({ ...p, at: p.verifiedAt || at }));
     return { sport, cal: calOn(), picks: all.filter(p => !p.hold), held: all.filter(p => p.hold), checked: d.checked || 0, note: d.note || '', errors: d.errors || {}, at, got,
       verified: !!d.verified, removed: d.removed || [], counts: d.counts || {}, providers: d.providers || {}, schedule: d.schedule || null, injuries: d.injuries || null,
       ttl: d.ttl || 0, posts: d.posts || {} } };

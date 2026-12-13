@@ -614,7 +614,7 @@
     const days = Math.round((dayStart(+d) - dayStart(Date.now())) / 864e5); return days === 1 ? ' tomorrow' : days > 1 ? ` on ${d.toLocaleDateString([], { weekday: 'long' })}` : '' };
   // the matchup as the books list it: "SAS vs PHX" at home, "SAS at PHX" away, "SAS v PHX" when the venue is not known
   // one rule (docs/definitions.md, flFmt.vs): "vs" at home or when the venue is not known, "@" away; never "v" or "at"
-  const vsWord = p => window.flFmt ? window.flFmt.vs(p.home) : p.home === false ? '@' : 'vs';
+  const vsWord = p => { const h = p.venue !== undefined ? p.venue : p.home; return window.flFmt ? window.flFmt.vs(h) : h === false ? '@' : 'vs' };   // p.venue: one venue per game (edge.js)
   const vsOf = p => p.team && p.opp ? `${p.team} ${vsWord(p)} ${p.opp}` : p.game || '';
   // the last ten against tonight's line, counted the way the Lab counts them (labcore splits through flKit.windows)
   const l10Of = p => { const KT = window.flKit; if (!KT?.windows || !p.games?.length || p.line == null) return null; try { const w = KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }).find(x => x && x.key === 'l10'); return w && w.n ? w : null } catch (e) { globalThis.flLog?.('home', e); return null } };
