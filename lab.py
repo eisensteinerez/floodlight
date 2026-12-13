@@ -360,11 +360,16 @@ _PLAYERS = Shelf("player", PLAYER_FRESH, PLAYER_KEEP, size=200)
 _LINES = Shelf("lines", LINES_FRESH, LINES_KEEP, size=400)
 _DEEP = Shelf("deep", DEEP_FRESH, DEEP_KEEP, size=150)
 _SOCCER_DEEP = Shelf("soccer-deep", PLAYER_FRESH, PLAYER_KEEP, size=100)
+# The player's team schedule (ESPN), for the games the player missed: the same 30 minutes the Matchup tool keeps a
+# schedule for, then up to 6 hours answered at once while a new read runs behind it.
+SCHED_FRESH, SCHED_KEEP = 1800, 6 * 3600
+SCHED_WAIT = 1.5       # the full answer waits this long for the schedule, then answers without the missed games
+_SCHED = Shelf("schedule", SCHED_FRESH, SCHED_KEEP, size=200)
 
 
 def reset():
     """Forget every kept player answer (tests, and tests/perf/lab_player_latency.py's cold start)."""
-    for s in (_PLAYERS, _LINES, _DEEP, _SOCCER_DEEP):
+    for s in (_PLAYERS, _LINES, _DEEP, _SOCCER_DEEP, _SCHED):
         s.clear()
 
 
@@ -517,6 +522,95 @@ def _warm_dfs(sport):
         print(f"lab: lines for {sport} didn't load: {type(e).__name__}: {e}")
 
 
+# ---------- the games a player missed (DNP) ----------
+# ESPN's game log lists only the games a player appeared in. The team's schedule lists every game, so a finished team
+# game with no game-log row is a game the player missed. Only ESPN sports (NBA, WNBA, NFL, NHL), only this season, only
+# the current team (the player record's teamId), and only from the player's first game for that team, so a traded
+# player's new team's earlier games never count as "missed". Without the team id or the schedule, nothing is added
+# (the answer is as it was). The missed games come in their own list, "missed", so every existing reader of "games"
+# is unchanged: each entry has the game's own fields, v: None, dnp: True, and a reason only when one is known.
+SCHED_SPORTS = ("nba", "wnba", "nfl", "nhl")
+PPD = re.compile(r"postpon|suspend|cancel|forfeit", re.I)
+
+
+def _sched_read(sport, team_id):
+    """(at, [game]): the team's games this season from ESPN's team schedule, finished or called off."""
+    path, y = bot.ESPN_PATH[sport], bot.cur_season(sport)
+    d = bot.get_json(f"{bot.ESPN}/{path}/teams/{team_id}/schedule?season={y}", SCHED_FRESH)
+    return time.time(), _sched_games(d, team_id)
+
+
+def _sched_games(d, team_id):
+    """ESPN team schedule JSON -> [{id, date (datetime), opp, oppAbbr, home, comp, res, score, status}] for the games
+    that finished ("final") or were called off ("postponed", "suspended", "canceled"); games still to come are left out."""
+    out = []
+    for ev in (d or {}).get("events") or []:
+        c0 = (ev.get("competitions") or [{}])[0]
+        cs = c0.get("competitors") or []
+        us = next((x for x in cs if str(x.get("id")) == str(team_id) or str((x.get("team") or {}).get("id")) == str(team_id)), None)
+        them = next((x for x in cs if x is not us), None)
+        date = bot.parse_date(ev.get("date"))
+        if not us or not them or not date:
+            continue
+        st = (c0.get("status") or ev.get("status") or {}).get("type") or {}
+        word = " ".join(str(st.get(k) or "") for k in ("name", "description", "detail"))
+        if st.get("completed"):
+            status = "final"
+        elif PPD.search(word):
+            status = {"postpon": "postponed", "suspend": "suspended", "cancel": "canceled", "forfeit": "forfeit"}[PPD.search(word).group(0).lower()]
+        else:
+            continue
+        sc = lambda x: (x.get("score") or {}).get("value") if isinstance(x.get("score"), dict) else x.get("score")
+        a, b = bot.num(sc(us)), bot.num(sc(them))
+        ot = them.get("team") or {}
+        res = "" if status != "final" or a is None or b is None else "W" if a > b else "L" if a < b else "D"
+        out.append({"id": str(ev.get("id")), "date": date, "opp": ot.get("displayName") or "", "oppAbbr": ot.get("abbreviation") or "",
+                    "home": us.get("homeAway") == "home", "comp": (ev.get("seasonType") or {}).get("name") or "",
+                    "res": res, "score": f"{bot.fmt(a)}-{bot.fmt(b)}" if res else "", "status": status})
+    return out
+
+
+def _missed(games, sched, injury=""):
+    """The team's games this player has no game-log row for, newest first, as entries shaped like "games" ones with
+    v: None and dnp: True. games: the player's own (ids and dates); sched: _sched_games. Starts at the player's first
+    game that is on this schedule (a traded player's new team only); none when no game of theirs is on it. injury: the
+    player's roster status now ("Out", "Day-To-Day"); given as the reason only for the games after their last game,
+    the stretch the status can explain, and worded as today's status, not as a fact about each game."""
+    ids = {str(g["id"]) for g in games}
+    mine = [x for x in sched if x["id"] in ids]
+    if not mine:
+        return []
+    first, last = min(x["date"] for x in mine), max(x["date"] for x in mine)
+    out = []
+    for x in sorted(sched, key=lambda x: x["date"], reverse=True):
+        if x["id"] in ids or x["date"] < first:
+            continue
+        called_off = x["status"] != "final"
+        reason = x["status"].title() if called_off else (f"Roster status now: {injury}" if injury and x["date"] > last else "")
+        out.append({"id": x["id"], "date": x["date"].isoformat(), "opp": x["opp"], "oppAbbr": x["oppAbbr"], "home": x["home"], "comp": x["comp"],
+                    "res": x["res"], "score": x["score"], "min": None, "v": None, "dnp": not called_off, "status": x["status"], "reason": reason})
+    return out
+
+
+def _missed_for(sport, p, rec, fast):
+    """(missed, checked): the missed games, and whether the schedule was read at all (False: nothing could be said)."""
+    tid = (rec or {}).get("teamId")
+    if sport not in SCHED_SPORTS or not tid:
+        return [], False
+    try:
+        _, sched, _ = _SCHED.read((sport, str(tid)), lambda: _sched_read(sport, tid), wait=0 if fast else SCHED_WAIT)
+    except Exception as e:
+        if not _is_timeout(e):
+            print(f"lab: schedule for {sport} team {tid}: {type(e).__name__}: {e}")
+        return [], False
+    try:
+        y0 = bot.season_start(sport)
+        return _missed([g for g in p["games"] if g["date"] >= y0], [x for x in sched if x["date"] >= y0], (rec or {}).get("injury") or ""), True
+    except Exception as e:   # a schedule shaped differently than expected costs the missed games, never the answer
+        print(f"lab: missed games for {p.get('name')}: {type(e).__name__}: {e}")
+        return [], False
+
+
 MISSING_SOCCER = "Match details (shots, passes, tackles) are still loading."
 MISSING = {"deep": "Older seasons are still loading.", "lines": "Today's lines didn't load in time.", "extras": "Team crest and position didn't load."}
 
@@ -539,6 +633,9 @@ def player(sport, name, stat="", q_team="", mode="full"):
         _THREAD(lambda: _warm_dfs(sport))
     at, p, state = _PLAYERS.read(key, lambda: _core_read(sport, name, q_team))
     took["games"] = time.time() - t0
+    rec0 = players.get(p["fid"], False) if p.get("fid") and sport in SCHED_SPORTS else None
+    if rec0 and rec0.get("teamId"):   # the team's schedule starts reading now, alongside the older seasons and the lines
+        _kick(_SCHED, (sport, str(rec0["teamId"])), lambda: _sched_read(sport, rec0["teamId"]))
     partial, missing = [], {}
     deep, deep_at = False, None
     t1 = time.time()
@@ -606,6 +703,7 @@ def player(sport, name, stat="", q_team="", mode="full"):
                           "comp": g.get("comp") or "", "res": g.get("res") or "", "score": g.get("score") or "", "min": _r(g.get("min"), 1), "v": v})
     stats = [{"k": k, "l": sd["l"], "n": sum(1 for g in games if k in g["v"])} for k, sd in defs.items()]
     stats = [s for s in stats if s["n"]]
+    missed, missed_ok = _missed_for(sport, p, rec0, fast)
     # the books' team for this name against the team of the player whose games these are
     book_team = next((x["team"] for x in lines if x.get("team")), "")
     ok = teamcheck.same(sport, book_team, p.get("teamAbbr"))
@@ -619,7 +717,7 @@ def player(sport, name, stat="", q_team="", mode="full"):
             "crest": img_url(ex.get("crest")), "pos": pos_label(ex.get("num"), ex.get("pos")), "next": nxt,
             "want": bot.stat_key(sport, stat) if stat else None, "teamOk": ok, "teamNote": team_note, "bookTeam": book_team,
             "fid": p.get("fid") or "", "registry": players.view(players.get(p["fid"], False)) if p.get("fid") else None,
-            "seasonStart": bot.season_start(sport).isoformat(), "stats": stats, "games": games, "lines": lines, "linesGone": gone[:12],
+            "seasonStart": bot.season_start(sport).isoformat(), "stats": stats, "games": games, "missed": missed, "missedChecked": missed_ok, "lines": lines, "linesGone": gone[:12],
             # never stale data passed off as live: when the games were read, when the lines were, and what is missing
             "at": int(at), "linesAt": int(lines_at) if lines_at else None, "deep": deep, "partial": partial,
             "missing": {k: (MISSING_SOCCER if sport == "soccer" and k == "deep" else MISSING[k]) for k in partial}, "refreshing": state == "stale", "mode": mode, "ms": int(took["total"] * 1000)}
@@ -1212,7 +1310,7 @@ def team(sport, name):
             pass
     start = bot.season_start(sport)
     return {"kind": "team", "sport": sport, "sportLabel": bot.SPORTS[sport], "name": t["name"], "team": t.get("standing") or "", "photo": t["logo"], "abbr": t["abbr"],
-            "record": t["record"], "unit": unit, "seasonStart": start.isoformat(), "stats": stats, "games": games, "lines": lines, "next": nxt,
+            "record": t["record"], "unit": unit, "seasonStart": start.isoformat(), "stats": stats, "games": games, "missed": missed, "missedChecked": missed_ok, "lines": lines, "next": nxt,
             "roster": t["roster"][:60], "seasonStats": t["seasonStats"], "statsSeason": t.get("statsSeason") or "", "at": int(time.time())}
 
 
