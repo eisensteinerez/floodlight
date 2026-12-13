@@ -27,7 +27,7 @@
 .lw-bar{display:flex;align-items:center;gap:8px 16px;min-width:0;border-bottom:1px solid var(--border)}
 .lw-tabs{display:flex;gap:8px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .lw-tabs::-webkit-scrollbar{display:none}
-#pg-live .lw-tabs button{-webkit-appearance:none;appearance:none;flex:none;display:inline-flex;align-items:center;height:48px;margin:0 0 -1px;padding:0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font:600 14px/1 var(--font-body);cursor:pointer;white-space:nowrap}
+#pg-live .lw-tabs button{-webkit-appearance:none;appearance:none;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:48px;margin:0 0 -1px;padding:0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font:600 14px/1 var(--font-body);cursor:pointer;white-space:nowrap}
 #pg-live .lw-tabs button:hover{color:var(--text)}
 #pg-live .lw-tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 #pg-live .lw-tabs button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--blue);border-radius:var(--fl-r-ctl) var(--fl-r-ctl) 0 0}
@@ -203,7 +203,7 @@ html:root[data-theme] #flMC .gx-body{display:block;padding:0 max(16px,calc((100v
 #flMC .gz-h1{margin:0;min-width:0;font:700 30px/1.2 var(--font-display,var(--font-body));letter-spacing:-.04em;color:var(--text)}
 html:root[data-theme] #flMC .gz-bar .gx-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-left:auto;padding-right:0;overflow:visible}
 html:root[data-theme] #flMC .gz-bar .gx-share svg{margin-right:6px}
-html:root[data-theme] #flMC .gz-bar .bt{min-height:40px;padding:0 18px;border:1px solid var(--border-2);border-radius:var(--fl-r-ctl);background:var(--surface-2);color:var(--text);font:500 14px/1 var(--font-body)}
+html:root[data-theme] #flMC .gz-bar .bt{min-height:44px;min-width:44px;padding:0 18px;border:1px solid var(--border-2);border-radius:var(--fl-r-ctl);background:var(--surface-2);color:var(--text);font:500 14px/1 var(--font-body)}
 html:root[data-theme] #flMC .gz-bar .bt:hover{background:var(--hover)}
 html:root[data-theme] #flMC .gz-bar .bt:focus-visible{outline:none;box-shadow:var(--fl-focus)}
 
