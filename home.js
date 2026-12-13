@@ -621,7 +621,7 @@
   const playEdge = p => { const e = window.flMarket?.edge ? window.flMarket.edge(p) : null; return e != null && isFinite(e) && mktOf(p) != null ? Math.round(+e) : null };
   const labOf = p => esc(JSON.stringify(window.flFeed.labArgs(p)));
   // a portrait: the photo cropped to the frame, the initials under it for when there is none (or it fails to load)
-  const portrait = (p, cls, t = null) => `<span class="hm-pt ${cls}"><span class="hm-pt-i" aria-hidden="true">${ini(p.name)}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.remove()">` : ''}${t?.logo ? `<img class="hm-pt-tm" src="${esc(t.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
+  const portrait = (p, cls, t = null, tc = '') => `<span class="hm-pt ${cls}"${tc || t?.color ? ` style="--tc:${esc(tc || markCol(t.color))}"` : ''}><span class="hm-pt-i" aria-hidden="true">${ini(p.name)}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.remove()">` : ''}${t?.logo ? `<img class="hm-pt-tm" src="${esc(t.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>`;
   /* The rest of the slate: the day's plays after the top five, in the same order, one per player. */
   function restPlays(list, top, n = 10) {
     if (!list || !window.flFeed) return [];
@@ -632,12 +632,9 @@
   // why the first play leads, in one sentence, from the numbers it was ranked on: the Prop Board's order compares the
   // record on tonight's line with the market's chance; an older server's order compares Floodlight's chance with it
   function whyLead(p, w) {
-    const s = sideOf(p), mk = mktOf(p), what = p.yes ? esc(p.text) : `${s} ${n1(p.line)} ${esc(String(p.label || '').toLowerCase())}`;
-    if (TP.mkt && w && w.dec >= 5) {
-      const rec = p.yes ? `${what} in ${w.hit} of ${esc(p.name)}’s last ${w.n} games` : `${esc(p.name)} finished ${what} in ${w.hit} of the last ${w.n} games`;
-      return `${rec}${w.push ? ` (${w.push} landed on the line)` : ''}${mk != null ? `, while the market gives the ${s} a ${mk}% chance` : ''}.`;
-    }
-    if (mk != null && typeof p.ours === 'number') return `Floodlight’s model gives the ${s} ${pct(p.ours)}%, the market ${mk}%.`;
+    // the figures are on the card already: the reason names what the order weighs, so nothing is said twice
+    if (TP.mkt && w && w.dec >= 5) return `first on the Prop Board’s edge, which weighs the record on this line, adjusted for a small sample, against the market’s chance.`;
+    if (mktOf(p) != null && typeof p.ours === 'number') return `first by supported edge: Floodlight’s chance against the market’s.`;
     return p.reasons?.[0] ? `${esc(p.reasons[0])}.` : '';
   }
   // where the line came from and when the provider was last read (the pick's own read time, never this page's)
@@ -659,6 +656,10 @@
      bar graph (flchart.js flChart.mini), with the line drawn through it. */
   const winOf = p => { const KT = window.flKit; if (!KT?.windows || !p.games?.length || p.line == null) return {}; try { const o = {}; for (const w of KT.windows(p.games, { line: p.line, side: p.side, yes: p.yes }) || []) if (w?.key) o[w.key] = w; return o } catch (e) { globalThis.flLog?.('home', e); return {} } };
   const vals10 = p => (p.games || []).slice(0, 10).map(g => g && g.v != null && isFinite(g.v) ? +g.v : null).reverse();
+  /* the numbers behind a mini graph, for its hover readout (brief 9.6: numerical data on interaction): the last ten,
+     oldest first, each [value, opponent, date, home], with the line and side. The row itself says them in words. */
+  const mgOf = p => { if (!p.games?.length) return ''; try { const gs = (p.games || []).slice(0, 10).reverse().map(g => [g && g.v != null && isFinite(g.v) ? +g.v : null, g?.oppAbbr || g?.opp || '', g?.date ? String(g.date).slice(0, 10) : '', g?.home === true ? 1 : g?.home === false ? 0 : -1]);
+    return ` data-mg="${esc(JSON.stringify({ g: gs, l: p.yes ? .5 : p.line, s: p.side === 'under' ? 'under' : 'over', k: String(p.label || '') }))}"` } catch (e) { return '' } };
   const miniOf = (p, w = 112, h = 30) => { const C = window.flChart; if (!C?.mini || !p.games?.length) return ''; try { return C.mini(vals10(p), { line: p.yes ? .5 : p.line, side: p.side === 'under' ? 'under' : 'over', w, h, label: p.label }) } catch (e) { globalThis.flLog?.('home', e); return '' } };
   const rateCell = (k, w) => `<span class="hm-r" data-k="${k}">${w && w.dec ? `<b class="num">${pct(w.hit / w.dec)}%</b><small class="num">${w.hit}/${w.dec}</small>` : '<b>–</b><small>none</small>'}</span>`;
   const pickHTML = p => p.yes ? esc(p.text) : `${sideOf(p) === 'under' ? 'Under' : 'Over'} <b class="num">${n1(p.line)}</b> <span>${esc(String(p.label || '').toLowerCase())}</span>`;
@@ -670,27 +671,38 @@
   }
   const rowSkel = n => `<div class="hm-pr-skl">${'<div class="hm-pr hm-pr-sk"><i class="skl hm-sk-n"></i><i class="skl hm-sk-pt"></i><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-mini"></i><i class="skl hm-sk-r"></i></div>'.repeat(n)}</div>`;
   const rowCols = () => `<div class="hm-pr-cols" aria-hidden="true"><span></span><span>Player</span><span>Pick</span><span>Last 10</span><span>L5</span><span>L10</span><span>L20</span><span></span></div>`;
-  /* The featured play: the pick is the headline. Three figures with their own labels, so history and the model are
-     never read as one number: the record on tonight's line (the last ten as a mini bar graph of real values, the line
-     drawn), Floodlight's estimate, and the edge, measured against the market's chance (left out when no book prices
-     both sides). One sentence says why it leads. One action opens the research; Save keeps it on the watchlist. */
+  /* The featured play (premium brief 9.5, Dec 13): the player leads, not the line. On the left a portrait panel: the
+     headshot (ESPN's are cut-outs, so it stands on the panel) over a quiet wash of the team's colour, with the team's
+     logo, or the initials and the team's letters when there is no photo or logo. On the right: the name, the team and
+     the opponent with the start, the statistic (its words kept together), the last ten as a real bar graph with the
+     record beside it, and a strip of compact figures: L5 and L20, Floodlight's estimate, and the edge against the
+     market's chance (left out when no book prices both sides). Each figure appears once on the card; the reason it
+     leads names the ranking, not the numbers again. One action opens the research; Save keeps it on the watchlist. */
+  // a statistic in words that never breaks inside itself: "Over 1.5" stays together, "3-pointers made" stays together
+  const keepT = t => esc(String(t || '')).replace(/-/g, '\u2011').replace(/ /g, '\u00a0');
+  const statHTML = p => p.yes ? `<span class="hm-nw">${keepT(p.text)}</span>` : `<span class="hm-nw">${sideOf(p) === 'under' ? 'Under' : 'Over'}\u00a0<b class="num">${n1(p.line)}</b></span> <span class="hm-nw">${keepT(String(p.label || '').toLowerCase())}</span>`;
+  // a team's colour for the portrait panel (no purple: the game tiles' own rule), '' when the scoreboard has none
+  const tcOf = (p, t) => markCol(t?.color || teamColor(p.sport, p.team) || '');
   function featPlay(p) {
-    const w = l10Of(p), W = winOf(p), s = sideOf(p), em = playEdge(p), mk = mktOf(p), { bk, at } = srcOf([p]), t = teamOf(p.sport, p.team);
+    const w = l10Of(p), W = winOf(p), s = sideOf(p), em = playEdge(p), mk = mktOf(p), { bk, at } = srcOf([p]), t = teamOf(p.sport, p.team), tc = tcOf(p, t);
     const fig = (k, v, sub, more = '', cls = '') => `<div class="hm-fig${cls}"><dt>${k}</dt><dd class="hm-fig-v">${v}</dd>${sub ? `<dd class="hm-fig-s">${sub}</dd>` : ''}${more}</div>`;
-    const hist = w && w.dec ? fig(`Last ${w.n} games`, `<b class="num">${w.hit} of ${w.dec}</b>`, `${s}${p.yes ? '' : ' ' + n1(p.line)}, <span class="num">${pct(w.rate)}%</span>${w.push ? `, ${w.push} on the line left out` : ''}`,
-        `<dd class="hm-fig-oc">${miniOf(p, 200, 44)}</dd>`, ' hm-fig-h')
+    const spans = [W.l5, W.l20].filter(x => x && x.dec).map(x => `<span><span class="hm-ft-k">${x.key.toUpperCase()}</span> <b class="num">${x.hit}/${x.dec}</b></span>`).join(' ');
+    const hist = w && w.dec ? fig(`Last ${w.n} games`, `<b class="num">${w.hit} of ${w.dec}</b>`, `<span class="num">${pct(w.rate)}%</span>${w.push ? ` · ${w.push} on the line left out` : ''}${spans ? ` <span class="hm-ft-w">${spans}</span>` : ''}`,
+        `<dd class="hm-fig-oc"${mgOf(p)}>${miniOf(p, 260, 56)}</dd>`, ' hm-fig-h')
       : fig('Recent games', '<b>No game log yet</b>', 'The research page shows what is known.', '', ' hm-fig-h');
-    const model = typeof p.ours === 'number' ? fig('Model estimate', `<b class="num">${pct(p.ours)}%</b>`, `Floodlight’s chance of the ${s}${dayOf(p)}`) : '';
-    const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `model vs the market’s <span class="num">${mk}%</span>`) : '';
-    const why = whyLead(p, w);
-    const spans = [W.l5, W.l20].filter(x => x && x.dec).map(x => `<span><span class="hm-ft-k">${x.key.toUpperCase()}</span> <b class="num">${x.hit}/${x.dec}</b></span>`).join('');
-    return `<article class="hm-ft" aria-labelledby="hmFtH">
-      ${portrait(p, 'hm-ft-pt', t)}
-      <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span><span class="sr-only">: </span><span class="hm-ft-sel">${esc(p.text)}</span></h3>
-        <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span>` : ''}${p.opp ? `<span>${esc(vsWord(p))} ${esc(p.opp)}</span>` : !p.team && p.game ? `<span>${esc(p.game)}</span>` : ''}${whenOf(p) ? `<span>${esc(whenOf(p))}</span>` : ''}${spans ? `<span class="hm-ft-w">${spans}</span>` : ''}</p></div>
+    const model = typeof p.ours === 'number' ? fig('Model estimate', `<b class="num">${pct(p.ours)}%</b>`, `chance of the ${s}${dayOf(p)}`) : '';
+    const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `vs the market’s <span class="num">${mk}%</span>`) : '';
+    const why = whyLead(p, w), logo = t?.logo ? `<img class="hm-ft-logo" src="${esc(t.logo)}" alt="" width="40" height="40" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : '';
+    const src = bk.length || at ? `${bk.length ? `Line from ${esc(bk.join(' and '))}` : 'Line'}${at ? `, checked ${esc(atText(at))}` : ''}` : '';
+    return `<article class="hm-ft${p.photo ? ' has-shot' : ''}" aria-labelledby="hmFtH"${tc ? ` style="--tc:${esc(tc)}"` : ''}>
+      <div class="hm-ft-vis" aria-hidden="true"><span class="hm-ft-ini">${ini(p.name)}</span>${p.photo ? `<img class="hm-ft-img" src="${esc(p.photo)}" alt="" width="220" height="160" loading="lazy" decoding="async" onerror="this.closest('.hm-ft')?.classList.remove('has-shot');this.remove()">` : ''}
+        <span class="hm-ft-badge">${logo}${p.team ? `<span class="hm-ft-ab">${esc(p.team)}</span>` : ''}</span></div>
+      <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span></h3>
+        <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span>` : ''}${p.opp ? `<span>${esc(vsWord(p))} ${esc(p.opp)}</span>` : !p.team && p.game ? `<span>${esc(p.game)}</span>` : ''}${whenOf(p) ? `<span>${esc(whenOf(p))}</span>` : ''}</p>
+        <p class="hm-ft-sel">${statHTML(p)}</p></div>
+      <div class="hm-ft-act"><button type="button" class="bt hm-ft-go" data-hublab="${labOf(p)}">Open research${ico('arrow', 16)}</button>${saveBtn(p)}</div>
       <dl class="hm-figs">${hist}${model}${edge}</dl>
-      ${why ? `<p class="hm-ft-why"><b>Why it leads:</b> ${why}</p>` : ''}
-      <div class="hm-ft-act"><button type="button" class="bt hm-ft-go" data-hublab="${labOf(p)}">Open research${ico('arrow', 16)}</button>${saveBtn(p)}${bk.length || at ? `<p class="hm-ft-src">${bk.length ? `Line from ${esc(bk.join(' and '))}` : 'Line'}${at ? `, checked ${esc(atText(at))}` : ''}</p>` : ''}</div>
+      ${why || src ? `<p class="hm-ft-why">${why ? `<span><b>Why it leads:</b> ${why}</span>` : ''}${src ? `<span class="hm-ft-src">${src}</span>` : ''}</p>` : ''}
     </article>`;
   }
   /* A play as one row: rank, portrait (team logo on it when the scoreboard has one), player with matchup and start,
@@ -704,7 +716,7 @@
     return `<li class="${cls} hm-pr"><span class="hm-rk-n num" aria-hidden="true">${n}</span>${portrait(p, 'hm-rk-pt', t)}
       <span class="hm-pr-id"><button type="button" class="hm-rk-b hm-pr-go" data-hublab="${labOf(p)}"><span class="hm-rk-name">${esc(p.name)}</span><span class="sr-only">: ${esc(p.text)}.${esc(say)}</span></button>${meta ? `<span class="hm-rk-m">${meta}</span>` : ''}</span>
       <span class="hm-rk-sel hm-pr-pick" aria-hidden="true">${pickHTML(p)}</span>
-      <span class="hm-pr-mini" aria-hidden="true">${miniOf(p)}</span>
+      <span class="hm-pr-mini" aria-hidden="true"${mgOf(p)}>${miniOf(p, 132, 36)}</span>
       <span class="hm-pr-rates" aria-hidden="true">${rateCell('L5', W.l5)}${rateCell('L10', W.l10)}${rateCell('L20', W.l20)}</span>
       <span class="hm-pr-end">${starBtn(p)}<span class="hm-pr-chev" aria-hidden="true">${ico('right', 16)}</span></span></li>`;
   }
@@ -781,8 +793,10 @@
   const railBox = (k, id, title, link, body, cls = '') => `<section class="hm-rl hm-rl-${k}${cls}" aria-labelledby="${id}"><div class="hm-rl-h"><h2 id="${id}">${title}</h2>${link || ''}</div>${body}</section>`;
   const labLink = o => esc(JSON.stringify(o));
   // one compact row: name, what it is, the mini graph, one figure; the whole row opens the Lab
-  const miniRow = (o) => `<li class="hm-mr${o.cls || ''}"><button type="button" class="hm-mr-go" data-hublab="${labLink(o.lab)}"><span class="hm-mr-t"><b>${esc(o.name)}</b><small>${o.sub}</small></span><span class="sr-only">${esc(o.say || '')}</span></button>
-    <span class="hm-mr-mini" aria-hidden="true">${o.mini || ''}</span><span class="hm-mr-f" aria-hidden="true">${o.fig || ''}</span>${o.end || ''}</li>`;
+  // one compact row, the same parts as Top plays' rows: portrait, name with what it is, the last ten as a mini graph,
+  // one figure (or the row's own button); the whole row opens the Lab
+  const miniRow = (o) => `<li class="hm-mr${o.cls || ''}">${portrait({ name: o.name, photo: o.photo || '' }, 'hm-mr-pt', null, o.tc)}<button type="button" class="hm-mr-go" data-hublab="${labLink(o.lab)}"><span class="hm-mr-t"><b>${esc(o.name)}</b><small>${o.sub}</small></span><span class="sr-only">${esc(o.say || '')}</span></button>
+    <span class="hm-mr-mini" aria-hidden="true"${o.mg || ''}>${o.mini || ''}</span>${o.end || `<span class="hm-mr-f" aria-hidden="true">${o.fig || ''}</span>`}</li>`;
   const pickFor = (sport, name, k) => (HEAT.picks || []).find(m => m && (!sport || m.sport === sport) && flat(m.name) === flat(name) && (!k || m.k === k));
   function watchCard() {
     if (isOff('watch')) return '';
@@ -793,8 +807,9 @@
       const m = pickFor(w.sport, w.name, w.kind === 'player' ? '' : w.k), line = w.line ?? m?.line, side = w.side || m?.side || 'over';
       const g = m ? { ...m, line, side } : null, win = g ? l10Of(g) : null, moved = m && w.line != null && m.line != null && +m.line !== +w.line;
       const what = w.kind === 'player' ? 'Every line' : (w.text || [side, n1(line), w.label].filter(Boolean).join(' '));
-      return miniRow({ name: w.name, lab: { sport: w.sport, player: w.name, name: w.name, kind: 'player', stat: w.k || undefined, line: line ?? undefined, side }, sub: `${esc(what)}${moved ? ` <span class="hm-mv">now ${esc(n1(m.line))}</span>` : !m ? ' <span class="hm-dim">no line today</span>' : ''}`,
-        mini: g ? miniOf(g, 72, 22) : '', fig: win && win.dec ? `<b class="num">${win.hit}/${win.dec}</b>` : '', say: win && win.dec ? `Last ${win.n} games: ${win.hit} of ${win.dec}.` : '',
+      return miniRow({ name: w.name, photo: w.photo || m?.photo || '', tc: m ? tcOf(m, teamOf(m.sport, m.team)) : '', lab: { sport: w.sport, player: w.name, name: w.name, kind: 'player', stat: w.k || undefined, line: line ?? undefined, side },
+        sub: `${esc(what)}${moved ? ` <span class="hm-mv">now ${esc(n1(m.line))}</span>` : !m ? ' <span class="hm-dim">no line today</span>' : ''}${win && win.dec ? ` · <span class="num hm-mr-rec">${win.hit}/${win.dec}</span>` : ''}`,
+        mini: g ? miniOf(g, 110, 34) : '', mg: g ? mgOf(g) : '', say: win && win.dec ? `Last ${win.n} games: ${win.hit} of ${win.dec}.` : '',
         end: `<button type="button" class="hm-star" aria-pressed="true" data-hmunwatch="${esc(w.key)}" aria-label="Remove ${esc(w.name)} from your watchlist" title="Remove from your watchlist">${ico('star', 16)}</button>` });
     }).join('');
     return railBox('watch', 'hmWatchH', 'Watchlist', link, `<ul class="hm-mr-l">${rows}</ul>`);
@@ -810,8 +825,8 @@
     for (const p of HEAT.picks) { if (!p || p.yes || p.line == null || (p.start && +new Date(p.start) < now)) continue; const w = l10Of({ ...p, side: 'over' }); if (!w || w.dec < 8) continue;
       const k = p.sport + flat(p.name), r = w.hit / w.dec, o = by.get(k); if (!o || Math.abs(r - .5) > Math.abs(o.r - .5)) by.set(k, { p: { ...p, side: 'over' }, w, r }) }
     const all = [...by.values()], hot = all.filter(x => x.r >= .7).sort((a, b) => b.r - a.r || b.w.dec - a.w.dec).slice(0, 4), cold = all.filter(x => x.r <= .3).sort((a, b) => a.r - b.r || b.w.dec - a.w.dec).slice(0, 3);
-    const row = ({ p, w }) => miniRow({ name: p.name, lab: { ...window.flFeed.labArgs(p), side: 'over' }, sub: `Over ${n1(p.line)} ${esc(String(p.label || '').toLowerCase())}`,
-      mini: miniOf(p, 72, 22), fig: `<b class="num">${w.hit}/${w.dec}</b>`, say: `Over the line in ${w.hit} of the last ${w.dec} games.` });
+    const row = ({ p, w }) => miniRow({ name: p.name, photo: p.photo, tc: tcOf(p, teamOf(p.sport, p.team)), lab: { ...window.flFeed.labArgs(p), side: 'over' }, sub: `Over ${n1(p.line)} ${esc(String(p.label || '').toLowerCase())}`,
+      mini: miniOf(p, 110, 34), mg: mgOf(p), fig: `<b class="num">${w.hit}/${w.dec}</b>`, say: `Over the line in ${w.hit} of the last ${w.dec} games.` });
     if (!hot.length && !cold.length) return '';
     return railBox('trends', 'hmTrH', 'Recent trends', '<a class="lk" href="#/lab/trends">Trends</a>',
       `${hot.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-hot" aria-hidden="true"></i>Running hot</h3><ul class="hm-mr-l">${hot.map(row).join('')}</ul>` : ''}${cold.length ? `<h3 class="hm-rl-sub"><i class="hm-tr-dot is-cold" aria-hidden="true"></i>Running cold</h3><ul class="hm-mr-l">${cold.map(row).join('')}</ul>` : ''}`);
@@ -1352,6 +1367,28 @@
     const [sport, lg, id] = g.dataset.hub.split('|');
     openGame(sport, lg, id, g, g.dataset.hubtab);
   });
+  /* a mini graph's numbers on hover: the game under the pointer, its value against the line, the opponent and the date,
+     in one small tip above the graph (pointer devices; on touch the row opens the research, which shows every game) */
+  let mtip = null;
+  const mtipHide = () => { if (mtip) mtip.hidden = true; sec.querySelector('.flm .is-hov')?.classList.remove('is-hov') };
+  sec.addEventListener('pointermove', ev => {
+    if (ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+    const box = ev.target.closest?.('[data-mg]'), svg = box?.querySelector('svg.flm'); if (!svg) return mtipHide();
+    let d; try { d = JSON.parse(box.dataset.mg) } catch (e) { return }
+    const r = svg.getBoundingClientRect(), n = d.g.length; if (!n || !r.width) return;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n))), [v, opp, date, home] = d.g[i];
+    const bars = svg.querySelectorAll('path,rect'); svg.querySelector('.is-hov')?.classList.remove('is-hov'); bars[i]?.classList.add('is-hov');
+    if (!mtip) { mtip = document.createElement('div'); mtip.className = 'hm-mtip'; mtip.setAttribute('aria-hidden', 'true'); document.body.appendChild(mtip) }
+    const when = date ? new Date(date + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
+    const res = v == null ? 'Did not play' : v === d.l ? 'On the line' : (d.s === 'under' ? v < d.l : v > d.l) ? 'Hit' : 'Miss';
+    mtip.innerHTML = `<b class="num">${v == null ? '–' : esc(n1(v))}</b> <span>${esc(String(d.k || '').toLowerCase())}</span><small>${[opp ? `${home === 1 ? 'vs' : home === 0 ? 'at' : 'v'} ${esc(opp)}` : '', esc(when), `${res}${v != null && d.l != null ? ` · line ${esc(n1(d.l))}` : ''}`].filter(Boolean).join(' · ')}</small>`;
+    mtip.hidden = false; mtip.dataset.res = res === 'Hit' ? 'hit' : res === 'Miss' ? 'miss' : '';
+    const tw = mtip.offsetWidth, x = Math.max(8, Math.min(innerWidth - tw - 8, r.left + (i + .5) * r.width / n - tw / 2));
+    mtip.style.left = x + 'px'; mtip.style.top = Math.max(8, r.top - mtip.offsetHeight - 8) + 'px';
+  }, { passive: true });
+  sec.addEventListener('pointerleave', mtipHide); addEventListener('scroll', mtipHide, { passive: true, capture: true });
+  // a click on a row's graph opens that row's play, like the rest of the row
+  sec.addEventListener('click', ev => { const m = ev.target.closest?.('.hm-pr-mini, .hm-mr-mini'); if (!m) return; m.closest('li')?.querySelector('[data-hublab]')?.click() });
   sec.addEventListener('toggle', ev => { if (ev.target.matches?.('.hm-more')) H.moreOpen = ev.target.open }, true);
   sec.addEventListener('change', ev => { const k = ev.target.dataset?.hubsec; if (!k) return; const tok = OPT.includes(k) ? '+' + k : k, add = OPT.includes(k) ? ev.target.checked : !ev.target.checked;
     MY.off = add ? [...new Set([...MY.off, tok])] : MY.off.filter(x => x !== tok); saveMine(); paint() });

@@ -57,30 +57,33 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     await shot(p, 'home-1280');
     await p.context().close();
   });
-  await t('the featured play: the pick is the headline; the record on the line, the model and the edge are labelled apart; one reason; Open research and Save; the rows keep to rank, player, game, pick, last ten and L5/L10/L20', async () => {
+  // premium v3 (brief 9.5, Dec 13): the player now leads the card (the name is its largest text, the statistic under it, its
+  // words kept together with no-break spaces); each figure appears once, so the share no longer repeats "over 7.5" and the
+  // reason names the ranking instead of restating the numbers
+  await t('the featured play: the player leads, then the statistic; the record on the line, the model and the edge are labelled apart; one reason; Open research and Save; the rows keep to rank, player, game, pick, last ten and L5/L10/L20', async () => {
     const p = await home(B, 1440, { record: graded(26, 14) });
-    const r = await p.evaluate(() => { const ft = document.querySelector('.hm-ft'), px = e => parseFloat(getComputedStyle(e).fontSize), q = s => ft.querySelector(s), sel = q('.hm-ft-sel');
+    const r = await p.evaluate(() => { const ft = document.querySelector('.hm-ft'), px = e => parseFloat(getComputedStyle(e).fontSize), q = s => ft.querySelector(s), sel = q('.hm-ft-sel'), nm = q('.hm-ft-name'), tx = e => e.textContent.replace(/\u00a0/g, ' ').replace(/\u2011/g, '-');
       const figs = [...ft.querySelectorAll('.hm-fig')].map(f => ({ k: f.querySelector('dt').textContent, v: f.querySelector('.hm-fig-v').textContent.replace(/\s+/g, ' ').trim(), s: f.querySelector('.hm-fig-s')?.textContent.replace(/\s+/g, ' ').trim() || '' }));
-      const big = Math.max(...[...ft.querySelectorAll('*')].filter(e => e !== sel && !sel.contains(e) && !e.closest('.sr-only') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(px));
+      const big = Math.max(...[...ft.querySelectorAll('*')].filter(e => e !== nm && !nm.contains(e) && !e.closest('.sr-only, [aria-hidden="true"]') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(px));
       const marks = [...ft.querySelectorAll('.hm-fig-oc svg.flm path.flm-hit, .hm-fig-oc svg.flm path.flm-miss')];
       const spans = e => [...e.children].filter(x => x.tagName === 'SPAN' && !x.classList.contains('hm-ft-w')).map(x => x.textContent.trim()).join(' · ');
-      return { sel: sel.textContent, selPx: px(sel), big, figs, why: q('.hm-ft-why')?.textContent, meta: spans(q('.hm-ft-m')), tag: q('.hm-tm')?.textContent, pt: !!q('.hm-ft-pt'),
+      return { sel: tx(sel), selPx: px(sel), nmPx: px(nm), big, figs, why: q('.hm-ft-why')?.textContent, meta: spans(q('.hm-ft-m')), tag: q('.hm-tm')?.textContent, pt: !!q('.hm-ft-vis .hm-ft-ini'), selAfter: nm.getBoundingClientRect().bottom <= sel.getBoundingClientRect().top,
         marks: marks.length, hits: marks.filter(m => m.classList.contains('flm-hit')).length, go: [...ft.querySelectorAll('[data-hublab]')].map(b => b.textContent.trim()),
         save: q('.hm-save')?.getAttribute('aria-pressed'), saveText: q('.hm-save')?.textContent, src: q('.hm-ft-src')?.textContent,
         rows: [...document.querySelectorAll('.hm-rk')].map(x => ({ sel: x.querySelector('.hm-rk-sel').textContent, meta: x.querySelector('.hm-rk-m') ? spans(x.querySelector('.hm-rk-m')) : '', marks: x.querySelectorAll('.hm-pr-mini svg.flm path.flm-hit, .hm-pr-mini svg.flm path.flm-miss').length,
           rates: [...x.querySelectorAll('.hm-pr-rates .hm-r')].map(c => c.dataset.k + ' ' + c.innerText.replace(/\s+/g, ' ').trim()), extra: x.querySelectorAll('.hm-fig, .kit-grade, .kit-hr').length, pt: !!x.querySelector('.hm-pt'),
           star: x.querySelector('.hm-star')?.getAttribute('aria-pressed') })) } });
-    assert.strictEqual(r.sel, 'Over 7.5 assists', 'the pick is the headline');
-    assert.ok(r.selPx > r.big, `the pick is the largest text on the card (${r.selPx}px against ${r.big}px)`);
+    assert.strictEqual(r.sel, 'Over 7.5 assists', 'the statistic, in words');
+    assert.ok(r.nmPx > r.big, `the player is the largest text on the card (${r.nmPx}px against ${r.big}px)`); assert.ok(r.selAfter, 'the statistic sits under the name');
     assert.deepStrictEqual(r.figs.map(f => f.k), ['Last 10 games', 'Model estimate', 'Edge'], 'history, the model and the edge, each with its own label');
     const [hist, model, edge] = r.figs;
-    assert.match(hist.v, /^\d+ of 10$/, 'the record as "7 of 10"'); assert.match(hist.s, /^over 7\.5, \d+%$/, 'the share second: ' + hist.s);
+    assert.match(hist.v, /^\d+ of 10$/, 'the record as "7 of 10"'); assert.match(hist.s, /^\d+%( L5 \d+\/\d+)?( L20 \d+\/\d+)?$/, 'the share second, then L5 and L20, without repeating the line: ' + hist.s);
     assert.strictEqual(r.marks, 10, 'ten bars in the last-ten graph'); assert.strictEqual(r.hits, +hist.v.split(' ')[0], 'one cleared bar per game that cleared the line');
-    assert.match(model.v, /^\d+%$/); assert.strictEqual(model.s, 'Floodlight’s chance of the over tonight', 'the model is the chance; the hit rate never is');
-    assert.match(edge.v, /^[+−]\d+ pts$/, 'the edge with its unit'); assert.match(edge.s, /^model vs the market’s \d+%$/, 'and what it is measured against');
+    assert.match(model.v, /^\d+%$/); assert.strictEqual(model.s, 'chance of the over tonight', 'the model is the chance; the hit rate never is');
+    assert.match(edge.v, /^[+−]\d+ pts$/, 'the edge with its unit'); assert.match(edge.s, /^vs the market’s \d+%$/, 'and what it is measured against');
     assert.strictEqual(+edge.v.replace('−', '-').split(' ')[0], +model.v.slice(0, -1) - +edge.s.match(/(\d+)%/)[1], 'Edge is the model minus the market');
-    assert.match(r.why, /^Why it leads: Floodlight’s model gives the over \d+%, the market \d+%\.$/, r.why);
-    assert.ok(r.pt, 'a portrait (initials when there is no photo)'); assert.strictEqual(r.tag, 'MEM'); assert.match(r.meta, /v MIN · \d{1,2}:\d{2}\s?PM$/);
+    assert.match(r.why, /^Why it leads: first by supported edge: Floodlight’s chance against the market’s\./, r.why);
+    assert.ok(r.pt, 'a portrait panel (initials when there is no photo)'); assert.strictEqual(r.tag, 'MEM'); assert.match(r.meta, /v MIN · \d{1,2}:\d{2}\s?PM$/);
     assert.deepStrictEqual(r.go, ['Open research'], 'one action'); assert.strictEqual(r.save, 'false'); assert.match(r.saveText, /^Save: Ja Morant, Over 7\.5 assists$/);
     assert.match(r.src, /^Line from PrizePicks and Sleeper, checked \d{1,2}:\d{2}\s?PM$/);
     assert.strictEqual(r.rows.length, 4);
@@ -147,7 +150,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     const p = await home(B, 1440, { rows: ROWS.map(r => ({ ...r, start: new Date(NOW + 28 * H).toISOString() })), record: graded(26, 14) });
     const r = await p.evaluate(() => { const pl = document.querySelector('.hm-pl'); return { h: pl.querySelector('h2').textContent, note: pl.querySelector('.hm-pl-day')?.textContent, n: pl.querySelectorAll('.hm-ft, .hm-rk').length, res: pl.querySelectorAll('.hm-rs').length, model: pl.querySelector('.hm-fig:nth-child(2) .hm-fig-s')?.textContent } });
     assert.strictEqual(r.h, 'Top plays tomorrow'); assert.match(r.note, /^For Wednesday, December 9\. .*earliest open ones\.$/); assert.strictEqual(r.n, 5); assert.strictEqual(r.res, 0);
-    assert.strictEqual(r.model, 'Floodlight’s chance of the over tomorrow', 'the model’s figure names the game’s day, never tonight');
+    assert.strictEqual(r.model, 'chance of the over tomorrow', 'the model’s figure names the game’s day, never tonight');
     await shot(p, 'home-tomorrow-1440');
     await p.context().close();
   });
@@ -212,7 +215,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     const rows = [z('Naz Reid', [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]), z('Mike Conley', [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), z('Jaden McDaniels', [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]),
       ...ROWS, row({ player: 'Anthony Edwards', k: 'reb', label: 'Rebounds', line: 4.5, pOver: .4, vals: [6, 7, 5, 8, 4, 6, 7, 5, 6, 9, 5, 6] })];
     const p = await home(B, 1440, { rows });
-    const r = await p.evaluate(() => ({ names: [...document.querySelectorAll('.hm-ft-name, .hm-rk .hm-rk-name')].map(e => e.textContent), picks: [...document.querySelectorAll('.hm-ft-sel, .hm-rk .hm-rk-sel')].map(e => e.textContent.replace(/\.$/, '')),
+    const r = await p.evaluate(() => ({ names: [...document.querySelectorAll('.hm-ft-name, .hm-rk .hm-rk-name')].map(e => e.textContent), picks: [...document.querySelectorAll('.hm-ft-sel, .hm-rk .hm-rk-sel')].map(e => e.textContent.replace(/\u00a0/g, ' ').replace(/\u2011/g, '-').replace(/\.$/, '')),
       foot: document.querySelector('.hm-pl-foot').textContent }));
     assert.equal(r.names.length, 5); assert.equal(new Set(r.names).size, 5, 'one play per player: ' + r.names);
     assert.ok(!r.picks.some(x => /0\.5 goals/.test(x)), 'zero-log lines stay out while five readable plays exist: ' + r.picks);
@@ -309,7 +312,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
       return { who, want: `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))} pts`, got: e?.querySelector('.hm-fig-v').textContent.replace(/\s+/g, ' ').trim(), basis: e?.querySelector('.hm-fig-s').textContent,
         mk: Math.round(pk.market * 100), inRows: document.querySelectorAll('.hm-rk .hm-fig, .hm-rk [class*="edge"]').length, names: [...document.querySelectorAll('.hm-ft-name, .hm-rk .hm-rk-name')].map(x => x.textContent) } });
     assert.equal(r.who, 'Ja Morant', 'priced lines come first'); assert.ok(!r.names.includes('Anthony Edwards'), 'a line the market prices above our hit rate is not a top play');
-    assert.equal(r.got, r.want, 'the featured play shows flMarket.edge, in points'); assert.equal(r.basis, `model vs the market’s ${r.mk}%`);
+    assert.equal(r.got, r.want, 'the featured play shows flMarket.edge, in points'); assert.equal(r.basis, `vs the market’s ${r.mk}%`);
     assert.equal(r.inRows, 0, 'one edge in the block: none in the rows');
     assert.deepEqual(await clipped(p), []);
     await p.context().close();
@@ -347,7 +350,8 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     // Morant's +0.1 against the market leaves a supported edge of 0, so it is not a Top play (msg-21, home.js edgePool)
     assert.deepEqual(r.names, ['Jayson Tatum', 'Rudy Gobert', 'LeBron James']); assert.deepEqual(r.names, r.board, 'the same order as the Prop Board’s Edge sort');
     assert.equal(r.chip, r.want, 'the featured play shows its own Edge (flMarket.edge), not the hit rate vs market'); assert.match(r.foot, /^Ranked by the Prop Board’s edge/);
-    assert.match(r.why, /^Why it leads: Jayson Tatum finished (over|under) 27\.5 points in \d+ of the last 10 games, while the market gives the \1 a \d+% chance\.$/, r.why);
+    // the figures are on the card already, so the reason names the ranking rather than restating them (premium v3, 9.5)
+    assert.match(r.why, /^Why it leads: first on the Prop Board’s edge, which weighs the record on this line, adjusted for a small sample, against the market’s chance\./, r.why);
     await p.context().close();
   });
 
