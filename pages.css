@@ -638,10 +638,12 @@ html:root[data-theme] .tw-busy th[scope="row"]{padding:6px 12px 6px 0;border-bot
 .mb-ask-in p{margin:0;font:500 15px/1.5 var(--font-body);color:var(--text-2)}
 .mb-ask-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:8px}
 /* the page a member sees in place of a service that is switched off for them */
-.na-card{padding:56px 24px}
-.na-h{font:var(--display-weight) clamp(30px,4.4vw,48px)/1 var(--font-display)!important;letter-spacing:var(--display-track)!important;margin:6px 0 2px;color:var(--text)}
-.na-have{font-size:13px!important;color:var(--muted)!important}
-.na-go{justify-content:center;margin-top:10px}
+/* v3 (R3): a calm notice, left aligned, the shared page-title size (28-32 px, 24 on phones) at 700, no icon */
+:root[data-theme] .na-card{justify-items:start;max-width:720px;padding:28px 28px 24px;text-align:left}
+:root[data-theme] .na-h{font:700 var(--title-size,30px)/1.15 var(--font-display)!important;letter-spacing:-.02em!important;margin:0 0 2px;color:var(--text);text-transform:none!important}
+:root[data-theme] .na-card p{max-width:60ch}
+.na-have{font-size:13px!important;color:var(--text-2)!important}
+.na-go{justify-content:flex-start;margin-top:10px}
 @media (max-width:1100px){.mb-main{grid-template-columns:minmax(0,1fr)}:root[data-theme] .mb-detail{position:static}:root[data-theme] .mb-detail.mb-none{display:none}:root[data-theme] .mb-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){
   .mb-form,#mbAdd.mb-form{grid-template-columns:minmax(0,1fr)}
@@ -666,7 +668,7 @@ html:root[data-theme] .tw-busy th[scope="row"]{padding:6px 12px 6px 0;border-bot
   .mb-tbl tr.on{box-shadow:inset 3px 0 0 var(--accent-fill);padding-left:10px}.mb-tbl tr.on td:first-child{box-shadow:none}
   .mb-log-l li{flex-direction:column;gap:2px}
   .mb-ask-b .bt{flex:1 1 100%}
-  .na-card{padding:40px 18px}
+  :root[data-theme] .na-card{padding:20px 16px}
 }
 @media (max-width:420px){.mb-tiles{gap:10px}.mb-tile{padding:14px}}
 @media (max-width:900px){:root[data-theme] .mb-tbl th{background:none}}

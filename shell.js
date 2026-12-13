@@ -75,7 +75,7 @@
   topIn.insertAdjacentHTML('afterbegin', `<button class="tb-brand" data-shell="home" aria-label="Floodlight, home"><i class="tb-dot" aria-hidden="true"></i><b>Floodlight</b></button>
     <nav class="tb-nav" id="tbNav" aria-label="Sections">${nav('home', 'Home', 'data-shell="home"')}${nav('live', 'Live', 'data-shell="live"', '<b class="tb-live num" id="tbLive" hidden></b>')}${nav('lab', 'Lab', 'data-shell="lab"')}${nav('pred', 'Predictions', 'data-shell="pred"')}${nav('parlays', 'Parlays', 'data-shell="parlays"')}</nav>`);
   topIn.insertAdjacentHTML('beforeend', `<button class="tb-ic tb-search" id="tbSearch" aria-label="Search" aria-expanded="false">${ic('search')}</button>
-    <button class="tb-members" id="tbMembers" data-shell="members">Members</button>
+    <button class="tb-members is-signin" id="tbMembers" data-signin>Sign in</button>
     <button class="tb-ic tb-dots" id="flDots" aria-haspopup="menu" aria-expanded="false" aria-controls="flMenu" aria-label="Account menu: sign in, settings and help">${ic('profile')}</button>
     <div class="flmenu" id="flMenu" role="menu" aria-labelledby="flDots" hidden></div>`);
   /* The sport chips sit in their own row under the bar, outside it, so only the bar itself (about 70px) stays at the top
@@ -164,8 +164,14 @@
   /* Beside it, one quiet text button: "Sign in" for a guest (the brief's account access), "Members" for the owners and
      admins it serves, nothing for a member (the avatar is their way in). Same press as before: data-shell="members"
      opens the Members page for staff and the sign-in form for everyone else. */
+  /* v3 (R3): the guest's button carries its own action (data-signin: the sign-in form), so nothing a visitor presses
+     here can route to the admin Members page, even before /api/me has answered. It is not a data-shell press, so the
+     page behind (Home included) stays where it is while the form is open. */
   function drawMem() { const u = me(), b = el('tbMembers'); if (!b) return; const s = staff(u);
-    b.hidden = !!u && !s; b.textContent = s ? 'Members' : 'Sign in'; b.classList.toggle('is-signin', !u) }
+    b.hidden = !!u && !s; b.textContent = s ? 'Members' : 'Sign in'; b.classList.toggle('is-signin', !u);
+    if (s) { b.dataset.shell = 'members'; delete b.dataset.signin } else { delete b.dataset.shell; b.dataset.signin = '' } }
+  document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-signin]')) return; closeMenu();
+    try { if (!me()) S.prof.mode = 'login' } catch (e) { flLog('shell', e) } typeof openProfile === 'function' && openProfile() });
   document.addEventListener('fl:me', drawMem);
   function drawAcct() { drawMem(); const u = me(); if (dots.dataset.who === (u?.username || '')) return; dots.dataset.who = u?.username || '';
     dots.innerHTML = u ? `<span class="tb-av" aria-hidden="true">${initials(u.display)}</span>` : ic('profile');
