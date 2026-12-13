@@ -602,14 +602,15 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.context().close();
   });
 
-  await t('Trend of the day, from the board\'s own answer: no lines anywhere says so and names a provider that refused, instead of a slow state', async () => {
-    const p = await open(B, 1440, '#/lab', { none: true, mod: b => { b.providers = { ...(b.providers || {}), prizepicks: { ok: false, at: Math.floor(F_NOW / 1000) - 600, error: 'Resting: 403' } } } });
-    await p.waitForFunction(() => /No player lines are posted yet today/.test(document.getElementById('labToday')?.textContent || ''), null, { timeout: 8000 });
-    const t = await p.textContent('#labToday');
-    assert.match(t, /PrizePicks did not answer our last check/); assert.match(t, /Trend Finder lists every run now/);
-    assert.ok(!/taking longer|still being read/.test(t), t);
-    assert.strictEqual(await p.isVisible('#labToday'), true);
-    await p.context().close();
+  // R1 (v3 batch 2): the Lab home drops its Try chips and its Trend of the day (Lab Trends keeps Trend of the day);
+  // the search box runs on the site's one engine (search.js flSearch), and flLab.open({ q }) types into it
+  await t('Lab overview: no Try chips and no Trend of the day; flLab.open({ q }) searches in the Lab box with the site engine', async () => {
+    const p = await open(B, 1440, '#/lab');
+    assert.strictEqual(await p.$('#labTry'), null); assert.strictEqual(await p.$('#labToday'), null);
+    await p.evaluate(() => flLab.open({ q: 'Bane' })); await p.waitForTimeout(600);
+    assert.strictEqual(await p.$eval('#labAsk', i => [i.value, i.dataset.gsBound, document.activeElement === i].join('|')), 'Bane|1|true');
+    assert.strictEqual(await p.$eval('#labHits', l => l.hidden), false, 'the results list opens');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
   await t('Hit rate vs market, the default order: its column (vs Mkt, one tick away in Columns) in green and red with its n, lines with no market price last; the quick view puts the chart first, then the projection and Why it ranks here; the footer\'s key links to the Glossary', async () => {
@@ -649,17 +650,6 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const e = await p.$eval('#pbB tr.pb-r .pbx-c-ed .pb-ed', x => ({ t: x.textContent, vis: !!x.getClientRects().length }));
     assert.ok(e.vis); assert.match(e.t, /^[+−]?[\d.]+n = \d+$|^—$/);
     const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0);
-    assert.deepStrictEqual(p.errors, []); await p.context().close();
-  });
-
-  await t('Trend of the day is cached first: a kept copy for this sport shows at once with Updated x min ago', async () => {
-    const a = await open(B, 1440, '#/lab'); await a.waitForTimeout(1500);
-    const key = await a.evaluate(() => Object.keys(localStorage).find(x => x.startsWith('fl.cf.lab.today.'))); await a.context().close();
-    assert.ok(key, 'the overview keeps its Trend of the day');
-    const p = await open(B, 1440, '#/lab', { init: [([k, at]) => { localStorage.setItem(k, JSON.stringify({ at, data: { n: 1, html: '<ol class="lt-tod-g"><li class="kept">Kept card</li></ol>' } }));
-      const t = setInterval(() => { const td = document.getElementById('labToday'); if (td && /Kept card/.test(td.textContent)) { window.__kept = td.textContent; clearInterval(t) } }, 20) }, [key, F_NOW - 4 * 60000]] });
-    await p.waitForFunction(() => window.__kept, null, { timeout: 4000 });
-    assert.match(await p.evaluate(() => window.__kept), /Trend of the day.*4 min ago/s);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
