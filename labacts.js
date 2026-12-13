@@ -203,7 +203,7 @@
     ['clv', 'CLV', 'Closing line value.', 'How a line compared with where the market closed just before the game. Beating the closing line (taking 24.5 when it closed at 25.5 on an over) is the best long-run sign that a read was sharp, whatever the single result.'],
     ['season', 'Season', 'Every game this season.', 'The hit rate over all of the player’s games this season against tonight’s line. The steadiest window, but slow to show a change in role or form.'],
     ['split', 'Home and away', 'Games at home, and games on the road.', 'The hit rate in home games and in away games, each against tonight’s line. A split with fewer than 5 games shows only its count.'],
-    ['median', 'Median', 'The middle game.', 'Half of the games were above it and half below. Unlike the average, one huge night barely moves it.'],
+    ['median', 'Median', 'Median is the middle result when the games are ordered from lowest to highest.', 'Half of the games finished above it and half below. Unlike the average, one huge night barely moves it.'],
     ['mins', 'Minutes', 'Playing time, averaged.', 'The player’s average minutes over the last 5 games. Fewer minutes than usual is often the first sign of a changed role.'],
     ['matchup', 'Matchup notes', 'Tonight’s opponent, in numbers we keep.', 'Where tonight’s game is, how the player has done against this opponent before (with the number of games), and the opponent’s defense-vs-position rank when there are enough games to rank it.'],
     ['sedge', 'Supported edge', 'The edge that survives our doubts.', 'Our edge after cuts for a small sample, injuries, lineup doubt, a moving line and data quality, in percentage points. It needs a posted price: no price, no edge. The letter beside it is the evidence grade.'],

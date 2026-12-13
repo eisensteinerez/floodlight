@@ -144,7 +144,7 @@
       if (g.v == null) {
         const h = Math.max(28, plotH * .14); ctx.setLineDash([6, 5]); ctx.strokeStyle = C.axis; ctx.lineWidth = 2; ctx.beginPath();
         ctx.moveTo(x + 1, y0); ctx.lineTo(x + 1, y0 - h); ctx.lineTo(x + bw - 1, y0 - h); ctx.lineTo(x + bw - 1, y0); ctx.stroke(); ctx.setLineDash([]);
-        ctx.font = `500 18px ${T.body}`; ctx.fillStyle = T.text2; ctx.textAlign = 'center'; ctx.fillText('DNP', x + bw / 2, y0 - h - 10); ctx.textAlign = 'left';
+        ctx.font = `500 18px ${T.body}`; ctx.fillStyle = T.text2; ctx.textAlign = 'center'; ctx.fillText(F.absent ? F.absent(g) : 'DNP', x + bw / 2, y0 - h - 10); ctx.textAlign = 'left';
       } else {
         const yt = yv(g.v), neg = g.v < 0, h = Math.max(4, Math.abs(y0 - yt)), by = neg ? y0 : y0 - h;
         const gr = ctx.createLinearGradient(0, by, 0, by + h), stops = oc === 'hit' ? [C.hitT, C.hitM, C.hitB] : oc === 'miss' ? [C.missT, C.missM, C.missB] : oc === 'push' ? [C.push, C.push, C.axis] : [C.neuT, C.neuT, C.neuB];
@@ -178,7 +178,8 @@
     const sample = `${s.n} game${s.n === 1 ? '' : 's'} played${first ? `, ${day(first.date)}${last && last !== first ? ` – ${day(last.date)}` : ''}` : ''}${s.dnp ? ` · ${s.dnp} not played, not counted` : ''}${s.push ? ` · ${s.push} on the line, not counted` : ''}`;
     for (const l of wrap(ctx, sample, W - P * 2, 2)) { ctx.fillText(l, P, fy); }
     ctx.font = `500 19px ${T.body}`; ctx.fillStyle = T.muted;
-    const at = r.at ? new Date(r.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    // when the logs were read, with the zone (flFmt.stamp: "Dec 12, 1:00 PM ET"), one rule with every page
+    const at = !r.at ? '' : window.flFmt?.stamp ? window.flFmt.stamp(r.at) : new Date(r.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
     ctx.fillText([r.source || 'Game logs', at ? `data as of ${at}` : ''].filter(Boolean).join(', '), P, fy + 34);
     ctx.textAlign = 'right'; ctx.fillText('Past results, not a prediction', W - P, fy + 34); ctx.textAlign = 'left';
     return new Promise(res => c.toBlob(b => res(b), 'image/png'));
@@ -193,9 +194,10 @@
     const note = shut.map(x => `${x.market?.name || ''}${x.market?.name ? ': ' : ''}${x.message || 'Market closed'}`).join(' · ');
     return { ...o, kicker: 'No longer open', notes: [`Taken off the board. ${note}`, ...(o.notes || [])] };
   }
-  /* draw it, then hand it to the share sheet or download it; says what happened in the page's status line */
+  /* draw it, then hand it to the share sheet or download it; says what happened in the page's status line (or through
+     o.say(text) when the caller has its own), and answers 'shared' | 'saved' | 'aborted' | 'failed' */
   async function share(o, btn) {
-    const say = t => { const a = document.getElementById('announce') || document.getElementById('toasts'); if (a) { a.textContent = ''; setTimeout(() => { a.textContent = t }, 30) } };
+    const say = typeof o.say === 'function' ? o.say : t => { const a = document.getElementById('announce') || document.getElementById('toasts'); if (a) { a.textContent = ''; setTimeout(() => { a.textContent = t }, 30) } };
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true') }
     try {
       if (!o.research) o = await current(o);
@@ -203,11 +205,11 @@
       const name = 'floodlight-' + String(o.file || o.title || (o.research ? `${o.research.player} ${o.research.stat} ${o.format || 'square'}` : 'share')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '.png';
       const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: o.title || (o.research ? `${o.research.player}: ${o.research.stat}` : 'Floodlight') }); return } catch (e) { if (e.name === 'AbortError') return }
+        try { await navigator.share({ files: [file], title: o.title || (o.research ? `${o.research.player}: ${o.research.stat}` : 'Floodlight') }); return 'shared' } catch (e) { if (e.name === 'AbortError') return 'aborted' }
       }
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000); say(`Saved ${name} to your downloads.`);
-    } catch (e) { say('The picture could not be made in this browser.') }
+      setTimeout(() => URL.revokeObjectURL(url), 4000); say(`Saved ${name} to your downloads.`); return 'saved';
+    } catch (e) { say('The picture could not be made in this browser.'); return 'failed' }
     finally { if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy') } }
   }
   const ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';

@@ -18,7 +18,7 @@
     ['matchup', 'versus', 'Matchup', 'A team’s results, totals and the next game’s lines.'],
     ['trends', 'trend', 'Trends', 'The same games as a trend line, with the average.'],
   ];
-  const L = { engine: null, tool: null, cur: null, ready: false, pending: null, loaded: false, q: '', hits: null, seq: 0, sel: -1, board: null, saving: false, confirm: null,
+  const L = { engine: null, tool: null, cur: null, ready: false, pending: null, loaded: false, board: null, saving: false, confirm: null,
     boards: store.get('fl.labBoards', []), recent: store.get('fl.labRecent', []), picks: null, denied: false };
   const frame = () => $('labFrame');
   /* ---------- Lab pages (docs/lab-spec.md, section 5): other files register a page at #/lab/<key> ----------
@@ -115,13 +115,11 @@
       <section class="lab-bar lab-hero" aria-labelledby="labHeroH">
         <h2 class="lab-hero-h" id="labHeroH">Look up any player, team or prop on tonight’s board</h2>
         <div class="lab-ask" id="labBox">${ic('search', 22)}
-          <input id="labAsk" type="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Ask the Lab: a player, a team, a matchup or a prop" aria-label="Ask the Lab: a player, a team, a matchup or a prop" aria-autocomplete="list" aria-controls="labHits">
+          <input id="labAsk" type="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Search a player, team, game or stat" aria-label="Search the Lab: a player, team, game or stat" aria-autocomplete="list" aria-controls="labHits">
           <kbd class="lab-kbd" aria-hidden="true">${mac ? '⌘K' : 'Ctrl K'}</kbd></div>
-        <div class="lab-hits" id="labHits" role="listbox" aria-label="Results" hidden></div>
-        <div class="lab-try" id="labTry"></div>
+        <div class="lab-hits" id="labHits" role="listbox" aria-label="Search results" hidden></div>
       </section>
       <section class="lab-hub" id="labHub" aria-label="Lab tools"></section>
-      <section class="lab-today" id="labToday" aria-label="Trend of the day" hidden></section>
       <section class="lab-ws" id="labWs" aria-label="Workspace" hidden>
         <button type="button" class="bt ghost lab-back" id="labBack" data-lab="tolab" hidden>${ic('left', 18)}Back to the Lab</button>
         <div class="lab-ws-h"><div class="lab-ws-t"><span class="lb" id="labWsK">Workspace</span><h2 id="labWsT" tabindex="-1"></h2></div>
@@ -141,7 +139,7 @@
     L.loaded = true; L.ready = false; L.engine = null; setFocus();
     const back = $('labBack'); if (back) back.hidden = !solo();
     window.flLabHub?.how?.($('labHow'), $('labHowAgain'));
-    drawTry(); drawNav(); drawHub(); drawStart(); drawBoards(); loadPicks();
+    bindAsk(); drawNav(); drawHub(); drawStart(); drawBoards(); loadPicks();
     // drawn again (a sign-in, say): the open Lab page stays open, as it was
     if (SUB.key && keep) { $('labSub').replaceWith(keep); $('pg-lab')?.classList.add('lab-sub-on'); drawNav() }
     else if (SUB.key) { const k = SUB.key, q = SUB.qs; SUB.key = null; setSub(k, q) }
@@ -184,47 +182,10 @@
     const phone = innerWidth <= 820, b = ul.getBoundingClientRect(), lo = b.left + (l ? 18 : 0) - 1, hi = b.right - (r ? 18 : 0) + 1;
     for (const a of ul.querySelectorAll('a')) { const x = phone && a.getBoundingClientRect(); a.toggleAttribute('data-cut', !!x && (x.left < lo || x.right > hi)) }
   }
-  // the hub is drawn only while it shows: its tile counts can ask other pages for data (a sport's research pool, say)
+  // the hub is drawn only while it shows: its tile counts can ask other pages for data (a sport's research pool, say).
+  // Trend of the day lives on Lab Trends (labtrends.js); the overview no longer repeats it (premium v3, R1).
   function drawHub() {
     if (!window.flLabHub || SUB.key) return; window.flLabHub.draw($('labHub'), L.picks, { at: L.at });
-    // Lab Trends' "Trend of the day" (labtrends.js), when that page is loaded: it handles its own waiting and failed states;
-    // with no standout trend the section steps aside rather than show an empty card (live review, 2:35 AM)
-    const td = $('labToday'), T = window.flLabTrends; if (!td) return;
-    if (!T?.renderToday) return;
-    // the sport: the shared Lab sport if it has open lines, else the one with the most (from the board's own answer)
-    const BC = window.flBoardCore, cnt = BC?.tally ? BC.tally(L.picks || []).by : {}; if (!BC?.tally) for (const m of L.picks || []) cnt[m.sport] = (cnt[m.sport] || 0) + 1;   // boardcore's one rule for an open line, so this agrees with the tiles and the board
-    const P = window.flLabUI?.sport.pick({ single: true, counts: L.picks ? cnt : undefined }), sp = P?.sport || 'nba', n = cnt[sp] || 0;
-    // the board has answered and no sport has a line: say so, and which providers refused, instead of waiting on trends
-    if (L.picks && !Object.keys(cnt).length) { td.dataset.sport = ''; td.hidden = false; clearTimeout(td._lcT); td.innerHTML = todayNote(null, 0); return }
-    if (td.dataset.sport === sp) return;
-    td.dataset.sport = sp; td.hidden = false;
-    // cached first (flKit.cacheFirst): the last cards for this sport, day, account and plan show at once with "Updated x
-    // min ago", and Lab Trends' renderToday refreshes them behind; with nothing kept, its skeleton for 8 seconds at most
-    const head = '<h2 class="lt-tod-h">Trend of the day</h2>', K = window.flKit, me = window.S?.me || null;
-    const key = `lab.today.${sp}.${new Date().toLocaleDateString('en-CA')}.${me?.id || 'anon'}.${window.flPlan?.info?.()?.plan || (window.flPlan?.paid?.() ? 'paid' : 'free')}`;
-    let done = false; clearTimeout(td._lcT);
-    const load = () => { const tmp = document.createElement('div'); return Promise.resolve(T.renderToday(tmp, { sport: sp, n: 3, title: false })).then(cards => Array.isArray(cards) ? { n: cards.length, html: tmp.innerHTML } : Promise.reject(new Error('Today’s trends did not load'))) };
-    const draw = (d, m) => { if (td.dataset.sport !== sp || !td.isConnected) return; if (!d.n) { if (!m.cached) td.hidden = true; return }
-      td.hidden = false; td.classList.add('lt-tod'); td.innerHTML = `<div class="lab-today-h">${head}${m.tag || ''}</div>${d.html}` };
-    try {
-      const run = K?.cacheFirst ? K.cacheFirst({ key, fresh: 10 * 60000, load, render: draw, skeleton: () => { td.classList.add('lt-tod'); td.innerHTML = `${head}<div aria-busy="true"><p class="sr-only" role="status">Finding today’s trends…</p><div class="lt-tod-g lt-tod-sk">${K.skel ? K.skel('bar', 3) : ''}</div></div>` } })
-        : Promise.resolve(T.renderToday(td, { sport: sp, n: 3 })).then(cards => { if (Array.isArray(cards) && !cards.length) td.hidden = true });
-      run.then(() => { done = true }, () => { done = true; if (td.dataset.sport === sp) td.innerHTML = todayNote(sp, n) });
-      // nothing kept and no cards after 8 seconds: what the board knows (the lines open tonight, the providers that refused), and the way to every run
-      td._lcT = setTimeout(() => { if (done || td.dataset.sport !== sp || !td.isConnected || !td.querySelector('[aria-busy="true"]')) return; td.innerHTML = todayNote(sp, n) }, 8000);
-    } catch (e) { td.hidden = true; flLog('labpage', e) }
-  }
-  const BOOK = { prizepicks: 'PrizePicks', sleeper: 'Sleeper', underdog: 'Underdog' };
-  function refused() {   // providers that refused tonight's read, from the board's answer
-    const out = new Set(); for (const v of Object.values(L.by || {})) for (const [k, x] of Object.entries(v?.providers || {})) if (x && x.ok === false) out.add(BOOK[k] || k.charAt(0).toUpperCase() + k.slice(1));
-    return [...out];
-  }
-  function todayNote(sp, n) {
-    const names = window.flLabUI?.sport?.name || (k => String(k).toUpperCase()), no = refused(), list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
-    const prov = no.length ? ` ${list(no)} did not answer our last check.` : '';
-    const say = !sp ? `No player lines are posted yet today, so there is no trend of the day.${prov} Providers post most lines on the morning of the game.`
-      : `${names(sp)} has ${n} open ${n === 1 ? 'line' : 'lines'} tonight. Their trend cards are still being worked out from the game logs.${prov}`;
-    return `<h2 class="lt-tod-h">Trend of the day</h2><p class="lab-today-late" role="status">${esc(say)} <a href="#/lab/trends">Trend Finder</a> lists every run now.</p>`;
   }
   document.addEventListener('fl:labsport', () => { if (L.loaded && window.flPages.current() === 'lab') { drawHub(); drawStart() } });
 
@@ -234,19 +195,10 @@
     const games = window.flHub?.games?.() || [];
     const today = [...new Set(games.filter(g => ['nba', 'nfl', 'nhl', 'mlb'].includes(String(g.lg)) || g.sport === 'soccer').sort((a, b) => b.weight - a.weight).map(g => g.sport === 'soccer' ? 'soccer' : g.lg))].slice(0, 3);
     // the same verified feed as Prop Explorer and Predictions, so "hottest" can't disagree with them
-    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => { window.flLabHub?.keep?.(r.markets || []); return { picks: r.markets || [], denied: !!r.denied, by: r.by || {}, at: r.at || Date.now() } }) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied; L.by = r.by || null; L.at = r.at || Date.now() }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
+    (window.flMarkets?.list ? window.flMarkets.list({}).then(r => { window.flLabHub?.keep?.(r.markets || []); return { picks: r.markets || [], denied: !!r.denied, by: r.by || {}, at: r.at || Date.now() } }) : window.flEdge.props(today.length ? today : ['nba', 'nfl'])).then(r => { L.picks = r.picks || []; L.denied = r.denied; L.by = r.by || null; L.at = r.at || Date.now() }).catch(() => { L.picks = [] }).finally(() => { L.loadingPicks = false; drawCast(); drawHub(); drawStart(); drawBoards(); quietRedraw() });
   }
   // the hot list: the verified feed decides who is hot (one rule for Home, the Lab and Prop Explorer)
   const hotList = n => window.flMarkets?.hot ? window.flMarkets.hot(n) : window.flEdge.hot(L.picks, n);
-  function drawTry() {
-    const box = $('labTry'); if (!box) return;
-    const chips = [];
-    for (const p of (L.picks ? hotList(2) : [])) chips.push([`${p.name} ${String(p.label).toLowerCase()}`, window.flEdge.labArgs(p)]);
-    const games = (window.flHub?.games?.() || []).filter(g => g.state !== 'post' && ['nba', 'nfl', 'nhl', 'mlb'].includes(String(g.lg)) || g.sport === 'soccer' && g.state !== 'post').sort((a, b) => (b.state === 'in') - (a.state === 'in') || b.weight - a.weight).slice(0, 2);
-    for (const g of games) chips.push([`${g.a.name} v ${g.b.name}`, { sport: g.sport === 'soccer' ? 'soccer' : g.lg, name: g.a.full || g.a.name, team: true }]);
-    if (chips.length) chips.push(['Compare two players', { tool: 'compare' }]);
-    box.innerHTML = chips.length ? `<span class="lb">Try</span>${chips.slice(0, 5).map(([l, a]) => `<button type="button" class="cx sm" data-labopen="${esc(JSON.stringify(a))}">${esc(l)}</button>`).join('')}` : '';
-  }
   /* tonight's three hottest players, as a picture behind the bar. Decoration only: pages.css decides whether it shows (Stadium Gold does) */
   function drawCast() {
     const box = $('labCast'); if (!box) return;
@@ -270,67 +222,10 @@
         : `<div class="card emp">${ic('lab', 28)}<b>${L.denied ? 'The Lab is switched off for your account' : 'No open line reads hot right now'}</b><p>${L.denied ? 'Ask your admin to switch it on.' : `A line is hot when the player cleared it 7 of the last 10 and 3 of the last 5 times, with 8 or more games. ${L.picks.length ? `None of the ${L.picks.length} open lines meets that yet. Prop Explorer lists them all with the same hit rates and a Hot filter.` : 'No player lines are open yet.'}`}</p>${!L.denied && L.picks.length ? '<button type="button" class="bt" data-labtool="props">Open Prop Explorer</button>' : ''}</div>`);
   }
 
-  /* ---------- the command bar ---------- */
-  const ESPN_SEARCH = 'https://site.api.espn.com/apis/common/v3/search';
-  const fetchJSON = url => (typeof cj === 'function' ? cj(url) : fetch(url).then(r => r.json()));
-  const LEAGUE_LAB = { nba: 'nba', wnba: 'wnba', nfl: 'nfl', nhl: 'nhl', mlb: 'mlb', ufc: 'ufc' };
-  const CLASSIC_SPORT = { basketball: 'nba', football: 'nfl', hockey: 'nhl', baseball: 'mlb', soccer: 'soccer', tennis: 'tennis' };
-  const SPORT_CHIP = { basketball: 'basketball', football: 'football', hockey: 'hockey', baseball: 'baseball', soccer: 'soccer', tennis: 'tennis', mma: 'ufc', boxing: 'boxing' };
-  function argsFor(x, kind) {   // an ESPN search result -> what to open
-    const lg = x.league || x.defaultLeagueSlug || '', sp = x.sport || '';
-    const lab = sp === 'soccer' ? 'soccer' : sp === 'mma' ? 'ufc' : sp === 'boxing' ? 'boxing' : LEAGUE_LAB[lg];
-    if (lab && !(kind === 'team' && (lab === 'ufc' || lab === 'boxing'))) return { sport: lab, name: x.displayName, team: kind === 'team' };
-    if (CLASSIC_SPORT[sp]) return { classic: true, sport: CLASSIC_SPORT[sp], id: x.id, lg, name: x.displayName, kind: kind === 'team' ? 'team' : undefined, photo: x.headshot?.href || x.logos?.[0]?.href || '', team: kind === 'team' ? undefined : (x.teamRelationships?.[0]?.displayName || '') };
-    return null;
-  }
-  async function search(q) {
-    const seq = ++L.seq; q = q.trim(); L.q = q;
-    if (q.length < 2) { L.hits = null; return drawHits() }
-    L.hits = { loading: true, groups: [] }; drawHits();
-    let bad = 0; const E = type => fetchJSON(`${ESPN_SEARCH}?query=${encodeURIComponent(q)}&type=${type}&limit=8`).then(d => d.items || []).catch(() => { bad++; return [] });
-    const tn = fetch(`/api/tn/search?q=${encodeURIComponent(q)}`, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    const [P, T, G, TN] = await Promise.all([E('player'), E('team'), E('league'), tn]);
-    if (seq !== L.seq) return;
-    const LG = { nba: 'NBA', wnba: 'WNBA', nfl: 'NFL', nhl: 'NHL', mlb: 'MLB', ufc: 'UFC', 'mens-college-basketball': 'Men\'s college basketball', 'womens-college-basketball': 'Women\'s college basketball', 'college-football': 'College football', 'college-baseball': 'College baseball' };
-    const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
-    const lgName = x => { const k = String(x.league || x.defaultLeagueSlug || ''); return LG[k] || (/\./.test(k) || !k ? cap(String(x.sport || '')) : cap(k.replace(/-/g, ' '))) };
-    const ql = q.toLowerCase();
-    const players = P.map(x => ({ label: x.displayName, sub: [x.teamRelationships?.[0]?.displayName, lgName(x)].filter(Boolean).join(' · '), img: x.headshot?.href || '', args: argsFor(x, 'player') })).filter(x => x.args).slice(0, 6);
-    for (const x of (TN.players || []).slice(0, 3)) players.push({ label: x.name, sub: [x.country, 'Tennis'].filter(Boolean).join(' · '), img: x.img || '', args: { classic: true, sport: 'tennis', tnId: x.id, slug: x.slug, name: x.name, photo: x.img || '' } });
-    const teams = T.map(x => ({ label: x.displayName, sub: lgName(x), img: x.logos?.[0]?.href || '', crest: true, args: argsFor(x, 'team') })).filter(x => x.args).slice(0, 5);
-    const leagues = G.map(x => ({ label: x.displayName || x.name, sub: x.sport === 'mma' ? 'MMA' : cap(String(x.sport || '')), img: x.logos?.[0]?.href || '', crest: true, args: SPORT_CHIP[x.sport] ? { go: SPORT_CHIP[x.sport] } : null })).filter(x => x.args && x.label).slice(0, 4);
-    const props = (window.flEdge?.all() || []).filter(p => `${p.name} ${p.label} ${p.team}`.toLowerCase().includes(ql)).slice(0, 5).map(p => ({ label: `${p.name}: ${p.text}`, sub: [p.game, SPORT_NAME[p.sport]].filter(Boolean).join(' · '), img: p.photo, heat: p.heat, args: window.flEdge.labArgs(p) }));
-    L.hits = { loading: false, groups: [['Players', players], ['Teams', teams], ['Leagues', leagues], ['Props', props]].filter(g => g[1].length) }; L.sel = -1; drawHits();
-    // one search counted per pause in typing, for the owner dashboard (analytics.js)
-    clearTimeout(L.trackT); const empty = !L.hits.groups.length; L.trackT = setTimeout(() => { if (seq === L.seq) track('search', { kind: 'lab', empty, failed: bad === 3 }) }, 1500);
-  }
-  const flat = () => (L.hits?.groups || []).flatMap(g => g[1]);
-  function drawHits() {
-    const box = $('labHits'), cb = $('labAsk'); if (!box) return;
-    const h = L.hits; box.hidden = !h; cb.setAttribute('aria-expanded', String(!!h));
-    if (!h) { $('labAsk').removeAttribute('aria-activedescendant'); return }
-    let i = 0;
-    box.innerHTML = h.loading ? `<div class="lab-hl" aria-hidden="true">${'<div class="skl"></div>'.repeat(3)}</div><p class="sr-only" role="status">Searching</p>`
-      : !h.groups.length ? `<div class="emp lab-hn"><b>Nothing matches “${esc(L.q)}”</b><p>Check the spelling, or press Enter to look that name up in ${esc(SPORT_NAME[store.get('lab.sport', 'nba')] || 'the Lab')}.</p></div>`
-      : h.groups.map(([name, rows]) => `<div class="lab-hg" role="group" aria-label="${name}"><span class="lb">${name}</span>${rows.map(r => { const k = i++; return `<button type="button" class="rw lab-h${k === L.sel ? ' on' : ''}" role="option" id="labH${k}" aria-selected="${k === L.sel}" data-labhit="${k}" tabindex="-1">${face(r.img, r.label, r.crest ? 'avx crest' : 'avx')}<span class="rw-t"><b>${esc(r.label)}</b><small>${esc(r.sub || '')}</small></span>${r.heat != null ? window.flHeat.badge(r.heat, { short: true }) : ''}</button>` }).join('')}</div>`).join('');
-    const a = $('labAsk'); if (L.sel >= 0) a.setAttribute('aria-activedescendant', 'labH' + L.sel); else a.removeAttribute('aria-activedescendant');
-    $('labH' + L.sel)?.scrollIntoView({ block: 'nearest' });
-  }
-  function closeHits() { L.hits = null; L.sel = -1; drawHits() }
-  let typeT = 0;
-  document.addEventListener('input', ev => { if (ev.target.id !== 'labAsk') return; clearTimeout(typeT); const v = ev.target.value; typeT = setTimeout(() => search(v), 220) });
-  document.addEventListener('keydown', ev => {
-    if (ev.target.id !== 'labAsk') return;
-    const all = flat();
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { if (!all.length) return; ev.preventDefault(); L.sel = ev.key === 'ArrowDown' ? (L.sel + 1) % all.length : (L.sel - 1 + all.length) % all.length; return drawHits() }
-    if (ev.key === 'Escape' && L.hits) { ev.preventDefault(); ev.stopPropagation(); return closeHits() }
-    if (ev.key === 'Enter') { ev.preventDefault(); const pick = all[L.sel >= 0 ? L.sel : 0]; const q = ev.target.value.trim();
-      if (pick) return choose(pick); if (q) { closeHits(); return open({ sport: store.get('lab.sport', 'nba'), name: q }) } }
-  });
-  function choose(hit) {
-    closeHits(); const a = $('labAsk'); if (a) a.value = '';
-    if (hit.args.go) { window.flPages.hide(); return document.querySelector(`.tbs[data-sport="${hit.args.go}"]`)?.click() }
-    open(hit.args);
+  /* ---------- the command bar: the site's one search engine (search.js flSearch.bind, adopted by labhub.js too) ---------- */
+  function bindAsk() {
+    const inp = $('labAsk'), list = $('labHits'); if (!inp || !list) return null;
+    return inp._gs || (window.flSearch?.bind ? window.flSearch.bind(inp, list, { pre: 'lbs' }) : null);
   }
 
   /* ---------- opening things ---------- */
@@ -371,17 +266,20 @@
     if (j < 0) return; ev.preventDefault(); tabs[j].focus(); L.kbTab = true; runTool(tabs[j].dataset.labtool);
     setTimeout(() => { L.kbTab = false; if (document.activeElement !== tabs[j]) tabs[j].focus({ preventScroll: true }) }, 150);   // the tab keeps focus; the tool opened below it
   });
-  /* o: { sport, name | player, team (true for a team), stat, line, side, tab, mode } and, for the older engine, { classic, id, lg, tnId, ... } */
+  /* o: { sport, name | player, team (true for a team), stat, line, side, tab, mode, range ('l5'…'l20', 'season', 'h2h', 'all'),
+     filters ({ venue, season, minMin, maxMin, rest, res, comp, opp }) } and, for the older engine, { classic, id, lg, tnId, ... };
+     o.q alone types a search into the Lab's box (flSearch) */
   function open(o = {}) {
     if (denied()) { window.flPages.show('lab'); return }
     if (!show()) return;
-    if (o.q != null && !o.name && !o.player) { const a = $('labAsk'); a.value = o.q; a.focus(); if (o.q) search(o.q); return }
+    if (o.q != null && !o.name && !o.player) { const a = $('labAsk'), gs = bindAsk(); if (!a) return; a.focus(); if (o.q && gs) gs.run(o.q); else a.value = o.q || ''; return }
     if (o.tool) return runTool(o.tool, o);
     const name = o.name || o.player || '', sport = o.sport || (name ? store.get('lab.sport', 'nba') : '');
     if (name && o.kind !== 'team') track('player_open', { sport, player: name });
     if (!name && !o.tab && !o.id && !o.fmId && !o.tnId && !o.fsId && !o.fsTeam && !o.classic) return;   // just the page
     const useLab = !o.classic && LAB_SPORTS.has(sport) && (name || !(o.id || o.fmId));
-    if (useLab) return openLab({ sport, name, kind: o.team === true || o.kind === 'team' ? 'team' : 'player', stat: o.stat || '', line: o.line, side: o.side, tab: o.tab, mode: o.mode });
+    if (useLab) return openLab({ sport, name, kind: o.team === true || o.kind === 'team' ? 'team' : 'player', stat: o.stat || '', line: o.line, side: o.side, tab: o.tab, mode: o.mode,
+      ...(o.range ? { range: String(o.range) } : {}), ...(o.filters && typeof o.filters === 'object' ? { filters: o.filters } : {}) });
     openClassic({ ...o, sport: sport || o.sport, name });
   }
   function openLab(m, keepBoard) {
@@ -394,6 +292,7 @@
       const q = new URLSearchParams({ embed: 'page', theme: root.dataset.theme || 'night-match' });
       if (m.sport) q.set('sport', m.sport); if (m.name) q.set(m.kind === 'team' ? 'team' : 'player', m.name); if (m.stat) q.set('stat', m.stat);
       if (m.line != null && m.line !== '' && !isNaN(m.line)) q.set('line', m.line); if (m.side) q.set('side', m.side); if (m.tab) q.set('tab', m.tab); if (m.mode) q.set('mode', m.mode);
+      if (m.range) q.set('range', m.range); if (m.filters && Object.keys(m.filters).length) q.set('filters', JSON.stringify(m.filters));   // the sample and filters a reopened view had (recent.js)
       f.src = '/lab?' + q; armSkl(m.name || '') }
     focusWs();
   }
@@ -548,7 +447,8 @@
     if (d.lab === 'loaded') remember(d.name, { sport: d.sport, name: d.name, team: d.kind === 'team' });
     if (d.lab === 'state' && (d.view === 'player' || d.view === 'team') && d.name) window.flRecent?.note({ kind: d.view, key: `${d.view}:${d.sport}:${d.name}${d.view === 'player' && d.k ? ':' + d.k : ''}`, label: d.name,
       sub: d.view === 'player' && d.k ? (d.yes ? d.label : `${d.side === 'under' ? 'Under' : 'Over'} ${fmt(d.line)} ${String(d.label || '').toLowerCase()}`) : `${SPORT_NAME[d.sport] || ''} team`, photo: d.photo || '',
-      open: { lab: { sport: d.sport, name: d.name, kind: d.view, ...(d.view === 'player' ? { stat: d.k, line: d.line, side: d.side } : {}) } } });
+      open: { lab: { sport: d.sport, name: d.name, kind: d.view, ...(d.view === 'player' ? { stat: d.k, line: d.line, side: d.side } : {}),
+        ...(d.range && d.range !== 'l10' ? { range: d.range } : {}), ...(d.filters && Object.keys(d.filters).length ? { filters: d.filters } : {}) } } });
     if (d.lab === 'state') { L.cur = d; if (d.view !== 'player' && d.view !== 'team' && d.view !== 'board') L.saving = false;
       tool(d.view === 'board' ? 'props' : d.view === 'team' ? 'matchup' : L.tool === 'trends' && d.view === 'player' ? 'trends' : null); drawHead() }
   });
@@ -566,8 +466,8 @@
   addEventListener('resize', () => { if (!scrollF) scrollF = requestAnimationFrame(tellScroll) });
   document.addEventListener('fl:theme', () => { const f = frame(); if (L.ready && f?.contentWindow) f.contentWindow.postMessage({ flTheme: root.dataset.theme, flMotion: root.dataset.motion || '' }, location.origin) });
   // the feed changed: read what is open now from it (no new request, and never on its own 'load' notice, which list() sends)
-  document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !window.flMarkets?.open || L.picks == null) return; L.picks = window.flMarkets.open(); L.at = Date.now(); if (L.loaded && window.flPages.current() === 'lab') { drawTry(); drawCast(); drawHub(); drawStart() } drawBoards(); quietRedraw() });
-  document.addEventListener('fl:hub', () => { if (L.loaded && window.flPages.current() === 'lab') { drawTry(); if (L.picks == null) loadPicks() } });
+  document.addEventListener('fl:markets', ev => { if (ev.detail?.reason === 'load' || !window.flMarkets?.open || L.picks == null) return; L.picks = window.flMarkets.open(); L.at = Date.now(); if (L.loaded && window.flPages.current() === 'lab') { drawCast(); drawHub(); drawStart() } drawBoards(); quietRedraw() });
+  document.addEventListener('fl:hub', () => { if (L.loaded && window.flPages.current() === 'lab' && L.picks == null) loadPicks() });
 
   /* ---------- Prop Explorer as its own page (#/lab/explorer): the Lab's own sections step aside, Back returns ---------- */
   const solo = () => !!$('pg-lab')?.classList.contains('lab-solo');
@@ -590,11 +490,9 @@
     const pg = $('pg-lab'); if (!pg || pg.hidden) return;
     const t = ev.target;
     if (t.closest('[data-labretry]')) { window.flSkel?.restart('lab:start'); L.loadingPicks = false; loadPicks(); return drawStart() }
-    if (L.hits && !t.closest('.lab-bar')) closeHits();
     if (!pg.contains(t)) return;
     const ov = t.closest('[data-labnav=""]'); if (ov && focused() && !SUB.key && location.hash.replace(/\?.*$/, '') === '#/lab' && !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button)) { ev.preventDefault(); closeWs(); scrollTo({ top: 0 }); return $('labAsk')?.focus({ preventScroll: true }) }
     if (t.closest('[data-lhtile]')) L.subFromLab = true;   // "Back to the Lab" then returns where the reader was
-    const hit = t.closest('[data-labhit]'); if (hit) return choose(flat()[+hit.dataset.labhit]);
     const o = t.closest('[data-labopen]'); if (o) { if (L.engine === 'compare' && o.dataset.cmpdrag && window.flLabTools) { try { return window.flLabTools.add(JSON.parse(o.dataset.cmpdrag)) } catch(e) { /* not valid JSON: keep the default */ } } let a = {}; try { a = JSON.parse(o.dataset.labopen) } catch(e) { /* not valid JSON: keep the default */ } return open(a) }
     const tl = t.closest('[data-labtool]'); if (tl) { if (tl.dataset.labtool === 'props' && SUBS.has('explorer')) return openTools('props', {}); if (tl.dataset.labtool === 'props') { L.soloFromLab = true; L.toolNow = true; window.flPages.show('lab', 'explorer'); L.toolNow = false; return runTool('props') } return runTool(tl.dataset.labtool) }
     const mr = t.closest('[data-labmore]'); if (mr) return more(mr.dataset.labmore);
@@ -865,6 +763,15 @@
     compare: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('compare', a.who === 'one' ? { ...a, a: a.a || a.name } : a.a && a.b ? { sport: a.sport, a: a.a, b: a.b, stat: a.stat, statB: a.statB, win: a.win, preset: a.preset, mode: a.mode, venue: a.venue, vs: a.vs } : { sport: a.sport, name: a.name, stat: a.stat }) },
     trends: (a = {}) => { if (denied()) return window.flPages.show('lab'); if (show()) openTools('trends', { sport: a.sport, filters: a.filters }) } };
   addEventListener('hashchange', () => { L.unk = null });
+  /* #/lab/watchlist and #/lab/slip are Lab pages that labdesk.js registers. With plain files (dist/ stale) it can run
+     after this file has been asked for the address, so the older page (Boards, Parlays) takes over only once every
+     script has run and the page is still not there; a page that registers in the meantime opens itself (flLabSub.add). */
+  function fallBack(key, page) {
+    const want = location.hash.replace(/\?.*$/, '');
+    const go = () => { if (SUBS.has(key)) return; if (location.hash.replace(/\?.*$/, '') !== want || window.flPages?.current?.() !== 'lab') return; window.flPages.show(page) };
+    const settle = () => setTimeout(go, 0);
+    if (document.readyState === 'complete') settle(); else addEventListener('load', settle, { once: true });
+  }
   window.flPages?.add('lab', { title: 'The Lab', render,
     onShow(el, arg) {
       // #/lab/explorer?sport=nba&stat=pts… (Prop Explorer's own address, propx.js) and the older #/lab/props
@@ -876,13 +783,12 @@
       if (t0 && !KNOWN.has(t0)) { setSolo(false); drawNav(); drawHub(); drawStart(); drawBoards(); if (L.picks == null) loadPicks(); return }
       // pages other threads will register (docs/lab-spec.md); until then their address opens today's closest tool
       const FALL = { matchups: 'matchup', streaks: 'trends' }, tl = t0 === 'explorer' ? 'props' : FALL[t0] || t0;
-      if (t0 === 'watchlist' && !SUBS.has(t0)) return setTimeout(() => window.flPages.show('boards'), 0);
-      if (t0 === 'slip' && !SUBS.has(t0)) return setTimeout(() => window.flPages.show('parlays'), 0);
+      if ((t0 === 'watchlist' || t0 === 'slip') && !SUBS.has(t0)) return fallBack(t0, t0 === 'watchlist' ? 'boards' : 'parlays');
       setTimeout(drawNav, 0);
       setSolo(tl === 'props'); if (tl !== 'props') L.soloFromLab = false;
       if (tl === 'props' && L.toolNow) { /* the tool button runs it at once, right after this */ }
       else if (tl === 'props' && window.flPropX?.fromAddress) { const o = window.flPropX.fromAddress(qs); setTimeout(() => runTool('props', { sport: o.sport, filters: qs ? o.filters : undefined, sort: o.sort }), 0) }
-      else if (tl && TOOLS.some(t => t[0] === tl)) setTimeout(() => runTool(tl), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) { flLog('labpage', e) } } drawTry(); drawCast(); drawHub(); drawStart(); drawBoards(); if (L.picks == null) loadPicks() } });
+      else if (tl && TOOLS.some(t => t[0] === tl)) setTimeout(() => runTool(tl), 0); if (denied() !== !$('labAsk')) render(el); if (L.engine === 'classic') { try { const r = $('rs'); if (r) { r.hidden = false; S.rs.open = true } } catch (e) { flLog('labpage', e) } } bindAsk(); drawCast(); drawHub(); drawStart(); drawBoards(); if (L.picks == null) loadPicks() } });
   // old addresses: ?rs=1 and #research land on the Lab
   if (/[?&]rs=/.test(location.search) || location.hash === '#research') setTimeout(() => { history.replaceState(null, '', location.pathname); window.flPages.show('lab') }, 0);
 })();

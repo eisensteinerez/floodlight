@@ -47,5 +47,10 @@ const PLAYERS = { 'Desmond Bane': () => read('bane.txt', 'nba'), "Ja'Marr Chase"
 // a player with only 3 games, and one with a very long name, for edge cases (stand-ins built from Bane's real rows)
 PLAYERS['Short History'] = () => { const p = read('bane.txt', 'nba'); return { ...p, name: 'Short History', photo: '', games: p.games.slice(0, 3), stats: p.stats.map(s => ({ ...s, n: 3 })) } };
 PLAYERS['Giannis Sina Ugo Antetokounmpo-Longname'] = () => ({ ...read('bane.txt', 'nba'), name: 'Giannis Sina Ugo Antetokounmpo-Longname', photo: '' });
+// R1 (v3 batch 2): a stand-in with games his team played without him (lab.py "missed"): one plain DNP and one postponed
+// game inside the last ten played. Bane's real rows; the two missed games are invented here to check the DNP rule.
+PLAYERS['DNP Stand-in'] = () => ({ ...read('bane.txt', 'nba'), name: 'DNP Stand-in', photo: '', missedChecked: true, missed: [
+  { id: 'nba-m1', date: '2026-12-08T00:00:00', opp: 'Miami', oppAbbr: 'MIA', home: true, comp: 'Regular season', res: 'W', score: '110-99', min: null, v: null, dnp: true, status: 'final', reason: '' },
+  { id: 'nba-m2', date: '2026-12-01T00:00:00', opp: 'New York Knicks', oppAbbr: 'NY', home: false, comp: 'Regular season', res: '', score: '', min: null, v: null, dnp: false, status: 'postponed', reason: 'Postponed' }] });
 function byName(name) { const f = PLAYERS[name]; return f ? f() : null }
 module.exports = { byName, PLAYERS: Object.keys(PLAYERS) };

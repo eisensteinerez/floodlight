@@ -97,8 +97,10 @@
 .flc-x-l img{display:block;width:18px;height:18px;object-fit:contain}
 .flc-x-d{font:400 12px/14px var(--font-mono);color:var(--fl-axis);font-feature-settings:var(--fl-num);letter-spacing:-.02em}
 .flc-x-d.is-live{font-family:var(--font-body);font-weight:600;color:var(--text);letter-spacing:0}
-.flc-x-o{color:var(--text-2)}
-.flc-x-o.is-lo{margin-top:16px}
+.flc-x-o{position:relative;color:var(--text-2);transform:scaleX(var(--flc-sx,1))}
+/* an away game when "@BOS" does not fit the slot: a small dot under the code (the tooltip says "Away") */
+.flc-x-o.is-away::after{content:"";position:absolute;left:50%;bottom:-5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--fl-axis)}
+.flc-c.is-hl .flc-x-o.is-away::after{background:var(--text)}
 .flc-x .is-off{visibility:hidden}
 .flc-c.is-hl .is-off{visibility:visible}
 .flc-c.is-hl .flc-x-o,.flc-c.is-hl .flc-x-d{color:var(--text)}
@@ -126,6 +128,8 @@
   border-radius:var(--fl-r-ctl);background:var(--fl-line-tag-bg);color:var(--fl-line-tag-fg);font:600 13px/1 var(--font-mono);font-feature-settings:var(--fl-num);
   pointer-events:auto;cursor:ns-resize;touch-action:none;outline:none;white-space:nowrap}
 .flc-tag::before{content:"";position:absolute;left:-14px;right:-4px;top:-9px;bottom:-9px}   /* a 44 px tall grab area */
+/* phones: the plot runs right up to the tag, so the grab area stops at the tag's edge instead of covering the newest bar */
+.flc.is-narrow .flc-tag::before{left:-2px}
 .flc-tag svg{width:8px;height:12px;flex:none;opacity:.55}
 .flc-tag:focus-visible{box-shadow:var(--fl-focus)}
 .flc.is-drag .flc-tag,.flc-tag:active{cursor:grabbing}
@@ -177,8 +181,9 @@
 .flc-tip-n{margin-top:8px!important;color:var(--text-2);font-size:12px;line-height:16px}
 .flc-tip-k{margin-top:8px!important;color:var(--text-2);font-size:12px;line-height:16px}
 
-/* the secondary chart: neutral blue bars, an average line with a quiet tag */
-.flc--sec .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 82%,var(--text)),color-mix(in oklab,var(--blue) 72%,var(--bg)))}
+/* the secondary chart (brief 8.2): restrained blue-grey bars, so the main chart stays the priority; an average line
+   with a quiet tag */
+.flc--sec .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 30%,var(--text-2)),color-mix(in oklab,var(--blue) 18%,var(--surface-2)))}
 .flc--sec .flc-v,.flc--sec .is-neutral>.flc-v{color:var(--text-2);font-weight:500}
 .flc--sec .flc-c.is-hl>.flc-v{color:var(--text)}
 .flc--sec .flc-ln-l{background:repeating-linear-gradient(90deg,var(--text-2) 0 4px,transparent 4px 8px);height:1.5px;filter:none;opacity:.9}

@@ -250,6 +250,8 @@ html.dragging .tip{display:none!important}
 <script src="/labsplits.js"></script>
 <script src="/statread.js"></script>
 <script src="/flchart.js"></script>
+<script src="/fmt.js"></script>
+<script src="/share.js"></script>
 <script>
 'use strict';
 const APP_ID = '__DISCORD_APP_ID__';
@@ -286,7 +288,8 @@ const $ = s => document.querySelector(s);
 const { esc } = flCore;
 const norm = s => String(s || '').normalize('NFKD').replace(/[^\w ]/g, '').toLowerCase().trim();
 const fmt = v => v == null ? '–' : Number.isInteger(v) ? String(v) : Math.abs(v) >= 1 ? (+v.toFixed(1)).toString() : (+v.toFixed(2)).toString();
-const f1 = v => v == null ? '–' : fmt(Math.round(v * 10) / 10);
+// an average: always one decimal (the decimal rule, docs/premium-v3.md): "3.0" beside "3.2", never "3"
+const f1 = v => v == null || !isFinite(v) ? '–' : (window.flChart?.avg || flRead.dec1)(v);
 const pc = x => x == null ? '–' : Math.round(x * 100) + '%';
 const avg = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 const pcls = x => x == null ? '' : x >= .6 ? 'hi' : x <= .4 ? 'lo' : '';
@@ -326,9 +329,11 @@ async function api(path, ms = 30000, outer) {
   return d;
 }
 // season label and days of rest before each game, for the filters
+function seasonOf(sport, date) { const d = new Date(String(date).slice(0, 10) + 'T12:00:00'), y = d.getFullYear(), m = d.getMonth();
+  return ['nba', 'nhl'].includes(sport) ? (m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : sport === 'nfl' ? String(m >= 6 ? y : y - 1) : sport === 'soccer' ? (m >= 6 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : String(y) }
 function prepGames(p) {
-  p.games.forEach((g, i) => { const d = new Date(String(g.date).slice(0, 10) + 'T12:00:00'), y = d.getFullYear(), m = d.getMonth();
-    g.season = ['nba', 'nhl'].includes(p.sport) ? (m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : p.sport === 'nfl' ? String(m >= 6 ? y : y - 1) : p.sport === 'soccer' ? (m >= 6 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`) : String(y);
+  p.games.forEach((g, i) => { const d = new Date(String(g.date).slice(0, 10) + 'T12:00:00');
+    g.season = seasonOf(p.sport, g.date);
     const prev = p.games[i + 1]; g.rest = prev ? Math.round((d - new Date(String(prev.date).slice(0, 10) + 'T12:00:00')) / 864e5) - 1 : null });
 }
 let loadAC = null;
@@ -345,7 +350,7 @@ async function start() {
   if (QS.get('side') === 'under') S.wantSide = 'under';
   S.mt = store.get('lab.mtab', 'splits'); if (QS.get('mode') === 'table') S.mt = 'log'; else if (QS.get('mode') === 'trend') S.mt = 'trends';   // the old chart modes open the matching research tab
   if (want.team) load(want.team, 'team');
-  else if (want.player) load(want.player, 'player', { stat: QS.get('stat') || '', line: QS.get('line') });
+  else if (want.player) load(want.player, 'player', { stat: QS.get('stat') || '', line: QS.get('line'), view: viewFromQS(QS) });
   else render();
   if (IN_PAGE) try { window.parent.postMessage({ lab: 'ready' }, location.origin) } catch(e) { /* the other frame is gone: nothing to tell it */ }
 }
@@ -375,7 +380,7 @@ function home() {
     <ol class="lh-steps"><li><b>Search</b><span>${fight ? 'a fighter' : team ? 'a team' : 'a player'} by name, in the box above</span></li><li><b>Pick a stat and a line</b><span>or take the line the books posted</span></li><li><b>Read the hit rate</b><span>over the last 5, 10, 20 games and the season, then filter by opponent, minutes or venue</span></li></ol>
     <div class="lh-cols">
       ${rec.length ? `<div class="lh-card"><h3>Recent searches</h3><div class="lh-ex">${rec.map(r => `<button class="ex" data-ex="${esc(r.n)}" data-exs="${esc(r.s)}" data-ext="${esc(r.t || 'player')}">${esc(r.n)}</button>`).join('')}</div></div>` : ''}
-      ${fight ? '' : `<div class="lh-card"><h3>Running hot</h3><div id="lhHot"><div class="skel" style="height:34px;margin:6px 0"></div><div class="skel" style="height:34px;margin:6px 0"></div><div class="skel" style="height:34px;margin:6px 0"></div></div></div>`}
+      ${fight ? '' : `<div class="lh-card"><h3>Cleared 7+ of last 10</h3><div id="lhHot"><div class="skel" style="height:34px;margin:6px 0"></div><div class="skel" style="height:34px;margin:6px 0"></div><div class="skel" style="height:34px;margin:6px 0"></div></div></div>`}
       <div class="lh-card"><h3>Other sports</h3><div class="lh-ex">${SPORTS.filter(x => x[0] !== sp).map(([k, l]) => `<button class="ex" data-exsport="${k}">${l}</button>`).join('')}</div></div>
     </div></section>`;
   if (!fight) hotPreview(sp);
@@ -427,7 +432,7 @@ async function hotPreview(sp) {
   // the same "running hot" rule as Home and Prop Explorer (market.js hotRead), on the same open markets
   const rows = liveRows(b).filter(r => r.hot).sort((a, c) => (c.l10 ?? 0) - (a.l10 ?? 0) || (c.l5 ?? 0) - (a.l5 ?? 0)).slice(0, 5);
   el.innerHTML = rows.length ? `<ul class="lh-hot">${rows.map(r => `<li><button data-ex="${esc(r.player)}" data-exs="${sp}" data-exk="${esc(r.k)}" data-exl="${r.line}"><span><b>${esc(r.player)}</b><small>${r.side === 'over' ? 'Over' : 'Under'} ${fmt(r.line)} ${esc(r.label)}</small></span><em class="num">${pc(r.l10)}</em></button></li>`).join('')}</ul><p class="lh-small">Hit rate over each player’s last 10 games.</p>`
-    : `<p class="lh-small">${b.error && !liveRows(b).length ? 'Props couldn’t load right now. Search a player instead.' : `No ${esc(sportName())} player is running hot on an open line right now${liveRows(b).length ? ` (${liveRows(b).length} open ${liveRows(b).length === 1 ? 'line' : 'lines'} checked)` : ''}. Hot means 7 of the last 10 and 3 of the last 5 on that line, with 8 or more games.`}</p>`;
+    : `<p class="lh-small">${b.error && !liveRows(b).length ? 'Props couldn’t load right now. Search a player instead.' : `No ${esc(sportName())} player on an open line has cleared it in 7 or more of his last 10 games (and 3 of the last 5, with 8 or more games) right now${liveRows(b).length ? `. ${liveRows(b).length} open ${liveRows(b).length === 1 ? 'line' : 'lines'} checked` : ''}.`}</p>`;
 }
 function notFound(name, kind, why) {
   document.body.classList.remove('has-p');
@@ -449,7 +454,7 @@ function openFromPage(o) {
   if (o.mode === 'table') S.mt = 'log'; else if (o.mode === 'trend') S.mt = 'trends';
   S.wantSide = o.side === 'under' ? 'under' : null;
   drawSports();
-  if (o.name) return load(o.name, o.kind === 'team' ? 'team' : 'player', { stat: o.stat || '', line: o.line });
+  if (o.name) return load(o.name, o.kind === 'team' ? 'team' : 'player', { stat: o.stat || '', line: o.line, view: { range: o.range, filters: o.filters } });
   S.tab = ['board', 'team', 'player'].includes(o.tab) ? o.tab : 'player'; S.p = null; destroyCharts(); S.mounted = null; tabs(); $('#msg').innerHTML = ''; render();
 }
 let loadSeq = 0;
@@ -481,6 +486,7 @@ async function load(name, kind, o = {}) {
     rec.unshift({ n: p.name, s: p.sport, t: kind }); store.set('lab.recent', rec.slice(0, 8)); drawRecent();
     const want = p.want && p.stats.some(s => s.k === p.want) ? p.want : p.stats.some(s => s.k === o.stat) ? o.stat : defaultStat();
     if (S.wantSide) { S.side0 = S.wantSide; S.wantSide = null }
+    if (o.view) applyView(o.view);
     pickStat(want, o.line != null && o.line !== '' && !isNaN(+o.line) ? +o.line : null);
     try { window.parent !== window && window.parent.postMessage({ lab: 'loaded', name: p.name, sport: p.sport, kind }, location.origin) } catch { /* the other frame is gone: nothing to tell it */ }
     if (kind === 'player' && (p.partial || []).includes('deep')) api(base + '&deep=1', 30000, signal).then(d => {
@@ -640,6 +646,10 @@ function swap(el, html) {
 let CH = null, CH2 = null;
 function destroyCharts() { try { CH?.destroy() } catch (e) { /* already gone */ } try { CH2?.destroy() } catch (e) { /* already gone */ } CH = CH2 = null }
 
+/* the Share menu (Feature C): the research as a picture in three shapes, drawn from what is on screen (flShare.research),
+   or a link to it. A .fl-pop menu like the site's (shell.js flPop): arrows move, Escape closes, a press outside too. */
+const SHARE_FMT = [['square', 'Square', '1080 × 1080'], ['portrait', 'Portrait', '1080 × 1350'], ['landscape', 'Landscape', '1600 × 900']];
+const SHARE_POP = `<div class="lr-sharepop fl-pop" id="lrSharePop" role="menu" aria-labelledby="lrShareB" hidden><p class="lr-pop-l" aria-hidden="true">Picture of this chart</p>${SHARE_FMT.map(([k, l, d]) => `<button type="button" role="menuitem" class="fl-pop__i" data-lrshare="${k}"><i class="lr-fmt lr-fmt--${k}" aria-hidden="true"></i><span>${l}</span><small>${d}</small></button>`).join('')}<hr class="lr-pop-sep"><button type="button" role="menuitem" class="fl-pop__i" data-lrshare="link"><span class="lr-fmt-i" aria-hidden="true">${ic('link', 16)}</span><span>Copy link</span></button></div>`;
 /* ---------- the frame: header, stat tabs, controls, chart, sidebar, research tabs ---------- */
 function headHTML(p, loading) {
   const team = p.kind === 'team', fight = FIGHT.has(p.sport), R = p.registry || null;
@@ -663,7 +673,7 @@ function headHTML(p, loading) {
       ${loading ? '' : `<button type="button" class="lr-btn lr-fullx" id="lrFullX" data-lr="full" hidden>${ic('shrink', 18)}<span class="lr-btn-t">Exit full screen</span></button>`}
       ${team ? '' : `<button type="button" class="lr-btn lr-fav" data-lr="fav" aria-pressed="${fav}"${loading ? ' disabled' : ''}>${ic('star')}<span class="lr-btn-t">${fav ? 'Favorited' : 'Favorite'}</span></button>`}
       ${IN_PAGE ? `<button type="button" class="lr-btn" data-lr="board"${loading ? ' disabled' : ''} aria-label="Save to a board">${ic('save')}<span class="lr-btn-t">Save</span></button>` : ''}
-      <button type="button" class="lr-btn" data-lr="share"${loading ? ' disabled' : ''}>${ic('share')}<span class="lr-btn-t">Share</span></button>
+      <span class="lr-share"><button type="button" class="lr-btn" data-lr="share" id="lrShareB" aria-haspopup="menu" aria-expanded="false" aria-controls="lrSharePop"${loading ? ' disabled' : ''}>${ic('share')}<span class="lr-btn-t">Share</span></button>${loading ? '' : SHARE_POP}</span>
       <button type="button" class="lr-btn lr-btn--icon lr-keys-b" data-lr="keys" aria-expanded="false" aria-controls="lrKeys" aria-label="Keyboard shortcuts" aria-keyshortcuts="?">${ic('keys')}</button>
     </div>${loading ? '' : seasonStrip(p)}${loading ? '' : KEYS_HTML}</header>`;
 }
@@ -726,15 +736,16 @@ function mount() {
         <div class="lr-chart" id="lrChart"><div class="lr-chart-h"><p class="lr-cap" id="lrCap"></p><div class="lr-filt" id="lrFilt"></div></div><div class="lr-chartbox" id="lrChartBox"></div></div>
         <section class="lr-supbox" id="lrSupBox" aria-label="Supporting stats"><div class="lr-sup" id="lrSup"></div>
           <div class="lr-chart2" id="lrChart2" hidden><div id="lrChart2Box"></div></div><p class="lr-sup-na" id="lrSupNa" hidden></p></section>
-        <section class="lr-log" id="lrLog" aria-labelledby="lrLogH"></section>
       </section>
       <aside class="lr-side" id="lrSide" aria-label="The numbers"></aside>
       <aside class="lr-game" id="lrGame" aria-label="Game detail" aria-live="polite" hidden></aside>
     </div>
+    <section class="lr-log" id="lrLog" aria-labelledby="lrLogH"></section>
     <section class="lr-more" aria-label="More research"><div class="lr-tabs" id="lrTabs" role="tablist" aria-label="More research"></div><div class="lr-panel" id="lrPanel" role="tabpanel" tabindex="-1"></div></section>
   </div>`;
 }
-// the game log has its own section under the charts (brief 8.4), so it is not one of these tabs
+// the game log has its own section under the charts (brief 8.4), so it is not one of these tabs. It spans the full
+// width below the chart column and the sidebar (brief 7.8: no blank rectangle beside it when the sidebar ends first)
 const MTABS_P = [['splits', 'Matchup and splits'], ['h2h', 'Head-to-head'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Prop overview']];
 const MTABS_T = [['splits', 'Splits'], ['h2h', 'Head-to-head'], ['dist', 'Distribution'], ['trends', 'Trends'], ['props', 'Markets'], ['roster', 'Roster'], ['season', 'Season stats']];
 const mtabs = () => S.p.kind === 'team' ? MTABS_T : MTABS_P;
@@ -750,7 +761,7 @@ function refresh() {
   const p = S.p; if (!p || S.mounted !== p || !document.getElementById('lr')) return render();
   const k = S.k, yes = isYes(k), gs = pool(k), shown = inRange(gs, S.range), meter = meterOf(gs), bp = bookPct();
   saveFilters(); drawStats(); drawCtl(); drawFrow(); drawHits(gs); drawFilt(gs); drawChart(shown); drawSup(shown); drawLog(shown, gs); drawSide(gs, shown, meter, bp); drawGame(); drawPanel(gs, shown, meter, bp); mini(shown); syncURL();
-  tellPage({ view: p.kind, sport: p.sport, name: p.name, k, label: label(k), line: S.line, side: S.side, yes, heat: meter == null ? null : Math.round(meter * 100), photo: p.photo || '', team: p.team || '' });
+  tellPage({ view: p.kind, sport: p.sport, name: p.name, k, label: label(k), line: S.line, side: S.side, yes, heat: meter == null ? null : Math.round(meter * 100), photo: p.photo || '', team: p.team || '', ...viewState() });
 }
 function drawStats() {
   const el = $('#lrStats'); const key = S.p.name + '|' + S.p.stats.length + '|' + S.p.lines.length;
@@ -814,7 +825,7 @@ function drawHits(gs) {
     const pe = b.querySelector('.lr-hit-p'); pe.textContent = none ? 'No games' : d.words.rate; pe.className = `lr-hit-p is-${none ? 'none' : d.tone}`;
     // label and count on one line (L10 · 2/10), the rate, then the average: fits a 100 px tab on a phone
     b.querySelector('.lr-hit-c').textContent = none ? '' : !d.dec && d.push ? `${d.push} push${d.push > 1 ? 'es' : ''}` : d.words.count;   // QA: every game on the line read "– 0/0"
-    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !S.opp ? 'No opponent' : '–') : isYes(S.k) ? `${d.n} game${d.n === 1 ? '' : 's'}` : `Avg ${fmt(Math.round(d.avg * 10) / 10)}`;
+    b.querySelector('.lr-hit-m').textContent = none ? (r === 'h2h' && !S.opp ? 'No opponent' : '–') : isYes(S.k) ? `${d.n} game${d.n === 1 ? '' : 's'}` : `Avg ${f1(d.avg)}`;
     b.setAttribute('aria-label', `${short ? `All ${total} games` : b.querySelector('.lr-hit-k').textContent}: ${none ? 'no games' : d.words.hit}`);
   }
 }
@@ -829,17 +840,34 @@ function extrasFor(g) {
   const k = S.k, pick = (ORDER[S.p.sport] || HERO[S.p.sport] || HERO_T).filter(x => x !== k && x !== 'min' && g.v[x] != null).slice(0, 3);
   return pick.map(x => ({ k: x, l: shortLabel(x), v: g.v[x] }));
 }
-function chartGames(shown, val = g => g.v[S.k] ?? null, logos = true) {
-  const sp = S.p.sport;
-  return shown.slice(0, 82).reverse().map(g => ({ id: g.id || g.date, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr || short(g), home: g.home, res: g.res, score: g.score, min: S.k === 'min' ? null : g.min, comp: g.comp,
-    logo: logos ? logoFor(espnLogo(sp, g.oppAbbr), relogo) : '', v: val(g), extra: extrasFor(g) }));
+/* The DNP rule (docs/premium-v3.md): "L10" is the last ten games played. The team's games he missed in that stretch
+   (lab.py "missed", from the schedule) are drawn beside them as DNP placeholders and never counted. A missed game
+   shows only where it could pass the filters that are on: venue, season and competition are checked; a filter on
+   minutes, rest or result keeps them out (a missed game has none of those). */
+const LASTN = new Set(['l5', 'l10', 'l15', 'l20', 'n']);
+function missedFor(range) {
+  const p = S.p, ms = Array.isArray(p.missed) ? p.missed : []; if (!ms.length || p.kind === 'team') return [];
+  if (S.minMin || S.maxMin || S.res !== 'all' || S.rest !== 'all') return [];
+  return ms.filter(m => m && m.date && (S.venue === 'all' || (S.venue === 'home' ? m.home === true : m.home === false)) && (S.comp === 'all' || !m.comp || m.comp === S.comp)
+    && (S.season === 'all' || seasonOf(p.sport, m.date) === S.season) && (range !== 'szn' || m.date >= p.seasonStart) && (range !== 'h2h' || (S.opp && sameOpp(m, S.opp))));
 }
+const asChartGame = (g, val, logos) => ({ id: g.id || g.date, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr || short(g), home: g.home, res: g.res, score: g.score, min: S.k === 'min' ? null : g.min, comp: g.comp,
+  logo: logos ? logoFor(espnLogo(S.p.sport, g.oppAbbr), relogo) : '', v: val(g), extra: g.v ? extrasFor(g) : [], status: g.status, reason: g.reason });
+function chartGames(shown, val = g => g.v[S.k] ?? null, logos = true) {
+  const played = shown.slice(0, 82).reverse().map(g => asChartGame(g, val, logos));
+  const missed = missedFor(S.range).map(m => asChartGame({ ...m, v: null }, () => null, logos));
+  return missed.length && window.flChart?.withMissed ? flChart.withMissed(played, missed, { latest: LASTN.has(S.range) }) : played;
+}
+// the player's team as a code ("ORL"), for the tooltip's "ORL @ DET"
+const teamAb = () => { const p = S.p; if (!p || p.kind === 'team') return ''; const R = p.registry; if (R?.teamAbbr) return R.teamAbbr; if (p.teamAbbr) return p.teamAbbr;
+  if (/^[A-Z]{2,4}$/.test(p.team || '')) return p.team; return teamOf(p.sport, p.team)?.abbr || '' };
+const notationOf = k => /^(ip|innings)$/.test(k) ? 'innings' : undefined;
 let relogoT = 0;
 const relogo = () => { clearTimeout(relogoT); relogoT = setTimeout(() => { if (S.p && S.mounted === S.p) drawChart(inRange(pool(S.k), S.range), true) }, 120) };
 function drawChart(shown, force) {
   const box = $('#lrChartBox'); if (!box || !window.flChart) return;
   const k = S.k, yes = isYes(k), games = chartGames(shown);
-  const o = { games, line: yes ? .5 : S.line, side: S.side, label: label(k), player: S.p.name,
+  const o = { games, line: yes ? .5 : S.line, side: S.side, label: label(k), player: S.p.name, team: teamAb(), notation: notationOf(k),
     fmt: yes ? (v => v ? 'Yes' : 'No') : undefined, lineFixed: yes, lineText: yes ? (S.side === 'over' ? 'Yes' : 'No') : undefined, sideWords: yes ? { over: 'Yes', under: 'No' } : undefined,
     empty: S.p.games.length ? 'No games match these filters. Reset the filters to see every game.' : 'No game logs are available right now.' };
   const sig = JSON.stringify([games.map(g => g.id + ':' + g.v + ':' + (g.logo ? 1 : 0)), o.label, yes]);
@@ -847,10 +875,10 @@ function drawChart(shown, force) {
   if (!CH) { CH = flChart.create(box, { ...o, step: .5, height: S.full ? fullH() : undefined, onLine: l => { S.line = l; S.lineFrom = 'custom'; refresh() }, onPick: g => openGame(g.id), onHover: i => hoverGame(i) }); S.chSig = sig }
   else if (sig !== S.chSig || force) { S.chSig = sig; CH.update(o) }
   else CH.update({ line: o.line, side: o.side, lineText: o.lineText });
-  const cap = $('#lrCap'); if (cap) { const n = games.length, a = games[0], z = games[n - 1];
+  const cap = $('#lrCap'); if (cap) { const n = games.filter(g => g.v != null).length, miss = games.length - n, a = games[0], z = games[games.length - 1];
     const ch = flLabSplits?.chips ? flLabSplits.chips(S.p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '') : [], fl = ch.length;
     // the caption names the sample: up to two filters by name, more as a count (the chips below list them all)
-    cap.textContent = !n ? '' : `${n} game${n === 1 ? '' : 's'} · ${day(a.date)}${n > 1 ? ` – ${day(z.date)}` : ''}${S.range === 'h2h' ? ` · vs ${oppName()}` : ''}${fl ? ' · ' + (fl <= 2 ? ch.map(c => c[1]).join(' · ') : `${fl} filters on`) : ''}` }
+    cap.textContent = !n ? '' : `${n} game${n === 1 ? '' : 's'}${miss ? ` · ${miss} missed` : ''} · ${day(a.date)}${games.length > 1 ? ` – ${day(z.date)}` : ''}${S.range === 'h2h' ? ` · vs ${oppName()}` : ''}${fl ? ' · ' + (fl <= 2 ? ch.map(c => c[1]).join(' · ') : `${fl} filters on`) : ''}` }
 }
 function supList() { const p = S.p; if (p.kind === 'team') return []; return (SUP[p.sport] || []).filter(m => m !== S.k && p.games.some(g => supVal(g, m) != null)).slice(0, 6) }
 function drawSup(shown) {
@@ -868,7 +896,7 @@ function drawSup(shown) {
   wrap.hidden = false;
   const m = S.sup, games = chartGames(shown, g => supVal(g, m), false).map(g => ({ ...g, extra: [] }));
   const lab = m === 'pout' ? 'Outs recorded' : SUPL[m] || label(m);
-  if (!CH2) { CH2 = flChart.create($('#lrChart2Box'), { games, label: lab, variant: 'secondary', player: S.p.name, avgLabel: 'Avg', onHover: i => hoverGame(i), onPick: g => openGame(g.id) }); if (CH) flChart.link(CH, CH2) }
+  if (!CH2) { CH2 = flChart.create($('#lrChart2Box'), { games, label: lab, variant: 'secondary', player: S.p.name, team: teamAb(), avgLabel: 'Avg', onHover: i => hoverGame(i), onPick: g => openGame(g.id) }); if (CH) flChart.link(CH, CH2) }
   else CH2.update({ games, label: lab });
 }
 function drawSide(gs, shown, meter, bp) {
@@ -877,7 +905,7 @@ function drawSide(gs, shown, meter, bp) {
   const row = (t, v, s = '', cls = '', tip = '') => `<div class="lr-row${cls ? ' ' + cls : ''}"${tip ? ` title="${esc(tip)}"` : ''}><dt>${t}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
   const books = [...new Set(p.lines.map(x => BOOK[x.book] || x.book))];
   const at = p.at ? new Date(p.at * 1000) : null, today = at && at.toDateString() === new Date().toDateString();
-  const fresh = at ? `Checked ${today ? '' : at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', '}${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+  const F = FMT(), fresh = at ? `Checked ${F?.stamp ? F.stamp(at) : `${today ? '' : at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', '}${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}` : '';
   const src = [STATS_SRC[p.sport] ? `Stats: ${STATS_SRC[p.sport]}` : '', books.length ? `Lines: ${books.join(', ')}` : 'No posted lines', fresh].filter(Boolean).join(' · ');
   const win = RANGES.find(r => r[0] === S.range)?.[1] || (S.range === 'all' ? 'All games' : '');
   const nums = `<section class="lr-card lr-nums" aria-labelledby="lrNumH"><div class="lr-card-h"><h2 id="lrNumH">The numbers</h2><span>${esc(win === 'H2H' ? 'vs ' + oppName() : win)} · ${esc(yes ? sideWord() : `${sideWord()} ${fmt(S.line)}`)}</span></div>
@@ -1004,6 +1032,7 @@ function shareURL() {
   const p = S.p, yes = isYes(S.k);
   if (IN_PAGE) { try { const u = new URL(window.parent.location.href); u.search = ''; u.hash = '#/lab?px=' + encodeURIComponent([p.sport, p.name, S.k, yes ? '' : S.line, S.side].join('|')); return u.toString() } catch (e) { /* fall back to the Lab's own address */ } }
   const q = new URLSearchParams({ [p.kind === 'team' ? 'team' : 'player']: p.name, sport: p.sport, stat: S.k }); if (!yes) q.set('line', S.line); if (S.side === 'under') q.set('side', 'under');
+  const vw = viewState(); if (vw.range && vw.range !== 'l10') q.set('range', vw.range); if (Object.keys(vw.filters).length) q.set('filters', JSON.stringify(vw.filters));
   return location.origin + '/lab?' + q;
 }
 async function copyText(t) {
@@ -1015,6 +1044,31 @@ async function share(copyOnly) {
   if (!S.p) return; const url = shareURL(), title = `${S.p.name} · ${label(S.k)}${isYes(S.k) ? '' : ` ${sideWord()} ${fmt(S.line)}`}`;
   if (!copyOnly && navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title, url }); return } catch (e) { if (e && e.name === 'AbortError') return } }
   toast(await copyText(url) ? 'Link copied' : 'Copy this link: ' + url);
+}
+const FMT = () => { if (window.flFmt?.stamp) return window.flFmt; try { return window.parent !== window ? window.parent.flFmt || null : null } catch (e) { return null } };
+// inside the site, the site's own flShare draws the picture (its wordmark and fonts); on its own, this page's copy
+const SHARER = () => { try { if (IN_PAGE && window.parent.flShare?.share) return window.parent.flShare } catch (e) { /* another origin */ } return window.flShare || null };
+const WIN_NAME = { l5: 'Last 5 games', l10: 'Last 10 games', l15: 'Last 15 games', l20: 'Last 20 games', szn: 'This season', all: 'All games' };
+// what the picture says: only what the chart shows now (the same games, line, side and sample), nothing made up
+function researchNow() {
+  const p = S.p, k = S.k, yes = isYes(k), shown = inRange(pool(k), S.range), games = chartGames(shown, undefined, false).map(g => ({ date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, v: g.v, live: g.live, status: g.status, reason: g.reason }));
+  const book = !yes && S.lineFrom && !['custom', 'avg', 'yes'].includes(S.lineFrom) ? BOOK[S.lineFrom] || (S.lineFrom === 'DraftKings' ? 'DraftKings' : '') : '';
+  const fl = flLabSplits?.chips ? flLabSplits.chips(p, { season: S.season, venue: S.venue, opp: '', minMin: S.minMin, maxMin: S.maxMin, rest: S.rest, res: S.res, comp: S.comp }, '') : [];
+  const win = (S.range === 'h2h' ? `vs ${oppName()}` : S.range === 'n' ? `Last ${S.back} games` : WIN_NAME[S.range] || '') + (fl.length ? ` · ${fl.length <= 2 ? fl.map(c => c[1]).join(' · ') : fl.length + ' filters'}` : '');
+  return { player: p.name, team: teamAb() || p.team || '', sport: p.sportLabel || sportName(), stat: label(k), side: S.side, line: yes ? null : S.line, lineSrc: book, games, window: win,
+    at: p.at ? p.at * 1000 : null, source: STATS_SRC[p.sport] ? `${STATS_SRC[p.sport]} game logs` : 'Game logs', notation: notationOf(k) };
+}
+function sharePop(open) {
+  const pop = $('#lrSharePop'), b = $('#lrShareB'); if (!pop || !b) return;
+  const on = open == null ? pop.hidden : open; pop.hidden = !on; b.setAttribute('aria-expanded', String(on));
+  if (on) { pop.classList.toggle('is-left', b.getBoundingClientRect().left + 260 > innerWidth); pop.querySelector('[role="menuitem"]')?.focus({ preventScroll: true }) }
+}
+async function sharePicture(format, btn) {
+  const SH = SHARER(); if (!SH?.share || !S.p) { toast('Pictures can’t be made in this browser. Copy the link instead.'); return }
+  const r = researchNow(); if (!r.games.some(g => g.v != null)) { toast('No games in this sample to draw yet.'); return }
+  const b = $('#lrShareB'); b?.setAttribute('aria-busy', 'true');
+  try { const res = await SH.share({ research: r, format, say: () => {} }, btn); toast(res === 'shared' ? 'Picture shared' : res === 'saved' ? `Saved the ${format} picture to your downloads` : res === 'aborted' ? 'Share cancelled' : 'The picture could not be made in this browser') }
+  finally { b?.removeAttribute('aria-busy') }
 }
 let toastT = 0;
 function toast(t) {
@@ -1064,6 +1118,7 @@ function syncURL() {
   if (IN_DISCORD || IN_PAGE || !S.p) return;
   const q = new URLSearchParams(location.search); q.delete('team'); q.delete('player'); q.set(S.p.kind === 'team' ? 'team' : 'player', S.p.name); q.set('sport', S.p.sport); q.set('stat', S.k);
   if (isYes(S.k)) q.delete('line'); else q.set('line', S.line); if (S.side === 'under') q.set('side', 'under'); else q.delete('side');
+  const vw = viewState(); if (vw.range && vw.range !== 'l10') q.set('range', vw.range); else q.delete('range'); if (Object.keys(vw.filters).length) q.set('filters', JSON.stringify(vw.filters)); else q.delete('filters');
   const u = location.pathname + '?' + q; if (u !== location.pathname + location.search) try { history.replaceState(null, '', u) } catch (e) { /* sandboxed: the address stays */ }
 }
 // the slim bar that follows you down the page: who, the pick and its record, and the line buttons
@@ -1328,6 +1383,30 @@ const setLine = v => { if (!isFinite(v) || !S.p || isYes(S.k)) return; S.line = 
 const setSide = s => { if (!S.p) return; S.side = s === 'under' ? 'under' : 'over'; refresh() };
 const setRange = r => { if (!S.p) return; S.range = r; refresh() };
 const FKEYS = ['venue', 'season', 'minMin', 'maxMin', 'rest', 'res', 'comp'];
+/* the sample and the filters as one small object, to tell the site (recent.js puts them back, Feature D), to keep in the
+   address and to take from flLab.open: only what differs from the defaults. The sample uses recent.js's words
+   ('l10', 'season', 'h2h'…). */
+const RANGE_OUT = r => r === 'szn' ? 'season' : r, RANGE_IN = r => r === 'season' ? 'szn' : r;
+function viewState() {
+  const f = {}; for (const k of FKEYS) { const v = S[k]; if (v && v !== 'all') f[k] = v }
+  if (S.opp && S.opp !== nextOpp()) f.opp = S.opp;
+  return { range: RANGE_OUT(S.range), filters: f };
+}
+// put back a sample and filters (validated against this player's games); unknown values are ignored
+function applyView(o) {
+  if (!o || !S.p) return;
+  const p = S.p, f = o.filters && typeof o.filters === 'object' ? o.filters : null, r = RANGE_IN(String(o.range || ''));
+  if (f) {
+    if (['all', 'home', 'away'].includes(f.venue)) S.venue = f.venue;
+    if (f.season && (f.season === 'all' || p.games.some(g => g.season === f.season))) S.season = f.season;
+    if (f.minMin != null && isFinite(+f.minMin)) S.minMin = Math.max(0, +f.minMin); if (f.maxMin != null && isFinite(+f.maxMin)) S.maxMin = Math.max(0, +f.maxMin);
+    if (['all', 'b2b', '1', '2'].includes(String(f.rest))) S.rest = String(f.rest); if (['all', 'W', 'L', 'D'].includes(f.res)) S.res = f.res;
+    if (f.comp && (f.comp === 'all' || p.games.some(g => g.comp === f.comp))) S.comp = f.comp;
+    if (typeof f.opp === 'string' && f.opp) S.opp = f.opp;
+  }
+  if (RANGES.some(x => x[0] === r) || r === 'all') S.range = r;
+}
+const viewFromQS = q => { let f = null; try { f = q.get('filters') ? JSON.parse(q.get('filters')) : null } catch (e) { f = null } return { range: q.get('range') || '', filters: f } };
 function saveFilters() { if (S.p) store.set('lab.filters.' + S.p.sport, Object.fromEntries(FKEYS.map(k => [k, S[k]]))) }
 function loadFilters(p) {
   const f = store.get('lab.filters.' + p.sport, null) || {};
@@ -1341,7 +1420,7 @@ function toggleKeys(on) { const k = $('#lrKeys'), b = document.querySelector('[d
 function act(a, el) {
   if (a === 'fav') return toggleFav('player');
   if (a === 'savep') return toggleFav('prop');
-  if (a === 'share') return share(false);
+  if (a === 'share') return sharePop();
   if (a === 'board') { try { window.parent.postMessage({ lab: 'save' }, location.origin) } catch (e) { /* the site is gone */ } return }
   if (a === 'back') { try { window.parent.postMessage({ lab: 'close' }, location.origin) } catch (e) { /* the site is gone */ } return }
   if (a === 'copy') return share(true);
@@ -1361,7 +1440,9 @@ document.addEventListener('click', e => {
   const rp = t.closest('[data-player]'); if (rp) { scrollTo({ top: 0, behavior: 'smooth' }); return load(rp.dataset.player, 'player') }
   if (t.closest('[data-lr="back"]')) return act('back');
   if (!S.p) return;
+  const sh = t.closest('[data-lrshare]'); if (sh) { const f = sh.dataset.lrshare; sharePop(false); $('#lrShareB')?.focus({ preventScroll: true }); return f === 'link' ? share(true) : sharePicture(f) }
   const ak = t.closest('[data-lr]'); if (ak) return act(ak.dataset.lr, ak);
+  if (!t.closest('#lrSharePop')) { const sp = $('#lrSharePop'); if (sp && !sp.hidden) sharePop(false) }
   const gx = t.closest('.gl-x'); if (gx) { const row = document.getElementById(gx.getAttribute('aria-controls')), open = gx.getAttribute('aria-expanded') !== 'true'; gx.setAttribute('aria-expanded', open); gx.firstElementChild.textContent = open ? '−' : '+'; if (row) row.hidden = !open; return }
   const gm = t.closest('[data-game]'); if (gm) return openGame(gm.dataset.game);
   const ls = t.closest('[data-lsort]'); if (ls) { const c = ls.dataset.lsort; S.lsort = { col: c, dir: S.lsort.col === c ? -S.lsort.dir : -1 }; return keepFocus(`[data-lsort="${CSS.escape(c)}"]`) }
@@ -1385,6 +1466,17 @@ document.addEventListener('change', e => {
   if (t.dataset.lcol) { const id = t.dataset.lcol, cur = logCols().map(c => c.id), next = t.checked ? [...cur, id] : cur.filter(x => x !== id); S.logCols = next; store.set(logKey(), next); S.logPick = true; return keepFocus(`[data-lcol="${CSS.escape(id)}"]`) }
   if (t.dataset.f) { const f = t.dataset.f; S[f] = f === 'minMin' || f === 'maxMin' ? (+t.value || 0) : t.value; if (f === 'opp') S.range = t.value ? 'h2h' : (S.range === 'h2h' ? 'l10' : S.range); refresh() }
 });
+// the Share menu: arrows, Home and End move; Escape and Tab close it (focus back on Share for Escape)
+document.addEventListener('keydown', e => {
+  const pop = $('#lrSharePop'); if (!pop || pop.hidden) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); sharePop(false); $('#lrShareB')?.focus({ preventScroll: true }); return }
+  if (!pop.contains(e.target)) return;
+  if (e.key === 'Tab') { sharePop(false); return }
+  const all = [...pop.querySelectorAll('[role="menuitem"]')], i = all.indexOf(document.activeElement);
+  const j = e.key === 'ArrowDown' ? (i + 1) % all.length : e.key === 'ArrowUp' ? (i - 1 + all.length) % all.length : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
+  if (j >= 0) { e.preventDefault(); all[j].focus() }
+}, true);
+document.addEventListener('keydown', e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.id === 'lrShareB') { e.preventDefault(); sharePop(true) } });
 // the line box: Enter sets it, arrow keys step it
 document.addEventListener('keydown', e => { if (e.target.id !== 'line') return; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setLine(S.line + (e.key === 'ArrowUp' ? .5 : -.5)); e.target.value = S.line } else if (e.key === 'Enter') { const v = parseFloat(e.target.value); if (!isNaN(v)) setLine(v) } });
 // tab lists: arrows, Home and End move and select (the stat tabs and the research tabs)
