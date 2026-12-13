@@ -511,3 +511,6 @@ html[data-motion="reduce"] body :is(.skl,.skel,.kit-skel,.fl-skel){animation:non
 /* ---------- a text link inside a sentence stays in the sentence (the .lk button style is 44 px tall with negative
    margins, which opened gaps around "track record" in running text); inline links are exempt from the target size ---------- */
 html:root[data-theme] body :is(p,li,small,.lb,.pg-sub) > .lk{display:inline;min-height:0;margin:0;padding:0;white-space:normal}
+/* v3 (R3): a link that stands alone at the end of a flex note row (Settings' "Star favorite themes") is not running text:
+   it keeps a 44 px press area on touch screens (ui_a11y 16) */
+@media (pointer:coarse){html:root[data-theme] body .st-favnote > .lk{display:inline-flex;align-items:center;min-height:44px}}
