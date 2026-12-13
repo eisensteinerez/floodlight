@@ -107,6 +107,7 @@ PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core
 PUBLIC_FILES |= {"labacts.js", "labdesk.js"}
 PUBLIC_FILES |= {"flchart.js", "statread.js", "labresearch.css", "rd-base.css", "flchart.css", "rd-shell.css", "rd-home.css", "rd-board.css", "rd-landing.css", "rd-mobile.css"}   # the Dec 12 redesign: chart component, one source of truth for statistical wording, the redesign stylesheets   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
 PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js", "labsplits.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py); labsplits.js: lab.html's Splits section
+PUBLIC_FILES |= {"rd-lab.css"}   # premium v3: the Lab home, search, Compare and Watchlist (W5)
 PUBLIC_FILES |= {"boardcore.js", "labhub.js", "labboard.js"}   # the Lab home hub and the Prop Board (Lab Core, docs/lab-spec.md)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
 PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2", "geist.woff2", "geist-mono.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
