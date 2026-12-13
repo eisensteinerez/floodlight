@@ -746,3 +746,30 @@ body.lr-full-on{overflow:hidden}
   .lr .lr-ctl{grid-template-columns:auto minmax(0,1fr)}
   .lr .lr-ctl .lr-books{grid-area:2/1/3/3;max-width:none}
 }
+
+/* Fix round F1, saving (QA): one star (this line on the Watchlist), one Save (the view to a board), one Share. The
+   header carries them; on phones the bar that follows you down the page carries them too, at 44 px, and drops the
+   line steppers (the controls under the stat tabs have them) so nothing is cut at the right edge */
+.lr-fav[aria-pressed="true"] .lr-ic{fill:var(--accent);stroke:var(--accent)}
+.mini .who-n{font:inherit}
+.mini-a{display:flex;align-items:center;gap:4px;flex:none}
+.mini-a .lr-btn{width:36px;height:36px;border-color:transparent;background:none;color:var(--text-2)}
+.mini-a .lr-btn:hover{background:var(--surface-2);color:var(--text)}
+.mini-a [data-lr="savep"][aria-pressed="true"] .lr-ic{fill:var(--accent);stroke:var(--accent)}
+:root[data-theme] .mini-in{overflow:visible}
+.mini .lr-sharepop{top:calc(100% + 8px)}
+@media (max-width:640px){
+  .lr-acts .lr-btn{width:44px;height:44px}
+  .lr-acts{margin:-6px -6px -8px 0}
+  :root[data-theme] .mini-in{gap:8px;padding:4px 8px 4px 12px}
+  :root[data-theme] .mini .who{flex:1 1 auto;min-width:0;font-size:16px}
+  .mini .who-n{min-width:0;overflow:hidden;text-overflow:ellipsis;font:inherit}
+  :root[data-theme] .mini .lc{display:none}
+  :root[data-theme] .mini .pick{display:none}
+  :root[data-theme] .mini .mp{font-size:16px}
+  .mini-a{gap:0}
+  .mini-a .lr-btn{width:44px;height:44px}
+}
+@media (max-width:360px){
+  :root[data-theme] .mini .mp small{display:none}
+}

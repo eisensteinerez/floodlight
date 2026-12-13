@@ -660,7 +660,6 @@ function headHTML(p, loading) {
   const inj = R?.injury, injS = !inj ? '' : typeof inj === 'string' ? inj : inj.status || inj.type || '', injD = inj && typeof inj === 'object' ? inj.detail || inj.desc || inj.note || '' : '';
   const meta = team ? [p.record, p.sportLabel].filter(Boolean) : fight ? [p.record, role].filter(Boolean) : [teamTxt, role, jersey ? '#' + jersey : ''].filter(Boolean);
   const nx = p.next, na = nx ? nextAbbr(p) : '', nlogo = na ? espnLogo(p.sport, na) : '';
-  const fav = !team && !loading && isFav('player');
   return `<header class="lr-head${loading ? ' is-loading' : ''}" id="lrHead" style="--team:${T ? T.hex : 'var(--lr-navy)'}">
     ${IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon lr-back" data-lr="back" aria-label="Back to the Lab overview">${ic('left')}</button>` : ''}
     <span class="lr-face${team ? ' is-team' : ''}"><span class="lr-ini" aria-hidden="true">${esc(initials(p.name))}</span>${photo ? `<img src="${esc(photo)}" alt="" width="112" height="112" fetchpriority="high" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">` : ''}</span>
@@ -671,9 +670,9 @@ function headHTML(p, loading) {
     </div>
     <div class="lr-acts">
       ${loading ? '' : `<button type="button" class="lr-btn lr-fullx" id="lrFullX" data-lr="full" hidden>${ic('shrink', 18)}<span class="lr-btn-t">Exit full screen</span></button>`}
-      ${team ? '' : `<button type="button" class="lr-btn lr-fav" data-lr="fav" aria-pressed="${fav}"${loading ? ' disabled' : ''}>${ic('star')}<span class="lr-btn-t">${fav ? 'Favorited' : 'Favorite'}</span></button>`}
-      ${IN_PAGE ? `<button type="button" class="lr-btn" data-lr="board"${loading ? ' disabled' : ''} aria-label="Save to a board">${ic('save')}<span class="lr-btn-t">Save</span></button>` : ''}
-      <span class="lr-share"><button type="button" class="lr-btn" data-lr="share" id="lrShareB" aria-haspopup="menu" aria-expanded="false" aria-controls="lrSharePop"${loading ? ' disabled' : ''}>${ic('share')}<span class="lr-btn-t">Share</span></button>${loading ? '' : SHARE_POP}</span>
+      ${team ? '' : `<button type="button" class="lr-btn lr-fav" data-lr="savep" aria-pressed="false"${loading ? ' disabled' : ''}>${ic('star')}<span class="lr-btn-t">Watch</span></button>`}
+      ${IN_PAGE ? `<button type="button" class="lr-btn" data-lr="board"${loading ? ' disabled' : ''} title="Save this view (player, stat, line and filters) to a board">${ic('save')}<span class="lr-btn-t">Save</span></button>` : ''}
+      <span class="lr-share"><button type="button" class="lr-btn" data-lr="share" id="lrShareB" aria-haspopup="menu" aria-expanded="false" aria-controls="lrSharePop" title="Share a picture of this chart or a link"${loading ? ' disabled' : ''}>${ic('share')}<span class="lr-btn-t">Share</span></button>${loading ? '' : SHARE_POP}</span>
       <button type="button" class="lr-btn lr-btn--icon lr-keys-b" data-lr="keys" aria-expanded="false" aria-controls="lrKeys" aria-label="Keyboard shortcuts" aria-keyshortcuts="?">${ic('keys')}</button>
     </div>${loading ? '' : seasonStrip(p)}${loading ? '' : KEYS_HTML}</header>`;
 }
@@ -707,7 +706,7 @@ function seasonStrip(p) {
 }
 const KEYS_HTML = `<div class="lr-keys" id="lrKeys" role="dialog" aria-label="Keyboard shortcuts" tabindex="-1" hidden><p class="lr-keys-h">Keyboard shortcuts</p><dl>${[
   [['←', '→'], 'Previous or next game'], [['[', ']'], 'Previous or next stat'], [['−', '+'], 'Lower or raise the line'], [['O', 'U'], 'Over or Under'],
-  [['1', '–', '6'], 'L5, L10, L15, L20, Season, H2H'], [['F'], 'Favorite the player'], [['S'], 'Copy a link to this research'], [['?'], 'Show or hide this list']]
+  [['1', '–', '6'], 'L5, L10, L15, L20, Season, H2H'], [['F'], 'Add this line to your Watchlist'], [['S'], 'Copy a link to this research'], [['?'], 'Show or hide this list']]
   .map(([k, d]) => `<div><dt>${k.map(x => x === '–' ? '<span>to</span>' : `<kbd>${x}</kbd>`).join('')}</dt><dd>${d}</dd></div>`).join('')}</dl></div>`;
 function statList() {
   const p = S.p, stats = p.stats.filter(s => s.n >= 3), ord = p.kind === 'team' ? HERO_T : ORDER[p.sport] || HERO[p.sport] || [];
@@ -805,11 +804,7 @@ function drawCtl() {
       ${posted.length ? `<div class="lr-books" role="group" aria-label="Posted lines">${posted.map(o => `<button type="button" class="lr-book" data-line="${o.line}" aria-pressed="false" title="${esc((BOOK[o.book] || o.book) + (o.kind && o.kind !== 'standard' ? ' ' + o.kind : '') + ' line')}"><b>${esc(BK[o.book] || String(o.book).slice(0, 2).toUpperCase())}</b><span>${yes ? pc(o.pOver) : fmt(o.line)}</span>${o.kind && o.kind !== 'standard' ? `<small>${esc(o.kind)}</small>` : ''}</button>`).join('')}</div>` : ''}
       <span class="lr-src" id="lrSrc"></span>
       ${yes ? '' : `<button type="button" class="lr-btn lr-reset" data-lr="resetline" hidden>${ic('reset', 16)}<span>Reset line</span></button>`}
-      <div class="lr-ctl-a">
-        <button type="button" class="lr-btn lr-btn--icon" data-lr="savep" aria-pressed="false" aria-label="Save this prop to your watchlist">${ic('star', 18)}</button>
-        <button type="button" class="lr-btn lr-btn--icon" data-lr="copy" aria-label="Copy a link to this research">${ic('link', 18)}</button>
-        ${document.fullscreenEnabled || !IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon" data-lr="full" aria-pressed="false" aria-label="Full-screen chart">${ic('full', 18)}</button>` : ''}
-      </div>`;
+      ${document.fullscreenEnabled || !IN_PAGE ? `<div class="lr-ctl-a"><button type="button" class="lr-btn lr-btn--icon" data-lr="full" aria-pressed="false" aria-label="Full-screen chart" title="Full-screen chart">${ic('full', 18)}</button></div>` : ''}`;
   }
   const inp = $('#line'); if (inp && document.activeElement !== inp && +inp.value !== S.line) inp.value = S.line;
   el.querySelectorAll('[data-side]').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === S.side));
@@ -817,8 +812,14 @@ function drawCtl() {
   const src = $('#lrSrc'); if (src) src.textContent = yes ? '' : lineSrc();
   const m0 = yes ? null : mainLine(k), rs = el.querySelector('[data-lr="resetline"]');
   if (rs) { const off = m0 && m0.line !== S.line; rs.hidden = !off; if (off) { rs.title = `Back to the ${m0.from === 'avg' ? 'research' : BOOK[m0.from] || m0.from} line, ${fmt(m0.line)}`; rs.setAttribute('aria-label', `Reset the line to ${fmt(m0.line)}`) } }
-  const on = isFav('prop');
-  document.querySelectorAll('[data-lr="savep"]').forEach(sp => { sp.setAttribute('aria-pressed', on); sp.setAttribute('aria-label', on ? 'Saved to your watchlist. Remove this prop' : 'Save this prop to your watchlist') });
+  syncWatch();
+}
+// one star (F1, QA saving): it puts this line (player, stat, line, side) on the Watchlist; the header's and the bar's
+function syncWatch() {
+  if (!S.p || S.p.kind === 'team') return;
+  const on = isFav('prop'), txt = favItem('prop').text;
+  document.querySelectorAll('[data-lr="savep"]').forEach(sp => { sp.setAttribute('aria-pressed', on); sp.title = on ? `${txt} is on your Watchlist. Press to remove it` : `Add ${txt} to your Watchlist`;
+    const t = sp.querySelector('.lr-btn-t'); if (t) t.textContent = on ? 'Watching' : 'Watch'; else sp.setAttribute('aria-label', on ? `Remove ${txt} from your Watchlist` : `Add ${txt} to your Watchlist`) });
 }
 /* the filters row (brief 7.4): on phones the Filters button (a bottom sheet), the active filters as removable chips and
    Reset; on wider screens the selects sit in the chart's header and this row shows only while a filter is on. The
@@ -829,7 +830,7 @@ function drawFrow() {
   el.classList.toggle('has-chips', !!ch.length);
   swap(el, `<button type="button" class="lr-btn lr-filt-b" data-lr="filters" aria-expanded="${!!S.sheet}" aria-controls="lrSheet">${ic('filter', 18)}Filters${ch.length ? ` <span class="lr-cnt">${ch.length}</span><span class="sr-only"> on</span>` : ''}</button>
     ${ch.length ? `<ul class="lr-chips" aria-label="Active filters">${ch.map(([key, l]) => `<li><button type="button" class="lr-chip" data-lspx="${key}" aria-label="Remove filter: ${esc(l)}">${esc(l)}${ic('x', 14)}</button></li>`).join('')}</ul><button type="button" class="lr-lk lr-freset" data-lsp="reset">Reset filters</button>` : `<span class="lr-fnone">All games</span>`}
-    <div class="lr-frow-a"><button type="button" class="lr-btn lr-btn--icon" data-lr="savep" aria-pressed="${isFav('prop')}" aria-label="Save this prop to your watchlist">${ic('star', 18)}</button>${document.fullscreenEnabled || !IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon" data-lr="full" aria-pressed="${!!S.full}" aria-label="${S.full ? 'Leave full screen' : 'Full-screen research'}">${ic(S.full ? 'shrink' : 'full', 18)}</button>` : ''}</div>`);
+    <div class="lr-frow-a">${document.fullscreenEnabled || !IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon" data-lr="full" aria-pressed="${!!S.full}" aria-label="${S.full ? 'Leave full screen' : 'Full-screen research'}">${ic(S.full ? 'shrink' : 'full', 18)}</button>` : ''}</div>`);
 }
 function drawHits(gs) {
   const el = $('#lrHits');
@@ -1043,9 +1044,8 @@ function toggleFav(kind) {
     else { const lines = it.k && it.line != null ? { [it.k]: it.line } : {}; w.unshift({ key, kind, ...it, at: Date.now(), first: lines, seen: { at: Date.now(), lines, st: null } }); on = true }
     store.set('fl.labWatch', w);
   }
-  const hb = document.querySelector('.lr-fav'); if (hb && kind === 'player') { hb.setAttribute('aria-pressed', on); hb.querySelector('.lr-btn-t').textContent = on ? 'Favorited' : 'Favorite' }
-  drawCtl();
-  toast(kind === 'player' ? (on ? `${S.p.name} added to your watchlist` : `${S.p.name} removed from your watchlist`) : (on ? `Saved: ${it.text}` : `Removed: ${it.text}`));
+  drawCtl(); syncWatch();
+  toast(kind === 'player' ? (on ? `${S.p.name} added to your watchlist` : `${S.p.name} removed from your watchlist`) : (on ? `Added to your Watchlist: ${it.text}` : `Removed from your Watchlist: ${it.text}`));
 }
 function shareURL() {
   const p = S.p, yes = isYes(S.k);
@@ -1078,8 +1078,13 @@ function researchNow() {
   return { player: p.name, team: teamAb() || p.team || '', sport: p.sportLabel || sportName(), stat: label(k), side: S.side, line: yes ? null : S.line, lineSrc: book, games, window: win,
     at: p.at ? p.at * 1000 : null, source: STATS_SRC[p.sport] ? `${STATS_SRC[p.sport]} game logs` : 'Game logs', notation: notationOf(k) };
 }
-function sharePop(open) {
-  const pop = $('#lrSharePop'), b = $('#lrShareB'); if (!pop || !b) return;
+let shareAt = null;
+function sharePop(open, from) {
+  const pop = $('#lrSharePop'); if (!pop) return;
+  if (from && from !== shareAt && !pop.hidden) { pop.hidden = true; shareAt?.setAttribute('aria-expanded', 'false') }
+  const b = from || shareAt || $('#lrShareB'); if (!b) return;
+  if (b.parentNode !== pop.parentNode) b.parentNode.appendChild(pop);
+  shareAt = b; pop.setAttribute('aria-labelledby', b.id);
   const on = open == null ? pop.hidden : open; pop.hidden = !on; b.setAttribute('aria-expanded', String(on));
   if (on) { pop.classList.toggle('is-left', b.getBoundingClientRect().left + 260 > innerWidth); pop.querySelector('[role="menuitem"]')?.focus({ preventScroll: true }) }
 }
@@ -1143,12 +1148,14 @@ function syncURL() {
 }
 // the slim bar that follows you down the page: who, the pick and its record, and the line buttons
 function mini(shown) {
-  const p = S.p, yes = isYes(S.k), d = describe(shown, S.line, S.side, { window: winWords(S.range) });
-  swap($('#mini'), `<div class="mini-in"><div class="who"><span>${esc(initials(p.name))}${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span>${esc(p.name)}</div>
+  const p = S.p, yes = isYes(S.k), d = describe(shown, S.line, S.side, { window: winWords(S.range) }), el = $('#mini'), team = p.kind === 'team';
+  const acts = `<div class="mini-a">${team ? '' : `<button type="button" class="lr-btn lr-btn--icon" data-lr="savep" aria-pressed="false">${ic('star', 18)}</button>`}${IN_PAGE ? `<button type="button" class="lr-btn lr-btn--icon" data-lr="board" aria-label="Save this view to a board" title="Save this view to a board">${ic('save', 18)}</button>` : ''}<span class="lr-share"><button type="button" class="lr-btn lr-btn--icon" data-lr="share" id="lrShareM" aria-haspopup="menu" aria-expanded="false" aria-controls="lrSharePop" aria-label="Share" title="Share a picture of this chart or a link">${ic('share', 18)}</button></span></div>`;
+  const pop = $('#lrSharePop'); if (pop && el.contains(pop)) { pop.hidden = true; shareAt = null; document.querySelector('.lr-head .lr-share')?.appendChild(pop) }
+  swap(el, `<div class="mini-in"><div class="who"><span>${esc(initials(p.name))}${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ''}</span><b class="who-n">${esc(p.name)}</b></div>
     <div class="pick">${esc(label(S.k))} · <b>${yes ? sideWord() : sideWord() + ' ' + fmt(S.line)}</b></div>
     ${yes ? '' : `<div class="lc"><button type="button" data-step="-1" aria-label="Lower the line">${ic('minus', 16)}</button><button type="button" data-step="1" aria-label="Raise the line">${ic('plus', 16)}</button></div>`}
-    <div class="mp is-${d.none ? 'none' : d.tone}">${d.none ? '' : esc(d.words.rate)} <small>${d.none ? 'no games' : esc(d.words.count)}</small></div></div>`);
-  miniPos();
+    <div class="mp is-${d.none ? 'none' : d.tone}">${d.none ? '' : esc(d.words.rate)} <small>${d.none ? 'no games' : esc(d.words.count)}</small></div>${acts}</div>`);
+  syncWatch(); miniPos();
 }
 /* Inside the site's Lab page this frame doesn't scroll: the site page does, and it tells the frame how far down the frame
    its visible top is (VIS). The bar then sits at that line, so it follows the reader exactly as it does when the Lab is
@@ -1428,9 +1435,8 @@ function toggleSheet(on) { S.sheet = on == null ? !S.sheet : on; const s = $('#l
   document.body.classList.toggle('lr-sheet-on', S.sheet && matchMedia('(max-width:640px)').matches); if (S.sheet) { placeSheet(); s?.querySelector('select,input,button:not([data-lr])')?.focus({ preventScroll: true }) } else b?.focus({ preventScroll: true }) }
 function toggleKeys(on) { const k = $('#lrKeys'), b = document.querySelector('[data-lr="keys"]'); if (!k) return; const open = on == null ? k.hidden : on; k.hidden = !open; b?.setAttribute('aria-expanded', open); if (open) k.focus({ preventScroll: true }) }
 function act(a, el) {
-  if (a === 'fav') return toggleFav('player');
   if (a === 'savep') return toggleFav('prop');
-  if (a === 'share') return sharePop();
+  if (a === 'share') return sharePop(null, el);
   if (a === 'board') { try { window.parent.postMessage({ lab: 'save' }, location.origin) } catch (e) { /* the site is gone */ } return }
   if (a === 'back') { try { window.parent.postMessage({ lab: 'close' }, location.origin) } catch (e) { /* the site is gone */ } return }
   if (a === 'copy') return share(true);
@@ -1450,7 +1456,7 @@ document.addEventListener('click', e => {
   const rp = t.closest('[data-player]'); if (rp) { scrollTo({ top: 0, behavior: 'smooth' }); return load(rp.dataset.player, 'player') }
   if (t.closest('[data-lr="back"]')) return act('back');
   if (!S.p) return;
-  const sh = t.closest('[data-lrshare]'); if (sh) { const f = sh.dataset.lrshare; sharePop(false); $('#lrShareB')?.focus({ preventScroll: true }); return f === 'link' ? share(true) : sharePicture(f) }
+  const sh = t.closest('[data-lrshare]'); if (sh) { const f = sh.dataset.lrshare; sharePop(false); (shareAt || $('#lrShareB'))?.focus({ preventScroll: true }); return f === 'link' ? share(true) : sharePicture(f) }
   const ak = t.closest('[data-lr]'); if (ak) return act(ak.dataset.lr, ak);
   if (!t.closest('#lrSharePop')) { const sp = $('#lrSharePop'); if (sp && !sp.hidden) sharePop(false) }
   const gx = t.closest('.gl-x'); if (gx) { const row = document.getElementById(gx.getAttribute('aria-controls')), open = gx.getAttribute('aria-expanded') !== 'true'; gx.setAttribute('aria-expanded', open); gx.firstElementChild.textContent = open ? '−' : '+'; if (row) row.hidden = !open; return }
@@ -1478,7 +1484,7 @@ document.addEventListener('change', e => {
 // the Share menu: arrows, Home and End move; Escape and Tab close it (focus back on Share for Escape)
 document.addEventListener('keydown', e => {
   const pop = $('#lrSharePop'); if (!pop || pop.hidden) return;
-  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); sharePop(false); $('#lrShareB')?.focus({ preventScroll: true }); return }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); sharePop(false); (shareAt || $('#lrShareB'))?.focus({ preventScroll: true }); return }
   if (!pop.contains(e.target)) return;
   if (e.key === 'Tab') { sharePop(false); return }
   const all = [...pop.querySelectorAll('[role="menuitem"]')], i = all.indexOf(document.activeElement);
@@ -1511,7 +1517,7 @@ document.addEventListener('keydown', e => {
   if (k === 'o' || k === 'O') { e.preventDefault(); setSide('over'); return }
   if (k === 'u' || k === 'U') { e.preventDefault(); setSide('under'); return }
   if (/^[1-6]$/.test(k)) { e.preventDefault(); setRange(RANGES[+k - 1][0]); return }
-  if (k === 'f' || k === 'F') { e.preventDefault(); toggleFav('player'); return }
+  if (k === 'f' || k === 'F') { e.preventDefault(); toggleFav('prop'); return }
   if (k === 's' || k === 'S') { e.preventDefault(); share(true); return }
   if (k === '?') { e.preventDefault(); toggleKeys(); return }
 });
