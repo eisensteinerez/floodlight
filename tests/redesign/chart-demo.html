@@ -142,7 +142,7 @@ K pts reb ast 3pm 3pa fga fta stl blk to
   };
   const read = () => {
     const s = flChart.summary(games(st.stat, st.n), st.line, st.side);
-    document.getElementById('read').innerHTML = `${st.side === 'under' ? 'Under' : 'Over'} <b>${flChart.num(st.line)}</b> in <b>${s.hit}</b> of ${s.n}${s.pct == null ? '' : ` (${Math.round(s.pct * 100)}%)`} · avg ${flChart.num(Math.round(s.avg * 10) / 10)}`;
+    document.getElementById('read').innerHTML = `${st.side === 'under' ? 'Under' : 'Over'} <b>${flChart.num(st.line)}</b> in <b>${s.hit}</b> of ${s.n}${s.pct == null ? '' : ` (${Math.round(s.pct * 100)}%)`} · avg ${flChart.avg(s.avg)}`;
     document.getElementById('t-main').textContent = LAB[st.stat];
   };
   const log = t => { document.getElementById('log').textContent = t };
