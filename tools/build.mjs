@@ -46,7 +46,7 @@ const GROUPS = [
   ['fight', ['boxing.js', 'ufc.js']],
   ['research', ['forecast.js', 'books.js', 'research.js', 'record.js']],
   ['look', ['fx.js', 'heat.js', 'profile.js', 'linecard.js', 'fighter.js']],
-  ['lab', ['meter.js', 'market.js', 'labcore.js', 'boardcore.js', 'edge.js', 'markets.js', 'marketfeed.js', 'trendcore.js', 'splits.js']],
+  ['lab', ['grade.js', 'meter.js', 'market.js', 'labcore.js', 'boardcore.js', 'edge.js', 'markets.js', 'marketfeed.js', 'trendcore.js', 'splits.js']],
   // three files, not one: a bundle is evaluated in one go, and as one file these 14 scripts held a phone's main thread
   // for about 140 ms at the start of every load (Home speed work, Dec 9). Same scripts, same order.
   ['pages', ['pages.js', 'pricing.js', 'account.js', 'legal.js', 'shell.js', 'recent.js']],

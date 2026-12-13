@@ -36,6 +36,9 @@
   --fl-miss-top:color-mix(in oklab,var(--bad) 85%,#fff); --fl-miss-mid:var(--bad); --fl-miss-bot:color-mix(in oklab,var(--bad) 70%,#000);
   --fl-push:var(--text-2); --fl-neutral-top:color-mix(in oklab,var(--text-2) 55%,var(--surface-2)); --fl-neutral-bot:color-mix(in oklab,var(--text-2) 30%,var(--surface-2));
   --fl-line:var(--accent); --fl-line-tag-bg:var(--accent); --fl-line-tag-fg:var(--on-accent);
+  /* Floodlight grade bands (grade.js) and the two stadium photos from the FloodLight-Lab prototype (Dec 13) */
+  --fl-grade-a:var(--good); --fl-grade-b:var(--good-light,var(--good)); --fl-grade-c:var(--accent-bright,var(--accent)); --fl-grade-d:var(--warn); --fl-grade-f:var(--bad-light,var(--bad)); --fl-grade-none:var(--muted); --fl-grade-track:var(--border);
+  --fl-photo-a:url(stadium-wide.webp); --fl-photo-b:url(stadium-night.webp);
   --fl-grid:color-mix(in oklab,var(--text-2) 12%,transparent); --fl-axis:var(--muted);
   --control:var(--surface-2); --accent-bright:color-mix(in oklab,var(--accent) 85%,#fff); --accent-hover:color-mix(in oklab,var(--accent) 80%,#fff); --accent-subtle:color-mix(in oklab,var(--accent) 10%,transparent);
   --good-light:color-mix(in oklab,var(--good) 80%,#fff); --good-dark:color-mix(in oklab,var(--good) 62%,#000); --bad-light:color-mix(in oklab,var(--bad) 85%,#fff); --bad-dark:color-mix(in oklab,var(--bad) 75%,#000); --warn:var(--warning);
@@ -222,7 +225,7 @@
   --chip-bg:#10141D; --chip-edge:#252D3B; --chip-edge-2:#344155;
   --slip-grad:linear-gradient(#EBC66D,#EBC66D);
   --skew-card:0deg; --skew-tile:0deg; --skew-chip:0deg;
-  --stadium-wide:none; --stadium-pitch:none;   /* no photo backdrops: the product is the picture */
+  --stadium-wide:none; --stadium-pitch:none;   /* legacy poster backdrops stay off; the prototype's photo heroes read --fl-photo-a/-b */
   --theme-color:#080A0F; color-scheme:dark;
 
   /* ---- the redesign's own tokens (fl-*): every new component reads these and nothing else ---- */

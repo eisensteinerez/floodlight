@@ -517,3 +517,27 @@ html:root[data-theme] body :is(p,li,small,.lb,.pg-sub) > .lk{display:inline;min-
 /* v3 (R3): a link that stands alone at the end of a flex note row (Settings' "Star favorite themes") is not running text:
    it keeps a 44 px press area on touch screens (ui_a11y 16) */
 @media (pointer:coarse){html:root[data-theme] body .st-favnote > .lk{display:inline-flex;align-items:center;min-height:44px}}
+
+/* ---- Floodlight grade (grade.js), shared by the player workspace and the Prop Board (Dec 13, prototype) ---- */
+.fl-dial{display:block;width:100%;height:auto}
+.fl-dial-knob{fill:var(--text)}
+.fl-dial-letter{font-size:27px;font-weight:700}
+.fl-dial-num{font-size:63px;font-weight:700;letter-spacing:-3px;fill:var(--text);font-variant-numeric:tabular-nums}
+.fl-dial-cap{font-size:13px;fill:var(--muted);letter-spacing:2px}
+.fl-grade-chip{display:inline-flex;gap:2px;align-items:center;border-left:3px solid var(--fl-gc);color:var(--fl-gc);padding:3px 8px;border-radius:4px;background:var(--accent-subtle,transparent);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;--fl-gc:var(--fl-grade-none)}
+.fl-grade-chip[data-band=a]{--fl-gc:var(--fl-grade-a)}.fl-grade-chip[data-band=b]{--fl-gc:var(--fl-grade-b)}.fl-grade-chip[data-band=c]{--fl-gc:var(--fl-grade-c)}.fl-grade-chip[data-band=d]{--fl-gc:var(--fl-grade-d)}.fl-grade-chip[data-band=f]{--fl-gc:var(--fl-grade-f)}
+
+/* ---- shared pieces from the FloodLight-Lab prototype (Dec 13). Owners style around them, never fork them ----
+   .fl-cal          seven-day strip: <div class="fl-cal"><button aria-pressed="true"><span>Today</span><strong>13</strong></button>…
+   .fl-photo-hero   stadium photo panel; add .fl-photo-hero--b for the second photo, --pos to move the crop */
+.fl-cal{display:flex;gap:4px}
+.fl-cal>*{-webkit-appearance:none;appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:var(--fl-w-semi);border-radius:var(--fl-r-ctl);padding:6px 12px;min-width:44px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;line-height:1.25}
+.fl-cal>* strong{display:block;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+.fl-cal>*:hover{background:var(--hover)}
+.fl-cal>[aria-pressed="true"],.fl-cal>[aria-current]{background:var(--accent);color:var(--on-accent)}
+.fl-cal>[aria-pressed="true"] strong,.fl-cal>[aria-current] strong{color:var(--on-accent)}
+.fl-cal>*:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+@media (max-width:760px){.fl-cal{justify-content:space-between;width:100%;gap:0}.fl-cal>*{padding:4px 6px;min-width:0;flex:1}}
+.fl-photo-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--border-2);border-radius:var(--fl-r-panel);
+  background:linear-gradient(0deg,color-mix(in srgb,var(--bg) 93%,transparent),color-mix(in srgb,var(--bg) 44%,transparent) 58%,color-mix(in srgb,var(--bg) 67%,transparent)),var(--fl-photo-a) var(--pos,center 45%)/cover,var(--surface)}
+.fl-photo-hero--b{background-image:linear-gradient(0deg,color-mix(in srgb,var(--bg) 93%,transparent),color-mix(in srgb,var(--bg) 44%,transparent) 58%,color-mix(in srgb,var(--bg) 67%,transparent)),var(--fl-photo-b)}

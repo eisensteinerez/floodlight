@@ -67,3 +67,35 @@ functional test matrix (part 23). Their findings go back to the owners above.
 - **Shared UI:** `.fl-btn` states, `.fl-pop` + `flPop.bind`, `flToast(text,{action})`, `.fl-empty` + `flEmpty`, `.fl-sheet`
   + `flShell.lock()` (rd-base.css header documents them).
 - **Bundles:** the Transfer window loads on first use (LAZY); first load must stay under 850 KB gzip.
+
+## Round v4: replicate Erez's FloodLight-Lab prototype (Dec 13, director)
+Erez: "Study every file in this folder. This is my redesigned Floodlight prototype. I want you to replicate its design,
+graphs, grading meter, layouts, animations and interactions as closely as possible across my existing Floodlight
+website. Preserve my real data, backend, APIs, authentication and existing functionality. Replace the prototype's
+simulated data with my actual data. Work in separate threads for each major section and verify everything on desktop
+and mobile."
+
+- **Reference:** the prototype's 15 files (copied read-only to `/home/claude/proto`, from Erez's
+  `~/Downloads/Floodlight-Lab`) and its screenshots (`/mnt/project-files/design/prototype/`, `d-*` at 1440, `m-*` at 390).
+- **The prototype wins on look, layout, charts, motion and interaction.** This contract still wins on data honesty and
+  wording: real data only, Model estimate from `flRead.estimate` only, DNP rule, decimal rule, loading rules, no
+  "DEMO" labels, "Track record" (not "Our record"), "Model estimate" (not "Floodlight model"), no purple, tokens only.
+- **Floodlight grade** (`grade.js`, `flGrade`): the prototype's meter. 50% selected window + 30% full history + 20%
+  last five, venue applies to all three, opponent filter only to the window; DNP and pushes left out; A ≥ 80 · B ≥ 65 ·
+  C ≥ 50 · D ≥ 35 · F. Always labelled "Historical fit", never a probability, shown beside (never instead of) the Model
+  estimate. `flGrade.dial(score)` draws the tick gauge, `flGrade.chip(g)` the table chip, colours `--fl-grade-*`.
+- **Shared pieces** in `rd-base.css`: `.fl-cal` (seven-day strip), `.fl-photo-hero` (stadium photo panel, photos
+  `--fl-photo-a` = `stadium-wide.webp`, `--fl-photo-b` = `stadium-night.webp`, both free-licence, see the prototype's
+  CREDITS.md), `.fl-dial`, `.fl-grade-chip`.
+- Simulated parts of the prototype with no real source (touches, simulated line history, demo record, demo membership)
+  are replaced by real equivalents (FGA, 3PA, FTA; real line moves from `linemove.js`; the real graded record) or left
+  out with a plain note. Never copy a prototype number.
+
+| Workstream (branch `v4/<name>`) | Owns |
+|---|---|
+| Director | `tokens.css`, `grade.js`, `docs/`, `index.html`, `tools/build.mjs`, `server.py`, `dist/`, merges |
+| shell-home: header, nav, sport chips, tab bar, footer, Home | `shell.js`, `rd-shell.css`, `rd-mobile.css`, `mobile.css`, `rd-base.css` (may add, not change the shared v4 blocks), `themes.css`, `theme.css`, `base.css`, `arena.css`, `pages.css`, `home.js`, `rd-home.css`, `fx.js` |
+| player: the player workspace and its charts | `labpage.js`, `lab.html`, `labresearch.css`, `labskin.css`, `labsplits.js`, `rd-labws.css`, `meter.js`, `flchart.js`, `flchart.css`, `kit.js`, `share.js`, `linecard.js`, `tests/redesign/lab_*`, `tests/redesign/chart_*`, `tests/design/lc*`, `tests/design/d23*` |
+| labtools: Lab sub-nav, Overview, Prop Board, drawer, Compare, Watchlist, Trends/Streaks/Splits/Matchups, search | `labhub.js`, `labtools.js`, `labdesk.js`, `labtrends.js`, `labacts.js`, `search.js`, `recent.js`, `rd-lab.css`, `labboard.js`, `boardcore.js`, `propx.js`, `rd-board.css` |
+| live: Live, Match Centre, team pages | `live.js`, `matchcentre.js`, `matchday.css`, `cards.js`, `broadcast.js`, `rd-live.css` |
+| trust: Predictions, Track record, landing, Plans, Members, Settings | `predictions.js`, `predboard.js`, `predrecord.js`, `evidence.js`, `record.js`, `recordcard.js`, `history.js`, `landing.js`, `rd-landing.css`, `members.js`, `pricing.js`, `plan.js`, `rd-plans.css`, `settings.js`, `guide.js`, `parlays.js` |
