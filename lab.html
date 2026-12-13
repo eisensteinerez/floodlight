@@ -860,8 +860,8 @@ function drawSide(gs, shown, meter, bp) {
   // every posted line for this player: a prop menu; a row opens that stat at that line
   const by = new Map(); for (const x of p.lines) { const o = by.get(x.k); if (!o) by.set(x.k, { k: x.k, line: x.line, books: [x.book] }); else { if (!o.books.includes(x.book)) o.books.push(x.book); if (x.book === 'prizepicks' && x.kind === 'standard') o.line = x.line } }
   const rows = [...by.values()].filter(r => p.stats.some(s => s.k === r.k)).sort((a, b) => statList().findIndex(s => s.k === a.k) - statList().findIndex(s => s.k === b.k));
-  const lines = !rows.length ? '' : `<section class="lr-card lr-pl" aria-labelledby="lrPlH"><div class="lr-card-h"><h2 id="lrPlH">Posted lines</h2><span>L10 over</span></div>
-    <ul class="lr-pls">${rows.map(r => { const rr = rate(pool(r.k).slice(0, 10), r.k, r.line, 'over'), t = flRead.tone(rr.pct);
+  const lines = !rows.length ? '' : `<section class="lr-card lr-pl" aria-labelledby="lrPlH"><div class="lr-card-h"><h2 id="lrPlH">Posted lines</h2><span>L10 ${S.side === 'under' ? 'under' : 'over'}</span></div>
+    <ul class="lr-pls">${rows.map(r => { const rr = rate(pool(r.k).slice(0, 10), r.k, r.line, S.side === 'under' && !isYes(r.k) ? 'under' : 'over'), t = flRead.tone(rr.pct);
       return `<li><button type="button" class="lr-plb${r.k === S.k ? ' is-on' : ''}" data-k="${esc(r.k)}" data-kl="${r.line}" aria-current="${r.k === S.k}"><span class="lr-pl-n">${esc(shortLabel(r.k))}</span><span class="lr-pl-b">${r.books.map(b => esc(BK[b] || String(b).slice(0, 2).toUpperCase())).join(' ')}</span><b class="num">${isYes(r.k) ? 'Yes' : fmt(r.line)}</b><span class="lr-pl-r num is-${rr.n ? t : 'none'}">${rr.n ? pc(rr.pct) : '–'}</span></button></li>` }).join('')}</ul></section>`;
   swap(el, nums + next + lines);
 }
@@ -1013,7 +1013,9 @@ function mini(shown) {
    its visible top is (VIS). The bar then sits at that line, so it follows the reader exactly as it does when the Lab is
    opened on its own. */
 let VIS = null;
-function miniPos() { const m = $('#mini'), head = document.querySelector('.lr-head:not(.is-loading)'), top = $('.top'); if (!m) return; const th = VIS != null ? VIS : top ? top.offsetHeight : 0; m.style.top = th + 'px';
+function miniPos() { const m = $('#mini'), head = document.querySelector('.lr-head:not(.is-loading)'), top = $('.top'); if (!m) return;
+  // the bar sits under the top bar only while that bar stays on screen (it scrolls away in the Midnight skin: QA, a 72 px gap showed the page through)
+  const th = VIS != null ? VIS : top && getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0; m.style.top = th + 'px';
   m.classList.toggle('on', !!head && S.tab !== 'board' && !!S.p && head.getBoundingClientRect().bottom < th + 10) }
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.flScroll == null) return; VIS = Math.max(0, +e.data.flScroll || 0); if (e.data.flVh) VH = +e.data.flVh; document.body.classList.add('fl-follow'); miniPos() });
 addEventListener('scroll', miniPos, { passive: true }); addEventListener('resize', miniPos);
