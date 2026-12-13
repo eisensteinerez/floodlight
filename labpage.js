@@ -33,7 +33,7 @@
     if (a == null) return;
     L.unk = null; L.unkArg = null; if ($('labUnk')) $('labUnk').hidden = true;
     setTimeout(() => { if (location.hash === '#/lab/' + a) window.flPages.show('lab', a, { fromHash: true, keepScroll: true }); else location.replace('#/lab/' + a) }, 0) }, has: k => SUBS.has(k), get: k => SUBS.get(k) || null, keys: () => [...SUBS.keys()], current: () => SUB.key };
-  const subApi = key => ({ open: a => { window.flPages.show('lab'); open(a) }, markets: sp => window.flMarkets?.open ? window.flMarkets.open(sp) : [],
+  const subApi = key => ({ open: a => { L.addrReplace = true; window.flPages.show('lab'); open(a) }, markets: sp => window.flMarkets?.open ? window.flMarkets.open(sp) : [],
     address(qs) { if (SUB.key !== key || window.flPages?.current?.() !== 'lab') return; const h = `#/lab/${key}${qs ? '?' + qs : ''}`; SUB.qs = qs || ''; if (location.hash !== h) try { history.replaceState(history.state, '', location.pathname + location.search + h) } catch (e) { flLog('labpage', e) } },
     title(t) { document.title = `${t} · Floodlight` } });
   function setSub(key, qs) {
@@ -249,7 +249,66 @@
     const on = (L.engine === 'lab' || L.engine === 'classic') && !SUB.key;
     pg.classList.toggle('lab-focus', on);
   }
-  function closeWs() { L.board = null; L.cur = null; L.saving = false; tool(null); setEngine(null) }
+  function closeWs() { closeFilters(null, true); L.board = null; L.cur = null; L.saving = false; tool(null); setEngine(null); leaveAddr() }
+  /* ---------- the player page's address (fix round F1, QA P1-2) ----------
+     A player or team open in the workspace has its own address, so a reload, a shared link and Back/Forward all work:
+       #/lab/player/nba/Desmond-Bane?stat=reb&side=under&line=4.5&r=l20&venue=home&opp=Detroit+Pistons
+     The name keeps its spelling: a space is "-", a hyphen in the name is "--" (Shai-Gilgeous--Alexander). stat is always
+     there; line only when it was moved off the posted line; side only for Under; r (the sample) only when it isn't L10;
+     the filters only when on. Opening a player pushes one history entry (the address that opened it, Home or the
+     overview, is one Back away); a change of stat, line, side, sample or filter replaces it. (#/player/<league>/<id> is
+     the full profile page, keyed by a provider id the Lab doesn't have, so the Lab's research keeps its own address.) */
+  const AKEYS = [['venue', 'venue'], ['season', 'season'], ['minMin', 'min'], ['maxMin', 'max'], ['rest', 'rest'], ['res', 'res'], ['comp', 'comp'], ['opp', 'opp']];
+  const slugName = n => String(n || '').trim().replace(/-/g, '--').replace(/\s+/g, '-');
+  const unslug = s => s.split('--').map(x => x.replace(/-/g, ' ')).join('-');
+  const nrm = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function addrOf(d) {
+    if (!d || !d.name || !LAB_SPORTS.has(d.sport) || (d.view !== 'player' && d.view !== 'team')) return '';
+    const q = new URLSearchParams();
+    if (d.view === 'player' && d.k) q.set('stat', d.k);
+    if (d.view === 'player' && !d.yes && d.lineMoved && d.line != null) q.set('line', d.line);
+    if (d.side === 'under') q.set('side', 'under');
+    if (d.range && d.range !== 'l10') q.set('r', d.range);
+    for (const [k, a] of AKEYS) { const v = d.filters?.[k]; if (v != null && v !== '' && v !== 'all' && v !== 0) q.set(a, v) }
+    const qs = q.toString();
+    return `#/lab/${d.view}/${d.sport}/${encodeURIComponent(slugName(d.name)).replace(/%27/g, "'")}${qs ? '?' + qs : ''}`;
+  }
+  // read from location.hash itself (pages.js hands onShow a decoded copy, which would turn a %26 in a name into "&")
+  function parseAddr(h) {
+    const m = /^#\/lab\/(player|team)\/([a-z]+)\/([^?]+)(?:\?(.*))?$/.exec(h || ''); if (!m || !LAB_SPORTS.has(m[2])) return null;
+    let name = ''; try { name = unslug(decodeURIComponent(m[3])).trim() } catch (e) { return null } if (!name) return null;
+    const q = new URLSearchParams(m[4] || ''), f = {};
+    for (const [k, a] of AKEYS) { const v = q.get(a); if (v) f[k] = k === 'minMin' || k === 'maxMin' ? +v || 0 : v }
+    const line = q.get('line');
+    return { kind: m[1], sport: m[2], name, stat: q.get('stat') || '', line: line != null && line !== '' && isFinite(+line) ? +line : undefined, side: q.get('side') === 'under' ? 'under' : undefined,
+      range: q.get('r') || undefined, filters: f };
+  }
+  const isAddr = h => /^#\/lab\/(player|team)\//.test(h || '');
+  const samePlayer = (a, b) => !!a && !!b && a.sport === b.sport && nrm(a.name) === nrm(b.name);
+  // the frame drew a player or team: write its address (push for a new one, replace for the same one)
+  function syncAddr(d) {
+    if (window.flPages?.current?.() !== 'lab' || SUB.key || L.engine !== 'lab') return;
+    const want = addrOf(d); if (!want) return;
+    document.title = `${d.name}${d.view === 'player' && d.label ? ' · ' + d.label : ''} · Floodlight`;
+    if (location.hash === want) { L.addrReplace = false; return }
+    const was = parseAddr(location.hash), same = was && was.kind === d.view && samePlayer(was, d);
+    const url = location.pathname + location.search + want;
+    try { if (same || L.addrReplace) history.replaceState(history.state, '', url); else history.pushState({ flPage: 'lab' }, '', url) } catch (e) { flLog('labpage', e) }
+    L.addrReplace = false;
+  }
+  // the workspace closed (Back to the overview, the overview tab, Close): the address is the overview's again
+  function leaveAddr() {
+    if (!isAddr(location.hash) || window.flPages?.current?.() !== 'lab') return;
+    try { history.pushState({ flPage: 'lab' }, '', location.pathname + location.search + '#/lab') } catch (e) { flLog('labpage', e) }
+    document.title = 'The Lab · Floodlight';
+  }
+  // an address names a player: open them (the frame asks for the stat, line, side, sample and filters it names)
+  function openAddr(a) {
+    const c = L.cur;
+    if (L.engine === 'lab' && c && c.view === a.kind && samePlayer(c, a) && (a.kind === 'team' || !a.stat || c.k === a.stat)) { setFocus(); setTimeout(() => { if (L.cur === c) document.title = `${c.name}${c.view === 'player' && c.label ? ' · ' + c.label : ''} · Floodlight` }, 0); return }
+    L.addrReplace = true;
+    openLab({ sport: a.sport, name: a.name, kind: a.kind, stat: a.stat, line: a.line, side: a.side, ...(a.range ? { range: a.range } : {}), ...(Object.keys(a.filters).length ? { filters: a.filters } : {}) });
+  }
   /* The four tools are tabs: one workspace below them, and only one tool in it at a time. With a player or team open
      from search, no tab is selected and the workspace is a plain region named "Workspace". Arrow keys move between tabs. */
   function tool(k) {
@@ -271,7 +330,11 @@
      o.q alone types a search into the Lab's box (flSearch) */
   function open(o = {}) {
     if (denied()) { window.flPages.show('lab'); return }
+    // the page that opened the player (Home, search, a board) is one Back away: the overview entry that show() writes on
+    // the way in is replaced by the player's address rather than left between them
+    const fromOut = window.flPages.current() !== 'lab' || (location.hash === '#/lab' && performance.now() - (L.shownAt || -1e9) < 800);
     if (!show()) return;
+    if (fromOut && (o.name || o.player)) L.addrReplace = true;
     if (o.q != null && !o.name && !o.player) { const a = $('labAsk'), gs = bindAsk(); if (!a) return; a.focus(); if (o.q && gs) gs.run(o.q); else a.value = o.q || ''; return }
     if (o.tool) return runTool(o.tool, o);
     const name = o.name || o.player || '', sport = o.sport || (name ? store.get('lab.sport', 'nba') : '');
@@ -435,6 +498,58 @@
     // redrawn for the member's boards; a tool that was open (say #/lab/props, opened before the account answered) opens again
     if (L.loaded && window.flPages.current() === 'lab') { const k = L.tool; window.flPages.redraw('lab'); if (k && TOOLS.some(t => t[0] === k)) runTool(k) } });
 
+  /* ---------- phone filters for the research frame (fix round F1, QA P2) ----------
+     On a phone the frame asks the site to show its filters ({lab:'filters', fields}); the site draws its own bottom
+     sheet (.fl-sheet + .fl-scrim, flShell.lock for the scroll), so the sheet covers the screen and not just the frame.
+     Apply sends the values back ({flLabFilters: values}); Reset puts every field back to its first choice without
+     applying; the close button, the scrim and Escape send null (nothing changes). Focus returns to the frame. */
+  const FS = { el: null, scrim: null };
+  function openFilters(d) {
+    closeFilters(null, true);
+    const fields = Array.isArray(d.fields) ? d.fields.filter(x => x && typeof x.name === 'string') : []; if (!fields.length) return;
+    const idOf = x => 'labF-' + x.name.replace(/\W/g, '');
+    const ctl = x => x.type === 'select'
+      ? `<select id="${idOf(x)}" name="${esc(x.name)}" data-dflt="${esc(x.dflt ?? '')}">${(x.options || []).map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(x.value) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`
+      : `<input id="${idOf(x)}" name="${esc(x.name)}" type="number" inputmode="numeric" min="${esc(x.min || '0')}" max="${esc(x.max || '')}" step="1" value="${esc(x.value || '')}" placeholder="${esc(x.placeholder || 'Any')}" data-dflt="">`;
+    let body = '';
+    for (let i = 0; i < fields.length; i++) {
+      const x = fields[i];
+      if (x.group) { const g = [x]; while (fields[i + 1]?.group === x.group) g.push(fields[++i]);
+        body += `<fieldset class="lab-fs-g"><legend>${esc(x.group)}</legend><div>${g.map(y => `<label class="lab-fs-f" for="${idOf(y)}"><span>${esc(y.label)}</span>${ctl(y)}</label>`).join('')}</div></fieldset>`; continue }
+      body += `<label class="lab-fs-f" for="${idOf(x)}"><span>${esc(x.label)}</span>${ctl(x)}</label>`;
+    }
+    const from = document.activeElement;
+    FS.scrim = Object.assign(document.createElement('div'), { className: 'fl-scrim lab-fs-scrim' });
+    FS.el = Object.assign(document.createElement('section'), { className: 'fl-sheet lab-fs', id: 'labFs' });
+    FS.el.setAttribute('role', 'dialog'); FS.el.setAttribute('aria-modal', 'true'); FS.el.setAttribute('aria-labelledby', 'labFsH');
+    FS.el.innerHTML = `<div class="fl-sheet__hd"><h2 id="labFsH">Filters</h2><button type="button" class="fl-sheet__x" data-labfs="close" aria-label="Close filters">${ic('x', 20)}</button></div>
+      <form class="fl-sheet__body" id="labFsForm" novalidate>${body}<p class="lab-fs-n">Filters change the chart, the hit rates and the game log${d.name ? ` for ${esc(d.name)}` : ''}. The Model estimate stays the same.</p></form>
+      <div class="fl-sheet__ft"><button type="button" class="fl-btn fl-btn--ghost" data-labfs="reset">Reset</button><button type="submit" form="labFsForm" class="fl-btn fl-btn--primary">Apply</button></div>`;
+    FS.from = from;
+    document.body.append(FS.scrim, FS.el);
+    window.flShell?.lock?.(true);
+    FS.scrim.addEventListener('click', () => closeFilters(null));
+    FS.el.addEventListener('click', e => { const a = e.target.closest('[data-labfs]')?.dataset.labfs;
+      if (a === 'close') closeFilters(null);
+      if (a === 'reset') FS.el.querySelectorAll('[name]').forEach(c => { c.value = c.dataset.dflt ?? '' }) });
+    FS.el.querySelector('form').addEventListener('submit', e => { e.preventDefault();
+      const v = {}; FS.el.querySelectorAll('[name]').forEach(c => { v[c.name] = c.value }); closeFilters(v) });
+    FS.el.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeFilters(null); return }
+      if (e.key !== 'Tab') return;
+      const all = [...FS.el.querySelectorAll('button,select,input')].filter(c => !c.disabled && c.offsetParent), a = all[0], z = all[all.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus() } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus() }
+    });
+    requestAnimationFrame(() => FS.el?.querySelector('select,input')?.focus({ preventScroll: true }));
+  }
+  function closeFilters(values, quiet) {
+    if (!FS.el) return;
+    FS.el.remove(); FS.scrim?.remove(); FS.el = FS.scrim = null; window.flShell?.lock?.(false);
+    if (quiet) return;
+    const f = frame(); try { f?.contentWindow?.postMessage({ flLabFilters: values }, location.origin) } catch (e) { /* the frame is gone */ }
+    f?.focus({ preventScroll: true });
+  }
+
   /* ---------- what the workspace says back ---------- */
   addEventListener('message', ev => {
     const f = frame(); if (!f || ev.origin !== location.origin || ev.source !== f.contentWindow || !ev.data) return;
@@ -444,12 +559,15 @@
     if (d.lab === 'scrollTo') { const r = f.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top + (+d.y || 0) - siteTop()), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return }
     if (d.lab === 'save' && canSave()) { L.saving = true; drawHead(); scrollTo({ top: 0, behavior: 'auto' }); setTimeout(() => $('labSaveN')?.focus(), 30); return }
     if (d.lab === 'close') { closeWs(); scrollTo({ top: 0 }); return $('labAsk')?.focus({ preventScroll: true }) }
+    if (d.lab === 'filters') return openFilters(d);
+    // the frame's game-log lookup failed (its fetches are not seen by states.js's watch): the header's "Some data delayed"
+    if (d.lab === 'feedErr') { try { window.flFeedErr?.({ id: 'api:labplayer', name: 'Player game logs', kind: 'stats' }, { url: String(d.url || '/api/lab/player'), status: +d.status || null, error: d.status ? '' : 'no answer' }) } catch (e) { flLog('labpage', e) } return }
     if (d.lab === 'loaded') remember(d.name, { sport: d.sport, name: d.name, team: d.kind === 'team' });
     if (d.lab === 'state' && (d.view === 'player' || d.view === 'team') && d.name) window.flRecent?.note({ kind: d.view, key: `${d.view}:${d.sport}:${d.name}${d.view === 'player' && d.k ? ':' + d.k : ''}`, label: d.name,
       sub: d.view === 'player' && d.k ? (d.yes ? d.label : `${d.side === 'under' ? 'Under' : 'Over'} ${fmt(d.line)} ${String(d.label || '').toLowerCase()}`) : `${SPORT_NAME[d.sport] || ''} team`, photo: d.photo || '',
       open: { lab: { sport: d.sport, name: d.name, kind: d.view, ...(d.view === 'player' ? { stat: d.k, line: d.line, side: d.side } : {}),
         ...(d.range && d.range !== 'l10' ? { range: d.range } : {}), ...(d.filters && Object.keys(d.filters).length ? { filters: d.filters } : {}) } } });
-    if (d.lab === 'state') { L.cur = d; if (d.view !== 'player' && d.view !== 'team' && d.view !== 'board') L.saving = false;
+    if (d.lab === 'state') { L.cur = d; if (d.view !== 'player' && d.view !== 'team' && d.view !== 'board') L.saving = false; syncAddr(d);
       tool(d.view === 'board' ? 'props' : d.view === 'team' ? 'matchup' : L.tool === 'trends' && d.view === 'player' ? 'trends' : null); drawHead() }
   });
   /* The frame doesn't scroll; this page does. Tell the frame where its visible top is (below the site's bar), so the
@@ -778,6 +896,11 @@
       const [a0, qs] = String(arg || '').split('?'), t0 = a0 === 'props' && SUBS.has('explorer') ? 'explorer' : a0;
       if (t0 && SUBS.has(t0)) { if (denied() !== !$('labAsk')) render(el); setSolo(false); setSub(t0, qs); return }
       if (SUB.key) setSub(null); L.subFromLab = false;
+      // #/lab/player/<sport>/<name>?… and #/lab/team/…: the research itself (reload, a shared link, Back and Forward)
+      const pa = parseAddr(location.hash);
+      if (pa && t0 && /^(player|team)\//.test(t0)) { setSolo(false); if (denied() !== !$('labAsk')) render(el); bindAsk(); drawNav(); openAddr(pa); return }
+      // the bare overview address with a player still open (Back from a player, the Overview tab): the overview again
+      if (!t0) { L.shownAt = performance.now(); if (L.engine === 'lab' && !L.addrReplace && !isAddr(location.hash)) closeWs() }
       const unk = $('labUnk'), wrong = t0 && !KNOWN.has(t0); if (wrong) { L.unk = t0; L.unkArg = String(arg || '') }   // kept through a redraw of the same address (the app's cold-start refresh); any real move clears it
       if (unk) { unk.hidden = !wrong && !L.unk; if (!unk.hidden) { const t0 = L.unk; unk.textContent = `There’s no Lab page called “${t0}”. Here’s everything in the Lab.`; try { history.replaceState(history.state, '', location.pathname + location.search + '#/lab') } catch (e) { flLog('labpage', e) } } }
       if (t0 && !KNOWN.has(t0)) { setSolo(false); drawNav(); drawHub(); drawStart(); drawBoards(); if (L.picks == null) loadPicks(); return }

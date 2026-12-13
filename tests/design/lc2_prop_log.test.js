@@ -19,7 +19,8 @@ async function open(B, w, o = {}) {
   if (o.tab !== false) await tab(p, o.tab || 'props'); return p;
 }
 // the research tabs draw one panel at a time
-const tab = async (p, id) => { await p.click(`#lrTabs [data-mt="${id}"]`); await p.waitForSelector(`#lrPanel #s-${id}`, { timeout: 5000 }) };
+// (F1: they sit in the "More analysis" disclosure, opened first)
+const tab = async (p, id) => { await p.evaluate(() => { const m = document.querySelector('#lrMore'); if (m && !m.open) m.querySelector('summary').click() }); await p.waitForTimeout(150); await p.click(`#lrTabs [data-mt="${id}"]`); await p.waitForSelector(`#lrPanel #s-${id}`, { timeout: 5000 }) };
 const sel = p => p.evaluate(() => ({ chip: document.querySelector('.lr-st[aria-selected="true"]')?.firstChild?.textContent.trim(), row: document.querySelector('.po tr.is-sel .po-stat')?.textContent, col: document.querySelector('.glog th.gl-sel')?.textContent, pick: document.querySelector('#mini .pick')?.textContent }));
 
 (async () => {

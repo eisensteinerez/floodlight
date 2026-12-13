@@ -32,7 +32,7 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     const strip = await p.$$eval('.lr-szn > div', ds => ds.map(d => [d.querySelector('dt').textContent, d.querySelector('dd').textContent]));
     assert.deepStrictEqual(strip.slice(0, 2), [['PTS', sAvg('pts')], ['REB', sAvg('reb')]], 'season line: real averages');
     assert.strictEqual(strip[strip.length - 1][1], `${szn.length} GP`);
-    assert.match(await txt(p, '.lr-meta'), /ORL.*G.*#3/); assert.match(await txt(p, '.lr-next'), /Next\s*vs PHI/);
+    assert.match(await txt(p, '.lr-meta'), /ORL.*G.*#3/); assert.match(await txt(p, '.lr-next'), /(Next|Last game)\s*vs PHI/);   // the Dec 12 fixture's next game has started, so it reads "Last game" (F1)
     assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'reb');
     assert.strictEqual(await cols(p), 10);
     const h = await hitTab(p, 'l10'), want = over(BANE_REB, 3.5);
@@ -102,6 +102,32 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
+  await t('the Model estimate ignores the filters (QA P1-3): the published path on every game and the next opponent; the Opponent filter is a real filter and clearing it keeps H2H', async () => {
+    const p = await open(1440, 'lab?player=Desmond%20Bane&sport=nba&stat=pts');
+    // the number the page shows is flRead.estimate on every game with the stat and the NEXT opponent, as edge.js propPick reads it
+    const est = () => p.evaluate(() => { const k = S.k, nx = S.p.next || {}, games = S.p.games.filter(g => g.v[k] != null).map(g => ({ v: g.v[k], home: g.home, min: g.min, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date }));
+      const E = flRead.estimate(games, { line: S.line, side: S.side, yes: false, stat: k, sport: S.p.sport, opp: nx.opp || '', nextHome: nx.home ?? null, date: nx.date || null });
+      const row = [...document.querySelectorAll('#lrSide .lr-row')].find(r => /Model estimate/.test(r.querySelector('dt').textContent));
+      return { want: Math.round(E.p * 100) + '%', page: Math.round(S.J.p * 100) + '%', shown: row?.querySelector('dd b')?.textContent };
+    });
+    const a = await est(); assert.strictEqual(a.page, a.want); assert.strictEqual(a.shown, a.want);
+    // the Opponent control starts at All opponents (the chart shows every opponent and says so)
+    assert.strictEqual(await p.$eval('#lrFilt [data-f="opp"]', s => s.value), ''); assert.match(await txt(p, '#lrCap'), /^Last 10 games · all opponents/);
+    const det = await p.$eval('#lrFilt [data-f="opp"]', s => [...s.options].find(o => /Detroit/.test(o.text)).value);
+    await p.selectOption('#lrFilt [data-f="venue"]', 'home'); await p.waitForTimeout(200);
+    await p.selectOption('#lrFilt [data-f="opp"]', det); await p.waitForTimeout(300);
+    const vsDet = REAL.byName('Desmond Bane').games.filter(g => g.home === true && /Detroit/.test(g.opp));
+    assert.strictEqual(await cols(p), vsDet.length, 'the chart follows the Opponent filter');
+    assert.match(await txt(p, '#lrCap'), /vs Detroit/); assert.match(await txt(p, '.lr-hit[data-r="h2h"] .lr-hit-k'), /vs DET/);
+    assert.deepStrictEqual(await est(), a, 'filters on: the estimate does not move');
+    await p.selectOption('#lrFilt [data-f="opp"]', ''); await p.waitForTimeout(200); await p.selectOption('#lrFilt [data-f="venue"]', 'all'); await p.waitForTimeout(300);
+    assert.deepStrictEqual(await est(), a, 'filters off again: the same estimate');
+    // clearing the Opponent filter leaves H2H on the next opponent, with its games
+    const h = await hitTab(p, 'h2h'); assert.match(await txt(p, '.lr-hit[data-r="h2h"] .lr-hit-k'), /vs PHI/); assert.notStrictEqual(h.p, 'No games');
+    await p.click('.lr-hit[data-r="h2h"]'); await p.waitForTimeout(200); assert.ok(await cols(p) > 0); assert.match(await txt(p, '#lrCap'), /^vs PHI/);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
   await t('supporting stats: Minutes opens a secondary chart on the same games, hover follows between the two', async () => {
     const p = await open(1440);
     assert.deepStrictEqual(await p.$$eval('.lr-tile', bs => bs.map(b => b.querySelector('span').textContent)), ['Minutes', 'FG attempts', '3-pt attempts', 'FT attempts'], 'full names in the metric row (premium v3, brief 8.1)');
@@ -130,20 +156,23 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('favorite and save: the watchlist store, kept after a reload; share copies a link that opens the same research', async () => {
+  // F1 (QA saving): one star (this line on the Watchlist), one Save (to a board, inside the site), one Share menu. The
+  // header's player "Favorite" and the control row's star and link icons are gone.
+  await t('watch and share: one star puts this line on the watchlist, kept after a reload; Share copies a link that opens the same research', async () => {
     const p = await open(1440);
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await p.click('[data-lr="fav"]'); await p.waitForTimeout(100);
-    assert.strictEqual(await p.$eval('[data-lr="fav"]', b => b.getAttribute('aria-pressed')), 'true');
-    assert.match(await txt(p, '#lrToast'), /added to your watchlist/);
-    await p.click('[data-lr="savep"]');
+    for (const gone of ['[data-lr="fav"]', '[data-lr="copy"]', '.lr-ctl [data-lr="savep"]', '.lr-frow [data-lr="savep"]']) assert.strictEqual(await p.$(gone), null, gone + ' is still drawn');
+    const star = '.lr-head [data-lr="savep"]';
+    assert.strictEqual(await txt(p, star), 'Watch'); assert.strictEqual(await p.$eval(star, b => b.title), 'Add Over 3.5 rebounds to your Watchlist');
+    await p.click(star); await p.waitForTimeout(100);
+    assert.deepStrictEqual(await p.$eval(star, b => [b.getAttribute('aria-pressed'), b.textContent.trim()]), ['true', 'Watching']);
+    assert.match(await txt(p, '#lrToast'), /Added to your Watchlist: Over 3\.5 rebounds/);
     const w = await p.evaluate(() => JSON.parse(localStorage.getItem('fl.labWatch')).map(x => x.key));
-    assert.deepStrictEqual(w.sort(), ['p:nba:desmond bane', 'q:nba:desmond bane:reb']);
+    assert.deepStrictEqual(w, ['q:nba:desmond bane:reb']);
     await p.reload(); await ready(p); await p.waitForTimeout(200);
-    assert.strictEqual(await p.$eval('[data-lr="fav"]', b => b.getAttribute('aria-pressed')), 'true');
-    assert.strictEqual(await p.$eval('[data-lr="savep"]', b => b.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval(star, b => b.getAttribute('aria-pressed')), 'true');
     await p.click('[data-step="1"]'); await p.click('[data-side="under"]'); await p.waitForTimeout(150);
-    await p.click('[data-lr="copy"]'); await p.waitForTimeout(200);
+    await p.click('#lrShareB'); await p.click('#lrSharePop [data-lrshare="link"]'); await p.waitForTimeout(200);
     const link = await p.evaluate(() => navigator.clipboard.readText());
     assert.match(link, /\/lab\?player=Desmond\+Bane&sport=nba&stat=reb&line=4&side=under$/);
     assert.match(await txt(p, '#lrToast'), /Link copied/);
@@ -152,7 +181,7 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('keyboard: [ ] stats, - + line, O U side, 1–6 samples, arrows walk the games, F favorite, ? lists them; ignored while typing', async () => {
+  await t('keyboard: [ ] stats, - + line, O U side, 1–6 samples, arrows walk the games, F watch, ? lists them; ignored while typing', async () => {
     const p = await open(1440);
     await p.click('.lr-cap');
     await p.keyboard.press(']'); await p.waitForTimeout(150); const k2 = await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k); assert.notStrictEqual(k2, 'reb');
@@ -166,7 +195,7 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     await p.click('.lr-cap'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
     assert.ok(await p.$eval('#lrChartBox .flc-tip', e => !e.hidden), 'the arrow key shows a game');
     await p.keyboard.press('Escape'); await p.click('.lr-cap');
-    await p.keyboard.press('f'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('[data-lr="fav"]', b => b.getAttribute('aria-pressed')), 'true');
+    await p.keyboard.press('f'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('.lr-head [data-lr="savep"]', b => b.getAttribute('aria-pressed')), 'true');   // F1: F puts the line on the Watchlist
     await p.keyboard.press('?'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('#lrKeys', e => e.hidden), false); assert.match(await txt(p, '#lrKeys'), /Previous or next stat/);
     await p.keyboard.press('Escape'); assert.strictEqual(await p.$eval('#lrKeys', e => e.hidden), true);
     await p.focus('#line'); await p.keyboard.press('u'); await p.waitForTimeout(100); assert.strictEqual(await p.$eval('[data-side="over"]', b => b.getAttribute('aria-pressed')), 'true', 'a shortcut fired while typing');
@@ -175,6 +204,11 @@ const over = (vals, line) => vals.filter(v => v > line).length;
 
   await t('research tabs: one panel at a time, drawn when opened; the Game log rows expand; Head-to-head lists the games against the next opponent', async () => {
     const p = await open(1440);
+    // F1 (Feature G): the research tabs sit in one "More analysis" disclosure, closed and undrawn by default, remembered
+    assert.deepStrictEqual(await p.$eval('#lrMore', d => [d.open, document.querySelector('#lrPanel').innerHTML]), [false, '']);
+    assert.match(await txt(p, '#lrMore summary'), /^More analysis/);
+    await p.click('#lrMore summary'); await p.waitForTimeout(200);
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('lab.more')), 'true');
     // premium v3 (brief 8.4): the Game log left the tabs for its own section under the charts
     assert.deepStrictEqual(await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent)), ['Matchup and splits', 'Head-to-head', 'Distribution', 'Trends', 'Prop overview']);
     assert.ok(await p.$('#s-splits .lsp-sit')); assert.strictEqual(await p.$('#s-splits .lsp-bar'), null, 'the splits repeat the filter toolbar');
@@ -267,15 +301,41 @@ const over = (vals, line) => vals.filter(v => v > line).length;
       games: b.games.map(g => { const [x, y] = String(g.score).split('-').map(Number), pf = g.res === 'W' ? Math.max(x, y) : Math.min(x, y), pa = x + y - pf; return { ...g, min: null, v: { pf, pa, tot: x + y, mar: pf - pa } } }) } };
     const p = await B.page(1440, 'lab?team=Orlando%20Magic&sport=nba', { wait: 400, before: ctx => ctx.route(/\/api\/lab\/team\?/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(team()) })) });
     await ready(p); await p.waitForTimeout(250);
-    assert.strictEqual(await txt(p, 'h1'), 'Orlando Magic'); assert.strictEqual(await p.$('[data-lr="fav"]'), null);
+    assert.strictEqual(await txt(p, 'h1'), 'Orlando Magic'); assert.strictEqual(await p.$('[data-lr="savep"]'), null);
     assert.strictEqual(await p.$eval('.lr-st[aria-selected="true"]', b => b.dataset.k), 'tot');
+    await p.evaluate(() => { const m = document.querySelector('#lrMore'); if (m && !m.open) m.querySelector('summary').click() }); await p.waitForTimeout(150);   // F1: the tabs sit in "More analysis"
     assert.ok((await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent))).includes('Roster'));
     await p.click('.lr-tab[data-mt="roster"]'); assert.ok(await p.$('#s-roster .rp'));
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
+  // F1 (QA P2): on a phone inside the site, Filters is the site's own bottom sheet (.fl-sheet, page scroll locked) with
+  // Reset and Apply; Escape discards, Apply filters the frame, focus goes back to the Filters button
+  await t('390 inside the site: Filters open the site’s bottom sheet; Escape discards, Reset only resets the fields, Apply filters the page', async () => {
+    const p = await B.page(390, '#/lab', { wait: 2500 });
+    await p.evaluate(() => flLab.open({ kind: 'player', sport: 'nba', name: 'Desmond Bane', stat: 'reb' }));
+    const f = await (await p.waitForSelector('#labFrame')).contentFrame(); await f.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 }); await p.waitForTimeout(600);
+    await f.click('.lr-filt-b'); await p.waitForSelector('#labFs.fl-sheet');
+    const st = await p.evaluate(() => { const s = document.getElementById('labFs'); return { role: s.getAttribute('role'), modal: s.getAttribute('aria-modal'), h: s.querySelector('#labFsH').textContent,
+      locked: document.documentElement.classList.contains('fl-locked'), scrim: !!document.querySelector('.fl-scrim'), focus: document.activeElement?.name,
+      tall: [...s.querySelectorAll('select,input,button')].every(c => c.getBoundingClientRect().height >= 44), names: [...s.querySelectorAll('[name]')].map(c => c.name) } });
+    assert.deepStrictEqual([st.role, st.modal, st.h, st.locked, st.scrim, st.focus, st.tall], ['dialog', 'true', 'Filters', true, true, 'season', true]);
+    for (const n of ['season', 'venue', 'opp', 'minMin', 'maxMin', 'rest', 'res']) assert.ok(st.names.includes(n), 'the sheet lacks ' + n);
+    assert.strictEqual(await f.$eval('.lr-filt-b', b => b.getAttribute('aria-expanded')), 'true');
+    assert.strictEqual(await f.$('#lrSheet.is-open'), null, 'not the frame’s own sheet');
+    await p.selectOption('#labFs [name="venue"]', 'home'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    assert.strictEqual(await p.$('#labFs'), null); assert.ok(!(await p.evaluate(() => document.documentElement.classList.contains('fl-locked'))), 'scroll unlocked');
+    assert.deepStrictEqual(await f.evaluate(() => [S.venue, document.activeElement.classList.contains('lr-filt-b')]), ['all', true]);
+    await f.click('.lr-filt-b'); await p.waitForSelector('#labFs'); await p.selectOption('#labFs [name="venue"]', 'home'); await p.click('#labFs [type="submit"]'); await p.waitForTimeout(400);
+    assert.strictEqual(await f.evaluate(() => S.venue), 'home'); assert.match(await f.$eval('#lrCap', e => e.textContent), /Home only/);
+    await f.click('.lr-filt-b'); await p.waitForSelector('#labFs'); assert.strictEqual(await p.$eval('#labFs [name="venue"]', s => s.value), 'home');
+    await p.click('#labFs [data-labfs="reset"]'); assert.strictEqual(await p.$eval('#labFs [name="venue"]', s => s.value), 'all'); assert.strictEqual(await f.evaluate(() => S.venue), 'home', 'Reset waits for Apply');
+    await p.click('#labFs [type="submit"]'); await p.waitForTimeout(300); assert.strictEqual(await f.evaluate(() => S.venue), 'all');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
   // premium v3 (W3, brief 7.1): a player opens as a focused research view. The Lab's overview steps aside, the page starts
-  // at the research, and Save (to a board) moved into the frame's own header beside Favorite and Share; the Lab's
+  // at the research, and Save (to a board) moved into the frame's own header beside Watch and Share; the Lab's
   // Overview tab (on phones the header's Back) is the way out, so the bar above the frame no longer carries buttons.
   await t('inside the site: a focused view with one heading (the frame’s), Save in the frame header, Back returns to the overview, the frame sizes to its content', async () => {
     const p = await B.page(1440, '#/', { wait: 2500 });

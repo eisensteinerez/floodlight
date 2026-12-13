@@ -222,19 +222,19 @@
     const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
     // how the labels under the bars fit (one row each, never staggered): the opponent on every bar, as "@BOS" when
-    // every marked code fits its slot, else the bare code with a small dot over away games (the tooltip says "Away");
-    // a code still wider than its slot is condensed a little (never below 12 px, never under 74 % width). Samples too
-    // dense for a code per bar (L20 and longer on a phone) show every k-th, all on tap. The date row is thinned to
+    // every marked code ("@BOS") fits its slot, else the bare code with the "@" on its own small row above it (F1, QA:
+    // no squeezed letters, no unexplained dot). Codes are always 12 px at full width; samples too dense for a code per
+    // bar (L20 and longer on a phone) show every k-th, all on hover or tap. The date row is thinned to
     // every k-th bar (every other on a phone); the newest game always keeps both.
     function xFit(slot) {
-      const cs = getComputedStyle(root), F = `500 12px ${cs.fontFamily}`, FD = `400 12px ${cs.getPropertyValue('--font-mono') || 'monospace'}`, cap = slot - 2, MIN = 0.74;
+      const cs = getComputedStyle(root), F = `500 12px ${cs.fontFamily}`, FD = `400 12px ${cs.getPropertyValue('--font-mono') || 'monospace'}`, cap = slot + .5;   // glyph side bearings keep neighbours apart
       const g = S.g.length ? S.g : [{}];
       const wMark = Math.max(...g.map(x => textW((x.home === false ? '@' : '') + abbr(x), F))), wBare = Math.max(...g.map(x => textW(abbr(x), F)));
       const wd = Math.max(...g.map(x => textW(dNum(x.date) || '00/00', FD)));
       let mode = 'mark', every = 1;
-      if (wMark > cap) { if (wBare * MIN <= cap) mode = 'dot'; else { mode = 'thin'; every = Math.ceil((wBare * MIN + 6) / slot) } }
-      const fitW = t => { const w = textW(t, F); return w > cap ? Math.max(MIN, cap / w) : 1 };
-      return { mode, oppEvery: every, dateEvery: Math.max(1, Math.ceil((wd + 8) / slot)), fitW };
+      if (wMark > cap) { if (wBare <= cap) mode = 'stack'; else { mode = 'thin'; every = Math.ceil((wBare + 6) / slot) } }
+      const away = g.some(x => x.home === false);
+      return { mode, at: mode !== 'mark' && away, oppEvery: every, dateEvery: Math.max(1, Math.ceil((wd + 8) / slot)) };
     }
 
     function geometry() {
@@ -258,7 +258,7 @@
       const T = sec ? 22 : 30, xl = sec ? !!o.xLabels : o.xLabels !== false;
       const X = xl ? xFit(slot) : { mode: 'mark', oppEvery: 1, dateEvery: 1 };
       const logos = xl && slot >= 30 && S.g.some(g => g.logo);
-      const B = xl ? (logos ? 22 : 0) + 34 + 4 : 6;
+      const B = xl ? (logos ? 22 : 0) + 34 + 4 + (X.at ? 16 : 0) : 6;
       const odd = S.g.some(g => g.v == null || g.live || (g.team && g.team !== S.g[0].team));   // notes that can run to two lines on a phone
       const F = !sec && o.foot !== false && o.line != null ? (narrow && odd ? 34 : 20) : 0;
       const fs = bw >= 44 ? 15 : bw >= 26 ? 13 : 12;
@@ -310,12 +310,13 @@
     }
     function xHTML(g, G, i, n) {
       const fromEnd = n - 1 - i, X = G.X, showO = fromEnd % X.oppEvery === 0, showD = fromEnd % X.dateEvery === 0;
-      const away = g.home === false, marked = away && X.mode === 'mark', dot = away && X.mode !== 'mark';
-      const code = abbr(g), sx = X.mode === 'mark' || !X.fitW ? 1 : X.fitW(code), opp = `${marked ? '<small>@</small>' : ''}${esc(code)}`;
+      const away = g.home === false, marked = away && X.mode === 'mark';
+      const code = abbr(g), opp = `${marked ? '<small>@</small>' : ''}${esc(code)}`;
+      const at = X.at ? `<span class="flc-x-at${showO ? '' : ' is-off'}">${away ? '@' : ''}</span>` : '';
       const d = g.live ? 'Live' : dNum(g.date);
       const logo = G.logos ? `<span class="flc-x-l">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''}</span>` : '';
-      return { k: `${G.logos}|${X.mode}|${g.logo}|${opp}|${dot}|${sx}|${showO}|${showD}|${d}`,
-        html: `${logo}<span class="flc-x-d${showD ? '' : ' is-off'}${g.live ? ' is-live' : ''}">${esc(d)}</span><span class="flc-x-o${showO ? '' : ' is-off'}${dot ? ' is-away' : ''}"${sx < 1 ? ` style="--flc-sx:${sx.toFixed(3)}"` : ''}>${opp}</span>` };
+      return { k: `${G.logos}|${X.mode}|${X.at}|${g.logo}|${opp}|${showO}|${showD}|${d}`,
+        html: `${logo}<span class="flc-x-d${showD ? '' : ' is-off'}${g.live ? ' is-live' : ''}">${esc(d)}</span>${at}<span class="flc-x-o${showO ? '' : ' is-off'}">${opp}</span>` };
     }
     function paintCol(c, g, i) {
       const G = S.G, oc = ocOf(g), txt = vtxt(g.v, g);
@@ -537,29 +538,29 @@
       const k = Math.max(G.X.oppEvery, G.X.dateEvery) - 1;
       for (let j = Math.max(0, i - k); j <= Math.min(S.g.length - 1, i + k); j++) if (j !== i) { const c = colAt(j); if (c) { c.el.classList.add('x-mute'); S.muted.push(c) } }
     }
+    // the tooltip (fix round F1, QA): compact, about 200 x 170. Matchup; date and venue; the value against the line with
+    // the difference; minutes and at most two other stats on one line; the final score. No repeated labels.
     function tipHTML(g) {
       const l = L(), oc = ocOf(g), m = mark(g), dpl = Math.max(S.dp, decimals([l]));
       const ha = g.home === true ? 'Home' : g.home === false ? 'Away' : '';
       const word = { hit: 'Hit', miss: 'Miss', push: 'Push', dnp: absentWords[absent(g)], live: 'Live' }[oc] || '';
       const who = o.team ? `${esc(o.team)} ${g.home === false ? '@' : 'vs'} ${esc(abbr(g))}` : `${m ? `${m} ` : ''}${esc(g.opp || abbr(g))}`;
-      const main = [], more = [];
-      if (!sec && l != null && g.v != null && !o.lineFixed) { main.push(['Line', lineWords(l)]); main.push(['Difference', signed(round(g.v - l), o.notation === 'innings' ? null : dpl)]) }
-      if (!sec && o.avg && S.avg != null && g.v != null && !o.fmt) main.push([`${S.g.length}-game avg`, avg(S.avg)]);
-      if (sec && l != null && g.v != null) main.push([o.avgLabel || 'Avg', avg(l)]);
-      if (g.v == null && g.reason) more.push(['Why', g.reason]);
-      if (g.min != null && isFinite(g.min)) more.push(['Minutes', mmss(+g.min)]);
-      for (const x of g.extra || []) if (x && x.v != null && x.v !== '') more.push([x.l || x.k, typeof x.v === 'number' ? num(x.v) : x.v]);
+      let vs = '';
+      if (!sec && l != null && g.v != null && !o.lineFixed) vs = `<span class="flc-tip-d">${esc(signed(round(g.v - l), o.notation === 'innings' ? null : dpl))}</span> against ${esc(lineWords(l))}`;
+      else if (sec && l != null && g.v != null) vs = `${esc(o.avgLabel || 'Avg')} ${esc(avg(l))}`;
+      const bits = [];
+      if (g.min != null && isFinite(g.min)) bits.push(`<span><b>${esc(mmss(+g.min))}</b> min</span>`);
+      for (const x of (g.extra || []).filter(x => x && x.v != null && x.v !== '').slice(0, 2)) bits.push(`<span><b>${esc(typeof x.v === 'number' ? num(x.v) : x.v)}</b> ${esc(x.l || x.k)}</span>`);
       const res = g.res === 'W' || g.res === 'L' || g.res === 'D' ? `<b class="flc-tip-r is-${g.res}">${g.res}</b> ` : '';
-      if (g.score) more.push(['Final score', `${res}${esc(String(g.score).replace(/-/g, '–'))}`, true]);
-      const why = oc === 'push' ? 'On the line: not counted in the hit rate' : oc === 'dnp' ? 'Not counted in the hit rate' : oc === 'live' ? 'In progress: counted once it is final' : '';
-      const dl = (rows, cls) => rows.length ? `<dl class="${cls}">${rows.map(([k, v, raw]) => `<div><dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd></div>`).join('')}</dl>` : '';
-      return `${o.player ? `<p class="flc-tip-p">${esc(o.player)}</p>` : ''}`
-        + `<p class="flc-tip-h">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="20" height="20">` : ''}<b>${who}</b></p>`
-        + `<p class="flc-tip-m"><span>${esc(dLong(g.date))}</span>${ha ? `<span>${ha}</span>` : ''}${g.comp && !/regular season/i.test(g.comp) ? `<span>${esc(g.comp)}</span>` : ''}</p>`
-        + `<div class="flc-tip-v is-${oc}"><span>${esc(o.label || 'Value')}</span><b>${esc(g.v == null ? '–' : vtxt(g.v))}</b>${word && !sec ? `<em>${esc(word)}</em>` : ''}</div>`
-        + dl(main, 'flc-tip-dl') + dl(more, 'flc-tip-dl flc-tip-more')
-        + (why && !sec ? `<p class="flc-tip-n">${why}</p>` : '')
-        + (S.ptr !== 'mouse' && o.onPick && !sec ? `<p class="flc-tip-k">${S.ptr === 'key' ? 'Press Enter for the full game' : 'Tap the bar again for the full game'}</p>` : '');
+      const why = g.v == null && g.reason ? g.reason : oc === 'push' ? 'On the line: not counted' : oc === 'dnp' ? 'Not counted in the hit rate' : oc === 'live' ? 'In progress: counted once final' : '';
+      return `<p class="flc-tip-h">${g.logo ? `<img src="${esc(g.logo)}" alt="" width="18" height="18">` : ''}<b>${who}</b></p>`
+        + `<p class="flc-tip-m"><span>${esc(dShort(g.date))}</span>${ha ? `<span>${ha}</span>` : ''}${g.comp && !/regular season/i.test(g.comp) ? `<span>${esc(g.comp)}</span>` : ''}</p>`
+        + `<div class="flc-tip-v is-${oc}"><b>${esc(g.v == null ? '–' : vtxt(g.v))}</b><span class="flc-tip-u">${esc(o.unit || o.label || 'Value')}</span>${word && !sec ? `<em>${esc(word)}</em>` : ''}</div>`
+        + (vs ? `<p class="flc-tip-vs">${vs}</p>` : '')
+        + (bits.length ? `<p class="flc-tip-x">${bits.join('')}</p>` : '')
+        + (g.score ? `<p class="flc-tip-s">${res}<span>${esc(String(g.score).replace(/-/g, '–'))}</span></p>` : '')
+        + (why && !sec ? `<p class="flc-tip-n">${esc(why)}</p>` : '')
+        + (S.ptr !== 'mouse' && o.onPick && !sec ? `<p class="flc-tip-k">${S.ptr === 'key' ? 'Enter: full game' : 'Tap again: full game'}</p>` : '');
     }
     function fillTip(i) { tip.innerHTML = tipHTML(S.g[i]); tip.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.remove(), { once: true })) }
     function showTip(i) {
@@ -574,14 +575,20 @@
     function placeTip(i) {
       const c = colAt(i); if (!c) return;
       const br = c.bar.getBoundingClientRect(), vr = c.v.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
-      const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight, m = 8;
-      const cx = br.left + br.width / 2, top0 = Math.min(br.top, c.hide ? br.top : vr.top);
-      let x = cx - tw / 2, y = top0 - th - 10;
-      if (y < m) {                                     // no room above: beside the bar, else below it
-        const right = br.right + 8, left = br.left - 8 - tw, yy = clamp(br.top, m, vh - m - th);
+      // flChart.viewport(): the part of the page the reader sees, when it is not this window's (the Lab inside the site
+      // is a frame that does not scroll: lab.html says where its visible part is)
+      let V = null; try { V = window.flChart.viewport?.() || null } catch (e) { V = null }
+      const vw = document.documentElement.clientWidth || innerWidth, vt = V ? V.top : 0, vh = V ? V.top + V.height : innerHeight, m = 8, mt = vt + m;
+      const cx = br.left + br.width / 2, top0 = Math.min(br.top, c.hide ? br.top : vr.top), pt = plot.getBoundingClientRect().top;
+      // above the plot when there is room, so it never covers the next bars (F1, QA); else just above this bar's value,
+      // offset to the side so its neighbours stay readable
+      let x = cx - tw / 2, y = pt - th - 6;
+      if (y < mt) { y = top0 - th - 10; x = cx + br.width / 2 + 6; if (x + tw > vw - m) x = cx - br.width / 2 - 6 - tw }
+      if (y < mt) {                                    // no room above: beside the bar, else below it
+        const right = br.right + 8, left = br.left - 8 - tw, yy = clamp(br.top, mt, vh - m - th);
         if (right + tw <= vw - m) { x = right; y = yy } else if (left >= m) { x = left; y = yy } else y = Math.min(br.bottom + 8, vh - m - th);
       }
-      x = clamp(x, m, vw - m - tw); y = Math.max(m, y);
+      x = clamp(x, m, vw - m - tw); y = Math.max(mt, y);
       const z = probe.getBoundingClientRect();         // where (0,0) really lands: not the viewport corner under a transformed ancestor
       tip.style.transform = `translate3d(${Math.round(x - z.left)}px,${Math.round(y - z.top)}px,0)`;
     }

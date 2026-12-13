@@ -38,7 +38,8 @@ const settle = p => p.waitForTimeout(260);
     assert.strictEqual(c.n, 10); assert.strictEqual(c.rows, 10, 'the hidden table reads the same 10 games');
     assert.deepStrictEqual(c.oc, want(VALS(10), 24.5, 'over'));
     assert.strictEqual(c.tag, '24.5'); assert.strictEqual(c.input, '24.5');
-    assert.ok(c.cap.startsWith('10 games') && c.cap.includes(DAY(GAMES[9].date)) && c.cap.includes(DAY(GAMES[0].date)), 'caption: ' + c.cap);
+    assert.ok(/^Last 10 games · all opponents/.test(c.cap) &&   // F1: the caption names the sample and the opponents
+       c.cap.includes(DAY(GAMES[9].date)) && c.cap.includes(DAY(GAMES[0].date)), 'caption: ' + c.cap);
     const box = await p.$eval('#lrChart', e => { const r = e.getBoundingClientRect(), b = e.closest('.lr-body').getBoundingClientRect(); return r.width / b.width });
     assert.ok(box > 0.7 && box < 0.82, 'the chart column is about three quarters of the page: ' + box);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -52,7 +53,7 @@ const settle = p => p.waitForTimeout(260);
     c = await chart(p); assert.ok(c.kept); assert.deepStrictEqual(c.oc, want(VALS(10), 25, 'under'), 'for the Under, games below the line are the hits');
     await p.click('.lr-hit[data-r="l20"]'); await settle(p);
     c = await chart(p); assert.ok(c.kept); assert.strictEqual(c.n, 20); assert.deepStrictEqual(c.oc, want(VALS(20), 25, 'under'));
-    assert.ok(c.cap.startsWith('20 games'), c.cap);
+    assert.ok(c.cap.startsWith('Last 20 games'), c.cap);
     await p.click('.lr-st[data-k="reb"]'); await settle(p);
     c = await chart(p); assert.ok(c.kept, 'a new stat is an update too'); assert.strictEqual(c.tag, '7.5', 'the posted rebounds line');
     assert.deepStrictEqual(c.oc, want(GAMES.slice(0, 20).map(g => g.v.reb).reverse(), 7.5, 'over'), 'a new stat starts on the Over (the board side), the sample carries over');
@@ -117,6 +118,7 @@ const settle = p => p.waitForTimeout(260);
 
   await t('The other Lab charts mark the line in the main chart\'s ink: distribution and ladder', async () => {
     const p = await open(B, 1440);
+    await p.evaluate(() => { const m = document.querySelector('#lrMore'); if (m && !m.open) m.querySelector('summary').click() }); await p.waitForTimeout(150);   // F1: the research tabs sit in "More analysis"
     await p.click('#lrTabs [data-mt="dist"]'); await p.waitForSelector('#lrPanel .distl', { timeout: 5000 });
     const r = await p.evaluate(() => ({ main: (e => { e.style.color = 'var(--fl-line)'; document.body.append(e); const c = getComputedStyle(e).color; e.hidden = true; return c })(document.createElement('i')),
       dist: getComputedStyle(document.querySelector('#lrPanel .distl')).borderLeftColor, txt: document.querySelector('#lrPanel .distl').textContent.trim(),
