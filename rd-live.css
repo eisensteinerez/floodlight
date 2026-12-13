@@ -433,3 +433,4 @@ html:root[data-theme] #flMC .gz-lines tbody tr:last-child > *{border-bottom:0}
 #flMC .gz-pr .gz-tgo{margin-left:auto;font-size:20px;color:var(--muted)}
 #flMC .gz-tfol{flex:none}
 @media (pointer:coarse){#flMC .gz-tfol{min-height:44px}}
+#flMC .gz-pn2 [data-gxp]{justify-self:start;margin:0;padding:0;font:600 15px/1.25 var(--font-body);text-align:left}
