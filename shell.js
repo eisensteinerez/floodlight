@@ -80,8 +80,8 @@
     <div class="flmenu" id="flMenu" role="menu" aria-labelledby="flDots" hidden></div>`);
   /* The sport chips sit in their own row under the bar, outside it, so only the bar itself (about 70px) stays at the top
      while scrolling. One header everywhere (v3 fix round, director's decision): the same bar and the same sports row on
-     every page. Only the Lab and Predictions, which carry their own sport filter, and an open player profile leave the
-     row out (data-chrome on <html>: full or bare); the bar above never changes shape. Phones hide the row on Live, which
+     every page, the Lab and Predictions included. Only an open player profile (a full sheet) leaves the row out
+     (data-chrome on <html>: full or bare); the bar above never changes shape. Phones hide the row on Live, which
      has its own sport select (rd-shell.css). */
   const row = document.createElement('div'); row.className = 'tb-row2';
   row.innerHTML = `<div class="tb-sports" id="tbSports" role="toolbar" aria-label="Sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="tbs" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 16)}<span>${l}</span></button>`).join('')}</div>`;
@@ -325,8 +325,9 @@
     // a player profile counts only while it is on screen: one left behind Home or a page must not keep the sports row away
     const shEl = document.getElementById('sheet');
     const profile = !!v && /player$/.test(v.type || '') && !!shEl?.classList.contains('open') && shEl.getClientRects().length > 0 && !root.classList.contains('hub-on');
-    const early = !pg && (/^#\/(lab|predictions)(\/|\?|$)/.exec(location.hash) || [])[1];   // before the page has opened: the address decides (index.html sets the same)
-    const chrome = profile || pg === 'predictions' || pg === 'lab' || early ? 'bare' : 'full';
+    // one header everywhere (premium v3, F3-2): the sports row shows on every page, the Lab and Predictions included;
+    // only an open player profile (a full sheet) leaves it out, and phones hide it on Live (themes.css)
+    const chrome = profile ? 'bare' : 'full';
     if (root.dataset.chrome !== chrome) root.dataset.chrome = chrome;
     mark([...el('tbNav').querySelectorAll('.tbn')], el('tbNav').querySelector(`.tbn[data-k="${k}"]`));
     // the account pages (Settings, Plans, Account, Alerts, the guide…) light the account button, the way a section lights its link
