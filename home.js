@@ -25,20 +25,23 @@
   /* Home's sections, top to bottom: the plays and the record, the games, then the Lab. Each can move up or down; most
      can be switched off. A key in `sw` is a switch: on unless it is listed in MY.off. The two in OPT are extras, off
      until a member switches them on (kept in the same list as "+key", so the choice travels with the account). */
+  /* v4 (Erez's prototype Home): Top plays lead across the page, then today's games as a strip, then two columns: the rest
+     of the slate and the stadium hero on the left; the Track record, Continue researching and Your games on the right. */
   const MODS = [
     { k: 'plays', l: 'Top plays', col: 'main', sw: [['plays', 'Show them']] },
+    { k: 'slate', l: 'More of the slate', col: 'main', sw: [['slate', 'Show it']] },
+    { k: 'hero', l: 'Game of the moment', col: 'main', sw: [['hero', 'Show it']] },
     { k: 'live', l: 'Today’s games', col: 'main', sw: [['strip', 'The strip at the top'], ['live', 'The list by league']] },
-    { k: 'mine', l: 'Your games', col: 'main', sw: [] },
     { k: 'brief', l: 'Your day, and what is next when it is over', col: 'main', sw: [['brief', 'Show it']] },
     { k: 'top', l: 'Featured game', col: 'main', sw: [['ftr', 'Show it']] },
     { k: 'low', l: 'Fight nights', col: 'main', sw: [['fights', 'UFC and boxing nights']] },
     { k: 'more', l: 'Extras', col: 'main', sw: [['wire', 'Transfer wire'], ['standouts', 'Standout lines']] },
-    { k: 'slate', l: 'More of the slate', col: 'rail', sw: [['slate', 'Show it']] },
+    { k: 'record', l: 'Track record', col: 'rail', sw: [['record', 'Show it']] },
+    { k: 'back', l: 'Continue researching', col: 'rail', sw: [['back', 'Show it']] },
+    { k: 'mine', l: 'Your games', col: 'rail', sw: [] },
     { k: 'watch', l: 'Watchlist', col: 'rail', sw: [['watch', 'Show it']] },
     { k: 'trends', l: 'Recent trends', col: 'rail', sw: [['trends', 'Show them']] },
     { k: 'inj', l: 'Injury updates', col: 'rail', sw: [['inj', 'Show them']] },
-    { k: 'record', l: 'Our record', col: 'rail', sw: [['record', 'Show it']] },
-    { k: 'back', l: 'Recently viewed', col: 'rail', sw: [['back', 'Show it']] },
     { k: 'lab', l: 'Research tools', col: 'rail', sw: [['lab', 'Show them']] }];
   /* extras, off until a member switches them on. The big featured-game scoreboard joined them in the Dec 12 redesign:
      the matchup strip at the top now carries every game, with the featured one marked. */
@@ -540,9 +543,9 @@
       : last ? last.html
       : linesOver() ? none(`${isNight() ? 'Tonight' : 'Today'}’s plays have started`, 'Every priced line is in play. Tomorrow’s lines post in the morning.', tomorrow)
       : !top.length ? none('No top plays yet', `A top play needs a line priced on both sides. ${isToday() ? POSTS : 'Lines post on the day of the games.'}`, tomorrow)
-      : `<div class="hm-tp">${featPlay(top[0])}${top.length > 1 ? `<div class="hm-rk-w">${rowCols()}<ol class="hm-rk-l" start="2" aria-label="Plays 2 to ${top.length}">${top.slice(1).map((p, i) => rankRow(p, i + 2)).join('')}</ol></div>` : morePlays()}</div>${stamp('heat')}`;
+      : `<div class="hm-tp">${featPlay(top[0])}${top.length > 1 ? `<div class="hm-rk-w"><ol class="hm-rk-l" start="2" aria-label="Plays 2 to ${top.length}">${top.slice(1).map((p, i) => rankRow(p, i + 2)).join('')}</ol></div>` : morePlays()}</div>${stamp('heat')}`;
     const empty = !top.length && !last && !skel;   // the skeleton is laid out like the plays, so it sits on the page as they will
-    const dayName = later ? (later - dayStart(Date.now()) <= 864e5 * 1.5 ? 'tomorrow' : new Date(later).toLocaleDateString([], { weekday: 'long' })) : now;
+    const dayName = later ? (later - dayStart(Date.now()) <= 864e5 * 1.5 ? 'tomorrow' : new Date(later).toLocaleDateString([], { weekday: 'long' })) : 'today';
     const dayNote = later ? `<p class="lb hm-pl-day">For ${esc(new Date(later).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}. ${over || HEAT.picks?.some(p => p.start && +new Date(p.start) < Date.now()) ? `${isNight() ? 'Tonight' : 'Today'}’s lines are all in play` : `No lines are open for ${now}`}, so these are the earliest open ones.</p>` : '';
     return `<section class="hm-today" aria-label="Top plays"><div class="hm-pl${empty ? ' is-empty' : ''}" aria-labelledby="hmPlH"><div class="sec-h"><h2 id="hmPlH">${last ? last.title : `Top plays ${dayName}`}</h2>${empty ? '' : last ? '<button type="button" class="lk" data-page="history">Pick history</button>' : '<button type="button" class="lk" data-shell="pred">All predictions</button>'}</div>${last ? '' : dayNote}${body}
       ${top.length ? `<p class="lb hm-pl-foot">Ranked by edge: the Model estimate minus the market’s chance, the same order as the Lab’s Biggest edges. One play per player. Hit rates describe past games, not tonight’s chance.${srcLine(top)}</p>` : ''}</div></section>`;
@@ -646,7 +649,7 @@
   const saveKey = p => { try { return LA().watch.key(LA().item(p), 'prop') } catch (e) { return '' } };
   const isSaved = p => { try { return !!LA()?.watch?.has(LA().item(p), 'prop') } catch (e) { return false } };
   const saveBtn = p => { if (!LA()?.watch || !saveKey(p)) return ''; const on = isSaved(p);
-    return `<button type="button" class="hm-save" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}" title="${on ? 'On your watchlist: tap to remove' : 'Add to your watchlist'}">${ico('star', 16)}<span>${on ? 'Watching' : 'Watch'}</span><span class="sr-only">: ${esc(p.name)}, ${esc(p.text)}</span></button>` };
+    return `<button type="button" class="hm-save" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}" title="${on ? 'On your watchlist: tap to remove' : 'Add to your watchlist'}">${ico('star', 16)}<span>${on ? 'Saved' : 'Save'}</span><span class="sr-only">: ${esc(p.name)}, ${esc(p.text)}</span></button>` };
   // the icon-only star for a row: the same watchlist toggle as Watch, its state on the star
   const starBtn = p => { if (!LA()?.watch || !saveKey(p)) return ''; const on = isSaved(p);
     return `<button type="button" class="hm-star" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}" aria-label="${on ? 'Watching' : 'Watch'}: ${esc(p.name)}, ${esc(p.text)}" title="${on ? 'Remove from your watchlist' : 'Add to your watchlist'}">${ico('star', 18)}</button>` };
@@ -657,7 +660,7 @@
   const vals10 = p => (p.games || []).slice(0, 10).map(g => g && g.v != null && isFinite(g.v) ? +g.v : null).reverse();
   /* the numbers behind a mini graph, for its hover readout (brief 9.6: numerical data on interaction): the last ten,
      oldest first, each [value, opponent, date, home], with the line and side. The row itself says them in words. */
-  const mgOf = p => { if (!p.games?.length) return ''; try { const gs = (p.games || []).slice(0, 10).reverse().map(g => [g && g.v != null && isFinite(g.v) ? +g.v : null, g?.oppAbbr || g?.opp || '', g?.date ? String(g.date).slice(0, 10) : '', g?.home === true ? 1 : g?.home === false ? 0 : -1]);
+  const mgOf = p => { if (!p.games?.length) return ''; try { const gs = win10(p).reverse().map(g => [g && g.v != null && isFinite(g.v) ? +g.v : null, g?.oppAbbr || g?.opp || '', g?.date ? String(g.date).slice(0, 10) : '', g?.home === true ? 1 : g?.home === false ? 0 : -1]);
     return ` data-mg="${esc(JSON.stringify({ g: gs, l: p.yes ? .5 : p.line, s: p.side === 'under' ? 'under' : 'over', k: String(p.label || '') }))}"` } catch (e) { return '' } };
   const miniOf = (p, w = 112, h = 30) => { const C = window.flChart; if (!C?.mini || !p.games?.length) return ''; try { return C.mini(vals10(p), { line: p.yes ? .5 : p.line, side: p.side === 'under' ? 'under' : 'over', w, h, label: p.label }) } catch (e) { globalThis.flLog?.('home', e); return '' } };
   const rateCell = (k, w) => `<span class="hm-r" data-k="${k}">${w && w.dec ? `<b class="num">${pct(w.hit / w.dec)}%</b><small class="num">${w.hit}/${w.dec}</small>` : '<b>–</b><small>none</small>'}</span>`;
@@ -669,7 +672,6 @@
     return null;
   }
   const rowSkel = n => `<div class="hm-pr-skl">${'<div class="hm-pr hm-pr-sk"><i class="skl hm-sk-n"></i><i class="skl hm-sk-pt"></i><span><i class="skl hm-sk-l1"></i><i class="skl hm-sk-l2"></i></span><i class="skl hm-sk-mini"></i><i class="skl hm-sk-r"></i></div>'.repeat(n)}</div>`;
-  const rowCols = () => `<div class="hm-pr-cols" aria-hidden="true"><span></span><span>Player</span><span>Pick</span><span>Last 10</span><span>L5</span><span>L10</span><span>L20</span><span></span></div>`;
   /* The featured play (premium brief 9.5, Dec 13): the player leads, not the line. On the left a portrait panel: the
      headshot (ESPN's are cut-outs, so it stands on the panel) over a quiet wash of the team's colour, with the team's
      logo, or the initials and the team's letters when there is no photo or logo. On the right: the name, the team and
@@ -682,61 +684,93 @@
   const statHTML = p => p.yes ? `<span class="hm-nw">${keepT(p.text)}</span>` : `<span class="hm-nw">${sideOf(p) === 'under' ? 'Under' : 'Over'}\u00a0<b class="num">${n1(p.line)}</b></span> <span class="hm-nw">${keepT(String(p.label || '').toLowerCase())}</span>`;
   // a team's colour for the portrait panel (no purple: the game tiles' own rule), '' when the scoreboard has none
   const tcOf = (p, t) => markCol(t?.color || teamColor(p.sport, p.team) || '');
+  /* v4 (Erez's prototype, studio.js featured() and app.js bars()): the last ten games as a spark of small bars, oldest on
+     the left, each as tall as its value against the highest, green where it cleared the line and red where it missed.
+     The ten are the last ten games played (the DNP rule): a game the player missed between them is drawn as a short
+     grey "DNP" stub and never counted; a value on the line is a push, drawn grey and left out of the count. */
+  // the games behind a spark, newest first: back to the tenth game played, with any game missed between them
+  const win10 = p => { const out = []; let n = 0; for (const g of p.games || []) { if (n >= 10) break; out.push(g); if (g && g.v != null && isFinite(g.v)) n++ } return out };
+  const sparkOf = p => {
+    if (!p?.games?.length || p.line == null) return '';
+    const L = p.yes ? .5 : +p.line, under = !p.yes && p.side === 'under', out = win10(p).map(g => g && g.v != null && isFinite(g.v) ? +g.v : null);
+    if (!out.some(v => v != null)) return '';
+    const xs = out.reverse(), hi = Math.max(...xs.filter(v => v != null), L, 1);
+    return `<span class="hm-spark" aria-hidden="true">${xs.map(v => v == null ? '<i class="is-dnp"></i>'
+      : `<i class="${v === L ? 'is-push' : (under ? v < L : v > L) ? 'is-hit' : 'is-miss'}" style="height:${Math.max(6, Math.round(100 * v / hi))}%"></i>`).join('')}</span>` };
+  // "6/10": hits over decided games in the last ten played (pushes left out), as the Lab counts them
+  const markOf = p => { const w = l10Of(p); return w && w.dec ? `<b class="hm-n10 num${w.hit * 2 >= w.dec ? ' is-good' : ''}">${w.hit}/${w.dec}</b>` : '<b class="hm-n10 num">–</b>' };
+  /* The featured play (prototype .hm-ft): a stadium photo panel with a dark wash and a soft green glow, the headshot
+     cut out at the top right (the team's letters there when there is none), the player large, the pick in gold, the
+     team and the matchup with the start; three figures in a glass strip (the record on tonight's line, the Model
+     estimate, the Edge against the market's chance); Open research and Save, with where the line came from. */
   function featPlay(p) {
-    const w = l10Of(p), W = winOf(p), s = sideOf(p), em = playEdge(p), mk = mktOf(p), { bk, at } = srcOf([p]), t = teamOf(p.sport, p.team), tc = tcOf(p, t);
-    const fig = (k, v, sub, more = '', cls = '') => `<div class="hm-fig${cls}"><dt>${k}</dt><dd class="hm-fig-v">${v}</dd>${sub ? `<dd class="hm-fig-s">${sub}</dd>` : ''}${more}</div>`;
-    const spans = [W.l5, W.l20].filter(x => x && x.dec).map(x => `<span><span class="hm-ft-k">${x.key.toUpperCase()}</span> <b class="num">${x.hit}/${x.dec}</b></span>`).join(' ');
-    const hist = w && w.dec ? fig(`Last ${w.n} games`, `<b class="num">${w.hit} of ${w.dec}</b>`, `<span class="num">${pct(w.rate)}%</span>${w.push ? ` · ${w.push} on the line left out` : ''}${spans ? ` <span class="hm-ft-w">${spans}</span>` : ''}`,
-        `<dd class="hm-fig-oc"${mgOf(p)}>${miniOf(p, 260, 56)}</dd>`, ' hm-fig-h')
-      : fig('Recent games', '<b>No game log yet</b>', 'The research page shows what is known.', '', ' hm-fig-h');
-    const model = typeof p.ours === 'number' ? fig('Model estimate', `<b class="num">${pct(p.ours)}%</b>`, `chance of the ${s}${dayOf(p)}`) : '';
-    const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `vs the market’s <span class="num">${mk}%</span>`) : '';
-    const why = whyLead(p, w), logo = t?.logo ? `<img class="hm-ft-logo" src="${esc(t.logo)}" alt="" width="40" height="40" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : '';
+    const w = l10Of(p), s = sideOf(p), em = playEdge(p), mk = mktOf(p), { bk, at } = srcOf([p]), t = teamOf(p.sport, p.team), tc = tcOf(p, t);
+    const fig = (k, v, sub, cls = '') => `<div class="hm-fig${cls}"><dt>${k}</dt><dd class="hm-fig-v">${v}</dd>${sub ? `<dd class="hm-fig-s">${sub}</dd>` : ''}</div>`;
+    const hist = w && w.dec ? fig(`Last ${w.n} games`, `<b class="num">${w.hit} of ${w.dec}</b>`, `${esc(s)}${p.yes ? '' : ' ' + n1(p.line)} · <span class="num">${pct(w.rate)}%</span>${w.push ? ` · ${w.push} on the line left out` : ''}`, ' hm-fig-h')
+      : fig('Recent games', '<b>No game log yet</b>', 'The research page shows what is known.', ' hm-fig-h');
+    const model = typeof p.ours === 'number' ? fig('<span class="hm-fig-long">Model estimate</span><span class="hm-fig-short" aria-hidden="true">Model</span>', `<b class="num">${pct(p.ours)}%</b>`, `chance of the ${s}${dayOf(p)}`, ' hm-fig-m') : '';
+    const edge = em != null ? fig('Edge', `<b class="num">${sgn(em)}</b> <span class="hm-fig-u">pts</span>`, `vs the market’s <span class="num">${mk}%</span>`, ` hm-fig-e${em > 0 ? ' is-pos' : ''}`) : '';
+    const why = whyLead(p, w), logo = t?.logo ? `<img class="hm-ft-logo" src="${esc(t.logo)}" alt="" width="160" height="160" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : '';
     const src = bk.length || at ? `${bk.length ? `Line from ${esc(bk.join(' and '))}` : 'Line'}${at ? `, checked ${esc(atText(at))}` : ''}` : '';
-    // no headshot: a compact identity block (a team-tinted disc with the initials and the team badge) instead of a tall
-    // panel of initials; a headshot that fails to load falls back to the same block
+    const meta = [p.opp ? `${vsWord(p)} ${p.opp}` : !p.team && p.game ? p.game : '', whenOf(p)].filter(Boolean).map(esc).join(' · ');
     return `<article class="hm-ft${p.photo ? ' has-shot' : ' no-shot'}" aria-labelledby="hmFtH"${tc ? ` style="--tc:${esc(tc)}"` : ''}>
-      <div class="hm-ft-vis" aria-hidden="true"><span class="hm-ft-ini">${ini(p.name)}</span>${p.photo ? `<img class="hm-ft-img" src="${esc(p.photo)}" alt="" width="220" height="160" loading="lazy" decoding="async" onerror="this.closest('.hm-ft')?.classList.replace('has-shot','no-shot');this.remove()">` : ''}
-        <span class="hm-ft-badge">${logo}${p.team ? `<span class="hm-ft-ab">${esc(p.team)}</span>` : ''}</span></div>
-      <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span></h3>
-        <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span>` : ''}${p.opp ? `<span>${esc(vsWord(p))} ${esc(p.opp)}</span>` : !p.team && p.game ? `<span>${esc(p.game)}</span>` : ''}${whenOf(p) ? `<span>${esc(whenOf(p))}</span>` : ''}</p>
-        <p class="hm-ft-sel">${statHTML(p)}</p></div>
-      <div class="hm-ft-act"><button type="button" class="bt hm-ft-go" data-hublab="${labOf(p)}">Open research${ico('arrow', 16)}</button>${saveBtn(p)}</div>
+      <div class="hm-ft-vis" aria-hidden="true">${logo}<span class="hm-ft-ini">${esc(p.team || ini(p.name))}</span>${p.photo ? `<img class="hm-ft-img" src="${esc(p.photo)}" alt="" width="260" height="190" loading="lazy" decoding="async" onerror="this.closest('.hm-ft')?.classList.replace('has-shot','no-shot');this.remove()">` : ''}</div>
+      <div class="hm-ft-id"><h3 class="hm-ft-h" id="hmFtH"><span class="hm-ft-name">${esc(p.name)}</span><span class="sr-only">: </span><span class="hm-ft-sel">${statHTML(p)}<span aria-hidden="true">.</span></span></h3>
+        <p class="hm-ft-m">${p.team ? `<span class="hm-tm"${p.teamName ? ` title="${esc(p.teamName)}"` : ''}>${esc(p.team)}</span> ` : ''}<span>${meta}</span></p></div>
       <dl class="hm-figs">${hist}${model}${edge}</dl>
-      ${why || src ? `<p class="hm-ft-why">${why ? `<span><b>Why it leads:</b> ${why}</span>` : ''}${src ? `<span class="hm-ft-src">${src}</span>` : ''}</p>` : ''}
+      ${why ? `<p class="hm-ft-why"><b>Why it leads:</b> ${why}</p>` : ''}
+      <div class="hm-ft-act"><button type="button" class="bt hm-ft-go" data-hublab="${labOf(p)}">Open research${ico('arrow', 16)}</button>${saveBtn(p)}${src ? `<p class="hm-ft-src">${src}</p>` : ''}</div>
     </article>`;
   }
-  /* A play as one row: rank, portrait (team logo on it when the scoreboard has one), player with matchup and start,
-     the pick, the last ten as a mini bar graph, L5/L10/L20 with their samples, the star, and a chevron. The whole row
-     opens the Lab with the player, stat, line and side loaded (the row's one button stretches over it; the star sits
-     above it). */
+  /* Plays two to five (prototype .hm-rk): rank, portrait, the player with the pick and the matchup and time under it,
+     then the last ten as a spark with "6/10" beside it, and the star. The whole row opens the Lab with the player,
+     stat, line and side loaded (the row's one button stretches over it; the star sits above it). */
   function rankRow(p, n, cls = 'hm-rk') {
-    const W = winOf(p), t = teamOf(p.sport, p.team), when = whenOf(p);
-    const meta = [p.pos || '', vsOf(p), when].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
-    const l10 = W.l10, say = `${l10 && l10.dec ? ` Last ${l10.n} games: ${l10.hit} of ${l10.dec}.` : ''}`;
+    const t = teamOf(p.sport, p.team), w = l10Of(p);
+    const meta = [vsOf(p), whenOf(p)].filter(Boolean).map(esc).join(' · ');
     return `<li class="${cls} hm-pr"><span class="hm-rk-n num" aria-hidden="true">${n}</span>${portrait(p, 'hm-rk-pt', t)}
-      <span class="hm-pr-id"><button type="button" class="hm-rk-b hm-pr-go" data-hublab="${labOf(p)}"><span class="hm-rk-name">${esc(p.name)}</span><span class="sr-only">: ${esc(p.text)}.${esc(say)}</span></button>${meta ? `<span class="hm-rk-m">${meta}</span>` : ''}</span>
-      <span class="hm-rk-sel hm-pr-pick" aria-hidden="true">${pickHTML(p)}</span>
-      <span class="hm-pr-mini" aria-hidden="true"${mgOf(p)}>${miniOf(p, 132, 36)}</span>
-      <span class="hm-pr-rates" aria-hidden="true">${rateCell('L5', W.l5)}${rateCell('L10', W.l10)}${rateCell('L20', W.l20)}</span>
-      <span class="hm-pr-end">${starBtn(p)}<span class="hm-pr-chev" aria-hidden="true">${ico('right', 16)}</span></span></li>`;
+      <span class="hm-pr-id"><button type="button" class="hm-rk-b hm-pr-go" data-hublab="${labOf(p)}"><span class="hm-rk-name">${esc(p.name)}</span><span class="sr-only">: ${esc(p.text)}.${w && w.dec ? ` Last ${w.n} games: ${w.hit} of ${w.dec}.` : ''}</span></button>
+        <span class="hm-rk-sel hm-pr-pick" aria-hidden="true">${pickHTML(p)}</span>${meta ? `<span class="hm-rk-m" aria-hidden="true">${meta}</span>` : ''}</span>
+      <span class="hm-rk-oc" aria-hidden="true"${mgOf(p)}>${sparkOf(p)}${markOf(p)}</span>
+      <span class="hm-pr-end">${starBtn(p)}</span></li>`;
   }
   /* the rest of the slate (plays 6 on, the same Edge order, one per player), in the rail beside Top plays: compact rows
      with the rank, the last ten as the mini graph, the L10 record and the star. Five at first, the rest one press away.
      In the rail it balances the page at 1440 (the rail stood about 600 px short) and on phones it follows Top plays. */
   let MORE_ALL = false;
+  /* v4 (prototype "More of the slate", main column): plays six on, in the same Edge order, one per player, as pick rows:
+     portrait, the player with the matchup and the pick, the last ten as a spark with "6/10", the star. Five at first,
+     the rest one press away. */
   function slateCard() {
     if (isOff('slate') || isOff('plays') || HEAT.denied || !HEAT.picks?.length) return '';
     const top = topPlays(); if (!top.length) return '';
     const rest = restPlays(HEAT.picks, top); if (!rest.length) return '';
     const shown = MORE_ALL ? rest : rest.slice(0, 5);
-    const row = (p, i) => { const W = winOf(p).l10;
-      return miniRow({ cls: ' hm-sl', name: p.name, photo: p.photo, tc: tcOf(p, teamOf(p.sport, p.team)), lab: window.flFeed.labArgs(p),
-        sub: `<span class="hm-sl-n num" aria-hidden="true">${i + 6}</span>${pickHTML(p)}`, mini: miniOf(p, 64, 30), mg: mgOf(p),
-        say: `Play ${i + 6}: ${p.text}.${W && W.dec ? ` Last ${W.n} games: ${W.hit} of ${W.dec}.` : ''}`,
-        end: `<span class="hm-mr-f hm-sl-f" aria-hidden="true">${W && W.dec ? `<b class="num">${W.hit}/${W.dec}</b><small>L10</small>` : '<small>–</small>'}</span>${starBtn(p)}` }) };
-    return railBox('slate', 'hmBrH', 'More of the slate', '<a class="lk" href="#/lab/explorer">Prop Board</a>',
-      `<ol class="hm-mr-l hm-sl-l" start="6">${shown.map(row).join('')}</ol>${rest.length > 5 ? `<button type="button" class="hm-more-b" data-hmmore aria-expanded="${MORE_ALL}">${MORE_ALL ? 'Show fewer' : `Show ${rest.length - 5} more`}</button>` : ''}`);
+    const row = (p, i) => { const W = l10Of(p), t = teamOf(p.sport, p.team);
+      return `<li class="hm-sl hm-pr">${portrait(p, 'hm-sl-pt', t, tcOf(p, t))}<span class="hm-pr-id"><button type="button" class="hm-sl-b hm-pr-go" data-hublab="${labOf(p)}"><span class="hm-sl-name">${esc(p.name)}</span><span class="sr-only">: play ${i + 6}, ${esc(p.text)}.${W && W.dec ? ` Last ${W.n} games: ${W.hit} of ${W.dec}.` : ''}</span></button>
+        <span class="hm-sl-m" aria-hidden="true">${[vsOf(p), whenOf(p)].filter(Boolean).map(esc).join(' · ')}${vsOf(p) || whenOf(p) ? ' · ' : ''}${pickHTML(p)}</span></span>
+        <span class="hm-sl-oc" aria-hidden="true"${mgOf(p)}>${sparkOf(p)}${markOf(p)}</span><span class="hm-pr-end">${starBtn(p)}</span></li>` };
+    return `<section class="hm-box hm-rl-slate" aria-labelledby="hmBrH"><div class="sec-h"><h2 id="hmBrH">More of the slate</h2><a class="lk" href="#/lab/explorer">Prop Board</a></div>
+      <ol class="hm-sl-l" start="6">${shown.map(row).join('')}</ol>${rest.length > 5 ? `<button type="button" class="hm-more-b" data-hmmore aria-expanded="${MORE_ALL}">${MORE_ALL ? 'Show fewer' : `Show ${rest.length - 5} more`}</button>` : ''}</section>`;
+  }
+  /* v4 (prototype .stadium, app.js hero()): the best game on now, else the next to start, else the last to finish, on the
+     second stadium photo: the league and the clock in small capitals, both crests large with the names under them, the
+     score huge with a gold colon (the start time before it begins), "In play" or "Full time" under it, and the way into
+     its match centre. A score hidden by spoiler-free mode stays hidden. */
+  function heroCard(list, ftr) {
+    if (isOff('hero') || noLive() || !list.length) return '';
+    const rank = g => g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2;
+    const g = [ftr, ...list].filter(Boolean).sort((a, b) => rank(a) - rank(b) || (a === ftr ? -1 : b === ftr ? 1 : 0) || (a.state === 'post' ? b.date - a.date : a.date - b.date))[0];
+    if (!g) return '';
+    const live = g.state === 'in', pre = g.state === 'pre', hid = !pre && window.flMC?.spoil?.(g.key);
+    const crest = t => { const c = markCol(t.color); return `<span class="hm-hero-cr"${c ? ` style="--tc:${esc(c)}"` : ''}><span aria-hidden="true">${esc((t.ab || t.name || '').slice(0, 3).toUpperCase())}</span>${t.logo ? `<img src="${esc(t.logo)}" alt="" width="78" height="78" loading="lazy" decoding="async" data-nomono onerror="this.remove()">` : ''}</span>` };
+    const top = `${esc(lgLabel(g))}<span aria-hidden="true">&nbsp; / &nbsp;</span>${live ? `<span class="hm-hero-live">Live · ${esc(hid ? '' : sportClock(g) || '')}</span>` : pre ? esc(sameLocalDay(g.date) ? 'Today' : g.date.toLocaleDateString([], { weekday: 'long' })) : esc(statusText(g))}`;
+    const mid = pre ? `<strong class="hm-hero-sc num">${esc(hm(g.date))}</strong><small>${esc(zoneOf(g.date) ? `${zoneOf(g.date)} start` : 'Start time')}</small>`
+      : hid ? `<strong class="hm-hero-sc">vs</strong><small>Score hidden</small>` : `<strong class="hm-hero-sc num">${esc(g.a.score)} <span aria-hidden="true">:</span><span class="sr-only">to</span> ${esc(g.b.score)}</strong><small>${live ? 'In play' : g.sport === 'soccer' ? 'Full time' : 'Final'}</small>`;
+    return `<section class="fl-photo-hero fl-photo-hero--b hm-hero" aria-label="${esc(live ? 'Live now' : pre ? 'Next game' : 'Latest result')}: ${esc(gameSay(g))}">
+      <p class="hm-hero-top">${top}</p>
+      <div class="hm-hero-duel"><div class="hm-hero-t">${crest(g.a)}<h3>${esc(g.a.name)}</h3></div><div class="hm-hero-mid">${mid}</div><div class="hm-hero-t">${crest(g.b)}<h3>${esc(g.b.name)}</h3></div></div>
+      <button type="button" class="hm-glass" ${hubAttr(g)} data-hubtab="centre">${g.sport === 'soccer' ? 'Match centre' : 'Open game'}</button></section>`;
   }
   /* The last ten games against the line as marks, oldest on the left, with "7/10 over 3.5" beside them: Design's shared
      preview (kit.js flKit.outcomes), so Home and the Lab draw outcomes one way. It brings the game on hover, tap and
@@ -753,28 +787,31 @@
     // still reading (the grading status can answer before the record does): a return visit shows the record as last
     // read, with its time, instead of a skeleton or an early "No graded picks yet"
     const k = Hs.err ? null : keptHome('rec'); if (!k?.html) return html;
-    return k.html.replace('<aside class="card hm-rec', '<aside aria-busy="true" class="card hm-rec').replace(/<\/aside>\s*$/, `<p class="hm-stamp lb" role="status">As of ${esc(sameLocalDay(new Date(k.at)) ? hm(new Date(k.at)) : new Date(k.at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}. Checking for newer results…</p></aside>`);
+    return k.html.replace(/<aside class="card (hm-box )?hm-rec/, '<aside aria-busy="true" class="card hm-box hm-rec').replace(/<\/aside>\s*$/, `<p class="hm-stamp lb" role="status">As of ${esc(sameLocalDay(new Date(k.at)) ? hm(new Date(k.at)) : new Date(k.at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}. Checking for newer results…</p></aside>`);
   }
   function recordCard0() {
     const Hh = window.flHistory; if (!Hh) return '';
-    const Hs = Hh.state, head = '<h2 id="hmRecH">Our record</h2>', link = '<button type="button" class="lk" data-page="history">Open Pick history</button>';
+    const Hs = Hh.state, head = '<h2 id="hmRecH">Track record</h2>', link = '<button type="button" class="lk" data-page="history">Pick history</button>';
     if (!Hs.rows && !Hs.status && !Hs.loading && !Hs.at && !Hs.err) { REC_T0 = Date.now(); wakeSlow(); Hh.load() }
-    const wrap = (x, busy, cls = '') => `<aside class="card hm-rec${cls}" aria-labelledby="hmRecH"${busy ? ' aria-busy="true"' : ''}><div class="hm-tick-h">${head}${busy ? '' : link}</div>${x}</aside>`;
+    const wrap = (x, busy, cls = '') => `<aside class="card hm-box hm-rec${cls}" aria-labelledby="hmRecH"${busy ? ' aria-busy="true"' : ''}><div class="hm-tick-h">${head}${busy ? '' : link}</div>${x}</aside>`;
     if (!Hs.rows && !Hs.status) return Hs.err && !Hs.loading ? wrap(state('', 'The record didn’t load', 'The record itself is safe on the server. Try again in a moment.', '<button type="button" class="bt ghost sm" data-hubretry="record">Try again</button>'))
       : slow(REC_T0) ? wrap(slowState(1, 'The record is taking longer than expected', 'record')) : wrap(loadingRows(1, 'Reading the record…'), true);
     const rows = Hh.all(Hs.rows, Hs.props, Hs.upcoming), S = Hh.summary(rows), pc = x => Math.round(x * 100), EARLY = Hh.EARLY || 25, FULL = Hh.FULL || 100;
-    /* the four figures carry the same weight (v1.148 review, item 4): one size, one ink; units below zero wear the miss
-       ink, never a louder size, with the return on stake as the first line under them */
     const signed = (x, dp = 1) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(dp)}`;
     if (!S.n) return wrap(`<p class="hm-rec-big">No graded picks yet</p><p class="lb">${S.waiting ? `${S.waiting} ${S.waiting === 1 ? 'pick is' : 'picks are'} waiting for ${S.waiting === 1 ? 'its game' : 'their games'}.` : 'Each pick is saved with its numbers when it is published.'}</p>`);
-    const cell = (k, name, fig, sub, count, cls = '') => `<div class="hm-rec-k${cls}" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd>${fig ? `<b class="num">${fig}</b>` : ''}<small>${sub}</small></dd></div>`;
+    /* v4 (prototype rec()): per kind of pick, never blended: the big figure (the hit rate from 25 graded picks, hits–misses
+       before that), "26 wins · 14 losses", the sample note, and the latest graded results as a row of green and red
+       tiles, oldest on the left (pushes and voids are not graded, so they draw no tile) */
     const kind = ([k, name]) => { const { S: K, iv } = Hh.kindRecord(rows, k), rec = `${K.won}–${K.lost}`;
-      return cell(k, name, !K.n ? '–' : K.n >= EARLY ? `${pc(K.rate)}%` : rec,
-        !K.n ? 'Nothing graded yet' : K.n < EARLY ? `hits–misses · a hit rate shows from ${EARLY}` : `${rec} of ${K.n}${iv ? ` · likely ${pc(iv[0])}–${pc(iv[1])}%` : ''}${K.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : ''}`, K.n >= EARLY) };
+      const done = rows.filter(e => e.kind === k && (e.result === 'won' || e.result === 'lost')).slice(0, 20).reverse();
+      const note = !K.n ? 'Nothing graded yet' : K.n < EARLY ? `A hit rate shows from ${EARLY} graded` : `Of ${K.n} graded${iv ? ` · likely ${pc(iv[0])}–${pc(iv[1])}%` : ''}${K.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : ''}`;
+      return `<div class="hm-rec-k" data-rec="${k}"><dt class="hm-rec-n">${name}</dt><dd class="hm-rec-row"><b class="num hm-rec-fig">${!K.n ? '–' : K.n >= EARLY ? `${pc(K.rate)}%` : rec}</b><span class="hm-rec-wl">${K.n ? `<span class="num">${K.won} win${K.won === 1 ? '' : 's'} · ${K.lost} loss${K.lost === 1 ? '' : 'es'}</span>` : ''}<small>${note}</small></span></dd>
+        ${done.length ? `<dd class="hm-tiles" role="img" aria-label="Latest ${done.length} graded ${name.toLowerCase()}, oldest first: ${done.map(e => e.result === 'won' ? 'hit' : 'miss').join(', ')}">${done.map(e => `<i class="${e.result === 'won' ? 'is-hit' : 'is-miss'}"></i>`).join('')}</dd>` : ''}</div>` };
     const lim = S.n < FULL ? ' · <span class="kit-tag">Limited sample</span>' : '';
-    const extra = S.n < EARLY ? '' : `${S.units == null ? '' : cell('units', 'Units', signed(S.units), `ROI ${signed(S.roi * 100)}%<br>1 unit a pick, over ${S.staked} priced${lim}`, true, S.units < 0 ? ' is-neg' : '')}${
-      S.clvN ? cell('clv', 'Beat the closing line', `${pc(S.clv)}%`, `of ${S.clvN} where the line or price moved`, true) : ''}`;
-    return wrap(`<dl class="hm-rec-two">${[['match', 'Game picks'], ['prop', 'Player props']].map(kind).join('')}${extra}${S.waiting ? cell('wait', 'Waiting', String(S.waiting), `locked, for ${S.waiting === 1 ? 'its game' : 'their games'}`, true) : ''}</dl>`, false, ' hm-tick');
+    const extra = S.n < EARLY ? '' : `${S.units == null ? '' : `<p class="hm-rec-x" data-rec="units"><span class="hm-rec-n">Units</span> <b class="num${S.units < 0 ? ' is-neg' : ''}">${signed(S.units)}</b> <small>ROI ${signed(S.roi * 100)}% · 1 unit a pick, over ${S.staked} priced${lim}</small></p>`}${
+      S.clvN ? `<p class="hm-rec-x" data-rec="clv"><span class="hm-rec-n">Beat the closing line</span> <b class="num">${pc(S.clv)}%</b> <small>of ${S.clvN} where the line or price moved</small></p>` : ''}`;
+    const kinds = [['match', 'Game picks'], ['prop', 'Player props']].filter(([k]) => Hh.kindRecord(rows, k).S.n);
+    return wrap(`<dl class="hm-rec-two${kinds.length === 1 ? ' is-one' : ''}">${kinds.map(kind).join('')}</dl>${extra}${S.waiting ? `<p class="hm-rec-x" data-rec="wait"><span class="hm-rec-n">Waiting</span> <b class="num">${S.waiting}</b> <small>locked, for ${S.waiting === 1 ? 'its game' : 'their games'}</small></p>` : ''}`, false, ' hm-tick');
   }
 
   const WIRE = { rows: null, at: 0, loading: false, denied: false };
@@ -903,7 +940,7 @@
   const gameSay = g => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key); return `${g.a.full || g.a.name} ${g.state === 'pre' || hid ? 'vs' : `${g.a.score} to ${g.b.score}`} ${g.b.full || g.b.name}, ${lgLabel(g)}, ${g.state === 'in' ? `live, ${g.clock}` : g.state === 'post' ? 'final' : hm(g.date)}` };
   function strip(list, ftr, ready) {
     if (noLive() || isOff('strip')) return '';
-    if (!ready) return slow(H.t0) ? '' : `<section class="hm-strip is-load" aria-label="Today’s games" aria-busy="true"><ol class="hm-strip-l">${'<li><span class="hm-mt hm-mt-sk"><i class="skl"></i><i class="skl"></i><i class="skl"></i></span></li>'.repeat(8)}</ol></section>`;
+    if (!ready) return slow(H.t0) ? '' : `<section class="hm-strip is-load" aria-label="Today’s games" aria-busy="true"><div class="sec-h"><h2>${isToday() ? 'Today’s games' : 'Schedule'}</h2></div><ol class="hm-strip-l">${'<li><span class="hm-mt hm-mt-sk"><i class="skl"></i><i class="skl"></i><i class="skl"></i></span></li>'.repeat(8)}</ol></section>`;
     if (!list.length) return '';
     // live first, then still to start, then finals; within each, games of followed teams and watched games first
     const rank = g => g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2, F = favList(), yours = g => isMine(g, F) || watching(g.key) ? 0 : 1;
@@ -914,7 +951,7 @@
       return `<li><button type="button" class="hm-mt${g === ftr ? ' is-sel' : ''}${g.state === 'in' ? ' is-live' : ''}${yours(g) ? '' : ' is-yours'}" ${hubAttr(g)} tabindex="${i === tab0 ? 0 : -1}"${g === ftr ? ' aria-current="true"' : ''} aria-label="${esc(sayTile(g))}${g === ftr ? ', featured' : ''}">
         <span class="hm-mt-h" aria-hidden="true"><span class="hm-mt-lg">${esc(lgLabel(g))}</span> ${gameStatus(g)}</span> <span aria-hidden="true">${side(g.a, g.b)} ${side(g.b, g.a)}</span></button></li>` };
     const nLive = gs.filter(g => g.state === 'in').length;
-    return `<section class="hm-strip" aria-labelledby="hmStripH"><h2 class="sr-only" id="hmStripH">Scores: ${gs.length} game${gs.length === 1 ? '' : 's'}${nLive ? `, ${nLive} live` : ''}</h2>
+    return `<section class="hm-strip" aria-labelledby="hmStripH"><div class="sec-h"><h2 id="hmStripH">${isToday() ? 'Today’s games' : 'Schedule'}<span class="sr-only">: ${gs.length} game${gs.length === 1 ? '' : 's'}${nLive ? `, ${nLive} live` : ''}</span></h2><button type="button" class="lk" data-shell="live">View schedule</button></div>
       <button type="button" class="hm-strip-ar is-l" data-hmstrip="-1" aria-label="Scroll games left" tabindex="-1">${ico('left', 18)}</button>
       <ol class="hm-strip-l" role="list" aria-keyshortcuts="ArrowLeft ArrowRight Home End">${gs.map(tile).join('')}</ol>
       <button type="button" class="hm-strip-ar is-r" data-hmstrip="1" aria-label="Scroll games right" tabindex="-1">${ico('right', 18)}</button></section>`;
@@ -974,21 +1011,20 @@
   function mine(list) {
     const F = favList();
     if (MY.edit) return editor(list);
-    // nobody followed yet: one thin line, not a card that pushes the featured game off the first screen
-    const banner = (t, d, acts) => `<section class="hm-banner" aria-labelledby="hmBanH"><p><b id="hmBanH">${t}</b><span>${d}</span></p><div class="hm-ban-acts">${acts}</div></section>`;
-    // finished or skipped onboarding (onboard.js keeps fl.onboarded): Settings has "Set up Home again", so no banner
-    if (!F.length && !MY.watch.length) return MY.skip || store.get('fl.onboarded', null) ? '' : banner('Personalize Floodlight', 'Follow teams to put their games first.',
+    /* v4 (prototype "Your games", right column): a quiet card of score rows (league and clock, then each team with its
+       crest and score), live first; with nothing followed, the same card with the way to follow a team */
+    const card = (body, link = '<button type="button" class="lk" data-shell="live">All games</button>') => `<section class="hm-box hm-mine" aria-labelledby="hmMineH"><div class="sec-h"><h2 id="hmMineH">Your games</h2>${link}</div>${body}</section>`;
+    const empty = (t, d, acts) => card(`<div class="hm-mine-e"><p><b>${t}</b><span>${d}</span></p><div class="hm-ban-acts">${acts}</div></div>`);
+    if (!F.length && !MY.watch.length) return MY.skip ? '' : empty('Personalize Floodlight', 'Follow teams to put their games first.',
       `<button type="button" class="bt ghost sm" data-hubmy="edit">Choose teams</button><button type="button" class="ib" data-hubmy="skip" aria-label="Hide this for now" title="Hide this for now">${ico('x', 16)}</button>`);
     const rank = g => (g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2), isFav = g => [g.a, g.b].some(t => level(g, t) === 'fav'), games = list.filter(g => isMine(g, F) || watching(g.key)).sort((a, b) => (isFav(b) ? 1 : 0) - (isFav(a) ? 1 : 0) || rank(a) - rank(b) || a.date - b.date);
-    const live = games.filter(g => g.state === 'in').length, gone = MY.watch.filter(w => !list.some(g => g.key === w.key)).length;
-    const sub = `${games.length} ${isToday() ? 'today' : 'this day'}${live ? ` · ${live} live` : ''}`;
-    if (!games.length) return banner(`None of your teams play ${isToday() ? 'today' : 'this day'}`, gone ? `${gone} watched ${gone === 1 ? 'game is' : 'games are'} on another day.` : 'Look at another day, or follow more teams.',
+    const gone = MY.watch.filter(w => !list.some(g => g.key === w.key)).length;
+    if (!games.length) return empty(`None of your teams play ${isToday() ? 'today' : 'this day'}`, gone ? `${gone} watched ${gone === 1 ? 'game is' : 'games are'} on another day.` : 'Look at another day, or follow more teams.',
       `<button type="button" class="bt ghost sm" data-hubday="1">Tomorrow</button><button type="button" class="bt ghost sm" data-hubmy="edit">Edit your teams</button>`);
     const tag = g => watching(g.key) && !isMine(g, F) ? '<span class="pl hm-wtag">Watching</span>' : isFav(g) ? `<span class="pl hm-wtag">${ico('star', 12)}Favorite</span>` : '';
-    return `<section class="card hm-mine" aria-label="Your games"><div class="sec-h"><h2>Your games</h2><span class="lb">${sub}</span><button type="button" class="lk" data-hubmy="edit">Edit your Home</button></div>
-      <div class="g4 hm-cards">${games.slice(0, 8).map(g => window.flCard({ ...noSpoil(facts(g)), attrs: hubAttr(g), extra: tag(g) })).join('')}</div>
-      ${F.length || MY.sports.length ? `<div class="cx-row hm-chips" aria-label="What you follow">${MY.sports.map(k => `<span class="pl solid">${esc((SPORTS.find(x => x[0] === k) || [k, k])[1])}</span>`).join('')}${F.slice(0, 14).map(f => `<span class="pl">${f.logo ? `<img class="hm-plimg" src="${esc(f.logo)}" alt="" loading="lazy">` : ''}${esc(f.name)}</span>`).join('')}${F.length > 14 ? `<span class="pl">+${F.length - 14} more</span>` : ''}</div>` : ''}
-      </section>`;
+    const team = (g, t, sc) => `<span class="hm-yg-t${g.state === 'post' && sc && (t === g.a ? g.b.winner : g.a.winner) ? ' is-lose' : ''}">${teamMark(t)}<span class="hm-yg-n">${esc(t.name)}</span>${sc ? `<b class="num">${esc(t.score)}</b>` : ''}</span>`;
+    const row = g => { const sc = scored(g); return `<li><button type="button" class="hm-yg" ${hubAttr(g)} aria-label="${esc(sayRow(g))}"><span class="hm-yg-h" aria-hidden="true"><small>${esc(lgLabel(g))}</small>${tag(g)}${gameStatus(g)}</span><span aria-hidden="true">${team(g, g.a, sc)}${team(g, g.b, sc)}</span></button></li>` };
+    return card(`<ul class="hm-yg-l">${games.slice(0, 4).map(row).join('')}</ul>${games.length > 4 ? `<p class="lb hm-yg-more">${games.length - 4} more ${isToday() ? 'today' : 'this day'} on Live</p>` : ''}<button type="button" class="lk hm-yg-edit" data-hubmy="edit">Edit your teams</button>`);
   }
   /* Continue researching: the last things you looked at, anywhere on the site (recent.js keeps them): two players you
      compared, a trend, a pick's evidence, an unfinished parlay, a game, a player or team in the Lab. Each card reopens
@@ -1022,16 +1058,18 @@
         if (st.status === 'started' || st.status === 'expired') { const t = st.market?.start ? +new Date(st.market.start) : 0; return { open: false, t: !t ? 'That game has started' : Date.now() - t < 3.5 * 36e5 ? 'That game is under way' : 'That game has ended' } }
         if (!st.market) return x.at < dayStart(Date.now()) ? { open: false, t: 'That game has ended' } : null;
         return GONE[st.status] ? { open: false, t: GONE[st.status] } : null } catch (e) { return null } };
+    // a player with a line today: the last ten against it as a spark with "6/10" (prototype "Continue researching")
+    const today = x => { const w = who(x); if (!w.name) return ''; const m = pickFor(w.sport || x.open?.lab?.sport, w.name, x.open?.lab?.stat || ''); return m ? `<span class="hm-sl-oc rc-oc" aria-hidden="true"${mgOf(m)}>${sparkOf(m)}${markOf(m)}</span>` : '' };
     const tile = x => { const k = esc(x.key), st = standingOf(x), pl = x.kind === 'player' || !!x.open?.lab?.name;
       const meta = `${pl ? '' : `${esc(KIND[x.kind] || '')} · `}${x.pinned ? 'Pinned · ' : ''}<time datetime="${new Date(x.at).toISOString()}">Viewed ${esc(ago(x.at))}</time>`;
       const cur = st && !st.open && pl ? `<button type="button" class="lk rc-cur" data-hubrc="cur|${k}">Today’s research<span class="sr-only"> for ${esc(who(x).name || x.label)}</span></button>` : '';
-      return `<li class="rc${x.pinned ? ' pinned' : ''}${st ? (st.open ? ' is-open' : ' is-gone') : ''}"><button type="button" class="rc-open" data-hubrc="open|${k}">${faces(x)}<span class="rw-t"><b>${esc(head(x))}</b>${x.sub ? `<small class="rc-sub">${esc(x.sub)}</small>` : ''}<small class="rc-meta">${meta}${st ? ` · <span class="rc-st">${esc(st.t)}</span>` : ''}</small>${badges(x)}</span>${live(x)}</button>
+      return `<li class="rc${x.pinned ? ' pinned' : ''}${st ? (st.open ? ' is-open' : ' is-gone') : ''}"><button type="button" class="rc-open" data-hubrc="open|${k}">${faces(x)}<span class="rw-t"><b>${esc(head(x))}</b>${x.sub ? `<small class="rc-sub">${esc(x.sub)}</small>` : ''}<small class="rc-meta">${meta}${st ? ` · <span class="rc-st">${esc(st.t)}</span>` : ''}</small>${badges(x)}</span>${live(x)}</button>${today(x)}
         <span class="rc-acts">${cur}<button type="button" class="ib" data-hubrc="pin|${k}" aria-pressed="${!!x.pinned}" aria-label="${x.pinned ? 'Unpin' : 'Pin'} ${esc(x.label)}" title="${x.pinned ? 'Unpin' : 'Pin to the top'}">${ico('star', 16)}</button>${window.flBoards ? `<button type="button" class="ib" data-hubrc="board|${k}" aria-label="Save ${esc(x.label)} to a board" title="Save to a board">${ico('save', 16)}</button>` : ''}<button type="button" class="ib" data-hubrc="drop|${k}" aria-label="Remove ${esc(x.label)} from history" title="Remove from history">${ico('x', 16)}</button></span></li>` };
-    return `<section class="card hm-back" aria-labelledby="hmBackH"><div class="sec-h"><h2 id="hmBackH" tabindex="-1">Recently viewed</h2>
-        ${BACK.confirm ? (n => `<span class="rc-ask" role="group" aria-label="Remove from history"><span class="lb">${n.pin ? `Remove ${n.rest} unpinned item${n.rest === 1 ? '' : 's'}, or all ${n.all} including ${n.pin} pinned?` : `Remove all ${n.all} item${n.all === 1 ? '' : 's'}?`}</span>${n.pin && n.rest ? '<button type="button" class="bt ghost sm" data-hubrc="clear|yes">Keep pinned</button>' : ''}<button type="button" class="bt danger sm" data-hubrc="clear|all">Remove all</button><button type="button" class="bt ghost sm" data-hubrc="clear|no">Cancel</button></span>`)({ all: items.length, pin: items.filter(x => x.pinned).length, rest: items.filter(x => !x.pinned).length })
-          : `<button type="button" class="lk" data-hubrc="clear|ask">Remove all</button>`}</div>
+    return `<section class="card hm-box hm-back" aria-labelledby="hmBackH"><div class="sec-h"><h2 id="hmBackH" tabindex="-1">Continue researching</h2><button type="button" class="lk" data-shell="lab">The Lab</button></div>
       <ul class="rc-list">${shown.map(tile).join('')}</ul>
-      ${items.length > 5 ? `<button type="button" class="hm-more-b" data-hubrc="more|">${BACK.all ? 'Show fewer' : `Show ${Math.min(16, items.length) - 5} more`}</button>` : ''}</section>`;
+      <div class="hm-back-f">${items.length > 5 ? `<button type="button" class="hm-more-b" data-hubrc="more|">${BACK.all ? 'Show fewer' : `Show ${Math.min(16, items.length) - 5} more`}</button>` : ''}
+        ${BACK.confirm ? (n => `<span class="rc-ask" role="group" aria-label="Remove from history"><span class="lb">${n.pin ? `Remove ${n.rest} unpinned item${n.rest === 1 ? '' : 's'}, or all ${n.all} including ${n.pin} pinned?` : `Remove all ${n.all} item${n.all === 1 ? '' : 's'}?`}</span>${n.pin && n.rest ? '<button type="button" class="bt ghost sm" data-hubrc="clear|yes">Keep pinned</button>' : ''}<button type="button" class="bt danger sm" data-hubrc="clear|all">Remove all</button><button type="button" class="bt ghost sm" data-hubrc="clear|no">Cancel</button></span>`)({ all: items.length, pin: items.filter(x => x.pinned).length, rest: items.filter(x => !x.pinned).length })
+          : `<button type="button" class="lk" data-hubrc="clear|ask">Clear history</button>`}</div></section>`;
   }
   /* Today in 60 seconds: a short briefing, read from the games on Home. Four lines show: the biggest game, the best
      prediction on the market, an injury that matters and the best game on now. A transfer and where to watch sit under
@@ -1169,7 +1207,7 @@
     return `<nav class="hm-sum" aria-label="${isNight() ? 'Tonight' : 'Today'} at a glance">${[
       it('all', list.length, `game${list.length === 1 ? '' : 's'}`, '', 'Every game today. Opens Live'),
       live ? it('live', live, 'live', ' is-live', 'Games in play now. Opens Live, filtered to them') : '',
-      soon && soon < list.length ? it('games', soon, 'still to start', '', 'Games that have not started. Opens Live, filtered to them') : '',
+      soon && soon < list.length ? it('games', soon, 'upcoming', '', 'Games that have not started. Opens Live, filtered to them') : '',
       !soon && !live && done ? it('games', done, 'finished', '', 'Every game today is over. Opens today’s results') : '',
       watchable ? it('watch', watchable, 'on national TV', '', 'Games on national TV that have not started yet. Opens Live, filtered to them') : '',
       mineN ? it('mine', mineN, 'with your teams', '', 'Games today with teams you follow or games you watch. Opens Live, filtered to My teams') : '',
@@ -1181,8 +1219,9 @@
   const isNight = () => new Date().getHours() >= 17;
   function days() {
     const t = new Date(); t.setHours(0, 0, 0, 0);
-    return `<div class="hm-days" role="group" aria-label="Choose a day">${[-3, -2, -1, 0, 1, 2, 3].map(o => { const d = new Date(t); d.setDate(t.getDate() + o); const on = +d === +H.day;
-      return `<button type="button" class="hm-day${on ? ' on' : ''}${o ? '' : ' is-today'}" data-hubday="${o}" aria-pressed="${on}" aria-label="${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span> <b class="num">${d.getDate()}</b></button>` }).join('')}</div>`;
+    // v4: the shared seven-day strip (rd-base.css .fl-cal), real dates, wired to Home's own day switching
+    return `<div class="fl-cal hm-days" role="group" aria-label="Choose a day">${[-3, -2, -1, 0, 1, 2, 3].map(o => { const d = new Date(t); d.setDate(t.getDate() + o); const on = +d === +H.day;
+      return `<button type="button" class="hm-day${on ? ' on' : ''}${o ? '' : ' is-today'}" data-hubday="${o}" aria-pressed="${on}" aria-label="${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'} ${d.getDate()}: ${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${o === -1 ? ', yesterday' : o === 1 ? ', tomorrow' : ''}"><span>${o ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span> <strong class="num">${d.getDate()}</strong></button>` }).join('')}</div>`;
   }
 
   /* Home draws many times while it loads (the kept board, each scoreboard, the lines, the record) and every 30 seconds
@@ -1231,7 +1270,7 @@
     let row = pick(tab === 'you' ? forYou : tab === 'major' ? major : tab === 'tv' ? g => !!g.tvNat : () => true, tab === 'tv' || tab === 'all'), fell = '';
     if (tab === 'you' && !row.four.length) { row = pick(major); fell = has ? 'Nothing from your teams, leagues or sports is left today, so these are the major games.' : 'Follow a team, league or sport to fill this tab. Until then, these are the major games.' }
     const four = row.four, rowTitle = !today ? 'Games' : row.lv.length || row.nx.length ? 'Today’s games' : four.length ? 'Today’s results' : 'Today’s games';
-    const title = today ? (isNight() ? 'Tonight' : 'Today') : H.day.toLocaleDateString([], { weekday: 'long' });
+    const title = today ? 'Today' : H.day.toLocaleDateString([], { weekday: 'long' });
     // a redraw every 30 seconds must not take the keyboard's place away
     const act = sec.contains(document.activeElement) ? document.activeElement : null, keepAsk = act?.id === 'hmAsk' ? act.value : null;
     const keep = act && !keepAsk ? ['data-hubday', 'data-hub', 'data-hublab', 'data-hubgo', 'data-hubmy', 'data-hubsport', 'data-hubsec', 'data-hubmove', 'data-hubfav', 'data-hubunfav', 'data-hublv', 'data-shell', 'data-hubup', 'data-hubfm', 'data-hubrc', 'data-hubpin', 'data-hubcmd', 'data-hmsave', 'data-hmunwatch', 'data-hmmore'].map(a => act.hasAttribute(a) ? `[${a}="${CSS.escape(act.getAttribute(a))}"]${act.dataset.hubtab ? `[data-hubtab="${act.dataset.hubtab}"]` : ''}` : '').find(Boolean) : null;
@@ -1262,6 +1301,7 @@
       more: () => `${isOff('wire') ? '' : wireCard()}${isOff('standouts') ? '' : standouts(list)}`,
       watch: () => watchCard(),
       slate: () => slateCard(),
+      hero: () => ready ? heroCard(list, ftr) : '',
       trends: () => trendsCard(),
       inj: () => injCard(),
       record: () => isOff('record') ? '' : recordCard(),
@@ -1269,13 +1309,16 @@
     // while Home is being edited, the editor sits at the top where it was opened
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
     // the main column and the rail, each in the member's order; on phones the two fold into one column (rd-home.css)
-    const cols = { main: [], rail: [] };
-    for (const k of ord) { const m = MODS.find(x => x.k === k); if (!m) continue; const html = part[k](); if (!html || !html.trim()) continue; cols[MY.edit && k === 'mine' ? 'main' : m.col].push(`<div class="hm-mod" data-mod="${k}">${html}</div>`) }
-    const dateLine = today ? H.day.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : H.day.toLocaleDateString([], { month: 'long', day: 'numeric' });
+    // v4 (prototype): Top plays lead across the page (the editor, when open, takes their place at the top), today's
+    // games follow as a strip, then the two columns
+    const cols = { main: [], rail: [] }; let lead = '';
+    for (const k of ord) { const m = MODS.find(x => x.k === k); if (!m) continue; const html = part[k](); if (!html || !html.trim()) continue; const mod = `<div class="hm-mod" data-mod="${k}">${html}</div>`;
+      if (k === 'plays' && !MY.edit) { lead = mod; continue } cols[MY.edit && k === 'mine' ? 'main' : m.col].push(mod) }
+    const dateLine = H.day.toLocaleDateString([], { month: 'long', day: 'numeric' });
     draw(`
-      <header class="pg-head hm-head"><div class="hm-when"><h1 class="pg-title hm-title" tabindex="-1">${title}</h1><p class="hm-date">${esc(dateLine)}</p></div>${ready ? slateSum(list) : today && !noLive() ? '<div class="hm-sum hm-sum-wait" aria-hidden="true"></div>' : ''}<div class="hm-hr">${days()}<button type="button" class="hm-cust" data-hubmy="edit" aria-label="Customize Home: reorder or hide sections">${ico('filter', 16)}<span>Customize</span></button></div></header>
-      <button type="button" class="hm-q" data-hmq aria-label="Search players, teams and games">${ico('search', 18)}<span aria-hidden="true">Search players, teams, games</span></button>
+      <header class="pg-head hm-head"><div class="hm-when"><div class="hm-tl"><h1 class="pg-title hm-title" tabindex="-1">${title}</h1><p class="hm-date">${esc(dateLine)}</p></div>${ready ? slateSum(list) : today && !noLive() ? '<div class="hm-sum hm-sum-wait" aria-hidden="true"></div>' : ''}</div><div class="hm-hr">${days()}<button type="button" class="hm-cust" data-hubmy="edit" aria-label="Customize Home: reorder or hide sections" title="Customize Home">${ico('filter', 16)}<span>Customize</span></button></div></header>
       ${staleNote(ready)}
+      ${lead ? `<div class="hm-lead">${lead}</div>` : ''}
       ${strip(list, ftr, ready)}
       <div class="hm-grid${cols.rail.length ? '' : ' no-rail'}"><div class="hm-main">${cols.main.join('')}</div>${cols.rail.length ? `<aside class="hm-rail" aria-label="Your research">${cols.rail.join('')}</aside>` : ''}</div>`);
     if (keepAsk != null) { const a = $('hmAsk'); if (a) { a.value = keepAsk; a.focus() } } else if (keep) sec.querySelector(keep)?.focus({ preventScroll: true });
@@ -1338,7 +1381,6 @@
     // the matchup strip's arrows: a screenful of games at a time
     const ar = ev.target.closest('[data-hmstrip]');
     if (ar) { const l = ar.parentElement.querySelector('.hm-strip-l'); if (l) l.scrollBy({ left: +ar.dataset.hmstrip * Math.max(200, l.clientWidth * .8), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return }
-    if (ev.target.closest('[data-hmq]')) { window.flSearch?.open?.(); return }
     if (ev.target.closest('[data-hmmore]')) { MORE_ALL = !MORE_ALL; paint(); return sec.querySelector('[data-hmmore]')?.focus({ preventScroll: true }) }
     // a star on the watchlist: off the list at once, with a toast that says so and an Undo that puts it back where it was
     const uw = ev.target.closest('[data-hmunwatch]');
@@ -1418,14 +1460,14 @@
   /* a mini graph's numbers on hover: the game under the pointer, its value against the line, the opponent and the date,
      in one small tip above the graph (pointer devices; on touch the row opens the research, which shows every game) */
   let mtip = null;
-  const mtipHide = () => { if (mtip) mtip.hidden = true; sec.querySelector('.flm .is-hov')?.classList.remove('is-hov') };
+  const mtipHide = () => { if (mtip) mtip.hidden = true; sec.querySelector(':is(.flm,.hm-spark) .is-hov')?.classList.remove('is-hov') };
   sec.addEventListener('pointermove', ev => {
     if (ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
-    const box = ev.target.closest?.('[data-mg]'), svg = box?.querySelector('svg.flm'); if (!svg) return mtipHide();
+    const box = ev.target.closest?.('[data-mg]'), svg = box?.querySelector('svg.flm, .hm-spark'); if (!svg) return mtipHide();
     let d; try { d = JSON.parse(box.dataset.mg) } catch (e) { return }
     const r = svg.getBoundingClientRect(), n = d.g.length; if (!n || !r.width) return;
     const i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n))), [v, opp, date, home] = d.g[i];
-    const bars = svg.querySelectorAll('path,rect'); svg.querySelector('.is-hov')?.classList.remove('is-hov'); bars[i]?.classList.add('is-hov');
+    const bars = svg.querySelectorAll('path,rect,i'); svg.querySelector('.is-hov')?.classList.remove('is-hov'); bars[i]?.classList.add('is-hov');
     if (!mtip) { mtip = document.createElement('div'); mtip.className = 'hm-mtip'; mtip.setAttribute('aria-hidden', 'true'); document.body.appendChild(mtip) }
     const when = date ? new Date(date + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
     const res = v == null ? 'Did not play' : v === d.l ? 'On the line' : (d.s === 'under' ? v < d.l : v > d.l) ? 'Hit' : 'Miss';
@@ -1436,7 +1478,7 @@
   }, { passive: true });
   sec.addEventListener('pointerleave', mtipHide); addEventListener('scroll', mtipHide, { passive: true, capture: true });
   // a click on a row's graph opens that row's play, like the rest of the row
-  sec.addEventListener('click', ev => { const m = ev.target.closest?.('.hm-pr-mini, .hm-mr-mini'); if (!m) return; m.closest('li')?.querySelector('[data-hublab]')?.click() });
+  sec.addEventListener('click', ev => { const m = ev.target.closest?.('.hm-pr-mini, .hm-mr-mini, .hm-rk-oc, .hm-sl-oc'); if (!m) return; m.closest('li')?.querySelector('[data-hublab]')?.click() });
   // the matchup strip: Left and Right move from game to game (one tile is in the Tab order), Home and End to either end
   sec.addEventListener('keydown', ev => {
     const t = ev.target.closest?.('.hm-mt'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;

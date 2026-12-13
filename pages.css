@@ -3797,11 +3797,6 @@ html[data-theme].hub-on body::before{display:none}
 @media (max-width:760px){
   #hub .hm-head{grid-template-columns:minmax(0,1fr)}
   #hub .hm-hr{justify-self:start}
-  #hub .hm-figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:18px}
-  #hub .hm-fig:nth-child(odd){padding-left:0;border-left:0}
-  #hub .hm-fig.hm-fig-h{grid-column:1/-1;padding:0 0 16px;border-left:0;border-bottom:1px solid var(--border)}
-  #hub .hm-fig.hm-fig-h ~ .hm-fig:nth-child(2){padding-left:0;border-left:0}
-  #hub .hm-fig.hm-fig-h ~ .hm-fig:nth-child(3){padding-left:16px;border-left:1px solid var(--border)}
   #hub .hm-br-cols{display:none}
   #hub .hm-br-r{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"n who c1" "n who c2" "n g c3";column-gap:12px;row-gap:2px}
   #hub .hm-br-n{grid-area:n;align-self:start;padding-top:3px}

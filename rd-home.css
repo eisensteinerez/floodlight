@@ -1,46 +1,53 @@
-/* rd-home.css: Dec 12 2026 redesign. Owner noted in docs/redesign-v2.md. Reads the fl-* tokens in tokens.css. */
-/* Home as a research desk: a compact date header, today's games as a strip of score bugs, then a main column (Top plays,
-   the games by league) and a right rail (watchlist, trends, injuries, the record, recently viewed, tools). Surfaces step
-   bg → surface → hover; hairlines separate rows; gold marks only the selected thing and the one primary action.
-   Every selector starts with `html #hub` so it outranks pages.css's older Home rules without a fight. */
+/* rd-home.css: Home. v4 (Dec 13 2026): Erez's prototype Home (FloodLight-Lab fidelity.css and studio.js landingHome).
+   "Today" with the date and the slate in one line, the seven-day strip on the right; Top plays across the page (the
+   featured play on a stadium photo, plays two to five as ranked rows beside it); today's games as a strip of score
+   cards; then the rest of the slate and the stadium hero on the left, the Track record, Continue researching and Your
+   games on the right. Tokens only (tokens.css). Every selector starts with `html #hub` so it outranks pages.css's
+   older Home rules without a fight. */
 
-html #hub{--hm-row:56px;--hm-ease:var(--fl-ease,cubic-bezier(.2,.7,.2,1));--hm-t:var(--fl-t2,180ms);font-feature-settings:var(--fl-num);padding-bottom:var(--fl-8,40px)}
+html #hub{gap:0!important;--hm-row:56px;--hm-ease:var(--fl-ease,cubic-bezier(.2,.7,.2,1));--hm-t:var(--fl-t2,180ms);font-feature-settings:var(--fl-num);padding-bottom:var(--fl-8,40px)}
 html #hub :is(button,a):focus-visible{outline:none;box-shadow:var(--fl-focus)}
 html #hub .num{font-feature-settings:var(--fl-num)}
+html #hub :is(a,button){transition:background-color .15s,color .15s,border-color .15s}
 
-/* ---------- the header: today, the date, the slate in one line, the day picker, Customize ---------- */
-html #hub .hm-head{display:flex!important;align-items:center!important;flex-wrap:wrap;gap:8px 20px;margin:0!important;padding:4px 0 12px!important;border:0}
-html #hub .hm-head > .hm-when{display:flex!important;align-items:baseline;gap:12px;min-width:0}
-html #hub .hm-head .pg-title{margin:0!important;padding:0!important;font:700 var(--title-size,30px)/1.1 var(--font-display)!important;letter-spacing:-.02em!important;text-transform:none!important;color:var(--text)!important}
-html #hub .hm-date{margin:0;font:500 var(--fl-fs-14)/1.3 var(--font-body);color:var(--text-2);white-space:nowrap}
-html #hub .hm-sum{flex:1 1 auto;margin:0;min-width:0;gap:0 12px}
-html #hub .hm-sum-i{min-height:32px;padding:6px;font-size:var(--fl-fs-13)}
-html #hub .hm-hr{display:flex!important;align-items:center;gap:12px;margin-left:auto;justify-self:auto;min-width:0;max-width:100%}
-html #hub .hm-days{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+/* ---------- the header: "Today" and the date, the slate under it; the seven days on the right ---------- */
+html #hub .hm-head{display:flex!important;align-items:center!important;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin:7px 0 30px!important;padding:0!important;border:0}
+html #hub .hm-head > .hm-when{display:grid!important;gap:6px;flex:1 1 auto;min-width:0}
+@media (min-width:761px){html #hub .hm-head{flex-wrap:nowrap}html #hub .hm-hr{flex:none;width:auto}}
+html #hub .hm-tl{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 16px}
+html #hub .hm-head .pg-title{margin:0!important;padding:0!important;font:700 36px/1.1 var(--font-display)!important;letter-spacing:-1.5px!important;text-transform:none!important;color:var(--text)!important}
+html #hub .hm-date{margin:0;font:450 var(--fl-fs-16)/1.3 var(--font-body);color:var(--text-2);white-space:nowrap}
+/* the slate in words: "6 games · 3 live · 2 upcoming …", each figure a way into that list */
+html #hub .hm-sum{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:0 0 0 -4px;min-width:0}
+html #hub .hm-sum-i{all:unset;box-sizing:border-box;display:inline-flex;align-items:baseline;gap:5px;min-height:28px;padding:4px;border-radius:5px;font:400 var(--fl-fs-14)/1.3 var(--font-body);color:var(--text-2);cursor:pointer}
+html #hub .hm-sum-i b{font-weight:400;color:var(--text-2)}
+html #hub .hm-sum-i span{color:var(--text-2)}
+html #hub .hm-sum-i:hover :is(b,span){color:var(--text)}
+html #hub .hm-sum-i.is-live :is(b,span){color:var(--live);font-weight:600}
+html #hub .hm-sum-i + .hm-sum-i::before{content:"·";position:static;width:auto;height:auto;margin:0 8px 0 4px;border-radius:0;background:none;opacity:1;color:var(--muted)}
+html #hub .hm-sum-i.is-live b::before{content:none}
+html #hub .hm-sum-i:hover{background:none}
+html #hub .hm-sum-i:focus-visible{box-shadow:var(--fl-focus)}
+html #hub .hm-sum-wait{height:28px}
+html #hub .hm-hr{display:flex!important;align-items:center;gap:12px;margin-left:auto;min-width:0;max-width:100%}
+html #hub .hm-days{overflow-x:auto;scrollbar-width:none}
 html #hub .hm-days::-webkit-scrollbar{display:none}
-html #hub .hm-day{flex:none;display:grid;place-items:center;align-content:center;width:44px;height:44px;gap:2px;padding:0;border:0;border-radius:var(--fl-r-ctl);background:none;color:var(--text-2);font:500 12px/1 var(--font-body);transition:background-color var(--fl-t1) var(--hm-ease),color var(--fl-t1) var(--hm-ease)}
-html #hub .hm-day b{font:600 var(--fl-fs-14)/1 var(--font-body);color:var(--text)}
-html #hub .hm-day:hover{background:var(--surface);color:var(--text)}
-html #hub .hm-day.is-today:not(.on) b{color:var(--accent)}
-/* the chosen day: a compact gold block with dark text (brief 9.3); the others stay neutral with a hover ground */
-html #hub .hm-day.on{background:var(--accent);color:var(--on-accent);box-shadow:none}
-html #hub .hm-day.on b{color:var(--on-accent)}
-html #hub .hm-day.on:hover{background:var(--accent-hover,var(--accent))}
-html #hub .hm-day:focus-visible{box-shadow:var(--fl-focus)}
-/* v3 (R3): Customize and Save are secondary controls: the --control fill with no outline at rest (rd-base.css) */
-html #hub .hm-cust{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:var(--fl-r-ctl);background:var(--control);color:var(--text);font:500 var(--fl-fs-13)/1 var(--font-body);cursor:pointer;transition:color 140ms,background-color 140ms}
-html #hub .hm-cust:hover{background:var(--hover)}
-html #hub .hm-cust:active{background:var(--fl-press,var(--hover))}
-html #hub .hm-cust svg{color:var(--text-2)}
+html #hub .hm-days > .hm-day{flex:none}
+html #hub .hm-days > .hm-day.is-today:not(.on) strong{color:var(--accent)}
+html #hub .hm-days > .hm-day.on:hover{background:var(--accent-hover,var(--accent))}
+/* Customize: a quiet icon button beside the days (its name in its label) */
+html #hub .hm-cust{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:8px;color:var(--text-2);cursor:pointer}
+html #hub .hm-cust span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html #hub .hm-cust:hover{background:var(--surface);color:var(--text)}
 html #hub .hm-cust:focus-visible{box-shadow:var(--fl-focus)}
 
 /* ---------- the matchup strip: score bugs that scroll sideways ---------- */
-html #hub .hm-strip{position:relative;margin:0 0 8px}
+html #hub .hm-strip{position:relative;margin:0 0 20px}
 html #hub .hm-strip-l{display:flex;gap:8px;margin:0;padding:0 0 2px;list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 html #hub .hm-strip-l::-webkit-scrollbar{display:none}
-html #hub .hm-strip-l > li{flex:1 0 160px;max-width:185px;scroll-snap-align:start}
+html #hub .hm-strip-l > li{flex:0 0 158px;scroll-snap-align:start}
 html #hub .hm-strip-l > li > .hm-mt{width:100%}
-html #hub .hm-mt{all:unset;box-sizing:border-box;position:relative;display:grid;gap:6px;width:160px;min-height:84px;max-height:95px;padding:10px 12px;border-radius:var(--fl-r-comp);background:var(--surface);cursor:pointer;transition:background-color var(--fl-t1) var(--hm-ease)}
+html #hub .hm-mt{all:unset;box-sizing:border-box;position:relative;display:grid;gap:6px;width:160px;min-height:84px;max-height:95px;padding:10px 13px;border-radius:var(--fl-r-comp);background:var(--surface);border:1px solid var(--border);cursor:pointer;transition:background-color var(--fl-t1) var(--hm-ease)}
 html #hub .hm-mt:hover{background:var(--hover)}
 html #hub .hm-mt:focus-visible{box-shadow:var(--fl-focus)}
 html #hub .hm-mt.is-sel::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:0 0 2px 2px;background:var(--accent)}
@@ -73,213 +80,131 @@ html #hub .hm-strip-ar.is-r{right:-12px}
 }
 html #hub .hm-strip:has(.hm-strip-l.more-r)::after{content:"";position:absolute;right:0;top:0;bottom:2px;width:40px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--bg))}
 
-/* ---------- the grid: main column and rail ---------- */
-html #hub .hm-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+
+/* ---------- the layout: Top plays across, the strip, then 1.9 : 1 columns ---------- */
+html #hub .hm-lead{margin:0 0 28px}
+html #hub .hm-lead > .hm-mod{container:hmmain / inline-size}
+html #hub .hm-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(335px,1fr);gap:18px;align-items:start}
 html #hub .hm-grid.no-rail{grid-template-columns:minmax(0,1fr)}
-html #hub .hm-main{display:grid;gap:32px;min-width:0}
-html #hub .hm-rail{display:grid;gap:16px;min-width:0;position:sticky;top:calc(var(--top-h,0px) + 16px)}
+html #hub .hm-main,html #hub .hm-rail{display:grid;gap:18px;min-width:0}
 html #hub .hm-mod{min-width:0;container:hmmain / inline-size}
 html #hub .hm-mod > *{margin:0!important}
-@media (max-width:1359px){html #hub .hm-grid{grid-template-columns:minmax(0,1fr) 344px;gap:24px}}
-/* below 1200 the rail's panels move under the main column, two to a row, so its rows keep their full-size graphs */
-@media (min-width:900px) and (max-width:1199px){html #hub .hm-grid{grid-template-columns:minmax(0,1fr)}html #hub .hm-rail{position:static;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
-@media (max-width:899px){
-  html #hub .hm-grid{display:flex;flex-direction:column;align-items:stretch;gap:24px}
-  html #hub .hm-main,html #hub .hm-rail{display:contents}
-  html #hub .hm-rail{position:static}
-  /* one column on phones, interleaved: the plays, your watchlist, the games, then the rest */
-  html #hub .hm-mod{order:20}
-  html #hub .hm-mod[data-mod="plays"]{order:1}
-  html #hub .hm-mod[data-mod="slate"]{order:1}   /* fix round: the rest of the slate follows Top plays on phones */
-  html #hub .hm-mod[data-mod="watch"]{order:2}
-  html #hub .hm-mod[data-mod="live"]{order:3}
-  html #hub .hm-mod[data-mod="mine"]{order:4}
-  html #hub .hm-mod[data-mod="trends"]{order:5}
-  html #hub .hm-mod[data-mod="inj"]{order:6}
-  html #hub .hm-mod[data-mod="back"]{order:7}
-  html #hub .hm-mod[data-mod="record"]{order:8}
-  html #hub .hm-mod[data-mod="lab"]{order:9}
-}
+@media (max-width:1100px){html #hub .hm-grid{grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr)}}
+@media (max-width:930px){html #hub .hm-grid{grid-template-columns:minmax(0,1fr)}}
 
-/* ---------- section headings ---------- */
-html #hub .sec-h{display:flex;align-items:center;gap:12px;margin:0 0 12px;min-height:32px}
-html #hub .sec-h > h2,html #hub #hmRecH{margin:0;font:600 var(--fl-fs-18)/1.2 var(--font-body)!important;letter-spacing:-.01em!important;color:var(--text)}
-html #hub .sec-h > .lk,html #hub .hm-rl-h .lk{margin-left:auto}
+/* ---------- section headings: 20 px titles, gold links ---------- */
+html #hub .sec-h{display:flex;align-items:center;gap:12px;margin:0 0 15px;min-height:32px}
+html #hub .sec-h > h2,html #hub #hmRecH{margin:0;font:650 var(--fl-fs-20)/1.2 var(--font-body)!important;letter-spacing:-.55px!important;color:var(--text)}
+html #hub .sec-h > .lk,html #hub .hm-rl-h .lk,html #hub .hm-tick-h .lk{margin-left:auto}
 html #hub .hm-rl-lks{display:inline-flex;gap:14px;margin-left:auto}html #hub .hm-rl-lks .lk{margin-left:0}
-html #hub .lk{font:500 var(--fl-fs-13)/1 var(--font-body);color:var(--text-2);text-decoration:none;min-height:32px;display:inline-flex;align-items:center;padding:0 2px;border-radius:4px;background:none;border:0}
-html #hub .lk:hover{color:var(--text)}
-html #hub .hm-sub-h{margin-top:24px}
-html #hub .hm-sub-h > h3{margin:0;font:600 var(--fl-fs-14)/1.2 var(--font-body);color:var(--text-2)}
+html #hub .lk{font:600 var(--fl-fs-14)/1 var(--font-body);color:var(--accent);text-decoration:none;min-height:32px;display:inline-flex;align-items:center;padding:0 2px;border-radius:4px;background:none;border:0;cursor:pointer}
+html #hub .lk:hover{color:var(--accent-hover,var(--accent));text-decoration:underline;text-underline-offset:3px}
+/* the prototype's quiet panel: --surface, a hairline, 14 px corners */
+html #hub .hm-box{padding:18px 21px!important;border-radius:var(--fl-r-panel)!important;background:var(--surface)!important;border:1px solid var(--border)!important;box-shadow:none!important}
 
-/* ---------- Top plays: the featured play ---------- */
+
+/* ---------- Top plays: the featured play (prototype .hm-ft) and plays two to five beside it ---------- */
 html #hub .hm-today{display:block}
 html #hub .hm-pl.is-empty{padding:0}
 html #hub .hm-pl-day{margin:-4px 0 12px;font:500 var(--fl-fs-13)/1.45 var(--font-body);color:var(--text-2)}
-html #hub .hm-tp{display:block}
-html #hub .hm-pt{position:relative;display:grid;place-items:center;flex:none;border-radius:50%;background:color-mix(in srgb,var(--tc,var(--surface-2)) 22%,var(--surface-2));color:var(--text-2);overflow:visible}
-html #hub .hm-pt > img:not(.hm-pt-tm){position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover;object-position:50% 15%}
+html #hub .hm-tp{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:26px;align-items:stretch}
+html #hub .hm-pt{position:relative;display:grid;place-items:center;flex:none;width:49px;height:49px;border-radius:50%;background:linear-gradient(150deg,var(--surface-2),color-mix(in srgb,var(--tc,var(--border-2)) 70%,var(--surface-2)));color:var(--text);overflow:visible}
+html #hub .hm-pt > img:not(.hm-pt-tm){position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover;object-position:50% top}
 html #hub .hm-pt:has(> img:not(.hm-pt-tm)) .hm-pt-i{visibility:hidden}
-html #hub .hm-pt-i{font:600 var(--fl-fs-14)/1 var(--font-body);letter-spacing:.02em;color:var(--text)}
-html #hub .hm-pt-tm{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;padding:1px;border-radius:50%;background:var(--bg-2);object-fit:contain}
-/* The featured play (brief 9.5): the player first. A portrait panel on the left (headshot cut-out over a quiet wash of
-   the team colour, the team logo or letters in the corner; initials when there is no photo), then the name, the game,
-   the statistic, the last ten as a real bar graph with the record beside it, and one strip of compact figures. */
-html #hub .hm-ft{--tc:var(--border-2);position:relative;display:grid;grid-template-columns:200px minmax(0,1fr) auto;grid-template-areas:"vis id act" "vis figs figs" "vis why why";column-gap:24px;row-gap:16px;align-items:start;margin:0 0 4px;padding:0 20px 0 0;border:0;border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:none;overflow:hidden;min-height:272px}
-html #hub .hm-ft > .hm-ft-id{padding-top:20px}
-html #hub .hm-ft > .hm-ft-act{padding-top:20px}
-html #hub .hm-ft > .hm-ft-why{padding-bottom:18px}
-html #hub .hm-ft-vis{grid-area:vis;position:relative;align-self:stretch;display:grid;place-items:center;min-height:100%;overflow:hidden;
-  background:radial-gradient(120% 80% at 50% 105%,color-mix(in srgb,var(--tc) 34%,transparent) 0%,transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--tc) 10%,var(--surface-2)) 0%,var(--surface-2) 100%);
-  box-shadow:inset -1px 0 0 var(--border)}
-html #hub .hm-ft-ini{font:650 56px/1 var(--font-display);letter-spacing:-.02em;color:color-mix(in srgb,var(--text) 82%,var(--tc))}
+html #hub .hm-pt-i{font:800 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.02em!important;color:var(--text)}
+html #hub .hm-pt-tm{position:absolute;right:-5px;bottom:-3px;width:41%;height:41%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+html #hub .hm-ft{--tc:var(--border-2);position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;margin:0;padding:29px 26px 20px;border-radius:17px;border:1px solid var(--border-2);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--surface) 99%,transparent) 12%,color-mix(in srgb,var(--surface) 91%,transparent) 53%,color-mix(in srgb,var(--surface) 50%,transparent)),var(--fl-photo-a) center 30%/cover,var(--surface)}
+html #hub .hm-ft::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 82% 38%,color-mix(in srgb,var(--good) 45%,transparent),transparent 52%)}
+html #hub .hm-ft-vis{position:absolute;z-index:-1;right:0;top:0;width:47%;height:64%;display:grid;place-items:center;-webkit-mask-image:linear-gradient(#000 69%,transparent);mask-image:linear-gradient(#000 69%,transparent);pointer-events:none}
+html #hub .hm-ft-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+html #hub .hm-ft-logo{position:absolute;z-index:-1;right:6%;top:0;width:85%;height:100%;object-fit:contain;opacity:.19}
+html #hub .hm-ft-ini{font:800 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.04em!important;color:var(--text)}
 html #hub .hm-ft.has-shot .hm-ft-ini{visibility:hidden}
-html #hub .hm-ft-img{position:absolute;left:50%;bottom:0;width:112%;max-width:none;height:auto;max-height:92%;transform:translateX(-50%);object-fit:contain;object-position:50% 100%}
-html #hub .hm-ft-badge{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px}
-html #hub .hm-ft-logo{width:32px;height:32px;object-fit:contain}
-html #hub .hm-ft-ab{font:650 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.06em;color:var(--text-2)}
-html #hub .hm-ft-badge:has(.hm-ft-logo) .hm-ft-ab{display:none}
-html #hub .hm-ft-id{grid-area:id;min-width:0}
+html #hub .hm-ft-id{min-width:0;max-width:72%}
 html #hub .hm-ft-h{margin:0}
-html #hub .hm-ft-name{display:block;font:650 var(--fl-fs-28,28px)/1.1 var(--font-display);letter-spacing:-.02em;color:var(--text);overflow-wrap:anywhere;text-wrap:balance}
-html #hub .hm-ft-m{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;font:500 var(--fl-fs-13)/1.3 var(--font-body);color:var(--text-2)}
-html #hub .hm-ft-sel{margin:12px 0 0;font:600 var(--fl-fs-18,18px)/1.3 var(--font-body);color:var(--text);text-wrap:pretty}
+html #hub .hm-ft-name{display:block;font:700 clamp(28px,2.8vw,44px)/1.1 var(--font-display);letter-spacing:-1.6px!important;color:var(--text);overflow-wrap:anywhere}
+html #hub .hm-ft-sel{display:block;margin:9px 0 0;font:650 22px/1.25 var(--font-body);letter-spacing:-.6px!important;color:var(--accent);overflow-wrap:anywhere}
 html #hub .hm-ft-sel b{font-weight:650;font-feature-settings:var(--fl-num)}
 html #hub .hm-nw{white-space:nowrap}
-html #hub .hm-tm{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:var(--surface-2);font:600 var(--fl-fs-12)/1 var(--font-body);color:var(--text);letter-spacing:.02em}
-html #hub .hm-ft-k{color:var(--muted)}
-html #hub .hm-ft-w{display:inline-flex;gap:12px;margin-left:12px}
-html #hub .hm-ft-w b{font:600 var(--fl-fs-13)/1 var(--font-mono);color:var(--text)}
-html #hub .hm-figs{grid-area:figs;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr);gap:0;margin:0;padding:16px 0 0;border-top:1px solid var(--border)}
-html #hub .hm-fig{display:grid;align-content:start;gap:4px;min-width:0;padding:0 20px;border-left:1px solid var(--border)}
-html #hub .hm-fig:first-child{padding-left:0;border-left:0}
-html #hub .hm-fig dt{font:500 var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2)}
+html #hub .hm-ft-m{margin:9px 0 0;font:400 var(--fl-fs-14)/1.35 var(--font-body);color:var(--text)}
+html #hub .hm-tm{font-weight:700;margin-right:1px;color:var(--text)}
+/* the three figures: a glass strip, hairlines between them, the Edge in green */
+html #hub .hm-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:24px 0 18px;padding:14px 0;border-radius:11px;background:color-mix(in srgb,var(--bg-2) 93%,transparent);border:1px solid color-mix(in srgb,var(--text) 11%,transparent)}
+html #hub .hm-fig{display:block;grid-column:auto;min-width:0;padding:0 16px;border-right:1px solid color-mix(in srgb,var(--text) 8%,transparent)}
+html #hub .hm-fig:last-child{border-right:0}
+html #hub .hm-fig dt,html #hub .hm-fig-s{font:400 var(--fl-fs-12)/1.4 var(--font-body);color:var(--text-2)}
 html #hub .hm-fig dd{margin:0;min-width:0}
-html #hub .hm-fig-v b{font:650 var(--fl-fs-24)/1.1 var(--font-body);letter-spacing:-.01em;color:var(--text);font-feature-settings:var(--fl-num)}
-html #hub .hm-fig-u{font:500 var(--fl-fs-13)/1 var(--font-body);color:var(--text-2)}
-html #hub .hm-fig-s{font:500 var(--fl-fs-12)/1.4 var(--font-body);color:var(--text-2)}
-html #hub .hm-fig.hm-fig-h{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"oc k" "oc v" "oc s";column-gap:16px;align-items:end}
-html #hub .hm-fig.hm-fig-h dt{grid-area:k}
-html #hub .hm-fig.hm-fig-h .hm-fig-v{grid-area:v}
-html #hub .hm-fig.hm-fig-h .hm-fig-s{grid-area:s;display:flex;flex-wrap:wrap;gap:2px 0}
-html #hub .hm-fig-oc{grid-area:oc;align-self:end;width:100%;max-width:280px;margin:0}
-html #hub .hm-fig-oc .flm{display:block;width:100%;height:56px}
-html #hub .hm-ft-why{grid-area:why;display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font:500 var(--fl-fs-12)/1.5 var(--font-body);color:var(--text-2)}
-html #hub .hm-ft-why b{font-weight:600;color:var(--text-2)}
-html #hub .hm-ft-src{flex-basis:100%;margin:0;font:inherit;text-align:left;color:var(--muted)}
-html #hub .hm-ft-act{grid-area:act;display:flex;align-items:center;justify-content:flex-end;gap:8px}
-html #hub .hm-ft-go{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--fl-r-ctl);background:var(--accent);color:var(--on-accent);font:600 var(--fl-fs-14)/1 var(--font-body);border:0;box-shadow:none}
-html #hub .hm-ft-go:hover{filter:brightness(1.06)}
-html #hub .hm-save{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:var(--fl-r-ctl);background:var(--control);color:var(--text);font:500 var(--fl-fs-14)/1 var(--font-body);cursor:pointer;transition:color 140ms,background-color 140ms}
+html #hub .hm-fig-v{line-height:1.4}
+html #hub .hm-fig-v b{font:650 26px/1.4 var(--font-body);letter-spacing:-.7px!important;color:var(--text);font-feature-settings:var(--fl-num)}
+html #hub .hm-fig-e.is-pos .hm-fig-v,html #hub .hm-fig-e.is-pos .hm-fig-v b{color:var(--good)}
+html #hub .hm-fig-u{font:500 var(--fl-fs-14)/1 var(--font-body)}
+html #hub .hm-fig-short{display:none}
+html #hub .hm-ft-why{margin:-6px 0 14px;font:400 var(--fl-fs-12)/1.5 var(--font-body);color:var(--text-2)}
+html #hub .hm-ft-why b{font-weight:600}
+html #hub .hm-ft-act{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+html #hub .hm-ft-src{flex-basis:100%;margin:2px 0 0;font:400 var(--fl-fs-12)/1.4 var(--font-body);color:var(--text-2)}
+html #hub .hm-ft-go{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:650 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html #hub .hm-ft-go:hover{background:var(--accent-hover,var(--accent))}
+html #hub .hm-save{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--border-2);background:var(--control,var(--surface-2));color:var(--text);font:600 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
 html #hub .hm-save:hover{background:var(--hover)}
-html #hub .hm-save:active{background:var(--fl-press,var(--hover))}
 html #hub .hm-save:focus-visible{box-shadow:var(--fl-focus)}
-/* saved: the chosen fill; the star alone carries the gold (a selection) */
-html #hub .hm-save[aria-pressed="true"]{background:var(--fl-sel,var(--hover));color:var(--text)}
+html #hub .hm-save[aria-pressed="true"]{color:var(--text)}
 html #hub .hm-save[aria-pressed="true"] svg{fill:currentColor;color:var(--accent)}
-
-/* a narrower main column (1024 to 1199): the actions go under the figures */
-@container hmmain (max-width:760px){
-  html #hub .hm-ft{grid-template-columns:168px minmax(0,1fr);grid-template-areas:"vis id" "vis figs" "vis act" "vis why";column-gap:20px;row-gap:14px}
-  html #hub .hm-ft > .hm-ft-act{padding-top:0;justify-content:flex-start}
-  html #hub .hm-ft-name{font-size:var(--fl-fs-24,24px)}
-  html #hub .hm-ft-ini{font-size:44px}
-}
-/* phones: the portrait panel beside the name, the figures and the actions full width under it */
-@container hmmain (max-width:560px){
-  html #hub .hm-ft{grid-template-columns:104px minmax(0,1fr);grid-template-areas:"vis id" "figs figs" "act act" "why why";column-gap:14px;row-gap:14px;padding:0 16px 0 0;min-height:0}
-  html #hub .hm-ft > :is(.hm-figs,.hm-ft-act,.hm-ft-why){margin-left:16px}
-  html #hub .hm-ft > .hm-ft-id{padding:14px 0 12px}
-  html #hub .hm-ft-vis{border-radius:var(--fl-r-panel) 0 var(--fl-r-panel) 0;box-shadow:none}   /* v3 sweep: the tone change is the edge; a hairline inside the card read as a second border */
-  html #hub .hm-ft-ini{font-size:34px}
-  html #hub .hm-ft-badge{left:8px;top:8px}
-  html #hub .hm-ft-logo{width:24px;height:24px}
-  html #hub .hm-ft-name{font-size:var(--fl-fs-22,22px)}
-  html #hub .hm-ft-sel{margin-top:8px;font-size:var(--fl-fs-16)}
-  html #hub .hm-figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:14px;padding-top:14px}
-  html #hub .hm-fig.hm-fig-h{grid-column:1 / -1;grid-template-columns:minmax(0,1fr) auto;padding:0 0 14px;border-bottom:1px solid var(--border)}
-  html #hub .hm-fig.hm-fig-h + .hm-fig{padding-left:0;border-left:0}
-  html #hub .hm-fig-oc .flm{height:48px}
-  html #hub .hm-ft-w{margin-left:0;flex-basis:100%;margin-top:2px}
-  html #hub .hm-ft-act{display:grid;grid-template-columns:minmax(0,1fr) auto}
-  html #hub .hm-ft > .hm-ft-act{padding-top:0}
-  html #hub .hm-ft > .hm-ft-why{padding-bottom:16px}
-}
-/* ---------- Top plays: rows ---------- */
-html #hub .hm-rk-w{margin-top:8px}
-html #hub :is(.hm-rk-l,.hm-sl-l){margin:0;padding:0;list-style:none;display:block}
-html #hub .hm-pr-cols,html #hub .hm-pr{display:grid;grid-template-columns:20px 44px minmax(140px,1.25fr) minmax(120px,1fr) 132px 52px 52px 52px 60px;align-items:center;column-gap:12px}
-html #hub .hm-pr-cols{min-height:32px;padding:0 8px;font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--muted);border-bottom:1px solid var(--border)}
-html #hub .hm-pr-cols > span:nth-child(1){grid-column:1 / 3}
-html #hub .hm-pr-cols > span:nth-child(n+5):nth-child(-n+7){text-align:right}
-html #hub .hm-pr-cols > span:nth-child(2){grid-column:3}
-html #hub .hm-pr{position:relative;min-height:var(--hm-row);padding:6px 8px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none;transition:background-color var(--fl-t1) var(--hm-ease)}
-html #hub .hm-pr:hover{background:var(--surface)}
-html #hub .hm-pr{grid-template-areas:none}
-html #hub .hm-rk-n{grid-area:auto / 1;font:500 var(--fl-fs-13)/1 var(--font-mono);color:var(--muted);text-align:center}
-html #hub .hm-rk-pt{grid-area:auto / 2;width:44px;height:44px}
-html #hub .hm-pr-id{grid-column:3;display:grid;gap:4px;min-width:0}
+/* plays two to five: four rows that share the card's height */
+html #hub .hm-rk-w{min-width:0;display:flex}
+html #hub .hm-rk-l{flex:1;display:grid;grid-auto-rows:1fr;align-content:stretch;margin:0;padding:0;list-style:none}
+html #hub .hm-pr{position:relative;display:flex;align-items:center;gap:17px;min-width:0}
+html #hub .hm-rk{padding:9px 0;border-bottom:1px solid var(--border)}
+html #hub .hm-rk:first-child{border-top:1px solid var(--border)}
+html #hub .hm-rk-n{flex:none;width:12px;font:400 var(--fl-fs-14)/1 var(--font-body);color:var(--text-2);text-align:center}
+html #hub .hm-pr-id{flex:1 1 auto;display:grid;min-width:0}
 html #hub .hm-pr-go{all:unset;box-sizing:border-box;min-width:0;cursor:pointer}
-html #hub .hm-pr-go::after{content:"";position:absolute;inset:0;z-index:1}
+html #hub .hm-pr-go::after{content:"";position:absolute;inset:0;z-index:1;border-radius:6px}
 html #hub .hm-pr-go:focus-visible{box-shadow:none}
 html #hub .hm-pr-go:focus-visible::after{box-shadow:inset 0 0 0 2px var(--blue)}
-html #hub .hm-rk-name{display:block;font:600 var(--fl-fs-14)/1.25 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html #hub .hm-rk-m{display:flex;gap:0 10px;min-width:0;margin:0;font:500 var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2);white-space:nowrap;overflow:hidden}
-html #hub .hm-pr-pick{grid-column:4;min-width:0;font:500 var(--fl-fs-14)/1.25 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html #hub .hm-pr-pick b{font:600 var(--fl-fs-14)/1 var(--font-body)}
-html #hub .hm-pr-pick span{color:var(--text-2)}
-html #hub .hm-pr-mini{grid-column:5;display:block;line-height:0}
-html #hub .hm-pr-mini{position:relative;z-index:2;width:132px;cursor:pointer}
-html #hub .hm-pr-mini .flm{width:132px;height:36px}
-html #hub .hm-pr-rates{display:contents}
-html #hub .hm-r{display:grid;justify-items:end;gap:3px}
-html #hub .hm-r b{font:600 var(--fl-fs-14)/1 var(--font-mono);color:var(--text)}
-html #hub .hm-r small{font:500 var(--fl-fs-12)/1 var(--font-mono);color:var(--muted)}
-html #hub .hm-r[data-k="L5"]{grid-column:6}
-html #hub .hm-r[data-k="L10"]{grid-column:7}
-html #hub .hm-r[data-k="L20"]{grid-column:8}
-html #hub .hm-pr-end{grid-column:9;display:flex;align-items:center;justify-content:flex-end;gap:4px}
-html #hub .hm-star{all:unset;box-sizing:border-box;position:relative;z-index:2;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--fl-r-ctl);color:var(--muted);cursor:pointer;transition:color var(--fl-t1),background-color var(--fl-t1),transform var(--fl-t1) var(--hm-ease)}
+html #hub :is(.hm-rk-name,.hm-sl-name){display:block;font:650 var(--fl-fs-16)/1.3 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:anywhere}
+html #hub .hm-pr:hover :is(.hm-rk-name,.hm-sl-name){color:var(--accent)}
+html #hub .hm-rk-sel{display:block;font:400 var(--fl-fs-14)/1.35 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-pr-pick b{font-weight:400}
+html #hub .hm-rk-m{display:block;margin-top:2px;font:400 var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the last ten as a spark of bars, then "6/10" */
+html #hub :is(.hm-rk-oc,.hm-sl-oc){position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:12px;margin-left:auto;cursor:pointer}
+html #hub .hm-spark{display:inline-flex;align-items:flex-end;gap:3px;width:95px;height:38px}
+html #hub .hm-spark i{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:var(--fl-push);transform-origin:bottom;animation:hmRise .22s ease-out both}
+html #hub .hm-spark i.is-hit{background:var(--fl-hit)}
+html #hub .hm-spark i.is-miss{background:var(--fl-miss)}
+html #hub .hm-spark i.is-dnp{flex:.6;height:3px;border-radius:1px;background:var(--border-2)}
+html #hub .hm-spark i.is-hov{filter:brightness(1.25)}
+html #hub [data-mg]:hover .hm-spark i:not(.is-hov){opacity:.6}
+@keyframes hmRise{from{opacity:.45;transform:translateY(4px)}}
+html #hub .hm-n10{min-width:34px;font:700 var(--fl-fs-14)/1 var(--font-body);color:var(--text-2);text-align:right}
+html #hub .hm-n10.is-good{color:var(--good)}
+html #hub .hm-pr-end{position:relative;z-index:2;flex:none;display:flex;align-items:center}
+html #hub .hm-star{all:unset;box-sizing:border-box;position:relative;z-index:2;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;color:var(--text-2);cursor:pointer}
 html #hub .hm-star:hover{color:var(--text);background:var(--surface-2)}
-html #hub .hm-star:active{transform:scale(.9)}
 html #hub .hm-star[aria-pressed="true"]{color:var(--accent)}
 html #hub .hm-star[aria-pressed="true"] svg{fill:currentColor}
-html #hub .hm-pr-chev{display:grid;place-items:center;width:16px;color:var(--text-2);opacity:0;transform:translateX(-3px);transition:opacity var(--fl-t1),transform var(--fl-t1) var(--hm-ease)}
-html #hub .hm-pr:hover .hm-pr-chev,html #hub .hm-pr:focus-within .hm-pr-chev{opacity:1;transform:none}
-html #hub .hm-more-b{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:4px;border-radius:var(--fl-r-ctl);color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);cursor:pointer}
-html #hub .hm-more-b:hover{color:var(--text);background:var(--surface)}
-html #hub .hm-pl-foot{margin:12px 0 0;max-width:90ch;font:500 var(--fl-fs-12)/1.5 var(--font-body);color:var(--muted)}
-html #hub .hm-br{margin:0}
-/* narrower main column (1024 to 1279): L5 and L20 step aside, the graph stays */
-@container hmmain (max-width:760px){
-  html #hub .hm-pr-cols,html #hub .hm-pr{grid-template-columns:20px 44px minmax(120px,1.2fr) minmax(110px,1fr) 116px 52px 48px}
-  html #hub .hm-pr-cols > span:nth-child(5),html #hub .hm-pr-cols > span:nth-child(7),html #hub .hm-r[data-k="L5"],html #hub .hm-r[data-k="L20"]{display:none}
-  html #hub .hm-pr-cols > span:nth-child(6){grid-column:6;text-align:right}
-  html #hub .hm-r[data-k="L10"]{grid-column:6}
-  html #hub .hm-pr-end{grid-column:7}
-  html #hub .hm-pr-chev{display:none}
-  html #hub .hm-pr-mini,html #hub .hm-pr-mini .flm{width:116px}
+html #hub .hm-more-b{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:6px;border-radius:8px;color:var(--text-2);font:600 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html #hub .hm-more-b:hover{color:var(--text);background:var(--surface-2)}
+html #hub .hm-pl-foot{margin:14px 0 0;max-width:110ch;font:400 var(--fl-fs-12)/1.5 var(--font-body);color:var(--text-2)}
+/* a narrower page (under 985): the featured play over the ranked rows */
+@container hmmain (max-width:900px){
+  html #hub .hm-tp{grid-template-columns:minmax(0,1fr);gap:10px}
+  html #hub .hm-ft{min-height:325px}
+  html #hub .hm-ft-vis{max-width:340px;height:75%}
+  html #hub .hm-ft-name{font-size:36px}
 }
-/* phones: one compact row. Portrait; name, game and pick; the last ten with the L10 record under it; the star */
-@container hmmain (max-width:560px){
-  html #hub .hm-pr-cols{display:none}
-  html #hub .hm-pr{grid-template-columns:44px minmax(0,1fr) 104px 40px;grid-template-areas:"pt id mini end" "pt pick rates end";row-gap:4px;column-gap:8px;padding:10px 0;align-items:center}
-  html #hub .hm-rk-m{flex-wrap:wrap;gap:0 8px}
-  html #hub .hm-rk-n{display:none}
-  html #hub .hm-rk-pt{grid-area:pt;align-self:center}
-  html #hub .hm-pr-id{grid-area:id;gap:2px}
-  html #hub .hm-pr-pick{grid-area:pick;font-size:var(--fl-fs-13);white-space:normal;overflow:visible;text-wrap:balance}
-  html #hub .hm-pr-pick b{font-size:var(--fl-fs-13)}
-  html #hub .hm-pr-mini{grid-area:mini;justify-self:end;width:104px}
-  html #hub .hm-pr-mini .flm{width:104px;height:34px}
-  html #hub .hm-pr-rates{grid-area:rates;display:flex;justify-content:flex-end;gap:10px}
-  html #hub .hm-r,html #hub .hm-r[data-k]{display:flex;align-items:baseline;gap:4px}
-  html #hub .hm-r[data-k="L5"],html #hub .hm-r[data-k="L20"]{display:none}
-  html #hub .hm-r::before{content:attr(data-k);font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--muted)}
-  html #hub .hm-r b{font-size:var(--fl-fs-13)}
-  html #hub .hm-pr-end{grid-area:end;justify-content:center}
-  html #hub .hm-pr-end .hm-star{width:40px;height:44px}
-  html #hub .hm-pr-chev{display:none}
-}
+
+/* ---------- More of the slate: pick rows in a panel ---------- */
+html #hub .hm-sl-l{margin:0;padding:0;list-style:none}
+html #hub .hm-sl{gap:15px;padding:13px 3px;border-top:1px solid var(--border)}
+html #hub .hm-sl-m{display:block;margin-top:3px;font:400 var(--fl-fs-12)/1.35 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-sl-m b{font-weight:400}
+html #hub .hm-sl-m span{color:inherit}
+html #hub .hm-sl-name{font-size:var(--fl-fs-14)}
+html #hub .hm-sl:hover{background:none}
+
 /* the skeleton is laid out like the rows it stands for */
 html #hub .hm-tp-load{display:block}
 html #hub .hm-tp-load .skl,html #hub .hm-mr-skl .skl{min-height:0}
@@ -352,9 +277,9 @@ html #hub .hm-none b{color:var(--text);font-weight:600}
 }
 
 /* ---------- the rail ---------- */
-html #hub .hm-rl{padding:16px;border-radius:var(--fl-r-panel);background:var(--surface);border:0;box-shadow:none}
+html #hub .hm-rl{padding:18px 21px;border-radius:var(--fl-r-panel);background:var(--surface);border:1px solid var(--border);box-shadow:none}
 html #hub .hm-rl-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-height:28px}
-html #hub .hm-rl-h h2{margin:0;font:600 var(--fl-fs-16)/1.2 var(--font-body);letter-spacing:-.005em;color:var(--text)}
+html #hub .hm-rl-h h2{margin:0;font:650 var(--fl-fs-20)/1.2 var(--font-body);letter-spacing:-.55px!important;color:var(--text)}
 html #hub .hm-rl-sub{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--text-2)}
 html #hub .hm-rl-sub:first-of-type{margin-top:4px}
 html #hub .hm-tr-dot{width:6px;height:6px;border-radius:50%}
@@ -398,17 +323,32 @@ html #hub .hm-tool > svg{flex:none;margin-top:1px;color:var(--text-2)}
 html #hub .hm-tool span{display:grid;gap:3px;min-width:0}
 html #hub .hm-tool b{font:600 var(--fl-fs-13)/1.2 var(--font-body)}
 html #hub .hm-tool small{font:500 var(--fl-fs-12)/1.25 var(--font-body);color:var(--text-2)}
-/* the record and recently viewed sit in the rail as the same quiet panels */
-html #hub .hm-rec,html #hub .hm-back{margin:0!important;padding:16px!important;border-radius:var(--fl-r-panel)!important;background:var(--surface)!important;border:0!important;box-shadow:none!important}
-html #hub .hm-rec .hm-tick-h,html #hub .hm-back .sec-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-height:28px}
-html #hub .hm-rec #hmRecH,html #hub .hm-back .sec-h > h2{font:600 var(--fl-fs-16)/1.2 var(--font-body)!important}
-html #hub .hm-rec .lk{margin-left:auto}
-html #hub .hm-rec-big{margin:0;font:600 var(--fl-fs-14)/1.3 var(--font-body);color:var(--text)}
-html #hub .hm-rec .lb{font-size:var(--fl-fs-12);color:var(--text-2)}
-html #hub .hm-rec-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+/* ---------- the Track record (prototype rec()): per kind, the big figure, wins and losses, the sample, the tiles ---------- */
+html #hub .hm-rec .hm-tick-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-height:32px}
+html #hub .hm-rec-big{margin:0;font:600 var(--fl-fs-16)/1.3 var(--font-body);color:var(--text)}
+html #hub .hm-rec .lb{font-size:var(--fl-fs-13);color:var(--text-2)}
+html #hub .hm-rec-two{display:grid;gap:16px;margin:0}
 html #hub .hm-rec-k{margin:0;padding:0;border:0}
-html #hub .hm-rec-k b{font:600 var(--fl-fs-20)/1.1 var(--font-mono)}
-html #hub .hm-rec-k small{font-size:var(--fl-fs-12)}
+html #hub .hm-rec-two:not(.is-one) .hm-rec-k + .hm-rec-k{padding-top:16px;border-top:1px solid var(--border)}
+html #hub .hm-rec-n{font:500 var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2)}
+html #hub .hm-rec-two.is-one .hm-rec-k > .hm-rec-n{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html #hub .hm-rec-row{display:flex;align-items:center;gap:12px;margin:2px 0 10px;font-size:var(--fl-fs-14)}
+html #hub .hm-rec-fig{font:650 38px/1.1 var(--font-body);letter-spacing:-1.2px!important;color:var(--text)}
+html #hub .hm-rec-wl{display:grid;gap:2px;min-width:0;color:var(--text)}
+html #hub .hm-rec-wl small{font:400 var(--fl-fs-12)/1.35 var(--font-body);color:var(--text-2)}
+html #hub .hm-tiles{display:flex;gap:4px;margin:0}
+html #hub .hm-tiles i{flex:1;height:9px;border-radius:2px;background:var(--fl-push)}
+html #hub .hm-tiles i.is-hit{background:var(--fl-hit)}
+html #hub .hm-tiles i.is-miss{background:var(--fl-miss)}
+html #hub .hm-rec-x{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:var(--fl-fs-13)}
+html #hub .hm-rec-x b{font:650 var(--fl-fs-16)/1 var(--font-body);color:var(--text)}
+html #hub .hm-rec-x b.is-neg{color:var(--bad)}
+html #hub .hm-rec-x small{flex-basis:100%;font:400 var(--fl-fs-12)/1.4 var(--font-body);color:var(--text-2)}
+html #hub .hm-rec .kit-tag{font-size:var(--fl-fs-12)}
+
+/* ---------- Continue researching ---------- */
+html #hub .hm-back .sec-h{margin-bottom:6px}
+
 html #hub .hm-back .rc-list{margin:0;padding:0;list-style:none;display:grid;gap:0}
 html #hub .hm-back .rc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none}
 html #hub .hm-back .rc:first-child{border-top:0}
@@ -417,7 +357,9 @@ html #hub .hm-back .rc-open .rw-t small{white-space:normal}
 html #hub .hm-back .rc-open .rw-t{min-width:0}
 html #hub .hm-back .rc-open .rw-t b{display:block;font:600 var(--fl-fs-13)/1.25 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html #hub .hm-back .rc-open .rw-t small{font-size:var(--fl-fs-12)}
-html #hub .hm-back .rc{position:relative;display:block}
+html #hub .hm-back .rc{position:relative;display:flex;align-items:center;gap:12px}
+html #hub .hm-back .rc-open{flex:1 1 auto;min-width:0}
+html #hub .hm-back .rc-oc{z-index:0}
 html #hub .hm-back .rc-acts{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:row;align-items:center;gap:0;padding:0 0 0 16px;border:0;background:linear-gradient(90deg,transparent,var(--surface) 16px);opacity:0;transition:opacity var(--fl-t1)}
 html #hub .hm-back .rc.is-gone .rc-open{padding-right:132px}
 html #hub .hm-back .rc:hover .rc-acts,html #hub .hm-back .rc:focus-within .rc-acts{opacity:1}
@@ -441,50 +383,124 @@ html #hub .hm-banner p{flex:1 1 260px;display:flex;flex-wrap:wrap;gap:4px 10px;m
 html #hub .hm-banner b{color:var(--text);font-weight:600}
 html #hub .hm-ban-acts{display:flex;align-items:center;gap:8px}
 
-/* ---------- phones and small tablets ---------- */
-@media (max-width:899px){
-  html #hub .hm-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"when cust" "days days" "sum sum";padding:0 0 8px!important;gap:8px 12px}
-  html #hub .hm-head > .hm-when{grid-area:when}
-  html #hub .hm-hr{display:contents!important}
-  html #hub .hm-cust{grid-area:cust;align-self:center}
-  html #hub .hm-days{grid-area:days;justify-content:space-between;margin:0;padding:2px 0}
-  html #hub .hm-day{flex:1 1 0;width:auto;min-width:40px;max-width:56px;height:48px}
-  html #hub .hm-sum{grid-area:sum}
-  html #hub .hm-sum{width:100%;flex-wrap:wrap;overflow:visible;gap:0 10px;margin-left:-6px}
-  html #hub .hm-sum-i + .hm-sum-i::before{display:none}
-  html #hub .hm-sum::-webkit-scrollbar{display:none}
-  html #hub .hm-sum-i{flex:none}
-  html #hub .hm-strip{margin:0 calc(-1 * var(--pad)) 20px;padding:0}
+html #hub .hm-back .rc-open .hm-pt{width:49px;height:49px}
+html #hub .hm-back-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:6px}
+html #hub .hm-back-f .hm-more-b{width:auto;flex:1 1 auto;margin:0}
+html #hub .hm-back-f > .lk{margin-left:auto;color:var(--text-2);font-weight:500}
+
+/* ---------- Your games (prototype score()): league and clock, then each team with its crest and score ---------- */
+html #hub .hm-yg-l{margin:0;padding:0;list-style:none}
+html #hub .hm-yg{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 0;border-top:1px solid var(--border);cursor:pointer}
+html #hub .hm-yg-l li:first-child .hm-yg{border-top:0;padding-top:4px}
+html #hub .hm-yg:focus-visible{box-shadow:var(--fl-focus);border-radius:6px}
+html #hub .hm-yg-h{display:flex;align-items:center;gap:8px;font:400 var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2)}
+html #hub .hm-yg-h small{font:inherit;color:inherit}
+html #hub .hm-yg-h .hm-st{margin-left:auto}
+html #hub .hm-yg-t{display:flex;align-items:center;gap:12px;margin-top:6px;font:650 15px/1.3 var(--font-body);color:var(--text)}
+html #hub .hm-yg-t .hm-tmk{width:28px;height:28px}
+html #hub .hm-yg-t .hm-tmk img{width:26px;height:26px}
+html #hub .hm-yg-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-yg:hover .hm-yg-n{color:var(--accent)}
+html #hub .hm-yg-t b{font:650 15px/1 var(--font-body);font-feature-settings:var(--fl-num)}
+html #hub .hm-yg-t.is-lose{color:var(--text-2)}
+html #hub .hm-yg-more{margin:8px 0 0}
+html #hub .hm-yg-edit{margin-top:8px;color:var(--text-2);font-weight:500}
+html #hub .hm-mine-e p{display:grid;gap:4px;margin:0 0 12px;font:400 var(--fl-fs-14)/1.45 var(--font-body);color:var(--text-2)}
+html #hub .hm-mine-e b{color:var(--text);font-weight:600}
+html #hub .hm-wtag{margin-left:4px}
+
+/* ---------- the stadium hero (prototype .stadium): the game of the moment on the second photo ---------- */
+html #hub .hm-hero{padding:26px 12px;text-align:center;border-radius:15px}
+html #hub .hm-hero-top{margin:0;font:750 var(--fl-fs-12)/1.3 var(--font-body);letter-spacing:1.7px!important;text-transform:uppercase!important;color:var(--text)}
+html #hub .hm-hero-top *{text-transform:inherit!important;letter-spacing:inherit!important}
+html #hub .hm-hero-live{color:var(--text)}
+html #hub .hm-hero-duel{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;max-width:690px;margin:22px auto;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+html #hub .hm-hero-t{display:grid;justify-items:center;min-width:0}
+html #hub .hm-hero-t h3{margin:7px 0 0;max-width:100%;font:700 22px/1.2 var(--font-body);letter-spacing:-.55px!important;color:var(--text);overflow-wrap:anywhere}
+html #hub .hm-hero-cr{position:relative;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:linear-gradient(145deg,var(--tc,var(--border-2)),var(--bg-2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 19%,transparent);filter:drop-shadow(0 5px 6px rgba(0,0,0,.6));font:800 20px/1 var(--font-body);color:var(--text)}
+html #hub .hm-hero-cr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+html #hub .hm-hero-cr:has(img) span{visibility:hidden}
+html #hub .hm-hero-cr:has(img){background:none;box-shadow:none}
+html #hub .hm-hero-mid{display:grid;justify-items:center;gap:2px}
+html #hub .hm-hero-sc{font:800 clamp(34px,4.4vw,66px)/1.05 var(--font-body);letter-spacing:-2px!important;white-space:nowrap;color:var(--text);font-feature-settings:var(--fl-num)}
+html #hub .hm-hero-sc > span{color:var(--accent)}
+html #hub .hm-hero-mid small{font:400 var(--fl-fs-14)/1.3 var(--font-body);color:var(--text)}
+html #hub .hm-glass{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid color-mix(in srgb,var(--text) 33%,transparent);background:color-mix(in srgb,var(--bg-2) 78%,transparent);color:var(--text);font:600 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html #hub .hm-glass:hover{background:var(--hover)}
+html #hub .hm-glass:focus-visible{box-shadow:var(--fl-focus)}
+
+
+/* ---------- tablets and phones ---------- */
+@media (max-width:985px){
+  html #hub .hm-head{margin-bottom:20px!important}
+  html #hub .hm-date{font-size:var(--fl-fs-14)}
+  html #hub .hm-days > .hm-day{padding:6px 8px}
+  html #hub .hm-days{gap:0}
+}
+@media (max-width:760px){
+  html #hub .hm-head{display:block!important;position:relative;margin:16px 0!important}
+  html #hub .hm-cust{position:absolute;top:-6px;right:-10px}
+  html #hub .hm-tl{padding-right:36px}
+  html #hub .hm-sum-i:nth-child(n+4){display:none}
+  html #hub .hm-head .pg-title{font-size:26px!important;letter-spacing:-1px!important}
+  html #hub .hm-tl{gap:0 12px}
+  html #hub .hm-when{gap:3px!important}
+  html #hub .hm-sum-i{font-size:var(--fl-fs-13)}
+  html #hub .hm-hr{margin-top:10px;width:100%;gap:4px}
+  html #hub .hm-hr .hm-days{flex:1 1 auto}
+  html #hub .hm-lead{margin-bottom:18px}
+  html #hub .hm-ft{min-height:0;padding:20px 13px 14px}
+  html #hub .hm-ft-id{max-width:76%}
+  html #hub .hm-ft-name{font-size:26px;letter-spacing:-1px!important}
+  html #hub .hm-ft-sel{font-size:17px;margin-top:6px}
+  html #hub .hm-ft-vis{width:46%;height:54%}
+  html #hub .hm-ft-m{font-size:var(--fl-fs-12)}
+  html #hub .hm-figs{margin:16px 0 12px;padding:10px 0}
+  html #hub .hm-fig{padding:0 8px}
+  html #hub .hm-fig-v b{font-size:20px}
+  html #hub .hm-fig-m .hm-fig-long{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* still read out in full */
+  html #hub .hm-fig-m .hm-fig-short{display:inline}
+  html #hub .hm-ft-go{padding:0 14px}
+  html #hub .hm-pr{gap:10px}
+  html #hub .hm-pt,html #hub .hm-back .rc-open .hm-pt{width:38px;height:38px}
+  html #hub .hm-rk-oc,html #hub .hm-sl-oc{gap:6px}
+  html #hub .hm-spark{width:56px;height:27px;gap:2px}
+  html #hub :is(.hm-rk-name,.hm-sl-name){font-size:var(--fl-fs-14)}
+  html #hub :is(.hm-rk-sel,.hm-rk-m){font-size:var(--fl-fs-12)}
+  html #hub .hm-n10{min-width:30px;font-size:var(--fl-fs-12)}
+  html #hub .hm-rk-n{font-size:var(--fl-fs-12)}
+  html #hub .hm-box{padding:14px!important}
+  html #hub .sec-h > h2,html #hub #hmRecH{font-size:17px!important}
+  html #hub .hm-hero{padding:17px 5px}
+  html #hub .hm-hero-duel{margin:16px auto}
+  html #hub .hm-hero-sc{font-size:27px}
+  html #hub .hm-hero-t h3{font-size:16px}
+  html #hub .hm-hero-cr{width:54px;height:54px;font-size:14px}
+  html #hub .hm-strip{margin:0 calc(-1 * var(--pad)) 18px;padding:0}
+  html #hub .hm-strip > .sec-h{padding:0 var(--pad)}
   html #hub .hm-strip-l{padding:0 var(--pad) 2px;scroll-padding:0 var(--pad)}
-  html #hub .hm-strip-l > li{flex:0 0 140px;max-width:none}
-  html #hub .hm-mt{width:140px;min-height:80px}
-  html #hub .hm-ft-go{justify-content:center;height:44px}
-  html #hub .hm-save{height:44px}
-  html #hub .hm-star{width:44px;height:44px}
+  html #hub .hm-strip-l > li{flex:0 0 143px;max-width:none}
+  html #hub .hm-mt{padding:9px}
+  html #hub .hm-star{width:40px;height:44px}
 }
-@media (max-width:359px){
-  html #hub .hm-mr,html #hub .hm-mr:has(.hm-star){grid-template-columns:40px minmax(0,1fr) 96px 40px}
-  html #hub .hm-mr-mini .flm{width:96px}
+@media (max-width:390px){html #hub .hm-sl .hm-spark{display:none}}
+@media (max-width:360px){
+  html #hub .hm-rk .hm-spark{display:none}
+  html #hub .hm-fig{padding:0 5px}
+  html #hub .hm-fig dt,html #hub .hm-fig-s{font-size:var(--fl-fs-12)}
+  html #hub .hm-ft-name{font-size:22px}
+  html #hub .hm-days > .hm-day{padding:3px 4px}
   html #hub .hm-tools{grid-template-columns:1fr}
-  html #hub .hm-ft-act{grid-template-columns:1fr}
-  html #hub .hm-gl-in{grid-template-columns:56px minmax(0,1fr) 52px minmax(0,1fr)}
 }
-@media (prefers-reduced-motion:reduce){html #hub *,html #hub *::before,html #hub *::after{transition-duration:0s!important}}
-html[data-motion="reduce"] #hub *,html[data-motion="reduce"] #hub *::before,html[data-motion="reduce"] #hub *::after{transition-duration:0s!important}
-html #hub svg.flm{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}   /* theme.css has an older .flm (a dimmed backdrop) that otherwise paints behind the mini graphs */
-/* the narrowest phones: Customize keeps its icon (its name stays in aria-label) so the day picker has room */
-@media (max-width:479px){ html #hub .hm-cust span{display:none} html #hub .hm-cust{min-width:44px;height:44px;padding:0;justify-content:center} }
-/* skeleton heights follow the real card and rows at each width */
-@media (max-width:1279px){ html #hub .hm-tp-load .hm-ft-skl{height:346px!important} html #hub .hm-rk-skl .hm-pr-sk{height:61px} }
-@media (max-width:899px){ html #hub .hm-tp-load .hm-ft-skl{height:443px!important;grid-template-columns:56px minmax(0,1fr)} html #hub .hm-tp-load .hm-ft-skl .hm-sk-fig{display:none} html #hub .hm-tp-load .hm-ft-skl .hm-sk-pt{width:56px;height:56px} html #hub .hm-rk-skl .hm-pr-sk{height:65px} }
-@media (max-width:560px){ html #hub .hm-tp-load .hm-ft-skl{height:500px!important} html #hub .hm-rk-skl .hm-pr-sk{height:70px;grid-template-columns:40px minmax(0,1fr);align-content:center} html #hub .hm-rk-skl .hm-pr-sk :is(.hm-sk-n,.hm-sk-mini,.hm-sk-r){display:none} }
-/* touch screens: the slate summary's filters are 44 px tall targets */
+@media (prefers-reduced-motion:reduce){html #hub *,html #hub *::before,html #hub *::after{transition-duration:0s!important;animation:none!important}}
+html[data-motion="reduce"] #hub *,html[data-motion="reduce"] #hub *::before,html[data-motion="reduce"] #hub *::after{transition-duration:0s!important;animation:none!important}
+html #hub svg.flm{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}   /* theme.css has an older .flm (a dimmed backdrop) */
 @media (pointer:coarse){
-  html #hub .hm-sum-i{min-height:44px} html #hub .hm-sum{row-gap:0}
-  html #hub :is(.lk,.hm-cust,.hm-more-b){min-height:44px;display:inline-flex;align-items:center}
-  /* the row's button reaches over the whole row; its own box is a 44 px band too, without moving the name */
+  html #hub .hm-sum-i{min-height:44px}
+  html #hub :is(.lk,.hm-more-b){min-height:44px;display:inline-flex;align-items:center}
   html #hub .hm-pr-go{min-height:44px;display:flex;align-items:center;margin-block:-13px}
 }
+
 /* the mini graph's hover readout (home.js): the game under the pointer, its value, the opponent and the date */
 .hm-mtip{position:fixed;z-index:95;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px;padding:7px 10px;border-radius:8px;background:var(--surface-2);box-shadow:0 0 0 1px var(--border-2),0 10px 28px rgba(2,5,14,.55);color:var(--text);font:500 var(--fl-fs-12)/1.35 var(--font-body);pointer-events:none;white-space:nowrap}
 .hm-mtip[hidden]{display:none}
@@ -495,63 +511,3 @@ html #hub svg.flm{background:none;backdrop-filter:none;-webkit-backdrop-filter:n
 .hm-mtip small{grid-column:1 / -1;margin-top:3px;font-size:var(--fl-fs-12);color:var(--text-2)}
 html #hub .flm .is-hov{filter:brightness(1.25)}
 html #hub [data-mg] svg.flm:hover > :not(.is-hov):not(.flm-line){opacity:.55}
-/* phones: the slate line keeps to its first three figures (games, live, still to start), so the header stays three short rows */
-@media (max-width:599px){ html #hub .hm-sum-i:nth-child(n+4){display:none} }
-@media (max-width:359px){ html #hub .hm-day{min-width:36px} html #hub .hm-days{gap:1px} }
-
-/* very narrow phones (320–359): a smaller mini keeps the name and game on one line each */
-@container hmmain (max-width: 340px){
-  html #hub .hm-pr{grid-template-columns:40px minmax(0,1fr) 84px 40px}
-  html #hub .hm-rk-pt{width:40px;height:40px}
-  html #hub .hm-pr-mini{width:84px}
-  html #hub .hm-pr-mini .flm{width:84px;height:32px}
-}
-
-/* ---------- carried over from pages.css (v3, R3): the old #hub .hm-ft-* / .hm-rk rules there are retired; these
-   are the few of their properties that still showed (checked by a computed-style diff at 1440, 1024 and 390) ---------- */
-html #hub :is(.hm-ft-sel,.hm-rk-name){overflow-wrap:anywhere}   /* a very long name or pick breaks instead of overflowing */
-html #hub .hm-ft-act{flex-wrap:wrap}
-html #hub .hm-ft-why{max-width:72ch}
-@media (max-width:1100px){html #hub .hm-rk-n{padding-top:4px}}
-@media (max-width:760px){html #hub .hm-ft-go{flex:1 1 auto;justify-content:center}}
-@container hmmain (max-width:560px){html #hub .hm-rk-l{border-top:1px solid var(--border)}}   /* no column heads on phones: the list keeps its top hairline */
-
-/* ---------- fix round (item 9) ---------- */
-/* More of the slate in the rail: the rank before the pick, the L10 record and the star at the end */
-html #hub .hm-mr.hm-sl{grid-template-columns:40px minmax(0,1fr) 64px auto 40px;gap:8px}
-html #hub .hm-sl .hm-mr-mini{width:64px;overflow:hidden}html #hub .hm-sl .hm-mr-mini .flm{width:64px;height:30px}
-html #hub .hm-sl-n{display:inline-block;min-width:16px;margin-right:6px;font:600 var(--fl-fs-12)/1 var(--font-mono);color:var(--muted)}
-html #hub .hm-sl .hm-mr-t small b{font-weight:600;color:var(--text);font-feature-settings:var(--fl-num)}
-html #hub .hm-sl-f{display:grid;justify-items:end;gap:2px;min-width:34px}
-html #hub .hm-sl-f b{font:600 var(--fl-fs-13)/1 var(--font-mono);color:var(--text)}
-html #hub .hm-sl-f small{font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--muted)}
-html #hub .hm-sl .hm-star{position:relative;z-index:2}
-/* the featured play with no headshot: a compact identity block, a 72 px team-tinted disc with the initials and the
-   team badge, beside the name, instead of a 200 x 320 panel of initials */
-html #hub .hm-ft.no-shot{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"vis id act" "figs figs figs" "why why why";column-gap:16px;padding:0 20px;min-height:0}
-html #hub .hm-ft.no-shot > .hm-ft-vis{width:72px;height:72px;min-height:0;margin-top:20px;align-self:start;border-radius:50%;overflow:visible;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 40%,var(--border));
-  background:radial-gradient(100% 100% at 50% 100%,color-mix(in srgb,var(--tc) 45%,transparent) 0%,transparent 75%),color-mix(in srgb,var(--tc) 16%,var(--surface-2))}
-html #hub .hm-ft.no-shot .hm-ft-ini{font:650 24px/1 var(--font-display);letter-spacing:0;color:var(--text)}
-html #hub .hm-ft.no-shot .hm-ft-badge{left:auto;top:auto;right:-6px;bottom:-4px;padding:3px 5px;border-radius:6px;background:var(--surface);box-shadow:0 0 0 1px var(--border)}
-html #hub .hm-ft.no-shot .hm-ft-logo{width:20px;height:20px}
-html #hub .hm-ft.no-shot .hm-ft-ab{font-size:var(--fl-fs-12);color:var(--text)}
-@container hmmain (max-width:760px){
-  html #hub .hm-ft.no-shot{grid-template-columns:72px minmax(0,1fr);grid-template-areas:"vis id" "figs figs" "act act" "why why"}
-}
-@container hmmain (max-width:560px){
-  html #hub .hm-ft.no-shot{grid-template-columns:56px minmax(0,1fr);column-gap:14px;padding:0 16px}
-  html #hub .hm-ft.no-shot > .hm-ft-vis{width:56px;height:56px;margin-top:16px;border-radius:50%}
-  html #hub .hm-ft.no-shot > :is(.hm-figs,.hm-ft-act,.hm-ft-why){margin-left:0}
-  html #hub .hm-ft.no-shot .hm-ft-ini{font-size:20px}
-  html #hub .hm-ft.no-shot > .hm-ft-why{padding-bottom:16px}
-}
-
-/* phones: a visible search field at the top of Home (it opens the site's search, the header's engine) */
-html #hub .hm-q{display:none}
-@media (max-width:820px){
-  html #hub .hm-q{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:4px 0 12px;padding:0 14px;border-radius:var(--fl-r-ctl);
-    background:var(--surface);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--muted);font:500 var(--fl-fs-16,16px)/1.2 var(--font-body);cursor:text}
-  html #hub .hm-q svg{flex:none;color:var(--text-2)}
-  html #hub .hm-q:focus-visible{box-shadow:var(--fl-focus)}
-}
-@media (max-width:420px){html #hub .hm-mr.hm-sl{grid-template-columns:40px minmax(0,1fr) auto 40px}html #hub .hm-sl .hm-mr-mini{display:none}}
