@@ -160,7 +160,7 @@ html #hub .hm-fig-oc{grid-area:oc;align-self:end;width:100%;max-width:280px;marg
 html #hub .hm-fig-oc .flm{display:block;width:100%;height:56px}
 html #hub .hm-ft-why{grid-area:why;display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font:500 var(--fl-fs-12)/1.5 var(--font-body);color:var(--text-2)}
 html #hub .hm-ft-why b{font-weight:600;color:var(--text-2)}
-html #hub .hm-ft-src{color:var(--muted)}
+html #hub .hm-ft-src{flex-basis:100%;margin:0;font:inherit;text-align:left;color:var(--muted)}
 html #hub .hm-ft-act{grid-area:act;display:flex;align-items:center;justify-content:flex-end;gap:8px}
 html #hub .hm-ft-go{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--fl-r-ctl);background:var(--accent);color:var(--on-accent);font:600 var(--fl-fs-14)/1 var(--font-body);border:0;box-shadow:none}
 html #hub .hm-ft-go:hover{filter:brightness(1.06)}
