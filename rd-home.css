@@ -104,6 +104,7 @@ html #hub .hm-mod > *{margin:0!important}
 html #hub .sec-h{display:flex;align-items:center;gap:12px;margin:0 0 12px;min-height:32px}
 html #hub .sec-h > h2,html #hub #hmRecH{margin:0;font:600 var(--fl-fs-18)/1.2 var(--font-body)!important;letter-spacing:-.01em!important;color:var(--text)}
 html #hub .sec-h > .lk,html #hub .hm-rl-h .lk{margin-left:auto}
+html #hub .hm-rl-lks{display:inline-flex;gap:14px;margin-left:auto}html #hub .hm-rl-lks .lk{margin-left:0}
 html #hub .lk{font:500 var(--fl-fs-13)/1 var(--font-body);color:var(--text-2);text-decoration:none;min-height:32px;display:inline-flex;align-items:center;padding:0 2px;border-radius:4px;background:none;border:0}
 html #hub .lk:hover{color:var(--text)}
 html #hub .hm-sub-h{margin-top:24px}

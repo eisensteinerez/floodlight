@@ -571,7 +571,7 @@
         <button type="button" class="lk ld-wclear" data-ldw="clear">${ic('trash', 16)}Remove all ${list.length}</button></div>`;
       body = sum + tools + `<ul class="ld-wl" aria-label="Your watchlist">${rows.map(watchRow).join('')}</ul>`;
     }
-    el.querySelector('.ld-body').innerHTML = add + myViews() + body;
+    el.querySelector('.ld-body').innerHTML = savedNav(list.length) + add + myViews() + body;
     if (fid && el.querySelector('#' + CSS.escape(fid))) el.querySelector('#' + CSS.escape(fid)).focus({ preventScroll: true });
   }
   /* the line now against the line when it was starred (labacts.js keeps both); easier means the move helps the side shown */
@@ -678,12 +678,20 @@
       f.side === 'over' ? 'overs' : f.side === 'under' ? 'unders' : '', +f.min ? `L10 ${f.min}%+` : '', +f.games ? `${f.games}+ games` : '',
       +f.streak ? `${f.streak}+ in a row` : '', f.conf && f.conf !== (D.conf || 'all') ? `${f.conf} confidence` : '', f.q ? `“${f.q}”` : ''].filter(Boolean);
   }
+  /* one saving model (premium v3 fix round): the star follows a player or a line (this Watchlist); the bookmark,
+     "Save to a board", keeps research together in a board (#/boards, labpage.js). The phone's Saved tab opens here, so
+     the page says which is which and links to the boards in one tap. */
+  function savedNav(nWatch) {
+    const nb = (() => { try { return (window.flBoards?.list?.() || []).length } catch (e) { return 0 } })();
+    return `<nav class="ld-saved" aria-label="Saved"><a class="ld-saved-t" aria-current="page" href="#/lab/watchlist">${ic('star', 16)}<span>Watchlist</span><b class="num">${nWatch}</b></a><a class="ld-saved-t" href="#/boards">${ic('save', 16)}<span>Boards</span><b class="num">${nb}</b></a></nav>
+      <p class="ld-saved-k lb">The star follows a player or a line here. Save to a board keeps research together in a board.</p>`;
+  }
   function myViews() {
     const vs = savedViews(), B = BC();
     if (!vs.length && !A().watch.list().length) return '';   // the empty watchlist card explains saved views
-    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">My views</h2><p class="lb">None yet. Save a filter set on the Prop Board to reopen it here in one tap.</p></section>`;
+    if (!vs.length) return `<section class="ld-views is-empty" aria-labelledby="ldVH"><h2 id="ldVH" class="ld-vh">Saved Prop Board views</h2><p class="lb">None yet. Use Save view on the Prop Board to reopen a filter set here in one tap.</p></section>`;
     const ms = SPORTS.flatMap(([k]) => openNow(k)), have = ms.length > 0, rows = B && have ? B.rows(ms) : [];
-    return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">My views</h2><span class="lb">Saved on the Prop Board · rename or delete them there</span></div>
+    return `<section class="ld-views" aria-labelledby="ldVH"><div class="ld-vh-r"><h2 id="ldVH" class="ld-vh">Saved Prop Board views</h2><span class="lb">Rename or delete them on the Prop Board</span></div>
       <ul class="ld-vl">${vs.map(v => { const f = B ? B.decode(v.qs) : {}, n = B && have ? B.filter(rows, f).length : null;
         return `<li><a class="card ld-v" href="#/lab/explorer${v.qs ? '?' + esc(v.qs) : ''}"><b>${esc(v.name)}</b><small>${esc(viewWords(f, rows).join(' · '))}</small>
           <span class="ld-v-n">${n == null ? '<span class="lb" role="status">Counting tonight’s lines…</span>' : `<b class="num">${n}</b> ${n === 1 ? 'line matches' : 'lines match'} tonight`}${ic('right', 16)}</span></a></li>` }).join('')}</ul></section>`;
@@ -711,7 +719,7 @@
     // premium v3 (Part 11): what to do, in one line, and the action; the symbol in brackets is gone (the Watch button carries it)
     return `<div class="ld-emp ld-emp-k">${emptyBox({ icon: 'star', title: 'Star a player line to follow it here', body: 'Tonight’s line, how it has moved since you starred it, and the last 10 games, on one page.', actions: [{ label: 'Browse the Prop Board', attrs: 'data-ldc="board"' }] })}
       ${suggestHtml('watch')}
-      <p class="lb ld-emp-f">Filter sets you save on the Prop Board are listed here too.</p></div>`;
+      <p class="lb ld-emp-f">Prop Board views you save are listed here too.</p></div>`;
   }
 
   /* =====================================================================================================

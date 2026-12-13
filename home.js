@@ -637,15 +637,15 @@
     return { bk, at: at ? new Date(at) : null } };
   const atText = d => sameLocalDay(d) ? hm(d) : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${hm(d)}`;
   const srcLine = ps => { const { bk, at } = srcOf(ps); return bk.length || at ? ` Lines from ${bk.length ? esc(bk.join(' and ')) : 'the providers'}${at ? `, checked ${esc(atText(at))}` : ''}.` : '' };
-  /* Save: the existing watchlist (labacts.js watch, kept in this browser and with the account), with its state on the button */
+  /* Watch (the star): the existing watchlist (labacts.js watch, kept in this browser and with the account), with its state on the button */
   const LA = () => window.flLabActs;
   const saveKey = p => { try { return LA().watch.key(LA().item(p), 'prop') } catch (e) { return '' } };
   const isSaved = p => { try { return !!LA()?.watch?.has(LA().item(p), 'prop') } catch (e) { return false } };
   const saveBtn = p => { if (!LA()?.watch || !saveKey(p)) return ''; const on = isSaved(p);
-    return `<button type="button" class="hm-save" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}">${ico('star', 16)}<span>${on ? 'Saved' : 'Save'}</span><span class="sr-only">: ${esc(p.name)}, ${esc(p.text)}</span></button>` };
-  // the icon-only Save for a row: the same watchlist toggle as Save, its state on the star
+    return `<button type="button" class="hm-save" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}" title="${on ? 'On your watchlist: tap to remove' : 'Add to your watchlist'}">${ico('star', 16)}<span>${on ? 'Watching' : 'Watch'}</span><span class="sr-only">: ${esc(p.name)}, ${esc(p.text)}</span></button>` };
+  // the icon-only star for a row: the same watchlist toggle as Watch, its state on the star
   const starBtn = p => { if (!LA()?.watch || !saveKey(p)) return ''; const on = isSaved(p);
-    return `<button type="button" class="hm-star" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}" aria-label="${on ? 'Saved' : 'Save'}: ${esc(p.name)}, ${esc(p.text)}" title="${on ? 'Remove from your watchlist' : 'Save to your watchlist'}">${ico('star', 18)}</button>` };
+    return `<button type="button" class="hm-star" data-hmsave="${esc(saveKey(p))}" data-hmitem="${esc(JSON.stringify(LA().item(p)))}" aria-pressed="${on}" aria-label="${on ? 'Watching' : 'Watch'}: ${esc(p.name)}, ${esc(p.text)}" title="${on ? 'Remove from your watchlist' : 'Add to your watchlist'}">${ico('star', 18)}</button>` };
   /* The figures a row stands on, from the one count the Lab uses (flKit.windows through labcore): L5, L10, L20 against
      the posted line, each with its sample. The last ten real values (oldest first, null = did not play) feed the mini
      bar graph (flchart.js flChart.mini), with the line drawn through it. */
@@ -798,8 +798,9 @@
   function watchCard() {
     if (isOff('watch')) return '';
     const W = LA()?.watch; if (!W) return '';
-    const items = W.list().slice(0, 6), link = '<a class="lk" href="#/lab/watchlist">Open</a>';
-    if (!items.length) return railBox('watch', 'hmWatchH', 'Watchlist', '', `<p class="hm-rl-empty">Star a play to follow it here with its last 10 games.</p>`);
+    // star = the watchlist (this panel); bookmark = boards: the panel links to both, so neither is hard to find
+    const items = W.list().slice(0, 6), boards = '<a class="lk" href="#/boards">Boards</a>', link = `<span class="hm-rl-lks">${boards}<a class="lk" href="#/lab/watchlist">See all</a></span>`;
+    if (!items.length) return railBox('watch', 'hmWatchH', 'Watchlist', boards, `<p class="hm-rl-empty">Star a play to follow it here with its last 10 games.</p>`);
     const rows = items.map(w => {
       const m = pickFor(w.sport, w.name, w.kind === 'player' ? '' : w.k), line = w.line ?? m?.line, side = w.side || m?.side || 'over';
       const g = m ? { ...m, line, side } : null, win = g ? l10Of(g) : null, moved = m && w.line != null && m.line != null && +m.line !== +w.line;

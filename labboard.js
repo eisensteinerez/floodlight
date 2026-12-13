@@ -162,9 +162,9 @@
       <header class="pbx-head">
         <div class="pbx-ht"><h1 class="pbx-title" id="pbH" tabindex="-1">Prop Board</h1><p class="pbx-sub" id="pbSub" role="status"></p><p class="lab-ph-n pbx-note" role="status" hidden></p></div>
         <div class="pbx-acts">
-          <button type="button" class="pbx-btn" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${SV(I.bookmark)}<span>Save view</span></button>
+          <button type="button" class="pbx-btn" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${SV(I.filter)}<span>Save view</span></button>
           <button type="button" class="pbx-btn" data-pb="copy">${SV(I.link)}<span>Copy link</span></button>
-          ${window.flBoards?.offer ? `<button type="button" class="pbx-btn is-icon" data-pb="board" aria-label="Save to a board" data-tip="Save to a board">${SV(I.board)}</button>` : ''}
+          ${window.flBoards?.offer ? `<button type="button" class="pbx-btn is-icon" data-pb="board" aria-label="Save to a board" data-tip="Save to a board">${SV(I.bookmark)}</button>` : ''}
           <a class="pbx-btn is-icon" href="#/lab/glossary" aria-label="Glossary" data-tip="Glossary: what every number means">${SV(I.book)}</a>
         </div>
       </header>
@@ -242,7 +242,7 @@
     const now = B.encode(X.f), same = X.views.some(v => v.qs === now);
     return `<p class="pbx-ddh">Quick sets</p><div class="pbx-ol">${B.PRESETS.map(([k, name, what]) => `<button type="button" class="pbx-opt pbx-vb" data-pbpreset="${k}" aria-pressed="${preset === k}"><span class="pbx-optt">${esc(name)}</span><small>${esc(what)}</small></button>`).join('')}</div>
       <p class="pbx-ddh">Your views</p>${X.views.length ? `<ul class="pbx-views pb-views">${X.views.map(v => `<li class="pbx-view"><button type="button" class="pbx-opt pbx-vb" data-pbview="${esc(v.id)}" aria-pressed="${v.qs === now}" data-tip="${esc(viewWhat(v))}"><span class="pbx-optt">${esc(v.name)}</span><small>${esc(viewWhat(v))}</small></button><button type="button" class="pbx-vx" data-pbunview="${esc(v.id)}" aria-label="Delete the saved view ${esc(v.name)}">${SV(I.x, 14)}</button></li>`).join('')}</ul>` : '<p class="pbx-none">None yet. Set the filters, sort and columns you want, then save them here.</p>'}
-      <div class="pbx-ddf">${same ? '<span class="pbx-hint">This view is saved</span>' : `<button type="button" class="pbx-btn is-primary pbx-vadd" data-pb="save" aria-controls="pbSaveF">${SV(I.bookmark, 14)}Save this view</button>`}</div>`;
+      <div class="pbx-ddf">${same ? '<span class="pbx-hint">This view is saved</span>' : `<button type="button" class="pbx-btn is-primary pbx-vadd" data-pb="save" aria-controls="pbSaveF">${SV(I.filter, 14)}Save this view</button>`}</div>`;
   }
   // what a view holds, in words: "NBA · Points · sorted by L10 hit rate · 2 filters · 9 columns"
   function viewWhat(v) {
@@ -270,7 +270,7 @@
   function syncBar() {
     const bar = $('pbBar'); if (!bar) return;
     const o = opts(), f = X.f, n = activeCount() + (f.q ? 1 : 0), S = sections(o);
-    const dd = s => `<div class="pbx-dd${X.dd === s.key ? ' is-open' : ''}" data-dd="${s.key}"><button type="button" class="pbx-ddb${s.on ? ' is-on' : ''}" data-pbdd="${s.key}" aria-expanded="${X.dd === s.key}" aria-controls="pbdd-${s.key}"${s.key === 'sort' ? ` aria-label="Sort: ${esc(s.value)}"` : s.key === 'cols' ? ` aria-label="Columns, ${esc(s.value)} of ${COLS.length} shown"` : ''}>${s.key === 'sort' ? SV(I.sort, 14) : s.key === 'cols' ? SV(I.cols, 14) : s.key === 'views' ? SV(I.bookmark, 14) : ''}<span class="pbx-ddl">${esc(s.label)}</span>${s.value ? `<span class="pbx-ddv">${esc(s.value)}</span>` : ''}${SV(I.chev, 14)}</button>
+    const dd = s => `<div class="pbx-dd${X.dd === s.key ? ' is-open' : ''}" data-dd="${s.key}"><button type="button" class="pbx-ddb${s.on ? ' is-on' : ''}" data-pbdd="${s.key}" aria-expanded="${X.dd === s.key}" aria-controls="pbdd-${s.key}"${s.key === 'sort' ? ` aria-label="Sort: ${esc(s.value)}"` : s.key === 'cols' ? ` aria-label="Columns, ${esc(s.value)} of ${COLS.length} shown"` : ''}>${s.key === 'sort' ? SV(I.sort, 14) : s.key === 'cols' ? SV(I.cols, 14) : s.key === 'views' ? SV(I.filter, 14) : ''}<span class="pbx-ddl">${esc(s.label)}</span>${s.value ? `<span class="pbx-ddv">${esc(s.value)}</span>` : ''}${SV(I.chev, 14)}</button>
       <div class="pbx-ddp${s.wide ? ' is-wide' : ''}${s.right ? ' is-right' : ''}" id="pbdd-${s.key}" role="group" aria-label="${esc(s.aria)}"${X.dd === s.key ? '' : ' hidden'}>${s.html}</div></div>`;
     const search = `<form class="pbx-qf" role="search" onsubmit="return false"><label class="pbx-q">${SV(I.search)}<span class="sr-only">Find a player or team</span><input class="pbx-inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form>`;
     const count = `<p class="pbx-count" id="pbCount" aria-hidden="true">${esc(X.countText || '')}</p>`;

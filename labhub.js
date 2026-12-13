@@ -29,7 +29,7 @@
     ['matchups', 'versus', 'Matchups', 'Which opponents give up the most on a stat', c => { const n = new Set(c.rows.filter(r => r.opp).map(r => `${r.sport}|${r.opp}`)).size; return { n, label: n === 1 ? 'opponent tonight' : 'opponents tonight' } }, '#/lab/matchup'],
     ['splits', 'grid', 'Splits', 'Home, away, rest and opponent for one player', c => { const n = new Set(c.rows.map(r => `${r.sport}|${r.name}`)).size; return { n, label: n === 1 ? 'player with a line' : 'players with a line' } }, '#/lab'],
     ['compare', 'compare', 'Compare', 'Players side by side on one stat', c => { const n = new Set(c.rows.map(r => `${r.sport}|${r.name}`)).size; return { n, label: n === 1 ? 'player with a line' : 'players with a line' } }, '#/lab/compare'],
-    ['watchlist', 'star', 'Watchlist', 'The players and lines you follow, and what changed', () => { const n = (window.flBoards?.list?.() || []).reduce((a, b) => a + (b.items || []).length, 0); return { n, label: n === 1 ? 'saved item' : 'saved items' } }, '#/boards'],
+    ['watchlist', 'star', 'Watchlist', 'The players and lines you follow, and what changed', () => { const n = (window.flLabActs?.watch?.list?.() || []).length; return { n, label: n === 1 ? 'player or line watched' : 'players and lines watched' } }, '#/lab/watchlist'],
     ['slip', 'ticket', 'Slip Builder', 'Props together, with how often they hit together', () => null, '#/parlays'],
     ['glossary', 'book', 'Glossary', 'What every number in the Lab means', () => ({ n: TERMS.length, label: 'terms' }), '#/lab/glossary'],
   ];
