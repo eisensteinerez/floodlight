@@ -47,18 +47,20 @@
 
    Rules: no "Loves/Hates this line", no "Coin flip", no "Heating up / On fire / Ice cold", no confidence grades next to a
    50/50 estimate, no "chance tonight" from history. A push (value on the line) is neither a hit nor a miss and leaves the
-   rate. A percentage is rounded once, half up, to a whole number (pctNum). */
+   rate. A percentage is rounded once, half up, to a whole number (pctNum, = Math.round(x * 100)). */
 (function () {
   'use strict';
   const SMALL = 10;
   const isNum = v => typeof v === 'number' && isFinite(v);
-  // one rounding rule for every percentage on the site: whole numbers, half up (the epsilon keeps 14.5 from reading 14)
-  const pctNum = x => x == null || !isFinite(x) ? null : Math.round(x * 100 + 1e-9);
+  // one rounding rule for every percentage on the site: whole numbers, half up, on the computed value. It is JavaScript's
+  // Math.round(x * 100), the same as edge.js and home.js, and propbook.py _pct (floor(x * 100 + .5)), so a page's Edge
+  // always equals the record's (tests/test_definitions.py pins the two)
+  const pctNum = x => x == null || !isFinite(x) ? null : Math.round(x * 100);
   const pct = x => { const v = pctNum(x); return v == null ? '–' : v + '%' };
   // a value as recorded: whole numbers stay whole, anything else to one decimal
   const num = v => v == null || !isFinite(v) ? '–' : Number.isInteger(v) ? String(v) : (Math.round(v * 10) / 10).toString();
   // a summary statistic (average, median, projection): always one decimal, so a column never mixes "3" and "3.8"
-  const dec1 = v => v == null || !isFinite(v) ? '–' : (Math.round(v * 10 + 1e-9) / 10).toFixed(1);
+  const dec1 = v => v == null || !isFinite(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1);
   const tone = x => x == null ? 'neutral' : x > 0.55 ? 'good' : x < 0.45 ? 'bad' : 'neutral';
   const median = xs => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 };
 

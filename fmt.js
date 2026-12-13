@@ -78,7 +78,7 @@
   // per-game values: each stat keeps one number of decimals in every column; whole-number stats (counts) show none
   const DEC = { xg: 2, xa: 2, fs: 1, rating: 1, toi: 1, ip: 1, pout: 0, min: 0 };
   const stat = (v, k) => v == null || v === '' || !isFinite(v) ? '–' : (+v).toFixed(DEC[k] ?? (Number.isInteger(+v) ? 0 : 1));
-  const avg = v => v == null || !isFinite(v) ? '–' : (Math.round(v * 10 + 1e-9) / 10).toFixed(1);
+  const avg = v => v == null || !isFinite(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1);
   const line = v => v == null || v === '' || !isFinite(v) ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
 
   const api = { ord, pct, rankLine, plural, ago, vs, matchup, time, date, day, stamp, gameDay, zoneOf, DEC, stat, avg, line };
