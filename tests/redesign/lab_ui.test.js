@@ -14,7 +14,7 @@ const BANE = 'lab?player=Desmond%20Bane&sport=nba&stat=reb';
 const BANE_REB = REAL.byName('Desmond Bane').games.slice(0, 10).map(g => g.v.reb);   // newest first
 const ready = p => p.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 });
 const txt = (p, s) => p.$eval(s, e => e.textContent.replace(/\s+/g, ' ').trim());
-const hitTab = (p, r) => p.$eval(`.lr-hit[data-r="${r}"]`, b => ({ on: b.getAttribute('aria-pressed') === 'true', p: b.querySelector('.lr-hit-p').textContent, m: b.querySelector('.lr-hit-m').textContent }));
+const hitTab = (p, r) => p.$eval(`.lr-hit[data-r="${r}"]`, b => ({ on: b.getAttribute('aria-pressed') === 'true', p: b.querySelector('.lr-hit-p').textContent, m: [b.querySelector('.lr-hit-c')?.textContent, b.querySelector('.lr-hit-m').textContent].filter(Boolean).join(' · ') }));   // v3: the count sits beside the label, the average under the rate
 const cols = p => p.$$eval('#lrChartBox .flc--main .flc-c', cs => cs.length);
 const side = p => p.$$eval('#lrSide .lr-nums .lr-row', rs => Object.fromEntries(rs.map(r => [r.querySelector('dt').textContent.trim(), r.querySelector('dd').textContent.replace(/\s+/g, ' ').trim()])));
 const over = (vals, line) => vals.filter(v => v > line).length;
@@ -95,7 +95,8 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('lab.filters.nba')).venue), 'home');
     await p.reload(); await ready(p); await p.waitForTimeout(250);
     assert.strictEqual(await p.$eval('#lrFilt [data-f="venue"]', s => s.value), 'home');
-    await p.click('#lrFilt [data-lsp="reset"]'); await p.waitForTimeout(300);
+    // one Reset for the filters on desktop: the chip row under the controls (the toolbar's own is hidden there)
+    assert.match(await txt(p, '#lrFrow .lr-chips'), /Home/); await p.click('#lrFrow [data-lsp="reset"]'); await p.waitForTimeout(300);
     assert.strictEqual(await p.$eval('#lrFilt [data-f="venue"]', s => s.value), 'all'); assert.strictEqual(await cols(p), 10);
     await p.click('#lrFilt [data-lsp="more"]'); assert.strictEqual(await p.$eval('#lspMore', e => e.hidden), false);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -103,7 +104,8 @@ const over = (vals, line) => vals.filter(v => v > line).length;
 
   await t('supporting stats: Minutes opens a secondary chart on the same games, hover follows between the two', async () => {
     const p = await open(1440);
-    assert.deepStrictEqual(await p.$$eval('.lr-tile', bs => bs.map(b => b.querySelector('span').textContent)), ['Minutes', 'FGA', '3PA', 'FTA']);
+    assert.deepStrictEqual(await p.$$eval('.lr-tile', bs => bs.map(b => b.querySelector('span').textContent)), ['Minutes', 'FG attempts', '3-pt attempts', 'FT attempts'], 'full names in the metric row (premium v3, brief 8.1)');
+    assert.match(await txt(p, '#lrSupNa'), /^Not in our data sources: rebound chances, potential assists, usage rate and starting status\.$/, 'what the sources lack is said, not estimated');
     assert.strictEqual(await p.$eval('.lr-tile[data-sup="min"]', b => b.getAttribute('aria-pressed')), 'true');
     assert.strictEqual(await p.$$eval('#lrChart2Box .flc--sec .flc-c', cs => cs.length), 10);
     const m = await p.$$eval('#lrChartBox .flc--main .flc-c', cs => cs.map(c => Math.round(c.getBoundingClientRect().left)));
@@ -173,12 +175,12 @@ const over = (vals, line) => vals.filter(v => v > line).length;
 
   await t('research tabs: one panel at a time, drawn when opened; the Game log rows expand; Head-to-head lists the games against the next opponent', async () => {
     const p = await open(1440);
-    assert.deepStrictEqual(await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent)), ['Matchup and splits', 'Head-to-head', 'Game log', 'Distribution', 'Trends', 'Prop overview']);
-    assert.ok(await p.$('#s-splits .lsp-sit')); assert.strictEqual(await p.$('#s-log'), null); assert.strictEqual(await p.$('#s-splits .lsp-bar'), null, 'the splits repeat the filter toolbar');
-    await p.click('.lr-tab[data-mt="log"]'); await p.waitForTimeout(150); assert.strictEqual(await p.$('#s-splits'), null);
-    assert.strictEqual(await p.$$eval('#s-log tbody tr:not(.gl-more)', r => r.length), 10);
-    await p.click('#s-log .gl-x'); assert.strictEqual(await p.$eval('#glx-0', r => r.hidden), false);
-    await p.click('.lr-tab[data-mt="h2h"]'); await p.waitForTimeout(150);
+    // premium v3 (brief 8.4): the Game log left the tabs for its own section under the charts
+    assert.deepStrictEqual(await p.$$eval('.lr-tab', bs => bs.map(b => b.textContent)), ['Matchup and splits', 'Head-to-head', 'Distribution', 'Trends', 'Prop overview']);
+    assert.ok(await p.$('#s-splits .lsp-sit')); assert.strictEqual(await p.$('#s-splits .lsp-bar'), null, 'the splits repeat the filter toolbar');
+    assert.strictEqual(await p.$$eval('#lrLog tbody tr.gl-row', r => r.length), 10);
+    await p.click('#lrLog .gl-x'); assert.strictEqual(await p.$eval('#glx-0', r => r.hidden), false);
+    await p.click('.lr-tab[data-mt="h2h"]'); await p.waitForTimeout(150); assert.strictEqual(await p.$('#s-splits'), null);
     assert.strictEqual(await p.$$eval('#s-h2h tbody tr', r => r.length), 2); assert.match(await txt(p, '.lr-h2h-s'), /in \d of 2 games, vs PHI/);
     await p.click('.lr-tab[data-mt="dist"]'); await p.waitForTimeout(150); assert.ok(await p.$('#ladp'));
     await p.click('.lr-tab[data-mt="props"]'); await p.waitForTimeout(150); assert.ok(await p.$('#s-props .po tr.is-sel'));
@@ -202,7 +204,7 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.match(await txt(p, '.lr-status'), /^Loading Desmond Bane…$/);
     const sk = await p.$eval('.lr-sk-chart', e => e.getBoundingClientRect().height); assert.ok(sk > 340 && sk < 400, 'skeleton ' + sk);
     await p.waitForTimeout(8000);
-    assert.match(await txt(p, '.lr-chartmsg'), /Still waiting on Desmond Bane’s games.*Try again/); assert.strictEqual(await p.$eval('.lr-chartmsg', e => e.getAttribute('role')), 'status');
+    assert.match(await txt(p, '.lr-chartmsg'), /^Game history is still loading\..*Try again$/); assert.strictEqual(await p.$eval('.lr-chartmsg', e => e.getAttribute('role')), 'status');
     assert.strictEqual(await txt(p, 'h1'), 'Desmond Bane', 'the header stays');
     assert.strictEqual(await p.$eval('.lr-sk', e => getComputedStyle(e).animationName), 'none', 'skeletons stop after 8 s');
     await p.waitForTimeout(6000); await ready(p); assert.strictEqual(await cols(p), 10);
@@ -272,16 +274,26 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('inside the site: one heading (the frame’s), Save to a board and Close kept, the frame sizes to its content', async () => {
-    const p = await B.page(1440, '#/lab', { wait: 2500 });
+  // premium v3 (W3, brief 7.1): a player opens as a focused research view. The Lab's overview steps aside, the page starts
+  // at the research, and Save (to a board) moved into the frame's own header beside Favorite and Share; the Lab's
+  // Overview tab (on phones the header's Back) is the way out, so the bar above the frame no longer carries buttons.
+  await t('inside the site: a focused view with one heading (the frame’s), Save in the frame header, Overview returns, the frame sizes to its content', async () => {
+    const p = await B.page(1440, '#/', { wait: 2500 });
     await p.evaluate(() => flLab.open({ kind: 'player', sport: 'nba', name: 'Desmond Bane', stat: 'reb' }));
     const f = await (await p.waitForSelector('#labFrame')).contentFrame(); await f.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 }); await p.waitForTimeout(800);
     assert.ok(await p.$eval('#labWsT', h => h.classList.contains('sr-only')), 'the workspace heading still shows');
     assert.strictEqual(await p.$eval('#labWsK', e => e.hidden), true);
-    assert.ok(await p.$('[data-lab="save"]')); assert.ok(await p.$('[data-lab="closews"]'));
+    assert.ok(await p.$eval('#pg-lab', e => e.classList.contains('lab-focus')), 'the Lab is in its focused view');
+    for (const sel of ['#labHub', '.lab-hero', '#labStart', '#labBoards']) { const el = await p.$(sel); if (el) assert.strictEqual(await el.isVisible(), false, `${sel} is out of the way`) }
+    const top = await p.$eval('#labFrame', e => e.getBoundingClientRect().top + scrollY); assert.ok(top < 200, `the research starts near the top of the page (${top})`);
+    assert.strictEqual(await p.$('[data-lab="closews"]'), null);
+    await f.click('[data-lr="board"]'); await p.waitForSelector('#labSaveN', { timeout: 3000 }); assert.ok(await p.$eval('#labSave', e => !e.hidden), 'Save opens the board form');
+    await p.click('[data-lab="cancelsave"]');
     assert.strictEqual(await f.$eval('h1', h => h.textContent), 'Desmond Bane'); assert.strictEqual(await f.$eval('.top', e => getComputedStyle(e).display), 'none');
     const fh = await p.$eval('#labFrame', e => e.getBoundingClientRect().height), inner = await f.evaluate(() => document.querySelector('.wrap').getBoundingClientRect().height);
     assert.ok(Math.abs(fh - inner) < 30, `frame ${fh} vs content ${inner}`);
+    await p.click('#labNav [data-labnav=""]'); await p.waitForTimeout(400);
+    assert.strictEqual(await p.$eval('#pg-lab', e => e.classList.contains('lab-focus')), false, 'Overview closes the research'); assert.ok(await p.$eval('#labHub', e => e.offsetHeight > 0));
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
