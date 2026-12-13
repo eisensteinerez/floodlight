@@ -21,6 +21,13 @@
      opts.decimals the stat's decimals (optional; by default one rule for the sample, see fmtValue below)
      opts.notation 'innings': values are innings pitched (6.333…) shown in thirds (6.1)
      opts.foot     false: no note row under the chart (small embedded charts)
+     opts.yAxis    false: no y figures and no axis gutter (the gridlines stay; Round v4 player workspace)
+     opts.rightW   [wide, narrow] px kept right of the plot for the line's tag (default [60, 50])
+     opts.hFor     (width, secondary) → height in px, when the height should follow the width differently
+     opts.oppFirst the opponent row above the date row under each bar ("WSH" over "11/23", the prototype's order)
+     opts.grip     false: the line's tag shows only its figure (still draggable, ns-resize cursor)
+     opts.inside   (secondary) each value sits inside the top of its bar, and the plot has no top gutter
+     opts.avgLine  false (secondary): no average line or tag
      opts.yMax     the smallest top the y scale may have (Compare passes one value to every chart of a stat, so they
                    share one scale); the games and the line can still raise it
      opts.onLine(line)   while the threshold is dragged or keyed (already snapped)
@@ -193,11 +200,11 @@
     const sec = o.variant === 'secondary', id = 'flc' + (++uid);
     if (o.lineReset == null) o.lineReset = lineOf(o.line);
     const root = document.createElement('div');
-    root.className = 'flc ' + (sec ? 'flc--sec' : 'flc--main');
+    root.className = 'flc ' + (sec ? 'flc--sec' : 'flc--main') + (o.oppFirst ? ' flc--oppfirst' : '') + (o.inside ? ' flc--inside' : '') + (o.grip === false ? ' flc--nogrip' : '');
     root.innerHTML = `<div class="flc-y" aria-hidden="true"></div><div class="flc-stage" aria-hidden="true"><div class="flc-zero"></div></div>`
       + `<div class="flc-sc"><div class="flc-plot" role="group" tabindex="0" aria-roledescription="chart"></div></div>`
       + `<div class="flc-ln" hidden>${sec ? '' : '<div class="flc-ln-hit" aria-hidden="true"></div>'}<i class="flc-ln-l" aria-hidden="true"></i>`
-      + `<div class="flc-tag" ${sec ? 'aria-hidden="true"' : 'role="slider" tabindex="0" aria-orientation="vertical" aria-keyshortcuts="R"'}><span class="flc-tag-v"></span>${sec ? '' : GRIP}</div></div>`
+      + `<div class="flc-tag" ${sec ? 'aria-hidden="true"' : 'role="slider" tabindex="0" aria-orientation="vertical" aria-keyshortcuts="R"'}><span class="flc-tag-v"></span>${sec || o.grip === false ? '' : GRIP}</div></div>`
       + `<div class="flc-avg" hidden aria-hidden="true"><i class="flc-avg-l"></i><span class="flc-avg-t"></span></div>`
       + `<p class="flc-foot" aria-hidden="true"></p>`
       + `<div class="flc-tip" hidden></div><i class="flc-tip-o" aria-hidden="true"></i><div class="flc-empty" hidden></div>`
@@ -211,7 +218,7 @@
 
     const norm = gs => { const seen = new Set(); return (gs || []).map((g, i) => { let k = g && g.id != null ? String(g.id) : `${g && g.date || ''}|${i}`; if (seen.has(k)) k += '#' + i; seen.add(k); return { ...g, v: calledOff(g) ? null : val(g && g.v), _k: k } }) };
     const later = (fn, ms) => { const t = setTimeout(() => { S.timers.delete(t); if (!S.dead) fn() }, ms); S.timers.add(t); return t };
-    const L = () => sec ? avgOf() : lineOf(o.line);
+    const L = () => sec ? (o.avgLine === false ? null : avgOf()) : lineOf(o.line);
     // a value as the chart writes it: opts.fmt (e.g. Yes/No), innings in thirds, or the sample's one decimal rule
     const vtxt = (v, g) => v == null ? (g ? absent(g) : 'DNP') : o.fmt ? String(o.fmt(v)) : o.notation === 'innings' ? innings(v) : fmtValue(v, S.dp);
     const sideW = () => (o.sideWords || {})[sideOf(o.side)] || (sideOf(o.side) === 'under' ? 'Under' : 'Over');
@@ -242,9 +249,10 @@
       // phones, up to 15 games: every bar carries its value and the line has its tag, so the y axis steps aside (the
       // gridlines stay) and its width goes to the bars and their labels. The rule reads only the width and the game
       // count, so a main chart and its secondary chart (same games, same width) keep their columns aligned.
-      const noY = narrow && n > 0 && n <= 15 && o.yAxis !== true;
-      const yW = noY ? 6 : narrow ? 30 : 40, rW = narrow ? 50 : 60;
-      const H = +o.height || (sec ? (w >= 640 ? 140 : 120) : w >= 900 ? 410 : w >= 640 ? 380 : 344);
+      const off = o.yAxis === false, noY = off || (narrow && n > 0 && n <= 15 && o.yAxis !== true);
+      const RW = Array.isArray(o.rightW) ? o.rightW : null;
+      const yW = off ? 0 : noY ? 6 : narrow ? 30 : 40, rW = RW ? +RW[narrow ? 1 : 0] : narrow ? 50 : 60;
+      const H = +o.height || (typeof o.hFor === 'function' && +o.hFor(w, sec)) || (sec ? (w >= 640 ? 140 : 120) : w >= 900 ? 410 : w >= 640 ? 380 : 344);
       const plotW = Math.max(60, w - yW - rW), fit = plotW / Math.max(1, n);
       // L10 on a desktop: 6-10 px gaps (84-90 % of the slot is bar); phones 3-5 px; very dense samples 2-4 px
       const gapOf = f => f >= 46 ? clamp(f * .12, 6, 10) : f >= 24 ? clamp(f * .13, 3, 5) : clamp(f * .15, 2, 4);
@@ -255,13 +263,13 @@
       const maxBar = +o.maxBar || (n <= 6 ? 72 : 96);
       if (bw > maxBar) { bw = maxBar; gap = Math.min(fit - bw, Math.max(gap, bw * .3)) }   // L5: capped, a third of a bar between, the group centred
       const slot = bw + gap, contentW = scroll ? n * slot + 16 : plotW, gx = scroll ? 8 : (plotW - n * slot) / 2;
-      const T = sec ? 22 : 30, xl = sec ? !!o.xLabels : o.xLabels !== false;
+      const T = sec ? (o.inside ? 2 : 22) : 30, xl = sec ? !!o.xLabels : o.xLabels !== false;
       const X = xl ? xFit(slot) : { mode: 'mark', oppEvery: 1, dateEvery: 1 };
       const logos = xl && slot >= 30 && S.g.some(g => g.logo);
-      const B = xl ? (logos ? 22 : 0) + 34 + 4 + (X.at ? 16 : 0) : 6;
+      const B = xl ? (logos ? 22 : 0) + 34 + 4 + (X.at ? 16 : 0) + (o.oppFirst ? 6 : 0) : o.inside ? 0 : 6;
       const odd = S.g.some(g => g.v == null || g.live || (g.team && g.team !== S.g[0].team));   // notes that can run to two lines on a phone
       const F = !sec && o.foot !== false && o.line != null ? (narrow && odd ? 34 : 20) : 0;
-      const fs = bw >= 44 ? 15 : bw >= 26 ? 13 : 12;
+      const fs = o.inside ? 12 : bw >= 44 ? 15 : bw >= 26 ? 13 : 12;
       const r = bw >= 36 ? clamp(bw * .13, 7, 10) : clamp(bw * .3, Math.min(4, bw / 2.5), 6);   // 7-10 px on big bars, 4-6 on small
       return { w, H, yW, rW, noY, plotW, slot, bw, gap, gx, scroll, contentW, T, B, F, xl, logos, X, plotH: H - T - B - F, r, fs, LH: fs + 3 };
     }
@@ -320,7 +328,8 @@
     }
     function paintCol(c, g, i) {
       const G = S.G, oc = ocOf(g), txt = vtxt(g.v, g);
-      c.oc = oc; c.lw = txt.length * G.fs * 0.62; c.lt = labelTop(c);
+      c.oc = oc; c.lw = txt.length * G.fs * 0.62;
+      c.lt = o.inside && !c.geo.neg && g.v != null ? Math.min(c.geo.top + 4, yOf(0) - G.LH - 1) : labelTop(c);
       const kind = g.v == null ? ` is-a-${absent(g).toLowerCase()}` : '';
       c.el.className = `flc-c is-${oc}${kind}${g.v === 0 ? ' is-zero' : ''}${c.geo.neg ? ' is-neg' : ''}${c.hide ? ' no-v' : ''}${S.hl === i ? ' is-hl' : ''}${c.out ? ' is-out' : ''}${c.el.classList.contains('x-mute') ? ' x-mute' : ''}`;
       if (c.v.textContent !== txt) c.v.textContent = txt;
@@ -333,7 +342,7 @@
       for (let i = S.g.length - 1; i >= 0; i--) {
         const c = colAt(i); if (!c) continue;
         const clash = p && (p.i - i) * slot < (c.lw + p.lw) / 2 + 3 && Math.abs(c.lt - p.lt) < G.LH - 1;
-        const hide = !!clash || c.lw > slot + G.gap * 2;
+        const hide = !!clash || c.lw > (o.inside ? G.bw + 2 : slot + G.gap * 2);
         if (hide !== !!c.hide) { c.hide = hide; c.el.classList.toggle('no-v', hide) }
         if (!hide) p = { i, lw: c.lw, lt: c.lt };
       }
