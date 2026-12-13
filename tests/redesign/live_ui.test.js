@@ -10,7 +10,7 @@ const assert = require('assert');
 const { boot, t, done } = require('../ui_dec8/harness');
 const { routeLive } = require('./live_stub');
 const live = async (B, w, o = {}) => {
-  const p = await B.page(w, o.path || '#/live', { ...o, before: ctx => routeLive(ctx, o) });
+  const p = await B.page(w, o.path || '#/live', { tz: 'America/New_York', ...o, before: ctx => routeLive(ctx, o) });   // the stand-in board's games sit a few hours either side of now: a fixed zone keeps them on today's board late in the UTC evening
   await p.waitForSelector(o.wait || '#pg-live .lw-row, #pg-live .lw-empty, #pg-live .fl-inline', { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(400); return p;
 };
@@ -19,21 +19,22 @@ const mc = async (B, w, sport, id) => { const p = await live(B, w); await p.eval
 (async () => {
   const B = await boot();
 
-  await t('1440 Live: league panels of rows, sport wording in the status column, two columns, one compact toolbar', async () => {
+  await t('1440 Live (v4 Games page): one card per league, sport wording in the status column, one column, the day strip, the five tabs', async () => {
     const p = await live(B, 1440);
     const r = await p.evaluate(() => {
       const st = k => document.querySelector(`#pg-live [data-live*="|${k}"] .lw-stt`)?.textContent.trim();
       const heads = [...document.querySelectorAll('#pg-live .lw-gn')].map(e => e.textContent);
-      const list = document.querySelector('#pg-live .lw-list');
-      return { nba: st('401001'), nfl: st('402002'), nhl: st('403001'), soccer: st('701'), mlb: st('801'), heads, cols: getComputedStyle(list).columnCount,
+      const list = document.querySelector('#pg-live .lw-list'), cal = [...document.querySelectorAll('#pg-live .lw-cal [data-liveday]')];
+      return { nba: st('401001'), nfl: st('402002'), nhl: st('403001'), soccer: st('701'), mlb: st('801'), heads, cols: getComputedStyle(list).columnCount, cal: cal.length, today: cal.find(b => b.getAttribute('aria-pressed') === 'true')?.textContent, grid: getComputedStyle(document.querySelector('#pg-live .lw-row')).gridTemplateColumns.split(' ').length,
         bar: [...document.querySelectorAll('#pg-live .lw-bar > *')].filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return Math.round((b.top + b.bottom) / 8) }),
         show: [...document.querySelectorAll('[data-liveshow]')].map(b => b.childNodes[0].textContent.trim()), para: !!document.querySelector('#pg-live .pg-sub'),
         rowsH: [...document.querySelectorAll('#pg-live .lw-row')].map(r => Math.round(r.getBoundingClientRect().height)) } });
     assert.deepStrictEqual([r.nba, r.nfl, r.nhl, r.soccer, r.mlb], ['Q4 · 4:12', 'Q3 · 8:01', 'P3 · 5:00', "67'", 'Top 7th']);
     assert.ok(['NBA', 'NFL', 'NHL', 'MLB', 'English Premier League'].every(h => r.heads.includes(h)), r.heads.join());
-    assert.strictEqual(r.cols, '2', 'two columns of leagues at 1440');
+    assert.notStrictEqual(r.cols, '2', 'one column of league cards (v4: the prototype\'s .leaguegrid)');
+    assert.strictEqual(r.cal, 7, 'seven days in the strip'); assert.match(r.today, /^Today\s*\d+$/); assert.strictEqual(r.grid, 7, 'the fixture grid: status, team, crest, score, crest, team, extras');
     assert.strictEqual(new Set(r.bar).size, 1, 'the toolbar is one row (centres, 4 px steps): ' + r.bar);
-    assert.deepStrictEqual(r.show, ['Live', 'Upcoming', 'Finished', 'All']);
+    assert.deepStrictEqual(r.show, ['All', 'Live', 'Upcoming', 'Final', 'Following']);
     assert.ok(!r.para, 'no explanatory paragraph'); assert.ok(r.rowsH.every(h => h >= 56), 'rows at least 56 px: ' + r.rowsH);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
@@ -126,6 +127,21 @@ const mc = async (B, w, sport, id) => { const p = await live(B, w); await p.eval
     const p = await live(B, 1440); await p.click('[data-liveshow="next"]'); await p.waitForTimeout(400);
     const r = await p.evaluate(() => ({ pp: document.querySelector('[data-live*="|703"] .lw-stt')?.textContent, sc: document.querySelectorAll('[data-live*="|703"] .lw-sc').length, t: document.querySelector('[data-live*="|402001"] .lw-stt')?.textContent }));
     assert.strictEqual(r.pp, 'Postponed'); assert.strictEqual(r.sc, 0); assert.match(r.t, /^\d{1,2}:\d{2}\s?[AP]M$/); await p.context().close();
+  });
+
+  await t('Live tabs and day strip (v4): Following lists only followed games, Final only finished ones; a day in the strip moves the board', async () => {
+    const p = await live(B, 1440);
+    await p.click('[data-liveshow="mine"]'); await p.waitForTimeout(300);
+    assert.match(await p.textContent('#pg-live .lw-empty'), /No games you follow/);
+    await p.evaluate(() => window.flHome.watch(window.flHub.games().find(g => g.id === '401001'))); await p.waitForTimeout(400);
+    await p.click('[data-liveshow="all"]'); await p.click('[data-liveshow="mine"]'); await p.waitForTimeout(300);
+    assert.deepStrictEqual(await p.$$eval('#pg-live .lw-row', r => r.map(x => x.dataset.live)), ['basketball|nba|401001']);
+    await p.click('[data-liveshow="done"]'); await p.waitForTimeout(300);
+    assert.ok((await p.$$eval('#pg-live .lw-row', r => r.map(x => x.className))).every(c => /k-post/.test(c)), 'Final shows finished games only');
+    await p.click('.lw-cal [data-liveday="-1"]'); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => ({ on: document.querySelector('.lw-cal [aria-pressed="true"]').dataset.liveday, day: window.flHub.day?.()?.getDate(), want: new Date(Date.now() - 864e5).getDate(), focus: document.activeElement.dataset.liveday }));
+    assert.deepStrictEqual(r, { on: '-1', day: r.want, want: r.want, focus: '-1' });
+    await p.context().close();
   });
 
   /* ---------- Match Centre ---------- */
