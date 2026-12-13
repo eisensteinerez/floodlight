@@ -3135,7 +3135,7 @@ function avatarHTML(size = 'sm'){
   return me ? `<span class="av ${size}${pic ? ' has-pic' : ''}" style="--av:${esc(col)}">${esc(initials(me.display))}${pic}</span>`
     : `<span class="av ${size} guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>`;
 }
-function renderProfileBtn(){ const b = $('profileBtn'); if (!b) return; b.innerHTML = avatarHTML('sm'); b.setAttribute('aria-label', S.me ? `Your profile, ${S.me.display}` : 'Log in or create a profile') }
+function renderProfileBtn(){ const b = $('profileBtn'); if (!b) return; b.innerHTML = avatarHTML('sm'); b.setAttribute('aria-label', S.me ? `Your profile, ${S.me.display}` : 'Sign in or create a profile') }
 async function api(path, body){
   const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' });
   const d = await r.json().catch(() => ({}));
@@ -3232,11 +3232,11 @@ function renderProfile(){
   let body;
   if (!me) {
     body = `<div class="pf-guest">${avatarHTML('lg')}<div><strong>You're browsing as a guest</strong><p>Your favourites are saved in this browser. Create a profile to keep them under your name.</p></div></div>
-      <div class="seg pf-seg" role="tablist">${[['login','Log in'],['signup','Create account']].map(([k,l]) => `<button role="tab" aria-selected="${P.mode===k}" class="${P.mode===k?'on':''}" data-act="pfmode" data-to="${k}">${l}</button>`).join('')}</div>
+      <div class="seg pf-seg" role="tablist">${[['login','Sign in'],['signup','Create account']].map(([k,l]) => `<button role="tab" aria-selected="${P.mode===k}" class="${P.mode===k?'on':''}" data-act="pfmode" data-to="${k}">${l}</button>`).join('')}</div>
       ${P.mode === 'login' ? `<form id="loginForm" class="pf-form" novalidate>
           <label for="liUser">Username or email</label><input id="liUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
           <label for="liPass">Password</label><input id="liPass" type="password" autocomplete="current-password" required>
-          <button class="btn" type="submit" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Logging in…' : 'Log in'}</button>
+          <button class="btn" type="submit" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Signing in…' : 'Sign in'}</button>
           <p class="pf-hint pf-links"><a href="#/auth/forgot" data-page="auth" data-arg="forgot" data-act="pfclose">Forgot password?</a> <a href="#/auth/magic" data-page="auth" data-arg="magic" data-act="pfclose">Email me a sign-in link</a></p></form>`
         : `<form id="signupForm" class="pf-form" novalidate>
           <label for="suName">Display name</label><input id="suName" autocomplete="nickname" maxlength="40" placeholder="How your name appears">

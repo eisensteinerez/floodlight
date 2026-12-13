@@ -277,9 +277,9 @@
     const u = me(), box = el('flSheetMe'); if (!box) return;
     box.innerHTML = u ? `<button class="flsheet-who" data-page="profile"><span class="flm-av${u.prefs?.photo ? ' has-pic' : ''}" style="--av:${esc(u.prefs?.color || 'var(--accent-fill)')}">${initials(u.display)}${u.prefs?.photo ? `<img class="av-pic" src="/api/avatar?u=${encodeURIComponent(u.username)}&amp;v=${+u.prefs.photo}" alt="" decoding="async" onerror="this.remove()">` : ''}</span><span class="flsheet-id"><b>${esc(u.display)}</b><small>${accessLine(u)}</small></span>${ic('right', 18)}</button>
         <div class="flsheet-acts"><button class="flsheet-i" data-page="account">${ic('ticket')}<span>Account and plan</span></button><button class="flsheet-i danger" data-act="logout">${ic('out')}<span>Sign out</span></button></div>`
-      : `<div class="flsheet-guest"><b>You're browsing as a guest</b><small>Log in to keep your picks, parlays and favorites on every device.</small></div>
-        <div class="flsheet-acts"><button class="flsheet-i primary" data-shell="profile">${ic('profile')}<span>Log in</span></button><button class="flsheet-i" data-shell="signup">${ic('plus')}<span>Create account</span></button></div>`;
-    const mp = sheet.querySelector('[data-more="profile"]'); if (mp) mp.hidden = !u;   // a guest's profile is the Log in above it
+      : `<div class="flsheet-guest"><b>You're browsing as a guest</b><small>Sign in to keep your picks, parlays and favorites on every device.</small></div>
+        <div class="flsheet-acts"><button class="flsheet-i primary" data-shell="profile">${ic('profile')}<span>Sign in</span></button><button class="flsheet-i" data-shell="signup">${ic('plus')}<span>Create account</span></button></div>`;
+    const mp = sheet.querySelector('[data-more="profile"]'); if (mp) mp.hidden = !u;   // a guest's profile is the Sign in above it
   }
   document.addEventListener('fl:me', () => { if (!sheet.hidden) drawSheetMe() });
   /* The page behind an open sheet stays where it was: no scrolling through the scrim (iOS included, where overflow on
