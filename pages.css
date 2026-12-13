@@ -5314,7 +5314,7 @@ html:root[data-theme="stadium-gold"] .lt-hm-c small{color:var(--k-ink)}html:root
 .gb-thin{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
 .gb-strip{padding:16px 18px;border:1px solid var(--k-hair);border-radius:var(--k-r-lg);background:var(--k-surface)}
 .gb-sh-r{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.gb-sh{margin:0 0 10px;font:var(--k-w-strong,700) var(--k-fs-md,16px)/1.2 var(--k-font);color:var(--k-ink)}
+.gb-sh{margin:0 0 10px;font:600 16px/1.3 var(--k-font);color:var(--k-ink)}   /* a card heading: 15-17 px, 600 (brief Part 5); --k-fs-md is 14 px */
 .gb-tallies{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 10px;color:var(--k-ink-2);font-size:var(--k-fs-sm)}
 .gb-tally b{font:var(--k-w-fig,800) 22px/1 var(--k-font);font-feature-settings:var(--k-num);color:var(--k-ink);margin-right:4px}
 .gb-rcs,.gb-nx{list-style:none;margin:0;padding:0;display:grid;gap:6px}
