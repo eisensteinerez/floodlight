@@ -357,25 +357,10 @@ html[data-motion="reduce"] .pbx *{transition:none!important}
 /* the quick view's projection: two figures a row, so labels like "Hit rate vs market" are not broken into three lines */
 .pbx .pb-insp .pb-proj{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pbx .pb-insp .pb-proj dd b{font-feature-settings:var(--fl-num)}
-/* beside the drawer (>= 1360 px, labboard.js pads the table): the name stays readable (QA P2-19). The drawer carries
-   L5, L20, the season, the matchup and the team, so those columns step back while it is open; the statistic and graph
-   give the rest of their room to the name */
-@media (min-width:1360px){
-  html.pb-drawer-on .pbx-t :is(.pbx-c-l5,.pbx-c-l20,.pbx-c-se,.pbx-c-h2,.pbx-c-tm,.pbx-c-op,.pbx-c-tt,.pbx-c-sk,.pbx-c-rk,.pbx-c-be,.pbx-c-av){display:none}
-  html.pb-drawer-on .pbx-t .pbx-c-pl{width:300px;min-width:280px}
-  html.pb-drawer-on .pbx-t td.pbx-c-pl .pbx-pl{min-width:264px}
-  html.pb-drawer-on .pbx-t .pbx-nml{white-space:normal;overflow-wrap:anywhere}
-}
 /* phones: a long name takes a second line rather than an ellipsis ("Jaren Jackson Jr.", "Anthony Edwards") */
 @media (max-width:640px){
   .pbx-t .pbx-nml{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2}
   .pbx-t .pbx-nm b{white-space:normal}
-}
-/* beside the drawer (>= 1360 px, labboard.js pads the table): the statistic and graph give room to the name */
-@media (min-width:1360px){
-  html.pb-drawer-on .pbx-t .pbx-c-st{min-width:0;width:132px}
-  html.pb-drawer-on .pbx-t .pbx-c-gr{width:148px}
-  html.pb-drawer-on .pbx-t .pbx-c-hr{width:56px}
 }
 .pbx .pb-insp .pb-proj{gap:6px}
 .pbx .pb-insp .pb-proj > div{padding:6px 10px;gap:0}
@@ -386,3 +371,213 @@ html[data-motion="reduce"] .pbx *{transition:none!important}
   .pbx-inj-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .pbx-inj-s{display:inline}
 }
+
+/* ============================================================ Round v4 (Dec 13): the FloodLight-Lab prototype's board
+   board() and renderBoard() in the prototype (app.js, studio.js; style.css and fidelity.css): the title with a small
+   context note on the right, then one card holding the filter row, a count line and the table. Tokens only. */
+.pbx4 .pbx-head{align-items:center;padding:20px 0}
+.pbx4 .pbx-title{font:700 30px/1.2 var(--font-display);letter-spacing:-1.25px}
+.pbx4 .pbx-hr{display:flex;align-items:center;gap:12px;min-width:0}
+.pbx4 .pbx-sub{margin:0;font-size:12px;color:var(--muted);text-align:right;min-height:0}
+.pbx4 .pbx-acts{gap:4px}
+.pbx4 .pbx-acts .pbx-btn{width:32px;height:32px;background:transparent}
+.pbx4 .pbx-acts .pbx-btn:hover{background:var(--hover)}
+/* the view switch on Trends, Streaks, Splits, Matchups and Watchlist: tonight's lines or the page's fuller tool */
+.pbx-vsw{display:inline-flex;gap:2px;margin:4px 0 0;padding:3px;border-radius:var(--fl-r-ctl);background:var(--control)}
+.pbx-vsw a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:calc(var(--fl-r-ctl) - 2px);color:var(--text-2);font:500 13px/1 var(--font-body);text-decoration:none}
+.pbx-vsw a:hover{color:var(--text);background:color-mix(in oklab,var(--text) 5%,transparent)}
+.pbx-vsw a[aria-current="page"]{background:var(--fl-sel);color:var(--text)}
+.pbx-vsw a:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+.pbx-fwrap > .pbx-vsw{margin:4px 0 12px}
+
+/* the card (prototype .box): one surface, a hairline, 14 px corners */
+.pbx-card{position:relative;margin:0 0 18px;padding:18px 21px 0;border:1px solid var(--border-2);border-radius:var(--fl-r-panel,14px);background:var(--surface)}
+.pbx4 .pbx-bar{position:sticky;top:var(--top-h,0px);z-index:7;margin:0 -21px;padding:10px 21px 0;background:var(--surface);border:0;border-radius:var(--fl-r-panel,14px) var(--fl-r-panel,14px) 0 0}
+.pbx4 .pbx-row{gap:12px}
+.pbx4 .pbx-fl{gap:12px}
+/* the search (prototype .filters input) and the select-like controls */
+.pbx4 .pbx-qf{flex:0 1 320px;min-width:200px}
+.pbx4 .pbx-q .pbx-inp{height:44px;padding:0 34px 0 38px;border:1px solid var(--border-2);border-radius:8px;background:transparent;font-size:14px}
+.pbx4 .pbx-q .pbx-inp:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-subtle)}
+.pbx4 .pbx-q > svg{left:13px}
+.pbx4 .pbx-ddb{height:41px;padding:0 12px 0 16px;gap:8px;border:1px solid var(--border-2);border-radius:9px;background:var(--control);color:var(--text);font:600 14px/1 var(--font-body)}
+.pbx4 .pbx-ddb:hover,.pbx4 .pbx-ddb[aria-expanded="true"]{background:var(--hover)}
+.pbx4 .pbx-ddb.is-on{background:var(--control);border-color:color-mix(in oklab,var(--accent) 40%,var(--border-2))}
+.pbx4 .pbx-ddb > svg:last-child{color:var(--text)}
+.pbx4 .pbx-ddv{color:var(--text);font-weight:600}
+.pbx4 .pbx-ddl + .pbx-ddv::before{content:":";margin:0 4px 0 -6px;color:var(--text-2)}
+.pbx4 .pbx-ddv.is-only::before{content:none}
+.pbx4 .pbx-colb{padding:0 16px}
+.pbx4 .pbx-fbtn .pbx-n{margin-left:2px}
+.pbx4 .pbx-tools{margin-left:auto}
+.pbx4 .pbx-ddp{border-radius:10px}
+/* the count line (prototype: "14 player lines · Grade uses …") */
+.pbx-cline{margin:16px 0 12px;font-size:15px;line-height:1.4;color:var(--text-2);font-variant-numeric:tabular-nums}
+.pbx-cline:empty{display:none}
+
+/* the table: the prototype's rhythm, 66 px rows with a 39 px face, numbers right-aligned in tabular figures */
+.pbx4 .pbx-tw{margin:0;padding:0;border-radius:0 0 var(--fl-r-panel,14px) var(--fl-r-panel,14px);max-height:calc(100dvh - var(--top-h,64px) - var(--pb-barh,64px) - 112px)}
+.pbx4 .pbx-t{font-size:14px}
+.pbx4 .pbx-t th{height:46px;background:var(--surface);border-bottom:1px solid var(--border-2);color:var(--muted);font:500 12px/1 var(--font-body);letter-spacing:0;text-transform:none}
+.pbx4 .pbx-sb{height:46px;padding:0 10px;font-size:12px}
+.pbx4 .pbx-t td{height:66px;padding:0 10px;border-bottom:1px solid var(--border);font-weight:600}
+.pbx4 .pbx-t tr.pb-r{height:66px}
+.pbx4 .pbx-t td.n,.pbx4 .pbx-t .n{font-family:var(--font-body)}
+.pbx4 .pbx-t tr.pb-r:hover td{background:var(--hover)}
+.pbx4 .pbx-t tr.pb-r.is-sel td{background:color-mix(in oklab,var(--hover) 45%,var(--surface))}
+/* the player column: sticky, with the prototype's rule down its right side */
+.pbx4 .pbx-t .pbx-c-pl{min-width:300px;width:300px;box-shadow:inset -1px 0 0 var(--border-2);background:var(--surface)}
+.pbx4 .pbx-t tr.pb-r:hover td.pbx-c-pl{background:var(--hover)}
+.pbx4 .pbx-t td.pbx-c-pl .pbx-pl{min-width:276px;gap:12px}
+.pbx4 .pbx-nm b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.pbx4 .pbx-nm small{font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+.pbx4 .pbx-pl .kit-face{width:39px;height:39px}
+.pbx4 .pbx-star{display:contents}
+.pbx4 .pbx-fav{flex:none;width:32px;height:32px;margin:0 -6px 0 -2px;color:var(--accent)}
+.pbx4 .pbx-fav svg{width:19px;height:19px}
+.pbx4 .pbx-fav[aria-pressed="true"] svg{fill:currentColor}
+.pbx4 .pbx-t .pbx-c-st{min-width:130px;width:150px;font-weight:500}
+.pbx4 .pbx-st b{font-weight:500}
+.pbx4 .pbx-t .pbx-c-li{width:70px}
+.pbx4 .pbx-li b{font-size:15px;font-weight:600}
+.pbx4 .pbx-t .pbx-c-gd{width:92px}
+.pbx4 .pbx-t td.pbx-c-gd{text-align:center}
+.pbx4 .pbx-t th.pbx-c-gd .pbx-sb{justify-content:center}
+.pbx4 .fl-grade-chip{font-size:14px;padding:3px 8px;background:color-mix(in oklab,var(--text) 4%,transparent)}
+.pbx4 .pbx-t .pbx-c-sp{width:112px}
+.pbx4 .pbx-spec small{color:var(--muted);font-weight:400}
+.pbx4 .pbx-t .pbx-c-me{width:96px}
+.pbx4 .pbx-me b{font-weight:600}
+.pbx4 .pbx-me small{font-size:14px;font-weight:600;color:var(--text)}
+.pbx4 .pbx-t .pbx-c-hr{width:72px}
+.pbx4 .pbx-hr{min-width:0;padding:0;font-weight:700;background:none}
+.pbx4 .pbx-hr.is-up{color:var(--good)}
+.pbx4 .pbx-hr.is-mid{color:var(--text)}
+.pbx4 .pbx-t .pbx-c-av{width:72px}
+.pbx4 .pbx-avg b,.pbx4 .pbx-c-hi b,.pbx4 .pbx-c-lo b{font-weight:600}
+.pbx4 .pbx-t .pbx-c-hi,.pbx4 .pbx-t .pbx-c-lo{width:64px}
+.pbx4 .pbx-t .pbx-c-gr{width:170px}
+.pbx4 .pbx-t .pbx-c-ln{width:150px}
+.pbx4 .pbx-lean{white-space:nowrap}
+.pbx4 .pbx-lean b{font-family:var(--font-body);font-weight:600}
+.pbx4 .pbx-sl{color:var(--text)}
+.pbx4 .pbx-t th:last-child .pbx-sb{padding-right:12px}
+.pbx4 .pbx-t td:last-child{padding-right:12px}
+
+/* the Columns dialog (prototype columns()): one checkbox a row, Done in gold */
+.pbx-cold{width:min(440px,calc(100vw - 32px))}
+.pbx-cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
+@media (max-width:480px){.pbx-cks{grid-template-columns:1fr}}
+.pbx-ck{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 10px;border-radius:8px;color:var(--text);font-size:15px;cursor:pointer}
+.pbx-ck:hover{background:var(--hover)}
+.pbx-ck input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.pbx-ck input:disabled + span{color:var(--muted)}
+.pbx-ck input:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+
+/* ---------- the research drawer (prototype drawer(): .drawer, .shortplot, .facts, .movement) ---------- */
+html:root[data-theme] .pbx .pb-insp.pbx-dr{position:fixed;inset:0 0 0 auto;z-index:1001;display:flex;flex-direction:column;width:min(500px,100%);height:100dvh;max-height:none;margin:0;padding:0;
+  border:0;border-left:1px solid var(--border-2);border-radius:0;background:var(--surface);box-shadow:var(--shadow-pop);overflow:hidden;transform:none;animation:pbxDrIn var(--fl-t3,240ms) var(--fl-ease,ease) both}
+html:root[data-theme] .pbx .pb-insp.pbx-dr::before{content:none}
+html:root[data-theme] .pbx .pb-insp.pbx-dr > *{order:0}
+@keyframes pbxDrIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.pbx-scrim{z-index:1000}
+.pbx-drhost .pbx-tip:not([hidden]){z-index:1002}
+html:root[data-theme] .pbx-dr .pb-full,html:root[data-theme] .pbx-dr .pb-full:hover{color:var(--on-accent);text-decoration:none}
+.pbx-dr-hd{flex:none;padding:20px 18px 8px 26px}
+.pbx-dr-hd h2{font:600 20px/1.25 var(--font-display);letter-spacing:-.55px}
+html:root[data-theme] .pbx-dr-hd h2:focus,html:root[data-theme] .pbx-dr-hd h2:focus-visible{outline:none;box-shadow:none}
+.pbx-dr-hd h2:focus-visible{box-shadow:var(--fl-focus);border-radius:4px}
+.pbx-dr-b{padding:4px 26px 32px;display:block}
+.pbx-dr-row{display:flex;align-items:center;gap:15px;padding:13px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.pbx-dr-row .pb-nm{flex:1;min-width:0;display:grid;gap:3px}
+.pbx-dr-n{font:600 16px/1.2 var(--font-body);color:var(--text)}
+.pbx-dr-row small{font-size:12px;color:var(--muted);line-height:1.35}
+.pbx-dr-mk{flex:none;font:700 14px/1 var(--font-body);color:var(--text);font-variant-numeric:tabular-nums}
+.pbx-dr-mk.is-up{color:var(--good)}
+/* the short plot: the last 10 played as bars, values on top, the opponent under, the line dashed in gold */
+.pbx-plot{position:relative;display:flex;align-items:flex-end;gap:6px;height:138px;margin:34px 0 40px}
+.pbx-pb{position:relative;flex:1;min-width:0;height:var(--h);border-radius:6px 6px 0 0;--tone:var(--fl-push);background:linear-gradient(var(--tone),color-mix(in srgb,var(--tone) 48%,var(--surface)))}
+.pbx-pb.is-hit{--tone:var(--fl-hit,var(--good))}
+.pbx-pb.is-miss{--tone:var(--fl-miss,var(--bad))}
+.pbx-pb.is-dnp{background:none;border-bottom:2px dotted var(--border-2);border-radius:0}
+.pbx-pb b,.pbx-pb small{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pbx-pb b{bottom:calc(100% + 4px);color:var(--text);font-weight:700}
+.pbx-pb.is-dnp b{color:var(--muted);font-weight:600}
+.pbx-pb small{top:calc(100% + 8px);color:var(--muted)}
+.pbx-pl-l{position:absolute;left:0;right:0;border-top:2px dashed var(--fl-line,var(--accent));pointer-events:none}
+@media (prefers-reduced-motion:no-preference){html:not([data-motion="reduce"]) .pbx-pb:not(.is-dnp){transform-origin:bottom;animation:pbxRise .22s ease-out both}}
+@keyframes pbxRise{from{transform:scaleY(.2)}to{transform:none}}
+.pbx-dr-none{margin:24px 0;color:var(--text-2)}
+.pbx-facts{display:flex;justify-content:space-between;gap:6px;margin:14px 0}
+.pbx-facts > div{min-width:0}
+.pbx-facts > div:nth-child(2){text-align:center}.pbx-facts > div:last-child{text-align:right}
+.pbx-facts dt{font-size:12px;color:var(--muted)}
+.pbx-facts dd{margin:2px 0 0;display:grid;gap:2px}
+.pbx-facts dd b{font:700 21px/1.2 var(--font-body);color:var(--text);font-variant-numeric:tabular-nums}
+.pbx-facts dd small{font-size:12px;color:var(--muted)}
+.pbx-dr-act{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:24px 0}
+.pbx-dr-act .pb-full{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:8px;font:600 14px/1 var(--font-body);text-decoration:none}
+.pbx-save{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid var(--border-2);border-radius:9px;color:var(--text);font:600 14px/1 var(--font-body);cursor:pointer}
+.pbx-save svg{color:var(--accent)}
+.pbx-save[aria-pressed="true"] svg{fill:currentColor}
+.pbx-save .pbx-save-on,.pbx-save[aria-pressed="true"] .pbx-save-off{display:none}
+.pbx-save[aria-pressed="true"] .pbx-save-on{display:inline}
+.pbx-dr-panel{min-height:42px}
+.pbx-dr-b .pb-sh,html:root[data-theme] .pbx-dr .pbx-dr-b .pb-sh{display:block;margin:26px 0 10px;padding:0;border:0;font:600 18px/1.2 var(--font-display);letter-spacing:-.4px;color:var(--text)}
+.pbx-dr-b .pb-rank{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--border);font-size:14px;line-height:1.5;color:var(--text-2)}
+.pbx-dr-b .pb-rank-k{display:block;margin:0 0 6px;padding:0;border:0;font:600 14px/1.2 var(--font-body);color:var(--text)}
+.pbx-dr-p{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--text-2)}
+.pbx-move{display:flex;gap:10px;justify-content:space-between}
+.pbx-move > span{flex:1;display:grid;gap:4px;padding:5px 0;border-bottom:2px solid var(--accent)}
+.pbx-move small{font-size:12px;color:var(--muted)}
+.pbx-move b{font:700 16px/1 var(--font-body);font-variant-numeric:tabular-nums}
+.pbx-dr-b .pb-istrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pbx-dr-b .pb-is{display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:8px;background:var(--control)}
+.pbx-dr-b .pb-is small{font-size:12px;color:var(--muted)}
+.pbx-dr-b .pb-isum{margin:10px 0 0;font-size:14px;color:var(--text-2)}
+.pbx-dr-b .pb-why{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+@media (prefers-reduced-motion:reduce){html:root[data-theme] .pbx .pb-insp.pbx-dr{animation:none}}
+html[data-motion="reduce"] .pbx .pb-insp.pbx-dr{animation:none!important}
+
+/* ---------- tablets and phones ---------- */
+@media (min-width:761px) and (max-width:1365px){.pbx4 .pbx-fl{order:0;flex-basis:auto}.pbx4 .pbx-tools{order:0}}
+@media (max-width:1100px){.pbx4 .pbx-t .pbx-c-pl{min-width:250px;width:250px}.pbx4 .pbx-t td.pbx-c-pl .pbx-pl{min-width:226px}}
+@media (max-width:760px){
+  .pbx4 .pbx-head{padding:14px 0;flex-wrap:wrap;align-items:baseline}
+  .pbx4 .pbx-title{font-size:23px}
+  .pbx4 .pbx-acts{display:none}
+  .pbx-card{padding:14px 14px 0;border-radius:14px}
+  .pbx4 .pbx-bar{margin:0 -14px;padding:6px 14px 0}
+  .pbx4 .pbx-row{flex-wrap:wrap;gap:8px}
+  .pbx4 .pbx-row + .pbx-row{margin-top:8px}
+  .pbx4 .pbx-qf{flex:1 1 100%;max-width:none}
+  .pbx4 .pbx-fl{gap:6px}
+  .pbx4 .pbx-fl > .pbx-dd,.pbx4 .pbx-fl > .pbx-fbtn{flex:0 0 auto}
+  .pbx4 .pbx-ddb{height:44px;padding:0 10px 0 14px}
+  .pbx4 .pbx-colb,.pbx4 .pbx-fbtn{padding:0 14px}
+  .pbx-cline{font-size:15px;margin:14px 0 10px}
+  .pbx4 .pbx-tw{margin:0;padding:0;max-height:calc(100dvh - var(--top-h,56px) - 120px);min-height:420px}
+  .pbx4 .pbx-foot .pbx-keys{display:none}
+}
+@media (max-width:640px){
+  .pbx4 .pbx-t td{height:64px;padding:0 8px}
+  .pbx4 .pbx-t tr.pb-r{height:64px}
+  .pbx4 .pbx-t .pbx-c-pl{min-width:0;width:184px;max-width:184px;padding:0 8px 0 0}
+  .pbx4 .pbx-t td.pbx-c-pl .pbx-pl{min-width:0;width:176px;gap:6px}
+  .pbx4 .pbx-pl .kit-face{display:none}   /* the prototype drops the face on phones */
+  .pbx4 .pbx-t .pbx-c-li{display:table-cell!important;width:52px}
+  .pbx4 .pbx-t .pbx-c-st{display:none!important}
+  .pbx4 .pbx-nm .pbx-nm-d,.pbx4 .pbx-nm .pbx-nm-p{display:block}
+  .pbx4 .pbx-nm b{font-size:14px}
+  .pbx4 .pbx-fav{width:44px;height:44px;margin:0 -8px 0 -8px}
+  .pbx4 .pbx-qv{display:none}
+  .pbx4 .pbx-t .pbx-c-gd{width:76px}
+  .pbx4 .pbx-sb{height:44px}
+  .pbx-dr-hd{padding:12px 8px 4px 16px}
+  .pbx-dr-b{padding:4px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+  .pbx-facts dd b{font-size:18px}
+  .pbx-dr-act{gap:8px}
+}
+/* v4: the Filters menu holds six groups: wide enough for "MIN vs MEM · 10:02 PM", and it scrolls inside the window */
+html:root[data-theme] .pbx4 #pbdd-more{min-width:420px;max-width:min(460px,calc(100vw - 16px));max-height:calc(100dvh - var(--top-h,64px) - 200px);overflow:auto;overscroll-behavior:contain}
+@media (max-width:640px){html:root[data-theme] .pbx-vsw a{min-height:44px}}

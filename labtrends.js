@@ -670,9 +670,13 @@
     // the Lab may already be on screen (a shared link opens it before this file is read): look at the address once registered
     window.flLabSub.sync = () => { const m = /^#\/lab\/(.+)$/.exec(location.hash); if (m && window.flPages?.current?.() === 'lab') sync({ name: 'lab', arg: decodeURIComponent(m[1]) }) };
   }
-  for (const [k, d] of Object.entries(DEFS)) window.flLabSub.add(k, d);
+  /* Round v4: Trends, Streaks, Splits and Matchups open on the Prop Board's view of tonight's lines (labboard.js, the
+     prototype's board with one column of its own); these fuller tools are the board's "finder" view at the same address
+     (?view=finder, or any address with their own filters). A key the board has not taken registers as before. */
+  window.flLabFinder = Object.assign(window.flLabFinder || {}, DEFS);
+  for (const [k, d] of Object.entries(DEFS)) if (!window.flLabSub.get?.(k)?.board) window.flLabSub.add(k, d);
   // registered after the Lab already opened one of these addresses (the scripts arrived late): open it again so the page shows
-  setTimeout(() => { const m = /^#\/lab\/([a-z]+)(?:\?(.*))?$/.exec(location.hash); if (!m || !DEFS[m[1]] || window.flLabSub.standIn || window.flLabSub.current?.() === m[1] || window.flPages?.current?.() !== 'lab') return;
+  setTimeout(() => { const m = /^#\/lab\/([a-z]+)(?:\?(.*))?$/.exec(location.hash); if (!m || !DEFS[m[1]] || window.flLabSub.get?.(m[1])?.board || window.flLabSub.standIn || window.flLabSub.current?.() === m[1] || window.flPages?.current?.() !== 'lab') return;
     try { window.flPages.show('lab', m[1] + (m[2] ? '?' + m[2] : ''), { fromHash: true }) } catch (e) { window.flLog?.('labtrends', e) } }, 0);
   if (window.flLabSub.sync) { window.flLabSub.sync(); document.addEventListener('DOMContentLoaded', () => setTimeout(window.flLabSub.sync, 0)) }
   /* ---------- trend of the day, for the Lab hub (docs/lab-trends.md "Trend of the day") ----------

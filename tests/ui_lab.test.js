@@ -48,7 +48,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
   const explorer = async p => { await p.evaluate(() => { localStorage.setItem('fl.labTour', '"done"'); location.hash = '#/lab/explorer' }); await p.waitForSelector('.pbx-t tbody tr[data-pbi]', { timeout: 20000 }); await p.waitForTimeout(300) };
   const openP = async (p, who) => {
     const row = p.locator('.pbx-t tbody tr[data-pbi]').filter({ hasText: who }).first(); await row.scrollIntoViewIfNeeded();
-    await row.locator('[data-pbqv]').click(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who);
+    await row.locator('.pbx-nm').click();   // v4: a row (its name too) opens the research drawer at every width await p.waitForFunction(w => document.getElementById('pbIT') && document.getElementById('pbI').textContent.includes(w), who);   // v4: the drawer is titled "Player research"; the player is in its pick row
     await p.click('#pbI [data-pb="panel"]') };
 
   await t('research panel: a named dialog with the numbers, breakdown, grade, splits, chart summary and game log; Escape returns focus', async () => {
@@ -266,7 +266,7 @@ const NFL = { at: Math.round(now / 1000) - 120, checked: 20, rows: [
     const p = await page(); await explorer(p);
     // the toolbar's Sport and Side menus (one sport, then Under only), and the Player column's sort
     await p.click('[data-pbdd="sport"]'); const sc = await p.$('#pbdd-sport [data-pbclr="sport"]'); if (sc) { await sc.click(); await p.waitForTimeout(100) } await p.check('#pbdd-sport [data-pbm="sport"][value="nba"]'); await p.waitForTimeout(150);
-    await p.click('[data-pbdd="side"]'); await p.check('#pbdd-side [data-pbm="side"][value="under"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape');
+    await p.click('[data-pbdd="more"]'); await p.check('#pbdd-more [data-pbm="side"][value="under"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape');   // v4: Side sits in Filters
     await p.click('#pbT [data-pbsort="player"]'); await p.waitForTimeout(150);
     await p.click('[data-pb="board"]'); await p.waitForSelector('[data-boform], [data-bo]');
     await p.fill('#boN', 'Best unders'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);

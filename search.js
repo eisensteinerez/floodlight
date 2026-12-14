@@ -579,7 +579,19 @@
   function pin() { if (!matchMedia('(max-width:820px)').matches) return; const r = input.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--gs-top', Math.round(r.bottom + 8) + 'px') }
   function show() { box.hidden = false; G.open = true; input.setAttribute('aria-expanded', 'true'); label?.classList.add('gs-on'); pin() }
   addEventListener('resize', () => { if (G.open) pin() }, { passive: true });
-  function hide(really) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); label?.classList.remove('gs-on'); if (really !== false) G.open = false }
+  function hide(really) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); label?.classList.remove('gs-on'); if (really !== false) G.open = false; cmdk(false) }
+  /* v4 (prototype search dialog): on a wide screen Cmd/Ctrl K lifts the header's box into a centred dialog over a scrim:
+     the same input (#q), the same grouped results (players, games, pages). It goes back on Esc, a pick, a click on the
+     scrim, or when the focus leaves it. A click into the header's box keeps the plain dropdown. */
+  function cmdk(on) {
+    const root = document.documentElement, was = root.classList.contains('gs-cmdk'); if (on === was) return;
+    root.classList.toggle('gs-cmdk', on);
+    let sc = document.getElementById('gsScrim');
+    if (on && !sc) { sc = document.createElement('div'); sc.id = 'gsScrim'; sc.className = 'gs-scrim'; sc.setAttribute('aria-hidden', 'true'); sc.addEventListener('pointerdown', ev => { ev.preventDefault(); hide(); input.blur() }); (label?.closest('.top') || document.body).appendChild(sc) }
+    if (sc) sc.hidden = !on;
+    label?.setAttribute('aria-label', on ? 'Search' : ''); if (!on) label?.removeAttribute('aria-label');
+  }
+  label?.addEventListener('focusout', ev => { if (document.documentElement.classList.contains('gs-cmdk') && !label.contains(ev.relatedTarget)) setTimeout(() => { if (!label.contains(document.activeElement)) cmdk(false) }, 0) });
 
   async function run(raw, now) {
     // the page's older 220 ms listener (soccer.js) asks again for what this one already asked at 120 ms: once is enough
@@ -623,7 +635,7 @@
     const gos = [...box.querySelectorAll('.gs-go,.gs-chip')], i = gos.indexOf(document.activeElement);
     if (ev.key === 'ArrowDown') { ev.preventDefault(); ev.stopImmediatePropagation(); if (box.hidden) return run(input.value, true); (gos[i + 1] || gos[0])?.focus() }
     else if (ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopImmediatePropagation(); (i > 0 ? gos[i - 1] : input).focus() }
-    else if (ev.key === 'Escape') { ev.stopImmediatePropagation(); if (!box.hidden) { ev.preventDefault(); hide() } input.focus() }
+    else if (ev.key === 'Escape') { ev.stopImmediatePropagation(); if (!box.hidden) { ev.preventDefault(); hide() } else cmdk(false); input.focus() }
     else if (ev.key === 'ArrowRight' && inRes && ev.target.classList.contains('gs-go')) { const a = ev.target.parentElement.querySelector('.gs-act'); if (a) { ev.preventDefault(); a.focus() } }
     else if (ev.key === 'ArrowLeft' && inRes && ev.target.classList.contains('gs-act')) { ev.preventDefault(); ev.target.closest('.gs-row').querySelector('.gs-go').focus() }
     else if (ev.key === 'Enter' && inBox) {
@@ -753,12 +765,13 @@
     const own = [...document.querySelectorAll('input[data-gs-bound]')].find(e => e.getClientRects().length && !e.closest('[hidden]'));
     if (own) { own.focus(); own.select?.(); return }
     const top = document.querySelector('.top'); if (matchMedia('(max-width:1100px)').matches) { top?.classList.add('search-open'); document.getElementById('tbSearch')?.setAttribute('aria-expanded', 'true') }
+    if (!matchMedia('(max-width:1100px)').matches) cmdk(true);
     input.focus(); input.select(); if (input.value.trim()) run(input.value, true); else drawEmpty();
   }
   document.addEventListener('keydown', ev => {
     if (!((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'k')) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
-    if (document.activeElement === input && !box.hidden) { hide(); input.blur(); document.querySelector('.top')?.classList.remove('search-open') } else openSearch();
+    if (document.activeElement === input && (!box.hidden || document.documentElement.classList.contains('gs-cmdk'))) { hide(); input.blur(); document.querySelector('.top')?.classList.remove('search-open') } else openSearch();
   }, true);
   // "/" opens it too, unless you are typing somewhere or a dialog is open
   document.addEventListener('keydown', ev => {

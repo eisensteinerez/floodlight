@@ -355,3 +355,177 @@ html:root[data-theme] #pg-lab .ld-seg button[aria-checked="true"],html:root[data
 #pg-lab .lx-bd .lh-glb{font:600 13px/1 var(--font-body);letter-spacing:0;color:var(--text)}
 @media (min-width:1101px) and (max-width:1560px){#pg-lab .lx-c,#pg-lab .lx-c svg{width:76px}#pg-lab .lx-row{gap:10px}}
 @media (max-width:760px){html:root #pg-lab .lab-ph.is-home{flex-wrap:nowrap}html:root #pg-lab .lab-ph.is-home .lab-ph-t{flex:1 1 auto;min-width:0}}
+
+/* ============================================================ Round v4 (Dec 13): the FloodLight-Lab prototype
+   The Lab's own tabs are bordered pill chips (prototype .sportbar in fidelity.css): a hairline at rest, the chosen one
+   gold-tinted (accent at 8% with a 33% accent edge). Prototype order: Player Lab, Overview, Prop Board, Trends, Compare,
+   Matchups, Streaks, Splits, Watchlist, then the site's other real tools (Slip, Glossary). labpage.js draws the links;
+   the order is set here with flex order so the markup stays the player workstream's. Phones: one scrolling row with a
+   fade at the open edge (labpage.js marks more-l / more-r), no More button (every chip is in the row). */
+html:root[data-theme] #pg-lab .lab-nav{margin:16px 0 4px;border-bottom:0}
+html:root[data-theme] #pg-lab .lab-nav > ul{gap:8px;padding:1px 0}
+html:root[data-theme] #pg-lab .lab-nav a{min-height:38px;padding:0 14px;border:1px solid var(--border-2);border-radius:var(--fl-r-ctl,8px);background:transparent;
+  color:var(--text-2);font:500 14px/1 var(--font-body);letter-spacing:0;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease),color var(--fl-t1) var(--fl-ease)}
+html:root[data-theme] #pg-lab .lab-nav a:hover{background:var(--hover);color:var(--text);border-color:var(--border-2)}
+html:root[data-theme] #pg-lab .lab-nav a[aria-current="page"]{background:color-mix(in oklab,var(--accent) 8%,transparent);border-color:color-mix(in oklab,var(--accent) 33%,transparent);color:var(--accent)}
+html:root[data-theme] #pg-lab .lab-nav a[aria-current="page"]::after{content:none}
+html:root[data-theme] #pg-lab .lab-nav a:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+#pg-lab .lab-nav li:has(> [data-labnav="player"]){order:0}
+#pg-lab .lab-nav li:has(> [data-labnav=""]){order:1}
+#pg-lab .lab-nav li:has(> [data-labnav="explorer"]){order:2}
+#pg-lab .lab-nav li:has(> [data-labnav="trends"]){order:3}
+#pg-lab .lab-nav li:has(> [data-labnav="compare"]){order:4}
+#pg-lab .lab-nav li:has(> [data-labnav="matchups"]){order:5}
+#pg-lab .lab-nav li:has(> [data-labnav="streaks"]){order:6}
+#pg-lab .lab-nav li:has(> [data-labnav="splits"]){order:7}
+#pg-lab .lab-nav li:has(> [data-labnav="watchlist"]){order:8}
+#pg-lab .lab-nav li:has(> [data-labnav="slip"]){order:9}
+#pg-lab .lab-nav li:has(> [data-labnav="glossary"]){order:10}
+@media (max-width:820px){
+  html:root[data-theme] #pg-lab .lab-nav{margin:9px 0 2px}
+  html:root[data-theme] #pg-lab .lab-nav a{min-height:44px;padding:0 12px;font-size:13px}
+  html:root[data-theme] #pg-lab .lab-nav .lab-more,html:root[data-theme] #pg-lab .lab-nav .lab-more-pop{display:none}
+  html:root[data-theme] #pg-lab .lab-nav.more-l::before{content:none}
+}
+@media (prefers-reduced-motion:reduce){html:root[data-theme] #pg-lab .lab-nav a{transition:none}}
+/* v4: the prototype's rhythm: the chips sit right under the bars, the page title a short step below them */
+html:root[data-theme] #pg-lab > .lab-nav{margin-top:0;margin-bottom:0}
+html:root[data-theme] #pg-lab.lab-sub-on{row-gap:var(--fl-4,16px)}
+html:root[data-theme] #pg-lab .pbx4 .pbx-head{padding:4px 0 18px}
+
+/* ---------- v4 Lab overview (prototype app.js lab(), studio.js overview()/insight()) ----------
+   The page name and the search share one photo banner: the stadium photo under a dark gradient, the kicker
+   ("NBA / 14 players"), "The Lab", and the search as the prototype's wide search button with its shortcut. The header
+   (labhub head) and the search (labpage) stay two elements, so they are laid in the same grid cell. */
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-ph.is-home{grid-row:2;grid-column:1;align-self:start;position:relative;z-index:7;margin:0;padding:26px 24px 0;pointer-events:none}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-ph.is-home :is(.lab-ph-a,a,button){pointer-events:auto}
+html:root[data-theme] #pg-lab .lab-ph.is-home .lab-ph-e.lab-ph-k{display:block;margin:0 0 6px;font:700 12px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);min-height:15px}
+html:root[data-theme] #pg-lab .lab-ph.is-home .pg-title{font:700 34px/1.1 var(--font-display);letter-spacing:-.03em;color:var(--text)}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero{grid-row:2;grid-column:1;position:relative;z-index:6;min-height:172px;margin:0;padding:98px 24px 22px;
+  border:1px solid var(--border);border-radius:var(--fl-r-panel);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 92%,transparent) 0%,color-mix(in srgb,var(--bg) 70%,transparent) 42%,color-mix(in srgb,var(--bg) 35%,transparent) 100%),linear-gradient(0deg,color-mix(in srgb,var(--bg) 70%,transparent),transparent 60%),var(--fl-photo-b) center 40%/cover,var(--surface)}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero .lab-ask{max-width:520px;min-height:48px;padding:0 14px;border-radius:var(--fl-r-ctl);border-color:color-mix(in srgb,var(--text) 22%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(4px)}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero .lab-ask > svg{width:18px;height:18px}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero .lab-ask input{height:46px;font:500 15px/1.2 var(--font-body)}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero .lab-ask input::placeholder{color:var(--text-2)}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero .lab-hits{max-width:520px}
+
+/* three insight cards: kicker, pick row, the last 5 as short bars against the gold dashed line, three figures */
+.lx-ins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:0}
+.lx-ic{display:flex;flex-direction:column;min-width:0;padding:20px 21px 22px;border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface)}
+.lx-ins .lx-ic .lx-ic-k,html:root[data-theme] #pg-lab .lx-ic-k{margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--border);font:700 12px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lx-ic-r{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;margin:0;padding:4px 0;border:0;border-radius:var(--fl-r-ctl);background:none;color:var(--text);text-align:left;cursor:pointer}
+.lx-ic-r:hover .lx-w b{text-decoration:underline;text-decoration-color:var(--border-2);text-underline-offset:3px}
+.lx-ic-r:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+.lx-ic-r .lx-w{flex:1;min-width:0;display:grid;gap:3px}
+.lx-ic-r .lx-w b{font:600 15px/1.25 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-ic-r .lx-w small{font:400 13px/1.3 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-ic-m{flex:none;font:700 15px/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--text)}
+.lx-ic-m.is-up{color:var(--good)}
+.lx-plot{position:relative;display:flex;align-items:flex-end;gap:6px;height:120px;margin:34px 0 34px}
+.lx-pb{position:relative;flex:1;min-width:0;height:var(--h);border-radius:5px 5px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--fl-hit) 92%,var(--text)),color-mix(in srgb,var(--fl-hit) 55%,var(--bg)))}
+.lx-pb.is-miss{background:linear-gradient(180deg,color-mix(in srgb,var(--fl-miss) 92%,var(--text)),color-mix(in srgb,var(--fl-miss) 55%,var(--bg)))}
+.lx-pb.is-push{background:linear-gradient(180deg,var(--border-2),color-mix(in srgb,var(--border-2) 50%,var(--bg)))}
+.lx-pb b{position:absolute;left:0;right:0;bottom:calc(100% + 5px);font:700 12px/1 var(--font-body);font-variant-numeric:tabular-nums;text-align:center;color:var(--text)}
+.lx-pb small{position:absolute;left:0;right:0;top:calc(100% + 8px);font:500 12px/1 var(--font-body);text-align:center;color:var(--text-2)}
+.lx-pl{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--fl-line);pointer-events:none}
+.lx-ic-f{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;margin:auto 0 0;padding:0}
+.lx-ic-f div{display:grid;gap:6px}.lx-ic-f div:nth-child(2){text-align:center}.lx-ic-f div:last-child{text-align:right}
+.lx-ic-f dt{font:400 13px/1 var(--font-body);color:var(--text-2)}
+.lx-ic-f dd{margin:0;font:700 22px/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--text)}
+.lx-ins.is-wait .lx-ic{min-height:330px;gap:14px}
+.lx-ins .lx-sk-p{display:block;height:180px;border-radius:var(--fl-r-comp)}
+
+/* research tools: four columns, two on tablets and phones */
+.lx-th{margin:0 0 14px;font:650 20px/1.2 var(--font-display);letter-spacing:-.01em;color:var(--text)}
+.lx-tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0;padding:0;list-style:none}
+.lx-tool{display:grid;gap:4px;min-height:76px;align-content:center;padding:14px 21px;border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface);color:var(--text);text-decoration:none;transition:border-color var(--fl-t1) var(--fl-ease),background-color var(--fl-t1) var(--fl-ease)}
+.lx-tool b{font:600 16px/1.2 var(--font-body)}
+.lx-tool small{font:400 13px/1.3 var(--font-body);color:var(--text-2)}
+.lx-tool:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--border-2));background:var(--surface-2,var(--hover))}
+.lx-tool:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+/* Continue research sits in one card, as in the prototype */
+html:root[data-theme] #pg-lab .lx-again{padding:20px 21px 8px;border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface)}
+html:root[data-theme] #pg-lab .lx-again .lx-h h2{font-size:20px}
+@media (max-width:1100px){.lx-tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lx-ins{grid-template-columns:1fr 1fr}.lx-ins > :nth-child(3){grid-column:1 / -1}}
+@media (max-width:760px){
+  html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-ph.is-home{padding:20px 16px 0}
+  html:root[data-theme] #pg-lab .lab-ph.is-home .pg-title{font-size:28px}
+  html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero{min-height:156px;padding:88px 16px 16px}
+  html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-hero .lab-ask{min-height:48px}
+  .lx-ins{grid-template-columns:1fr;gap:12px}.lx-ins > :nth-child(3){grid-column:auto}
+  .lx-ic{padding:16px}
+  .lx-tool{min-height:72px;padding:12px 14px}
+  .lx-tgrid{gap:8px}
+}
+@media (prefers-reduced-motion:reduce){.lx-tool{transition:none}}
+/* phones: the Lab page is a flex column there, so the header is pulled down into the banner instead of sharing its cell */
+@media (max-width:760px){html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-ph.is-home{margin-bottom:calc(-1 * var(--lab-ph-h,72px) - 16px);min-height:var(--lab-ph-h,72px);box-sizing:border-box}
+  html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-ph.is-home .lab-ph-a{align-self:flex-start}}
+html:root[data-theme] #pg-lab:not(.lab-sub-on) > .lab-ph.is-home .lab-ph-a{position:absolute;top:20px;right:20px}
+
+/* ---------- v4 Compare (prototype app.js comparison()): two cards side by side ----------
+   Each card: the face and a player select, "Stat · Last 10", the average as one big figure, the shared-scale bars with
+   their values, the hit rate against the line under them ("100% over 17.5 in 10 of 10"), then the median, the last 5
+   games and the actions, Open research in gold. The column's series colour stays as a dot, for the shared chart. */
+html:root[data-theme] .ld-page .ld-col{padding:20px 21px;gap:12px;border:1px solid var(--border-2);border-radius:var(--fl-r-panel)}
+html:root[data-theme] .ld-page .ld-colh{flex-wrap:wrap;gap:12px}
+html:root[data-theme] .ld-page .ld-coln{flex-basis:100%;order:3}
+html:root[data-theme] .ld-page .ld-coln b{display:inline-flex;align-items:center;gap:8px;font:600 15px/1.2 var(--font-body)}
+html:root[data-theme] .ld-page .ld-coln b::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--s,var(--border-2))}
+html:root[data-theme] .ld-page .ld-colh .ld-x{margin-left:auto}
+.ld-swap{flex:0 1 auto;min-width:0}
+html:root[data-theme] .ld-swap select{min-height:41px;max-width:260px;padding:0 34px 0 16px;border:1px solid var(--border-2);border-radius:var(--fl-r-ctl);background-color:var(--control);color:var(--text);font:600 14px/1 var(--font-body)}
+html:root[data-theme] .ld-swap select:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+.ld-cs{margin:4px 0 0;font:400 15px/1.3 var(--font-body);color:var(--text-2)}
+html:root[data-theme] .ld-page .ld-col .ld-kpis{display:contents}
+html:root[data-theme] .ld-page .ld-col .ld-kpi{order:0;padding:0;border:0}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:first-child dt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:first-child dd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:first-child dd b{font:700 34px/1.05 var(--font-display);letter-spacing:-.02em}
+.ld-avgu{font:700 34px/1.05 var(--font-display);letter-spacing:-.02em;color:var(--text)}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:first-child dd small{flex-basis:100%;font-size:13px}
+html:root[data-theme] .ld-page .ld-col :is(.ld-cs){order:0}
+html:root[data-theme] .ld-page .ld-col .ld-fc{order:1;min-height:260px}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:last-child{order:2}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:nth-child(2){order:3}
+html:root[data-theme] .ld-page .ld-col :is(.ld-kpi:last-child,.ld-kpi:nth-child(2)) dt{display:none}
+html:root[data-theme] .ld-page .ld-col :is(.ld-kpi:last-child,.ld-kpi:nth-child(2)) dd{display:flex;align-items:baseline;gap:8px}
+html:root[data-theme] .ld-page .ld-col :is(.ld-kpi:last-child,.ld-kpi:nth-child(2)) dd b{font:600 15px/1.3 var(--font-body);color:var(--text)}
+html:root[data-theme] .ld-page .ld-col :is(.ld-kpi:last-child,.ld-kpi:nth-child(2)) dd small{font-size:15px;color:var(--text-2)}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:nth-child(2) dd::before{content:"Median";font:400 13px/1.3 var(--font-body);color:var(--text-2)}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:nth-child(2) dd b{font-size:13px}
+html:root[data-theme] .ld-page .ld-col .ld-kpi:nth-child(2) dd small{font-size:13px}
+html:root[data-theme] .ld-page .ld-col .ld-logw{order:4}
+html:root[data-theme] .ld-page .ld-col .ld-pca{order:5;border-top:0;padding-top:0}
+html:root[data-theme] .ld-page .ld-col .ld-open{font:600 15px/1 var(--font-body);color:var(--accent);text-decoration:none;min-height:36px}
+html:root[data-theme] .ld-page .ld-col .ld-open:hover{text-decoration:underline;text-underline-offset:3px}
+/* phones: the cards stack (prototype) instead of swiping */
+@media (max-width:760px){
+  html:root[data-theme] .ld-page .ld-cols{display:grid;grid-template-columns:1fr;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+  html:root[data-theme] .ld-page .ld-col{flex:none;padding:16px}
+  html:root[data-theme] .ld-swap select{min-height:44px;max-width:100%}
+  html:root[data-theme] .ld-page .ld-col .ld-open{min-height:44px}
+}
+.ld-avgu{margin-left:-6px}
+/* with the select naming the player, the name line under it is for screen readers only; team and line stay */
+html:root[data-theme] .ld-page .ld-colh:has(.ld-swap) .ld-coln > b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+html:root[data-theme] .ld-page .ld-colh:has(.ld-swap) .ld-swap{position:relative;padding-left:16px}
+html:root[data-theme] .ld-page .ld-colh:has(.ld-swap) .ld-swap::before{content:"";position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--s,var(--border-2))}
+
+/* ---------- v4 search dialog (search.js cmdk; prototype ⌘K dialog) ----------
+   Wide screens only: the header's search box and its grouped results lifted into a centred dialog over a scrim. It
+   lives here with the Lab's other v4 styles; it applies on every page. */
+@media (min-width:1101px){
+  html:root[data-theme].gs-cmdk .top label.search{position:fixed;left:50%;top:max(72px,12vh);right:auto;z-index:1201;width:min(640px,calc(100vw - 48px));max-width:none;height:56px;margin:0;transform:translateX(-50%);visibility:visible;
+    border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:0 24px 64px color-mix(in srgb,var(--bg) 80%,transparent)}
+  html:root[data-theme].gs-cmdk .top label.search input{height:54px;font:500 17px/1.2 var(--font-body)}
+  html:root[data-theme].gs-cmdk .top label.search .kbd-k{display:none}
+  html:root[data-theme].gs-cmdk .top label.search .sresults{position:absolute;top:calc(100% + 8px);left:-1px;right:-1px;width:auto;max-height:min(62vh,560px);overflow:auto;overscroll-behavior:contain;
+    border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:0 24px 64px color-mix(in srgb,var(--bg) 80%,transparent)}
+  html:root[data-theme].gs-cmdk .top label.search .sresults .sr-h{font:600 12px/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  html:root[data-theme] .gs-scrim{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:1200;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(2px)}
+  html:root[data-theme] .gs-scrim[hidden]{display:none}
+}
+@media (max-width:1100px){html:root[data-theme] .gs-scrim{display:none}}
+@media (prefers-reduced-motion:no-preference){html:root[data-theme].gs-cmdk .top label.search{animation:gsIn .14s ease-out}@keyframes gsIn{from{opacity:0;transform:translate(-50%,-6px)}}}

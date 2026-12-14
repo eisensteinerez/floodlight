@@ -92,13 +92,57 @@
     const keepTab = box.querySelector('.lx-night')?.dataset.on;
     // premium v3 fix round: one tool directory (the Lab's tabs above) and one search box (this page's). The four
     // shortcut cards and "More research tools" repeated the tabs; the Prop Board count now sits on Tonight's header.
-    box.innerHTML = `${again()}${tonight.replace('<!--lx-board-->', boardLink(ctx, !!rows))}`;
+    // v4 (prototype overview): three insight cards from tonight's real lines, the research tools grid, Continue research,
+    // then Tonight's full lists (with the sport pills and the Prop Board count) underneath
+    const src = rows && rows.length ? rows : null;
+    box.innerHTML = `${insights(src, !!all)}${tools()}${again()}${tonight.replace('<!--lx-board-->', boardLink(ctx, !!rows))}`;
+    kicker(sp, rows);
     if (keepTab) setTab(box.querySelector('.lx-night'), keepTab);
     if (all) countUp(box);
     // a skeleton shows for 8 seconds at most: then Tonight says the lines are slow, with Try again
     clearTimeout(box._lhSlow); if (!all) box._lhSlow = setTimeout(() => { if (!box.isConnected) return; const n = box.querySelector('.lx-night.is-wait'); if (!n) return;
       n.outerHTML = `<section class="lx-sec lx-night is-slow" aria-labelledby="lxNightH"><div class="lx-h"><h2 id="lxNightH">Tonight</h2>${boardLink(ctx, false)}</div>${window.flKit?.state ? flKit.state({ kind: 'slow', title: 'Tonight’s lines are taking longer than usual', body: 'The search above works meanwhile.', action: { label: 'Try again', attrs: 'data-labretry' } }) : '<p role="status">Tonight’s lines are taking longer than usual. <button type="button" class="bt ghost sm" data-labretry>Try again</button></p>'}</section>`;
       box.querySelectorAll('.lx-n.is-wait').forEach(n => { n.className = 'lx-n'; n.textContent = '' }) }, 8000);
+  }
+
+  /* v4: the banner's kicker, "NBA / 14 players": the sport shown and how many players have a line open in it */
+  function kicker(sp, rows) {
+    const k = document.getElementById('labKick'); if (!k) return;
+    const n = rows ? new Set(rows.map(r => `${r.sport}|${r.name}`)).size : null;
+    k.innerHTML = `<span>${esc(sp === 'all' ? 'All sports' : SPORT[sp] || String(sp || '').toUpperCase())}</span>${n != null ? `<span aria-hidden="true">&nbsp; / &nbsp;</span><span>${n} ${n === 1 ? 'player' : 'players'}</span>` : ''}`;
+  }
+  /* v4: three insight cards (prototype overview): the night's biggest edge, longest run and best last 10, one player each.
+     Each card: the pick row, the last 5 games played as a short bar plot against the line, and Last 5, Last 10, Avg 10. */
+  const pct0 = w => w && w.dec ? B.pc(w.rate) : '–';
+  const fmt1 = v => B.fmt(v), avg1 = v => window.flFmt ? window.flFmt.avg(v) : v == null || !isFinite(v) ? '–' : (+v).toFixed(1);
+  function plot5(r) {
+    const gs = (r.p?.games || []).filter(g => g && g.v != null && !isNaN(g.v)).slice(0, 5).reverse(); if (!gs.length) return '';
+    const line = +r.line, over = r.side !== 'under', vals = gs.map(g => +g.v), hi = (Math.max(...vals, line || 0) * 1.25) || 1;
+    const cls = v => v === line ? 'is-push' : (over ? v > line : v < line) ? 'is-hit' : 'is-miss';
+    const say = `Last ${gs.length} games played, oldest first: ${vals.map(fmt1).join(', ')}. Line ${fmt1(line)}.`;
+    return `<div class="lx-plot" role="img" aria-label="${esc(say)}">${gs.map(g => `<span class="lx-pb ${cls(+g.v)}" style="--h:${Math.max(2, 100 * g.v / hi).toFixed(1)}%"><b>${esc(fmt1(+g.v))}</b><small>${esc(String(g.oppAbbr || g.opp || '').slice(0, 4).toUpperCase())}</small></span>`).join('')}<i class="lx-pl" style="bottom:${(100 * line / hi).toFixed(1)}%" aria-hidden="true"></i></div>`;
+  }
+  function insights(src, ready) {
+    if (!ready) return `<section class="lx-ins is-wait" aria-label="Tonight’s standouts" aria-busy="true">${[0, 1, 2].map(() => `<div class="lx-ic"><span class="skl lx-sk-h"></span><span class="skl lx-sk-p"></span></div>`).join('')}</section>`;
+    if (!src) return '';
+    const used = new Set(), first = list => { const r = list.find(x => !used.has(`${x.sport}|${x.name}`) && (x.p?.games || []).some(g => g && g.v != null)); if (r) used.add(`${r.sport}|${r.name}`); return r };
+    const picks = [
+      ['Biggest edge', first(B.sort(src.filter(r => edgeOf(r) > 0), 'medge'))],
+      ['Longest streak', first(src.filter(r => r.streak >= 3).sort((a, b) => b.streak - a.streak || (b.w.l10?.rate ?? 0) - (a.w.l10?.rate ?? 0)))],
+      ['Best last 10', first(top5(src, false).concat(B.hottest(src, 30)))],
+    ].filter(x => x[1]);
+    if (!picks.length) return '';
+    return `<section class="lx-ins" aria-label="Tonight’s standouts">${picks.map(([k, r]) => { const w10 = r.w.l10;
+      return `<article class="lx-ic"><h2 class="lx-ic-k">${esc(k)}</h2>
+        <button type="button" class="lx-ic-r" data-labopen="${open1(r)}" aria-label="${esc(`${r.name}, ${propText(r)}. Open the player’s research`)}">${face(r.photo, r.name, 'av-md', r)}<span class="lx-w"><b>${esc(r.name)}</b><small>${esc(r.team && r.opp ? `${r.team} ${r.p?.home === false ? '@' : 'vs'} ${r.opp}` : tag(r))} · ${esc(propText(r))}</small></span>${w10 && w10.dec ? `<span class="lx-ic-m${w10.rate >= .6 ? ' is-up' : ''}">${w10.hit}/${w10.dec}</span>` : ''}</button>
+        ${plot5(r)}
+        <dl class="lx-ic-f"><div><dt>Last 5</dt><dd>${pct0(r.w.l5)}</dd></div><div><dt>Last 10</dt><dd>${pct0(w10)}</dd></div><div><dt>Avg 10</dt><dd>${r.avg10 == null ? '–' : esc(avg1(r.avg10))}</dd></div></dl></article>` }).join('')}</section>`;
+  }
+  /* v4: the research tools grid (prototype overview): every Lab page in one place, one line each */
+  const TOOLS4 = [['explorer', 'Prop Board', 'Filter and sort tonight’s lines'], ['trends', 'Trends', 'Last 5 against the last 20'], ['compare', 'Compare', 'Two players, one scale'], ['matchups', 'Matchups', 'Head to head against tonight’s opponent'],
+    ['streaks', 'Streaks', 'Runs over or under the line'], ['splits', 'Splits', 'Home and away'], ['watchlist', 'Watchlist', 'The lines and players you watch'], ['slip', 'Slip builder', 'Review the lines you picked']];
+  function tools() {
+    return `<section class="lx-sec lx-tools" aria-labelledby="lxToolsH"><h2 id="lxToolsH" class="lx-th">Research tools</h2><ul class="lx-tgrid">${TOOLS4.map(([k, t, d]) => `<li><a class="lx-tool" href="#/lab/${k}" data-lhtile="${k}"><b>${esc(t)}</b><small>${esc(d)}</small></a></li>`).join('')}</ul></section>`;
   }
 
   /* the one way to the Prop Board from the overview, on Tonight's header: how many lines are open and in how many games
@@ -303,7 +347,7 @@
       copy: `<button type="button" class="bt ghost sm" data-labui="copy">${ic('share', 16)}<span class="lab-ph-tx">Copy link</span></button>`,
       glossary: `<a class="bt ghost sm" href="#/lab/glossary">${ic('book', 16)}<span class="lab-ph-tx">Glossary</span></a>`,
       help: `<button type="button" class="bt ghost sm lab-ph-q" data-labui="help" aria-label="How the Lab works">?</button>` };
-    return `<header class="lab-ph${o.home ? ' is-home' : ''}"><div class="lab-ph-t">${o.home ? '' : `<div class="lab-ph-e">${esc(o.eyebrow || 'The Lab')}</div>`}<h1 class="pg-title" id="${esc(o.id || 'labPhT')}" tabindex="-1">${esc(o.title || '')}</h1>${o.sub ? `<p class="lab-ph-s">${esc(o.sub)}</p>` : ''}
+    return `<header class="lab-ph${o.home ? ' is-home' : ''}"><div class="lab-ph-t">${o.home ? '<div class="lab-ph-e lab-ph-k" id="labKick"></div>' : `<div class="lab-ph-e">${esc(o.eyebrow || 'The Lab')}</div>`}<h1 class="pg-title" id="${esc(o.id || 'labPhT')}" tabindex="-1">${esc(o.title || '')}</h1>${o.sub ? `<p class="lab-ph-s">${esc(o.sub)}</p>` : ''}
       <p class="lab-ph-n" role="status"${o.note ? '' : ' hidden'}>${esc(o.note || '')}</p></div><div class="lab-ph-a">${o.extra || ''}${acts.map(k => A[k] || '').join('')}</div></header>`;
   }
   // set the note line of a header already on the page (after pick() changes)

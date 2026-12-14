@@ -117,7 +117,7 @@ t('slip warnings: same-game legs name each other, and a record under 5 games is 
 });
 t('watchlist sort: best edge or best L10 hit rate first, rows with no open line last, newest star breaks ties', () => {
   const g = (v, i) => ({ v, date: day(i) });
-  const line = (sedge, hits) => ({ sedge, edgeMkt: sedge, line: 10.5, side: 'over', games: Array.from({ length: 10 }, (_, i) => g(i < hits ? 12 : 8, i)) });
+  const line = (sedge, hits) => ({ sedge, edgeMkt: sedge, edge: sedge * 100, market: 50, line: 10.5, side: 'over', games: Array.from({ length: 10 }, (_, i) => g(i < hits ? 12 : 8, i)) });
   const row = (name, at, lines) => ({ w: { name, at }, n: { lines }, ch: [] });
   const rows = [row('A', 1, [line(0.02, 9)]), row('B', 2, [line(0.08, 5)]), row('C', 3, []), row('D', 4, [line(0.08, 7), line(-0.01, 2)])];
   assert.deepStrictEqual(D.sortWatch(rows, 'edge').map(r => r.w.name), ['D', 'B', 'A', 'C']);
@@ -161,7 +161,7 @@ t('watchlist today: lines posted tonight for the player, the watched stat counte
   assert.deepStrictEqual(D.todayOf({ sport: 'nba', name: 'Rudy Gobert', kind: 'player' }, mk), { posted: 0, own: 0, opp: '', start: null, k: '' });
 });
 t('compare starters rank by the model edge when a stat has two players with one, and say so', () => {
-  const R = (name, k, hit, dec, edgeM) => ({ sport: 'nba', name, k, label: 'Points', w: { l10: { hit, dec, rate: hit / dec } }, edgeM });
+  const R = (name, k, hit, dec, edgeM) => ({ sport: 'nba', name, k, label: 'Points', w: { l10: { hit, dec, rate: hit / dec } }, edgeM, edge: edgeM, market: edgeM == null ? null : 50 });
   const st = D.starters([R('A', 'pts', 9, 10, 2), R('B', 'pts', 6, 10, 12.5), R('C', 'pts', 7, 10, 8), R('D', 'pts', 10, 10, null)]);
   assert.deepStrictEqual(st.map(x => [x.by, x.rows.map(r => r.name)]), [['edge', ['B', 'C']]]);
   assert.strictEqual(D.starters([R('A', 'pts', 9, 10, 2), R('B', 'pts', 6, 10, null)])[0].by, 'l10', 'one edge is not a ranking');

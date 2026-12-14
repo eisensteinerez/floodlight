@@ -17,7 +17,10 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
   const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, env: { ...process.env, FLOODLIGHT_OPEN: '1' }, stdio: 'ignore' });
   for (let i = 0; i < 60; i++) { try { const r = await fetch(base); if (r.ok) break } catch {} await new Promise(r => setTimeout(r, 250)) }
   const browser = await chromium.launch();
-  const page = async (hash, o = {}) => {
+  // v4 (round v4 labtools): #/lab/trends, streaks, splits and matchups open the Prop Board with that page's column;
+  // the finders these tests cover moved one tap away, to the same page with view=finder
+  const finder = h => /^#\/lab\/(trends|streaks|matchups|splits)(\?|$)/.test(h) && !/[?&]view=finder/.test(h) ? h + (h.includes('?') ? '&' : '?') + 'view=finder' : h;
+  const page = async (hash, o = {}) => { hash = finder(hash);
     const w = o.w || 1440, ctx = await browser.newContext({ viewport: { width: w, height: 900 }, hasTouch: w < 600, isMobile: w < 600 }); await stub(ctx);
     let asked = 0;
     await ctx.route(/\/api\/lab\/pool\?/, async r => { asked++; if (o.hang) return; if (o.fail) return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"A data source didn\'t answer. Try again in a minute."}' });
@@ -369,7 +372,7 @@ async function t(name, fn) { if (process.env.ONLY && !name.includes(process.env.
     assert.strictEqual(await p.getAttribute('[data-ltsport="nhl"], [data-labsport="nhl"]', 'aria-checked'), 'true');
     // a second visit while the pool hangs: the saved copy is drawn, with a note saying so
     await p.ctx.unroute(/\/api\/lab\/pool\?/); await p.ctx.route(/\/api\/lab\/pool\?/, () => {});
-    const q = await p.ctx.newPage(); await q.goto(base + '#/lab/streaks?sport=nhl', { waitUntil: 'domcontentloaded' });
+    const q = await p.ctx.newPage(); await q.goto(base + finder('#/lab/streaks?sport=nhl'), { waitUntil: 'domcontentloaded' });
     await q.waitForSelector('.lt-cached', { timeout: 8000 });
     assert.match(await q.$eval('.lt-cached', e => e.textContent), /^Showing the copy from .+ while the latest loads…$/);
     assert.match(await q.$eval('#ltRc', e => e.textContent), /active streak/);
