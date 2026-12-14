@@ -153,7 +153,7 @@ html #hub .hm-save[aria-pressed="true"]{color:var(--text)}
 html #hub .hm-save[aria-pressed="true"] svg{fill:currentColor;color:var(--accent)}
 /* plays two to five: four rows that share the card's height */
 html #hub .hm-rk-w{min-width:0;display:flex}
-html #hub .hm-rk-l{flex:1;display:grid;grid-auto-rows:1fr;align-content:stretch;margin:0;padding:0;list-style:none}
+html #hub .hm-rk-l{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));align-content:stretch;margin:0;padding:0;list-style:none}
 html #hub .hm-pr{position:relative;display:flex;align-items:center;gap:17px;min-width:0}
 html #hub .hm-rk{padding:9px 0;border-bottom:1px solid var(--border)}
 html #hub .hm-rk:first-child{border-top:1px solid var(--border)}

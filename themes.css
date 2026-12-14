@@ -11,6 +11,8 @@ html[data-theme] body::before{content:"";position:fixed;inset:0;z-index:-1;backg
 html[data-theme] body::after{display:none}
 /* sentence case and plain spacing everywhere; display type sets its own tracking below */
 :root[data-theme] *,:root[data-theme] *::before,:root[data-theme] *::after{text-transform:none!important;letter-spacing:0!important}
+/* v4 (Dec 13): the FloodLight-Lab prototype's small-caps eyebrows are the one exception to sentence case */
+:root[data-theme] :is(.fl-caps,.lab-ph-k,.lx-ic-k,.gz-top,.hm-hero-top,.lnd-eyebrow,.lr.lr4 .lr-meta){text-transform:uppercase!important;letter-spacing:.13em!important}
 :root[data-theme] :is(h1,h2,h3,.disp){font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-track)!important;text-wrap:balance;margin:0}
 :root[data-theme] .num,:root[data-theme] td,:root[data-theme] th{font-variant-numeric:tabular-nums}
 :root[data-theme] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}

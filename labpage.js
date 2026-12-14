@@ -153,7 +153,7 @@
       <div class="lws-sk-body" aria-hidden="true"><div class="lws-sk-main"><span class="skl lws-sk-ctl"></span><div class="lws-sk-hits">${'<span class="skl"></span>'.repeat(6)}</div><span class="skl lws-sk-chart"></span></div><span class="skl lws-sk-side"></span></div></div>`;
   }
   /* the Lab's own navigation, on every Lab page: real links, so each can be shared, bookmarked and opened in a new tab */
-  const NAV = [['', 'Overview'], ['explorer', 'Prop Board'], ['trends', 'Trends'], ['streaks', 'Streaks'], ['matchups', 'Matchups'], ['splits', 'Splits', true], ['compare', 'Compare'], ['watchlist', 'Watchlist'], ['slip', 'Slip'], ['glossary', 'Glossary']];
+  const NAV = [['', 'Overview'], ['explorer', 'Prop Board'], ['trends', 'Trends'], ['compare', 'Compare'], ['matchups', 'Matchups'], ['streaks', 'Streaks'], ['splits', 'Splits', true], ['watchlist', 'Watchlist'], ['slip', 'Slip builder'], ['glossary', 'Glossary']];   // the prototype's order (v4)
   const KNOWN = new Set(['', 'props', 'explorer', 'compare', 'matchup', 'trends', 'matchups', 'streaks', 'watchlist', 'slip', 'glossary']);
   function drawNav() {
     const nav = $('labNav'); if (!nav) return;

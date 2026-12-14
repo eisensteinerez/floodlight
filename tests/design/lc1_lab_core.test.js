@@ -295,7 +295,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('One Lab navigation on every Lab page: real links, the current page marked, and an unknown Lab address lands on the Lab index', async () => {
     const p = await open(B, 1440, '#/lab');
     const nav = await p.$$eval('#labNav a', as => as.map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]));
-    assert.deepStrictEqual(nav.map(x => x[0]), ['Overview', 'Prop Board', 'Trends', 'Streaks', 'Matchups', 'Splits', 'Compare', 'Watchlist', 'Slip', 'Glossary']);
+    assert.deepStrictEqual(nav.map(x => x[0]), ['Overview', 'Prop Board', 'Trends', 'Compare', 'Matchups', 'Streaks', 'Splits', 'Watchlist', 'Slip builder', 'Glossary']);
     assert.ok(nav.every(x => x[1].startsWith('#/lab')));
     assert.strictEqual(nav[0][2], 'page');
     await p.click('#labNav a[href="#/lab/explorer"]'); await p.waitForSelector('#pbB tr.pb-r');

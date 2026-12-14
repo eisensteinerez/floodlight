@@ -279,7 +279,7 @@
 .lnd-wel{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:center;min-height:min(536px,72vh);padding:clamp(30px,8%,112px) clamp(16px,6%,84px);border:1px solid var(--border-2);border-radius:var(--fl-r-panel);overflow:hidden;
   background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 92%,transparent),color-mix(in srgb,var(--bg) 20%,transparent)),var(--fl-photo-a) center 45%/cover,var(--surface)}
 /* sentence case: themes.css sets text-transform:none and letter-spacing:0 for every theme */
-.lnd .lnd-wel .lnd-eyebrow{margin:0;font:var(--fl-w-semi) 14px/1.3 var(--font-body);color:var(--text-2)}
+.lnd .lnd-wel .lnd-eyebrow{margin:0;font:700 12px/1.3 var(--font-body);color:var(--text-2)}
 .lnd .lnd-wel h1{margin:18px 0 0;max-width:780px;font:var(--fl-w-bold) clamp(32px,5vw,72px)/1.05 var(--font-display);letter-spacing:-.03em;color:var(--text);text-wrap:balance}
 .lnd-wel .lnd-lead{margin:24px 0 0;max-width:440px;font-size:16px;line-height:1.5;color:var(--text)}
 .lnd-wel .lnd-cta{margin:28px 0 0}
@@ -325,7 +325,6 @@
 @media (max-width:599px){
   .lnd main > section.lnd-wels{padding-block:14px 0}
   .lnd-wel{min-height:0;padding:30px 14px;background-image:linear-gradient(90deg,color-mix(in srgb,var(--bg) 92%,transparent),color-mix(in srgb,var(--bg) 55%,transparent)),var(--fl-photo-a)}
-  .lnd .lnd-wel .lnd-eyebrow{font-size:13px}
   .lnd .lnd-wel h1{margin-top:14px}
   .lnd-wel .lnd-lead{margin-top:16px;font-size:15px}
   .lnd-wel .lnd-cta{margin-top:20px}

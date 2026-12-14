@@ -38,7 +38,7 @@
   --fl-line:var(--accent); --fl-line-tag-bg:var(--accent); --fl-line-tag-fg:var(--on-accent);
   /* Floodlight grade bands (grade.js) and the two stadium photos from the FloodLight-Lab prototype (Dec 13) */
   --fl-grade-a:var(--good); --fl-grade-b:var(--good-light,var(--good)); --fl-grade-c:var(--accent-bright,var(--accent)); --fl-grade-d:var(--warn); --fl-grade-f:var(--bad-light,var(--bad)); --fl-grade-none:var(--muted); --fl-grade-track:var(--border);
-  --fl-photo-a:url(stadium-wide.webp); --fl-photo-b:url(stadium-night.webp);
+  --fl-photo-a:url(/stadium-wide.webp); --fl-photo-b:url(/stadium-night.webp);   /* absolute: the bundle is served from /dist/ */
   --fl-grid:color-mix(in oklab,var(--text-2) 12%,transparent); --fl-axis:var(--muted);
   --control:var(--surface-2); --accent-bright:color-mix(in oklab,var(--accent) 85%,#fff); --accent-hover:color-mix(in oklab,var(--accent) 80%,#fff); --accent-subtle:color-mix(in oklab,var(--accent) 10%,transparent);
   --good-light:color-mix(in oklab,var(--good) 80%,#fff); --good-dark:color-mix(in oklab,var(--good) 62%,#000); --bad-light:color-mix(in oklab,var(--bad) 85%,#fff); --bad-dark:color-mix(in oklab,var(--bad) 75%,#000); --warn:var(--warning);
