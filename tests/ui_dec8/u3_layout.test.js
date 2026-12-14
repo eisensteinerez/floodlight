@@ -71,19 +71,19 @@ const overlap = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top 
     await p.context().close();
   });
 
-  /* 5. the match centre's section bar */
+  /* 5. the match centre's tabs (v4: the section bar became the prototype's five tabs) */
   for (const w of [1280, 1024, 390]) await t(`${w}px match centre section bar: first tab fully visible on open, active tab inside the strip after moving`, async () => {
     const p = await B.page(w, '', { role: 'admin' });
-    await p.evaluate(() => window.flMC.open({ sport: 'basketball', id: '401001' }, document.body)); await p.waitForSelector('.gx-nav a', { timeout: 8000 }); await p.waitForTimeout(700);
-    const read = () => p.evaluate(() => { const ul = document.querySelector('.gx-nav ul'), u = ul.getBoundingClientRect(), a = [...ul.querySelectorAll('a')];
+    await p.evaluate(() => window.flMC.open({ sport: 'basketball', id: '401001' }, document.body)); await p.waitForSelector('#flMC .gz-tabs [role="tab"]', { timeout: 8000 }); await p.waitForTimeout(700);
+    const read = () => p.evaluate(() => { const ul = document.querySelector('#flMC .gz-tabs'), u = ul.getBoundingClientRect(), a = [...ul.querySelectorAll('[role="tab"]')];
       const inside = e => { const r = e.getBoundingClientRect(); return r.left >= u.left - 1 && r.right <= u.right + 1 };
-      return { first: inside(a[0]), cur: inside(ul.querySelector('[aria-current]') || a[0]), left: ul.scrollLeft, n: a.length, over: ul.scrollWidth > ul.clientWidth } });
+      return { first: inside(a[0]), cur: inside(ul.querySelector('[aria-selected="true"]') || a[0]), left: ul.scrollLeft, n: a.length, over: ul.scrollWidth > ul.clientWidth } });
     let r = await read(); assert.ok(r.first && r.left === 0, 'on open: ' + JSON.stringify(r));
     // a soccer match has more sections than fit; narrow the strip so this game's sections overflow the same way
-    await p.evaluate(() => { const ul = document.querySelector('.gx-nav ul'); ul.style.maxWidth = '240px'; ul.style.marginInline = 'auto'; ul.scrollLeft = 0 }); await p.waitForTimeout(200);
+    await p.evaluate(() => { const ul = document.querySelector('#flMC .gz-tabs'); ul.style.maxWidth = '240px'; ul.style.marginInline = 'auto'; ul.scrollLeft = 0 }); await p.waitForTimeout(200);
     r = await read(); await shot(p, `u3-tabstrip-${w}`, { x: 0, y: 0, width: w, height: Math.min(600, w < 900 ? 844 : 800) });
     assert.ok(r.over && r.first && r.left === 0, 'with more sections than fit: ' + JSON.stringify(r));
-    await p.evaluate(() => { const a = [...document.querySelectorAll('.gx-nav a')]; a[a.length - 1].click() }); await p.waitForTimeout(900);
+    await p.evaluate(() => { const a = [...document.querySelectorAll('#flMC .gz-tabs [role="tab"]')]; a[a.length - 1].click() }); await p.waitForTimeout(900);
     r = await read(); assert.ok(r.cur, 'after moving: ' + JSON.stringify(r)); assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
   await done(B);

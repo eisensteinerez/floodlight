@@ -92,10 +92,23 @@
     // (prices, the reason it is listed) is still read after it.
     const hide = o.label ? ' aria-hidden="true"' : '';
     if (o.gc) return gameCard(o, hide);
+    if (o.compact) return compactCard(o, hide);
     return `<button class="m mx ${o.state === 'in' ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre'}${o.cls ? ' ' + o.cls : ''}" ${o.attrs || ''} style="${colours(o)}">${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
       <span class="mx-top"${hide}>${badge(o)}${o.lg ? `<span class="mx-lg">${esc(o.lg)}</span>` : ''}${o.tv ? `<span class="mx-tv" title="${esc(o.tv)}">${TV}<span class="mx-tvn">${esc(o.tv)}</span></span>` : ''}</span>
       <span class="mx-main"${hide}>${side(o.a)}${middle(o)}${side(o.b)}</span>${o.extra ? `<span class="mx-x">${o.extra}</span>` : ''}</button>`;
   };
+
+  /* The compact score card (v4, the prototype's .compact, for strips of games): the competition and the time on top
+     (red with a dot while live), then one line per team: a small crest on the team's colour, the team's mark (BOS) and
+     the score on the right. flCard({ compact: true, ...the same facts }) */
+  function compactCard(o, hide) {
+    const live = o.state === 'in', pre = o.state === 'pre';
+    const when = live ? (o.spoil ? 'Live' : o.clock || 'Live') : o.state === 'post' ? (o.final || 'Final') : o.note || o.time || (o.date ? o.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+    const [fa, fb] = live && !o.spoil ? bump(o.id, String(o.a.score), String(o.b.score)) : [false, false];
+    const line = (t, hot) => `<span class="cpt-l${t.lose ? ' lose' : ''}"><span class="cpt-c" style="--tc:${esc(t.color || 'var(--muted)')}">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><span class="cpt-n">${esc(flTeamMark(t) || t.name || '')}</span><b class="num${hot ? ' bump' : ''}">${pre ? '' : o.spoil ? '<span aria-hidden="true">–</span>' : esc(t.score ?? '')}</b></span>`;
+    return `<button type="button" class="compact cpt ${live ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre'}${o.cls ? ' ' + o.cls : ''}" ${o.attrs || ''}>${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
+      <span class="cpt-h"${hide}><small>${esc(o.lg || '')}</small><small class="${live ? 'on' : ''}">${live ? '<i aria-hidden="true">●</i> ' : ''}${esc(when)}</small></span><span class="cpt-ls"${hide}>${line({ ...o.a, color: o.a.color || o.hc }, fa)}${line({ ...o.b, color: o.b.color || o.ac }, fb)}</span>${o.extra ? `<span class="mx-x">${o.extra}</span>` : ''}</button>`;
+  }
 
   /* The game card of the sport pages (o.gc): the same facts as the standard card, drawn large. Both teams' colours come
      in from the sides, the score is the biggest thing on it, a live game carries a pulsing dot beside its clock, and a

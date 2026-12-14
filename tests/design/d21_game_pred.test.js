@@ -43,13 +43,14 @@ const LED = item('fbs', '402004', ALA, UGA, 'home', { home: .58, away: .42 }, { 
 const FINAL = item('nfl', '402003', KC, BUF, 'home', { home: .57, away: .43 }, { home: .55, away: .45 }, { home: .6, away: .4 });
 
 async function game(B, w, m, o = {}) {
-  const p = await B.page(w, '#/football', { sport: 'football', before: async ctx => {
+  const p = await B.page(w, '#/football', { sport: 'football', tz: 'America/New_York', before: async ctx => {
     if (SHOTS) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.continue());
     await ctx.route('**/api/forecast/list', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ matches: [m], now: NOW }) })) } });
   if (o.media) await p.emulateMedia(o.media);
   if (o.prep) await p.evaluate(o.prep);
   await p.waitForFunction(id => (window.flHub?.games?.() || []).some(g => String(g.id) === id), m.id, { timeout: 15000 });
   await p.evaluate(id => window.flMC.open({ sport: 'football', id }, document.querySelector('button')), m.id);
+  await p.click('[data-gztab="info"]').catch(() => {});   // v4: the pick sits in the Match info tab (an upcoming game opens on it)
   await p.waitForSelector('#gxs-pred', { timeout: 15000 }); await p.waitForTimeout(o.wait ?? 900);   // a moment for the card to settle
   return p;
 }
@@ -57,7 +58,7 @@ const read = p => p.evaluate(() => { const txt = e => e ? e.textContent.replace(
   const c = document.querySelector('#gxs-pred'), k = c.querySelector('.kit-mvm'), cs = getComputedStyle;
   const rows = [...c.querySelectorAll('.kit-mvm-r')].map(r => { const tr = r.querySelector('.kit-mvm-t').getBoundingClientRect(), f = r.querySelector('.kit-mvm-t i').getBoundingClientRect(), v = r.querySelector('.kit-mvm-v');
     return { ours: r.classList.contains('is-ours'), name: txt(r.querySelector('.kit-mvm-n')), v: txt(v), fill: Math.round(f.width / tr.width * 100), tabular: /tnum/.test(cs(v).fontFeatureSettings) || /tabular-nums/.test(cs(v).fontVariantNumeric) } });
-  const strip = document.querySelector('#flMC .gx-head .gc-pick');
+  const strip = document.querySelector('#flMC .gz-hero .gc-pick');
   return { said: k?.getAttribute('aria-label') || '', role: k?.getAttribute('role') || '', rows, gap: parts(c.querySelector('.kit-mvm-gap')), none: txt(c.querySelector('.kit-mvm-none')), pick: txt(c.querySelector('.gx-pick')),
     built: txt(c.querySelector('.gx-built')), verdict: txt(c.querySelector('.gx-verdict')), note: txt(c.querySelector('.gx-pnote')), wide: document.documentElement.scrollWidth > innerWidth, cut: c.scrollWidth > c.clientWidth + 1,
     strip: strip ? { tag: strip.tagName, bars: [...strip.querySelectorAll('.gc-bar')].map(parts), said: strip.getAttribute('aria-label') || '' } : null } });
@@ -123,7 +124,7 @@ const intoView = p => p.evaluate(() => { const c = document.querySelector('#gxs-
       assert.strictEqual(r.built, 'For this pick Floodlight publishes the market’s own chance, 58%. The bars set the Floodlight model on its own against it.');
       assert.strictEqual(r.pick, `Pick ${ALA}`); assert.deepStrictEqual(await p.evaluate(READABLE), [], 'readable: sizes and contrast'); assert.ok(!r.wide && !r.cut);
       assert.deepStrictEqual(r.strip?.bars, ['Model 61%', 'Market 58%'], 'the strip shows the model on its own too, not the market twice');
-      assert.strictEqual(r.strip.said, `Floodlight’s lean, made before the start: ${ALA}, lean, market 58 percent, the chance published for the pick, Floodlight model 61 percent`);
+      assert.strictEqual(r.strip.said, `Floodlight’s pick, made before the start: ${ALA}, lean, market 58 percent, the chance published for the pick, Floodlight model 61 percent`);
     }
     await p.context().close();
   });

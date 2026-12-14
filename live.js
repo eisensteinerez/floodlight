@@ -1,12 +1,15 @@
-/* Floodlight · Live: every game of the day, in every sport, on one page (premium redesign v3, Dec 13 2026, brief part 12).
+/* Floodlight · Live: every game of the day, in every sport, on one page (premium redesign v3, Dec 13 2026, brief part 12;
+   round v4 the same day: the layout of Erez's prototype Games page).
    It reads the same list Home keeps fresh (home.js) and only draws it.
-   - One compact toolbar: Live / Upcoming / Finished / All, a day stepper, a sport menu and a Filters button. Everything
-     secondary (show only, where to watch, order, layout, spoiler-free) sits in the Filters panel: a popover on a wide
-     screen, a bottom sheet on a phone. Every filter and saved choice from before still works (same keys).
-   - Games are grouped by sport, then league or competition, with the reader's teams first. A league header carries its
-     mark, name, game count and a fold toggle (remembered). Each game is one full-width row, FotMob style: crest, name,
-     right-aligned tabular score, and a fixed status column in each sport's own words (Q4 · 4:12, HT, 67', Top 7th,
-     P2 · 12:10, Final, 7:30 PM). On a wide screen the leagues sit in two columns and rows carry TV and pick context.
+   - v4 layout: "Games" with the seven-day strip (.fl-cal) on the right, wired to the hub's real day; status tabs All / Live /
+     Upcoming / Final / Following under a gold underline (Following: the games and teams the reader follows, flHome); the
+     freshness line, the sport menu and the Filters button on the tab row's right. Everything secondary (show only, where
+     to watch, order, layout, spoiler-free) sits in the Filters panel: a popover on a wide screen, a bottom sheet on a
+     phone. Every filter and saved choice from before still works (same keys).
+   - One bordered card per league or competition, with a folding header (remembered). Each game is one fixture row in the
+     prototype's centred grid: status in each sport's own words (Q4 · 4:12, HT, 67', Top 7th, P2 · 12:10, Final,
+     7:30 PM; red while live), the first team right-aligned, crest, the score or "vs", crest, the second team, and on a wide
+     screen an extras column (TV, pick, just scored). The whole row opens the Match Centre.
    - Live updates patch the rows in place (morph.js): only a changed score flashes, scroll and folds stay put.
    - Freshness: "Updated 20 s ago" with a green dot while the scores are current. The scores count as late once three
      polling intervals pass without a successful read (90 s while games are live, 3 min otherwise, 6 min on data saver):
@@ -20,7 +23,7 @@
   const KEEP = 'fl.liveF';
   const kept = (() => { try { return JSON.parse(localStorage.getItem(KEEP) || '{}') } catch { return {} } })();
   // view: 'compact' is the row list (the default since v3), 'cards' the old card grid for whoever picked it
-  const L = { sport: kept.sport || 'all', show: ['live', 'next', 'done', 'all'].includes(kept.show) ? kept.show : 'live', only: kept.only || 'all', watch: kept.watch || 'any', sort: kept.sort || 'big', day: 0, dshow: '', timer: null, more: new Set(), fold: new Set(kept.fold || []),
+  const L = { sport: kept.sport || 'all', show: ['all', 'live', 'next', 'done', 'mine'].includes(kept.show) ? kept.show : 'all', only: kept.only || 'all', watch: kept.watch || 'any', sort: kept.sort || 'big', day: 0, dshow: '', timer: null, more: new Set(), fold: new Set(kept.fold || []),
     view: (() => { try { return localStorage.getItem('fl.liveView') === 'cards' ? 'cards' : 'compact' } catch { return 'compact' } })() };
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ sport: L.sport, show: L.show, only: L.only, watch: L.watch, sort: L.sort, fold: [...L.fold].slice(-60) })) } catch { /* storage blocked (private browsing): carry on without it */ } };
   const hub = () => window.flHub;
@@ -146,15 +149,14 @@
   const inGroup = show => show === 'done' ? (a, b) => b.date - a.date : show === 'all' ? (a, b) => (STATE_RANK[a.state] - STATE_RANK[b.state]) || (a.state === 'post' ? b.date - a.date : a.date - b.date) : SORTS.soon;
   const FLAT = 24, CAP = 8, LONG = 40;   // a long night caps each league at eight rows with "Show all"
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const CHEV = '<svg class="lw-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   /* one league (or "Your teams", or one ordered list): a header row that folds, then its rows */
   function group(id, title, gs, o = {}) {
     const folded = o.fold !== false && L.fold.has(id), all = L.more.has(id), cap = o.cap || 0, shown = cap && !all ? gs.slice(0, cap) : gs, hid = gs.length - shown.length, hid$ = 'lvh-' + slug(id);
     const live = gs.filter(g => g.state === 'in').length, count = `${plural(gs.length, 'game', 'games')}${live && live < gs.length ? ` · ${live} live` : ''}`;
-    const mark = `<span class="lw-mark" aria-hidden="true">${o.icon ? ic(o.icon, 16) : ''}</span>`;
+    const mark = o.fold === false ? '' : '<i class="lw-tri" aria-hidden="true"></i>';   // v4: the prototype's summary triangle
     const head = o.fold === false ? `<h2 class="lw-gh" id="${hid$}"><span class="lw-ghb">${mark}<span class="lw-gn">${esc(title)}</span><span class="lw-gc">${count}</span></span></h2>`
-      : `<h2 class="lw-gh" id="${hid$}"><button type="button" class="lw-ghb lw-fold" aria-expanded="${!folded}" data-livefold="${esc(id)}">${mark}<span class="lw-gn">${esc(title)}</span><span class="lw-gc">${count}</span>${CHEV}</button></h2>`;
+      : `<h2 class="lw-gh" id="${hid$}"><button type="button" class="lw-ghb lw-fold" aria-expanded="${!folded}" data-livefold="${esc(id)}">${mark}<span class="lw-gn">${esc(title)}</span><span class="lw-gc">${count}</span></button></h2>`;
     const body = folded ? '' : `${L.view === 'cards' ? `<div class="g4 hm-cards lw-cards">${shown.map(card).join('')}</div>` : `<div class="lw-rows">${shown.map(g => row(g, o.flat)).join('')}</div>`}
       ${hid > 0 ? `<button type="button" class="lw-more" data-livemore="${esc(id)}">Show all ${gs.length} ${esc(o.noun || 'games')}</button>` : all && cap && gs.length > cap ? `<button type="button" class="lw-more" data-liveless="${esc(id)}">Show fewer</button>` : ''}`;
     return `<section class="lw-g${folded ? ' folded' : ''}${o.cls ? ' ' + o.cls : ''}" aria-labelledby="${hid$}" data-lvsec="${esc(id)}">${head}${body}</section>`;
@@ -165,10 +167,9 @@
       return [group('flat', name, sorted, { cap: FLAT, fold: false, flat: true, icon: 'live', noun: show === 'live' ? 'live games' : 'games' })];
     }
     const out = [], sort = inGroup(show), cap = list.length > LONG ? CAP : 0;
-    const my = list.filter(mine).sort(sort), used = new Set(my.map(g => g.key));
-    if (my.length) out.push(group('mine', 'Your teams', my, { icon: 'star', flat: true, cap }));
+    // v4: one card per league, as the prototype draws it; the reader's teams have the Following tab (and lift their league)
     const groups = new Map();
-    for (const g of list) { if (used.has(g.key)) continue; const k = comp(g); if (!groups.has(k)) groups.set(k, { k, sport: g.sport, gs: [] }); groups.get(k).gs.push(g) }
+    for (const g of list) { const k = comp(g); if (!groups.has(k)) groups.set(k, { k, sport: g.sport, gs: [] }); groups.get(k).gs.push(g) }
     // sport, then league: a sport ranks by its biggest league, a league by its biggest game
     const gp = x => Math.max(...x.gs.map(pop)), sportTop = new Map();
     for (const x of groups.values()) sportTop.set(x.sport, Math.max(sportTop.get(x.sport) ?? -1e9, gp(x)));
@@ -187,14 +188,18 @@
     const hide = sp(g), A = g.a.full || g.a.name, B = g.b.full || g.b.name;
     return `${A} ${g.state === 'pre' || hide || st.k === 'off' && g.a.score === '' ? 'v' : `${g.a.score} to ${g.b.score}`} ${B}, ${st.said}${hide ? ', score hidden by spoiler-free mode' : ''}${g.tv ? `, on ${g.tv}` : ''}`;
   }
+  /* v4: the prototype's fixture row, one centred grid: status | first team (right-aligned) | crest | score or "vs" | crest |
+     second team | the row's extras (TV, pick, just scored; wide screens only). The whole row opens the Match Centre. */
   function row(g, flat) {
-    const st = statusOf(g), hide = sp(g), h = hotOf(g), post = g.state === 'post' && !hide;
-    const team = (t, o, side) => { const nm = t.name || t.full, full = t.full && t.full !== nm ? t.full : '', ab = t.ab && t.ab.toLowerCase() !== String(nm).toLowerCase() ? t.ab : '';
-      return `<span class="lw-t${post && o.winner ? ' lose' : ''}${post && t.winner ? ' win' : ''}">${crest(t)}<span class="lw-nm">${t.rank ? `<em class="lw-rk">${esc(t.rank)}</em>` : ''}<span class="n-s">${esc(nm)}</span>${full ? `<span class="n-f">${esc(full)}</span>` : ''}${ab ? `<span class="n-a">${esc(ab)}</span>` : ''}</span>${t.record ? `<small class="lw-rec num">${esc(t.record)}</small>` : ''}${g.state === 'pre' || (st.k === 'off' && t.score === '') ? '' : `<b class="lw-sc num${h?.[side] ? ' bump' : ''}">${hide ? '<span aria-hidden="true">–</span>' : esc(t.score)}</b>`}</span>` };
+    const st = statusOf(g), hide = sp(g), h = hotOf(g), post = g.state === 'post' && !hide, noScore = g.state === 'pre' || (st.k === 'off' && g.a.score === '');
+    const name = (t, o, cls) => { const nm = t.name || t.full, ab = t.ab && t.ab.toLowerCase() !== String(nm).toLowerCase() ? t.ab : '';
+      return `<span class="lw-t ${cls}${post && o.winner ? ' lose' : ''}${post && t.winner ? ' win' : ''}"><span class="lw-nm">${t.rank ? `<em class="lw-rk">${esc(t.rank)}</em>` : ''}<span class="n-s">${esc(nm)}</span>${ab ? `<span class="n-a">${esc(ab)}</span>` : ''}</span></span>` };
+    const sc = (t, o, side) => `<b class="lw-sc num${post && o.winner ? ' lose' : ''}${h?.[side] ? ' bump' : ''}">${hide ? '<span aria-hidden="true">–</span>' : esc(t.score)}</b>`;
     const x = [g.tv ? `<span class="lw-tv">${ic('tv', 14)}<span>${esc(g.tv)}</span></span>` : '', hasPick(g) ? '<span class="lw-pick">Pick</span>' : '', just(g)].filter(Boolean).join('');
-    return `<button type="button" class="lw-row k-${st.k}" ${hubAttr(g)} aria-label="${esc(said(g, st))}">
+    return `<button type="button" class="lw-row fixture k-${st.k}" ${hubAttr(g)} aria-label="${esc(said(g, st))}">
       <span class="lw-st"><span class="lw-stt num">${st.k === 'in' ? '<i class="lw-dot" aria-hidden="true"></i>' : ''}${esc(st.t)}</span>${flat ? `<small class="lw-lgt">${esc(comp(g))}</small>` : ''}</span>
-      <span class="lw-ts">${team(g.a, g.b, 'a')}${team(g.b, g.a, 'b')}</span>${x ? `<span class="lw-x">${x}</span>` : ''}</button>`;
+      ${name(g.a, g.b, 'fx-a')}${crest(g.a)}<span class="fx-sc">${noScore ? '<span class="fx-vs">vs</span>' : `${sc(g.a, g.b, 'a')}<span class="fx-dash" aria-hidden="true">–</span>${sc(g.b, g.a, 'b')}`}</span>${crest(g.b)}${name(g.b, g.a, 'fx-b')}
+      <span class="lw-x">${x}</span></button>`;
   }
   // a tag on a game whose score changed in the last few minutes, unless its score is hidden
   const just = g => { const t = scored.get(g.key); return t && Date.now() - t < 5 * 60000 && g.state === 'in' && !sp(g) ? `<span class="lw-just">Scored ${ago(t)}</span>` : '' };
@@ -228,8 +233,9 @@
   }
 
   /* ---------- the page ---------- */
-  const showFor = () => L.day === 0 ? L.show : L.dshow || (L.day < 0 ? 'done' : 'next');
-  const SHOWS = () => L.day === 0 ? [['live', 'Live'], ['next', 'Upcoming'], ['done', 'Finished'], ['all', 'All']] : L.day < 0 ? [['done', 'Finished'], ['all', 'All']] : [['next', 'Upcoming'], ['all', 'All']];
+  // v4 (the prototype's Games page): the same five tabs on every day, All first; another day opens on All
+  const showFor = () => L.day === 0 ? L.show : L.dshow || 'all';
+  const SHOWS = () => [['all', 'All'], ['live', 'Live'], ['next', 'Upcoming'], ['done', 'Final'], ['mine', 'Following']];
   let lastCount = 0;
   function render(el) {
     if (!el.querySelector(':scope > #lvMain')) { el.innerHTML = `<div class="lw" id="lvMain"></div>${sheetShell()}`; bindSheet(el) }
@@ -237,7 +243,7 @@
     const H = hub(), games = H?.games() || [], ready = !!H?.at(), today = L.day === 0, F = fresh();
     const ufcLive = today ? (H?.ufc() || []).filter(e => e.state === 'in') : [];
     const inSport = g => L.sport === 'all' || g.sport === L.sport, only = ONLY_F[L.only] || ONLY_F.all;
-    const by = { live: games.filter(g => g.state === 'in'), next: games.filter(g => g.state === 'pre'), done: games.filter(g => g.state === 'post'), all: games };
+    const by = { live: games.filter(g => g.state === 'in'), next: games.filter(g => g.state === 'pre'), done: games.filter(g => g.state === 'post'), mine: games.filter(mine), all: games };
     const show = showFor(), keepF = g => inSport(g) && only(g) && watchOk(g);
     const list = (by[show] || by.all).filter(keepF);
     const n = k => (by[k] || []).filter(keepF).length + (k === 'live' && (L.sport === 'all' || L.sport === 'ufc') && L.only === 'all' ? ufcLive.length : 0);
@@ -254,6 +260,7 @@
       : L.only !== 'all' ? [`No ${sp$}${ONLY_NONE[L.only] || 'games'} ${show === 'live' ? 'right now' : show === 'next' ? 'to come' : show === 'done' ? 'among the results' : 'for this day'}`, ONLY_WHY[L.only] || '', 'only:all', `Clear “${(ONLY.find(x => x[0] === L.only) || [])[1] || ''}”`]
       : show === 'live' ? [`No ${sp$}games live right now`, nextUp ? `Next up: ${nextUp.a.name} v ${nextUp.b.name}, ${hm(nextUp.date)}.` : 'Nothing else is scheduled today in this sport.', nextUp ? 'show:next' : 'show:done', nextUp ? `See upcoming (${n('next')})` : 'See finished games']
       : show === 'next' ? [today ? `No more ${sp$}games to start today` : `No ${sp$}games scheduled`, today ? 'Every game on today’s board has started or finished.' : 'Try another day or sport.', today ? 'show:all' : 'day:0', today ? 'See all of today' : 'Back to today']
+      : show === 'mine' ? [`No ${sp$}games you follow ${today ? 'today' : dayWords(L.day)}`, 'Follow a game in Match Centre, or follow a team, and its games show here.', 'show:all', 'See all games']
       : show === 'done' ? [today ? `No ${sp$}games have finished yet` : `No ${sp$}results for this day`, today ? 'Results from today’s games collect here.' : 'Try another day or sport.', today ? 'show:live' : 'day:0', today ? 'See what is live' : 'Back to today']
       : [`No ${sp$}games for this day`, 'Try another sport.', 'sport:all', 'Show every sport'];
     const scope = [L.only !== 'all' ? ['only', (ONLY.find(x => x[0] === L.only) || [])[1]] : null, L.watch !== 'any' ? ['watch', wName] : null, L.sort !== 'big' ? ['sort', (SORT_NAMES.find(x => x[0] === L.sort) || [])[1] || 'Just scored first'] : null].filter(Boolean);
@@ -272,20 +279,23 @@
       bodyH = `<div class="lw-empty">${ic('live', 22)}<div><b>${esc(none[0])}</b><p>${esc(none[1])}</p></div><button type="button" class="bt ghost sm" data-livego2="${esc(none[2])}">${esc(none[3])}</button></div>`;
     } else bodyH = '';
     const groups = ready && (list.length || ufcRows.length) ? [
-      ...(ufcRows.length ? [`<section class="lw-g" aria-labelledby="lvh-ufc" data-lvsec="ufc"><h2 class="lw-gh" id="lvh-ufc"><span class="lw-ghb"><span class="lw-mark" aria-hidden="true">${ic('ufc', 16)}</span><span class="lw-gn">UFC</span><span class="lw-gc">${plural(ufcRows.length, 'event', 'events')}</span></span></h2><div class="lw-rows">${ufcRows.map(e => `<button type="button" class="lw-row k-in lw-ufc" data-livego="ufc" aria-label="${esc(`${e.name}, live${e.live ? `: ${e.live.a.name} v ${e.live.b.name}, ${e.live.detail}` : ''}. Open fight night`)}"><span class="lw-st"><span class="lw-stt num"><i class="lw-dot" aria-hidden="true"></i>Live</span></span><span class="lw-ts"><span class="lw-t"><span class="lw-nm"><span class="n-s">${esc(e.name)}</span></span></span><span class="lw-t lw-sub"><span class="lw-nm"><span class="n-s">${esc(e.live ? `${e.live.a.name} v ${e.live.b.name} · ${e.live.detail}` : 'Fight night under way')}</span></span></span></span></button>`).join('')}</div></section>`] : []),
+      ...(ufcRows.length ? [`<section class="lw-g" aria-labelledby="lvh-ufc" data-lvsec="ufc"><h2 class="lw-gh" id="lvh-ufc"><span class="lw-ghb"><span class="lw-gn">UFC</span><span class="lw-gc">${plural(ufcRows.length, 'event', 'events')}</span></span></h2><div class="lw-rows">${ufcRows.map(e => `<button type="button" class="lw-row fixture k-in lw-ufc" data-livego="ufc" aria-label="${esc(`${e.name}, live${e.live ? `: ${e.live.a.name} v ${e.live.b.name}, ${e.live.detail}` : ''}. Open fight night`)}"><span class="lw-st"><span class="lw-stt num"><i class="lw-dot" aria-hidden="true"></i>Live</span></span><span class="fx-ev"><b>${esc(e.live ? `${e.live.a.name} v ${e.live.b.name}` : e.name)}</b><small>${esc(e.live ? `${e.name} · ${e.live.detail}` : 'Fight night under way')}</small></span><span class="lw-x"></span></button>`).join('')}</div></section>`] : []),
       ...arrange(list, show),
       ...(recent.length ? [group('recent', 'Just finished', recent, { fold: false, flat: true, icon: 'check', cls: 'lw-recent' })] : [])] : [];
     lastCount = list.length + ufcRows.length;
-    const html = `<header class="lw-head"><div class="lw-top"><h1 class="pg-title lw-h1">Live</h1>${freshLine(F, !!lateLine || (F.down && !games.length))}</div>
+    // v4: "Games" with the seven-day strip on the right, then the status tabs (gold underline) with the freshness line,
+    // the sport menu and Filters on their right; every filter from before is still in the Filters panel
+    const cal = Array.from({ length: DAYS * 2 + 1 }, (_, i) => i - DAYS).map(o => { const d = dayDate(o), on = L.day === o;
+      return `<button type="button" data-liveday="${o}" aria-pressed="${on}" aria-label="${esc(d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}${o === 0 ? ', today' : ''}"><span>${o === 0 ? 'Today' : esc(d.toLocaleDateString([], { weekday: 'short' }))}</span><strong>${d.getDate()}</strong></button>` }).join('');
+    const html = `<header class="lw-head"><div class="lw-top"><h1 class="pg-title lw-h1">Games</h1><div class="fl-cal lw-cal" role="toolbar" aria-label="Day">${cal}</div></div>
       <div class="lw-bar">
-        <div class="seg lw-show" role="radiogroup" aria-label="Show">${SHOWS().map(([k, l]) => { const on = show === k, c = n(k); return `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" tabindex="${on ? 0 : -1}" data-liveshow="${k}">${l}${ready && c ? `<b class="lw-n num${k === 'live' ? ' is-live' : ''}" aria-label="${c} ${k === 'live' ? 'live' : 'games'}">${c}</b>` : ''}</button>` }).join('')}</div>
-        <div class="lw-day" role="group" aria-label="Day"><button type="button" class="lw-ib" data-liveday="${L.day - 1}" ${L.day <= -DAYS ? 'disabled' : ''} aria-label="Previous day${L.day > -DAYS ? `: ${esc(dayLabel(L.day - 1))}` : ''}">${ic('left', 18)}</button><span class="lw-dayl" aria-live="polite">${esc(dayLabel(L.day))}</span><button type="button" class="lw-ib" data-liveday="${L.day + 1}" ${L.day >= DAYS ? 'disabled' : ''} aria-label="Next day${L.day < DAYS ? `: ${esc(dayLabel(L.day + 1))}` : ''}">${ic('right', 18)}</button></div>
-        <label class="lw-sport lw-daysel"><span class="sr-only">Day</span><select id="lvDay" aria-label="Day">${Array.from({ length: DAYS * 2 + 1 }, (_, i) => i - DAYS).map(o => `<option value="${o}"${L.day === o ? ' selected' : ''}>${esc(dayLabel(o))}</option>`).join('')}</select></label>
-        <label class="lw-sport"><span class="sr-only">Sport</span>${ic(L.sport === 'all' ? 'live' : L.sport, 16)}<select id="lvSport" aria-label="Sport">${SPORTS.map(([k, l]) => `<option value="${k}"${L.sport === k ? ' selected' : ''}>${esc(l)}${today && k !== 'all' && liveIn(k) ? ` · ${liveIn(k)} live` : ''}</option>`).join('')}</select></label>
-        <button type="button" class="lw-fbtn${filtN ? ' on' : ''}" id="lvFiltBtn" aria-haspopup="dialog" aria-expanded="${!!sheetOpen()}" aria-controls="lvFilt">${ic('filter', 16)}<span class="lw-fbl">Filters</span>${filtN ? `<b class="num" aria-label="${filtN} on">${filtN}</b>` : ''}</button>
+        <div class="lw-show lw-tabs" role="radiogroup" aria-label="Show">${SHOWS().map(([k, l]) => { const on = show === k, c = k === 'live' ? n(k) : 0; return `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" tabindex="${on ? 0 : -1}" data-liveshow="${k}">${l}${ready && c ? `<b class="lw-n num is-live" aria-label="${c} live">${c}</b>` : ''}</button>` }).join('')}</div>
+        <div class="lw-tools">${freshLine(F, !!lateLine || (F.down && !games.length))}
+        <label class="lw-sport"><span class="sr-only">Sport</span><select id="lvSport" aria-label="Sport">${SPORTS.map(([k, l]) => `<option value="${k}"${L.sport === k ? ' selected' : ''}>${esc(l)}${today && k !== 'all' && liveIn(k) ? ` · ${liveIn(k)} live` : ''}</option>`).join('')}</select></label>
+        <button type="button" class="lw-fbtn${filtN ? ' on' : ''}" id="lvFiltBtn" aria-haspopup="dialog" aria-expanded="${!!sheetOpen()}" aria-controls="lvFilt">${ic('filter', 16)}<span class="lw-fbl">Filters</span>${filtN ? `<b class="num" aria-label="${filtN} on">${filtN}</b>` : ''}</button></div>
       </div>
       ${scope.length ? `<div class="lw-scope" role="group" aria-label="Filters in use">${scope.map(([k, l]) => `<button type="button" class="lw-chip" data-liveclear="${k}" aria-label="Remove filter: ${esc(l)}">${esc(l)}${ic('x', 14)}</button>`).join('')}<button type="button" class="lk" data-livereset>Clear all</button></div>` : ''}</header>
-      ${lateLine}${bodyH}${groups.length ? `<div class="lw-list${groups.length > 1 ? ' two' : ''}${F.stale ? ' is-stale' : ''}${L.view === 'cards' ? ' is-cards' : ''}">${groups.join('')}</div>` : ''}`;
+      ${lateLine}${bodyH}${groups.length ? `<div class="lw-list${F.stale ? ' is-stale' : ''}${L.view === 'cards' ? ' is-cards' : ''}">${groups.join('')}</div>` : ''}`;
     // the refresh patches the page in place (morph.js), so a row, a switch or the menu the reader is on is not rebuilt
     if (window.flMorph) window.flMorph(main, html); else main.innerHTML = html;
     paintSheet(el, show);
@@ -342,8 +352,7 @@
   document.addEventListener('fl:hub', () => { track(); redraw() }); document.addEventListener('fl:hubday', redraw); document.addEventListener('fl:spoil', redraw); document.addEventListener('fl:fc', () => { if (L.only === 'pred' || page()?.querySelector('.lw-x')) redraw() });
   document.addEventListener('fl:feeds', () => { const el = page(); if (el && !el.hidden) redraw() });
   document.addEventListener('change', ev => {
-    const id = ev.target.id; if (!['lvSpoil', 'lvSort', 'lvWatch', 'lvSport', 'lvDay'].includes(id)) return;
-    if (id === 'lvDay') { L.more.clear(); setDay(+ev.target.value); return document.getElementById(id)?.focus() }
+    const id = ev.target.id; if (!['lvSpoil', 'lvSort', 'lvWatch', 'lvSport'].includes(id)) return;
     if (id === 'lvSpoil') return window.flMC?.setSpoilAll(ev.target.checked);
     if (id === 'lvSort') L.sort = ev.target.value; else if (id === 'lvWatch') { L.watch = ev.target.value; L.more.clear() } else { L.sport = ev.target.value; L.more.clear() }
     keep(); redraw(); document.getElementById(id)?.focus();
@@ -361,7 +370,7 @@
     const o = ev.target.closest('[data-liveonly]'); if (o) { L.only = L.only === o.dataset.liveonly && o.dataset.liveonly !== 'all' ? 'all' : o.dataset.liveonly; L.more.clear(); keep(); redraw(); return el.querySelector(`[data-liveonly="${o.dataset.liveonly}"]`)?.focus() }
     const cl = ev.target.closest('[data-liveclear]'); if (cl) { const k = cl.dataset.liveclear; if (k === 'only') L.only = 'all'; else if (k === 'watch') L.watch = 'any'; else L.sort = 'big'; keep(); redraw(); return (el.querySelector('[data-liveclear]') || el.querySelector('#lvFiltBtn'))?.focus() }
     if (ev.target.closest('[data-livereset]')) { const inSheet = !!ev.target.closest('#lvFilt'); L.only = 'all'; L.watch = 'any'; L.sort = 'big'; L.more.clear(); keep(); redraw(); return (inSheet ? el.querySelector('[data-liveonly="all"]') : el.querySelector('#lvFiltBtn'))?.focus() }
-    const dy = ev.target.closest('[data-liveday]'); if (dy) { if (dy.disabled) return; const back = +dy.dataset.liveday < L.day; L.more.clear(); setDay(+dy.dataset.liveday); const bs = [...el.querySelectorAll('.lw-day .lw-ib')], b = bs[back ? 0 : 1]; return (b && !b.disabled ? b : bs.find(x => !x.disabled))?.focus() }
+    const dy = ev.target.closest('[data-liveday]'); if (dy) { const o = +dy.dataset.liveday; L.more.clear(); setDay(o); return el.querySelector(`.lw-cal [data-liveday="${o}"]`)?.focus() }
     const g2 = ev.target.closest('[data-livego2]'); if (g2) { const [k, v] = g2.dataset.livego2.split(':'); if (k === 'only') L.only = v; else if (k === 'watch') L.watch = v; else if (k === 'sport') L.sport = v; else if (k === 'show') { if (L.day === 0) L.show = v; else L.dshow = v } else if (k === 'day') return setDay(+v); keep(); redraw(); return el.querySelector('[data-liveshow][aria-checked="true"]')?.focus() }
     const w = ev.target.closest('[data-liveshow]'); if (w) { if (L.day === 0) L.show = w.dataset.liveshow; else L.dshow = w.dataset.liveshow; L.more.clear(); keep(); redraw(); return el.querySelector(`[data-liveshow="${w.dataset.liveshow}"]`)?.focus() }
     const v = ev.target.closest('[data-liveview]'); if (v) { L.view = v.dataset.liveview; try { localStorage.setItem('fl.liveView', L.view) } catch { /* storage blocked (private browsing): carry on without it */ } redraw(); return el.querySelector(`[data-liveview="${L.view}"]`)?.focus() }
@@ -380,7 +389,7 @@
     /* Home's glance numbers open the list they count: "show:live,watch:national". Any other filter is cleared, so the
        list matches the number that was pressed. */
     onShow(el, arg) { const kv = Object.fromEntries(String(arg || '').split(',').map(x => x.split(':')).filter(x => x.length === 2));
-      if (kv.show || kv.watch || kv.only) { L.day = 0; L.sport = 'all'; L.only = ONLY.some(x => x[0] === kv.only) ? kv.only : 'all'; L.more.clear(); if (['live', 'next', 'done', 'all'].includes(kv.show)) L.show = kv.show; L.watch = WATCH.some(x => x[0] === kv.watch) ? kv.watch : 'any'; keep(); redraw() }
+      if (kv.show || kv.watch || kv.only) { L.day = 0; L.sport = 'all'; L.only = ONLY.some(x => x[0] === kv.only) ? kv.only : 'all'; L.more.clear(); if (['all', 'live', 'next', 'done', 'mine'].includes(kv.show)) L.show = kv.show; L.watch = WATCH.some(x => x[0] === kv.watch) ? kv.watch : 'any'; keep(); redraw() }
       if (L.day) setDay(L.day); else hub()?.today(); L.timer?.stop();
       // every 30 s while a game is in play, else once a minute; rests while the tab is hidden
       L.timer = flSchedule.every('live:poll', pollMs, () => { if (!L.day && !(window.flSaver?.() && Date.now() - (hub()?.at() || 0) < 12e4)) return hub()?.load(true) }) },
