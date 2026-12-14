@@ -26,7 +26,8 @@ const both = (...fs) => async ctx => { for (const f of fs) await f(ctx) };
 // the Prop Board (labboard.js, redesigned Dec 12 2026): a row opens the Lab; its quick-view button opens the quick view (a drawer
 // on wide screens, the sheet on phones), and the quick view's Research panel opens the panel
 const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.labTour', '"done"')); await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 }); const row = p.locator('#pbB tr.pb-r').first();
-  await row.locator('[data-pbqv]').click(); await p.waitForSelector((p.viewportSize()?.width || 1280) >= 1100 ? '#pbI.is-drawer' : '#pbI.is-sheet');
+  const qv = row.locator('[data-pbqv]'); if (await qv.isVisible()) await qv.click(); else await row.locator('td.pbx-c-li').click();   // v4: on a phone the row opens the drawer (no separate button, as in the prototype)
+  await p.waitForSelector((p.viewportSize()?.width || 1280) >= 1100 ? '#pbI.is-drawer' : '#pbI.is-sheet');
   await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(700) };
 
 (async () => {

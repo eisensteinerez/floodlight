@@ -730,7 +730,7 @@
     const chips = B.why(r), A = window.flLabActs || window.flLabActions, w = r.w.l10, L = r.lean, it = LAi(r), fav = it ? watched(r) : false;
     const l10 = w && w.dec ? (w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`) : '–';
     const mark = w && w.dec ? `<b class="pbx-dr-mk${w.rate >= .6 ? ' is-up' : ''}">${w.hit}/${w.dec}</b>` : '';
-    const html = `<div class="fl-sheet__hd pbx-dr-hd"><h2 id="pbIT" tabindex="-1">Player research</h2><button type="button" class="fl-sheet__x" data-pb="closedrawer" data-close aria-label="Close the research drawer">${SV(I.x, 20)}</button></div>
+    const html = `<div class="fl-sheet__hd pbx-dr-hd${X.sheet ? ' pb-ih' : ''}"><h2 id="pbIT" tabindex="-1">Player research</h2><button type="button" class="fl-sheet__x" data-pb="closedrawer" data-close aria-label="Close the research drawer">${SV(I.x, 20)}</button></div>
       <div class="fl-sheet__body pbx-dr-b">
       <div class="pbx-dr-row">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><b class="pbx-dr-n">${esc(r.name)}</b><small>${esc(r.gameLabel)} · ${esc(H()?.propText(r) || '')}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>${mark}</div>
       ${shortplot(r)}
@@ -891,7 +891,9 @@
     if (a === 'sheetx') return closeSheetF();
     if (a === 'open') return openRow(X.sel);
     if (a === 'research') return openRow(X.sel);
-    if (a === 'panel') { const r = X.rows[X.sel]; if (r) { keepBack(); closeSheet(true); window.flPropX?.open(r.p, t.closest('[data-pb]')) } return }
+    // the research panel opens over the drawer (or the phone sheet), which stays under it: Esc or Close on the panel
+    // gives the focus back to this button, and the drawer is where it was
+    if (a === 'panel') { const r = X.rows[X.sel]; if (r) { keepBack(); hideTip(); window.flPropX?.open(r.p, t.closest('[data-pb]')) } return }
     if (a === 'clearq') { const q = $('pbQ'); if (q) q.value = ''; return setF({ q: '' }) }
     if (a === 'tell' || a === 'untell') { const sps = B.pick(X.f.sport), o = { sport: sps && sps.length === 1 ? sps[0] : 'all', player: t.closest('[data-pb]').dataset.pbwho || '' }; window.flAlerts?.[a === 'tell' ? 'watchPosts' : 'unwatchPosts']?.(o); draw(); return X.el.querySelector(`[data-pb="${a === 'tell' ? 'untell' : 'tell'}"]`)?.focus() }
     if (a === 'closesheet') return closeSheet();
@@ -929,6 +931,7 @@
   document.addEventListener('input', ev => { if (!here() || ev.target.id !== 'pbQ') return; X.f.q = ev.target.value.slice(0, 60); clearTimeout(qT); qT = setTimeout(() => { apply(); const b = $('pbBar'); if (b && !!X.f.q !== !!b.querySelector('[data-pb="clearall"]')) { const s = ev.target.selectionStart; syncBar(); const q = $('pbQ'); q?.focus({ preventScroll: true }); q?.setSelectionRange?.(s, s) } }, 60) });
   document.addEventListener('keydown', ev => {
     if (!here() || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.target.closest?.('#flRP')) return;   // the research panel over the drawer keeps its own keys (Tab, Esc, arrows)
     const t = ev.target, typing = t.matches?.('input[type="search"],input[type="text"],input:not([type]),select,textarea,[contenteditable="true"]');
     if (ev.key === 'Escape' && X.fsheet) { ev.preventDefault(); return closeSheetF() }
     if (ev.key === 'Tab' && X.fsheet) {   // the sheet is modal: Tab cycles inside it

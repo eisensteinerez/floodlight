@@ -536,6 +536,21 @@ html:root[data-theme] .pbx-dr-hd h2:focus,html:root[data-theme] .pbx-dr-hd h2:fo
 .pbx-dr-b .pb-is small{font-size:12px;color:var(--muted)}
 .pbx-dr-b .pb-isum{margin:10px 0 0;font-size:14px;color:var(--text-2)}
 .pbx-dr-b .pb-why{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+/* the research panel (propx.js, .rp) opens over the drawer, which waits under it */
+html.pb-drawer-on .rp{z-index:1003}
+/* phones: the drawer is a bottom sheet (the site's sheet: a grab handle, the header held at the top while it scrolls,
+   pulled down by the header, or anywhere once scrolled to its top, to close; shell.js sheetSwipe reads .pb-ih). It
+   stops short of the top so the board still shows behind it, and the sheet itself scrolls. */
+@media (max-width:640px){
+  html:root[data-theme] .pbx .pb-insp.pbx-dr.is-sheet{inset:auto 0 0 0;display:block;width:100%;height:auto;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+    border:0;border-top:1px solid var(--border-2);border-radius:var(--fl-r-panel,14px) var(--fl-r-panel,14px) 0 0;animation:pbxShIn var(--fl-t3,240ms) var(--fl-ease,ease) backwards}
+  html:root[data-theme] .pbx .pb-insp.pbx-dr.is-sheet > .pb-ih{position:sticky;top:0;z-index:3;margin:0;padding:22px 8px 6px 16px;background:var(--surface);border-bottom:1px solid var(--border);border-radius:var(--fl-r-panel,14px) var(--fl-r-panel,14px) 0 0;touch-action:none}
+  html:root[data-theme] .pbx .pb-insp.pbx-dr.is-sheet > .pb-ih::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--border-2);opacity:1}
+  html:root[data-theme] .pbx .pb-insp.pbx-dr.is-sheet .pbx-dr-b{overflow:visible}
+  html:root[data-theme] .pbx .pb-insp.pbx-dr.is-sheet.is-drag{transition:none}
+  html:root[data-theme] .pbx .pb-insp.pbx-dr.is-sheet.is-settle{transition:transform var(--fl-t2,180ms) ease-out}
+}
+@keyframes pbxShIn{from{transform:translateY(32px);opacity:0}}
 @media (prefers-reduced-motion:reduce){html:root[data-theme] .pbx .pb-insp.pbx-dr{animation:none}}
 html[data-motion="reduce"] .pbx .pb-insp.pbx-dr{animation:none!important}
 

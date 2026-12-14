@@ -48,7 +48,10 @@ const MOVES = { props: [{ side: 'over', line: 25.5, readings: [{ at: Math.round(
   const explorer = async p => { await p.evaluate(() => { location.hash = '#/lab/explorer' }); await p.waitForSelector('.pbx-t tbody tr[data-pbi]', { timeout: 20000 }); await p.waitForTimeout(300) };
   const openP = async (p, who = 'Anthony Edwards') => {
     const row = p.locator('.pbx-t tbody tr[data-pbi]').filter({ hasText: who }).first(); await row.scrollIntoViewIfNeeded();
-    await row.locator('[data-pbqv]').click(); await p.waitForFunction(w => document.getElementById('pbIT')?.textContent === w, who);
+    // v4: the prototype's research drawer, headed "Player research" with the player's name in its pick row; on a phone the
+    // row itself opens it (the prototype has no separate button there)
+    const qv = row.locator('[data-pbqv]'); if (await qv.isVisible()) await qv.click(); else await row.locator('td.pbx-c-li').click();
+    await p.waitForFunction(w => document.querySelector('#pbI .pbx-dr-n')?.textContent === w, who);
     await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT'); await p.waitForSelector('#dpH1', { timeout: 10000 }); await p.waitForTimeout(400) };
   const shotSec = async (p, name) => { if (!SHOTS) return; const d = path.join(ROOT, 'docs', 'releases', 'next'); fs.mkdirSync(d, { recursive: true });
     await p.evaluate(() => document.getElementById('dpH1').scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await p.screenshot({ path: path.join(d, `${name}-${SHOTS}.png`) }) };
