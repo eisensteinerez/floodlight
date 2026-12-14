@@ -285,7 +285,7 @@
   const sheet = document.createElement('div'); sheet.id = 'flSheet'; sheet.className = 'flsheet-bg'; sheet.hidden = true;
   sheet.innerHTML = `<div class="flsheet" role="dialog" aria-modal="true" aria-labelledby="flSheetH"><div class="flsheet-hd"><h2 id="flSheetH">More</h2><button type="button" class="flsheet-x" data-sheet-x aria-label="Close">${ic('x', 20)}</button></div>
     <div class="flsheet-me" id="flSheetMe"></div>
-    <div id="flSheetMore">${MORE.map(([h, items], i) => `<section class="flsheet-grp" aria-labelledby="flSheetG${i}"><h3 class="flsheet-gh" id="flSheetG${i}">${h}</h3><div class="flsheet-grid">${items.map(row1).join('')}</div></section>`).join('')}</div>
+    <div id="flSheetMore"><section class="flsheet-grp" id="flSheetOwn" aria-labelledby="flSheetGo" hidden></section>${MORE.map(([h, items], i) => `<section class="flsheet-grp" aria-labelledby="flSheetG${i}"><h3 class="flsheet-gh" id="flSheetG${i}">${h}</h3><div class="flsheet-grid">${items.map(row1).join('')}</div></section>`).join('')}</div>
     <section class="flsheet-grp" aria-labelledby="flSheetGs"><h3 class="flsheet-gh" id="flSheetGs">Sports</h3><div class="flsheet-sports">${CHIPS.map(([k, l, sp, lg]) => `<button class="flsheet-i flsheet-sp" data-k="${k}" data-sport="${sp}"${lg ? ` data-lg="${lg}"` : ''}>${ic(k, 18)}<span>${l}</span></button>`).join('')}</div></section></div>`;
   document.body.appendChild(sheet);
   /* the sheet's first row is the member: who is signed in and the way to their profile, or the two ways in */
@@ -297,18 +297,36 @@
         <div class="flsheet-acts"><button class="flsheet-i primary" data-shell="profile">${ic('profile')}<span>Sign in</span></button><button class="flsheet-i" data-shell="signup">${ic('plus')}<span>Create account</span></button></div>`;
     const mp = sheet.querySelector('[data-more="profile"]'); if (mp) mp.hidden = !u;   // a guest's profile is the Sign in above it
   }
-  document.addEventListener('fl:me', () => { if (!sheet.hidden) drawSheetMe() });
+  /* On a phone the sheet is the account menu (the dots open it), so an owner's Admin mode lives here too: a switch,
+     then the owner tools for the screen while it is on, the same items the wide-screen menu lists (admin.js). Members
+     never see the group. Nothing owner-only floats over the page. */
+  function drawSheetOwn() {
+    const box = el('flSheetOwn'), A = window.flAdmin; if (!box) return;
+    if (!A?.owner?.()) { box.hidden = true; box.innerHTML = ''; return }
+    const on = !!A.on?.(), tools = [];
+    A.menu?.((icon, label, attrs) => { tools.push(row1(['edit', label, attrs])); return '' });
+    box.hidden = false;
+    box.innerHTML = `<h3 class="flsheet-gh" id="flSheetGo">Owner</h3><div class="flsheet-grid"><button class="flsheet-i flsheet-own" role="switch" aria-checked="${on}" data-own="mode">${ic('edit')}<span>Admin mode</span><em aria-hidden="true">${on ? 'On' : 'Off'}</em></button>${tools.join('')}${on && !tools.length ? '<p class="flsheet-note">No owner tools on this screen</p>' : ''}</div>`;
+  }
+  document.addEventListener('fl:me', () => { if (!sheet.hidden) { drawSheetMe(); drawSheetOwn() } });
   /* The page behind an open sheet stays where it was: no scrolling through the scrim (iOS included, where overflow on
      <html> alone is not enough), and focus stays inside the sheet until it closes, then goes back to More. */
   let lockY = 0, sheetFrom = null;
   const lock = on => { const b = document.body; if (on === root.classList.contains('fl-locked')) return;
     if (on) { lockY = scrollY; root.classList.add('fl-locked'); b.style.top = `-${lockY}px` } else { root.classList.remove('fl-locked'); b.style.top = ''; scrollTo({ top: lockY, behavior: 'instant' }) } };
-  function openSheetUI() { drawSheetMe(); sheetFrom = document.activeElement; sheet.hidden = false; lock(true);
+  function openSheetUI() { drawSheetMe(); drawSheetOwn(); sheetFrom = document.activeElement; sheet.hidden = false; lock(true);
     (sheet.querySelector('.flsheet-who,.flsheet-acts .flsheet-i') || sheet.querySelector('.flsheet-x'))?.focus({ preventScroll: true }); sync() }
   function closeSheetUI(back) { if (sheet.hidden) return; sheet.hidden = true; lock(false); if (back && sheetFrom?.isConnected) sheetFrom.focus({ preventScroll: true }); sheetFrom = null; sync() }
-  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('[data-sheet-x]')) return closeSheetUI(true); if (ev.target.closest('.flsheet-i,.flsheet-who')) setTimeout(() => closeSheetUI(), 0) });
-  sheet.addEventListener('keydown', ev => { if (ev.key !== 'Tab') return; const f = [...sheet.querySelectorAll('button:not([hidden]):not([disabled])')].filter(b => b.getClientRects().length); if (!f.length) return;
-    const i = f.indexOf(document.activeElement); if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus() } else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus() } });
+  sheet.addEventListener('click', ev => { if (ev.target === sheet || ev.target.closest('[data-sheet-x]')) return closeSheetUI(true);
+    // the Admin mode switch flips in place (admin.js handles the press) and the sheet stays open on it
+    if (ev.target.closest('[data-own="mode"]')) return setTimeout(() => { drawSheetOwn(); el('flSheetOwn')?.querySelector('[data-own="mode"]')?.focus({ preventScroll: true }) }, 0);
+    if (ev.target.closest('.flsheet-i,.flsheet-who')) setTimeout(() => closeSheetUI(), 0) });
+  /* Tab and Shift+Tab stay inside; the arrow keys (and Home, End) walk the sheet's items one by one, the way they walk
+     the account menu on a wide screen */
+  sheet.addEventListener('keydown', ev => { if (!/^(Tab|ArrowDown|ArrowUp|Home|End)$/.test(ev.key)) return; const f = [...sheet.querySelectorAll('button:not([hidden]):not([disabled])')].filter(b => b.getClientRects().length); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (ev.key !== 'Tab') { ev.preventDefault(); const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? f.length - 1 : ev.key === 'ArrowDown' ? (i + 1) % f.length : (i - 1 + f.length) % f.length; f[j].focus(); f[j].scrollIntoView?.({ block: 'nearest' }); return }
+    if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus() } else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus() } });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !sheet.hidden) closeSheetUI(true) });
   addEventListener('hashchange', () => closeSheetUI());
 

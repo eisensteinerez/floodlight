@@ -249,3 +249,8 @@ html:root[data-theme] body .fl-foot-ver{color:var(--muted)}
   html:root[data-theme] body .fl-foot{padding:10px 0 calc(var(--bottom-ui,24px) + 20px)}
   html:root[data-theme] body .fl-foot-in{gap:0 12px;padding:0 16px}
 }
+/* the owner's group in the phone sheet (the account menu there): Admin mode is a switch that says On or Off */
+html:root[data-theme] body #flSheetOwn[hidden]{display:none}
+html:root[data-theme] body #flSheetMore .flsheet-own em{margin-left:auto;font:500 var(--fl-fs-13,13px)/1 var(--font-body);font-style:normal;color:var(--text-2)}
+html:root[data-theme] body #flSheetMore .flsheet-own[aria-checked="true"] em{color:var(--accent)}
+html:root[data-theme] body .flsheet-note{margin:4px 8px 0;font:400 var(--fl-fs-13,13px)/1.4 var(--font-body);color:var(--text-2)}

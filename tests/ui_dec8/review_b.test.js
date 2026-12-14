@@ -31,9 +31,12 @@ let B;
   for (const [role, w] of [['admin', 1366], ['admin', 390], ['member', 1366]]) await t(`${w} ${role}: no floating "Admin mode" pill; ${role === 'admin' ? 'the switch is in the account menu' : 'nothing at all'}`, async () => {
     const p = await B.page(w, '', { role, before: ctx => ctx.addInitScript(() => localStorage.setItem('fl.adminMode', '0')) }); await p.waitForTimeout(800);
     assert.strictEqual(await p.locator('#flOwn').count(), 0, 'a floating admin control');
-    assert.ok(!(await p.evaluate(() => [...document.querySelectorAll('body *')].some(e => e.getClientRects().length && /^Admin mode/.test(e.textContent.trim()) && !e.closest('#flMenu')))), '"Admin mode" shows outside the menu');
+    // v4 (prototype header): on a phone the dots open the More sheet, which is the account menu there
+    const menu = w < 821 ? '#flSheet' : '#flMenu';
+    assert.ok(!(await p.evaluate(() => [...document.querySelectorAll('body *')].some(e => e.getClientRects().length && /^Admin mode/.test(e.textContent.trim()) && !e.closest('#flMenu,#flSheet')))), '"Admin mode" shows outside the menu');
     await p.click('#flDots'); await p.waitForTimeout(300);
-    assert.strictEqual(await p.locator('#flMenu [data-own="mode"]').count(), role === 'admin' ? 1 : 0);
+    assert.strictEqual(await p.locator(`${menu} [data-own="mode"]:visible`).count(), role === 'admin' ? 1 : 0);
+    if (role !== 'admin') assert.strictEqual(await p.locator('[data-own="mode"]').count(), 0, 'a member has no Admin mode anywhere');
     await p.context().close();
   });
 
