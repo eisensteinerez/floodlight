@@ -193,6 +193,24 @@
 .flc--sec .flc-hb{top:calc(var(--flc-t,22px) - 6px)}
 .flc--sec .flc-plot{cursor:default}
 
+/* ---------- Round v4 options (the player workspace replicates Erez's prototype; opt-in, so other charts keep their look) ---------- */
+/* oppFirst: the opponent's code on top in the text ink, the date under it in the axis ink ("WSH" over "11/23") */
+.flc--oppfirst .flc-x{gap:3px;line-height:16px}
+.flc--oppfirst .flc-x-o{order:-1;font-weight:600;color:var(--text)}
+.flc--oppfirst .flc-x-at{display:none}   /* dense phone columns: the code alone, as in the prototype; home or away stays in the tooltip, the table and the game log */
+.flc--oppfirst .flc-x-l{order:-3}
+.flc--oppfirst .flc-x-d{font-family:var(--font-body);letter-spacing:0;color:var(--text-2)}
+/* grip off: the tag is the line's figure on a gold pill, as in the prototype */
+.flc--nogrip .flc-tag{justify-content:center;min-width:42px;padding:0 8px;border-radius:6px;font:600 13px/1 var(--font-body);font-feature-settings:var(--fl-num)}
+.flc--nogrip.is-narrow .flc-tag{min-width:34px;padding:0 5px;font-size:12px}
+/* inside (secondary): the value sits in the top of its bar; slim radius; the hovered game turns gold like the prototype */
+.flc--inside .flc-b{border-radius:4px 4px 0 0}
+.flc--inside .flc-v,.flc--inside .is-neutral>.flc-v{color:var(--text);font:500 12px/16px var(--font-body);font-feature-settings:var(--fl-num)}
+.flc--sec.flc--inside .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 26%,var(--fl-axis)),color-mix(in oklab,var(--blue) 22%,var(--surface-2)))}
+.flc--sec.flc--inside .flc-c.is-hl .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--accent) 72%,var(--surface-2)),color-mix(in oklab,var(--accent) 46%,var(--surface)))}
+.flc--sec.flc--inside .flc-hb{display:none}
+.flc--sec.flc--inside.has-hl .flc-c:not(.is-hl)>.flc-b{opacity:.8}
+
 /* motion off: no transitions anywhere in the chart */
 .flc.no-anim,.flc.no-anim *{transition:none!important}
 @media (prefers-reduced-motion:reduce){.flc,.flc *{transition:none!important}}

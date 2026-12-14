@@ -16,7 +16,12 @@ const ready = p => p.waitForSelector('#lrChartBox .flc-c', { timeout: 15000 });
 const txt = (p, s) => p.$eval(s, e => e.textContent.replace(/\s+/g, ' ').trim());
 const hitTab = (p, r) => p.$eval(`.lr-hit[data-r="${r}"]`, b => ({ on: b.getAttribute('aria-pressed') === 'true', p: b.querySelector('.lr-hit-p').textContent, m: [b.querySelector('.lr-hit-c')?.textContent, b.querySelector('.lr-hit-m').textContent].filter(Boolean).join(' · ') }));   // v3: the count sits beside the label, the average under the rate
 const cols = p => p.$$eval('#lrChartBox .flc--main .flc-c', cs => cs.length);
-const side = p => p.$$eval('#lrSide .lr-nums .lr-row', rs => Object.fromEntries(rs.map(r => [r.querySelector('dt').textContent.trim(), r.querySelector('dd').textContent.replace(/\s+/g, ' ').trim()])));
+// Round v4: "The numbers" card is gone; its figures live in the Sample breakdown (#lrDeep), the legend over the chart
+// and "At the posted line" (#lrDuo), which holds the one Model estimate
+const side = p => p.evaluate(() => { const o = {}, t = e => e.textContent.replace(/\s+/g, ' ').trim();
+  document.querySelectorAll('#lrDeep .lr-brk > div').forEach(d => { o[t(d.querySelector('dt'))] = t(d.querySelector('dd')) });
+  document.querySelectorAll('#lrDuo .lr-tile4').forEach(d => { o[t(d.querySelector('small')).replace(/ ·.*$/, '')] = t(d.querySelector('b')) });
+  o['Hit rate'] = `${t(document.querySelector('.lr-hit[aria-pressed="true"] .lr-hit-p'))} ${t(document.querySelector('#lrLeg .lr-leg-t'))}`; return o });
 const over = (vals, line) => vals.filter(v => v > line).length;
 
 (async () => {
@@ -42,7 +47,12 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.doesNotMatch(body, /coin flip|loves this|hates this|likes this|dislikes this|confidence|heat meter|lean (over|under)/i);
     const top = await p.$eval('#lrChartBox', e => e.getBoundingClientRect().top); assert.ok(top < 560, 'chart top ' + top);
     const box = await p.$eval('.lr-main', e => e.getBoundingClientRect().width), all = await p.$eval('.lr-body', e => e.getBoundingClientRect().width);
-    assert.ok(box / all >= .72 && box / all <= .82, 'chart column ' + (box / all).toFixed(2));
+    assert.ok(box / all >= .66 && box / all <= .76, 'chart column ' + (box / all).toFixed(2));   // Round v4: the prototype's 7:3 split
+    // the right column: the Floodlight grade (historical fit, never a chance) and the rolling average
+    assert.match(await txt(p, '#lrSide .lr-grade .lr-as'), /^Historical fit · Over 3\.5/);
+    assert.match(await txt(p, '#lrSide .lr-verdict'), /^L10 average 3\.1 · 0\.4 below the line$/);
+    assert.doesNotMatch(await txt(p, '#lrSide .lr-grade'), /chance|probab|likely/i);
+    assert.ok(await p.$('#lrSide .lr-roll svg'), 'the rolling average chart');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -87,18 +97,18 @@ const over = (vals, line) => vals.filter(v => v > line).length;
 
   await t('filters: Home only recounts everything, is kept for the sport after a reload, and Reset clears it', async () => {
     const p = await open(1440);
-    await p.selectOption('#lrFilt [data-f="venue"]', 'home'); await p.waitForTimeout(300);
+    await p.selectOption('#lrVenue', 'home'); await p.waitForTimeout(300);   // Round v4: the venue select sits in the tools row
     const homes = REAL.byName('Desmond Bane').games.filter(g => g.home === true).slice(0, 10);
     assert.strictEqual(await cols(p), Math.min(10, homes.length));
     assert.strictEqual((await hitTab(p, 'l10')).m.split(' ')[0], `${over(homes.map(g => g.v.reb), 3.5)}/${homes.length >= 10 ? 10 : homes.length}`);
     assert.match(await txt(p, '#lrCap'), /Home only/);
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('lab.filters.nba')).venue), 'home');
     await p.reload(); await ready(p); await p.waitForTimeout(250);
-    assert.strictEqual(await p.$eval('#lrFilt [data-f="venue"]', s => s.value), 'home');
+    assert.strictEqual(await p.$eval('#lrVenue', s => s.value), 'home'); assert.strictEqual(await p.$eval('#lrFilt [data-f="venue"]', s => s.value), 'home');
     // one Reset for the filters on desktop: the chip row under the controls (the toolbar's own is hidden there)
     assert.match(await txt(p, '#lrFrow .lr-chips'), /Home/); await p.click('#lrFrow [data-lsp="reset"]'); await p.waitForTimeout(300);
-    assert.strictEqual(await p.$eval('#lrFilt [data-f="venue"]', s => s.value), 'all'); assert.strictEqual(await cols(p), 10);
-    await p.click('#lrFilt [data-lsp="more"]'); assert.strictEqual(await p.$eval('#lspMore', e => e.hidden), false);
+    assert.strictEqual(await p.$eval('#lrVenue', s => s.value), 'all'); assert.strictEqual(await cols(p), 10);
+    await p.click('.lr-filt-b'); await p.waitForSelector('#lrSheet.is-open'); await p.click('#lrFilt [data-lsp="more"]'); assert.strictEqual(await p.$eval('#lspMore', e => e.hidden), false);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -107,20 +117,21 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     // the number the page shows is flRead.estimate on every game with the stat and the NEXT opponent, as edge.js propPick reads it
     const est = () => p.evaluate(() => { const k = S.k, nx = S.p.next || {}, games = S.p.games.filter(g => g.v[k] != null).map(g => ({ v: g.v[k], home: g.home, min: g.min, opp: g.opp, oppAbbr: g.oppAbbr, date: g.date }));
       const E = flRead.estimate(games, { line: S.line, side: S.side, yes: false, stat: k, sport: S.p.sport, opp: nx.opp || '', nextHome: nx.home ?? null, date: nx.date || null });
-      const row = [...document.querySelectorAll('#lrSide .lr-row')].find(r => /Model estimate/.test(r.querySelector('dt').textContent));
-      return { want: Math.round(E.p * 100) + '%', page: Math.round(S.J.p * 100) + '%', shown: row?.querySelector('dd b')?.textContent };
+      const tile = [...document.querySelectorAll('#lrDuo .lr-tile4')].find(r => /^Model estimate/.test(r.querySelector('small').textContent));   // Round v4: "At the posted line"
+      return { want: Math.round(E.p * 100) + '%', page: Math.round(S.J.p * 100) + '%', shown: tile?.querySelector('b')?.textContent };
     });
     const a = await est(); assert.strictEqual(a.page, a.want); assert.strictEqual(a.shown, a.want);
+    await p.click('.lr-filt-b'); await p.waitForSelector('#lrSheet.is-open');   // Round v4: the filters open from the tools row
     // the Opponent control starts at All opponents (the chart shows every opponent and says so)
     assert.strictEqual(await p.$eval('#lrFilt [data-f="opp"]', s => s.value), ''); assert.match(await txt(p, '#lrCap'), /^Last 10 games · all opponents/);
     const det = await p.$eval('#lrFilt [data-f="opp"]', s => [...s.options].find(o => /Detroit/.test(o.text)).value);
-    await p.selectOption('#lrFilt [data-f="venue"]', 'home'); await p.waitForTimeout(200);
+    await p.selectOption('#lrVenue', 'home'); await p.waitForTimeout(200);
     await p.selectOption('#lrFilt [data-f="opp"]', det); await p.waitForTimeout(300);
     const vsDet = REAL.byName('Desmond Bane').games.filter(g => g.home === true && /Detroit/.test(g.opp));
     assert.strictEqual(await cols(p), vsDet.length, 'the chart follows the Opponent filter');
     assert.match(await txt(p, '#lrCap'), /vs Detroit/); assert.match(await txt(p, '.lr-hit[data-r="h2h"] .lr-hit-k'), /vs DET/);
     assert.deepStrictEqual(await est(), a, 'filters on: the estimate does not move');
-    await p.selectOption('#lrFilt [data-f="opp"]', ''); await p.waitForTimeout(200); await p.selectOption('#lrFilt [data-f="venue"]', 'all'); await p.waitForTimeout(300);
+    await p.selectOption('#lrFilt [data-f="opp"]', ''); await p.waitForTimeout(200); await p.selectOption('#lrVenue', 'all'); await p.waitForTimeout(300);
     assert.deepStrictEqual(await est(), a, 'filters off again: the same estimate');
     // clearing the Opponent filter leaves H2H on the next opponent, with its games
     const h = await hitTab(p, 'h2h'); assert.match(await txt(p, '.lr-hit[data-r="h2h"] .lr-hit-k'), /vs PHI/); assert.notStrictEqual(h.p, 'No games');
@@ -130,19 +141,21 @@ const over = (vals, line) => vals.filter(v => v > line).length;
 
   await t('supporting stats: Minutes opens a secondary chart on the same games, hover follows between the two', async () => {
     const p = await open(1440);
-    assert.deepStrictEqual(await p.$$eval('.lr-tile', bs => bs.map(b => b.querySelector('span').textContent)), ['Minutes', 'FG attempts', '3-pt attempts', 'FT attempts'], 'full names in the metric row (premium v3, brief 8.1)');
+    // Round v4: one select names the supporting stat (the prototype's strip), full names as before
+    assert.deepStrictEqual(await p.$$eval('#lrSupSel option', os => os.map(o => o.textContent)), ['Minutes', 'FG attempts', '3-pt attempts', 'FT attempts'], 'full names in the metric select (premium v3, brief 8.1)');
     assert.match(await txt(p, '#lrSupNa'), /^Not in our data sources: rebound chances, potential assists, usage rate and starting status\.$/, 'what the sources lack is said, not estimated');
-    assert.strictEqual(await p.$eval('.lr-tile[data-sup="min"]', b => b.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#lrSupSel', s => s.value), 'min');
     assert.strictEqual(await p.$$eval('#lrChart2Box .flc--sec .flc-c', cs => cs.length), 10);
     const m = await p.$$eval('#lrChartBox .flc--main .flc-c', cs => cs.map(c => Math.round(c.getBoundingClientRect().left)));
     const s = await p.$$eval('#lrChart2Box .flc--sec .flc-c', cs => cs.map(c => Math.round(c.getBoundingClientRect().left)));
     assert.deepStrictEqual(s, m, 'the two charts line up game for game');
     const c = await p.$$('#lrChartBox .flc--main .flc-c'); const bb = await c[4].boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height - 60); await p.waitForTimeout(200);
     assert.strictEqual(await p.$$eval('#lrChart2Box .flc-c', cs => cs.findIndex(x => x.classList.contains('is-hl'))), 4);
-    await p.click('.lr-tile[data-sup="fga"]'); await p.waitForTimeout(250);
+    await p.selectOption('#lrSupSel', 'fga'); await p.waitForTimeout(250);
     const fga = REAL.byName('Desmond Bane').games.slice(0, 10).map(g => g.v.fga).reverse();
     assert.deepStrictEqual(await p.$$eval('#lrChart2Box .flc-v', vs => vs.map(v => +v.textContent)), fga);
-    await p.click('.lr-tile[data-sup="fga"]'); await p.waitForTimeout(150); assert.strictEqual(await p.$eval('#lrChart2', e => e.hidden), true);
+    assert.strictEqual(await p.$eval('#lrChart2', e => e.hidden), false, 'the strip always shows one supporting stat');
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('lab.sup.nba'))), 'fga', 'the choice is kept for the sport');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -286,12 +299,13 @@ const over = (vals, line) => vals.filter(v => v > line).length;
   await t('other sports: NFL, MLB innings, soccer and a 3-game player draw with their own stats and supporting tiles', async () => {
     const p = await open(1440, "lab?player=Ja'Marr%20Chase&sport=nfl&stat=reyd");
     assert.strictEqual(await p.$eval('.lr-st', b => b.dataset.k), 'rec', 'posted props lead');
-    assert.deepStrictEqual(await p.$$eval('.lr-tile span', s => s.map(x => x.textContent)), ['Targets', 'Receptions']);
+    assert.deepStrictEqual(await p.$$eval('#lrSupSel option', s => s.map(x => x.textContent)), ['Targets', 'Receptions']);   // Round v4: the supporting select
     await p.goto(B.base + 'lab?player=Tarik%20Skubal&sport=mlb&stat=pk'); await ready(p); await p.waitForTimeout(200);
-    assert.strictEqual(await txt(p, '#lrSrc'), 'Research line'); assert.match(await txt(p, '.lr-tile[data-sup="pout"]'), /Innings\s*\d\.\d/);
+    assert.strictEqual(await txt(p, '#lrSrc'), 'Research line'); await p.selectOption('#lrSupSel', 'pout'); await p.waitForTimeout(200);
+    assert.match(await txt(p, '#lrSupSel option:checked'), /^Innings/); assert.match(await txt(p, '.lr-sup-a'), /^\d\.\d avg$/);
     assert.match(await txt(p, '.lr-next'), /No game scheduled/);
     await p.goto(B.base + 'lab?player=Short%20History&sport=nba'); await ready(p); await p.waitForTimeout(200);
-    assert.strictEqual(await cols(p), 3); assert.match(await txt(p, '.lr-nums'), /Small sample \(3 games\)/);
+    assert.strictEqual(await cols(p), 3); assert.match(await txt(p, '#lrSide .lr-grade .lr-as'), /Small sample/);   // Round v4: the grade says so
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -356,6 +370,48 @@ const over = (vals, line) => vals.filter(v => v > line).length;
     assert.strictEqual(await p.$eval('#labNav', e => e.offsetHeight), 0, 'the Lab sub-nav folds away in the focused view');
     await f.click('[data-lr="back"]'); await p.waitForTimeout(400);
     assert.strictEqual(await p.$eval('#pg-lab', e => e.classList.contains('lab-focus')), false, 'Overview closes the research'); assert.ok(await p.$eval('#labHub', e => e.offsetHeight > 0));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  // Round v4 (Erez's prototype player workspace): the Floodlight grade beside the chart, the deep cards under it, all from
+  // the real games; DNP never counted; a whole-number line leaves pushes out and says so; no line history without moves
+  await t('Round v4 workspace: grade, sensitivity, distribution, breakdown and matchup splits follow the real games and the line', async () => {
+    const p = await open(1440);
+    const fac = () => p.$$eval('#lrSide .lr-gbody .lr-fac', fs => fs.map(f => [f.querySelector('span').textContent, f.querySelector('b').textContent]));
+    const f0 = await fac(), want = over(BANE_REB, 3.5), want5 = over(BANE_REB.slice(0, 5), 3.5);
+    assert.deepStrictEqual(f0.map(x => x[0]), ['L10 sample', `${REAL.byName('Desmond Bane').games.length} games`, 'Last 5']);
+    assert.strictEqual(f0[0][1], want * 10 + '%'); assert.strictEqual(f0[2][1], want5 * 20 + '%');
+    assert.match(await p.$eval('#lrSide .fl-dial', e => e.textContent), /\d+/, 'the dial shows a score');
+    // sensitivity: five lines a point apart with the current one marked; a press sets the line and the grade follows
+    const rows = await p.$$eval('#lrDeep .lr-sens-r', rs => rs.map(r => [r.dataset.line, r.getAttribute('aria-pressed'), r.querySelector('b').textContent]));
+    assert.deepStrictEqual(rows.map(r => r[0]), ['1.5', '2.5', '3.5', '4.5', '5.5']); assert.strictEqual(rows[2][1], 'true');
+    rows.forEach(r => assert.strictEqual(r[2], over(BANE_REB, +r[0]) * 10 + '%', 'row ' + r[0]));
+    await p.click('#lrDeep .lr-sens-r[data-line="4.5"]'); await p.waitForTimeout(250);
+    assert.strictEqual(await p.$eval('#line', i => i.value), '4.5'); assert.match(await txt(p, '#lrSide .lr-grade .lr-as'), /^Historical fit · Over 4\.5/);
+    assert.strictEqual((await fac())[0][1], over(BANE_REB, 4.5) * 10 + '%', 'the grade recalculates live');
+    // distribution and breakdown count the same 10 games
+    const bins = await p.$eval('#lrDeep .lr-hist', e => e.getAttribute('aria-label'));
+    assert.strictEqual([...bins.slice(bins.indexOf(':') + 1).matchAll(/: (\d+)/g)].reduce((a, m) => a + +m[1], 0), 10, bins);
+    const brk = await side(p); assert.strictEqual(brk['Hits'], `${over(BANE_REB, 4.5)} / 10`); assert.strictEqual(brk['Low / high'], `${Math.min(...BANE_REB)} / ${Math.max(...BANE_REB)}`);
+    // a whole-number line: games on it are pushes, left out of every count and named in the legend
+    await p.fill('#line', '3'); await p.press('#line', 'Enter'); await p.waitForTimeout(250);
+    const on3 = BANE_REB.filter(v => v === 3).length; assert.ok(on3 > 0);
+    assert.match(await txt(p, '#lrLeg .lr-leg-t'), new RegExp(`${over(BANE_REB, 3)} of ${10 - on3} over 3.*${on3} push`));
+    // matchup splits: Home and Away over every game with the stat; no line history without real line moves
+    const all = REAL.byName('Desmond Bane').games, avg = gs => (Math.round(gs.reduce((a, g) => a + g.v.reb, 0) / gs.length * 10) / 10).toFixed(1);
+    const tiles = await p.$$eval('#lrDuo .lr-tile4', ts => Object.fromEntries(ts.map(x => [x.querySelector('small').textContent, x.querySelector('b').textContent])));
+    assert.strictEqual(tiles['Home'], avg(all.filter(g => g.home === true))); assert.strictEqual(tiles['Away'], avg(all.filter(g => g.home === false)));
+    assert.strictEqual(await p.$('#lrDuo .lr-lh'), null, 'no line history is drawn from nothing');
+    assert.doesNotMatch(await p.evaluate(() => document.body.innerText), /Simulated|DEMO|chance of hitting|probability/i);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('Round v4 workspace: a missed game is drawn but never counted in the windows, the grade or the rolling average', async () => {
+    const p = await open(1440, 'lab?player=DNP%20Stand-in&sport=nba&stat=reb');
+    const l10 = await hitTab(p, 'l10'), f = await p.$$eval('#lrSide .lr-gbody .lr-fac b', bs => bs.map(b => b.textContent));
+    assert.strictEqual(f[0], l10.p, 'the grade’s window factor is the L10 rate of played games');
+    assert.match(l10.m, /\/10 /, 'ten played games');
+    assert.ok(await p.$('#lrSide .lr-roll svg'));
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

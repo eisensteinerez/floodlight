@@ -558,6 +558,8 @@
     if (d.lab === 'ready') { L.ready = true; f.contentWindow.postMessage({ flTheme: root.dataset.theme, flMotion: root.dataset.motion || '' }, location.origin) }
     if (d.lab === 'scrollTo') { const r = f.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top + (+d.y || 0) - siteTop()), behavior: root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return }
     if (d.lab === 'save' && canSave()) { L.saving = true; drawHead(); scrollTo({ top: 0, behavior: 'auto' }); setTimeout(() => $('labSaveN')?.focus(), 30); return }
+    // the workspace banner's "Switch player": the site's own search (a sheet on narrow screens, the header box on wide ones)
+    if (d.lab === 'switch') { const q = document.getElementById('q'); if (window.flSearch?.open && matchMedia('(max-width:1100px)').matches) window.flSearch.open(); else if (q && q.offsetParent) { q.focus(); q.select?.() } else document.getElementById('tbSearch')?.click(); return }
     if (d.lab === 'close') { closeWs(); scrollTo({ top: 0 }); return $('labAsk')?.focus({ preventScroll: true }) }
     if (d.lab === 'filters') return openFilters(d);
     // the frame's game-log lookup failed (its fetches are not seen by states.js's watch): the header's "Some data delayed"

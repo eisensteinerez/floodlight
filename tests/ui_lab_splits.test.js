@@ -69,6 +69,8 @@ async function t(name, fn) { try { await fn(); n++; console.log('ok', name) } ca
 
   await t('toolbar: More filters is a disclosure; a filter is named in the chart caption and leaves it when turned off, Reset brings the defaults back', async () => {
     const p = await open(1440);
+    // Round v4: the filters sit behind the tools row's Filters button on every width (a popover on wide screens)
+    await p.click('.lr-filt-b'); await p.waitForSelector('#lrSheet.is-open');
     assert.strictEqual(await p.getAttribute('[data-lsp="more"]', 'aria-expanded'), 'false'); assert.ok(await p.isHidden('#lspMore'));
     await p.click('[data-lsp="more"]'); assert.ok(await p.isVisible('#lspMore')); assert.strictEqual(await p.getAttribute('[data-lsp="more"]', 'aria-expanded'), 'true');
     for (const f of ['minMin', 'maxMin', 'rest', 'res']) assert.ok(await p.isVisible(`#lspMore [data-f="${f}"]`), f);
