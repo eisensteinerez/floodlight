@@ -270,6 +270,9 @@ html[data-motion="reduce"] :is(.lx-act,.lx-act > svg){transition:none}
 .ld-all > summary:focus-visible{outline:none;box-shadow:var(--fl-focus);border-radius:var(--fl-r-panel)}
 .ld-all[open] > summary{border-bottom:1px solid var(--border)}
 .ld-all > .card{border:0;border-radius:0;background:transparent;box-shadow:none;margin:0}
+/* closed, its table and chart leave the layout entirely: the browser's hidden <details> content otherwise still has
+   boxes (getBoundingClientRect), placed as if the page ran on under the phone tab bar */
+.ld-all:not([open]) > :not(summary){display:none}
 .ld-all .ld-chart-all{padding:16px}
 @media (max-width:760px){
   .ld-sync{gap:8px}
