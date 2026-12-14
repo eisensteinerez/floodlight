@@ -949,7 +949,7 @@
     const tile = (g, i) => { const hid = g.state !== 'pre' && window.flMC?.spoil?.(g.key), sc = g.state !== 'pre' && !hid;
       const side = (t, o) => `<span class="hm-mt-t${g.state === 'post' && !hid && o.winner ? ' is-lose' : ''}">${teamMark(t)} <span class="hm-mt-ab">${esc(t.ab || t.name)}</span> ${sc ? `<b class="num">${esc(t.score)}</b>` : ''}</span>`;
       return `<li><button type="button" class="hm-mt${g === ftr ? ' is-sel' : ''}${g.state === 'in' ? ' is-live' : ''}${yours(g) ? '' : ' is-yours'}" ${hubAttr(g)} tabindex="${i === tab0 ? 0 : -1}"${g === ftr ? ' aria-current="true"' : ''} aria-label="${esc(sayTile(g))}${g === ftr ? ', featured' : ''}">
-        <span class="hm-mt-h" aria-hidden="true"><span class="hm-mt-lg">${esc(lgLabel(g))}</span> ${gameStatus(g)}</span> <span aria-hidden="true">${side(g.a, g.b)} ${side(g.b, g.a)}</span></button></li>` };
+        <span class="hm-mt-h" aria-hidden="true"><span class="hm-mt-lg">${esc(lgLabel(g))}</span> ${gameStatus(g)}</span> <span aria-hidden="true">${side(g.a, g.b)} ${side(g.b, g.a)}</span> <span class="hm-mt-f" aria-hidden="true">${g.state === 'pre' ? 'Preview' : g.state === 'in' ? 'Game feed' : 'Recap'}<i>↗</i></span></button></li>` };   // the footer link: the Floodlight Scout game card (Dec 14)
     const nLive = gs.filter(g => g.state === 'in').length;
     return `<section class="hm-strip" aria-labelledby="hmStripH"><div class="sec-h"><h2 id="hmStripH">${isToday() ? 'Today’s games' : 'Schedule'}<span class="sr-only">: ${gs.length} game${gs.length === 1 ? '' : 's'}${nLive ? `, ${nLive} live` : ''}</span></h2><button type="button" class="lk" data-shell="live">View schedule</button></div>
       <button type="button" class="hm-strip-ar is-l" data-hmstrip="-1" aria-label="Scroll games left" tabindex="-1">${ico('left', 18)}</button>
@@ -1309,8 +1309,8 @@
     // while Home is being edited, the editor sits at the top where it was opened
     const ord = MY.edit ? ['mine', ...order().filter(k => k !== 'mine')] : order();
     // the main column and the rail, each in the member's order; on phones the two fold into one column (rd-home.css)
-    // v4 (prototype): Top plays lead across the page (the editor, when open, takes their place at the top), today's
-    // games follow as a strip, then the two columns
+    // Floodlight Scout (Dec 14): today's games come first as a strip, then Top plays across the page (the editor, when
+    // open, takes their place), then the two columns
     const cols = { main: [], rail: [] }; let lead = '';
     for (const k of ord) { const m = MODS.find(x => x.k === k); if (!m) continue; const html = part[k](); if (!html || !html.trim()) continue; const mod = `<div class="hm-mod" data-mod="${k}">${html}</div>`;
       if (k === 'plays' && !MY.edit) { lead = mod; continue } cols[MY.edit && k === 'mine' ? 'main' : m.col].push(mod) }
@@ -1318,8 +1318,8 @@
     draw(`
       <header class="pg-head hm-head"><div class="hm-when"><div class="hm-tl"><h1 class="pg-title hm-title" tabindex="-1">${title}</h1><p class="hm-date">${esc(dateLine)}</p></div>${ready ? slateSum(list) : today && !noLive() ? '<div class="hm-sum hm-sum-wait" aria-hidden="true"></div>' : ''}</div><div class="hm-hr">${days()}<button type="button" class="hm-cust" data-hubmy="edit" aria-label="Customize Home: reorder or hide sections" title="Customize Home">${ico('filter', 16)}<span>Customize</span></button></div></header>
       ${staleNote(ready)}
-      ${lead ? `<div class="hm-lead">${lead}</div>` : ''}
       ${strip(list, ftr, ready)}
+      ${lead ? `<div class="hm-lead">${lead}</div>` : ''}
       <div class="hm-grid${cols.rail.length ? '' : ' no-rail'}"><div class="hm-main">${cols.main.join('')}</div>${cols.rail.length ? `<aside class="hm-rail" aria-label="Your research">${cols.rail.join('')}</aside>` : ''}</div>`);
     if (keepAsk != null) { const a = $('hmAsk'); if (a) { a.value = keepAsk; a.focus() } } else if (keep) sec.querySelector(keep)?.focus({ preventScroll: true });
     // centre the chosen day once per strip, in the next frame: measuring here would make the browser lay the whole page out
