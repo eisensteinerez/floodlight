@@ -12,7 +12,8 @@ const before = async c => { await c.addInitScript(() => { localStorage.setItem('
   await c.route(/\/api\/lab\/board\?sport=/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(LAB.board(new URL(r.request().url()).searchParams.get('sport'))) })) };
 const state = p => p.evaluate(() => { const I = document.getElementById('pbI'), r = I.getBoundingClientRect(), top = s => I.querySelector(s)?.getBoundingClientRect().top;
   return { sheet: I.classList.contains('is-sheet'), role: I.getAttribute('role'), modal: I.getAttribute('aria-modal'), top: r.top, bottom: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right,
-    head: top('.pb-ih'), prop: top('.pb-ip'), chart: top('.pb-ic'), strip: top('.pb-istrip'), close: (b => b && { w: b.width, h: b.height })(I.querySelector('[data-pb="closesheet"]')?.getBoundingClientRect()),
+    // v4: the prototype's research drawer, a bottom sheet on phones: its header (.pb-ih), the pick row, the short plot, the hit-rate strip
+    head: top('.pb-ih'), prop: top('.pb-ip, .pbx-dr-row'), chart: top('.pb-ic, .pbx-plot'), strip: top('.pb-istrip'), close: (b => b && { w: b.width, h: b.height })(I.querySelector('[data-pb="closesheet"], [data-pb="closedrawer"]')?.getBoundingClientRect()),
     wide: [...I.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.kit-chips,.tbx-wrap,[data-sc]')).map(e => e.className).slice(0, 4), over: document.documentElement.scrollWidth - innerWidth, tf: I.style.transform } });
 // one finger, from (x, y) by (dx, dy) in steps, through the browser's own touch input
 async function drag(p, x, y, dx, dy, steps = 8) { const c = await p.context().newCDPSession(p), pt = (a, b) => [{ x: a, y: b, id: 1 }];
