@@ -131,7 +131,7 @@
   /* ---------- the page ---------- */
   function render(el) {
     el.innerHTML = `<div class="vst py">
-      <header class="pg-head"><div><h1 class="pg-title" tabindex="-1">Parlays</h1><p class="pg-sub">Lock in your picks before the games start, then follow every one live.</p></div>
+      <header class="pg-head tr-tb"><div><h1 class="pg-title" tabindex="-1">Parlays</h1><p class="pg-sub">Lock in your picks before the games start, then follow every one live.</p></div>
         <div class="pg-acts"><button type="button" class="bt py-new" data-py="new" data-fk="new">${ic('plus', 18)}New parlay</button><span id="pyQ"></span></div></header>
       <div id="pyHelp"></div><p class="sr-only" id="pySay" role="status"></p><div id="pyBuild"></div>
       <div class="g2 py-cols"><div class="vst py-main" id="pyMain"></div><aside class="vst py-side" id="pySide" aria-label="Your record"></aside></div>
@@ -541,9 +541,9 @@
     // each pick says what is wrong with it, beside it: started (market closed), clashing, ruled out, or starting soon
     const legLi = (l, i) => { const xs = issues.get(l.id), stop = xs.some(x => x.blocks);
       return `<li class="py-dli${stop ? ' bad' : ''}"><div class="py-dlr"><span class="rw-t"><b>${esc(l.text)}</b><small>${esc(`${l.game ? l.game + ' · ' : ''}${l.start < Date.now() ? 'Already started' : when(l.start)}${l.edited ? (l.posted != null ? ` · your line, posted ${fmt(l.posted)}` : ' · your own line, none posted') : ''}`)}</small>
-        ${xs.map(x => `<small class="py-iss ${x.kind}">${ic(x.blocks ? 'x' : 'clock', 12)}<span>${x.blocks ? '<b>Can’t go in.</b> ' : ''}${esc(x.why)}</span></small>`).join('')}</span><button type="button" class="ib py-rm" data-pyrm="${esc(l.id)}" data-fk="rm-${esc(l.id)}" aria-label="Take out ${esc(l.text)}">${ic('x', 16)}</button></div>${rs[i] && !xs.some(x => x.kind === 'conflict') ? meter(rs[i]) : ''}</li>`; };
+        ${xs.map(x => `<small class="py-iss ${x.kind}">${ic(x.blocks ? 'x' : 'clock', 12)}<span>${x.blocks ? '<b>Can’t go in.</b> ' : ''}${esc(x.why)}</span></small>`).join('')}</span><button type="button" class="py-rm tr-rmv" data-pyrm="${esc(l.id)}" data-fk="rm-${esc(l.id)}" aria-label="Remove ${esc(l.text)}">Remove</button></div>${rs[i] && !xs.some(x => x.kind === 'conflict') ? meter(rs[i]) : ''}</li>`; };
     const first = Math.min(...legs.filter(l => l.start > Date.now()).map(l => l.start)), closes = isFinite(first) && first - Date.now() < 3 * 36e5 ? first : null;
-    return `<section class="card py-ticket${n ? ' has' : ''}" id="pyTicket" tabindex="-1" aria-label="The parlay you are building"><div class="sec-h"><h2>${n === 1 ? 'Your tracked pick' : 'Your parlay'}</h2>${n ? `<span class="pl">${ic('edit', 12)}Editable · ${plural(n, 'pick')}</span>` : ''}</div>
+    return `<section class="card py-ticket${n ? ' has' : ''}" id="pyTicket" tabindex="-1" aria-label="The parlay you are building"><div class="sec-h tr-sh"><h2>${n} ${n === 1 ? 'selection' : 'selections'}</h2>${n ? '<button type="button" class="tr-out py-clr" data-py="empty" data-fk="empty">Clear</button>' : ''}</div>
       ${n === 1 ? '<p class="py-hint">One pick is tracked on its own. Add a second to make it a parlay.</p>' : ''}
       ${n ? `<ul class="py-dl">${legs.map(legLi).join('')}</ul>
         ${bad.length ? `<p class="py-bad" role="note">${ic('x', 16)}<span>${bad.length === 1 ? 'One pick can’t go in.' : `${bad.length} picks can’t go in.`} The reason is under ${bad.length === 1 ? 'it' : 'each one'}.</span><button type="button" class="bt sm ghost" data-py="dropbad" data-fk="dropbad">Take out ${bad.length === 1 ? 'that pick' : `those ${bad.length}`}</button></p>` : ''}
@@ -558,10 +558,10 @@
         <p class="py-hint" id="pyOddsH">American odds, like +450 or -120. With them, your record counts units won and lost.</p>
         <p class="py-notbet">${ic('help', 16)}<span><b>This tracks a parlay. It doesn’t place one.</b> Floodlight never takes money or sends anything to a sportsbook. Place a bet with your book if you want one, then log the odds here.</span></p>
         ${V.err ? `<p class="py-err" role="alert">${esc(V.err)}</p>` : ''}${V.priceNote ? `<p class="py-hint py-pnote">${esc(V.priceNote)}</p>` : ''}
-        <div class="py-acts"><button type="button" class="bt wide py-lock" data-py="lock" data-fk="lock"${off ? ' disabled' : ''}${why.length ? ' aria-describedby="pyWhy"' : ''}>${ic('save', 18)}${V.saving ? 'Locking in…' : n === 1 ? 'Track this pick' : 'Lock it in'}</button>${stale && !V.saving ? `<button type="button" class="bt py-reprice" data-py="reprice" data-fk="reprice"${V.repricing ? ' disabled' : ''}>${ic('swap', 18)}${V.repricing ? 'Refreshing…' : 'Refresh prices'}</button>` : ''}<button type="button" class="bt ghost py-clr" data-py="empty" data-fk="empty">Clear</button></div>
+        <div class="py-acts"><button type="button" class="bt wide py-lock" data-py="lock" data-fk="lock"${off ? ' disabled' : ''}${why.length ? ' aria-describedby="pyWhy"' : ''}>${ic('save', 18)}${V.saving ? 'Locking in…' : n === 1 ? 'Track this pick' : 'Lock it in'}</button>${stale && !V.saving ? `<button type="button" class="bt py-reprice" data-py="reprice" data-fk="reprice"${V.repricing ? ' disabled' : ''}>${ic('swap', 18)}${V.repricing ? 'Refreshing…' : 'Refresh prices'}</button>` : ''}</div>
         ${why.length ? `<ul class="py-why" id="pyWhy">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
         <p class="py-hint">Once it is locked in, the picks can't be changed. ${window.S?.me ? 'It is kept with your account.' : 'It is kept in this browser. Log in to keep it with your account.'}</p>`
-        : `<p class="py-empty">Nothing added yet. Choose a game or a player line${matchMedia('(max-width:1100px)').matches ? ' above' : ' on the left'} to start.</p>`}</section>`;
+        : `<p class="py-empty">Choose a game or a player line${matchMedia('(max-width:1100px)').matches ? ' above' : ' on the left'} to keep a selection here.</p>`}</section>`;
   }
   function drawBuild() {
     const el = $('pyBuild'); if (!el) return;
