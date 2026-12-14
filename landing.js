@@ -1,4 +1,5 @@
 /* Floodlight · the landing page signed-out visitors see on the hosted site (drawn by access.js inside #flGate).
+   v4 (Dec 13, trust): the prototype's welcome hero on the stadium photo, then the track record card, then the example.
    Dec 12 2026 redesign (Agent 8): the product is the centrepiece. A compact headline beside the real interactive chart
    (flchart.js) with a real example, Desmond Bane's game log and the Sleeper lines captured on Dec 12, clearly labelled as
    an example; four short feature rows with small pieces of the real interface drawn from the same games; the record in
@@ -131,25 +132,28 @@
     ['props', 'props', 'Player props', 'Over or under a player’s line, graded on the line it was published at.']];
   const counts = (s, key, ck) => { const c = s[ck] || {}, r = (s.records || {})[key], won = r ? r.won : (c.won || 0), lost = r ? r.lost : (c.lost || 0), n = won + lost;
     return { r, won, lost, n, t: window.flRecordMath ? flRecordMath.tier(n) : n < 25 ? 'early' : n < 100 ? 'small' : 'full' } };
+  /* v4 (Dec 13, the prototype's record card): per kind, the big hit rate (hits–misses while early), "W wins · L losses",
+     the tier as the kit tag with the count and the Wilson range, then the baseline. No result tiles here: the public
+     status gives counts only, never the picks one by one, so nothing is drawn that the data cannot back. */
   function recordCard(s, [key, ck, name, line]) {
     const { r, won, lost, n, t } = counts(s, key, ck), id = `lpRec-${key}`;
-    let body;
-    if (t === 'early') body = `<p class="lnd-rec-tier"><span class="kit-tag">Early results</span></p>${n ? `<p class="lnd-rec-early"><b>${won}–${lost}</b><span>hits–misses</span></p>` : ''}<p class="lnd-rec-p">${n ? `${n} graded so far.` : 'None graded yet.'} A hit rate is published from 25 graded.</p>`;
-    else {
-      const iv = window.flRecordMath?.wilson(won, n);
-      let base = '';
+    const iv = n && t !== 'early' ? window.flRecordMath?.wilson(won, n) : null;
+    const big = !n ? '–' : t === 'early' ? `${won}–${lost}` : pc(won / n);
+    const tag = t === 'early' ? 'Early results' : t === 'small' ? 'Limited sample' : '';
+    const note = t === 'early' ? `${n ? `${n} graded so far.` : 'None graded yet.'} A hit rate is published from 25 graded.` : `${n} graded${iv ? `, likely ${pc(iv[0])}–${pc(iv[1])}` : ''}`;
+    let base = '';
+    if (t !== 'early') {
       if (key === 'games') {
         const f = r && r.fav;
         base = !f || !f.n ? 'Always picking the market favourite: – (no market price was saved for these games)'
           : f.n < 25 ? `Always picking the market favourite: – (${f.n} of these games had a saved market price; shown from 25)`
           : `Always picking the market favourite: ${pc(f.won / f.n)} over the ${f.n} of these games with a saved market price`;
       } else base = r && r.breakEven != null ? `Break-even at the saved prices: ${(r.breakEven * 100).toFixed(1)}% (${r.priced} priced)` : 'Break-even: – (no price was saved for these props)';
-      body = `<p class="lnd-rec-tier"><span class="kit-tag">${t === 'small' ? 'Limited sample' : 'Results'}</span></p>
-        <dl class="lnd-recnums"><div><dt>Hits</dt><dd>${won}</dd></div><div><dt>Misses</dt><dd>${lost}</dd></div><div><dt>Hit rate</dt><dd>${pc(won / n)}</dd></div></dl>
-        <ul class="lnd-recbase">${iv ? `<li>With ${n} graded, the hit rate is likely between ${pc(iv[0])} and ${pc(iv[1])}.</li>` : ''}<li>${esc(base)}</li></ul>
-        ${t === 'small' ? '<p class="lnd-rec-p">A limited sample: expect this to move a lot. Full reporting starts at 100.</p>' : ''}`;
     }
-    return `<article class="lp-rec-k lnd-rec-k" aria-labelledby="${id}" data-rec="${key}" data-n="${n}"><h3 id="${id}">${name}</h3><p class="lnd-rec-what">${line}</p>${body}</article>`;
+    return `<article class="lp-rec-k lnd-rec-k" aria-labelledby="${id}" data-rec="${key}" data-n="${n}"><h3 id="${id}">${name}</h3>
+      <div class="lnd-rec-line"><b class="lnd-rec-big num">${big}</b><span class="lnd-rec-wl"><span>${won} ${won === 1 ? 'win' : 'wins'} · ${lost} ${lost === 1 ? 'loss' : 'losses'}</span>
+        <small class="lnd-rec-tier">${tag ? `<span class="kit-tag">${tag}</span> ` : ''}${esc(note)}</small></span></div>
+      ${base ? `<p class="lnd-rec-base">${esc(base)}</p>` : ''}<p class="lnd-rec-what">${line}</p></article>`;
   }
   /* U2: "Loading" sits in a small status line; after 8 seconds it turns into a slow state with Try again */
   const REC_SLOW = 8000;
@@ -167,23 +171,8 @@
     const push = add('push'), voided = add('void'), waiting = add('published') + add('locked') + add('started') + add('pending');
     const last = s.lastGraded ? new Date(s.lastGraded * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
     box.innerHTML = `<div class="lnd-rec-two">${KINDS.map(k => recordCard(s, k)).join('')}</div>
-      <ul class="lnd-recmeta"><li>Two separate records: a hit rate is never added up across game picks and player props.</li>${waiting ? `<li>${waiting} waiting for their games</li>` : ''}${push + voided ? `<li>${push} ${push === 1 ? 'push' : 'pushes'} and ${voided} voided, not counted as hits or misses</li>` : ''}${last ? `<li>Last graded ${esc(last)}</li>` : ''}<li>Past results don’t guarantee future ones.</li></ul>`;
-    proof(s, waiting);
+      <ul class="lnd-recmeta"><li>${(() => { const n = KINDS.reduce((a, [k, ck]) => a + counts(s, k, ck).n, 0); return n ? `${n} picks graded in public, misses included.` : 'Nothing graded yet.' })()} Two separate records: a hit rate is never added up across game picks and player props.</li>${waiting ? `<li>${waiting} waiting for their games</li>` : ''}${push + voided ? `<li>${push} ${push === 1 ? 'push' : 'pushes'} and ${voided} voided, not counted as hits or misses</li>` : ''}${last ? `<li>Last graded ${esc(last)}</li>` : ''}<li>Past results don’t guarantee future ones.</li></ul>`;
   }
-  /* The strip under the hero: the same public counts. A hit rate only from 25 graded picks of that kind (hits–misses
-     before that), "limited sample" under 100, and the two kinds are never added into one rate. With nothing graded and
-     nothing waiting, it keeps the three rules it started with. */
-  function proof(s, waiting) {
-    const el = document.getElementById('lpProof'); if (!el) return;
-    const kind = ([key, ck, name]) => { const { won, lost, n, t } = counts(s, key, ck);
-      return { name, n, fig: !n ? '–' : t === 'early' ? `${won}–${lost}` : pc(won / n), sub: !n ? 'none graded yet' : t === 'early' ? 'hits–misses, early results' : `${won}–${lost}${t === 'small' ? ' · limited sample' : ''}` } };
-    const [g, p] = KINDS.map(kind), total = g.n + p.n;
-    if (!total && !waiting) return;
-    const cell = (fig, label, sub) => `<div class="lnd-proof-c"><dt>${label}</dt><dd><b>${fig}</b><small>${sub}</small></dd></div>`;
-    el.innerHTML = `<dl class="lnd-proof-l">${cell(total, 'Picks graded', 'in public, misses included')}${cell(g.fig, g.name, g.sub)}${cell(p.fig, p.name, p.sub)}${cell(waiting, 'Locked and waiting', 'for their games to finish')}</dl>`;
-    el.dataset.live = '1';
-  }
-
   const FAQ = [
     ['Does Floodlight take bets?', 'No. Floodlight never takes or places bets and never holds money. It shows research. What you do with it is up to you.'],
     ['Will it tell me which picks will win?', 'No one can. Floodlight shows the evidence behind a line: how often it has cleared, the splits, injuries and how the line moved. Predictions are estimates, and every one is graded in public, misses included.'],
@@ -201,27 +190,33 @@
         <nav aria-label="Landing page"><a href="#lpFeat">Product</a><a href="#lpTrust">Track record</a><a href="#lpPrice">Pricing</a><button type="button" data-lp="help">Help</button></nav>
         <div class="lnd-nav-acts"><button type="button" class="fl-btn fl-btn--ghost" data-g="login" data-lp-where="nav">Sign in</button><button type="button" class="fl-btn fl-btn--primary" data-g="signup" data-lp-where="nav">Start free</button></div></div></header>
       <main id="lpMain" tabindex="-1">
-        <section class="lnd-hero" aria-labelledby="lpH1">
-          <div class="lnd-hero-t">
-            <h1 id="lpH1">Every line, checked against every game</h1>
-            <p class="lnd-lead">See how a player did against tonight’s line in each recent game, compare the books, and check our own predictions, graded in public with the misses left in.</p>
-            <div class="lnd-cta"><button type="button" class="fl-btn fl-btn--primary fl-btn--lg" data-g="signup" data-lp-where="hero">Create a free account</button><a class="fl-btn fl-btn--lg lnd-sec" href="#lpTrust" data-lp-where="record">See the track record</a></div>
+        <section class="lnd-wels" aria-labelledby="lpH1">
+          <div class="lnd-wel">
+            <p class="lnd-eyebrow">Floodlight sports research</p>
+            <h1 id="lpH1">Every line, checked against every game.</h1>
+            <p class="lnd-lead">See how a player did against tonight’s line in each recent game, compare the books, and check our predictions, graded in public.</p>
+            <div class="lnd-cta"><button type="button" class="fl-btn fl-btn--primary fl-btn--lg" data-g="signup" data-lp-where="hero">Create a free account</button><button type="button" class="fl-btn fl-btn--lg lnd-glass" data-g="login" data-lp-where="hero">Log in</button></div>
             <p class="lnd-fine">Free to start, no card needed. For adults 21 and over.</p>
           </div>
-          ${demo()}
         </section>
-        <section class="lnd-proof" id="lpProof" aria-label="The record in brief">
-          <ul class="lnd-proof-l lnd-rules"><li><b>Locked before the start</b><small>A prediction can’t be edited once it is published</small></li><li><b>Graded from official results</b><small>Hit, miss, push or void, after the final</small></li><li><b>Misses stay on the record</b><small>Nothing is quietly removed</small></li></ul>
+        <section class="lnd-trust" id="lpTrust" aria-labelledby="lpTrustH" tabindex="-1">
+          <div class="lnd-rbox">
+            <div class="lnd-rtop"><h2 id="lpTrustH">Track record</h2><a class="lnd-rdet" href="#lpHow">How it’s graded</a></div>
+            <div class="lnd-rec" id="lpRecord"><p class="lnd-wait" role="status">Loading the record…</p></div>
+          </div>
+          <div class="lnd-how" id="lpHow" tabindex="-1">
+            <p>Predictions are locked before the start, graded from official results and never quietly removed. A hit rate is only published once enough are graded to mean something.</p>
+            <div class="lnd-proof" id="lpProof"><ul class="lnd-proof-l lnd-rules"><li><b>Locked before the start</b><small>A prediction can’t be edited once it is published</small></li><li><b>Graded from official results</b><small>Hit, miss, push or void, after the final</small></li><li><b>Misses stay on the record</b><small>Nothing is quietly removed</small></li></ul></div>
+            <ul class="lnd-tiers"><li><b>Under 25 graded</b>early results only</li><li><b>25 to 99 graded</b>shown with a limited-sample warning</li><li><b>100 or more</b>full reporting by sport, market and confidence</li></ul>
+          </div>
+        </section>
+        <section class="lnd-try" id="lpTry" aria-labelledby="lpTryH">
+          <header class="lnd-sec-h"><h2 id="lpTryH">Try it on a real line</h2><p>A real game log, labelled as an example. Switch the stat, the games and the side, or move the line.</p></header>
+          ${demo()}
         </section>
         <section class="lnd-feats" id="lpFeat" aria-labelledby="lpFeatH" tabindex="-1">
           <header class="lnd-sec-h"><h2 id="lpFeatH">What you can check</h2><p>Covers ${SPORTS}.</p></header>
           ${FEATURES.map(([k, h, p, shot], i) => `<article class="lnd-feat" aria-labelledby="lpF${i}"><div class="lnd-feat-t"><p class="lnd-feat-k">${k}</p><h3 id="lpF${i}">${h}</h3><p>${p}</p></div>${shot()}</article>`).join('')}
-        </section>
-        <section class="lnd-trust" id="lpTrust" aria-labelledby="lpTrustH" tabindex="-1">
-          <header class="lnd-sec-h"><h2 id="lpTrustH">A track record you can check</h2>
-            <p>Predictions are locked before the start, graded from official results and never quietly removed. A hit rate is only published once enough are graded to mean something.</p></header>
-          <div class="lnd-rec" id="lpRecord"><p class="lnd-wait" role="status">Loading the record…</p></div>
-          <ul class="lnd-tiers"><li><b>Under 25 graded</b>early results only</li><li><b>25 to 99 graded</b>shown with a limited-sample warning</li><li><b>100 or more</b>full reporting by sport, market and confidence</li></ul>
         </section>
         <section class="lnd-price" id="lpPrice" aria-labelledby="lpPriceH" tabindex="-1">
           <header class="lnd-sec-h"><h2 id="lpPriceH">Pricing</h2><p>There is always a free plan.</p></header>

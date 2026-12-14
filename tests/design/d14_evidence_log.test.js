@@ -19,7 +19,7 @@ const route = th => async ctx => {
   for (const th of ['floodlight', 'stadium-gold']) for (const w of [1440, 390]) await t(`${th} ${w}px: the prop's game log is the shared bar chart and the slider redraws it`, async () => {
     const p = await B.page(w, '', { role: 'admin', before: route(th) });
     await p.evaluate(() => { location.hash = '#/predictions/edges' });
-    const btn = p.locator('#pg-predictions .pd-open[data-pdev]').filter({ hasText: 'Anthony Edwards' }).first();
+    const btn = p.locator('#pg-predictions .tr-edgerow').filter({ hasText: 'Anthony Edwards' }).first().locator('.pd-open[data-pdev]');   // v4: the row's "+N pts" button opens the research
     await btn.waitFor({ timeout: 15000 }); await p.waitForTimeout(2500);
     for (let i = 0; i < 3 && !(await p.locator('#pg-predictions .ev-log').count()); i++) { await btn.click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1500) }   // the board may redraw as late sources land
     const log = p.locator('#pg-predictions .ev-log').first(); await log.waitFor({ timeout: 8000 });

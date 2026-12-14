@@ -20,12 +20,14 @@ const popups = p => p.evaluate(() => [...document.querySelectorAll('dialog[open]
 (async () => {
   const B = await boot();
 
-  await t('1440: the headline is 36–44 px, the real chart is in the first screen, labelled as an example; no "Sample" players', async () => {
+  /* v4 (Dec 13, trust): the prototype's welcome hero (headline clamp(32px, 5vw, 72px)) and the track record card fill the
+     first screen; the real chart follows them, still labelled as an example */
+  await t('1440: the welcome headline is 64–72 px, the sign-up and the record card in the first screen, the chart labelled as an example; no "Sample" players', async () => {
     const p = await B.landing(1440, { status: EMPTY });
     const r = await p.evaluate(() => { const h = document.getElementById('lpH1'), c = document.querySelector('#lpChart .flc'), cta = document.querySelector('.lnd-cta .fl-btn--primary');
-      return { fs: parseFloat(getComputedStyle(h).fontSize), chartTop: c?.getBoundingClientRect().top, chartBottom: c?.getBoundingClientRect().bottom, cta: cta.getBoundingClientRect().bottom, vh: innerHeight,
+      return { fs: parseFloat(getComputedStyle(h).fontSize), rec: document.querySelector('.lnd-rbox').getBoundingClientRect().top, cta: cta.getBoundingClientRect().bottom, vh: innerHeight, glass: document.querySelector('.lnd-cta [data-g="login"]')?.textContent,
         bars: document.querySelectorAll('#lpChart .flc-c').length, cap: document.getElementById('lpDemoCap').innerText, tag: document.querySelector('.lnd-tag').textContent, sample: /Sample (guard|forward|playmaker)/i.test(document.body.innerText) } });
-    assert.ok(r.fs >= 36 && r.fs <= 44, `h1 ${r.fs}px`); assert.ok(r.chartBottom <= r.vh, `chart ends at ${r.chartBottom} of ${r.vh}`); assert.ok(r.cta < r.vh);
+    assert.ok(r.fs >= 64 && r.fs <= 72, `h1 ${r.fs}px`); assert.ok(r.rec < r.vh, `the record card starts at ${r.rec} of ${r.vh}`); assert.ok(r.cta < r.vh); assert.strictEqual(r.glass, 'Log in');
     assert.strictEqual(r.bars, 10); assert.match(r.cap, /^Example: Desmond Bane, points, last 10 games \(to Dec 11\)\. Line from Sleeper, captured Dec 12\./); assert.strictEqual(r.tag, 'Example'); assert.strictEqual(r.sample, false);
     assert.strictEqual(await read(p), 'Over 17.5 in 7 of last 10 (70%) Average 19.3 · median 20.5');
     assert.deepStrictEqual(p.errors, []);
@@ -84,13 +86,13 @@ const popups = p => p.evaluate(() => [...document.querySelectorAll('dialog[open]
     await p.context().close();
   });
 
-  for (const [w, lo, hi] of [[1024, 30, 38], [390, 28, 32], [320, 28, 32]]) await t(`${w}: headline ${lo}–${hi} px, chart near the top, no sideways scroll, 44 px targets on phones`, async () => {
+  for (const [w, lo, hi] of [[1024, 48, 54], [390, 32, 32], [320, 32, 32]]) await t(`${w}: headline ${lo}–${hi} px, the record card near the top, no sideways scroll, 44 px targets on phones`, async () => {
     const p = await B.landing(w, { status: EMPTY });
     const r = await p.evaluate(phone => { const vw = document.documentElement.clientWidth, out = [];
       for (const el of document.querySelectorAll('.lnd *')) { const b = el.getBoundingClientRect(); if (!b.width || el.closest('.sr-only,.skip,dialog,.flc-sc,.flc-sr')) continue; if (b.right > vw + 0.5 || b.left < -0.5) out.push((el.className?.baseVal ?? el.className) + ' ' + Math.round(b.left) + '–' + Math.round(b.right)) }
       const small = phone ? [...document.querySelectorAll('.lnd-nav-acts .fl-btn, .lnd-cta .fl-btn, #lpDemo .fl-seg button, .lnd-faq summary, .lnd-foot nav a')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 44).map(e => e.textContent.trim()) : [];
-      return { fs: parseFloat(getComputedStyle(document.getElementById('lpH1')).fontSize), chart: document.querySelector('#lpChart .flc').getBoundingClientRect().top, sw: document.documentElement.scrollWidth > innerWidth, out: out.slice(0, 6), small } }, w < 600);
-    assert.ok(r.fs >= lo && r.fs <= hi, `h1 ${r.fs}px`); assert.ok(r.chart < (w < 600 ? 720 : 560), `chart starts at ${r.chart}`);
+      return { fs: parseFloat(getComputedStyle(document.getElementById('lpH1')).fontSize), rec: document.querySelector('.lnd-rbox').getBoundingClientRect().top, sw: document.documentElement.scrollWidth > innerWidth, out: out.slice(0, 6), small } }, w < 600);
+    assert.ok(r.fs >= lo && r.fs <= hi, `h1 ${r.fs}px`); assert.ok(r.rec < (w < 600 ? 720 : 760), `the record card starts at ${r.rec}`);
     assert.strictEqual(r.sw, false, 'the page scrolls sideways'); assert.deepStrictEqual(r.out, []); assert.deepStrictEqual(r.small, []);
     await shot(p, `landing-${w}`); await shot(p, `landing-${w}-full`, true); await p.context().close();
   });

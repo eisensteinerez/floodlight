@@ -114,7 +114,7 @@
   function render(el, opts = {}) {
     P.el = el; P.standalone = !!opts.standalone;
     if (!P.plans) {   // draw into whichever element is showing when the plans arrive; after 8 s (states.js rule), the "didn't load" card
-      el.innerHTML = '<div class="pp-wrap"><header class="pg-head"><div><h1 class="pg-title">Plans</h1><p class="pp-lead" role="status">Loading plans…</p></div></header></div>';
+      el.innerHTML = '<div class="pp-wrap"><header class="pg-head tr-tb"><div><h1 class="pg-title">Plans</h1><p class="pp-lead" role="status">Loading plans…</p></div></header></div>';
       const seq = P.seq = (P.seq || 0) + 1, again = () => P.seq === seq && P.el?.isConnected && render(P.el, { standalone: P.standalone });
       const late = setTimeout(() => { if (!P.plans) { P.plans = { plans: [], error: true }; again() } }, 8000);
       load().then(() => { clearTimeout(late); again() }); return;
@@ -125,7 +125,7 @@
     const current = cur ? (cur.paid ? cur.plan : 'free') : null;
     const plus = plan(P.cycle === 'year' ? 'plus_annual' : 'plus');
     el.innerHTML = `<div class="pp-wrap">
-      <header class="pg-head"><div><h1 class="pg-title">Plans</h1><p class="pg-sub">Start free. Upgrade when the Lab earns it. ${P.plans.trial_days}-day free trial on every paid plan, cancel any time.</p></div></header>
+      <header class="pg-head tr-tb"><div><h1 class="pg-title">Plans</h1><p class="pg-sub">Start free. Upgrade when the Lab earns it. ${P.plans.trial_days}-day free trial on every paid plan, cancel any time.</p></div></header>
       ${banner()}
       ${summary(current)}
       <div class="pp-cycle"><div class="seg" role="radiogroup" aria-label="Billing period">

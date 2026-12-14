@@ -88,7 +88,7 @@
     ['started', 'Game started', 'Being played'], ['pending', 'Pending result', 'Over, waiting for the box score or final'], ['won', 'Hit', ''], ['lost', 'Miss', ''],
     ['push', 'Push', 'Landed on the line, or a tie'], ['void', 'Void', 'Did not play, or postponed'], ['unknown', 'Not graded', 'The result could not be found for certain'], ['corrected', 'Corrected', 'The result changed after a re-check']];
   const STATE_NAME = Object.fromEntries(STATES.map(([k, l]) => [k, l]));
-  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 20, by: 'sport', open: new Set(), more: false, pos: false, cal: null, calKind: '', calKey: '', mk: null };
+  const Hs = { rows: null, props: null, upcoming: [], status: null, at: 0, err: '', propErr: '', statusErr: '', loading: false, gtab: 'all', gshown: 20, wBy: 'sport', wKind: 'match', tuKind: '', sport: 'all', kind: 'all', ver: 'all', res: 'all', days: 30, log: null, shown: 20, by: 'sport', open: new Set(), more: false, pos: false, cal: null, calKind: '', calKey: '', mk: null };
   const get = url => flCore.fetchJSON(url, { lenient: true, timeout: 45000, timeoutMessage: 'It took too long to answer.' });
   /* ---------- the record service ----------
      One request and one shape for every place that shows the record: this page and Predictions' "How we have done".
@@ -346,24 +346,76 @@
       <p class="lb">Two kinds of pick, two records: their hit rates are never added together. Ranges are 95% ranges for this many picks (Wilson for the hit rate, a bootstrap of the priced picks for ROI) and show from ${EARLY}.</p>
       <div class="hs-two-g">${kinds.map(card).join('')}</div></section>`;
   }
-  /* ---------- the hero: one line per kind of pick, never added together ----------
-     Record, hit rate with its 95% range, units and ROI over the priced picks, the closing line and the last 30 days.
-     A figure the sample can't carry yet says so in place of a number. */
-  function ticker(rows) {
-    const kinds = TWO.filter(([k]) => Hs.kind === 'all' || Hs.kind === k);
-    const cell = (label, v, sub, cls = '') => `<div class="trk-c${cls}"><span class="trk-l">${label}</span><b class="trk-v num">${v}</b>${sub ? `<small class="trk-s">${sub}</small>` : ''}</div>`;
-    const line = ([k, name]) => {
-      const { S, iv, roll } = kindRecord(rows, k), t = tier(S.n), rated = S.n >= EARLY;
-      const tag = !S.n ? '' : t === 'early' ? '<span class="trk-tag">Early results</span>' : '';
-      return `<div class="trk-row" data-trk="${k}" role="group" aria-labelledby="trk-${k}"><div class="trk-name"><h2 id="trk-${k}">${esc(name)}</h2>${tag}</div>
-        ${cell('Record', S.n ? `${S.won}–${S.lost}` : '–', S.n || S.push || S.void ? `${S.n} graded · ${F.plural(S.push, 'push', 'pushes')} · ${F.plural(S.void, 'void')}` : 'nothing graded yet')}
-        ${cell('Hit rate', rated ? pc(S.rate) : '–', rated ? `likely ${pc(iv[0])}–${pc(iv[1])}` : S.n ? `shown from ${EARLY} graded` : '', rated ? ' is-key' : '')}
-        ${cell('Units', S.units == null || !rated ? '–' : `${signed(S.units)}u`, S.units == null ? 'no price saved' : !rated ? `shown from ${EARLY} graded` : `ROI ${signed(S.roi * 100)}% · ${S.staked} priced`, rated && S.units != null ? (S.units >= 0 ? ' is-up' : ' is-dn') : '')}
-        ${cell('Beat the close', S.clvN && rated ? pc(S.clv) : '–', S.clvN ? `of ${S.clvN} where the line moved` : 'once a line moves')}
-        ${cell('Last 30 days', roll.n ? `${roll.won}–${roll.lost}` : '–', roll.n ? (roll.n >= EARLY ? `${pc(roll.rate)} of ${roll.n}` : `${nPicks(roll.n)}`) : 'nothing graded')}</div>`;
-    };
-    return `<section class="trk" aria-label="The record at a glance">${kinds.map(line).join('')}</section>`;
+  /* ---------- v4 (Dec 13): the prototype's record card and "Graded results" ----------
+     One card, two halves (game picks and player props are never added together): the big hit rate (or hits–misses
+     while under 25 graded), wins and losses, the sample note, and one tile per graded pick, oldest to newest, from the
+     real rows. Pushes, voids and picks that could not be graded are no tiles: they are counted under the tiles, never
+     as hits or misses. Under it, the graded picks one a row with the Wilson 95% range per kind (recordmath.js). */
+  const TILES = 20;
+  const tilesOf = (rows, kind, n = TILES) => rows.filter(e => e.kind === kind && graded(e)).sort((a, b) => a.t - b.t).slice(-n);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  function recHalf(rows, [k, name], o) {
+    const { S, iv, roll } = kindRecord(rows, k), t = tier(S.n), T = tilesOf(rows, k);
+    const big = !S.n ? '–' : t === 'early' ? `${S.won}–${S.lost}` : pc(S.rate);
+    /* on #/history the note at the top already says "Limited sample" once for the page */
+    const note = !S.n ? 'Nothing graded yet' : t === 'early' ? `Early results · a hit rate is shown from ${EARLY} graded` : t === 'small' ? `${o.where === 'history' ? '' : 'Limited sample · '}${S.n} graded, likely ${pc(iv[0])}–${pc(iv[1])}` : `${S.n} graded · likely ${pc(iv[0])}–${pc(iv[1])}`;
+    const off = [S.push && plural(S.push, 'push', 'pushes'), S.void && plural(S.void, 'void', 'voids'), S.unknown && `${S.unknown} not graded`].filter(Boolean);
+    const say = T.length ? `Last ${T.length} graded ${name.toLowerCase()}, oldest to newest: ${T.filter(e => e.result === 'won').length} won, ${T.filter(e => e.result === 'lost').length} lost.` : `No graded ${name.toLowerCase()} yet.`;
+    const tiles = T.length ? `<div class="fl-rec-tiles" role="img" aria-label="${esc(say)}">${T.map(e => `<i class="${e.result === 'won' ? 'is-w' : 'is-l'}" title="${esc(`${e.title} · ${e.result === 'won' ? 'Won' : 'Lost'}`)}"></i>`).join('')}</div>`
+      : `<div class="fl-rec-tiles is-empty" role="img" aria-label="${esc(say)}">${'<i></i>'.repeat(TILES)}</div>`;
+    const rated = S.n >= EARLY, more = o.more ? `<dl class="fl-rec-more">
+        <div><dt>Units</dt><dd class="num${rated && S.units != null ? (S.units >= 0 ? ' is-up' : ' is-dn') : ''}">${S.units == null || !rated ? '–' : `${signed(S.units)}u`}</dd><dd class="lb">${S.units == null ? 'no price saved' : !rated ? `shown from ${EARLY} graded` : `ROI ${signed(S.roi * 100)}% · ${S.staked} priced`}</dd></div>
+        <div><dt>Beat the close</dt><dd class="num">${S.clvN && rated ? pc(S.clv) : '–'}</dd><dd class="lb">${S.clvN ? `of ${S.clvN} where the line moved` : 'once a line moves'}</dd></div>
+        <div><dt>Last 30 days</dt><dd class="num">${roll.n ? `${roll.won}–${roll.lost}` : '–'}</dd><dd class="lb">${roll.n ? (roll.n >= EARLY ? `${pc(roll.rate)} of ${roll.n}` : nPicks(roll.n)) : 'nothing graded'}</dd></div></dl>` : '';
+    return `<div class="fl-rec-k" data-trk="${k}" role="group" aria-labelledby="trk-${o.id}-${k}"><h3 class="fl-rec-name" id="trk-${o.id}-${k}">${esc(name)}</h3>
+      <div class="fl-rec-line"><b class="fl-rec-big">${big}</b><span class="fl-rec-wl"><span>${plural(S.won, 'win')} · ${plural(S.lost, 'loss', 'losses')}</span><small>${esc(note)}</small></span></div>
+      ${tiles}<p class="fl-rec-cap">${T.length ? `Last ${T.length} graded, oldest to newest` : 'Tiles appear as picks are graded'}${off.length ? ` · ${off.join(', ')} listed, not counted` : ''}</p>${more}</div>`;
   }
+  function recCard(rows, o = {}) {
+    const kinds = TWO.filter(([k]) => o.where !== 'history' || Hs.kind === 'all' || Hs.kind === k);
+    return `<section class="tr-box fl-rec" aria-labelledby="trk-h-${o.id}"><div class="fl-rec-top"><h2 id="trk-h-${o.id}">Track record</h2>${o.where === 'history' ? '' : '<button type="button" class="tr-gold" data-page="history">Details</button>'}</div>
+      <div class="fl-rec-two">${kinds.map(k => recHalf(rows, k, o)).join('')}</div>
+      <p class="fl-rec-fine">Two records: a hit rate is never added up across game picks and player props. Every pick is locked before the start and graded from the official result, and misses stay on the list.</p></section>`;
+  }
+  const GTABS = [['all', 'All'], ['won', 'Wins'], ['lost', 'Losses'], ['wait', 'Waiting']];
+  function gradedCard(rows, o = {}) {
+    const done = rows.filter(e => e.result && e.t && e.t * 1000 <= Date.now()), wait = rows.filter(isWaiting);
+    const tabs = GTABS.filter(([k]) => k !== 'wait' || wait.length), cur = tabs.some(x => x[0] === Hs.gtab) ? Hs.gtab : 'all';
+    const list = cur === 'wait' ? wait.slice().sort((a, b) => a.t - b.t) : done.filter(e => cur === 'all' || e.result === cur);
+    const wil = TWO.filter(([k]) => rows.some(e => e.kind === k)).map(([k, name]) => { const g = rows.filter(e => e.kind === k && graded(e)), w = g.filter(e => e.result === 'won').length;
+      if (g.length < EARLY) return `<span>${esc(name)}: ${plural(g.length, 'graded pick')}, a range is shown from ${EARLY}</span>`;
+      const iv = RM.wilson(w, g.length); return `<span>${esc(name)} · 95% Wilson interval <b class="num">${pc(iv[0])} to ${pc(iv[1])}</b> · ${g.length} graded</span>` });
+    const res = e => e.result === 'won' ? '<b class="tr-gres is-w">Won</b>' : e.result === 'lost' ? '<b class="tr-gres is-l">Lost</b>' : e.result === 'push' ? '<b class="tr-gres is-n">Push</b>' : e.result === 'void' ? '<b class="tr-gres is-n">Void</b>' : e.result === 'unknown' ? '<b class="tr-gres is-n">Not graded</b>' : `<b class="tr-gres is-n">${esc(STATE_NAME[e.state] || 'Waiting')}</b>`;
+    const row = e => { const open = Hs.open.has(e.key), id = `tr-rc-${o.id}-${String(e.key).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      return `<li><div class="tr-gr"><time datetime="${new Date(e.t * 1000).toISOString()}">${esc(new Date(e.t * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' }))}</time>
+        <span class="tr-gt">${esc(e.title)}<small>${esc([e.sub, e.sport, RM.versionOf(e) ? `Model ${RM.versionOf(e)}` : 'Before versioning'].filter(Boolean).join(' · '))}</small></span>${res(e)}
+        <button type="button" class="tr-grc" aria-expanded="${open}" aria-controls="${id}" data-trrc="${esc(e.key)}" data-fk="rc-${esc(e.key)}">${open ? 'Hide' : 'Receipt'}<span class="sr-only"> for ${esc(e.title)}</span></button></div>
+        ${open ? `<div id="${id}">${lockBadge(e)}${receipt(e)}</div>` : ''}</li>` };
+    const n = Hs.gshown || 20, hid = o.where === 'history' ? 'hs-every-h' : `tr-gh-${o.id}`;
+    return `<section class="tr-box tr-graded" aria-labelledby="${hid}"><div class="tr-h"><h2 id="${hid}">Graded results</h2></div>
+      ${wil.length ? `<p class="tr-wil">${wil.join('<br>')}</p>` : ''}
+      <div class="tr-tabs" role="radiogroup" aria-label="Show">${tabs.map(([k, l]) => `<button type="button" role="radio" aria-checked="${cur === k}" tabindex="${cur === k ? 0 : -1}" data-trtab="${k}" data-fk="trtab-${k}">${esc(l)}${k === 'wait' ? ` <span class="num">${wait.length}</span>` : ''}</button>`).join('')}</div>
+      ${list.length ? `<ul class="tr-gl">${list.slice(0, n).map(row).join('')}</ul>${list.length > n ? `<button type="button" class="bt ghost wide tr-gmore" data-trmore="1" data-fk="trmore">Show ${Math.min(40, list.length - n)} more of ${list.length}</button>` : ''}`
+        : `<p class="tr-gempty">${cur === 'won' ? 'No wins in this view yet.' : cur === 'lost' ? 'No losses in this view.' : cur === 'wait' ? 'Nothing waiting for a result.' : 'No graded picks in this view yet. A pick shows here once its game is final.'}</p>`}</section>`;
+  }
+  /* the two cards for the Predictions page's Track record tab: every pick, no page filters */
+  function protoRecord(o = {}) {
+    const id = o.where || 'x';
+    if (!Hs.rows) return Hs.err && !Hs.loading ? `<div class="tr-box"><p class="lb" role="status">The record didn’t load just now. It is kept safe on the server.</p><button type="button" class="tr-out" data-hw="reload">Try again</button></div>`
+      : `<p class="sr-only" role="status">Loading the record.</p><div class="tr-box" aria-hidden="true"><i class="skl" style="display:block;height:96px"></i></div>`;
+    const rows = all(Hs.rows, Hs.props, Hs.upcoming);
+    return recCard(rows, { ...o, id, more: true }) + gradedCard(rows, { ...o, id });
+  }
+  const redrawProto = () => { if (document.getElementById('hsBody')) draw(); const pd = document.getElementById('pdRecTop'); if (pd) pd.innerHTML = protoRecord({ where: 'pred' }) };
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest?.('[data-trtab],[data-trrc],[data-trmore]'); if (!t) return; const d = t.dataset;
+    if (d.trtab) { Hs.gtab = d.trtab; Hs.gshown = 20 } else if (d.trrc) { Hs.open.has(d.trrc) ? Hs.open.delete(d.trrc) : Hs.open.add(d.trrc) } else if (d.trmore) Hs.gshown = (Hs.gshown || 20) + 40;
+    const fk = d.fk; redrawProto(); if (fk) document.querySelector(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
+  });
+  document.addEventListener('keydown', ev => { const b = ev.target.closest?.('[data-trtab]'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return; ev.preventDefault();
+    const bs = [...b.parentElement.querySelectorAll('[data-trtab]')], i = bs.indexOf(b), n = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+    bs[n].click() });
+
   /* ---------- what the record covers, and why hit rate and profit differ (W6, brief 15.3) ----------
      Per kind: the graded count, the dates the graded picks span, the pushes and voids that are listed but never
      counted, and the picks still waiting. Then one plain paragraph on why a high hit rate is not proof of profit,
@@ -673,18 +725,10 @@
   document.addEventListener('fl:me', () => { if (document.getElementById('hsBody')) draw() });
 
   function render(el) {
-    el.innerHTML = `<div class="vst hs"><header class="pg-head"><div><h1 class="pg-title" tabindex="-1">Track record</h1><p class="pg-sub">Every pick we publish is saved with its numbers, locked before the start and graded from the official result. Misses stay on the list.</p></div>
-      <button type="button" class="bt ghost" data-page="predictions">${ic('pred', 18)}Back to Predictions</button></header><div id="hsBody" class="vst" aria-live="polite"></div></div>`;
+    // v4: the prototype's title bar, "Track record" with a gold Predictions link
+    el.innerHTML = `<div class="vst hs tr-page"><header class="pg-head tr-tb"><h1 class="pg-title" tabindex="-1">Track record</h1>
+      <div><button type="button" class="tr-gold" data-page="predictions">Predictions</button></div></header><div id="hsBody" class="vst" aria-live="polite"></div></div>`;
     draw();
-  }
-  /* the summary that stays on screen while the long page scrolls: each kind's record on its own (never added together),
-     units only where priced and rated, and quick ways to the chart and the list (Dec 9 review) */
-  function stickyBar(rows) {
-    const kinds = TWO.filter(([k]) => (Hs.kind === 'all' || Hs.kind === k) && rows.some(e => e.kind === k)); if (!kinds.length) return '';
-    const one = ([k, name]) => { const { S } = kindRecord(rows, k), rated = S.n >= EARLY;
-      return `<span class="hs-sb-k"><span class="hs-sb-n">${esc(name)}</span><b class="num">${S.n ? `${S.won}–${S.lost}` : '–'}</b>${rated && S.units != null ? `<span class="num ${S.units >= 0 ? 'is-up' : 'is-dn'}">${signed(S.units)}u</span>` : ''}<small class="num">${S.n} settled</small></span>` };
-    const jump = (id, label) => `<button type="button" class="hs-sb-j" data-hsjump="${id}" data-fk="j-${id}">${label}</button>`;
-    return `<div class="hs-sb" role="group" aria-label="Record summary">${kinds.map(one).join('')}<span class="hs-sb-js">${jump('trku-h', 'Chart')}${jump('hs-every-h', 'Every pick')}</span></div>`;
   }
   function draw() {
     const el = document.getElementById('hsBody'); if (!el) return;
@@ -693,31 +737,15 @@
     const act = document.activeElement?.closest?.('#pg-history [data-fk]')?.dataset.fk;
     const every = all(Hs.rows, Hs.props, Hs.upcoming), since = Hs.days ? Date.now() / 1000 - Hs.days * 86400 : 0, sports = [...new Set(every.map(e => e.sport))];
     const vers = RM.versions(every), rows = RM.byVersion(every.filter(e => (e.t >= since || !e.result) && (Hs.kind === 'all' || e.kind === Hs.kind) && (Hs.sport === 'all' || e.sport === Hs.sport)), Hs.ver), S = stats(rows);
-    const byState = Object.fromEntries(STATES.map(([k]) => [k, rows.filter(e => e.state === k).length]));
-    const list = rows.filter(e => Hs.res === 'all' || e.state === Hs.res);
     const seg = (name, label, opts, cur) => `<div class="seg" role="radiogroup" aria-label="${label}">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${cur === k}" class="${cur === k ? 'on' : ''}" tabindex="${cur === k ? 0 : -1}" data-hs${name}="${k}" data-fk="${name}-${k}">${esc(l)}</button>`).join('')}</div>`;
-    const resPill = e => { const st = e.state, a = e.kind === 'prop' && e.actual ? ` · ${esc(e.actual)}` : '';
-      if (e.result === 'won') return `<span class="pl pd-res hit">${ic('check', 14)}Hit${a}</span>${st === 'corrected' ? '<small class="hs-corr">Corrected</small>' : ''}`;
-      if (e.result === 'lost') return `<span class="pl pd-res miss hs-miss">${ic('x', 14)}Miss${a}</span>${st === 'corrected' ? '<small class="hs-corr">Corrected</small>' : ''}`;
-      if (e.result === 'push') return `<span class="pl">${e.kind === 'prop' ? `Push${a}` : 'Tie, no result'}</span>`;
-      if (e.result === 'void') return `<span class="pl">${e.kind === 'prop' ? 'Void, did not play' : 'Void, not played'}</span>`;
-      if (e.result === 'unknown') return `<span class="pl" title="${esc(e.why)}">Not graded</span>`;
-      return `<span class="pl hs-st-${st}">${esc(STATE_NAME[st] || 'Waiting')}</span>` };
-    const row = e => { const open = Hs.open.has(e.key), id = `hs-rc-${esc(e.key).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-      return `<tr><td class="num hs-when">${esc(new Date(e.t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))}</td>
-      <th scope="row"><b>${esc(e.title)}</b><small>${esc([e.sub, e.sport, e.kind === 'prop' ? e.providers.join(', ') : ''].filter(Boolean).join(' · '))}</small><small class="hs-ver-l">${esc(RM.versionOf(e) ? `Model ${RM.versionOf(e)}` : 'Before versioning')}</small>${e.why && e.result && e.result !== 'won' ? `<small class="hs-why">${esc(e.why)}</small>` : ''}</th>
-      <td class="r num">${e.ours == null ? '–' : pct(e.ours) + '%'}</td><td class="r num">${e.mkt == null ? '<span class="lb">–</span>' : pct(e.mkt) + '%'}</td>
-      <td class="hs-clv">${e.clv ? `<span class="${e.clv.beat ? 'hs-up' : 'hs-dn'}">${e.clv.beat ? 'Beat it' : 'Lost it'}</span><small>${esc(e.clvNote)}</small>` : '<span class="lb">–</span>'}</td><td class="hs-res">${resPill(e)}${lockBadge(e)}</td>
-      <td><button type="button" class="bt ghost sm" aria-expanded="${open}" aria-controls="${id}" data-hsrc="${esc(e.key)}" data-fk="rc-${esc(e.key)}">${open ? 'Hide receipt' : 'Receipt'}</button></td></tr>
-      ${open ? `<tr class="hs-rc-row" id="${id}"><td colspan="7">${receipt(e)}</td></tr>` : ''}` };
     const small = S.n < SMALL, rateOk = S.n >= MIN_RATE, early = tier(S.n) === 'early'; Hs.early = early;
     const voided = rows.filter(e => e.result === 'void'), fixed = rows.filter(e => (e.raw?.corrections || []).length);
     el.innerHTML = `${statusLine()}<div class="pd-filters">${sports.length > 1 || Hs.sport !== 'all' ? `<div class="cx-row scroll" role="radiogroup" aria-label="Sport">${[['all', 'All sports'], ...sports.map(s => [s, s])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.sport === k}" tabindex="${Hs.sport === k ? 0 : -1}" data-hssport="${esc(k)}" data-fk="sp-${esc(k)}">${esc(l)}</button>`).join('')}</div>` : ''}
         <div class="pd-ctl">${seg('kind', 'Kind of pick', KINDS, Hs.kind)}${seg('days', 'Period', RANGE, Hs.days)}<label class="fl-f hs-ver"><span>Model version</span><select class="inp" data-hsver data-fk="ver"><option value="all">All versions</option>${vers.map(([v, n]) => `<option value="${esc(v)}"${Hs.ver === v ? ' selected' : ''}>${esc(v === RM.BEFORE ? 'Before versioning' : v)} (${n})</option>`).join('')}</select></label><span class="lb hs-at">${Hs.loading ? 'Checking…' : `Record read ${new Date(Hs.at || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}${Hs.err ? ' · the last check failed, showing the earlier reading' : ''}${Hs.propErr ? ' · the props record did not load' : ''}</span><button type="button" class="bt ghost sm" data-hs="reload" data-fk="reload"${Hs.loading ? ' disabled' : ''}>Refresh</button></div></div>
-      ${rows.length ? stickyBar(rows) : ''}
       ${rows.length ? (S.n ? sampleNote(rows) : zeroNote(rows.filter(isWaiting).length)) : ''}
       ${!rows.length ? `<div class="card emp">${ic('bars', 28) || ic('trophy', 28)}<b>No picks in this period</b><p>A pick lands here the moment it is published: a match forecast when the model first makes it, a player prop the first time the Predictions page shows it. Widen the period or choose another sport.</p></div>` : `
-      ${ticker(rows)}
+      ${recCard(rows, { where: 'history', id: 'history', more: true })}
+      ${gradedCard(rows, { where: 'history', id: 'history' })}
       ${coverage(rows)}
       ${unitsChart(rows)}
       ${weekly(rows)}
@@ -736,10 +764,7 @@
         ${fixed.length ? `<h3 class="hs-h3">Corrections</h3><p class="lb">A grade changed after it was first given. The original stays in the pick’s receipt, and every change is also in the <button type="button" class="lk" data-page="status" data-arg="corrections" data-fk="hs-trust">public correction log</button>.</p><ul class="hs-vlist">${fixed.slice(0, 30).map(e => { const c = e.raw.corrections[e.raw.corrections.length - 1];
           return `<li><b>${esc(e.title)}</b> <span class="lb">${esc(STATE_NAME[c.from] || c.from || 'Not graded')} → ${esc(STATE_NAME[c.to] || c.to)}${c.fromActual || c.toActual ? ` (${esc(c.fromActual || '–')} → ${esc(c.toActual || '–')})` : ''} · ${esc(when(c.at))}${c.admin ? ' · by an administrator' : ' · automatic re-check'}</span>${c.why ? `<small>${esc(c.why)}</small>` : ''}</li>` }).join('')}</ul>` : ''}</section>` : ''}
       </details>
-      <section class="card hs-card" aria-labelledby="hs-every-h"><div class="sec-h"><h2 id="hs-every-h">Every pick</h2></div>
-        <div class="cx-row scroll" role="radiogroup" aria-label="Show picks that are">${[['all', `All ${rows.length}`], ...STATES.filter(([k]) => byState[k]).map(([k, l]) => [k, `${l} ${byState[k]}`])].map(([k, l]) => `<button type="button" class="cx" role="radio" aria-checked="${Hs.res === k}" tabindex="${Hs.res === k ? 0 : -1}" data-hsres="${k}" data-fk="res-${k}">${esc(l)}</button>`).join('')}</div>
-        ${list.length ? `<div class="tbx-wrap"><table class="tbx hs-list"><thead><tr><th scope="col">Start</th><th scope="col">Pick</th><th scope="col" class="r">We said</th><th scope="col" class="r">Market</th><th scope="col">Closing line</th><th scope="col">State</th><th scope="col"><span class="sr-only">Receipt</span></th></tr></thead><tbody>${list.slice(0, Hs.shown).map(row).join('')}</tbody></table></div>
-          ${list.length > Hs.shown ? `<button type="button" class="bt ghost wide" data-hs="more" data-fk="more">Show ${Math.min(40, list.length - Hs.shown)} more of ${list.length}</button>` : ''}` : '<p class="lb">Nothing in this view.</p>'}</section>`}
+      `}
       ${methodology()}`;
     if (act) [...document.querySelectorAll('#pg-history [data-fk]')].find(x => x.dataset.fk === act)?.focus({ preventScroll: true });
   }
@@ -773,5 +798,5 @@
       .catch(() => { msg.textContent = 'It wasn’t saved. Check the connection and try again.' });
   });
   window.flPages?.add('history', { title: 'Track record', render, onShow() { load() } });
-  window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, overdueList, changelog, methodology, statusLine };
+  window.flHistory = { stats, state: Hs, all, graded, verified, lockBadge, BY, MIN_RATE, EARLY, FULL, tier, load, summary, widget, kindRecord, twoRecords, protoRecord, recCard, gradedCard, overdueList, changelog, methodology, statusLine };
 })();

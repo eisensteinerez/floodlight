@@ -1,0 +1,261 @@
+/* rd-trust.css: round v4 (Dec 13, workstream trust). Predictions, the Track record, Plans, Members, Settings, Parlays
+   and the sign-in dialog in the FloodLight-Lab prototype's layout (/home/claude/proto: app.js record()/rec()/info()/
+   slip(), studio.js forecasts(); CSS .titlebar .tabs .box .splitprob .edgerow .record .tiles .auth .choices).
+   Colours, type and corners are the theme's tokens (tokens.css); nothing here holds a raw colour. Loaded last, so the
+   prototype's shapes win over the older pd-/gb-/hs-/pp- rules in pages.css; the higher-specificity prefix
+   (html:root[data-theme] body) is used only where an older rule carries one too. */
+
+/* ---------- shared: title bar, outline button, underline tabs, the box ---------- */
+html:root[data-theme] body .tr-tb{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:20px 0;margin:0}
+html:root[data-theme] body .tr-tb .pg-title{margin:0;font:var(--fl-w-bold) 30px/1.1 var(--font-display);letter-spacing:-.02em;color:var(--text)}
+html:root[data-theme] body .tr-tb > div:not(:first-child){display:flex;align-items:center;gap:12px;margin-left:auto}
+/* a title with its line under it (Plans, Settings, Members, Parlays) */
+html:root[data-theme] body .tr-tb > div:first-child{display:block;flex:1 1 320px;min-width:0;margin:0}
+html:root[data-theme] body .tr-tb > div:first-child .pg-sub{margin:6px 0 0;max-width:70ch;color:var(--text-2);font-size:var(--fl-fs-14);line-height:1.5}
+html:root[data-theme] body .tr-out{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border:1px solid var(--border-2);border-radius:9px;background:var(--control,var(--surface-2));
+  color:var(--text);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);white-space:nowrap;text-decoration:none;cursor:pointer;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease)}
+html:root[data-theme] body .tr-out:hover{background:var(--hover);border-color:var(--border-2);text-decoration:none}
+html:root[data-theme] body .tr-out:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+html:root[data-theme] body .tr-gold{display:inline-flex;align-items:center;min-height:40px;padding:0 4px;border:0;background:none;color:var(--accent);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);cursor:pointer;text-decoration:none}
+html:root[data-theme] body .tr-gold:hover{text-decoration:underline;text-underline-offset:3px}
+html:root[data-theme] body .tr-gold:focus-visible{outline:none;box-shadow:var(--fl-focus);border-radius:4px}
+html:root[data-theme] body .tr-solid{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);cursor:pointer;text-decoration:none}
+html:root[data-theme] body .tr-solid:hover{background:var(--accent-hover,var(--accent))}
+html:root[data-theme] body .tr-solid:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+
+html:root[data-theme] body .tr-tabs{display:flex;gap:8px;margin:0;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+html:root[data-theme] body .tr-tabs::-webkit-scrollbar{display:none}
+html:root[data-theme] body .tr-tabs > :is(button,[role="tab"]){position:relative;flex:none;height:48px;min-height:48px;padding:0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;
+  color:var(--text-2);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);cursor:pointer;transition:color var(--fl-t1) var(--fl-ease)}
+html:root[data-theme] body .tr-tabs > :is(button,[role="tab"]):hover{color:var(--text);background:none}
+html:root[data-theme] body .tr-tabs > :is([aria-selected="true"],[aria-checked="true"],[aria-pressed="true"]){color:var(--accent);border-bottom-color:var(--accent)}
+html:root[data-theme] body .tr-tabs > :is(button,[role="tab"])::after{display:none}
+html:root[data-theme] body .tr-tabs > :is(button,[role="tab"]):focus-visible{outline:none;box-shadow:inset var(--fl-focus)}
+
+html:root[data-theme] body .tr-box{margin:0 0 18px;padding:18px 21px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+html:root[data-theme] body .tr-box > .sec-h,html:root[data-theme] body .tr-box .tr-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+html:root[data-theme] body .tr-box h2{margin:0;font:var(--fl-w-bold) 20px/1.25 var(--font-display);letter-spacing:-.01em;color:var(--text)}
+html:root[data-theme] body .tr-note{margin:16px 0 0;color:var(--text-2);font-size:var(--fl-fs-14);line-height:1.5}
+html:root[data-theme] body .tr-more{margin:0 0 18px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+html:root[data-theme] body .tr-more > summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 21px;cursor:pointer;list-style:none;font:var(--fl-w-semi) var(--fl-fs-16)/1.3 var(--font-body);color:var(--text)}
+html:root[data-theme] body .tr-more > summary::-webkit-details-marker{display:none}
+html:root[data-theme] body .tr-more > summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid var(--text-2);border-bottom:2px solid var(--text-2);transform:rotate(45deg);transition:transform var(--fl-t2) var(--fl-ease)}
+html:root[data-theme] body .tr-more[open] > summary::after{transform:rotate(225deg)}
+html:root[data-theme] body .tr-more > summary:focus-visible{outline:none;box-shadow:var(--fl-focus);border-radius:var(--fl-r-panel)}
+html:root[data-theme] body .tr-more > :not(summary){padding:0 21px 18px}
+
+/* ---------- Predictions: header and tabs ---------- */
+html:root[data-theme] body #pg-predictions .pd.tr-page{gap:0}
+html:root[data-theme] body #pg-predictions .pd-head{align-items:center}
+html:root[data-theme] body #pg-predictions .pd-head-r{display:flex;align-items:center;gap:12px;margin-left:auto;width:auto;flex:none}
+html:root[data-theme] body #pg-predictions .pd-panel{padding-top:16px}
+
+/* ---------- Predictions, Games: the prototype's grid of game cards ---------- */
+html:root[data-theme] body #gbBoard .gb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px;margin:16px 0;padding:0;list-style:none}
+html:root[data-theme] body #gbBoard .gb-grid > .gb-li{display:flex;min-width:0;border:0}
+html:root[data-theme] body #gbBoard .gb-row.gb-card{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;min-height:0;padding:18px 21px;border:1px solid var(--border);border-radius:var(--fl-r-panel);
+  background:var(--surface);color:var(--text);text-align:left;font:inherit;cursor:pointer;transition:border-color var(--fl-t1) var(--fl-ease),background-color var(--fl-t1) var(--fl-ease)}
+html:root[data-theme] body #gbBoard .gb-row.gb-card:hover{border-color:var(--border-2);background:var(--surface)}
+html:root[data-theme] body #gbBoard .gb-row.gb-card:hover .gb-cin{background:var(--hover)}
+html:root[data-theme] body #gbBoard .gb-row.gb-card:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+html:root[data-theme] body #gbBoard .gb-card .gb-cin{display:flex;flex-direction:column;gap:14px;padding:18px 21px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--bg-2);transition:background-color var(--fl-t1) var(--fl-ease)}
+html:root[data-theme] body #gbBoard .gb-card .gb-ch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+html:root[data-theme] body #gbBoard .gb-card .gb-clg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);font-size:var(--fl-fs-13)}
+html:root[data-theme] body #gbBoard .gb-card .gb-st{flex-direction:row;align-items:baseline;gap:6px;flex:none;font-size:var(--fl-fs-13);color:var(--text-2)}
+html:root[data-theme] body #gbBoard .gb-card .gb-st b{font:var(--fl-w-med) var(--fl-fs-13)/1.2 var(--font-body);color:var(--text-2);font-feature-settings:var(--fl-num)}
+html:root[data-theme] body #gbBoard .gb-card .gb-st small{font-size:var(--fl-fs-12);color:var(--muted)}
+html:root[data-theme] body #gbBoard .gb-card .gb-st.is-live{flex-wrap:nowrap;color:var(--live)}
+html:root[data-theme] body #gbBoard .gb-card .gb-st.is-live small{flex-basis:auto;color:var(--text-2)}
+html:root[data-theme] body #gbBoard .gb-card .gb-st.is-final{font-size:var(--fl-fs-13)}
+html:root[data-theme] body #gbBoard .gb-card .gb-c-tm{gap:10px}
+html:root[data-theme] body #gbBoard .gb-card .gb-team{gap:10px;color:var(--text);font:var(--fl-w-semi) 15px/1.2 var(--font-body)}
+html:root[data-theme] body #gbBoard .gb-card .gb-team.is-pick{color:var(--text)}
+html:root[data-theme] body #gbBoard .gb-card .gb-crest,html:root[data-theme] body #gbBoard .gb-card .gb-crest img,html:root[data-theme] body #gbBoard .gb-card .gb-mono{width:28px;height:28px}
+html:root[data-theme] body #gbBoard .gb-card .gb-mono{font-size:11px;letter-spacing:-.02em}
+html:root[data-theme] body #gbBoard .gb-card .gb-sc{font-size:15px}
+/* the win-chance bar: gold for the home side, a quiet grey-blue for the other, the draw between them */
+html:root[data-theme] body #gbBoard .gb-split2{display:flex;height:5px;margin:18px 0 10px;border-radius:5px;overflow:hidden;background:var(--fl-neutral-top)}
+html:root[data-theme] body #gbBoard .gb-sp{display:block;height:100%;min-width:2px}
+html:root[data-theme] body #gbBoard .gb-sp.is-home{background:var(--accent)}
+html:root[data-theme] body #gbBoard .gb-sp.is-draw{background:var(--text-2);opacity:.55}
+html:root[data-theme] body #gbBoard .gb-sp.is-away{background:var(--fl-neutral-top)}
+html:root[data-theme] body #gbBoard .gb-sp + .gb-sp{box-shadow:inset 2px 0 0 var(--surface)}
+html:root[data-theme] body #gbBoard .gb-splab{display:flex;justify-content:space-between;gap:8px}
+html:root[data-theme] body #gbBoard .gb-splab small{color:var(--text-2);font-size:var(--fl-fs-12);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+html:root[data-theme] body #gbBoard .gb-splab small b{font-weight:var(--fl-w-med);color:inherit;font-feature-settings:var(--fl-num)}
+html:root[data-theme] body #gbBoard .gb-splab .is-draw{text-transform:none;letter-spacing:0}
+html:root[data-theme] body #gbBoard .gb-cmeta{display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--text-2);font-size:var(--fl-fs-13);line-height:1.45}
+html:root[data-theme] body #gbBoard .gb-cmeta b{color:var(--text-2);font-weight:var(--fl-w-semi)}
+html:root[data-theme] body #gbBoard .gb-cmeta .gb-ce.is-pos{color:var(--good)}
+html:root[data-theme] body #gbBoard .gb-card.is-post .gb-split2{opacity:.6}
+html:root[data-theme] body #gbBoard .gb-dayh{margin:24px 0 0}
+html:root[data-theme] body #gbBoard .gb-day:first-child .gb-dayh{margin-top:8px}
+html:root[data-theme] body #gbBoard .gb-sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px;margin-top:16px}
+html:root[data-theme] body #gbBoard .gb-skc{display:block;height:200px;border-radius:var(--fl-r-panel)}
+
+/* ---------- Predictions, Edge board: the prototype's .edgerow ---------- */
+html:root[data-theme] body #pg-predictions .pd-bsec.tr-box{padding:18px 21px;grid-template-columns:minmax(0,1fr)}
+html:root[data-theme] body #pg-predictions .tr-box .pd-list{gap:0}
+html:root[data-theme] body #pg-predictions .pd-row.tr-edgerow{margin:0;padding:0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none}
+html:root[data-theme] body #pg-predictions .pd-row.tr-edgerow:hover{background:none}
+html:root[data-theme] body #pg-predictions .tr-edgerow > .pd-top{display:flex;align-items:center;gap:15px;min-height:72px;padding:13px 3px;grid-template-columns:none}
+html:root[data-theme] body #pg-predictions .tr-edgerow:hover > .pd-top{background:color-mix(in oklab,var(--text) 3%,transparent)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .avx.av-lg{flex:none;width:40px;height:40px}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-who{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0;font-size:var(--fl-fs-14)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-who > b{font:var(--fl-w-semi) 15px/1.25 var(--font-body);color:var(--text)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-who > span{color:var(--text);font-size:var(--fl-fs-14)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-mu{display:block;color:var(--text-2);font-size:var(--fl-fs-13);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-mu2{color:var(--muted)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-mu2 .pd-gl{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:4px;font-size:var(--fl-fs-12);vertical-align:1px}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-flags{margin-top:2px}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-l10{display:flex;align-items:center;gap:10px;flex:none}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-l10 > b{min-width:38px;text-align:right;font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);color:var(--text);font-feature-settings:var(--fl-num)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-l10 > b.is-good{color:var(--good)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-spk svg{display:block}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-pts{flex:none;min-width:92px;width:auto;height:auto;min-height:40px;padding:0 14px;margin:0;font-weight:var(--fl-w-semi)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-pts.is-pos{color:var(--text)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-pts .pd-chev{display:none}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-add{flex:none;width:40px;height:40px;border:1px solid var(--border);border-radius:9px;background:none;color:var(--text-2)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-add:hover{background:var(--hover);color:var(--text)}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-add[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+html:root[data-theme] body #pg-predictions .tr-edgerow.open > .pd-top{background:none}
+html:root[data-theme] body #pg-predictions .tr-edgerow .pd-xp{padding:4px 3px 18px}
+html:root[data-theme] body #pg-predictions .pd-skl .pd-sk-sp{display:block;width:96px;height:28px;flex:none}
+html:root[data-theme] body #pg-predictions .pd-skl > .pd-top{display:flex;align-items:center;gap:15px}
+html:root[data-theme] body #pg-predictions .pd-skl .pd-sk-t{flex:1}
+
+/* ---------- Predictions, Track record tab ---------- */
+html:root[data-theme] body #pg-predictions .tr-rectop{margin-top:16px}
+html:root[data-theme] body #pg-predictions .prr-more > .prr{padding-top:4px}
+
+/* ---------- the record card (recordcard.js .fl-rec, history.js protoRecord): the prototype's .record and .tiles ---------- */
+html:root[data-theme] body section.rc.fl-rec{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--fl-r-panel);padding:18px 21px}
+.fl-rec .rc-units{margin:10px 0 0;font-size:var(--fl-fs-13);color:var(--text-2)}
+.fl-rec-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 36px}
+.fl-rec-k{min-width:0}
+.fl-rec-name{margin:0 0 6px;color:var(--text-2);font:var(--fl-w-semi) var(--fl-fs-13)/1.3 var(--font-body)}
+.fl-rec-line{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:var(--fl-fs-14)}
+.fl-rec-big{font:var(--fl-w-semi) 38px/1 var(--font-display);letter-spacing:-1.2px;color:var(--text);font-feature-settings:var(--fl-num);white-space:nowrap}
+.fl-rec-wl{display:flex;flex-direction:column;gap:3px;color:var(--text);font-feature-settings:var(--fl-num)}
+.fl-rec-wl small{color:var(--text-2);font-size:var(--fl-fs-12)}
+.fl-rec-tiles{display:flex;gap:4px;margin:0;padding:0;list-style:none}
+.fl-rec-tiles > i{flex:1 1 0;min-width:3px;height:9px;border-radius:2px;background:var(--fl-push)}
+.fl-rec-tiles > i.is-w{background:var(--fl-hit)}
+.fl-rec-tiles > i.is-l{background:var(--fl-miss)}
+.fl-rec-tiles.is-empty > i{background:var(--border)}
+.fl-rec-cap{margin:8px 0 0;color:var(--muted);font-size:var(--fl-fs-12);line-height:1.4}
+.fl-rec-fine{margin:16px 0 0;color:var(--text-2);font-size:var(--fl-fs-13);line-height:1.5}
+.fl-rec-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.fl-rec-top h2{margin:0;font:var(--fl-w-bold) 20px/1.25 var(--font-display);color:var(--text)}
+
+/* graded results: the Wilson line, three tabs and one row a pick */
+.tr-graded .tr-wil{margin:0 0 14px;color:var(--text-2);font-size:15px;line-height:1.5;font-feature-settings:var(--fl-num)}
+.tr-graded .tr-wil b{color:var(--text);font-weight:var(--fl-w-semi)}
+.tr-graded .tr-tabs{margin-bottom:0}
+.tr-gl{margin:0;padding:0;list-style:none}
+.tr-gl > li{border-top:1px solid var(--border)}
+.tr-gl > li:first-child{border-top:0}
+.tr-gr{display:flex;align-items:center;gap:12px;min-height:44px;padding:11px 0;font-size:var(--fl-fs-14)}
+.tr-gr time{flex:none;min-width:52px;color:var(--text-2);font-size:var(--fl-fs-13);font-feature-settings:var(--fl-num)}
+.tr-gr .tr-gt{flex:1 1 auto;min-width:0;color:var(--text)}
+.tr-gr .tr-gt small{display:block;margin-top:2px;color:var(--muted);font-size:var(--fl-fs-12);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-gr .tr-gres{flex:none;font-weight:var(--fl-w-semi);font-size:var(--fl-fs-14)}
+.tr-gres.is-w{color:var(--good)}.tr-gres.is-l{color:var(--bad)}.tr-gres.is-n{color:var(--text-2)}
+.tr-gr .tr-grc{flex:none;min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:none;color:var(--text-2);font:var(--fl-w-med) var(--fl-fs-13)/1 var(--font-body);cursor:pointer}
+.tr-gr .tr-grc:hover{background:var(--hover);color:var(--text)}
+.tr-gr .tr-grc:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+.tr-gl .hs-rc{padding:4px 0 16px}
+.tr-gmore{margin-top:12px}
+.tr-gempty{margin:14px 0 0;color:var(--text-2);font-size:var(--fl-fs-14)}
+
+/* ---------- Track record page (#/history) ---------- */
+html:root[data-theme] body #pg-history .hs > .tr-tb{padding-bottom:12px}
+html:root[data-theme] body #pg-history .hs-filters-tr{margin:0 0 18px}
+
+/* ---------- phones ---------- */
+@media (max-width:760px){
+  html:root[data-theme] body .tr-tb{flex-direction:row;flex-wrap:nowrap;align-items:center;padding:14px 0}
+  html:root[data-theme] body .tr-tb > div:not(:first-child){flex:none;gap:8px}
+  html:root[data-theme] body .tr-tb:has(> div:first-child){flex-wrap:wrap}
+  html:root[data-theme] body .tr-tb .pg-title{font-size:23px}
+  html:root[data-theme] body .tr-tabs{gap:2px}
+  html:root[data-theme] body .tr-tabs > :is(button,[role="tab"]){height:44px;min-height:44px;padding:0 10px;font-size:var(--fl-fs-14)}
+  html:root[data-theme] body .tr-box{padding:14px}
+  html:root[data-theme] body #pg-predictions .pd-bsec.tr-box{padding:14px}
+  html:root[data-theme] body #pg-predictions .tr-edgerow{min-width:0;max-width:100%}
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-who{min-width:0}
+  html:root[data-theme] body .tr-more > summary{padding:0 14px}
+  html:root[data-theme] body .tr-more > :not(summary){padding:0 14px 14px}
+  html:root[data-theme] body .tr-out,html:root[data-theme] body .tr-solid,html:root[data-theme] body .tr-gold{min-height:44px}
+  html:root[data-theme] body #gbBoard .gb-grid{gap:12px}
+  html:root[data-theme] body #gbBoard .gb-row.gb-card{padding:14px}
+  html:root[data-theme] body #gbBoard .gb-card .gb-cin{padding:14px 16px}
+  html:root[data-theme] body #pg-predictions .tr-edgerow > .pd-top{gap:10px;padding:12px 0;flex-wrap:wrap}
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-who{flex-basis:calc(100% - 56px)}
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-l10{margin-left:50px;gap:8px}
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-spk svg{width:72px;height:auto}
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-pts{min-width:0;padding:0 12px}
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-pts{margin-left:auto;min-height:44px}
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-add{width:44px;height:44px}
+  .fl-rec-big{font-size:34px}
+  .tr-gr .tr-grc{min-height:44px}
+}
+@media (max-width:360px){
+  html:root[data-theme] body #pg-predictions .tr-edgerow .pd-spk{display:none}
+  html:root[data-theme] body .tr-tb .hlp-q{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html:root[data-theme] body :is(.tr-out,.tr-tabs > *,#gbBoard .gb-row.gb-card,#gbBoard .gb-cin,.tr-more > summary::after){transition:none}
+}
+
+/* the record card's second line on #/history and the Predictions tab: units, the close and the last 30 days */
+.fl-rec-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--border)}
+.fl-rec-more > div{min-width:0}
+.fl-rec-more dt{color:var(--text-2);font-size:var(--fl-fs-12)}
+.fl-rec-more dd{margin:2px 0 0;color:var(--text);font:var(--fl-w-semi) var(--fl-fs-16)/1.2 var(--font-body);font-feature-settings:var(--fl-num)}
+.fl-rec-more dd.lb{font:var(--fl-w-reg) var(--fl-fs-12)/1.35 var(--font-body);color:var(--muted)}
+.fl-rec-more dd.is-up{color:var(--good)}.fl-rec-more dd.is-dn{color:var(--bad)}
+
+/* ---------- Parlays (parlays.js): the prototype's slip builder, a plain surface card ----------
+   "N selections" with Clear beside it, one row a selection with a gold "Remove", the empty line in body text. The
+   older gold ticket (pages.css) is turned back into the card; the lock button is the one gold action. */
+/* the older ticket paints dozens of parts in --on-accent on the gold; inside the card those two tokens are pointed at
+   the card's own ink and surface, and the gold is kept aside (from the page) for the two gold actions */
+html:root[data-theme] body #pg-parlays{--tr-gold:var(--accent);--tr-on-gold:var(--on-accent)}
+html:root[data-theme] body #pg-parlays .py-ticket{--on-accent:var(--text);--accent:var(--surface);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--fl-r-panel);padding:18px 21px}
+html:root[data-theme] body #pg-parlays .py-ticket :is(h2,.rw-t b,.py-k,.fl-f,.py-err){color:var(--text)}
+html:root[data-theme] body #pg-parlays .py-ticket :is(.rw-t small,.py-hint,.py-src){color:var(--text-2)}
+html:root[data-theme] body #pg-parlays .py-ticket .tr-sh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+html:root[data-theme] body #pg-parlays .py-ticket .tr-sh h2{margin:0;font:var(--fl-w-bold) 20px/1.25 var(--font-display)}
+html:root[data-theme] body #pg-parlays .py-dl li{border-top:1px solid var(--border);gap:15px;min-height:60px}
+html:root[data-theme] body #pg-parlays .py-dl li:first-child{border-top:0}
+html:root[data-theme] body #pg-parlays .py-ticket .py-rm.tr-rmv{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:var(--fl-r-ctl);background:var(--tr-gold);color:var(--tr-on-gold);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html:root[data-theme] body #pg-parlays .py-ticket .py-rm.tr-rmv:hover{filter:brightness(1.06)}
+html:root[data-theme] body #pg-parlays .py-tt{border-top:1px dashed var(--border-2)}
+html:root[data-theme] body #pg-parlays .py-ticket .inp{background:var(--control);border-color:var(--border-2);color:var(--text)}
+html:root[data-theme] body #pg-parlays .py-ticket .inp::placeholder{color:var(--muted)}
+html:root[data-theme] body #pg-parlays .py-ticket .py-err::before{background:var(--bad)}
+html:root[data-theme] body #pg-parlays .py-ticket .py-lock{background:var(--tr-gold);color:var(--tr-on-gold)}
+html:root[data-theme] body #pg-parlays .py-ticket :focus-visible{outline-color:var(--tr-gold)}
+html:root[data-theme] body #pg-parlays .py-empty{color:var(--text-2);font:var(--fl-w-reg) var(--fl-fs-14)/1.55 var(--font-body)}
+
+/* ---------- Plans (pricing.js), Settings (settings.js), Members (members.js): the prototype's simple cards ---------- */
+html:root[data-theme] body :is(#pg-pricing,#pg-settings,#pg-members,#pg-parlays) .pg-head.tr-tb{padding:20px 0;margin:0}
+html:root[data-theme] body :is(#pg-pricing,#pg-settings,#pg-members,#pg-parlays) .tr-tb .pg-title{font:var(--fl-w-bold) 30px/1.15 var(--font-display);letter-spacing:-.02em}
+html:root[data-theme] body #pg-pricing .pp-plans{gap:18px}
+html:root[data-theme] body #pg-pricing .pp-plan{padding:18px 21px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:none}
+html:root[data-theme] body #pg-pricing .pp-plan.pp-feat{border-color:var(--border-2)}
+html:root[data-theme] body #pg-pricing .pp-name{font:var(--fl-w-bold) 20px/1.25 var(--font-display)}
+html:root[data-theme] body #pg-pricing .pp-blurb{color:var(--text-2);font-size:var(--fl-fs-14)}
+html:root[data-theme] body #pg-pricing .pp-plan .bt:not(.ghost){background:var(--accent);color:var(--on-accent);border-color:transparent}
+html:root[data-theme] body #pg-pricing .pp-plan .bt.ghost{background:var(--control);color:var(--text);border:1px solid var(--border-2)}
+html:root[data-theme] body #pg-settings .st-card,html:root[data-theme] body #pg-members .card{border-radius:var(--fl-r-panel)}
+/* Appearance: the prototype's buttons, solid for the one in use, outline for the rest */
+html:root[data-theme] body #pg-settings .seg > button[aria-checked],html:root[data-theme] body #pg-settings .cx[role="radio"]{border:1px solid var(--border-2);background:var(--control);color:var(--text);border-radius:var(--fl-r-ctl)}
+html:root[data-theme] body #pg-settings .seg > button[aria-checked="true"],html:root[data-theme] body #pg-settings .cx[role="radio"][aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+html:root[data-theme] body #pg-settings .seg:has(> button[aria-checked]){gap:8px;background:none;border:0;padding:0}
+@media (max-width:760px){
+  html:root[data-theme] body :is(#pg-pricing,#pg-settings,#pg-members,#pg-parlays) .tr-tb .pg-title{font-size:23px}
+  html:root[data-theme] body #pg-parlays .py-ticket{padding:14px}
+  html:root[data-theme] body #pg-parlays .py-ticket .py-rm.tr-rmv,html:root[data-theme] body #pg-parlays .py-ticket .py-clr{min-height:44px}
+}

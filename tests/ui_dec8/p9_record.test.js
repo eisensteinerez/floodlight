@@ -41,8 +41,9 @@ let B;
     const p = await landing(w, STATUS());
     const cards = await p.$$eval('#lpRecord .lp-rec-k', xs => xs.map(x => ({ k: x.dataset.rec, n: +x.dataset.n, t: x.innerText })));
     assert.deepStrictEqual(cards.map(c => [c.k, c.n]), [['games', 58], ['props', 75]]);
-    assert.match(cards[0].t, /Game picks[\s\S]*Limited sample[\s\S]*41[\s\S]*17[\s\S]*71%/); assert.match(cards[1].t, /Player props[\s\S]*Limited sample[\s\S]*43[\s\S]*32[\s\S]*57%/);
-    assert.match(cards[0].t, /likely between 58% and 81%/); assert.match(cards[1].t, /likely between 46% and 68%/);
+    // v4 (Dec 13): the prototype's record card, the big rate first, then wins and losses, the tier and the Wilson range
+    assert.match(cards[0].t, /Game picks[\s\S]*71%[\s\S]*41 wins · 17 losses[\s\S]*Limited sample/); assert.match(cards[1].t, /Player props[\s\S]*57%[\s\S]*43 wins · 32 losses[\s\S]*Limited sample/);
+    assert.match(cards[0].t, /58 graded, likely 58%–81%/); assert.match(cards[1].t, /75 graded, likely 46%–68%/);
     assert.match(cards[0].t, /Always picking the market favourite: – \(no market price was saved for these games\)/);
     assert.match(cards[1].t, /Break-even at the saved prices: 56\.6% \(75 priced\)/);
     const all = await p.locator('#lpRecord').innerText();
@@ -58,7 +59,7 @@ let B;
     await p.context().close();
     p = await landing(1440, STATUS({ games: { fav: { n: 30, won: 20, missing: 28 } }, props: { won: 70, lost: 50 } }));
     assert.match(await p.locator('[data-rec="games"]').innerText(), /Always picking the market favourite: 67% over the 30 of these games with a saved market price/);
-    assert.match(await p.locator('[data-rec="props"]').innerText(), /Results/);
+    const pr2 = await p.locator('[data-rec="props"]').innerText(); assert.match(pr2, /120 graded, likely \d+%–\d+%/); assert.doesNotMatch(pr2, /Limited sample|Early results/, 'full reporting from 100');
     await p.context().close();
   });
 
@@ -83,7 +84,7 @@ let B;
     // the version on each row and the filter
     const opts = await p.$$eval('[data-hsver] option', xs => xs.map(x => x.textContent));
     assert.deepStrictEqual(opts, ['All versions', 'football-server-1 (10)', 'props-meter-1 (12)', 'Before versioning (112)']);
-    assert.match(await p.locator('.hs-list tbody tr').first().innerText(), /Model props-meter-1|Before versioning/);
+    assert.match(await p.locator('#hsBody .tr-gl > li').first()   /* v4: Graded results, one row a pick */.innerText(), /Model props-meter-1|Before versioning/);
     await p.selectOption('[data-hsver]', 'football-server-1'); await p.waitForTimeout(300);
     assert.match(await p.locator('[data-two="match"]').innerText(), /10 picks graded/);
     assert.match(await p.locator('[data-two="prop"]').innerText(), /Nothing graded yet/);
