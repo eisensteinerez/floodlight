@@ -2,6 +2,18 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.172 · 14 December 2026
+
+The site takes on the Floodlight Scout look. The player page opens on a stadium-photo banner in the team's colour, with
+gold stat tabs and one row of centred sample tiles. The Lab's tabs are an underlined bar with icons, and Home shows
+today's games first, as wider cards with a Preview, Game feed or Recap link.
+
+Pull requests: [#275](https://github.com/eisensteinerez/floodlight/pull/275)
+
+Before: [scout-home-1440-before.png](docs/releases/v1.172/scout-home-1440-before.png), [scout-home-390-before.png](docs/releases/v1.172/scout-home-390-before.png), [scout-player-1440-before.png](docs/releases/v1.172/scout-player-1440-before.png), [scout-player-390-before.png](docs/releases/v1.172/scout-player-390-before.png), [scout-propboard-1440-before.png](docs/releases/v1.172/scout-propboard-1440-before.png), [scout-propboard-390-before.png](docs/releases/v1.172/scout-propboard-390-before.png)
+
+After: [scout-home-1440-after.png](docs/releases/v1.172/scout-home-1440-after.png), [scout-home-390-after.png](docs/releases/v1.172/scout-home-390-after.png), [scout-player-1440-after.png](docs/releases/v1.172/scout-player-1440-after.png), [scout-player-390-after.png](docs/releases/v1.172/scout-player-390-after.png), [scout-propboard-1440-after.png](docs/releases/v1.172/scout-propboard-1440-after.png), [scout-propboard-390-after.png](docs/releases/v1.172/scout-propboard-390-after.png)
+
 ## v1.171 · 14 December 2026
 
 Floodlight has a new look: Stadium Gold, a gold pill menu, sport pills, a tab bar on phones and stadium-photo headers. Home opens on Today with a seven-day strip, the featured play on a stadium photo, the next four plays with their last ten games, and the best live game in a big score panel.
