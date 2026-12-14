@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="406cb221c3">
+<html lang="en" data-build="1d9d7f92cd">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -22,10 +22,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Floodlight">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0A0B0D">
+<meta name="theme-color" content="#080A0F">
 <script id="flBoot">
 /* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Stadium Gold. */
-(function(){var T={'floodlight':['dark','#0A0B0D','','Floodlight'],'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#090A0B','Barlow+Condensed:ital,wght@1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Syne:wght@800','Stadium Gold']};
+(function(){var T={'floodlight':['dark','#0A0B0D','','Floodlight'],'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#080A0F','Syne:wght@800','Midnight']};
 var r=document.documentElement,t=null,p={};try{t=localStorage.getItem('floodlight-theme');p=JSON.parse(localStorage.getItem('fl.look')||'{}')||{}}catch(e) { /* storage blocked (private browsing): carry on without it */ }
 var pv=/[?&]flpreview=([a-z-]+)/.exec(location.search);if(pv&&window.parent!==window){t=pv[1];window.FL_PREVIEW=true;r.classList.add('fl-preview')}   /* the theme preview in Settings: this theme, nothing saved */
 /* Dec 9 2026 (Erez): Stadium Gold is the one theme, for everyone, saved choices included. The other themes stay in the
@@ -86,37 +86,36 @@ html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-u
 <link rel="preconnect" href="https://images.fotmob.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/dist/base.c527a8670d.css" media="print" onload="this.media='all'" data-fl-css>
-<link rel="stylesheet" href="/dist/skin.097846c8ff.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
-<noscript><link rel="stylesheet" href="/dist/base.c527a8670d.css"><link rel="stylesheet" href="/dist/skin.097846c8ff.css"></noscript>
+<link rel="preload" href="/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/dist/base.113aa54da7.css" media="print" onload="this.media='all'" data-fl-css>
+<link rel="stylesheet" href="/dist/skin.fd750ca74e.css" id="flTheme" media="print" onload="this.media='all'" data-fl-css>
+<noscript><link rel="stylesheet" href="/dist/base.113aa54da7.css"><link rel="stylesheet" href="/dist/skin.fd750ca74e.css"></noscript>
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script>window.FL_LAZY={"labpage":"/dist/labpage.9b9f563d9f.js","predpage":"/dist/predpage.252dd94abb.js"}</script>
-<script defer src="/dist/boot.3631561b67.js"></script>
-<script defer src="/dist/core.b100395ea0.js"></script>
+<script>window.FL_LAZY={"labpage":"/dist/labpage.49d4b886f0.js","predpage":"/dist/predpage.d8bc29ad6b.js","transfers":"/dist/transfers.4be51bbf60.js"}</script>
+<script defer src="/dist/boot.d019869a21.js"></script>
+<script defer src="/dist/core.96e32ee588.js"></script>
 <script defer src="/dist/model.9b43cfcf64.js"></script>
-<script defer src="/dist/soccer.c3422ccadc.js"></script>
-<script defer src="/dist/slate.8786fd5ecc.js"></script>
-<script defer src="/dist/football.9295f7a94a.js"></script>
-<script defer src="/dist/basketball.4f9493ceb5.js"></script>
-<script defer src="/dist/baseball.cd53ec4d51.js"></script>
-<script defer src="/dist/hockey.70c045ab78.js"></script>
-<script defer src="/dist/tennis.eb58ef9f35.js"></script>
-<script defer src="/dist/fight.a219c22df8.js"></script>
-<script defer src="/dist/research.92feca6a19.js"></script>
-<script defer src="/dist/look.094450ddb1.js"></script>
-<script defer src="/dist/lab.9fe4a6ffe3.js"></script>
-<script defer src="/dist/pages.f5cdcb1d98.js"></script>
-<script defer src="/dist/home.9e4e763aa5.js"></script>
-<script defer src="/dist/pages2.a4ec88356f.js"></script>
-<script defer src="/dist/picks.3206045d39.js"></script>
-<script defer src="/dist/record.d40a502be5.js"></script>
-<script defer src="/dist/transfers.4be51bbf60.js"></script>
-<script defer src="/dist/members.243e4d6e5a.js"></script>
+<script defer src="/dist/soccer.bb1de99e0b.js"></script>
+<script defer src="/dist/slate.7f568aaaec.js"></script>
+<script defer src="/dist/football.2db324311e.js"></script>
+<script defer src="/dist/basketball.694eb73a4d.js"></script>
+<script defer src="/dist/baseball.23ca8c74a6.js"></script>
+<script defer src="/dist/hockey.3eac9c851e.js"></script>
+<script defer src="/dist/tennis.b2d07f3e52.js"></script>
+<script defer src="/dist/fight.eea1ec240b.js"></script>
+<script defer src="/dist/research.386ea357bd.js"></script>
+<script defer src="/dist/look.50de7f72d8.js"></script>
+<script defer src="/dist/lab.bb06831ffb.js"></script>
+<script defer src="/dist/pages.be049a1659.js"></script>
+<script defer src="/dist/home.ce2272037a.js"></script>
+<script defer src="/dist/pages2.be72c3e32e.js"></script>
+<script defer src="/dist/picks.52266d16a6.js"></script>
+<script defer src="/dist/record.317127e44e.js"></script>
+<script defer src="/dist/members.6fb4801c50.js"></script>
 </head>
 <body>
 <div id="flGate" class="fl-splash">
@@ -146,7 +145,7 @@ var b=document.querySelector('#flGate .sp-h');if(!c||!b)return;var t=document.cr
 /* 12 seconds at most for the splash: after that it says so and offers Try again (a reload) */
 setTimeout(function(){var s=document.getElementById('flSplashSlow');if(!s||!s.closest('.fl-splash'))return;s.innerHTML='Still loading. The connection looks slow.<button type="button" onclick="location.reload()">Try again</button>'},12000);
 </script>
-<a class="skip" href="#groups">Skip to matches</a>
+<a class="skip" href="#flMain">Skip to content</a>
 <script>
 document.addEventListener('error', ev => {
   const img = ev.target;
@@ -171,7 +170,7 @@ document.addEventListener('error', ev => {
 </header>
 <div class="sr-only" id="announce" aria-live="assertive" role="status"></div>
 
-<main class="shell">
+<main class="shell" id="flMain" tabindex="-1">
   <nav class="rail" id="rail" aria-label="Competitions"></nav>
   <div class="chips" id="chips"></div>
   <section id="list" aria-label="Fixtures">
@@ -193,7 +192,7 @@ document.addEventListener('error', ev => {
 </main>
 <footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span>
 <div class="fl-foot-in">
-  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span></div>
+  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees.</span><span class="fl-foot-ver" data-fl-version></span></div>
   <nav class="fl-foot-links" aria-label="Site and policies">
     <div class="fl-foot-col"><h2 class="fl-foot-h">Research</h2><ul><li><a href="#/predictions" data-page="predictions">Predictions</a></li><li><a href="#/lab" data-page="lab">Lab</a></li><li><a href="#/history" data-page="history">Pick history</a></li></ul></div>
     <div class="fl-foot-col"><h2 class="fl-foot-h">Account</h2><ul><li><a href="#/pricing" data-page="pricing">Plans</a></li><li><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a></li></ul></div>

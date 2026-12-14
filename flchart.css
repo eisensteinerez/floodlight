@@ -1,0 +1,217 @@
+/* flchart.css: Floodlight's chart engine (flchart.js), Dec 12 2026 redesign, raised to the Dec 13 brief (Part 6). Owner: W2. Colours from the fl-* tokens only. */
+
+/* ---------- the mini history graph (rows, lists) ---------- */
+.flm{display:block;overflow:visible}
+/* the same three-stop gradients as the main chart's bars (each bar its own gradient box) */
+.flm .flm-s.flm-hit.t{stop-color:var(--fl-hit-top)}.flm .flm-s.flm-hit.m{stop-color:var(--fl-hit-mid,var(--fl-hit))}.flm .flm-s.flm-hit.b{stop-color:var(--fl-hit-bot)}
+.flm .flm-s.flm-miss.t{stop-color:var(--fl-miss-top)}.flm .flm-s.flm-miss.m{stop-color:var(--fl-miss-mid,var(--fl-miss))}.flm .flm-s.flm-miss.b{stop-color:var(--fl-miss-bot)}
+.flm .flm-s.flm-push.t,.flm .flm-s.flm-push.m{stop-color:var(--fl-push)}.flm .flm-s.flm-push.b{stop-color:color-mix(in oklab,var(--fl-push) 62%,var(--bg))}
+.flm .flm-s.flm-neutral.t,.flm .flm-s.flm-neutral.m{stop-color:var(--fl-neutral-top)}.flm .flm-s.flm-neutral.b{stop-color:var(--fl-neutral-bot)}
+.flm .flm-dnp{fill:none;stroke:var(--fl-axis);stroke-width:1;stroke-dasharray:2 1.5;vector-effect:non-scaling-stroke}
+.flm .flm-line{stroke:var(--fl-line);stroke-width:1.25;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
+
+/* ---------- the main interactive chart ---------- */
+.flc{position:relative;width:100%;height:360px;font-family:var(--font-body);color:var(--text);
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+  --flc-ease:var(--fl-ease,cubic-bezier(.2,.7,.2,1));--flc-geo:var(--fl-t3,240ms);--flc-col:var(--fl-t2,180ms);--flc-fast:var(--fl-t1,120ms)}
+.flc-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+
+/* y axis: a few quiet figures on the left, fixed while the plot scrolls */
+.flc-y{position:absolute;left:0;top:0;bottom:0;width:var(--flc-yw,38px);pointer-events:none}
+.flc-yt{position:absolute;right:10px;top:0;font:500 12px/12px var(--font-mono);font-feature-settings:var(--fl-num);color:var(--fl-axis);
+  transition:transform var(--flc-geo) var(--flc-ease),opacity var(--flc-col) linear}
+
+/* gridlines and the zero baseline, behind the bars */
+.flc-stage{position:absolute;left:var(--flc-yw,38px);right:var(--flc-rw,58px);top:0;bottom:0;pointer-events:none}
+.flc-gl,.flc-zero{position:absolute;left:0;right:0;top:0;height:1px;margin-top:-.5px;background:var(--fl-grid);
+  transition:transform var(--flc-geo) var(--flc-ease),opacity var(--flc-col) linear}
+.flc-gl.is-0{opacity:0}
+.flc-zero{background:var(--border-2);z-index:1}
+
+/* the plot: bars, labels and x labels; scrolls sideways when the games don't fit */
+.flc-sc{position:absolute;left:var(--flc-yw,38px);right:var(--flc-rw,58px);top:0;bottom:0;overflow:visible;border-radius:var(--fl-r-ctl)}
+.flc-sc.is-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--border-2) transparent}
+.flc-sc.is-scroll::-webkit-scrollbar{height:6px}
+.flc-sc.is-scroll.is-more-l{-webkit-mask-image:linear-gradient(90deg,transparent,black 28px);mask-image:linear-gradient(90deg,transparent,black 28px)}
+.flc-sc.is-scroll.is-more-l.is-more-r{-webkit-mask-image:linear-gradient(90deg,transparent,black 28px,black calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,black 28px,black calc(100% - 28px),transparent)}
+.flc-sc.is-scroll.is-more-r:not(.is-more-l){-webkit-mask-image:linear-gradient(270deg,transparent,black 28px);mask-image:linear-gradient(270deg,transparent,black 28px)}
+.flc-sc.is-scroll::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:3px}
+.flc:has(.flc-plot:focus-visible)::after{content:"";position:absolute;left:var(--flc-yw,38px);right:var(--flc-rw,58px);top:0;bottom:0;border-radius:var(--fl-r-ctl);box-shadow:var(--fl-focus);pointer-events:none;z-index:4}
+.flc-plot{position:relative;height:100%;min-width:100%;outline:none;cursor:pointer}
+.flc-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--fl-fs-14,14px);color:var(--text-2)}
+.flc-empty[hidden]{display:none}  /* the hidden attribute must win over display:grid, or an invisible overlay eats every tap on the bars */
+.flc.is-empty .flc-sc,.flc.is-empty .flc-stage,.flc.is-empty .flc-y{visibility:hidden}
+
+.flc-c{position:absolute;left:0;top:0;bottom:0;
+  transition:transform var(--flc-geo) var(--flc-ease),width var(--flc-geo) var(--flc-ease),opacity var(--flc-fast) linear}
+.flc-c.is-out{opacity:0;pointer-events:none;transition:opacity var(--flc-geo) linear}
+.flc-hb{position:absolute;left:1px;right:1px;top:calc(var(--flc-t,30px) - 12px);bottom:2px;border-radius:var(--fl-r-comp);
+  background:color-mix(in oklab,var(--text) 5%,transparent);opacity:0;transition:opacity var(--flc-fast) linear}
+.flc-c.is-hl>.flc-hb{opacity:1}
+.flc.has-hl .flc-c:not(.is-hl)>.flc-b{opacity:.62}
+.flc.has-hl .flc-c:not(.is-hl)>.flc-v,.flc.has-hl .flc-c:not(.is-hl)>.flc-x{opacity:.72}
+.flc-c.x-mute>.flc-x{visibility:hidden}
+
+/* a bar: flat bottom on the baseline, rounded data end, four stacked gradient layers so colour changes cross-fade */
+.flc-b{position:absolute;top:0;left:0;height:0;border-radius:var(--flc-r,8px) var(--flc-r,8px) 0 0;overflow:hidden;
+  transition:transform var(--flc-geo) var(--flc-ease),height var(--flc-geo) var(--flc-ease),width var(--flc-geo) var(--flc-ease),left var(--flc-geo) var(--flc-ease),opacity var(--flc-fast) linear}
+.flc-x{transition:opacity var(--flc-fast) linear}
+.flc-c.is-neg>.flc-b{border-radius:0 0 var(--flc-r,8px) var(--flc-r,8px)}
+.flc-f{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity 0s linear var(--flc-col)}
+/* the brief's three stops (top, middle, bottom) from the tokens: depth without gloss, no outline, no glow */
+.flc-f--hit{background:linear-gradient(180deg,var(--fl-hit-top) 0%,var(--fl-hit-mid,var(--fl-hit)) 46%,var(--fl-hit-bot) 100%)}
+.flc-f--miss{background:linear-gradient(180deg,var(--fl-miss-top) 0%,var(--fl-miss-mid,var(--fl-miss)) 46%,var(--fl-miss-bot) 100%)}
+/* a push: neutral, and hatched so it never relies on colour alone */
+.flc-f--push{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--bg) 22%,transparent) 0 3px,transparent 3px 7px),linear-gradient(180deg,var(--fl-push),color-mix(in oklab,var(--fl-push) 58%,var(--bg)))}
+.flc-f--neu{background:linear-gradient(180deg,var(--fl-neutral-top),var(--fl-neutral-bot))}
+.flc-c.is-neg .flc-f{transform:scaleY(-1)}
+.is-hit>.flc-b>.flc-f--hit,.is-miss>.flc-b>.flc-f--miss,.is-push>.flc-b>.flc-f--push,.is-neutral>.flc-b>.flc-f--neu,.is-live>.flc-b>.flc-f--neu{z-index:1;opacity:1;transition:opacity var(--flc-col) linear}
+/* a game still being played: neutral, striped, outlined dashed at the top: an unfinished number, not a result */
+.flc-c.is-live>.flc-b{outline:1.5px dashed var(--fl-axis);outline-offset:-1.5px}
+.is-live>.flc-b>.flc-f--neu{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--text) 14%,transparent) 0 4px,transparent 4px 9px),linear-gradient(180deg,var(--fl-neutral-top),var(--fl-neutral-bot))}
+.is-live>.flc-v{color:var(--text)}
+.flc.is-drag .is-hit>.flc-b>.flc-f--hit,.flc.is-drag .is-miss>.flc-b>.flc-f--miss,.flc.is-drag .is-push>.flc-b>.flc-f--push{transition-duration:var(--flc-fast)}
+/* did not play / out / called off: a neutral dashed placeholder, never a zero and never a miss */
+.flc-c.is-dnp>.flc-b{border:1.5px dashed var(--fl-axis);border-bottom:0;background:color-mix(in oklab,var(--text) 4%,transparent)}
+.flc-c.is-dnp.is-a-ppd>.flc-b,.flc-c.is-dnp.is-a-susp>.flc-b,.flc-c.is-dnp.is-a-cxl>.flc-b{border-style:dotted}
+/* a real zero: a visible sliver on the baseline in the outcome's colour, with its "0" */
+.flc-c.is-zero>.flc-b{border-radius:2px 2px 0 0}
+
+/* the value over each bar, in its outcome's colour */
+.flc-v{position:absolute;left:-14px;right:-14px;top:0;height:16px;text-align:center;font:600 13px/16px var(--font-mono);font-feature-settings:var(--fl-num);letter-spacing:-.01em;
+  color:var(--text);white-space:nowrap;pointer-events:none;
+  transition:transform var(--flc-geo) var(--flc-ease),color var(--flc-col) linear,opacity var(--flc-fast) linear}
+.is-hit>.flc-v{color:var(--fl-hit)}
+.is-miss>.flc-v{color:var(--fl-miss)}
+.is-push>.flc-v{color:var(--fl-push)}
+.is-dnp>.flc-v{color:var(--text-2);font-weight:500;font-family:var(--font-body);font-size:12px!important;letter-spacing:.02em}
+.flc-c.is-new>.flc-v{opacity:0}
+.flc-c.no-v>.flc-v{opacity:0}
+.flc-c.no-v.is-hl>.flc-v{opacity:1}
+
+/* under each bar: logo, the date, the opponent beneath it ("12/02" over "@BOS"; home games carry no mark) */
+.flc-x{position:absolute;left:-18px;right:-18px;top:var(--flc-xt,320px);display:flex;flex-direction:column;align-items:center;gap:2px;
+  font:500 12px/14px var(--font-body);color:var(--text-2);white-space:nowrap;pointer-events:none}
+.flc-x small{font-size:12px;font-weight:400;color:var(--fl-axis);margin-right:1px}
+.flc-x-l{display:block;width:18px;height:18px;margin-bottom:2px}
+.flc-x-l img{display:block;width:18px;height:18px;object-fit:contain}
+.flc-x-d{font:400 12px/14px var(--font-mono);color:var(--fl-axis);font-feature-settings:var(--fl-num);letter-spacing:-.02em}
+.flc-x-d.is-live{font-family:var(--font-body);font-weight:600;color:var(--text);letter-spacing:0}
+.flc-x-o{position:relative;color:var(--text-2)}
+/* an away game when "@BOS" does not fit the slot: the "@" on its own row above the code, the same 12 px; home games
+   keep the row empty so every code sits on one line */
+.flc-x-at{min-height:14px;font:400 12px/14px var(--font-body);color:var(--fl-axis)}
+.flc-c.is-hl .flc-x-at{color:var(--text)}
+.flc-x .is-off{visibility:hidden}
+.flc-c.is-hl .is-off{visibility:visible}
+.flc-c.is-hl .flc-x-o,.flc-c.is-hl .flc-x-d{color:var(--text)}
+.flc-c.is-hl .flc-x-o{font-weight:600}
+
+/* a traded player: a dashed divider where the team changes (named in the note row) */
+.flc-div{position:absolute;left:0;width:0;border-left:1.5px dashed var(--border-2);pointer-events:none}
+
+/* the note row: what the hit rate leaves out */
+.flc-foot{position:absolute;left:var(--flc-yw,38px);right:var(--flc-rw,58px);bottom:0;height:var(--flc-f,20px);margin:0;display:flex;align-items:flex-end;
+  font:400 12px/16px var(--font-body);color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.flc-foot[hidden]{display:none}
+.flc.is-narrow .flc-foot{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;align-items:initial;padding-top:2px}
+
+/* the threshold line, its tag on the right edge, and the drag handles */
+.flc-ln{position:absolute;left:var(--flc-yw,38px);right:0;top:0;height:0;z-index:3;pointer-events:none;transition:transform var(--flc-geo) var(--flc-ease)}
+.flc-ln[hidden]{display:none}
+.flc.is-drag .flc-ln{transition:none}
+.flc-ln-l{position:absolute;left:0;right:calc(var(--flc-rw,58px) - 4px);top:-1px;height:2px;
+  background:repeating-linear-gradient(90deg,var(--fl-line) 0 7px,transparent 7px 12px);
+  filter:drop-shadow(0 0 1.5px color-mix(in srgb,var(--bg) 85%,transparent))}
+.flc-ln-hit{position:absolute;left:0;right:var(--flc-rw,58px);top:-6px;height:12px;cursor:ns-resize;pointer-events:auto;touch-action:none;display:none}
+@media (pointer:fine){.flc--main .flc-ln-hit{display:block}}
+.flc-tag{position:absolute;right:2px;top:0;transform:translateY(-50%);height:26px;display:inline-flex;align-items:center;gap:4px;padding:0 7px 0 8px;
+  border-radius:var(--fl-r-ctl);background:var(--fl-line-tag-bg);color:var(--fl-line-tag-fg);font:600 13px/1 var(--font-mono);font-feature-settings:var(--fl-num);
+  pointer-events:auto;cursor:ns-resize;touch-action:none;outline:none;white-space:nowrap}
+.flc-tag::before{content:"";position:absolute;left:-14px;right:-4px;top:-9px;bottom:-9px}   /* a 44 px tall grab area */
+/* phones: the plot runs right up to the tag, so the grab area stops at the tag's edge instead of covering the newest bar */
+.flc.is-narrow .flc-tag::before{left:-2px}
+.flc-tag svg{width:8px;height:12px;flex:none;opacity:.55}
+.flc-tag:focus-visible{box-shadow:var(--fl-focus)}
+.flc.is-drag .flc-tag,.flc-tag:active{cursor:grabbing}
+.flc.is-drag{cursor:ns-resize}
+.flc.is-drag .flc-plot{cursor:ns-resize}
+
+.flc.is-fixed .flc-tag{cursor:default;pointer-events:none}
+.flc.is-fixed .flc-tag svg,.flc.is-fixed .flc-ln-hit{display:none}
+
+/* the optional average line on the main chart */
+.flc-avg{position:absolute;left:var(--flc-yw,38px);right:0;top:0;height:0;z-index:2;pointer-events:none;transition:transform var(--flc-geo) var(--flc-ease)}
+.flc-avg[hidden]{display:none}
+.flc-avg-l{position:absolute;left:0;right:calc(var(--flc-rw,58px) - 4px);top:-.75px;height:1.5px;background:repeating-linear-gradient(90deg,var(--text-2) 0 3px,transparent 3px 7px);opacity:.9}
+.flc-avg-t{position:absolute;right:2px;top:0;padding:2px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border-2);color:var(--text-2);
+  font:500 12px/14px var(--font-mono);font-feature-settings:var(--fl-num);white-space:nowrap;transition:transform var(--flc-geo) var(--flc-ease)}
+
+/* the tooltip: position: fixed (never clipped by an overflow container), placed in JS beside its bar and kept on screen */
+.flc-tip-o{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;visibility:hidden}
+.flc-tip{position:fixed;left:0;top:0;z-index:1000;width:max-content;min-width:168px;max-width:min(216px,calc(100vw - 16px));padding:10px 12px;
+  border-radius:var(--fl-r-comp,10px);background:var(--surface-2);border:1px solid var(--border-2);box-shadow:var(--shadow-pop);
+  font:400 12px/16px var(--font-body);color:var(--text-2);text-align:left;white-space:normal;pointer-events:none;opacity:0;transition:opacity var(--flc-fast) linear}
+.flc-tip.is-on{opacity:1}
+.flc-tip.is-glide{transition:opacity var(--flc-fast) linear,transform var(--flc-fast) var(--flc-ease)}
+.flc-tip p{margin:0}
+.flc-tip-h{display:flex;align-items:center;gap:6px;font-size:var(--fl-fs-14,14px);line-height:18px;color:var(--text)}
+.flc-tip-h b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flc-tip-h img{width:18px;height:18px;object-fit:contain;flex:none}
+.flc-tip-m,.flc-tip-x{display:flex;flex-wrap:wrap;gap:0 6px}
+.flc-tip-m span+span::before,.flc-tip-x span+span::before{content:"·";margin-right:6px;color:var(--fl-axis)}
+.flc-tip-v{display:flex;align-items:baseline;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.flc-tip-v b{font:600 20px/22px var(--font-mono);font-feature-settings:var(--fl-num);color:var(--text)}
+.flc-tip-u{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flc-tip-v em{font-style:normal;font-weight:600;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;align-self:center}
+.flc-tip-v.is-hit b,.flc-tip-v.is-hit em,.flc-tip-v.is-hit+.flc-tip-vs .flc-tip-d{color:var(--fl-hit)}
+.flc-tip-v.is-hit em{background:color-mix(in oklab,var(--fl-hit) 14%,transparent)}
+.flc-tip-v.is-miss b,.flc-tip-v.is-miss em,.flc-tip-v.is-miss+.flc-tip-vs .flc-tip-d{color:var(--fl-miss)}
+.flc-tip-v.is-miss em{background:color-mix(in oklab,var(--fl-miss) 14%,transparent)}
+.flc-tip-v.is-push em,.flc-tip-v.is-dnp em,.flc-tip-v.is-live em{color:var(--text);background:color-mix(in oklab,var(--text) 10%,transparent)}
+.flc-tip-v.is-dnp b{color:var(--text-2)}
+.flc-tip-vs{margin-top:2px!important;font-feature-settings:var(--fl-num)}
+.flc-tip-d{font:600 12px/16px var(--font-mono);font-feature-settings:var(--fl-num)}
+.flc-tip-x{margin-top:6px!important;font-feature-settings:var(--fl-num)}
+.flc-tip-x b,.flc-tip-s span{font-family:var(--font-mono);font-weight:500;color:var(--text)}
+.flc-tip-s{margin-top:2px!important;font-feature-settings:var(--fl-num)}
+.flc-tip-r{font-weight:600;font-family:var(--font-body)}
+.flc-tip-r.is-W{color:var(--fl-hit)}
+.flc-tip-r.is-L,.flc-tip-r.is-D{color:var(--text-2)}
+.flc-tip-n,.flc-tip-k{margin-top:6px!important;color:var(--text-2)}
+
+/* the secondary chart (brief 8.2): restrained blue-grey bars, so the main chart stays the priority; an average line
+   with a quiet tag */
+.flc--sec .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 30%,var(--text-2)),color-mix(in oklab,var(--blue) 18%,var(--surface-2)))}
+.flc--sec .flc-v,.flc--sec .is-neutral>.flc-v{color:var(--text-2);font-weight:500}
+.flc--sec .flc-c.is-hl>.flc-v{color:var(--text)}
+.flc--sec .flc-ln-l{background:repeating-linear-gradient(90deg,var(--text-2) 0 4px,transparent 4px 8px);height:1.5px;filter:none;opacity:.9}
+.flc--sec .flc-tag{height:22px;padding:0 6px;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border-2);font-size:12px;font-weight:500;cursor:default;pointer-events:none}
+.flc--sec .flc-tag::before{content:none}
+.flc--sec.is-narrow .flc-tag{flex-direction:column;align-items:flex-end;justify-content:center;gap:0;height:auto;padding:3px 5px;line-height:13px}
+.flc--sec.is-narrow .flc-tag-v{display:flex;flex-direction:column;align-items:flex-end}
+.flc--sec .flc-hb{top:calc(var(--flc-t,22px) - 6px)}
+.flc--sec .flc-plot{cursor:default}
+
+/* ---------- Round v4 options (the player workspace replicates Erez's prototype; opt-in, so other charts keep their look) ---------- */
+/* oppFirst: the opponent's code on top in the text ink, the date under it in the axis ink ("WSH" over "11/23") */
+.flc--oppfirst .flc-x{gap:3px;line-height:16px}
+.flc--oppfirst .flc-x-o{order:-1;font-weight:600;color:var(--text)}
+.flc--oppfirst .flc-x-at{display:none}   /* dense phone columns: the code alone, as in the prototype; home or away stays in the tooltip, the table and the game log */
+.flc--oppfirst .flc-x-l{order:-3}
+.flc--oppfirst .flc-x-d{font-family:var(--font-body);letter-spacing:0;color:var(--text-2)}
+/* grip off: the tag is the line's figure on a gold pill, as in the prototype */
+.flc--nogrip .flc-tag{justify-content:center;min-width:42px;padding:0 8px;border-radius:6px;font:600 13px/1 var(--font-body);font-feature-settings:var(--fl-num)}
+.flc--nogrip.is-narrow .flc-tag{min-width:34px;padding:0 5px;font-size:12px}
+/* inside (secondary): the value sits in the top of its bar; slim radius; the hovered game turns gold like the prototype */
+.flc--inside .flc-b{border-radius:4px 4px 0 0}
+.flc--inside .flc-v,.flc--inside .is-neutral>.flc-v{color:var(--text);font:500 12px/16px var(--font-body);font-feature-settings:var(--fl-num)}
+.flc--sec.flc--inside .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--blue) 26%,var(--fl-axis)),color-mix(in oklab,var(--blue) 22%,var(--surface-2)))}
+.flc--sec.flc--inside .flc-c.is-hl .flc-f--neu{background:linear-gradient(180deg,color-mix(in oklab,var(--accent) 72%,var(--surface-2)),color-mix(in oklab,var(--accent) 46%,var(--surface)))}
+.flc--sec.flc--inside .flc-hb{display:none}
+.flc--sec.flc--inside.has-hl .flc-c:not(.is-hl)>.flc-b{opacity:.8}
+
+/* motion off: no transitions anywhere in the chart */
+.flc.no-anim,.flc.no-anim *{transition:none!important}
+@media (prefers-reduced-motion:reduce){.flc,.flc *{transition:none!important}}
+html[data-motion="reduce"] .flc,html[data-motion="reduce"] .flc *{transition:none!important}

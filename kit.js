@@ -12,7 +12,8 @@
      flKit.compact(o)                 -> the one compact chart for table rows and cards: 140 x 40, no labels, no pill unless asked (pill: true; same options as spark)
      flKit.face(o)                    -> headshot or logo in a circle with a monogram under it: { src, name, kind, size, label }
      flKit.streak(o)                  -> "5 straight over" / "Missed 4 straight" from 3 games up: { games, line, side, min }
-     flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word }
+     flKit.icon(name, size, o) / window.flIcon -> the shell's SVG icon for a small action: o.fill, o.label, o.cls
+     flKit.conf(o)                    -> the confidence pill, chance and grade: { p, grade, word, label ('Model estimate') }
      flKit.mvm(o)                     -> Floodlight against the market, two bars and the gap: { ours, market, label }
      flKit.filterBar(o)               -> search, sort and actions in one sticky row: { search, sort, actions, say, label }
      flKit.table(el, o)               -> sortable table, virtual past 150 rows: { cols, rows, sort, rowKey, onRow, onSort } -> { set, sortBy }
@@ -113,7 +114,9 @@
     // a card chart with its axis (the Home top plays) too narrow for every number at 12 px shows fewer games (the newest, never under five) instead of smaller text (msg-20)
     if (!full && !small && o.axis && o.nums !== false) { const need = Math.max(...gs.map(g => fmt(g.v).length)) * 8.2 + 8, fitN = Math.max(MIN, Math.floor(iw / need)); if (fitN < gs.length) gs = gs.slice(gs.length - fitN) }
     const top = o.top > 0 ? o.top : (Math.max(hasLine ? line : 0, ...gs.map(g => g.v)) || 1) * (small ? 1.05 : 1.12), y = v => padT + ih - (Math.max(0, v) / top) * ih;   // the tallest bar nearly fills the chart; no axis numbers to round to
-    const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 40 : 26, slot * .74)), r = Math.min(4, bw / 3);   // the gap is about a third of a bar
+    // the chart engine's proportions (flchart.js, Dec 13 brief 6.2/6.3): bars fill ~86 % of their slot, 7-10 px corners on
+    // big bars and 4-6 on small ones (never more than a third of the bar), so a card chart reads as the Lab's chart in small
+    const slot = iw / Math.max(gs.length, full ? 5 : 1), bw = Math.max(3, Math.min(full ? 72 : 30, slot * .86)), r = bw >= 36 ? Math.min(10, Math.max(7, bw * .13)) : Math.min(6, bw / 3, Math.max(2, bw * .3));
     const kind = g => !hasLine ? 'n' : g.v === line ? 'p' : (g.v > line) === over ? 'o' : 'u';
     const word = k => k === 'p' ? 'Push, on the line' : k === 'o' ? (over ? 'Over, a hit' : 'Under, a hit') : k === 'u' ? (over ? 'Under, a miss' : 'Over, a miss') : '';
     const opp = g => (g.home === false ? '@' : g.home === true ? 'vs ' : '') + (g.oppAbbr || (g.opp || '').slice(0, 3).toUpperCase());
@@ -144,7 +147,11 @@
     const ly = hasLine ? y(line) : 0;
     const lineEl = !hasLine ? '' : `<line class="ln" x1="${padL}" x2="${W - padR + (pill ? 2 : 0)}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/>`
       + (pill ? `<rect class="lnbg" x="${W - pw - 4}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) - 9).toFixed(1)}" width="${pw}" height="18" rx="9"/><text class="lnl" x="${(W - pw / 2 - 4).toFixed(1)}" y="${(Math.min(Math.max(ly, 10), H - padB - 1) + 4).toFixed(1)}" text-anchor="middle">${lt}</text>` : '');   // wholly inside the chart, 2 px from its right edge
-    const defs = ['o', 'u', 'p', 'n'].map(k => `<linearGradient id="${id}-${k}" x1="0" y1="0" x2="0" y2="1"><stop class="g-${k} t" offset="0"/><stop class="g-${k} b" offset="1"/></linearGradient>`).join('');
+    // hits and misses: the chart engine's three stops from the theme's tokens (--fl-hit-top/-mid/-bot, --fl-miss-…), set inline
+    // so every page's game-log bars share one gradient; a theme without them keeps its own kit colours (the class rules)
+    const STOPS = { o: ['--fl-hit-top', '--fl-hit-mid', '--fl-hit-bot'], u: ['--fl-miss-top', '--fl-miss-mid', '--fl-miss-bot'] };
+    const stop = (k, cls, off, i) => `<stop class="g-${k} ${cls}" offset="${off}"${STOPS[k] ? ` style="stop-color:var(${STOPS[k][i]},var(--kb-${k}))"` : ''}/>`;
+    const defs = ['o', 'u', 'p', 'n'].map(k => `<linearGradient id="${id}-${k}" x1="0" y1="0" x2="0" y2="1">${stop(k, 't', 0, 0)}${STOPS[k] ? stop(k, 'm', .46, 1) : ''}${stop(k, 'b', 1, 2)}</linearGradient>`).join('');
     const hits = gs.filter(g => kind(g) === 'o').length, pushes = gs.filter(g => kind(g) === 'p').length;
     const sum = (!full   // cards keep the short label the old sparkline had: "Last 10 games: over 24.5 in 7 of 10"
       ? (hasLine ? `Last ${gs.length} games: ${over ? 'over' : 'under'} ${lt} in ${hits} of ${gs.length - pushes}` : `Last ${gs.length} games`) + (o.values ? `. Oldest first: ${gs.map(g => fmt(g.v)).join(', ')}` : '')
@@ -324,7 +331,7 @@
      Returns a promise of the fresh data, or of the kept copy when the refresh failed (render is then not called again,
      and the tag keeps counting). A copy older than maxAge is not shown. Nothing here retries: states.js does that. */
   const CF = 'fl.cf.';
-  function ago(at) { const m = Math.max(0, Math.round((Date.now() - at) / 6e4)); return m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : m < 1440 ? `Updated ${Math.round(m / 60)} h ago` : `Updated ${Math.round(m / 1440)} d ago` }
+  function ago(at) { return `Updated ${window.flFmt ? window.flFmt.ago(at) : 'just now'}` }   // fmt.js: one rule for "… ago", singular and plural
   function updated(at, o = {}) { return `<span class="kit-upd${o.cached ? ' is-cached' : ''}" role="status" data-at="${+at}">${ago(at)}${o.cached ? '<span class="kit-upd-r"> · refreshing</span>' : ''}</span>` }
   function cacheFirst(o = {}) {
     const k = CF + o.key, maxAge = o.maxAge ?? 6 * 36e5, fresh = o.fresh ?? 12e4;
@@ -441,7 +448,7 @@
   const GRADE_WORD = { A: 'Strong', B: 'Good', C: 'Thin', D: 'Weak' };
   function conf(o = {}) {
     const g = /^[ABCD]$/.test(o.grade || '') ? o.grade : '', p = o.p == null || !isFinite(o.p) ? null : +o.p; if (!g && p == null) return '';
-    const word = o.word || GRADE_WORD[g] || '', say = [p == null ? '' : `Floodlight chance ${pc(p)}`, g ? `evidence ${g}${word ? ` (${word.toLowerCase()})` : ''}` : ''].filter(Boolean).join(', ');
+    const word = o.word || GRADE_WORD[g] || '', say = [p == null ? '' : `${o.label || 'Model estimate'} ${pc(p)}`, g ? `evidence ${g}${word ? ` (${word.toLowerCase()})` : ''}` : ''].filter(Boolean).join(', ');
     return `<span class="kit-conf${g ? ` g-${g}` : ''}" role="img" aria-label="${esc(say)}">${p == null ? '' : `<b>${pc(p)}</b>`}${g ? `<i aria-hidden="true">${g}</i>` : ''}</span>`;
   }
   /* Floodlight against the market: two bars on one scale and the gap between them in points. Without a market price
@@ -711,6 +718,24 @@
     document.body ? start2() : document.addEventListener('DOMContentLoaded', start2);
   }
 
-  window.flKit = { tone, hr, windows, strip, bar, versus, bars, chart, compact, lineLab, skel, cacheFirst, updated, state, empty, pc, fmt, reduced, reliability, calGap, spark,
+  /* flIcon(name, size = 16, o): the shell's own SVG icon (shell.js flShell.ic: one family, 1.8 px stroke, round joins) for
+     small actions that used to be text characters (★ ☆ ▲ ▼ ✓ ✗ × ‹ ›; brief Part 5 "Icons"). 16 px for small actions.
+       o.fill   a filled shape (a followed star)
+       o.label  the icon carries meaning on its own: role="img" with that accessible name (otherwise aria-hidden)
+       o.cls    extra class names
+     Unknown names return ''; callers keep a visible text label beside the icon wherever the character carried meaning. */
+  // the same paths as shell.js, for pages drawn before the shell script has run (soccer.js renders during its own load)
+  const IC0 = { star: '<path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', trend: '<path d="M3 17l6-6 4 4 8-8"/>' };
+  function icon(name, size = 16, o = {}) {
+    const svg = window.flShell?.ic?.(name, size) || (IC0[name] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC0[name]}</svg>` : ''); if (!svg) return '';
+    let out = svg.replace('<svg ', `<svg class="fl-ico${o.cls ? ' ' + esc(o.cls) : ''}" style="flex:none;vertical-align:-0.15em" `);
+    if (o.fill) out = out.replace('fill="none"', 'fill="currentColor"');
+    if (o.label) out = out.replace('aria-hidden="true"', `role="img" aria-label="${esc(o.label)}"`);
+    return out;
+  }
+  window.flIcon = icon;
+
+  window.flKit = { icon, tone, hr, windows, strip, bar, versus, bars, chart, compact, lineLab, skel, cacheFirst, updated, state, empty, pc, fmt, reduced, reliability, calGap, spark,
     face, initials, streak, streakOf, conf, mvm, filterBar, table, wait, countUp, tabs, outcomes, dotplot, step, dist, tipBody, vsLine, outcomeOf };
 })();

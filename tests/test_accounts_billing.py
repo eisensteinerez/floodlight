@@ -76,7 +76,7 @@ class Client:
 
 def signup(base, name, email=None, **extra):
     c = Client(base)
-    body = {"username": name, "password": "password123", "email": email or f"{name}@example.com", "terms": accounts.TERMS_VERSION, "adult": True, **extra}
+    body = {"username": name, "password": "password123", "email": email or f"{name}@example.com", "terms": accounts.TERMS_VERSION, **extra}
     st, d = c.call("/api/auth/signup", body)
     return c, st, d
 
@@ -87,13 +87,13 @@ def token_of(link):
 
 # ---------- sign-up ----------
 
-def test_signup_needs_email_terms_and_age(server):
+def test_signup_needs_email_and_terms(server):
     base, _ = server
     c = Client(base)
-    base_body = {"username": "nobody1", "password": "password123", "terms": accounts.TERMS_VERSION, "adult": True}
+    base_body = {"username": "nobody1", "password": "password123", "terms": accounts.TERMS_VERSION}
     assert c.call("/api/auth/signup", base_body)[0] == 400                                   # no email
     assert c.call("/api/auth/signup", {**base_body, "email": "a@b.co", "terms": "old"})[0] == 400
-    assert c.call("/api/auth/signup", {**base_body, "email": "a@b.co", "adult": False})[0] == 400
+    assert c.call("/api/auth/signup", {**base_body, "email": "a@b.co"})[0] == 200          # no age question (Erez, Dec 14)
 
 
 def test_signup_sends_a_verification_link_and_the_link_confirms(server):
@@ -333,6 +333,26 @@ def test_limits_only_bite_when_the_owner_turns_them_on(server):
     owner.call("/api/admin/billing", {"action": "comp", "username": "freebie", "months": 1})
     assert free.call("/api/plan/use", {"what": "lab_search", "item": "p10"})[0] == 200          # free Plus from the owner
     owner.call("/api/admin/billing", {"action": "enforce", "on": False})
+
+
+def test_a_lab_warm_up_never_spends_a_free_search(server):
+    """flPrefetch warms a player the page is likely to open (/api/lab/player?...&warm=1, states.js) for every account,
+    Free included (warmIsFree, batch 1): the server must not count a warm-up against the Free daily limit."""
+    base, _ = server
+    free = _verified(base, "warmfree")
+    owner = _owner(base)
+    assert owner.call("/api/admin/billing", {"action": "enforce", "on": True})[0] == 200
+    try:
+        used = lambda: free.call("/api/me")[1]["user"]["plan"]["used"]["lab_search"]
+        assert used() == 0
+        for i in range(7):   # more than the Free limit of 5
+            st, d = free.call(f"/api/lab/player?sport=nba&name=Warm%20Player%20{i}&warm=1")
+            assert st == 202, (st, d)
+        assert used() == 0, "a warm-up was counted as a Lab search"
+        assert free.call("/api/plan/use", {"what": "lab_search", "item": "p0"})[0] == 200
+        assert used() == 1, "a real search still counts"
+    finally:
+        owner.call("/api/admin/billing", {"action": "enforce", "on": False})
 
 
 def test_owner_summary_counts_test_checkouts_apart(server):

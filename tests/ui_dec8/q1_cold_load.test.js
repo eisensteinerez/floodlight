@@ -18,9 +18,11 @@ async function throttled(p) {   // a slow phone connection: the scripts take sec
     assert.match(html, /<div id="flGate" class="fl-splash">/);
     const links = [...html.matchAll(/<link rel="stylesheet"[^>]*>/g)].map(m => m[0]).filter(l => !/noscript/.test(l));
     assert.ok(links.slice(0, 2).every(l => /media="print"/.test(l) && /data-fl-css/.test(l)), links.join('\n'));
-    assert.match(html, /window\.FL_LAZY=\{"labpage":"\/dist\/labpage\.[0-9a-f]+\.js","predpage":"\/dist\/predpage\.[0-9a-f]+\.js"\}/);
+    // the Transfer window joined the lazy bundles in v3 batch 1 (docs/premium-v3.md: it loads on first use)
+    assert.match(html, /window\.FL_LAZY=\{"labpage":"\/dist\/labpage\.[0-9a-f]+\.js","predpage":"\/dist\/predpage\.[0-9a-f]+\.js","transfers":"\/dist\/transfers\.[0-9a-f]+\.js"\}/);
     assert.doesNotMatch(html, /<script defer src="\/dist\/predpage\./);
     assert.doesNotMatch(html, /<script defer src="\/dist\/labpage\./);
+    assert.doesNotMatch(html, /<script defer src="\/dist\/transfers\./);
   });
 
   for (const w of [390, 1280]) {

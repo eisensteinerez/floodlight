@@ -1,6 +1,6 @@
 /* Floodlight · the phone pass (Mobile thread). Loaded last, after themes.css, and only ever adds rules for small
    screens, touch and the installed app. It reads the shared tokens (tokens.css) and restyles nothing above 820 px.
-     1. the bottom tab bar: Home, Props, Games, Search, Account
+     1. the bottom tab bar: Home, Live, Lab, Saved, More (premium brief 13.2, Dec 13)
      2. the Account sheet the last tab opens
      3. the top bar on a phone
      4. the installed app (standalone)
@@ -61,10 +61,9 @@
 :root[data-theme] .flsheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
 /* ---------- 3. the top bar on a phone ----------
-   Search has its own tab at the bottom, so the top bar's magnifier steps aside; alerts and the menu stay. */
+   Search is the magnifier in the top bar (Dec 13: the tab bar's fourth tab is Saved, premium brief 13.2). */
 @media (max-width:820px){
-  :root[data-theme] .top .tb-search{display:none}
-  /* the results fill the screen down to the tab bar, which stays: Search is lit, and pressing it again closes them */
+  /* the results fill the screen down to the tab bar, which stays; pressing the magnifier again closes them */
   html:root[data-theme] .top.search-open .sresults:not([hidden]){bottom:calc(56px + env(safe-area-inset-bottom,0px));border-radius:0;border-left:0;border-right:0;padding-bottom:16px}
   html:root[data-theme]:has(.top.search-open .sresults:not([hidden])) .flbar{display:grid!important;transform:none}
 }
@@ -102,9 +101,7 @@
   html:root:has(.la-tour) .flbar{transform:none}   /* the bar it rests on stays while the tour is open */
 }
 /* Landing page: a sample player's name wraps onto a second line on a narrow phone instead of ending in "…". */
-@media (max-width:400px){
-  .lp-who b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;line-height:1.15}
-}
+
 /* A section heading and its note stack on a phone, so the heading is never squeezed into two lines beside it. */
 @media (max-width:480px){
   .ufc-past .group-h{flex-wrap:wrap;row-gap:6px}
@@ -147,11 +144,6 @@
       .ll-snap small,
       .ll-ya,
       .ll-xa,
-      .lp-board thead th,
-      .lp-hr small,
-      .lp-proof dt,
-      .lp-mr small,
-      .lp-recnums dt,
       .al-t thead th,
       .hm-tick-h h2,
       .hm-rec-n,
@@ -221,7 +213,7 @@
   html:root[data-theme] .lab-nav.more-l.more-r ul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
   html:root[data-theme] .lab-nav::after,html:root[data-theme] .lab-nav::before{content:none}
   /* the right end is the More button (shell.js), so no arrow there */
-  html:root[data-theme] .lab-nav.more-l::before{content:"‹";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;display:grid;place-items:center;pointer-events:none;background:none;font:700 20px/1 var(--k-font,var(--font-body));color:var(--k-ink-2)}
+  html:root[data-theme] .lab-nav.more-l::before{content:"";position:absolute;left:0;top:0;bottom:1px;width:20px;z-index:1;pointer-events:none;background:var(--text-2);-webkit-mask:var(--fl-i-chev-l) center/16px no-repeat;mask:var(--fl-i-chev-l) center/16px no-repeat}   /* a drawn chevron, not the "‹" character */
 }
 /* Glossary: its jump links are 44 px targets on touch screens. */
 @media (max-width:820px) and (hover:none) and (pointer:coarse){
@@ -251,13 +243,15 @@
 @media (max-width:820px){
   html:root[data-theme] .lab-nav{display:flex;align-items:stretch;gap:4px}
   html:root[data-theme] .lab-nav > ul{flex:1 1 auto;min-width:0}
-  html:root[data-theme] .lab-more{display:inline-flex;flex:none;align-items:center;gap:4px;min-height:44px;padding:0 12px;margin:0 0 6px;border:1px solid var(--border-2);border-radius:var(--radius-pill);background:var(--surface);color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer}
-  html:root[data-theme] .lab-more[aria-expanded="true"]{border-color:var(--accent-fill);color:var(--accent)}
+  /* v3 (R3): a filled control with no outline at rest (rd-base.css), control corners, not a pill; open is a lighter fill */
+  html:root[data-theme] .lab-more{display:inline-flex;flex:none;align-items:center;gap:4px;min-height:44px;padding:0 12px;margin:0 0 6px;border:0;border-radius:var(--fl-r-ctl,8px);background:var(--control,var(--surface-2));color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer;transition:background-color 140ms var(--fl-ease,ease)}
+  html:root[data-theme] .lab-more:hover{background:var(--hover)}
+  html:root[data-theme] .lab-more[aria-expanded="true"]{background:var(--fl-sel,var(--hover));color:var(--text)}
   html:root[data-theme] .lab-more[aria-expanded="true"] svg{transform:rotate(180deg)}
-  html:root[data-theme] .lab-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  html:root[data-theme] .lab-more:focus-visible{outline:0;box-shadow:var(--fl-focus)}
   html:root[data-theme] .lab-more-pop:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);padding:10px;border:1px solid var(--border-2);border-radius:var(--radius-card);background:var(--pop);box-shadow:var(--shadow-pop)}
   html:root[data-theme] .lab-more-pop a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--radius-tile);color:var(--text-2);font:600 14px/1.2 var(--font-body);text-decoration:none}
-  html:root[data-theme] .lab-more-pop a[aria-current="page"]{background:color-mix(in srgb,var(--accent-fill) 16%,transparent);color:var(--accent)}
+  html:root[data-theme] .lab-more-pop a[aria-current="page"]{background:var(--fl-sel,var(--hover));color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
   html:root[data-theme] .lab-more-pop a::after{content:none}
   html:root[data-theme] .lab-more-pop a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 }
@@ -346,6 +340,5 @@
   html:root[data-theme] .pb-fa > details > summary{width:100%;justify-content:center;min-height:44px}
   html:root[data-theme] .pb-fa .pb-pop{max-height:calc(100dvh - 150px);overflow:auto;overscroll-behavior:contain}
 }
-/* Page titles on the narrowest phones (msg-21): at 48px a twelve-letter word ("COMPETITIONS") is wider than a 360 or
-   375px screen and widened the page. The title scales with the screen below 400px; the Lab keeps its own size. */
-@media (max-width:400px){html:root[data-theme] .pg-title{--title-size:clamp(36px,11.5vw,48px)}}
+/* (Dec 12 redesign) The 48 px poster titles are gone: page titles are 26 to 32 px (rd-base.css), so the narrow-phone
+   title scale that lived here is no longer needed and no longer overrides them. */

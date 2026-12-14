@@ -23,6 +23,12 @@ data table; probe() runs one cheap read per provider for the owner (GET /api/adm
 
 Callers that must not mistake an outage for an answer use mark() and failed_since(): grading keeps a pick pending,
 and /research says which provider failed and when it last answered, instead of "couldn't find that player".
+
+Work split across threads keeps that promise: carry(fn) runs fn in a helper thread with its reads counted as the
+caller's (failed_since(this_thread=True) still sees them), and adopt() hands a caller the failures of a read it shared
+with another thread (discord_bot.memo). with background(): marks reads nobody is waiting for (the boards kept warm,
+a cached answer refreshed behind the page); they use at most BG_CAP of a provider's slots, so a person's lookup never
+queues behind a warm-up (Lab speed review, Dec 12).
 """
 import collections
 import gzip
@@ -63,6 +69,7 @@ PROVIDERS = [
 NO_RETRY = {"Transfermarkt"}            # has its own cool-down in server.fetch
 CAP = {"ESPN": 4, "Transfermarkt": 2}   # calls in flight at once; other providers 3
 CAP_DEFAULT = 3
+BG_CAP = {"ESPN": 2}                    # slots background reads may hold at once; other providers CAP_DEFAULT - 1
 CAP_WAIT = 20                           # seconds to wait for a slot before going ahead anyway (never fail on the cap)
 TRIES = 3                               # the first try and two retries
 BASE, MAX_WAIT = 0.5, 6.0               # backoff: a random wait up to BASE * 2**n seconds, never above MAX_WAIT
@@ -79,6 +86,11 @@ _stats = {}        # provider -> {"hours": {hour: [ok, fail, {cls: n}]}, "lastOk
 _events = collections.deque(maxlen=400)   # (seq, provider, cls, at, quiet, thread): failures and stale reads, for failed_since()
 _seq = [0]
 _quiet = threading.local()
+_owner = threading.local()   # .id: the thread a helper thread works for (carry); .bg: background reads (background)
+
+
+def _ident():
+    return getattr(_owner, "id", None) or threading.get_ident()
 
 
 def provider_of(url):
@@ -185,7 +197,7 @@ def _hour(t):
     return int(t // 3600)
 
 
-def record(provider, ok, cls, status=None, ms=0, size=0, fam="", host="", attempt=1, at=None):
+def record(provider, ok, cls, status=None, ms=0, size=0, fam="", host="", attempt=1, at=None, wait=0):
     at = at or D["now"]()
     with _lock:
         s = _stats.setdefault(provider, {"hours": {}, "lastOk": None, "lastFail": None, "recent": collections.deque(maxlen=60)})
@@ -198,20 +210,20 @@ def record(provider, ok, cls, status=None, ms=0, size=0, fam="", host="", attemp
             h[2][cls] = h[2].get(cls, 0) + 1
             s["lastFail"] = {"at": at, "cls": cls, "label": LABEL.get(cls, cls), "status": status, "family": fam, "host": host}
             _seq[0] += 1
-            _events.append((_seq[0], provider, cls, at, bool(getattr(_quiet, "on", False)), threading.get_ident()))
+            _events.append((_seq[0], provider, cls, at, bool(getattr(_quiet, "on", False)), _ident()))
         s["recent"].append({"at": round(at), "ok": ok, "cls": cls, "status": status, "ms": ms, "size": size, "family": fam, "host": host, "try": attempt})
         for k in [k for k in s["hours"] if k < _hour(at) - 23]:
             del s["hours"][k]
     if D["log"] == "all" or (not ok and D["log"] != "off"):
         print(f"upstream: provider={provider} family=\"{fam}\" host={host} status={status if status is not None else '-'} ms={ms} bytes={size} "
-              f"result={cls} try={attempt}", file=sys.stderr, flush=True)
+              f"result={cls} try={attempt}" + (f" wait={wait}" if wait else "") + (" bg=1" if getattr(_owner, "bg", False) else ""), file=sys.stderr, flush=True)
 
 
 def note_stale(provider, saved_at):
     """A caller served its last good copy because the provider failed: /research says so."""
     with _lock:
         _seq[0] += 1
-        _events.append((_seq[0], provider, "stale", saved_at, False, threading.get_ident()))
+        _events.append((_seq[0], provider, "stale", saved_at, False, _ident()))
 
 
 def mark():
@@ -222,7 +234,7 @@ def mark():
 
 def failed_since(m, providers=None, this_thread=False):
     """The newest failure after mark m, optionally only for some providers and only from this thread: a dict or None."""
-    me = threading.get_ident()
+    me = _ident()
     with _lock:
         evs = [e for e in _events if e[0] > m and not e[4] and e[2] != "stale" and (not providers or e[1] in providers) and (not this_thread or e[5] == me)]
     if not evs:
@@ -232,7 +244,7 @@ def failed_since(m, providers=None, this_thread=False):
 
 
 def stale_since(m, this_thread=True):
-    me = threading.get_ident()
+    me = _ident()
     with _lock:
         evs = [e for e in _events if e[0] > m and e[2] == "stale" and (not this_thread or e[5] == me)]
     return {"provider": evs[-1][1], "at": evs[-1][3]} if evs else None
@@ -242,6 +254,49 @@ def last_ok(provider):
     with _lock:
         s = _stats.get(provider)
         return s and s["lastOk"]
+
+
+def adopt(m, ident):
+    """Count as this thread's the failures and stale reads thread `ident` logged after mark m: a read this thread
+    waited for instead of making it itself (discord_bot.memo shares one read between callers)."""
+    me = _ident()
+    if ident == me:
+        return
+    with _lock:
+        for e in [e for e in _events if e[0] > m and e[5] == ident]:
+            _seq[0] += 1
+            _events.append((_seq[0], e[1], e[2], e[3], e[4], me))
+
+
+def carry(fn):
+    """fn, to run in a helper thread on behalf of the thread calling carry(): its reads are counted as the caller's
+    (failed_since(this_thread=True)), and quiet()/background() carry over."""
+    me, q, bg = _ident(), getattr(_quiet, "on", False), getattr(_owner, "bg", False)
+
+    def run(*a, **kw):
+        was = (getattr(_owner, "id", None), getattr(_quiet, "on", False), getattr(_owner, "bg", False))
+        _owner.id, _quiet.on, _owner.bg = me, q, bg
+        try:
+            return fn(*a, **kw)
+        finally:
+            _owner.id, _quiet.on, _owner.bg = was
+    return run
+
+
+class background:
+    """with upstream.background(): reads nobody is waiting for. They hold at most BG_CAP of a provider's slots, so the
+    reads a person is waiting for always find one free."""
+    def __enter__(self):
+        self.was = getattr(_owner, "bg", False)
+        _owner.bg = True
+        return self
+
+    def __exit__(self, *a):
+        _owner.bg = self.was
+
+
+def is_background():
+    return bool(getattr(_owner, "bg", False))
 
 
 class quiet:
@@ -282,6 +337,16 @@ def _gate(provider):
     return g
 
 
+def _bg_gate(provider):
+    key = "bg:" + provider
+    with _lock:
+        g = _gates.get(key)
+        if g is None:
+            cap = CAP.get(provider, CAP_DEFAULT)
+            g = _gates[key] = threading.BoundedSemaphore(max(1, min(cap - 1, BG_CAP.get(provider, cap - 1))))
+    return g
+
+
 def _with_headers(req, provider):
     h = {k.lower(): v for k, v in req.header_items()}
     ua = h.get("user-agent", "")
@@ -314,8 +379,10 @@ def _once(opener, req, timeout, provider, attempt, *a, **kw):
     url = req.full_url
     fam, host = family(url), urllib.parse.urlsplit(url).hostname or ""
     t0 = time.monotonic()
-    g = _gate(provider)
+    g, bg = _gate(provider), (_bg_gate(provider) if getattr(_owner, "bg", False) else None)
+    got_bg = bg.acquire(timeout=CAP_WAIT) if bg else False
     got = g.acquire(timeout=CAP_WAIT)
+    waited = int((time.monotonic() - t0) * 1000)
     try:
         try:
             r = opener(req, timeout=timeout, *a, **kw) if timeout is not None else opener(req, *a, **kw)
@@ -324,15 +391,17 @@ def _once(opener, req, timeout, provider, attempt, *a, **kw):
                 status, headers, final = getattr(r, "status", None) or r.getcode(), r.headers, r.geturl()
         except Exception as e:
             cls, status = classify_error(e)
-            record(provider, False, cls, status, int((time.monotonic() - t0) * 1000), 0, fam, host, attempt)
+            record(provider, False, cls, status, int((time.monotonic() - t0) * 1000), 0, fam, host, attempt, wait=waited)
             return None, e, cls
     finally:
         if got:
             g.release()
+        if got_bg:
+            bg.release()
     ms = int((time.monotonic() - t0) * 1000)
     accept = (req.get_header("Accept") or "").lower()
     cls = classify_body(status, body, headers.get("Content-Type", ""), want_json=accept.startswith("application/json") and "html" not in accept)
-    record(provider, cls == "ok", cls, status, ms, len(body), fam, host, attempt)
+    record(provider, cls == "ok", cls, status, ms, len(body), fam, host, attempt, wait=waited)
     resp = urllib.response.addinfourl(io.BytesIO(body), headers, final, status)
     return resp, None, cls
 

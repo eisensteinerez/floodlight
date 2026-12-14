@@ -26,11 +26,24 @@
   }
   setInterval(() => { if (document.hidden) return; document.querySelectorAll('[data-cd]').forEach(el => { const t = untilText(+el.dataset.cd); if (t && el.textContent !== t) el.textContent = t }) }, 1000);
 
+  /* One team mark on every screen (v3 fix round, QA P2-13: the Celtics showed as BOS, BC and CE on three screens). The
+     official abbreviation when the feed has one (BOS); the initials only when it has none: two words give their first
+     letters (Real Madrid, RM), one word its first two (Arsenal, AR). Live, the match centre, the cards, the shell's
+     picture fallback and soccer all call this. flTeamMark({ abbr | ab | abbreviation, full | name }) or flTeamMark('Name') */
+  const words = n => String(n || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  function flTeamMark(t, alt) {
+    if (t == null || typeof t !== 'object') t = { name: t };
+    const ab = String(t.abbr || t.ab || t.abbreviation || '').trim();
+    if (ab && ab.length <= 4 && /^[\p{L}\p{N}&]+$/u.test(ab)) return ab.toUpperCase();
+    const w = words(t.full || t.displayName || t.name || alt);
+    return !w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase();
+  }
+  window.flTeamMark = flTeamMark;
   // the fallback lives in a data attribute: BLANK holds quotes, which broke the inline handler ("Unexpected identifier 'http'")
-  const logo = (t, cls) => `<img class="${cls}" src="${esc(t.logo || BLANK)}" alt="" loading="lazy" decoding="async" data-fb="${esc(BLANK)}" ${t.onerr || `onerror="this.onerror=null;this.src=this.dataset.fb"`}>`;
-  // a team with no logo at all gets its initials badge straight away (the same badge a failed picture becomes)
-  const ini = (name, cls) => { const w = String(name || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
-    return `<span class="fl-mono ${cls}" aria-hidden="true">${esc(!w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase())}</span>` };
+  const abbrAttr = t => { const ab = t.abbr || t.ab; return ab ? ` data-abbr="${esc(ab)}"` : '' };
+  const logo = (t, cls) => `<img class="${cls}" src="${esc(t.logo || BLANK)}" alt="" loading="lazy" decoding="async" data-fb="${esc(BLANK)}"${abbrAttr(t)} ${t.onerr || `onerror="this.onerror=null;this.src=this.dataset.fb"`}>`;
+  // a team with no logo at all gets its badge straight away (the same badge a failed picture becomes)
+  const ini = (t, cls) => `<span class="fl-mono ${cls}" aria-hidden="true">${esc(flTeamMark(t))}</span>`;
   const badge = (o) => o.state === 'in' ? '<span class="mx-badge live"><i></i>Live</span>' : o.state === 'post' ? '<span class="mx-badge">Final</span>' : `<span class="mx-badge">${esc(o.note || 'Upcoming')}</span>`;
   const time = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?([AP]M)$/i, '<small>$1</small>');
   // Team Colors paints a card in the two teams' own colours: each is darkened until white type on it passes 4.5:1,
@@ -79,10 +92,23 @@
     // (prices, the reason it is listed) is still read after it.
     const hide = o.label ? ' aria-hidden="true"' : '';
     if (o.gc) return gameCard(o, hide);
+    if (o.compact) return compactCard(o, hide);
     return `<button class="m mx ${o.state === 'in' ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre'}${o.cls ? ' ' + o.cls : ''}" ${o.attrs || ''} style="${colours(o)}">${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
       <span class="mx-top"${hide}>${badge(o)}${o.lg ? `<span class="mx-lg">${esc(o.lg)}</span>` : ''}${o.tv ? `<span class="mx-tv" title="${esc(o.tv)}">${TV}<span class="mx-tvn">${esc(o.tv)}</span></span>` : ''}</span>
       <span class="mx-main"${hide}>${side(o.a)}${middle(o)}${side(o.b)}</span>${o.extra ? `<span class="mx-x">${o.extra}</span>` : ''}</button>`;
   };
+
+  /* The compact score card (v4, the prototype's .compact, for strips of games): the competition and the time on top
+     (red with a dot while live), then one line per team: a small crest on the team's colour, the team's mark (BOS) and
+     the score on the right. flCard({ compact: true, ...the same facts }) */
+  function compactCard(o, hide) {
+    const live = o.state === 'in', pre = o.state === 'pre';
+    const when = live ? (o.spoil ? 'Live' : o.clock || 'Live') : o.state === 'post' ? (o.final || 'Final') : o.note || o.time || (o.date ? o.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+    const [fa, fb] = live && !o.spoil ? bump(o.id, String(o.a.score), String(o.b.score)) : [false, false];
+    const line = (t, hot) => `<span class="cpt-l${t.lose ? ' lose' : ''}"><span class="cpt-c" style="--tc:${esc(t.color || 'var(--muted)')}">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span><span class="cpt-n">${esc(flTeamMark(t) || t.name || '')}</span><b class="num${hot ? ' bump' : ''}">${pre ? '' : o.spoil ? '<span aria-hidden="true">–</span>' : esc(t.score ?? '')}</b></span>`;
+    return `<button type="button" class="compact cpt ${live ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre'}${o.cls ? ' ' + o.cls : ''}" ${o.attrs || ''}>${o.label ? `<span class="sr-only">${esc(o.label)}</span>` : ''}
+      <span class="cpt-h"${hide}><small>${esc(o.lg || '')}</small><small class="${live ? 'on' : ''}">${live ? '<i aria-hidden="true">●</i> ' : ''}${esc(when)}</small></span><span class="cpt-ls"${hide}>${line({ ...o.a, color: o.a.color || o.hc }, fa)}${line({ ...o.b, color: o.b.color || o.ac }, fb)}</span>${o.extra ? `<span class="mx-x">${o.extra}</span>` : ''}</button>`;
+  }
 
   /* The game card of the sport pages (o.gc): the same facts as the standard card, drawn large. Both teams' colours come
      in from the sides, the score is the biggest thing on it, a live game carries a pulsing dot beside its clock, and a
@@ -106,7 +132,7 @@
   function gameCard(o, hide) {
     const st = o.state === 'in' ? 'is-live' : o.state === 'post' ? 'is-final' : 'is-pre';
     const top = o.state === 'in' ? `<span class="gc-live"><i></i>${esc(o.spoil ? 'Live' : o.clock || 'Live')}</span>` : o.state === 'post' ? `<span class="gc-st">${esc(o.final || 'Final')}</span>` : `<span class="gc-st">${esc(o.note || 'Upcoming')}</span>`;
-    const team = t => `<span class="gc-t${t.lose ? ' lose' : ''}">${t.logo ? logo({ ...t, onerr: `data-name="${esc(t.name)}"` }, 'gc-logo') : ini(t.name, 'gc-logo')}<span class="gc-n">${t.rank ? `<em class="mx-rk">#${esc(String(t.rank).replace(/^#/, ''))}</em>` : ''}${esc(t.name)}</span>${t.record ? `<small class="gc-rec">${esc(t.record)}</small>` : ''}</span>`;
+    const team = t => `<span class="gc-t${t.lose ? ' lose' : ''}">${t.logo ? logo({ ...t, onerr: `data-name="${esc(t.name)}"` }, 'gc-logo') : ini(t, 'gc-logo')}<span class="gc-n">${t.rank ? `<em class="mx-rk">#${esc(String(t.rank).replace(/^#/, ''))}</em>` : ''}${esc(t.name)}</span>${t.record ? `<small class="gc-rec">${esc(t.record)}</small>` : ''}</span>`;
     let mid;
     if (o.state === 'pre') { const cd = o.date && !o.note ? untilText(+o.date) : '';
       mid = `<span class="gc-mid pre"><b class="gc-time num">${o.time ? esc(o.time) : o.date ? time(o.date) : ''}</b>${cd ? `<small class="num" data-cd="${+o.date}">${cd}</small>` : `<small>${esc(o.sub || (o.date ? o.date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : ''))}</small>`}</span>` }
@@ -142,10 +168,10 @@
   // a big crest that will not load becomes the team's initials (the shell's monogram only covers pictures up to 72px;
   // fx.js leaves a grey dot once its own retry has failed, and that dot is what this replaces)
   const mono = img => {
-    const w = String(img.alt || img.dataset.name || img.parentElement?.querySelector('strong')?.textContent.replace(/^#\d+\s+/, '') || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
-    if (!w.length || !img.isConnected) return;
+    const txt = flTeamMark({ abbr: img.dataset.abbr, name: img.alt || img.dataset.name || img.parentElement?.querySelector('strong')?.textContent.replace(/^#\d+\s+/, '') || '' });
+    if (!txt || !img.isConnected) return;
     const m = document.createElement('span'); m.className = 'fl-mono ' + img.className; m.setAttribute('aria-hidden', 'true');
-    m.textContent = w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase();
+    m.textContent = txt;
     img.replaceWith(m);
   };
   const big = img => img instanceof HTMLImageElement && img.matches('.gc-logo, .mx-logo, .md-sb-crest, #sheet .hero > .board .side > img');

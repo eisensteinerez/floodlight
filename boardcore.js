@@ -1,17 +1,20 @@
 /* Floodlight · the Prop Board's numbers (window.flBoardCore): what the board, the Lab home and other Lab pages share.
    Pure functions over the verified open markets (markets.js) and their game logs. Nothing is fetched or invented:
    every number is counted from the games a market already carries, and every count keeps its sample size.
-   - rowOf(p): one market as a board row: hit rates of the lean side over L5, L10, L20, this season and against tonight's
+   - rowOf(p): one market as a board row: the Floodlight grade (grade.js), hit rates of the lean side over L5, L10, L20, this season and against tonight's
      opponent (labcore.js splits, so they match the research panel), last-10 average against the line, the last 10 games,
      the current streak, our lean and confidence, and the best line a provider posts for that side.
    - rows(markets): every row, with the opponent rank filled in (oppRanks).
    - oppRanks(rows): for each sport and stat, how much each opponent allows compared with each player's own average,
      from the logs of every player on the board. Rank 1 allows the most. Not by position: positions are not in the logs.
    - why(row): plain factual chips for "Why this lean". No generated text.
-   - filter, sort, PRESETS, encode/decode (the address), hottest(rows, n), spark(values, line, side).
+   - filter (sport, stat, game, team and side take several values, comma separated), sort, PRESETS, encode/decode (the
+     address), hottest(rows, n), spark(values, line, side).
    Tests: tests/boardcore.test.js. Spec: docs/lab-spec.md. */
 (function (root) {
   const LC = () => root.flLabCore || (typeof require === 'function' ? require('./labcore.js') : null);
+  // the Floodlight grade (grade.js), the same module the player workspace uses
+  const GR = () => root.flGrade || (typeof require === 'function' ? (require('./grade.js'), root.flGrade || globalThis.flGrade) : null);
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   const tm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const fmt = v => v == null || !isFinite(v) ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
@@ -45,13 +48,16 @@
     const [l5, l10, l20, season] = S.windows.map(win), last10 = gs.slice(0, 10), avg10 = last10.length ? Math.round(mean(last10.map(g => g.v)) * 10) / 10 : null;
     const move = K.movement ? K.movement({ ...p, side }) : null;
     return { id: p.mid || p.id, p, sport: p.sport, name: p.name, team: p.team || '', opp: p.opp || '', k: p.k, label: p.label || p.k, line: +p.line, side, yes: !!p.yes,
-      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, gameLabel: [p.team, p.opp].filter(Boolean).join(' v '),
+      photo: p.photo || '', start: ms(p.start), game: p.gameKey || `${p.sport}:${[p.team, p.opp].filter(Boolean).sort().join('|')}`, home: p.v?.event?.home ?? p.home ?? null, gameLabel: matchup(p.team, p.opp, p.v?.event?.home ?? p.home ?? null),
       w: { l5, l10, l20, season, h2h: win(S.vsOpp) }, n: gs.length, avg10, diff: avg10 == null ? null : Math.round((avg10 - p.line) * 10) / 10,
       last10: last10.slice().reverse().map(g => g.v), streak: streak(gs, +p.line, side),
       lean: { side, chance: p.ours ?? null, conf: confOf(p.conf), market: p.market ?? null, edge: p.edge ?? null },
       // Edge (Model, propprior.py): the last-10 rate shrunk toward the stat's usual rate, minus the market's chance from a two-sided price, in points; null with no such price
       edgeM: typeof p.edgeMkt === 'number' ? p.edgeMkt : null, adj10: p.adj?.l10 || null,
       best: best({ ...p, side }), move: move && move.d ? move : null, rank: null, oppRaw: p.opp || '',
+      /* the Floodlight grade, a historical fit (never a chance): 50% the last 10 games played, 30% every game on record,
+         20% the last 5, on this line and side, all venues; DNP and pushes left out (grade.js) */
+      grade: p.yes || !GR() ? null : GR().score([gs.slice(0, 10).map(g => +g.v), gs.map(g => +g.v), gs.slice(0, 5).map(g => +g.v)], +p.line, side),
       // stale: the provider missed its last read, so this is its last good line (kept up to 6 h, never past the start); at: that read
       stale: !!p.stale, at: ms(p.verifiedAt) || ms(p.at) || null };
   }
@@ -88,8 +94,16 @@
   const isLine = p => !!p && p.type !== 'match' && p.line != null && isFinite(p.line);
   // { total, by: { sport: n } } for a list of markets or rows
   function tally(list) { const by = {}; let total = 0; for (const p of list || []) { if (!(p && (p.p ? true : isLine(p)))) continue; by[p.sport] = (by[p.sport] || 0) + 1; total++ } return { total, by } }
+  // "vs" at home or when the venue is not known, "@" away (flFmt.matchup, docs/definitions.md)
+  const matchup = (team, opp, h) => root.flFmt ? root.flFmt.matchup(team, opp, h) : [team, opp].filter(Boolean).join(h === false ? ' @ ' : ' vs ');
   function rows(markets, o = {}) {
     const rs = (markets || []).filter(isLine).map(rowOf);
+    /* one venue per game: two lines of the same game must never read "LAL vs BOS" and "LAL @ BOS". A team's venue known
+       from any line of that game fills the lines that lack it; when the providers disagree the venue is not known, so
+       every line of that game says "vs" (never a guess). */
+    const venue = new Map(), vk = r => `${r.sport}|${tm(r.team)}|${tm(r.opp)}|${r.start || ''}`;
+    for (const r of rs) if (r.home != null && r.team && r.opp) { const k = vk(r), v = venue.get(k); venue.set(k, v === undefined || v === r.home ? r.home : null) }
+    for (const r of rs) { const v = venue.get(vk(r)); if (v !== undefined && v !== r.home) { r.home = v; r.gameLabel = matchup(r.team, r.opp, v) } }
     const table = oppRanks(rs), ext = o.ext || root.flMatchups?.rank || null;
     for (const r of rs) r.rank = rankFor(r, table, ext);
     return rs;
@@ -117,15 +131,19 @@
   /* ---------- filters, sorts, presets, the address ---------- */
   const DEFAULTS = { sport: 'all', stat: 'all', game: 'all', team: 'all', min: 0, games: 0, side: 'all', conf: 'all', streak: 0, soft: false, q: '', sort: 'edge', dir: 'desc' };
   const PRESETS = [
-    ['hot', 'Hot overs', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
-    ['fade', 'Fade candidates', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
-    ['streaks', 'Long streaks', '5 or more games in a row on the lean side', { streak: 5, sort: 'streak', dir: 'desc' }],
+    ['hot', 'Overs 70%+ L10', 'Overs that hit 70% or more of the last 10, on 10+ games', { side: 'over', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
+    ['fade', 'Unders 70%+ L10', 'Unders that hit 70% or more of the last 10, on 10+ games', { side: 'under', min: 70, games: 10, sort: 'l10', dir: 'desc' }],
+    ['streaks', 'Long streaks', '5 or more games in a row on our pick’s side', { streak: 5, sort: 'streak', dir: 'desc' }],
     ['soft', 'Soft matchups', 'Opponents in the friendliest third for the stat', { soft: true, sort: 'rank', dir: 'asc' }],
   ];
+  /* sport, stat, game, team and side take one value or several, comma separated (sport=nba,nhl): any of them matches.
+     'all' (or nothing) matches every row. -> the chosen values as a list, or null for all */
+  const pick = v => { if (v == null || v === '' || v === 'all') return null; const xs = String(v).split(',').map(x => x.trim()).filter(Boolean); return xs.length ? xs : null };
+  const any = (v, x) => { const xs = pick(v); return !xs || xs.includes(String(x)) };
   function filter(rs, f) {
     f = { ...DEFAULTS, ...f }; const q = tm(f.q), min = (+f.min || 0) / 100;
-    return rs.filter(r => (f.sport === 'all' || r.sport === f.sport) && (f.stat === 'all' || r.k === f.stat) && (f.game === 'all' || r.game === f.game) && (f.team === 'all' || r.team === f.team)
-      && (f.side === 'all' || r.side === f.side) && (f.conf === 'all' || r.lean.conf === f.conf) && r.n >= (+f.games || 0)
+    return rs.filter(r => any(f.sport, r.sport) && any(f.stat, r.k) && any(f.game, r.game) && any(f.team, r.team)
+      && any(f.side, r.side) && (f.conf === 'all' || r.lean.conf === f.conf) && r.n >= (+f.games || 0)
       && (!min || (r.w.l10 && r.w.l10.dec >= MIN_N && r.w.l10.rate >= min - 1e-9)) && r.streak >= (+f.streak || 0)
       && (!f.soft || third(r.rank) === 'soft') && (!q || tm(`${r.name} ${r.team} ${r.opp} ${r.label}`).includes(q)));
   }
@@ -133,8 +151,10 @@
   const CONF_N = { High: 3, Medium: 2, Low: 1 };
   const KEY = { player: r => r.name.toLowerCase(), prop: r => `${r.label} ${r.line}`.toLowerCase(), line: r => r.line, l5: r => rate(r.w.l5), l10: r => rate(r.w.l10), l20: r => rate(r.w.l20),
     season: r => rate(r.w.season), h2h: r => rate(r.w.h2h), avg: r => r.diff == null ? null : r.side === 'under' ? -r.diff : r.diff, streak: r => r.streak, rank: r => r.rank?.fav ?? null,
-    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, mix: r => rate(r.w.l10) };
-  const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc' };
+    lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, team: r => String(r.team || '').toLowerCase() || null, opp: r => String(r.opp || '').toLowerCase() || null,
+    stat: r => `${String(r.label || r.k).toLowerCase()} ${r.side}`, fav: r => r.fav ? 1 : 0, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, medge: r => r.lean.edge, mix: r => rate(r.w.l10),
+    grade: r => r.grade ? r.grade.score : null, spec: r => r.spec ?? null, high: r => r.last10.length ? Math.max(...r.last10) : null, low: r => r.last10.length ? Math.min(...r.last10) : null };
+  const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc', team: 'asc', opp: 'asc', stat: 'asc' };
   /* the default order, "Best mix": the best last-10 hit rates, at most 2 lines a player, and the same prop (say Under 0.5
      goals) never twice in a row while another is within the next 8. Hit rate, or any column, shows every line. */
   const PER = 2;
@@ -153,6 +173,12 @@
     if (key === 'mix') return mix(rs);
     const get = KEY[key] || KEY.l10, d = (dir || (SORT_DIR[key] || 'desc')) === 'asc' ? 1 : -1;
     // Edge, biggest first: labcore's edgeCmp, the one Home's Top plays uses too (no market price last, by the shrunk rate)
+    /* Edge (docs/definitions.md): the Model estimate minus the market's, in whole points (edge.js, flMarket.edge). The one
+       ranking Home's Top plays, the Lab's Biggest edges and the board's "Edge" sort share, so their order is the same:
+       biggest first, ties to the higher Model estimate, then the last-10 rate; lines with no two-sided price last. */
+    if (key === 'medge') return rs.map((r, i) => [r, i]).sort((a, b) => { const x = a[0].lean.edge, y = b[0].lean.edge;
+      if (x == null || y == null) return (x == null) - (y == null) || a[1] - b[1];
+      return (y - x) * -d || (b[0].lean.chance ?? 0) - (a[0].lean.chance ?? 0) || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[1] - b[1] }).map(x => x[0]);
     if (key === 'edge' && d < 0 && LC()?.edgeCmp) return rs.map((r, i) => [r, i]).sort((a, b) => LC().edgeCmp(a[0], b[0]) || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[1] - b[1]).map(x => x[0]);
     return rs.map((r, i) => [r, get(r), i]).sort((a, b) => {
       if (a[1] == null && b[1] == null) return key === 'edge' ? ((b[0].adj10?.rate ?? -1) - (a[0].adj10?.rate ?? -1)) || a[2] - b[2] : a[2] - b[2];   // no market price: the shrunk rate decides
@@ -160,6 +186,7 @@
       return (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) * d || (rate(b[0].w.l10) ?? -9) - (rate(a[0].w.l10) ?? -9) || a[2] - b[2];
     }).map(x => x[0]);
   }
+  const LIST = new Set(['sport', 'stat', 'game', 'team', 'side']);   // the filters that take several values
   function encode(f) {
     const q = new URLSearchParams();
     for (const [k, d] of Object.entries(DEFAULTS)) { const v = f[k]; if (v == null || v === d || String(v) === String(d)) continue; q.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)) }
@@ -169,7 +196,7 @@
     const q = new URLSearchParams(qs || ''), f = { ...DEFAULTS };
     // older Prop explorer links quoted their strings (stat="pts"): the quotes are dropped
     for (const [k, d] of Object.entries(DEFAULTS)) { if (!q.has(k)) continue; const v = q.get(k).replace(/^"(.*)"$/, '$1');
-      f[k] = typeof d === 'number' ? (isFinite(+v) ? +v : d) : typeof d === 'boolean' ? v === '1' || v === 'true' : v.slice(0, 60) }
+      f[k] = typeof d === 'number' ? (isFinite(+v) ? +v : d) : typeof d === 'boolean' ? v === '1' || v === 'true' : v.slice(0, LIST.has(k) ? 400 : 60) }
     if (!(f.sort in KEY)) f.sort = DEFAULTS.sort; if (f.dir !== 'asc' && f.dir !== 'desc') f.dir = DEFAULTS.dir;
     if (q.has('preset')) { const p = PRESETS.find(x => x[0] === q.get('preset')); if (p) Object.assign(f, p[3]) }
     return f;
@@ -198,7 +225,7 @@
     return `<svg class="fl-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label.replace(/"/g, '&quot;')}">${bars}<line class="sp-l" x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
   }
 
-  const api = { MIN_N, isLine, tally, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, mix, PER, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
+  const api = { MIN_N, isLine, pick, LIST, SORT_DIR, tally, DEFAULTS, PRESETS, streak, best, rowOf, rows, oppRanks, third, why, filter, sort, mix, PER, encode, decode, presetOf, hottest, spark, fmt, pc, ord, signed, confOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.flBoardCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

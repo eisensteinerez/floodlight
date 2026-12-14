@@ -79,7 +79,11 @@ let B;
       assert.ok(await noOverflow(p));
       assert.deepStrictEqual(await inside(p, '.pb-bar, .pb-bar *, #pbE, #pbE *'), [], 'past the edge');
       await p.click('#pbE button:has-text("Show all 47 open lines")'); await p.waitForTimeout(400);
+      // the redesigned board says what it did first (role=status), then its summary comes back (labboard say(), 3.5 s)
+      assert.strictEqual((await p.textContent('#pbSub')).trim(), 'Cleared every filter.');
+      await p.waitForFunction(() => /^47 open lines/.test(document.getElementById('pbSub').textContent), null, { timeout: 6000 }).catch(() => {});
       assert.match(await p.textContent('#pbSub'), /^47 open lines/); assert.strictEqual(await p.inputValue('#pbQ'), '');
+      assert.ok(await p.locator('#pbB tr.pb-r').count() > 0, 'the lines are back on the board'); assert.ok(await p.locator('#pbE').isHidden());
       await p.context().close();
     }
   });

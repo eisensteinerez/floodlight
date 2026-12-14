@@ -1,5 +1,7 @@
 // Erez's list, item 5. The app footer: muted links that underline on hover (not amber underlined defaults), labelled
 // columns, and the footer held to the bottom of the window on a short page, with nothing under it.
+// v4 (Dec 13, the prototype's footer): the gold brand and the links in one centred row, the legal line under them; the
+// column headings stay for screen readers.
 // Run: node tests/design/d14_footer.test.js
 const assert = require('assert');
 const { boot, t, done } = require('../ui_dec8/harness');
@@ -9,7 +11,7 @@ const FOOT = () => {
   const f = document.querySelector('.fl-foot'), r = f.getBoundingClientRect(), a = f.querySelector('.fl-foot-col a'), s = getComputedStyle(a);
   return { top: r.top + scrollY, bottom: r.bottom + scrollY, doc: document.documentElement.scrollHeight, vh: innerHeight, color: s.color, ink2: (() => { const i = document.createElement('i'); i.style.color = 'var(--text-2)'; f.append(i); const c = getComputedStyle(i).color; i.remove(); return c })(), deco: s.textDecorationLine, minH: parseFloat(s.minHeight),
     heads: [...f.querySelectorAll('.fl-foot-h')].map(h => h.textContent), links: [...f.querySelectorAll('.fl-foot-col a')].map(x => x.textContent),
-    cols: new Set([...f.querySelectorAll('.fl-foot-col')].map(c => Math.round(c.getBoundingClientRect().left))).size,
+    row: new Set([f.querySelector('.fl-foot-name'), ...f.querySelectorAll('.fl-foot-col a')].map(x => Math.round(x.getBoundingClientRect().top))).size,
     line: f.querySelector('.fl-foot-line').textContent };
 };
 
@@ -23,8 +25,8 @@ const FOOT = () => {
       assert.ok(f.minH >= 44, '44 px targets');
       assert.deepStrictEqual(f.heads, ['Research', 'Account', 'Policies']);
       for (const l of ['Plans', 'Terms', 'Privacy', 'Refunds', 'Disclaimer', 'Contact', 'All policies']) assert.ok(f.links.includes(l), l);
-      assert.strictEqual(f.line, 'Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).');
-      if (w === 1440) assert.strictEqual(f.cols, 3, 'three columns side by side');
+      assert.strictEqual(f.line, 'Research, not a sportsbook. Past hit rates are not guarantees.');
+      if (w === 1440) assert.strictEqual(f.row, 1, 'the brand and every link on one row (the prototype)');
       const a = await p.$('.fl-foot-col a'); await a.scrollIntoViewIfNeeded(); await a.hover();
       assert.strictEqual(await a.evaluate(x => getComputedStyle(x).textDecorationLine), 'underline', 'underline on hover');
       await p.context().close();

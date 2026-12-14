@@ -112,9 +112,14 @@ const UNNAMED = () => {
     assert.ok(hit, 'Live is reachable from the header with Tab');
     await p.keyboard.press('Enter'); await p.waitForTimeout(800);
     assert.strictEqual(await p.evaluate(() => window.flPages.current()), 'live');
+    // the secondary filters live in the Filters panel since the v3 redesign (Dec 13 2026): open it with the keyboard
+    await p.focus('#lvFiltBtn'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+    assert.ok(await focusIn(p, '#lvFilt'), 'Enter opens Filters and focus moves into it');
     await p.focus('[data-liveonly="close"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
     assert.strictEqual(await p.getAttribute('[data-liveonly="close"]', 'aria-pressed'), 'true', 'Enter picks Close games');
     await p.focus('[data-liveonly="all"]'); await p.keyboard.press(' '); await p.waitForTimeout(300);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'lvFiltBtn', 'Escape closes Filters and focus returns to its button');
     const game = p.locator('#pg-live [data-live^="basketball|"]').first(); await game.focus();
     const id = await game.getAttribute('data-live');
     await p.keyboard.press('Enter'); await p.waitForSelector('#flMC:not([hidden])'); await p.waitForTimeout(400);
@@ -126,21 +131,34 @@ const UNNAMED = () => {
     await p.context().close();
   });
   await t('14 keyboard only: the profile menu opens with Enter, arrows move, Escape returns to the button', async () => {
-    const p = await page(390, 844);
-    await p.focus('#flDots'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
-    assert.ok(await focusIn(p, '#flMenu'), 'focus in the menu');
-    const a = await p.evaluate(() => document.activeElement.textContent); await p.keyboard.press('ArrowDown');
-    assert.notStrictEqual(await p.evaluate(() => document.activeElement.textContent), a, 'ArrowDown moves');
-    await p.keyboard.press('Escape'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'flDots');
-    await p.context().close();
+    /* v4 (prototype header): on a wide screen the dots drop the account menu; on a phone they open the More sheet, which
+       is the account menu there (tests/mobile/tabbar.test.js). The same keyboard promise on both: Enter opens it with
+       focus inside, the arrow keys move, Escape closes it and puts focus back on the dots. */
+    for (const [w, box] of [[1366, '#flMenu'], [390, '#flSheet']]) {
+      const p = await page(w, 844);
+      await p.focus('#flDots'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+      assert.ok(await focusIn(p, box), `focus in the menu at ${w}`);
+      const a = await p.evaluate(() => document.activeElement.textContent); await p.keyboard.press('ArrowDown');
+      assert.notStrictEqual(await p.evaluate(() => document.activeElement.textContent), a, `ArrowDown moves at ${w}`);
+      assert.ok(await focusIn(p, box), `ArrowDown stays in the menu at ${w}`);
+      await p.keyboard.press('Escape'); await p.waitForTimeout(100); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'flDots', `Escape returns to the dots at ${w}`);
+      await p.context().close();
+    }
   });
   await t('14 keyboard only: the Settings tabs move with the arrow keys and keep the open tab in view', async () => {
     const p = await page(320, 640, true, '#/settings/appearance'); await p.waitForSelector('#stTab-appearance');
     await p.focus('#stTab-appearance');
-    for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120) }
-    assert.strictEqual(await p.getAttribute('#stTab-advanced', 'aria-selected'), 'true');
-    const inView = await p.evaluate(() => { const t = document.getElementById('stTab-advanced').getBoundingClientRect(), r = document.querySelector('.st-tabs').getBoundingClientRect(); return t.left >= r.left - 1 && t.right <= r.right + 1 });
+    /* the list grew an About tab before Advanced (Dec 12, settings.js), so five presses now land on About: walk to the
+       last tab whatever the count, check it is chosen, focused and in view, then one more press wraps to the first */
+    const ids = await p.$$eval('.st-tabs [role="tab"]', ts => ts.map(t => t.id)), last = ids[ids.length - 1];
+    assert.strictEqual(last, 'stTab-advanced', 'Advanced is the last tab: ' + ids);
+    for (let i = 0; i < ids.length - 1; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120) }
+    assert.strictEqual(await p.getAttribute('#' + last, 'aria-selected'), 'true');
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.id), last, 'focus moves with the choice');
+    const inView = await p.evaluate(id => { const t = document.getElementById(id).getBoundingClientRect(), r = document.querySelector('.st-tabs').getBoundingClientRect(); return t.left >= r.left - 1 && t.right <= r.right + 1 }, last);
     assert.ok(inView, 'the selected tab is scrolled into view');
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120);
+    assert.strictEqual(await p.getAttribute('#' + ids[0], 'aria-selected'), 'true', 'Right on the last tab wraps to the first');
     await p.context().close();
   });
 
@@ -165,11 +183,12 @@ const UNNAMED = () => {
     await p.evaluate(() => window.flMC.setSpoilAll(false)); await p.context().close();
   });
   await t('15 Live filters say what they keep', async () => {
-    const p = await page(390, 844, false, '#/live'); await p.waitForSelector('[data-liveonly]');
+    // v3 (W4): the options sit in the Filters sheet, so they are read from the closed dialog's markup
+    const p = await page(390, 844, false, '#/live'); await p.waitForSelector('[data-liveonly]', { state: 'attached' });
     const labels = await p.$$eval('[data-liveonly]', bs => bs.map(b => b.textContent.trim()));
     assert.deepStrictEqual(labels, ['Every game', 'Close games', 'Potential upsets', 'Overtime', 'On TV', 'My teams', 'Predictions available']);
     assert.ok(await p.$$eval('[data-liveonly]', bs => bs.every(b => document.getElementById(b.getAttribute('aria-describedby'))?.textContent.length > 10)), 'each has a description');
-    assert.ok(/Live now/.test(await p.textContent('[data-liveshow="live"]')));
+    assert.ok(/^\s*Live(?! now)/.test(await p.textContent('[data-liveshow="live"]')), 'the status switch starts with Live (v3: Live / Upcoming / Finished / All)');
     await p.context().close();
   });
 
@@ -218,8 +237,10 @@ const UNNAMED = () => {
       await ctx.route('**/api/me', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user: { username: 'u', display: 'U', role, status: 'active', prefs: {} } }) }));
       await ctx.addInitScript(() => { localStorage.setItem('fl.onboarded', '1'); localStorage.setItem('fl.adminMode', '1') });
       const p = await ctx.newPage(); await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
-      const bar = await p.locator('#flOwn').count(); await p.click('#flDots'); const item = await p.locator('#flMenu [data-own="mode"]').count();
-      if (role === 'member') assert.deepStrictEqual([bar, item], [0, 0], 'a member sees nothing');
+      // v4: on a phone the dots open the More sheet, the account menu there; on a wide screen the dropdown menu
+      const menu = w < 821 ? '#flSheet' : '#flMenu';
+      const bar = await p.locator('#flOwn').count(); await p.click('#flDots'); await p.waitForTimeout(300); const item = await p.locator(`${menu} [data-own="mode"]:visible`).count();
+      if (role === 'member') assert.deepStrictEqual([bar, item, await p.locator('[data-own="mode"]').count()], [0, 0, 0], 'a member sees nothing');
       // since the live review (Dec 8) the same on every screen: the menu item, never a floating pill
       else { assert.deepStrictEqual([bar, item], [0, 1], `${w}: menu item, no floating bar`); assert.ok(await p.locator('#flDots.own-tagged').count(), 'the menu button shows Admin is on') }
       await ctx.close();

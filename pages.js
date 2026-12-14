@@ -16,7 +16,7 @@
   /* Pages whose code is loaded on first use (tools/build.mjs LAZY): the Lab, Prop Explorer, the Lab tools and boards, Predictions.
      The built page lists their bundle in window.FL_LAZY instead of loading it up front; it is fetched when one of these
      pages is opened, or once the browser is idle after the first screen. Unbundled, everything is already loaded. */
-  const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage', predictions: 'predpage' };
+  const LAZY = { lab: 'labpage', boards: 'labpage', board: 'labpage', predictions: 'predpage', transfers: 'transfers' };   // transfers: lazy since v3 (Dec 13) to keep the first load under budget; Home's wire, profiles and recent.js wait for it
   const lazyState = new Map();
   /* the Lab's player line card reads Predictions' grade and warnings (linecard.js), so its code comes first; both are
      added at once and run in order */
@@ -44,7 +44,7 @@
      grades and warnings). The Lab's code (130 KB) is only downloaded: running it while Home drew cost a phone about
      0.4 s of blocked taps (Lighthouse, Dec 9). It runs at the reader's first tap, key or focus (the search box), or
      after 10 s, so a Lab page opened later is still instant. */
-  const IDLE_RUN = ['predpage'];
+  const IDLE_RUN = ['predpage', 'transfers'];
   const idle = () => {
     const ric = window.requestIdleCallback || (f => setTimeout(f, 1200));
     ric(() => IDLE_RUN.forEach(flLazy), { timeout: 4000 });
@@ -179,16 +179,18 @@
   const { esc } = flCore;
   defs.set('noaccess', { title: 'Ask your admin for access', fresh: true, render(el, svc) {
     const A = window.flAccess, name = A?.name(svc) || 'This part of Floodlight', mine = Object.entries(A?.services() || {}).filter(([k, on]) => on && A.name(k)).map(([k]) => A.name(k));
-    el.innerHTML = `<div class="card emp na-card">${window.flShell?.ic?.('members', 32) || ''}<h1 class="na-h">Ask your admin for access</h1>
+    el.innerHTML = `<div class="card emp na-card"><h1 class="na-h">Ask your admin for access</h1>
       <p>${esc(name)} is switched off for your account. Nothing is broken: an admin chooses which parts of Floodlight each member can open, and they can switch this on for you.</p>
       ${mine.length ? `<p class="na-have">You can open: ${mine.map(esc).join(', ')}.</p>` : ''}
       <div class="cx-row na-go"><button type="button" class="bt" data-shell="home">Go to Home</button><button type="button" class="bt ghost" data-shell="profile">Open my profile</button></div></div>`;
   } });
   defs.set('adminonly', { title: 'This page is for admins', fresh: true, render(el, what) {
+    /* v3 (R3): a calm notice with the page title size, no icon. A visitor's way on is to sign in or see the plans,
+       never Home and never the admin Members page itself; a member goes back Home. */
     const signedIn = !!window.S?.me;
-    el.innerHTML = `<div class="card emp na-card">${window.flShell?.ic?.('members', 32) || ''}<h1 class="na-h">This page is for admins</h1>
+    el.innerHTML = `<div class="card emp na-card"><h1 class="na-h">This page is for admins</h1>
       <p>${esc(what || 'This page')} is where admins invite people and choose what each member can open. ${signedIn ? 'Your account is a member account, so it isn’t available to you.' : 'Sign in with an admin account to open it.'}</p>
-      <div class="cx-row na-go"><button type="button" class="bt" data-shell="home">Go to Home</button>${signedIn ? '' : '<button type="button" class="bt ghost" data-shell="profile">Sign in</button>'}</div></div>`;
+      <div class="cx-row na-go">${signedIn ? '<button type="button" class="bt" data-shell="home">Go to Home</button>' : '<button type="button" class="bt" data-shell="profile">Sign in</button><button type="button" class="bt ghost" data-page="pricing">See plans</button>'}</div></div>`;
   } });
   window.flPages = { add(name, def) { defs.set(name, def); if (location.hash.startsWith('#/' + name)) setTimeout(fromHash, 0) }, show, hide, has: n => defs.has(n) || flLazy.waiting(n), current: () => cur, redraw(name) { const el = els.get(name), d = defs.get(name); if (el && d && !el.hidden) d.render(el) } };
   // an address that names a page whose code comes on first use (#/lab, #/predictions) asks for it now, not once idle

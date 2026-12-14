@@ -1,7 +1,7 @@
 /* Floodlight · signing in, creating an account and getting back in (accounts.py on the server).
    One card, many modes, drawn on the signed-out front page (access.js asks flAuth.card()) and as the in-app page #/auth/<mode>:
      login     username or email + password; then a 6-digit code when two-step sign-in is on
-     signup    username, email, password, 18+ and terms boxes (an invite link fills the email)
+     signup    username, email, password and the terms box (an invite link fills the email)
      magic     email me a sign-in link            #/auth/magic/<token> signs in with it
      forgot    email me a password reset link     #/auth/reset/<token> sets the new password
      username  email me my username
@@ -37,7 +37,6 @@
         <label for="faUser">Username</label><input id="faUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="20" placeholder="3–20 letters, numbers, . or _" aria-describedby="faUserH">
         <label for="faEmail">Email</label><input id="faEmail" name="email" type="email" autocomplete="email" spellcheck="false" required ${inv ? `value="${esc(inv.email)}"` : ''} placeholder="you@example.com">
         <label for="faPass">Password (8 or more characters)</label><input id="faPass" name="password" type="password" autocomplete="new-password" minlength="8" required>
-        <label class="fla-check"><input type="checkbox" name="adult" required> I'm 18 or older (21 where my state requires it)</label>
         <label class="fla-check"><input type="checkbox" name="terms" required> I accept the ${legal('terms', 'Terms of Service')} and ${legal('privacy', 'Privacy Policy')}</label>
         ${btn(inv ? 'Join Floodlight' : 'Create account')}</form>
       <p class="fla-small" id="faUserH">We'll email you a link to confirm your address. It's how you get back in if you forget your password.</p>`;
@@ -90,14 +89,14 @@
     const need = (ok, msg, field) => { if (!ok) { const e = new Error(msg); e.field = field; throw e } };
     try {
       if (m === 'login') need(v.login && v.password, 'Enter your username or email and your password.', 'login');
-      if (m === 'signup') { need(v.username && v.email && v.password, 'Fill in a username, email and password.', 'username'); need(v.adult, "Tick the box to confirm you're 18 or older.", 'adult'); need(v.terms, 'Tick the box to accept the Terms and Privacy Policy.', 'terms') }
+      if (m === 'signup') { need(v.username && v.email && v.password, 'Fill in a username, email and password.', 'username'); need(v.terms, 'Tick the box to accept the Terms and Privacy Policy.', 'terms') }
       if (m === 'reset') need(v.password === v.password2, "The two passwords don't match.", 'password2');
       A.busy = true; redraw();
       let d;
       if (m === 'login') { d = await call('/api/auth/login', { username: v.login, password: v.password }); if (d.need2fa) return set('twofa', { ticket: d.ticket }); return signedIn(d, 'login') }
       if (m === 'signup') {
         let ref = ''; try { ref = localStorage.getItem('fl.ref') || '' } catch { /* storage blocked (private browsing): carry on without it */ }
-        d = await call('/api/auth/signup', { username: v.username, email: v.email, password: v.password, display: v.username, adult: true, terms: A.terms || (await terms()), ref, ...(A.invite?.token ? { invite: A.invite.token } : {}),
+        d = await call('/api/auth/signup', { username: v.username, email: v.email, password: v.password, display: v.username, terms: A.terms || (await terms()), ref, ...(A.invite?.token ? { invite: A.invite.token } : {}),
           prefs: window.S ? { favTeams: S.fav || [], favPlayers: S.favPlayers || [], favLeagues: S.favLeagues || [] } : undefined });
         if (A.invite) history.replaceState(null, '', location.pathname);
         return signedIn(d, 'signup');

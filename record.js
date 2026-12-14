@@ -180,7 +180,7 @@ function recCard(){
     x.fillStyle = '#E8ECF3'; x.font = `600 20px ${B}`; x.fillText(clip(`${e.home} ${e.final[0]}–${e.final[1]} ${e.away}`, 390), 732, y - 10);
     x.fillStyle = '#8C98B0'; x.font = `500 16px ${B}`; x.fillText(clip(`Picked ${recSide(e, e.pick)} · ${Math.round((e.top || 0) * 100)}%`, 390), 732, y + 14) });
   if (!last.length) { x.fillStyle = '#8C98B0'; x.font = `500 20px ${B}`; x.fillText('No graded picks yet', 692, 170) }
-  x.fillStyle = '#5C677D'; x.font = `500 17px ${B}`; x.fillText('Locked at kick-off, graded at full time. Past results, not guarantees. 21+.', 64, 630);
+  x.fillStyle = '#5C677D'; x.font = `500 17px ${B}`; x.fillText('Locked at kick-off, graded at full time. Past results, not guarantees.', 64, 630);
   return c;
 }
 async function recShare(){

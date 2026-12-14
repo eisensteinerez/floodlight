@@ -7,9 +7,11 @@ Owner: the Mobile thread. Scope: the bottom tab bar, responsive rules and the in
 
 | Piece | Where | Notes |
 |---|---|---|
-| Bottom tab bar | `shell.js` (the bar and its sheet), `mobile.css` §1 | Home, Props, Games, Search, Account. Docked to the bottom edge, 56 px plus the home-indicator inset, 44 px targets, the lit tab in amber (`--accent`). Games wears the icon of the sport it opens and the live count. |
-| Account sheet | `shell.js` `drawSheetMe`, `mobile.css` §2 | A bottom sheet: the member (or Log in / Create account), then Parlays, Predictions, Live and the rest, then the sports. |
-| Search | `shell.js`, `mobile.css` §3 | The Search tab opens the existing search. Results fill the screen down to the bar; a second press closes them and returns to Home if that is where you were. The top bar's magnifier is hidden on phones. |
+| Bottom tab bar | `shell.js` (the bar and its More sheet), `rd-shell.css` (phones block), `mobile.css` §1 | **Home, Live, Lab, Saved, More** (premium v3, brief 13.2). Docked to the bottom edge, 56 px plus the home-indicator inset, 44 px targets, 22 px icons from the shell's one stroke family, 12 px labels; the lit tab is gold (`--accent`, 600 weight), the others secondary ink. Live carries the live-game count; More carries the parlay slip's legs (a number) or an unread alert (a dot). Lit tab: More while its sheet is open, Saved on `#/lab/watchlist`, Lab on the rest of the Lab, Live on Live, a sport page or a match, More for every other page. The bar steps out of the way while scrolling down (never with reduced motion, an open sheet or a focused field). |
+| More sheet | `shell.js` `MORE` and `drawSheetMe`, `rd-shell.css` | A bottom sheet (`role="dialog"`, focus kept inside, Escape and the scrim close it, the page behind is locked): the member (or Log in / Create account), then Research (Parlays, Members for owners and admins only, Predictions, Track record, Transfers), Yours (profile, alerts, favourites, your day and week, competitions), App (settings, help, Trust and data), then the sports. |
+| Search | `shell.js`, `search.js`, `mobile.css` §3 | The top bar's magnifier opens the search full screen with the cursor in it; results fill the screen down to the bar; a second press closes them and returns to Home if that is where you were. Placeholder: "Search players, teams, games" (whole at 360 px). |
+| Sports strip | `shell.js`, `rd-shell.css` | A scrolling strip under the bar on Home and sport pages, snap-aligned, the chosen sport brought into view and marked by a 2 px rule. Hidden on Live (Live has its own sport select) and on the Lab and Predictions (their own sport filters). |
+| Delayed notice | `states.js` (the button), `shell.js` `placeWarn`, `rd-shell.css` | On phones "Some data delayed" sits in the top bar beside the bell as a compact amber "Delayed" control (only its dot under 360 px); it never covers the sports strip. |
 | Installed app | `manifest.webmanifest`, `index.html`, `make_icons.py`, `mobile.css` §4 | Standalone, `#0A0B0D` theme and background colours, icons in the Floodlight palette, an iPhone launch screen per screen size. |
 | Audit fixes | `mobile.css` §5 | 16 px text fields on touch phones (no iPhone zoom); a sticky first column on tables that scroll sideways. |
 
@@ -36,7 +38,7 @@ Run it again after another thread's pages merge, fix what it reports in `mobile.
 
 ## Changes to shared files (smallest possible, all additive)
 
-- `shell.js`: the five tabs, their actions (`data-shell="props|games|search|signup"`), the sheet's first row, and which tab is lit.
+- `shell.js`: the five tabs, their actions (`data-shell="home|live|lab|saved|sports"`; More opens the sheet), the sheet's first row, and which tab is lit. (The first pass, Dec 8, had Home, Props, Games, Search, Account; premium v3 replaced it with Home, Live, Lab, Saved, More. `data-shell="props"` still opens the Prop Board for older links.)
 - `search.js`: one selector (`[data-sport]` to `button[data-sport]`). The page's root element carries `data-sport`, so every press outside the search counted as "a sport was chosen" and reopened it.
 - `fx.js`, `tools/build.mjs`, `server.py`, `index.html`: `mobile.css` joins the stylesheets, last.
 - `shell.js` (Dec 9): `.hm-uptabs`, `.ufc-years` and `.lt-fc` join the list of rows that get a fade on the side with more to see.

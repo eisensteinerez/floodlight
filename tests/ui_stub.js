@@ -60,4 +60,14 @@ async function stub(ctx) {
     if (x === 'img') return r.fulfill({ status: 200, contentType: 'image/png', body: PNG });
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(x) }) });
 }
-module.exports = { stub, BOARD, handle, PNG };   // handle and PNG: tests/audit/lh_home.mjs answers the same feeds without a browser driver attached
+// The stand-in games sit from four hours before now to five hours after (ui_stub and tests/redesign/live_stub). Any fixed
+// zone puts some of them on yesterday's or tomorrow's board at some hour of the day (UTC just after midnight drops the
+// live NHL game; New York after 7 pm drops the late soccer games), and every scoreboard keeps to the local day. noonTz()
+// is the named zone, one per hour from UTC-11 to UTC+12, where it is closest to midday now (daylight saving read from
+// Intl, not assumed), so the whole window falls on today whenever the suite runs and the zone still has a name in words.
+const NOON_ZONES = ['Pacific/Pago_Pago', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York',
+  'America/Halifax', 'America/Sao_Paulo', 'America/Noronha', 'Atlantic/Azores', 'Europe/London', 'Europe/Paris', 'Europe/Athens', 'Europe/Moscow', 'Asia/Dubai',
+  'Asia/Karachi', 'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Brisbane', 'Pacific/Noumea', 'Pacific/Tarawa'];
+const noonTz = (t = Date.now()) => { const hourIn = z => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: z, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(t).map(x => [x.type, x.value])); return +p.hour + p.minute / 60 };
+  return NOON_ZONES.map(z => [z, Math.abs(hourIn(z) - 12)]).sort((a, b) => a[1] - b[1])[0][0] };
+module.exports = { stub, BOARD, handle, PNG, noonTz };   // handle and PNG: tests/audit/lh_home.mjs answers the same feeds without a browser driver attached

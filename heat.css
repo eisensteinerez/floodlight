@@ -45,7 +45,7 @@
 [data-theme="members-club"] .hm-g{width:auto;aspect-ratio:auto}
 [data-theme="members-club"] .hm-g svg,[data-theme="members-club"] .hm-arm{display:none}
 [data-theme="members-club"] .hm-n{position:static;font-size:96px;line-height:.9}
-[data-theme="members-club"] .hm-l{font-style:italic;font-size:32px}
+[data-theme="members-club"] .hm-l{font-style:normal;font-size:32px}
 [data-theme="members-club"] .hm-th{grid-column:1/-1;display:flex;align-items:center;gap:14px;margin:6px 0 2px}
 [data-theme="members-club"] .hm-th .hi{animation:none}
 .hm-bar{position:relative;flex:1;height:8px;border-radius:4px;background:var(--heat-ramp)}

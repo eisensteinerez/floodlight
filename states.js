@@ -11,7 +11,20 @@
       each source in plain words, with "Try again". Raw upstream text stays in the console and on Trust and data.
    4. flStates.inline(text, attrs): the one-line state shown where the data would have been.
    5. flSkel.title(name): a heading's text, or a skeleton bar the height of the heading while the name is unknown.
-      flSkel.failCard(what): "We couldn't load this player." with Try again and Close. */
+      flSkel.failCard(what): "We couldn't load this player." with Try again and Close.
+   6. flPrefetch: player answers read ahead and shared (Lab speed review, Dec 12).
+      flPrefetch.player(sport, name)   warm the server for a player the person is likely to open (a row hovered or
+                                       focused): one tiny GET ...&warm=1, at most once a minute per player, never on
+                                       Save-Data or 2G, and not for a Free account until the server stops counting a
+                                       warm-up as a Lab search (flPrefetch.warmIsFree, set by the server owner).
+      flPrefetch.bind(root, sel, get)  the same on hover (after 150 ms) and keyboard focus of any `sel` inside root;
+                                       get(el) -> { sport, name } or null. Returns a function that unbinds.
+      flPrefetch.load(sport, name, o)  the answer itself, shared: callers asking for one player share one request, an
+                                       answer is kept 2 minutes (memory, and sessionStorage for the last few), and
+                                       o.signal aborts only this caller (the request stops when nobody waits for it).
+                                       o: { fast, deep, stat, headers, signal, fresh }. Resolves to the JSON answer.
+      flPrefetch.peek(sport, name)     the kept answer or null, at once (draw the header while the rest loads).
+      flPrefetch.cancel(keep)          abort every player read in flight except the player `keep` ({sport, name}). */
 (() => {
   const SLOW = 12000, SKEL = 8000, DEDUP = 60000, REST = 300000, BACKOFF = [2000, 6000], WINDOW = 60000;
   const { esc } = flCore;
@@ -140,7 +153,7 @@
   }
   function drawPop() {
     const list = bad();
-    pop.innerHTML = `<div class="feed-pop-top"><h2 id="feedPopH" tabindex="-1">Some data is delayed</h2><button type="button" class="feed-pop-x" data-feedclose aria-label="Close">×</button></div>
+    pop.innerHTML = `<div class="feed-pop-top"><h2 id="feedPopH" tabindex="-1">Some data is delayed</h2><button type="button" class="feed-pop-x" data-feedclose aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       ${list.length ? `<ul>${list.map(r => `<li><p><b>${esc(r.name)}:</b> ${esc(line(r))}</p><button type="button" class="bt ghost sm" data-feedretry="${esc(r.id)}">Try again</button></li>`).join('')}</ul>` : '<p>Everything is answering again.</p>'}
       <p class="lb">Details for each source are on <a class="lk" href="#/status" data-page="status">Trust and data</a>.</p>`;
   }
@@ -244,4 +257,93 @@
     if (!S.stack.includes(v) && S.stack[S.stack.length - 1]?.type !== v.type && typeof renderSheet === 'function') renderSheet();
   });
   window.flSkel = flSkel;
+  /* One empty state for every page (premium brief 17.4): a short plain line, an optional second line, and at most one
+     action that fixes it ("No games match these filters." [Clear filters]). No icon, no illustration. The action is a
+     secondary button carrying the page's own attributes, so the page's existing click handling does the work.
+       flEmpty('No games match these filters.', { action: { label: 'Clear filters', attrs: 'data-lv="clear"' } })
+       options: sub (second line), center (centred, for a whole page), panel (its own panel on the app background) */
+  window.flEmpty = (text, o = {}) => `<div class="fl-empty${o.center ? ' fl-empty--center' : ''}${o.panel ? ' fl-empty--panel' : ''}"><p class="fl-empty__t">${esc(text)}</p>${o.sub ? `<p class="fl-empty__s">${esc(o.sub)}</p>` : ''}${o.action ? (o.action.href ? `<a class="fl-btn fl-btn--sm" href="${esc(o.action.href)}">${esc(o.action.label)}</a>` : `<button type="button" class="fl-btn fl-btn--sm" ${o.action.attrs || ''}>${esc(o.action.label)}</button>`) : ''}</div>`;
+
+  /* 6. player answers read ahead and shared */
+  const flPrefetch = (() => {
+    const KEEP = 120000, WARM_EVERY = 60000, WARM_MAX = 8, STORE = 'fl.pp', STORE_N = 4;
+    const mem = new Map(), warmed = new Map(), flights = new Map();
+    let warmsThisMinute = [];
+    const norm = n => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const keyOf = (sport, name, mode = '') => `${sport}|${norm(name)}${mode ? '|' + mode : ''}`;
+    const url = (sport, name, extra = '') => `/api/lab/player?sport=${encodeURIComponent(sport)}&name=${encodeURIComponent(name)}${extra}`;
+    const abortErr = () => { try { return new DOMException('Aborted', 'AbortError') } catch (e) { const x = new Error('Aborted'); x.name = 'AbortError'; return x } };
+    const thrifty = () => { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) };
+    // a Free account's Lab searches are counted per player per day on the server: a warm-up must not spend one
+    const limited = () => { if (api.warmIsFree) return false; try { return !!(window.flPlan?.enforced?.() && !window.flEntitlements?.canUseUnlimitedLab?.()) } catch (e) { return true } };
+    const saved = () => { try { return JSON.parse(sessionStorage.getItem(STORE) || '{}') } catch (e) { return {} } };
+    function keep(k, d) {
+      mem.set(k, { at: Date.now(), d }); if (mem.size > 30) mem.delete(mem.keys().next().value);
+      try { const all = saved(); all[k] = { at: Date.now(), d }; Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(STORE_N).forEach(x => delete all[x]); sessionStorage.setItem(STORE, JSON.stringify(all)) }
+      catch (e) { /* storage full or blocked: memory is enough */ }
+    }
+    function peek(sport, name, mode) {
+      for (const k of mode ? [keyOf(sport, name, mode)] : [keyOf(sport, name, 'full'), keyOf(sport, name, 'fast')]) {
+        const m = mem.get(k) || saved()[k]; if (m && Date.now() - m.at < KEEP) return m.d;
+      }
+      return null;
+    }
+    function player(sport, name, team) {
+      if (!sport || !name || thrifty() || limited() || peek(sport, name)) return false;
+      const k = keyOf(sport, name), now = Date.now();
+      if (now - (warmed.get(k) || 0) < WARM_EVERY) return false;
+      warmsThisMinute = warmsThisMinute.filter(t => now - t < 60000); if (warmsThisMinute.length >= WARM_MAX) return false;
+      warmed.set(k, now); warmsThisMinute.push(now);
+      _fetch(url(sport, name, '&warm=1' + (team ? '&team=' + encodeURIComponent(team) : '')), { credentials: 'same-origin', priority: 'low' }).catch(() => { /* a warm-up is a hint: nothing to tell anyone */ });
+      return true;
+    }
+    function bind(root, sel, get) {
+      if (!root) return () => {};
+      let t = 0, on = null;
+      const go = el => { let w = null; try { w = get(el) } catch (e) { flLog('states', e) } if (w?.sport && w?.name) player(w.sport, w.name, w.team) };
+      const over = ev => { const el = ev.target.closest?.(sel); if (!el || el === on || !root.contains(el)) return; on = el; clearTimeout(t); t = setTimeout(() => go(el), 150) };
+      const out = ev => { const el = ev.target.closest?.(sel); if (el && el === on && !el.contains(ev.relatedTarget)) { on = null; clearTimeout(t) } };
+      const focus = ev => { const el = ev.target.closest?.(sel); if (el && root.contains(el)) go(el) };
+      root.addEventListener('pointerover', over); root.addEventListener('pointerout', out); root.addEventListener('focusin', focus);
+      return () => { clearTimeout(t); root.removeEventListener('pointerover', over); root.removeEventListener('pointerout', out); root.removeEventListener('focusin', focus) };
+    }
+    function load(sport, name, o = {}) {
+      const mode = o.fast && !o.deep ? 'fast' : 'full', k = keyOf(sport, name, mode);
+      if (!o.fresh) { const have = peek(sport, name, mode) || (mode === 'fast' ? peek(sport, name, 'full') : null); if (have) return Promise.resolve(have) }
+      let f = flights.get(k);
+      if (!f) {
+        const ac = new AbortController();
+        const extra = (mode === 'fast' ? '&fast=1' : o.deep ? '&deep=1' : '') + (o.stat ? '&stat=' + encodeURIComponent(o.stat) : '');
+        f = { ac, waiting: 0, p: null };
+        f.p = _fetch(url(sport, name, extra), { credentials: 'same-origin', headers: o.headers || {}, signal: ac.signal })
+          .then(async r => {
+            const d = await r.json().catch(() => ({ error: 'The server sent something unexpected.' }));
+            if (!r.ok) { const e = new Error(d.error || 'Something went wrong.'); Object.assign(e, { status: r.status, need: d.need, source: d.source, retryAfter: d.retryAfter }); throw e }
+            return d;
+          })
+          .then(d => { keep(k, d); if (mode === 'full' && !(d.partial || []).length) keep(keyOf(sport, name, 'fast'), d); return d })
+          .finally(() => { if (flights.get(k) === f) flights.delete(k) });
+        f.p.catch(() => { /* each caller hears the failure through its own promise */ });
+        flights.set(k, f);
+      }
+      f.waiting++;
+      const leave = () => { f.waiting--; if (f.waiting <= 0 && flights.get(k) === f) { f.ac.abort(); flights.delete(k) } };
+      if (!o.signal) return f.p.finally(() => { f.waiting-- });
+      if (o.signal.aborted) { leave(); return Promise.reject(abortErr()) }
+      return new Promise((res, rej) => {
+        let done = false;
+        const stop = () => { if (done) return; done = true; leave(); rej(abortErr()) };
+        o.signal.addEventListener('abort', stop, { once: true });
+        f.p.then(d => { if (!done) { done = true; f.waiting--; o.signal.removeEventListener('abort', stop); res(d) } },
+          e => { if (!done) { done = true; f.waiting--; o.signal.removeEventListener('abort', stop); rej(e) } });
+      });
+    }
+    function cancel(keepWho) {
+      const mine = keepWho ? `${keepWho.sport}|${norm(keepWho.name)}|` : null;
+      for (const [k, f] of flights) if (!mine || !k.startsWith(mine)) { f.ac.abort(); flights.delete(k) }
+    }
+    const api = { player, bind, load, peek, cancel, warmIsFree: true };
+    return api;
+  })();
+  window.flPrefetch = flPrefetch;
 })();

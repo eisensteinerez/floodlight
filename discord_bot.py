@@ -72,23 +72,115 @@ def enabled():
 
 
 # ---------- small helpers ----------
+MEMO_WAIT = 45   # seconds a caller waits for the same read already running in another thread, then reads it itself
+_flight = {}     # key -> the read in flight: {"ev", "val" | "err", "mark", "ident"}
+
+
 def memo(key, ttl, fn):
+    """fn() kept for ttl seconds under key. Callers asking for the same key while it is being read wait for that one
+    read instead of starting their own (two people opening one player cost two of every ESPN read before, Dec 12);
+    a waiter that gets a failure also gets its provider failures (upstream.adopt), so /research still names them."""
     now = time.time()
     with _lock:
         hit = _cache.get(key)
         if hit and now - hit[0] < ttl:
             return hit[1]
-    val = fn()
+        f = _flight.get(key)
+        mine = f is None
+        if mine:
+            f = _flight[key] = {"ev": threading.Event()}
+    if not mine:
+        if f["ev"].wait(MEMO_WAIT):
+            if "err" in f:
+                upstream.adopt(f["mark"], f["ident"])
+                raise f["err"]
+            return f["val"]
+        f = None   # the first read is stuck: this caller reads for itself (and doesn't replace the one in flight)
+    m, ident = upstream.mark(), upstream._ident()
+    try:
+        val = fn()
+    except BaseException as e:
+        if f is not None:
+            f.update(err=e, mark=m, ident=ident)
+        raise
+    else:
+        if f is not None:
+            f["val"] = val
+        with _lock:
+            _cache[key] = (now, val)
+            if len(_cache) > 600:
+                for k in sorted(_cache, key=lambda k: _cache[k][0])[:300]:
+                    _cache.pop(k, None)
+        return val
+    finally:
+        if f is not None:
+            with _lock:
+                if _flight.get(key) is f:
+                    _flight.pop(key, None)
+            f["ev"].set()
+
+
+def forget(key):
     with _lock:
-        _cache[key] = (now, val)
-        if len(_cache) > 600:
-            for k in sorted(_cache, key=lambda k: _cache[k][0])[:300]:
-                _cache.pop(k, None)
-    return val
+        _cache.pop(key, None)
+
+
+def par(*fns):
+    """Call fns at once and return their results in order (the first failure is raised once all have finished). The
+    helper threads read as this one does: stale_ok, fresh, and their provider failures counted as this thread's."""
+    if len(fns) < 2:
+        return [f() for f in fns]
+    st = (getattr(_reads, "stale_ok", False), getattr(_reads, "fresh", None))
+    out, errs = [None] * len(fns), [None] * len(fns)
+
+    def one(i):
+        _reads.stale_ok, _reads.fresh = st
+        try:
+            out[i] = fns[i]()
+        except BaseException as e:
+            errs[i] = e
+    ts = [threading.Thread(target=upstream.carry(one), args=(i,), daemon=True, name="bot-par") for i in range(1, len(fns))]
+    for t in ts:
+        t.start()
+    one(0)
+    for t in ts:
+        t.join()
+    e = next((e for e in errs if e is not None), None)
+    if e is not None:
+        raise e
+    return out
 
 
 _reads = threading.local()   # /research sets stale_ok: a failed read may hand back the last good copy (server.fetch)
-STALE_OK = 3 * 86400
+STALE_OK = 3 * 86400          # .fresh (seconds): the Lab asks for this season's games no older than this
+
+
+class fresh:
+    """with bot.fresh(300): this season's game logs and the player memo are read again when older than 300 s."""
+    def __init__(self, s):
+        self.s = s
+
+    def __enter__(self):
+        self.was = getattr(_reads, "fresh", None)
+        _reads.fresh = self.s
+
+    def __exit__(self, *a):
+        _reads.fresh = self.was
+
+
+def _fresh(ttl):
+    f = getattr(_reads, "fresh", None)
+    return min(ttl, f) if f else ttl
+
+
+# How long a season's games are kept. This season's change after every game; last season's and older are finished
+# (corrections are rare), so a day and a week. Before Dec 12 every season was kept one hour.
+SEASON_TTL, LAST_SEASON_TTL, OLD_SEASON_TTL = 900, 86400, 7 * 86400
+
+
+def season_ttl(sport, y):
+    cur = cur_season(sport if sport in ("nba", "wnba", "nfl", "nhl", "mlb") else "mlb")
+    return _fresh(SEASON_TTL) if y >= cur else LAST_SEASON_TTL if y == cur - 1 else OLD_SEASON_TTL
 
 
 def get_json(url, ttl):
@@ -356,10 +448,14 @@ def search_player(sport, name):
         return None
 
 
-def espn_season(path, pid, y):
+def espn_season(path, pid, y, strict=False):
+    """A season's games ([] when ESPN fails, or the failure itself with strict, so a caller that keeps the answer
+    doesn't keep an outage as "no games")."""
     try:
-        g = get_json(f"{ESPN_WEB}/sports/{path}/athletes/{pid}/gamelog?season={y}", 3600)
+        g = get_json(f"{ESPN_WEB}/sports/{path}/athletes/{pid}/gamelog?season={y}", season_ttl(path.rsplit("/", 1)[-1], y))
     except Exception:
+        if strict:
+            raise
         return []
     return espn_season_from(g)
 
@@ -415,10 +511,12 @@ def espn_season_from(g):
     return out
 
 
-def mlb_season(pid, y):
+def mlb_season(pid, y, strict=False):
     try:
-        d = get_json(f"{SAPI}/people/{pid}/stats?stats=gameLog&group=hitting,pitching&season={y}&sportId=1", 3600)
+        d = get_json(f"{SAPI}/people/{pid}/stats?stats=gameLog&group=hitting,pitching&season={y}&sportId=1", season_ttl("mlb", y))
     except Exception:
+        if strict:
+            raise
         return []
     games = {}
     for st in d.get("stats") or []:
@@ -448,12 +546,17 @@ def soccer_player(name):
             continue
         hs, as_ = (m.get("score") or [None, None])[:2] if isinstance(m.get("score"), list) else (None, None)
         us, them = (hs, as_) if m.get("home") else (as_, hs)
+        if us is None or them is None:   # a score FotMob left half blank: no result rather than a crash
+            us = them = None
         games.append({"id": str(m.get("id")), "date": parse_date(m.get("utc")), "opp": html.unescape(m.get("opponent") or ""), "oppAbbr": "", "home": bool(m.get("home")),
                       "comp": m.get("league") or "", "res": "" if us is None else "W" if us > them else "L" if us < them else "D",
                       "score": "" if us is None else f"{us}-{them}", "min": m.get("minutes"),
                       "raw": {"goals": m.get("goals") or 0, "assists": m.get("assists") or 0, "yellow": m.get("yellow") or 0, "red": m.get("red") or 0, "rating": num(m.get("rating"))}})
     games = sorted([g for g in games if g["date"]], key=lambda g: g["date"], reverse=True)
-    return {"sport": "soccer", "id": str(d.get("id")), "name": d.get("name"), "team": (d.get("team") or {}).get("name") or "", "photo": d.get("photo"), "games": games}
+    tid = (d.get("team") or {}).get("id")
+    return {"sport": "soccer", "id": str(d.get("id")), "name": d.get("name"), "team": (d.get("team") or {}).get("name") or "", "photo": d.get("photo"), "games": games,
+            "at": time.time(), "pos": d.get("primaryPosition") or "",
+            "crest": f"https://images.fotmob.com/image_resources/logo/teamlogo/{tid}.png" if tid else ""}
 
 
 def soccer_deep(p, n=10):
@@ -478,7 +581,7 @@ def soccer_deep(p, n=10):
         except Exception:
             g["deep"] = None
     with cf.ThreadPoolExecutor(3) as ex:
-        list(ex.map(one, p["games"][:n]))
+        list(ex.map(upstream.carry(one), p["games"][:n]))
 
 
 def load_player(sport, name, team=None):
@@ -492,29 +595,49 @@ def load_player(sport, name, team=None):
         o = find_player(sport, name, hint)
         if not o:
             raise LookupError(f"Couldn't find a {SPORTS[sport]} player called {name}.")
+        extra = {}
+        # the seasons and the player's own page at once, not one after another (Lab speed review, Dec 12: Desmond
+        # Bane took 10.8 s cold, every read in turn)
         if sport == "mlb":
             y = dt.datetime.now(dt.timezone.utc).year
-            games = mlb_season(o["id"], y) + mlb_season(o["id"], y - 1)
+            lg = "mlb"
             photo = f"https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/{o['id']}/headshot/67/current"
-            team, abbr = "", ""
-            try:
-                ct = (get_json(f"{SAPI}/people/{o['id']}?hydrate=currentTeam", 86400).get("people") or [{}])[0].get("currentTeam") or {}
-                team = ct.get("name") or ""
-                abbr = next((t.get("abbreviation") or "" for t in get_json(f"{SAPI}/teams?sportId=1", 86400).get("teams") or [] if t.get("id") == ct.get("id")), "")
-            except Exception:
-                pass
+
+            def person():
+                try:
+                    return (get_json(f"{SAPI}/people/{o['id']}?hydrate=currentTeam", 86400).get("people") or [{}])[0]
+                except Exception:
+                    return {}
+
+            def clubs():
+                try:
+                    return get_json(f"{SAPI}/teams?sportId=1", 86400).get("teams") or []
+                except Exception:
+                    return []
+            a, b, pp, tl = par(lambda: mlb_season(o["id"], y), lambda: mlb_season(o["id"], y - 1), person, clubs)
+            games = a + b
+            ct = pp.get("currentTeam") or {}
+            team = ct.get("name") or ""
+            abbr = next((t.get("abbreviation") or "" for t in tl if t.get("id") == ct.get("id")), "")
+            extra = {"pos": (pp.get("primaryPosition") or {}).get("abbreviation") or "", "num": pp.get("primaryNumber") or "",
+                     "crest": f"https://www.mlbstatic.com/team-logos/{ct['id']}.svg" if ct.get("id") else ""}
         else:
             lg = o.get("lg") or sport
             path = f"{ESPN_PATH[sport].split('/')[0]}/{lg}"
             y = cur_season(sport)
-            games = espn_season(path, o["id"], y) + espn_season(path, o["id"], y - 1)
+
+            def athlete():
+                try:
+                    return get_json(f"{ESPN_WEB}/sports/{path}/athletes/{o['id']}", 86400).get("athlete") or {}
+                except Exception:
+                    return {}
+            a, b, ath = par(lambda: espn_season(path, o["id"], y), lambda: espn_season(path, o["id"], y - 1), athlete)
+            games = a + b
             photo = f"https://a.espncdn.com/i/headshots/{lg}/players/full/{o['id']}.png"
-            team, abbr = "", ""
-            try:
-                t = (get_json(f"{ESPN_WEB}/sports/{path}/athletes/{o['id']}", 86400).get("athlete") or {}).get("team") or {}
-                team, abbr = t.get("displayName") or "", t.get("abbreviation") or ""
-            except Exception:
-                pass
+            t = ath.get("team") or {}
+            team, abbr = t.get("displayName") or "", t.get("abbreviation") or ""
+            extra = {"pos": (ath.get("position") or {}).get("abbreviation") or "", "num": ath.get("displayJersey") or ath.get("jersey") or "",
+                     "crest": ((t.get("logos") or [{}])[0]).get("href") or ""} if ath else {}
         seen, uniq = set(), []
         for g in sorted(games, key=lambda g: g["date"], reverse=True):
             if g["id"] not in seen:
@@ -529,9 +652,11 @@ def load_player(sport, name, team=None):
             if rec:
                 team, abbr = rec.get("teamName") or team, rec.get("teamAbbr") or abbr
                 photo = rec.get("photo") or photo
-        return {"sport": sport, "id": str(o["id"]), "fid": fid, "name": o.get("name") or name, "team": team, "teamAbbr": abbr, "photo": photo, "games": uniq}
+        # at: when these games were read (the page says how old they are); lg: the league the deep seasons are read from
+        return {"sport": sport, "id": str(o["id"]), "fid": fid, "name": o.get("name") or name, "team": team, "teamAbbr": abbr, "photo": photo, "games": uniq,
+                "lg": lg, "at": time.time(), **extra}
     import teamcheck as _tc
-    return memo(("player", sport, norm(name), _tc.canon(sport, hint) or ""), 3600, go)
+    return memo(("player", sport, norm(name), _tc.canon(sport, hint) or ""), _fresh(3600), go)
 
 
 # ---------- maths (research.js rsRate) ----------
@@ -781,7 +906,7 @@ def props_board(sport, stat=None, count=10, deepen=None):
                      fid=p.get("fid"))
 
     with cf.ThreadPoolExecutor(4) as ex:
-        list(ex.map(analyse, order))
+        list(ex.map(upstream.carry(analyse), order))   # carried: a warm-up's reads stay background reads
     done = [r for n in order for r in players[n] if r.get("l10") and r["l10"]["pct"] is not None]
     done.sort(key=lambda r: (-(r["l10"]["pct"]), -(r["l20"]["pct"] or 0), -(r["l5"]["pct"] or 0)))
     return {"rows": done[:count], "errors": d.get("errors") or {}, "lines": len(rows), "fetched": d.get("fetched")}

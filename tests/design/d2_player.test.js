@@ -37,14 +37,17 @@ const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <=
         const dl = document.getElementById('flDelay')?.getBoundingClientRect().height || 0;   // the stand-in feeds leave the "scores delayed" line up; it is not part of the page being judged
         const top = s => { const v = c.querySelector(s)?.getBoundingClientRect().top; return v == null ? null : v - dl };
         return { strip: [...c.querySelectorAll('.kit-strip .kit-st-l')].map(x => x.textContent), fr: [...c.querySelectorAll('.kit-strip .kit-st-f')].map(x => x.textContent),
-          bars: c.querySelectorAll('.kit-gl-svg .bar').length, line: c.querySelector('.kit-gl-svg .lnl')?.textContent, mu: c.querySelector('.lc2-mu .kit-fig')?.textContent, muWant: String(Math.round(m.mu * 10) / 10),
+          bars: c.querySelectorAll('.kit-gl-svg .bar').length, line: c.querySelector('.kit-gl-svg .lnl')?.textContent, mu: c.querySelector('.lc2-mu .kit-fig')?.textContent, muWant: String(Math.round(m.mu * 10) / 10), edgeWant: m.sedge == null ? null : (m.sedge > 0 ? '+' : m.sedge < 0 ? '−' : '') + Math.abs(m.sedge),
           grade: c.querySelector('.lnc-g .kit-grade')?.textContent, edge: c.querySelector('.lc2-edge b')?.textContent, stripTop: top('.kit-strip'), chartTop: top('.kit-gl-svg'),
           name: (() => { const n = document.querySelector('.pfh-name'), r = document.createRange(); r.selectNodeContents(n); return r.getClientRects().length })() } });
       console.log('   ', w, JSON.stringify(r));
       await shot(p, `player-${w}`);
       assert.deepStrictEqual(r.strip, ['L5', 'L10', 'L20', 'vs BOS', 'Season']);
       assert.strictEqual(r.fr[1], '6/10'); assert.strictEqual(r.bars, 10, 'opens on L10'); assert.strictEqual(r.line, '24.5'); assert.strictEqual(r.mu, r.muWant);
-      assert.ok(/^[ABCD]$/.test(r.grade)); assert.strictEqual(r.edge, '+10');
+      assert.ok(/^[ABCD]$/.test(r.grade));
+      // the card's "Supported edge" is the shared row's (markets.js sedge: the published Model estimate minus the market,
+      // scaled by how well the evidence supports it), whatever the calibration makes it (it read +10 before W6)
+      assert.ok(r.edgeWant != null, 'the board row has an edge'); assert.strictEqual(r.edge.replace('-', '−'), r.edgeWant);
       assert.ok(r.stripTop < (w < 900 ? 844 : 800), 'hit rates below the first screen: ' + r.stripTop);
       if (w >= 900) assert.ok(r.chartTop < 800, 'chart below the first screen: ' + r.chartTop);
       assert.strictEqual(r.name, 1, 'the name wraps');

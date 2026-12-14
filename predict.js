@@ -88,13 +88,16 @@
     const L = o.flip ? o.away : o.home, R = o.flip ? o.home : o.away, sc = o.score ? (o.flip ? [o.score[1], o.score[0]] : o.score) : null;
     if (!o.pickAttr && o.my === undefined) o.my = mine.get(o.key) || null;
     const post = !!o.final;
-    /* a toss-up says so: "Too close to call", the three chances, and the side we lean to is a "Slight lean", never
-       "Our pick". The stored forecast, the pick and its grading are the same; only the words change. */
+    /* a toss-up says so: "Too close to call", the three chances, and the side we pick worded as the model, with how
+       close it is: "Our pick, within 6 points" (brief Part 15.1: no "Slight lean"). The stored forecast, the pick and its
+       grading are the same; only the words change. */
     const toss = o.conf === 'Toss-up', nameOf = k => k === 'draw' ? 'Draw' : (o[k].name || o[k].short);
+    const ranked = sides.map(([k]) => pc(o.probs[k] || 0)).sort((x, y) => y - x), gap = ranked.length > 1 ? ranked[0] - ranked[1] : 0;
+    const within = `within ${gap} point${gap === 1 ? '' : 's'}`;
     const head = toss ? o.tossHead || 'Too close to call' : o.pickLabel;
-    const sub = toss ? `${sides.map(([k]) => `${nameOf(k)} ${pc(o.probs[k] || 0)}%`).join(' · ')}. Slight lean: ${nameOf(o.pick)}.` : o.line;
-    const tagText = toss ? o.leanTag || 'Slight lean' : 'Our pick';
-    const called = post && o.final.actual === o.pick, outText = toss ? (called ? 'Lean hit' : 'Lean missed') : (called ? 'Called it' : 'Missed');
+    const sub = toss ? `${sides.map(([k]) => `${nameOf(k)} ${pc(o.probs[k] || 0)}%`).join(' · ')}. Our pick: ${nameOf(o.pick)}, ${within}.` : o.line;
+    const tagText = toss ? `Our pick, ${within}` : 'Our pick';
+    const called = post && o.final.actual === o.pick, outText = called ? 'Called it' : 'Missed';
     // after the match: a note only when you saved a pick of your own
     const note = post ? (o.my ? (o.my === o.final.actual ? 'You called it' : `You picked ${nameOf(o.my)} · Not this time`) : '') : o.my ? 'Saved. Tap it again to remove' : o.hint || 'Tap a card to save your own pick and track it in your profile';
     const FAIR = 'Fair price: the odds that match our chance with no bookmaker margin.';

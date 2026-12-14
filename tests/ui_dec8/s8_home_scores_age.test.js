@@ -40,7 +40,7 @@ const FEEDS = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/.*\/scoreboard|\/ap
     const p = await kept(1280, 6);
     await p.context().route(FEEDS, () => { /* never answers */ });
     await p.reload({ waitUntil: 'domcontentloaded' }); await p.evaluate(() => window.flHub?.show?.());
-    await p.waitForSelector('.hm-live .hm-cards > *', { timeout: 8000 });
+    await p.waitForSelector('#hmUp .hm-gl-r', { timeout: 8000 });
     assert.equal(await top(p), ''); assert.equal(await upd(p), '');
     await p.waitForTimeout(22000);
     assert.equal(await top(p), ''); assert.equal(await upd(p), '');
@@ -52,7 +52,7 @@ const FEEDS = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/.*\/scoreboard|\/ap
     // one scoreboard never answers; the rest answer at once
     await p.context().route(/soccer\/all\/scoreboard|\/api\/sched\/.*soccer/, () => { /* never answers */ });
     await p.reload({ waitUntil: 'domcontentloaded' }); await p.evaluate(() => window.flHub?.show?.());
-    const stale = () => p.evaluate(() => /91\s*[-–:]?\s*92|92\s*[-–:]?\s*91/.test([...document.querySelectorAll('.hm-top .feature, .hm-live .hm-cards > *')].map(e => e.innerText.replace(/\s+/g, ' ')).join(' | ')));
+    const stale = () => p.evaluate(() => /91\s*[-–:]?\s*92|92\s*[-–:]?\s*91/.test([...document.querySelectorAll('.hm-top .feature, #hmUp .hm-gl-r')].map(e => e.innerText.replace(/\s+/g, ' ')).join(' | ')));
     await p.waitForFunction(() => window.flHub.games().length > 0 && !window.flHub.games().some(g => g.a?.score === '91' && g.b?.score === '92' && g.sport !== 'soccer'), null, { timeout: 6000 });
     await p.waitForTimeout(600);
     assert.equal(await stale(), false, 'the kept 91-92 scores are gone within seconds');

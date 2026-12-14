@@ -22,7 +22,7 @@
     ['Can I cancel any time?', 'Yes. Go to Account, then Plan and billing, then Cancel plan. You keep Plus until the end of the period you paid for (or the end of your trial) and are not charged again. No email or call needed.'],
     ['What happens when the free trial ends?', 'On the date shown before you start, your card is charged the plan price and a receipt is emailed to you. Cancel before that date and you pay nothing.'],
     ['Do you give refunds?', `If you are charged for a renewal you meant to cancel and have not used Plus since, ask within ${refund} days for a full refund. The Refund Policy has the details.`],
-    ['Will your predictions make me money?', "No one can promise that, and we don't. Floodlight shows the evidence behind each line and publishes every graded pick, misses included, in Pick History. Past hit rates don't guarantee future results."],
+    ['Will your predictions make me money?', "No one can promise that, and we don't. Floodlight shows the evidence behind each line and publishes every graded pick, misses included, in the Track record. Past hit rates don't guarantee future results."],
     ['Is Floodlight a sportsbook?', "No. Floodlight doesn't take bets, hold money or pay out prizes. It's a research tool. Only bet where it's legal for you, and only what you can afford to lose."],
     ['How do I pay?', 'Visa, Mastercard, American Express and Discover cards, plus Apple Pay and Google Pay where your device supports them. Payments are processed by Stripe; Floodlight never sees or stores your card number.'],
     ['Can I switch between monthly and yearly?', 'Yes, from Plan and billing. The change is prorated: you are credited for unused time on the old plan.'],
@@ -47,6 +47,25 @@
     if (c.status === 'trial') return `Free trial until ${at(c.trial_ends || c.renews)}, then ${money(c.price_cents ?? p.price_cents)} ${every}.`;
     if (c.status === 'past_due') return `Your last payment didn't go through. Update your card in Plan and billing.`;
     return c.renews ? `Renews ${at(c.renews)} for ${money(c.price_cents ?? p.price_cents)}.` : `${money(p.price_cents)} ${every}.`;
+  }
+
+  /* signed in: the member's own plan first, in plain words (v3 brief 16.5): name, price, billing period, what happens
+     next, where to cancel, and on Free the limits that apply. Every figure comes from plans.json or the account. */
+  function summary(current) {
+    const u = me(); if (!u) return '';
+    const c = u.plan || {}, id = current || 'free', p = plan(id) || plan('free'); if (!p) return '';
+    const free = id === 'free', per = p.interval === 'year' ? 'year' : 'month';
+    const name = id === 'plus_annual' ? 'Plus, yearly' : p.name;
+    const facts = free ? [['Price', '$0'], ['Billing', 'None: Free never charges you']]
+      : [['Price', `${money(c.price_cents ?? p.price_cents)} a ${per}`], ['Billing', per === 'year' ? 'Yearly' : 'Monthly'], ['Next', yours(p)]];
+    // Free's limits, from the comparison in plans.json: what Free holds back, in that table's own words
+    const lim = free ? rows().filter(([, a]) => a !== 'Included').slice(0, 4).map(([f, a]) => `${f}: ${a == null ? 'Plus only' : a.charAt(0).toLowerCase() + a.slice(1)}`) : [];
+    return `<section class="pp-you" aria-labelledby="pp-you-h">
+      <div class="pp-you-id"><h2 class="pp-you-k" id="pp-you-h">Your plan</h2><p class="pp-you-n">${esc(name)}</p></div>
+      <dl class="pp-you-f">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <a class="bt ghost pp-you-go" href="#/account/billing" data-page="account" data-arg="billing">${free ? 'Plan and billing' : 'Manage or cancel'}</a>
+      ${lim.length ? `<p class="pp-you-l"><span>Free limits</span> ${lim.map(x => `<span class="pp-you-li">${esc(x)}</span>`).join('')}</p>` : ''}
+    </section>`;
   }
 
   function planCard(p, trial, current) {
@@ -94,10 +113,10 @@
 
   function render(el, opts = {}) {
     P.el = el; P.standalone = !!opts.standalone;
-    if (!P.plans) {   // draw into whichever element is showing when the plans arrive; after 12 s, the "didn't load" card
-      el.innerHTML = '<div class="pp-wrap"><p class="pp-lead" role="status">Loading plans…</p></div>';
+    if (!P.plans) {   // draw into whichever element is showing when the plans arrive; after 8 s (states.js rule), the "didn't load" card
+      el.innerHTML = '<div class="pp-wrap"><header class="pg-head tr-tb"><div><h1 class="pg-title">Plans</h1><p class="pp-lead" role="status">Loading plans…</p></div></header></div>';
       const seq = P.seq = (P.seq || 0) + 1, again = () => P.seq === seq && P.el?.isConnected && render(P.el, { standalone: P.standalone });
-      const late = setTimeout(() => { if (!P.plans) { P.plans = { plans: [], error: true }; again() } }, 12000);
+      const late = setTimeout(() => { if (!P.plans) { P.plans = { plans: [], error: true }; again() } }, 8000);
       load().then(() => { clearTimeout(late); again() }); return;
     }
     if (P.plans.error || !P.plans.plans?.length) { el.innerHTML = '<div class="pp-wrap"><div class="card"><h1 class="pg-title">Plans</h1><p>The plans didn\'t load. Check your connection and <button type="button" class="lk" data-pr="retry">try again</button>.</p></div></div>'; return }
@@ -106,17 +125,18 @@
     const current = cur ? (cur.paid ? cur.plan : 'free') : null;
     const plus = plan(P.cycle === 'year' ? 'plus_annual' : 'plus');
     el.innerHTML = `<div class="pp-wrap">
-      <header class="pg-head"><div><h1 class="pg-title">Plans</h1><p class="pg-sub">Start free. Upgrade when the Lab earns it. ${P.plans.trial_days}-day free trial on every paid plan, cancel any time.</p></div></header>
+      <header class="pg-head tr-tb"><div><h1 class="pg-title">Plans</h1><p class="pg-sub">Start free. Upgrade when the Lab earns it. ${P.plans.trial_days}-day free trial on every paid plan, cancel any time.</p></div></header>
       ${banner()}
+      ${summary(current)}
       <div class="pp-cycle"><div class="seg" role="radiogroup" aria-label="Billing period">
         <button type="button" role="radio" aria-checked="${P.cycle === 'month'}" data-pr="cycle" data-v="month">Monthly</button>
         <button type="button" role="radio" aria-checked="${P.cycle === 'year'}" data-pr="cycle" data-v="year">Yearly, save ${Math.round((1 - plan('plus_annual').price_cents / (plan('plus').price_cents * 12)) * 100)}%</button></div></div>
       <div class="pp-err" role="alert">${P.err ? esc(P.err) : ''}${P.note ? P.note : ''}</div>
       <div class="pp-plans">${planCard(plan('free'), false, current)}${planCard(plus, trial, current)}${planCard(plan('group'), trial, current)}</div>
       <p class="pp-pay">Pay with a card, Apple Pay or Google Pay. Promotion codes go in at checkout. Processed by Stripe.</p>
-      <section class="pp-sec" aria-labelledby="pp-cmp-h"><h2 class="pp-h2" id="pp-cmp-h">Free and Plus, side by side</h2>
+      <section class="pp-sec" aria-labelledby="pp-cmp-h"><details class="pp-cmp"><summary><h2 class="pp-h2" id="pp-cmp-h">Free and Plus, feature by feature</h2><span class="pp-cmp-n">${rows().length} features</span></summary>
         <div class="pp-tbl-wrap"><table class="pp-tbl"><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Plus</th></tr></thead>
-        <tbody>${rows().map(([f, a, b]) => `<tr><th scope="row">${esc(f)}</th><td>${cell(a)}</td><td>${cell(b)}</td></tr>`).join('')}</tbody></table></div></section>
+        <tbody>${rows().map(([f, a, b]) => `<tr><th scope="row">${esc(f)}</th><td>${cell(a)}</td><td>${cell(b)}</td></tr>`).join('')}</tbody></table></div></details></section>
       ${example()}
       <section class="pp-sec pp-pol" aria-labelledby="pp-pol-h"><h2 class="pp-h2" id="pp-pol-h">Cancelling and refunds</h2>
         <div class="pp-pol-grid"><div class="tile"><h3>Cancel in two clicks</h3><p>Account, Plan and billing, Cancel plan. Plus stays on until the end of what you paid for. You can turn it back on before then.</p></div>
@@ -128,7 +148,7 @@
         <div class="cx-row">${(P.plans.gifts || []).map(g => `<button type="button" class="bt ghost" data-pr="gift" data-gift="${g.id}" ${P.busy ? 'disabled' : ''}>Gift ${g.months} month${g.months > 1 ? 's' : ''} · ${money(g.price_cents)}</button>`).join('')}</div></section>
       <section class="pp-sec" aria-labelledby="pp-faq-h"><h2 class="pp-h2" id="pp-faq-h">Questions</h2>
         <div class="pp-faq">${FAQ().map(([q, a]) => `<details class="card flat drw"><summary>${esc(q)}</summary><div class="drw-b"><p>${esc(a)}</p></div></details>`).join('')}</div></section>
-      <p class="pp-foot">Floodlight is a research tool, not a sportsbook. Hit rates and predictions describe past results and our estimates; they are never a guarantee. 18+ (21+ where required). If gambling stops being fun, call 1-800-GAMBLER.</p>
+      <p class="pp-foot">Floodlight is a research tool, not a sportsbook. Hit rates and predictions describe past results and our estimates; they are never a guarantee. If gambling stops being fun, call 1-800-GAMBLER.</p>
     </div>`;
     if (opts.standalone && !P.viewed) { P.viewed = true; track('upgrade_view', { signedIn: !!u }) }   // inside the app, analytics.js counts it on fl:page
   }

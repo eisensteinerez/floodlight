@@ -8,12 +8,13 @@
    - The Lab dock: Compare, Watchlist and Slip with their counts, and the "?" that opens the glossary, on saved boards and on
      these pages when they open on their own. The Lab itself has its own menu (labpage.js), so the dock steps aside there.
    - The glossary drawer (L10, H2H, DvP, CLV, confidence, edge and the rest), keyboard shortcuts help (press ?), and a
-     four-step first visit tour that can be skipped and is remembered.
+     short Lab tour opened only on request (from the glossary or the shortcuts). Nothing opens by itself on a first visit:
+     a small one-time hint (flLabActs.hint) appears the first time someone opens the Prop Board or drags a chart's line.
    Nothing here fetches a number or makes one up. The pages (labdesk.js) read the verified market feed and /api/lab/player.
      flLabActs.item(pick)            -> the plain record a quick action keeps (sport, name, team, opp, k, label, line, side…)
      flLabActs.html(pick, o)         -> the four quick-action buttons; o.only: ['watch','slip'] to show fewer, o.size: 'sm'
      flLabActs.watch / slip / compare -> { list, has(item), toggle(item), remove(key), clear() }
-     flLabActs.glossary(term?) · flLabActs.shortcuts() · flLabActs.tour(force?) · flLabActs.term(key) -> { name, short, long }
+     flLabActs.glossary(term?) · flLabActs.shortcuts() · flLabActs.tour() · flLabActs.hint(key, html) · flLabActs.term(key) -> { name, short, long }
      flLabActs.keys.add({ keys, what, where })   another Lab page lists its own shortcuts in the help
    document event 'fl:labstash' { what: 'watch' | 'slip' | 'compare' } after any change. */
 (() => {
@@ -123,7 +124,10 @@
   };
 
   /* ---------- a short message with one action (Open, Undo) ---------- */
+  /* one toast for the whole site (shell.js flToast, styled in rd-base.css): one close button, at most one action. The
+     older Lab toast below (its own × inside the shared toast-x, so two crosses showed) is kept only for a page without it. */
   function notice(text, act) {
+    if (window.flToast) { window.flToast(text, { key: 'la:' + text, action: act ? { label: act.label, href: act.href, run: act.run } : undefined }); return }
     const host = document.getElementById('toasts'); say(text); if (!host) return;
     const d = document.createElement('div'); d.className = 'toast la-toast';
     d.innerHTML = `<span>${esc(text)}</span>${act ? (act.href ? `<a class="la-ta" href="${esc(act.href)}">${esc(act.label)}</a>` : `<button type="button" class="la-ta">${esc(act.label)}</button>`) : ''}<button type="button" class="toast-x" aria-label="Dismiss">${ic('x', 14)}</button>`;
@@ -168,7 +172,7 @@
     track('lab_copy_link', { sport: it.sport });
   }
   function act(a, it, from) {
-    if (a === 'watch') { const on = watch.toggle(it, it.k ? 'prop' : 'player'); notice(on ? `Watching ${it.name}${it.k ? ', ' + it.text : ''}` : `Removed ${it.name} from your watchlist`, on ? { label: 'Open watchlist', href: '#/lab/watchlist' } : null) }
+    if (a === 'watch') { const kind = it.k ? 'prop' : 'player', on = watch.toggle(it, kind); notice(on ? `Added to your watchlist: ${it.name}${it.k ? ', ' + it.text : ''}` : `Removed ${it.name} from your watchlist`, { label: 'Undo', run: () => watch.toggle(it, kind) }) }
     else if (a === 'slip') { const had = slip.has(it), on = slip.toggle(it); if (on) notice(`Added to slip: ${it.name}, ${it.text} (${T.slip.length} ${T.slip.length === 1 ? 'leg' : 'legs'})`, { label: 'Open slip', href: '#/lab/slip' }); else if (had) notice(`Removed from slip: ${it.name}, ${it.text}`) }
     else if (a === 'compare') {
       const r = compare.add(it), n = T.cmp.players.length;
@@ -202,7 +206,7 @@
     ['clv', 'CLV', 'Closing line value.', 'How a line compared with where the market closed just before the game. Beating the closing line (taking 24.5 when it closed at 25.5 on an over) is the best long-run sign that a read was sharp, whatever the single result.'],
     ['season', 'Season', 'Every game this season.', 'The hit rate over all of the player’s games this season against tonight’s line. The steadiest window, but slow to show a change in role or form.'],
     ['split', 'Home and away', 'Games at home, and games on the road.', 'The hit rate in home games and in away games, each against tonight’s line. A split with fewer than 5 games shows only its count.'],
-    ['median', 'Median', 'The middle game.', 'Half of the games were above it and half below. Unlike the average, one huge night barely moves it.'],
+    ['median', 'Median', 'Median is the middle result when the games are ordered from lowest to highest.', 'Half of the games finished above it and half below. Unlike the average, one huge night barely moves it.'],
     ['mins', 'Minutes', 'Playing time, averaged.', 'The player’s average minutes over the last 5 games. Fewer minutes than usual is often the first sign of a changed role.'],
     ['matchup', 'Matchup notes', 'Tonight’s opponent, in numbers we keep.', 'Where tonight’s game is, how the player has done against this opponent before (with the number of games), and the opponent’s defense-vs-position rank when there are enough games to rank it.'],
     ['sedge', 'Supported edge', 'The edge that survives our doubts.', 'Our edge after cuts for a small sample, injuries, lineup doubt, a moving line and data quality, in percentage points. It needs a posted price: no price, no edge. The letter beside it is the evidence grade.'],
@@ -232,7 +236,7 @@
   const glHref = k => `#/lab/glossary?t=${encodeURIComponent(k)}`;
   const glLink = (k, kb) => `<a class="la-bub-g" href="${glHref(k)}" data-labg="${esc(k)}">More in the Glossary${kb ? `<span class="la-bub-k"> · ${kb}</span>` : ''}</a>`;
   const qBtn = (k, l) => `<button type="button" class="la-q" data-latip="${esc(k)}" aria-expanded="false" aria-label="What ${esc(l)} means"><span aria-hidden="true">?</span></button>`;
-  const TP = { el: null, btn: null, pin: false, t: 0 };
+  const TP = { el: null, btn: null, pin: false, t: 0, at: null };
   function showTip(btn, pin) {
     const t = TERM[btn.dataset.latip]; if (!t) return;
     clearTimeout(TP.t);
@@ -240,7 +244,7 @@
     let el = TP.el; if (!el || !el.isConnected) { el = TP.el = document.createElement('div'); el.className = 'la-bub'; el.id = 'laBub'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el) }
     el.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-l">${esc(t.long)}</span>${glLink(t.key, pin ? 'Tab' : '')}`;
     TP.btn = btn; TP.pin = TP.pin || !!pin; btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-describedby', 'laBub'); el.hidden = false;
-    const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); el.style.width = w + 'px';
+    const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); el.style.width = w + 'px'; TP.at = [r.left, r.top];
     const h = el.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
     el.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))) + 'px';
     el.style.top = Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px';
@@ -268,7 +272,9 @@
   }, true);
   document.addEventListener('focusout', ev => { if (TP.pin || !TP.btn || ev.target !== TP.btn) return; if (!TP.el?.contains(ev.relatedTarget)) hideTip() });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && TP.btn && !TP.el?.hidden) { const b = TP.btn; hideTip(); b.focus?.(); ev.stopPropagation() } }, true);
-  addEventListener('scroll', () => { if (TP.btn && !TP.el?.hidden) hideTip() }, { passive: true, capture: true });
+  // a scroll that moves its "?" closes the meaning; a late scroll event from before it opened (the one that brought the
+  // "?" into view) leaves it alone
+  addEventListener('scroll', () => { if (!TP.btn || TP.el?.hidden) return; const r = TP.btn.getBoundingClientRect(), a = TP.at || [0, 0]; if (!TP.btn.isConnected || Math.abs(r.left - a[0]) > 2 || Math.abs(r.top - a[1]) > 2) hideTip() }, { passive: true, capture: true });
   addEventListener('resize', () => { if (TP.btn) hideTip() });
   // data-laterm="key": the "?" goes after the element's text, or after the element when it is a button or a link itself
   function decorate(rootEl = document) {
@@ -334,7 +340,7 @@
       <div class="la-sf"><label class="sr-only" for="laGlQ">Find a term</label><input id="laGlQ" type="search" placeholder="Find a term, like L10 or CLV…" autocomplete="off" spellcheck="false"></div>
       <dl class="la-gl" id="laGl">${TERMS.map(([k, name, short, long]) => `<div class="la-gi" id="la-term-${k}" data-term="${k}" data-q="${esc(norm(name + ' ' + short + ' ' + long))}" tabindex="-1"><dt>${esc(name)}</dt><dd><b>${esc(short)}</b> ${esc(long)}</dd></div>`).join('')}</dl>
       <p class="la-gl-none lb" id="laGlNone" hidden>No term matches. Try “hit”, “line” or “edge”.</p>
-      <footer class="la-sfoot"><button type="button" class="lk" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="lk" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></footer></section>`;
+      <footer class="la-sfoot"><button type="button" class="lk" data-lad="keys">${ic('grid', 16)}Keyboard shortcuts</button><button type="button" class="lk" data-lad="tour">${ic('help', 16)}Take the Lab tour</button></footer></section>`;
     document.body.appendChild(el); G.el = el; root.classList.add('la-open');
     const q = el.querySelector('#laGlQ');
     q.addEventListener('input', () => { const v = norm(q.value); let n = 0; el.querySelectorAll('.la-gi').forEach(x => { const on = !v || x.dataset.q.includes(v); x.hidden = !on; if (on) n++ }); el.querySelector('#laGlNone').hidden = n > 0 });
@@ -369,7 +375,7 @@
     el.innerHTML = `<div class="la-scrim" data-lad="close"></div><section class="la-sheet la-keys" role="dialog" aria-modal="true" aria-labelledby="laKyT">
       <header class="la-sh"><div><h2 id="laKyT">Keyboard shortcuts</h2><p class="lb">They work while you’re not typing in a box</p></div><button type="button" class="ib" data-lad="close" aria-label="Close keyboard shortcuts">${ic('x', 18)}</button></header>
       <div class="la-kb">${groups.map(g => `<section><h3>${esc(g)}</h3><dl>${KEYS.filter(k => k.where === g).map(k => `<div><dt>${kb(k)}</dt><dd>${esc(k.what)}</dd></div>`).join('')}</dl></section>`).join('')}</div>
-      <footer class="la-sfoot"><button type="button" class="lk" data-lad="gloss">${ic('book', 16)}Open the glossary</button><button type="button" class="lk" data-lad="tour">${ic('spark', 16)}Take the Lab tour</button></footer></section>`;
+      <footer class="la-sfoot"><button type="button" class="lk" data-lad="gloss">${ic('book', 16)}Open the glossary</button><button type="button" class="lk" data-lad="tour">${ic('help', 16)}Take the Lab tour</button></footer></section>`;
     document.body.appendChild(el); G.el = el; root.classList.add('la-open');
     el.querySelector('.ib').focus();
   }
@@ -379,7 +385,7 @@
     if (a === 'close') return closeDrawer();
     if (a === 'keys') return shortcuts();
     if (a === 'gloss') return glossary();
-    if (a === 'tour') { closeDrawer(true); return tour(true) }
+    if (a === 'tour') { closeDrawer(true); return tour() }
   });
   document.addEventListener('click', ev => { const t = ev.target.closest?.('[data-lagloss]'); if (!t) return; ev.preventDefault(); glossary(t.dataset.lagloss || '') });
   // inside a drawer: Tab stays in it, Esc closes it
@@ -425,9 +431,47 @@
   }
   document.addEventListener('click', ev => { if (!ev.target.closest?.('[data-ladock]')) return; store.set('fl.labDock', store.get('fl.labDock', '') === 'min' ? '' : 'min'); dock() });
   addEventListener('hashchange', () => dock());
-  document.addEventListener('fl:page', () => { dock(); if (here() === 'lab') setTimeout(() => tour(), 900) });
+  document.addEventListener('fl:page', () => { dock(); hintsFor() });
+  addEventListener('hashchange', () => setTimeout(hintsFor, 400));
 
-  /* ---------- the first-visit tour: four short cards, skippable, remembered ---------- */
+  /* ---------- one-time hints (Dec 12 redesign): a small note, once, the first time a feature is used; never blocking,
+     never back once dismissed or shown (fl.hints) ---------- */
+  const HN = { el: null, t: 0 };
+  const HINTS = {
+    board: '<b>Prop Board.</b> Each row is an open line. “L10 7/10” means over in 7 of the last 10 games. Select a row for its chart.',
+    line: '<b>The numbers follow the line.</b> As you move it, the bars recolour and the hit rate recounts. The arrow keys move it in steps.',
+  };
+  function hideHint() { clearTimeout(HN.t); HN.el?.remove(); HN.el = null }
+  /* QA (premium v3, P2-11): a hint belongs to the screen it was shown on, and never sits over a sheet or a dialog. It is
+     not shown while one is open (and stays unseen, so it can come once later), and it goes as soon as the route
+     changes, a sheet opens, or the reader clicks anything else. */
+  const routeKey = () => (location.hash || '#/').split('?')[0];
+  const sheetOpen = () => [...document.querySelectorAll('[aria-modal="true"],[role="dialog"],.fl-sheet.is-open,.flsheet')].some(e => e.getClientRects().length && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden');
+  function hint(key, html) {
+    const seen = store.get('fl.hints', {}); if (seen[key] || HN.el || root.classList.contains('lab-embed') || sheetOpen()) return false;
+    store.set('fl.hints', { ...seen, [key]: Date.now() });
+    const el = document.createElement('div'); el.className = 'fl-hint'; el.setAttribute('role', 'status'); el.dataset.hint = key;
+    el.innerHTML = `<p>${html || HINTS[key] || ''}</p><button type="button" class="fl-btn fl-btn--ghost fl-btn--sm" data-lahint aria-label="Dismiss the tip">${ic('x', 16)}</button>`;
+    document.body.appendChild(el); HN.el = el; HN.route = routeKey(); HN.t = setTimeout(hideHint, 15000); track('hint', { key });
+    return true;
+  }
+  document.addEventListener('click', ev => { if (HN.el && (ev.target.closest?.('[data-lahint]') || !HN.el.contains(ev.target))) hideHint() }, true);
+  const leftScreen = () => { if (HN.el && routeKey() !== HN.route) hideHint() };
+  addEventListener('hashchange', leftScreen); addEventListener('popstate', leftScreen); document.addEventListener('fl:page', leftScreen);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && HN.el) hideHint() });
+  // a chart's line, here or in the Lab's workspace frame (lab.html, same origin): the first drag or arrow key shows the tip
+  const lineUsed = ev => { const t = ev.target?.closest?.('.flc-ln,.flc-tag'); if (!t || (ev.type === 'keydown' && !/^(Arrow|Page)/.test(ev.key))) return; setTimeout(() => hint('line'), ev.type === 'keydown' ? 600 : 900) };
+  const watchLine = d => { if (!d || d.__flHint) return; d.__flHint = 1; d.addEventListener('pointerdown', lineUsed, true); d.addEventListener('keydown', lineUsed, true) };
+  watchLine(document);
+  function hintsFor() {
+    if (!isLab(here())) return hideHint();
+    if (/^#\/lab\/explorer\b/.test(location.hash)) setTimeout(() => /^#\/lab\/explorer\b/.test(location.hash) && hint('board'), 1200);
+    const f = document.getElementById('labFrame'); if (!f || f.__flHint) return; f.__flHint = 1;
+    const wire = () => { try { watchLine(f.contentDocument) } catch { /* another origin: no tip */ } };
+    f.addEventListener('load', wire); wire();
+  }
+
+  /* ---------- the Lab tour: three short cards, opened only on request (glossary or shortcuts footer) ---------- */
   // [title, text, where it lives, the link's words]: the three places a first visit needs (live review msg-18)
   const TOUR = [
     ['Prop Board', 'Every open player line tonight in one table, with how often each player beat it. “L10 7/10” means over in 7 of the last 10 games; the small number is the sample. Select a row for its chart.', '#/lab/explorer', 'Open the Prop Board'],
@@ -435,15 +479,11 @@
     ['Slip', 'Add lines with + or Add to slip. The Slip shows each leg’s hit rates, flags legs from the same game, and counts how often they hit together. Research only: no bets, no payouts.', '#/lab/slip', 'Open the Slip'],
   ];
   const TR = { el: null, i: 0 };
-  function tour(force) {
-    if (TR.el) return;
-    // once per browser, on a Lab page only: it counts as seen the moment it shows, so leaving the page never brings it back
-    if (!force && (store.get('fl.labTour', '') || here() !== 'lab' || root.classList.contains('lab-embed') || G.el)) return;
-    if (!force) store.set('fl.labTour', 'shown');
+  function tour() {
+    if (TR.el) return; hideHint();
     TR.i = 0; const el = document.createElement('section'); el.className = 'la-tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'laTourT');
     document.body.appendChild(el); TR.el = el; drawTour(); track('lab_tour', { step: 1 });
-    // opened by the reader (from the glossary): focus moves to it; shown on a first visit, it waits beside the page and is announced
-    if (force) el.querySelector('[data-latour="next"]')?.focus({ preventScroll: true }); else say(`Lab tour, ${TOUR.length} steps, starting with the ${TOUR[0][0]}. Press Next, or Don’t show again.`);
+    el.querySelector('[data-latour="next"]')?.focus({ preventScroll: true });
   }
   function drawTour() {
     const [h, p, href, go] = TOUR[TR.i], last = TR.i === TOUR.length - 1;
@@ -514,7 +554,7 @@
   addEventListener('resize', () => closePlus());
   addEventListener('hashchange', () => closePlus());
 
-  window.flLabActs = { labelTerms, LABEL_TERM, item, html, plus, paint, watch, slip, compare, notice, glossary, shortcuts, tour, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
+  window.flLabActs = { labelTerms, LABEL_TERM, item, html, plus, paint, watch, slip, compare, notice, glossary, shortcuts, tour, hint, keys, act, TERMS: TERM, TERM_LIST: TERMS, term: k => TERM[k] || null, tip, decorate, hideTip, norm,
     counts: () => ({ compare: T.cmp.players.length, watch: T.watch.length, slip: T.slip.length }) };
   // the Prop Board's inspector (labpage.js, Lab Core) calls these with a verified market; each says what it did
   window.flLabActions = { compare: p => act('compare', item(p)), watch: p => act('watch', item(p)), slip: p => act('slip', item(p)), link: p => act('link', item(p)),

@@ -1,19 +1,34 @@
-/* Floodlight · Live: every game in play right now, in every sport, on one page.
-   It reads the same list Home keeps fresh (home.js, every 30 seconds) and only draws it: Live, Up next and Finished.
-   A long list starts with My teams, Top games, On TV and (Up next) Starting in the next hour, then All competitions,
-   five games each with "Show all", and any competition can be folded (remembered). Seven orders replace the grouping.
-   Off-screen sections skip layout (content-visibility), so a night of 100+ games scrolls smoothly. */
+/* Floodlight · Live: every game of the day, in every sport, on one page (premium redesign v3, Dec 13 2026, brief part 12;
+   round v4 the same day: the layout of Erez's prototype Games page).
+   It reads the same list Home keeps fresh (home.js) and only draws it.
+   - v4 layout: "Games" with the seven-day strip (.fl-cal) on the right, wired to the hub's real day; status tabs All / Live /
+     Upcoming / Final / Following under a gold underline (Following: the games and teams the reader follows, flHome); the
+     freshness line, the sport menu and the Filters button on the tab row's right. Everything secondary (show only, where
+     to watch, order, layout, spoiler-free) sits in the Filters panel: a popover on a wide screen, a bottom sheet on a
+     phone. Every filter and saved choice from before still works (same keys).
+   - One bordered card per league or competition, with a folding header (remembered). Each game is one fixture row in the
+     prototype's centred grid: status in each sport's own words (Q4 · 4:12, HT, 67', Top 7th, P2 · 12:10, Final,
+     7:30 PM; red while live), the first team right-aligned, crest, the score or "vs", crest, the second team, and on a wide
+     screen an extras column (TV, pick, just scored). The whole row opens the Match Centre.
+   - Live updates patch the rows in place (morph.js): only a changed score flashes, scroll and folds stay put.
+   - Freshness: "Updated 20 s ago" with a green dot while the scores are current. The scores count as late once three
+     polling intervals pass without a successful read (90 s while games are live, 3 min otherwise, 6 min on data saver):
+     the dot turns amber, the line says "Delayed · last update …" with Try again, and no row shows a live dot. */
 (() => {
   const { esc } = flCore;
   const ic = (n, s) => window.flShell?.ic?.(n, s) || '';
   const SPORTS = [['all', 'All sports'], ['soccer', 'Soccer'], ['football', 'Football'], ['basketball', 'Basketball'], ['baseball', 'Baseball'], ['hockey', 'Hockey'], ['tennis', 'Tennis'], ['ufc', 'UFC']];
+  const SPORT_ORDER = SPORTS.map(s => s[0]);
   /* The reader's choices are kept in this browser, so leaving Live and coming back finds the page as it was. */
   const KEEP = 'fl.liveF';
   const kept = (() => { try { return JSON.parse(localStorage.getItem(KEEP) || '{}') } catch { return {} } })();
-  const L = { sport: kept.sport || 'all', show: kept.show || 'live', only: kept.only || 'all', watch: kept.watch || 'any', sort: kept.sort || 'big', day: 0, timer: null, more: new Set(), fold: new Set(kept.fold || []), view: (() => { try { return localStorage.getItem('fl.liveView') === 'compact' ? 'compact' : 'cards' } catch { return 'cards' } })() };
+  // view: 'compact' is the row list (the default since v3), 'cards' the old card grid for whoever picked it
+  const L = { sport: kept.sport || 'all', show: ['all', 'live', 'next', 'done', 'mine'].includes(kept.show) ? kept.show : 'all', only: kept.only || 'all', watch: kept.watch || 'any', sort: kept.sort || 'big', day: 0, dshow: '', timer: null, more: new Set(), fold: new Set(kept.fold || []),
+    view: (() => { try { return localStorage.getItem('fl.liveView') === 'cards' ? 'cards' : 'compact' } catch { return 'compact' } })() };
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ sport: L.sport, show: L.show, only: L.only, watch: L.watch, sort: L.sort, fold: [...L.fold].slice(-60) })) } catch { /* storage blocked (private browsing): carry on without it */ } };
   const hub = () => window.flHub;
   const hubAttr = g => `data-live="${esc(g.sport)}|${esc(g.lg || '')}|${esc(g.id)}"`;
+  const slug = s => String(s).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'x';
 
   /* what the filters read, all from the scoreboard */
   const CLOSE = { football: 8, basketball: 6, hockey: 1, soccer: 1, baseball: 2 };
@@ -28,29 +43,91 @@
     return trail.ml != null && trail.ml >= .65;
   }
   /* Show only: each label says what it keeps without needing the row around it, and each has one line saying how a game
-     qualifies (read by screen readers with the button, shown in the empty state). */
+     qualifies (shown under the option, read with it, and used in the empty state). */
   const ONLY = [['all', 'Every game'], ['close', 'Close games'], ['upset', 'Potential upsets'], ['ot', 'Overtime'], ['tv', 'On TV'], ['mine', 'My teams'], ['pred', 'Predictions available']];
   const ONLY_WHY = { all: 'No filter: every game for the day and sport you picked.', close: 'Games in play where the margin is within a score or two for the sport.',
     upset: 'Games where a ranked team or the betting favourite is behind.', ot: 'Games that went to overtime, extra time or a shootout.', tv: 'Games on a national TV network in the US listing.',
     mine: 'Games of the teams you follow and games on your watchlist.', pred: 'Games Floodlight has published a pre-game prediction for.' };
   const ONLY_NONE = { close: 'close games', upset: 'potential upsets', ot: 'games in overtime', tv: 'games on national TV', mine: 'games from your teams', pred: 'games with a prediction' };
-  /* Where to watch: national TV, local TV (a team's regional network or station), streaming, free, subscription, or not
-     known. broadcast.js sorts each game's channels from the feed's own market and type, so a regional network or a
-     team's app is never counted as national. */
+  /* Where to watch: broadcast.js sorts each game's channels from the feed's own market and type. */
   const WATCH = window.flTV?.FILTERS || [['any', 'Any']];
   const watchOk = g => !window.flTV || window.flTV.test(L.watch, g.watch);
   const nat = g => !!g.tvNat, onAir = g => !!(g.watch ? g.watch.all.length : g.tv);
   const hasPick = g => !!window.flMC?.hasPick?.(g);
   const ONLY_F = { all: () => true, close: isClose, ot: isOT, upset, tv: g => nat(g), mine: g => mine(g), pred: hasPick };
-  // when each game's score last changed, seen from this tab; the "just scored" sort and tag read it
-  const scored = new Map(), lastScore = new Map();
-  function track() { const now = Date.now(); for (const g of hub()?.games() || []) { if (g.state === 'pre') continue; const k = `${g.a.score}-${g.b.score}`, was = lastScore.get(g.key); if (was != null && was !== k) scored.set(g.key, now); lastScore.set(g.key, k) } }
-  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : `${m} min ago` };
-  const dayLabel = o => o === 0 ? 'Today' : o === -1 ? 'Yesterday' : o === 1 ? 'Tomorrow' : '';
 
-  /* How the list is arranged when there are many games: first the few worth seeing (your teams, the biggest games,
-     what is on TV, what starts within the hour), then every competition, five games each until you ask for all.
-     A competition can be folded away and stays folded on this browser. */
+  /* score changes seen from this tab: the "just scored" order and tag, and the brief highlight on the score that moved */
+  const scored = new Map(), lastScore = new Map(), hot = new Map();
+  let hotT = 0;
+  function track() {
+    const now = Date.now();
+    for (const g of hub()?.games() || []) {
+      if (g.state === 'pre') continue;
+      const k = `${g.a.score}-${g.b.score}`, was = lastScore.get(g.key);
+      if (was != null && was !== k) { const [wa, wb] = was.split('-'); scored.set(g.key, now); hot.set(g.key, { until: now + 6000, a: wa !== String(g.a.score), b: wb !== String(g.b.score) }) }
+      lastScore.set(g.key, k);
+    }
+    // the highlight goes once its six seconds are up, even if no new score arrives
+    if (hot.size) { clearTimeout(hotT); hotT = setTimeout(() => { const t = Date.now(); for (const [k, h] of hot) if (h.until <= t) hot.delete(k); redraw() }, 6100) }
+  }
+  const hotOf = g => { const h = hot.get(g.key); return h && h.until > Date.now() ? h : null };
+  const agoS = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 10 ? 'just now' : s < 60 ? `${Math.floor(s / 5) * 5} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago` };
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : `${m} min ago` };
+  const DAYS = 3;   // the stepper reaches three days either side of today
+  const dayDate = o => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + o); return d };
+  const dayWords = o => Math.abs(o) === 1 ? dayLabel(o).toLowerCase() : `on ${dayLabel(o)}`;   // "yesterday", "on Tue, Dec 15"
+  const dayLabel = o => o === 0 ? 'Today' : o === -1 ? 'Yesterday' : o === 1 ? 'Tomorrow' : dayDate(o).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  const hm = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  /* ---------- status in each sport's own words ---------- */
+  const sfx = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  function liveWord(g, raw) {
+    const s = raw.replace(/\s+/g, ' ').trim(), sp = g.sport;
+    if (sp === 'soccer') {
+      if (/^HT$|half ?time/i.test(s)) return 'HT';
+      const m = /(\d+)'?\s*(?:\+\s*(\d+)'?)?/.exec(s); if (m && /'/.test(s)) return m[2] ? `${m[1]}+${m[2]}'` : `${m[1]}'`;
+      return s || 'Live';
+    }
+    if (sp === 'baseball') {
+      const m = /^(top|bot(?:tom)?|mid(?:dle)?|end)\b\D*(\d+)/i.exec(s);
+      if (m) return `${{ t: 'Top', b: 'Bot', m: 'Mid', e: 'End' }[m[1][0].toLowerCase()]} ${sfx(+m[2])}`;
+      return s || 'Live';
+    }
+    if (sp === 'basketball' || sp === 'football' || sp === 'hockey') {
+      if (/half ?time/i.test(s)) return 'HT';
+      const halves = sp === 'basketball' && /half/i.test(s) && !/half ?time/i.test(s), P = sp === 'hockey' ? 'P' : halves ? 'H' : 'Q';
+      const clock = (/(\d{1,2}:\d{2}(?:\.\d)?)/.exec(s) || [])[1] || '';
+      let per = '';
+      const ot = /(\d)\s*OT\b/i.exec(s);
+      if (ot) per = `${ot[1]}OT`; else if (/\bOT\b|overtime/i.test(s)) per = 'OT'; else if (/\bSO\b|shootout/i.test(s)) per = 'SO';
+      else { const m = /\b([QPH])(\d)\b/.exec(s) || /\b(\d)(?:st|nd|rd|th)\b/i.exec(s); if (m) per = P + (m[2] || m[1]) }
+      if (/^end\b|^end of/i.test(s)) return per ? `End ${per}` : 'End';
+      if (/intermission/i.test(s)) return per ? `${per} break` : 'Break';
+      return per && clock ? `${per} · ${clock}` : per || clock || s || 'Live';
+    }
+    return s || 'Live';
+  }
+  function finalWord(g, raw) {
+    const s = String(raw || '').trim();
+    if (g.sport === 'soccer') return /aet|pen/i.test(s) ? s.replace(/^FT[-\s]*/i, '') || 'FT' : 'FT';
+    const ot = /(\d)\s*OT\b/i.exec(s); if (ot) return `Final · ${ot[1]}OT`;
+    if (/\bOT\b|overtime/i.test(s)) return 'Final · OT';
+    if (/\bSO\b|shootout/i.test(s)) return 'Final · SO';
+    const inn = /final\/(\d+)/i.exec(s); if (g.sport === 'baseball' && inn) return `Final · ${inn[1]}`;
+    return 'Final';
+  }
+  // { t: what the status column says, k: 'pre' | 'in' | 'post' | 'off', said: the words a screen reader hears }
+  function statusOf(g) {
+    if (g.note && /postpon/i.test(g.note)) return { t: 'Postponed', k: 'off', said: 'postponed' };
+    if (g.note && /cancel/i.test(g.note)) return { t: 'Cancelled', k: 'off', said: 'cancelled' };
+    if (g.note && /suspend|delay/i.test(g.note) && g.state !== 'post') return { t: /suspend/i.test(g.note) ? 'Suspended' : 'Delayed', k: 'off', said: g.note.toLowerCase() };
+    if (g.state === 'pre') return { t: hm(g.date), k: 'pre', said: `starts ${hm(g.date)}` };
+    if (g.state === 'post') { const t = finalWord(g, g.final); return { t, k: 'post', said: t.replace(' · ', ', ').replace(/^FT$/, 'full time').toLowerCase() } }
+    const t = liveWord(g, g.clock || '');
+    return { t, k: 'in', said: `live, ${t.replace(/\bQ(\d)/, (_, n) => `${sfx(+n)} quarter`).replace(/\bP(\d)/, (_, n) => `${sfx(+n)} period`).replace(/\bH(\d)/, (_, n) => `${sfx(+n)} half`).replace(/^HT$/, 'half time').replace(' · ', ' ')}` };
+  }
+
+  /* ---------- grouping ---------- */
   const TOP_SOCCER = /premier league|laliga|la liga|bundesliga|serie a|ligue 1|champions league|europa league|conference league|mls|fa cup|copa|eredivisie|liga mx|world cup|euro\b|nations league/i;
   const YOUTH = /\bu-?(1[5-9]|2[0-3])\b|youth|under-?\d|reserves|friendl/i;
   // a soccer game names its competition; when the feed leaves that out, the league code (eng.1) is turned back into its name
@@ -68,136 +145,254 @@
     ranked: (a, b) => (!!(b.a.rank || b.b.rank) - !!(a.a.rank || a.b.rank)) || (Math.min(a.a.rank || 99, a.b.rank || 99) - Math.min(b.a.rank || 99, b.b.rank || 99)) || a.date - b.date,
     tv: (a, b) => (nat(b) - nat(a)) || (onAir(b) - onAir(a)) || pop(b) - pop(a), mine: (a, b) => (mine(b) - mine(a)) || a.date - b.date, just: (a, b) => (scored.get(b.key) || 0) - (scored.get(a.key) || 0) };
   const SORT_NAMES = [['big', 'By competition'], ['soon', 'Starting soonest'], ['pop', 'Most popular'], ['close', 'Closest matchup'], ['ranked', 'Ranked teams first'], ['tv', 'National TV first'], ['mine', 'My teams first']];
-  const PER = 5, FLAT = 24;
-  function plural(n, one, many) { return `${n} ${n === 1 ? one : many}` }
-  // a section of cards or rows; an id keeps focus when it redraws
-  function block(id, title, gs, opts = {}) {
-    const folded = opts.fold && L.fold.has(id), all = L.more.has(id), shown = opts.cap && !all ? gs.slice(0, opts.cap) : gs, hid = gs.length - shown.length;
-    const body = folded ? '' : `${L.view === 'compact' ? `<div class="card lv-rows">${shown.map(row).join('')}</div>` : `<div class="g4 hm-cards">${shown.map(g => cardOf(g)).join('')}</div>`}
-      ${hid > 0 ? `<button type="button" class="bt ghost lv-more" data-livemore="${esc(id)}">Show all ${gs.length} ${esc(opts.noun || 'games')}</button>` : all && opts.cap && gs.length > opts.cap ? `<button type="button" class="lk lv-more" data-liveless="${esc(id)}">Show fewer</button>` : ''}`;
-    return `<section class="lv-g${opts.cls ? ' ' + opts.cls : ''}${folded ? ' folded' : ''}" aria-labelledby="lvh-${esc(id)}" data-lvsec="${esc(id)}"><div class="sec-h">${opts.fold
-      ? `<h2 id="lvh-${esc(id)}"><button type="button" class="lv-fold" aria-expanded="${!folded}" data-livefold="${esc(id)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${folded ? 'M9 6l6 6-6 6' : 'M6 9l6 6 6-6'}"/></svg><span>${esc(title)}</span></button></h2>`
-      : `<h2 id="lvh-${esc(id)}">${esc(title)}</h2>`}<span class="lb">${plural(gs.length, 'game', 'games')}${opts.why ? ` · ${esc(opts.why)}` : ''}</span></div>${body}</section>`;
+  const STATE_RANK = { in: 0, pre: 1, post: 2 };
+  const inGroup = show => show === 'done' ? (a, b) => b.date - a.date : show === 'all' ? (a, b) => (STATE_RANK[a.state] - STATE_RANK[b.state]) || (a.state === 'post' ? b.date - a.date : a.date - b.date) : SORTS.soon;
+  const FLAT = 24, CAP = 8, LONG = 40;   // a long night caps each league at eight rows with "Show all"
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  /* one league (or "Your teams", or one ordered list): a header row that folds, then its rows */
+  function group(id, title, gs, o = {}) {
+    const folded = o.fold !== false && L.fold.has(id), all = L.more.has(id), cap = o.cap || 0, shown = cap && !all ? gs.slice(0, cap) : gs, hid = gs.length - shown.length, hid$ = 'lvh-' + slug(id);
+    const live = gs.filter(g => g.state === 'in').length, count = `${plural(gs.length, 'game', 'games')}${live && live < gs.length ? ` · ${live} live` : ''}`;
+    const mark = o.fold === false ? '' : '<i class="lw-tri" aria-hidden="true"></i>';   // v4: the prototype's summary triangle
+    const head = o.fold === false ? `<h2 class="lw-gh" id="${hid$}"><span class="lw-ghb">${mark}<span class="lw-gn">${esc(title)}</span><span class="lw-gc">${count}</span></span></h2>`
+      : `<h2 class="lw-gh" id="${hid$}"><button type="button" class="lw-ghb lw-fold" aria-expanded="${!folded}" data-livefold="${esc(id)}">${mark}<span class="lw-gn">${esc(title)}</span><span class="lw-gc">${count}</span></button></h2>`;
+    const body = folded ? '' : `${L.view === 'cards' ? `<div class="g4 hm-cards lw-cards">${shown.map(card).join('')}</div>` : `<div class="lw-rows">${shown.map(g => row(g, o.flat)).join('')}</div>`}
+      ${hid > 0 ? `<button type="button" class="lw-more" data-livemore="${esc(id)}">Show all ${gs.length} ${esc(o.noun || 'games')}</button>` : all && cap && gs.length > cap ? `<button type="button" class="lw-more" data-liveless="${esc(id)}">Show fewer</button>` : ''}`;
+    return `<section class="lw-g${folded ? ' folded' : ''}${o.cls ? ' ' + o.cls : ''}" aria-labelledby="${hid$}" data-lvsec="${esc(id)}">${head}${body}</section>`;
   }
-  let cardOf = g => '';
   function arrange(list, show) {
-    if (L.sort !== 'big') {   // one ordered list, a page at a time
+    if (L.sort !== 'big') {   // one ordered list, a page at a time, each row naming its league
       const sorted = [...list].sort(SORTS[L.sort] || SORTS.soon), name = (SORT_NAMES.find(x => x[0] === L.sort) || [])[1] || (L.sort === 'just' ? 'Just scored first' : 'Ordered');
-      return block('flat', name, sorted, { cap: FLAT, noun: show === 'live' ? 'live games' : 'games' });
+      return [group('flat', name, sorted, { cap: FLAT, fold: false, flat: true, icon: 'live', noun: show === 'live' ? 'live games' : 'games' })];
     }
-    let h = '';
-    const used = new Set(), take = (gs, n) => { const out = gs.filter(g => !used.has(g.key)).slice(0, n); out.forEach(g => used.add(g.key)); return out };
-    if (list.length > 8) {   // a long night: the few worth seeing first
-      const my = take(list.filter(mine).sort(SORTS.soon), 12);
-      if (my.length) h += block('mine', 'My teams', my, { why: 'teams and games you follow' });
-      const top = take([...list].filter(g => pop(g) >= 75).sort(SORTS.pop), 4);
-      if (top.length) h += block('top', 'Top games', top, { why: 'biggest leagues, ranked teams and national TV' });
-      // two honest groups: a US national network, and anything else listed (a team's regional network, a local station, a stream)
-      const tv = take([...list].filter(nat).sort(SORTS.pop), 4);
-      if (tv.length) h += block('tv', 'National TV', tv, { why: 'on a US national network' });
-      const avail = take([...list].filter(g => !nat(g) && onAir(g)).sort(SORTS.pop), 4);
-      if (avail.length) h += block('watch', 'Available to watch', avail, { why: 'local TV or streaming, often only in the teams’ home areas' });
-      if (show === 'next') { const soon = take(list.filter(g => g.date - Date.now() < 3600e3).sort(SORTS.soon), 6); if (soon.length) h += block('hour', 'Starting in the next hour', soon) }
-      h += `<h2 class="lv-allh">All competitions</h2>`;
-    }
+    const out = [], sort = inGroup(show), cap = list.length > LONG ? CAP : 0;
+    // v4: one card per league, as the prototype draws it; the reader's teams have the Following tab (and lift their league)
     const groups = new Map();
-    for (const g of [...list].sort(show === 'done' ? (a, b) => b.date - a.date : SORTS.soon)) { const k = comp(g); (groups.get(k) || groups.set(k, []).get(k)).push(g) }
-    const order = [...groups].sort((a, b) => Math.max(...b[1].map(pop)) - Math.max(...a[1].map(pop)));
+    for (const g of list) { const k = comp(g); if (!groups.has(k)) groups.set(k, { k, sport: g.sport, gs: [] }); groups.get(k).gs.push(g) }
+    // sport, then league: a sport ranks by its biggest league, a league by its biggest game
+    const gp = x => Math.max(...x.gs.map(pop)), sportTop = new Map();
+    for (const x of groups.values()) sportTop.set(x.sport, Math.max(sportTop.get(x.sport) ?? -1e9, gp(x)));
+    const order = [...groups.values()].sort((x, y) => (sportTop.get(y.sport) - sportTop.get(x.sport)) || (SPORT_ORDER.indexOf(x.sport) - SPORT_ORDER.indexOf(y.sport)) || (gp(y) - gp(x)));
     // folding is remembered by competition name, so "NCAAB" stays folded tomorrow too
-    h += order.map(([k, gs]) => block('c:' + k, k, gs, { cap: PER, fold: true, noun: `${k} games` })).join('');
-    return h;
+    for (const x of order) out.push(group('c:' + x.k, x.k, x.gs.sort(sort), { cap, icon: x.sport, noun: `${x.k} games` }));
+    return out;
   }
 
-  function render(el) {
-    const H = hub(), games = H?.games() || [], ready = !!H?.at(), today = L.day === 0;
-    const ufcLive = today ? (H?.ufc() || []).filter(e => e.state === 'in') : [];
-    const inSport = g => L.sport === 'all' || g.sport === L.sport, only = ONLY_F[L.only] || ONLY_F.all;
-    const live = games.filter(g => g.state === 'in'), next = games.filter(g => g.state === 'pre').sort((a, b) => a.date - b.date), done = games.filter(g => g.state === 'post').sort((a, b) => b.date - a.date);
-    const count = k => live.filter(g => k === 'all' || g.sport === k).length + (k === 'all' || k === 'ufc' ? ufcLive.length : 0);
-    // another day has nothing live: show what that day holds
-    const show = !today && L.show === 'live' ? (L.day < 0 ? 'done' : 'next') : L.show;
-    const set = show === 'live' ? live : show === 'next' ? next : done;
-    const list = set.filter(inSport).filter(only).filter(watchOk);
-    const ufcBlock = show === 'live' && L.only === 'all' && (L.sport === 'all' || L.sport === 'ufc') ? ufcLive.map(e => `<button type="button" class="card hit lv-ufc" data-livego="ufc"><span class="pl live"><i></i>Live</span><span class="rw-t"><b>${esc(e.name)}</b><small>${esc(e.live ? `${e.live.a.name} v ${e.live.b.name} · ${e.live.detail}` : 'Fight night under way')}</small></span>${ic('arrow', 18)}</button>`).join('') : '';
-    // just finished: today's games that ended in the last two hours stay in view under the live ones
-    const recent = today && show === 'live' && L.only === 'all' ? done.filter(inSport).filter(g => Date.now() - g.date < 5 * 3600e3).slice(0, 4) : [];
-    const sName = (SPORTS.find(x => x[0] === L.sport) || [])[1] || '';
-    const filtered = L.sport !== 'all' || L.only !== 'all' || L.watch !== 'any';
-    const wName = (WATCH.find(x => x[0] === L.watch) || [])[1] || '';
-    const sp = L.sport !== 'all' ? `${sName.toLowerCase()} ` : '';
-    const none = L.watch !== 'any' && L.only === 'all' ? [`No ${sp}games ${show === 'live' ? 'live right now' : show === 'next' ? 'to come' : 'among the results'} match “${wName}”`, L.watch === 'unknown' ? 'Every game here lists at least one channel.' : 'The feed lists US channels only; a game with no listing shows under “Unknown availability”.', 'watch:any', `Clear “${wName}”`]
-      : L.only !== 'all' ? [`No ${sp}${ONLY_NONE[L.only] || 'games'} ${show === 'live' ? 'right now' : show === 'next' ? 'to come' : 'among the results'}`, ONLY_WHY[L.only] || '', 'only:all', `Clear “${(ONLY.find(x => x[0] === L.only) || [])[1] || ''}”`]
-      : show === 'live' ? [`No ${sp}games are live right now`, next.filter(inSport)[0] ? `Next up: ${next.filter(inSport)[0].a.name} v ${next.filter(inSport)[0].b.name} at ${next.filter(inSport)[0].date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : 'Nothing else is scheduled today in this sport.', 'show:next', 'See what is up next']
-      : show === 'next' ? [today ? 'Nothing more to start today' : `Nothing scheduled ${dayLabel(L.day).toLowerCase()}`, today ? 'Every game on today’s board has started or finished.' : 'Pick another day above.', today ? 'show:live' : 'day:0', today ? 'See what is live' : 'Back to today']
-      : [today ? 'Nothing has finished yet' : 'No results for this day', today ? 'Results from today’s games collect here.' : 'Pick another day above.', today ? 'show:live' : 'day:0', today ? 'See what is live' : 'Back to today'];
-    const at = H?.at?.() || 0;
-    const card = g => window.flCard({ ...cardFacts(g), attrs: hubAttr(g), extra: just(g) }); cardOf = card;
-    if ((L.sort === 'just' && show !== 'live') || (L.sort === 'soon' && show === 'done') || !(L.sort in SORTS || L.sort === 'big')) L.sort = 'big';
-    // the 30-second refresh patches the page in place (morph.js), so a card, a switch or the menu the reader is on is not rebuilt
-    (window.flMorph ? h => window.flMorph(el, h) : h => { el.innerHTML = h })(`<header class="pg-head"><div><h1 class="pg-title">Live${today ? '' : ` · ${dayLabel(L.day)}`}</h1><p class="pg-sub">${today ? 'Every game in play, in every sport. Scores update on their own.' : L.day < 0 ? 'Yesterday’s results, in every sport.' : 'Tomorrow’s schedule, in every sport.'}</p></div>
-        <div class="lv-head-r"><div class="seg" role="radiogroup" aria-label="Day">${[-1, 0, 1].map(o => `<button type="button" role="radio" aria-checked="${L.day === o}" class="${L.day === o ? 'on' : ''}" tabindex="${L.day === o ? 0 : -1}" data-liveday="${o}">${dayLabel(o)}</button>`).join('')}</div>
-        ${today ? `<div class="seg" role="radiogroup" aria-label="Show">${[['live', `Live now${live.length + ufcLive.length ? ` · ${live.length + ufcLive.length}` : ''}`], ['next', 'Up next'], ['done', 'Finished']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${L.show === k}" class="${L.show === k ? 'on' : ''}" tabindex="${L.show === k ? 0 : -1}" data-liveshow="${k}">${l}</button>`).join('')}</div>` : ''}</div></header>
-      <p class="lv-upd lb" aria-live="off">${at ? `<span class="dot-live" aria-hidden="true"></span><span>Updated <span data-lvago="${at}">${ago(at)}</span> · ${today ? (window.flSaver?.() ? 'data saver: refreshes every 2 minutes' : 'refreshes every 30 seconds') : 'scores for this day'}</span>` : 'Loading the scoreboards…'}</p>
-      <div class="lv-opts"><div class="seg" role="radiogroup" aria-label="View">${[['cards', 'Cards'], ['compact', 'Compact']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${L.view === k}" class="${L.view === k ? 'on' : ''}" tabindex="${L.view === k ? 0 : -1}" data-liveview="${k}">${l}</button>`).join('')}</div>
-        <label class="lv-sp"><input class="sw" type="checkbox" role="switch" id="lvSpoil" ${window.flMC?.spoilAll() ? 'checked' : ''}> Spoiler-free <span class="lb">hide scores until I reveal them</span></label></div>
-      <div class="cx-row scroll" role="group" aria-label="Sport">${SPORTS.map(([k, l]) => `<button type="button" class="cx" aria-pressed="${L.sport === k}" data-livesport="${k}">${esc(l)}${count(k) ? `<b class="lv-n num" aria-label="${count(k)} live">${count(k)}</b>` : ''}</button>`).join('')}</div>
-      <div class="lv-filt"><div class="cx-row scroll lv-only" role="group" aria-label="Show only">${ONLY.map(([k, l]) => `<button type="button" class="cx sm" aria-pressed="${L.only === k}" data-liveonly="${k}" aria-describedby="lvWhy-${k}" title="${esc(ONLY_WHY[k])}">${esc(l)}</button>`).join('')}</div>
-        <div hidden>${ONLY.map(([k]) => `<span id="lvWhy-${k}">${esc(ONLY_WHY[k])}</span>`).join('')}</div>
-        <div class="lv-sels">${window.flTV ? `<label class="fl-f lv-sort lv-watch"><span class="lb">Watch</span><select class="inp sm" id="lvWatch" aria-label="Where to watch">${WATCH.map(([k, l]) => `<option value="${k}"${L.watch === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : ''}
-        <label class="fl-f lv-sort"><span class="lb">Order</span><select class="inp sm" id="lvSort" aria-label="Order">${[...SORT_NAMES.slice(0, 1), ...(show === 'live' ? [['just', 'Just scored first']] : []), ...SORT_NAMES.slice(1)].filter(([k]) => !(show === 'done' && k === 'soon')).map(([k, l]) => `<option value="${k}"${L.sort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div></div>
-      ${filtered ? `<p class="lv-scope" role="status"><b>${esc([sName && L.sport !== 'all' ? sName : 'All sports', L.only !== 'all' ? ONLY_NONE[L.only] || '' : '', L.watch !== 'any' ? wName : ''].filter(Boolean).join(', '))}</b> · ${list.length + (L.sport === 'ufc' ? ufcLive.length : 0)} shown<button type="button" class="lk" data-livereset>Show everything</button></p>` : ''}
-      ${!ready ? `<div class="g4">${'<div class="skl hm-card-skl"></div>'.repeat(8)}</div>`
-        : !list.length && !ufcBlock ? `<div class="card emp">${ic('live', 30)}<b>${none[0]}</b><p>${esc(none[1])}</p><button type="button" class="bt ghost" data-livego2="${none[2]}">${none[3]}</button></div>`
-        : `${ufcBlock}${arrange(list, show)}`}
-      ${recent.length ? `<section class="lv-g lv-recent" aria-label="Just finished"><div class="sec-h"><h2>Just finished</h2><button type="button" class="lk" data-liveshow="done">All results</button></div>${L.view === 'compact' ? `<div class="card lv-rows">${recent.map(row).join('')}</div>` : `<div class="g4 hm-cards">${recent.map(card).join('')}</div>`}</section>` : ''}`);
+  /* ---------- one game: a row ---------- */
+  // a crest, or the team's mark (cards.js flTeamMark: its abbreviation, else its initials) on its own colour (low
+  // strength) when the feed has no logo or the picture fails
+  const crest = t => `<span class="lw-logo"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" onerror="this.nextElementSibling.hidden=false;this.remove()">` : ''}<span class="lw-ini" aria-hidden="true"${t.logo ? ' hidden' : ''}>${esc(window.flTeamMark(t))}</span></span>`;
+  const sp = g => g.state !== 'pre' && !!window.flMC?.spoil(g.key);
+  function said(g, st) {
+    const hide = sp(g), A = g.a.full || g.a.name, B = g.b.full || g.b.name;
+    return `${A} ${g.state === 'pre' || hide || st.k === 'off' && g.a.score === '' ? 'v' : `${g.a.score} to ${g.b.score}`} ${B}, ${st.said}${hide ? ', score hidden by spoiler-free mode' : ''}${g.tv ? `, on ${g.tv}` : ''}`;
+  }
+  /* v4: the prototype's fixture row, one centred grid: status | first team (right-aligned) | crest | score or "vs" | crest |
+     second team | the row's extras (TV, pick, just scored; wide screens only). The whole row opens the Match Centre. */
+  function row(g, flat) {
+    const st = statusOf(g), hide = sp(g), h = hotOf(g), post = g.state === 'post' && !hide, noScore = g.state === 'pre' || (st.k === 'off' && g.a.score === '');
+    const name = (t, o, cls) => { const nm = t.name || t.full, ab = t.ab && t.ab.toLowerCase() !== String(nm).toLowerCase() ? t.ab : '';
+      return `<span class="lw-t ${cls}${post && o.winner ? ' lose' : ''}${post && t.winner ? ' win' : ''}"><span class="lw-nm">${t.rank ? `<em class="lw-rk">${esc(t.rank)}</em>` : ''}<span class="n-s">${esc(nm)}</span>${ab ? `<span class="n-a">${esc(ab)}</span>` : ''}</span></span>` };
+    const sc = (t, o, side) => `<b class="lw-sc num${post && o.winner ? ' lose' : ''}${h?.[side] ? ' bump' : ''}">${hide ? '<span aria-hidden="true">–</span>' : esc(t.score)}</b>`;
+    const x = [g.tv ? `<span class="lw-tv">${ic('tv', 14)}<span>${esc(g.tv)}</span></span>` : '', hasPick(g) ? '<span class="lw-pick">Pick</span>' : '', just(g)].filter(Boolean).join('');
+    return `<button type="button" class="lw-row fixture k-${st.k}" ${hubAttr(g)} aria-label="${esc(said(g, st))}">
+      <span class="lw-st"><span class="lw-stt num">${st.k === 'in' ? '<i class="lw-dot" aria-hidden="true"></i>' : ''}${esc(st.t)}</span>${flat ? `<small class="lw-lgt">${esc(comp(g))}</small>` : ''}</span>
+      ${name(g.a, g.b, 'fx-a')}${crest(g.a)}<span class="fx-sc">${noScore ? '<span class="fx-vs">vs</span>' : `${sc(g.a, g.b, 'a')}<span class="fx-dash" aria-hidden="true">–</span>${sc(g.b, g.a, 'b')}`}</span>${crest(g.b)}${name(g.b, g.a, 'fx-b')}
+      <span class="lw-x">${x}</span></button>`;
   }
   // a tag on a game whose score changed in the last few minutes, unless its score is hidden
-  const just = g => { const t = scored.get(g.key); return t && Date.now() - t < 5 * 60000 && g.state === 'in' && !window.flMC?.spoil(g.key) ? `<span class="pl lv-just">Scored ${ago(t)}</span>` : '' };
-  // the same card Home draws
+  const just = g => { const t = scored.get(g.key); return t && Date.now() - t < 5 * 60000 && g.state === 'in' && !sp(g) ? `<span class="lw-just">Scored ${ago(t)}</span>` : '' };
+  // the card layout (Filters, Layout: Cards): the same card Home draws
   const TINT = 'var(--muted)';
-  // a card's spoken name never carries a score that spoiler-free is hiding
-  const hid = g => g.state !== 'pre' && !!window.flMC?.spoil(g.key);
-  const cardFacts = g => ({ id: 'lv' + g.key, hc: g.a.color || TINT, ac: g.b.color || TINT, label: `${g.a.full || g.a.name} ${g.state === 'pre' || hid(g) ? 'v' : g.a.score + ' to ' + g.b.score} ${g.b.full || g.b.name}, ${g.short}${hid(g) ? ', score hidden by spoiler-free mode' : ''}${g.tv ? `, on ${g.tv}` : ''}`, state: g.state, lg: g.lgName || g.short, tv: g.tv,
+  const cardFacts = g => ({ id: 'lv' + g.key, hc: g.a.color || TINT, ac: g.b.color || TINT, label: said(g, statusOf(g)), state: g.state, lg: g.lgName || g.short, tv: g.tv,
     a: { name: g.a.name, ab: g.a.ab, logo: g.a.logo, score: g.a.score, rank: g.a.rank, lose: g.state === 'post' && g.b.winner, win: g.a.winner }, b: { name: g.b.name, ab: g.b.ab, logo: g.b.logo, score: g.b.score, rank: g.b.rank, lose: g.state === 'post' && g.a.winner, win: g.b.winner },
-    clock: g.clock, final: g.final, note: g.note, date: g.date, ...(g.state !== 'pre' && window.flMC?.spoil(g.key) ? { spoil: true } : {}) });
-  // the compact view: one line a game, for scanning a long night
-  const row = g => { const sp = g.state !== 'pre' && window.flMC?.spoil(g.key), t = (x, o) => `<span class="lv-t${!sp && g.state === 'post' && o.winner ? ' lose' : ''}">${x.logo ? `<img src="${esc(x.logo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '<i></i>'}<span>${x.rank ? `<em>${esc(x.rank)}</em> ` : ''}${esc(x.name)}</span>${g.state === 'pre' ? '' : `<b class="num">${sp ? '<span aria-hidden="true">–</span><span class="sr-only">Score hidden by spoiler-free mode</span>' : esc(x.score)}</b>`}</span>`;
-    return `<button type="button" class="lv-row${g.state === 'in' ? ' is-live' : ''}" ${hubAttr(g)} aria-label="${esc(`${g.a.full || g.a.name} ${g.state === 'pre' || sp ? 'v' : g.a.score + ' to ' + g.b.score} ${g.b.full || g.b.name}${sp ? ', score hidden by spoiler-free mode' : ''}`)}">
-      <span class="lv-when num${g.state === 'in' ? ' on' : ''}">${g.state === 'pre' ? esc(g.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : esc(g.state === 'in' ? g.clock || 'Live' : sp ? 'Final' : g.final || 'Final')}</span>
-      <span class="lv-ts">${t(g.a, g.b)}${t(g.b, g.a)}</span>${g.tv ? `<span class="lb lv-tv">${esc(g.tv)}</span>` : ''}</button>` };
+    clock: statusOf(g).t, final: g.final, note: g.note, date: g.date, ...(sp(g) ? { spoil: true } : {}) });
+  const card = g => window.flCard ? window.flCard({ ...cardFacts(g), attrs: hubAttr(g), extra: just(g) }) : row(g);
+
+  /* ---------- freshness ---------- */
+  const STALE_X = 3;   // the scores count as late after three polling intervals without a successful read
+  const pollMs = () => (hub()?.games?.() || []).some(g => g.state === 'in') ? 30000 : 60000;
+  const everyMs = () => window.flSaver?.() ? 120000 : pollMs();
+  // only the scoreboards this page reads (ESPN's, through Home's loader); a sport page's own feed failing is not Live's news
+  const badBoards = () => (window.flFeeds?.bad?.() || []).filter(r => r.kind === 'scoreboard' && r.espn);
+  const andList = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+  function fresh() {
+    const at0 = hub()?.at?.() || 0, every = everyMs(), bad = badBoards();
+    // every scoreboard this page reads is failing: Home's board time says when it last tried, not when it last worked
+    const known = (window.flFeeds?.list?.() || []).filter(r => r.kind === 'scoreboard' && r.espn), down = known.length > 0 && known.every(r => r.bad);
+    const at = down ? Math.max(0, ...known.map(r => r.good || 0)) : at0;
+    return { at, tried: at0, every, down, stale: L.day === 0 && (down || (!!at && Date.now() - at > STALE_X * every)), bad };
+  }
+  function freshLine(F, quiet) {
+    if (F.down && !F.at) return `<p class="lw-fresh is-late" data-fl-stale><span class="lw-fdot late" aria-hidden="true"></span><span><b>Scores unavailable</b> · nothing has loaded yet</span></p>`;
+    if (!F.at) return `<p class="lw-fresh" role="status"><span class="lw-fdot wait" aria-hidden="true"></span>Loading scores…</p>`;
+    if (L.day !== 0) return `<p class="lw-fresh"><span>Scores ${esc(dayWords(L.day).replace(/^on /, 'for '))} · updated <span data-lvago="${F.at}">${agoS(F.at)}</span></span></p>`;
+    if (F.stale) return `<p class="lw-fresh is-late" data-fl-stale><span class="lw-fdot late" aria-hidden="true"></span><span><b>Delayed</b> · last update <span data-lvago="${F.at}">${agoS(F.at)}</span></span>${quiet ? '' : '<button type="button" class="lw-retry" data-liveretry>Try again</button>'}</p>`;
+    return `<p class="lw-fresh"><span class="lw-fdot ok" aria-hidden="true"></span><span>Updated <span data-lvago="${F.at}">${agoS(F.at)}</span><span class="lw-every"> · every ${Math.round(F.every / 1000) >= 60 ? `${Math.round(F.every / 60000)} min` : `${Math.round(F.every / 1000)} s`}</span></span></p>`;
+  }
+
+  /* ---------- the page ---------- */
+  // v4 (the prototype's Games page): the same five tabs on every day, All first; another day opens on All
+  const showFor = () => L.day === 0 ? L.show : L.dshow || 'all';
+  const SHOWS = () => [['all', 'All'], ['live', 'Live'], ['next', 'Upcoming'], ['done', 'Final'], ['mine', 'Following']];
+  let lastCount = 0;
+  function render(el) {
+    if (!el.querySelector(':scope > #lvMain')) { el.innerHTML = `<div class="lw" id="lvMain"></div>${sheetShell()}`; bindSheet(el) }
+    const main = el.querySelector('#lvMain');
+    const H = hub(), games = H?.games() || [], ready = !!H?.at(), today = L.day === 0, F = fresh();
+    const ufcLive = today ? (H?.ufc() || []).filter(e => e.state === 'in') : [];
+    const inSport = g => L.sport === 'all' || g.sport === L.sport, only = ONLY_F[L.only] || ONLY_F.all;
+    const by = { live: games.filter(g => g.state === 'in'), next: games.filter(g => g.state === 'pre'), done: games.filter(g => g.state === 'post'), mine: games.filter(mine), all: games };
+    const show = showFor(), keepF = g => inSport(g) && only(g) && watchOk(g);
+    const list = (by[show] || by.all).filter(keepF);
+    const n = k => (by[k] || []).filter(keepF).length + (k === 'live' && (L.sport === 'all' || L.sport === 'ufc') && L.only === 'all' ? ufcLive.length : 0);
+    const liveIn = k => by.live.filter(g => k === 'all' || g.sport === k).length + ((k === 'all' || k === 'ufc') ? ufcLive.length : 0);
+    if ((L.sort === 'just' && show !== 'live') || (L.sort === 'soon' && show === 'done') || !(L.sort in SORTS || L.sort === 'big')) L.sort = 'big';
+    const ufcRows = show === 'live' && L.only === 'all' && (L.sport === 'all' || L.sport === 'ufc') ? ufcLive : [];
+    // just finished: today's games that ended in the last five hours stay in view under the live ones
+    const recent = today && show === 'live' && L.only === 'all' && L.sort === 'big' ? by.done.filter(inSport).filter(watchOk).filter(g => Date.now() - g.date < 5 * 3600e3).sort((a, b) => b.date - a.date).slice(0, 6) : [];
+    const sName = (SPORTS.find(x => x[0] === L.sport) || [])[1] || '', wName = (WATCH.find(x => x[0] === L.watch) || [])[1] || '';
+    const sp$ = L.sport !== 'all' ? `${sName.toLowerCase()} ` : '';
+    const nextUp = by.next.filter(inSport).sort((a, b) => a.date - b.date)[0];
+    const none = !games.length ? [today ? 'No games today' : `No games ${dayWords(L.day)}`, 'None of the scoreboards we read lists a game for this day.', L.day < DAYS ? `day:${L.day + 1}` : 'day:0', L.day < DAYS ? `See ${L.day + 1 === 1 ? 'tomorrow' : dayLabel(L.day + 1)}` : 'Back to today']
+      : L.watch !== 'any' && L.only === 'all' ? [`No ${sp$}games match “${wName}”`, L.watch === 'unknown' ? 'Every game here lists at least one channel.' : 'The feed lists US channels only; a game with no listing shows under “Unknown availability”.', 'watch:any', `Clear “${wName}”`]
+      : L.only !== 'all' ? [`No ${sp$}${ONLY_NONE[L.only] || 'games'} ${show === 'live' ? 'right now' : show === 'next' ? 'to come' : show === 'done' ? 'among the results' : 'for this day'}`, ONLY_WHY[L.only] || '', 'only:all', `Clear “${(ONLY.find(x => x[0] === L.only) || [])[1] || ''}”`]
+      : show === 'live' ? [`No ${sp$}games live right now`, nextUp ? `Next up: ${nextUp.a.name} v ${nextUp.b.name}, ${hm(nextUp.date)}.` : 'Nothing else is scheduled today in this sport.', nextUp ? 'show:next' : 'show:done', nextUp ? `See upcoming (${n('next')})` : 'See finished games']
+      : show === 'next' ? [today ? `No more ${sp$}games to start today` : `No ${sp$}games scheduled`, today ? 'Every game on today’s board has started or finished.' : 'Try another day or sport.', today ? 'show:all' : 'day:0', today ? 'See all of today' : 'Back to today']
+      : show === 'mine' ? [`No ${sp$}games you follow ${today ? 'today' : dayWords(L.day)}`, 'Follow a game in Match Centre, or follow a team, and its games show here.', 'show:all', 'See all games']
+      : show === 'done' ? [today ? `No ${sp$}games have finished yet` : `No ${sp$}results for this day`, today ? 'Results from today’s games collect here.' : 'Try another day or sport.', today ? 'show:live' : 'day:0', today ? 'See what is live' : 'Back to today']
+      : [`No ${sp$}games for this day`, 'Try another sport.', 'sport:all', 'Show every sport'];
+    const scope = [L.only !== 'all' ? ['only', (ONLY.find(x => x[0] === L.only) || [])[1]] : null, L.watch !== 'any' ? ['watch', wName] : null, L.sort !== 'big' ? ['sort', (SORT_NAMES.find(x => x[0] === L.sort) || [])[1] || 'Just scored first'] : null].filter(Boolean);
+    const filtN = scope.length;
+    // a scoreboard that failed while others answered: one line where its games would be (states.js has the details)
+    const late = ready && F.bad.length && !F.down ? F.bad.filter(r => L.sport === 'all' || r.sport === L.sport) : [];
+    const lateLine = late.length && window.flFeeds?.inline ? window.flFeeds.inline(`${andList([...new Set(late.map(r => r.name.replace(/ (scores|data)$/i, '')))].slice(0, 3))} scores are delayed.${Math.max(...late.map(r => r.good || 0)) ? ` Showing the last good update from ${hm(new Date(Math.max(...late.map(r => r.good || 0))))}.` : ''}`, 'data-liveretry') : '';
+    let bodyH;
+    if (!ready) {
+      const waiting = window.flSkel?.within ? window.flSkel.within('live:board', redraw) : true;
+      bodyH = waiting ? `<div class="lw-skel" aria-hidden="true">${'<div class="lw-skg"><i class="skl"></i>' + '<i class="skl"></i>'.repeat(3) + '</div>'}${'<div class="lw-skg"><i class="skl"></i>' + '<i class="skl"></i>'.repeat(2) + '</div>'}</div>`
+        : (window.flFeeds?.inline || (t => `<p role="status">${esc(t)}</p>`))(F.bad.length ? 'Scores didn’t load. Our source isn’t answering right now.' : 'Scores are taking longer than usual to load.', 'data-liveretry');
+    } else if (F.down && !games.length) {
+      bodyH = (window.flFeeds?.inline || (t => `<p role="status">${esc(t)}</p>`))('Scores didn’t load. Our source isn’t answering right now, so we can’t say which games are on.', 'data-liveretry');
+    } else if (!list.length && !ufcRows.length) {
+      bodyH = `<div class="lw-empty">${ic('live', 22)}<div><b>${esc(none[0])}</b><p>${esc(none[1])}</p></div><button type="button" class="bt ghost sm" data-livego2="${esc(none[2])}">${esc(none[3])}</button></div>`;
+    } else bodyH = '';
+    const groups = ready && (list.length || ufcRows.length) ? [
+      ...(ufcRows.length ? [`<section class="lw-g" aria-labelledby="lvh-ufc" data-lvsec="ufc"><h2 class="lw-gh" id="lvh-ufc"><span class="lw-ghb"><span class="lw-gn">UFC</span><span class="lw-gc">${plural(ufcRows.length, 'event', 'events')}</span></span></h2><div class="lw-rows">${ufcRows.map(e => `<button type="button" class="lw-row fixture k-in lw-ufc" data-livego="ufc" aria-label="${esc(`${e.name}, live${e.live ? `: ${e.live.a.name} v ${e.live.b.name}, ${e.live.detail}` : ''}. Open fight night`)}"><span class="lw-st"><span class="lw-stt num"><i class="lw-dot" aria-hidden="true"></i>Live</span></span><span class="fx-ev"><b>${esc(e.live ? `${e.live.a.name} v ${e.live.b.name}` : e.name)}</b><small>${esc(e.live ? `${e.name} · ${e.live.detail}` : 'Fight night under way')}</small></span><span class="lw-x"></span></button>`).join('')}</div></section>`] : []),
+      ...arrange(list, show),
+      ...(recent.length ? [group('recent', 'Just finished', recent, { fold: false, flat: true, icon: 'check', cls: 'lw-recent' })] : [])] : [];
+    lastCount = list.length + ufcRows.length;
+    // v4: "Games" with the seven-day strip on the right, then the status tabs (gold underline) with the freshness line,
+    // the sport menu and Filters on their right; every filter from before is still in the Filters panel
+    const cal = Array.from({ length: DAYS * 2 + 1 }, (_, i) => i - DAYS).map(o => { const d = dayDate(o), on = L.day === o;
+      return `<button type="button" data-liveday="${o}" aria-pressed="${on}" aria-label="${esc(d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}${o === 0 ? ', today' : ''}"><span>${o === 0 ? 'Today' : esc(d.toLocaleDateString([], { weekday: 'short' }))}</span><strong>${d.getDate()}</strong></button>` }).join('');
+    const html = `<header class="lw-head"><div class="lw-top"><h1 class="pg-title lw-h1">Games</h1><div class="fl-cal lw-cal" role="toolbar" aria-label="Day">${cal}</div></div>
+      <div class="lw-bar">
+        <div class="lw-show lw-tabs" role="radiogroup" aria-label="Show">${SHOWS().map(([k, l]) => { const on = show === k, c = k === 'live' ? n(k) : 0; return `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" tabindex="${on ? 0 : -1}" data-liveshow="${k}">${l}${ready && c ? `<b class="lw-n num is-live" aria-label="${c} live">${c}</b>` : ''}</button>` }).join('')}</div>
+        <div class="lw-tools">${freshLine(F, !!lateLine || (F.down && !games.length))}
+        <label class="lw-sport"><span class="sr-only">Sport</span><select id="lvSport" aria-label="Sport">${SPORTS.map(([k, l]) => `<option value="${k}"${L.sport === k ? ' selected' : ''}>${esc(l)}${today && k !== 'all' && liveIn(k) ? ` · ${liveIn(k)} live` : ''}</option>`).join('')}</select></label>
+        <button type="button" class="lw-fbtn${filtN ? ' on' : ''}" id="lvFiltBtn" aria-haspopup="dialog" aria-expanded="${!!sheetOpen()}" aria-controls="lvFilt">${ic('filter', 16)}<span class="lw-fbl">Filters</span>${filtN ? `<b class="num" aria-label="${filtN} on">${filtN}</b>` : ''}</button></div>
+      </div>
+      ${scope.length ? `<div class="lw-scope" role="group" aria-label="Filters in use">${scope.map(([k, l]) => `<button type="button" class="lw-chip" data-liveclear="${k}" aria-label="Remove filter: ${esc(l)}">${esc(l)}${ic('x', 14)}</button>`).join('')}<button type="button" class="lk" data-livereset>Clear all</button></div>` : ''}</header>
+      ${lateLine}${bodyH}${groups.length ? `<div class="lw-list${F.stale ? ' is-stale' : ''}${L.view === 'cards' ? ' is-cards' : ''}">${groups.join('')}</div>` : ''}`;
+    // the refresh patches the page in place (morph.js), so a row, a switch or the menu the reader is on is not rebuilt
+    if (window.flMorph) window.flMorph(main, html); else main.innerHTML = html;
+    paintSheet(el, show);
+  }
+
+  /* ---------- the Filters panel: a popover on a wide screen, a bottom sheet on a phone ---------- */
+  const phone = () => matchMedia('(max-width: 640px)').matches;
+  const dlg = () => document.getElementById('lvFilt');
+  const sheetOpen = () => dlg()?.open;
+  const sheetShell = () => `<dialog class="fl-dialog lw-filt" id="lvFilt" aria-labelledby="lvFiltH"><div class="fl-dialog__head"><h2 id="lvFiltH">Filters</h2><button type="button" class="fl-dialog__x" data-livefilt="close" aria-label="Close filters">${ic('x', 18)}</button></div><div class="fl-dialog__body" id="lvFiltBody"></div><div class="fl-dialog__foot" id="lvFiltFoot"></div></dialog>`;
+  function paintSheet(el, show) {
+    const body = el.querySelector('#lvFiltBody'), foot = el.querySelector('#lvFiltFoot'); if (!body) return;
+    const sorts = [...SORT_NAMES.slice(0, 1), ...(show === 'live' ? [['just', 'Just scored first']] : []), ...SORT_NAMES.slice(1)].filter(([k]) => !(show === 'done' && k === 'soon'));
+    const html = `<fieldset class="lw-fs"><legend>Show only</legend><div class="lw-opts">${ONLY.map(([k, l]) => `<div class="lw-opt${L.only === k ? ' on' : ''}"><button type="button" aria-pressed="${L.only === k}" data-liveonly="${k}" aria-describedby="lvWhy-${k}">${esc(l)}</button><small id="lvWhy-${k}">${esc(ONLY_WHY[k])}</small></div>`).join('')}</div></fieldset>
+      <div class="lw-f2">${window.flTV ? `<label class="lw-sel"><span>Where to watch</span><select class="fl-select" id="lvWatch">${WATCH.map(([k, l]) => `<option value="${k}"${L.watch === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : ''}
+        <label class="lw-sel"><span>Order</span><select class="fl-select" id="lvSort">${sorts.map(([k, l]) => `<option value="${k}"${L.sort === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+      <fieldset class="lw-fs"><legend>Display</legend><div class="lw-disp"><div class="seg" role="radiogroup" aria-label="Layout">${[['compact', 'Rows'], ['cards', 'Cards']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${L.view === k}" class="${L.view === k ? 'on' : ''}" tabindex="${L.view === k ? 0 : -1}" data-liveview="${k}">${l}</button>`).join('')}</div>
+        <label class="lw-sw"><input class="sw" type="checkbox" role="switch" id="lvSpoil" ${window.flMC?.spoilAll() ? 'checked' : ''}><span>Spoiler-free<small>Hide scores until I reveal them</small></span></label></div></fieldset>`;
+    if (window.flMorph) window.flMorph(body, html); else body.innerHTML = html;
+    const f = `<button type="button" class="bt ghost" data-livereset>Reset</button><button type="button" class="bt" data-livefilt="close">${lastCount ? `Show ${plural(lastCount, 'game', 'games')}` : 'Done'}</button>`;
+    if (window.flMorph) window.flMorph(foot, f); else foot.innerHTML = f;
+  }
+  function openSheet(on) {
+    const d = dlg(), btn = document.getElementById('lvFiltBtn'); if (!d) return;
+    if (on && !d.open) {
+      const asSheet = phone(); d.classList.toggle('is-pop', !asSheet);
+      if (asSheet) { d.removeAttribute('style'); d.showModal(); document.documentElement.classList.add('lw-lock') }
+      else { place(d); d.show() }
+      btn?.setAttribute('aria-expanded', 'true');
+      (d.querySelector('[data-liveonly][aria-pressed="true"]') || d.querySelector('button'))?.focus();
+    } else if (!on && d.open) {
+      d.close(); document.documentElement.classList.remove('lw-lock'); btn?.setAttribute('aria-expanded', 'false');
+      if (d.contains(document.activeElement) || document.activeElement === document.body) btn?.focus();
+    }
+  }
+  // the popover sits under its button, right edges aligned, and never runs past the bottom of the window
+  function place(d) { const r = document.getElementById('lvFiltBtn')?.getBoundingClientRect(); if (!r) return; const top = Math.round(r.bottom + 8);
+    d.style.top = top + 'px'; d.style.right = Math.max(12, Math.round(innerWidth - r.right)) + 'px'; d.style.maxHeight = Math.max(280, innerHeight - top - 16) + 'px' }
+  function bindSheet(el) {
+    const d = el.querySelector('#lvFilt');
+    d.addEventListener('close', () => { document.documentElement.classList.remove('lw-lock'); document.getElementById('lvFiltBtn')?.setAttribute('aria-expanded', 'false') });
+    d.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); openSheet(false) } });
+    // a tap on the dimmed page behind the sheet closes it (the dialog element itself is the backdrop's target)
+    d.addEventListener('click', ev => { if (ev.target === d && d.matches(':modal')) { const r = d.getBoundingClientRect(); if (ev.clientY < r.top || ev.clientX < r.left || ev.clientX > r.right) openSheet(false) } });
+  }
+  document.addEventListener('pointerdown', ev => { const d = dlg(); if (d?.open && d.classList.contains('is-pop') && !d.contains(ev.target) && !ev.target.closest?.('#lvFiltBtn')) openSheet(false) }, true);
+  addEventListener('scroll', () => { const d = dlg(); if (d?.open && d.classList.contains('is-pop')) place(d) }, { passive: true });
+  addEventListener('resize', () => { const d = dlg(); if (d?.open && d.classList.contains('is-pop')) { if (phone()) openSheet(false); else place(d) } });
+
   const page = () => document.getElementById('pg-live');
-  const redraw = () => { const el = page(); if (!el || el.hidden) return; const a = document.activeElement, key = el.contains(a) ? a.id === 'lvSpoil' || a.id === 'lvSort' || a.id === 'lvWatch' ? '#' + a.id : ['data-live', 'data-livesport', 'data-liveshow', 'data-liveview', 'data-liveonly', 'data-liveday', 'data-livefold'].map(k => a.hasAttribute(k) ? `[${k}="${CSS.escape(a.getAttribute(k))}"]` : '').find(Boolean) : null;
-    render(el); if (key) el.querySelector(key)?.focus({ preventScroll: true }) };
-  document.addEventListener('fl:hub', () => { track(); redraw() }); document.addEventListener('fl:hubday', redraw); document.addEventListener('fl:spoil', redraw); document.addEventListener('fl:fc', () => { if (L.only === 'pred') redraw() });
-  document.addEventListener('change', ev => { if (ev.target.id === 'lvSpoil') window.flMC?.setSpoilAll(ev.target.checked); if (ev.target.id === 'lvSort') { L.sort = ev.target.value; keep(); redraw(); document.getElementById('lvSort')?.focus() }
-    if (ev.target.id === 'lvWatch') { L.watch = ev.target.value; L.more.clear(); keep(); redraw(); document.getElementById('lvWatch')?.focus() } });
+  const FOCUS_KEYS = ['data-live', 'data-liveshow', 'data-liveview', 'data-liveonly', 'data-liveday', 'data-livefold', 'data-livemore', 'data-liveclear'];
+  const redraw = () => { const el = page(); if (!el || el.hidden) return; const a = document.activeElement, key = el.contains(a) ? (a.id ? '#' + a.id : FOCUS_KEYS.map(k => a.hasAttribute(k) ? `[${k}="${CSS.escape(a.getAttribute(k))}"]` : '').find(Boolean)) : null;
+    render(el); if (key && !el.contains(document.activeElement)) el.querySelector(key)?.focus({ preventScroll: true }) };
+  document.addEventListener('fl:hub', () => { track(); redraw() }); document.addEventListener('fl:hubday', redraw); document.addEventListener('fl:spoil', redraw); document.addEventListener('fl:fc', () => { if (L.only === 'pred' || page()?.querySelector('.lw-x')) redraw() });
+  document.addEventListener('fl:feeds', () => { const el = page(); if (el && !el.hidden) redraw() });
+  document.addEventListener('change', ev => {
+    const id = ev.target.id; if (!['lvSpoil', 'lvSort', 'lvWatch', 'lvSport'].includes(id)) return;
+    if (id === 'lvSpoil') return window.flMC?.setSpoilAll(ev.target.checked);
+    if (id === 'lvSort') L.sort = ev.target.value; else if (id === 'lvWatch') { L.watch = ev.target.value; L.more.clear() } else { L.sport = ev.target.value; L.more.clear() }
+    keep(); redraw(); document.getElementById(id)?.focus();
+  });
   document.addEventListener('click', ev => {
     const el = page(); if (!el || el.hidden || !el.contains(ev.target)) return;
-    const s = ev.target.closest('[data-livesport]'); if (s) { L.sport = s.dataset.livesport; L.more.clear(); keep(); return redraw() }
-    const mo = ev.target.closest('[data-livemore]'); if (mo) { const id = mo.dataset.livemore, sec = mo.closest('.lv-g'), n = sec?.querySelectorAll('[data-live]').length || 0; L.more.add(id); redraw();
+    const fb = ev.target.closest('#lvFiltBtn'); if (fb) return openSheet(!sheetOpen());
+    if (ev.target.closest('[data-livefilt="close"]')) return openSheet(false);
+    if (ev.target.closest('[data-liveretry]')) { window.flFeeds?.wake?.(); window.flSkel?.restart?.('live:board'); hub()?.load(true); return redraw() }
+    const mo = ev.target.closest('[data-livemore]'); if (mo) { const id = mo.dataset.livemore, n = mo.closest('.lw-g')?.querySelectorAll('[data-live]').length || 0; L.more.add(id); redraw();
       // focus the first game that was hidden, so the keyboard carries on where the list was cut
       const now = page()?.querySelector(`[data-lvsec="${CSS.escape(id)}"]`); return (now?.querySelectorAll('[data-live]')[n] || now?.querySelector('[data-liveless]'))?.focus() }
-    const le = ev.target.closest('[data-liveless]'); if (le) { L.more.delete(le.dataset.liveless); redraw(); return page()?.querySelector(`[data-lvsec="${CSS.escape(le.dataset.liveless)}"] h2 button, [data-lvsec="${CSS.escape(le.dataset.liveless)}"] h2`)?.focus?.() }
+    const le = ev.target.closest('[data-liveless]'); if (le) { L.more.delete(le.dataset.liveless); redraw(); return page()?.querySelector(`[data-lvsec="${CSS.escape(le.dataset.liveless)}"] .lw-ghb`)?.focus?.() }
     const fo = ev.target.closest('[data-livefold]'); if (fo) { const id = fo.dataset.livefold; L.fold.has(id) ? L.fold.delete(id) : L.fold.add(id); keep(); redraw(); return page()?.querySelector(`[data-livefold="${CSS.escape(id)}"]`)?.focus() }
-    const o = ev.target.closest('[data-liveonly]'); if (o) { L.only = o.dataset.liveonly; keep(); redraw(); return el.querySelector(`[data-liveonly="${L.only}"]`)?.focus() }
-    if (ev.target.closest('[data-livereset]')) { L.sport = 'all'; L.only = 'all'; L.watch = 'any'; keep(); redraw(); return el.querySelector('[data-livesport="all"]')?.focus() }
-    const dy = ev.target.closest('[data-liveday]'); if (dy) { L.more.clear(); setDay(+dy.dataset.liveday); return el.querySelector(`[data-liveday="${L.day}"]`)?.focus() }
-    const g2 = ev.target.closest('[data-livego2]'); if (g2) { const [k, v] = g2.dataset.livego2.split(':'); if (k === 'only') L.only = v; else if (k === 'watch') L.watch = v; else if (k === 'show') L.show = v; else if (k === 'day') return setDay(+v); keep(); return redraw() }
-    const w = ev.target.closest('[data-liveshow]'); if (w) { L.show = w.dataset.liveshow; L.more.clear(); keep(); redraw(); return el.querySelector(`[data-liveshow="${L.show}"]`)?.focus() }
+    const o = ev.target.closest('[data-liveonly]'); if (o) { L.only = L.only === o.dataset.liveonly && o.dataset.liveonly !== 'all' ? 'all' : o.dataset.liveonly; L.more.clear(); keep(); redraw(); return el.querySelector(`[data-liveonly="${o.dataset.liveonly}"]`)?.focus() }
+    const cl = ev.target.closest('[data-liveclear]'); if (cl) { const k = cl.dataset.liveclear; if (k === 'only') L.only = 'all'; else if (k === 'watch') L.watch = 'any'; else L.sort = 'big'; keep(); redraw(); return (el.querySelector('[data-liveclear]') || el.querySelector('#lvFiltBtn'))?.focus() }
+    if (ev.target.closest('[data-livereset]')) { const inSheet = !!ev.target.closest('#lvFilt'); L.only = 'all'; L.watch = 'any'; L.sort = 'big'; L.more.clear(); keep(); redraw(); return (inSheet ? el.querySelector('[data-liveonly="all"]') : el.querySelector('#lvFiltBtn'))?.focus() }
+    const dy = ev.target.closest('[data-liveday]'); if (dy) { const o = +dy.dataset.liveday; L.more.clear(); setDay(o); return el.querySelector(`.lw-cal [data-liveday="${o}"]`)?.focus() }
+    const g2 = ev.target.closest('[data-livego2]'); if (g2) { const [k, v] = g2.dataset.livego2.split(':'); if (k === 'only') L.only = v; else if (k === 'watch') L.watch = v; else if (k === 'sport') L.sport = v; else if (k === 'show') { if (L.day === 0) L.show = v; else L.dshow = v } else if (k === 'day') return setDay(+v); keep(); redraw(); return el.querySelector('[data-liveshow][aria-checked="true"]')?.focus() }
+    const w = ev.target.closest('[data-liveshow]'); if (w) { if (L.day === 0) L.show = w.dataset.liveshow; else L.dshow = w.dataset.liveshow; L.more.clear(); keep(); redraw(); return el.querySelector(`[data-liveshow="${w.dataset.liveshow}"]`)?.focus() }
     const v = ev.target.closest('[data-liveview]'); if (v) { L.view = v.dataset.liveview; try { localStorage.setItem('fl.liveView', L.view) } catch { /* storage blocked (private browsing): carry on without it */ } redraw(); return el.querySelector(`[data-liveview="${L.view}"]`)?.focus() }
-    const u = ev.target.closest('[data-livego]'); if (u) { window.flPages.hide(); return document.querySelector('.tbs[data-sport="ufc"]')?.click() }
+    const u = ev.target.closest('[data-livego]'); if (u) { openSheet(false); window.flPages.hide(); return document.querySelector('.tbs[data-sport="ufc"]')?.click() }
     const g = ev.target.closest('[data-live]'); if (!g) return;
+    openSheet(false);
     const [sport, lg, id] = g.dataset.live.split('|'); window.flPages.hide(); hub()?.open({ sport, lg, id });
   });
-  function setDay(o) { L.day = o; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + o); hub()?.setDay?.(d); redraw() }
-  flSchedule.every('live:ago', 15000, () => { const el = page(); if (!el || el.hidden) return; el.querySelectorAll('[data-lvago]').forEach(t => { const x = ago(+t.dataset.lvago); if (t.textContent !== x) t.textContent = x }) });
+  function setDay(o) { L.day = Math.max(-DAYS, Math.min(DAYS, o)); L.dshow = ''; hub()?.setDay?.(dayDate(L.day)); redraw() }
+  // the "updated" time ticks, and the line turns to "Delayed" by itself when the reads stop arriving
+  let wasStale = false;
+  flSchedule.every('live:ago', 5000, () => { const el = page(); if (!el || el.hidden) return;
+    el.querySelectorAll('[data-lvago]').forEach(t => { const x = agoS(+t.dataset.lvago); if (t.textContent !== x) t.textContent = x });
+    const s = fresh().stale; if (s !== wasStale) { wasStale = s; redraw() } });
   window.flPages?.add('live', { title: 'Live', render, fresh: true,
     /* Home's glance numbers open the list they count: "show:live,watch:national". Any other filter is cleared, so the
        list matches the number that was pressed. */
     onShow(el, arg) { const kv = Object.fromEntries(String(arg || '').split(',').map(x => x.split(':')).filter(x => x.length === 2));
-      if (kv.show || kv.watch || kv.only) { L.day = 0; L.sport = 'all'; L.only = ONLY.some(x => x[0] === kv.only) ? kv.only : 'all'; L.more.clear(); if (['live', 'next', 'done'].includes(kv.show)) L.show = kv.show; L.watch = WATCH.some(x => x[0] === kv.watch) ? kv.watch : 'any'; keep(); redraw() }
+      if (kv.show || kv.watch || kv.only) { L.day = 0; L.sport = 'all'; L.only = ONLY.some(x => x[0] === kv.only) ? kv.only : 'all'; L.more.clear(); if (['all', 'live', 'next', 'done', 'mine'].includes(kv.show)) L.show = kv.show; L.watch = WATCH.some(x => x[0] === kv.watch) ? kv.watch : 'any'; keep(); redraw() }
       if (L.day) setDay(L.day); else hub()?.today(); L.timer?.stop();
       // every 30 s while a game is in play, else once a minute; rests while the tab is hidden
-      L.timer = flSchedule.every('live:poll', () => (hub()?.games?.() || []).some(g => g.state === 'in') ? 30000 : 60000, () => { if (!L.day && !(window.flSaver?.() && Date.now() - (hub()?.at() || 0) < 12e4)) return hub()?.load(true) }) },
-    onHide() { L.timer?.stop(); L.timer = null; if (L.day) hub()?.today() } });
+      L.timer = flSchedule.every('live:poll', pollMs, () => { if (!L.day && !(window.flSaver?.() && Date.now() - (hub()?.at() || 0) < 12e4)) return hub()?.load(true) }) },
+    onHide() { L.timer?.stop(); L.timer = null; openSheet(false); if (L.day) hub()?.today() } });
+  window.flLive = { statusOf };   // the status wording, for tests and the match centre
 })();

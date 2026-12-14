@@ -4,7 +4,7 @@
 // the research panel's number lists are valid; a table too wide for its box can be reached and scrolled by keyboard;
 // chips and sort headers are 44 px tall on a phone; the sports row and the day strip move with the arrow keys; a
 // phone panel closes when pulled down by its header; Trust and data shows a slow state with Try again after 12 s;
-// the chance is called "Floodlight chance" everywhere it is labelled.
+// a prop's chance is called "Model estimate" everywhere it is labelled (R2, v3; game forecasts keep "Floodlight chance").
 // Run: node tests/design/d8_a11y.test.js [--shots before|after]
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const { boot, t, done, ROOT } = require('../ui_dec8/harness');
@@ -23,10 +23,11 @@ const BOARD = { at: Math.round(NOW / 1000) - 60, checked: 40, ttl: 900, removed:
 const board = ctx => ctx.route(/\/api\/lab\/board\?sport=/, r => { const sp = new URL(r.request().url()).searchParams.get('sport'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sp === 'nba' ? BOARD : { ...BOARD, rows: [] }) }) });
 const theme = th => ctx => ctx.addInitScript(x => localStorage.setItem('floodlight-theme', x), th);
 const both = (...fs) => async ctx => { for (const f of fs) await f(ctx) };
-// the Prop Board (labboard.js) replaced Prop Explorer's table: a row opens its detail (a drawer on wide screens, the sheet on phones)
-// and the inspector's Research panel opens the panel
+// the Prop Board (labboard.js, redesigned Dec 12 2026): a row opens the Lab; its quick-view button opens the quick view (a drawer
+// on wide screens, the sheet on phones), and the quick view's Research panel opens the panel
 const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.labTour', '"done"')); await p.waitForSelector('#pbB tr.pb-r', { timeout: 15000 }); const row = p.locator('#pbB tr.pb-r').first();
-  if ((p.viewportSize()?.width || 1280) >= 1100) { await row.locator('td.pb-c-pr').click(); await p.waitForSelector('#pbI.is-drawer') } else { await row.click(); await p.waitForSelector('#pbI.is-sheet') }   // wide: a click opens the detail drawer
+  const qv = row.locator('[data-pbqv]'); if (await qv.isVisible()) await qv.click(); else await row.locator('td.pbx-c-li').click();   // v4: on a phone the row opens the drawer (no separate button, as in the prototype)
+  await p.waitForSelector((p.viewportSize()?.width || 1280) >= 1100 ? '#pbI.is-drawer' : '#pbI.is-sheet');
   await p.click('#pbI [data-pb="panel"]'); await p.waitForSelector('#rpT', { timeout: 8000 }); await p.waitForTimeout(700) };
 
 (async () => {
@@ -80,7 +81,7 @@ const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.l
 
   await t('390 px: chips, the sort headers and small selects are at least 44 px tall', async () => {
     const p = await B.page(390, '#/lab/props', { before: both(board, theme('night-match')) }); await p.waitForSelector('#pbB tr.pb-r, #pbE:not([hidden])', { timeout: 15000 });
-    const small = await p.evaluate(() => [...document.querySelectorAll('.kit-chip, .pb-t thead th button, .cx.sm, .tbs, .hub-chip')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map(e => `${e.className} “${e.textContent.trim().slice(0, 20)}” ${Math.round(e.getBoundingClientRect().height)}`));
+    const small = await p.evaluate(() => { return [...document.querySelectorAll('.kit-chip, .pbx-t thead th button, .pbx-bar button, .pbx-fav, .pbx-qv, .cx.sm, .tbs, .hub-chip')].filter(e => e.getClientRects().length && hit(e) < 43.5).map(e => `${e.className} “${e.textContent.trim().slice(0, 20)}” ${Math.round(hit(e))}`); function hit(e) { const t = e.classList.contains('tbs') ? -parseFloat(getComputedStyle(e, '::before').top) || 0 : 0; return e.getBoundingClientRect().height + 2 * Math.max(0, t) } });   // v4: the sport chips are drawn 36 px tall on a phone (the prototype) and pressed on a 46 px area (their ::before)
     assert.deepStrictEqual(small, []); await shot(p, 'a11y-targets-390'); await p.context().close();
     const q = await B.page(390, '#/predictions', { before: theme('night-match') }); await q.waitForTimeout(800);
     // a select inside its <label> is pressed anywhere on the label
@@ -116,9 +117,10 @@ const openPanel = async p => { await p.evaluate(() => localStorage.setItem('fl.l
     await shot(p, 'a11y-status-slow-1280'); await p.context().close();
   });
 
-  await t('one name for our number: "Floodlight chance" on the Predictions card and the research panel', async () => {
+  // R2 (v3): a prop's chance is the one "Model estimate" (docs/definitions.md); "Floodlight chance" is kept for game forecasts
+  await t('one name for our number: "Model estimate" on the prop research panel', async () => {
     const p = await B.page(1280, '#/lab/props', { before: both(board, theme('night-match')) }); await openPanel(p);
-    const txt = await p.locator('.rp-sheet').innerText(); assert.match(txt, /Floodlight chance/); assert.ok(!/Floodlight’s chance|Our chance/.test(txt)); await p.context().close();
+    const txt = await p.locator('.rp-sheet').innerText(); assert.match(txt, /Model estimate/); assert.ok(!/Floodlight’s chance|Floodlight chance|Our chance/.test(txt)); await p.context().close();
   });
 
   await done(B);

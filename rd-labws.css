@@ -1,0 +1,94 @@
+/* rd-labws.css: the Lab's player workspace as the site shows it (labpage.js), premium redesign v3, W3.
+   - Focused route (brief 7.1): a player, team or other-sports page open in the Lab is a research view of its own. The
+     Lab's overview (welcome, tools, trending players, starters, saved boards) steps aside, so Home, search, the Prop
+     Board and Match Centre land on the research itself. The Lab's tabs stay above it; Overview returns.
+   - The workspace's first frame (14.3): the known name at once, then shapes the size of the real header, stat tabs,
+     controls, sample tabs, chart and sidebar. No numbers and no anonymous blocks.
+   - A slow workspace (14.5): one short line with Retry, never a page-sized message.
+   Reads tokens.css only. */
+#pg-lab.lab-focus > :not(.lab-ws):not(.lab-nav):not(.lab-sub){display:none!important}
+#pg-lab.lab-focus .lab-ws{gap:8px;scroll-margin-top:0}
+/* the bar above the frame names the player for screen readers and focus only: Save, Favorite and Share are in the
+   frame's own header, so the bar takes no height */
+#pg-lab.lab-focus .lab-ws-h.is-bare{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#pg-lab.lab-focus .lab-ws:has(> .lab-ws-h.is-bare){row-gap:8px}
+#pg-lab.lab-focus .lab-save{margin-top:4px}
+
+/* ---------- the first frame ---------- */
+html:root[data-theme] .lab-skl.lws-sk{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;grid-template-columns:none;grid-template-rows:none;pointer-events:none}
+html:root[data-theme] .lab-skl.lws-sk[hidden]{display:none}
+.lws-sk .skl{display:block;min-height:0;border-radius:var(--fl-r-ctl,7px)}
+.lws-sk.is-slow .skl{animation:none!important;opacity:.55}
+.lws-sk-head{display:flex;align-items:center;gap:20px;height:108px;padding:0 20px;border:1px solid var(--border);border-radius:var(--fl-r-panel,14px);background:var(--surface)}
+.lws-sk .lws-sk-face{flex:none;width:80px;height:80px;border-radius:50%}
+.lws-sk-id{display:grid;gap:8px;min-width:0}
+.lws-sk .lws-sk-line{width:150px;height:12px}
+.lws-sk .lws-sk-line2{width:230px}
+.lws-sk .lws-sk-nm{width:260px;height:26px}
+.lws-sk-name{font:650 28px/1.1 var(--font-display);letter-spacing:-.02em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lws-sk-tabs{display:flex;gap:24px;align-items:center;height:44px;padding:0 12px;border-bottom:1px solid var(--border);overflow:hidden}
+.lws-sk-tabs .skl{flex:none;width:56px;height:14px}
+.lws-sk-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;min-height:0}
+.lws-sk-main{display:grid;grid-template-rows:auto auto 1fr;gap:12px}
+.lws-sk .lws-sk-ctl{height:40px;width:min(560px,100%)}
+.lws-sk-hits{display:flex;gap:8px}
+.lws-sk-hits .skl{flex:0 1 128px;height:72px}
+.lws-sk .lws-sk-chart{height:400px;border-radius:var(--fl-r-panel,14px)}
+.lws-sk .lws-sk-side{height:320px;border-radius:var(--fl-r-panel,14px)}
+@media (max-width:1179px){.lws-sk-body{grid-template-columns:minmax(0,1fr)}.lws-sk .lws-sk-side{display:none}}
+@media (max-width:640px){
+  .lws-sk-head{height:84px;gap:12px;padding:0 12px}
+  .lws-sk .lws-sk-face{width:60px;height:60px}
+  .lws-sk-name{font-size:22px}
+  .lws-sk .lws-sk-line2{width:160px}
+  .lws-sk-tabs{gap:18px}
+  .lws-sk-hits .skl{flex-basis:100px;height:70px}
+  .lws-sk .lws-sk-chart{height:300px}
+}
+
+/* ---------- a slow workspace: one line, with Retry ---------- */
+.lws-slow{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 8px;padding:10px 12px 10px 16px;border:1px solid var(--border);border-radius:var(--fl-r-comp,10px);background:var(--surface-2)}
+.lws-slow p{margin:0;font:400 14px/1.4 var(--font-body);color:var(--text-2)}
+.lws-slow b{font-weight:600;color:var(--text)}
+.lws-slow .bt{min-height:36px}
+@media (max-width:640px){.lws-slow .bt{min-height:44px}}
+
+@media (prefers-reduced-motion:reduce){.lws-sk .skl{animation:none!important}}
+html[data-motion="reduce"] .lws-sk .skl{animation:none!important}
+
+/* the focused view sits close under the Lab's tabs */
+#pg-lab.lab-focus{row-gap:16px}
+/* The Lab's tabs (Overview, Prop Board, Trends…) fold away while a player is open, at every width: the frame's header
+   has Back (labresearch.css shows it inside the site), so the player header sits right under the site's bar and the
+   whole chart, labels included, fits above the fold at 1440 x 900 (brief 7.1, 13.1; R1). */
+#pg-lab.lab-focus > .lab-nav{display:none!important}
+#pg-lab.lab-focus{row-gap:8px}
+#pg-lab.lab-focus:not(.lab-sub-on){padding-top:0;margin-top:0}
+
+/* The Lab overview and the focused player use the site's container and gutters (the same left and right edges as
+   Live, Predictions and Home at 1280, 1440 and 1920) and the same scrollbar behaviour, so neither the content nor the
+   wordmark in the site's bar moves when you open the Lab. pages.css made the Lab 1680 px wide with a fixed scrollbar
+   gutter; the Lab's own pages (the Prop Board and the other #/lab/<page> pages) keep that. */
+@media (min-width:1300px){html:root #pg-lab:not(.lab-sub-on){width:auto;max-width:none;margin-left:0}}
+html:root:has(#pg-lab:not([hidden]):not(.lab-sub-on)){scrollbar-gutter:auto}
+
+/* Fix round F1: the research frame's phone filters as the site's bottom sheet (labpage.js openFilters). Plain labelled
+   fields, 44 px tall, two minute fields side by side; Reset and Apply in the sheet's footer. */
+.lab-fs .fl-sheet__body{display:grid;gap:14px;padding-top:8px}
+.lab-fs-f{display:grid;gap:6px;min-width:0;font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+.lab-fs-f :is(select,input){width:100%;min-width:0;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface-2);color:var(--text);font:500 16px/1 var(--font-body);font-feature-settings:var(--fl-num)}
+.lab-fs-f :is(select,input):focus-visible{outline:0;box-shadow:var(--fl-focus)}
+.lab-fs-g{margin:0;padding:0;border:0;min-width:0}
+.lab-fs-g legend{padding:0;margin-bottom:6px;font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+.lab-fs-g>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lab-fs-g .lab-fs-f>span{font-size:12px;color:var(--muted)}
+.lab-fs-n{margin:0;font:400 12px/1.45 var(--font-body);color:var(--muted)}
+.lab-fs .fl-sheet__ft{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+
+/* Fix round v4 (fix-player): on a phone the focused player sits right under the site's bar, as in the prototype's
+   phone shot: the sports row steps aside while a player is open (the player's sport is the page's; Home, Live and the
+   tab bar keep it), so the Lab chart starts inside the first screen of a 390 x 844 phone. The "Some data delayed"
+   notice lives in the bar itself, so it stays. */
+@media (max-width:640px){
+  html:root[data-theme] body:has(#pg-lab.lab-focus:not([hidden])) .tb-row2{display:none}
+}

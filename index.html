@@ -22,10 +22,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Floodlight">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0A0B0D">
+<meta name="theme-color" content="#080A0F">
 <script id="flBoot">
 /* The saved theme, applied before anything is drawn so the page never flashes the wrong one. Unknown or missing: Stadium Gold. */
-(function(){var T={'floodlight':['dark','#0A0B0D','','Floodlight'],'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#090A0B','Barlow+Condensed:ital,wght@1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Syne:wght@800','Stadium Gold']};
+(function(){var T={'floodlight':['dark','#0A0B0D','','Floodlight'],'night-match':['dark','#0A0D12','Syne:wght@600..800&family=Manrope:wght@400..800','Night Match'],'team-colors':['light','#EEF0F4','Outfit:wght@400..900','Team Colors'],'members-club':['dark','#0B1411','Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800',"Members\u2019 Club"],'aurora-glass':['dark','#070A14','Sora:wght@200..800','Aurora Glass'],'chrono':['light','#F5F5F3','Jost:wght@200..700','Chrono'],'stadium-gold':['dark','#080A0F','Syne:wght@800','Midnight']};
 var r=document.documentElement,t=null,p={};try{t=localStorage.getItem('floodlight-theme');p=JSON.parse(localStorage.getItem('fl.look')||'{}')||{}}catch(e) { /* storage blocked (private browsing): carry on without it */ }
 var pv=/[?&]flpreview=([a-z-]+)/.exec(location.search);if(pv&&window.parent!==window){t=pv[1];window.FL_PREVIEW=true;r.classList.add('fl-preview')}   /* the theme preview in Settings: this theme, nothing saved */
 /* Dec 9 2026 (Erez): Stadium Gold is the one theme, for everyone, saved choices included. The other themes stay in the
@@ -86,7 +86,7 @@ html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-u
 <link rel="preconnect" href="https://images.fotmob.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="theme.css" id="flTheme">
 <link rel="stylesheet" href="arena.css" id="flArena">
 <link rel="stylesheet" href="tokens.css" id="flTokens">
@@ -96,6 +96,18 @@ html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-u
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="matchday.css">
 <link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="rd-base.css" class="fl-rd">
+<link rel="stylesheet" href="flchart.css" class="fl-rd">
+<link rel="stylesheet" href="rd-shell.css" class="fl-rd">
+<link rel="stylesheet" href="rd-home.css" class="fl-rd">
+<link rel="stylesheet" href="rd-board.css" class="fl-rd">
+<link rel="stylesheet" href="rd-live.css" class="fl-rd">
+<link rel="stylesheet" href="rd-lab.css" class="fl-rd">
+<link rel="stylesheet" href="rd-plans.css" class="fl-rd">
+<link rel="stylesheet" href="rd-landing.css" class="fl-rd">
+<link rel="stylesheet" href="rd-mobile.css" class="fl-rd">
+<link rel="stylesheet" href="rd-labws.css" class="fl-rd">
+<link rel="stylesheet" href="rd-trust.css" class="fl-rd">
 <script>
 /* resolves once the stylesheets marked data-fl-css (the built page loads them without blocking the first paint) are in;
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
@@ -141,7 +153,7 @@ var b=document.querySelector('#flGate .sp-h');if(!c||!b)return;var t=document.cr
 /* 12 seconds at most for the splash: after that it says so and offers Try again (a reload) */
 setTimeout(function(){var s=document.getElementById('flSplashSlow');if(!s||!s.closest('.fl-splash'))return;s.innerHTML='Still loading. The connection looks slow.<button type="button" onclick="location.reload()">Try again</button>'},12000);
 </script>
-<a class="skip" href="#groups">Skip to matches</a>
+<a class="skip" href="#flMain">Skip to content</a>
 <script>
 document.addEventListener('error', ev => {
   const img = ev.target;
@@ -166,7 +178,7 @@ document.addEventListener('error', ev => {
 </header>
 <div class="sr-only" id="announce" aria-live="assertive" role="status"></div>
 
-<main class="shell">
+<main class="shell" id="flMain" tabindex="-1">
   <nav class="rail" id="rail" aria-label="Competitions"></nav>
   <div class="chips" id="chips"></div>
   <section id="list" aria-label="Fixtures">
@@ -188,7 +200,7 @@ document.addEventListener('error', ev => {
 </main>
 <footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span>
 <div class="fl-foot-in">
-  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span></div>
+  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees.</span><span class="fl-foot-ver" data-fl-version></span></div>
   <nav class="fl-foot-links" aria-label="Site and policies">
     <div class="fl-foot-col"><h2 class="fl-foot-h">Research</h2><ul><li><a href="#/predictions" data-page="predictions">Predictions</a></li><li><a href="#/lab" data-page="lab">Lab</a></li><li><a href="#/history" data-page="history">Pick history</a></li></ul></div>
     <div class="fl-foot-col"><h2 class="fl-foot-h">Account</h2><ul><li><a href="#/pricing" data-page="pricing">Plans</a></li><li><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a></li></ul></div>
@@ -202,6 +214,8 @@ document.addEventListener('error', ev => {
 
 <!-- first: the shared components (flKit) every page script draws with -->
 <script src="kit.js"></script>
+<script src="flchart.js"></script>
+<script src="statread.js"></script>
 <script src="overlay.js"></script>
 <script src="players.js"></script>
 <script src="schedule.js"></script>
@@ -246,6 +260,7 @@ document.addEventListener('error', ev => {
 <script src="profile.js"></script>
 <script src="linecard.js"></script>
 <script src="fighter.js"></script>
+<script src="grade.js"></script>
 <script src="meter.js"></script>
 <script src="market.js"></script>
 <script src="labcore.js"></script>

@@ -5,7 +5,7 @@ import zlib
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "icons"
-BG = (10, 11, 13)          # the Floodlight theme's near-black page (#0A0B0D)
+BG = (7, 11, 24)           # the Midnight (stadium-gold) page, --bg #080A0F
 PANEL = (232, 236, 243)    # floodlight frame
 LAMP = (255, 178, 36)      # the one amber light (#FFB224)
 GLOW = (255, 178, 36)

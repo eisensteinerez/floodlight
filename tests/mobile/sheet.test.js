@@ -1,5 +1,5 @@
 // Mobile pass (msg-19): the Prop Board detail on a phone is a bottom sheet with the chart first, and a downward
-// swipe closes it. Checked at 390 and 360 px with the Lab fixture board: a tap on a card opens a dialog docked to
+// swipe closes it. Checked at 390 and 360 px with the Lab fixture board: a row's quick view button opens a dialog docked to
 // the bottom edge; the header (name, Close) stays at the top of the sheet; the chart comes before the hit-rate strip;
 // nothing in the sheet is wider than the screen; a short drag springs back, a sideways drag is left alone, and a
 // long drag down closes the sheet and gives the board back.
@@ -12,7 +12,8 @@ const before = async c => { await c.addInitScript(() => { localStorage.setItem('
   await c.route(/\/api\/lab\/board\?sport=/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(LAB.board(new URL(r.request().url()).searchParams.get('sport'))) })) };
 const state = p => p.evaluate(() => { const I = document.getElementById('pbI'), r = I.getBoundingClientRect(), top = s => I.querySelector(s)?.getBoundingClientRect().top;
   return { sheet: I.classList.contains('is-sheet'), role: I.getAttribute('role'), modal: I.getAttribute('aria-modal'), top: r.top, bottom: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right,
-    head: top('.pb-ih'), prop: top('.pb-ip'), chart: top('.pb-ic'), strip: top('.pb-istrip'), close: (b => b && { w: b.width, h: b.height })(I.querySelector('[data-pb="closesheet"]')?.getBoundingClientRect()),
+    // v4: the prototype's research drawer, a bottom sheet on phones: its header (.pb-ih), the pick row, the short plot, the hit-rate strip
+    head: top('.pb-ih'), prop: top('.pb-ip, .pbx-dr-row'), chart: top('.pb-ic, .pbx-plot'), strip: top('.pb-istrip'), close: (b => b && { w: b.width, h: b.height })(I.querySelector('[data-pb="closesheet"], [data-pb="closedrawer"]')?.getBoundingClientRect()),
     wide: [...I.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.kit-chips,.tbx-wrap,[data-sc]')).map(e => e.className).slice(0, 4), over: document.documentElement.scrollWidth - innerWidth, tf: I.style.transform } });
 // one finger, from (x, y) by (dx, dy) in steps, through the browser's own touch input
 async function drag(p, x, y, dx, dy, steps = 8) { const c = await p.context().newCDPSession(p), pt = (a, b) => [{ x: a, y: b, id: 1 }];
@@ -23,7 +24,7 @@ async function drag(p, x, y, dx, dy, steps = 8) { const c = await p.context().ne
 (async () => {
   const B = await boot();
   const open = async w => { const p = await B.page(w, '#/lab/explorer', { sport: 'basketball', tz: 'America/New_York', clock: NOW, before }); await p.clock.runFor(9000).catch(() => {}); await p.waitForTimeout(800);
-    await p.evaluate(() => document.querySelector('tr[data-pbi]').click()); await p.clock.runFor(300).catch(() => {}); await p.waitForTimeout(300); return p };
+    await p.evaluate(() => document.querySelector('tr[data-pbi] [data-pbqv]').click()); /* the row's quick view button: a tap on the row opens the Lab (Dec 12 redesign) */ await p.clock.runFor(300).catch(() => {}); await p.waitForTimeout(300); return p };
 
   for (const w of [390, 360]) await t(`${w}: a card opens a bottom sheet, header on top, chart before the hit rates`, async () => {
     const p = await open(w), s = await state(p);
@@ -57,15 +58,13 @@ async function drag(p, x, y, dx, dy, steps = 8) { const c = await p.context().ne
     await p.evaluate(() => { document.getElementById('pbI').scrollTop = 0 }); await p.waitForTimeout(100); await drag(p, 300, s.prop + 10, 0, 220); assert.ok(!(await state(p)).sheet, 'still open');
     await p.context().close();
   });
-  for (const w of [390, 360]) await t(`${w}: the Filters row stays at the top while the cards scroll, and its open panel keeps to the screen`, async () => {
+  for (const w of [390, 360]) await t(`${w}: the toolbar sticks under the header, its Filters button is 44 px, and the filter sheet keeps to the screen`, async () => {
     const B2 = await B.page(w, '#/lab/explorer', { sport: 'basketball', tz: 'America/New_York', clock: NOW, before }); await B2.clock.runFor(9000).catch(() => {}); await B2.waitForTimeout(800);
-    const r = await B2.evaluate(async () => { const f = document.querySelector('.pb-fa'); scrollTo(0, 1100); await new Promise(r => setTimeout(r, 400)); const a = f.getBoundingClientRect();
-      const btn = [...f.querySelectorAll('summary')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect())   /* the Columns picker is for the table: hidden on phone cards (msg-21) */.map(b => [Math.round(b.width), Math.round(b.height)]);
-      f.querySelector('.pb-more > summary').click(); await new Promise(r => setTimeout(r, 300)); const pop = f.querySelector('.pb-pop').getBoundingClientRect(), last = [...f.querySelectorAll('.pb-pop-f .bt')].pop().getBoundingClientRect();
-      return { y: scrollY, top: a.top, h: a.height, btn, popBottom: pop.bottom, lastBottom: last.bottom, vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth } });
-    assert.ok(r.y > 600, 'the page did not scroll'); assert.ok(Math.abs(r.top) <= 1, `the Filters row is at ${r.top}px`); assert.ok(r.h <= 64, `the stuck row is ${r.h}px tall`);
-    for (const b of r.btn) assert.ok(b[0] >= 44 && b[1] >= 44, `a button is ${b}`);
-    assert.ok(r.lastBottom <= r.vh, `Show lines is off the screen (${r.lastBottom} of ${r.vh})`); assert.ok(r.over <= 0, `page is ${r.over}px too wide`);
+    const r = await B2.evaluate(async () => { const bar = document.getElementById('pbBar'), fb = bar.querySelector('[data-pb="sheet"]').getBoundingClientRect();
+      bar.querySelector('[data-pb="sheet"]').click(); await new Promise(r => setTimeout(r, 300)); const fs = document.getElementById('pbFs').getBoundingClientRect(), show = document.querySelector('#pbFs .pbx-fs-f .is-primary').getBoundingClientRect();
+      return { sticky: getComputedStyle(bar).position, btn: [Math.round(fb.width), Math.round(fb.height)], fsBottom: fs.bottom, showBottom: show.bottom, vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth } });
+    assert.strictEqual(r.sticky, 'sticky'); assert.ok(r.btn[0] >= 44 && r.btn[1] >= 44, `the Filters button is ${r.btn}`);
+    assert.ok(Math.abs(r.fsBottom - r.vh) <= 1, `the sheet is not docked (${r.fsBottom} of ${r.vh})`); assert.ok(r.showBottom <= r.vh, `Show lines is off the screen (${r.showBottom} of ${r.vh})`); assert.ok(r.over <= 0, `page is ${r.over}px too wide`);
     assert.deepStrictEqual(B2.errors, []); await B2.context().close();
   });
   await done(B);

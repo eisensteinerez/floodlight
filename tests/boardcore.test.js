@@ -121,4 +121,13 @@ t('one rule for an open line: a player market with a number; tally counts market
   assert.deepEqual(B.tally(ms), { total: 2, by: { nba: 1, nhl: 1 } });
   assert.deepEqual(B.tally(B.rows(ms)), B.tally(ms), 'rows and markets agree');
 });
+t('one venue per game: lines of the same game never read "vs" beside "@" (R2, v3)', () => {
+  const mk = (k, home) => ({ mid: 'm' + k + home, sport: 'nba', name: 'Anthony Davis', team: 'LAL', opp: 'BOS', k, label: k, line: 10.5, side: 'over', start: '2026-12-09T01:11:00Z', home,
+    games: Array.from({ length: 10 }, (_, i) => ({ v: 9 + (i % 4), home: i % 2 === 0, opp: 'BOS' })) });
+  const lab = (rs) => rs.map(r => [r.home, r.gameLabel]);
+  // a line with no venue takes the venue another line of the same game gives
+  assert.deepStrictEqual(lab(B.rows([mk('reb', false), mk('pts', null)])), [[false, 'LAL @ BOS'], [false, 'LAL @ BOS']]);
+  // providers that disagree: the venue is not known, so both say "vs"
+  assert.deepStrictEqual(lab(B.rows([mk('reb', true), mk('pts', false)])), [[null, 'LAL vs BOS'], [null, 'LAL vs BOS']]);
+});
 console.log(`\n${n} passed`);

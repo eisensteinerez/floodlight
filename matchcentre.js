@@ -4,7 +4,10 @@
    recent form, the season series, TV listing) and nothing is estimated here except what is plainly counted from the
    plays themselves: lead changes, ties, the biggest lead and unanswered runs. A section with no data in the feed is
    left out rather than filled in. "Catch me up" is those counted facts written as sentences; no AI writes it.
-   Spoiler-free: scores can be hidden for one game or for every game, on the cards and in here, until you reveal them. */
+   Spoiler-free: scores can be hidden for one game or for every game, on the cards and in here, until you reveal them.
+   Round v4 (Dec 13): laid out as Erez's prototype match page: a title bar (competition, Share, "All games"), the stadium
+   hero with the duel, then one card of tabs (Team stats, Timeline, Match info, Teams, Box score) holding every section
+   above; a team's page (fixtures from its schedule, player research rows) opens from the Teams tab. */
 (() => {
   const root = document.documentElement;
   const { esc } = flCore;
@@ -66,7 +69,8 @@
         if (kind === 'score') { if (tid === a.id) sa++; else if (tid === b.id) sb++ }
         pa = sa; pb = sb;
       } else { const hs = num(p.homeScore), as = num(p.awayScore); if (hs == null || as == null) { pa = sa; pb = sb } else { [pa, pb] = ab(hs, as); sa = pa; sb = pb } }
-      return { id: String(p.id || i), i, text, type: tt, kind, team: tid, a: pa, b: pb, period: p.period?.number || 0, pd: p.period?.displayValue || '', clock: p.clock?.displayValue || '', card: /red/.test(slug) ? 'red' : /yellow/.test(slug) ? 'yellow' : '', who: p.participants?.[0]?.athlete?.displayName || '' };
+      return { id: String(p.id || i), i, text, type: tt, kind, team: tid, a: pa, b: pb, period: p.period?.number || 0, pd: p.period?.displayValue || '', clock: p.clock?.displayValue || '', card: /red/.test(slug) ? 'red' : /yellow/.test(slug) ? 'yellow' : '', who: p.participants?.[0]?.athlete?.displayName || '',
+        assists: (p.participants || []).slice(1).filter(x => !x.type || /assist/i.test(x.type)).map(x => x.athlete?.displayName).filter(Boolean), strength: p.strength?.text || '' };
     });
     // counted soccer scores must end on the real score, or the count is not shown (an own goal credited the other way, say)
     const scoreOk = !counted || (state === 'pre') || (String(sa) === String(a.score) && String(sb) === String(b.score));
@@ -102,7 +106,7 @@
       if (!pick.length) return null;
       return { cols: pick, start: st.athletes.filter(x => x.starter).map(x => ({ name: x.athlete?.displayName || '', pos: x.athlete?.position?.abbreviation || '', num: x.athlete?.jersey || '', stats: pick.map(k => x.stats?.[col(k)] ?? '–') })) } };
     const hurt = t => ((raw.injuries || []).find(x => String(x.team?.id) === t.id)?.injuries || []).map(x => ({ name: x.athlete?.displayName || '', pos: x.athlete?.position?.abbreviation || '', status: x.status || x.type?.description || '' })).filter(x => x.name).slice(0, 8);
-    const form = t => ((raw.lastFiveGames || []).find(x => String(x.team?.id) === t.id)?.events || []).map(e => ({ r: e.gameResult || '', opp: e.opponent?.abbreviation || e.opponent?.displayName || '', score: e.score || '', at: e.atVs === '@' ? 'at' : 'v', date: e.gameDate ? new Date(e.gameDate) : null })).filter(e => e.r).slice(0, 5);
+    const form = t => ((raw.lastFiveGames || []).find(x => String(x.team?.id) === t.id)?.events || []).map(e => ({ r: e.gameResult || '', opp: e.opponent?.abbreviation || e.opponent?.displayName || '', score: e.score || '', at: e.atVs === '@' ? '@' : 'vs', date: e.gameDate ? new Date(e.gameDate) : null })).filter(e => e.r).slice(0, 5);
     const ser = (raw.seasonseries || [])[0];
     const series = ser ? { title: ser.title || ser.seriesLabel || 'Series', summary: ser.summary || '', games: (ser.events || []).filter(e => String(e.id) !== String(g.id)).map(e => { const h = (e.competitors || []).find(c => c.homeAway === 'home') || {}, w = (e.competitors || []).find(c => c.homeAway === 'away') || {};
       return { date: e.date ? new Date(e.date) : null, done: e.status === 'post' || e.statusType?.completed, h: h.team?.abbreviation || h.team?.displayName || '', w: w.team?.abbreviation || w.team?.displayName || '', hs: h.score ?? '', ws: w.score ?? '' } }).sort((x, y) => (y.date || 0) - (x.date || 0)).slice(0, 5) } : null;
@@ -111,7 +115,20 @@
     const tv = watch ? watch.all.slice(0, 4) : [...new Set((raw.broadcasts || []).map(x => x.media?.name || x.media?.shortName || x.station).filter(Boolean))].slice(0, 4);
     const stats = (() => { const T = raw.boxscore?.teams || [], of = t => T.find(x => String(x.team?.id) === t.id)?.statistics || [], A = of(a), B = of(b);
       return A.map(s => ({ label: s.label || s.name, a: s.displayValue, b: B.find(x => x.name === s.name)?.displayValue })).filter(s => s.label && s.a != null && s.b != null).slice(0, 8) })();
-    return { slug: raw.header?.league?.slug || '', sport, halves: sport === 'basketball' && /college/.test(g.path || ''), a, b, state, detail: st.shortDetail || st.detail || '', desc: st.description || '', date: comp.date ? new Date(comp.date) : g.date, plays, pts, scoreOk, changes, ties, bigA, bigB, bigRuns, nowRun, wps,
+    /* the player box score, as each feed groups it: one table for basketball, passing/rushing/receiving (and the rest)
+       for football, batting and pitching for baseball, skaters and goalies for hockey. Nothing is added or worked out. */
+    const BOXNAME = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', fumbles: 'Fumbles', defensive: 'Defense', interceptions: 'Interceptions', kickReturns: 'Kick returns', puntReturns: 'Punt returns', kicking: 'Kicking', punting: 'Punting',
+      batting: 'Batting', pitching: 'Pitching', forwards: 'Forwards', defenses: 'Defense', skaters: 'Skaters', goalies: 'Goalies' };
+    const boxOf = t => { const blk = (raw.boxscore?.players || []).find(x => String(x.team?.id) === t.id); if (!blk) return null;
+      const groups = (blk.statistics || []).map((st, k) => { const key = st.name || st.type || String(k), labels = st.labels || st.names || [];
+        const rows = (st.athletes || []).map(x => ({ name: x.athlete?.displayName || '', short: x.athlete?.shortName || '', pos: x.athlete?.position?.abbreviation || '', starter: !!x.starter, dnp: !!x.didNotPlay || !(x.stats || []).length, reason: x.reason || '', stats: x.stats || [] })).filter(r => r.name);
+        return { key, title: BOXNAME[key] || String(st.text || '').trim().split(/\s+/).slice(-1)[0] || 'Players', labels, rows, totals: (st.totals || []).some(v => v !== '' && v != null) ? st.totals : null } }).filter(g => g.labels.length && g.rows.some(r => !r.dnp));
+      return groups.length ? groups : null };
+    /* every team stat the feed gives, both sides, in one shape (baseball nests them by batting, pitching, fielding) */
+    const tstats = (() => { const T = raw.boxscore?.teams || [], flat = t => { const out = []; for (const s of T.find(x => String(x.team?.id) === t.id)?.statistics || []) { if (Array.isArray(s.stats)) for (const x of s.stats) out.push({ key: `${s.name}.${x.name}`, name: x.name, label: x.label || x.displayName || x.abbreviation || x.name, v: x.displayValue }); else out.push({ key: s.name, name: s.name, label: s.label || s.displayName || s.name, v: s.displayValue }) } return out };
+      const A = flat(a), B = flat(b); return A.map(x => ({ key: x.key, name: x.name, label: x.label, a: x.v, b: B.find(y => y.key === x.key)?.v })).filter(x => x.label && x.a != null && x.b != null && x.a !== '' && x.b !== '') })();
+    const rheOf = c => c ? [c.score ?? '', c.hits ?? null, c.errors ?? null] : null;
+    return { slug: raw.header?.league?.slug || '', sport, box: { a: boxOf(a), b: boxOf(b) }, tstats, rhe: sport === 'baseball' ? { a: rheOf(cs.find(c => String(c.team?.id || c.id) === a.id)), b: rheOf(cs.find(c => String(c.team?.id || c.id) === b.id)) } : null, halves: sport === 'basketball' && /college/.test(g.path || ''), a, b, state, detail: st.shortDetail || st.detail || '', desc: st.description || '', date: comp.date ? new Date(comp.date) : g.date, plays, pts, scoreOk, changes, ties, bigA, bigB, bigRuns, nowRun, wps,
       periods: Math.max(a.lines.length, b.lines.length), leaders: { a: leadersOf(a), b: leadersOf(b) }, xi: { a: xi(a), b: xi(b) }, five: { a: five(a), b: five(b) }, hurt: { a: hurt(a), b: hurt(b) }, form: { a: form(a), b: form(b) }, series, tv, watch,
       venue: raw.gameInfo?.venue?.fullName || g.venue || '', crowd: raw.gameInfo?.attendance || 0, stats,
       sit: raw.situation ? { text: raw.situation.downDistanceText || raw.situation.shortDownDistanceText || '', poss: String(raw.situation.possession || ''), red: !!raw.situation.isRedZone, last: raw.situation.lastPlay?.text || '' } : null };
@@ -153,13 +170,20 @@
     return { p, mk, alone, led: p != null && mk != null && alone != null && Math.abs(p - mk) < .001 && r(alone) !== r(p) } };
   /* Our pick under the scoreboard: the same forecast the Prediction card reads, as the game card's strip (confidence
      tag, Model % against Market %, and a way into the Lab's props where the Lab covers the league). */
+  /* A player's name opens that player's research in the Lab at once (flLab.open), with the stat when the row says which,
+     wherever the Lab covers the league; elsewhere it stays plain text. */
+  const labOf = g => g ? (g.sport === 'soccer' ? 'soccer' : LAB[String(g.short || g.league || g.lg || '').toLowerCase()] || null) : null;
+  const STATK = { points: 'pts', rebounds: 'reb', assists: 'ast', steals: 'stl', blocks: 'blk', 'passing yards': 'pyd', 'rushing yards': 'ryd', 'receiving yards': 'reyd', receptions: 'rec', goals: 'goals', hits: 'h', 'home runs': 'hr', 'runs batted in': 'rbi', strikeouts: 'pk' };
+  const pname = (name, cat) => { const lab = labOf(M.g); if (!lab || !name) return esc(name || '');
+    const k = STATK[String(cat || '').toLowerCase()] || '';
+    return `<button type="button" class="linkbtn gx-pn" data-gxp="${esc(name)}" data-gxs="${lab}"${k ? ` data-gxk="${k}"` : ''}>${esc(name)}<span class="sr-only">, open research</span></button>` };
   const LAB = { nba: 'nba', wnba: 'wnba', nfl: 'nfl', nhl: 'nhl', mlb: 'mlb' }, TAG = { Strong: ['Strong lean', 'hi'], Lean: ['Lean', 'mid'], 'Toss-up': ['Toss-up', 'lo'] };
   function leanStrip(g, d, hide) {
     const m = fcFor(g, d); if (!m || !m.pick || !window.flGamePick) return '';
     const name = m.pick === 'draw' ? 'Draw' : m.pick === 'home' ? m.home : m.away, t = TAG[m.conf] || ['Lean', 'mid'], lab = g.sport === 'soccer' ? 'soccer' : LAB[String(g.short || g.league || g.lg || '').toLowerCase()];
     const N = fcNums(m), model = N.led ? N.alone : N.p, market = N.mk, pc = v => Math.round(v * 100);
     return window.flGamePick({ name, tag: t[0], tone: t[1], model, market,
-      said: `Floodlight’s lean, made before the start: ${name}, ${t[0].toLowerCase()}${N.led ? `, market ${pc(market)} percent, the chance published for the pick, Floodlight model ${pc(model)} percent` : `${model != null ? `, model ${pc(model)} percent` : ''}${market != null ? `, market ${pc(market)} percent` : ''}`}`,
+      said: `Floodlight’s pick, made before the start: ${name}, ${t[0].toLowerCase()}${N.led ? `, market ${pc(market)} percent, the chance published for the pick, Floodlight model ${pc(model)} percent` : `${model != null ? `, model ${pc(model)} percent` : ''}${market != null ? `, market ${pc(market)} percent` : ''}`}`,
       href: lab ? `#/lab/explorer?sport=${lab}&q=${encodeURIComponent(m.home)}` : '', hrefLabel: `Open the props for ${m.home} v ${m.away} in the Lab` });
   }
   function predBlock(g, d, hide) {
@@ -243,7 +267,7 @@
   document.addEventListener('fl:lm', () => { if (M.g && !host.hidden) paint() });
 
   /* ---------- pieces ---------- */
-  const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 5 ? 'just now' : s < 60 ? `${s} seconds ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago` };
+  const ago = t => window.flFmt ? window.flFmt.ago(t) : '';   // fmt.js: one rule for "… ago" ("just now" under 90 s), singular and plural
   const hm = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const until = t => { const s = Math.round((t - Date.now()) / 1000); if (s <= 0) return 'starting now'; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
     return d ? `in ${d} day${d === 1 ? '' : 's'} ${h} h` : h ? `in ${h} h ${String(m).padStart(2, '0')} min` : m ? `in ${m} min ${String(s % 60).padStart(2, '0')} s` : `in ${s % 60} s` };
@@ -253,8 +277,8 @@
     : d.halves && n <= 2 ? `${ord(n)} half` : d.halves ? 'overtime' : n > 4 ? 'overtime' : `${ord(n)} quarter`;
   const perShort = (d, n) => d.sport === 'soccer' ? (n === 1 ? '1H' : n === 2 ? '2H' : 'ET') : d.sport === 'baseball' ? String(n) : d.sport === 'hockey' ? (n > 3 ? 'OT' : 'P' + n) : d.halves ? (n <= 2 ? 'H' + n : 'OT') : n > 4 ? 'OT' : 'Q' + n;
   const when = (d, p) => p ? [d.sport === 'soccer' ? '' : perShort(d, p.period), p.clock].filter(Boolean).join(' ') : '';
-  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" data-name="${esc(t.name || t.full || '')}" loading="lazy" decoding="async">` : `<span class="fl-mono" aria-hidden="true" data-ini="${esc(ini(t.name || t.full))}"></span>`}</span>`;
-  const ini = n => { const w = String(n || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(/\s+/).filter(Boolean); return !w.length ? '' : w.length === 1 ? w[0].slice(0, 2).toUpperCase() : (w[0][0] + w[1][0]).toUpperCase() };
+  // a crest, or the team's mark (cards.js flTeamMark: the abbreviation, else the initials), the same as on Live and Home
+  const crest = (t, cls = 'gx-crest') => `<span class="${cls}">${t.logo ? `<img src="${esc(t.logo)}" alt="" data-name="${esc(t.full || t.name || '')}"${t.abbr ? ` data-abbr="${esc(t.abbr)}"` : ''} loading="lazy" decoding="async">` : `<span class="fl-mono" aria-hidden="true" data-ini="${esc(window.flTeamMark(t))}"></span>`}</span>`;
   const sideOf = (d, id) => id === d.a.id ? d.a : id === d.b.id ? d.b : null;
   const units = (d, n) => `${n} ${UNIT[d.sport][n === 1 ? 0 : 1]}`;
 
@@ -268,8 +292,10 @@
       return out;
     }
     const scoreTxt = `${Math.max(sa, sb)}–${Math.min(sa, sb)}`;
+    // the clock in the same words as the header and the Live rows ("Q3 · 8:01", not the feed's "3rd 8:01")
+    const det = d.state === 'in' && M.g && d.detail ? (window.flLive?.statusOf?.({ ...M.g, state: 'in', clock: d.detail, final: '', note: '' })?.t || d.detail) : d.detail;
     out.push(d.state === 'post' ? (top ? `${top.full || top.name} beat ${low.full || low.name} ${scoreTxt}.` : `${a.full || a.name} and ${b.full || b.name} finished level at ${sa}–${sb}.`)
-      : top ? `${top.full || top.name} lead ${low.full || low.name} ${scoreTxt}${d.detail ? ` (${d.detail})` : ''}.` : `It is level at ${sa}–${sb}${d.detail ? ` (${d.detail})` : ''}.`);
+      : top ? `${top.full || top.name} lead ${low.full || low.name} ${scoreTxt}${det ? ` (${det})` : ''}.` : `It is level at ${sa}–${sb}${det ? ` (${det})` : ''}.`);
     if (d.scoreOk && d.pts.length > 1) {
       const bits = [];
       if (d.changes) bits.push(`the lead has changed hands ${d.changes === 1 ? 'once' : d.changes + ' times'}`);
@@ -351,10 +377,12 @@
   }
 
   function lineups(d) {
-    const col = (t, k) => { const X = d.xi[k], F = d.five[k], L = d.leaders[k], I = d.hurt[k]; let h = '';
-      if (X?.start.length) h += `<p class="lb">${X.formation ? `Formation ${esc(X.formation)}` : 'Starting eleven'}</p><ul class="gx-xi">${X.start.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${esc(p.name)}${p.off ? ' <em class="lb">off</em>' : ''}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>${X.bench.length ? `<p class="lb">Came on</p><ul class="gx-xi">${X.bench.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${esc(p.name)}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>` : ''}`;
-      else if (F) h += `<div class="tbx-wrap"><table class="tbx gx-five"><thead><tr><th scope="col">Starters</th>${F.cols.map(c => `<th scope="col" class="r">${c}</th>`).join('')}</tr></thead><tbody>${F.start.map(p => `<tr><th scope="row">${esc(p.name)} <small class="lb">${esc(p.pos)}</small></th>${p.stats.map(s => `<td class="r num">${esc(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-      else if (L.length) h += `<ul class="gx-xi">${L.slice(0, 4).map(l => `<li><span>${esc(l.name)}</span><small class="lb">${esc(l.cat)} · ${esc(l.val)}</small></li>`).join('')}</ul>`;
+    // in play or final, the box score carries the starters and the leaders card the leaders
+    const during = d.state !== 'pre', boxed = during && (d.box?.a || d.box?.b), led = during && BOX_SPORTS.has(d.sport);
+    const col = (t, k) => { const X = d.xi[k], F = boxed ? null : d.five[k], L = led ? [] : d.leaders[k], I = d.hurt[k]; let h = '';
+      if (X?.start.length) h += `<p class="lb">${X.formation ? `Formation ${esc(X.formation)}` : 'Starting eleven'}</p><ul class="gx-xi">${X.start.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${pname(p.name)}${p.off ? ' <em class="lb">off</em>' : ''}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>${X.bench.length ? `<p class="lb">Came on</p><ul class="gx-xi">${X.bench.map(p => `<li><span class="num gx-num">${esc(p.num)}</span><span>${pname(p.name)}</span><small class="lb">${esc(p.pos)}</small></li>`).join('')}</ul>` : ''}`;
+      else if (F) h += `<div class="tbx-wrap"><table class="tbx gx-five"><thead><tr><th scope="col">Starters</th>${F.cols.map(c => `<th scope="col" class="r">${c}</th>`).join('')}</tr></thead><tbody>${F.start.map(p => `<tr><th scope="row">${pname(p.name)} <small class="lb">${esc(p.pos)}</small></th>${p.stats.map(s => `<td class="r num">${esc(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      else if (L.length) h += `<ul class="gx-xi">${L.slice(0, 4).map(l => `<li><span>${pname(l.name, l.cat)}</span><small class="lb">${esc(l.cat)} · ${esc(l.val)}</small></li>`).join('')}</ul>`;
       if (I.length) h += `<p class="lb">Injury report</p><ul class="gx-xi">${I.map(p => `<li><span>${esc(p.name)} <small class="lb">${esc(p.pos)}</small></span><em class="pl">${esc(p.status)}</em></li>`).join('')}</ul>`;
       return h ? `<div class="gx-col"><h4>${crest(t, 'gx-crest sm')}${esc(t.full || t.name)}</h4>${h}</div>` : '' };
     const a = col(d.a, 'a'), b = col(d.b, 'b');
@@ -365,10 +393,89 @@
     const f = row(d.a, 'a') + row(d.b, 'b'), s = d.series;
     const games = s?.games.filter(x => x.done).length ? `<ul class="gx-xi">${s.games.filter(x => x.done).map(x => `<li><span>${esc(x.w)} ${hide ? '' : esc(x.ws)} at ${esc(x.h)} ${hide ? '' : esc(x.hs)}</span><small class="lb">${x.date ? x.date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</small></li>`).join('')}</ul>` : '';
     const ser = s && (s.summary || games) ? `<div class="gx-ser"><h4>${esc(s.title)}</h4>${s.summary && !hide ? `<p>${esc(s.summary)}</p>` : ''}${games}</div>` : '';
-    const stats = d.stats.length && d.state !== 'pre' && !hide ? `<div class="gx-ser"><h4>Team numbers</h4><table class="tbx gx-st"><thead><tr><th scope="col" class="r">${esc(d.a.abbr || d.a.name)}</th><th scope="col"><span class="sr-only">Stat</span></th><th scope="col">${esc(d.b.abbr || d.b.name)}</th></tr></thead><tbody>${d.stats.map(x => `<tr><td class="r num">${esc(x.a)}</td><th scope="row">${esc(x.label)}</th><td class="num">${esc(x.b)}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const stats = '';   // the team numbers moved to their own card (statsCard)
     return f || ser || stats ? `${f ? `<div class="gx-ser"><h4>Recent form</h4>${f}</div>` : ''}${ser}${stats}` : '';
   }
   const hidden = why => `<div class="gx-hid">${ic('help', 22)}<p><b>Hidden while spoiler-free is on.</b> ${why}, so it stays covered until you reveal the score.</p><button type="button" class="bt sm" data-gx="reveal" aria-label="Reveal this section and the score of this game">Reveal this section</button></div>`;
+
+  /* ---------- each sport's own sections (premium v3, brief 12.3) ----------
+     Only what the game's feed carries: the box score (basketball, football, baseball, hockey), team stats, game leaders
+     and, for hockey, the scoring summary with assists and power plays. A section the sport should have but the feed
+     does not answer gets one plain line; nothing is filled in. */
+  const BOX_SPORTS = new Set(['basketball', 'football', 'baseball', 'hockey']);
+  const sec = (k, title, sub, body, style = '') => `<section class="card gx-card gz-card" id="gxs-${k}" data-gxk="${k}" aria-labelledby="gz${k}H"${style ? ` style="${style}"` : ''}><div class="sec-h"><h3 id="gz${k}H">${title}</h3>${sub ? `<span class="lb">${sub}</span>` : ''}</div>${body}</section>`;
+  const seg = (label, attr, items, on) => `<div class="seg gz-seg" role="radiogroup" aria-label="${esc(label)}">${items.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === on}" class="${k === on ? 'on' : ''}" tabindex="${k === on ? 0 : -1}" ${attr}="${esc(k)}">${l}</button>`).join('')}</div>`;
+  const teamVars = d => (window.flGameColours || window.flTeamColours)?.({ hc: d.a.color, ac: d.b.color }) || '';
+  function boxCard(d, hide) {
+    if (!BOX_SPORTS.has(d.sport) || d.state === 'pre') return '';
+    if (hide) return sec('box', 'Box score', '', hidden('The box score shows every player’s numbers'));
+    if (!d.box.a && !d.box.b) return sec('box', 'Box score', '', `<p class="gx-none">The game feed has no box score for this game yet.</p>`);
+    const side = (M.boxT === 'b' && d.box.b) || !d.box.a ? 'b' : 'a', t = d[side], G = d.box[side];
+    const grp = G.find(x => x.key === M.boxC) || G[0];
+    const teams = [['a', d.a], ['b', d.b]].filter(([k]) => d.box[k]).map(([k, x]) => [k, `${crest(x, 'gx-crest sm')}<span>${esc(x.abbr || x.name)}</span>`]);
+    const played = grp.rows.filter(r => !r.dnp), out = grp.rows.filter(r => r.dnp);
+    const split = d.sport === 'basketball' && played.some(r => r.starter) && played.some(r => !r.starter);
+    const rowH = r => `<tr><th scope="row"><span class="gz-pn">${pname(r.name)}</span>${r.pos ? ` <small>${esc(r.pos)}</small>` : ''}</th>${grp.labels.map((_, i) => `<td class="num">${esc(r.stats[i] ?? '–')}</td>`).join('')}</tr>`;
+    const body = split ? `${played.filter(r => r.starter).map(rowH).join('')}<tr class="gz-sub"><th scope="rowgroup" colspan="${grp.labels.length + 1}">Bench</th></tr>${played.filter(r => !r.starter).map(rowH).join('')}` : played.map(rowH).join('');
+    const tot = grp.totals ? `<tfoot><tr><th scope="row">Team</th>${grp.labels.map((_, i) => `<td class="num">${esc(grp.totals[i] ?? '')}</td>`).join('')}</tr></tfoot>` : '';
+    const name = t.full || t.name;
+    return sec('box', 'Box score', esc(name), `<div class="gz-ctl">${teams.length > 1 ? seg('Team', 'data-gzteam', teams, side) : ''}${G.length > 1 ? seg('Players', 'data-gzcat', G.map(x => [x.key, esc(x.title)]), grp.key) : ''}</div>
+      <div class="tbx-wrap gz-boxw" tabindex="0" role="region" aria-label="${esc(`${name}, ${grp.title.toLowerCase()} box score`)}"><table class="tbx gz-box"><caption class="sr-only">${esc(`${name}: ${grp.title}`)}</caption><thead><tr><th scope="col">${split ? 'Starters' : esc(grp.title)}</th>${grp.labels.map(l => `<th scope="col" class="num">${esc(l)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${tot}</table></div>
+      ${out.length ? `<p class="lb gz-dnp">Did not play: ${out.map(r => esc(r.name)).join(', ')}</p>` : ''}`);
+  }
+  const STAT_ORDER = {
+    basketball: ['fieldGoalPct', 'threePointFieldGoalPct', 'freeThrowPct', 'fieldGoalsMade-fieldGoalsAttempted', 'threePointFieldGoalsMade-threePointFieldGoalsAttempted', 'freeThrowsMade-freeThrowsAttempted', 'totalRebounds', 'offensiveRebounds', 'assists', 'steals', 'blocks', 'turnovers', 'pointsInPaint', 'fastBreakPoints', 'largestLead'],
+    football: ['totalYards', 'netPassingYards', 'rushingYards', 'firstDowns', 'thirdDownEff', 'fourthDownEff', 'turnovers', 'totalPenaltiesYards', 'possessionTime'],
+    soccer: ['possessionPct', 'totalShots', 'shotsOnTarget', 'wonCorners', 'foulsCommitted', 'yellowCards', 'redCards', 'offsides', 'saves'],
+    hockey: ['shotsTotal', 'pp', 'faceoffPercent', 'faceoffsWon', 'hits', 'blockedShots', 'takeaways', 'giveaways', 'penaltyMinutes'],
+    baseball: ['runs', 'hits', 'errors', 'homeRuns', 'walks', 'strikeouts', 'leftOnBase'] };
+  const STAT_LABEL = { possessionPct: 'Possession', totalShots: 'Shots', shotsOnTarget: 'Shots on target', wonCorners: 'Corners', foulsCommitted: 'Fouls', yellowCards: 'Yellow cards', redCards: 'Red cards', offsides: 'Offsides', saves: 'Saves',
+    shotsTotal: 'Shots on goal', faceoffPercent: 'Faceoffs won', faceoffsWon: 'Faceoffs won', hits: 'Hits', blockedShots: 'Blocked shots', penaltyMinutes: 'Penalty minutes', takeaways: 'Takeaways', giveaways: 'Giveaways',
+    runs: 'Runs', homeRuns: 'Home runs', walks: 'Walks', strikeouts: 'Strikeouts', errors: 'Errors', leftOnBase: 'Left on base', pp: 'Power plays' };
+  const statNum = v => { const s = String(v ?? '').trim(); let m;
+    if ((m = /^(\d+):(\d{2})$/.exec(s))) return +m[1] + m[2] / 60;
+    if ((m = /^(\d+)\s*[-/]\s*\d+/.exec(s))) return +m[1];
+    const n = parseFloat(s.replace('%', '')); return Number.isFinite(n) ? n : null };
+  const tidy = l => /^[A-Z0-9 %]+$/.test(l) && l.length > 3 ? l.charAt(0) + l.slice(1).toLowerCase() : l;
+  function statsCard(d, hide) {
+    if (d.state === 'pre') return '';
+    const T = [...d.tstats]; const by = k => T.find(x => x.name === k);
+    if (!T.length) return sec('stats', 'Team stats', '', `<p class="gx-none">The game feed has no team stats for this game yet.</p>`);
+    if (hide) return sec('stats', 'Team stats', '', hidden('Team stats show who is on top'));
+    // hockey: power-play goals out of chances, as one row
+    const ppg = by('powerPlayGoals'), ppo = by('powerPlayOpportunities');
+    if (ppg && ppo) T.push({ key: 'pp', name: 'pp', label: 'Power plays', a: `${ppg.a}/${ppo.a}`, b: `${ppg.b}/${ppo.b}` });
+    const skip = new Set(['powerPlayGoals', 'powerPlayOpportunities', 'powerPlayPct']);
+    const order = STAT_ORDER[d.sport] || [], rank = x => { const i = order.indexOf(x.name); return i < 0 ? 99 : i };
+    const rows = T.filter(x => !skip.has(x.name) && !(d.sport === 'soccer' && x.name === 'possessionPct')).sort((x, y) => rank(x) - rank(y)).slice(0, 12);
+    const poss = d.sport === 'soccer' ? by('possessionPct') : null, pa = statNum(poss?.a), pb = statNum(poss?.b);
+    const A = d.a.abbr || d.a.name, B = d.b.abbr || d.b.name;
+    // v4: the prototype's stat line: both values at the ends, the stat between, one bar with the first side's share in gold
+    const share = (na, nb) => na != null && nb != null && na + nb > 0 ? (na / (na + nb) * 100).toFixed(1) : null;
+    const possH = pa != null && pb != null && pa + pb > 0 ? `<div class="gz-sr gz-poss" role="img" aria-label="${esc(`Possession: ${d.a.name} ${Math.round(pa)}%, ${d.b.name} ${Math.round(pb)}%`)}"><b class="num gz-va${pa > pb ? ' hi' : ''}" aria-hidden="true">${Math.round(pa)}%</b><span class="gz-sl" aria-hidden="true">Possession</span><b class="num gz-vb${pb > pa ? ' hi' : ''}" aria-hidden="true">${Math.round(pb)}%</b><span class="gz-sb" aria-hidden="true"><i style="width:${share(pa, pb)}%"></i></span></div>` : '';
+    // a percentage is drawn on its own 0 to 100 scale; anything else against the larger of the two
+    const list = rows.map(x => { const na = statNum(x.a), nb = statNum(x.b), sh = share(na, nb), label = STAT_LABEL[x.name] || tidy(x.label);
+      const lead = na != null && nb != null && na !== nb ? (na > nb ? 'a' : 'b') : '';
+      return `<li class="gz-sr"><span class="sr-only">${esc(`${label}: ${A} ${x.a}, ${B} ${x.b}`)}</span><b class="num gz-va${lead === 'a' ? ' hi' : ''}" aria-hidden="true">${esc(x.a)}</b><span class="gz-sl" aria-hidden="true">${esc(label)}</span><b class="num gz-vb${lead === 'b' ? ' hi' : ''}" aria-hidden="true">${esc(x.b)}</b>${sh != null ? `<span class="gz-sb" aria-hidden="true"><i style="width:${sh}%"></i></span>` : ''}</li>` }).join('');
+    return sec('stats', 'Team stats', `<span class="gz-key"><i class="a"></i>${esc(A)}</span><span class="gz-key"><i class="b"></i>${esc(B)}</span>`, `${possH}<ul class="gz-stl">${list}</ul>`);
+  }
+  function leadersCard(d, hide) {
+    if (d.state === 'pre' || !BOX_SPORTS.has(d.sport)) return '';
+    const cats = [...new Set([...d.leaders.a, ...d.leaders.b].map(l => l.cat))].slice(0, 6); if (!cats.length) return '';
+    if (hide) return sec('lead', 'Game leaders', '', hidden('The leaders show who is playing well'));
+    const one = (t, l) => l ? `<span class="gz-lp">${crest(t, 'gx-crest sm')}<span><b>${pname(l.name, l.cat)}</b><span class="num">${esc(l.val)}</span></span></span>` : '<span class="gz-lp lb">–</span>';
+    return sec('lead', 'Game leaders', '', `<div class="gz-lds">${cats.map(c => `<div class="gz-ld"><h4>${esc(c)}</h4>${one(d.a, d.leaders.a.find(l => l.cat === c))}${one(d.b, d.leaders.b.find(l => l.cat === c))}</div>`).join('')}</div>`);
+  }
+  function goalsCard(d, hide) {
+    if (d.sport !== 'hockey' || d.state === 'pre') return '';
+    const gs = d.plays.filter(p => p.kind === 'score'); if (!gs.length || !d.scoreOk) return '';
+    if (hide) return sec('goals', 'Scoring summary', '', hidden('The scoring summary lists every goal'));
+    const tag = p => /power/i.test(p.strength) ? ['PP', 'Power-play goal'] : /short/i.test(p.strength) ? ['SH', 'Short-handed goal'] : /empty/i.test(p.strength) ? ['EN', 'Empty-net goal'] : null;
+    const pers = Math.max(d.periods || 0, ...gs.map(p => p.period || 0));
+    const per = n => { const xs = gs.filter(p => p.period === n); return `<li class="gz-per"><h4>${esc(perName(d, n).replace(/^./, c => c.toUpperCase()))}</h4>${xs.length ? `<ol class="gz-gls">${xs.map(p => { const t = sideOf(d, p.team), tg = tag(p);
+      return `<li class="gz-gl"><span class="num gz-gt">${esc(p.clock)}</span>${t ? crest(t, 'gx-crest sm') : '<span class="gx-crest sm"></span>'}<span class="gz-gw"><b>${esc(p.who || p.text)}</b>${p.who ? `<small>${p.assists.length ? `Assists: ${esc(p.assists.join(', '))}` : 'Unassisted'}</small>` : ''}</span>${tg ? `<abbr class="gz-tag" title="${tg[1]}">${tg[0]}</abbr><span class="sr-only">, ${tg[1].toLowerCase()}</span>` : ''}<b class="num gz-gs">${p.a}–${p.b}</b></li>` }).join('')}</ol>` : '<p class="lb gz-ng">No goals</p>'}</li>` };
+    return sec('goals', 'Scoring summary', `${gs.length} goal${gs.length === 1 ? '' : 's'}`, `<ol class="gz-pers">${Array.from({ length: pers }, (_, i) => per(i + 1)).join('')}</ol>`);
+  }
 
   /* ---------- the sheet ---------- */
   const host = document.createElement('div'); host.id = 'flMC'; host.className = 'gx'; host.hidden = true;
@@ -383,26 +490,48 @@
     const bits = [sit?.red ? 'Red zone' : '', sit?.text || ''].filter(Boolean).join(' · ');
     return { poss: sit?.poss || '', line: [bits, last].filter(Boolean).join(' · ') };
   }
-  const SECTIONS = [['start', 'Before the start'], ['recap', 'Catch me up'], ['pred', 'Prediction'], ['flow', 'Game flow'], ['xi', 'Lineups'], ['tl', 'Timeline'], ['px', 'Prices'], ['mv', 'Price moves'], ['form', 'Form']];
-  function head(g, d, hide, secs = []) {
-    const a = d?.a || g.a, b = d?.b || g.b, state = d?.state || g.state, live = state === 'in', N = now(g, d, hide);
+  const TABS = [['stats', 'Team stats'], ['tl', 'Timeline'], ['info', 'Match info'], ['teams', 'Teams'], ['box', 'Box score']];
+  /* v4 (round v4, the prototype's Match Centre): a title bar (the competition, Share and "All games"), then the stadium
+     hero (.fl-photo-hero, rd-base.css): the competition and LIVE · clock in small capitals, the duel (big crests, team
+     names, the score with a gold colon or the start time, "In play" / "Full time" / the reader's own time zone), the
+     real Follow game and Hide score buttons, Floodlight's pick and the latest play. */
+  // the reader's own zone in words: "Eastern time", "Central European time" (Intl, no table of zones)
+  const zoneWords = dt => { try { const z = new Intl.DateTimeFormat([], { timeZoneName: 'long' }).formatToParts(dt).find(x => x.type === 'timeZoneName')?.value || '';
+    return z.replace(/\b(Standard|Daylight|Summer)\s+/i, '').replace(/\bTime$/, 'time') || 'Local time' } catch { return 'Local time' } };
+  function head(g, d, hide) {
+    const a = d?.a || g.a, b = d?.b || g.b, state = d?.state || g.state, live = state === 'in', N = now(g, d, hide), when = d?.date || g.date;
     const has = t => N.poss && String(t.id) === N.poss ? `<span class="gx-poss" title="Has the ball"><i aria-hidden="true"></i><span class="sr-only">has the ball</span></span>` : '';
-    const sc = t => state === 'pre' ? '' : `<b class="gx-sc num">${hide ? '<span aria-hidden="true">–</span><span class="sr-only">Score hidden by spoiler-free mode</span>' : esc(t.score)}</b>`;
-    const status = state === 'pre' ? `${day(d?.date || g.date)} · ${hm(d?.date || g.date)}` : hide ? (live ? 'In play' : 'Finished') : (d?.detail || g.clock || '');
-    const lines = d && !hide && state !== 'pre' && d.periods > 1 && d.periods <= 12 ? `<table class="gx-lines"><thead><tr><th scope="col"><span class="sr-only">Team</span></th>${Array.from({ length: d.periods }, (_, i) => `<th scope="col">${perShort(d, i + 1)}</th>`).join('')}<th scope="col">T</th></tr></thead>
-      <tbody>${[a, b].map(t => `<tr><th scope="row">${esc(t.abbr || t.name)}</th>${Array.from({ length: d.periods }, (_, i) => `<td class="num">${esc(t.lines[i] ?? '–')}</td>`).join('')}<td class="num"><b>${esc(t.score)}</b></td></tr>`).join('')}</tbody></table>` : '';
-    return `<header class="gx-head" data-gxk="head" style="${(window.flGameColours || window.flTeamColours)?.({ hc: a.color, ac: b.color }) || ''}">
-      <div class="gx-bar"><span class="gx-lg">${live ? '<span class="pl live"><i></i>Live</span>' : state === 'post' ? '<span class="pl">Final</span>' : '<span class="pl">Upcoming</span>'}<span class="lb">${esc(g.lgName || g.short || '')}</span></span>
-        <span class="gx-tools">${window.flShare ? `<button type="button" class="bt ghost sm gx-share" data-gx="share">${window.flShare.ICON}<span class="gx-tl">Share</span></button>` : ''}${window.flHome && state !== 'post' ? `<button type="button" class="bt ghost sm" data-gx="watch" aria-pressed="${window.flHome.watching(g.key)}" aria-label="${window.flHome.watching(g.key) ? `Following ${esc(a.full || a.name)} v ${esc(b.full || b.name)}. Stop following` : `Follow game: ${esc(a.full || a.name)} v ${esc(b.full || b.name)}`}">${window.flHome.watching(g.key) ? 'Following' : 'Follow game'}</button>` : ''}${state === 'pre' ? '' : `<button type="button" class="bt ghost sm" data-gx="${hide ? 'reveal' : 'hide'}" aria-label="${esc(`${hide ? 'Reveal score' : 'Hide score'}: ${a.full || a.name} v ${b.full || b.name}`)}">${hide ? 'Reveal score' : 'Hide score'}</button>`}<button type="button" class="ib" data-gx="close" aria-label="Close match centre">${ic('x', 18) || '×'}</button></span></div>
-      <h2 class="gx-title" id="gxTitle" tabindex="-1"><span class="sr-only">${esc(state === 'pre' ? `${a.full || a.name} v ${b.full || b.name}, ${status}` : hide ? `${a.full || a.name} v ${b.full || b.name}, score hidden by spoiler-free mode, ${status}` : `${a.full || a.name} ${a.score}, ${b.full || b.name} ${b.score}, ${state === 'post' ? 'final' : clockWords({ sport: g.sport, detail: status }) || status}`)}</span><span class="gx-tv" aria-hidden="true"><span class="gx-team">${crest(a)}<span><span class="gx-full">${esc(a.full || a.name)}</span><span class="gx-short">${esc(a.name || a.full)}</span></span>${has(a)}${a.record ? `<small class="lb">${esc(a.record)}</small>` : ''}</span>
-        <span class="gx-mid">${state === 'pre' ? `<b class="gx-vs">v</b>` : `${sc(a)}<i aria-hidden="true">:</i><span class="sr-only"> to </span>${sc(b)}`}<small class="${live ? 'on' : ''}">${esc(status)}</small></span>
-        <span class="gx-team">${crest(b)}<span><span class="gx-full">${esc(b.full || b.name)}</span><span class="gx-short">${esc(b.name || b.full)}</span></span>${has(b)}${b.record ? `<small class="lb">${esc(b.record)}</small>` : ''}</span></span></h2>
-      ${leanStrip(g, d, hide)}
-      ${N.line ? `<p class="gx-now"><span class="lb">Latest</span> ${esc(N.line.slice(0, 220))}</p>` : ''}
-      ${lines}
-      ${secs.length > 2 ? `<nav class="gx-nav" aria-label="Sections of this game"><ul>${secs.map(([k, l], i) => `<li><a href="#gxs-${k}" data-gxgo="${k}" aria-label="${esc(l)}, jump to section"${i === 0 ? ' aria-current="true"' : ''}>${esc(l)}</a></li>`).join('')}</ul></nav>` : ''}
-      <p class="gx-meta lb">${state === 'pre' ? '' : [d?.venue || g.venue, d?.crowd ? `${d.crowd.toLocaleString()} there` : '', watchLine(g, d) ? `${esc(watchLine(g, d))} (US listing)` : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('')}</p>
-    </header>`;
+    const sc = t => `<b class="gx-sc num">${hide ? '<span aria-hidden="true">–</span><span class="sr-only">Score hidden by spoiler-free mode</span>' : esc(t.score)}</b>`;
+    const status = state === 'pre' ? `${day(when)} · ${hm(when)}` : hide ? (live ? 'In play' : 'Finished') : (d?.detail || g.clock || '');
+    // each sport's own wording (Q4 · 4:12, HT, 67', Top 7th, Final · OT), the same as the Live rows
+    const shown = state === 'pre' || hide ? status : (window.flLive?.statusOf?.({ ...g, state, clock: d?.detail || g.clock || '', final: d?.detail || g.final || '', note: state === 'post' ? '' : g.note })?.t || status);
+    const lg = g.lgName || g.short || '';
+    const top = live ? `Live · ${shown}` : state === 'post' ? (hide ? 'Finished' : shown || 'Final') : `Upcoming · ${day(when)}`;
+    const under = state === 'pre' ? zoneWords(when) : live ? 'In play' : 'Full time';
+    const ha = (t, k) => (d ? t.home : (g.sport === 'soccer' || g.sport === 'tennis') === (k === 'a')) ? 'Home' : 'Away';
+    const side = (t, k) => `<span class="gz-side">${crest(t, 'gx-crest gz-crest')}<span class="gz-tn"><span class="gx-full">${esc(t.full || t.name)}</span><span class="gx-short">${esc(t.name || t.full)}</span>${has(t)}</span><small class="gz-ha">${ha(t, k)}${t.record ? ` · <span class="num">${esc(t.record)}</span>` : ''}</small></span>`;
+    const said = state === 'pre' ? `${a.full || a.name} v ${b.full || b.name}, ${status}` : hide ? `${a.full || a.name} v ${b.full || b.name}, score hidden by spoiler-free mode, ${status}` : `${a.full || a.name} ${a.score}, ${b.full || b.name} ${b.score}, ${state === 'post' ? 'final' : clockWords({ sport: g.sport, detail: status }) || status}`;
+    const watching = window.flHome?.watching?.(g.key);
+    const follow = window.flHome && state !== 'post' ? `<button type="button" class="gz-glass" data-gx="watch" aria-pressed="${!!watching}" aria-label="${watching ? `Following ${esc(a.full || a.name)} v ${esc(b.full || b.name)}. Stop following` : `Follow game: ${esc(a.full || a.name)} v ${esc(b.full || b.name)}`}"><span aria-hidden="true">${watching ? '★' : '☆'}</span> ${watching ? 'Following' : 'Follow game'}</button>` : '';
+    const reveal = state === 'pre' ? '' : `<button type="button" class="gz-glass" data-gx="${hide ? 'reveal' : 'hide'}" aria-label="${esc(`${hide ? 'Reveal score' : 'Hide score'}: ${a.full || a.name} v ${b.full || b.name}`)}">${hide ? 'Reveal score' : 'Hide score'}</button>`;
+    return `<div class="gz-bar" data-gxk="bar"><p class="gz-h1">${esc(lg || 'Match Centre')}</p><span class="gx-tools">${window.flShare ? `<button type="button" class="bt ghost gx-share" data-gx="share">${window.flShare.ICON}<span class="gx-tl">Share</span></button>` : ''}<button type="button" class="bt ghost gz-all" data-gx="close" aria-label="All games: close the Match Centre">All games</button></span></div>
+      <section class="fl-photo-hero gz-hero${live ? ' is-live' : ''}" data-gxk="head" aria-labelledby="gxTitle" style="${(window.flGameColours || window.flTeamColours)?.({ hc: a.color, ac: b.color }) || ''}">
+        <p class="gz-top"><span>${esc(lg)}</span>${lg ? '<span aria-hidden="true">/</span>' : ''}<span class="${live ? 'on' : ''}">${esc(top)}</span></p>
+        <h2 class="gx-title gz-duel" id="gxTitle" tabindex="-1"><span class="sr-only">${esc(said)}</span><span class="gz-tv" aria-hidden="true">${side(a, 'a')}
+          <span class="gx-mid gz-mid">${state === 'pre' ? `<b class="gz-time num">${esc(hm(when))}</b>` : `<span class="gz-score">${sc(a)}<i class="gz-colon">:</i>${sc(b)}</span>`}<small>${esc(under)}</small></span>
+          ${side(b, 'b')}</span></h2>
+        <p class="gz-kick">${[d?.venue || g.venue, state === 'pre' ? '' : `${day(when)} · ${hm(when)}`].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</p>
+        ${follow || reveal ? `<div class="gz-acts">${follow}${reveal}</div>` : ''}
+        ${leanStrip(g, d, hide)}
+        ${N.line ? `<p class="gx-now"><span class="lb">Latest</span> ${esc(N.line.slice(0, 220))}</p>` : ''}
+      </section>`;
+  }
+  // the period line score (Q1 … Q4 · T, or R H E for baseball), for the Box score tab
+  function lineScore(d, hide) {
+    if (!d || hide || d.state === 'pre' || d.periods < 1 || d.periods > 15) return '';
+    const rhe = d.rhe && d.rhe.a?.[1] != null && d.rhe.b?.[1] != null ? d.rhe : null;
+    return `<div class="tbx-wrap gz-boxw gz-linew" tabindex="0" role="region" aria-label="Score by period"><table class="gx-lines gz-lines"><thead><tr><th scope="col">Team</th>${Array.from({ length: d.periods }, (_, i) => `<th scope="col" class="num">${perShort(d, i + 1)}</th>`).join('')}${rhe ? '<th scope="col" class="num">R</th><th scope="col" class="num">H</th><th scope="col" class="num">E</th>' : '<th scope="col" class="num">Total</th>'}</tr></thead>
+      <tbody>${[d.a, d.b].map(t => `<tr><th scope="row">${crest(t, 'gx-crest sm')}<span>${esc(t.name || t.abbr)}</span></th>${Array.from({ length: d.periods }, (_, i) => `<td class="num">${esc(t.lines[i] ?? '–')}</td>`).join('')}${rhe ? [0, 1, 2].map(i => `<td class="num">${i ? esc(rhe[t === d.a ? 'a' : 'b']?.[i] ?? '–') : `<b>${esc(t.score)}</b>`}</td>`).join('') : `<td class="num"><b>${esc(t.score)}</b></td>`}</tr>`).join('')}</tbody></table></div>`;
   }
   // "National TV: USA Network, Telemundo · Streaming: Peacock" (US listing)
   function watchLine(g, d) {
@@ -417,51 +546,119 @@
       ${venue ? `<div><dt>Venue</dt><dd>${esc(venue)}</dd></div>` : ''}${tv ? `<div><dt>Watch</dt><dd>${esc(tv)} <span class="lb">(US listing)</span></dd></div>` : ''}</dl>
       <p class="lb">The score, momentum and key moments appear here once it starts.</p></section>`;
   }
+  // Match info (v4 tab): what, when and where, from the game feed; the prices, pick and form follow it in the same tab
+  function infoCard(g, d) {
+    const when = d?.date || g.date, tv = watchLine(g, d), venue = d?.venue || g.venue, st = d?.state || g.state;
+    const res = st === 'post' ? (window.flLive?.statusOf?.({ ...g, state: 'post', final: d?.detail || g.final || '' })?.t || 'Final') : st === 'in' ? 'In play' : '';
+    return `<section class="card gx-card gz-info" id="gxs-info" data-gxk="info" aria-labelledby="gxInfoH"><div class="sec-h"><h3 id="gxInfoH">Match info</h3></div>
+      <dl class="gx-facts"><div><dt>Match</dt><dd>${esc(`${g.a?.full || g.a?.name || ''} v ${g.b?.full || g.b?.name || ''}`)}</dd></div>
+      ${g.lgName || g.short ? `<div><dt>Competition</dt><dd>${esc(g.lgName || g.short)}</dd></div>` : ''}
+      <div><dt>Date</dt><dd>${esc(day(when))} · ${esc(hm(when))}</dd></div>${res ? `<div><dt>Status</dt><dd>${esc(spoil(g.key) ? (st === 'in' ? 'In play' : 'Finished') : res)}</dd></div>` : ''}
+      ${venue ? `<div><dt>Venue</dt><dd>${esc(venue)}</dd></div>` : ''}${d?.crowd ? `<div><dt>Attendance</dt><dd class="num">${esc(d.crowd.toLocaleString())}</dd></div>` : ''}
+      ${tv ? `<div><dt>Watch</dt><dd>${esc(tv)} <span class="lb">(US listing)</span></dd></div>` : ''}</dl></section>`;
+  }
+  // Teams (v4 tab): each side as the prototype's row (crest, name, "Team page"), with the real follow switch beside it
+  function teamsCard(g, d) {
+    const rows = [['a', g.a, d?.a], ['b', g.b, d?.b]].map(([k, t, x]) => { const T = { ...t, ...(x || {}) }, full = T.full || T.name, on = !!window.flHome?.following?.(g, t);
+      const fol = window.flHome?.follow ? `<button type="button" class="cx sm gz-tfol" data-gx="follow" data-side="${k}" aria-pressed="${on}" aria-label="${on ? `Following ${esc(full)}. Stop following` : `Follow ${esc(full)}`}">${ic('star', 14)}${on ? 'Following' : 'Follow'}</button>` : '';
+      return `<li class="gz-team"><button type="button" class="gz-trow" data-gzteam-open="${k}">${crest(T, 'gx-crest gz-tcrest')}<span><b>${esc(full)}</b><small>${esc([g.lgName || g.short, T.record].filter(Boolean).join(' · ') || 'Team page')}</small></span><span class="gz-tgo" aria-hidden="true">${ic('right', 16)}</span></button>${fol}</li>` }).join('');
+    return `<section class="card gx-card gx-follow" id="gxs-teams" data-gxk="teams" aria-labelledby="gxTeamsH"><div class="sec-h"><h3 id="gxTeamsH">Teams</h3></div><ul class="gz-teams">${rows}</ul></section>`;
+  }
+  /* ---------- a team's page (v4, the prototype's team view) ----------
+     Opened from the Teams tab: the crest, the name and competition, the team's fixtures from its own ESPN schedule (the
+     last results and the next games), and player research rows for the players this game's feed lists for the team
+     (each opens the player in the Lab when the Lab covers the league). Nothing is invented: a schedule that does not
+     load says so in one line. */
+  const TS = new Map();   // `${path}|${team id}` → { at, list, err, busy }
+  function loadSched(g, t) {
+    const k = `${g.path}|${t.id}`, e = TS.get(k) || {}; if (e.busy || (e.list && Date.now() - e.at < 10 * 60e3)) return; e.busy = true; e.err = ''; TS.set(k, e);
+    timeout(fetch(`${ESPN}${g.path}/teams/${encodeURIComponent(t.id)}/schedule`).then(r => { if (!r.ok) throw new Error('bad'); return r.json() }), 12000)
+      .then(raw => { e.list = (raw.events || []).map(ev => { const c = ev.competitions?.[0] || {}, cs = c.competitors || [], stt = c.status?.type || ev.status?.type || {};
+        const one = x => ({ id: String(x?.team?.id || ''), name: x?.team?.shortDisplayName || x?.team?.displayName || '', full: x?.team?.displayName || '', abbr: x?.team?.abbreviation || '', logo: x?.team?.logos?.[0]?.href || x?.team?.logo || '',
+          score: x?.score == null ? '' : typeof x.score === 'object' ? (x.score.displayValue ?? x.score.value ?? '') : String(x.score), winner: !!x?.winner, home: x?.homeAway === 'home' });
+        const home = one(cs.find(x => x.homeAway === 'home') || cs[0]), away = one(cs.find(x => x.homeAway === 'away') || cs[1]), us = g.sport !== 'soccer';
+        return { id: String(ev.id || ''), date: new Date(ev.date || c.date), state: stt.state || (stt.completed ? 'post' : 'pre'), detail: stt.shortDetail || stt.detail || '', a: us ? away : home, b: us ? home : away } }).filter(x => x.a.name && x.b.name && !isNaN(x.date)); e.at = Date.now() })
+      .catch(() => { e.err = 'The team’s schedule didn’t load. Our source isn’t answering right now.' })
+      .finally(() => { e.busy = false; if (M.team) paint() });
+  }
+  function teamPage(g, d, hide) {
+    const k = M.team, t = { ...(g[k] || {}), ...(d?.[k] || {}) }, full = t.full || t.name, lg = g.lgName || g.short || '';
+    const e = TS.get(`${g.path}|${t.id}`) || {}; if (!e.list && !e.busy && !e.err && t.id) loadSched(g, t);
+    const fx = f => { const live = f.state === 'in', pre = f.state === 'pre', inHub = (window.flHub?.games() || []).some(x => x.sport === g.sport && String(x.id) === f.id);
+      const shown = pre ? `${day(f.date)} · ${hm(f.date)}` : (window.flLive?.statusOf?.({ sport: g.sport, state: f.state, clock: f.detail, final: f.detail, date: f.date })?.t || f.detail);
+      const line = x => `<span class="gz-fl${f.state === 'post' && !x.winner && (f.a.winner || f.b.winner) ? ' lose' : ''}">${crest(x, 'gx-crest sm')}<span>${esc(x.name)}</span><b class="num">${pre || hide ? '' : esc(x.score)}</b></span>`;
+      const inner = `<span class="gz-fh"><small>${esc(lg)}</small><small class="${live ? 'on' : ''}">${live ? '● ' : ''}${esc(shown)}</small></span>${line(f.a)}${line(f.b)}`;
+      return inHub ? `<button type="button" class="gz-fx" data-gzfx="${esc(f.id)}" aria-label="${esc(`${f.a.full || f.a.name} v ${f.b.full || f.b.name}, ${shown}. Open in Match Centre`)}">${inner}</button>` : `<div class="gz-fx">${inner}</div>` };
+    const now = Date.now(), list = (e.list || []).slice().sort((x, y) => x.date - y.date), past = list.filter(f => f.state === 'post').slice(-5).reverse(), next = list.filter(f => f.state === 'in' || (f.state === 'pre' && f.date > now - 6 * 36e5)).slice(0, 5);
+    const fixtures = e.err ? (window.flFeeds?.inline ? window.flFeeds.inline(e.err, 'data-gx="team-retry"') : `<p class="gz-note">${esc(e.err)}</p>`)
+      : !e.list ? `<div class="gz-wait" aria-hidden="true"><div class="skl" style="height:64px"></div><div class="skl" style="height:64px"></div></div><p class="sr-only" role="status">Loading the schedule…</p>`
+      : !list.length ? '<p class="gz-note">The team’s schedule lists no games right now.</p>'
+      : `${next.length ? `<h3 class="gz-sub">Next</h3><div class="gz-fxs">${next.map(fx).join('')}</div>` : ''}${past.length ? `<h3 class="gz-sub">Recent results</h3><div class="gz-fxs">${past.map(fx).join('')}</div>` : ''}`;
+    // players: this game's box score for the team (who played), else its lineup or starters, else its injury report
+    const lab = labOf(g), box = d?.box?.[k], seen = new Set();
+    let people = [];
+    if (box) for (const grp of box) for (const r of grp.rows) if (!r.dnp && !seen.has(r.name)) { seen.add(r.name); people.push({ name: r.name, pos: r.pos, note: grp.title === 'Players' ? '' : grp.title }) }
+    if (!people.length && d?.xi?.[k]) people = d.xi[k].start.map(p => ({ name: p.name, pos: p.pos || '', note: 'Starting eleven' }));
+    if (!people.length && d?.five?.[k]) people = d.five[k].start.map(p => ({ name: p.name, pos: p.pos, note: 'Starter' }));
+    people = people.slice(0, 12);
+    const ini = n => window.flTeamMark ? window.flTeamMark({ name: n }) : String(n).slice(0, 2).toUpperCase();
+    const prow = p => `<li class="gz-pr"><span class="gz-av" aria-hidden="true">${esc(ini(p.name))}</span><span class="gz-pn2">${lab ? pname(p.name) : `<b>${esc(p.name)}</b>`}<small>${esc([p.pos, p.note].filter(Boolean).join(' · '))}</small></span>${lab ? '<span class="gz-tgo" aria-hidden="true">›</span>' : ''}</li>`;
+    const players = people.length ? `<section class="gz-card-tabs gz-tcard" aria-labelledby="gzPlH"><div class="gz-sech"><h2 id="gzPlH">Player research</h2>${lab ? '<span class="lb">Opens each player in the Lab</span>' : ''}</div><ul class="gz-prs">${people.map(prow).join('')}</ul></section>` : '';
+    return `<div class="gx-body"><div class="gz-page"><div class="gz-bar" data-gxk="bar"><p class="gz-h1">${esc(full)}</p><span class="gx-tools"><button type="button" class="bt ghost gz-all" data-gx="team-back">Match centre</button></span></div>
+      <section class="gz-card-tabs gz-tcard" aria-labelledby="gxTitle"><div class="gz-thead">${crest(t, 'gx-crest gz-crest')}<div><h2 class="gx-title" id="gxTitle" tabindex="-1">${esc(t.name || full)}</h2><small>${esc([lg, t.record].filter(Boolean).join(' · '))}</small></div>${window.flHome?.follow ? `<button type="button" class="cx sm gz-tfol" data-gx="follow" data-side="${k}" aria-pressed="${!!window.flHome.following?.(g, g[k])}">${ic('star', 14)}${window.flHome.following?.(g, g[k]) ? 'Following' : 'Follow'}</button>` : ''}</div>
+        <p class="gz-fxlab">Fixtures</p>${fixtures}</section>${players}</div></div>`;
+  }
   function paint() {
     const g = M.g; if (!g || host.hidden) return;
     const d = M.d, hide = spoil(g.key), live = (d?.state || g.state) === 'in';
-    const act = sheet.contains(document.activeElement) ? document.activeElement : null, keepSel = act?.id === 'gxTitle' ? '#gxTitle' : act ? ['data-gx', 'data-gxplay', 'data-gxmode', 'data-gxflow', 'data-gxgo'].map(k => act.hasAttribute(k) ? `[${k}${act.getAttribute(k) ? `="${CSS.escape(act.getAttribute(k))}"` : ''}]` : '').find(Boolean) : null;
+    const act = sheet.contains(document.activeElement) ? document.activeElement : null, keepSel = act?.id === 'gxTitle' ? '#gxTitle' : act ? ['data-gx', 'data-gxplay', 'data-gxmode', 'data-gxflow', 'data-gxgo', 'data-gztab', 'data-gzteam-open', 'data-gzteam', 'data-gzcat'].map(k => act.hasAttribute(k) ? `[${k}${act.getAttribute(k) ? `="${CSS.escape(act.getAttribute(k))}"` : ''}]` : '').find(Boolean) : null;
     const scroll = sheet.querySelector('.gx-body')?.scrollTop || 0;
     const fresh = M.gone ? `<p class="gx-fresh gx-gone" data-gxk="gone" role="alert"><span class="pd-dot warn" aria-hidden="true"></span><b>This match is no longer available.</b><span class="lb">The provider has taken it off the schedule.${M.d ? ' What loaded last is shown below.' : ''}</span></p>`
       : `<p class="gx-fresh" data-gxk="fresh">${M.err && !M.d && g.state === 'pre' ? `<span class="pd-dot" aria-hidden="true"></span><b>From the scoreboard</b><span class="lb">The game’s own feed has not opened yet.</span>` : M.err ? `<span class="pd-dot warn" aria-hidden="true"></span><b>${esc(M.err)}</b>${M.at ? ` <span class="lb">Showing what loaded <time data-gxago="${M.at}">${ago(M.at)}</time>.</span>` : ''}${M.d ? ' <button type="button" class="bt sm" data-gx="retry">Try again</button>' : ''}`
-      : M.at ? `<span class="pd-dot" aria-hidden="true"></span><b>Updated <time data-gxago="${M.at}">${ago(M.at)}</time></b><span class="lb">Source: ESPN game feed. ${live ? 'Checked every 20 seconds while the game is live; the feed can run behind the broadcast.' : 'Checked again every 90 seconds.'}</span>`
+      : M.at ? `<span class="pd-dot" aria-hidden="true"></span><b>Updated <time data-gxago="${M.at}">${ago(M.at)}</time></b><button type="button" class="gx-src-b" data-gxsrc aria-expanded="${!!M.srcOpen}" aria-controls="gxSrc" aria-label="About this feed" title="About this feed">${ic('help', 16)}</button><span class="lb gx-src" id="gxSrc"${M.srcOpen ? '' : ' hidden'}>Source: ESPN game feed. ${live ? 'Checked every 20 seconds while the game is live; the feed can run behind the broadcast.' : 'Checked again every 90 seconds.'}</span>`
       : `<span class="pd-spin" aria-hidden="true"></span><b>Loading the game feed…</b>`}</p>`;
-    let body;
-    // an upcoming game often has no detail feed yet: what the scoreboard knows is still worth showing
-    if (!d && M.err && g.state === 'pre') body = `<div class="gx-grid"><div class="gx-c">${startCard(g, null)}${predBlock(g, null, hide)}</div><div class="gx-c"><div class="card gx-card" data-gxk="err"><p class="gx-none">Lineups, injuries, prices and form appear once the game’s detail feed opens, usually a day or two before the start. <button type="button" class="lk" data-gx="retry">Check again</button></p></div></div></div>`;
-    else if (!d) body = M.err ? `<div class="emp" data-gxk="err">${ic('help', 28)}<b>The detail for this game did not load</b><p>${esc(M.err)} The score above is from the scoreboard and is still current.</p><button type="button" class="bt" data-gx="retry">Try again</button></div>`
-      : `<div class="gx-grid" data-gxk="wait" aria-hidden="true"><div class="gx-c"><div class="skl" style="height:150px"></div><div class="skl" style="height:230px"></div></div><div class="gx-c"><div class="skl" style="height:320px"></div></div></div>`;
-    else {
-      /* Each state shows what it has: before the start, when and where, the pick, lineups, prices and form (no empty
-         recap, graph or timeline); in play, the score's story, momentum, events and live prices; at the end, the full
-         recap, key numbers and whether the pick was right. */
-      const st = d.state || g.state, pre = st === 'pre', post = st === 'post';
+    /* v4: one card of tabs (Team stats · Timeline · Match info · Teams · Box score), as the prototype; every section the
+       feed answers sits in one of them and nothing is filled in. A tab with nothing yet says so in one plain line. */
+    const st = d?.state || g.state, pre = st === 'pre', post = st === 'post';
+    if (!M.tab || !TABS.some(([k]) => k === M.tab)) M.tab = pre ? 'info' : 'stats';
+    const note = t => `<p class="gz-note">${t}</p>`;
+    let panes;
+    if (!d) {
+      // the detail feed has not answered: what the scoreboard knows, the skeleton, or the failure, in every tab
+      const wait = !d && M.err && g.state === 'pre' ? `${startCard(g, null)}${predBlock(g, null, hide)}<p class="gx-none" data-gxk="err">Lineups, injuries, prices and form appear once the game’s detail feed opens, usually a day or two before the start. <button type="button" class="lk" data-gx="retry">Check again</button></p>`
+        : M.err ? `<div class="emp" data-gxk="err">${ic('help', 28)}<b>The detail for this game did not load</b><p>${esc(M.err)} The score above is from the scoreboard and is still current.</p><button type="button" class="bt" data-gx="retry">Try again</button></div>`
+        : `<div class="gz-wait" data-gxk="wait" aria-hidden="true"><div class="skl" style="height:28px"></div><div class="skl" style="height:28px"></div><div class="skl" style="height:28px"></div></div>`;
+      panes = Object.fromEntries(TABS.map(([k]) => [k, wait]));
+    } else {
       const rc = hide || pre ? [] : recap(d), L = lineups(d), F = formBlock(d, hide), P = predBlock(g, d, hide);
       const xiName = d.xi.a || d.xi.b ? (pre ? 'Expected lineups' : 'Lineups') : d.five.a || d.five.b ? 'Starters' : pre ? 'Injury report and players to watch' : 'Leaders';
-      const start = pre ? startCard(g, d) : '';
-      const recapCard = pre ? '' : `<section class="card gx-card" id="gxs-recap" data-gxk="recap" aria-labelledby="gxRecapH"><div class="sec-h"><h3 id="gxRecapH">${post ? 'Full recap' : 'Catch me up'}</h3><span class="lb">Counted from the plays, not written by AI</span></div>
-            ${hide ? hidden('The recap says who is winning') : rc.length ? `<ul class="gx-recap">${rc.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : '<p class="gx-none">Nothing to count yet.</p>'}</section>`;
+      const recapCard = pre ? '' : `<section class="card gx-card" id="gxs-recap" data-gxk="recap" aria-labelledby="gxRecapH"><div class="sec-h"><h3 id="gxRecapH">${post ? 'Full recap' : 'Catch me up'}</h3><span class="lb">Counted from the plays</span></div>
+            ${hide ? hidden('The recap says who is winning') : rc.length ? `<ul class="gx-recap">${rc.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="gx-none">Nothing to count yet.</p>'}</section>`;
       const flowCard = pre ? '' : `<section class="card gx-card" id="gxs-flow" data-gxk="flow" aria-labelledby="gxFlowH"><div class="sec-h"><h3 id="gxFlowH">Game flow</h3><span class="lb">${d.scoreOk && d.pts.length > 1 && !hide ? `${d.changes} lead change${d.changes === 1 ? '' : 's'}` : ''}</span></div>${flow(d, hide)}</section>`;
       const tlCard = pre ? '' : `<section class="card gx-card" id="gxs-tl" data-gxk="tl" aria-labelledby="gxTlH"><div class="sec-h"><h3 id="gxTlH">Timeline</h3><span class="lb">Newest first</span></div>${timeline(d, hide)}</section>`;
       const xiCard = L ? `<section class="card gx-card" id="gxs-xi" data-gxk="xi" aria-labelledby="gxXiH"><div class="sec-h"><h3 id="gxXiH">${xiName}</h3></div>${L}</section>` : '';
-      const formCard = F ? `<section class="card gx-card" id="gxs-form" data-gxk="form" aria-labelledby="gxFormH"><div class="sec-h"><h3 id="gxFormH">Form</h3><span class="lb">${pre ? 'Recent results and previous meetings' : 'Recent results, the series and team numbers'}</span></div>${F}</section>` : '';
-      body = pre ? `<div class="gx-grid"><div class="gx-c">${start}${P}${xiCard}</div><div class="gx-c">${prices(d, hide)}${movement(g, d, hide)}${formCard}</div></div>`
-        : post ? `<div class="gx-grid"><div class="gx-c">${recapCard}${P}${flowCard}${xiCard}</div><div class="gx-c">${formCard}${tlCard}${prices(d, hide)}${movement(g, d, hide)}</div></div>`
-        : `<div class="gx-grid"><div class="gx-c">${recapCard}${flowCard}${xiCard}</div><div class="gx-c">${tlCard}${formCard}${prices(d, hide)}${P}${movement(g, d, hide)}</div></div>`;
+      const formCard = F ? `<section class="card gx-card" id="gxs-form" data-gxk="form" aria-labelledby="gxFormH"><div class="sec-h"><h3 id="gxFormH">Form</h3><span class="lb">Recent results and previous meetings</span></div>${F}</section>` : '';
+      const lines = lineScore(d, hide), box = boxCard(d, hide);
+      panes = {
+        stats: pre ? note('Match statistics appear after the start.') : `${statsCard(d, hide)}${leadersCard(d, hide)}`,
+        tl: pre ? note('The timeline starts with the first play.') : `${recapCard}${goalsCard(d, hide)}${tlCard}${flowCard}`,
+        info: `${pre ? startCard(g, d) : infoCard(g, d)}${P}${prices(d, hide)}${movement(g, d, hide)}${formCard}`,
+        teams: `${teamsCard(g, d)}${xiCard}`,
+        box: pre ? note('Box score available after the start.') : hide && !box ? hidden('The score by period shows how the game went') : lines || box ? `${lines ? `<section class="card gx-card" id="gxs-lines" data-gxk="lines" aria-labelledby="gxLinesH"><div class="sec-h"><h3 id="gxLinesH">Score by period</h3></div>${lines}</section>` : ''}${box}` : note('The game feed has no box score for this game.')
+      };
     }
-    // the section bar: only the sections this game has, Lineups named as its heading says
-    const heading = k => (new RegExp(`id="gxs-${k}"[^>]*>[\\s\\S]*?<h3[^>]*>([^<]+)</h3>`).exec(body) || [])[1];
-    const secs = d ? SECTIONS.filter(([k]) => body.includes(`data-gxk="${k}"`)).map(([k, l]) => [k, heading(k) ? heading(k).replace(/&amp;/g, '&').replace(/&#39;/g, "'") : l]) : [];
-    const fol = window.flHome?.follow ? `<div class="gx-follow" data-gxk="follow" role="group" aria-label="Follow the teams">${[['a', g.a], ['b', g.b]].map(([k, t]) => { const on = !!window.flHome.following?.(g, t);
-      // the full name on wide screens, the short one on phones (both rows fit on one line); the name read out is the one shown
-      const full = t.full || t.name, short = t.name && t.name !== full ? t.name : '';
-      return `<button type="button" class="cx sm" data-gx="follow" data-side="${k}" aria-pressed="${on}">${ic('star', 14)}${on ? 'Following' : 'Follow'}${short ? `<span class="gx-fn-l"> ${esc(full)}</span><span class="gx-fn-s"> ${esc(short)}</span>` : ` ${esc(full)}`}</button>` }).join('')}</div>` : '';
-    const html = `${head(g, d, hide, secs)}<div class="gx-body" aria-busy="${M.loading && !d}">${fresh}${fol}${body}
-      <footer class="gx-foot" data-gxk="foot"><button type="button" class="bt" data-gx="full" aria-label="Open full match page: ${esc(`${g.a?.full || g.a?.name || ''} v ${g.b?.full || g.b?.name || ''}`)}">Open full match page${ic('arrow', 16)}</button>
-        <label class="gx-all" for="gxAll"><input class="sw" type="checkbox" role="switch" id="gxAll" data-gx="all" aria-label="Spoiler-free: hide every score until I reveal it" ${SP.all ? 'checked' : ''}> Spoiler-free: hide every score until I reveal it</label></footer></div>`;
+    const tabs = `<div class="gz-tabs" role="tablist" aria-label="Match Centre sections">${TABS.map(([k, l]) => `<button type="button" role="tab" id="gzt-${k}" aria-controls="gzp-${k}" aria-selected="${M.tab === k}" tabindex="${M.tab === k ? 0 : -1}" data-gztab="${k}">${l}</button>`).join('')}</div>`;
+    const card = `<section class="gz-card-tabs" data-gxk="tabs">${tabs}${TABS.map(([k]) => `<div class="gz-pane" role="tabpanel" id="gzp-${k}" aria-labelledby="gzt-${k}" tabindex="0"${M.tab === k ? '' : ' hidden'}>${panes[k]}</div>`).join('')}</section>`;
+    let html = `<div class="gx-body" aria-busy="${M.loading && !d}"><div class="gz-page">${head(g, d, hide)}${card}${fresh}
+      <footer class="gx-foot" data-gxk="foot"><button type="button" class="bt ghost" data-gx="full" aria-label="Open full match page: ${esc(`${g.a?.full || g.a?.name || ''} v ${g.b?.full || g.b?.name || ''}`)}">Open full match page${ic('arrow', 16)}</button>
+        <label class="gx-all" for="gxAll"><input class="sw" type="checkbox" role="switch" id="gxAll" data-gx="all" aria-label="Spoiler-free: hide every score until I reveal it" ${SP.all ? 'checked' : ''}> Spoiler-free: hide every score until I reveal it</label></footer></div></div>`;
+    if (M.team) html = teamPage(g, d, hide);
     // every refresh changes only what moved, so the buttons, switch and headings a reader is on stay the same elements
     if (window.flMorph) window.flMorph(sheet, html.replace(/<h3 id="/g, '<h3 tabindex="-1" id="'));
     else { sheet.innerHTML = html; const bodyEl = sheet.querySelector('.gx-body'); if (bodyEl) bodyEl.scrollTop = scroll }
+    // the selected tab stays inside the strip when the strip scrolls (a phone)
+    const onTab = sheet.querySelector('.gz-tabs [aria-selected="true"]'), strip = onTab?.parentElement;
+    if (strip && (onTab.offsetLeft < strip.scrollLeft || onTab.offsetLeft + onTab.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = Math.max(0, onTab.offsetLeft - 16);
     if (keepSel && !sheet.contains(document.activeElement)) { const k = sheet.querySelector(keepSel); if (k && keepSel === '#gxTitle') k.setAttribute('tabindex', '-1'); k?.focus({ preventScroll: true }) }
     spy();
   }
@@ -485,6 +682,8 @@
   sheet.addEventListener('scroll', ev => { if (ev.target.parentElement?.classList?.contains('gx-nav')) edges(ev.target.parentElement) }, true);
   sheet.addEventListener('scroll', ev => { if (!ev.target.classList?.contains('gx-body') || spyF) return; spyF = requestAnimationFrame(() => { spyF = 0; spy() }) }, true);
   // a section link scrolls the body to that section and moves focus to its heading, so the keyboard and the reader follow
+  // the feed's source and timing sit behind an info button beside "Updated" (v3 fix round, simplification rec 14)
+  sheet.addEventListener('click', ev => { const b = ev.target.closest('[data-gxsrc]'); if (!b) return; M.srcOpen = !M.srcOpen; b.setAttribute('aria-expanded', M.srcOpen); const t = sheet.querySelector('#gxSrc'); if (t) t.hidden = !M.srcOpen });
   sheet.addEventListener('click', ev => {
     const a = ev.target.closest('[data-gxgo]'); if (!a) return; ev.preventDefault();
     const b = sheet.querySelector('.gx-body'), el = sheet.querySelector('#gxs-' + a.dataset.gxgo); if (!b || !el) return;
@@ -523,7 +722,7 @@
   function open(o, from) {
     const g = o.key ? o : find(o);
     if (!g || !CAN.has(g.sport) || !g.path) return false;
-    M.seq++; M.g = g; M.d = null; M.at = 0; M.err = ''; M.gone = false; M.miss = 0; M.odds = null; M.oddsAt = 0; M.oddsErr = ''; M.oddsBusy = false; M.loading = false; M.sel = null; M.every = false; M.mode = 'lead'; M.from = from || document.activeElement;
+    M.seq++; M.g = g; M.d = null; M.at = 0; M.err = ''; M.gone = false; M.miss = 0; M.odds = null; M.oddsAt = 0; M.oddsErr = ''; M.oddsBusy = false; M.loading = false; M.sel = null; M.every = false; M.mode = 'lead'; M.boxT = 'a'; M.boxC = ''; M.tab = null; M.team = null; M.from = from || document.activeElement;
     M.fromSel = ['data-hub', 'data-live', 'data-hubcmd', 'data-hubtab'].filter(k => M.from?.hasAttribute?.(k)).map(k => `[${k}="${CSS.escape(M.from.getAttribute(k))}"]`).join('') || (M.from?.id ? '#' + CSS.escape(M.from.id) : '');
     window.flHome?.seen(g); sheet.innerHTML = ''; sheet.classList.remove('gx-tight'); loadFc();
     host.hidden = false; root.classList.add('gx-on'); paint(); window.flOverlay?.open(host, { from: M.from });
@@ -570,11 +769,25 @@
   }
   sheet.addEventListener('click', ev => {
     const fl = ev.target.closest('[data-gxflow]'); if (fl && M.d) { const id = nearest({ currentTarget: fl, clientX: ev.clientX }); if (id) { M.sel = id; paint(); sheet.querySelector('[data-gxflow]')?.focus({ preventScroll: true }) } return }
+    const to = ev.target.closest('[data-gzteam-open]'); if (to) { M.team = to.dataset.gzteamOpen; M.teamFrom = to.dataset.gzteamOpen; paint(); sheet.querySelector('.gx-body')?.scrollTo(0, 0); return sheet.querySelector('#gxTitle')?.focus({ preventScroll: true }) }
+    const fxb = ev.target.closest('[data-gzfx]'); if (fxb) { const g2 = (window.flHub?.games() || []).find(x => x.sport === M.g.sport && String(x.id) === fxb.dataset.gzfx); if (g2) { if (g2.key === M.g.key) { M.team = null; paint(); return sheet.querySelector('#gxTitle')?.focus({ preventScroll: true }) } open(g2, M.from) } return }
+    const tb = ev.target.closest('[data-gztab]'); if (tb) { M.tab = tb.dataset.gztab; paint(); return sheet.querySelector(`[data-gztab="${CSS.escape(M.tab)}"]`)?.focus({ preventScroll: true }) }
+    const bt = ev.target.closest('[data-gzteam]'); if (bt) { M.boxT = bt.dataset.gzteam; return paint() }
+    const bc = ev.target.closest('[data-gzcat]'); if (bc) { M.boxC = bc.dataset.gzcat; return paint() }
+    // a player's name: close the game and open that player's research in the Lab
+    const pl = ev.target.closest('[data-gxp]'); if (pl) { const o = { kind: 'player', sport: pl.dataset.gxs, name: pl.dataset.gxp, ...(pl.dataset.gxk ? { stat: pl.dataset.gxk } : {}) };
+      const go = () => { if (window.flLab?.open) window.flLab.open(o); else location.hash = '#/lab' };
+      // closing steps the address back from #/match/…; open the Lab only once that step has landed, or it would win
+      if (history.state?.flMatch) { let done = false; const run = () => { if (done) return; done = true; removeEventListener('hashchange', run); setTimeout(go, 0) };
+        addEventListener('hashchange', run); close(); setTimeout(run, 600) } else { close(); go() }
+      return }
     const t = ev.target.closest('[data-gx],[data-gxplay],[data-gxmode]'); if (!t) return;
     if (t.dataset.gxplay) return select(t.dataset.gxplay, true);
     if (t.dataset.gxmode) { M.mode = t.dataset.gxmode; M.sel = null; return paint() }
     const k = t.dataset.gx;
     if (k === 'close') return close();
+    if (k === 'team-back') { const side = M.team; M.team = null; paint(); return (sheet.querySelector(`[data-gzteam-open="${side}"]`) || sheet.querySelector('#gxTitle'))?.focus({ preventScroll: true }) }
+    if (k === 'team-retry') { const t = M.g[M.team]; if (t) { TS.delete(`${M.g.path}|${t.id}`); loadSched(M.g, t); paint() } return }
     if (k === 'retry') return load();
     if (k === 'odds') { M.oddsAt = 0; M.oddsErr = ''; loadOdds(); return paint() }
     if (k === 'every') { M.every = !M.every; return paint() }
@@ -598,7 +811,12 @@
   addEventListener('pointerup', () => { drag = false });
   sheet.addEventListener('pointermove', ev => { if (!drag || !M.d) return; const fl = ev.target.closest('[data-gxflow]'); if (!fl) return; const id = nearest({ currentTarget: fl, clientX: ev.clientX }); if (id && id !== M.sel) { M.sel = id; paint() } });
   sheet.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape') { ev.stopPropagation(); return close() }
+    if (ev.key === 'Escape') { ev.stopPropagation(); if (M.team) { const side = M.team; M.team = null; paint(); return sheet.querySelector(`[data-gzteam-open="${side}"]`)?.focus({ preventScroll: true }) } return close() }
+    // the tabs: arrow keys, Home and End move along them and open the tab (the tabs pattern)
+    if (ev.target.matches?.('[data-gztab]') && /^Arrow(Left|Right)$|^Home$|^End$/.test(ev.key)) {
+      const ks = TABS.map(([k]) => k), i = ks.indexOf(ev.target.dataset.gztab), j = ev.key === 'Home' ? 0 : ev.key === 'End' ? ks.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + ks.length) % ks.length;
+      ev.preventDefault(); M.tab = ks[j]; paint(); sheet.querySelector(`[data-gztab="${ks[j]}"]`)?.focus({ preventScroll: true }); return;
+    }
     if (ev.target.matches?.('[data-gxflow]') && /^Arrow(Left|Right)$|^Home$|^End$/.test(ev.key) && M.d) {
       const pool = (M.mode === 'wp' && M.d.wps.length > 1 ? M.d.wps : M.d.pts.slice(1)).map(q => q.play.id); if (!pool.length) return;
       const i = pool.indexOf(M.sel), j = ev.key === 'Home' ? 0 : ev.key === 'End' ? pool.length - 1 : i < 0 ? (ev.key === 'ArrowLeft' ? pool.length - 1 : 0) : Math.max(0, Math.min(pool.length - 1, i + (ev.key === 'ArrowRight' ? 1 : -1)));

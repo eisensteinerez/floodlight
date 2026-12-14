@@ -36,6 +36,7 @@ import players
 import teamcheck
 import labfight   # UFC and boxing fighters in the same shape as a player
 import markets    # the verified market service: which lines are open right now
+import upstream
 
 PASS_HOURS = 12
 TICKET_MIN = 15
@@ -117,31 +118,77 @@ def browser_link(opts, user=""):
     return f"{site}/lab?{urllib.parse.urlencode(q)}"
 
 
-def img_url(u):
-    return f"/api/lab/img?u={urllib.parse.quote(u, safe='')}" if u else ""
+def img_url(u, w=None):
+    """A picture through this server. w: the width the page draws it at (CSS px x 2); ESPN pictures are then fetched at
+    that size instead of the 1040 px original (a headshot drops from about 300 KB to about 30 KB)."""
+    if not u:
+        return ""
+    return f"/api/lab/img?u={urllib.parse.quote(u, safe='')}" + (f"&w={_img_w(w)}" if _img_w(w) else "")
 
 
-def img(u):
+IMG_WIDTHS = (64, 128, 256, 512)   # a few sizes only, so the kept copies are shared between pages
+IMG_KEEP_BYTES = 24_000_000        # pictures kept in memory, oldest out first (was 150 pictures, whatever their size)
+_img_bytes = [0]
+
+
+def _img_w(w):
+    try:
+        w = int(w or 0)
+    except (TypeError, ValueError):
+        return 0
+    return next((x for x in IMG_WIDTHS if x >= w), IMG_WIDTHS[-1]) if w > 0 else 0
+
+
+def _sized(u, w):
+    """ESPN's own resizer for its pictures (a.espncdn.com/combiner/i), or None for other hosts."""
+    p = urllib.parse.urlparse(u)
+    if not w or p.hostname != "a.espncdn.com" or not p.path.startswith("/i/") or not p.path.endswith(".png"):
+        return None
+    h = round(w * 0.73) if "/headshots/" in p.path else w   # headshots are 1040 x 760
+    return f"https://a.espncdn.com/combiner/i?img={urllib.parse.quote(p.path)}&w={w}&h={h}&scale=crop&cquality=60"
+
+
+def _img_get(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=12) as r:
+        return r.headers.get("Content-Type") or "image/png", r.read(2_000_000)
+
+
+def img(u, w=None):
     """-> (status, content_type, bytes)"""
     p = urllib.parse.urlparse(u or "")
     if p.scheme != "https" or p.hostname not in IMG_HOSTS:
         return 400, "text/plain", b"not allowed"
+    w = _img_w(w)
+    key = (u, w)
     with _lock:
-        hit = _imgs.get(u)
+        hit = _imgs.pop(key, None)
+        if hit:
+            _imgs[key] = hit   # most recently used last
     if hit:
         return 200, hit[0], hit[1]
-    try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=12) as r:
-            ct, data = r.headers.get("Content-Type") or "image/png", r.read(2_000_000)
-    except Exception:
-        return 404, "text/plain", b""
+    ct = data = None
+    small = _sized(u, w)
+    if small:
+        try:
+            ct, data = _img_get(small)
+            if not ct.startswith("image/"):
+                ct = data = None
+        except Exception:
+            ct = data = None   # the resizer failed: the full picture below
+    if data is None:
+        try:
+            ct, data = _img_get(u)
+        except Exception:
+            return 404, "text/plain", b""
     if not (ct.startswith("image/") or (p.hostname == "fonts.gstatic.com" and "font" in ct)):
         return 404, "text/plain", b""
     with _lock:
-        _imgs[u] = (ct, data)
-        if len(_imgs) > 150:
-            for k in list(_imgs)[:75]:
-                _imgs.pop(k, None)
+        old = _imgs.pop(key, None)
+        _img_bytes[0] += len(data) - (len(old[1]) if old else 0)
+        _imgs[key] = (ct, data)
+        while _img_bytes[0] > IMG_KEEP_BYTES and len(_imgs) > 1:
+            k = next(iter(_imgs))
+            _img_bytes[0] -= len(_imgs.pop(k)[1])
     return 200, ct, data
 
 
@@ -152,7 +199,7 @@ THEME_FONTS = {
     "members-club": "Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400..800",
     "aurora-glass": "Sora:wght@200..800",
     "chrono": "Jost:wght@200..700",
-    "stadium-gold": "Barlow+Condensed:ital,wght@1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Syne:wght@800",
+    "stadium-gold": "Syne:wght@800",
 }
 _fonts = {}
 
@@ -177,22 +224,25 @@ def fonts_css(theme="night-match"):
 
 
 def _extras(sport, p, name):
-    """The team crest (it lights the player card) and position, best effort."""
+    """The team crest (it lights the player card), position and jersey, best effort. load_player reads them from the
+    same pages it reads the team from (no extra call); this is the fallback for a player answer that lacks them."""
+    if any(k in p for k in ("pos", "crest", "num")):
+        return {"crest": p.get("crest") or "", "pos": p.get("pos") or "", "num": p.get("num") or ""}
     out = {"crest": "", "pos": ""}
     try:
         if sport == "soccer":
             d = bot.D["fm_player"](None, name, "") or {}
             tid = (d.get("team") or {}).get("id")
             out["crest"] = f"https://images.fotmob.com/image_resources/logo/teamlogo/{tid}.png" if tid else ""
-            out["pos"] = d.get("position") or ""
+            out["pos"] = d.get("primaryPosition") or d.get("position") or ""   # fm_player names it primaryPosition
         elif sport == "mlb":
             d = (bot.get_json(f"{bot.SAPI}/people/{p['id']}?hydrate=currentTeam", 86400).get("people") or [{}])[0]
             tid = (d.get("currentTeam") or {}).get("id")
             out["crest"] = f"https://www.mlbstatic.com/team-logos/{tid}.svg" if tid else ""
             out["pos"] = (d.get("primaryPosition") or {}).get("abbreviation") or ""
         else:
-            o = bot.find_player(sport, name) or {}
-            path = f"{bot.ESPN_PATH[sport].split('/')[0]}/{o.get('lg') or sport}"
+            lg = p.get("lg") or (bot.find_player(sport, name) or {}).get("lg") or sport
+            path = f"{bot.ESPN_PATH[sport].split('/')[0]}/{lg}"
             a = bot.get_json(f"{bot.ESPN_WEB}/sports/{path}/athletes/{p['id']}", 86400).get("athlete") or {}
             t = a.get("team") or {}
             out["crest"] = ((t.get("logos") or [{}])[0]).get("href") or ""
@@ -203,39 +253,439 @@ def _extras(sport, p, name):
     return out
 
 
+def pos_label(num, pos):
+    """"#3 · G". ESPN's displayJersey already carries the "#" (the page showed "##3 · G", Dec 12)."""
+    n = str(num or "").strip().lstrip("#").strip()
+    return " · ".join(x for x in ("#" + n if n else "", str(pos or "").strip()) if x)
+
+
 # ---------- the data ----------
 def _r(v, d=2):
     return None if v is None else round(v, d) if isinstance(v, float) else v
 
 
-def _deeper(sport, p):
-    """Two more seasons behind the two the bot loads, so the Lab can go back 100+ games. Cached by the bot's fetcher."""
+def _THREAD(fn):
+    """The player shelves' helper threads (their own, so a test that holds the board's SPAWN back doesn't hold these)."""
+    threading.Thread(target=fn, daemon=True, name="lab-player").start()
+
+
+class Shelf:
+    """Answers kept by key, read at most once at a time.
+      - younger than `fresh`: answered as they are;
+      - younger than `keep`: answered at once, dated by their own time, while one new read runs behind them;
+      - otherwise read now. Callers asking for a key that is being read wait for that read (no second fetch).
+    A read that fails is not kept: the next caller tries again (and an older copy, if any, stays on the shelf)."""
+
+    def __init__(self, name, fresh, keep, size=300):
+        self.name, self.fresh, self.keep, self.size = name, fresh, keep, size
+        self.d, self.busy, self.lock, self.gen = {}, {}, threading.Lock(), 0
+
+    def peek(self, key):
+        with self.lock:
+            return self.d.get(key)
+
+    def put(self, key, at, val):
+        with self.lock:
+            self.d[key] = (at, val)
+            if len(self.d) > self.size:
+                for k in sorted(self.d, key=lambda k: self.d[k][0])[: len(self.d) - self.size]:
+                    self.d.pop(k, None)
+
+    def clear(self):
+        """Forget everything, reads in flight included (what they bring back is not kept)."""
+        with self.lock:
+            self.d.clear()
+            self.busy.clear()
+            self.gen += 1
+
+    def start(self, key, fn, background=False):
+        """The read in flight for key (one is started if none): a Future of (at, value)."""
+        from concurrent.futures import Future
+        with self.lock:
+            fut = self.busy.get(key)
+            if fut is not None:
+                return fut
+            fut = self.busy[key] = Future()
+            gen = self.gen
+
+        def run():
+            try:
+                if background:
+                    with upstream.background():
+                        at, val = fn()
+                else:
+                    at, val = fn()
+                if gen == self.gen:
+                    self.put(key, at, val)
+                fut.set_result((at, val))
+            except BaseException as e:
+                if background:
+                    print(f"lab: {self.name} refresh {key} failed: {type(e).__name__}: {e}")
+                fut.set_exception(e)
+            finally:
+                with self.lock:
+                    if self.busy.get(key) is fut:
+                        self.busy.pop(key, None)
+        _THREAD(run)
+        return fut
+
+    def read(self, key, fn, wait=None, now=None):
+        """-> (at, value, state): state "fresh", "stale" (from the shelf, a new read running behind it) or "new".
+        wait: seconds to wait for a new read (None: as long as it takes); past it, TimeoutError (the read goes on and
+        lands on the shelf for the next caller)."""
+        now = now or time.time()
+        hit = self.peek(key)
+        if hit and now - hit[0] < self.fresh:
+            return hit[0], hit[1], "fresh"
+        if hit and now - hit[0] < self.keep:
+            self.start(key, fn, background=True)
+            return hit[0], hit[1], "stale"
+        at, val = self.start(key, fn).result(timeout=wait)
+        return at, val, "new"
+
+
+# How long each part of a player answer is kept (Lab speed review, Dec 12). The games: 5 minutes as they are, then up
+# to 6 hours answered at once (dated by their own "at") while a fresh read runs behind them; this season's game log
+# itself is read again after 5 minutes (bot.fresh), so a finished game shows within minutes. The lines: a minute, then
+# up to 15 minutes the same way (the board's own rule). The older seasons are finished: a day, then a week.
+PLAYER_FRESH, PLAYER_KEEP = 300, 6 * 3600
+LINES_FRESH, LINES_KEEP = 60, 900
+DEEP_FRESH, DEEP_KEEP = 86400, 7 * 86400
+LINES_GRACE = 2.0      # fast=1: seconds the answer waits for the lines once the games are in
+LINES_WAIT = 10.0      # the full answer: the same, longer
+EXTRAS_WAIT = 1.5      # crest and position, when load_player didn't bring them
+DEEP_WAIT = 12.0       # the full answer waits this long for the two older seasons, then answers without them
+DEEP_LAG = 0.05        # the older seasons start this long after this season's, which go first
+_PLAYERS = Shelf("player", PLAYER_FRESH, PLAYER_KEEP, size=200)
+_LINES = Shelf("lines", LINES_FRESH, LINES_KEEP, size=400)
+_DEEP = Shelf("deep", DEEP_FRESH, DEEP_KEEP, size=150)
+_SOCCER_DEEP = Shelf("soccer-deep", PLAYER_FRESH, PLAYER_KEEP, size=100)
+# The player's team schedule (ESPN), for the games the player missed: the same 30 minutes the Matchup tool keeps a
+# schedule for, then up to 6 hours answered at once while a new read runs behind it.
+SCHED_FRESH, SCHED_KEEP = 1800, 6 * 3600
+SCHED_WAIT = 1.5       # the full answer waits this long for the schedule, then answers without the missed games
+_SCHED = Shelf("schedule", SCHED_FRESH, SCHED_KEEP, size=200)
+
+
+def reset():
+    """Forget every kept player answer (tests, and tests/perf/lab_player_latency.py's cold start)."""
+    for s in (_PLAYERS, _LINES, _DEEP, _SOCCER_DEEP, _SCHED):
+        s.clear()
+
+
+class SourceDown(Exception):
+    """An outside source failed while a player was read: the page gets 503 with the source named and plain words."""
+
+    def __init__(self, msg, source, retry=60, cls=""):
+        super().__init__(msg)
+        self.source, self.retry, self.cls = source, int(retry), cls
+
+
+def _why(e):
+    """(class, seconds to wait) for a failed read."""
+    import socket
+    import urllib.error
+    if type(e).__name__ == "Refused":   # relay.Refused: the FotMob circuit breaker after a 401/403 (server._fm_guard)
+        return "refused", getattr(e, "wait", 1800)
+    if isinstance(e, urllib.error.HTTPError):
+        return ("refused", 1800) if e.code in (401, 403) else ("rate_limited", 120) if e.code == 429 else ("http_%d" % e.code, 60)
+    if isinstance(e, (socket.timeout, TimeoutError)) or "timed out" in str(e).lower():
+        return "timeout", 60
+    if isinstance(e, urllib.error.URLError):
+        return "network", 60
+    if isinstance(e, (ValueError, KeyError, TypeError, AttributeError, IndexError)):
+        return "unreadable", 300
+    return "failed", 60
+
+
+def _soccer_down(e):
+    cls, wait = _why(e)
+    mins = max(1, round(wait / 60))
+    msg = {"refused": f"Soccer player stats come from FotMob, and FotMob is turning our requests away right now. Try again in about {mins} minutes.",
+           "rate_limited": "FotMob asked us to slow down. Try again in a couple of minutes.",
+           "timeout": "FotMob, where soccer player stats come from, didn't answer in time. Try again in a minute.",
+           "unreadable": "FotMob sent an answer we couldn't read. We've logged it; try again later.",
+           }.get(cls, "FotMob, where soccer player stats come from, didn't answer. Try again in a minute.")
+    return SourceDown(msg, "FotMob", wait, cls)
+
+
+def _nothing():
+    import contextlib
+    return contextlib.nullcontext()
+
+
+def _kick(shelf, key, fn):
+    """Start reading key behind the caller unless the shelf already has it fresh."""
+    hit = shelf.peek(key)
+    if not hit or time.time() - hit[0] >= shelf.fresh:
+        shelf.start(key, fn, background=upstream.is_background())
+
+
+def _core_read(sport, name, team):
+    """The player's games for this season and last, and the header (team, photo, position): (at, player). Once the
+    player is found, the older seasons and the lines start reading alongside the games instead of after them."""
+    m = upstream.mark()
+    if sport != "soccer":
+        try:
+            o = bot.find_player(sport, name, team)   # bot.memo: load_player's own lookup below shares it
+        except Exception:
+            o = None
+        if o and o.get("id"):
+            lite = {"id": str(o["id"]), "name": o.get("name") or name, "lg": o.get("lg") or "", "fid": o.get("fid") or f"{sport}:{o['id']}"}
+            _kick(_LINES, (sport, lite["fid"]), lambda: _lines_read(sport, lite))
+            bg = upstream.is_background()
+
+            def deep_after():   # a moment later, so this season's reads take ESPN's slots first (4 at once, upstream.CAP)
+                time.sleep(DEEP_LAG)
+                with (upstream.background() if bg else _nothing()):
+                    _kick(_DEEP, (sport, lite["id"]), lambda: _deep_read(sport, lite))
+            _THREAD(deep_after)
     try:
-        if sport == "mlb":
-            y = time.gmtime().tm_year
-            more = bot.mlb_season(p["id"], y - 2) + bot.mlb_season(p["id"], y - 3)
-        else:
-            o = bot.find_player(sport, p["name"]) or {}
-            path = f"{bot.ESPN_PATH[sport].split('/')[0]}/{o.get('lg') or sport}"
-            y = bot.cur_season(sport)
-            more = bot.espn_season(path, p["id"], y - 2) + bot.espn_season(path, p["id"], y - 3)
-    except Exception:
-        return p
+        with bot.fresh(PLAYER_FRESH):
+            p = bot.load_player(sport, name, team)
+    except LookupError:
+        bad = upstream.failed_since(m, this_thread=True)
+        if bad and sport != "soccer":   # "no games found" while the provider was failing is the outage talking
+            raise SourceDown(f"{bad['provider']}, where these game logs come from, didn't answer ({bad['label']}). Try again in a minute.",
+                             bad["provider"], 60, bad["cls"])
+        raise
+    except Exception as e:
+        if sport == "soccer":
+            print(f"lab: soccer player {name!r}: FotMob {type(e).__name__}: {e}")
+            down = _soccer_down(e)
+            if down.cls == "unreadable":   # could be FotMob's shape changing or our own reading of it: the trace says which
+                import traceback
+                traceback.print_exc()
+            raise down from e
+        raise
+    return p.get("at") or time.time(), p
+
+
+def _season_path(sport, p):
+    lg = p.get("lg") or (bot.find_player(sport, p["name"]) or {}).get("lg") or sport
+    return f"{bot.ESPN_PATH[sport].split('/')[0]}/{lg}"
+
+
+def _deep_read(sport, p):
+    """The two seasons behind the two load_player reads, read at once: (at, games). A failure is raised (not kept as
+    "no games")."""
+    if sport == "mlb":
+        y = time.gmtime().tm_year
+        a, b = bot.par(lambda: bot.mlb_season(p["id"], y - 2, strict=True), lambda: bot.mlb_season(p["id"], y - 3, strict=True))
+    else:
+        path, y = _season_path(sport, p), bot.cur_season(sport)
+        a, b = bot.par(lambda: bot.espn_season(path, p["id"], y - 2, strict=True), lambda: bot.espn_season(path, p["id"], y - 3, strict=True))
+    return time.time(), a + b
+
+
+def _merge(p, more):
     seen = {g["id"] for g in p["games"]}
     games = p["games"] + [g for g in more if g["id"] not in seen]
     return {**p, "games": sorted(games, key=lambda g: g["date"], reverse=True)}
 
 
-def player(sport, name, stat="", q_team=""):
+def _deeper(sport, p):
+    """Two more seasons behind the two the bot loads, so the Lab can go back 100+ games (the board and the research pool
+    use this too). Kept a day (finished seasons); on a failure the player comes back as it was."""
+    try:
+        _, more, _ = _DEEP.read((sport, str(p["id"])), lambda: _deep_read(sport, p))
+    except Exception:
+        return p
+    return _merge(p, more)
+
+
+def _soccer_deep_read(p):
+    bot.soccer_deep(p, 20)
+    return time.time(), True
+
+
+def _lines_read(sport, p):
+    """The player's posted lines, through the verified market service's checks (markets.py): (at, {lines, gone})."""
+    n, dl = bot.norm(p["name"]), bot.dfs_lines(sport)
+    lines = []
+    for x in dl.get("lines") or []:
+        if bot.norm(x.get("player")) == n:
+            k = bot.stat_key(sport, x.get("stat"))
+            if k:
+                lines.append({"k": k, "line": x["line"], "book": x.get("book"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"),
+                              "opp": x.get("opp") or "", "start": x.get("start") or "", "team": x.get("team") or "", "mid": x.get("mid") or "", "status": x.get("status") or ""})
+    # only the lines the verified market service has open (markets.py): the same checks as the board
+    book_team0 = next((x["team"] for x in lines if x.get("team")), "")
+    lines, gone = markets.check_lines(sport, p["name"], teamcheck.canon(sport, book_team0) or book_team0, p.get("fid") or "", lines, fetched=dl.get("fetched"), errors=dl.get("errors"))
+    return time.time(), {"lines": lines, "gone": gone}
+
+
+def _warm_dfs(sport):
+    try:
+        bot.dfs_lines(sport)   # bot.memo: shared with any other reader of the same sport's lines
+    except Exception as e:
+        print(f"lab: lines for {sport} didn't load: {type(e).__name__}: {e}")
+
+
+# ---------- the games a player missed (DNP) ----------
+# ESPN's game log lists only the games a player appeared in. The team's schedule lists every game, so a finished team
+# game with no game-log row is a game the player missed. Only ESPN sports (NBA, WNBA, NFL, NHL), only this season, only
+# the current team (the player record's teamId), and only from the player's first game for that team, so a traded
+# player's new team's earlier games never count as "missed". Without the team id or the schedule, nothing is added
+# (the answer is as it was). The missed games come in their own list, "missed", so every existing reader of "games"
+# is unchanged: each entry has the game's own fields, v: None, dnp: True, and a reason only when one is known.
+SCHED_SPORTS = ("nba", "wnba", "nfl", "nhl")
+PPD = re.compile(r"postpon|suspend|cancel|forfeit", re.I)
+
+
+def _sched_read(sport, team_id):
+    """(at, [game]): the team's games this season from ESPN's team schedule, finished or called off."""
+    path, y = bot.ESPN_PATH[sport], bot.cur_season(sport)
+    d = bot.get_json(f"{bot.ESPN}/{path}/teams/{team_id}/schedule?season={y}", SCHED_FRESH)
+    return time.time(), _sched_games(d, team_id)
+
+
+def _sched_games(d, team_id):
+    """ESPN team schedule JSON -> [{id, date (datetime), opp, oppAbbr, home, comp, res, score, status}] for the games
+    that finished ("final") or were called off ("postponed", "suspended", "canceled"); games still to come are left out."""
+    out = []
+    for ev in (d or {}).get("events") or []:
+        c0 = (ev.get("competitions") or [{}])[0]
+        cs = c0.get("competitors") or []
+        us = next((x for x in cs if str(x.get("id")) == str(team_id) or str((x.get("team") or {}).get("id")) == str(team_id)), None)
+        them = next((x for x in cs if x is not us), None)
+        date = bot.parse_date(ev.get("date"))
+        if not us or not them or not date:
+            continue
+        st = (c0.get("status") or ev.get("status") or {}).get("type") or {}
+        word = " ".join(str(st.get(k) or "") for k in ("name", "description", "detail"))
+        if st.get("completed"):
+            status = "final"
+        elif PPD.search(word):
+            status = {"postpon": "postponed", "suspend": "suspended", "cancel": "canceled", "forfeit": "forfeit"}[PPD.search(word).group(0).lower()]
+        else:
+            continue
+        sc = lambda x: (x.get("score") or {}).get("value") if isinstance(x.get("score"), dict) else x.get("score")
+        a, b = bot.num(sc(us)), bot.num(sc(them))
+        ot = them.get("team") or {}
+        res = "" if status != "final" or a is None or b is None else "W" if a > b else "L" if a < b else "D"
+        out.append({"id": str(ev.get("id")), "date": date, "opp": ot.get("displayName") or "", "oppAbbr": ot.get("abbreviation") or "",
+                    "home": us.get("homeAway") == "home", "comp": (ev.get("seasonType") or {}).get("name") or "",
+                    "res": res, "score": f"{bot.fmt(a)}-{bot.fmt(b)}" if res else "", "status": status})
+    return out
+
+
+def _missed(games, sched, injury=""):
+    """The team's games this player has no game-log row for, newest first, as entries shaped like "games" ones with
+    v: None and dnp: True. games: the player's own (ids and dates); sched: _sched_games. Starts at the player's first
+    game that is on this schedule (a traded player's new team only); none when no game of theirs is on it. injury: the
+    player's roster status now ("Out", "Day-To-Day"); given as the reason only for the games after their last game,
+    the stretch the status can explain, and worded as today's status, not as a fact about each game."""
+    ids = {str(g["id"]) for g in games}
+    mine = [x for x in sched if x["id"] in ids]
+    if not mine:
+        return []
+    first, last = min(x["date"] for x in mine), max(x["date"] for x in mine)
+    out = []
+    for x in sorted(sched, key=lambda x: x["date"], reverse=True):
+        if x["id"] in ids or x["date"] < first:
+            continue
+        called_off = x["status"] != "final"
+        reason = x["status"].title() if called_off else (f"Roster status now: {injury}" if injury and x["date"] > last else "")
+        out.append({"id": x["id"], "date": x["date"].isoformat(), "opp": x["opp"], "oppAbbr": x["oppAbbr"], "home": x["home"], "comp": x["comp"],
+                    "res": x["res"], "score": x["score"], "min": None, "v": None, "dnp": not called_off, "status": x["status"], "reason": reason})
+    return out
+
+
+def _missed_for(sport, p, rec, fast):
+    """(missed, checked): the missed games, and whether the schedule was read at all (False: nothing could be said)."""
+    tid = (rec or {}).get("teamId")
+    if sport not in SCHED_SPORTS or not tid:
+        return [], False
+    try:
+        _, sched, _ = _SCHED.read((sport, str(tid)), lambda: _sched_read(sport, tid), wait=0 if fast else SCHED_WAIT)
+    except Exception as e:
+        if not _is_timeout(e):
+            print(f"lab: schedule for {sport} team {tid}: {type(e).__name__}: {e}")
+        return [], False
+    try:
+        y0 = bot.season_start(sport)
+        return _missed([g for g in p["games"] if g["date"] >= y0], [x for x in sched if x["date"] >= y0], (rec or {}).get("injury") or ""), True
+    except Exception as e:   # a schedule shaped differently than expected costs the missed games, never the answer
+        print(f"lab: missed games for {p.get('name')}: {type(e).__name__}: {e}")
+        return [], False
+
+
+MISSING_SOCCER = "Match details (shots, passes, tackles) are still loading."
+MISSING = {"deep": "Older seasons are still loading.", "lines": "Today's lines didn't load in time.", "extras": "Team crest and position didn't load."}
+
+
+def player(sport, name, stat="", q_team="", mode="full"):
+    """A player's games, posted lines and header. mode "full" (the default, as before): every season the Lab reads,
+    waiting up to DEEP_WAIT for the two older ones. mode "fast": this season and last, the lines and the header as soon
+    as they are in; the older seasons come with it only when already kept, else partial lists "deep" and they are read
+    behind the answer (ask again with deep=1, or without fast, to get them).
+    Every answer carries at (when its games were read), linesAt, partial (what is missing) and missing (plain words)."""
     if sport not in bot.SPORTS:
         raise LookupError("Pick a sport.")
     if not (name or "").strip():
         raise LookupError("Type a player's name.")
-    p = bot.load_player(sport, name.strip(), q_team)
-    if sport == "soccer":
-        bot.soccer_deep(p, 20)
+    name, fast = name.strip(), mode == "fast"
+    t0 = time.time()
+    took = {}
+    key = (sport, bot.norm(name), teamcheck.canon(sport, q_team) or "")
+    if not _PLAYERS.peek(key):   # a cold player: the sportsbook lines are read alongside the games, not after them
+        _THREAD(lambda: _warm_dfs(sport))
+    at, p, state = _PLAYERS.read(key, lambda: _core_read(sport, name, q_team))
+    took["games"] = time.time() - t0
+    rec0 = players.get(p["fid"], False) if p.get("fid") and sport in SCHED_SPORTS else None
+    if rec0 and rec0.get("teamId"):   # the team's schedule starts reading now, alongside the older seasons and the lines
+        _kick(_SCHED, (sport, str(rec0["teamId"])), lambda: _sched_read(sport, rec0["teamId"]))
+    partial, missing = [], {}
+    deep, deep_at = False, None
+    t1 = time.time()
+    if sport == "soccer":   # FotMob's per-match stats (shots, passes...) for the last 20 matches
+        try:
+            # keyed by the read of the games too: a new read brings new game objects, which need their own pass
+            _SOCCER_DEEP.read(("soccer", str(p["id"]), int(at)), lambda: _soccer_deep_read(p), wait=0 if fast else DEEP_WAIT)
+            deep = True
+        except Exception as e:
+            if not _is_timeout(e):
+                print(f"lab: soccer match stats for {name}: {type(e).__name__}: {e}")
+            partial.append("deep")
+        took["deep"] = time.time() - t1
     else:
-        p = _deeper(sport, p)
+        _kick(_LINES, (sport, p.get("fid") or bot.norm(p["name"])), lambda: _lines_read(sport, p))   # both at once, then wait
+        try:
+            deep_at, more, _ = _DEEP.read((sport, str(p["id"])), lambda: _deep_read(sport, p), wait=0 if fast else DEEP_WAIT)
+            p, deep = _merge(p, more), True
+        except Exception as e:
+            if not _is_timeout(e):
+                print(f"lab: older seasons for {name}: {type(e).__name__}: {e}")
+            partial.append("deep")
+        took["deep"] = time.time() - t1
+    t1 = time.time()
+    lines, gone, lines_at = [], [], None
+    try:
+        lines_at, lv, _ = _LINES.read((sport, p.get("fid") or bot.norm(p["name"])), lambda: _lines_read(sport, p), wait=LINES_GRACE if fast else LINES_WAIT)
+        lines, gone = lv["lines"], lv["gone"]
+    except Exception as e:
+        if not _is_timeout(e):
+            print(f"lab: lines for {name}: {type(e).__name__}: {e}")
+        partial.append("lines")
+    took["lines"] = time.time() - t1
+    t1 = time.time()
+    ex = {"crest": "", "pos": ""}
+    if any(k in p for k in ("pos", "crest", "num")):
+        ex = _extras(sport, p, name)
+    else:
+        from concurrent.futures import Future
+        fut = Future()
+        _THREAD(lambda: fut.set_result(_extras(sport, p, name)))
+        try:
+            ex = fut.result(timeout=EXTRAS_WAIT)
+        except Exception:
+            partial.append("extras")
+    took["extras"] = time.time() - t1
+    rec = players.get(p["fid"], False) if p.get("fid") else None
+    if rec and rec.get("teamId"):   # the crest of the record's team, not of whatever the player's own page says
+        ex["crest"] = (f"https://www.mlbstatic.com/team-logos/{rec['teamId']}.svg" if sport == "mlb"
+                       else f"https://a.espncdn.com/i/teamlogos/{sport}/500/{str(rec.get('teamAbbr') or '').lower()}.png")
     sp = bot.stat_sport(sport)
     defs = bot.STAT[sp]
     games = []
@@ -253,36 +703,50 @@ def player(sport, name, stat="", q_team=""):
                           "comp": g.get("comp") or "", "res": g.get("res") or "", "score": g.get("score") or "", "min": _r(g.get("min"), 1), "v": v})
     stats = [{"k": k, "l": sd["l"], "n": sum(1 for g in games if k in g["v"])} for k, sd in defs.items()]
     stats = [s for s in stats if s["n"]]
-    lines, gone = [], []
-    try:
-        n, dl = bot.norm(p["name"]), bot.dfs_lines(sport)
-        for x in dl.get("lines") or []:
-            if bot.norm(x.get("player")) == n:
-                k = bot.stat_key(sport, x.get("stat"))
-                if k:
-                    lines.append({"k": k, "line": x["line"], "book": x.get("book"), "kind": x.get("kind") or "standard", "pOver": x.get("pOver"),
-                                  "opp": x.get("opp") or "", "start": x.get("start") or "", "team": x.get("team") or "", "mid": x.get("mid") or "", "status": x.get("status") or ""})
-        # only the lines the verified market service has open (markets.py): the same checks as the board
-        book_team0 = next((x["team"] for x in lines if x.get("team")), "")
-        lines, gone = markets.check_lines(sport, p["name"], teamcheck.canon(sport, book_team0) or book_team0, p.get("fid") or "", lines, fetched=dl.get("fetched"), errors=dl.get("errors"))
-    except Exception as e:
-        print(f"lab: lines for {name}: {type(e).__name__}: {e}")
-        lines = []
-    ex = _extras(sport, p, name.strip())
-    rec = players.get(p["fid"], False) if p.get("fid") else None
-    if rec and rec.get("teamId"):   # the crest of the record's team, not of whatever the player's own page says
-        ex["crest"] = (f"https://www.mlbstatic.com/team-logos/{rec['teamId']}.svg" if sport == "mlb"
-                       else f"https://a.espncdn.com/i/teamlogos/{sport}/500/{str(rec.get('teamAbbr') or '').lower()}.png")
+    missed, missed_ok = _missed_for(sport, p, rec0, fast)
     # the books' team for this name against the team of the player whose games these are
     book_team = next((x["team"] for x in lines if x.get("team")), "")
     ok = teamcheck.same(sport, book_team, p.get("teamAbbr"))
     team_note = teamcheck.note(sport, book_team, p.get("teamAbbr"), p.get("team"), "MLB" if sport == "mlb" else "ESPN")
     nxt = next(({"opp": x["opp"], "date": x["start"], "home": None} for x in lines if x.get("opp")), None)
+    took["total"] = time.time() - t0
+    print(f"lab: player {sport} {name!r} mode={mode} games={state} {took['games']:.2f}s deep={'kept' if deep and took.get('deep', 0) < 0.05 else 'read' if deep else 'later'} "
+          f"{took.get('deep', 0):.2f}s lines={took['lines']:.2f}s extras={took['extras']:.2f}s total={took['total']:.2f}s partial={','.join(partial) or '-'}")
     return {"sport": sport, "sportLabel": bot.SPORTS[sport], "name": p["name"], "team": p.get("team") or "", "photo": img_url(p.get("photo")),
-            "crest": img_url(ex.get("crest")), "pos": " · ".join(x for x in (ex.get("num") and "#" + ex["num"], ex.get("pos")) if x), "next": nxt,
+            "thumb": img_url(p.get("photo"), 256),   # the same face at 256 px wide, for avatars and the hero (2x a 128 px box)
+            "crest": img_url(ex.get("crest")), "pos": pos_label(ex.get("num"), ex.get("pos")), "next": nxt,
             "want": bot.stat_key(sport, stat) if stat else None, "teamOk": ok, "teamNote": team_note, "bookTeam": book_team,
             "fid": p.get("fid") or "", "registry": players.view(players.get(p["fid"], False)) if p.get("fid") else None,
-            "seasonStart": bot.season_start(sport).isoformat(), "stats": stats, "games": games, "lines": lines, "linesGone": gone[:12], "at": int(time.time())}
+            "seasonStart": bot.season_start(sport).isoformat(), "stats": stats, "games": games, "missed": missed, "missedChecked": missed_ok, "lines": lines, "linesGone": gone[:12],
+            # never stale data passed off as live: when the games were read, when the lines were, and what is missing
+            "at": int(at), "linesAt": int(lines_at) if lines_at else None, "deep": deep, "partial": partial,
+            "missing": {k: (MISSING_SOCCER if sport == "soccer" and k == "deep" else MISSING[k]) for k in partial}, "refreshing": state == "stale", "mode": mode, "ms": int(took["total"] * 1000)}
+
+
+def _is_timeout(e):
+    from concurrent.futures import TimeoutError as FutTimeout
+    return isinstance(e, (FutTimeout, TimeoutError))
+
+
+def warm_player(sport, name, q_team=""):
+    """GET /api/lab/player?...&warm=1: start reading a player the page is likely to open (a row hovered or focused),
+    answer at once with no data. The reads land on the shelves, so the click that follows is answered from them."""
+    if sport not in bot.SPORTS or not (name or "").strip():
+        raise LookupError("Pick a sport and a player.")
+    name = name.strip()
+    key = (sport, bot.norm(name), teamcheck.canon(sport, q_team) or "")
+    hit = _PLAYERS.peek(key)
+    if hit and time.time() - hit[0] < PLAYER_FRESH:
+        return {"warm": True, "at": int(hit[0])}
+
+    def go():
+        with upstream.background():
+            try:
+                player(sport, name, "", q_team, mode="fast")
+            except Exception as e:
+                print(f"lab: warming {sport} {name!r}: {type(e).__name__}: {e}")
+    _THREAD(go)
+    return {"warm": False, "at": int(hit[0]) if hit else None}
 
 
 # ---------- the board, kept warm ----------
@@ -300,7 +764,8 @@ def _board_fetch(sport, count):
 
 def _board_again(sport, count):
     try:
-        b = _board_fetch(sport, count)
+        with upstream.background():   # nobody waits on this read: it leaves ESPN slots free for a person's lookup
+            b = _board_fetch(sport, count)
         with _BOARDS["lock"]:
             _BOARDS["read"][sport] = b
         save_boards()
@@ -398,7 +863,8 @@ def warm(sports=None, every=600, first=2, sleep=time.sleep):
                     _BOARDS["busy"].add(sp)
             if read:
                 _board_again(sp, 24)
-            precheck(sp)
+            with upstream.background():
+                precheck(sp)
         sleep(every)
 
 
@@ -472,8 +938,9 @@ def board(sport, count=24, tz=None):
 
 def _board_again_checked(key, sport, count, tz):
     try:
-        b = board_read(sport, count, asked=False)
-        out = _board_checked(sport, b, tz)
+        with upstream.background():
+            b = board_read(sport, count, asked=False)
+            out = _board_checked(sport, b, tz)
         with _OUT["lock"]:
             _OUT["done"][key] = (time.time(), b, out)
     except Exception as e:
@@ -843,14 +1310,14 @@ def team(sport, name):
             pass
     start = bot.season_start(sport)
     return {"kind": "team", "sport": sport, "sportLabel": bot.SPORTS[sport], "name": t["name"], "team": t.get("standing") or "", "photo": t["logo"], "abbr": t["abbr"],
-            "record": t["record"], "unit": unit, "seasonStart": start.isoformat(), "stats": stats, "games": games, "lines": lines, "next": nxt,
+            "record": t["record"], "unit": unit, "seasonStart": start.isoformat(), "stats": stats, "games": games, "missed": missed, "missedChecked": missed_ok, "lines": lines, "next": nxt,
             "roster": t["roster"][:60], "seasonStats": t["seasonStats"], "statsSeason": t.get("statsSeason") or "", "at": int(time.time())}
 
 
 def handle(path, q, signed_in=False):
     """GET /api/lab/<path> -> (status, obj or (content_type, bytes))"""
     if path == "img":
-        st, ct, data = img(q.get("u"))
+        st, ct, data = img(q.get("u"), q.get("w"))
         return st, (ct, data)
     if path == "fonts.css":
         return 200, ("text/css; charset=utf-8", fonts_css(q.get("theme") or "").encode())
@@ -870,7 +1337,11 @@ def handle(path, q, signed_in=False):
             if path == "board":
                 return 200, {"sport": sp, "rows": [], "checked": 0, "errors": [], "note": "Sportsbooks don't post player props for fights. Search a fighter to see every fight, stat by stat."}
         if path == "player":
-            return 200, player(sp, q.get("name") or "", q.get("stat") or "", (q.get("team") or "")[:8])
+            on = lambda k: str(q.get(k) or "").lower() in ("1", "true", "yes")
+            if on("warm"):
+                return 202, warm_player(sp, q.get("name") or "", (q.get("team") or "")[:8])
+            mode = "fast" if on("fast") and not on("deep") else "full"
+            return 200, player(sp, q.get("name") or "", q.get("stat") or "", (q.get("team") or "")[:8], mode=mode)
         if path == "team":
             return 200, team(sp, q.get("name") or "")
         if path == "board":
@@ -880,6 +1351,9 @@ def handle(path, q, signed_in=False):
             return 200, labtrends.pool(sp)
     except LookupError as e:
         return 404, {"error": str(e)}
+    except SourceDown as e:
+        print(f"lab: /{path} {e.source} {e.cls}: {e}")
+        return 503, {"error": str(e), "source": e.source, "reason": e.cls, "retryAfter": e.retry}
     except Exception as e:
         print(f"lab: /{path} failed: {type(e).__name__}: {e}")
         return 502, {"error": "A data source didn't answer. Try again in a minute."}

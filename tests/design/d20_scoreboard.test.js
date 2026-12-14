@@ -4,6 +4,7 @@
 // Run: node tests/design/d20_scoreboard.test.js
 const assert = require('assert');
 const { boot, t, done } = require('../ui_dec8/harness');
+const { noonTz } = require('../ui_stub');   // the stand-in NHL game began an hour ago: in a midday zone it is on today's board at any hour
 
 (async () => {
   const B = await boot();
@@ -23,7 +24,7 @@ const { boot, t, done } = require('../ui_dec8/harness');
   });
 
   await t('the chips under a game card are at least 12px, in the second ink, the favourite in the first', async () => {
-    const p = await B.page(1440, '#/hockey', { sport: 'hockey' }); await p.waitForSelector('.gc');
+    const p = await B.page(1440, '#/hockey', { sport: 'hockey', tz: noonTz() }); await p.waitForSelector('.gc');
     const r = await p.evaluate(() => { const b = document.querySelector('.gc .gc-b'), x = document.createElement('span'); x.className = 'gc-x';
       x.innerHTML = '<div class="oddrow" aria-hidden="true"><span class="fav">BOS 54%</span><span>NYR 46%</span><span>O/U 5.5</span></div>'; b.appendChild(x);   // the row hockey.js writes when a game has a line; the stand-in feed has none
       const cs = e => getComputedStyle(e), [fav, other] = x.querySelectorAll('span span'), probe = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.appendChild(d); const c = cs(d).color; d.remove(); return c };
@@ -33,7 +34,7 @@ const { boot, t, done } = require('../ui_dec8/harness');
   });
 
   await t('wide: leagues with one game share a row on the cards’ own columns; a league with several keeps the full width', async () => {
-    const p = await B.page(1440, '#/hockey', { sport: 'hockey' }); await p.waitForSelector('.group .gc');
+    const p = await B.page(1440, '#/hockey', { sport: 'hockey', tz: noonTz() }); await p.waitForSelector('.group .gc');
     const r = await p.evaluate(() => { const g = document.querySelector('.group'), sec = g.parentElement, box = e => e.getBoundingClientRect();
       const a = g.cloneNode(true), b = g.cloneNode(true), many = g.cloneNode(true); many.querySelector('.cards').append(many.querySelector('.gc').cloneNode(true), many.querySelector('.gc').cloneNode(true));
       g.after(a, b, many);   // layout only: three one-game leagues, then one with three games

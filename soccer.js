@@ -187,6 +187,8 @@ function mdDock(on){
   sh.classList.toggle('md-soccer', on);
   if (on) { if (ch.previousElementSibling !== host) host.after(ch) } else if (ch.parentElement !== sh) sh.insertBefore(ch, $('list'));
 }
+// a scoreboard marked late (or back) after the list drew: an empty soccer list draws again so it says one thing (states.js)
+document.addEventListener('fl:feeds', () => { try { if (S.sport === 'soccer' && !S.page && !S.loading && !document.querySelector('#groups [data-ev]')) window.render() } catch (e) { window.flLog?.('soccer', e) } });
 function render(){
   document.querySelectorAll('.sport-sw button').forEach(b => { const on = b.dataset.sport === S.sport; b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
     if (on && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.parentElement.scrollLeft = Math.max(0, b.offsetLeft - b.parentElement.offsetLeft - 40) });
@@ -217,13 +219,17 @@ function render(){
   const live = evs.filter(e=>e.state==='in').length;
   const today = sameDay(S.date, new Date());
   $('listTitle').textContent = S.scope && LG[S.scope] ? LG[S.scope].name + (S.filter !== 'all' ? ' · ' + QUICK_LABEL[S.filter] : '') : S.filter === 'live' ? 'Live now' : S.filter === 'tv' ? 'On TV' : S.filter === 'fav' ? 'My teams' : today ? 'Today' : S.date.toLocaleDateString([], {weekday:'long', day:'numeric', month:'short', ...(S.date.getFullYear() !== new Date().getFullYear() ? {year:'numeric'} : {})});
-  $('listCount').innerHTML = `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}${S.lastSync ? ` · <span class="md-upd">${flCore.asOf(S.lastSync, 'Updated')}</span>` : ''}`;
+  /* the scoreboard failed and nothing is on screen: the line above the list (states.js, with Try again) says so, and the
+     list says nothing more, never "0 matches · Updated" or "No matches" beside it (v3 fix round, QA P2-21) */
+  const late = !evs.length && !S.q && !S.loading && !!(window.flFeeds?.delayedFor?.('soccer') || []).length;
+  $('listCount').innerHTML = late ? '' : `${evs.length} match${evs.length===1?'':'es'}${live ? ` · <span class="pill live">${live} live</span>` : ''}${S.lastSync ? ` · <span class="md-upd">${flCore.asOf(S.lastSync, 'Updated')}</span>` : ''}`;
   $('lgInfo')?.remove();
   if (scopeLeague()) $('listCount').insertAdjacentHTML('afterend', `<button class="btn ghost lginfo" id="lgInfo" data-act="lginfo">Table, top scorers & odds</button>`);
   $('lgModes')?.remove();
   if (scopeLeague()) $('lgInfo').insertAdjacentHTML('afterend', leagueModesHTML());
   if (leagueModeOn()) return renderLeagueSched();
   if (S.loading) return;
+  if (late) { $('groups').innerHTML = ''; return }
   if (!evs.length) {
     $('groups').innerHTML = flKit.empty({ icon: S.q ? 'search' : S.filter==='live' ? 'live' : S.filter==='fav' ? 'star' : 'calendar',
       title: S.filter==='live' ? (S.scope && LG[S.scope] ? `Nothing live in ${LG[S.scope].name}` : 'Nothing live right now') : S.filter==='fav' && S.scope ? `None of your teams play in ${LG[S.scope].name} today` : 'No matches',
@@ -367,7 +373,7 @@ function mdCard(e, lead = ''){
 }
 function mdGroup(h, list, showLg){
   const live = list.filter(e => e.state === 'in').length, rows = [...list].sort((a, b) => stateRank(a.state) - stateRank(b.state) || a.date - b.date);
-  return `<section class="card md-lg" aria-label="${esc(h.name)}"><header class="md-lg-h">${h.logo ? `<img src="${esc(h.logo)}" alt="" data-name="${esc(h.name)}" width="22" height="22">` : h.star ? '<span class="md-star" aria-hidden="true">★</span>' : ''}
+  return `<section class="card md-lg" aria-label="${esc(h.name)}"><header class="md-lg-h">${h.logo ? `<img src="${esc(h.logo)}" alt="" data-name="${esc(h.name)}" width="22" height="22">` : h.star ? `<span class="md-star" aria-hidden="true">${flIcon('star', 18, { fill: true })}</span>` : ''}
       <h3>${esc(h.name)}</h3>${h.sub ? `<span class="md-lg-sub">${esc(h.sub)}</span>` : ''}${live ? `<span class="md-livec"><i aria-hidden="true"></i>${live} live</span>` : ''}
       ${h.key ? `<button type="button" class="md-lg-go" data-f="${esc(h.key)}" aria-label="${esc(h.name)}: table and fixtures">Table<span aria-hidden="true"> →</span></button>` : ''}</header>
     <div class="md-rows">${rows.map(e => mdRow(e, showLg ? e.league.name : '')).join('')}</div></section>`;
@@ -445,9 +451,9 @@ function renderQuick(){
   const inScope = [...S.events.values()].filter(e => !S.scope || !LG[S.scope] || e.slug === LG[S.scope].slug);
   const live = inScope.filter(e => e.state === 'in').length;
   const b = (f, label, extra = '') => `<button class="qf" data-f="${f}" aria-pressed="${S.filter===f}"${S.scope && LG[S.scope] ? ` aria-label="${esc(`${label.replace(/ · \d+$/, '')} in ${LG[S.scope].name}`)}"` : ''}>${extra}${label}</button>`;
-  $('quick').innerHTML = b('all', 'All') + b('live', `Live${live ? ' · ' + live : ''}`, '<span class="dot"></span>') + b('tv', 'On TV') + b('fav', `★ My teams${S.fav.length ? ' · ' + S.fav.length : ''}`)
+  $('quick').innerHTML = b('all', 'All') + b('live', `Live${live ? ' · ' + live : ''}`, '<span class="dot"></span>') + b('tv', 'On TV') + b('fav', `My teams${S.fav.length ? ' · ' + S.fav.length : ''}`, flIcon('star', 16))
     + (S.view === 'rows' ? `<button class="qf" data-act="sort" aria-pressed="${S.sort==='time'}">${S.sort==='time' ? 'By time' : 'By league'}</button>` : '')
-    + `<button class="qf" data-act="picks" aria-pressed="${S.page==='picks'}">% Predictions</button>`
+    + `<button class="qf" data-act="picks" aria-pressed="${S.page==='picks'}">${flIcon('trend', 16)}Predictions</button>`
     + `<button class="qf" data-act="tables" aria-label="${esc(`Tables: ${LG[mdTableLeague()]?.name || 'Premier League'}`)}">Tables</button>`
     + `<button class="qf" data-act="tc">Transfers</button>`
     + `<span class="md-view" role="group" aria-label="Layout"><button type="button" class="qf" data-act="mdview" data-v="cards" aria-pressed="${S.view!=='rows'}">Cards</button><button type="button" class="qf" data-act="mdview" data-v="rows" aria-pressed="${S.view==='rows'}">Compact</button></span>`;
@@ -487,7 +493,7 @@ function renderRail(){
   // starred leagues lead the league list in the order you set in your profile; the rest keep their regions
   const favL = favLeagueList();
   if (favL.length) html += `<h4>Leagues</h4>` + favL.map(l => { const k = c[l.slug];
-    return `<button class="lg fav${S.scope===l.key&&S.page!=='transfers'?' on':''}${k?'':' empty'}" data-f="${l.key}" aria-label="${esc(l.name)}, starred">${lgIcon(l)}<span>${esc(l.name)}</span><i class="star" aria-hidden="true">★</i>${k ? badge(k.n, k.live) : ''}</button>` }).join('');
+    return `<button class="lg fav${S.scope===l.key&&S.page!=='transfers'?' on':''}${k?'':' empty'}" data-f="${l.key}" aria-label="${esc(l.name)}, starred">${lgIcon(l)}<span>${esc(l.name)}</span><i class="star" aria-hidden="true">${flIcon('star', 12, { fill: true })}</i>${k ? badge(k.n, k.live) : ''}</button>` }).join('');
   let region = '';
   for (const l of [...LEAGUES, OTHER].filter(x => !S.favLeagues.includes(x.slug))) {
     if (l.region !== region) { region = l.region; html += `<h4>${esc(region)}</h4>` }
@@ -501,7 +507,7 @@ function renderRail(){
   $('chips').setAttribute('role', 'group'); $('chips').setAttribute('aria-label', 'Leagues');
   $('chips').innerHTML = `<button class="chip${!S.scope?' on':''}" data-f="all" data-global aria-pressed="${!S.scope}">All leagues</button>` +
     active.map(l=>{ const sh = lgShort(l), k = c[l.slug], lv = k?.live || 0;
-      return `<button class="chip${S.scope===l.key?' on':''}${k?'':' empty'}" data-f="${l.key}" aria-pressed="${S.scope===l.key}" aria-label="${esc(l.name)}${lv?`, ${lv} live`:k?`, ${k.n} match${k.n>1?'es':''} today`:', no matches today'}"${sh!==l.name?` title="${esc(l.name)}"`:''}>${l.logo?`<img src="${esc(l.logo)}" alt="" data-name="${esc(l.name)}">`:'<span class="md-lgdot" aria-hidden="true"></span>'}${sh!==l.name?`<span class="lg-full">${esc(l.name)}</span><span class="lg-short" aria-hidden="true">${esc(sh)}</span>`:esc(l.name)}${lv?` <b class="md-lv"><i aria-hidden="true"></i>${lv} live</b>`:''}</button>` }).join('');
+      return `<button class="chip${S.scope===l.key?' on':''}${k?'':' empty'}" data-f="${l.key}" aria-pressed="${S.scope===l.key}" aria-label="${esc(l.name)}${lv?`, ${lv} live`:k?`, ${k.n} match${k.n>1?'es':''} today`:', no matches today'}"${sh!==l.name?` title="${esc(l.name)}"`:''}>${l.logo?`<img src="${esc(l.logo)}" alt="" data-name="${esc(l.name)}" data-nomono onerror="this.remove()">`:''}${sh!==l.name?`<span class="lg-full">${esc(l.name)}</span><span class="lg-short" aria-hidden="true">${esc(sh)}</span>`:esc(l.name)}${lv?` <b class="md-lv"><i aria-hidden="true"></i>${lv} live</b>`:''}</button>` }).join('');
 }
 
 /* ---------- match sheet ---------- */
@@ -840,7 +846,7 @@ function mdGoalsChart(t, evs, top){
 function mdFormCard(e, s){
   const l5 = s.lastFiveGames || [], top = mdGoalsTop(l5), row = side => { const t = e[side], blk = l5.find(x => String(x.team?.id) === String(t.id)) || l5.find(x => teamSide(x.team) === side), evs = (blk?.events || []).filter(g => /^[WDL]$/.test(g.gameResult || '')).slice(0, 5);
     if (!evs.length) return '';
-    return `<div class="md-fm-r"><span class="md-fm-t">${mdCrest(t)}<b>${esc(t.name)}</b></span><ol class="md-fm" aria-label="${esc(t.name)}, last ${evs.length}, newest first">${evs.map(g => `<li><i class="r-${g.gameResult}" aria-hidden="true">${g.gameResult}</i><span class="sr-only">${g.gameResult === 'W' ? 'Won' : g.gameResult === 'L' ? 'Lost' : 'Drew'} </span><b class="num">${esc(g.score || '')}</b><small>${g.atVs === '@' ? '@' : 'v'} ${esc(g.opponent?.abbreviation || g.opponent?.displayName || '')}</small></li>`).join('')}</ol>${mdGoalsChart(t, evs, top)}</div>` };
+    return `<div class="md-fm-r"><span class="md-fm-t">${mdCrest(t)}<b>${esc(t.name)}</b></span><ol class="md-fm" aria-label="${esc(t.name)}, last ${evs.length}, newest first">${evs.map(g => `<li><i class="r-${g.gameResult}" aria-hidden="true">${g.gameResult}</i><span class="sr-only">${g.gameResult === 'W' ? 'Won' : g.gameResult === 'L' ? 'Lost' : 'Drew'} </span><b class="num">${esc(g.score || '')}</b><small>${g.atVs === '@' ? '@' : 'vs'} ${esc(g.opponent?.abbreviation || g.opponent?.displayName || '')}</small></li>`).join('')}</ol>${mdGoalsChart(t, evs, top)}</div>` };
   return row('home') + row('away');
 }
 // head to head: the tally and the last three meetings (the H2H tab has them all)
@@ -1218,7 +1224,7 @@ function crestInitials(img, team){
   name = name || (team && teamNames.get(team[1])) || img.alt || '';
   if (!name) { img.style.visibility = 'hidden'; return null }
   const b = document.createElement('span'); b.className = `${img.className} crest-ini`.trim(); b.setAttribute('aria-hidden', 'true');
-  b.textContent = initials(name); img.replaceWith(b); return b;
+  b.textContent = img.dataset.abbr && window.flTeamMark ? window.flTeamMark({ abbr: img.dataset.abbr, name }) : initials(name); img.replaceWith(b); return b;   // the club's own abbreviation when the crest carried it (cards.js flTeamMark)
 }
 
 /* dark-only logos (black league and club marks vanish on dark backgrounds): measure each logo once, and give the dark ones a light chip */
@@ -1263,7 +1269,7 @@ new MutationObserver(list => { for (const m of list) for (const n of m.addedNode
   for (const old of all.slice(0, Math.max(0, all.length - TOAST_MAX))) old.remove();
   toastPlace();
   if (n.querySelector('.toast-x')) continue;
-  const x = document.createElement('button'); x.className = 'toast-x'; x.type = 'button'; x.setAttribute('aria-label', 'Dismiss notification'); x.textContent = '✕';
+  const x = document.createElement('button'); x.className = 'toast-x'; x.type = 'button'; x.setAttribute('aria-label', 'Dismiss notification'); x.innerHTML = flIcon('x', 16);
   x.addEventListener('click', ev => { ev.stopPropagation(); n.remove() });
   n.appendChild(x);
 } }).observe(document.getElementById('toasts'), { childList: true });
@@ -1365,7 +1371,7 @@ const american = p => !p || p >= .995 || p <= .005 ? '–' : p >= .5 ? '−' + M
 function moveTag(p, was){
   if (was == null || !p) return '';
   const d = Math.round((p - was) * 100); if (!d) return `<span class="mv flat" title="No change in 24 hours">–</span>`;
-  return `<span class="mv ${d > 0 ? 'up' : 'down'}" title="${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} points in 24 hours">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>`;
+  return `<span class="mv ${d > 0 ? 'up' : 'down'}" title="${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} points in 24 hours">${d > 0 ? flIcon('up', 12, { label: 'Up' }) : flIcon('down', 12, { label: 'Down' })}${Math.abs(d)}</span>`;
 }
 const lastSeenOdds = new Map();
 function flashKey(k, p){ const was = lastSeenOdds.get(k); lastSeenOdds.set(k, p); return was != null && Math.abs(was - p) >= .005 ? (p > was ? ' tick-up' : ' tick-down') : '' }
@@ -1402,13 +1408,13 @@ function oddsPane(e){
       <div class="ocs-r"><span class="ocs-t">Under</span><div class="ocs">${o.total.map(x => chip('tu' + x.line, `Under ${x.line} goals`, `U ${x.line}`, 1 - x.p, x.prev != null ? 1 - x.prev : null, 'var(--draw)', x === main)).join('')}</div></div>`;
   }
   html += slipHTML(slip);
-  html += `<p class="srcnote">Prices from <a href="https://kalshi.com/sports/soccer" target="_blank" rel="noopener">Kalshi</a>, updated ${new Date(o.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})} and every 20 seconds while this tab is open. ▲▼ show the change over 24 hours. American odds are converted from the price and ignore fees.</p>`;
+  html += `<p class="srcnote">Prices from <a href="https://kalshi.com/sports/soccer" target="_blank" rel="noopener">Kalshi</a>, updated ${new Date(o.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})} and every 20 seconds while this tab is open. The arrows show the change over 24 hours. American odds are converted from the price and ignore fees.</p>`;
   return html;
 }
 function slipHTML(slip){
   const n = slip.legs.length, p = slip.legs.reduce((a, l) => a * l.p, 1), ret = n && p > 0 ? slip.stake / p : 0;
   return `<div class="slip${n ? ' has' : ''}" aria-live="polite"><div class="slip-h"><b>Your slip</b><small>${n ? `${n} pick${n === 1 ? '' : 's'}` : 'Tap any price above'}</small>${n ? `<button class="linkbtn" data-act="slipclear">Clear</button>` : ''}</div>
-    ${n ? `<div class="slip-legs">${slip.legs.map(l => `<button data-act="slip" data-k="${esc(l.k)}" data-label="${esc(l.label)}" data-p="${l.p}" title="Remove">${esc(l.label)} <b class="num">${pct(l.p)}%</b><i aria-hidden="true">×</i></button>`).join('')}</div>
+    ${n ? `<div class="slip-legs">${slip.legs.map(l => `<button data-act="slip" data-k="${esc(l.k)}" data-label="${esc(l.label)}" data-p="${l.p}" title="Remove">${esc(l.label)} <b class="num">${pct(l.p)}%</b>${flIcon('x', 14)}</button>`).join('')}</div>
     <div class="slip-st" role="group" aria-label="Stake"><span>Stake</span>${[5, 10, 25, 50, 100].map(v => `<button class="${slip.stake === v ? 'on' : ''}" data-act="slipstake" data-to="${v}">$${v}</button>`).join('')}</div>
     <div class="slip-out"><div><b class="num">${p < .01 ? '<1' : pct(p)}%</b><span>Chance</span></div><div><b class="num">${american(p)}</b><span>Fair price</span></div><div><b class="num">$${ret.toFixed(2)}</b><span>Returns</span></div><div class="win"><b class="num">+$${(ret - slip.stake).toFixed(2)}</b><span>Profit</span></div></div>
     ${n > 1 ? `<p class="slip-n">Picks are multiplied together as if they were unrelated. Picks from the same match are linked, so treat a combined number as a rough guide.</p>` : ''}` : ''}</div>`;
@@ -1436,7 +1442,7 @@ function statusBadge(st, short){
   const label = st.kind === 'injured' ? 'Injured' : st.kind === 'suspended' ? 'Suspended' : 'Unavailable';
   return `<span class="stat-badge ${st.kind}" title="${esc(st.text)}">${label}${!short && back ? ` · back ${esc(back)}` : ''}</span>`;
 }
-function trendTag(p){ return p?.trend === 'up' ? `<span class="mv up" title="Up from ${esc(p.previousText)}">▲</span>` : p?.trend === 'down' ? `<span class="mv down" title="Down from ${esc(p.previousText)}">▼</span>` : '' }
+function trendTag(p){ return p?.trend === 'up' ? `<span class="mv up" title="Up from ${esc(p.previousText)}">${flIcon('up', 12, { label: `Up from ${p.previousText}` })}</span>` : p?.trend === 'down' ? `<span class="mv down" title="Down from ${esc(p.previousText)}">${flIcon('down', 12, { label: `Down from ${p.previousText}` })}</span>` : '' }
 function unavailableHTML(squad, title, col){
   if (!squad) return `<div><div class="head"><i style="background:${col}"></i>${esc(title)}</div><div class="skel" style="height:60px"></div></div>`;
   if (squad.error) return `<div><div class="head"><i style="background:${col}"></i>${esc(title)}</div><p class="note" style="text-align:left;padding:4px 0">No squad news found.</p></div>`;
@@ -1686,7 +1692,7 @@ function teamHero(v, back){
     <div class="thead">${t ? `<img class="crest" src="${esc(crest)}" alt="" ${tmCrest ? `onerror="this.onerror=null;this.src='${esc(tmCrest)}'"` : ''}>` : ''}<div><h3>${window.flSkel ? flSkel.title(t?.displayName) : esc(t?.displayName || '')}</h3>
       <p>${t?.standingSummary ? `<span>${esc(t.standingSummary)}</span>` : ''}${v.data?.roster?.coach?.[0] ? `<span>Manager: ${esc(v.data.roster.coach[0].firstName+' '+v.data.roster.coach[0].lastName)}</span>` : v.fmTeam?.coach ? `<span>Manager: ${esc(v.fmTeam.coach)}</span>` : ''}</p>
       ${form.length ? `<div class="form" style="margin-top:8px" aria-label="Last ${form.length} results">${form.map(x=>`<i class="${x}">${x}</i>`).join('')}</div>` : ''}
-      ${t ? `<button class="favbtn" data-act="fav" aria-pressed="${isFav(v.id)}">${isFav(v.id) ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
+      ${t ? `<button class="favbtn" data-act="fav" aria-pressed="${isFav(v.id)}">${isFav(v.id) ? flIcon('star', 16, { fill: true }) + 'Following' : flIcon('star', 16) + 'Follow'}</button>` : ''}</div></div>
     ${t ? `<div class="tiles"><div class="tile"><b class="num">${size||'–'}</b><span>Squad size</span></div><div class="tile"><b class="num">${avg}</b><span>Average age</span></div>
       <div class="tile"><b class="num">${nats||'–'}</b><span>Nationalities</span></div>${v.tm?.players?.length ? `<div class="tile"><b class="num">${eur(v.tm.players.reduce((a,p)=>a+(p.value||0),0))}</b><span>Squad value</span></div>` : `<div class="tile"><b class="num">${v.data.results.length}</b><span>Played this season</span></div>`}</div>` : ''}
   </div>`;
@@ -2021,7 +2027,7 @@ function playerHero(v, back){
   const card = name ? `<fl-tilt class="tcard" style="--tc:${v.color}"><span class="tcard-top"><b class="num">${esc(jersey || '')}</b><i>${esc(a?.position?.abbreviation || (pos || '').split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase())}</i></span>${face(name, club, v.tmp?.photo || (f ? FMP(f.id) : ''), 'face')}<span class="tcard-n">${esc(name.split(' ').slice(-1)[0])}</span><span class="tcard-f">${t ? `<img src="${esc(logoOf(t))}" alt="">` : f?.team?.crest ? `<img src="${esc(f.team.crest)}" alt="">` : ''}${a?.flag?.href ? `<img src="${esc(a.flag.href)}" alt="">` : ''}</span><i class="tcard-shine"></i></fl-tilt>` : `<img class="face" src="${SIL}" alt="">`;
   return flProfile.hero({ back, sport: 'soccer', id: v.id, name: name || '', color: v.color, cls: 'pfh-soccer', face: card, tabs: true, noFollow: true, sportName: 'Soccer', league: f?.mainLeague?.name || '',
     team: teamBtn, number: jersey, position: pos, status,
-    extra: name ? `<div class="tact"><button class="favbtn" data-act="pfav" aria-pressed="${isFavPlayer(v.id)}">${isFavPlayer(v.id) ? '★ Following' : '☆ Follow'}</button></div>${playerFacts(v)}` : '', stats, caption });
+    extra: name ? `<div class="tact"><button class="favbtn" data-act="pfav" aria-pressed="${isFavPlayer(v.id)}">${isFavPlayer(v.id) ? flIcon('star', 16, { fill: true }) + 'Following' : flIcon('star', 16) + 'Follow'}</button></div>${playerFacts(v)}` : '', stats, caption });
 }
 // the quick facts under a player's name, like the bio line on ESPN player pages
 function playerFacts(v){
@@ -2033,7 +2039,7 @@ function playerFacts(v){
   const val = m?.current?.value || I.transfer_value?.value, d = m?.current && m.previous?.value ? m.current.value - m.previous.value : 0;
   const contract = m?.contractUntil || f?.contractEnd;
   const facts = [['Age', age], ['Height', ht], ['Country', nat], ['Foot', foot ? foot[0].toUpperCase() + foot.slice(1) : ''],
-    ['Value', val ? `${eur(val)}${d ? ` <span class="mv ${d > 0 ? 'up' : 'down'}" title="${esc(`${d > 0 ? 'Up' : 'Down'} ${eur(Math.abs(d))} since the previous valuation`)}">${d > 0 ? '▲' : '▼'}</span>` : ''}` : '', true],
+    ['Value', val ? `${eur(val)}${d ? ` <span class="mv ${d > 0 ? 'up' : 'down'}" title="${esc(`${d > 0 ? 'Up' : 'Down'} ${eur(Math.abs(d))} since the previous valuation`)}">${d > 0 ? flIcon('up', 12, { label: 'Up' }) : flIcon('down', 12, { label: 'Down' })}</span>` : ''}` : '', true],
     ['Contract', contract ? day(String(contract).slice(0, 10)).getFullYear() : '']].filter(x => x[1]);
   if (!facts.length) return '';
   return `<dl class="hfacts">${facts.map(([k, x, raw]) => `<div><dt>${k}</dt><dd class="num">${raw ? x : esc(x)}</dd></div>`).join('')}</dl>${v.seenBefore ? `<p class="hcap">Value changed since your last visit (was ${eur(v.seenBefore.value)})</p>` : ''}`;
@@ -2045,7 +2051,7 @@ function valueTiles(v){
   const cur = m.current.value, pr = m.previous?.value, d = pr ? cur - pr : 0;
   const when = m.current.determined ? day(m.current.determined).toLocaleDateString([], {day:'numeric', month:'short', year:'numeric'}) : '';
   return `<div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
-    <div class="tile"><b class="num">${eur(cur)}</b><span>Market value</span>${d ? `<div class="mv ${d>0?'up':'down'}" style="margin-top:6px;white-space:normal" title="Change since the previous valuation">${d>0?'▲':'▼'} ${eur(Math.abs(d))}<span style="font-weight:500;color:var(--muted)"> vs last</span></div>` : ''}</div>
+    <div class="tile"><b class="num">${eur(cur)}</b><span>Market value</span>${d ? `<div class="mv ${d>0?'up':'down'}" style="margin-top:6px;white-space:normal" title="Change since the previous valuation">${d>0?flIcon('up', 12, { label: 'Up' }):flIcon('down', 12, { label: 'Down' })} ${eur(Math.abs(d))}<span style="font-weight:500;color:var(--muted)"> vs last</span></div>` : ''}</div>
     <div class="tile"><b class="num">${eur(m.highest?.value)}</b><span>Highest value</span>${m.highest?.determined ? `<div style="margin-top:6px;font-size:12px;color:var(--muted)">${esc(day(m.highest.determined).toLocaleDateString([], {month:'short', year:'numeric'}))}</div>` : ''}</div>
     <div class="tile"><b class="num">${m.contractUntil ? esc(day(m.contractUntil).getFullYear()) : '–'}</b><span>Contract ends</span></div></div>
     <p class="srcnote" style="margin:8px 0 14px">Valued ${when ? esc(when) + ' ' : ''}by <a href="${esc(m.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(m.source || 'Transfermarkt')} ↗</a>${v.seenBefore ? ` · <strong style="color:var(--fg)">Changed since your last visit (was ${eur(v.seenBefore.value)})</strong>` : ''}</p>`;
@@ -2135,7 +2141,7 @@ function playerPane(v){
     const m = v.tmp, fv = fmValueBlock(v);
     const tmHist = m && !m.error && m.history?.length ? `${fv ? '<div class="sub-h"><h5>Transfermarkt valuations</h5></div>' : '<h5>Market value over time</h5>'}${valueChart(m.history || [], v.color)}
       <div class="tbl-wrap" style="margin-top:14px"><table class="ctable"><thead><tr><th style="text-align:left">Date</th><th>Age</th><th>Value</th><th>Change</th></tr></thead><tbody>
-      ${[...m.history].reverse().map((h, i, rows) => { const before = rows[i+1]?.value, d = before ? h.value - before : 0; return `<tr><td style="text-align:left">${esc(day(h.date).toLocaleDateString([], {day:'numeric', month:'short', year:'numeric'}))}</td><td>${esc(h.age ?? '')}</td><td><strong>${eur(h.value)}</strong></td><td>${d ? `<span class="mv ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${eur(Math.abs(d))}</span>` : ''}</td></tr>` }).join('')}</tbody></table></div>
+      ${[...m.history].reverse().map((h, i, rows) => { const before = rows[i+1]?.value, d = before ? h.value - before : 0; return `<tr><td style="text-align:left">${esc(day(h.date).toLocaleDateString([], {day:'numeric', month:'short', year:'numeric'}))}</td><td>${esc(h.age ?? '')}</td><td><strong>${eur(h.value)}</strong></td><td>${d ? `<span class="mv ${d>0?'up':'down'}">${d>0?flIcon('up', 12, { label: 'Up' }):flIcon('down', 12, { label: 'Down' })} ${eur(Math.abs(d))}</span>` : ''}</td></tr>` }).join('')}</tbody></table></div>
       ${m.formerClubs ? `<p class="srcnote">Youth clubs: ${esc(m.formerClubs)}</p>` : ''}` : '';
     if (fv) return valueTiles(v) + fv + tmHist;
     if (!m || v.fm?.loading) return `<div class="skel" style="height:220px"></div>`;
@@ -2502,7 +2508,7 @@ function pMatchesPane(v){
     const info = played ? `${m.minutes}'${ga2 ? ' · ' + ga2 : ''}` : m.bench ? 'On the bench' : 'Did not play';
     const label = `${d ? d.toLocaleDateString() : ''}, ${m.league || ''}, ${m.home ? 'home to' : 'away at'} ${m.opponent}, ${has ? `${res === 'W' ? 'won' : res === 'L' ? 'lost' : 'drew'} ${gf}–${ga}` : ''}, ${info}${m.rating ? ', rating ' + m.rating : ''}`;
     const inner = `<span class="d">${d ? esc(fmtDate(d)) : ''}<small>${esc(m.league || '')}</small></span>
-      <span class="op"><img src="${esc(FM_IMGS)}/logo/teamlogo/${esc(m.opponentId)}.png" alt="" onerror="this.style.visibility='hidden'"><span><span class="nm">${m.home ? 'vs' : 'at'} ${esc(m.opponent)}</span><small>${esc(info).replace('🟨', icon('yellow')).replace('🟥', icon('red'))}${m.motm ? ' · ★ Player of the match' : ''}</small></span></span>
+      <span class="op"><img src="${esc(FM_IMGS)}/logo/teamlogo/${esc(m.opponentId)}.png" alt="" onerror="this.style.visibility='hidden'"><span><span class="nm">${m.home ? 'vs' : 'at'} ${esc(m.opponent)}</span><small>${esc(info).replace('🟨', icon('yellow')).replace('🟥', icon('red'))}${m.motm ? ` · ${flIcon('star', 12, { fill: true })} Player of the match` : ''}</small></span></span>
       <span class="sc">${res ? `<span class="res ${res}">${res}</span>` : ''} <span class="num">${has ? `${gf}–${ga}` : ''}</span></span>
       <span class="rtc">${played ? rtChip(m.rating) : ''}</span>`;
     return played ? `<button class="pm-m" data-act="pmopen" data-to="${esc(m.id)}" aria-label="${esc(label + '. Open match stats')}">${inner}</button>` : `<div class="pm-m off" aria-label="${esc(label)}" role="group">${inner}</div>`;
@@ -2544,7 +2550,7 @@ function fmValueBlock(v){
     <div class="tile"><b class="num">${d ? `${d > 0 ? '+' : '−'}${eur(Math.abs(d))}` : '–'}</b><span>Last 12 months</span></div></div>
     <h5>Market value, month by month</h5>${valueChart(vals, v.color && v.color.startsWith('#') ? v.color : '#3D6FD9')}
     <div class="tbl-wrap" style="margin-top:14px"><table class="ctable"><thead><tr><th style="text-align:left">Month</th><th style="text-align:left">Club</th><th>Value</th><th>Change</th></tr></thead><tbody>
-    ${rows.map((h, i) => { const before = rows[i + 1]?.value, dd = before ? h.value - before : 0; return `<tr><td style="text-align:left">${esc(new Date(h.date).toLocaleDateString([], { month: 'short', year: 'numeric' }))}</td><td style="text-align:left;color:var(--muted)">${esc(h.team || '')}</td><td><strong>${eur(h.value)}</strong></td><td>${dd ? `<span class="mv ${dd > 0 ? 'up' : 'down'}">${dd > 0 ? '▲' : '▼'} ${eur(Math.abs(dd))}</span>` : ''}</td></tr>` }).join('')}</tbody></table></div>
+    ${rows.map((h, i) => { const before = rows[i + 1]?.value, dd = before ? h.value - before : 0; return `<tr><td style="text-align:left">${esc(new Date(h.date).toLocaleDateString([], { month: 'short', year: 'numeric' }))}</td><td style="text-align:left;color:var(--muted)">${esc(h.team || '')}</td><td><strong>${eur(h.value)}</strong></td><td>${dd ? `<span class="mv ${dd > 0 ? 'up' : 'down'}">${dd > 0 ? flIcon('up', 12, { label: 'Up' }) : flIcon('down', 12, { label: 'Down' })} ${eur(Math.abs(dd))}</span>` : ''}</td></tr>` }).join('')}</tbody></table></div>
     <p class="srcnote">Monthly estimates by SciSports, via <a href="${esc(f.url)}" target="_blank" rel="noopener">FotMob</a>.</p>`;
 }
 
@@ -2861,7 +2867,7 @@ function renderMarket(){
   const ages = list.map(t => t.age).filter(Boolean);
   const focusId = document.activeElement?.id, caret = document.activeElement?.selectionStart;
   const sourceBar = m.mode === 'day'
-    ? `<div class="mk-src"><button class="dnav" data-act="mkday" data-to="-1" aria-label="Previous day">‹</button><label class="cal-pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>${esc(day(m.day).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short', year:'numeric'}))}</b><input type="date" id="mkDay" value="${m.day}" min="2001-01-01" max="${isoDay(new Date())}" aria-label="Show every transfer on this date"></label><button class="dnav" data-act="mkday" data-to="1" aria-label="Next day">›</button></div>`
+    ? `<div class="mk-src"><button class="dnav" data-act="mkday" data-to="-1" aria-label="Previous day">${flIcon('left', 16)}</button><label class="cal-pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>${esc(day(m.day).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short', year:'numeric'}))}</b><input type="date" id="mkDay" value="${m.day}" min="2001-01-01" max="${isoDay(new Date())}" aria-label="Show every transfer on this date"></label><button class="dnav" data-act="mkday" data-to="1" aria-label="Next day">${flIcon('right', 16)}</button></div>`
     : m.mode === 'records' ? `<div class="mk-src">${seasonSelect('mkSeason', m.season, 'eng.1', 'Transfer window')}</div>`
     : `<div class="mk-src"><span class="pill live">Live</span><span class="mk-upd">${m.at ? `Updated ${m.at.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} · checks every 2 minutes` : 'Loading the latest moves…'}</span></div>`;
   el.innerHTML = `<div class="livebar"><h2>Transfer market</h2><span class="count">${list.length} of ${m.items.length} shown</span></div>
@@ -3110,7 +3116,7 @@ function leaguePane(v){
             <span class="bar"><i style="width:${Math.max(2, x.p / top * 100)}%"></i></span>
             <span class="pv num">${x.p < .01 ? '<1' : pct(x.p)}% <small>${american(x.p)}</small> ${moveTag(x.p, x.prev)}</span></div>` }).join('')}</div>
         ${g.rows.length > 8 ? `<button class="btn ghost" style="margin-top:8px" data-act="futall" data-to="${esc(g.series)}">${all ? 'Show top 8' : `Show all ${g.rows.length}`}</button>` : ''}` }).join('')
-      + `<p class="srcnote">Live prices from <a href="https://kalshi.com/sports/soccer" target="_blank" rel="noopener">Kalshi</a>; a price of 61¢ means the market gives a 61% chance. Updated ${f.at.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'})} and every 30 seconds while this tab is open. ▲▼ show the change over 24 hours.</p>`;
+      + `<p class="srcnote">Live prices from <a href="https://kalshi.com/sports/soccer" target="_blank" rel="noopener">Kalshi</a>; a price of 61¢ means the market gives a 61% chance. Updated ${f.at.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'})} and every 30 seconds while this tab is open. The arrows show the change over 24 hours.</p>`;
   }
 }
 
@@ -3129,7 +3135,7 @@ function avatarHTML(size = 'sm'){
   return me ? `<span class="av ${size}${pic ? ' has-pic' : ''}" style="--av:${esc(col)}">${esc(initials(me.display))}${pic}</span>`
     : `<span class="av ${size} guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>`;
 }
-function renderProfileBtn(){ const b = $('profileBtn'); if (!b) return; b.innerHTML = avatarHTML('sm'); b.setAttribute('aria-label', S.me ? `Your profile, ${S.me.display}` : 'Log in or create a profile') }
+function renderProfileBtn(){ const b = $('profileBtn'); if (!b) return; b.innerHTML = avatarHTML('sm'); b.setAttribute('aria-label', S.me ? `Your profile, ${S.me.display}` : 'Sign in or create a profile') }
 async function api(path, body){
   const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' });
   const d = await r.json().catch(() => ({}));
@@ -3200,11 +3206,11 @@ function closeProfile(){
 }
 function favTeamRow(t){
   return `<div class="pf-item"><button class="pf-open" data-team="${esc(t.id)}" data-lg="${esc(t.lg || '')}"><img src="${esc(t.logo || logoOf(t))}" alt=""><span>${esc(t.name)}</span></button>
-    <button class="x" data-act="unfavT" data-to="${esc(t.id)}" aria-label="Stop following ${esc(t.name)}">✕</button></div>`;
+    <button class="x" data-act="unfavT" data-to="${esc(t.id)}" aria-label="Stop following ${esc(t.name)}">${flIcon('x', 16)}</button></div>`;
 }
 function favPlayerRow(p){
   return `<div class="pf-item"><button class="pf-open" data-player="${esc(p.id)}">${face(p.name, p.team, p.photo || '', 'mini')}<span>${esc(p.name)}<small>${esc(p.team || '')}</small></span></button>
-    <button class="x" data-act="unfavP" data-to="${esc(p.id)}" aria-label="Stop following ${esc(p.name)}">✕</button></div>`;
+    <button class="x" data-act="unfavP" data-to="${esc(p.id)}" aria-label="Stop following ${esc(p.name)}">${flIcon('x', 16)}</button></div>`;
 }
 // your pick record at a glance: hit rate ring, totals, current streak and the latest picks
 function profilePicksHTML(){
@@ -3226,11 +3232,11 @@ function renderProfile(){
   let body;
   if (!me) {
     body = `<div class="pf-guest">${avatarHTML('lg')}<div><strong>You're browsing as a guest</strong><p>Your favourites are saved in this browser. Create a profile to keep them under your name.</p></div></div>
-      <div class="seg pf-seg" role="tablist">${[['login','Log in'],['signup','Create account']].map(([k,l]) => `<button role="tab" aria-selected="${P.mode===k}" class="${P.mode===k?'on':''}" data-act="pfmode" data-to="${k}">${l}</button>`).join('')}</div>
+      <div class="seg pf-seg" role="tablist">${[['login','Sign in'],['signup','Create account']].map(([k,l]) => `<button role="tab" aria-selected="${P.mode===k}" class="${P.mode===k?'on':''}" data-act="pfmode" data-to="${k}">${l}</button>`).join('')}</div>
       ${P.mode === 'login' ? `<form id="loginForm" class="pf-form" novalidate>
           <label for="liUser">Username or email</label><input id="liUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
           <label for="liPass">Password</label><input id="liPass" type="password" autocomplete="current-password" required>
-          <button class="btn" type="submit" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Logging in…' : 'Log in'}</button>
+          <button class="btn" type="submit" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Signing in…' : 'Sign in'}</button>
           <p class="pf-hint pf-links"><a href="#/auth/forgot" data-page="auth" data-arg="forgot" data-act="pfclose">Forgot password?</a> <a href="#/auth/magic" data-page="auth" data-arg="magic" data-act="pfclose">Email me a sign-in link</a></p></form>`
         : `<form id="signupForm" class="pf-form" novalidate>
           <label for="suName">Display name</label><input id="suName" autocomplete="nickname" maxlength="40" placeholder="How your name appears">
@@ -3238,7 +3244,6 @@ function renderProfile(){
           <label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com" required>
           <label for="suPass">Password</label><input id="suPass" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
           <label for="suPass2">Confirm password</label><input id="suPass2" type="password" autocomplete="new-password" required>
-          <label class="fla-check"><input type="checkbox" id="suAdult" required> I'm 18 or older (21 where my state requires it)</label>
           <label class="fla-check"><input type="checkbox" id="suTerms" required> I accept the <a href="#/legal/terms" target="_blank" rel="noopener">Terms</a> and <a href="#/legal/privacy" target="_blank" rel="noopener">Privacy Policy</a></label>
           <button class="btn" type="submit" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Creating…' : 'Create account'}</button>
           ${S.fav.length + S.favPlayers.length ? `<p class="pf-hint">Your ${S.fav.length + S.favPlayers.length} guest favourites will move into the new account.</p>` : ''}</form>`}
@@ -3259,19 +3264,19 @@ function renderProfile(){
           <div class="pf-row"><button class="btn" type="submit">Save profile</button><button class="btn ghost" type="button" data-act="pfedit">Cancel</button></div></form>`
         : `<button class="btn ghost pf-editbtn" data-act="pfedit">Edit profile</button>`}`;
   }
-  const teamResults = P.resT.map(t => `<button class="pf-res" data-act="addT" data-to="${esc(t.id)}"><img src="${esc(t.logo)}" alt=""><span>${esc(t.name)}<small>${esc(t.lgName)}</small></span><b>${isFav(t.id) ? '★' : '+'}</b></button>`).join('');
-  const playerResults = P.resP.map(p => `<button class="pf-res" data-act="addP" data-to="${esc(p.id)}">${face(p.name, p.team, p.photo, 'mini')}<span>${esc(p.name)}<small>${esc(p.team)}</small></span><b>${isFavPlayer(p.id) ? '★' : '+'}</b></button>`).join('');
+  const teamResults = P.resT.map(t => `<button class="pf-res" data-act="addT" data-to="${esc(t.id)}"><img src="${esc(t.logo)}" alt=""><span>${esc(t.name)}<small>${esc(t.lgName)}</small></span><b>${isFav(t.id) ? flIcon('star', 16, { fill: true, label: 'Following' }) : flIcon('plus', 16, { label: 'Follow' })}</b></button>`).join('');
+  const playerResults = P.resP.map(p => `<button class="pf-res" data-act="addP" data-to="${esc(p.id)}">${face(p.name, p.team, p.photo, 'mini')}<span>${esc(p.name)}<small>${esc(p.team)}</small></span><b>${isFavPlayer(p.id) ? flIcon('star', 16, { fill: true, label: 'Following' }) : flIcon('plus', 16, { label: 'Follow' })}</b></button>`).join('');
   el.innerHTML = `<div class="pf-head"><h2 id="profileTitle">${me ? 'Your profile' : 'Profile'}</h2><button class="icon-btn x" data-act="pfclose" aria-label="Close profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="pf-body">${body}${profilePicksHTML()}
-      <section class="pf-sec" aria-labelledby="fT"><h5 id="fT">Favourite teams</h5>${S.fav.map(favTeamRow).join('') || '<p class="pf-empty">No teams yet. Add one below, or tap ☆ Follow on any team page.</p>'}
+      <section class="pf-sec" aria-labelledby="fT"><h5 id="fT">Favourite teams</h5>${S.fav.map(favTeamRow).join('') || '<p class="pf-empty">No teams yet. Add one below, or tap Follow on any team page.</p>'}
         <label class="mk-q pf-add"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pfAddT" type="search" placeholder="Add a team" value="${esc(P.addT)}" aria-label="Search for a team to follow"></label>${teamResults}</section>
-      <section class="pf-sec" aria-labelledby="fP"><h5 id="fP">Favourite players</h5>${S.favPlayers.map(favPlayerRow).join('') || '<p class="pf-empty">No players yet. Add one below, or tap ☆ Follow on a player page.</p>'}
+      <section class="pf-sec" aria-labelledby="fP"><h5 id="fP">Favourite players</h5>${S.favPlayers.map(favPlayerRow).join('') || '<p class="pf-empty">No players yet. Add one below, or tap Follow on a player page.</p>'}
         <label class="mk-q pf-add"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pfAddP" type="search" placeholder="Add a player" value="${esc(P.addP)}" aria-label="Search for a player to follow"></label>${playerResults}</section>
       <section class="pf-sec" aria-labelledby="fL"><h5 id="fL">Your leagues</h5>
         <p class="pf-empty" style="margin-bottom:8px">${S.favLeagues.length ? 'These come first in the sidebar and the match list. Drag them, or use the arrows, to change the order.' : 'Star a league and it moves to the top of the sidebar and the match list.'}</p>
         <ol class="lg-order" id="lgOrder">${favLeagueList().map((l, i, a) => `<li draggable="true" data-slug="${l.slug}"><span class="grip" aria-hidden="true">⋮⋮</span>${l.logo ? `<img src="${esc(l.logo)}" alt="">` : ''}<span class="nm">${esc(l.name)}</span>
-          <button class="x" data-act="lgUp" data-to="${l.slug}" aria-label="Move ${esc(l.name)} up" ${i ? '' : 'disabled'}>↑</button><button class="x" data-act="lgDown" data-to="${l.slug}" aria-label="Move ${esc(l.name)} down" ${i < a.length - 1 ? '' : 'disabled'}>↓</button><button class="x" data-act="favL" data-to="${l.slug}" aria-label="Unstar ${esc(l.name)}">✕</button></li>`).join('')}</ol>
-        <span class="pf-label">Add a league</span><div class="pf-chips" style="margin-top:6px">${LEAGUES.filter(l => !S.favLeagues.includes(l.slug)).map(l => `<button class="qf" data-act="favL" data-to="${l.slug}" aria-label="Star ${esc(l.name)}">${l.logo ? `<img src="${esc(l.logo)}" alt="" style="width:16px;height:16px;object-fit:contain">` : ''}☆ ${esc(l.name)}</button>`).join('')}</div></section>
+          <button class="x" data-act="lgUp" data-to="${l.slug}" aria-label="Move ${esc(l.name)} up" ${i ? '' : 'disabled'}>${flIcon('up', 16)}</button><button class="x" data-act="lgDown" data-to="${l.slug}" aria-label="Move ${esc(l.name)} down" ${i < a.length - 1 ? '' : 'disabled'}>${flIcon('down', 16)}</button><button class="x" data-act="favL" data-to="${l.slug}" aria-label="Unstar ${esc(l.name)}">${flIcon('x', 16)}</button></li>`).join('')}</ol>
+        <span class="pf-label">Add a league</span><div class="pf-chips" style="margin-top:6px">${LEAGUES.filter(l => !S.favLeagues.includes(l.slug)).map(l => `<button class="qf" data-act="favL" data-to="${l.slug}" aria-label="Star ${esc(l.name)}">${l.logo ? `<img src="${esc(l.logo)}" alt="" style="width:16px;height:16px;object-fit:contain">` : ''}${flIcon('star', 16)}${esc(l.name)}</button>`).join('')}</div></section>
       ${me ? `<div class="pf-foot"><button class="btn ghost" data-act="logout">Log out</button>
         <button class="linkbtn pf-delete" data-page="account" data-arg="data" data-act="pfclose">Delete account</button></div>` : ''}
     </div>`;
@@ -3320,11 +3325,10 @@ async function profileSubmit(form){
       toast(`Welcome back, ${d.user.display}.`);
     } else if (form.id === 'signupForm') {
       if ($('suPass').value !== $('suPass2').value) throw new Error("The two passwords don't match.");
-      if (!$('suAdult').checked) throw new Error("Tick the box to confirm you're 18 or older.");
       if (!$('suTerms').checked) throw new Error('Tick the box to accept the Terms and Privacy Policy.');
       P.busy = true; renderProfile();
       const tv = (await api('/api/me')).terms;
-      const d = await api('/api/auth/signup', { display: $('suName').value || $('suUser').value, username: $('suUser').value, password: $('suPass').value, email: $('suEmail').value, adult: true, terms: tv,
+      const d = await api('/api/auth/signup', { display: $('suName').value || $('suUser').value, username: $('suUser').value, password: $('suPass').value, email: $('suEmail').value, terms: tv,
         prefs: { favTeams: S.fav, favPlayers: S.favPlayers, favLeagues: S.favLeagues, color: COLORS[Math.floor(Math.random() * COLORS.length)] } });
       try { sessionStorage.setItem('fl.newAccount', '1') } catch { /* storage blocked (private browsing): carry on without it */ }
       adoptUser(d.user); toast(`Profile created. Check ${d.user.email} for a link to confirm your email.`);
@@ -3448,7 +3452,7 @@ function fmFixtureRow(f, teamFm){
   const d = new Date(f.utc);
   return `<button class="fx fx-btn" data-fmmatch="${esc(f.id)}" aria-label="${esc(`${f.home.name} ${done && f.score ? f.score.join(' – ') : 'versus'} ${f.away.name}, ${d.toLocaleDateString()}`)}">
     <span class="d">${f.tbd ? 'TBC' : esc(fmtDate(d))}<br>${done || f.tbd ? '' : d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
-    <span class="vs fmvs"><img src="${esc(f.home.logo)}" alt=""><span>${esc(f.home.short || f.home.name)}</span><b class="num">${done && f.score ? esc(f.score.join('–')) : f.started ? `<span class="pill live">${esc(f.live || 'Live')}</span>` : 'v'}</b><span>${esc(f.away.short || f.away.name)}</span><img src="${esc(f.away.logo)}" alt=""></span>
+    <span class="vs fmvs"><img src="${esc(f.home.logo)}" alt=""><span>${esc(f.home.short || f.home.name)}</span><b class="num">${done && f.score ? esc(f.score.join('–')) : f.started ? `<span class="pill live">${esc(f.live || 'Live')}</span>` : 'vs'}</b><span>${esc(f.away.short || f.away.name)}</span><img src="${esc(f.away.logo)}" alt=""></span>
     <span class="r">${res ? `<span class="res ${res}">${res}</span>` : f.tournament ? `<small style="color:var(--muted);font-family:var(--f-body);font-weight:500">${esc(f.tournament)}</small>` : ''}</span></button>`;
 }
 function openFMMatch(id, slug){
@@ -3531,7 +3535,7 @@ function fmTeamHero(v, back){
     <div class="thead">${t ? `<img class="crest" src="${esc(t.crest)}" alt="">` : ''}<div><h3>${window.flSkel ? flSkel.title(t?.name) : esc(t?.name || '')}</h3>
       <p>${row ? `<span>${esc(row.rank)}${['th','st','nd','rd'][(row.rank % 10 > 3 || [11,12,13].includes(row.rank % 100)) ? 0 : row.rank % 10]} in ${esc(LG['isr.1'].name)} · ${esc(row.pts)} pts</span>` : ''}${t?.coach ? `<span>Manager: ${esc(t.coach)}</span>` : ''}</p>
       ${form.length ? `<div class="form" style="margin-top:8px" aria-label="Last ${form.length} results">${form.map(x => `<i class="${x}">${x}</i>`).join('')}</div>` : ''}
-      ${t ? `<button class="favbtn" data-act="fmfav" aria-pressed="${isFav('fm' + t.id)}">${isFav('fm' + t.id) ? '★ Following' : '☆ Follow'}</button>` : ''}</div></div>
+      ${t ? `<button class="favbtn" data-act="fmfav" aria-pressed="${isFav('fm' + t.id)}">${isFav('fm' + t.id) ? flIcon('star', 16, { fill: true }) + 'Following' : flIcon('star', 16) + 'Follow'}</button>` : ''}</div></div>
     ${t ? `<div class="tiles"><div class="tile"><b class="num">${sq.length}</b><span>Squad size</span></div><div class="tile"><b class="num">${ages.length ? (ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1) : '–'}</b><span>Average age</span></div>
       <div class="tile"><b class="num">${new Set(sq.map(p => p.country)).size}</b><span>Nationalities</span></div><div class="tile"><b class="num">${value ? eur(value) : '–'}</b><span>Squad value</span></div></div>` : ''}</div>`;
 }
@@ -3645,7 +3649,7 @@ function calendarPane(v){
   }
   const label = m.toLocaleDateString([], { month: 'long', year: 'numeric' });
   const played = inMonth.filter(i => i.result), w = played.filter(i => i.result === 'W').length, dr = played.filter(i => i.result === 'D').length, l = played.filter(i => i.result === 'L').length;
-  return `<div class="cal-head"><button class="dnav" data-act="calmove" data-to="-1" aria-label="Previous month">‹</button><h4>${esc(label)}</h4><button class="dnav" data-act="calmove" data-to="1" aria-label="Next month">›</button>
+  return `<div class="cal-head"><button class="dnav" data-act="calmove" data-to="-1" aria-label="Previous month">${flIcon('left', 16)}</button><h4>${esc(label)}</h4><button class="dnav" data-act="calmove" data-to="1" aria-label="Next month">${flIcon('right', 16)}</button>
       <button class="btn ghost" data-act="caltoday">This month</button></div>
     <div class="cal-legend"><span><i class="ha-dot home">H</i>Home</span><span><i class="ha-dot away">A</i>Away</span>${played.length ? `<span class="cal-rec">${w}W · ${dr}D · ${l}L this month</span>` : ''}</div>
     <div class="cal-grid" role="grid" aria-label="${esc(label)} fixtures">${wk.map(x => `<div class="cal-wd" role="columnheader">${esc(x)}</div>`).join('')}${cells}</div>
@@ -3774,7 +3778,7 @@ function timelineBlock(e){
   return `<div class="sub-h"><h5>Prediction updates</h5><small>${esc(next)}</small></div>
     ${snaps.length ? `<ol class="cp">${snaps.map((s, i) => { const prev = snaps[i - 1], d = prev ? Math.round((s.final[s.pick] - (prev.final[s.pick] || 0)) * 100) : null;
       return `<li><span class="cp-dot ${s.stage}"></span><div><strong>${esc(CHECKPOINTS.find(c => c[0] === s.stage)?.[2] || 'Earlier')}</strong> <small>${esc(new Date(s.at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }))}${s.lineup ? ' · ' + esc((LINEUP_LABEL[s.lineup] || '').replace(/ \(.*\)/, '')) : ''}</small>
-        <p>${esc(pickLabel(e, s.pick))} · ${pct(s.top)}%${d ? ` <em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''} · ${esc(s.score.join('–'))}${prev && prev.pick !== s.pick ? ' · <em class="down">pick changed</em>' : ''}</p>
+        <p>${esc(pickLabel(e, s.pick))} · ${pct(s.top)}%${d ? ` <em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? flIcon('up', 12, { label: 'Up' }) : flIcon('down', 12, { label: 'Down' })}${Math.abs(d)}</em>` : ''} · ${esc(s.score.join('–'))}${prev && prev.pick !== s.pick ? ' · <em class="down">pick changed</em>' : ''}</p>
         ${(s.missH.length || s.missA.length) ? `<small>Missing: ${esc([...s.missH, ...s.missA].join(', '))}</small>` : ''}</div></li>` }).join('')}</ol>` : ''}
     <p class="pf-hint">Updates run 24 hours and 30 minutes before kick-off while Floodlight is open on any of your devices.${auto}</p>`;
 }
@@ -4147,8 +4151,8 @@ function renderPicks(){
     <div class="tiles"><div class="tile"><b class="num">${S.picks.length}</b><span>Your picks</span></div><div class="tile"><b class="num">${settled.length ? `${won}/${settled.length}` : '–'}</b><span>Correct so far</span></div>
       <div class="tile"><b class="num">${settled.length ? Math.round(won / settled.length * 100) + '%' : '–'}</b><span>Hit rate</span></div><div class="tile"><b class="num">${open.length}</b><span>Waiting on result</span></div></div>
     ${S.picks.length ? `<div class="sub-h"><h5>Your picks</h5><small>Saved ${S.me ? 'to your profile' : 'in this browser'}</small></div>
-      <div class="mypicks">${[...open, ...settled.slice(-10).reverse()].map(p => `<button class="mypick ${p.result || 'open'}" data-ev="${esc(p.id)}"><img src="${esc(p.homeLogo || '')}" alt=""><span>${esc(p.home)} v ${esc(p.away)}<small>${esc(new Date(p.date).toLocaleDateString([], { day: 'numeric', month: 'short' }))} · you picked <strong>${esc(p.pick === 'draw' ? 'Draw' : p[p.pick])}</strong></small></span>
-        <em>${p.result === 'won' ? `✓ ${esc(p.final)}` : p.result === 'lost' ? `✗ ${esc(p.final)}` : 'Pending'}</em></button>`).join('')}</div>` : ''}
+      <div class="mypicks">${[...open, ...settled.slice(-10).reverse()].map(p => `<button class="mypick ${p.result || 'open'}" data-ev="${esc(p.id)}"><img src="${esc(p.homeLogo || '')}" alt=""><span>${esc(p.home)} vs ${esc(p.away)}<small>${esc(new Date(p.date).toLocaleDateString([], { day: 'numeric', month: 'short' }))} · you picked <strong>${esc(p.pick === 'draw' ? 'Draw' : p[p.pick])}</strong></small></span>
+        <em>${p.result === 'won' ? `${flIcon('check', 14, { label: 'Won' })} ${esc(p.final)}` : p.result === 'lost' ? `${flIcon('x', 14, { label: 'Lost' })} ${esc(p.final)}` : 'Pending'}</em></button>`).join('')}</div>` : ''}
     <div class="sub-h"><h5>Predictions ${esc(dayLabel)}</h5><small>${pending ? `${pending} still loading` : ''}</small></div>
     ${typeof PFX === 'undefined' ? '' : PFX.bar('soccer', items, PF_CATS)}
     <div class="cards">${shown.map(({ e, P }) => `<button class="m pred-card" data-ev="${esc(e.id)}" data-tab-to="insight" style="--hc:${e.hc};--ac:${e.ac}" aria-label="${esc(`${e.home.full} versus ${e.away.full}: prediction ${pickLabel(e, P.pick)}, ${pct(P.top)} percent, ${P.conf}${P.lowConf ? ', lower confidence' : ''}. Most likely score ${P.score.join(' to ')}`)}">
@@ -4156,7 +4160,7 @@ function renderPicks(){
         <div class="tms"><div class="tm"><img src="${esc(e.home.logo)}" alt="" loading="lazy"><span>${esc(e.home.name)}</span></div><div class="tm"><img src="${esc(e.away.logo)}" alt="" loading="lazy"><span>${esc(e.away.name)}</span></div>
           ${probBar(e, P.final)}
           <div class="pc-chips"><span><b class="num">${P.lh.toFixed(1)}–${P.la.toFixed(1)}</b>xG</span><span><b class="num">${pct(P.o25)}%</b>O2.5</span><span><b class="num">${pct(P.btts)}%</b>BTTS</span>${(() => { if (!P.market) return ''; const b = ['home', 'draw', 'away'].map(k => [k, P.model[k] - P.market[k]]).sort((x, y) => y[1] - x[1])[0]; return b[1] >= .04 ? `<span class="edge-c"><b class="num">+${pct(b[1])}</b>${esc(b[0] === 'draw' ? 'Draw' : e[b[0]].abbr || e[b[0]].name)} edge</span>` : '' })()}</div></div>
-        <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(pickLabel(e, P.pick))}</b><small class="num">${P.score.join('–')} · ${pct(P.top)}%${S.picks.find(p => p.id === e.id) ? ' · ★ picked' : ''}</small><small class="pfx-lg">${esc(LG[e.slug] && e.slug !== 'all' ? LG[e.slug].name : e.league?.name || '')}</small>${P.lowConf ? '<small class="cp-tag low">Lower confidence</small>' : ''}${(() => { const sn = snapsOf(e).slice(-1)[0]; return sn && sn.stage !== 'early' ? `<small class="cp-tag ${sn.stage}">${sn.stage === 'final' ? 'Lineups in' : 'Day-before update'}</small>` : '' })()}</div></button>`).join('')
+        <div class="pc-side"><span class="conf ${P.conf === 'Strong' ? 'high' : P.conf === 'Lean' ? 'medium' : 'low'}">${P.conf}</span><b>${esc(pickLabel(e, P.pick))}</b><small class="num">${P.score.join('–')} · ${pct(P.top)}%${S.picks.find(p => p.id === e.id) ? ` · ${flIcon('star', 12, { fill: true })} picked` : ''}</small><small class="pfx-lg">${esc(LG[e.slug] && e.slug !== 'all' ? LG[e.slug].name : e.league?.name || '')}</small>${P.lowConf ? '<small class="cp-tag low">Lower confidence</small>' : ''}${(() => { const sn = snapsOf(e).slice(-1)[0]; return sn && sn.stage !== 'early' ? `<small class="cp-tag ${sn.stage}">${sn.stage === 'final' ? 'Lineups in' : 'Day-before update'}</small>` : '' })()}</div></button>`).join('')
       || (typeof PFX !== 'undefined' && PFX.empty('soccer', items.length)) || (pending ? '<div class="skel"></div><div class="skel"></div>' : flKit.empty({ icon: 'chart', title: 'No upcoming matches', body: 'Pick another day with the date bar on the match list, or choose a different league.' }))}</div>
     <p class="srcnote">The model uses each team's goals scored and conceded per game, points per game, recent form, home advantage and reported absences; where Kalshi trades a match, the prediction is 60% market, 40% model. Tap a match for the full explanation.</p>${RG}`;
 }

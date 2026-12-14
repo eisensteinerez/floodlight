@@ -372,7 +372,7 @@
         ${table}</figure>` : `<p class="lc-none">No games match. Try a longer window.</p>`}
       <div class="lc-cols">${tile(na, sa, 'a', labA)}${tile(nb, sb, 'b', labB)}</div>`;
   }
-  const agoT = t => { const ms = t > 1e11 ? t : t * 1000, s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago` };
+  const agoT = t => window.flFmt ? window.flFmt.ago(t) : '';   // fmt.js: seconds or ms, one rule for "… ago"
   // the combined section's own bars, newest on the right (kept for Same stat; Combined total draws it in the shared chart)
   function bars(vals, line, label, W = 320) {
     if (!vals.length) return '';
@@ -621,7 +621,7 @@
         ${booksOn.length > 1 ? sel('book', 'Posted on', [['', 'Any book'], ...booksOn.map(b => [b, b])], f.book) : ''}
         ${timesOn.length > 1 ? sel('time', 'Game time (your time)', [['', 'Any time'], ...timesOn], f.time) : ''}
         ${sel('order', 'Order runs by', [['long', 'Longest first'], ['rare', 'Least expected first']], f.order)}
-      </div><div class="tr-fs"><p class="tr-count" role="status"><b class="num">${L.runs.length}</b> ${L.runs.length === 1 ? 'run matches' : 'runs match'} · <b class="num">${L.up.length}</b> heating up · <b class="num">${L.down.length}</b> cooling off</p>
+      </div><div class="tr-fs"><p class="tr-count" role="status"><b class="num">${L.runs.length}</b> ${L.runs.length === 1 ? 'run matches' : 'runs match'} · <b class="num">${L.up.length}</b> with the last 5 above the last 20 · <b class="num">${L.down.length}</b> below</p>
         ${act.length ? `<button type="button" class="lk" data-trclear="all">Clear filters</button>` : ''}</div></fieldset>` : '';
     const runEmpty = () => { if (slow) return 'Today’s lines are taking longer than expected. The source may be busy. <button type="button" class="lk" data-trretry>Try again</button>'; if (loading) return 'Reading today’s lines…'; if (!pool.length) return 'No lines are posted yet today. Check back closer to game time.'; if (!act.length) return 'Nothing stands out here on today’s lines.';
       const b = loosen(); return b ? `No runs match these filters. Loosen “${FLAB[b.k]}” (${esc(fText(b.k, f[b.k]))}) and ${b.n} ${b.n === 1 ? 'run matches' : 'runs match'}. <button type="button" class="lk" data-trclear="${b.k}">Clear ${esc(FLAB[b.k].toLowerCase())}</button>` : 'No runs match these filters. <button type="button" class="lk" data-trclear="all">Clear filters</button>' };
@@ -636,8 +636,8 @@
       <div class="g3 tr-grid">
         ${list('Longest runs', `Games in a row on one side of today’s line${f.venue !== 'all' ? `, ${f.venue} games only` : ''}, against the price`, runRows, x => `<b class="num">${x.s.n}</b> straight ${x.s.over ? 'over' : 'under'}`, runEmpty, 'runs',
           L.runs.length > 6 ? `<button type="button" class="lk tr-more" data-trmore aria-expanded="${T.more}">${T.more ? 'Show the top 6' : `Show all ${L.runs.length}`}</button>` : '')}
-        ${list('Heating up', 'Last 5 games against the last 20', L.up.slice(0, 5), x => `<b class="num">${fmt(x.m.a5)}</b> <span class="lb">from ${fmt(x.m.a20)}</span>`, moveEmpty, 'up')}
-        ${list('Cooling off', 'Last 5 games against the last 20', L.down.slice(0, 5), x => `<b class="num">${fmt(x.m.a5)}</b> <span class="lb">from ${fmt(x.m.a20)}</span>`, moveEmpty, 'down')}
+        ${list('Last 5 above last 20', 'Average of the last 5 games, from the last 20 average', L.up.slice(0, 5), x => `<b class="num">${fmt(x.m.a5)}</b> <span class="lb">from ${fmt(x.m.a20)}</span>`, moveEmpty, 'up')}
+        ${list('Last 5 below last 20', 'Average of the last 5 games, from the last 20 average', L.down.slice(0, 5), x => `<b class="num">${fmt(x.m.a5)}</b> <span class="lb">from ${fmt(x.m.a20)}</span>`, moveEmpty, 'down')}
       </div>
       <p class="lb">Counted from the games behind each posted line. The chance of a run is the price (or the hit rate) multiplied game by game, as if each game were independent. A run says what happened, not what happens next.</p></div>`;
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true });

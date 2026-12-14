@@ -70,7 +70,7 @@
     const bad = (m.checks || []).filter(c => c.n > 0);
     return `<section class="ow-sec" aria-labelledby="owMH"><h2 id="owMH">Data checks</h2>
       <p class="lb">${bad.length ? `${bad.length} check${bad.length === 1 ? '' : 's'} need a look.` : 'Every check passed.'}${m.at ? ` Checked ${when(m.at > 1e12 ? m.at / 1000 : m.at)}.` : ''}</p>
-      <ul class="ow-checks">${(m.checks || []).map(c => `<li class="${c.n > 0 ? 'bad' : 'ok'}"><span class="ow-ck" aria-hidden="true">${c.n > 0 ? '!' : '✓'}</span><span>${esc(c.label)}</span><b class="num">${c.n > 0 ? `${n(c.n)} found` : 'None'}</b></li>`).join('')}</ul></section>`;
+      <ul class="ow-checks">${(m.checks || []).map(c => `<li class="${c.n > 0 ? 'bad' : 'ok'}"><span class="ow-ck" aria-hidden="true">${c.n > 0 ? '!' : flIcon('check', 14)}</span><span>${esc(c.label)}</span><b class="num">${c.n > 0 ? `${n(c.n)} found` : 'None'}</b></li>`).join('')}</ul></section>`;
   }
   function referrals(r) {
     return `<section class="ow-sec" aria-labelledby="owRH"><h2 id="owRH">Referrals</h2>

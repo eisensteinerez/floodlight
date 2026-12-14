@@ -1,0 +1,513 @@
+/* rd-home.css: Home. v4 (Dec 13 2026): Erez's prototype Home (FloodLight-Lab fidelity.css and studio.js landingHome).
+   "Today" with the date and the slate in one line, the seven-day strip on the right; Top plays across the page (the
+   featured play on a stadium photo, plays two to five as ranked rows beside it); today's games as a strip of score
+   cards; then the rest of the slate and the stadium hero on the left, the Track record, Continue researching and Your
+   games on the right. Tokens only (tokens.css). Every selector starts with `html #hub` so it outranks pages.css's
+   older Home rules without a fight. */
+
+html #hub{gap:0!important;--hm-row:56px;--hm-ease:var(--fl-ease,cubic-bezier(.2,.7,.2,1));--hm-t:var(--fl-t2,180ms);font-feature-settings:var(--fl-num);padding-bottom:var(--fl-8,40px)}
+html #hub :is(button,a):focus-visible{outline:none;box-shadow:var(--fl-focus)}
+html #hub .num{font-feature-settings:var(--fl-num)}
+html #hub :is(a,button){transition:background-color .15s,color .15s,border-color .15s}
+
+/* ---------- the header: "Today" and the date, the slate under it; the seven days on the right ---------- */
+html #hub .hm-head{display:flex!important;align-items:center!important;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin:7px 0 30px!important;padding:0!important;border:0}
+html #hub .hm-head > .hm-when{display:grid!important;gap:6px;flex:1 1 auto;min-width:0}
+@media (min-width:761px){html #hub .hm-head{flex-wrap:nowrap}html #hub .hm-hr{flex:none;width:auto}}
+html #hub .hm-tl{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 16px}
+html #hub .hm-head .pg-title{margin:0!important;padding:0!important;font:700 36px/1.1 var(--font-display)!important;letter-spacing:-1.5px!important;text-transform:none!important;color:var(--text)!important}
+html #hub .hm-date{margin:0;font:450 var(--fl-fs-16)/1.3 var(--font-body);color:var(--text-2);white-space:nowrap}
+/* the slate in words: "6 games · 3 live · 2 upcoming …", each figure a way into that list */
+html #hub .hm-sum{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:0 0 0 -4px;min-width:0}
+html #hub .hm-sum-i{all:unset;box-sizing:border-box;display:inline-flex;align-items:baseline;gap:5px;min-height:28px;padding:4px;border-radius:5px;font:400 var(--fl-fs-14)/1.3 var(--font-body);color:var(--text-2);cursor:pointer}
+html #hub .hm-sum-i b{font-weight:400;color:var(--text-2)}
+html #hub .hm-sum-i span{color:var(--text-2)}
+html #hub .hm-sum-i:hover :is(b,span){color:var(--text)}
+html #hub .hm-sum-i.is-live :is(b,span){color:var(--live);font-weight:600}
+html #hub .hm-sum-i + .hm-sum-i::before{content:"·";position:static;width:auto;height:auto;margin:0 8px 0 4px;border-radius:0;background:none;opacity:1;color:var(--muted)}
+html #hub .hm-sum-i.is-live b::before{content:none}
+html #hub .hm-sum-i:hover{background:none}
+html #hub .hm-sum-i:focus-visible{box-shadow:var(--fl-focus)}
+html #hub .hm-sum-wait{height:28px}
+html #hub .hm-hr{display:flex!important;align-items:center;gap:12px;margin-left:auto;min-width:0;max-width:100%}
+html #hub .hm-days{overflow-x:auto;scrollbar-width:none}
+html #hub .hm-days::-webkit-scrollbar{display:none}
+html #hub .hm-days > .hm-day{flex:none}
+html #hub .hm-days > .hm-day.is-today:not(.on) strong{color:var(--accent)}
+html #hub .hm-days > .hm-day.on:hover{background:var(--accent-hover,var(--accent))}
+/* Customize: a quiet icon button beside the days (its name in its label) */
+html #hub .hm-cust{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:8px;color:var(--text-2);cursor:pointer}
+html #hub .hm-cust span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html #hub .hm-cust:hover{background:var(--surface);color:var(--text)}
+html #hub .hm-cust:focus-visible{box-shadow:var(--fl-focus)}
+
+/* ---------- the matchup strip: score bugs that scroll sideways ---------- */
+html #hub .hm-strip{position:relative;margin:0 0 20px}
+html #hub .hm-strip-l{display:flex;gap:8px;margin:0;padding:0 0 2px;list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html #hub .hm-strip-l::-webkit-scrollbar{display:none}
+html #hub .hm-strip-l > li{flex:0 0 158px;scroll-snap-align:start}
+html #hub .hm-strip-l > li > .hm-mt{width:100%}
+html #hub .hm-mt{all:unset;box-sizing:border-box;position:relative;display:grid;gap:6px;width:160px;min-height:84px;max-height:95px;padding:10px 13px;border-radius:var(--fl-r-comp);background:var(--surface);border:1px solid var(--border);cursor:pointer;transition:background-color var(--fl-t1) var(--hm-ease)}
+html #hub .hm-mt:hover{background:var(--hover)}
+html #hub .hm-mt:focus-visible{box-shadow:var(--fl-focus)}
+html #hub .hm-mt.is-sel::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:0 0 2px 2px;background:var(--accent)}
+html #hub .hm-mt-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--text-2)}
+html #hub .hm-mt-lg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-st{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--text-2);font-feature-settings:var(--fl-num)}
+html #hub .hm-st.is-live{color:var(--live);font-weight:600}
+html #hub .hm-st.is-live i{width:6px;height:6px;border-radius:50%;background:var(--live)}
+html #hub .hm-mt-t{display:flex;align-items:center;gap:8px;min-height:22px;font:600 var(--fl-fs-14)/1 var(--font-body);color:var(--text)}
+html #hub .hm-mt-t + .hm-mt-t{margin-top:4px}
+html #hub .hm-mt-ab{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-mt-t b{font:600 var(--fl-fs-16)/1 var(--font-mono);font-feature-settings:var(--fl-num)}
+html #hub .hm-mt-t.is-lose{color:var(--text-2)}
+html #hub .hm-mt-t.is-lose b{font-weight:500}
+html #hub .hm-mt-sk{display:grid;gap:10px;align-content:center;width:156px;height:84px;padding:12px;border-radius:var(--fl-r-comp);background:var(--surface)}
+html #hub .hm-mt-sk .skl{height:10px;border-radius:4px}
+html #hub .hm-mt-sk .skl:first-child{width:60%}
+/* a team's mark: its logo, or its abbreviation on a quiet disc edged in the club colour */
+html #hub .hm-tmk{position:relative;flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--tc,var(--surface-2)) 30%,var(--surface-2));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tc,var(--border-2)) 70%,var(--surface-2));overflow:hidden}
+html #hub .hm-tmk img{position:absolute;inset:1px;width:20px;height:20px;object-fit:contain}
+html #hub .hm-tmk:has(img){background:none;box-shadow:none}
+/* the arrows: wide screens with a pointer, and only on the side with more to see (shell.js marks more-l / more-r) */
+html #hub .hm-strip-ar{all:unset;box-sizing:border-box;position:absolute;z-index:2;top:50%;display:none;place-items:center;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:var(--surface-2);color:var(--text);box-shadow:0 0 0 1px var(--border-2),0 6px 18px rgba(2,5,14,.5);cursor:pointer;transition:opacity var(--fl-t1),background-color var(--fl-t1)}
+html #hub .hm-strip-ar:hover{background:var(--hover)}
+html #hub .hm-strip-ar.is-l{left:-12px}
+html #hub .hm-strip-ar.is-r{right:-12px}
+@media (pointer:fine) and (min-width:821px){
+  html #hub .hm-strip-ar{display:grid;opacity:0;pointer-events:none}
+  html #hub .hm-strip:has(.hm-strip-l.more-l) .hm-strip-ar.is-l,html #hub .hm-strip:has(.hm-strip-l.more-r) .hm-strip-ar.is-r{opacity:1;pointer-events:auto}
+}
+html #hub .hm-strip:has(.hm-strip-l.more-r)::after{content:"";position:absolute;right:0;top:0;bottom:2px;width:40px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--bg))}
+
+
+/* ---------- the layout: Top plays across, the strip, then 1.9 : 1 columns ---------- */
+html #hub .hm-lead{margin:0 0 28px}
+html #hub .hm-lead > .hm-mod{container:hmmain / inline-size}
+html #hub .hm-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(335px,1fr);gap:18px;align-items:start}
+html #hub .hm-grid.no-rail{grid-template-columns:minmax(0,1fr)}
+html #hub .hm-main,html #hub .hm-rail{display:grid;gap:18px;min-width:0}
+html #hub .hm-mod{min-width:0;container:hmmain / inline-size}
+html #hub .hm-mod > *{margin:0!important}
+@media (max-width:1100px){html #hub .hm-grid{grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr)}}
+@media (max-width:930px){html #hub .hm-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- section headings: 20 px titles, gold links ---------- */
+html #hub .sec-h{display:flex;align-items:center;gap:12px;margin:0 0 15px;min-height:32px}
+html #hub .sec-h > h2,html #hub #hmRecH{margin:0;font:650 var(--fl-fs-20)/1.2 var(--font-body)!important;letter-spacing:-.55px!important;color:var(--text)}
+html #hub .sec-h > .lk,html #hub .hm-rl-h .lk,html #hub .hm-tick-h .lk{margin-left:auto}
+html #hub .hm-rl-lks{display:inline-flex;gap:14px;margin-left:auto}html #hub .hm-rl-lks .lk{margin-left:0}
+html #hub .lk{font:600 var(--fl-fs-14)/1 var(--font-body);color:var(--accent);text-decoration:none;min-height:32px;display:inline-flex;align-items:center;padding:0 2px;border-radius:4px;background:none;border:0;cursor:pointer}
+html #hub .lk:hover{color:var(--accent-hover,var(--accent));text-decoration:underline;text-underline-offset:3px}
+/* the prototype's quiet panel: --surface, a hairline, 14 px corners */
+html #hub .hm-box{padding:18px 21px!important;border-radius:var(--fl-r-panel)!important;background:var(--surface)!important;border:1px solid var(--border)!important;box-shadow:none!important}
+
+
+/* ---------- Top plays: the featured play (prototype .hm-ft) and plays two to five beside it ---------- */
+html #hub .hm-today{display:block}
+html #hub .hm-pl.is-empty{padding:0}
+html #hub .hm-pl-day{margin:-4px 0 12px;font:500 var(--fl-fs-13)/1.45 var(--font-body);color:var(--text-2)}
+html #hub .hm-tp{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:26px;align-items:stretch}
+html #hub .hm-pt{position:relative;display:grid;place-items:center;flex:none;width:49px;height:49px;border-radius:50%;background:linear-gradient(150deg,var(--surface-2),color-mix(in srgb,var(--tc,var(--border-2)) 70%,var(--surface-2)));color:var(--text);overflow:visible}
+html #hub .hm-pt > img:not(.hm-pt-tm){position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover;object-position:50% top}
+html #hub .hm-pt:has(> img:not(.hm-pt-tm)) .hm-pt-i{visibility:hidden}
+html #hub .hm-pt-i{font:800 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.02em!important;color:var(--text)}
+html #hub .hm-pt-tm{position:absolute;right:-5px;bottom:-3px;width:41%;height:41%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+html #hub .hm-ft{--tc:var(--border-2);position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;margin:0;padding:29px 26px 20px;border-radius:17px;border:1px solid var(--border-2);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--surface) 99%,transparent) 12%,color-mix(in srgb,var(--surface) 91%,transparent) 53%,color-mix(in srgb,var(--surface) 50%,transparent)),var(--fl-photo-a) center 30%/cover,var(--surface)}
+html #hub .hm-ft::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 82% 38%,color-mix(in srgb,var(--good) 45%,transparent),transparent 52%)}
+html #hub .hm-ft-vis{position:absolute;z-index:-1;right:0;top:0;width:47%;height:64%;display:grid;place-items:center;-webkit-mask-image:linear-gradient(#000 69%,transparent);mask-image:linear-gradient(#000 69%,transparent);pointer-events:none}
+html #hub .hm-ft-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+html #hub .hm-ft-logo{position:absolute;z-index:-1;right:6%;top:0;width:85%;height:100%;object-fit:contain;opacity:.19}
+html #hub .hm-ft-ini{font:800 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.04em!important;color:var(--text)}
+html #hub .hm-ft.has-shot .hm-ft-ini{visibility:hidden}
+html #hub .hm-ft-id{min-width:0;max-width:72%}
+html #hub .hm-ft-h{margin:0}
+html #hub .hm-ft-name{display:block;font:700 clamp(28px,2.8vw,44px)/1.1 var(--font-display);letter-spacing:-1.6px!important;color:var(--text);overflow-wrap:anywhere}
+html #hub .hm-ft-sel{display:block;margin:9px 0 0;font:650 22px/1.25 var(--font-body);letter-spacing:-.6px!important;color:var(--accent);overflow-wrap:anywhere}
+html #hub .hm-ft-sel b{font-weight:650;font-feature-settings:var(--fl-num)}
+html #hub .hm-nw{white-space:nowrap}
+html #hub .hm-ft-m{margin:9px 0 0;font:400 var(--fl-fs-14)/1.35 var(--font-body);color:var(--text)}
+html #hub .hm-tm{font-weight:700;margin-right:1px;color:var(--text)}
+/* the three figures: a glass strip, hairlines between them, the Edge in green */
+html #hub .hm-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:24px 0 18px;padding:14px 0;border-radius:11px;background:color-mix(in srgb,var(--bg-2) 93%,transparent);border:1px solid color-mix(in srgb,var(--text) 11%,transparent)}
+html #hub .hm-fig{display:block;grid-column:auto;min-width:0;padding:0 16px;border-right:1px solid color-mix(in srgb,var(--text) 8%,transparent)}
+html #hub .hm-fig:last-child{border-right:0}
+html #hub .hm-fig dt,html #hub .hm-fig-s{font:400 var(--fl-fs-12)/1.4 var(--font-body);color:var(--text-2)}
+html #hub .hm-fig dd{margin:0;min-width:0}
+html #hub .hm-fig-v{line-height:1.4}
+html #hub .hm-fig-v b{font:650 26px/1.4 var(--font-body);letter-spacing:-.7px!important;color:var(--text);font-feature-settings:var(--fl-num)}
+html #hub .hm-fig-e.is-pos .hm-fig-v,html #hub .hm-fig-e.is-pos .hm-fig-v b{color:var(--good)}
+html #hub .hm-fig-u{font:500 var(--fl-fs-14)/1 var(--font-body)}
+html #hub .hm-fig-short{display:none}
+html #hub .hm-ft-why{margin:-6px 0 14px;font:400 var(--fl-fs-12)/1.5 var(--font-body);color:var(--text-2)}
+html #hub .hm-ft-why b{font-weight:600}
+html #hub .hm-ft-act{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+html #hub .hm-ft-src{flex-basis:100%;margin:2px 0 0;font:400 var(--fl-fs-12)/1.4 var(--font-body);color:var(--text-2)}
+html #hub .hm-ft-go{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:650 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html #hub .hm-ft-go:hover{background:var(--accent-hover,var(--accent))}
+html #hub .hm-save{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--border-2);background:var(--control,var(--surface-2));color:var(--text);font:600 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html #hub .hm-save:hover{background:var(--hover)}
+html #hub .hm-save:focus-visible{box-shadow:var(--fl-focus)}
+html #hub .hm-save[aria-pressed="true"]{color:var(--text)}
+html #hub .hm-save[aria-pressed="true"] svg{fill:currentColor;color:var(--accent)}
+/* plays two to five: four rows that share the card's height */
+html #hub .hm-rk-w{min-width:0;display:flex}
+html #hub .hm-rk-l{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));align-content:stretch;margin:0;padding:0;list-style:none}
+html #hub .hm-pr{position:relative;display:flex;align-items:center;gap:17px;min-width:0}
+html #hub .hm-rk{padding:9px 0;border-bottom:1px solid var(--border)}
+html #hub .hm-rk:first-child{border-top:1px solid var(--border)}
+html #hub .hm-rk-n{flex:none;width:12px;font:400 var(--fl-fs-14)/1 var(--font-body);color:var(--text-2);text-align:center}
+html #hub .hm-pr-id{flex:1 1 auto;display:grid;min-width:0}
+html #hub .hm-pr-go{all:unset;box-sizing:border-box;min-width:0;cursor:pointer}
+html #hub .hm-pr-go::after{content:"";position:absolute;inset:0;z-index:1;border-radius:6px}
+html #hub .hm-pr-go:focus-visible{box-shadow:none}
+html #hub .hm-pr-go:focus-visible::after{box-shadow:inset 0 0 0 2px var(--blue)}
+html #hub :is(.hm-rk-name,.hm-sl-name){display:block;font:650 var(--fl-fs-16)/1.3 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:anywhere}
+html #hub .hm-pr:hover :is(.hm-rk-name,.hm-sl-name){color:var(--accent)}
+html #hub .hm-rk-sel{display:block;font:400 var(--fl-fs-14)/1.35 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-pr-pick b{font-weight:400}
+html #hub .hm-rk-m{display:block;margin-top:2px;font:400 var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the last ten as a spark of bars, then "6/10" */
+html #hub :is(.hm-rk-oc,.hm-sl-oc){position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:12px;margin-left:auto;cursor:pointer}
+html #hub .hm-spark{display:inline-flex;align-items:flex-end;gap:3px;width:95px;height:38px}
+html #hub .hm-spark i{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:var(--fl-push);transform-origin:bottom;animation:hmRise .22s ease-out both}
+html #hub .hm-spark i.is-hit{background:var(--fl-hit)}
+html #hub .hm-spark i.is-miss{background:var(--fl-miss)}
+html #hub .hm-spark i.is-dnp{flex:.6;height:3px;border-radius:1px;background:var(--border-2)}
+html #hub .hm-spark i.is-hov{filter:brightness(1.25)}
+html #hub [data-mg]:hover .hm-spark i:not(.is-hov){opacity:.6}
+@keyframes hmRise{from{opacity:.45;transform:translateY(4px)}}
+html #hub .hm-n10{min-width:34px;font:700 var(--fl-fs-14)/1 var(--font-body);color:var(--text-2);text-align:right}
+html #hub .hm-n10.is-good{color:var(--good)}
+html #hub .hm-pr-end{position:relative;z-index:2;flex:none;display:flex;align-items:center}
+html #hub .hm-star{all:unset;box-sizing:border-box;position:relative;z-index:2;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;color:var(--text-2);cursor:pointer}
+html #hub .hm-star:hover{color:var(--text);background:var(--surface-2)}
+html #hub .hm-star[aria-pressed="true"]{color:var(--accent)}
+html #hub .hm-star[aria-pressed="true"] svg{fill:currentColor}
+html #hub .hm-more-b{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:6px;border-radius:8px;color:var(--text-2);font:600 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html #hub .hm-more-b:hover{color:var(--text);background:var(--surface-2)}
+html #hub .hm-pl-foot{margin:14px 0 0;max-width:110ch;font:400 var(--fl-fs-12)/1.5 var(--font-body);color:var(--text-2)}
+/* a narrower page (under 985): the featured play over the ranked rows */
+@container hmmain (max-width:900px){
+  html #hub .hm-tp{grid-template-columns:minmax(0,1fr);gap:10px}
+  html #hub .hm-ft{min-height:325px}
+  html #hub .hm-ft-vis{max-width:340px;height:75%}
+  html #hub .hm-ft-name{font-size:36px}
+}
+
+/* ---------- More of the slate: pick rows in a panel ---------- */
+html #hub .hm-sl-l{margin:0;padding:0;list-style:none}
+html #hub .hm-sl{gap:15px;padding:13px 3px;border-top:1px solid var(--border)}
+html #hub .hm-sl-m{display:block;margin-top:3px;font:400 var(--fl-fs-12)/1.35 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-sl-m b{font-weight:400}
+html #hub .hm-sl-m span{color:inherit}
+html #hub .hm-sl-name{font-size:var(--fl-fs-14)}
+html #hub .hm-sl:hover{background:none}
+
+/* the skeleton is laid out like the rows it stands for */
+html #hub .hm-tp-load{display:block}
+html #hub .hm-tp-load .skl,html #hub .hm-mr-skl .skl{min-height:0}
+/* the same height as the featured card (294 px at desktop), so nothing below moves when it arrives */
+html #hub .hm-tp-load .hm-ft-skl{display:grid;grid-template-columns:72px minmax(0,1fr) repeat(3,80px);align-items:start;align-content:start;gap:20px;height:294px!important;padding:24px 20px;border-radius:var(--fl-r-panel)!important;background:var(--surface);animation:none}
+html #hub .hm-rk-skl :is(.hm-sk-l1,.hm-sk-l2,.hm-sk-n,.hm-sk-r){height:12px}
+html #hub .hm-rk-skl .hm-sk-pt{height:40px;border-radius:50%}
+html #hub .hm-rk-skl .hm-sk-mini{height:28px}
+html #hub .hm-sk-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px;padding-top:24px;border-top:1px solid var(--border)}
+html #hub .hm-sk-stats .skl{height:64px;border-radius:6px}
+html #hub .hm-rk-skl .hm-pr-sk{height:57px;align-items:center}
+html #hub .hm-mr-skl{display:grid}
+html #hub .hm-mr-sk{display:grid;grid-template-columns:minmax(0,1fr) 72px 40px;align-items:center;gap:12px;height:48px;border-bottom:1px solid var(--border)}
+html #hub .hm-mr-sk:last-child{border-bottom:0}
+html #hub .hm-mr-sk > span{display:grid;gap:6px}
+html #hub .hm-sk-mm{height:22px;border-radius:3px}
+html #hub .hm-sk-v{height:12px;border-radius:3px}
+html #hub .hm-ft-skl > span,html #hub .hm-pr-sk > span{display:grid;gap:8px}
+html #hub .hm-sk-pt{width:40px;height:40px;border-radius:50%}
+html #hub .hm-ft-skl .hm-sk-pt{width:72px;height:72px}
+html #hub .hm-sk-l1{height:12px;width:55%;border-radius:4px}
+html #hub .hm-sk-l2{height:10px;width:35%;border-radius:4px}
+html #hub .hm-sk-fig{height:36px;border-radius:6px}
+html #hub .hm-sk-n{width:12px;height:10px;border-radius:3px}
+html #hub .hm-sk-mini{width:104px;height:28px;border-radius:4px}
+html #hub .hm-sk-r{width:120px;height:14px;border-radius:4px;justify-self:end}
+html #hub .hm-rk-skl{display:block;margin-top:8px}
+html #hub .hm-pr-sk{grid-template-columns:20px 40px minmax(0,1fr) 104px 140px;pointer-events:none}
+html #hub .hm-pr-sk:hover{background:none}
+/* no plays: one quiet panel with what is missing and the ways in */
+html #hub .hm-noplays{display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:20px;border-radius:var(--fl-r-panel);background:var(--surface);border:0}
+html #hub .hm-noplays p{flex:1 1 320px;display:grid;gap:4px;margin:0}
+html #hub .hm-noplays b{font:600 var(--fl-fs-16)/1.3 var(--font-body);color:var(--text)}
+html #hub .hm-noplays span{font:500 var(--fl-fs-13)/1.5 var(--font-body);color:var(--text-2)}
+html #hub .hm-noplays-a{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- Today's games by league ---------- */
+html #hub .hm-live > .sec-h{flex-wrap:wrap}
+html #hub .hm-uptabs{display:inline-flex;gap:2px;padding:2px;margin:0;border-radius:var(--fl-r-ctl);background:var(--surface);border:0;box-shadow:none}
+html #hub .hm-uptabs button{height:32px;min-height:32px;padding:0 12px;border-radius:5px;border:0;background:none;color:var(--text-2);font:500 var(--fl-fs-13)/1 var(--font-body);box-shadow:none}
+html #hub .hm-uptabs button:hover{color:var(--text)}
+html #hub .hm-uptabs button.on{background:var(--surface-2);color:var(--text);box-shadow:none}
+html #hub .hm-gl{display:grid;gap:16px}
+html #hub .hm-gl-g ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--border)}
+html #hub .hm-gl-lg{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font:600 var(--fl-fs-13)/1 var(--font-body);color:var(--text)}
+html #hub .hm-gl-lg span{font:500 var(--fl-fs-12)/1 var(--font-mono);color:var(--muted)}
+html #hub .hm-gl-r{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border-bottom:1px solid var(--border);transition:background-color var(--fl-t1)}
+html #hub .hm-gl-r:hover{background:var(--surface)}
+html #hub .hm-gl-r:focus-visible{box-shadow:inset 0 0 0 2px var(--blue)}
+html #hub .hm-gl-in{display:grid;grid-template-columns:84px minmax(0,1fr) 72px minmax(0,1fr) 72px 16px;align-items:center;gap:12px;min-height:48px;padding:0 8px}
+html #hub .hm-gl-t{display:flex;align-items:center;gap:8px;min-width:0;font:600 var(--fl-fs-14)/1.2 var(--font-body);color:var(--text)}
+html #hub .hm-gl-t.is-a{justify-content:flex-end;text-align:right}
+html #hub .hm-gl-t.is-lose{color:var(--text-2);font-weight:500}
+html #hub .hm-gl-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-gl-sc{display:flex;justify-content:center;gap:6px;font:600 var(--fl-fs-16)/1 var(--font-mono);color:var(--text)}
+html #hub .hm-gl-sc i{font-style:normal;color:var(--muted);font-weight:400}
+html #hub .hm-gl-tv{font:500 var(--fl-fs-12)/1.2 var(--font-body);color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-gl-in > svg{color:var(--text-2);opacity:.6}
+html #hub .hm-gl-sk{display:grid;grid-template-columns:84px 1fr 1fr;gap:16px;align-items:center;height:48px;padding:0 8px;border-bottom:1px solid var(--border)}
+html #hub .hm-gl-sk .skl{height:12px;border-radius:4px}
+html #hub .hm-none{display:grid;gap:4px;margin:0;padding:16px 0;color:var(--text-2);font:500 var(--fl-fs-13)/1.4 var(--font-body)}
+html #hub .hm-none b{color:var(--text);font-weight:600}
+@container hmmain (max-width:560px){
+  html #hub .hm-gl-in{grid-template-columns:64px minmax(0,1fr) 60px minmax(0,1fr);gap:8px;padding:0 2px}
+  html #hub .hm-gl-tv,html #hub .hm-gl-in > svg{display:none}
+  html #hub .hm-gl-t .hm-tmk{display:none}
+  html #hub .hm-live > .sec-h .lk{margin-left:auto}
+  html #hub .hm-uptabs{order:3;width:100%}
+  html #hub .hm-uptabs button{flex:1 1 0}
+}
+
+/* ---------- the rail ---------- */
+html #hub .hm-rl{padding:18px 21px;border-radius:var(--fl-r-panel);background:var(--surface);border:1px solid var(--border);box-shadow:none}
+html #hub .hm-rl-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-height:28px}
+html #hub .hm-rl-h h2{margin:0;font:650 var(--fl-fs-20)/1.2 var(--font-body);letter-spacing:-.55px!important;color:var(--text)}
+html #hub .hm-rl-sub{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font:500 var(--fl-fs-12)/1 var(--font-body);color:var(--text-2)}
+html #hub .hm-rl-sub:first-of-type{margin-top:4px}
+html #hub .hm-tr-dot{width:6px;height:6px;border-radius:50%}
+html #hub .hm-tr-dot.is-hot{background:var(--fl-hit)}
+html #hub .hm-tr-dot.is-cold{background:var(--fl-miss)}
+html #hub .hm-rl-empty{margin:0;font:500 var(--fl-fs-13)/1.5 var(--font-body);color:var(--text-2)}
+html #hub .hm-mr-l,html #hub .hm-inj-l,html #hub .hm-tools{margin:0;padding:0;list-style:none}
+html #hub .hm-mr{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) 110px 40px;align-items:center;gap:10px;min-height:56px;padding:6px 0;border-top:1px solid var(--border)}
+html #hub .hm-mr-pt{width:40px;height:40px}
+html #hub .hm-mr-pt .hm-pt-i{font-size:var(--fl-fs-13)}
+html #hub .hm-mr-l .hm-mr:first-child{border-top:0}
+html #hub .hm-mr:has(.hm-star){grid-template-columns:40px minmax(0,1fr) 110px 40px}
+html #hub .hm-mr-rec{color:var(--text)}
+html #hub .hm-mr-go{all:unset;box-sizing:border-box;min-width:0;cursor:pointer}
+html #hub .hm-mr-go::after{content:"";position:absolute;inset:0;z-index:1;border-radius:6px;transition:background-color var(--fl-t1)}
+html #hub .hm-mr:hover .hm-mr-go::after{background:color-mix(in srgb,var(--text) 4%,transparent)}
+html #hub .hm-mr-go:focus-visible{box-shadow:none}
+html #hub .hm-mr-go:focus-visible::after{box-shadow:inset 0 0 0 2px var(--blue)}
+html #hub .hm-mr-t{display:grid;gap:3px;min-width:0}
+html #hub .hm-mr-t b{font:600 var(--fl-fs-13)/1.2 var(--font-body);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-mr-t small{font:500 var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-mv{color:var(--text)}
+html #hub .hm-dim{color:var(--muted)}
+html #hub .hm-mr-mini{position:relative;z-index:2;line-height:0;cursor:pointer}
+html #hub .hm-mr-mini .flm{width:110px;height:34px}
+html #hub .hm-mr-f{text-align:right}
+html #hub .hm-mr-f b{font:600 var(--fl-fs-13)/1 var(--font-mono);color:var(--text)}
+html #hub .hm-mr .hm-star{width:40px;height:40px;justify-self:end}
+/* injuries */
+html #hub .hm-inj{all:unset;box-sizing:border-box;display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;width:100%;min-height:44px;border-top:1px solid var(--border);cursor:pointer}
+html #hub .hm-inj-l li:first-child .hm-inj{border-top:0}
+html #hub .hm-inj:hover .hm-mr-t b{text-decoration:underline;text-underline-offset:3px}
+html #hub .hm-inj-s{justify-self:start;padding:3px 6px;border-radius:4px;font:600 var(--fl-fs-12)/1 var(--font-body);background:var(--surface-2);color:var(--text-2)}
+html #hub .hm-inj-s.is-out{color:var(--live)}
+html #hub .hm-inj-s.is-doubtful{color:var(--accent)}
+/* tools */
+html #hub .hm-tools{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+html #hub .hm-tool{display:flex;align-items:flex-start;gap:10px;min-height:52px;padding:8px;border-radius:var(--fl-r-ctl);color:var(--text);text-decoration:none;transition:background-color var(--fl-t1)}
+html #hub .hm-tool:hover{background:var(--surface-2)}
+html #hub .hm-tool > svg{flex:none;margin-top:1px;color:var(--text-2)}
+html #hub .hm-tool span{display:grid;gap:3px;min-width:0}
+html #hub .hm-tool b{font:600 var(--fl-fs-13)/1.2 var(--font-body)}
+html #hub .hm-tool small{font:500 var(--fl-fs-12)/1.25 var(--font-body);color:var(--text-2)}
+/* ---------- the Track record (prototype rec()): per kind, the big figure, wins and losses, the sample, the tiles ---------- */
+html #hub .hm-rec .hm-tick-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-height:32px}
+html #hub .hm-rec-big{margin:0;font:600 var(--fl-fs-16)/1.3 var(--font-body);color:var(--text)}
+html #hub .hm-rec .lb{font-size:var(--fl-fs-13);color:var(--text-2)}
+html #hub .hm-rec-two{display:grid;gap:16px;margin:0}
+html #hub .hm-rec-k{margin:0;padding:0;border:0}
+html #hub .hm-rec-two:not(.is-one) .hm-rec-k + .hm-rec-k{padding-top:16px;border-top:1px solid var(--border)}
+html #hub .hm-rec-n{font:500 var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2)}
+html #hub .hm-rec-two.is-one .hm-rec-k > .hm-rec-n{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html #hub .hm-rec-row{display:flex;align-items:center;gap:12px;margin:2px 0 10px;font-size:var(--fl-fs-14)}
+html #hub .hm-rec-fig{font:650 38px/1.1 var(--font-body);letter-spacing:-1.2px!important;color:var(--text)}
+html #hub .hm-rec-wl{display:grid;gap:2px;min-width:0;color:var(--text)}
+html #hub .hm-rec-wl small{font:400 var(--fl-fs-12)/1.35 var(--font-body);color:var(--text-2)}
+html #hub .hm-tiles{display:flex;gap:4px;margin:0}
+html #hub .hm-tiles i{flex:1;height:9px;border-radius:2px;background:var(--fl-push)}
+html #hub .hm-tiles i.is-hit{background:var(--fl-hit)}
+html #hub .hm-tiles i.is-miss{background:var(--fl-miss)}
+html #hub .hm-rec-x{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:var(--fl-fs-13)}
+html #hub .hm-rec-x b{font:650 var(--fl-fs-16)/1 var(--font-body);color:var(--text)}
+html #hub .hm-rec-x b.is-neg{color:var(--bad)}
+html #hub .hm-rec-x small{flex-basis:100%;font:400 var(--fl-fs-12)/1.4 var(--font-body);color:var(--text-2)}
+html #hub .hm-rec .kit-tag{font-size:var(--fl-fs-12)}
+
+/* ---------- Continue researching ---------- */
+html #hub .hm-back .sec-h{margin-bottom:6px}
+
+html #hub .hm-back .rc-list{margin:0;padding:0;list-style:none;display:grid;gap:0}
+html #hub .hm-back .rc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none}
+html #hub .hm-back .rc:first-child{border-top:0}
+html #hub .hm-back .rc-open{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;text-align:left;background:none;border:0;min-width:0}
+html #hub .hm-back .rc-open .rw-t small{white-space:normal}
+html #hub .hm-back .rc-open .rw-t{min-width:0}
+html #hub .hm-back .rc-open .rw-t b{display:block;font:600 var(--fl-fs-13)/1.25 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-back .rc-open .rw-t small{font-size:var(--fl-fs-12)}
+html #hub .hm-back .rc{position:relative;display:flex;align-items:center;gap:12px}
+html #hub .hm-back .rc-open{flex:1 1 auto;min-width:0}
+html #hub .hm-back .rc-oc{z-index:0}
+html #hub .hm-back .rc-acts{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:row;align-items:center;gap:0;padding:0 0 0 16px;border:0;background:linear-gradient(90deg,transparent,var(--surface) 16px);opacity:0;transition:opacity var(--fl-t1)}
+html #hub .hm-back .rc.is-gone .rc-open{padding-right:132px}
+html #hub .hm-back .rc:hover .rc-acts,html #hub .hm-back .rc:focus-within .rc-acts{opacity:1}
+@media (hover:none){html #hub .hm-back .rc-acts{opacity:1;position:static;transform:none;background:none;justify-content:flex-end;padding:0;margin:-6px 0 6px}html #hub .hm-back .rc.is-gone .rc-open{padding-right:0}html #hub .hm-back .rc-acts .ib{width:44px;height:44px}}
+html #hub .hm-back .rc-acts .ib{width:32px;height:32px;min-height:32px}
+html #hub .hm-back .rc-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+html #hub .hm-back .rc-open .rw-t{display:grid;gap:2px}
+html #hub .hm-back .rc-sub{color:var(--text);font:500 var(--fl-fs-12)/1.3 var(--font-body)}
+html #hub .hm-back .rc-meta{color:var(--text-2);font:500 var(--fl-fs-12)/1.3 var(--font-body)}
+html #hub .hm-back .rc.is-open .rc-st{color:var(--good)}
+html #hub .hm-back .rc.is-gone .rc-st{color:var(--text)}
+html #hub .hm-back .rc-cur{min-height:32px;padding:0 6px;color:var(--blue);white-space:nowrap}
+html #hub .hm-back .rc.is-gone .rc-acts{opacity:1}
+html #hub .hm-back .rc.is-gone .rc-acts .ib{opacity:.0}
+html #hub .hm-back .rc.is-gone:is(:hover,:focus-within) .rc-acts .ib{opacity:1}
+@media (hover:none){html #hub .hm-back .rc.is-gone .rc-acts .ib{opacity:1}}
+html #hub .hm-back .rc-open .avx,html #hub .hm-back .rc-faces .avx{width:40px;height:40px}
+/* "Personalize" and the briefing stay quiet lines in the main column */
+html #hub .hm-banner{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;margin:0;padding:12px 16px;border-radius:var(--fl-r-comp);background:var(--surface);border:0;box-shadow:none}
+html #hub .hm-banner p{flex:1 1 260px;display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;font:500 var(--fl-fs-13)/1.4 var(--font-body);color:var(--text-2)}
+html #hub .hm-banner b{color:var(--text);font-weight:600}
+html #hub .hm-ban-acts{display:flex;align-items:center;gap:8px}
+
+html #hub .hm-back .rc-open .hm-pt{width:49px;height:49px}
+html #hub .hm-back-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:6px}
+html #hub .hm-back-f .hm-more-b{width:auto;flex:1 1 auto;margin:0}
+html #hub .hm-back-f > .lk{margin-left:auto;color:var(--text-2);font-weight:500}
+
+/* ---------- Your games (prototype score()): league and clock, then each team with its crest and score ---------- */
+html #hub .hm-yg-l{margin:0;padding:0;list-style:none}
+html #hub .hm-yg{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 0;border-top:1px solid var(--border);cursor:pointer}
+html #hub .hm-yg-l li:first-child .hm-yg{border-top:0;padding-top:4px}
+html #hub .hm-yg:focus-visible{box-shadow:var(--fl-focus);border-radius:6px}
+html #hub .hm-yg-h{display:flex;align-items:center;gap:8px;font:400 var(--fl-fs-12)/1.3 var(--font-body);color:var(--text-2)}
+html #hub .hm-yg-h small{font:inherit;color:inherit}
+html #hub .hm-yg-h .hm-st{margin-left:auto}
+html #hub .hm-yg-t{display:flex;align-items:center;gap:12px;margin-top:6px;font:650 15px/1.3 var(--font-body);color:var(--text)}
+html #hub .hm-yg-t .hm-tmk{width:28px;height:28px}
+html #hub .hm-yg-t .hm-tmk img{width:26px;height:26px}
+html #hub .hm-yg-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #hub .hm-yg:hover .hm-yg-n{color:var(--accent)}
+html #hub .hm-yg-t b{font:650 15px/1 var(--font-body);font-feature-settings:var(--fl-num)}
+html #hub .hm-yg-t.is-lose{color:var(--text-2)}
+html #hub .hm-yg-more{margin:8px 0 0}
+html #hub .hm-yg-edit{margin-top:8px;color:var(--text-2);font-weight:500}
+html #hub .hm-mine-e p{display:grid;gap:4px;margin:0 0 12px;font:400 var(--fl-fs-14)/1.45 var(--font-body);color:var(--text-2)}
+html #hub .hm-mine-e b{color:var(--text);font-weight:600}
+html #hub .hm-wtag{margin-left:4px}
+
+/* ---------- the stadium hero (prototype .stadium): the game of the moment on the second photo ---------- */
+html #hub .hm-hero{padding:26px 12px;text-align:center;border-radius:15px}
+html #hub .hm-hero-top{margin:0;font:750 var(--fl-fs-12)/1.3 var(--font-body);letter-spacing:1.7px!important;text-transform:uppercase!important;color:var(--text)}
+html #hub .hm-hero-top *{text-transform:inherit!important;letter-spacing:inherit!important}
+html #hub .hm-hero-live{color:var(--text)}
+html #hub .hm-hero-duel{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;max-width:690px;margin:22px auto;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+html #hub .hm-hero-t{display:grid;justify-items:center;min-width:0}
+html #hub .hm-hero-t h3{margin:7px 0 0;max-width:100%;font:700 22px/1.2 var(--font-body);letter-spacing:-.55px!important;color:var(--text);overflow-wrap:anywhere}
+html #hub .hm-hero-cr{position:relative;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:linear-gradient(145deg,var(--tc,var(--border-2)),var(--bg-2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 19%,transparent);filter:drop-shadow(0 5px 6px rgba(0,0,0,.6));font:800 20px/1 var(--font-body);color:var(--text)}
+html #hub .hm-hero-cr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+html #hub .hm-hero-cr:has(img) span{visibility:hidden}
+html #hub .hm-hero-cr:has(img){background:none;box-shadow:none}
+html #hub .hm-hero-mid{display:grid;justify-items:center;gap:2px}
+html #hub .hm-hero-sc{font:800 clamp(34px,4.4vw,66px)/1.05 var(--font-body);letter-spacing:-2px!important;white-space:nowrap;color:var(--text);font-feature-settings:var(--fl-num)}
+html #hub .hm-hero-sc > span{color:var(--accent)}
+html #hub .hm-hero-mid small{font:400 var(--fl-fs-14)/1.3 var(--font-body);color:var(--text)}
+html #hub .hm-glass{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid color-mix(in srgb,var(--text) 33%,transparent);background:color-mix(in srgb,var(--bg-2) 78%,transparent);color:var(--text);font:600 var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html #hub .hm-glass:hover{background:var(--hover)}
+html #hub .hm-glass:focus-visible{box-shadow:var(--fl-focus)}
+
+
+/* ---------- tablets and phones ---------- */
+@media (max-width:985px){
+  html #hub .hm-head{margin-bottom:20px!important}
+  html #hub .hm-date{font-size:var(--fl-fs-14)}
+  html #hub .hm-days > .hm-day{padding:6px 8px}
+  html #hub .hm-days{gap:0}
+}
+@media (max-width:760px){
+  html #hub .hm-head{display:block!important;position:relative;margin:16px 0!important}
+  html #hub .hm-cust{position:absolute;top:-6px;right:-10px}
+  html #hub .hm-tl{padding-right:36px}
+  html #hub .hm-sum-i:nth-child(n+4){display:none}
+  html #hub .hm-head .pg-title{font-size:26px!important;letter-spacing:-1px!important}
+  html #hub .hm-tl{gap:0 12px}
+  html #hub .hm-when{gap:3px!important}
+  html #hub .hm-sum-i{font-size:var(--fl-fs-13)}
+  html #hub .hm-hr{margin-top:10px;width:100%;gap:4px}
+  html #hub .hm-hr .hm-days{flex:1 1 auto}
+  html #hub .hm-lead{margin-bottom:18px}
+  html #hub .hm-ft{min-height:0;padding:20px 13px 14px}
+  html #hub .hm-ft-id{max-width:76%}
+  html #hub .hm-ft-name{font-size:26px;letter-spacing:-1px!important}
+  html #hub .hm-ft-sel{font-size:17px;margin-top:6px}
+  html #hub .hm-ft-vis{width:46%;height:54%}
+  html #hub .hm-ft-m{font-size:var(--fl-fs-12)}
+  html #hub .hm-figs{margin:16px 0 12px;padding:10px 0}
+  html #hub .hm-fig{padding:0 8px}
+  html #hub .hm-fig-v b{font-size:20px}
+  html #hub .hm-fig-m .hm-fig-long{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* still read out in full */
+  html #hub .hm-fig-m .hm-fig-short{display:inline}
+  html #hub .hm-ft-go{padding:0 14px}
+  html #hub .hm-pr{gap:10px}
+  html #hub .hm-pt,html #hub .hm-back .rc-open .hm-pt{width:38px;height:38px}
+  html #hub .hm-rk-oc,html #hub .hm-sl-oc{gap:6px}
+  html #hub .hm-spark{width:56px;height:27px;gap:2px}
+  html #hub :is(.hm-rk-name,.hm-sl-name){font-size:var(--fl-fs-14)}
+  html #hub :is(.hm-rk-sel,.hm-rk-m){font-size:var(--fl-fs-12)}
+  html #hub .hm-n10{min-width:30px;font-size:var(--fl-fs-12)}
+  html #hub .hm-rk-n{font-size:var(--fl-fs-12)}
+  html #hub .hm-box{padding:14px!important}
+  html #hub .sec-h > h2,html #hub #hmRecH{font-size:17px!important}
+  html #hub .hm-hero{padding:17px 5px}
+  html #hub .hm-hero-duel{margin:16px auto}
+  html #hub .hm-hero-sc{font-size:27px}
+  html #hub .hm-hero-t h3{font-size:16px}
+  html #hub .hm-hero-cr{width:54px;height:54px;font-size:14px}
+  html #hub .hm-strip{margin:0 calc(-1 * var(--pad)) 18px;padding:0}
+  html #hub .hm-strip > .sec-h{padding:0 var(--pad)}
+  html #hub .hm-strip-l{padding:0 var(--pad) 2px;scroll-padding:0 var(--pad)}
+  html #hub .hm-strip-l > li{flex:0 0 143px;max-width:none}
+  html #hub .hm-mt{padding:9px}
+  html #hub .hm-star{width:40px;height:44px}
+}
+@media (max-width:390px){html #hub .hm-sl .hm-spark{display:none}}
+@media (max-width:360px){
+  html #hub .hm-rk .hm-spark{display:none}
+  html #hub .hm-fig{padding:0 5px}
+  html #hub .hm-fig dt,html #hub .hm-fig-s{font-size:var(--fl-fs-12)}
+  html #hub .hm-ft-name{font-size:22px}
+  html #hub .hm-days > .hm-day{padding:3px 4px}
+  html #hub .hm-tools{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){html #hub *,html #hub *::before,html #hub *::after{transition-duration:0s!important;animation:none!important}}
+html[data-motion="reduce"] #hub *,html[data-motion="reduce"] #hub *::before,html[data-motion="reduce"] #hub *::after{transition-duration:0s!important;animation:none!important}
+html #hub svg.flm{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}   /* theme.css has an older .flm (a dimmed backdrop) */
+@media (pointer:coarse){
+  html #hub .hm-sum-i{min-height:44px}
+  html #hub :is(.lk,.hm-more-b){min-height:44px;display:inline-flex;align-items:center}
+  html #hub .hm-pr-go{min-height:44px;display:flex;align-items:center;margin-block:-13px}
+}
+
+/* the mini graph's hover readout (home.js): the game under the pointer, its value, the opponent and the date */
+.hm-mtip{position:fixed;z-index:95;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px;padding:7px 10px;border-radius:8px;background:var(--surface-2);box-shadow:0 0 0 1px var(--border-2),0 10px 28px rgba(2,5,14,.55);color:var(--text);font:500 var(--fl-fs-12)/1.35 var(--font-body);pointer-events:none;white-space:nowrap}
+.hm-mtip[hidden]{display:none}
+.hm-mtip b{font:650 var(--fl-fs-16)/1 var(--font-body);font-feature-settings:var(--fl-num)}
+.hm-mtip[data-res="hit"] b{color:var(--good)}
+.hm-mtip[data-res="miss"] b{color:var(--bad)}
+.hm-mtip span{color:var(--text-2)}
+.hm-mtip small{grid-column:1 / -1;margin-top:3px;font-size:var(--fl-fs-12);color:var(--text-2)}
+html #hub .flm .is-hov{filter:brightness(1.25)}
+html #hub [data-mg] svg.flm:hover > :not(.is-hov):not(.flm-line){opacity:.55}

@@ -616,8 +616,8 @@ body.fl-pointer #flLight{opacity:1}
 .flg-steps div::before{width:auto;height:auto;background:none;color:var(--accent);font:900 54px/.8 var(--f-display);place-items:start;margin-bottom:14px;content:"0" counter(st)}
 .flg-steps b{font:800 22px/1 var(--f-display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px}
 .flg-foot{position:relative;padding-bottom:clamp(90px,17vw,300px);font:500 12px/1.5 var(--f-mono);letter-spacing:.06em}
-.flm-in{border-radius:var(--r-card);box-shadow:var(--shadow-lg)}.flm h2{font:900 34px/1 var(--f-display)}
-.flm{backdrop-filter:none;background:rgba(0,0,0,.6)}
+.flm-in{border-radius:var(--r-card);box-shadow:var(--shadow-lg)}div.flm h2{font:900 34px/1 var(--f-display)}
+div.flm{backdrop-filter:none;background:rgba(0,0,0,.6)}   /* div only: svg.flm is flChart.mini */
 @media (max-width:600px){.flg-demo{transform:none}.flg-feat h2{font-size:40px}}
 @media (max-width:900px){.rs-open svg{width:19px;height:19px}}
 
@@ -737,7 +737,7 @@ body.fl-pointer #flLight{opacity:1}
 .lt-h{font:600 12px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-bottom:6px}
 .lt-h button{all:unset;cursor:pointer;text-align:center;padding:6px 0;border-radius:var(--r-ctl);color:var(--muted);transition:color .15s,background .15s}
 .lt-h button:hover{color:var(--fg);background:color-mix(in oklab,var(--fg) 7%,transparent)}
-.lt-h button.on{color:var(--accent)}.lt-h button.on::after{content:" ▾"}
+.lt-h button.on{color:var(--accent)}.lt-h button.on::after{content:"";display:inline-block;width:12px;height:12px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--fl-i-chev-d) center/contain no-repeat;mask:var(--fl-i-chev-d) center/contain no-repeat;margin-left:4px}
 .lt-h button:focus-visible{outline:2px solid var(--accent)}
 .lt-h .c-pts{text-align:right;padding-right:4px}
 .lt-r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:var(--cols);align-items:center;gap:6px;padding:9px 12px 9px 10px;border-radius:var(--r-card);cursor:pointer;position:relative;
@@ -795,7 +795,7 @@ body.fl-pointer #flLight{opacity:1}
 .ob:hover{transform:translateY(-4px);border-color:color-mix(in oklab,var(--c) 60%,var(--line))}
 .ob:focus-visible,.oc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ob.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.ob.on::after,.oc.on::after{content:"✓";position:absolute;right:8px;top:6px;font:700 12px/1 var(--f-mono);color:var(--accent)}
+.ob.on::after,.oc.on::after{content:"";display:inline-block;width:12px;height:12px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--fl-i-check) center/contain no-repeat;mask:var(--fl-i-check) center/contain no-repeat;position:absolute;right:8px;top:6px;color:var(--accent)}
 .ob svg{width:104px;height:104px;transform:rotate(-90deg);grid-area:1/1}
 .ob circle{fill:none;stroke:color-mix(in oklab,var(--fg) 10%,transparent);stroke-width:6}
 .ob circle.v{stroke:var(--c);stroke-linecap:round;transition:stroke-dasharray .6s var(--ease,ease);filter:none}

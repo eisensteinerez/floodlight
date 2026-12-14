@@ -104,11 +104,18 @@ PUBLIC_FILES = {"index.html", "analytics.js", "landing.js", "support.js", "refer
                 "tokens.css", "themes.css", "mobile.css", "pages.js", "settings.js", "heat.js", "heat.css", "labskin.css", "pages.css", "guide.js", "meter.js", "market.js", "edge.js", "markets.js", "live.js", "labpage.js", "labtools.js", "slate.js", "predictions.js", "profile.js", "fighter.js", "transfers.js", "members.js", "parlaycore.js", "parlays.js", "me.js", "matchcentre.js", "evidence.js", "injuries.js", "history.js", "search.js",
                 "players.js", "schedule.js", "morph.js", "broadcast.js", "datastatus.js", "stadium-wide.webp", "stadium-wide-1280.webp", "stadium-pitch.webp", "fmt.js", "admin.js", "overlay.js"}
 PUBLIC_FILES |= {"labcore.js", "propx.js", "soccerrank.js", "linecard.js", "core.js"}
-PUBLIC_FILES |= {"labacts.js", "labdesk.js"}   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
+PUBLIC_FILES |= {"labacts.js", "labdesk.js"}
+PUBLIC_FILES |= {"grade.js", "stadium-night.webp"}   # Dec 13: Floodlight grade and the prototype's second stadium photo
+PUBLIC_FILES |= {"rd-labws.css"}   # premium v3 (W3): the Lab's focused player workspace inside the site
+PUBLIC_FILES |= {"rd-live.css"}   # Live and Match Centre, premium v3 (W4)
+PUBLIC_FILES |= {"flchart.js", "statread.js", "labresearch.css", "rd-base.css", "flchart.css", "rd-shell.css", "rd-home.css", "rd-board.css", "rd-landing.css", "rd-mobile.css"}   # the Dec 12 redesign: chart component, one source of truth for statistical wording, the redesign stylesheets   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
+PUBLIC_FILES |= {"rd-plans.css"}   # v3 (Dec 13, W7): the plans page
+PUBLIC_FILES |= {"rd-trust.css"}   # v4 (Dec 13, trust): Predictions, Track record, Members, Settings and Parlays in the prototype's layout
 PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js", "labsplits.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py); labsplits.js: lab.html's Splits section
+PUBLIC_FILES |= {"rd-lab.css"}   # premium v3: the Lab home, search, Compare and Watchlist (W5)
 PUBLIC_FILES |= {"boardcore.js", "labhub.js", "labboard.js"}   # the Lab home hub and the Prop Board (Lab Core, docs/lab-spec.md)
 PUBLIC_FILES |= {"rpdeep.js"}   # the research panel's deeper evidence, loaded when a panel first opens (Prompt 10)   # the Lab: shared numbers (labcore.js)
-PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
+PUBLIC_FILES |= {"inter-latin.woff2", "inter-latin-ext.woff2", "geist.woff2", "geist-mono.woff2"}   # Inter, self-hosted for the Floodlight theme (SIL OFL 1.1, INTER-LICENSE.txt)
 PUBLIC_FILES |= {"recordmath.js", "model/changelog.json", "recordcard.js", "predboard.js", "predrecord.js"}   # the record's arithmetic and the model changelog (Prompt 9)
 PUBLIC_FILES |= {"model-report.html"}   # the model report card, built from the held-out reports (tools/model_report.py)
 PUBLIC_FILES |= {"kit.js", "styleguide.js"}   # design system v2: the shared research pieces and #/styleguide
@@ -2322,8 +2329,6 @@ def signup(body):
         return 400, {"error": "Enter your email address. It's how you get back in if you forget your password.", "field": "email"}
     if body.get("terms") != accounts.TERMS_VERSION:
         return 400, {"error": "Tick the box to accept the Terms and Privacy Policy.", "field": "terms"}
-    if not body.get("adult"):
-        return 400, {"error": "Floodlight is for adults. Confirm you're 18 or older (21 where your state requires it).", "field": "adult"}
     with _acct_lock:
         if key in _users:
             return 409, {"error": "That username is taken. Try another.", "field": "username"}
@@ -2333,7 +2338,6 @@ def signup(body):
                                 rank="owner" if key == ADMIN else inv["rank"] if inv else "member", email=email)
         _users[key]["terms"] = {"version": accounts.TERMS_VERSION, "at": int(time.time())}
         _users[key]["terms_history"] = [_users[key]["terms"]]
-        _users[key]["adult_confirmed"] = int(time.time())
         if body.get("ref") and isinstance(body.get("ref"), str):
             _users[key]["referred_by"] = body["ref"][:40]
         if inv:
@@ -2733,7 +2737,7 @@ class Handler(SimpleHTTPRequestHandler):
             svc = "predictions" if board and has(user, "lab") else "lab"
             return self.send_json({"error": f"Your account doesn't include {SERVICE_NAME[svc]}. Ask your admin for access.", "service": svc}, 403)
         sub = u.path[len("/api/lab/"):]
-        if user and ok and sub in ("player", "team") and not entitlements.can_use_unlimited_lab(user):
+        if user and ok and sub in ("player", "team") and q.get("warm") != "1" and not entitlements.can_use_unlimited_lab(user):   # a warm-up returns no data, so it never counts against the Free limit
             what = (q.get("id") or q.get("name") or q.get("player") or q.get("team") or "") + ":" + (q.get("sport") or "")
             got, left = entitlements.use(user, "lab_search", sub + ":" + what)
             if not got:
@@ -2743,10 +2747,12 @@ class Handler(SimpleHTTPRequestHandler):
             ct, data = obj
             self.send_response(status)
             self.send_header("Content-Type", ct)
-            self.send_header("Cache-Control", "max-age=86400")
+            self.send_header("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400" if status == 200 else "no-store")   # a missing picture is not kept
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             return self.wfile.write(data)
+        if status == 503 and isinstance(obj, dict) and obj.get("retryAfter"):   # a source that is down says when to come back
+            return self.send_json(obj, status, headers={"Retry-After": str(int(obj["retryAfter"]))})
         return self.send_json(obj, status)
 
     def tag_session(self, res):

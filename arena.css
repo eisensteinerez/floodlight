@@ -436,7 +436,7 @@ button.bx-hero:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bx-f b{font:600 14.5px/1.15 var(--f-body);overflow:hidden;text-overflow:ellipsis}
 .bx-f small{font:500 12px/1 var(--f-body);color:var(--muted)}
 .bx-f.lose{color:var(--muted)}.bx-f.lose b{font-weight:500}
-.bx-f.win b::after{content:" ✓";color:var(--accent)}
+.bx-f.win b::after{content:"";display:inline-block;width:12px;height:12px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--fl-i-check) center/contain no-repeat;mask:var(--fl-i-check) center/contain no-repeat;margin-left:4px;color:var(--good)}
 .bx-mid{display:grid;justify-items:center;gap:6px;text-align:center}
 .bx-mid small{font:600 12px/1.2 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .bx-how{font:600 12px/1 var(--f-body);padding:6px 10px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--muted)}
@@ -668,7 +668,7 @@ button.bx-hero:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .m:active,.ftr:active,.fsn:active,.chip:active,.qf:active{transform:scale(.985)}
 
 /* ---------- loading skeleton and error state (cards.js: flSkeleton, flErrorState) ---------- */
-.fl-skel{padding:22px}
+.fl-skel[aria-busy]{padding:22px}   /* the sheet skeleton (cards.js flSkeleton); a bare .fl-skel is the rd-base.css skeleton block */
 .fl-skel i{display:block;border-radius:var(--r-card);background:var(--surface-2);animation:flShim 1.3s linear infinite}
 .fl-skel-hero{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:18px;align-items:center;margin-bottom:22px}
 .fl-skel-hero .sk-c{width:72px;height:72px;border-radius:50%;justify-self:center}.fl-skel-hero .sk-s{height:64px}
@@ -1075,7 +1075,7 @@ button.bx-hero:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pb-tbl table{width:100%;border-collapse:collapse;font-size:13.5px}
 .pb-tbl th{position:sticky;top:0;z-index:1;background:var(--surface-2);padding:10px 12px;text-align:left;font:600 12.5px/1.2 var(--f-body);color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap}
 .pb-tbl th[data-sort]{cursor:pointer;user-select:none}.pb-tbl th[data-sort]:hover,.pb-tbl th[data-sort]:focus-visible{color:var(--fg)}
-.pb-tbl th[aria-sort="descending"]::after{content:" ↓"}.pb-tbl th[aria-sort="ascending"]::after{content:" ↑"}
+.pb-tbl th[aria-sort="descending"]::after{content:"";display:inline-block;width:12px;height:12px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--fl-i-down) center/contain no-repeat;mask:var(--fl-i-down) center/contain no-repeat;margin-left:4px}.pb-tbl th[aria-sort="ascending"]::after{content:"";display:inline-block;width:12px;height:12px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--fl-i-up) center/contain no-repeat;mask:var(--fl-i-up) center/contain no-repeat;margin-left:4px}
 .pb-tbl th.r,.pb-tbl td.r{text-align:right}
 .pb-tbl td{padding:9px 12px;border-bottom:1px solid color-mix(in oklab,var(--fg) 6%,transparent);font-variant-numeric:tabular-nums}
 .pb-tbl tbody tr:hover{background:color-mix(in oklab,var(--fg) 4%,transparent)}

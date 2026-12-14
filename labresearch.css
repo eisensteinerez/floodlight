@@ -1,0 +1,1291 @@
+/* labresearch.css: the Lab player research page (lab.html), Dec 12 2026 redesign. Owner: Agent 3.
+   One workspace: a compact athletic header, stat tabs, the chart controls, hit-rate tabs, filters, the main chart
+   (flchart.js) with its supporting stats, a sidebar of numbers, and research tabs. Reads the fl-* tokens (tokens.css).
+   Gold marks selection only (a 2px rule or a hairline), never a fill; green and red are outcomes; blue is the secondary
+   chart and links. */
+:root[data-theme]{--lr-navy:#22345E;--lr-gap:16px;--lr-ctl:40px}
+@media (max-width:640px){:root[data-theme]{--lr-gap:12px;--lr-ctl:44px}}
+:root[data-theme] .wrap{max-width:1360px}
+:root[data-theme] body.inpage .wrap{padding-left:0;padding-right:0}
+.lr{display:grid;gap:var(--lr-gap);margin-top:16px;min-width:0;font-feature-settings:var(--fl-num)}
+.lr *{min-width:0}
+.lr .sr-only,.lr-dlg .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+.lr :focus-visible,.lr-dlg :focus-visible,.lr-keys:focus-visible{outline:0;box-shadow:var(--fl-focus);border-radius:var(--fl-r-ctl)}
+/* QA (Dec 12): labskin.css's gold outline (:root[data-theme] :focus-visible) out-ranked the line above, so every control
+   in the Lab had a gold outline around the blue ring (and a clipped gold bracket on the line box). One blue ring, as on the site. */
+html:root[data-theme] :is(.lr,.lr-dlg) :focus-visible,html:root[data-theme] .lr-keys:focus-visible{outline:0}
+html:root[data-theme="stadium-gold"] :focus-visible{outline-color:var(--blue)}
+.lr .num,.lr-dlg .num{font-family:var(--font-mono);font-feature-settings:var(--fl-num)}
+.lr-ic{flex:none;display:block}
+
+/* ---------- buttons ---------- */
+.lr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface-2);
+  color:var(--text);font:500 14px/1 var(--font-body);cursor:pointer;white-space:nowrap;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease),color var(--fl-t1) var(--fl-ease),transform var(--fl-t1) var(--fl-ease)}
+.lr-btn:hover:not(:disabled){background:var(--hover);border-color:var(--border-2)}
+.lr-btn:active:not(:disabled){transform:scale(.97)}
+.lr-btn:disabled{opacity:.5;cursor:default}
+.lr-btn--icon{width:36px;padding:0}
+.lr-btn--primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.lr-btn--primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent);filter:brightness(1.06)}
+.lr-btn[aria-pressed="true"] .lr-ic{color:var(--accent)}
+.lr-btn[aria-pressed="true"] .lr-ic path{fill:currentColor}
+.lr-lk{padding:0;border:0;background:none;color:var(--blue);font:500 13px/1.4 var(--font-body);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in oklab,var(--blue) 40%,transparent);text-underline-offset:3px}
+.lr-lk:hover{text-decoration-color:currentColor}
+
+/* ---------- header: who, team, next game; the team's colour washes in from the left ---------- */
+.lr-head{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 20px;min-height:120px;max-height:150px;padding:16px 20px;
+  border:1px solid var(--border);border-radius:var(--fl-r-panel);overflow:visible;isolation:isolate;
+  background:linear-gradient(100deg,color-mix(in oklab,var(--team) 34%,transparent) 0%,color-mix(in oklab,var(--team) 10%,transparent) 38%,transparent 64%),var(--surface)}
+.lr-head::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,transparent 55%,color-mix(in oklab,var(--bg) 40%,transparent));pointer-events:none}
+.lr-face{position:relative;display:grid;place-items:center;width:88px;height:88px;border-radius:50%;overflow:hidden;
+  background:color-mix(in oklab,var(--team) 26%,var(--surface-2));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--text) 10%,transparent)}
+.lr-face.is-team{border-radius:var(--fl-r-comp);background:color-mix(in oklab,var(--team) 16%,var(--surface-2))}
+.lr-ini{font:600 28px/1 var(--font-display);letter-spacing:-.02em;color:var(--text)}
+.lr-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%;opacity:0;transition:opacity var(--fl-t2) var(--fl-ease)}
+.lr-face.is-team img{object-fit:contain;padding:12px}
+.lr-face.has-img img{opacity:1}
+.lr-face.has-img .lr-ini{visibility:hidden}
+.lr-id{display:grid;gap:4px;align-content:center}
+.lr-meta,.lr-next{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+.lr-meta>span+span:not(.lr-inj)::before{content:"";display:inline-block;width:3px;height:3px;margin:0 8px 2px 0;border-radius:50%;background:var(--muted);vertical-align:middle}
+.lr-meta>span:first-of-type{color:var(--text);font-weight:600}
+.lr-crest{width:18px;height:18px;object-fit:contain}
+.lr-inj{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;background:color-mix(in oklab,var(--warning) 18%,transparent);color:var(--warning);font:600 12px/1 var(--font-body)}
+.lr-inj.is-out{background:color-mix(in oklab,var(--bad) 18%,transparent);color:var(--bad)}
+.lr-name{margin:0;font:650 30px/1.08 var(--font-display);letter-spacing:-.02em;color:var(--text);text-wrap:balance;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.lr-name.is-long{font-size:24px}
+.lr-next img{width:18px;height:18px;object-fit:contain}
+.lr-next b{color:var(--text);font-weight:600}
+.lr-next-k{color:var(--muted)}
+.lr-dot{width:3px;height:3px;border-radius:50%;background:var(--muted)}
+.lr-acts{display:flex;align-items:center;gap:8px;align-self:start}
+.lr-fav[aria-pressed="true"]{border-color:color-mix(in oklab,var(--accent) 45%,var(--border))}
+/* the Share menu: the site's .fl-pop look (rd-base.css, not loaded in the Lab frame), anchored under the button */
+.lr-share{position:relative;display:inline-flex}
+/* the open menu (or the shortcuts list) lifts the header above the stat tabs and controls that follow it */
+.lr-head:has(.lr-sharepop:not([hidden]),.lr-keys:not([hidden])){z-index:60}
+.lr-sharepop{position:absolute;right:0;top:calc(100% + 6px);z-index:45;min-width:248px;padding:4px;background:var(--surface-2);border:1px solid var(--border-2);border-radius:var(--fl-r-comp,10px);box-shadow:var(--shadow-pop);color:var(--text);animation:lrPopIn 150ms var(--fl-ease,ease) both}
+.lr-sharepop[hidden]{display:none}
+.lr-sharepop .fl-pop__i{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--text);font:500 14px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:background-color var(--fl-t1,120ms) var(--fl-ease,ease)}
+.lr-sharepop .fl-pop__i:is(:hover,:focus-visible){background:var(--hover);outline:none}
+.lr-sharepop .fl-pop__i:focus-visible{box-shadow:var(--fl-focus)}
+.lr-sharepop small{margin-left:auto;font:400 12px/1 var(--font-mono);font-feature-settings:var(--fl-num);color:var(--muted)}
+.lr-pop-l{margin:6px 10px 4px;font:500 12px/1.2 var(--font-body);color:var(--muted)}
+.lr-pop-sep{height:1px;margin:4px 6px;border:0;background:var(--border)}
+/* the shape of each picture, drawn as a small outline (square, portrait, landscape) */
+.lr-fmt{display:inline-block;flex:none;width:18px;height:18px;position:relative}
+.lr-fmt::before{content:"";position:absolute;inset:0;margin:auto;border:1.5px solid currentColor;border-radius:3px;opacity:.75}
+.lr-fmt--square::before{width:14px;height:14px}.lr-fmt--portrait::before{width:12px;height:15px}.lr-fmt--landscape::before{width:17px;height:10px}
+.lr-fmt-i{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;opacity:.8}
+@keyframes lrPopIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (pointer:coarse){.lr-sharepop .fl-pop__i{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.lr-sharepop{animation:none}}
+html[data-motion="reduce"] .lr-sharepop{animation:none}
+.lr-keys{position:absolute;right:16px;top:calc(100% - 8px);z-index:40;width:300px;padding:14px 16px;border:1px solid var(--border-2);border-radius:var(--fl-r-comp);background:var(--surface-2);box-shadow:var(--shadow-pop)}
+.lr-keys[hidden]{display:none}
+.lr-keys-h{margin:0 0 10px;font:600 14px/1.2 var(--font-body);color:var(--text)}
+.lr-keys dl{display:grid;gap:7px;margin:0}
+.lr-keys dl>div{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px}
+.lr-keys dt{display:flex;align-items:center;gap:4px;font:500 12px/1 var(--font-body);color:var(--muted)}
+.lr-keys dd{margin:0;font:400 13px/1.3 var(--font-body);color:var(--text-2)}
+.lr-keys kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--border-2);border-bottom-width:2px;border-radius:5px;background:var(--surface);color:var(--text);font:500 12px/1 var(--font-mono)}
+
+/* ---------- stat tabs: one row that scrolls sideways, the posted line beside each name ---------- */
+.lr-stats{display:flex;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid var(--border);margin-top:-4px;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);scroll-padding:0 24px}
+.lr-stats::-webkit-scrollbar{display:none}
+.lr-st{position:relative;flex:none;display:inline-flex;align-items:baseline;gap:6px;height:44px;padding:0 12px;border:0;background:none;color:var(--text-2);font:500 14px/1 var(--font-body);cursor:pointer;
+  transition:color var(--fl-t1) var(--fl-ease)}
+.lr-st::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:var(--accent);transform:scaleX(0);transition:transform var(--fl-t2) var(--fl-ease)}
+.lr-st:hover{color:var(--text)}
+.lr-st[aria-selected="true"]{color:var(--text);font-weight:600}
+.lr-st[aria-selected="true"]::after{transform:none}
+.lr-st-l{font:500 12px/1 var(--font-mono);color:var(--muted)}
+.lr-st[aria-selected="true"] .lr-st-l{color:var(--text-2)}
+.lr-st:focus-visible{box-shadow:inset var(--fl-focus)}
+
+/* ---------- the body: chart column and sidebar ---------- */
+.lr-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--lr-gap);align-items:start}
+.lr-main{display:grid;gap:12px;min-width:0}
+.lr-side{display:grid;gap:12px;position:sticky;top:16px}
+body.fl-follow .lr-side{position:static}
+
+/* controls: stat, line stepper, side, posted lines, actions */
+.lr-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:var(--lr-ctl)}
+.lr-ctl-t{margin:0 4px 0 0;font:600 18px/1.2 var(--font-body);letter-spacing:-.01em;color:var(--text);white-space:nowrap}
+.lr-line{display:inline-flex;align-items:stretch;height:var(--lr-ctl);border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface);overflow:hidden}
+.lr-line:focus-within{border-color:var(--border-2)}
+.lr-step{display:grid;place-items:center;width:var(--lr-ctl);border:0;background:none;color:var(--text-2);cursor:pointer;transition:background-color var(--fl-t1),color var(--fl-t1)}
+.lr-step:hover{background:var(--hover);color:var(--text)}
+.lr-step:active{background:var(--surface-2)}
+.lr-lin{width:68px;border:0;border-left:1px solid var(--border);border-right:1px solid var(--border);border-radius:0;background:none;color:var(--text);text-align:center;font:600 16px/1 var(--font-mono);font-feature-settings:var(--fl-num);-moz-appearance:textfield;appearance:textfield}
+.lr-lin::-webkit-inner-spin-button,.lr-lin::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lr-lin:focus{outline:0;background:var(--surface-2)}
+.lr-lin:focus-visible{box-shadow:inset 0 0 0 2px var(--blue);border-radius:0}
+.lr-seg{position:relative;display:inline-flex;height:var(--lr-ctl);padding:3px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface)}
+.lr-seg button{position:relative;min-width:68px;padding:0 14px;border:0;border-radius:5px;background:none;color:var(--text-2);font:500 14px/1 var(--font-body);cursor:pointer;transition:background-color var(--fl-t2) var(--fl-ease),color var(--fl-t2) var(--fl-ease),box-shadow var(--fl-t2) var(--fl-ease)}
+.lr-seg button:hover{color:var(--text)}
+.lr-seg button[aria-pressed="true"]{background:var(--hover);color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.lr-books{display:flex;flex-wrap:wrap;gap:6px}
+.lr-book{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:none;color:var(--text);font:500 13px/1 var(--font-body);cursor:pointer;transition:border-color var(--fl-t1),background-color var(--fl-t1)}
+.lr-book b{font:600 12px/1 var(--font-mono);color:var(--muted)}
+.lr-book span{font-family:var(--font-mono)}
+.lr-book small{font-size:12px;color:var(--muted)}
+.lr-book:hover{background:var(--surface-2)}
+.lr-book[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 8%,transparent)}
+.lr-src{font:500 12px/1.2 var(--font-body);color:var(--muted)}
+.lr-ctl-a{display:flex;gap:6px;margin-left:auto}
+
+/* hit-rate tabs: the sample for everything on the page */
+.lr-hits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.lr-hit{position:relative;display:grid;grid-template-rows:auto auto auto;justify-items:start;gap:3px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--fl-r-comp);background:var(--surface);color:var(--text);text-align:left;cursor:pointer;
+  transition:background-color var(--fl-t2) var(--fl-ease),border-color var(--fl-t2) var(--fl-ease)}
+span.lr-hit{height:74px;cursor:default}
+.lr-hit::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:var(--accent);transform:scaleX(0);transition:transform var(--fl-t2) var(--fl-ease)}
+.lr-hit:hover{background:var(--surface-2)}
+.lr-hit[aria-pressed="true"]{background:var(--surface-2);border-color:var(--border-2)}
+.lr-hit[aria-pressed="true"]::after{transform:none}
+.lr-hit-k{font:500 12px/1.2 var(--font-body);color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lr-hit-p{font:650 20px/1.1 var(--font-mono);font-feature-settings:var(--fl-num);letter-spacing:-.01em;color:var(--text);white-space:nowrap}
+.lr-hit-p.is-none{font:500 14px/1.6 var(--font-body);color:var(--muted)}
+.lr-hit-m{font:500 12px/1.2 var(--font-mono);color:var(--muted);white-space:nowrap}
+.is-good{color:var(--fl-hit)!important}.is-bad{color:var(--fl-miss)!important}.is-neutral{color:var(--text)}.is-none{color:var(--muted)}
+
+/* filters: the toolbar (labsplits.js) inline on wide screens, a sheet on phones */
+.lr-filt{min-width:0}
+.lr-filt-b{display:none}
+.lr-cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--surface);color:var(--text);font:600 12px/1 var(--font-mono)}
+.lr-sheet-h{display:none}
+:root[data-theme] .lr-filt .lsp{--ls-s1:var(--surface);--ls-s2:var(--surface-2);--ls-tx:var(--text);--ls-tx2:var(--text-2);--ls-gold:var(--accent);--ls-on-gold:var(--on-accent);--ls-line:var(--border);--ls-rc:var(--fl-r-ctl)}
+:root[data-theme] .lr-filt .lsp-bar{align-items:center;gap:8px;padding:0;border:0}
+:root[data-theme] .lr-filt .lsp-f{display:flex;align-items:center;gap:0;position:relative}
+:root[data-theme] .lr-filt .lsp-f>span{position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;font:500 12px/1 var(--font-body);color:var(--muted)}
+:root[data-theme] .lr-filt .lsp-bar .lsp-s{height:34px;max-width:290px;padding:0 28px 0 var(--pl,74px);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23929DB8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;-webkit-appearance:none;appearance:none;font:500 13px/1 var(--font-body);cursor:pointer}
+:root[data-theme] .lr-filt .lsp-f:has([data-f="season"]){--pl:62px}
+:root[data-theme] .lr-filt .lsp-f:has([data-f="venue"]){--pl:56px}
+:root[data-theme] .lr-filt .lsp-f:has([data-f="opp"]){--pl:76px}
+:root[data-theme] .lr-filt .lsp-btn{height:34px;font:500 13px/1 var(--font-body)}
+:root[data-theme] .lr-filt .lsp-more{gap:10px 14px;padding:12px 0 0;border:0}
+:root[data-theme] .lr-filt .lsp-chips{margin-top:8px}
+:root[data-theme] .lr-filt .lsp-chip{height:26px;font-size:12px}
+
+/* the chart */
+.lr-chart{position:relative;padding:12px 12px 4px 4px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);min-height:120px}
+.lr-cap{margin:0 0 2px 12px;min-height:16px;font:500 12px/1.3 var(--font-body);color:var(--muted)}
+.lr-chartbox{min-height:0}
+.lr-status{margin:8px 12px;font:500 12px/1.3 var(--font-body);color:var(--muted)}
+.lr-chartmsg{display:grid;justify-items:center;align-content:center;gap:8px;min-height:340px;padding:24px;text-align:center}
+.lr-chartmsg b{font:600 16px/1.3 var(--font-body);color:var(--text)}
+.lr-chartmsg p{margin:0 0 6px;max-width:44ch;font:400 14px/1.45 var(--font-body);color:var(--text-2)}
+
+/* supporting stats under the chart, and the secondary chart they open */
+.lr-sup{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.lr-sup[hidden]{display:none}
+.lr-sup-k{margin:0;font:500 12px/1.2 var(--font-body);color:var(--muted);white-space:nowrap}
+.lr-tiles{display:flex;gap:8px;flex-wrap:wrap}
+.lr-tile{display:inline-flex;align-items:baseline;gap:8px;height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface);color:var(--text-2);font:500 13px/1 var(--font-body);cursor:pointer;
+  transition:background-color var(--fl-t1),border-color var(--fl-t1),color var(--fl-t1)}
+.lr-tile b{font:600 15px/1 var(--font-mono);color:var(--text)}
+.lr-tile:hover{background:var(--surface-2);color:var(--text)}
+.lr-tile[aria-pressed="true"]{border-color:color-mix(in oklab,var(--blue) 70%,var(--border));background:color-mix(in oklab,var(--blue) 10%,var(--surface));color:var(--text)}
+.lr-chart2{padding:8px 12px 4px 4px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);animation:lr-in var(--fl-t3) var(--fl-ease)}
+.lr-chart2[hidden]{display:none}
+@keyframes lr-in{from{opacity:0;transform:translateY(-4px)}}
+
+/* the sidebar: the numbers, the next game, every posted line */
+.lr-card{padding:14px 16px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+.lr-card-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.lr-card-h h2{margin:0;font:600 16px/1.3 var(--font-body);color:var(--text)}   /* card heading, brief Part 5: 15-17 px */
+.lr-card-h span{font:500 12px/1.3 var(--font-body);color:var(--muted);text-align:right}
+.lr-dl{display:grid;margin:0}
+.lr-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid color-mix(in oklab,var(--border) 70%,transparent)}
+.lr-row:first-child{border-top:0}
+.lr-row dt{font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+.lr-row dd{display:flex;align-items:baseline;gap:6px;margin:0;font:500 13px/1.3 var(--font-body);color:var(--text)}
+.lr-row dd b{font:600 16px/1 var(--font-mono);font-feature-settings:var(--fl-num)}
+.lr-row dd small{font:500 12px/1 var(--font-body);color:var(--muted)}
+.lr-row[title]{cursor:help}
+.lr-flag{margin:8px 0 0;padding:7px 10px;border-radius:var(--fl-r-ctl);background:color-mix(in oklab,var(--warning) 10%,transparent);font:500 12px/1.4 var(--font-body);color:color-mix(in oklab,var(--warning) 80%,var(--text))}
+.lr-flag-i{color:var(--warning)}
+.lr-srcl{margin:10px 0 0;font:500 12px/1.45 var(--font-body);color:var(--muted)}
+.lr-nx-m{display:flex;align-items:center;gap:12px;margin:2px 0 8px}
+.lr-nx-m b{display:block;font:600 15px/1.3 var(--font-body);color:var(--text)}
+.lr-nx-m small{font:500 12px/1.3 var(--font-body);color:var(--text-2)}
+.lr-mk{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;font:600 12px/1 var(--font-mono);color:var(--text-2)}
+.lr-mk img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain;opacity:0}
+.lr-mk.has-img{color:transparent}.lr-mk.has-img img{opacity:1}
+
+/* ---------- research tabs ---------- */
+/* More analysis (Feature G): one disclosure under the game log; a surface-filled row, not a boxed card */
+.lr-more{margin-top:16px;min-width:0}
+.lr-more-s{display:flex;align-items:center;gap:6px 16px;min-height:56px;padding:12px 16px;border-radius:var(--fl-r-comp);background:var(--surface);color:var(--text);cursor:pointer;list-style:none;transition:background-color var(--fl-t1)}
+.lr-more-s::-webkit-details-marker{display:none}
+.lr-more-s:hover{background:var(--surface-2)}
+.lr-more-s:focus-visible{outline:0;box-shadow:var(--fl-focus)}
+.lr-more-t{flex:none;font:600 16px/1.2 var(--font-body)}
+.lr-more-d{flex:1;min-width:0;font:500 13px/1.4 var(--font-body);color:var(--muted)}
+.lr-more-s .lr-ic{flex:none;margin-left:auto;color:var(--text-2);transition:transform var(--fl-t2) var(--fl-ease)}
+.lr-more[open] .lr-more-s{margin-bottom:8px}
+.lr-more[open] .lr-more-s .lr-ic{transform:rotate(180deg)}
+@media (max-width:640px){.lr-more-s{flex-wrap:wrap;padding:12px}.lr-more-d{order:3;flex-basis:100%}}
+@media (prefers-reduced-motion:reduce){.lr-more-s .lr-ic{transition:none}}
+.lr-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
+.lr-tabs::-webkit-scrollbar{display:none}
+.lr-tab{position:relative;flex:none;height:44px;padding:0 14px;border:0;background:none;color:var(--text-2);font:500 14px/1 var(--font-body);cursor:pointer;transition:color var(--fl-t1)}
+.lr-tab::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;background:var(--accent);transform:scaleX(0);transition:transform var(--fl-t2) var(--fl-ease)}
+.lr-tab:hover{color:var(--text)}
+.lr-tab[aria-selected="true"]{color:var(--text);font-weight:600}
+.lr-tab[aria-selected="true"]::after{transform:none}
+.lr-tab:focus-visible{box-shadow:inset var(--fl-focus)}
+.lr-panel{padding:16px 0 0;outline:0;min-height:200px}
+.lr-empty{margin:0;padding:24px 0;font:400 14px/1.45 var(--font-body);color:var(--text-2)}
+.lr-panel .card{background:var(--surface);border-color:var(--border);border-radius:var(--fl-r-panel)}
+.lr-panel .grid2{margin-top:0}
+.lr-panel .grid2+.grid2,.lr-panel .card.map+.grid2{margin-top:12px}
+/* head-to-head */
+.lr-h2h-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:12px}
+.lr-h2h-s{margin:0;font:500 14px/1.4 var(--font-body);color:var(--text-2)}
+.lr-h2h-s b{font:650 18px/1 var(--font-mono);margin-right:6px}
+.lr-sel{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--font-body);color:var(--text-2)}
+.lr-sel select{height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface);color:var(--text);font:500 13px/1 var(--font-body)}
+.lr-h2h-t b{font-weight:600}
+.lr-next-s,.lr-next-v{display:contents}
+@media (max-width:1180px){.lr-next-s{display:none!important}}   /* the note only where the line has room for it */
+.lr-next-s{color:var(--muted)}
+@media (max-width:640px){.lr-next-s,.lr-next-v{display:none}}
+.lr-h2h-note{flex-basis:100%;font:500 12px/1.4 var(--font-body);color:var(--muted)}
+
+/* ---------- the game breakdown ---------- */
+.lr-dlg{width:min(440px,calc(100vw - 32px));max-height:min(720px,calc(100vh - 48px));padding:0;border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface-2);color:var(--text);box-shadow:var(--shadow-pop);overflow:auto}
+.lr-dlg::backdrop{background:rgba(3,6,15,.62)}
+.lr-dlg[open]{animation:lr-pop var(--fl-t2) var(--fl-ease)}
+@keyframes lr-pop{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.lr-dlg.is-framed{position:absolute;top:var(--lr-top);margin-top:0;max-height:var(--lr-vh,640px)}
+.lr-dlg-in{display:grid}
+.lr-dlg-h{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:16px 16px 12px}
+.lr-dlg-h h2{margin:0;font:600 18px/1.2 var(--font-body)}
+.lr-dlg-h p{margin:2px 0 0;font:500 13px/1.3 var(--font-body);color:var(--text-2)}
+.lr-dlg-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;margin:0 16px;border:1px solid var(--border);border-radius:var(--fl-r-comp);overflow:hidden;background:var(--border)}
+.lr-dlg-sum>div{display:grid;gap:4px;padding:10px 12px;background:var(--surface)}
+.lr-dlg-sum span{font:500 12px/1.2 var(--font-body);color:var(--text-2)}
+.lr-dlg-sum b{font:600 18px/1.1 var(--font-mono)}
+.lr-dlg-sum small{font:500 12px/1.2 var(--font-body);color:var(--muted)}
+.lr-box{width:calc(100% - 32px);margin:12px 16px 4px;border-collapse:collapse;font:500 13px/1.3 var(--font-body)}
+.lr-box th{padding:7px 0;text-align:left;font-weight:500;color:var(--text-2);border-top:1px solid color-mix(in oklab,var(--border) 70%,transparent)}
+.lr-box td{padding:7px 0;text-align:right;color:var(--text);border-top:1px solid color-mix(in oklab,var(--border) 70%,transparent)}
+.lr-box td small{color:var(--muted)}
+.lr-box tr.is-sel th,.lr-box tr.is-sel td{color:var(--text);font-weight:600}
+.lr-box tr.is-sel th{box-shadow:inset 2px 0 0 var(--accent);padding-left:8px}
+.lr-dlg-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 16px;position:sticky;bottom:0;background:var(--surface-2);border-top:1px solid var(--border)}   /* QA: kept in view when the box line scrolls (it was cut off at 1440 x 900) */
+.lr-dlg-f span{font:500 12px/1 var(--font-mono);color:var(--muted)}
+
+/* toast */
+.lr-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:90;max-width:min(420px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--border-2);border-radius:var(--fl-r-comp);background:var(--surface-2);color:var(--text);
+  font:500 14px/1.35 var(--font-body);box-shadow:var(--shadow-pop);opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity var(--fl-t2) var(--fl-ease),transform var(--fl-t2) var(--fl-ease)}
+.lr-toast.is-on{opacity:1;transform:translate(-50%,0)}
+.lr-toast.is-framed{position:absolute;top:var(--lr-top);bottom:auto}
+
+/* full screen: the chart column alone */
+.lr-main:fullscreen{padding:24px;background:var(--bg);overflow:auto;align-content:start}
+.lr-main.is-full{position:fixed;inset:0;z-index:80;padding:20px;background:var(--bg);overflow:auto;align-content:start}
+
+/* the bar that follows you down the page */
+:root[data-theme] .mini .mp{display:flex;align-items:baseline;gap:6px;margin-left:auto;font:650 18px/1 var(--font-mono)}
+:root[data-theme] .mini .mp small{font:500 12px/1 var(--font-mono);color:var(--muted)}
+:root[data-theme] .mini .lc{display:flex;gap:4px}
+:root[data-theme] .mini .lc button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--border);border-radius:var(--fl-r-ctl);background:var(--surface-2);color:var(--text-2)}
+
+/* skeletons: the size of the real parts; after 8 seconds they stop moving */
+.lr-sk{display:block;border-radius:var(--fl-r-ctl);background:linear-gradient(90deg,var(--surface-2) 0%,var(--hover) 50%,var(--surface-2) 100%) 0 0/200% 100%;animation:lr-sh 1.4s linear infinite}
+@keyframes lr-sh{to{background-position:-200% 0}}
+.lr.is-slow .lr-sk{animation:none;opacity:.55}
+.lr-sk-meta{width:160px;height:14px}.lr-sk-next{width:220px;height:14px}
+.lr-sk-row{display:flex;gap:8px;align-items:center}
+.lr-stats.lr-sk-row{height:45px;border-bottom:1px solid var(--border)}
+.lr-sk-tab{width:76px;height:16px;flex:none}
+.lr-ctl.lr-sk-row{height:var(--lr-ctl)}
+.lr-sk-ctl{width:260px;height:var(--lr-ctl)}.lr-sk-ctl2{width:150px;height:var(--lr-ctl)}
+.lr-sk-chart{height:378px;border-radius:var(--fl-r-comp)}
+.lr-sk-side{height:360px;border:0}
+.lr-head.is-loading .lr-ini{color:var(--text-2)}
+
+@media (prefers-reduced-motion:reduce){.lr *,.lr-dlg,.lr-toast{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+html[data-motion="reduce"] .lr *,html[data-motion="reduce"] .lr-dlg,html[data-motion="reduce"] .lr-toast{transition-duration:.01ms!important;animation-duration:.01ms!important}
+
+/* ---------- tablet: the sidebar moves under the chart, its cards side by side ---------- */
+@media (max-width:1179px){
+  .lr-body{grid-template-columns:minmax(0,1fr)}
+  .lr-side{position:static;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}
+  .lr-sk-side{height:200px}
+}
+@media (max-width:900px){.lr-hits{grid-template-columns:repeat(3,minmax(0,1fr))}.lr-ctl-a{margin-left:0}}
+
+/* ---------- phones ---------- */
+@media (max-width:640px){
+  .lr{margin-top:12px}
+  .lr-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"f m a" "f n n" "f x x";gap:2px 12px;min-height:0;max-height:none;padding:10px 8px 12px 12px;align-items:center}
+  .lr-id{display:contents}
+  .lr-face{grid-area:f;width:60px;height:60px;align-self:center}
+  .lr-meta{grid-area:m}.lr-name{grid-area:n;padding-right:4px}.lr-next{grid-area:x}
+  .lr-ini{font-size:20px}
+  .lr-name{font-size:22px;line-height:1.1}
+  .lr-name.is-long{font-size:18px}
+  .lr-meta,.lr-next{font-size:12px;gap:2px 6px}
+  .lr-meta>span+span:not(.lr-inj)::before{margin-right:6px}
+  .lr-acts{grid-area:a;gap:0;align-self:start;margin:-4px 0 -8px}
+  .lr-acts .lr-btn{width:40px;height:40px;padding:0;border-color:transparent;background:none}
+  .lr-acts .lr-btn-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lr-keys-b{display:none!important}
+  .lr-keys{right:8px;width:calc(100% - 16px)}
+  .lr-st{height:44px;padding:0 10px}
+  .lr-ctl{gap:8px}
+  .lr-ctl-t{flex-basis:100%;font-size:16px;order:-2}
+  .lr-ctl-a{order:-1;position:absolute;right:0;margin-top:-2px}
+  .lr-main{position:relative}
+  .lr-ctl-a .lr-btn{width:40px;height:40px}
+  .lr-line{flex:1 1 auto}.lr-lin{flex:1;width:auto;min-width:56px}
+  .lr-seg button{min-width:64px}
+  .lr-books{flex-basis:100%}
+  .lr-book{height:40px;flex:none}
+  .lr-src{display:none}
+  .lr-hits{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+  body:not(.inpage) .lr-hits,body:not(.inpage) .lr-sup{margin:0 -12px;padding:0 12px;scroll-padding:0 12px}
+  .lr-hits::-webkit-scrollbar{display:none}
+  .lr-hit{flex:0 0 96px;scroll-snap-align:start;padding:8px 10px}
+  span.lr-hit{height:70px}
+  .lr-hit-p{font-size:18px}
+  .lr-filt-b{display:inline-flex;height:40px}
+  .lr-sheet{position:fixed;left:0;right:0;bottom:0;z-index:85;max-height:80vh;overflow:auto;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));border:1px solid var(--border-2);border-bottom:0;border-radius:var(--fl-r-panel) var(--fl-r-panel) 0 0;background:var(--surface-2);box-shadow:var(--shadow-pop);
+    transform:translateY(105%);visibility:hidden;transition:transform var(--fl-t3) var(--fl-ease),visibility 0s linear var(--fl-t3)}
+  .lr-sheet.is-open{transform:none;visibility:visible;transition:transform var(--fl-t3) var(--fl-ease),visibility 0s}
+  .lr-sheet.is-framed{position:absolute;top:var(--lr-top);bottom:auto;max-height:var(--lr-vh,80vh);border-bottom:1px solid var(--border-2);border-radius:var(--fl-r-panel)}
+  .lr-sheet-h{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;margin:0 -16px 8px;padding:12px 12px 8px 16px;background:var(--surface-2)}
+  .lr-sheet-h b{font:600 16px/1.2 var(--font-body)}
+  :root[data-theme] .lr-filt .lsp-bar{flex-direction:column;align-items:stretch;gap:10px}
+  :root[data-theme] .lr-filt .lsp-bar>*,:root[data-theme] .lr-filt .lsp-bar .lsp-f{flex:none}   /* the phone toolbar's 140px basis would be a height in a column */
+  :root[data-theme] .lr-filt .lsp-bar .lsp-s{width:100%;max-width:none;height:44px}
+  :root[data-theme] .lr-filt .lsp-btn{height:44px}
+  :root[data-theme] .lr-filt .lsp-more{flex-direction:column;align-items:stretch}
+  :root[data-theme] .lr-filt .lsp-more .lsp-s{height:44px;max-width:none;width:100%}
+  :root[data-theme] .lr-filt .lsp-chips{display:none}
+  body.lr-sheet-on::after{content:"";position:fixed;inset:0;z-index:84;background:rgba(3,6,15,.55)}
+  .lr-chart{padding:8px 4px 2px 0}
+  body:not(.inpage) .lr-chart,body:not(.inpage) .lr-chart2{margin:0 -12px;border-radius:0;border-left:0;border-right:0}
+  .lr-cap{margin-left:12px}
+  .lr-sup{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .lr-sup::-webkit-scrollbar{display:none}
+  .lr-tiles{flex-wrap:nowrap}
+  .lr-tile{flex:none;height:40px}
+  .lr-side{grid-template-columns:minmax(0,1fr)}
+  .lr-sk-chart{height:310px}
+  .lr-tab{padding:0 12px}
+  .lr-dlg{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:var(--fl-r-panel) var(--fl-r-panel) 0 0;border-bottom:0;max-height:88vh;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .lr-dlg.is-framed{margin:0;border-radius:var(--fl-r-panel);border-bottom:1px solid var(--border-2)}
+  .lr-btn{min-height:44px}   /* touch targets: 44 px on phones */
+}
+@media (max-width:360px){.lr-hit{flex-basis:88px}.lr-seg button{min-width:56px;padding:0 10px}.lr-ctl-t{font-size:15px}}
+
+/* the filters sit in the chart's own header, beside the sample caption */
+.lr-chart-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:0 0 4px 12px}
+.lr-chart-h .lr-cap{margin:0}
+:root[data-theme] .lr-filt .lsp-chips{display:none}
+:root[data-theme] .lr-filt .lsp-bar{justify-content:flex-end}
+@media (min-width:641px){:root[data-theme] .lr-filt .lsp-more{justify-content:flex-end}}
+/* QA: on tablets the filters wrapped right-aligned under the caption, leaving "More filters" alone on a third row;
+   the caption takes its own row and the four controls fit on one, from the left */
+@media (min-width:641px) and (max-width:1023px){.lr-chart-h .lr-cap{flex-basis:100%}.lr-chart-h .lr-filt{flex:1 1 100%}:root[data-theme] .lr-filt .lsp-bar{justify-content:flex-start;flex-wrap:wrap}}
+
+/* phones: the Lab's own top bar folds into three short rows */
+@media (max-width:640px){
+  :root[data-theme] .top{gap:8px;padding:10px 0 2px}
+  :root[data-theme] .brand{font-size:18px;gap:8px}
+  :root[data-theme] #tabs{margin-left:auto}
+  :root[data-theme] #tabs button{min-height:36px;padding:0 8px;font-size:13px}
+  :root[data-theme] .brand i{display:none}
+  :root[data-theme] #sports{flex-basis:100%;flex-wrap:nowrap}
+  :root[data-theme] #sports button{min-height:34px;padding:0 11px;flex:none}
+  :root[data-theme] .search .box,:root[data-theme] .search input,:root[data-theme] .go{min-height:44px;height:44px}
+  :root[data-theme] .ico{width:44px;height:44px}
+  :root[data-theme] .recent{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px}
+  :root[data-theme] .recent::-webkit-scrollbar{display:none}
+  :root[data-theme] .recent button{flex:none;min-height:32px}
+  .lr-ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"t b a" "l s s";gap:8px;align-items:center}
+  .lr-ctl-t{grid-area:t;flex-basis:auto;order:0;overflow:hidden;text-overflow:ellipsis}
+  .lr-books{grid-area:b;flex-basis:auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .lr-books::-webkit-scrollbar{display:none}
+  .lr-ctl-a{grid-area:a;position:static;order:0;margin:0}
+  .lr-line{grid-area:l;flex:none}
+  .lr-lin{width:64px;flex:none}
+  .lr-seg{grid-area:s;justify-self:stretch}
+  .lr-seg button{flex:1}
+  .lr-ctl:not(:has(.lr-line)) .lr-seg{grid-column:1/-1}
+  .lr-hit{flex-basis:118px}
+  .lr-chart-h{padding-right:12px}
+}
+/* inside the site with a player or team open: the site has the search and the Lab hub, so the frame starts at the header */
+:root[data-theme] body.inpage.has-p .top{display:none}
+
+@media (max-width:400px){:root[data-theme] body:not(.embed) .brand{display:none}:root[data-theme] #tabs{margin-left:0}:root[data-theme] .recent button{max-width:220px;overflow:hidden;text-overflow:ellipsis}}
+.lr-row dd b.is-none{font:500 13px/1.3 var(--font-body)}
+@media (max-width:640px){.lr-seg{padding:0}.lr-seg button{border-radius:6px}.lr-step{flex:none}:root[data-theme] .search{flex-basis:0}}
+/* the Lab's front page and the not-found state: page titles at product size, not posters */
+:root[data-theme] .lh-hero h1{font:650 clamp(24px,2.6vw,32px)/1.15 var(--font-display);letter-spacing:-.02em;text-transform:none}
+:root[data-theme] .lh-hero p{font-size:14px}
+/* the Game log: every row opens to the game's full box line, at every width */
+:root[data-theme] .lr-panel .glog .gl-xc{display:table-cell;width:44px}
+:root[data-theme] .lr-panel .gl-more dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 16px;margin:4px 0 8px}
+@media (max-width:400px){.lr-ctl-a [data-lr="full"]{display:none}}
+/* the season line: lead stats' averages, bottom right of the header */
+@media (min-width:641px){
+  .lr-head{grid-template-rows:auto auto}
+  .lr-face,.lr-id{grid-row:1/3}
+  .lr-acts{grid-column:3;grid-row:1}
+}
+.lr-szn{grid-column:3;grid-row:2;align-self:end;justify-self:end;display:flex;gap:2px;margin:0}
+.lr-szn>div{display:grid;gap:3px;min-width:56px;padding:6px 10px;text-align:right;border-left:1px solid color-mix(in oklab,var(--text) 10%,transparent)}
+.lr-szn>div:first-child{border-left:0}
+.lr-szn dt{font:500 12px/1 var(--font-body);color:var(--text-2)}
+.lr-szn dd{margin:0;font:600 18px/1.1 var(--font-mono);color:var(--text)}
+.lr-szn .lr-szn-n dd{font:500 13px/1.4 var(--font-mono);color:var(--text-2)}
+@media (max-width:900px){.lr-szn{display:none}}
+/* the distribution and ladder mark the line in the main chart's ink (flchart's --fl-line), not gold */
+:root[data-theme] .distl{border-left-color:var(--fl-line)}
+:root[data-theme] .distl span{color:var(--fl-line)}
+:root[data-theme] .ladc{border-left-color:var(--fl-line)}
+:root[data-theme] .ladc i{background:var(--fl-line)}
+/* on the raised (selected) surface the muted ink falls under 4.5:1: the second ink there */
+.lr-hit[aria-pressed="true"] .lr-hit-m{color:var(--text-2)}
+/* More filters: labels sit above their fields (the inline label is only for the three main selects) */
+:root[data-theme] .lr-filt .lsp-more .lsp-f{display:grid;gap:4px;align-items:stretch}
+:root[data-theme] .lr-filt .lsp-more .lsp-f>span{position:static;transform:none;color:var(--text-2)}
+:root[data-theme] .lr-filt .lsp-more .lsp-s{height:34px;padding:0 10px}
+:root[data-theme] .lr-filt .lsp-more select.lsp-s{padding-right:28px}
+:root[data-theme] .lr-filt .lsp-mins{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:end;margin:0;padding:0;border:0}
+:root[data-theme] .lr-filt .lsp-mins legend{float:left;flex:0 0 100%;margin:0;padding:0;font:500 12px/1.2 var(--font-body);color:var(--text-2)}
+:root[data-theme] .lr-filt .lsp-mins .lsp-f>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:root[data-theme] .lr-filt .lsp-mins .lsp-f+.lsp-f::before{content:"to";position:absolute;left:-18px;bottom:10px;font:500 12px/1 var(--font-body);color:var(--text-2)}
+:root[data-theme] .lr-filt .lsp-mins .lsp-f+.lsp-f{margin-left:20px}
+:root[data-theme] .lr-filt .lsp-mins .lsp-s{width:84px}
+@media (max-width:640px){
+  :root[data-theme] .lr-filt .lsp-more .lsp-s{height:44px}
+  :root[data-theme] .lr-filt .lsp-mins .lsp-f{flex:1}
+  :root[data-theme] .lr-filt .lsp-mins .lsp-s{width:100%}
+}
+:root[data-theme] .lr-filt .lsp-more select.lsp-s{background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23929DB8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;-webkit-appearance:none;appearance:none}
+/* QA (Dec 12): the stand-alone Lab's top bar (shared links) filled Player, the sport and Go all in gold, beside a gold
+   wordmark: four gold marks before any data. Selection is the neutral raised state used by every other segmented
+   control on the page; Go stays the one gold action; the search box focuses blue like the site's. */
+html:root[data-theme="stadium-gold"] .top .seg button.on{background:var(--hover);color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
+html:root[data-theme="stadium-gold"] .top .search .box:focus-within{border-color:var(--blue);box-shadow:none}
+html:root[data-theme="stadium-gold"] .top .brand b{color:var(--text-2)}
+/* QA: --muted on --surface-2 is 4.41:1 (under AA for small text): the compact bar's pick and count read in --text-2 */
+html:root[data-theme="stadium-gold"] .mini .pick,html:root[data-theme="stadium-gold"] .mini .mp small{color:var(--text-2)}
+/* QA: one link style in the Lab (blue, as "Open head-to-head"): "Count 2026-27 only" was gold, "View all 17 opponents" grey */
+html:root[data-theme="stadium-gold"] .lsp-lk,html:root[data-theme="stadium-gold"] .lsp-btn.is-quiet.lsp-all{color:var(--blue);text-decoration-color:color-mix(in oklab,var(--blue) 40%,transparent)}
+
+/* ==========================================================================================================
+   Premium redesign v3 (Dec 13, W3): the player research workspace raised to the brief (parts 7, 8, 13.1, 14).
+   ========================================================================================================== */
+/* ---------- header (7.2): 88–116 px, an 80 px headshot on a team-tinted disc, the name at 28 px, Save beside Favorite
+   and Share. The team's colour washes in at low strength; white text stays at full contrast. ---------- */
+@media (min-width:641px){
+  .lr-head{min-height:104px;max-height:116px;padding:12px 20px;gap:2px 20px}
+  .lr-face{width:80px;height:80px}
+  .lr-ini{font-size:26px}
+  .lr-name{font-size:28px}
+  .lr-name.is-long{font-size:24px}
+  .lr-szn dd{font-size:17px}
+  .lr-szn>div{padding:4px 10px}
+}
+.lr-head{background:linear-gradient(100deg,color-mix(in oklab,var(--team) 28%,transparent) 0%,color-mix(in oklab,var(--team) 8%,transparent) 36%,transparent 62%),var(--surface)}
+.lr-face{background:radial-gradient(120% 120% at 30% 20%,color-mix(in oklab,var(--team) 40%,var(--surface-2)),color-mix(in oklab,var(--team) 18%,var(--surface)))}
+.lr-crest{width:22px;height:22px}
+.lr-back{display:none}
+.lr-acts .lr-btn{height:36px}
+/* the stand-alone Lab (a shared link): with a player open, the recent-searches row only repeated the name above the
+   header; on phones the top bar folds to the search box until it is used */
+body.has-p > .wrap > .recent{display:none}
+@media (max-width:640px){
+  :root[data-theme] body.has-p:not(.inpage) .top:not(:focus-within) :is(#tabs,#sports){display:none}
+  :root[data-theme] body.has-p:not(.inpage) .top{padding:8px 0 0;gap:8px;flex-wrap:nowrap}
+  :root[data-theme] body.has-p:not(.inpage) .top:focus-within{flex-wrap:wrap}
+  :root[data-theme] body.has-p:not(.inpage) .top .search{flex:1 1 auto}
+  :root[data-theme] body.has-p:not(.inpage) .lr{margin-top:8px}
+}
+/* inside the site the Lab's own tabs fold away while a player is open (rd-labws.css), so Back to the Lab overview
+   sits left of the headshot: in the grid on phones and tablets, in the header's left padding on desktops */
+@media (max-width:820px){
+  body.inpage .lr-back{display:inline-flex}
+}
+@media (min-width:821px){
+  body.inpage .lr-head{padding-left:60px}
+  body.inpage .lr-back{display:inline-flex;position:absolute;left:10px;top:50%;width:40px;height:40px;margin-top:-20px;padding:0;justify-content:center;border-color:transparent;background:none;color:var(--text-2)}
+  body.inpage .lr-back:hover{color:var(--text);background:var(--hover)}
+}
+@media (max-width:640px){
+  body.inpage .lr-head{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"k f m a" "k f n n" "k f x x";padding-left:4px}
+  body.inpage .lr-back{grid-area:k;width:44px;min-height:44px;height:44px;margin:0 -12px 0 -4px;border-color:transparent;background:none;color:var(--text-2)}
+  .lr-head{min-height:76px;padding:8px 4px 8px 12px}
+  .lr-face{width:56px;height:56px}
+}
+@media (min-width:641px) and (max-width:820px){
+  body.inpage .lr-head{grid-template-columns:auto auto minmax(0,1fr) auto}
+  body.inpage .lr-back{grid-row:1/3;margin-right:-8px;border-color:transparent;background:none}
+  body.inpage .lr-face,body.inpage .lr-id{grid-row:1/3}
+  body.inpage .lr-acts{grid-column:4}
+}
+
+/* ---------- stat navigation (7.3): a fade on each side that has more; the selected stat brought fully into view ---------- */
+.lr-stats{-webkit-mask-image:none;mask-image:none}
+.lr-stats.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+.lr-stats.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
+.lr-stats.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.lr-stats{margin-top:-6px}
+
+/* ---------- controls (7.4): one row at 40 px; the threshold is the centred, prominent figure; Reset line beside its source ---------- */
+.lr-lin{font-size:17px}
+.lr-book{height:var(--lr-ctl)}
+.lr-reset{height:32px;padding:0 10px;gap:6px;border-color:transparent;background:none;color:var(--text-2);font-size:13px}
+.lr-reset:hover:not(:disabled){color:var(--text);background:var(--surface-2);border-color:var(--border)}
+.lr-reset[hidden]{display:none}
+.lr-ctl-a .lr-btn{width:var(--lr-ctl);height:var(--lr-ctl)}
+
+/* the filters row: on wide screens only while a filter is on (chips and Reset); on phones always (Filters, chips, actions) */
+.lr-frow{display:none;align-items:center;gap:8px;min-height:32px;margin:-4px 0}
+.lr-frow.has-chips{display:flex}
+.lr-frow .lr-filt-b,.lr-frow .lr-frow-a,.lr-frow .lr-fnone{display:none}
+.lr-chips{display:flex;gap:6px;margin:0;padding:0;list-style:none;overflow-x:auto;scrollbar-width:none;min-width:0}
+.lr-chips::-webkit-scrollbar{display:none}
+.lr-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 11px;border:1px solid var(--border-2);border-radius:var(--fl-r-ctl);background:var(--surface-2);color:var(--text);font:500 13px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.lr-chip .lr-ic{color:var(--text-2)}
+.lr-chip:hover{background:var(--hover)}
+.lr-chip:hover .lr-ic{color:var(--text)}
+.lr-freset{flex:none;white-space:nowrap}
+
+/* ---------- sample tabs (7.5): 100–150 px, 64–82 px tall, one integrated row; "All n" when the games run short ---------- */
+.lr-hits{display:flex;gap:8px;grid-template-columns:none}
+.lr-hit{flex:1 1 0;max-width:150px;min-width:100px;min-height:68px;padding:10px 12px}
+.lr-hit[hidden]{display:none}
+.lr-hit.is-all .lr-hit-k{color:var(--text)}
+
+/* ---------- supporting statistics (part 8): a continuation of the chart, a metric row and a game-for-game chart ---------- */
+.lr-supbox{display:grid;gap:0;margin-top:-4px;padding:4px 12px 4px 4px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+.lr-supbox:not(:has(.lr-sup:not([hidden]))){display:none}
+.lr-sup{flex-wrap:nowrap;gap:4px 16px;padding:0 0 0 12px;border-bottom:1px solid color-mix(in oklab,var(--border) 80%,transparent)}
+.lr-sup-k{display:grid;gap:2px;padding:8px 0}
+.lr-sup-k b{font:600 13px/1.2 var(--font-body);color:var(--text)}
+.lr-sup-k span{font:500 12px/1.2 var(--font-body);color:var(--muted)}
+.lr-tiles{flex-wrap:nowrap;gap:0;overflow-x:auto;scrollbar-width:none;min-width:0}
+.lr-tiles::-webkit-scrollbar{display:none}
+.lr-tile{position:relative;display:grid;align-content:center;gap:3px;height:52px;padding:0 14px;border:0;border-radius:0;background:none;text-align:left;color:var(--text-2);font:500 12px/1.2 var(--font-body);white-space:nowrap}
+.lr-tile b{font:600 16px/1 var(--font-mono);color:var(--text)}
+.lr-tile b small{font:500 12px/1 var(--font-body);color:var(--muted)}
+.lr-tile::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:var(--fl-sup,var(--blue));transform:scaleX(0);transition:transform var(--fl-t2) var(--fl-ease)}
+.lr-tile:hover{background:color-mix(in oklab,var(--text) 3%,transparent);color:var(--text)}
+.lr-tile[aria-pressed="true"]{background:none;border:0;color:var(--text)}
+.lr-tile[aria-pressed="true"]::after{transform:none}
+.lr-tile:focus-visible{box-shadow:inset var(--fl-focus)}
+.lr-supbox .lr-chart2{padding:8px 0 0;border:0;border-radius:0;background:none}
+.lr-sup-na{margin:2px 0 6px 12px;font:400 12px/1.4 var(--font-body);color:var(--muted)}
+.lr-sup-na[hidden]{display:none}
+/* the supporting tiles' underline in the same restrained blue-grey as the supporting chart's bars (flchart.css) */
+:root[data-theme]{--fl-sup:color-mix(in oklab,var(--blue) 55%,var(--text-2))}
+
+/* ---------- the game log (8.4): its own section under the charts ---------- */
+.lr-log{min-width:0;padding:4px 0 0}
+.lr-log .rt{border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);overflow:hidden}
+.lr-log-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px}
+.lr-log-h h2{margin:0;font:600 16px/1.2 var(--font-body);color:var(--text)}
+.lr-log-n{margin:0;font:500 12px/1.3 var(--font-body);color:var(--muted)}
+.lr-log-t{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.lr-log .rt-empty{margin:0;padding:16px}
+.lr-log .rt-scroll{border-top:1px solid var(--border)}
+:root[data-theme] .lr-log .glog .rt-t tbody>tr.gl-row{height:44px;cursor:pointer}
+:root[data-theme] .lr-log .glog .rt-t tbody>tr.gl-row:nth-child(4n+3)>*{background:color-mix(in oklab,var(--text) 1.5%,var(--surface))}
+:root[data-theme] .lr-log .glog .rt-t tbody>tr.gl-row:hover>*,:root[data-theme] .lr-log .glog .rt-t tbody>tr.gl-row.is-hl>*{background:color-mix(in oklab,var(--text) 5%,var(--surface))}
+:root[data-theme] .lr-log .glog .rt-t tbody>tr.gl-row.is-hl>td.gl-d{box-shadow:inset 3px 0 0 var(--accent)}
+:root[data-theme] .lr-log .glog .rt-t tbody>tr.gl-row.is-hl>td.gl-sel,:root[data-theme] .lr-log .glog .rt-t tbody>tr.gl-row:hover>td.gl-sel{background:color-mix(in oklab,var(--accent) 12%,var(--surface))}
+:root[data-theme] .lr-log .glog .gl-xc{display:table-cell;width:44px}
+:root[data-theme] .lr-log .gl-more dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 16px;margin:4px 0 8px}
+:root[data-theme] .lr-log .gl-ha{color:var(--text-2)}
+:root[data-theme] .lr-log .gl-vs{color:var(--muted)}
+.gl-go{all:unset;cursor:pointer;color:var(--text);border-radius:4px;font:inherit}
+.gl-go:hover{text-decoration:underline;text-underline-offset:3px}
+.gl-go:focus-visible{box-shadow:var(--fl-focus)}
+.lr-log-f{margin:0;padding:10px 16px;border-top:1px solid var(--border)}
+:root[data-theme] .lr-log .gl-pre{display:flex;gap:4px}
+
+/* ---------- full-screen research (Feature A) ---------- */
+.lr-game{display:none}
+.lr-fullx[hidden]{display:none}
+.lr:fullscreen,.lr.is-full{position:fixed;inset:0;z-index:80;overflow:auto;margin:0;padding:16px 24px 24px;background:var(--bg);align-content:start;gap:12px}
+.lr:fullscreen::backdrop{background:var(--bg)}
+:is(.lr:fullscreen,.lr.is-full) .lr-more,:is(.lr:fullscreen,.lr.is-full) .lr-side,:is(.lr:fullscreen,.lr.is-full) .lr-log,:is(.lr:fullscreen,.lr.is-full) .lr-szn,:is(.lr:fullscreen,.lr.is-full) .lr-acts>:not(.lr-fullx),:is(.lr:fullscreen,.lr.is-full) .lr-back{display:none!important}
+:is(.lr:fullscreen,.lr.is-full) .lr-head{min-height:0;max-height:none;padding:10px 16px}
+:is(.lr:fullscreen,.lr.is-full) .lr-face{width:56px;height:56px}
+:is(.lr:fullscreen,.lr.is-full) .lr-name{font-size:24px}
+:is(.lr:fullscreen,.lr.is-full) .lr-acts{align-self:center;grid-row:1/3}
+:is(.lr:fullscreen,.lr.is-full) .lr-game{display:block;align-self:start;padding:14px 16px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
+:is(.lr:fullscreen,.lr.is-full) .lr-body{grid-template-columns:minmax(0,1fr) 300px}
+:is(.lr:fullscreen,.lr.is-full) .lr-game .lr-lk{margin-top:10px}
+body.lr-full-on{overflow:hidden}
+@media (max-width:1179px){:is(.lr:fullscreen,.lr.is-full) .lr-body{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- phones (13.1): header 72–90, stat tabs 44, controls 44, filters 44, sample tabs ~70, chart 280–330 ---------- */
+@media (max-width:640px){
+  .lr{gap:8px}
+  .lr-stats{margin-top:0}
+  .lr-ctl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"l s b";gap:8px}
+  .lr-ctl-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lr-ctl-a,.lr-src,.lr-reset{display:none!important}
+  .lr-lin{width:52px}
+  .lr-seg button{min-width:0;padding:0 8px}
+  .lr-books{grid-area:b;max-width:96px}
+  .lr-book{height:44px;padding:0 8px}
+  .lr-frow{display:flex;margin:0;min-height:44px}
+  .lr-frow .lr-filt-b{display:inline-flex;flex:none;height:44px;padding:0 12px}
+  .lr-frow .lr-frow-a{display:flex;gap:4px;margin-left:auto;flex:none}
+  .lr-frow .lr-frow-a .lr-btn{width:44px;height:44px;border-color:transparent;background:none}
+  .lr-frow .lr-fnone{display:inline;font:500 13px/1 var(--font-body);color:var(--muted)}
+  .lr-chip{height:36px}
+  .lr-freset{display:none}
+  .lr-hits{gap:6px}
+  .lr-hit{flex:0 0 100px;min-width:100px;max-width:none;min-height:68px;padding:8px 10px;gap:2px}
+  /* sideways rows rest on a whole tab, clear of the 28 px edge fade (rd-mobile.css, section 1) */
+  .lr .lr-hits,body:not(.inpage) .lr .lr-hits{scroll-padding-inline:28px}
+  .lr-sup{scroll-snap-type:x proximity}
+  .lr-tile{scroll-snap-align:start}
+  .lr-chart-h{padding:0 12px 0 12px;min-height:0}
+  .lr-chart-h .lr-filt{flex:0 0 0;min-width:0}
+  .lr-chart{padding-top:6px}
+  .lr-supbox{padding:2px 0 2px 0}
+  body:not(.inpage) .lr-supbox{margin-left:-12px;margin-right:-12px;border-radius:0;border-left:0;border-right:0}
+  /* the tiles and the secondary chart already sit in the full-bleed box: no second bleed of their own */
+  body:not(.inpage) .lr-supbox :is(.lr-sup,.lr-chart2){margin-left:0;margin-right:0}
+  .lr-sup{padding-left:12px}
+  .lr-sup-k{display:none}
+  .lr-tile{height:52px;padding:0 12px}
+  .lr-log .lr-log-h{padding:12px}
+  .lr-log-t{margin-left:0}
+  :root[data-theme] .lr-log .gl-r,:root[data-theme] .lr-log .gl-ha{display:none}
+  :root[data-theme] .lr-log .glog .gl-oa{display:inline}
+  :root[data-theme] .lr-log .glog .gl-on{display:none}
+  body:not(.inpage) .lr-log{margin:0 -12px}
+  body:not(.inpage) .lr-log .rt{border-radius:0;border-left:0;border-right:0}
+}
+@media (max-width:360px){.lr-hit{flex-basis:92px;min-width:92px}.lr-books{max-width:76px}}
+@media (max-width:640px){
+  .lr-ctl{grid-template-areas:none;grid-template-rows:auto}
+  .lr-ctl .lr-line{grid-area:1/1}.lr-ctl .lr-seg{grid-area:1/2}.lr-ctl .lr-books{grid-area:1/3}
+  .lr-ctl-t{grid-area:auto}
+  .lr-ctl:not(:has(.lr-line)) .lr-seg{grid-area:1/1/2/3}
+  .lr-supbox .lr-chart2{padding-right:8px}
+  html:root[data-theme] body.has-p:not(.inpage) > .wrap > .top{flex-wrap:nowrap;padding-top:8px}
+  html:root[data-theme] body.has-p:not(.inpage) > .wrap > .top:focus-within{flex-wrap:wrap}
+  html:root[data-theme] body.has-p:not(.inpage) > .wrap > .top .search{flex:1 1 auto}
+}
+@media (max-width:360px){
+  .lr .lr-step{width:44px}
+  /* 320 px: every control keeps 44 px; the line field gives up 4 px and the gaps 2 px each */
+  .lr .lr-ctl{column-gap:6px}
+  .lr .lr-lin{width:40px;min-width:40px}
+  .lr .lr-seg button{min-width:44px;padding:0 4px;font-size:13px}
+  .lr .lr-book{padding:0 6px;gap:4px}
+}
+.lr-hit-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;width:100%;min-width:0}
+.lr-hit-c{font:500 12px/1.2 var(--font-mono);color:var(--text-2);white-space:nowrap}
+.lr-hit-m{font-family:var(--font-body);color:var(--text-2)}
+.lr-hit{justify-items:stretch}
+
+/* ---------- a late or failed lookup (14.5): a short line where the games will be, over still bar shapes ---------- */
+.lr-chartmsg{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-height:300px;padding:16px;text-align:left}
+.lr-chartmsg-sk{position:absolute;inset:16px 16px 40px 40px;display:flex;align-items:flex-end;gap:8px;opacity:.5;pointer-events:none}
+.lr-chartmsg-sk i{flex:1;border-radius:6px 6px 0 0;background:var(--surface-2)}
+.lr-chartmsg-sk i:nth-child(3n+1){height:58%}.lr-chartmsg-sk i:nth-child(3n+2){height:36%}.lr-chartmsg-sk i:nth-child(3n){height:72%}
+.lr-chartmsg .lr-chartmsg-t{position:relative;margin:0;max-width:52ch;padding:10px 14px;border:1px solid var(--border);border-radius:var(--fl-r-comp);background:var(--surface-2);font:400 14px/1.45 var(--font-body);color:var(--text-2)}
+.lr-chartmsg-t b{font:600 14px/1.45 var(--font-body);color:var(--text)}
+.lr-chartmsg .lr-btn{position:relative}
+/* full screen is a fixed-height box: its rows keep their content height and the box scrolls */
+.lr:fullscreen,.lr.is-full{grid-auto-rows:max-content;grid-template-rows:none}
+:is(.lr:fullscreen,.lr.is-full) .lr-head{min-height:72px}
+/* wide screens: the filters row's "Reset filters" is the one reset (the toolbar's own stays in the phone sheet) */
+@media (min-width:641px){:root[data-theme] .lr-filt .lsp-bar [data-lsp="reset"]{display:none}}
+:root[data-theme] .lr-log .rt-t th button.gl-h{display:inline-flex;align-items:center;gap:5px;min-height:32px}
+@media (max-width:640px){:root[data-theme] .lr-log .rt-t th button.gl-h{min-height:44px}}
+
+/* ---------- R1 (v3 batch 2): "More filters" open, in the page and in full screen ----------
+   The extra fields (minutes, rest, result) were squeezed beside the caption, which fell to the middle of a two-row
+   block. With the panel open, the chart header becomes two rows: the caption left and the main selects right, then the
+   extra fields as their own band across the chart's width under a hairline, left-aligned like the caption. */
+@media (min-width:641px){
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) :is(.lr-filt,.lr-sheet,.lsp--bar){display:contents}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) .lr-cap{grid-column:1;grid-row:1}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) .lsp-bar{grid-column:2;grid-row:1}
+  :root[data-theme] .lr-filt .lsp-more:not([hidden]),:root[data-theme] .lr-chart-h .lsp-more:not([hidden]){grid-column:1/-1;grid-row:2;justify-content:flex-start;align-items:flex-end;margin:0;padding:10px 0 2px;border-top:1px solid var(--border)}
+}
+@media (min-width:641px) and (max-width:1023px){
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  :root[data-theme] .lr-chart-h:has(.lsp-more:not([hidden])) .lsp-bar{grid-column:1;grid-row:2}
+  :root[data-theme] .lr-chart-h .lsp-more:not([hidden]){grid-row:3}
+}
+
+/* ==========================================================================================================
+   Fix round F1 (Dec 13): the player research page after the independent QA and simplification reviews.
+   ========================================================================================================== */
+/* ---------- P1-1: the threshold is the most important number on the page and was clipped on phones ("17.!"):
+   the field has a fixed 64 px (it fits "184.5" at 17 px mono); the Over/Under segment is the part that gives. At 360 px
+   and under the posted-line chips take their own row so the steppers keep 44 px and the field keeps 64 px. ---------- */
+@media (max-width:640px){
+  .lr .lr-ctl{grid-template-columns:auto minmax(0,1fr) auto}
+  .lr .lr-line{flex:none;min-width:0}
+  .lr .lr-lin{flex:0 0 64px;width:64px;min-width:64px;padding:0 2px;font-size:17px;text-overflow:clip}
+  .lr .lr-seg{min-width:0}
+  .lr .lr-seg button{min-width:0;padding:0 6px}
+}
+@media (max-width:340px){   /* the books chip gets its own row only where Over and Under would drop under 52 px */
+  .lr .lr-lin{width:64px;min-width:64px}
+  .lr .lr-ctl{grid-template-columns:auto minmax(0,1fr)}
+  .lr .lr-ctl .lr-books{grid-area:2/1/3/3;max-width:none}
+}
+
+/* Fix round F1, saving (QA): one star (this line on the Watchlist), one Save (the view to a board), one Share. The
+   header carries them; on phones the bar that follows you down the page carries them too, at 44 px, and drops the
+   line steppers (the controls under the stat tabs have them) so nothing is cut at the right edge */
+.lr-fav[aria-pressed="true"] .lr-ic{fill:var(--accent);stroke:var(--accent)}
+.mini .who-n{font:inherit}
+.mini-a{display:flex;align-items:center;gap:4px;flex:none}
+.mini-a .lr-btn{width:36px;height:36px;border-color:transparent;background:none;color:var(--text-2)}
+.mini-a .lr-btn:hover{background:var(--surface-2);color:var(--text)}
+.mini-a [data-lr="savep"][aria-pressed="true"] .lr-ic{fill:var(--accent);stroke:var(--accent)}
+:root[data-theme] .mini-in{overflow:visible}
+.mini .lr-sharepop{top:calc(100% + 8px)}
+@media (max-width:640px){
+  .lr-acts .lr-btn{width:44px;height:44px}
+  .lr-acts{margin:-6px 0 -8px}
+  :root[data-theme] .mini-in{gap:8px;padding:4px 8px 4px 12px}
+  :root[data-theme] .mini .who{flex:1 1 auto;min-width:0;font-size:16px}
+  .mini .who-n{min-width:0;overflow:hidden;text-overflow:ellipsis;font:inherit}
+  :root[data-theme] .mini .lc{display:none}
+  :root[data-theme] .mini .pick{display:none}
+  :root[data-theme] .mini .mp{font-size:16px}
+  .mini-a{gap:0}
+  .mini-a .lr-btn{width:44px;height:44px}
+}
+@media (max-width:360px){
+  :root[data-theme] .mini .mp small{display:none}
+}
+
+/* Fix round F1, phones: every tap target 44 px (QA P2). Small in-table buttons grow to fill their row or header cell
+   rather than adding boxes; the game log's "+" and the column picker rows reach 44 x 44. */
+@media (max-width:640px){
+  :root[data-theme] .lr .gl-chip,:root[data-theme] .lr .gl-pick>summary,:root[data-theme] .lr .lsp-btn,.lr-panel select,:root[data-theme] .lr :is(.lr-lk,.lsp-lk){min-height:44px}
+  :root[data-theme] .lr :is(.lr-lk,.lsp-lk){display:inline-flex;align-items:center}
+  :root[data-theme] .lr .gl-pick label{min-height:44px;display:flex;align-items:center}
+  :root[data-theme] .lr .gl-h,:root[data-theme] .lr th>button[data-sort],:root[data-theme] .lr .lsp-sort{min-height:44px;min-width:44px}
+  :root[data-theme] .lr .gl-h,:root[data-theme] .lr th>button[data-sort]{display:inline-flex;align-items:center;justify-content:inherit}
+  :root[data-theme] .lr .gl-go,:root[data-theme] .lr .po-stat{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  :root[data-theme] .lr .gl-x{width:44px;height:44px}
+  :root[data-theme] .lr .lsp-rb{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  :root[data-theme] .lr .lsp-ob{min-height:44px}
+}
+
+/* Fix round F1 (QA P2, too many borders): the sample tabs, the game log's row buttons and its view chips are surface
+   fills, not outlined boxes; the selected sample keeps its gold underline, the selected chip a lighter fill */
+:root[data-theme] .lr .lr-hit{border-color:transparent;background:var(--surface)}
+:root[data-theme] .lr .lr-hit:hover{background:var(--surface-2)}
+:root[data-theme] .lr .lr-hit[aria-pressed="true"]{border-color:transparent;background:var(--surface-2)}
+:root[data-theme] .lr .gl-x{border-color:transparent;background:var(--surface-2);color:var(--text-2)}
+:root[data-theme] .lr .gl-x:hover,:root[data-theme] .lr .gl-x[aria-expanded="true"]{background:var(--hover,var(--surface-2));color:var(--text)}
+:root[data-theme] .lr .gl-chip{border-color:transparent}
+:root[data-theme] .lr .gl-chip.on{border-color:transparent;background:var(--surface-2)}
+:root[data-theme] .lr .gl-pick>summary{border-color:transparent;background:var(--surface-2)}
+:root[data-theme] .lr :is(.lr-hit,.gl-x,.gl-chip,.gl-pick>summary):focus-visible{box-shadow:var(--fl-focus);outline:0}
+
+/* F1: inside the site at 320 the frame is 288 px: the avatar steps aside so "ORL · G · #3" keeps one line beside
+   Watch, Save and Share (it stacked one word per line); at 390 (a 358 px frame) the avatar stays */
+@media (max-width:300px){
+  body.inpage .lr-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"k m a" "k n n" "k x x"}
+  body.inpage .lr-face{display:none}
+  body.inpage .lr-meta{flex-wrap:nowrap;white-space:nowrap}
+}
+
+/* ==========================================================================================================
+   Round v4 (Dec 13, workstream player): Erez's FloodLight-Lab prototype on the real workspace (player.js,
+   analysis.js/.css, the player rules of style.css and fidelity.css). Scoped to .lr.lr4, which lab.html puts on the
+   workspace, so these rules out-rank the layers above without touching the Lab's home, board or team-free pages.
+   Colours are tokens only; no purple.
+   ========================================================================================================== */
+.lr.lr4{gap:16px;margin-top:12px}
+.lr.lr4 .lr-card4,.lr.lr4 .lr-main{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:16px;min-width:0}
+.lr.lr4 .lr-card4{padding:20px}
+.lr.lr4 h2,.lr.lr4 h3{margin:0}
+.lr.lr4 .lr-card4 h3,.lr.lr4 .lr-ah h2{font:650 17px/1.25 var(--font-display);letter-spacing:-.02em!important;color:var(--text)}
+.lr.lr4 .lr-as{margin:5px 0 0;font:400 12px/1.45 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-empty{margin:14px 0 0;font-size:13px;color:var(--text-2)}
+.lr.lr4 .lr-lk{display:inline-flex;align-items:center;min-height:32px;padding:4px;border:0;background:none;color:var(--accent);font:600 14px/1 var(--font-body);text-decoration:none;cursor:pointer;white-space:nowrap;border-radius:6px}
+.lr.lr4 .lr-lk:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- 1. the banner: the team colour into the surface, the diagonal stripes fading out, the portrait standing on
+   the bottom edge, "TEAM / POS / #NUM", the name, the next game; Switch player, Watch, Save and Share on the right ---------- */
+.lr.lr4 .lr-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr auto;align-items:center;column-gap:22px;row-gap:0;
+  min-height:116px;max-height:none;padding:0 24px;border:1px solid var(--border);border-radius:16px;isolation:isolate;
+  background:linear-gradient(109deg,color-mix(in oklab,var(--team) 60%,var(--bg)) 0%,color-mix(in oklab,var(--team) 22%,var(--surface)) 34%,var(--surface) 67%)}
+.lr.lr4 .lr-head::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:repeating-linear-gradient(115deg,transparent 0 10px,color-mix(in srgb,var(--text) 7%,transparent) 11px,transparent 12px 22px);
+  -webkit-mask-image:linear-gradient(90deg,#000,transparent 52%);mask-image:linear-gradient(90deg,#000,transparent 52%)}
+.lr.lr4 .lr-head::after{display:none}
+.lr.lr4 .lr-face{grid-column:1;grid-row:1/3;align-self:end;width:134px;height:115px;border-radius:0;background:none;box-shadow:none;overflow:visible;display:grid;place-items:center}
+.lr.lr4 .lr-face .lr-ini{display:grid;place-items:center;width:76px;height:76px;margin-bottom:6px;border-radius:50%;font:650 26px/1 var(--font-display);color:var(--text);
+  background:radial-gradient(120% 120% at 30% 20%,color-mix(in oklab,var(--team) 45%,var(--surface-2)),color-mix(in oklab,var(--team) 16%,var(--surface)));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--text) 12%,transparent)}
+.lr.lr4 .lr-face img{inset:auto 0 0 0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;border-radius:0}
+.lr.lr4 .lr-face.is-team img{object-fit:contain;object-position:50% 50%;padding:14px}
+.lr.lr4 .lr-id{grid-column:2;grid-row:1/3;gap:0;padding:14px 0}
+.lr.lr4 .lr-meta{gap:4px 0;margin-bottom:6px;font:700 12px/1.2 var(--font-body);letter-spacing:1.7px!important;text-transform:uppercase!important;color:color-mix(in oklab,var(--text) 82%,var(--team))}
+.lr.lr4 .lr-meta>span{color:inherit!important;font-weight:700}
+.lr.lr4 .lr-meta>span+span:not(.lr-inj)::before{display:none}
+.lr.lr4 .lr-meta .lr-sl{font-style:normal;margin:0 9px;opacity:.7}
+.lr.lr4 .lr-meta .lr-inj{margin-left:10px;letter-spacing:0!important;text-transform:none!important}
+.lr.lr4 .lr-name{font:700 33px/1.05 var(--font-display);letter-spacing:-.025em!important}
+.lr.lr4 .lr-name.is-long{font-size:26px}
+.lr.lr4 .lr-next{margin-top:7px;font-size:14px;color:color-mix(in oklab,var(--text) 78%,var(--team))}
+.lr.lr4 .lr-acts{grid-column:3;grid-row:1/3;align-self:center;gap:10px}
+.lr.lr4 .lr-head:has(.lr-szn) .lr-acts{grid-row:1;align-self:end;margin-top:14px}
+.lr.lr4 .lr-szn{grid-column:3;grid-row:2;justify-self:end;margin:8px 0 12px}
+.lr.lr4 .lr-acts .lr-btn{height:40px;padding:0 14px;border-color:color-mix(in srgb,var(--text) 18%,transparent);background:color-mix(in srgb,var(--surface) 55%,transparent);font-size:14px;font-weight:600}
+.lr.lr4 .lr-acts .lr-btn--icon{width:40px;padding:0}
+.lr.lr4 .lr-switch{color:var(--accent);gap:6px}
+.lr.lr4 .lr-switch .lr-ic{margin-top:1px}
+.lr.lr4 .lr-head.is-loading .lr-switch{visibility:hidden}
+
+/* ---------- 2. the main card: stat tabs, the tools row, the five windows (Season too), the legend, the chart, the
+   supporting stats ---------- */
+.lr.lr4 .lr-body{display:grid;grid-template-columns:minmax(0,1fr) clamp(308px,28vw,380px);gap:16px;align-items:stretch}
+.lr.lr4 .lr-main{padding:0 22px 20px;display:block}
+.lr.lr4 .lr-stats{display:flex;gap:8px;margin:0;padding:0;border:0;border-bottom:1px solid var(--border);background:none;overflow-x:auto;scrollbar-width:none;position:static}
+.lr.lr4 .lr-stats::-webkit-scrollbar{display:none}
+.lr.lr4 .lr-st{flex:none;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--text-2);font:500 14px/1 var(--font-body);cursor:pointer;box-shadow:none}
+.lr.lr4 .lr-st:hover{color:var(--text)}
+.lr.lr4 .lr-st[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;background:none}
+.lr.lr4 .lr-st[aria-selected="true"]::after{display:none}
+.lr.lr4 .lr-st-l{font:400 12px/1 var(--font-body);color:var(--muted)}
+.lr.lr4 .lr-st[aria-selected="true"] .lr-st-l{color:color-mix(in oklab,var(--accent) 70%,var(--text-2))}
+.lr.lr4 .lr-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin:18px 0;padding:0;border:0;background:none;min-height:0}
+.lr.lr4 .lr-ctl-t{margin-right:4px;font:700 20px/1.2 var(--font-display);letter-spacing:-.02em!important}
+.lr.lr4 .lr-line{display:inline-flex;align-items:center;height:40px;border:1px solid var(--border-2);border-radius:9px;background:var(--surface-2);overflow:hidden}
+.lr.lr4 .lr-step{width:40px;height:38px;border:0;border-radius:0;background:none;color:var(--text);display:grid;place-items:center}
+.lr.lr4 .lr-step:hover{background:var(--hover)}
+.lr.lr4 .lr-lin{flex:0 0 auto;min-width:0;width:48px;height:38px;border:0;background:none;text-align:center;font:650 16px/1 var(--font-body);font-feature-settings:var(--fl-num);color:var(--text);-moz-appearance:textfield}
+.lr.lr4 .lr-lin::-webkit-inner-spin-button,.lr.lr4 .lr-lin::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lr.lr4 .lr-seg{display:inline-flex;gap:0;height:40px;padding:3px;border:1px solid var(--border-2);border-radius:9px;background:var(--surface-2)}
+.lr.lr4 .lr-seg button{min-width:0;height:auto;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--text-2);font:600 13px/1 var(--font-body);box-shadow:none}
+.lr.lr4 .lr-seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.lr.lr4 .lr-seg button[aria-pressed="true"]::after{display:none}
+.lr.lr4 .lr-books{display:inline-flex;gap:6px}
+.lr.lr4 .lr-book{height:40px}
+.lr.lr4 .lr-src{font-size:12px;color:var(--text-2)}
+.lr.lr4 .lr-venue{margin-left:auto}
+.lr.lr4 .lr-ctl-a{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;justify-content:flex-end}
+.lr.lr4 .lr-venue select{height:40px;max-width:150px;padding:0 30px 0 12px;border:1px solid var(--border-2);border-radius:9px;color:var(--text);font:600 13px/1 var(--font-body);cursor:pointer;-webkit-appearance:none;appearance:none;
+  background:linear-gradient(45deg,transparent 50%,var(--text-2) 50%) no-repeat right 16px center/5px 5px,linear-gradient(135deg,var(--text-2) 50%,transparent 50%) no-repeat right 11px center/5px 5px,var(--surface-2)}
+.lr.lr4 .lr-venue select:hover{border-color:var(--text-2)}
+.lr.lr4 .lr-ctl .lr-filt-b{display:inline-flex;height:40px;gap:6px;padding:0 12px;border-color:var(--border-2);font-size:13px;font-weight:600}
+.lr.lr4 .lr-filt-b .lr-cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on-accent);font:700 12px/1 var(--font-body)}
+.lr.lr4 .lr-filt-b .lr-cnt[hidden]{display:none}
+.lr.lr4 .lr-frow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-6px 0 14px;min-height:0;padding:0;border:0}
+.lr.lr4 .lr-frow[hidden]{display:none}
+.lr.lr4 .lr-hits{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:5px;margin:0;padding:5px;border:0;border-radius:12px;background:color-mix(in oklab,var(--bg) 62%,var(--surface));overflow:visible}
+.lr.lr4 .lr-hit{display:grid;align-content:start;gap:2px;min-height:0;height:auto;padding:9px 13px;border:1px solid transparent;border-radius:9px;background:none;color:var(--text-2);text-align:left;font:600 12px/1.25 var(--font-body);box-shadow:none;cursor:pointer;flex:none}
+.lr.lr4 .lr-hit[hidden]{display:none}
+.lr.lr4 .lr-hit:hover{background:color-mix(in oklab,var(--text) 4%,transparent)}
+.lr.lr4 .lr-hit[aria-pressed="true"]{background:var(--surface-2);border-color:var(--border-2);color:var(--text)}
+.lr.lr4 .lr-hit[aria-pressed="true"]::after,.lr.lr4 .lr-hit::before{display:none}
+.lr.lr4 .lr-hit-k{font:600 12px/1.2 var(--font-body);color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr.lr4 .lr-hit-r{display:flex;align-items:baseline;gap:6px;margin-top:3px;white-space:nowrap}
+.lr.lr4 .lr-hit-p{font:700 21px/1.1 var(--font-body);letter-spacing:-.6px!important;font-feature-settings:var(--fl-num)}
+.lr.lr4 .lr-hit-p.is-good{color:var(--fl-hit)}.lr.lr4 .lr-hit-p.is-bad{color:var(--fl-miss)}.lr.lr4 .lr-hit-p.is-none{color:var(--text-2);font-size:15px}
+.lr.lr4 .lr-hit-c{font:500 12px/1 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-hit-m{font:400 12px/1.3 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-leg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:20px 0 0;font:400 12px/1 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-leg-t{margin:0 auto 0 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lr.lr4 .lr-leg-t b{font:650 14px/1.2 var(--font-body);color:var(--text);font-feature-settings:var(--fl-num)}
+.lr.lr4 .lr-leg-p{font-size:12px;color:var(--text-2)}
+.lr.lr4 .lr-key{display:inline-flex;align-items:center;gap:5px}
+.lr.lr4 .lr-key i{width:8px;height:8px;border-radius:2px;background:var(--fl-hit)}.lr.lr4 .lr-key i.is-miss{background:var(--fl-miss)}
+.lr.lr4 .lr-leg-log{font-size:14px}
+.lr.lr4 .lr-leg-full{width:32px;height:32px;border-color:transparent;background:none;color:var(--text-2)}
+.lr.lr4 .lr-chart{margin:0;padding:0;border:0;background:none;position:relative}
+.lr.lr4 .lr-chart-h{display:block;margin:4px 0 12px;min-height:0}
+.lr.lr4 .lr-cap{margin:0;font:400 12px/1.4 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-chartbox{margin:0}
+.lr.lr4 .lr-supbox{margin:4px 0 0;padding:16px 0 0;border:0;border-top:1px solid var(--border);background:none;border-radius:0}
+.lr.lr4 .lr-sup{display:flex;align-items:center;gap:8px 12px;margin:0 0 12px}
+.lr.lr4 .lr-sup-t{font:650 15px/1.2 var(--font-body);letter-spacing:-.01em!important;margin-right:auto!important}
+.lr.lr4 .lr-sup-a{margin-right:auto;font:400 12px/1 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-sup-s select{height:34px;padding:0 30px 0 10px;border:1px solid var(--border-2);border-radius:9px;color:var(--text);font:600 12px/1 var(--font-body);cursor:pointer;-webkit-appearance:none;appearance:none;
+  background:linear-gradient(45deg,transparent 50%,var(--text-2) 50%) no-repeat right 15px center/5px 5px,linear-gradient(135deg,var(--text-2) 50%,transparent 50%) no-repeat right 10px center/5px 5px,var(--surface-2)}
+.lr.lr4 .lr-chart2{margin:0;padding:0;border:0}
+.lr.lr4 .lr-sup-na{margin:10px 0 0;font-size:12px;color:var(--text-2)}
+/* the filters: a panel under the Filters button on wide screens (the site's bottom sheet on phones, as before) */
+@media (min-width:641px){
+  .lr.lr4 .lr-chart-h .lr-filt{position:absolute;right:0;top:-6px;z-index:20;width:min(560px,100%)}
+  .lr.lr4 .lr-sheet{display:none;padding:14px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface-2);box-shadow:var(--shadow-pop)}
+  .lr.lr4 .lr-sheet.is-open{display:block}
+  .lr.lr4 .lr-sheet-h{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 10px}
+  .lr.lr4 .lr-sheet-h b{font:650 14px/1.2 var(--font-body)}
+  .lr.lr4 .lr-sheet-h .lr-btn{width:32px;height:32px}
+  :root[data-theme] .lr.lr4 .lr-filt .lsp-bar{flex-wrap:wrap;justify-content:flex-start}
+  :root[data-theme] .lr.lr4 .lr-filt .lsp-more{justify-content:flex-start}
+}
+
+/* ---------- 3. the right column: the Floodlight grade, the rolling average ---------- */
+.lr.lr4 .lr-side{display:grid;gap:16px;grid-template-rows:auto 1fr;align-self:stretch;padding:0;border:0;background:none;position:static}
+.lr.lr4 .lr-ah{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lr.lr4 .lr-grade{background:radial-gradient(ellipse at 50% 40%,color-mix(in oklab,var(--good) 7%,var(--surface)),transparent 65%),var(--surface)}
+.lr.lr4 .lr-i{display:grid;place-items:center;width:22px;height:22px;padding:0;border:1px solid var(--muted);border-radius:50%;background:none;color:var(--text-2);font:italic 700 13px/1 Georgia,serif;cursor:pointer;position:relative}
+.lr.lr4 .lr-i::before{content:"";position:absolute;inset:-11px}
+.lr.lr4 .lr-i:hover{color:var(--text);border-color:var(--text-2)}
+.lr.lr4 .lr-small{color:var(--warning,var(--accent));font-weight:600}
+.lr.lr4 .lr-dial{width:84%;max-width:265px;margin:8px auto}
+.lr.lr4 .fl-dial{display:block;width:100%;height:auto}
+.lr.lr4 .fl-dial-knob{fill:var(--text)}
+.lr.lr4 .fl-dial-letter{font-size:27px;font-weight:700}
+.lr.lr4 .fl-dial-num{font-size:63px;font-weight:700;letter-spacing:-3px!important;fill:var(--text);font-variant-numeric:tabular-nums}
+.lr.lr4 .fl-dial-cap{font-size:13px;fill:var(--text-2);letter-spacing:2px!important}
+.lr.lr4 .lr-fac{display:grid;grid-template-columns:84px minmax(0,1fr) 43px;align-items:center;gap:9px;min-height:29px;width:100%;font:400 13px/1.2 var(--font-body);color:var(--text-2);text-align:left}
+.lr.lr4 .lr-fac>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr.lr4 .lr-fac-b{height:6px;border-radius:6px;background:var(--fl-grade-track,var(--border));overflow:hidden}
+.lr.lr4 .lr-fac-b i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,color-mix(in oklab,var(--good) 62%,var(--surface)),var(--good));transition:width var(--fl-t2,180ms) var(--fl-ease,ease)}
+.lr.lr4 .lr-fac b{text-align:right;color:var(--text);font:600 13px/1 var(--font-body);font-feature-settings:var(--fl-num)}
+.lr.lr4 .lr-verdict{margin:12px 0 0;padding-top:13px;border-top:1px solid var(--border);font:400 13px/1.4 var(--font-body);color:var(--text-2);text-align:center}
+.lr.lr4 .lr-verdict b{color:var(--text)}
+.lr.lr4 .lr-delta{font:700 17px/1 var(--font-body)}
+.lr.lr4 .lr-delta.is-good{color:var(--fl-hit)}.lr.lr4 .lr-delta.is-bad{color:var(--fl-miss)}.lr.lr4 .lr-delta.is-none{color:var(--text-2)}
+.lr.lr4 .lr-roll-g{display:block;width:100%;max-height:158px;margin:16px auto 8px;overflow:visible}
+.lr.lr4 .lr-roll-gl{stroke:var(--fl-grid);fill:none}
+.lr.lr4 .lr-roll-s0{stop-color:var(--good);stop-opacity:.33}.lr.lr4 .lr-roll-s1{stop-color:var(--good);stop-opacity:0}
+.lr.lr4 .lr-roll-ln{stroke:var(--fl-line);stroke-dasharray:5 4;fill:none}
+.lr.lr4 .lr-roll-pl{fill:none;stroke:var(--good);stroke-width:2.8;stroke-linejoin:round}
+.lr.lr4 .lr-roll-pt{fill:color-mix(in oklab,var(--good) 70%,var(--text))}
+.lr.lr4 .lr-roll-x{display:flex;justify-content:space-between;gap:8px;font:400 12px/1.3 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-roll-l{color:var(--accent);font-weight:600;font-size:13px}
+
+/* ---------- 4. under the main card: three deep cards, workload, matchup and availability, the game log ---------- */
+.lr.lr4 .lr-deep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lr.lr4 .lr-deep .lr-as{margin-bottom:14px}
+.lr.lr4 .lr-sens{display:grid;gap:2px}
+.lr.lr4 .lr-sens-r{padding:8px;border:0;border-radius:8px;background:none;cursor:pointer;font-weight:500;color:var(--text-2)}
+.lr.lr4 .lr-sens-r:hover,.lr.lr4 .lr-sens-r.is-on{background:var(--accent-subtle,color-mix(in oklab,var(--accent) 10%,transparent));color:var(--accent)}
+.lr.lr4 .lr-sens-r.is-on .lr-fac-b i{background:var(--accent)}
+.lr.lr4 .lr-hist{display:flex;align-items:flex-end;gap:6px;height:113px;margin:40px 0 30px;border-bottom:1px solid color-mix(in srgb,var(--text) 16%,transparent);
+  background:repeating-linear-gradient(to top,var(--fl-grid) 0 1px,transparent 1px 25%)}
+.lr.lr4 .lr-hist-c{position:relative;flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.lr.lr4 .lr-hist-b{position:relative;width:100%;display:flex;flex-direction:column;border-radius:4px 4px 0 0;overflow:visible}
+.lr.lr4 .lr-hist-b i{display:block;min-height:3px}
+.lr.lr4 .lr-hist-b i:first-of-type{border-radius:4px 4px 0 0}
+.lr.lr4 .lr-hist-b i.is-hit{background:var(--fl-hit)}.lr.lr4 .lr-hist-b i.is-miss{background:var(--fl-miss)}
+.lr.lr4 .lr-hist-b i.is-push{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--bg) 25%,transparent) 0 3px,transparent 3px 7px),var(--fl-push,var(--muted))}
+.lr.lr4 .lr-hist b{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);font:600 12px/1 var(--font-body);color:var(--text)}
+.lr.lr4 .lr-hist small{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);font:400 12px/1 var(--font-body);color:var(--text-2);white-space:nowrap}
+.lr.lr4 .lr-brk{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin:0}
+.lr.lr4 .lr-brk div{margin:0}
+.lr.lr4 .lr-brk dt{font:400 12px/1.3 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-brk dd{margin:2px 0 0;font:650 20px/1.2 var(--font-body);color:var(--text)}
+.lr.lr4 .lr-brk dd small{font-size:12px;font-weight:400;color:var(--text-2)}
+.lr.lr4 .lr-work{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.lr.lr4 .lr-work[hidden]{display:none}
+.lr.lr4 .lr-wk-g{display:block;width:100%;max-height:220px;margin-top:12px}
+.lr.lr4 .lr-wk-gl{stroke:var(--fl-grid);fill:none}
+.lr.lr4 .lr-wk-ln{stroke:var(--fl-line);stroke-dasharray:5 4;fill:none}
+.lr.lr4 .lr-wk-mid{stroke:color-mix(in srgb,var(--text-2) 55%,transparent);stroke-dasharray:3 3;fill:none}
+.lr.lr4 .lr-wk-t{font:400 12px var(--font-body);fill:var(--text-2)}
+.lr.lr4 .lr-wk-d{stroke:var(--surface);stroke-width:1.5;fill:var(--fl-miss)}
+.lr.lr4 .lr-wk-d.is-hit{fill:var(--fl-hit)}.lr.lr4 .lr-wk-d.is-push{fill:var(--muted)}
+.lr.lr4 .lr-wk-b .lr-as{margin-bottom:12px}
+.lr.lr4 .lr-wk-r{display:grid;grid-template-columns:1.6fr 1fr .8fr;gap:8px;padding:16px 0;border-top:1px solid var(--border);font:500 14px/1.3 var(--font-body);color:var(--text)}
+.lr.lr4 .lr-wk-r small{display:block;margin-top:4px;font:400 12px/1.2 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-wk-r strong{text-align:right;font:650 19px/1.1 var(--font-body)}
+.lr.lr4 .lr-wk-n{margin-top:2px!important}
+.lr.lr4 .lr-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lr.lr4 .lr-duo .lr-card4{padding:20px 21px}
+.lr.lr4 .lr-duo-h{font:650 19px/1.2 var(--font-display)!important;letter-spacing:-.02em!important}
+.lr.lr4 .lr-duo-h+.lr-tiles4{margin-top:14px}
+.lr.lr4 .lr-duo-h2,.lr.lr4 .lr-duo .lr-duo-p+.lr-duo-h{margin-top:22px!important;font:650 17px/1.2 var(--font-display)!important}
+.lr.lr4 .lr-tiles4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.lr.lr4 .lr-tile4 small{display:block;font:400 12px/1.3 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-tile4 b{display:block;margin-top:3px;font:650 20px/1.2 var(--font-body);color:var(--text)}
+.lr.lr4 .lr-tile4.is-end{text-align:right}
+.lr.lr4 .lr-tile4.is-warn b{color:var(--warning,var(--accent))}
+.lr.lr4 .lr-tile4.is-good b{color:var(--fl-hit)}.lr.lr4 .lr-tile4.is-bad b{color:var(--fl-miss)}
+.lr.lr4 .lr-duo-p{margin-top:14px;font-size:13px;line-height:1.5}
+.lr.lr4 .lr-lh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.lr.lr4 .lr-lh div{padding-bottom:8px;border-bottom:2px solid var(--accent)}
+.lr.lr4 .lr-lh small{display:block;font:400 12px/1.3 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-lh b{font:650 17px/1.3 var(--font-body)}
+.lr.lr4 .lr-srcl{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--border);font:400 12px/1.5 var(--font-body);color:var(--text-2)}
+.lr.lr4 .lr-flag{margin:12px 0 0;font-size:12px;color:var(--text-2)}
+/* the game log: the prototype's table (sticky first column, a Hit/Miss column), the site's columns, presets and Show all */
+.lr.lr4 .lr-log{padding:20px 22px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.lr.lr4 .lr-log .rt,.lr.lr4 .lr-log .glog{border:0;background:none;padding:0;box-shadow:none}
+.lr.lr4 .lr-log-h h2{font:650 19px/1.2 var(--font-display);letter-spacing:-.02em!important}
+.lr.lr4 .lr-log .rt-t th{font:500 12px/1.2 var(--font-body);letter-spacing:0!important;text-transform:none!important;color:var(--text-2);padding-top:17px}
+.lr.lr4 .lr-log .rt-t td{font-weight:600}   /* rows stay the site's 44px */
+.lr.lr4 .lr-log .rt-t :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--border)}
+.lr.lr4 .lr-log .gl-go{color:var(--accent);font-weight:650}
+.lr.lr4 .lr-log .gl-res{font-weight:650}
+.lr.lr4 .lr-log td.gl-res.is-hit{color:var(--fl-hit)}.lr.lr4 .lr-log td.gl-res.is-miss{color:var(--fl-miss)}.lr.lr4 .lr-log td.gl-res.is-push{color:var(--text-2)}
+.lr.lr4 .lr-more{border-radius:16px}
+
+/* full screen: the chart column alone, as before */
+:is(.lr.lr4:fullscreen,.lr.lr4.is-full) :is(.lr-deep,.lr-work,.lr-duo){display:none!important}
+
+/* ---------- 5. responsive, after analysis.css: at 1080 the grade and the rolling average go above the main card, side by
+   side; at 800 the grade compacts to the top (the dial a third wide beside its factors), the rolling average follows the
+   main card, the deep cards stack ---------- */
+@media (max-width:1080px){
+  .lr.lr4 .lr-body{grid-template-columns:minmax(0,1fr)}
+  .lr.lr4 .lr-side{grid-row:1;grid-template-columns:1.25fr 1fr;grid-template-rows:auto}
+  .lr.lr4 .lr-gbody{display:flex;align-items:center;gap:12px}
+  .lr.lr4 .lr-dial{width:40%;margin:8px 0}
+  .lr.lr4 .lr-facs{flex:1}
+  .lr.lr4 .lr-deep{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lr.lr4 .lr-deep>:last-child{grid-column:1/-1}
+  .lr.lr4 .lr-brk{grid-template-columns:repeat(3,1fr)}
+  .lr.lr4 .lr-szn{display:none}
+  .lr.lr4 .lr-head .lr-acts{grid-row:1/3!important;align-self:center!important;margin-top:0!important}
+}
+@media (max-width:800px){
+  .lr.lr4{gap:10px}
+  .lr.lr4 .lr-body{gap:10px}
+  .lr.lr4 .lr-side{display:contents}
+  .lr.lr4 .lr-grade{grid-row:1;padding:13px}
+  .lr.lr4 .lr-main{grid-row:2}
+  .lr.lr4 .lr-roll{grid-row:3}
+  .lr.lr4 .lr-dial{width:36%;max-width:175px;margin:0}
+  .lr.lr4 .lr-gbody{margin-top:4px}
+  .lr.lr4 .lr-verdict{margin-top:5px;padding-top:8px;font-size:12px}
+  .lr.lr4 .lr-gbody .lr-fac{grid-template-columns:70px minmax(0,1fr) 36px;gap:5px;font-size:12px;min-height:24px}
+  .lr.lr4 .lr-gbody .lr-fac b{font-size:12px}
+  .lr.lr4 .lr-deep{grid-template-columns:minmax(0,1fr);gap:10px}
+  .lr.lr4 .lr-deep>:last-child{grid-column:auto}
+  .lr.lr4 .lr-brk dd{font-size:17px}
+  .lr.lr4 .lr-duo{grid-template-columns:minmax(0,1fr);gap:10px}
+  .lr.lr4 .lr-acts .lr-btn-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lr.lr4 .lr-acts .lr-btn{width:44px;padding:0}
+  .lr.lr4 .lr-head{min-height:86px;padding:0 10px;column-gap:10px}
+  .lr.lr4 .lr-face{width:72px;height:83px}
+  .lr.lr4 .lr-face .lr-ini{width:56px;height:56px;font-size:19px;margin-bottom:8px}
+  .lr.lr4 .lr-name{font-size:21px}
+  .lr.lr4 .lr-name.is-long{font-size:18px}
+  .lr.lr4 .lr-meta{font-size:12px;letter-spacing:1px!important;margin-bottom:4px}
+  .lr.lr4 .lr-meta .lr-sl{margin:0 6px}
+  .lr.lr4 .lr-next{font-size:12px;margin-top:3px}
+  .lr.lr4 .lr-id{padding:10px 0}
+}
+@media (max-width:740px){
+  .lr.lr4 .lr-work{grid-template-columns:1fr;gap:14px;padding:14px}
+  .lr.lr4 .lr-wk-r{font-size:12px}
+}
+@media (max-width:700px){
+  .lr.lr4 .lr-main{padding:0 10px 12px}
+  .lr.lr4 .lr-card4{padding:14px}
+  .lr.lr4 .lr-stats{gap:2px}
+  .lr.lr4 .lr-st{height:44px;padding:0 10px;font-size:14px}
+  .lr.lr4 .lr-ctl{margin:4px 0 10px;gap:6px}
+  .lr.lr4 .lr-ctl-t{display:none}
+  .lr.lr4 .lr-ctl-a{order:-1;flex:1 1 100%;margin:4px 0 2px;justify-content:space-between}
+  .lr.lr4 .lr-ctl .lr-filt-b{height:44px;padding:0 10px}
+  .lr.lr4 .lr-src,.lr.lr4 .lr-reset span{display:none}
+  .lr.lr4 .lr-line{height:44px}
+  .lr.lr4 .lr-step{width:36px;height:42px}
+  .lr.lr4 .lr-lin{width:38px}
+  .lr.lr4 .lr-seg{height:44px;padding:1px}
+  .lr.lr4 .lr-seg button{height:100%}
+  .lr.lr4 .lr-seg button{padding:0 9px;font-size:12px}
+  .lr.lr4 .lr-hits{gap:1px;padding:3px}
+  .lr.lr4 .lr-hit{padding:7px 0;text-align:center;justify-items:center;min-height:44px}
+  .lr.lr4 .lr-hit-r{justify-content:center;margin-top:1px}
+  .lr.lr4 .lr-hit-p{font-size:17px}
+  .lr.lr4 .lr-hit-c{display:none}
+  .lr.lr4 .lr-hit-m{font-size:12px}
+  .lr.lr4 .lr-leg{margin-top:12px;gap:7px}
+  .lr.lr4 .lr-leg-t b{font-size:12px}
+  .lr.lr4 .lr-key{display:none}
+  .lr.lr4 .lr-sup-t{font-size:14px}
+  .lr.lr4 .lr-sup-s select{height:40px}
+  .lr.lr4 .lr-log{padding:14px 10px}
+}
+@media (max-width:420px){
+  .lr.lr4 .lr-venue select{max-width:120px;padding-right:26px;background-position:right 13px center,right 8px center}
+  .lr.lr4 .lr-ctl-a{gap:4px}
+}
+@media (max-width:350px){
+  .lr.lr4 .lr-meta{letter-spacing:0!important}
+  .lr.lr4 .lr-face{width:56px}
+  .lr.lr4 .lr-seg button{padding:0 7px}
+  .lr.lr4 .lr-hit-m{font-size:12px}
+}
+/* Round v4 fixes after the first side-by-side pass: older layers' widths and phone rules that fought the new layout */
+.lr.lr4 .num{font-family:var(--font-body);font-feature-settings:var(--fl-num)}
+.lr.lr4 .lr-cap{padding:0}
+:root[data-theme] .lr.lr4 .lr-chart-h{padding-left:0;padding-right:0}
+:root[data-theme] .lr.lr4 .lr-ctl .lr-filt-b{width:auto;min-width:0}
+.lr.lr4 .lr-hit{min-width:0;max-width:none;flex:none}
+.lr.lr4 .lr-head{grid-template-areas:none}
+body.inpage .lr.lr4 .lr-back{position:absolute;left:6px;top:50%;width:36px;height:44px;min-height:44px;margin:-22px 0 0;padding:0;justify-content:center;border-color:transparent;background:none;color:var(--text-2);grid-area:auto}
+body.inpage .lr.lr4 .lr-head{padding-left:46px}
+@media (max-width:800px){
+  body.inpage .lr.lr4 .lr-head{padding-left:34px}
+  body.inpage .lr.lr4 .lr-back{left:0;width:34px}
+  .lr.lr4 .lr-acts{gap:6px}
+  :root[data-theme] .lr.lr4 .lr-acts .lr-btn{width:44px;height:44px;min-height:44px}   /* a thumb's 44 px: Switch player and Watch */
+  .lr.lr4 .lr-keys-b{display:none}
+}
+@media (max-width:560px){
+  .lr.lr4 .lr-acts [data-lr="board"]{display:none}   /* Save to a board stays in the bar that follows the reader down the page */
+}
+@media (max-width:700px){
+  .lr.lr4 .lr-ctl-a{display:flex!important}
+  .lr.lr4 .lr-books{display:none}
+  .lr.lr4 .lr-reset:not([hidden]){display:inline-flex!important;width:44px;height:44px;padding:0}
+  .lr.lr4 .lr-venue select{height:44px;max-width:104px}
+}
+.lr.lr4 .lr-id{display:grid;align-content:center}
+.lr.lr4 .lr-id>*{grid-area:auto}
+.lr.lr4 .lr-acts{margin:0}
+.lr.lr4 .lr-sup{padding:0;scroll-snap-type:none}
+@media (max-width:560px){
+  .lr.lr4 .lr-acts [data-lr="share"]{display:none}   /* Share stays in the bar that follows the reader down the page */
+  .lr.lr4 .lr-next{max-height:2.7em;overflow:hidden}
+}
+@media (max-width:700px){
+  .lr.lr4 .lr-ctl{gap:6px 5px}
+  :root[data-theme] .lr.lr4 .lr-step{width:40px;min-width:40px;padding:0}
+  .lr.lr4 .lr-lin{width:38px;min-width:0;flex:0 0 auto}
+  .lr.lr4 .lr-seg button{padding:0 8px}
+  .lr.lr4 .lr-venue select{max-width:100px;padding:0 24px 0 10px;background-position:right 13px center,right 8px center}
+}
+@media (max-width:560px){
+  .lr.lr4 .lr-face{width:60px;height:76px}
+  .lr.lr4 .lr-face .lr-ini{width:50px;height:50px;font-size:17px;margin-bottom:10px}
+  .lr.lr4 .lr-head{column-gap:8px}
+}
+/* mid widths: the banner keeps Switch player in words and turns Watch, Save and Share into icons, so the name keeps one line */
+@media (min-width:801px) and (max-width:1180px){
+  .lr.lr4 .lr-acts .lr-btn:not(.lr-switch) .lr-btn-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :root[data-theme] .lr.lr4 .lr-acts .lr-btn:not(.lr-switch){width:44px;height:44px;padding:0}
+  .lr.lr4 .lr-acts .lr-switch{height:44px}
+}
+/* the smallest phones (320): windows in two rows of three, the venue select under the line, the supporting select on its own row */
+@media (max-width:350px){
+  .lr.lr4 .lr-hits{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lr.lr4 .lr-venue{margin-left:0}
+  .lr.lr4 .lr-sup{flex-wrap:wrap}
+  .lr.lr4 .lr-sup-s{flex:1 1 100%}
+  .lr.lr4 .lr-sup-s select{width:100%}
+}
+
+/* ---------- Fix round v4 (fix-player): phones ----------
+   Every control a thumb presses is at least 44 x 44 inside the prototype's compact tools: the line stepper and the
+   Over/Under pair draw their border as an inset ring (so the 44 px box is the button), and the selected side's gold
+   fill stays inset by 3 px as in the prototype. */
+@media (max-width:640px){
+  :root[data-theme] .lr.lr4 .lr-line{height:44px;border:0;box-shadow:inset 0 0 0 1px var(--border-2)}
+  :root[data-theme] .lr.lr4 .lr-step{width:44px;min-width:44px;height:44px}
+  :root[data-theme] .lr.lr4 .lr-lin{width:36px;height:44px}
+  :root[data-theme] .lr.lr4 .lr-seg{height:44px;padding:0;border:0;box-shadow:inset 0 0 0 1px var(--border-2)}
+  :root[data-theme] .lr.lr4 .lr-seg button{height:44px;min-width:48px;padding:3px;background-clip:content-box;border-radius:9px}
+}
+
+/* ---------- Fix round v4 (fix-player): the chart in the first screen on a phone ----------
+   The prototype's phone order stays (banner, Floodlight grade, then the main card), drawn tighter so the chart starts
+   inside the first screen of a 390 x 844 phone, standalone and inside the site:
+   - the banner is one compact row: a 44 px portrait, the name, the meta and the next game on one line each;
+   - the grade is one short row: a small dial beside the three factor bars, the title and "Historical fit · Over 3.5"
+     on one line above, the verdict on one line below;
+   - the tools: Add to slip and the slip's count on a slim row (their 44 px press reaches into the gaps around it), then
+     the line, Over/Under, the venue (where it fits; it is also in Filters) and Filters on one row;
+   - the windows tighter; the chart follows them, with its caption and the legend row ("2 of 10 over 3.5", Game log,
+     full screen) under it. */
+@media (max-width:640px){
+  :root[data-theme] .lr.lr4{gap:8px;margin-top:0}
+  :root[data-theme] .lr.lr4 .lr-body{gap:8px}
+  /* the banner */
+  :root[data-theme] .lr.lr4 .lr-head{min-height:0;padding:0 6px 0 8px;column-gap:10px}
+  body.inpage :root[data-theme] .lr.lr4 .lr-head,:root[data-theme] body.inpage .lr.lr4 .lr-head{padding-left:34px}
+  :root[data-theme] .lr.lr4 .lr-face{width:48px;height:58px}
+  :root[data-theme] .lr.lr4 .lr-face .lr-ini{width:44px;height:44px;margin-bottom:7px;font-size:16px}
+  :root[data-theme] .lr.lr4 .lr-id{padding:3px 0}
+  :root[data-theme] .lr.lr4 .lr-meta{margin-bottom:2px;line-height:1.1}
+  :root[data-theme] .lr.lr4 .lr-name{font-size:20px;line-height:1.08}
+  :root[data-theme] .lr.lr4 .lr-name.is-long{font-size:17px}
+  :root[data-theme] .lr.lr4 .lr-next{display:block;margin-top:2px;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+  :root[data-theme] .lr.lr4 .lr-next>*+*{margin-left:6px}
+  :root[data-theme] .lr.lr4 .lr-next img{display:inline-block;vertical-align:-4px}
+  :root[data-theme] .lr.lr4 .lr-next img+b{margin-left:4px}
+  :root[data-theme] .lr.lr4 .lr-next .lr-dot{display:inline-block;vertical-align:middle}
+  /* the Floodlight grade */
+  :root[data-theme] .lr.lr4 .lr-grade{display:grid;grid-template-columns:80px auto minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:4px;padding:8px 12px}
+  :root[data-theme] .lr.lr4 .lr-grade :is(.lr-ah,.lr-gbody){display:contents}
+  :root[data-theme] .lr.lr4 .lr-grade h2{grid-row:1;grid-column:1/3;font-size:15px;line-height:20px;white-space:nowrap}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-as{grid-row:1;grid-column:3;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-i{grid-row:1;grid-column:4}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-dial{grid-row:2;grid-column:1;width:80px;max-width:none;margin:0}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-facs{grid-row:2;grid-column:2/5;min-width:0}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-fac{min-height:17px;grid-template-columns:72px minmax(0,1fr) 34px;gap:6px}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-verdict{grid-row:3;grid-column:1/-1;margin:0;padding:0;border:0;text-align:left;line-height:1.3}
+  :root[data-theme] .lr.lr4 .lr-grade .fl-dial-cap{display:none}   /* "OUT OF 100", 0 and 100 would be 3 px here; the dial's label says it */
+  :root[data-theme] .lr.lr4 .lr-grade .fl-dial-letter{font-size:36px}
+  :root[data-theme] .lr.lr4 .lr-grade .fl-dial-num{font-size:78px}
+  /* the main card and its tools */
+  :root[data-theme] .lr.lr4 .lr-main{padding:0 10px 10px}
+  :root[data-theme] .lr.lr4 .lr-ctl{position:relative;margin:4px 0 6px;gap:0 5px}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-ctl-a{display:contents!important}
+  :root[data-theme] .lr.lr4 .lr-ctl::before{content:"";order:-1;flex:0 0 100%;height:0}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-slip-add{order:-3;margin-right:auto}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-slip-n{order:-2}
+  :root[data-theme] .lr.lr4 .lr-ctl :is(.lr-slip-add,.lr-slip-n){position:relative;min-height:30px;margin-bottom:6px;padding:0 4px;font-size:13px}
+  :root[data-theme] .lr.lr4 .lr-ctl :is(.lr-slip-add,.lr-slip-n)::after{content:"";position:absolute;inset:-4px -4px -10px}   /* 44 px to press */
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-filt-b{order:5;margin-left:auto;padding:0 12px}
+  :root[data-theme] .lr.lr4 .lr-ctl>:is(.lr-line,.lr-seg,.lr-venue,.lr-reset,.lr-books){margin-bottom:0}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-venue{order:4;margin-left:auto}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-venue select{max-width:96px}
+  :root[data-theme] .lr.lr4 .lr-frow{margin:0 0 8px}
+  /* the windows: the window and its rate, then the average */
+  :root[data-theme] .lr.lr4 .lr-hits{padding:2px;gap:1px}
+  :root[data-theme] .lr.lr4 .lr-hit{min-height:46px;padding:2px 0;gap:0;align-content:center}
+  :root[data-theme] .lr.lr4 .lr-hit-k{line-height:1.1}
+  :root[data-theme] .lr.lr4 .lr-hit-r{margin-top:0}
+  :root[data-theme] .lr.lr4 .lr-hit-p{font-size:16px;line-height:1}
+  :root[data-theme] .lr.lr4 .lr-hit-p.is-none{font-size:13px}
+  :root[data-theme] .lr.lr4 .lr-hit-m{line-height:1.1}
+  /* the chart, then its caption and the legend row ("2 of 10 over 3.5", Game log, full screen) under it */
+  :root[data-theme] .lr.lr4 .lr-main{display:flex;flex-direction:column;gap:0}
+  :root[data-theme] .lr.lr4 .lr-main>*{flex:none;min-width:0}
+  :root[data-theme] .lr.lr4 .lr-main>.lr-chart{order:1}
+  :root[data-theme] .lr.lr4 .lr-main>.lr-leg{order:2;margin:2px 0 4px;gap:4px 8px}
+  :root[data-theme] .lr.lr4 .lr-main>.lr-supbox{order:3}
+  :root[data-theme] .lr.lr4 .lr-leg .lr-leg-log{position:relative;min-height:30px;font-size:13px}
+  :root[data-theme] .lr.lr4 .lr-leg .lr-leg-log::after{content:"";position:absolute;inset:-7px -4px}   /* 44 px to press */
+  :root[data-theme] .lr.lr4 .lr-leg .lr-leg-full{width:30px;height:30px;min-height:30px;position:relative}
+  :root[data-theme] .lr.lr4 .lr-leg .lr-leg-full::after{content:"";position:absolute;inset:-7px}
+  :root[data-theme] .lr.lr4 .lr-chart{display:flex;flex-direction:column;margin-top:8px}
+  :root[data-theme] .lr.lr4 .lr-chart-h{order:2;margin:6px 0 0}
+}
+/* the venue select only where it fits beside the line, Over/Under and Filters; under that it is one of the Filters */
+@media (max-width:419px){:root[data-theme] .lr.lr4 .lr-ctl .lr-venue{display:none}}
+/* Filters as its icon (with the count badge; the name stays for screen readers) where the row is full */
+@media (min-width:420px) and (max-width:640px){:root[data-theme] .lr.lr4 .lr-ctl .lr-venue+.lr-ctl-a .lr-filt-b{margin-left:0}}
+@media (min-width:420px) and (max-width:640px),(max-width:380px){
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-filt-b{width:44px;min-width:44px;padding:0;justify-content:center;gap:0}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-filt-b>span:not(.lr-cnt){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-filt-b .lr-cnt:not([hidden]){position:absolute;top:2px;right:2px}
+}
+@media (max-width:350px){
+  :root[data-theme] .lr.lr4 .lr-main{padding:0 8px 8px}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-lin{width:30px}
+  :root[data-theme] .lr.lr4 .lr-ctl .lr-seg button{min-width:46px}
+  :root[data-theme] .lr.lr4 .lr-grade{grid-template-columns:68px auto minmax(0,1fr) auto;column-gap:8px}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-dial{width:68px}
+  :root[data-theme] .lr.lr4 .lr-grade .lr-fac{grid-template-columns:66px minmax(0,1fr) 30px;gap:4px}
+}

@@ -101,13 +101,13 @@ const scrollBody = (p, y) => p.evaluate(y => { const b = document.querySelector(
       await p.context().close();
     }
   });
-  await t('game page (any sport): team-colour scoreboard with crests and the sections nav inside the sheet', async () => {
+  await t('game page (any sport): the stadium hero with both crests and the Match Centre tabs inside the sheet (v4)', async () => {
     for (const w of [1440, 390]) {
       // the match-centre overlay, as Home and Live open it
       const p = await open(B, w, '#/basketball', 'basketball', false); await p.evaluate(() => window.flMC.open({ sport: 'basketball', id: '401001' }, document.querySelector('button'))); await p.waitForSelector('#gxTitle', { timeout: 15000 }); await p.waitForTimeout(1200);
-      const r = await p.evaluate(() => { const h = document.querySelector('.gx-head'), nav = h.querySelector('.gx-nav ul'), s = document.querySelector('.gx-sheet').getBoundingClientRect(), n = nav?.getBoundingClientRect();
+      const r = await p.evaluate(() => { const h = document.querySelector('#flMC .gz-hero'), nav = document.querySelector('#flMC .gz-tabs'), s = document.querySelector('.gx-sheet').getBoundingClientRect(), n = nav?.getBoundingClientRect();
         return { bg: getComputedStyle(h).backgroundImage, crests: h.querySelectorAll('.gx-title .gx-crest :is(img,.fl-mono)').length, inside: !n || (n.left >= s.left - 1 && n.right <= s.right + 1), over: document.documentElement.scrollWidth > innerWidth + 1 } });
-      assert.ok(/gradient/.test(r.bg), 'no team colours on the scoreboard'); assert.strictEqual(r.crests, 2); assert.ok(r.inside && !r.over);
+      assert.ok(/gradient/.test(r.bg), 'no stadium photo panel behind the scoreboard'); assert.strictEqual(r.crests, 2); assert.ok(r.inside && !r.over);
       await shot(p, `game-basketball-${w}`);
       await p.context().close();
     }

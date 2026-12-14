@@ -19,14 +19,47 @@
   let quiet = 0;
   function note(item) {
     if (!ok(item) || store.get('fl.recentOff', false)) return;
-    const old = R.find(x => x.key === item.key), clean = { kind: item.kind, key: item.key.slice(0, 200), label: item.label.slice(0, 120), sub: String(item.sub || '').slice(0, 140),
-      photo: item.photo || '', photo2: item.photo2 || '', open: item.open || null, at: Date.now(), ...(old?.pinned ? { pinned: true } : {}) };
+    const old = R.find(x => x.key === item.key), ctx = ctxOf(item) || old?.ctx || null, clean = { kind: item.kind, key: item.key.slice(0, 200), label: item.label.slice(0, 120), sub: String(item.sub || '').slice(0, 140),
+      photo: item.photo || '', photo2: item.photo2 || '', open: item.open || null, at: Date.now(), ...(ctx ? { ctx } : {}), ...(old?.pinned ? { pinned: true } : {}) };
     // a parlay draft, a set of filters: one of each kind is enough
     const single = ['parlay', 'filters'].includes(item.kind) ? x => x.kind === item.kind && x.key.split(':')[0] === item.key.split(':')[0] : () => false;
     R = [clean, ...R.filter(x => x.key !== item.key && !single(x))];
     const pinned = R.filter(x => x.pinned), rest = R.filter(x => !x.pinned).slice(0, Math.max(0, MAX - pinned.length));
     R = R.filter(x => x.pinned || rest.includes(x));
     clearTimeout(quiet); quiet = setTimeout(save, 150);   // a view that settles in steps (two players loading) is written once
+  }
+  /* the game a Lab view was about (premium v3, Feature D): the open line for that player and stat when the view was
+     noted, from the verified feed (markets.js), so the list can tell a current matchup from one that has ended */
+  const norm = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  function ctxOf(item) {
+    const l = item.open?.lab; if (item.ctx?.start) return item.ctx; if (!l || item.kind !== 'player' || !l.name) return null;
+    try { const xs = window.flMarkets?.open?.(l.sport) || [], mine = xs.filter(p => norm(p.name) === norm(l.name)), m = mine.find(p => !l.stat || p.k === l.stat) || mine[0];
+      const t = m?.start ? +new Date(m.start) : 0; return t ? { start: t, opp: m.opp || '', team: m.team || '' } : null } catch (e) { return null }
+  }
+  const GAME_MS = 4 * 36e5;   // a game is over well within four hours of its start in every sport the Lab covers
+  const dayWord = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  /* state(item) -> { ended, live, text } | null: where the matchup behind a view stands now, in plain words.
+     "Game ended Dec 12", "Started 7:30 PM", "Tonight 7:30 PM v MIN" or "Tue 7:30 PM v MIN". null when no game is known. */
+  function state(x, now = Date.now()) {
+    const c = x?.ctx; if (!c?.start) return null;
+    const hm = new Date(c.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), opp = c.opp ? ` v ${c.opp}` : '';
+    if (now > c.start + GAME_MS) return { ended: true, text: `Game ended ${dayWord(c.start)}` };
+    if (now >= c.start) return { live: true, text: `Started ${hm}${opp}` };
+    const today = new Date(now).toDateString() === new Date(c.start).toDateString();
+    return { text: `${today ? 'Tonight' : new Date(c.start).toLocaleDateString([], { weekday: 'short' })} ${hm}${opp}` };
+  }
+  // what a view was set to, in words: "Over 4.5 rebounds · Last 10 · 2 filters"
+  const RANGE = { l5: 'Last 5', l10: 'Last 10', l15: 'Last 15', l20: 'Last 20', season: 'Season', all: 'All games', h2h: 'Against the opponent' };
+  function settings(x) {
+    const l = x?.open?.lab || {}, f = l.filters || x?.open?.filters, nf = f && typeof f === 'object' ? Object.keys(f).filter(k => k !== 'sport' && f[k] != null && f[k] !== '' && f[k] !== 'all').length : 0;
+    return [x?.sub, RANGE[l.range] || '', nf ? `${nf} ${nf === 1 ? 'filter' : 'filters'}` : ''].filter(Boolean).join(' · ');
+  }
+  /* resume(item): reopen a view exactly as it was (stat, line, side, sample, filters). When its game has ended, the line
+     it was set to has closed, so the same player and stat open on today's research (tonight's line, if one is posted). */
+  function resume(x) {
+    const st = state(x);
+    if (st?.ended && x.open?.lab) { const { line, side, ...rest } = x.open.lab; return open({ ...x, open: { ...x.open, lab: rest } }) }
+    return open(x);
   }
   const drop = key => { if (!R.some(x => x.key === key)) return; R = R.filter(x => x.key !== key); save() };
   const pin = (key, on) => { const x = R.find(y => y.key === key); if (!x) return; if (on ?? !x.pinned) x.pinned = true; else delete x.pinned; save(); return !!x.pinned };
@@ -61,7 +94,7 @@
       return;
     }
   }
-  window.flRecent = { note, drop, pin, clear, list, open, verb, KINDS };
+  window.flRecent = { note, drop, pin, clear, list, open, resume, state, settings, verb, KINDS };
 
   // the older lists Home and the Lab kept are folded in once, so the first visit after this change isn't empty
   if (!store.get('fl.recentMoved', false)) {

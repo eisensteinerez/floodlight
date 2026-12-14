@@ -14,6 +14,8 @@
        p: lab.html's player or team (p.games newest first, each with season and rest set by lab.html)
        gs: the games that pass the filters for this stat; o: { k, stat, line, side, yes, f: the filters, sameOpp }
      flLabSplits.bind({ state, render, nextOpp }) -> wires the chips, Reset, More filters, row selection and sorting
+     flLabSplits.bar(p, o)       -> the filter toolbar alone (the Lab shows it above the chart, inside a .lsp box, and
+                                    passes o.bar = false to html() so the Splits tab doesn't repeat it)
 
    Counting: a game that lands on the line is a push and leaves the rate (hits / decided games). Under 5 decided games a
    row shows its count and "Small sample", never a rate; 5–9 shows the rate, also marked "Small sample". Nothing is
@@ -77,7 +79,8 @@
       const keep = g => g.rest != null && g.rest <= 30;
       const rows = bands.map(([a, b, l]) => row('rest:' + a, l, gs.filter(g => keep(g) && g.rest >= a && g.rest <= b))).filter(r => r.n);
       // tonight's rest, when the next game's date is known: the days between the last game and the next one
-      const last = p.games[0]?.date, nd = p.next?.date;
+      // o.nextOver: the listed game is already over (a stale schedule, lab.html decides), so no "Next game" rest to mark
+      const last = p.games[0]?.date, nd = o.nextOver ? null : p.next?.date;
       if (last && nd) { const d = Math.round((localDay(nd) - dayOf(last)) / 864e5) - 1; if (d >= 0 && d <= 30) { const b = bands.find(([a, z]) => d >= a && d <= z); if (b) nextRest = { id: 'rest:' + b[0], days: d, label: b[2] } } }
       groups.push({ id: 'schedule', label: 'Schedule', rows, none: rows.length ? '' : 'No rest days on record for these games.', note: rOff ? 'The Rest filter is on, so only that rest is counted.' : '' });
     }
@@ -116,7 +119,8 @@
     if (f.comp && f.comp !== 'all') out.push(['comp', f.comp]);
     return out;
   }
-  const isDefault = (f, nextOpp) => (!f.season || f.season === 'all') && (!f.venue || f.venue === 'all') && !f.minMin && !f.maxMin && (!f.rest || f.rest === 'all') && (!f.res || f.res === 'all') && (!f.comp || f.comp === 'all') && (f.opp || '') === (nextOpp || '');
+  // the default is every game: All opponents included (fix round F1: the Opponent control is a real filter, off by default)
+const isDefault = f => (!f.season || f.season === 'all') && (!f.venue || f.venue === 'all') && !f.minMin && !f.maxMin && (!f.rest || f.rest === 'all') && (!f.res || f.res === 'all') && (!f.comp || f.comp === 'all') && !f.opp;
 
   function toolbar(p, o, m) {
     const f = o.f, sel = (name, label, opts, extra = '') => `<label class="lsp-f"><span>${label}</span><select class="lsp-s" data-f="${name}"${extra}>${opts}</select></label>`;
@@ -133,11 +137,11 @@
       comps.length > 1 ? sel('comp', 'Competition', op('all', 'All competitions', f.comp === 'all') + comps.map(c => op(c, c, f.comp === c)).join('')) : '',
     ].filter(Boolean);
     const hiddenOn = ['minMin', 'maxMin', 'rest', 'res', 'comp'].filter(x => x === 'minMin' || x === 'maxMin' ? f[x] : f[x] && f[x] !== 'all').length - (f.minMin && f.maxMin ? 1 : 0);
-    const ch = chips(p, f, nx), dflt = isDefault(f, nx);
+    const ch = chips(p, f, nx), dflt = isDefault(f);
     return `<div class="lsp-bar" role="group" aria-label="Split filters">
       ${sel('season', 'Season', op('all', seasons.length > 1 ? `All seasons (${seasons.length})` : seasons[0] ? seasons[0] : 'All games', f.season === 'all') + (seasons.length > 1 ? seasons.map(x => op(x, x, f.season === x)).join('') : ''))}
       ${fight ? '' : sel('venue', 'Venue', op('all', 'Home and away', f.venue === 'all') + op('home', 'Home only', f.venue === 'home') + op('away', 'Away only', f.venue === 'away'))}
-      ${sel('opp', 'Opponent', op('', 'Any opponent', !f.opp) + (f.opp && !opps.some(g => sameOpp(g, f.opp)) ? op(f.opp, f.opp + ' (next, no games yet)', true) : '') + opps.map(g => op(g.opp, g.opp + (nx && sameOpp(g, nx) ? ' (next)' : ''), sameOpp(g, f.opp))).join(''))}
+      ${sel('opp', 'Opponent', op('', 'All opponents', !f.opp) + (f.opp && !opps.some(g => sameOpp(g, f.opp)) ? op(f.opp, f.opp + (nx && f.opp === nx ? ' (next, no games yet)' : ''), true) : '') + opps.map(g => op(g.opp, g.opp + (nx && sameOpp(g, nx) ? ' (next)' : ''), !!f.opp && sameOpp(g, f.opp))).join(''))}
       ${more.length ? `<button type="button" class="lsp-btn" data-lsp="more" aria-expanded="${UI.more}" aria-controls="lspMore">More filters${hiddenOn ? ` <span class="lsp-cnt">${hiddenOn}</span><span class="sr-only"> on</span>` : ''}</button>` : ''}
       ${dflt ? '' : '<button type="button" class="lsp-btn is-quiet" data-lsp="reset">Reset</button>'}
     </div>
@@ -164,7 +168,7 @@
 
   function situational(o, m) {
     const ref = m.all.pct, cols = o.yes ? 4 : 5;
-    const scale = `<span class="lsp-scale" aria-hidden="true"><i style="left:0">0%</i><i style="left:50%">50%</i><i style="left:100%">100%</i>${ref == null ? '' : `<b class="lsp-refl" style="left:${(ref * 100).toFixed(1)}%">All ${pc(ref)}</b>`}</span>`;
+    const scale = `<span class="lsp-scale" aria-hidden="true"><i style="left:0">0%</i><i style="left:50%">50%</i><i style="left:100%">100%</i>${ref == null ? '' : `<b class="lsp-refl${ref > .85 ? ' is-end' : ref < .15 ? ' is-start' : ''}" style="left:${(ref * 100).toFixed(1)}%">All ${pc(ref)}</b>`}</span>`;
     const body = m.groups.map(g => `<tbody class="lsp-g" role="rowgroup"><tr class="lsp-gh" role="row"><th scope="rowgroup" role="columnheader" colspan="${cols}">${esc(g.label)}</th></tr>
       ${g.rows.length ? g.rows.map(r => sitRow(r, o, m)).join('') : `<tr class="lsp-r is-off" role="row"><td role="cell" class="lsp-why" colspan="${cols}">${esc(g.none || 'No games in this sample')}</td></tr>`}
       ${g.note ? `<tr class="lsp-gn" role="row"><td role="cell" colspan="${cols}">${esc(g.note)}</td></tr>` : ''}</tbody>`).join('');
@@ -186,12 +190,13 @@
     const S = UI.osort, sameOpp = o.sameOpp || ((g, x) => g.opp === x), cur = o.f.opp || '';
     const val = (r, c) => c === 'name' ? r.opp : c === 'rate' ? (r.dec >= MIN_N ? r.pct : -1) : c === 'avg' ? (r.avg ?? -1) : r.n;
     const rows = m.opps.slice().sort((a, b) => { const x = val(a, S.col), y = val(b, S.col); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * S.dir || b.n - a.n || a.opp.localeCompare(b.opp) });
-    const pin = cur ? rows.findIndex(r => sameOpp({ opp: r.opp, oppAbbr: r.abbr }, cur)) : -1;
+    // the opponent the filter picked leads (gold, it is the selection); with no filter, tonight's opponent leads, unmarked
+    const nx = o.nextOpp || '', lead = cur || nx, pin = lead ? rows.findIndex(r => sameOpp({ opp: r.opp, oppAbbr: r.abbr }, lead)) : -1;
     const ordered = pin > 0 ? [rows[pin], ...rows.slice(0, pin), ...rows.slice(pin + 1)] : rows;
-    const shown = UI.allOpp ? ordered : ordered.slice(0, OPP_ROWS), nx = o.nextOpp || '';
+    const shown = UI.allOpp ? ordered : ordered.slice(0, OPP_ROWS);
     const th = (c, l, cls = '') => { const on = S.col === c; return `<th scope="col" role="columnheader" class="${cls}" aria-sort="${on ? (S.dir < 0 ? 'descending' : 'ascending') : 'none'}"><button type="button" class="lsp-sort${on ? ' is-on' : ''}" data-lspsort="${c}">${l}<span class="lsp-arr" aria-hidden="true">${on ? (S.dir < 0 ? '↓' : '↑') : ''}</span></button></th>` };
     const sortName = { n: 'games', rate: 'hit rate', avg: 'average', name: 'name' }[S.col];
-    const row = r => { const on = pin >= 0 && r === rows[pin], rated = r.dec >= MIN_N, isNext = nx && sameOpp({ opp: r.opp, oppAbbr: r.abbr }, nx);
+    const row = r => { const on = !!cur && pin >= 0 && r === rows[pin], rated = r.dec >= MIN_N, isNext = nx && sameOpp({ opp: r.opp, oppAbbr: r.abbr }, nx);
       return `<tr class="lsp-or${on ? ' is-sel' : ''}" role="row"><th scope="row" role="rowheader" class="lsp-on"><button type="button" class="lsp-ob" data-lspopp="${esc(r.opp)}" aria-pressed="${on}">${mark(p, r)}<span class="lsp-onm">${esc(r.opp)}</span></button>${isNext || !rated || small(r) ? `<span class="lsp-otags">${isNext ? '<em class="lsp-tag is-next">Next</em>' : ''}${!rated || small(r) ? '<em class="lsp-tag">Small sample</em>' : ''}</span>` : ''}</th>
         <td role="cell" class="lsp-n">${r.n}</td>${o.yes ? '' : `<td role="cell" class="lsp-n">${f1(r.avg)}</td>`}<td role="cell" class="lsp-n lsp-orate"><b>${rated ? pc(r.pct) : '–'}</b><small>${r.hit}/${r.dec}</small></td></tr>` };
     const missing = cur && pin < 0 ? `<p class="lsp-meta">No games against ${esc(cur)} in this sample${nx && cur === nx ? ' yet' : ''}.</p>` : '';
@@ -208,8 +213,8 @@
     const seasonTxt = o.f.season && o.f.season !== 'all' ? `Season ${o.f.season}` : m.seasons.length > 1 ? `${m.seasons.length} seasons combined (${m.seasons.slice().reverse().join(', ')})` : m.seasons[0] ? `Season ${m.seasons[0]}` : '';
     const ctx = [esc(o.stat), `${w}${o.yes ? '' : ' ' + fmt(o.line)}`, esc(seasonTxt), `${m.all.n} ${m.all.n === 1 ? 'game' : 'games'}${m.all.push ? ` (${m.all.push} on the line)` : ''}`].filter(Boolean).join(' · ');
     const mixed = m.mixed ? `<p class="lsp-warn">These splits mix ${m.seasons.length} seasons. <button type="button" class="lsp-lk" data-lspseason="${esc(m.seasons[0])}">Count ${esc(m.seasons[0])} only</button></p>` : '';
-    if (!gs.length) return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${toolbar(p, o, m)}<p class="lsp-meta lsp-empty">No games pass these filters. Remove a filter or Reset to see the splits.</p></section>`;
-    return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${toolbar(p, o, m)}${mixed}
+    if (!gs.length) return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${o.bar === false ? '' : toolbar(p, o, m)}<p class="lsp-meta lsp-empty">No games pass these filters. Remove a filter or Reset to see the splits.</p></section>`;
+    return `<section class="lsp" aria-label="Splits"><p class="lsp-ctx">${ctx}</p>${o.bar === false ? '' : toolbar(p, o, m)}${mixed}
       <div class="lsp-grid">${situational(o, m)}${opponents(p, o, m)}</div>
       <p class="lsp-meta lsp-foot">Every game that passes the filters counts, not only the last 5, 10 or 20. A game on the line is left out of the rate. Under ${MIN_N} decided games a split shows its count only, and under ${SMALL_N} it is marked Small sample. A gap between two splits is not a test of significance.</p></section>`;
   }
@@ -217,7 +222,7 @@
   /* ---------- events ---------- */
   let B = null;
   function bind(b) { B = b }
-  const DEF = { season: 'all', venue: 'all', comp: 'all', res: 'all', rest: 'all', minMin: 0, maxMin: 0 };
+  const DEF = { season: 'all', venue: 'all', comp: 'all', res: 'all', rest: 'all', minMin: 0, maxMin: 0, opp: '' };
   function refocus(sel, fallback) { requestAnimationFrame(() => { const el = document.querySelector(sel) || (fallback && document.querySelector(fallback)); el?.focus({ preventScroll: true }) }) }
   function redraw() { const y = scrollY; B.render(); scrollTo(0, y) }
   if (typeof document !== 'undefined') document.addEventListener('click', e => {
@@ -225,18 +230,19 @@
     const S = B.state();
     if (t.dataset.lsp === 'more') { UI.more = !UI.more; const box = document.getElementById('lspMore'); if (box) box.hidden = !UI.more; t.setAttribute('aria-expanded', UI.more); if (UI.more) box?.querySelector('input,select')?.focus(); return }
     if (t.dataset.lsp === 'allopp') { UI.allOpp = !UI.allOpp; redraw(); return refocus('.lsp [data-lsp="allopp"]') }
-    if (t.dataset.lsp === 'reset') { Object.assign(S, DEF); S.opp = B.nextOpp() || ''; if (S.range === 'h2h' && !S.opp) S.range = 'l10'; redraw(); return refocus('.lsp [data-f="season"]') }
-    if (t.dataset.lspx) { const k = t.dataset.lspx; if (k === 'min') { S.minMin = 0; S.maxMin = 0 } else if (k === 'opp') { S.opp = ''; if (S.range === 'h2h') S.range = 'l10' } else S[k] = DEF[k];
+    // clearing the Opponent filter leaves H2H on the next opponent (lab.html h2hOpp), so the H2H tab keeps its games
+    if (t.dataset.lsp === 'reset') { Object.assign(S, DEF); S.opp = ''; redraw(); return refocus('.lsp [data-f="season"]') }
+    if (t.dataset.lspx) { const k = t.dataset.lspx; if (k === 'min') { S.minMin = 0; S.maxMin = 0 } else if (k === 'opp') S.opp = ''; else S[k] = DEF[k];
       redraw(); return refocus('.lsp [data-lspx]', '.lsp [data-f="season"]') }
     if (t.dataset.lspseason) { S.season = t.dataset.lspseason; redraw(); return refocus('.lsp [data-f="season"]') }
     if (t.dataset.lspsel) { const id = t.dataset.lspsel; UI.sel = t.getAttribute('aria-pressed') === 'true' ? '-' : id; redraw(); return refocus(`.lsp [data-lspsel="${CSS.escape(id)}"]`) }
     if (t.dataset.lspsort) { const c = t.dataset.lspsort; UI.osort = { col: c, dir: UI.osort.col === c ? -UI.osort.dir : c === 'name' ? 1 : -1 }; redraw(); return refocus(`.lsp [data-lspsort="${c}"]`) }
-    if (t.dataset.lspopp) { const v = t.dataset.lspopp; S.opp = S.opp === v ? '' : v; if (S.range === 'h2h' && !S.opp) S.range = 'l10'; redraw(); return refocus(`.lsp [data-lspopp="${CSS.escape(v)}"]`) }
+    if (t.dataset.lspopp) { const v = t.dataset.lspopp; S.opp = S.opp === v ? '' : v; redraw(); return refocus(`.lsp [data-lspopp="${CSS.escape(v)}"]`) }
   });
   // a filter changed in the toolbar re-renders the page (lab.html's change handler): give the control its focus back
   if (typeof document !== 'undefined') document.addEventListener('change', e => { const f = e.target.closest?.('.lsp [data-f]')?.dataset.f; if (f) refocus(`.lsp [data-f="${f}"]`) }, true);
 
-  const api = { model, html, bind, rate, ui: UI };
+  const api = { model, html, bind, rate, ui: UI, bar: (p, o) => toolbar(p, o, null), chips, isDefault };
   if (typeof window !== 'undefined') window.flLabSplits = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

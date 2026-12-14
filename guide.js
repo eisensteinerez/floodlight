@@ -1,5 +1,5 @@
 /* Floodlight · "How to use Floodlight": one short section per area, each with a small working picture and a link
-   to the real thing. Also holds What's new, Help and feedback, and the welcome tour.
+   to the real thing. Also holds What's new, Help and feedback, and the tour (opened only from this page).
    Nothing here reads match data. The pictures are drawn with the same shared pieces the real pages use. */
 (() => {
   const { esc } = flCore;
@@ -17,7 +17,7 @@
       return `<div class="gd-bars" style="--line:${line / max * 100}%">${v.map(x => `<i class="${x > line ? 'ov' : 'un'}" style="height:${x / max * 100}%"></i>`).join('')}<span class="gd-line"><em>Line 20.5</em></span></div>
         <span class="lb">Sample bars: over the line is filled, under is outlined</span>` },
     heat: () => `<div class="gd-heat"><div id="gdMeter">${window.flHeat?.meter(72, { compact: true }) || ''}</div>
-        <label class="fl-f gd-range"><span>Drag to see every level</span><input type="range" id="gdHeat" min="0" max="100" step="1" value="72" aria-valuetext="72, Heating up"></label></div>`,
+        <label class="fl-f gd-range"><span>Drag to see how each estimate reads</span><input type="range" id="gdHeat" min="0" max="100" step="1" value="72" aria-valuetext="Model 72%"></label></div>`,
     predictions: () => `<div class="gd-edge"><div class="gd-edge-r"><span class="lb">Our number</span><div class="trak"><i style="width:58%"></i></div><b class="num">58%</b></div>
         <div class="gd-edge-r"><span class="lb">Market</span><div class="trak mk"><i style="width:52%"></i></div><b class="num">52%</b></div>
         <div class="gd-edge-t"><span class="lb">Edge</span><b class="fig num">+6</b></div><span class="lb">A worked example, not a pick</span></div>`,
@@ -40,8 +40,8 @@
       text: `Home shows what is on tonight in every sport, and Live lists every game in play right now. Scores and clocks update on their own, so there is nothing to refresh. Open any game for its match centre: stats, lineups and play by play.` },
     { id: 'lab', title: 'The Lab', go: 'data-shell="lab"', words: 'lab research player team prop line search chart command bar hit rate',
       text: `The Lab is where you look up any player, team or prop. Type a name in the command bar, or press ${KEY} from anywhere, and you get their recent games as a chart with the line drawn across it. Move the line, switch the stat or pick an opponent to see how often it would have hit.` },
-    { id: 'heat', title: 'Heat meter', go: 'data-shell="lab"', words: 'heat meter ice cold cool coin flip heating up on fire colour color 0 100',
-      text: `The heat meter is one number from 0 to 100 for how a player is running against a line. Up to 19 is ice cold, 20 to 39 is cool, 40 to 59 is a coin flip, 60 to 79 is heating up, and 80 or more is on fire. It always shows the number, the label and an icon, so you never have to read it by color alone.` },
+    { id: 'heat', title: 'Model estimate', go: 'data-shell="lab"', words: 'model estimate heat meter chance percent calibration colour color 0 100 hit rate history',
+      text: `The Model estimate is Floodlight’s chance, from 0 to 100%, that a player lands on the side of the line shown. It is the same number on Home, the Prop Board, Predictions and the Lab. It is an estimate, not a promise: a 62% side still misses about 4 times in 10. Hit rates such as “8 of the last 10” are history, a different number. The percentage is always written out, so you never have to read it by colour alone.` },
     { id: 'predictions', title: 'Predictions', go: 'data-shell="pred"', words: 'predictions edge market odds track record calibration slip picks',
       text: `Predictions ranks the picks where our number and the market disagree most. Edge is our chance minus the market’s chance: if we say 58% and the odds imply 52%, the edge is +6. The track record shows how often picks at each confidence level really hit, and it stays on the page when the results are bad. These are estimates, never guarantees.` },
     { id: 'parlays', title: 'Parlays', go: 'data-shell="parlays"', words: 'parlays parlay tracker legs picks live read odds books record units stake slip lock',
@@ -56,15 +56,15 @@
       get text() { return window.flTheme?.one ? 'Floodlight has one look, Stadium Gold. Text size, brightness, reduced motion and high contrast are in Settings.' : 'Floodlight comes in six looks: Night Match, Team Colors, Members’ Club, Aurora Glass, Chrono and Stadium Gold. Choose one here or in Settings; it applies at once and follows your account. Text size, brightness, reduced motion and high contrast live in Settings too.' } },
   ];
   const NEWS = [
-    ['A sixth theme: Stadium Gold', 'A night stadium behind every page, gold light and broadcast type. Choose it in Settings.'],
+    ['One look: Stadium Gold', 'Night-stadium charcoal, gold kept for selection and the main action, and Geist type with even-width numbers.'],
     ['UFC: official rankings and champion gold', 'Ranks and champions now come from the UFC’s own list. Champions wear a gold belt beside their name, upcoming events reach further ahead, and every fighter profile shows their prime and how close they are to it now.'],
     ['Parlays you can follow live', 'Lock in your picks before the games start. During the games, see how each one is doing, our live read on the whole parlay and the books’ live price.'],
     ['Your record on your profile', 'Wins, losses, hit rate, units and a chart, counted from your own finished parlays. Plus favorite themes you can switch between from the menu.'],
     ['Five themes', 'Night Match, Team Colors, Members’ Club, Aurora Glass and Chrono. Choose yours in Settings. The old light and dark switch is now part of the themes.'],
     ['One menu for your account', 'The round button at the top right holds your profile, Settings, the theme, this guide and Sign out.'],
     ['One Lab for players, teams and props', 'The player, team and prop screens are now one place, with a command bar you can open from anywhere and boards you can save.'],
-    ['The heat meter', 'A single ice-to-fire reading for how a player is running against a line.'],
-    ['A new Home', 'The featured game, who is hot and who is cold, and everything live across sports.'],
+    ['One Model estimate', 'Floodlight’s chance for a prop’s side, the same number on every page, kept apart from hit rates, which are history.'],
+    ['A new Home', 'The featured game, recent hit rates against today’s lines, and everything live across sports.'],
     ['Predictions as an edge board', 'Picks ranked by how far our number is from the market, with an honest track record.'],
     ['Profiles, champions and transfers', 'Rebuilt player and fighter pages, a gold page for champions, and a transfer window that covers more sports.'],
   ];
@@ -73,7 +73,7 @@
     ['I can’t open the Lab, Predictions or Transfers', 'Your admin chooses which services each member can use. Ask them to switch it on for you from the Members page.'],
     ['How do I change my name or favorite teams?', 'Open the round menu at the top right and choose Edit profile.'],
     ['How do I change how the site looks?', 'Open the menu, choose Theme and pick one of the five. Text size, brightness and motion are in Settings.'],
-    ['What do “edge” and “heat” mean?', 'Edge is our chance minus the market’s chance for a pick. Heat is a 0 to 100 reading of how a player is running against a line. Both are explained in the sections above.'],
+    ['What do “edge” and “Model estimate” mean?', 'The Model estimate is Floodlight’s chance for the side shown. Edge is that chance minus the market’s chance for the same side, in points. Both are explained in the sections above.'],
   ];
 
   function section(s, i) {
@@ -84,7 +84,7 @@
   function render(el) {
     const me = (() => { try { return S.me } catch (e) { return null } })();
     el.innerHTML = `<header class="pg-head"><div><h1 class="pg-title">How to use <em>Floodlight</em></h1><p class="pg-sub">Seven short sections. Each one takes you to the real thing.</p></div>
-        <button type="button" class="bt ghost" data-guide="tour">${ic('spark', 18)}Replay the welcome tour</button></header>
+        <button type="button" class="bt ghost" data-guide="tour">${ic('help', 18)}Take the tour</button></header>
       <div class="gd-top"><label class="gd-search"><span class="sr-only">Search the guide</span>${ic('search', 18)}<input class="inp" type="search" id="gdQ" placeholder="Search the guide" autocomplete="off"></label>
         <nav class="cx-row scroll" aria-label="Guide sections">${SECTIONS.map(s => `<a class="cx sm" href="#gd-${s.id}" data-guide-jump="gd-${s.id}">${esc(s.title)}</a>`).join('')}
           <a class="cx sm" href="#gd-new" data-guide-jump="gd-new">What’s new</a><a class="cx sm" href="#gd-help" data-guide-jump="gd-help">Help and feedback</a></nav></div>
@@ -113,7 +113,7 @@
   document.addEventListener('input', ev => {
     if (ev.target.id === 'gdQ') return filter(ev.target.value);
     if (ev.target.id === 'gdHeat') { const v = +ev.target.value, box = document.getElementById('gdMeter'); if (!box || !window.flHeat) return;
-      box.innerHTML = window.flHeat.meter(v, { compact: true }); ev.target.setAttribute('aria-valuetext', `${v}, ${window.flHeat.level(v).name}`) }
+      box.innerHTML = window.flHeat.meter(v, { compact: true }); ev.target.setAttribute('aria-valuetext', window.flHeat.words ? window.flHeat.words(v) : `Model ${v}%`) }
   });
   document.addEventListener('click', ev => {
     const j = ev.target.closest?.('[data-guide-jump]'); if (j) { ev.preventDefault(); return jump(j.dataset.guideJump, true) }
@@ -141,11 +141,11 @@
     btn.disabled = false;
   });
 
-  /* ---------- the welcome tour: five cards, one idea each ---------- */
+  /* ---------- the tour: five cards, one idea each, opened on request ---------- */
   const STEPS = [
-    { icon: 'home', title: 'Welcome to Floodlight', text: 'Every sport on one page. Home shows tonight’s featured game, who is hot and what is live.', go: 'data-shell="home"', label: 'Open Home' },
+    { icon: 'home', title: 'Welcome to Floodlight', text: 'Every sport on one page. Home shows tonight’s featured game, recent hit rates against today’s lines and what is live.', go: 'data-shell="home"', label: 'Open Home' },
     { icon: 'lab', title: 'The Lab answers the question', text: `Look up any player, team or prop and see how often it would have hit. Press ${KEY} from anywhere to start typing.`, go: 'data-shell="lab"', label: 'Open the Lab' },
-    { icon: 'bolt', title: 'Read the heat meter', text: 'One number from 0 to 100. Low is ice cold, the middle is a coin flip, high is on fire. It always comes with a label and an icon.', go: 'data-page="guide" data-arg="heat"', label: 'See every level' },
+    { icon: 'grid', title: 'The Prop Board', text: 'Every open player line in one table. “L10 7/10” means over in 7 of the last 10 games. Select a row for its chart.', go: 'data-shell="lab"', label: 'Open the Lab' },
     { icon: 'pred', title: 'Predictions show the edge', text: 'Picks are ranked by how far our number is from the market. Edge is ours minus theirs, and the track record is always on the page.', go: 'data-shell="pred"', label: 'Open Predictions' },
     { icon: 'palette', title: 'Make it yours', text: 'Text size, brightness and motion are in Settings. The round menu at the top right holds your profile and this guide.', go: 'data-page="settings" data-arg="theme"', label: 'Choose a theme' },
   ];
@@ -184,11 +184,8 @@
     function close(leaving) { if (!box || box.hidden) return; box.hidden = true; if (!leaving) back?.focus?.() }
     return { start, close, seen: () => { try { return !!localStorage.getItem('fl.tour') } catch (e) { return true } } };
   })();
-  // first visit after signing in (or on an open site): show the tour once
-  let offered = false;
-  function offer() { if (offered || tour.seen() || window.FL_PREVIEW) return; if (document.querySelector('.flg:not([hidden]),.modal:not([hidden]),[aria-modal="true"]:not([hidden])')) return; offered = true; tour.start(document.getElementById('flDots')) }
-  document.addEventListener('fl:me', () => { try { if (S.me) setTimeout(offer, 900) } catch (e) { flLog('guide', e) } });
-
+  // Dec 12 redesign: the tour never opens by itself (no popup after sign-in or onboarding). It opens from this page's
+  // "Take the tour" button; the Lab explains itself with one-time hints where they're needed (labacts.js).
   window.flTour = tour;
   window.flPages?.add('guide', { title: 'How to use Floodlight', render, onShow, fresh: true });
 })();

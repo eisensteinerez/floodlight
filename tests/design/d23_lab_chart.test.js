@@ -1,164 +1,131 @@
-// The main Lab chart, editorial (Erez, Dec 11): slim flat bars, the line as a thin gold rule named at the edge ("Line
-// 24.5"), a faint wash on the winning side, hits teal and misses coral by the chosen side, a game on the line a push that
-// counts as neither, no number on every bar, a handful of real dates, and one game at a time from the pointer, a tap
-// or the arrow keys, in the app's one tooltip. Also the Lab's other charts and hero: the same gold line, no glow, no
-// gold badges. Stand-in player: tests/fixtures/lab_player.js (30 games, newest Dec 10, PrizePicks points line 24.5).
+// The Lab's main chart, Dec 12 2026 redesign: the page draws one persistent flChart (flchart.js) in #lrChartBox and
+// only updates it. The line, the side, the sample, the stat and the filters change the bars in place (no re-mount);
+// dragging the line tag and the line stepper stay in step; a game on the line is a push and counts as neither; the
+// keyboard walks the games in the chart's one tooltip; a bar opens the game breakdown; the other Lab charts
+// (distribution, ladder) mark the line in the same ink as the main chart. Stand-in player: tests/fixtures/lab_player.js
+// (30 games, newest Dec 10, PrizePicks points line 24.5).
 // Run: node tests/design/d23_lab_chart.test.js
 const assert = require('assert');
 const { boot, t, done } = require('../ui_dec8/harness');
 const F = require('../fixtures/lab_player');
 
-const GOLD = 'rgb(231, 185, 79)', TEAL = 'rgb(36, 170, 142)', CORAL = 'rgb(229, 96, 75)';
-const LAST10 = F.player().games.slice(0, 10), VALS = LAST10.map(g => g.v.pts).reverse();   // oldest first, as drawn
+const GAMES = F.player().games, VALS = n => GAMES.slice(0, n).map(g => g.v.pts).reverse();   // oldest first, as drawn
 const DAY = d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const want = (vals, line, side) => vals.map(v => v === line ? 'push' : (v > line) === (side === 'over') ? 'hit' : 'miss');
 
 async function open(B, w, q = '') {
   const touch = w < 500, ctx = await B.browser.newContext({ viewport: { width: w, height: 900 }, isMobile: touch, hasTouch: touch, timezoneId: 'America/New_York' });
   await ctx.addInitScript(() => { localStorage.setItem('floodlight-theme', 'stadium-gold'); localStorage.setItem('fl.labTour', '"done"') });
   await ctx.route(/\/api\/lab\/player\?/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.player()) }));
   const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
-  await p.goto(B.base + 'lab?player=Test%20Guard&sport=nba&stat=pts' + q); await p.waitForSelector('#chart .bars .b', { timeout: 15000 });
+  await p.goto(B.base + 'lab?player=Test%20Guard&sport=nba&stat=pts' + q); await p.waitForSelector('#lrChartBox .flc--main .flc-c', { timeout: 15000 });
+  await p.evaluate(() => { document.querySelector('#lrChartBox .flc').__keep = 1 });   // to prove the chart is updated, never re-made
   await p.waitForTimeout(250); return p;
 }
-const picked = p => p.evaluate(() => { const bs = [...document.querySelectorAll('#chart .bars .b')], tip = document.getElementById('tip');
-  return { at: bs.findIndex(b => b.classList.contains('on')), on: bs.filter(b => b.classList.contains('on')).length, tip: tip.style.display === 'block' ? tip.innerText.replace(/\s+/g, ' ').trim() : '',
-    live: document.getElementById('chLive')?.textContent || '', dim: bs.length > 1 ? +getComputedStyle(bs.find(b => !b.classList.contains('on')).querySelector('i')).opacity : 1 } });
-const cls = p => p.$$eval('#chart .bars .b', bs => bs.map(b => ['hit', 'miss', 'push'].find(c => b.classList.contains(c)) || '?'));
-const want = (line, side) => VALS.map(v => v === line ? 'push' : (v > line) === (side === 'over') ? 'hit' : 'miss');
+const chart = p => p.evaluate(() => { const root = document.querySelector('#lrChartBox .flc--main'), cs = [...root.querySelectorAll('.flc-c')].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);   // kept columns stay put in the DOM; the x position is the order
+  return { kept: root.__keep === 1, roots: document.querySelectorAll('#lrChartBox .flc').length, n: cs.length,
+    oc: cs.map(c => ['hit', 'miss', 'push'].find(k => c.classList.contains('is-' + k)) || '?'), tag: root.querySelector('.flc-tag-v').textContent.trim(),
+    input: document.getElementById('line')?.value, cap: document.getElementById('lrCap')?.textContent.replace(/\s+/g, ' ').trim() || '',
+    rows: root.querySelectorAll('table tbody tr').length, old: document.querySelectorAll('#chart .bars, .bars .b').length } });
+const settle = p => p.waitForTimeout(260);
 
 (async () => {
   const B = await boot();
 
-  await t('1440: slim flat bars, one gold rule named "Line 24.5" past the plot, no number on every bar, a few real dates, the sample in the title', async () => {
+  await t('1440: one flChart in the chart card, the last 10 games oldest first, hit or miss by the posted line, the caption names the dates', async () => {
+    const p = await open(B, 1440), c = await chart(p);
+    assert.strictEqual(c.roots, 1, 'one chart'); assert.strictEqual(c.old, 0, 'the old bar chart is gone');
+    assert.strictEqual(c.n, 10); assert.strictEqual(c.rows, 10, 'the hidden table reads the same 10 games');
+    assert.deepStrictEqual(c.oc, want(VALS(10), 24.5, 'over'));
+    assert.strictEqual(c.tag, '24.5'); assert.strictEqual(c.input, '24.5');
+    assert.ok(/^Last 10 games · all opponents/.test(c.cap) &&   // F1: the caption names the sample and the opponents
+       c.cap.includes(DAY(GAMES[9].date)) && c.cap.includes(DAY(GAMES[0].date)), 'caption: ' + c.cap);
+    const box = await p.$eval('#lrChart', e => { const r = e.getBoundingClientRect(), b = e.closest('.lr-body').getBoundingClientRect(); return r.width / b.width });
+    assert.ok(box > 0.62 && box < 0.74, 'the chart is about two thirds of the page (Round v4: the prototype’s 7:3 split, inside the main card): ' + box);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('The chart is updated in place: the line stepper, the side, the sample and the stat change the bars without a new chart', async () => {
     const p = await open(B, 1440);
-    const r = await p.evaluate(() => {
-      const bars = document.querySelector('#chart .bars'), bs = [...bars.querySelectorAll('.b')], card = getComputedStyle(bars.closest('.card'));
-      const fill = bs.map(b => { const i = b.querySelector('i'), cs = getComputedStyle(i); return { w: i.getBoundingClientRect().width, r: parseFloat(cs.borderTopLeftRadius), img: cs.backgroundImage } });
-      const shown = el => el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0;
-      const ln = bars.querySelector('.ln'), ls = getComputedStyle(ln), lab = ln.querySelector('span');
-      const grid = [...bars.querySelectorAll('.gl:not(.zero)')].map(g => getComputedStyle(g).borderTopColor);
-      return { n: bs.length, fill, ems: bs.filter(b => shown(b.querySelector('em'))).length, color: ls.borderTopColor, lw: parseFloat(ls.borderTopWidth), text: lab.textContent.trim(),
-        labL: lab.getBoundingClientRect().left, lnR: ln.getBoundingClientRect().right, labR: lab.getBoundingClientRect().right, vw: innerWidth,
-        dates: bs.map(b => b.querySelector('.bl')).filter(shown).map(x => x.textContent.trim()), head: document.querySelector('#chart .chh').innerText.replace(/\s+/g, ' '),
-        shadow: card.boxShadow, bw: parseFloat(card.borderTopWidth), grid, focusable: bs.filter(b => b.tabIndex >= 0).length, role: bars.getAttribute('role'), label: bars.getAttribute('aria-label') };
-    });
-    assert.strictEqual(r.n, 10, 'the last 10 games');
-    assert.ok(r.fill.every(f => f.w >= 4 && f.w <= 18 && f.r <= 2 && f.img === 'none'), 'slim, flat, barely rounded: ' + JSON.stringify(r.fill[0]));
-    assert.strictEqual(r.ems, 0, 'no number above every bar until a game is picked');
-    assert.strictEqual(r.color, GOLD); assert.ok(r.lw > 0 && r.lw <= 2, 'a thin rule: ' + r.lw);
-    assert.strictEqual(r.text, 'Line 24.5');
-    assert.ok(r.labL >= r.lnR - 1 && r.labR <= r.vw, `the label sits at the plot's edge, inside the page: ${r.labL} ${r.lnR} ${r.labR}`);
-    assert.ok(r.dates.length >= 3 && r.dates.length <= 8, 'a few dates, not one per bar: ' + r.dates);
-    assert.ok(r.dates.every(d => /^[A-Z][a-z]{2} \d{1,2}$/.test(d)), 'dates, not opponents: ' + r.dates);
-    const ts = r.dates.map(d => Date.parse(`${d} 2026`)); assert.ok(ts.every((x, i) => !i || x > ts[i - 1]), 'oldest on the left: ' + r.dates);
-    assert.strictEqual(r.dates[r.dates.length - 1], DAY(LAST10[0].date), 'the newest game is always dated');
-    assert.match(r.head, new RegExp(`10 games · ${DAY(LAST10[9].date)} to ${DAY(LAST10[0].date)}`));
-    assert.strictEqual(r.shadow, 'none'); assert.strictEqual(r.bw, 0, 'no box around the chart');
-    assert.ok(r.grid.length && r.grid.every(c => { const a = /rgba\([^)]*,\s*([\d.]+)\)/.exec(c); return a && +a[1] <= 0.16 }), 'very light gridlines: ' + r.grid);
-    assert.strictEqual(r.focusable, 0, 'one tab stop for the chart, not one per bar'); assert.strictEqual(r.role, 'group');
-    assert.match(r.label, /oldest first.*Line 24\.5.*Over in \d+ of \d+.*arrow keys/);
+    await p.click('[data-step="1"]'); await settle(p);
+    let c = await chart(p); assert.ok(c.kept); assert.strictEqual(c.tag, '25'); assert.deepStrictEqual(c.oc, want(VALS(10), 25, 'over'));
+    await p.click('[data-side="under"]'); await settle(p);
+    c = await chart(p); assert.ok(c.kept); assert.deepStrictEqual(c.oc, want(VALS(10), 25, 'under'), 'for the Under, games below the line are the hits');
+    await p.click('.lr-hit[data-r="l20"]'); await settle(p);
+    c = await chart(p); assert.ok(c.kept); assert.strictEqual(c.n, 20); assert.deepStrictEqual(c.oc, want(VALS(20), 25, 'under'));
+    assert.ok(c.cap.startsWith('Last 20 games'), c.cap);
+    await p.click('.lr-st[data-k="reb"]'); await settle(p);
+    c = await chart(p); assert.ok(c.kept, 'a new stat is an update too'); assert.strictEqual(c.tag, '7.5', 'the posted rebounds line');
+    assert.deepStrictEqual(c.oc, want(GAMES.slice(0, 20).map(g => g.v.reb).reverse(), 7.5, 'over'), 'a new stat starts on the Over (the board side), the sample carries over');
+    assert.strictEqual(c.roots, 1); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  });
+
+  await t('A game on the line is a push: neither colour, and the numbers leave it out of the count', async () => {
+    const L = GAMES[0].v.pts, p = await open(B, 1440, `&line=${L}`), c = await chart(p);
+    assert.strictEqual(c.oc[9], 'push', 'the newest game finished on the line');
+    assert.deepStrictEqual(c.oc, want(VALS(10), L, 'over'));
+    const hits = c.oc.filter(k => k === 'hit').length, dec = c.oc.filter(k => k !== 'push').length;
+    const rate = await p.$eval('.lr-hit[data-r="l10"] .lr-hit-c', e => e.textContent);
+    assert.ok(rate.startsWith(`${hits}/${dec}`), 'the push is left out: ' + rate);
+    const fill = await p.$eval('#lrChartBox .flc--main .flc-c.is-push .flc-f--push', e => +getComputedStyle(e).opacity);
+    assert.ok(fill > 0, 'the push has its own fill');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Over and Under: hits teal and misses coral by the chosen side, the wash on the winning side, a game on the line is a push and counts as neither', async () => {
-    const L = VALS[VALS.length - 1], p = await open(B, 1440, `&line=${L}`);   // the newest game finished on the line
-    const read = () => p.evaluate(() => { const bs = [...document.querySelectorAll('#chart .bars .b')], z = document.querySelector('#chart .zn.hit').getBoundingClientRect(), l = document.querySelector('#chart .ln').getBoundingClientRect();
-      return { bg: bs.map(b => getComputedStyle(b.querySelector('i')).backgroundColor), key: document.querySelector('#chart .key').innerText, wash: z.top < l.top - 2 ? 'above' : 'below', sum: document.querySelector('.sum')?.innerText || '' } });
-    let c = await cls(p), r = await read();
-    assert.deepStrictEqual(c, want(L, 'over'));
-    assert.match(r.key, /Push/, 'the key names the push');
-    c.forEach((k, i) => assert.ok(k === 'hit' ? r.bg[i] === TEAL : k === 'miss' ? r.bg[i] === CORAL : ![TEAL, CORAL].includes(r.bg[i]), `${k} ${r.bg[i]}`));
-    assert.strictEqual(r.wash, 'above');
-    await p.click('[data-side="under"]'); await p.waitForTimeout(200);
-    c = await cls(p); r = await read();
-    assert.deepStrictEqual(c, want(L, 'under'), 'for the Under, games below the line are the hits');
-    assert.strictEqual(r.wash, 'below');
-    const hits = c.filter(k => k === 'hit').length, dec = c.filter(k => k !== 'push').length;
-    assert.match(r.sum, new RegExp(`${hits} of ${dec}\\b`), 'the push is left out of the count: ' + r.sum);
-    assert.deepStrictEqual(p.errors, []); await p.context().close();
-  });
-
-  await t('Keyboard: one tab stop; focus picks the newest game, the arrows, Home and End walk the games, the live region reads each, Escape lets go', async () => {
+  await t('Dragging the line: the tag (arrow keys) and the stepper input stay in step both ways, and the hit rates follow', async () => {
     const p = await open(B, 1440);
-    await p.focus('#chart .bars'); await p.waitForTimeout(300); let s = await picked(p);   // past the short fade
-    assert.strictEqual(s.at, 9, 'focus starts on the newest game');
-    const g = LAST10[0];
-    assert.ok(s.tip.includes(DAY(g.date)) && s.tip.includes(g.oppAbbr) && /\b[WL] \d+-\d+/.test(s.tip) && /\d+ min/.test(s.tip), 'date, opponent, result and minutes: ' + s.tip);
-    assert.ok(s.tip.includes(`${g.v.pts} points`) && /(Over|Under) 24\.5 by [\d.]+ · (hit|miss)/.test(s.tip), 'the value and where it landed: ' + s.tip);
-    assert.ok(s.dim < 0.6, 'the other games step back: ' + s.dim);
-    await p.keyboard.press('ArrowLeft'); s = await picked(p);
-    assert.strictEqual(s.at, 8); assert.ok(s.live.includes(`${LAST10[1].v.pts} points`) && /Over|Under|Push/.test(s.live), 'read out: ' + s.live);
-    await p.keyboard.press('Home'); assert.strictEqual((await picked(p)).at, 0);
-    await p.keyboard.press('ArrowLeft'); assert.strictEqual((await picked(p)).at, 0, 'stops at the oldest');
-    await p.keyboard.press('End'); assert.strictEqual((await picked(p)).at, 9);
-    await p.keyboard.press('Escape'); s = await picked(p);
-    assert.strictEqual(s.on, 0); assert.strictEqual(s.tip, '');
+    await p.focus('#lrChartBox .flc--main .flc-tag'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await settle(p);
+    let c = await chart(p); assert.ok(c.kept); assert.strictEqual(c.tag, '25.5'); assert.strictEqual(c.input, '25.5', 'the input follows the tag');
+    const over = VALS(10).filter(v => v > 25.5).length;
+    assert.ok((await p.$eval('.lr-hit[data-r="l10"] .lr-hit-c', e => e.textContent)).startsWith(`${over}/10`));
+    assert.strictEqual(await p.$eval('#lrSrc', e => e.textContent.trim()), 'Your line', 'a dragged line is the user\'s own line');
+    await p.fill('#line', '30'); await p.press('#line', 'Enter'); await settle(p);
+    c = await chart(p); assert.strictEqual(c.tag, '30', 'the tag follows the input'); assert.deepStrictEqual(c.oc, want(VALS(10), 30, 'over'));
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Pointer: the game under the pointer is picked and its card shows; leaving the chart lets it go', async () => {
+  await t('Keyboard and pointer: the arrows walk the games in the one tooltip, a click opens the game breakdown for that game', async () => {
     const p = await open(B, 1440);
-    const b = (await p.$$('#chart .bars .b'))[3], box = await b.boundingBox();
-    await p.mouse.move(box.x + box.width / 2, box.y + box.height - 12); await p.waitForTimeout(100);
-    let s = await picked(p);
-    assert.strictEqual(s.at, 3); assert.ok(s.tip.includes(DAY(LAST10[6].date)), s.tip);
-    await p.mouse.move(5, 5); await p.waitForTimeout(100); s = await picked(p);
-    assert.strictEqual(s.on, 0); assert.strictEqual(s.tip, '');
+    await p.focus('#lrChartBox .flc--main .flc-plot'); await p.keyboard.press('ArrowLeft'); await settle(p);
+    const tip = await p.$eval('#lrChartBox .flc--main .flc-tip', e => ({ on: getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0, t: e.textContent.replace(/\s+/g, ' ') }));
+    assert.ok(tip.on, 'the tooltip shows'); assert.ok(tip.t.includes(DAY(GAMES[0].date)), 'the newest game first: ' + tip.t);
+    await p.keyboard.press('Escape'); await p.focus('#line'); await settle(p);
+    const col = (await p.$$('#lrChartBox .flc--main .flc-c'))[6]   // first draw: DOM order is the drawn order
+   , b = await col.boundingBox();
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height - 30); await settle(p);
+    await p.mouse.click(b.x + b.width / 2, b.y + b.height - 30); await p.waitForSelector('#lrDlg[open], #lrDlg:not([hidden])', { timeout: 3000 });
+    const d = await p.$eval('#lrDlg', e => e.textContent.replace(/\s+/g, ' '));
+    assert.ok(d.includes(DAY(GAMES[3].date)), 'the breakdown is for the game clicked: ' + d.slice(0, 120));
+    assert.ok(d.includes(String(GAMES[3].v.pts)), 'with its numbers');
+    await p.keyboard.press('Escape'); await settle(p);
+    assert.ok(await p.$eval('#lrDlg', e => !e.open || e.hidden), 'Escape closes it');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('390, touch: a tap keeps one game and its card open, a tap elsewhere closes it; nothing overflows and the controls are 44 px', async () => {
+  await t('390, touch: the chart fits, its text is 12 px or more, and a filter change updates the same chart', async () => {
     const p = await open(B, 390);
-    const i = await (await p.$$('#chart .bars .b i'))[5].boundingBox();
-    await p.evaluate(y => scrollTo(0, y), Math.max(0, i.y - 300)); await p.waitForTimeout(150);
-    const j = await (await p.$$('#chart .bars .b i'))[5].boundingBox();
-    await p.touchscreen.tap(j.x + j.width / 2, j.y + j.height - 6); await p.waitForTimeout(400);
-    let s = await picked(p);
-    assert.strictEqual(s.at, 5); assert.ok(s.tip.includes(DAY(LAST10[4].date)), 'the card stays after the finger lifts: ' + s.tip);
-    const h = await (await p.$('#chart .chh b')).boundingBox();
-    await p.touchscreen.tap(h.x + 4, h.y + h.height / 2); await p.waitForTimeout(150); s = await picked(p);
-    assert.strictEqual(s.on, 0); assert.strictEqual(s.tip, '');
-    const r = await p.evaluate(() => { const ln = document.querySelector('#chart .ln span').getBoundingClientRect(), shown = el => getComputedStyle(el).display !== 'none';
-      return { over: document.documentElement.scrollWidth - innerWidth, labR: ln.right, vw: innerWidth, dates: [...document.querySelectorAll('#chart .bl')].filter(shown).length,
-        small: [...document.querySelectorAll('#chart .back button, #chart .back input, #chart .avg-t')].filter(e => shown(e) && e.getBoundingClientRect().height < 44).map(e => e.outerHTML.slice(0, 50)),
-        font: Math.min(...[...document.querySelectorAll('#chart .chh *, #chart .bl, #chart .gl span, #chart .ln span, #chart .back *')].filter(e => shown(e) && e.textContent.trim()).map(e => parseFloat(getComputedStyle(e).fontSize))) } });
-    assert.ok(r.over <= 0, 'no sideways scroll: ' + r.over);
-    assert.ok(r.labR <= r.vw, 'the line label stays on screen');
-    assert.ok(r.dates >= 2 && r.dates <= 4, 'about four dates on a phone: ' + r.dates);
-    assert.deepStrictEqual(r.small, [], 'touch targets under 44 px');
-    assert.ok(r.font >= 12, 'text under 12 px: ' + r.font);
+    const r = await p.evaluate(() => { const root = document.querySelector('#lrChartBox .flc'), shown = e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+      return { over: document.documentElement.scrollWidth - innerWidth, right: root.getBoundingClientRect().right, vw: innerWidth,
+        font: Math.min(...[...root.querySelectorAll('*')].filter(e => shown(e) && e.children.length === 0 && e.textContent.trim() && !e.closest('.flc-sr')).map(e => parseFloat(getComputedStyle(e).fontSize))) } });
+    assert.ok(r.over <= 0, 'no sideways scroll: ' + r.over); assert.ok(r.right <= r.vw + 0.5, 'the chart stays on screen');
+    assert.ok(r.font >= 12, 'chart text under 12 px: ' + r.font);
+    await p.tap('.lr-filt-b'); await p.waitForSelector('#lrSheet:not([hidden])');
+    await p.selectOption('#lrSheet select[data-f="venue"]', { index: 1 });
+    await settle(p);
+    const c = await chart(p); assert.ok(c.kept, 'the same chart'); assert.ok(c.n > 0 && c.n <= 10);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('One tooltip: the raised surface with a hairline and the outcome in its ink colour, never the gold pill', async () => {
+  await t('The other Lab charts mark the line in the main chart\'s ink: distribution and ladder', async () => {
     const p = await open(B, 1440);
-    await p.focus('#chart .bars');
-    const r = await p.evaluate(() => { const t = getComputedStyle(document.getElementById('tip')), o = document.querySelector('#tip .t-r'), oc = getComputedStyle(o);
-      return { bg: t.backgroundColor, fg: t.color, bw: parseFloat(t.borderTopWidth), rad: parseFloat(t.borderTopLeftRadius), out: o.className, oc: oc.color, fs: parseFloat(oc.fontSize) } });
-    assert.strictEqual(r.bg, 'rgb(23, 25, 28)'); assert.strictEqual(r.fg, 'rgb(241, 238, 223)');
-    assert.strictEqual(r.bw, 1); assert.ok(r.rad <= 8, 'radius ' + r.rad);
-    assert.strictEqual(r.oc, /hit/.test(r.out) ? 'rgb(79, 209, 174)' : /miss/.test(r.out) ? 'rgb(255, 138, 117)' : 'rgb(163, 163, 154)');
-    assert.ok(r.fs >= 12);
-    await p.context().close();
-  });
-
-  await t('No theatrics: bars are drawn at their height at once; the meter has no glow; recent results are plain letters; the other charts use the same gold line', async () => {
-    const p = await open(B, 1440);
-    const r = await p.evaluate(() => ({
-      anim: [...document.querySelectorAll('#chart .bars .b i, #chart .bars .b')].reduce((a, e) => a + e.getAnimations().length, 0),
-      fresh: !!document.querySelector('#chart .card.chart.fresh'),
-      meter: [...document.querySelectorAll('.hm')].map(e => getComputedStyle(e).boxShadow),
-      form: [...document.querySelectorAll('.form i')].map(e => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopLeftRadius]),
-      glow: [...document.querySelectorAll('.hero-bg')].filter(e => getComputedStyle(e).display !== 'none').length,
-      dist: (() => { const d = document.querySelector('.distl'); return d && [getComputedStyle(d).borderLeftColor, d.textContent.trim()] })(),
-      lad: (() => { const d = document.querySelector('.ladc'); return d && getComputedStyle(d).borderLeftColor })(),
-      titles: [...document.querySelectorAll('.chh>b')].map(b => parseFloat(getComputedStyle(b).fontSize)) }));
-    assert.strictEqual(r.anim, 0, 'no grow-in'); assert.ok(!r.fresh);
-    assert.ok(r.meter.length && r.meter.every(x => x === 'none'), 'the meter has no glow: ' + r.meter);
-    assert.ok(r.form.length && r.form.every(([bg, rad]) => bg === 'rgba(0, 0, 0, 0)' && rad === '0px'), 'W and L as letters, not badges: ' + JSON.stringify(r.form[0]));
-    assert.strictEqual(r.glow, 0, 'no blurred photo behind the hero');
-    assert.deepStrictEqual(r.dist, [GOLD, 'Line 24.5']); assert.strictEqual(r.lad, GOLD);
-    assert.ok(r.titles.length >= 3 && r.titles.every(s => s >= 18 && s <= 22), 'card titles 18 to 22 px: ' + r.titles);
+    await p.evaluate(() => { const m = document.querySelector('#lrMore'); if (m && !m.open) m.querySelector('summary').click() }); await p.waitForTimeout(150);   // F1: the research tabs sit in "More analysis"
+    await p.click('#lrTabs [data-mt="dist"]'); await p.waitForSelector('#lrPanel .distl', { timeout: 5000 });
+    const r = await p.evaluate(() => ({ main: (e => { e.style.color = 'var(--fl-line)'; document.body.append(e); const c = getComputedStyle(e).color; e.hidden = true; return c })(document.createElement('i')),
+      dist: getComputedStyle(document.querySelector('#lrPanel .distl')).borderLeftColor, txt: document.querySelector('#lrPanel .distl').textContent.trim(),
+      lad: (e => e && getComputedStyle(e).borderLeftColor)(document.querySelector('#lrPanel .ladc')) }));
+    assert.strictEqual(r.txt, 'Line 24.5');
+    assert.strictEqual(r.dist, r.main, 'the distribution line is the main chart\'s line ink');
+    if (r.lad) assert.strictEqual(r.lad, r.main);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 

@@ -23,7 +23,7 @@
   const when = ts => ts ? new Date(ts * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   const span = (a, b) => { const m = Math.max(1, Math.round((b - a) / 60)); return m < 90 ? `${m} min` : `${Math.round(m / 6) / 10} h` };
   const admin = () => typeof S !== 'undefined' && S.me && (S.me.role === 'admin' || S.me.rank === 'owner' || S.me.rank === 'admin');
-  const ago = ts => window.flPlayers?.ago(ts) || '';
+  const ago = ts => window.flFmt ? window.flFmt.ago(ts) : (window.flPlayers?.ago(ts) || '');   // fmt.js: one rule for "… ago"
   // owner-only sections and buttons show only in Admin mode (admin.js); the correction form lives in the owner drawer
   const editing = () => admin() && !!window.flAdmin?.on?.();
   window.flAdmin?.tool?.({ id: 'corrections', title: 'Add a correction', when: () => window.flPages?.current?.() === 'status',

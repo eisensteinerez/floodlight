@@ -71,8 +71,11 @@
     return SPORTS.reduce((h, [k]) => c[k] ? h : h.replace(new RegExp(`(data-${attr}="${k}")([^>]*>[\\s\\S]*?)<span class="kit-chip-n">0</span>`), `$1 data-zero="" title="No ${esc(SPN(k))} lines logged yet today"$2<span class="kit-chip-n">No lines today</span>`)
       .replace(new RegExp(`(data-${attr}="${k}")(?! data-zero)`), `$1 data-zero="" title="No ${esc(SPN(k))} lines logged yet today"`), html) }
   // the one line a page shows when its sport has nothing to count today, with the busiest sport one tap away
-  function noLines(what) { const c = openCounts(), best = Object.entries(c).filter(([k, n]) => n && k !== V.sport && SPORT_OK.has(k)).sort((a, b) => b[1] - a[1])[0];
-    return `<div class="kit-state is-empty lt-none lt-nolines" role="status"><p><b>No ${esc(SPN(V.sport))} lines logged yet today.</b> ${what}${best ? '' : ' No other sport has lines logged yet either. Lines usually appear the morning of game day.'}</p>${best ? `<button type="button" class="bt sm" data-ltsport="${best[0]}">Show ${esc(SPN(best[0]))} · ${best[1]} ${best[1] === 1 ? 'line' : 'lines'}</button>` : ''}</div>` }
+  // a sport already tried and found empty this visit is never offered again; a sport with lines but no game logs to count
+  // says that, not "no lines" (premium v3: the two notes contradicted each other)
+  function noLines(what) { const c = openCounts(), best = Object.entries(c).filter(([k, n]) => n && k !== V.sport && SPORT_OK.has(k) && !V.tried?.has(k)).sort((a, b) => b[1] - a[1])[0];
+    const n = c[V.sport] || 0, head = n ? `${esc(SPN(V.sport))} has ${n} ${n === 1 ? 'line' : 'lines'} today, but no recent games to count them against yet.` : `No ${esc(SPN(V.sport))} lines logged yet today.`;
+    return `<div class="kit-state is-empty lt-none lt-nolines" role="status"><p><b>${head}</b> ${n ? '' : what}${best || n ? '' : ' No other sport has lines logged yet either. Lines usually appear the morning of game day.'}</p>${best ? `<button type="button" class="bt sm" data-ltsport="${best[0]}">Show ${esc(SPN(best[0]))} · ${best[1]} ${best[1] === 1 ? 'line' : 'lines'}</button>` : ''}</div>` }
   // the header and the sport pills: Lab Core's shared ones (flLabUI, labhub.js) when they are on the page, else this page's own
   const UI = () => window.flLabUI;
   function frame(page, inner, m) {
@@ -141,7 +144,7 @@
     if (m && !m.cached && !m.players.length && !V.explicit) {   // nothing for this sport today: move to the busiest sport not tried yet
       const c = openCounts(); V.tried = V.tried || new Set(); V.tried.add(V.sport);
       const next = Object.entries(c).filter(([k, n]) => n && !V.tried.has(k)).sort((a, b) => b[1] - a[1])[0]?.[0];
-      if (next) { const from = V.auto?.from || V.sport; V.sport = next; V.auto = { from, to: next, why: 'empty', ...(UI()?.sport?.pick ? { note: `No ${SPN(from)} lines yet, showing ${SPN(next)}.` } : {}) }; V.t0 = 0; return pool() }
+      if (next) { const from = V.auto?.from || V.sport; V.sport = next; V.auto = { from, to: next, why: 'empty', ...(UI()?.sport?.pick ? { note: c[from] ? `${SPN(from)} has no recent games to count yet, so this shows ${SPN(next)}.` : `No ${SPN(from)} lines yet, showing ${SPN(next)}.` } : {}) }; V.t0 = 0; return pool() }
     }
     if (m) { V.t0 = 0; return { m } }
     if (V.err?.sport === V.sport) return { err: V.err.msg };
@@ -667,9 +670,13 @@
     // the Lab may already be on screen (a shared link opens it before this file is read): look at the address once registered
     window.flLabSub.sync = () => { const m = /^#\/lab\/(.+)$/.exec(location.hash); if (m && window.flPages?.current?.() === 'lab') sync({ name: 'lab', arg: decodeURIComponent(m[1]) }) };
   }
-  for (const [k, d] of Object.entries(DEFS)) window.flLabSub.add(k, d);
+  /* Round v4: Trends, Streaks, Splits and Matchups open on the Prop Board's view of tonight's lines (labboard.js, the
+     prototype's board with one column of its own); these fuller tools are the board's "finder" view at the same address
+     (?view=finder, or any address with their own filters). A key the board has not taken registers as before. */
+  window.flLabFinder = Object.assign(window.flLabFinder || {}, DEFS);
+  for (const [k, d] of Object.entries(DEFS)) if (!window.flLabSub.get?.(k)?.board) window.flLabSub.add(k, d);
   // registered after the Lab already opened one of these addresses (the scripts arrived late): open it again so the page shows
-  setTimeout(() => { const m = /^#\/lab\/([a-z]+)(?:\?(.*))?$/.exec(location.hash); if (!m || !DEFS[m[1]] || window.flLabSub.standIn || window.flLabSub.current?.() === m[1] || window.flPages?.current?.() !== 'lab') return;
+  setTimeout(() => { const m = /^#\/lab\/([a-z]+)(?:\?(.*))?$/.exec(location.hash); if (!m || !DEFS[m[1]] || window.flLabSub.get?.(m[1])?.board || window.flLabSub.standIn || window.flLabSub.current?.() === m[1] || window.flPages?.current?.() !== 'lab') return;
     try { window.flPages.show('lab', m[1] + (m[2] ? '?' + m[2] : ''), { fromHash: true }) } catch (e) { window.flLog?.('labtrends', e) } }, 0);
   if (window.flLabSub.sync) { window.flLabSub.sync(); document.addEventListener('DOMContentLoaded', () => setTimeout(window.flLabSub.sync, 0)) }
   /* ---------- trend of the day, for the Lab hub (docs/lab-trends.md "Trend of the day") ----------
