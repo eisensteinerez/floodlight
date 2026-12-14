@@ -2,6 +2,12 @@
 
 What changed on Floodlight, newest first. Each version is a tag on main; `scripts/rollback.sh v1.<n>` goes back to one.
 
+## v1.170 · 14 December 2026
+
+No change to the site. The standing instructions for building Floodlight are now short (CLAUDE.md), with the longer notes moved to docs/agent-notes.md.
+
+Pull requests: [#273](https://github.com/eisensteinerez/floodlight/pull/273)
+
 ## v1.169 · 11 December 2026
 
 Home reads like a sports page now: TODAY with the date and a short slate line under it ("4 games · 3 live"), each figure saying what it counts, and the gold day picker. The unexplained "best prediction" figure is gone.
