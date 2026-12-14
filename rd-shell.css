@@ -24,7 +24,10 @@ html:root[data-theme] body .top .tbn:hover{color:var(--accent);background-color:
    8px/12px corners make the fill's corners 8 px round) */
 html:root[data-theme] body .top .tbn.on{color:var(--on-accent);background-color:var(--accent);font-weight:600}
 html:root[data-theme] body .top .tbn.on::after{content:none}
-html:root[data-theme] body .top .tbn:focus-visible,html:root[data-theme] body .tb-row2 .tbs:focus-visible,html:root[data-theme] body .top .tb-ic:focus-visible,html:root[data-theme] body .top .tb-members:focus-visible,html:root[data-theme] body .tb-brand:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+html:root[data-theme] body .top .tbn:focus-visible,html:root[data-theme] body .top .tb-ic:focus-visible,html:root[data-theme] body .tb-brand:focus-visible{outline:none;box-shadow:var(--fl-focus)}
+/* the outlined account button and the sport pills draw their ring inside the outline they show (their 44 px box is
+   taller than the outline, and the sports row scrolls, which would clip a ring outside it) */
+html:root[data-theme] body .tb-row2 .tbs:focus-visible,html:root[data-theme] body .top .tb-members:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--blue)}
 html:root[data-theme] body .tb-live{font:500 var(--fl-fs-12)/1 var(--font-body);font-feature-settings:var(--fl-num);color:var(--live)}
 html:root[data-theme] body .top .tbn.on .tb-live{color:var(--on-accent);font-weight:700}   /* red on the gold pill would not read: the count keeps the pill's ink */
 /* search: pushed right, a quiet filled box with the magnifier, the placeholder and the shortcut */
@@ -48,13 +51,15 @@ html:root[data-theme] body .top .tb-dots[aria-expanded="true"]{background:var(--
 html:root[data-theme] body .top .tb-dots.is-here{color:var(--accent)}
 html:root[data-theme] body .tb-av{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text);font:600 var(--fl-fs-12)/1 var(--font-body);letter-spacing:.02em!important}
 html:root[data-theme] body .tb-bell-n{font:600 var(--fl-fs-12)/1 var(--font-body)}
-/* the account button: outlined, Sign in for a guest, Members for staff, initials and Profile for a member */
-html:root[data-theme] body .top .tb-members{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;margin:0 6px 0 2px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface);box-shadow:none;color:var(--text);font:600 var(--fl-fs-14)/1 var(--font-body);font-style:normal;transition:color .15s,background-color .15s,border-color .15s}
-html:root[data-theme] body .top .tb-members.is-me{padding:0 14px 0 8px}
-html:root[data-theme] body .top .tb-members:hover{background:var(--hover);border-color:var(--border-2);box-shadow:none}
-html:root[data-theme] body .top .tb-members.on{border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent);background:var(--accent-subtle,var(--surface-2))}
+/* the account button: outlined, Sign in for a guest, Members for staff, initials and Profile for a member.
+   Like the nav pills, the button itself is the 44 px target: clear top and bottom borders leave a 40 px outline (34 px
+   on a phone) drawn by an inset hairline on the padding box, so what you press is never smaller than 44 px. */
+html:root[data-theme] body .top .tb-members{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;min-height:44px;padding:0 19px;margin:0 6px 0 2px;border:0;border-block:2px solid transparent;border-radius:8px/10px;background:var(--surface);background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--border-2);color:var(--text);font:600 var(--fl-fs-14)/1 var(--font-body);font-style:normal;transition:color .15s,background-color .15s,box-shadow .15s}
+html:root[data-theme] body .top .tb-members.is-me{padding:0 15px 0 9px}
+html:root[data-theme] body .top .tb-members:hover{background-color:var(--hover);box-shadow:inset 0 0 0 1px var(--border-2)}
+html:root[data-theme] body .top .tb-members.on{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent);background-color:var(--accent-subtle,var(--surface-2))}
 html:root[data-theme] body .top .tb-members[hidden]{display:none}
-html:root[data-theme] body .top .tb-members::before{content:"";position:absolute;inset:-3px 0}   /* a 46 px target around the 40 px outline */
+html:root[data-theme] body .top .tb-members::before{content:"";position:absolute;inset:0}   /* the press area is the button's own 44 px box */
 /* the menu hangs from the bar */
 html:root[data-theme] body .flmenu{top:calc(100% + 6px);border-radius:var(--fl-r-panel);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-pop)}
 html:root[data-theme] body .flm-i{border-radius:var(--fl-r-ctl);font:500 var(--fl-fs-14)/1.2 var(--font-body)}
@@ -63,13 +68,15 @@ html:root[data-theme] body .flm-h{font:500 var(--fl-fs-12)/1.2 var(--font-body);
 /* ---------- the sports row (v4: the prototype's sportbar) ----------
    Bordered pills under the bar, "All" first; the chosen one gold-tinted (gold ink, a gold edge, a faint gold ground).
    The row scrolls sideways and fades at the right edge while there is more to see. */
-html:root[data-theme] body .tb-row2{height:auto;padding:16px var(--pad) 0;gap:12px;align-items:center}
-html:root[data-theme] body .tb-sports{gap:8px;padding:2px;margin:-2px}
-html:root[data-theme] body .tb-row2 .tbs{position:relative;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:none;box-shadow:none;color:var(--text);font:500 var(--fl-fs-14)/1 var(--font-body);font-style:normal;white-space:nowrap;transition:color .15s,background-color .15s,border-color .15s}
+html:root[data-theme] body .tb-row2{height:auto;padding:13px var(--pad) 0;gap:12px;align-items:center}   /* 16 px above the 38 px outline: the pills carry 3 px of clear border */
+/* each pill is a 44 px target: clear 3 px top and bottom borders around a 38 px outline (36 px on a phone), the outline
+   an inset hairline on the padding box, the way the nav pills keep their fill inside their 44 px */
+html:root[data-theme] body .tb-sports{gap:8px;padding:0 2px;margin:0 -2px}
+html:root[data-theme] body .tb-row2 .tbs{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;min-height:44px;min-width:44px;padding:0 15px;border:0;border-block:3px solid transparent;border-radius:8px/11px;background:none;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--border);color:var(--text);font:500 var(--fl-fs-14)/1 var(--font-body);font-style:normal;white-space:nowrap;transition:color .15s,background-color .15s,box-shadow .15s}
 html:root[data-theme] body .tb-row2 .tbs svg{display:none}
-html:root[data-theme] body .tb-row2 .tbs::before{content:"";position:absolute;inset:-4px 0}   /* 46 px to press */
-html:root[data-theme] body .tb-row2 .tbs:hover{color:var(--accent);border-color:var(--border-2);background:none}
-html:root[data-theme] body .tb-row2 .tbs.on{color:var(--accent);background:var(--accent-subtle,rgba(235,198,109,.08));border-color:color-mix(in srgb,var(--accent) 34%,transparent);font-weight:500;box-shadow:none}
+html:root[data-theme] body .tb-row2 .tbs::before{content:"";position:absolute;inset:0}   /* the press area is the pill's own 44 px box */
+html:root[data-theme] body .tb-row2 .tbs:hover{color:var(--accent);box-shadow:inset 0 0 0 1px var(--border-2);background:none}
+html:root[data-theme] body .tb-row2 .tbs.on{color:var(--accent);background:var(--accent-subtle,rgba(235,198,109,.08));background-clip:padding-box;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 34%,transparent);font-weight:500}
 html:root[data-theme] body .tb-sports{scroll-snap-type:x proximity;scroll-padding-inline:8px}
 html:root[data-theme] body .tb-sports .tbs{scroll-snap-align:start}
 html:root[data-theme] body .sync{font:500 var(--fl-fs-12)/1 var(--font-body);font-style:normal;color:var(--text-2)}
@@ -87,7 +94,7 @@ html:root[data-theme] body .tb-row2 .tb-sports.more-l.more-r{-webkit-mask-image:
   html:root[data-theme] body :is(.tb-brand,.tb-nav){order:-2}
   html:root[data-theme] body .top.search-open .search{left:var(--pad);right:var(--pad);top:calc(100% + 8px);max-width:none}
 }
-@media (max-width:960px) and (min-width:821px){html:root[data-theme] body .top .tbn{padding:0 8px}html:root[data-theme] body .tb-brand b{font-size:22px}html:root[data-theme] body .top .tb-members{padding:0 12px}html:root[data-theme] body .top-in{gap:2px}}
+@media (max-width:960px) and (min-width:821px){html:root[data-theme] body .top .tbn{padding:0 8px}html:root[data-theme] body .tb-brand b{font-size:22px}html:root[data-theme] body .top .tb-members{padding:0 13px}html:root[data-theme] body .top-in{gap:2px}}
 
 /* ---------- phones: a 56 px bar (mark, search, bell, account, the dots), the five sections along the bottom ---------- */
 @media (max-width:820px){
@@ -99,17 +106,15 @@ html:root[data-theme] body .tb-row2 .tb-sports.more-l.more-r{-webkit-mask-image:
   html:root[data-theme] body .top .tb-search{order:-1}
   html:root[data-theme] body .top .tb-brand{order:-2}
   html:root[data-theme] body .top .tb-search svg{box-sizing:content-box;padding:8px;border-radius:8px;background:var(--control,var(--surface-2))}
-  html:root[data-theme] body .top .tb-members{display:inline-flex;height:34px;padding:0 10px;margin:0;font-size:var(--fl-fs-12)}
+  html:root[data-theme] body .top .tb-members{display:inline-flex;height:44px;border-block-width:5px;border-radius:8px/13px;padding:0 11px;margin:0;font-size:var(--fl-fs-12)}   /* a 34 px outline, a 44 px target */
   html:root[data-theme] body .top .tb-members.is-me span:not(.tb-av){display:none}
-  html:root[data-theme] body .top .tb-members.is-me{padding:0 5px}
-  html:root[data-theme] body .top .tb-members::before{inset:-5px 0}
+  html:root[data-theme] body .top .tb-members.is-me{padding:0 6px}
   html:root[data-theme] body .top.search-open .search{top:calc(100% + 8px)}
   html:root[data-theme] body .top.search-open + .tb-row2{margin-top:56px}
   /* the sports row: the same bordered pills, a little smaller */
-  html:root[data-theme] body .tb-row2{height:auto;padding:6px 0 0;border-bottom:0}
-  html:root[data-theme] body .tb-sports{margin:0;padding:3px 12px;gap:8px;scroll-snap-type:x mandatory;scroll-padding-inline:12px;overscroll-behavior-x:contain}
-  html:root[data-theme] body .tb-row2 .tbs{height:36px;min-height:36px;padding:0 10px;font-size:var(--fl-fs-13)}
-  html:root[data-theme] body .tb-row2 .tbs::before{inset:-5px 0}
+  html:root[data-theme] body .tb-row2{height:auto;padding:5px 0 0;border-bottom:0}
+  html:root[data-theme] body .tb-sports{margin:0;padding:0 12px;gap:8px;scroll-snap-type:x mandatory;scroll-padding-inline:12px;overscroll-behavior-x:contain}
+  html:root[data-theme] body .tb-row2 .tbs{height:44px;min-height:44px;border-block-width:4px;border-radius:8px/12px;padding:0 11px;font-size:var(--fl-fs-13)}   /* a 36 px outline, a 44 px target */
   /* the tab bar: full width on the bar's surface, a hairline above, safe-area padding below; five words, the one in
      view on a gold pill */
   html:root[data-theme] body .flbar{left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));padding:0 max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--border);border-radius:0;background:color-mix(in srgb,var(--bg-2) 97%,transparent);box-shadow:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);grid-template-columns:repeat(5,auto)!important;justify-content:space-evenly}
@@ -235,7 +240,7 @@ html:root[data-theme] body :is(.fl-foot-brand,.fl-foot-links,.fl-foot-col,.fl-fo
 html:root[data-theme] body .fl-foot-name{order:0;display:inline-flex;align-items:center;min-height:44px;margin:0;font:700 var(--fl-fs-12)/1 var(--font-body);letter-spacing:1px!important;text-transform:uppercase!important;color:var(--accent)}
 html:root[data-theme] body .fl-foot-name .tb-dot{display:none}
 html:root[data-theme] body .fl-foot-h{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-html:root[data-theme] body .fl-foot-col a{order:1;min-height:44px;min-width:0;font:500 var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2);transition:color .15s}
+html:root[data-theme] body .fl-foot-col a{order:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font:500 var(--fl-fs-12)/1.2 var(--font-body);color:var(--text-2);transition:color .15s}
 html:root[data-theme] body .fl-foot-col a:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
 html:root[data-theme] body :is(.fl-foot-line,.fl-foot-ver){order:2;flex-basis:100%;margin:0;font:400 var(--fl-fs-12)/1.6 var(--font-body);color:var(--text-2)}
 html:root[data-theme] body .fl-foot-line{margin-top:4px}
@@ -244,3 +249,8 @@ html:root[data-theme] body .fl-foot-ver{color:var(--muted)}
   html:root[data-theme] body .fl-foot{padding:10px 0 calc(var(--bottom-ui,24px) + 20px)}
   html:root[data-theme] body .fl-foot-in{gap:0 12px;padding:0 16px}
 }
+/* the owner's group in the phone sheet (the account menu there): Admin mode is a switch that says On or Off */
+html:root[data-theme] body #flSheetOwn[hidden]{display:none}
+html:root[data-theme] body #flSheetMore .flsheet-own em{margin-left:auto;font:500 var(--fl-fs-13,13px)/1 var(--font-body);font-style:normal;color:var(--text-2)}
+html:root[data-theme] body #flSheetMore .flsheet-own[aria-checked="true"] em{color:var(--accent)}
+html:root[data-theme] body .flsheet-note{margin:4px 8px 0;font:400 var(--fl-fs-13,13px)/1.4 var(--font-body);color:var(--text-2)}
