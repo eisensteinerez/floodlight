@@ -54,7 +54,15 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   // Lab's own box (the same engine), and the Glossary is reached by its tab, not a second button.
   await t('Lab home: one directory (the tabs) and one search box; the Prop Board count sits on Tonight and follows the sport pills', async () => {
     const p = await open(B, 1440, '#/lab');
-    assert.strictEqual(await p.$('.lx-acts, .lx-tools, [data-lxfind]'), null, 'no shortcut cards or second tool list');
+    assert.strictEqual(await p.$('.lx-acts, [data-lxfind]'), null, 'no shortcut cards');
+    // v4 (prototype overview): one Research tools grid, every link a Lab page the tabs also reach
+    const tl = await p.$$eval('.lx-tools a.lx-tool', as => as.map(a => a.getAttribute('href')));
+    assert.deepStrictEqual(tl, ['#/lab/explorer', '#/lab/trends', '#/lab/compare', '#/lab/matchups', '#/lab/streaks', '#/lab/splits', '#/lab/watchlist', '#/lab/slip']);
+    // three insight cards from tonight's lines, each with its pick, the last 5 as bars and three figures
+    const ins = await p.$$eval('.lx-ins .lx-ic', cs => cs.map(c => [c.querySelector('.lx-ic-k').textContent, c.querySelectorAll('.lx-plot .lx-pb').length, [...c.querySelectorAll('.lx-ic-f dt')].map(d => d.textContent).join('|')]));
+    assert.deepStrictEqual(ins.map(x => x[0]), ['Biggest edge', 'Longest streak', 'Best last 10']);
+    assert.ok(ins.every(x => x[1] >= 1 && x[1] <= 5 && x[2] === 'Last 5|Last 10|Avg 10'), JSON.stringify(ins));
+    assert.match(await p.textContent('#labKick'), /^NBA|^All sports/);
     assert.strictEqual(await p.$('#labHow:not([hidden]), .lh-tile, .lh-card'), null, 'no tutorial strip, tile wall or card row');
     assert.strictEqual(await p.$('#pg-lab .lab-ph a[href="#/lab/glossary"]'), null, 'the Glossary tab is the one way there');
     const bd = await p.$eval('.lx-night .lx-h .lx-act[data-lhtile="explorer"]', a => [a.getAttribute('href'), a.querySelector('.lx-n').textContent.trim(), a.textContent]);
