@@ -5,8 +5,9 @@
 const assert = require('assert');
 const { boot, t, done } = require('../ui_dec8/harness');
 const STUB = require('./_player_stub');
+const { noonTz } = require('../ui_stub');
 
-const open = (B, w, hash, stub) => B.page(w, hash, { ...(stub ? { clock: STUB.NOW, tz: 'America/New_York' } : {}), role: 'member', before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')); if (stub) await STUB.stub(ctx) } });
+const open = (B, w, hash, stub) => B.page(w, hash, { ...(stub ? { clock: STUB.NOW, tz: 'America/New_York' } : { tz: noonTz() }), role: 'member', before: async ctx => { await ctx.addInitScript(() => localStorage.setItem('floodlight-theme', 'floodlight')); if (stub) await STUB.stub(ctx) } });
 const LAYOUT = () => { const sh = document.querySelector('.shell'), sheet = document.getElementById('sheet'), rail = document.getElementById('rail');
   return { hash: location.hash, top: S.stack?.[0]?.type, id: String(S.stack?.[0]?.id ?? ''), stage: sh.classList.contains('stage-auto'), rail: getComputedStyle(rail).display, w: Math.round(sheet.getBoundingClientRect().width) } };
 

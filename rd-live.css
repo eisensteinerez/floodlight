@@ -181,8 +181,9 @@ html.lw-lock,html.lw-lock body{overflow:hidden}
   .lw-more{min-height:48px}
   .lw-f2{grid-template-columns:1fr}
 }
-/* very narrow: the team code instead of the name */
-@media (max-width:360px){.lw-nm:has(.n-a) .n-s{display:none}.lw-nm .n-a{display:inline}.lw-row{grid-template-columns:56px minmax(0,1fr) 18px 54px 18px minmax(0,1fr)}.lw-logo,.lw-logo img,.lw-ini{width:18px;height:18px}}
+/* very narrow: the team code instead of the name; the five status tabs share the row edge to edge (tighter padding, no
+   gap, each still at least 44 px) so "Following" is not pushed past a 320 px screen */
+@media (max-width:360px){.lw-tabs{gap:0}#pg-live .lw-tabs button{flex:1 0 auto;padding:0 4px}.lw-nm:has(.n-a) .n-s{display:none}.lw-nm .n-a{display:inline}.lw-row{grid-template-columns:56px minmax(0,1fr) 18px 54px 18px minmax(0,1fr)}.lw-logo,.lw-logo img,.lw-ini{width:18px;height:18px}}
 @media (prefers-reduced-motion:reduce){
   .lw-dot{animation:none}
   .lw-tri{transition:none}

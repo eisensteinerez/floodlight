@@ -9,8 +9,9 @@
 const assert = require('assert');
 const { boot, t, done } = require('../ui_dec8/harness');
 const { routeLive } = require('./live_stub');
+const { noonTz } = require('../ui_stub');
 const live = async (B, w, o = {}) => {
-  const p = await B.page(w, o.path || '#/live', { tz: 'America/New_York', ...o, before: ctx => routeLive(ctx, o) });   // the stand-in board's games sit a few hours either side of now: a fixed zone keeps them on today's board late in the UTC evening
+  const p = await B.page(w, o.path || '#/live', { tz: noonTz(), ...o, before: ctx => routeLive(ctx, o) });   // the stand-in board's games sit a few hours either side of now: a zone where it is midday keeps them all on today's board at any hour (a fixed New York zone lost the late soccer games after 7 pm there)
   await p.waitForSelector(o.wait || '#pg-live .lw-row, #pg-live .lw-empty, #pg-live .fl-inline', { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(400); return p;
 };
