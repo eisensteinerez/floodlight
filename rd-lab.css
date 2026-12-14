@@ -512,3 +512,20 @@ html:root[data-theme] .ld-page .ld-col .ld-open:hover{text-decoration:underline;
 html:root[data-theme] .ld-page .ld-colh:has(.ld-swap) .ld-coln > b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 html:root[data-theme] .ld-page .ld-colh:has(.ld-swap) .ld-swap{position:relative;padding-left:16px}
 html:root[data-theme] .ld-page .ld-colh:has(.ld-swap) .ld-swap::before{content:"";position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--s,var(--border-2))}
+
+/* ---------- v4 search dialog (search.js cmdk; prototype ⌘K dialog) ----------
+   Wide screens only: the header's search box and its grouped results lifted into a centred dialog over a scrim. It
+   lives here with the Lab's other v4 styles; it applies on every page. */
+@media (min-width:1101px){
+  html:root[data-theme].gs-cmdk .top label.search{position:fixed;left:50%;top:max(72px,12vh);right:auto;z-index:1201;width:min(640px,calc(100vw - 48px));max-width:none;height:56px;margin:0;transform:translateX(-50%);visibility:visible;
+    border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:0 24px 64px color-mix(in srgb,var(--bg) 80%,transparent)}
+  html:root[data-theme].gs-cmdk .top label.search input{height:54px;font:500 17px/1.2 var(--font-body)}
+  html:root[data-theme].gs-cmdk .top label.search .kbd-k{display:none}
+  html:root[data-theme].gs-cmdk .top label.search .sresults{position:absolute;top:calc(100% + 8px);left:-1px;right:-1px;width:auto;max-height:min(62vh,560px);overflow:auto;overscroll-behavior:contain;
+    border:1px solid var(--border-2);border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:0 24px 64px color-mix(in srgb,var(--bg) 80%,transparent)}
+  html:root[data-theme].gs-cmdk .top label.search .sresults .sr-h{font:600 12px/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  html:root[data-theme] .gs-scrim{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:1200;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(2px)}
+  html:root[data-theme] .gs-scrim[hidden]{display:none}
+}
+@media (max-width:1100px){html:root[data-theme] .gs-scrim{display:none}}
+@media (prefers-reduced-motion:no-preference){html:root[data-theme].gs-cmdk .top label.search{animation:gsIn .14s ease-out}@keyframes gsIn{from{opacity:0;transform:translate(-50%,-6px)}}}
