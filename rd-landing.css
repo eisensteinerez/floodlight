@@ -292,7 +292,7 @@
 .lnd-rbox{padding:18px 21px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface)}
 .lnd-rtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
 .lnd-rtop h2{margin:0;font:var(--fl-w-bold) 20px/1.25 var(--font-display);letter-spacing:-.01em;color:var(--text)}
-:root .lnd .lnd-rtop a.lnd-rdet{display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-weight:var(--fl-w-semi);font-size:14px;text-decoration:none}
+:root .lnd .lnd-rtop a.lnd-rdet{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:var(--fl-w-semi);font-size:14px;text-decoration:none}
 :root .lnd .lnd-rtop a.lnd-rdet:hover{text-decoration:underline;text-underline-offset:3px}
 .lnd .lnd-rec-two{gap:18px 36px}
 .lnd .lnd-rec-k{display:block;padding:0;border:0;border-radius:0;background:none}

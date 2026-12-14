@@ -85,7 +85,7 @@
     const host = el(); if (!host || host.hidden) return;
     const act = document.activeElement, keepSel = act && host.contains(act) ? (act.id ? '#' + CSS.escape(act.id) : act.dataset.k ? `[data-k="${CSS.escape(act.dataset.k)}"]` : null) : null, caret = act?.selectionStart;
     if (!M.d) {
-      host.innerHTML = `<header class="pg-head"><div><h1 class="pg-title">Members</h1><p class="pg-sub">Who can use Floodlight, and what each person can open.</p></div></header>
+      host.innerHTML = `<header class="pg-head tr-tb"><div><h1 class="pg-title">Members</h1><p class="pg-sub">Who can use Floodlight, and what each person can open.</p></div></header>
         ${M.err ? `<div class="card emp">${ic('members', 30)}<b>The member list did not load</b><p>${esc(M.err)}</p><button type="button" class="bt" data-mb="retry">Try again</button></div>`
           : M.slow ? `<div class="card emp" role="status">${ic('members', 30)}<b>The member list is taking longer than expected</b><p>The server may be busy. Your members are unchanged.</p><button type="button" class="bt" data-mb="retry">Try again</button></div>`
           : '<div class="skl mb-skl"></div>'}`;
@@ -105,7 +105,7 @@
     const summary = [people.length === 1 ? 'Just you so far' : `${people.length} members`, pending ? `${pending} invite${pending === 1 ? '' : 's'} waiting` : '', custom ? `${custom} with custom access` : `everyone has all ${svcNames.length} services`].filter(Boolean).join(' · ');
     const solo = all.length === 1 && !sel;
     host.innerHTML = `
-      <header class="pg-head"><div><h1 class="pg-title">Members</h1><p class="pg-sub">${esc(summary.charAt(0).toUpperCase() + summary.slice(1))}.</p></div>
+      <header class="pg-head tr-tb"><div><h1 class="pg-title">Members</h1><p class="pg-sub">${esc(summary.charAt(0).toUpperCase() + summary.slice(1))}.</p></div>
         <div class="pg-acts"><button type="button" class="bt" data-mb="invite-open" data-k="invite-open" aria-expanded="${!!M.invite}">${ic('plus', 18)}Invite member</button>${window.flHelp?.button('members', 'What owners, admins and members can do') || ''}</div></header>
       ${window.flHelp?.panel('members', 'What owners, admins and members can do', roleGuide(svcNames)) || ''}
       ${inviteCard()}

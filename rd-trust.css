@@ -8,7 +8,10 @@
 /* ---------- shared: title bar, outline button, underline tabs, the box ---------- */
 html:root[data-theme] body .tr-tb{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:20px 0;margin:0}
 html:root[data-theme] body .tr-tb .pg-title{margin:0;font:var(--fl-w-bold) 30px/1.1 var(--font-display);letter-spacing:-.02em;color:var(--text)}
-html:root[data-theme] body .tr-tb > div{display:flex;align-items:center;gap:12px;margin-left:auto}
+html:root[data-theme] body .tr-tb > div:not(:first-child){display:flex;align-items:center;gap:12px;margin-left:auto}
+/* a title with its line under it (Plans, Settings, Members, Parlays) */
+html:root[data-theme] body .tr-tb > div:first-child{display:block;flex:1 1 320px;min-width:0;margin:0}
+html:root[data-theme] body .tr-tb > div:first-child .pg-sub{margin:6px 0 0;max-width:70ch;color:var(--text-2);font-size:var(--fl-fs-14);line-height:1.5}
 html:root[data-theme] body .tr-out{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border:1px solid var(--border-2);border-radius:9px;background:var(--control,var(--surface-2));
   color:var(--text);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);white-space:nowrap;text-decoration:none;cursor:pointer;transition:background-color var(--fl-t1) var(--fl-ease),border-color var(--fl-t1) var(--fl-ease)}
 html:root[data-theme] body .tr-out:hover{background:var(--hover);border-color:var(--border-2);text-decoration:none}
@@ -44,7 +47,7 @@ html:root[data-theme] body .tr-more > :not(summary){padding:0 21px 18px}
 /* ---------- Predictions: header and tabs ---------- */
 html:root[data-theme] body #pg-predictions .pd.tr-page{gap:0}
 html:root[data-theme] body #pg-predictions .pd-head{align-items:center}
-html:root[data-theme] body #pg-predictions .pd-head-r{display:flex;align-items:center;gap:12px;margin-left:auto}
+html:root[data-theme] body #pg-predictions .pd-head-r{display:flex;align-items:center;gap:12px;margin-left:auto;width:auto;flex:none}
 html:root[data-theme] body #pg-predictions .pd-panel{padding-top:16px}
 
 /* ---------- Predictions, Games: the prototype's grid of game cards ---------- */
@@ -172,7 +175,8 @@ html:root[data-theme] body #pg-history .hs-filters-tr{margin:0 0 18px}
 /* ---------- phones ---------- */
 @media (max-width:760px){
   html:root[data-theme] body .tr-tb{flex-direction:row;flex-wrap:nowrap;align-items:center;padding:14px 0}
-  html:root[data-theme] body .tr-tb > div{flex:none;gap:8px}
+  html:root[data-theme] body .tr-tb > div:not(:first-child){flex:none;gap:8px}
+  html:root[data-theme] body .tr-tb:has(> div:first-child){flex-wrap:wrap}
   html:root[data-theme] body .tr-tb .pg-title{font-size:23px}
   html:root[data-theme] body .tr-tabs{gap:2px}
   html:root[data-theme] body .tr-tabs > :is(button,[role="tab"]){height:44px;min-height:44px;padding:0 10px;font-size:var(--fl-fs-14)}
@@ -211,3 +215,47 @@ html:root[data-theme] body #pg-history .hs-filters-tr{margin:0 0 18px}
 .fl-rec-more dd{margin:2px 0 0;color:var(--text);font:var(--fl-w-semi) var(--fl-fs-16)/1.2 var(--font-body);font-feature-settings:var(--fl-num)}
 .fl-rec-more dd.lb{font:var(--fl-w-reg) var(--fl-fs-12)/1.35 var(--font-body);color:var(--muted)}
 .fl-rec-more dd.is-up{color:var(--good)}.fl-rec-more dd.is-dn{color:var(--bad)}
+
+/* ---------- Parlays (parlays.js): the prototype's slip builder, a plain surface card ----------
+   "N selections" with Clear beside it, one row a selection with a gold "Remove", the empty line in body text. The
+   older gold ticket (pages.css) is turned back into the card; the lock button is the one gold action. */
+/* the older ticket paints dozens of parts in --on-accent on the gold; inside the card those two tokens are pointed at
+   the card's own ink and surface, and the gold is kept aside (from the page) for the two gold actions */
+html:root[data-theme] body #pg-parlays{--tr-gold:var(--accent);--tr-on-gold:var(--on-accent)}
+html:root[data-theme] body #pg-parlays .py-ticket{--on-accent:var(--text);--accent:var(--surface);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--fl-r-panel);padding:18px 21px}
+html:root[data-theme] body #pg-parlays .py-ticket :is(h2,.rw-t b,.py-k,.fl-f,.py-err){color:var(--text)}
+html:root[data-theme] body #pg-parlays .py-ticket :is(.rw-t small,.py-hint,.py-src){color:var(--text-2)}
+html:root[data-theme] body #pg-parlays .py-ticket .tr-sh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+html:root[data-theme] body #pg-parlays .py-ticket .tr-sh h2{margin:0;font:var(--fl-w-bold) 20px/1.25 var(--font-display)}
+html:root[data-theme] body #pg-parlays .py-dl li{border-top:1px solid var(--border);gap:15px;min-height:60px}
+html:root[data-theme] body #pg-parlays .py-dl li:first-child{border-top:0}
+html:root[data-theme] body #pg-parlays .py-ticket .py-rm.tr-rmv{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:var(--fl-r-ctl);background:var(--tr-gold);color:var(--tr-on-gold);font:var(--fl-w-semi) var(--fl-fs-14)/1 var(--font-body);cursor:pointer}
+html:root[data-theme] body #pg-parlays .py-ticket .py-rm.tr-rmv:hover{filter:brightness(1.06)}
+html:root[data-theme] body #pg-parlays .py-tt{border-top:1px dashed var(--border-2)}
+html:root[data-theme] body #pg-parlays .py-ticket .inp{background:var(--control);border-color:var(--border-2);color:var(--text)}
+html:root[data-theme] body #pg-parlays .py-ticket .inp::placeholder{color:var(--muted)}
+html:root[data-theme] body #pg-parlays .py-ticket .py-err::before{background:var(--bad)}
+html:root[data-theme] body #pg-parlays .py-ticket .py-lock{background:var(--tr-gold);color:var(--tr-on-gold)}
+html:root[data-theme] body #pg-parlays .py-ticket :focus-visible{outline-color:var(--tr-gold)}
+html:root[data-theme] body #pg-parlays .py-empty{color:var(--text-2);font:var(--fl-w-reg) var(--fl-fs-14)/1.55 var(--font-body)}
+
+/* ---------- Plans (pricing.js), Settings (settings.js), Members (members.js): the prototype's simple cards ---------- */
+html:root[data-theme] body :is(#pg-pricing,#pg-settings,#pg-members,#pg-parlays) .pg-head.tr-tb{padding:20px 0;margin:0}
+html:root[data-theme] body :is(#pg-pricing,#pg-settings,#pg-members,#pg-parlays) .tr-tb .pg-title{font:var(--fl-w-bold) 30px/1.15 var(--font-display);letter-spacing:-.02em}
+html:root[data-theme] body #pg-pricing .pp-plans{gap:18px}
+html:root[data-theme] body #pg-pricing .pp-plan{padding:18px 21px;border:1px solid var(--border);border-radius:var(--fl-r-panel);background:var(--surface);box-shadow:none}
+html:root[data-theme] body #pg-pricing .pp-plan.pp-feat{border-color:var(--border-2)}
+html:root[data-theme] body #pg-pricing .pp-name{font:var(--fl-w-bold) 20px/1.25 var(--font-display)}
+html:root[data-theme] body #pg-pricing .pp-blurb{color:var(--text-2);font-size:var(--fl-fs-14)}
+html:root[data-theme] body #pg-pricing .pp-plan .bt:not(.ghost){background:var(--accent);color:var(--on-accent);border-color:transparent}
+html:root[data-theme] body #pg-pricing .pp-plan .bt.ghost{background:var(--control);color:var(--text);border:1px solid var(--border-2)}
+html:root[data-theme] body #pg-settings .st-card,html:root[data-theme] body #pg-members .card{border-radius:var(--fl-r-panel)}
+/* Appearance: the prototype's buttons, solid for the one in use, outline for the rest */
+html:root[data-theme] body #pg-settings .seg > button[aria-checked],html:root[data-theme] body #pg-settings .cx[role="radio"]{border:1px solid var(--border-2);background:var(--control);color:var(--text);border-radius:var(--fl-r-ctl)}
+html:root[data-theme] body #pg-settings .seg > button[aria-checked="true"],html:root[data-theme] body #pg-settings .cx[role="radio"][aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+html:root[data-theme] body #pg-settings .seg:has(> button[aria-checked]){gap:8px;background:none;border:0;padding:0}
+@media (max-width:760px){
+  html:root[data-theme] body :is(#pg-pricing,#pg-settings,#pg-members,#pg-parlays) .tr-tb .pg-title{font-size:23px}
+  html:root[data-theme] body #pg-parlays .py-ticket{padding:14px}
+  html:root[data-theme] body #pg-parlays .py-ticket .py-rm.tr-rmv,html:root[data-theme] body #pg-parlays .py-ticket .py-clr{min-height:44px}
+}
