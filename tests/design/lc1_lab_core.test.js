@@ -309,8 +309,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await q.waitForSelector('#labUnk:not([hidden])', { timeout: 10000 });
     assert.match(await q.$eval('#labUnk', e => e.textContent), /no Lab page called “tools”/);
     assert.strictEqual(await hashQ(q), '#/lab');
-    // fix round (item 8): the tabs are the one directory; the overview keeps a single Prop Board link on Tonight
-    assert.strictEqual(await q.$$eval('.lx-tool', t => t.length), 0);
+    // fix round (item 8): the overview keeps a single Prop Board link on Tonight. v4: the prototype's Research tools grid
+    // is back on purpose (checked in "Lab home" above); each of its links is a page the tabs list, never a page of its own
+    const navHrefs = new Set(nav.map(x => x[1]));
+    const tools = await q.$$eval('.lx-tool', t => t.map(a => a.getAttribute('href')));
+    assert.ok(tools.every(h => navHrefs.has(h)), `a tools link outside the Lab tabs: ${tools.join(', ')}`);
     assert.strictEqual(await q.$$eval('.lx-act', t => t.length), 1);
     assert.strictEqual(await q.$$eval('details.lab-more', m => m.length), 1);
     assert.strictEqual(await q.$eval('details.lab-more', d => d.open), false, 'More tools is closed by default');
@@ -404,10 +407,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await q.evaluate(() => localStorage.getItem('fl.labSport')), '"nfl"'); assert.ok(await q.locator('.pb .lab-ph-n').isHidden());
     await q.click('#labNav [data-labnav=""]'); await q.waitForTimeout(400);
     assert.strictEqual(await q.getAttribute('.lab-sports [data-labsport="nfl"]', 'aria-checked'), 'true');
-    // the shared header on the Lab home (premium v3): just the name and ?; no eyebrow, no intro text. Fix round: the
-    // Glossary button went (the Glossary tab is the one way there)
-    const h = await q.$eval('#labHub', () => [...document.querySelectorAll('.lab-ph')].filter(x => x.getClientRects().length).map(x => [x.querySelector('.lab-ph-e')?.textContent || '', x.querySelector('h1').textContent, [...x.querySelectorAll('.lab-ph-a > *')].map(b => b.textContent.trim())]));
-    assert.deepStrictEqual(h, [['', 'The Lab', ['?']]]);
+    // the shared header on the Lab home (premium v3): just the name and ?; no intro text. Fix round: the Glossary button
+    // went (the Glossary tab is the one way there). v4: the prototype's banner kicker names the Lab sport (the one just
+    // chosen) and its players with a line, in place of an eyebrow
+    const h = await q.$eval('#labHub', () => [...document.querySelectorAll('.lab-ph')].filter(x => x.getClientRects().length).map(x => [(x.querySelector('.lab-ph-e')?.textContent || '').replace(/\s+/g, ' '), x.querySelector('h1').textContent, [...x.querySelectorAll('.lab-ph-a > *')].map(b => b.textContent.trim()), !!x.querySelector('.lab-ph-s')]));
+    assert.strictEqual(h.length, 1); assert.match(h[0][0], /^NFL \/ \d+ players?$/); assert.deepStrictEqual(h[0].slice(1), ['The Lab', ['?'], false]);
     assert.deepStrictEqual(q.errors, []); await q.context().close();
   });
 
