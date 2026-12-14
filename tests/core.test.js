@@ -58,13 +58,13 @@ function labMeter() {
 const LAB = { venue: 'all', comp: 'all' };
 const labGames = (gs, k) => gs.map(g => ({ ...g, v: { [k]: g.v } }));
 const LABCASES = {
-  points: [labGames(CASES.points[0], 'pts'), { k: 'pts', line: 27.5, side: 'over', p: { kind: 'player', next: { home: true } }, opp: 'Boston Celtics' }],
+  points: [labGames(CASES.points[0], 'pts'), { k: 'pts', line: 27.5, side: 'over', p: { kind: 'player', next: { home: true, opp: 'Boston Celtics' } }, opp: 'Boston Celtics' }],
   pointsHomeFilter: [labGames(CASES.points[0], 'pts'), { k: 'pts', line: 27.5, side: 'over', venue: 'home', p: { kind: 'player', next: { home: true } }, opp: '' }],
-  under: [labGames(CASES.points[0], 'pts'), { k: 'pts', line: 24.5, side: 'under', p: { kind: 'player', next: { home: false } }, opp: 'New York Knicks' }],
+  under: [labGames(CASES.points[0], 'pts'), { k: 'pts', line: 24.5, side: 'under', p: { kind: 'player', next: { home: false, opp: 'New York Knicks' } }, opp: 'New York Knicks' }],
   lowCount: [labGames(CASES.lowCount[0], 'stl'), { k: 'stl', line: .5, side: 'over', p: { kind: 'player', next: null }, opp: '' }],
   yesNo: [labGames(CASES.yesNo[0], 'dd'), { k: 'dd', line: .5, side: 'over', p: { kind: 'player', next: null }, opp: '' }],
   minutes: [labGames(CASES.minutesUp[0], 'pts'), { k: 'pts', line: 27.5, side: 'over', p: { kind: 'player', next: null }, opp: '' }],
-  team: [labGames(CASES.team[0], 'pts'), { k: 'pts', line: 110.5, side: 'over', p: { kind: 'team', next: { home: true } }, opp: 'BOS' }],
+  team: [labGames(CASES.team[0], 'pts'), { k: 'pts', line: 110.5, side: 'over', p: { kind: 'team', next: { home: true, opp: 'BOS' } }, opp: 'BOS' }],
   twoGames: [labGames(CASES.twoGames[0], 'pts'), { k: 'pts', line: 27.5, side: 'over', p: { kind: 'player' }, opp: '' }],
 };
 t('the Lab’s meter (lab.html meterOf) gives today’s numbers, fair line and notes included', () => {
