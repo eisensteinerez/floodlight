@@ -28,7 +28,7 @@
   const avg1 = v => window.flFmt ? window.flFmt.avg(v) : v == null || !isFinite(v) ? '–' : (+v).toFixed(1);
   // rows are a fixed height for the virtual list: 56 px on wide screens (a 36 px photo, the name and its game under
   // it), 60 px on phones (the prop may take two lines there); rd-board.css sets both
-  const OVER = 8, ROW_H = 56, ROW_HP = 60, phone = () => matchMedia('(max-width: 640px)').matches;
+  const OVER = 8, ROW_H = 66, ROW_HP = 64, phone = () => matchMedia('(max-width: 640px)').matches;
   const rh = () => phone() ? ROW_HP : ROW_H;
   const wide = () => matchMedia('(min-width: 1100px)').matches;
   const barPhone = () => matchMedia('(max-width: 760px)').matches;   // the filters move into a bottom sheet
@@ -49,35 +49,72 @@
   const X = { el: null, api: null, f: { ...B.DEFAULTS }, all: null, rows: [], at: 0, err: '', loading: false, sel: 0, selId: null, range: [0, 0], views: store.get('fl.pbViews', []), saving: false, said: '', sheet: false, t0: 0, dd: null, fsheet: false, restore: null };
 
   /* ---------- columns: [key, heading, tooltip, class, options] ---------- */
-  /* the default set is the compact research view of the v3 brief (Part 10, Dec 13): player (with team, opponent and
-     game time under the name), statistic, line, L5, L10, L20, the last 10 as bars, favourite. Team, opponent, time,
-     season, H2H, average, hit rate vs market, model v market, streak, opponent rank and best line are one tick away
-     in Columns. Kept in this browser (fl.pbCols3) and in
-     each saved view. Each cell carries its column's class; the order here is the order on screen. */
+  /* Round v4 (Dec 13, the FloodLight-Lab prototype): the prototype's board. Player (the star, the face, the name and
+     "TEAM vs OPP · time" under it), Line, Grade, Edge, L5, L10, L20, Avg, the last 10 as bars and Model vs market show
+     by default, with the statistic kept beside the player because the real board mixes stats (the prototype shows one).
+     Team, opponent, time, season, H2H, hit rate vs market, streak, opponent rank, best line, high and low are one tick
+     away in Columns. Kept in this browser (fl.pbCols3, the site's column setting) and in each saved view. The Trends,
+     Streaks, Splits and Matchups pages add one column of their own (spec) after Grade. Each cell carries its column's
+     class; the order here is the order on screen. */
   const COLS = [
-    ['player', 'Player', 'The player and his team. Select a row to research this line in the Lab.', 'pbx-c-pl'],
+    ['player', 'Player', 'The player, his team, tonight’s opponent and the start time. Select a row for research.', 'pbx-c-pl'],
+    ['stat', 'Statistic', 'The stat and the side every number on the row counts (over or under).', 'pbx-c-st'],
     ['team', 'Team', 'The player’s team.', 'pbx-c-tm'],
     ['opp', 'Opp', 'Tonight’s opponent: vs at home, @ away.', 'pbx-c-op'],
     ['start', 'Time', 'When tonight’s game starts, in your time zone.', 'n pbx-c-tt'],
-    ['stat', 'Statistic', 'The stat and the side every hit rate on the row counts (over or under).', 'pbx-c-st'],
     ['line', 'Line', 'The line posted for this prop. An arrow shows how far it has moved since it opened.', 'n pbx-c-li'],
-    ['l5', 'L5', 'Hit rate on this side over the last 5 games. Pushes (exactly on the line) are left out.', 'n pbx-c-hr pbx-c-l5'],
-    ['l10', 'L10', 'Hit rate on this side over the last 10 games.', 'n pbx-c-hr pbx-c-l10'],
-    ['l20', 'L20', 'Hit rate on this side over the last 20 games.', 'n pbx-c-hr pbx-c-l20'],
+    ['grade', 'Grade', 'Floodlight grade, a historical fit from 0 to 100: 50% the last 10 games, 30% every game on record and 20% the last 5, on this line and side, all venues. Missed games and results on the line are left out. Not a probability: the Model estimate is the forecast.', 'n pbx-c-gd'],
+    ['spec', '', '', 'n pbx-c-sp'],
+    ['medge', 'Edge', 'The Model estimate minus the market’s chance from a two-sided price, in whole points. Blank where no provider prices both sides.', 'n pbx-c-me'],
+    ['l5', 'L5', 'Hit rate on this side over the last 5 games played. Pushes (exactly on the line) are left out.', 'n pbx-c-hr pbx-c-l5'],
+    ['l10', 'L10', 'Hit rate on this side over the last 10 games played.', 'n pbx-c-hr pbx-c-l10'],
+    ['l20', 'L20', 'Hit rate on this side over the last 20 games played.', 'n pbx-c-hr pbx-c-l20'],
     ['season', 'Season', 'Hit rate on this side this season.', 'n pbx-c-hr pbx-c-se'],
     ['h2h', 'H2H', 'Hit rate on this side in games against tonight’s opponent. Under 5 games only the count is shown.', 'n pbx-c-hr pbx-c-h2'],
-    ['avg', 'Avg', 'Average over the last 10 games, and how far it sits from the line.', 'n pbx-c-av'],
+    ['avg', 'Avg', 'Average over the last 10 games played.', 'n pbx-c-av'],
+    ['high', 'High', 'The highest value in the last 10 games played.', 'n pbx-c-hi'],
+    ['low', 'Low', 'The lowest value in the last 10 games played.', 'n pbx-c-lo'],
     ['edge', 'vs Mkt', 'Hit rate vs market: our last-10 hit rate on this side, pulled toward the stat’s usual rate so 10 of 10 is not read as certain, minus the market’s chance from a two-sided price, in points. Blank where no provider prices both sides.', 'n pbx-c-ed'],
-    ['lean', 'Model', 'Model v market: our side and our chance for it, the market’s chance where a provider posts a two-sided price, and the difference in points.', 'pbx-c-ln'],
     ['streak', 'Streak', 'Games in a row, newest first, that finished on this side.', 'n pbx-c-sk'],
     ['rank', 'Opp rank', 'How much tonight’s opponent allows in this stat compared with each player’s own average, from the logs of every player on the board. 1 allows the most. Not split by position.', 'n pbx-c-rk'],
     ['best', 'Best line', 'The friendliest line any provider posts for this side, and who posts it.', 'n pbx-c-be'],
-    ['graph', 'Last 10', 'The last 10 games against the line, oldest to newest: green finished on this side, red did not, grey landed on the line. Sorting here orders by the current run on this side.', 'pbx-c-gr'],
-    ['fav', 'Watch', 'Lines you watch. Select the star to add or remove one; sorting puts them first.', 'pbx-c-fv', { icon: true }],
+    ['graph', 'Last 10', 'The last 10 games played against the line, oldest to newest: green finished on this side, red did not, grey landed on the line. Sorting here orders by the current run on this side.', 'pbx-c-gr'],
+    ['lean', 'Model vs market', 'The Model estimate for this side, then the market’s chance where a provider posts a two-sided price.', 'n pbx-c-ln'],
   ];
-  const DEF_COLS = ['player', 'stat', 'line', 'l5', 'l10', 'l20', 'graph', 'fav'];
+  const DEF_COLS = ['player', 'stat', 'line', 'grade', 'spec', 'medge', 'l5', 'l10', 'l20', 'avg', 'graph', 'lean'];
+  const OLD_DEF = ['player', 'stat', 'line', 'l5', 'l10', 'l20', 'graph', 'fav'];   // the v3 default: a browser that kept it gets the new default
+  const CHOOSE = COLS.filter(c => c[0] !== 'spec');   // what the Columns dialog lists (spec belongs to the page, not the reader)
+
+  /* ---------- the board's pages (Round v4, the prototype's Trends, Streaks, Splits, Matchups and Watchlist) ----------
+     Each is this board with one column of its own after Grade, worked out from the same real game logs, and its own
+     first order. The site's fuller tools stay one tap away on the same address (?view=finder, or any address that
+     carries the tool's own filters): Trend Finder, Streaks and Matchups across every player in the research pool
+     (labtrends.js), one player's Splits, and the Watchlist's changes and saved boards (labdesk.js). */
+  const playedOf = r => (r.p?.games || []).filter(g => g && g.v != null && !isNaN(g.v));
+  const meanOf = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  const tmOf = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const toSide = (r, d) => d == null ? null : r.side === 'under' ? -d : d;   // a difference read in the row's own direction
+  const VARIANTS = {
+    explorer: { key: 'explorer', title: 'Prop Board' },
+    trends: { key: 'trends', title: 'Trends', sort: 'spec', finder: 'Trend Finder', finderOf: () => window.flLabFinder?.trends,
+      spec: { head: 'L5 − L20', tip: 'Hit rate on this side over the last 5 games played minus the last 20, in points. Both need 5 decided games.',
+        val: r => r.w.l5?.shown && r.w.l20?.shown ? Math.round((r.w.l5.rate - r.w.l20.rate) * 100) : null, txt: v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} pts` } },
+    streaks: { key: 'streaks', title: 'Streaks', sort: 'spec', finder: 'Streak finder', finderOf: () => window.flLabFinder?.streaks,
+      spec: { head: 'Run', tip: 'Games in a row, newest first, that finished on this side of tonight’s line.', val: r => r.streak || 0, txt: (v, r) => `${v} ${r.side === 'under' ? 'under' : 'over'}` } },
+    splits: { key: 'splits', title: 'Splits', sort: 'spec', finder: 'One player’s splits', finderOf: () => window.flLabFinder?.splits,
+      spec: { head: 'Home / Away', tip: 'Average at home and away over every game on record. Sorted by the gap between them.',
+        val: r => { const g = playedOf(r), h = meanOf(g.filter(x => x.home === true).map(x => +x.v)), a = meanOf(g.filter(x => x.home === false).map(x => +x.v)); r.ha = [h, a]; return h == null || a == null ? null : Math.abs(h - a) },
+        txt: (v, r) => `${avg1(r.ha[0])} / ${avg1(r.ha[1])}` } },
+    matchups: { key: 'matchups', title: 'Matchups', sort: 'spec', finder: 'Opponent ranks', finderOf: () => window.flLabFinder?.matchups,
+      spec: { head: 'H2H avg', tip: 'Average in past games against tonight’s opponent, with the number of meetings. Sorted by how far it sits from the line on this side.',
+        val: r => { const o = [tmOf(r.opp), tmOf(r.p?.oppName)].filter(Boolean), g = playedOf(r).filter(x => o.includes(tmOf(x.oppAbbr)) || o.includes(tmOf(x.opp))); r.h2 = { avg: meanOf(g.map(x => +x.v)), n: g.length }; return r.h2.avg == null ? null : toSide(r, r.h2.avg - r.line) },
+        txt: (v, r) => `${avg1(r.h2.avg)}<small> · ${r.h2.n}</small>` } },
+    watchlist: { key: 'watchlist', title: 'Watchlist', only: 'watch', finder: 'Changes and boards', finderOf: () => window.flLabFinder?.watchlist },
+  };
+  const BOARD_KEYS = new Set(Object.keys(VARIANTS));
+  const V = () => X.variant || VARIANTS.explorer;
   const SORTK = { graph: 'streak' };   // a column whose order comes from another measure
-  const OLDCOL = { prop: 'stat', l10g: 'graph' };   // column names in views saved before the redesign
+  const OLDCOL = { prop: 'stat', l10g: 'graph' };   // column names in views saved before the redesign (fav is now the star in the player cell)
   const colLabel = k => (COLS.find(c => c[0] === k) || [])[1] || k;
 
   /* ---------- the feed ---------- */
@@ -149,48 +186,83 @@
   const readBack = () => { const b = sess.get('fl.pbBack'); return b && Date.now() - (b.at || 0) < 2 * 36e5 ? b : null };
   function keepBack() { const tw = $('pbTw'); sess.set('fl.pbBack', { qs: B.encode(X.f), top: tw ? tw.scrollTop : 0, y: Math.round(scrollY), sel: X.selId, at: Date.now() }) }
   const thHtml = ([k, h, tip, cls, o = {}]) => `<th scope="col" class="${cls}" data-col="${k}" aria-sort="none"><button type="button" class="pbx-sb" data-pbsort="${SORTK[k] || k}" data-tip="${esc(tip)}">${o.icon ? `${SV(I.star, 14)}<span class="sr-only">${esc(h)}</span>` : `<span>${esc(h)}</span>`}<span class="pbx-ar" aria-hidden="true">${SV(I.both, 12)}</span></button></th>`;
-  function render(el, qs, api) {
+  // the address asks for the page's older tool: view=finder, or a filter only that tool knows (splits' player=, say)
+  const BOARD_Q = new Set([...Object.keys(B.DEFAULTS), 'preset']);
+  const nonBoard = qs => [...new URLSearchParams(qs || '').keys()].some(k => k !== 'view' && !BOARD_Q.has(k));
+  const finderAsked = qs => new URLSearchParams(qs || '').get('view') === 'finder' || nonBoard(qs);
+  // the switch between this board and the page's fuller tool, on both (real links, so each view has its own address)
+  const vswitch = (v, on) => v.finder ? `<div class="pbx-vsw fl-seg" role="group" aria-label="${esc(v.title)} views"><a href="#/lab/${v.key}"${on ? '' : ' aria-current="page"'}>Tonight’s lines</a><a href="#/lab/${v.key}?view=finder"${on ? ' aria-current="page"' : ''}>${esc(v.finder)}</a></div>` : '';
+  function render(el, qs, api, key = 'explorer') {
+    const v = VARIANTS[key] || VARIANTS.explorer;
+    if (v.finder && finderAsked(qs) && !v.finderOf()) {
+      // the finder's script is read after this one (plain files load one by one): hold the place, then draw it
+      if (X.el && X.el !== el) leave(); X.el = null; X.key = null; const tries = (render.tries = (render.tries || 0) + 1);
+      el.innerHTML = `<div class="pbx pbx-fwrap">${vswitch(v, true)}<p class="pbx-fwait" role="status">Opening ${esc(v.finder)}</p></div>`;
+      if (tries < 80) setTimeout(() => { if (el.isConnected && el.querySelector('.pbx-fwait')) render(el, qs, api, key) }, 100);
+      return;
+    }
+    render.tries = 0;
+    if (v.finder && finderAsked(qs) && v.finderOf()) {
+      // the fuller tool draws itself under the switch; its own address keeps view=finder so a reload comes back to it
+      if (X.el && X.el !== el) leave(); X.el = null; X.key = null;
+      el.innerHTML = `<div class="pbx pbx-fwrap">${vswitch(v, true)}<div class="pbx-finder"></div></div>`;
+      const box = el.querySelector('.pbx-finder'), q = new URLSearchParams(qs || ''); q.delete('view');
+      const sub = { ...api, address: x => api.address(nonBoard(x) ? x : [x, 'view=finder'].filter(Boolean).join('&')) };   // an address with a finder-only field already says which view it is
+      try { v.finderOf().render(box, q.toString(), sub) } catch (e) { window.flLog?.('labboard', e) }
+      return;
+    }
     X.api = api; let f = B.decode(qs);
-    const back = readBack(); X.restore = null;
+    const back = key === 'explorer' ? readBack() : null; X.restore = null;
     if (back && (!qs || qs === back.qs)) { f = B.decode(back.qs); X.restore = back }
-    if (X.el === el && el.isConnected && $('pbT')) { X.f = f; syncBar(); apply(); return }
+    if (v.sort && !new URLSearchParams(qs || '').has('sort') && !X.restore) { f.sort = v.sort; f.dir = 'desc' }
+    if (X.el === el && el.isConnected && $('pbT') && X.key === key) { X.f = f; syncBar(); apply(); return }
     // no sport in the address: the shared Lab sport (switched after the lines load if it has none)
     X.sportFrom = new URLSearchParams(X.restore ? back.qs : qs || '').has('sport') ? 'url' : 'lab';
     if (X.sportFrom === 'lab') { const P = UI()?.sport.pick(); if (P && P.asked) f.sport = P.asked }
-    X.el = el; X.f = f; X.sel = 0; X.selId = X.restore?.sel || null; X.drawer = false; X.dd = null; X.fsheet = false; document.documentElement.classList.remove('pb-drawer-on', 'pbx-fs-on');
-    el.innerHTML = `<div class="pb pbx">
+    X.el = el; X.key = key; X.variant = v; X.f = f; X.sel = 0; X.selId = X.restore?.sel || null; X.drawer = false; X.dd = null; X.fsheet = false; document.documentElement.classList.remove('pb-drawer-on', 'pbx-fs-on');
+    const label = (k, h) => k === 'spec' ? (v.spec ? v.spec.head : '') : h, tipOf = (k, t) => k === 'spec' ? (v.spec ? v.spec.tip : '') : t;
+    el.innerHTML = `<div class="pb pbx pbx4" data-board="${esc(key)}">
+      ${vswitch(v, false)}
       <header class="pbx-head">
-        <div class="pbx-ht"><h1 class="pbx-title" id="pbH" tabindex="-1">Prop Board</h1><p class="pbx-sub" id="pbSub" role="status"></p><p class="lab-ph-n pbx-note" role="status" hidden></p></div>
+        <div class="pbx-ht"><h1 class="pbx-title" id="pbH" tabindex="-1">${esc(v.title)}</h1><p class="lab-ph-n pbx-note" role="status" hidden></p></div>
+        <div class="pbx-hr"><p class="pbx-sub" id="pbSub" role="status"></p>
         <div class="pbx-acts">
-          <button type="button" class="pbx-btn" data-pb="save" aria-expanded="false" aria-controls="pbSaveF">${SV(I.filter)}<span>Save view</span></button>
-          <button type="button" class="pbx-btn" data-pb="copy">${SV(I.link)}<span>Copy link</span></button>
+          <button type="button" class="pbx-btn is-icon" data-pb="save" aria-expanded="false" aria-controls="pbSaveF" aria-label="Save view" data-tip="Save this view: filters, sort and columns">${SV(I.filter)}</button>
+          <button type="button" class="pbx-btn is-icon" data-pb="copy" aria-label="Copy link" data-tip="Copy a link to this view">${SV(I.link)}</button>
           ${window.flBoards?.offer ? `<button type="button" class="pbx-btn is-icon" data-pb="board" aria-label="Save to a board" data-tip="Save to a board">${SV(I.bookmark)}</button>` : ''}
           <a class="pbx-btn is-icon" href="#/lab/glossary" aria-label="Glossary" data-tip="Glossary: what every number means">${SV(I.book)}</a>
-        </div>
+        </div></div>
       </header>
       <form class="pbx-savef" id="pbSaveF" hidden><label for="pbSaveN">Name this view</label><input class="pbx-inp" id="pbSaveN" name="view-name" maxlength="32" autocomplete="off" placeholder="NBA overs, 70%+…" required><button class="pbx-btn is-primary" type="submit">Save view</button><button class="pbx-btn" type="button" data-pb="cancelsave">Cancel</button></form>
       <div class="pb-slate pbx-slate" id="pbSlate" role="status" hidden></div>
       <p class="pb-note pbx-pnote" id="pbNote" role="status" hidden></p>
+      <section class="pbx-card" aria-labelledby="pbH">
       <section class="pbx-bar" id="pbBar" aria-label="Search and filters"></section>
+      <p class="pbx-cline" id="pbCount" aria-hidden="true"></p>
       <div class="pbx-main">
         <div class="pbx-tw" id="pbTw">
-          <table class="pbx-t" id="pbT" role="grid" aria-label="Open player lines" aria-rowcount="1" tabindex="0">
-            <thead><tr aria-rowindex="1">${COLS.map(thHtml).join('')}</tr></thead>
+          <table class="pbx-t" id="pbT" role="grid" aria-label="${key === 'explorer' ? 'Open player lines' : esc(v.title) + ': open player lines'}" aria-rowcount="1" tabindex="0">
+            <thead><tr aria-rowindex="1">${COLS.map(([k, h, t, c, o]) => thHtml([k, label(k, h), tipOf(k, t), c, o])).join('')}</tr></thead>
             <tbody id="pbB"></tbody></table>
           <div class="pbx-empty" id="pbE" hidden></div>
         </div>
-        <aside class="pb-insp" id="pbI" aria-label="Quick view"></aside>
       </div>
+      </section>
       <div id="pbGone" class="pbx-gone"></div>
-      <p class="pbx-foot">Hit rates count past games against tonight’s line: history, not a forecast. Lines from PrizePicks, Sleeper and Underdog through our verified feed. <a href="#/lab/glossary?t=hr">How to read the board</a><span class="pbx-keys"><kbd>/</kbd> search <kbd>j</kbd><kbd>k</kbd> move <kbd>Enter</kbd> research <kbd>Space</kbd> quick view</span></p>
-      <div class="pbx-tip" id="pbTip" role="tooltip" hidden></div></div>`;
+      <p class="pbx-foot">Hit rates count past games against tonight’s line: history, not a forecast. The grade is a historical fit, not a probability. Lines from PrizePicks, Sleeper and Underdog through our verified feed. <a href="#/lab/glossary?t=hr">How to read the board</a><span class="pbx-keys"><kbd>/</kbd> search <kbd>j</kbd><kbd>k</kbd> move <kbd>Enter</kbd> research</span></p>
+      <dialog class="fl-dialog pbx-cold" id="pbCols" aria-labelledby="pbColsH"></dialog>
+      </div>`;
+    // the drawer, its scrim and the tooltip live on <body> (like the phone filter sheet), above the site header
+    drHost().innerHTML = `<div class="fl-scrim pbx-scrim" id="pbScrim" hidden></div><aside class="pb-insp" id="pbI" aria-label="Player research"></aside><div class="pbx-tip" id="pbTip" role="tooltip" hidden></div>`;
     $('pbTw').addEventListener('scroll', onScroll, { passive: true });
     pin();
-    try { const K = window.flLabActs?.keys; [[['j', 'k'], 'Move down and up the Prop Board'], [['↑', '↓'], 'Move up and down the Prop Board, also with the quick view open'], [['Enter'], 'Research the selected line in the Lab'], [['Space'], 'Open the quick view for the selected line'], [['Esc'], 'Close the quick view and go back to the list'], [['/'], 'Search players']].forEach(([keys, what]) => K?.add?.({ keys, what, where: 'Prop Board' })) } catch (e) { /* the shortcuts help is optional */ }
+    try { const K = window.flLabActs?.keys; [[['j', 'k'], 'Move down and up the Prop Board'], [['↑', '↓'], 'Move up and down the Prop Board, also with the research drawer open'], [['Enter'], 'Open the research drawer for the selected line'], [['Space'], 'Open the research drawer for the selected line'], [['Esc'], 'Close the research drawer and go back to the list'], [['/'], 'Search players']].forEach(([keys, what]) => K?.add?.({ keys, what, where: 'Prop Board' })) } catch (e) { /* the shortcuts help is optional */ }
     syncBar(); apply();
     if (!X.all || Date.now() - X.at > 5 * 60e3) load(); else draw();
-    track('board_open', { sport: X.f.sport });
+    track('board_open', { sport: X.f.sport, page: key });
   }
+  function leave() { hideTip(); closeSheet(true); closeDrawer(true); closeSheetF(false); X.dd = null; const fb = $('pbFsBox'); if (fb) fb.innerHTML = ''; const db = $('pbDrBox'); if (db) db.innerHTML = '' }
+  function drHost() { let b = $('pbDrBox'); if (!b) { b = document.createElement('div'); b.id = 'pbDrBox'; b.className = 'pbx pbx4 pbx-drhost'; document.body.appendChild(b) } return b }
 
   /* ---------- the toolbar ---------- */
   const RATES = [[0, 'Any'], [60, '60%+'], [70, '70%+'], [80, '80%+'], [90, '90%+']];
@@ -202,7 +274,7 @@
   const CONFS = [['all', 'Any'], ['High', 'High'], ['Medium', 'Medium or better'], ['Low', 'Low']];
   const STREAKS = [[0, 'Any'], [3, '3+ in a row'], [5, '5+ in a row']];
   const MULTI = ['stat', 'game', 'team', 'side'];   // filters that take several values (sport does too, but it is the scope, kept by Clear all)
-  const MORE = ['min', 'games', 'conf', 'streak', 'soft'];
+  const MORE = ['game', 'team', 'side', 'games', 'conf', 'streak', 'soft'];   // v4: the filters behind "Filters" (L10 has its own control, as in the prototype)
   const POP = ['game', 'team', 'min', 'games', 'side', 'conf', 'streak', 'soft'];
   const FILTERS = ['stat', ...POP];
   const sel = k => B.pick(X.f[k]) || [];
@@ -220,21 +292,29 @@
     const multi = (k, list) => `<div class="pbx-ol${list.length > 8 ? ' is-long' : ''}">${list.map(([v, x]) => optM(k, v, x.name, X.all ? x.n : null)).join('') || '<p class="pbx-none">Nothing open</p>'}</div>`;
     const names = list => new Map(list.map(([v, x]) => [String(v), x.name]));
     // phones hide the game and prop columns (they sit under the name), so their sorts are offered here as well
-    const sortList = barPhone() ? [...SORTS, ['player', 'Player'], ['start', 'Game time'], ['stat', 'Statistic'], ['line', 'Line'], ['l5', 'L5 hit rate'], ['l20', 'L20 hit rate'], ['season', 'Season hit rate'], ['h2h', 'H2H hit rate'], ['avg', 'Average'], ['streak', 'Streak'], ['fav', 'Watched first']] : SORTS;
+    const extra = V().spec ? [['spec', V().spec.head]] : [];
+    const sortList = barPhone() ? [...extra, ...SORTS, ['grade', 'Grade'], ['player', 'Player'], ['start', 'Game time'], ['stat', 'Statistic'], ['line', 'Line'], ['l5', 'L5 hit rate'], ['l20', 'L20 hit rate'], ['season', 'Season hit rate'], ['h2h', 'H2H hit rate'], ['avg', 'Average'], ['streak', 'Streak'], ['fav', 'Watched first']] : [...extra, ...SORTS, ['grade', 'Grade'], ['fav', 'Watched first']];
     const srt = sortList.some(s => s[0] === f.sort) ? f.sort : '';
+    const sub = (k, legend, html) => `<fieldset class="pbx-rg"><legend>${esc(legend)}</legend>${html}</fieldset>`;
     return [
       { key: 'sport', g: 'f', label: 'Sport', aria: 'Sport', value: valOf('sport', names(o.sports)), on: false, html: multi('sport', o.sports) + clr('sport', isOn('sport'), 'All sports') },
-      { key: 'stat', g: 'f', label: 'Stat', aria: 'Statistic', value: valOf('stat', names(o.stats)), on: isOn('stat'), html: multi('stat', o.stats) + clr('stat', isOn('stat')) },
-      { key: 'game', g: 'f', label: 'Game', aria: 'Game', value: valOf('game', new Map(o.games.map(([v, x]) => [v, x.name.split(' · ')[0]]))), on: isOn('game'), wide: true, html: multi('game', o.games) + clr('game', isOn('game')) },
-      { key: 'team', g: 'f', label: 'Team', aria: 'Team', value: valOf('team', names(o.teams)), on: isOn('team'), html: multi('team', o.teams) + clr('team', isOn('team')) },
-      { key: 'side', g: 'f', label: 'Side', aria: 'Over or under', value: valOf('side', names(o.sides)), on: isOn('side'), html: multi('side', o.sides) + clr('side', isOn('side')) },
-      { key: 'more', g: 'f', label: 'More', aria: 'More filters', value: nMore ? String(nMore) : '', on: nMore > 0, wide: true, html: `<div class="pbx-more">${group('min', 'L10 hit rate', RATES)}${group('games', 'Games played', GAMES)}${group('conf', 'Confidence', CONFS)}${group('streak', 'Streak', STREAKS)}
+      { key: 'stat', g: 'f', label: 'Stat', empty: 'All stats', aria: 'Statistic', value: valOf('stat', names(o.stats)), on: isOn('stat'), html: multi('stat', o.stats) + clr('stat', isOn('stat')) },
+      { key: 'sort', g: 'f', label: 'Sort by', aria: 'Sort by', value: SORTNAME[f.sort] || (f.sort === 'spec' ? V().spec?.head : f.sort), html: `<div class="pbx-ol">${sortList.map(([v, l]) => `<label class="pbx-opt"><input type="radio" name="pbr-sort" data-pbr="sort" value="${v}"${srt === v ? ' checked' : ''}><span class="pbx-optt">${esc(l)}</span></label>`).join('')}</div><p class="pbx-hint">${barPhone() ? 'Or tap a column heading. Tap it again to reverse the order.' : 'Or select any column heading. Select it again to reverse the order.'}</p>` },
+      { key: 'min', g: 'f', label: 'L10', empty: 'Any L10', aria: 'Last 10 minimum', value: isOn('min') ? `${f.min}%+` : '', on: isOn('min'), html: `<div class="pbx-ol">${RATES.map(([v, l]) => optR('min', v, v ? `${l} of the last 10` : 'Any L10')).join('')}</div>${clr('min', isOn('min'))}` },
+      { key: 'cols', g: 'f', label: 'Columns', aria: 'Show these columns', dialog: true },
+      { key: 'more', g: 'f', label: 'Filters', aria: 'More filters', value: nMore ? String(nMore) : '', on: nMore > 0, wide: true, html: `<div class="pbx-more">${sub('game', 'Game', multi('game', o.games))}${sub('team', 'Team', multi('team', o.teams))}${sub('side', 'Over or under', multi('side', o.sides))}${group('games', 'Games played', GAMES)}${group('conf', 'Confidence', CONFS)}${group('streak', 'Streak', STREAKS)}
           <label class="pbx-opt pbx-soft"><input type="checkbox" data-pbsoft${f.soft ? ' checked' : ''}><span class="pbx-optt">Soft matchups only</span><span class="pbx-optn" data-tip="Opponents in the friendliest third for the stat, from the logs of every player on tonight’s board">?</span></label></div>${clr('more', nMore > 0, 'Clear these')}` },
-      { key: 'sort', g: 't', label: 'Sort', aria: 'Sort by', value: SORTNAME[f.sort] || f.sort, right: true, html: `<div class="pbx-ol">${sortList.map(([v, l]) => `<label class="pbx-opt"><input type="radio" name="pbr-sort" data-pbr="sort" value="${v}"${srt === v ? ' checked' : ''}><span class="pbx-optt">${esc(l)}</span></label>`).join('')}</div><p class="pbx-hint">${barPhone() ? 'Or tap a column heading. Tap it again to reverse the order.' : 'Or select any column heading. Select it again to reverse the order.'}</p>` },
-      { key: 'cols', g: 't', label: 'Columns', aria: 'Show these columns', value: `${on.size}`, right: true, html: `<div class="pbx-ol is-cols">${COLS.map(([k, label, , , op = {}]) => `<label class="pbx-opt"><input type="checkbox" data-pbcol="${k}"${on.has(k) ? ' checked' : ''}${FIXED.has(k) ? ' disabled' : ''}><span class="pbx-optt">${esc(op.icon ? 'Watch (star)' : k === 'edge' ? HVM : k === 'lean' ? 'Model v market' : label)}</span></label>`).join('')}</div>
-          <div class="pbx-ddf"><button type="button" class="pbx-lk" data-pb="defcols"${isDefCols() ? ' hidden' : ''}>Default columns</button><button type="button" class="pbx-lk" data-pb="allcols"${on.size === COLS.length ? ' hidden' : ''}>Show all ${COLS.length}</button></div>` },
       { key: 'views', g: 't', label: 'Views', aria: 'Views', value: preset ? (B.PRESETS.find(p => p[0] === preset) || [])[1] : (X.views.find(v => v.qs === B.encode(f)) || {}).name || '', right: true, wide: true, html: viewsHtml(preset) },
     ];
+  }
+  /* the Columns dialog (prototype columns()): one checkbox a column, kept in this browser (fl.pbCols3) and with a view */
+  function colsDialog() {
+    const d = $('pbCols'); if (!d) return; const on = new Set(shownCols());
+    d.innerHTML = `<div class="fl-dialog__head"><h2 id="pbColsH">Board columns</h2><button type="button" class="fl-dialog__x" data-pb="colsx" aria-label="Close">${SV(I.x, 18)}</button></div>
+      <div class="fl-dialog__body"><div class="pbx-cks" role="group" aria-label="Columns shown">${CHOOSE.map(([k, label]) => `<label class="pbx-ck"><input type="checkbox" data-pbcol="${k}"${on.has(k) ? ' checked' : ''}${FIXED.has(k) ? ' disabled' : ''}><span>${esc(k === 'edge' ? HVM : label)}</span></label>`).join('')}</div></div>
+      <div class="fl-dialog__foot"><button type="button" class="fl-btn fl-btn--ghost pbx-lk2" data-pb="defcols"${isDefCols() ? ' hidden' : ''}>Default columns</button><button type="button" class="fl-btn fl-btn--ghost pbx-lk2" data-pb="allcols">Show all</button><button type="button" class="fl-btn fl-btn--primary" data-pb="colsx">Done</button></div>`;
+    if (!d.open) { try { d.showModal() } catch (e) { d.setAttribute('open', '') } }
+    d.querySelector('input:not([disabled])')?.focus();
   }
   /* Views: four quick sets, then the views saved in this browser (fl.pbViews: sport, filters, sort, search and the
      columns), each opened in one tap and deleted with its x, and "Save this view" at the end */
@@ -270,31 +350,35 @@
   function syncBar() {
     const bar = $('pbBar'); if (!bar) return;
     const o = opts(), f = X.f, n = activeCount() + (f.q ? 1 : 0), S = sections(o);
-    const dd = s => `<div class="pbx-dd${X.dd === s.key ? ' is-open' : ''}" data-dd="${s.key}"><button type="button" class="pbx-ddb${s.on ? ' is-on' : ''}" data-pbdd="${s.key}" aria-expanded="${X.dd === s.key}" aria-controls="pbdd-${s.key}"${s.key === 'sort' ? ` aria-label="Sort: ${esc(s.value)}"` : s.key === 'cols' ? ` aria-label="Columns, ${esc(s.value)} of ${COLS.length} shown"` : ''}>${s.key === 'sort' ? SV(I.sort, 14) : s.key === 'cols' ? SV(I.cols, 14) : s.key === 'views' ? SV(I.filter, 14) : ''}<span class="pbx-ddl">${esc(s.label)}</span>${s.value ? `<span class="pbx-ddv">${esc(s.value)}</span>` : ''}${SV(I.chev, 14)}</button>
+    // a select-like button (prototype .filters select): the value when one is chosen, else the control's name
+    const face = s => s.key === 'sport' ? `<span class="pbx-ddl">Sport</span>${s.value ? `<span class="pbx-ddv">${esc(s.value)}</span>` : ''}`
+      : s.key === 'sort' ? `<span class="pbx-ddl">${f.sort === B.DEFAULTS.sort && !V().sort ? 'Sort by' : 'Sort'}</span>${f.sort === B.DEFAULTS.sort && !V().sort ? '' : `<span class="pbx-ddv">${esc(s.value)}</span>`}`
+      : s.key === 'more' || s.key === 'views' ? `<span class="pbx-ddl">${esc(s.label)}</span>${s.value ? `<span class="pbx-ddv">${esc(s.value)}</span>` : ''}`
+      : `<span class="pbx-ddl${s.value ? ' sr-only' : ''}">${esc(s.value ? s.label : s.empty || s.label)}</span>${s.value ? `<span class="pbx-ddv is-only">${esc(s.key === 'min' ? `L10 ${s.value}` : s.value)}</span>` : ''}`;
+    const dd = s => s.dialog ? `<div class="pbx-dd" data-dd="cols"><button type="button" class="pbx-ddb pbx-colb" data-pb="cols" aria-haspopup="dialog" aria-label="Columns, ${shownCols().filter(k => k !== 'spec').length} of ${CHOOSE.length} shown"><span class="pbx-ddl">Columns</span></button></div>`
+      : `<div class="pbx-dd${X.dd === s.key ? ' is-open' : ''}" data-dd="${s.key}"><button type="button" class="pbx-ddb${s.on ? ' is-on' : ''}" data-pbdd="${s.key}" aria-expanded="${X.dd === s.key}" aria-controls="pbdd-${s.key}"${s.key === 'sort' ? ` aria-label="Sort: ${esc(s.value)}"` : ''}>${face(s)}${SV(I.chev, 14)}</button>
       <div class="pbx-ddp${s.wide ? ' is-wide' : ''}${s.right ? ' is-right' : ''}" id="pbdd-${s.key}" role="group" aria-label="${esc(s.aria)}"${X.dd === s.key ? '' : ' hidden'}>${s.html}</div></div>`;
-    const search = `<form class="pbx-qf" role="search" onsubmit="return false"><label class="pbx-q">${SV(I.search)}<span class="sr-only">Find a player or team</span><input class="pbx-inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Find a player or team…" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form>`;
-    const count = `<p class="pbx-count" id="pbCount" aria-hidden="true">${esc(X.countText || '')}</p>`;
+    const search = `<form class="pbx-qf" role="search" onsubmit="return false"><label class="pbx-q">${SV(I.search)}<span class="sr-only">Search name or team</span><input class="pbx-inp" id="pbQ" type="search" enterkeyhint="search" placeholder="Search name or team" autocomplete="off" spellcheck="false" value="${esc(f.q)}" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label></form>`;
     const clear = n ? `<button type="button" class="pbx-clear" data-pb="clearall">Clear all<span class="sr-only"> filters</span></button>` : '';
     const chips = n ? `<ul class="pbx-chips" aria-label="Filters on">${chipList(o).map(([k, v, name]) => `<li><button type="button" class="pbx-chip" data-pbchip="${esc(k)}|${esc(String(v))}" aria-label="Remove the filter ${esc(name)}"><span>${esc(name)}</span>${SV(I.x, 12)}</button></li>`).join('')}<li>${clear}</li></ul>` : '';
     if (barPhone()) {
-      const nl = X.rows.length;
-      bar.innerHTML = `<div class="pbx-row">${search}<button type="button" class="pbx-btn pbx-fbtn${n ? ' is-on' : ''}" data-pb="sheet" aria-haspopup="dialog" aria-expanded="${X.fsheet}">${SV(I.filter)}<span>Filters</span>${n ? `<span class="pbx-n">${n}</span>` : ''}</button></div>
-        ${chips}${count}
-        `;
+      // phones: the prototype's controls in the card (stat, sort, L10, Columns); sport, the other filters and views in a sheet
+      const nl = X.rows.length, inBar = new Set(['stat', 'sort', 'min', 'cols']), nSheet = n - (isOn('stat') ? 1 : 0) - (isOn('min') ? 1 : 0) - (f.q ? 1 : 0);
+      bar.innerHTML = `<div class="pbx-row">${search}</div><div class="pbx-row pbx-fl" role="group" aria-label="Filters">${S.filter(s => inBar.has(s.key)).map(dd).join('')}<button type="button" class="pbx-ddb pbx-fbtn${nSheet > 0 ? ' is-on' : ''}" data-pb="sheet" aria-haspopup="dialog" aria-expanded="${X.fsheet}"><span class="pbx-ddl">More</span>${nSheet > 0 ? `<span class="pbx-n">${nSheet}</span>` : ''}</button></div>${chips}`;
       fsBox().innerHTML = `<div class="pbx-fs" id="pbFs" role="dialog" aria-modal="true" aria-labelledby="pbFsT"${X.fsheet ? '' : ' hidden'}>
           <div class="pbx-fs-h"><h2 id="pbFsT" tabindex="-1">Filters and view</h2><button type="button" class="pbx-btn is-icon" data-pb="sheetx" aria-label="Close filters">${SV(I.x, 18)}</button></div>
-          <div class="pbx-fs-b">${S.map(s => `<section class="pbx-fs-s" aria-labelledby="pbfs-${s.key}"><h3 id="pbfs-${s.key}">${esc(s.aria)}</h3>${s.html}</section>`).join('')}</div>
+          <div class="pbx-fs-b">${S.filter(s => !inBar.has(s.key)).map(s => `<section class="pbx-fs-s" aria-labelledby="pbfs-${s.key}"><h3 id="pbfs-${s.key}">${esc(s.aria)}</h3>${s.html}</section>`).join('')}</div>
           <div class="pbx-fs-f"><button type="button" class="pbx-btn" data-pb="clearall"${n ? '' : ' disabled'}>Clear all</button><button type="button" class="pbx-btn is-primary" data-pb="sheetx">Show ${nl} ${nl === 1 ? 'line' : 'lines'}</button></div></div>`;
-    } else { if ($('pbFsBox')) $('pbFsBox').innerHTML = ''; bar.innerHTML = `<div class="pbx-row">${search}<div class="pbx-fl" role="group" aria-label="Filters">${S.filter(s => s.g === 'f').map(dd).join('')}</div><div class="pbx-tools">${count}${S.filter(s => s.g === 't').map(dd).join('')}</div></div>${chips}` }
+    } else { if ($('pbFsBox')) $('pbFsBox').innerHTML = ''; bar.innerHTML = `<div class="pbx-row">${search}<div class="pbx-fl" role="group" aria-label="Filters">${S.filter(s => s.g === 'f').map(dd).join('')}</div><div class="pbx-tools">${S.filter(s => s.g === 't').map(dd).join('')}</div></div>${chips}` }
   }
   // the phone sheet lives on <body>, so no sticky or stacked parent (the bar, the page) can hold it under the bottom bar
   function fsBox() { let b = $('pbFsBox'); if (!b) { b = document.createElement('div'); b.id = 'pbFsBox'; b.className = 'pbx pbx-fsbox'; document.body.appendChild(b) } return b }
-  const inMe = n => !!n && (X.el?.contains(n) || $('pbFsBox')?.contains(n));
+  const inMe = n => !!n && (X.el?.contains(n) || $('pbFsBox')?.contains(n) || $('pbDrBox')?.contains(n));
 
   /* the column chooser: Player always shows; the rest can be added or hidden, kept in this browser (fl.pbCols3, the
      columns shown) and saved with a view */
   const FIXED = new Set(['player']);
-  const colsOf = v => Array.isArray(v) ? [...new Set(v.map(k => OLDCOL[k] || k).filter(k => COLS.some(c => c[0] === k)))] : null;
+  const colsOf = v => { if (!Array.isArray(v)) return null; if (v.length === OLD_DEF.length && OLD_DEF.every(k => v.includes(k))) v = DEF_COLS; return [...new Set([...v.map(k => OLDCOL[k] || k), 'spec'].filter(k => COLS.some(c => c[0] === k)))] };
   const shownCols = () => { const ok = colsOf(store.get('fl.pbCols3', null)); return [...new Set([...FIXED, ...(ok && ok.length ? ok : DEF_COLS)])] };
   const hiddenCols = () => { const on = new Set(shownCols()); return COLS.map(c => c[0]).filter(k => !on.has(k)) };
   const setCols = list => { const l = colsOf(list) || DEF_COLS; store.set('fl.pbCols3', COLS.map(c => c[0]).filter(k => FIXED.has(k) || l.includes(k))); colStyle(); syncCols() };
@@ -302,24 +386,28 @@
   function colStyle() {
     let st = $('pbColSt'); if (!st) { if (!X.el) return; st = document.createElement('style'); st.id = 'pbColSt'; X.el.appendChild(st) }
     const h = hiddenCols();
+    if (!V().spec) h.push('spec');   // the page's own column, only on the pages that have one
     st.textContent = h.map(k => { const i = COLS.findIndex(c => c[0] === k) + 1; return `#pbT tr > :nth-child(${i}){display:none}` }).join('');
   }
   // the chooser's badge, checkboxes and links follow the columns without redrawing the open dropdown
   function syncCols() {
     const on = new Set(shownCols());
     for (const i of X.el?.querySelectorAll('[data-pbcol]') || []) i.checked = on.has(i.dataset.pbcol);
-    const b = X.el?.querySelector('[data-pbdd="cols"]'); if (b) { const v = b.querySelector('.pbx-ddv'); if (v) v.textContent = on.size; b.setAttribute('aria-label', `Columns, ${on.size} of ${COLS.length} shown`) }
-    X.el?.querySelector('[data-pb="defcols"]')?.toggleAttribute('hidden', isDefCols()); X.el?.querySelector('[data-pb="allcols"]')?.toggleAttribute('hidden', on.size === COLS.length);
+    const b = X.el?.querySelector('[data-pb="cols"]'); if (b) b.setAttribute('aria-label', `Columns, ${[...on].filter(k => k !== 'spec').length} of ${CHOOSE.length} shown`);
+    X.el?.querySelector('[data-pb="defcols"]')?.toggleAttribute('hidden', isDefCols());
   }
 
   /* ---------- filter, sort, draw ---------- */
   const LA = () => window.flLabActs;
   const watched = r => { try { const it = LA()?.item?.(r.p || r); return !!(it && LA()?.watch?.has?.(it, 'prop')) } catch (e) { return false } };
+  const watchedPlayer = r => { try { const it = LA()?.item?.(r.p || r); return !!(it && LA()?.watch?.has?.(it, 'player')) } catch (e) { return false } };
   function apply(quiet) {
     if (!X.el?.isConnected) return;
     const f = X.f;   // confidence "Medium" means Medium or better
-    const base = X.all ? pass(f) : [];
-    if (f.sort === 'fav') for (const r of base) r.fav = watched(r);
+    let base = X.all ? pass(f) : [];
+    if (f.sort === 'fav' || V().only === 'watch') for (const r of base) r.fav = watched(r);
+    if (V().only === 'watch') base = base.filter(r => r.fav || watchedPlayer(r));   // the Watchlist page: the lines and players you watch
+    const sp = V().spec; for (const r of base) r.spec = sp ? sp.val(r) : null;
     X.rows = B.sort(base, f.sort === 'mix' && f.q ? 'l10' : f.sort, f.dir);   // a search shows every line of the player it finds
     const i = X.selId ? X.rows.findIndex(r => r.id === X.selId) : -1; X.sel = i >= 0 ? i : Math.min(X.sel, Math.max(0, X.rows.length - 1)); X.selId = X.rows[X.sel]?.id || null;
     X.api?.address(B.encode(f));
@@ -369,8 +457,9 @@
     if (X.cachedAt) sub.textContent = `${said} · updated ${window.flFmt ? window.flFmt.ago(X.cachedAt) : `${ago} min ago`}${X.loading ? ', refreshing' : X.err ? '. The refresh did not answer, so these are the kept lines' : ''}`;
     else sub.textContent = X.past ? `No lines open · ${said} from the last slate${at ? ` · checked ${at}` : ''}` : `${said}${at ? ` · checked ${at}` : ''}`;
     T.setAttribute('aria-rowcount', String(n + 1));
-    const cnt = $('pbCount'), SN = { mix: X.f.q ? 'L10 hit rate' : `best mix, up to ${B.PER} lines a player`, l10: 'hit rate', edge: 'hit rate vs market', medge: 'edge', games: 'sample' };   // the result count by the table (pbSub says it to screen readers)
-    X.countText = `${narrowed ? `${n} of ${pool}` : n} ${spW}${lw(pool)}${SN[X.f.sort] ? ` · sorted by ${SN[X.f.sort]}` : ''}`;
+    // the count line over the table (prototype): how many, what the grade reads, what a row does (pbSub says it to screen readers)
+    const cnt = $('pbCount');
+    X.countText = `${V().only === 'watch' ? `${n} watched` : narrowed ? `${n} of ${pool}` : n} ${spW}player ${lw(narrowed && V().only !== 'watch' ? pool : n)} · Grade uses each line’s side, L10 and all venues · Select a row for research`;
     if (cnt) cnt.textContent = X.countText;
     const dn = $('pbBar')?.querySelector('.pbx-fs-f [data-pb="sheetx"]'); if (dn) dn.textContent = `Show ${n} ${n === 1 ? 'line' : 'lines'}`;
     const slate = $('pbSlate'); if (slate) { slate.hidden = !X.past; if (X.past) slate.innerHTML = slateNote() }
@@ -378,6 +467,7 @@
     if (!n) {
       tb.innerHTML = ''; E.hidden = false;
       if (!total) { E.innerHTML = aheadHtml(); $('pbI').innerHTML = ''; return }
+      if (V().only === 'watch' && !X.f.q && !activeCount()) { E.innerHTML = window.flKit.state({ kind: 'empty', icon: 'star', title: 'No watched lines are open', body: 'Star a line or a player on the Prop Board to follow it here. Your changes since the last visit and your saved boards are under Changes and boards.', actions: [{ label: 'Browse the Prop Board', href: '#/lab/explorer' }, { label: 'Changes and boards', href: '#/lab/watchlist?view=finder' }] }); $('pbI').innerHTML = ''; return }
       const why = emptyWhy(), d = B.DEFAULTS, onlyQ = X.f.q && Object.keys(d).every(k => ['q', 'sport', 'sort', 'dir'].includes(k) || String(X.f[k]) === String(d[k]));
       if (!pool && sps && sps.length === 1 && !X.f.q) { E.innerHTML = sportEmpty(); $('pbI').innerHTML = ''; return }
       const spName = sps ? sps.map(s => SPORT[s] || s).join(', ') : 'All sports';
@@ -494,7 +584,7 @@
   /* a restrained scale: green from 60%, a quiet green ground from 80%; red at 40% or under, a quiet red ground at 20% or
      under; plain in between. Under 5 games the count shows instead of a rate, in muted ink. Never colour alone: the
      number is always there. */
-  const tone = w => !w || !w.shown ? 'is-thin' : w.rate >= .8 ? 'is-hi' : w.rate >= .6 ? 'is-up' : w.rate <= .2 ? 'is-lo' : w.rate <= .4 ? 'is-dn' : 'is-mid';
+  const tone = w => !w || !w.shown ? 'is-thin' : w.rate >= .6 ? 'is-up' : 'is-mid';   // v4 (prototype): green from 60%, plain under it; the number is always there
   function hr(w, label, r) {
     if (!w || !w.n) return `<span class="pbx-na" aria-hidden="true">–</span><span class="sr-only">${esc(label)}: no games</span>`;
     const tip = `${label}: ${side(r).toLowerCase()} ${fmt(r.line)} in ${w.hit} of ${w.dec} games${w.push ? `, ${w.push} exactly on the line (left out)` : ''}.${w.shown ? '' : ' Under 5 games, so no percentage is shown.'}`;
@@ -518,6 +608,20 @@
   }
   const injAsked = new Set();
   document.addEventListener('fl:injuries', () => { if (here() && X.all) paint(true) });
+  /* the Floodlight grade (grade.js): boardcore works it out from the real logs (L10, every game, last 5 on this line and
+     side, all venues); the chip says the letter and the score, the tip what it rests on */
+  function gradeCell(r) {
+    const g = r.grade, G = window.flGrade; if (!G) return '<span class="pbx-na">–</span>';
+    if (!g) return `<span data-tip="${esc(r.yes ? 'No grade for a yes or no market.' : 'No games on record to grade.')}">${G.chip(null)}</span>`;
+    const [a, b, c] = g.parts, part = (x, l) => x && x.n ? `${l} ${x.hit} of ${x.n}` : `${l} none`;
+    return `<span class="pbx-gd" data-tip="${esc(`Floodlight grade ${g.letter} ${g.score}: historical fit, not a probability. ${side(r)} ${fmt(r.line)}: ${part(a, 'last 10')}, ${part(b, 'all games')}, ${part(c, 'last 5')}.${g.small ? ' Small sample.' : ''}`)}">${G.chip(g)}</span>`;
+  }
+  // Edge: the Model estimate minus the market's chance, whole points (the board's Edge sort and Home's Top plays use it)
+  function medgeCell(r) {
+    const L = r.lean; if (L.chance == null || L.market == null) return '<span class="pbx-na" data-tip="No provider prices both sides of this line, so there is no market chance to set the Model estimate against.">–</span>';
+    const e = Math.round(L.chance * 100) - Math.round(L.market * 100);
+    return `<span class="pbx-me" data-tip="${esc(`Model estimate ${pc(L.chance)} minus the market’s ${pc(L.market)}: ${sgn(e)} points.`)}"><b>${sgn(e)}</b> <small>pts</small></span>`;
+  }
   function rowHtml(r, i) {
     const on = i === X.sel, lean = r.lean, rk = r.rank, z = B.third(rk), mv = r.move;
     const dGood = r.diff == null ? null : r.side === 'under' ? r.diff < 0 : r.diff > 0;
@@ -528,7 +632,7 @@
     const when = r.start ? (H()?.when(r.start) || '') : '';
     const it = LAi(r), fav = it ? watched(r) : false;
     const C = {
-      player: () => `<td class="pbx-c-pl"><div class="pbx-pl">${window.flKit?.face ? flKit.face({ src: r.photo, name: r.name, size: 36, color: window.flHub?.teamColor?.(r.sport, r.team) || '' }) : ''}<span class="pbx-nm" data-full="${esc(`${r.name}, ${r.p?.teamName || r.team}`)}">${playerAddr(r) ? `<a class="pbx-nml" href="${esc(playerAddr(r))}" tabindex="-1" data-pbnm><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`}${injTag(r)}<small class="pbx-nm-d">${r.team && r.opp ? `${esc(r.team)} ${homeOf(r)} ${esc(r.opp)}` : esc(r.p?.teamName || r.team || SPORT[r.sport] || '')}${when ? ` · ${esc(when)}` : ''}</small><small class="pbx-nm-p">${esc(r.label)}${r.yes ? '' : ` <span class="pbx-nm-s">${esc(side(r).toLowerCase())}</span> <b>${esc((+r.line).toFixed(1))}</b>`}${r.opp ? ` ·\u00a0${homeOf(r)}\u00a0${esc(r.opp)}` : ''}${stale ? ` · ${stale}` : ''}</small></span><button type="button" class="pbx-qv" data-pbqv="${i}" aria-label="Quick view: ${esc(r.name)}, ${esc(side(r))} ${esc(fmt(r.line))} ${esc(String(r.label).toLowerCase())}" data-tip="Quick view">${SV(I.panel, 15)}</button></div></td>`,
+      player: () => `<td class="pbx-c-pl"><div class="pbx-pl">${it ? `<span class="pbx-star" data-la-item="${esc(JSON.stringify(it))}"><button type="button" class="pbx-fav" data-la="watch" aria-pressed="${fav}" aria-label="${esc(`Watch ${r.name}, ${it.text}`)}">${SV(I.star, 18)}</button></span>` : ''}${window.flKit?.face ? flKit.face({ src: r.photo, name: r.name, size: 40, color: window.flHub?.teamColor?.(r.sport, r.team) || '' }) : ''}<span class="pbx-nm" data-full="${esc(`${r.name}, ${r.p?.teamName || r.team}`)}">${playerAddr(r) ? `<a class="pbx-nml" href="${esc(playerAddr(r))}" tabindex="-1" data-pbnm><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`}${injTag(r)}<small class="pbx-nm-d">${r.team && r.opp ? `${esc(r.team)} ${homeOf(r)} ${esc(r.opp)}` : esc(r.p?.teamName || r.team || SPORT[r.sport] || '')}${when ? ` · ${esc(when)}` : ''}</small><small class="pbx-nm-p">${esc(r.label)} <span class="pbx-nm-s">${esc(side(r).toLowerCase())}</span>${stale ? ` · ${stale}` : ''}</small></span><button type="button" class="pbx-qv" data-pbqv="${i}" aria-label="Research: ${esc(r.name)}, ${esc(side(r))} ${esc(fmt(r.line))} ${esc(String(r.label).toLowerCase())}" data-tip="Research drawer">${SV(I.panel, 15)}</button></div></td>`,
       team: () => `<td class="pbx-c-tm"><span class="pbx-ab">${esc(r.team || '–')}</span></td>`,
       opp: () => `<td class="pbx-c-op">${r.opp ? `<span class="pbx-ha">${homeOf(r)}</span> <span class="pbx-ab">${esc(r.opp)}</span>` : '<span class="pbx-na">–</span>'}</td>`,
       start: () => `<td class="n pbx-c-tt">${when ? `<time datetime="${new Date(r.start).toISOString()}">${esc(when)}</time>` : '<span class="pbx-na">TBD</span>'}</td>`,
@@ -539,14 +643,18 @@
       l20: () => hrTd('l20', 'pbx-c-hr pbx-c-l20', 'Last 20'),
       season: () => hrTd('season', 'pbx-c-hr pbx-c-se', 'This season'),
       h2h: () => hrTd('h2h', 'pbx-c-hr pbx-c-h2', `Against ${r.opp || 'this opponent'}`),
-      avg: () => `<td class="n pbx-c-av">${r.avg10 == null ? '<span class="pbx-na">–</span>' : `<span class="pbx-avg" data-tip="${esc(`Average ${avg1(r.avg10)} over the last ${Math.min(10, r.n)} games, ${avg1(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the ${fmt(r.line)} line.`)}"><b>${(+r.avg10).toFixed(1)}</b>${r.diff != null ? `<small class="${dGood ? 'pos' : r.diff === 0 ? '' : 'neg'}">${r.diff > 0 ? '+' : r.diff < 0 ? '−' : ''}${Math.abs(r.diff).toFixed(1)}</small>` : '<small></small>'}</span>`}</td>`,
+      avg: () => `<td class="n pbx-c-av">${r.avg10 == null ? '<span class="pbx-na">–</span>' : `<span class="pbx-avg" data-tip="${esc(`Average ${avg1(r.avg10)} over the last ${Math.min(10, r.n)} games played, ${avg1(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the ${fmt(r.line)} line.`)}"><b>${avg1(r.avg10)}</b></span>`}</td>`,
+      high: () => `<td class="n pbx-c-hi">${r.last10.length ? `<b>${fmt(Math.max(...r.last10))}</b>` : '<span class="pbx-na">–</span>'}</td>`,
+      low: () => `<td class="n pbx-c-lo">${r.last10.length ? `<b>${fmt(Math.min(...r.last10))}</b>` : '<span class="pbx-na">–</span>'}</td>`,
+      grade: () => `<td class="n pbx-c-gd">${gradeCell(r)}</td>`,
+      spec: () => `<td class="n pbx-c-sp">${V().spec && r.spec != null ? `<span class="pbx-spec" data-tip="${esc(V().spec.tip)}"><b>${V().spec.txt(r.spec, r)}</b></span>` : '<span class="pbx-na">–</span>'}</td>`,
+      medge: () => `<td class="n pbx-c-me">${medgeCell(r)}</td>`,
       edge: () => `<td class="n pbx-c-ed">${edgeCell(r)}</td>`,
-      lean: () => `<td class="pbx-c-ln"><span class="pbx-lean" data-tip="${esc(lean.chance != null ? `Model estimate for the ${side(r).toLowerCase()}: ${pc(lean.chance)}${lean.market != null ? `. The market’s, from a two-sided price with the margin taken out: ${pc(lean.market)}, so ${lean.edge >= 0 ? '+' : '−'}${Math.abs(lean.edge)} points` : '. No provider posts a two-sided price, so there is no market chance to compare'}. Confidence ${lean.conf || 'not rated'}: ${r.n} games behind it.` : 'No chance from the meter for this line.')}">${lean.chance != null ? `<b>${pc(lean.chance)}</b>` : '<span class="pbx-na">–</span>'}${lean.market != null ? ` <small>mkt ${pc(lean.market)}</small>` : ''}</span></td>`,
+      lean: () => `<td class="n pbx-c-ln"><span class="pbx-lean" data-tip="${esc(lean.chance != null ? `Model estimate for the ${side(r).toLowerCase()}: ${pc(lean.chance)}${lean.market != null ? `. The market’s, from a two-sided price with the margin taken out: ${pc(lean.market)}` : '. No provider posts a two-sided price, so there is no market chance to compare'}. ${r.n} games behind it.` : 'No Model estimate for this line yet.')}">${lean.chance != null ? `<b>${pc(lean.chance)}</b>` : '<span class="pbx-na">–</span>'}<span class="pbx-sl" aria-hidden="true"> / </span><span class="sr-only">, market </span>${lean.market != null ? `<b>${pc(lean.market)}</b>` : '<span class="pbx-na">–</span>'}</span></td>`,
       streak: () => `<td class="n pbx-c-sk">${r.streak >= 2 ? `<span class="pbx-stk" data-tip="${esc(`${side(r)} ${fmt(r.line)} in each of the last ${r.streak} games.`)}"><b>${r.streak}</b></span>` : '<span class="pbx-na">–</span>'}</td>`,
       rank: () => `<td class="n pbx-c-rk">${rk ? `<span class="pbx-rk z-${z}" data-tip="${esc(rk.src === 'dvp' ? `Defense against the position: rank ${rk.r} of ${rk.of}${rk.games ? `, ${rk.games} games` : ''}. 1 allows the most.` : `${r.opp} ranks ${ordinal(rk.r)} of ${rk.of} for ${String(r.label).toLowerCase()} allowed, from ${rk.games} games by players on tonight’s board, each against that player’s own average. 1 allows the most. Not split by position.`)}"><b>${ordinal(rk.r)}</b><small>/${rk.of}</small></span>` : '<span class="pbx-na">–</span>'}</td>`,
       best: () => `<td class="n pbx-c-be">${r.best ? `<span class="pbx-best${r.best.better ? ' is-better' : ''}" data-tip="${esc(`${fmt(r.best.line)} at ${r.best.books.map(book).join(', ')}${r.best.n > 1 ? `; ${r.best.n} providers post this player and stat` : ''}.${r.best.better ? ` Friendlier than the ${fmt(r.line)} shown.` : ''}${r.stale ? ` The provider didn’t answer on its last check; this is its last good line${r.at ? `, read at ${clockOf(r.at)}` : ''}.` : ''}`)}"><b>${fmt(r.best.line)}</b> <small>${esc(r.best.books.length > 1 ? `${r.best.books.length} books` : book(r.best.books[0] || ''))}</small></span>` : '<span class="pbx-na">–</span>'}</td>`,
       graph: () => `<td class="pbx-c-gr" data-tip="${esc(r.last10.length ? `Last ${r.last10.length}, oldest first: ${r.last10.join(', ')}. Line ${fmt(r.line)}.` : 'No games on record')}">${r.last10.length ? spark(r, { w: 132, h: 34 }) : '<span class="pbx-na">No games</span>'}</td>`,
-      fav: () => `<td class="pbx-c-fv">${it ? `<span data-la-item="${esc(JSON.stringify(it))}"><button type="button" class="pbx-fav" data-la="watch" aria-pressed="${fav}" aria-label="${esc(`Watch ${r.name}, ${it.text}`)}">${SV(I.star, 16)}</button></span>` : ''}</td>`,
     };
     return `<tr id="pbr-${i}" class="pb-r pbx-r${on ? ' is-sel' : ''}${r.past ? ' is-past' : ''}" aria-rowindex="${i + 2}" aria-selected="${on}" data-pbi="${i}">${COLS.map(c => C[c[0]]()).join('')}</tr>`;
   }
@@ -561,8 +669,6 @@
     const avg = r.avg10 != null && r.diff != null ? ` Averages ${avg1(r.avg10)} over the last 10, ${avg1(Math.abs(r.diff))} ${r.diff >= 0 ? 'above' : 'below'} the line.` : '';
     return `<p class="pb-isum">${esc(`${verb} in ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]}.${avg}`)}</p>`;
   }
-  /* three small cards under the chart, each from numbers already on the row, each with its n (review, 4:10 AM):
-     the matchup (tonight's opponent against this stat), home and away, and the last 5 against the season */
   // Edge (Model, propprior.py): the shrunk last-10 rate minus the market's chance, in points, with its n
   const edgeOf = r => { const a = r.adj10, e = r.edgeM; if (e == null || !a || a.rate == null) return null; return { e, rate: a.rate, mkt: Math.max(0, Math.min(1, a.rate - e / 100)), n: a.n ?? null, hit: a.hit ?? null } };
   // whole points (docs/definitions.md): hit rate vs market and the Edge are both said in whole percentage points
@@ -573,19 +679,6 @@
     const tip = `Our last-10 rate for the ${side(r).toLowerCase()}, ${pc(E.rate)}${E.hit != null && E.n ? ` (${E.hit} of ${E.n}, pulled toward the stat’s usual rate)` : ''}, minus the market’s ${pc(E.mkt)} from a two-sided price: ${sgn(E.e)} points.${E.n ? ` n = ${E.n} games.` : ''}`;
     return `<span class="pb-ed ${E.e > 0 ? 'pos' : E.e < 0 ? 'neg' : ''}${cls}" data-tip="${esc(tip)}"><b>${sgn(E.e)}</b>${E.n ? `<small>n = ${E.n}</small>` : ''}</span>`;
   }
-  /* the projection beside the chart: our chance and the market's, the edge between them, and the last-10 average against
-     the line. Only what the row has; a figure with nothing behind it is left out */
-  function proj(r) {
-    const L = r.lean, items = [];
-    // statread.js wording (QA, Dec 12): "Model estimate", as the Lab says it; no "High confidence" beside a 58% lean
-    if (L.chance != null) items.push(['Model estimate', pc(L.chance), `${side(r).toLowerCase()} · ${r.n} games`]);
-    if (L.market != null) items.push(['Market', pc(L.market), 'two-sided price']);
-    // the one Edge (Model estimate minus the market, whole points), the figure Home and the Lab overview show for this line
-    const ed = L.chance != null && L.market != null ? Math.round(L.chance * 100) - Math.round(L.market * 100) : null;
-    if (ed != null) items.push(['Edge', `<b class="${ed > 0 ? 'pos' : ed < 0 ? 'neg' : ''}">${sgn(ed)}</b>`, 'pts, model minus market']);
-    if (r.avg10 != null && r.n) items.push(['L10 average', avg1(r.avg10), `line ${fmt(r.line)} · n = ${Math.min(10, r.n)}`]);
-    return items.length ? `<dl class="pb-proj" aria-label="Projection">${items.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v.startsWith('<b') ? v : `<b>${v}</b>`}<small>${esc(n)}</small></dd></div>`).join('')}</dl>` : '';
-  }
   // "Why it ranks here": the three things the order reads, each with its sample
   function ranks(r) {
     const E = edgeOf(r), w = r.w.l10, rk = r.rank, bits = [];
@@ -594,66 +687,69 @@
     if (rk && rk.of) bits.push(`${esc(r.opp || 'Opponent')} rank <b>${ordinal(rk.r)} of ${rk.of}</b>${rk.games ? ` (n = ${rk.games} games)` : ''}`);
     return `<p class="pb-rank"><span class="pb-rank-k pb-sh" role="heading" aria-level="3">Why it ranks here</span> ${bits.join('<span aria-hidden="true"> · </span>')}</p>`;
   }
-  function minis(r) {
-    const L = window.flLabCore, gs = (r.p.games || []).filter(g => g && g.v != null && !isNaN(g.v)); if (!L?.splits) return '';
-    const S = L.splits(gs, { line: r.line, side: r.side, yes: r.yes }), word = side(r).toLowerCase(), cards = [];
-    const rec = x => !x || !x.n ? '<b>—</b><small>No games</small>' : x.n - x.push >= 5 ? `<b>${pc(x.rate)}</b><small>${x.hit} of ${x.n - x.push} · n = ${x.n}</small>` : `<b>${x.hit}/${x.n - x.push}</b><small>Too few to rate · n = ${x.n}</small>`;
-    const rk = r.rank, stat = String(r.label || '').toLowerCase();
-    if (rk && rk.of) cards.push(`<li class="pb-mini"><span class="pb-mk">Matchup</span><b>${ordinal(rk.r)} of ${rk.of}</b><small>${esc(r.opp || 'The opponent')} allows the ${rk.r <= rk.of / 2 ? `${ordinal(rk.r)} most` : `${ordinal(rk.of + 1 - rk.r)} fewest`} ${esc(stat)}${rk.games ? ` · n = ${rk.games} games` : ''}${rk.src === 'board' ? ' · teams on tonight’s board' : ''}</small></li>`);
-    const ha = [['Home', S.home], ['Away', S.away]].filter(([, x]) => x && x.n);   // a side with no games is left out, not shown as "No games"
-    if (ha.length) cards.push(`<li class="pb-mini"><span class="pb-mk">${ha.length > 1 ? 'Home and away' : ha[0][0]}, ${esc(word)} ${esc(fmt(r.line))}</span><span class="pb-m2">${ha.map(([l, x]) => `<span><i>${l}</i>${rec(x)}</span>`).join('')}</span></li>`);
-    const avg = xs => xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 10) / 10 : null, sl = L.seasonLen ? L.seasonLen(gs) : gs.length;
-    const a5 = avg(gs.slice(0, 5).map(g => g.v)), aS = avg(gs.slice(0, sl).map(g => g.v)), n5 = Math.min(5, gs.length), nS = Math.min(sl, gs.length);
-    if (a5 != null) cards.push(`<li class="pb-mini"><span class="pb-mk">Last 5 against the season</span>${`<span class="pb-m2"><span><i>Last 5</i><b>${avg1(a5)}</b><small>avg · n = ${n5}</small></span><span><i>Season</i><b>${aS == null ? '—' : avg1(aS)}</b><small>avg · n = ${nS}</small></span></span><small>${aS == null ? '' : a5 > aS ? `${avg1(a5 - aS)} above the season average` : a5 < aS ? `${avg1(aS - a5)} below the season average` : 'Level with the season average'} · line ${esc(fmt(r.line))}</small>`}</li>`);
-    return cards.length ? `<ul class="pb-minis" aria-label="Matchup, home and away, and recent form">${cards.join('')}</ul>` : '';
+  /* ---------- the research drawer (Round v4, the prototype's drawer()) ----------
+     A row opens it: the right-hand side of the screen, full height, up to 500 px (the whole width on a phone), over a
+     scrim, with the page held still behind it (flShell.lock). What it shows, all from the row's real games: the pick
+     row, the last 10 games played as a short bar plot with the line dashed in gold (a missed game in that span drawn as
+     DNP, never counted), Last 10 / Average / Model estimate, Full player page and Save, the matchup splits, the line's
+     own movement since it opened (only when the feed has it), why it ranks here and the hit-rate strip. Esc, the close
+     button or the scrim put it away and give the row back its focus; up and down move to the line above or below. */
+  function shortplot(r) {
+    const out = []; let played = 0;
+    for (const g of r.p.games || []) { if (played >= 10) break; if (!g) continue; const dnp = g.v == null || isNaN(g.v); if (!dnp) played++; out.push(g) }
+    out.reverse();
+    const vals = out.filter(g => g.v != null && !isNaN(g.v)).map(g => +g.v); if (!vals.length) return '<p class="pbx-dr-none">No games on record for this player yet.</p>';
+    const line = r.yes ? null : +r.line, hi = (Math.max(...vals, line ?? 0) * 1.25) || 1, over = r.side !== 'under';
+    const cls = v => line == null ? 'is-n' : v === line ? 'is-push' : (over ? v > line : v < line) ? 'is-hit' : 'is-miss';
+    const opp = g => esc(String(g.oppAbbr || g.opp || '').slice(0, 4).toUpperCase());
+    const hits = line == null ? 0 : vals.filter(v => over ? v > line : v < line).length;
+    const label = `Last ${vals.length} games played, oldest first: ${out.map(g => g.v == null || isNaN(g.v) ? 'did not play' : fmt(+g.v)).join(', ')}${line != null ? `. Line ${fmt(line)}: ${hits} ${over ? 'over' : 'under'}` : ''}.`;
+    return `<div class="pbx-plot" role="img" aria-label="${esc(label)}">${out.map(g => g.v == null || isNaN(g.v)
+      ? `<span class="pbx-pb is-dnp" style="--h:0%"><b>DNP</b><small>${opp(g)}</small></span>`
+      : `<span class="pbx-pb ${cls(+g.v)}" style="--h:${Math.max(2, 100 * g.v / hi).toFixed(1)}%"><b>${fmt(+g.v)}</b><small>${opp(g)}</small></span>`).join('')}${line != null ? `<i class="pbx-pl-l" style="bottom:${(100 * line / hi).toFixed(1)}%" aria-hidden="true"></i>` : ''}</div>`;
   }
-  // a scroll of the page or the quick view puts the chart's tooltip away, as the old chart did (its own sideways scroll does too)
-  addEventListener('scroll', e => { if (X.ich && !(e.target?.closest && e.target.closest('.flc-sc'))) X.ich.highlight?.(null) }, { capture: true, passive: true });
-  function mountChart(box, r, games, n) {
-    const el = box.querySelector('#pbIcB'); if (!el || !window.flChart) return;
-    const gs = games.filter(g => g).slice(0, n).reverse().map((g, i) => ({ id: (g.date || '') + ':' + i, date: g.date, opp: g.opp, oppAbbr: g.oppAbbr, home: g.home, v: g.v == null || isNaN(g.v) ? null : +g.v }));
-    X.ich = flChart.create(el, { games: gs, line: r.line, side: r.side, label: r.label, player: r.name, step: .5, height: X.drawer ? (innerHeight < 880 ? 190 : 230) : 200,
-      onPick: () => openRow(X.sel), empty: 'No games on record for this player yet.' });
-    box.querySelector('.pb-icw')?.addEventListener('click', e => { const b = e.target.closest('[data-pbw]'); if (!b || b.getAttribute('aria-pressed') === 'true') return; X.cw = b.dataset.pbw === 'all' ? 'all' : +b.dataset.pbw; inspect() });
+  const facts = items => `<dl class="pbx-facts">${items.map(([k, v, s]) => `<div><dt>${esc(k)}</dt><dd><b>${v}</b>${s ? `<small>${esc(s)}</small>` : ''}</dd></div>`).join('')}</dl>`;
+  function splitsBlock(r) {
+    const gs = playedOf(r), o = [tmOf(r.opp), tmOf(r.p?.oppName)].filter(Boolean), vs = gs.filter(x => o.includes(tmOf(x.oppAbbr)) || o.includes(tmOf(x.opp)));
+    const avg = xs => { const m = meanOf(xs.map(x => +x.v)); return m == null ? '–' : avg1(m) };
+    const home = gs.filter(x => x.home === true), away = gs.filter(x => x.home === false);
+    if (!gs.length) return '';
+    const word = r.side === 'under' ? 'under' : 'over', above = vs.filter(x => r.side === 'under' ? x.v < r.line : x.v > r.line).length;
+    return `<h3 class="pb-sh">Matchup splits</h3>${facts([['Home', avg(home), `n = ${home.length}`], ['Away', avg(away), `n = ${away.length}`], [r.opp ? `vs ${r.opp}` : 'vs opponent', avg(vs), `n = ${vs.length}`]])}
+      <p class="pbx-dr-p">${r.opp ? `${vs.length} ${vs.length === 1 ? 'meeting' : 'meetings'} against ${esc(r.opp)} on record${vs.length && !r.yes ? ` · ${above} ${word} ${esc(fmt(r.line))}` : ''}` : 'No opponent named for tonight’s game.'}</p>`;
+  }
+  function lineBlock(r) {
+    const m = r.move, open = r.p?.openLine;
+    if (m && m.from != null) return `<h3 class="pb-sh">Line history</h3><div class="pbx-move"><span><small>Opened</small><b>${fmt(m.from)}</b></span><span><small>Now</small><b>${fmt(m.to)}</b></span></div><p class="pbx-dr-p">${m.easier > 0 ? 'Easier' : 'Harder'} for the ${esc(side(r).toLowerCase())} since it opened. From the verified feed.</p>`;
+    if (open != null && isFinite(open) && +open === +r.line) return `<h3 class="pb-sh">Line history</h3><p class="pbx-dr-p">Unchanged at ${esc(fmt(r.line))} since it opened.</p>`;
+    return '';
   }
   function inspect() {
     const box = $('pbI'); if (!box) return;
-    const r = X.rows[X.sel]; if (!r || (!X.drawer && !X.sheet)) { box.innerHTML = ''; X.ih = ''; return }   // drawn only while the quick view is open
-    const chips = B.why(r), A = window.flLabActs || window.flLabActions;
-    // every game on record, so the chart offers L5, L10, L20 and Season; it opens on the last 10
-    const games = r.p.games || [];
-    /* the quick view's chart is the Lab's own chart (flchart.js, redesign Dec 13): same bars, same dashed line, same
-       hit/miss/push counting, so the board, the quick view and the Lab never disagree. L5/L10/L20/Season switch its window. */
-    const cwN = { 5: 5, 10: 10, 20: 20, all: 82 }, cw = cwN[X.cw] ? X.cw : 10, nG = games.filter(g => g && g.v != null).length;
-    const wins = [[5, 'L5'], [10, 'L10'], [20, 'L20'], ['all', 'Season']].filter(([k], ix) => ix === 0 || k === 'all' ? nG > 0 : nG > cwN[[5, 10, 20][ix - 1]]);
-    const chart = window.flChart && games.length
-      ? `<div class="fl-seg pb-icw" role="group" aria-label="Games shown">${wins.map(([k, l]) => `<button type="button" class="fl-seg__b" data-pbw="${k}" aria-pressed="${String(k) === String(cw)}">${l}</button>`).join('')}</div><div class="pb-icb" id="pbIcB"></div>`
-      : spark(r, { w: 300, h: 72 });
-    // the player's research, first thing under the name: the one player page the board opens (the row does the same)
-    const full = `<a class="pb-full" href="${esc(playerAddr(r))}" data-pb="research">Open research<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></a>`;
-    const html = `<div class="pb-ih">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><h2 id="pbIT">${esc(r.name)}</h2><small>${esc(r.gameLabel)}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small>${full}</div>
-        ${X.sheet ? `<button type="button" class="pbx-back" data-pb="closesheet" aria-label="Back to the Prop Board">${SV('<path d="m15 18-6-6 6-6"/>', 18)}<span>Back</span></button>` : X.drawer ? `<button type="button" class="ib" data-pb="closedrawer" aria-label="Close the detail">${ic('x', 18)}</button>` : ''}</div>
-      <p class="pb-ip"><b>${esc(H()?.propText(r) || '')}</b>${r.lean.chance != null && !X.drawer && !X.sheet ? `<span>Model estimate ${pc(r.lean.chance)} ${esc(side(r).toLowerCase())}</span>` : ''}</p>
-      <div class="pb-ic">${chart}</div>
-      ${(P => P ? `<h3 class="pb-sh">Projection</h3>${P}` : '')(proj(r))}
+    const r = X.rows[X.sel]; if (!r || (!X.drawer && !X.sheet)) { box.innerHTML = ''; X.ih = ''; return }   // drawn only while the drawer is open
+    const chips = B.why(r), A = window.flLabActs || window.flLabActions, w = r.w.l10, L = r.lean, it = LAi(r), fav = it ? watched(r) : false;
+    const l10 = w && w.dec ? (w.shown ? pc(w.rate) : `${w.hit}/${w.dec}`) : '–';
+    const mark = w && w.dec ? `<b class="pbx-dr-mk${w.rate >= .6 ? ' is-up' : ''}">${w.hit}/${w.dec}</b>` : '';
+    const html = `<div class="fl-sheet__hd pbx-dr-hd"><h2 id="pbIT" tabindex="-1">Player research</h2><button type="button" class="fl-sheet__x" data-pb="closedrawer" data-close aria-label="Close the research drawer">${SV(I.x, 20)}</button></div>
+      <div class="fl-sheet__body pbx-dr-b">
+      <div class="pbx-dr-row">${H()?.face(r.photo, r.name, 'av-md', r) || ''}<div class="pb-nm"><b class="pbx-dr-n">${esc(r.name)}</b><small>${esc(r.gameLabel)} · ${esc(H()?.propText(r) || '')}${r.start ? ` · ${esc(H()?.when(r.start) || '')}` : ''}</small></div>${mark}</div>
+      ${shortplot(r)}
+      ${facts([['Last 10', l10, w && w.dec ? `${w.hit} of ${w.dec} ${side(r).toLowerCase()}` : 'no games'], ['Average', r.avg10 == null ? '–' : avg1(r.avg10), `last ${Math.min(10, r.n)} played`], ['Model estimate', L.chance != null ? pc(L.chance) : '–', L.chance != null ? side(r).toLowerCase() : 'not enough games']])}
+      <div class="pbx-dr-act pb-ia"><a class="fl-btn fl-btn--primary pb-full" href="${esc(playerAddr(r))}" data-pb="research">Full player page<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></a>${it ? `<span data-la-item="${esc(JSON.stringify(it))}"><button type="button" class="fl-btn pbx-save" data-la="watch" aria-pressed="${fav}" aria-label="${esc(`Save ${r.name}, ${it.text}, to your watchlist`)}">${SV(I.star, 16)}<span class="pbx-save-off">Save</span><span class="pbx-save-on">Saved</span></button></span>` : ''}
+        ${A?.html ? A.html(r.p, { only: ['compare', 'slip', 'link'], size: 'sm' }) : ''}${window.flPropX?.open && !r.past ? `<button type="button" class="fl-btn fl-btn--ghost pbx-dr-panel" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}</div>
+      ${splitsBlock(r)}
+      ${lineBlock(r)}
       ${ranks(r)}
       ${r.w && ['l5', 'l10', 'l20', 'season', 'h2h'].some(k => r.w[k]?.n) ? `<h3 class="pb-sh">Hit rates${r.yes ? '' : `, ${esc(side(r).toLowerCase())} ${esc(fmt(r.line))}`}</h3>` : ''}
       <div class="pb-istrip" role="group" aria-label="Hit rates for the ${esc(side(r).toLowerCase())}">${[['l5', 'L5', 'Last 5'], ['l10', 'L10', 'Last 10'], ['l20', 'L20', 'Last 20'], ['season', 'Season', 'This season'], ['h2h', r.opp ? `vs ${r.opp}` : 'H2H', `Against ${r.opp || 'this opponent'}`]].filter(([k]) => r.w[k]?.n).map(([k, s, l]) => `<span class="pb-is"><small>${esc(s)}</small>${hr(r.w[k], l, r)}</span>`).join('')}</div>
       ${sumLine(r)}
-      ${(M => M ? `<h3 class="pb-sh">Matchup and splits</h3>${M}` : '')(minis(r))}
       <h3 class="pb-sh pb-wh">Why this pick</h3>
       ${chips.length ? `<ul class="pb-why">${chips.map(c => `<li class="t-${c.tone}" data-tip="${esc(c.tip)}">${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lb">Too few games on record to say more.</p>'}
-      <div class="pb-ia"><button type="button" class="pbx-btn is-primary" data-pb="research">Open research<span class="sr-only">: ${esc(r.name)}, ${esc(H()?.propText(r) || '')}</span></button>${window.flPropX?.open && !r.past ? `<button type="button" class="bt ghost sm" data-pb="panel">${ic('bars', 16)}Research panel<span class="sr-only"> for ${esc(r.name)}</span></button>` : ''}
-        ${A?.html ? A.html(r.p) : `<button type="button" class="bt ghost sm" data-pb="link">${ic('share', 16)}Copy link</button>`}</div>`;
-    /* a refresh that changes nothing leaves the detail as it is: its chart keeps the window chosen, and a button that
-       opened something (the research panel) is still there to take the focus back when that closes */
+      </div>`;
     if (box.firstElementChild && X.ih === html) return;
-    const oldA = box.querySelector(':scope > .pb-ia'), was = oldA?.outerHTML, f = document.activeElement, fk = f && box.contains(f) ? (f.id ? `#${f.id}` : f.dataset?.pb ? `[data-pb="${f.dataset.pb}"]` : null) : null;
-    X.ich?.destroy?.(); X.ich = null;
+    const f = document.activeElement, fk = f && box.contains(f) ? (f.id ? `#${f.id}` : f.dataset?.pb ? `[data-pb="${f.dataset.pb}"]` : f.dataset?.la ? `[data-la="${f.dataset.la}"]` : null) : null;
     X.ih = html; box.innerHTML = html;
-    mountChart(box, r, games, cwN[cw]);
-    const nuA = box.querySelector(':scope > .pb-ia'); if (oldA && nuA && nuA.outerHTML === was) nuA.replaceWith(oldA);   // the same buttons, the same nodes
-    if (fk && !box.contains(document.activeElement)) { const n = box.querySelector(fk); if (n && !n.hasAttribute('tabindex') && n.matches('h1,h2,h3,div,section,p,span')) n.tabIndex = -1; n?.focus({ preventScroll: true }) }   // a heading that held focus (the drawer's) gets it back after a redraw
+    if (fk && !box.contains(document.activeElement)) box.querySelector(fk)?.focus({ preventScroll: true });   // a redraw keeps the focus where it was
   }
   function select(i, o = {}) {
     if (!X.rows.length) return; i = Math.max(0, Math.min(X.rows.length - 1, i)); if (i === X.sel && !o.force) return;
@@ -684,18 +780,20 @@
   /* wide screens: the detail is a drawer on the right, about 500px, over the table's right-hand columns. A click or
      Enter opens it on that line; j and k move it along the list; Esc or its close button put it away and give the
      table back its focus. Full height, so the chart and why it ranks are in view at 1280 x 800 (live review, msg-18). */
-  addEventListener('hashchange', () => setTimeout(() => { if (X.drawer && !here()) { X.drawer = false; $('pbI')?.classList.remove('is-drawer'); document.documentElement.classList.remove('pb-drawer-on') } }, 0));
+  addEventListener('hashchange', () => setTimeout(() => { if (X.drawer && !here()) closeDrawer(true) }, 0));
   function openDrawer(i) {
-    hideTip(); select(i, { now: true, force: true }); clearTimeout(X.it); X.drawer = true; inspect();   // drawn now, so the heading it focuses is the one that stays
-    const I = $('pbI'); if (!I) return; I.classList.add('is-drawer'); I.setAttribute('role', 'region'); I.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown Escape'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-drawer-on');
-    const h = $('pbIT'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
-    // the filter bar stays in view and uncovered (live review, msg-21): below the site header, the page lifts it to the top
-    // first, so the drawer under it has the height for the chart, the projection and Why it ranks here (msg-18, 1280 x 800;
-    // the redesign's compact header leaves the bar at about a quarter of the screen, where the old 30% rule never lifted it)
-    const bar = $('pbBar'), topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0;
-    if (bar) { const bt = bar.getBoundingClientRect().top; if (bt > topH + 4) scrollBy({ top: bt - topH - 4, behavior: window.flKit?.reduced?.() ? 'auto' : 'smooth' }) }
-    placeDrawer(); track('board_detail', { sport: X.rows[i]?.sport });
+    hideTip(); closeDd(false); select(i, { now: true, force: true }); clearTimeout(X.it);
+    const phone = !wideBar(), was = X.drawer; X.drawer = true; X.sheet = phone; inspect();
+    const I = $('pbI'); if (!I) return;
+    if (!was) X.from = document.activeElement;
+    I.classList.add('fl-sheet', 'pbx-dr'); I.classList.toggle('is-drawer', !phone); I.classList.toggle('is-sheet', phone);
+    I.setAttribute('role', 'dialog'); I.setAttribute('aria-modal', 'true'); I.setAttribute('aria-labelledby', 'pbIT'); I.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown Escape');
+    const sc = $('pbScrim'); if (sc) sc.hidden = false;
+    document.documentElement.classList.add('pb-drawer-on'); if (!was) window.flShell?.lock?.(true);
+    $('pbIT')?.focus({ preventScroll: true });
+    track('board_detail', { sport: X.rows[i]?.sport });
   }
+  const openSheet = openDrawer;
   /* The filter bar and the table's header row stay in view while the lines scroll (Erez, queue 9, item 2). On a wide
      screen the bar pins under the site header (pages.css, round 9) and the table fills the rest of the screen under it,
      so its own header row is always showing. --pb-barh is the bar's height, kept up to date as chips wrap. The wheel
@@ -714,22 +812,15 @@
       else if (dy < 0 && tw.scrollTop <= 0 && scrollY > 0) { ev.preventDefault(); scrollBy({ top: dy, behavior: 'auto' }) }
     }, { passive: false });
   }
-  // the drawer starts under the filter bar while the bar is on screen, under the site header once it has scrolled away
-  function placeDrawer() {
-    const I = $('pbI'); if (!X.drawer || !I) return;
-    const bar = $('pbBar'), topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0;
-    const ctl = bar?.querySelector('.pb-row2') || bar, b = ctl ? ctl.getBoundingClientRect().bottom : 0; I.style.setProperty('--pb-dt', `${Math.round(Math.max(topH, Math.min(b, innerHeight * .45))) + 8}px`);
-    // wide screens keep the table beside the drawer, not under it, so the row's numbers stay readable while it is open
-    const main = X.el?.querySelector('.pbx-main'); if (main) { const need = innerWidth >= 1360 ? Math.max(0, Math.round(main.getBoundingClientRect().right - (innerWidth - 8 - I.offsetWidth) + 12)) : 0; main.style.paddingRight = need ? `${need}px` : '' }
-  }
-  let dRaf = 0; const onPage = () => { if (X.drawer && !dRaf) dRaf = requestAnimationFrame(() => { dRaf = 0; placeDrawer() }) };
-  addEventListener('scroll', onPage, { passive: true }); addEventListener('resize', onPage);
   function closeDrawer(silent) {
-    if (!X.drawer) return; X.drawer = false; const I = $('pbI'); const main = X.el?.querySelector('.pbx-main'); if (main) main.style.paddingRight = ''; I?.classList.remove('is-drawer'); I?.removeAttribute('role'); I?.removeAttribute('aria-labelledby'); I?.removeAttribute('aria-keyshortcuts'); document.documentElement.classList.remove('pb-drawer-on');
-    inspect(); if (!silent) $('pbT')?.focus({ preventScroll: true });
+    if (!X.drawer) return; X.drawer = false; X.sheet = false;
+    const I = $('pbI'); I?.classList.remove('fl-sheet', 'pbx-dr', 'is-drawer', 'is-sheet'); for (const k of ['role', 'aria-modal', 'aria-labelledby', 'aria-keyshortcuts']) I?.removeAttribute(k);
+    const sc = $('pbScrim'); if (sc) sc.hidden = true;
+    document.documentElement.classList.remove('pb-drawer-on'); window.flShell?.lock?.(false);
+    inspect();
+    if (!silent) { const back = $('pbr-' + X.sel); (back && X.from === back ? back : $('pbT'))?.focus({ preventScroll: true }) }
   }
-  function openSheet(i) { select(i, { now: true }); X.sheet = true; inspect(); const I = $('pbI'); I.classList.add('is-sheet'); I.setAttribute('role', 'dialog'); I.setAttribute('aria-modal', 'true'); I.setAttribute('aria-labelledby', 'pbIT'); document.documentElement.classList.add('pb-sheet-on'); I.querySelector('[data-pb="closesheet"]')?.focus() }
-  function closeSheet(silent) { if (!X.sheet) return; X.sheet = false; const I = $('pbI'); I?.classList.remove('is-sheet'); I?.removeAttribute('role'); I?.removeAttribute('aria-modal'); document.documentElement.classList.remove('pb-sheet-on'); inspect(); if (!silent) $('pbT')?.focus({ preventScroll: true }) }
+  const closeSheet = closeDrawer;
 
   /* ---------- tooltips: one floating tip for every [data-tip], on hover and on keyboard focus ---------- */
   let tipFor = null;
@@ -743,7 +834,7 @@
   function hideTip() { const tip = $('pbTip'); if (tip) tip.hidden = true; tipFor = null }
 
   /* ---------- events ---------- */
-  const here = () => X.el?.isConnected && window.flLabSub?.current?.() === 'explorer';
+  const here = () => X.el?.isConnected && BOARD_KEYS.has(window.flLabSub?.current?.()) && window.flLabSub?.current?.() === X.key;
   // the bar is drawn again on every change: the control that had focus gets it back (same filter and value)
   const focusKey = () => {
     const a = document.activeElement; if (!a || !($('pbBar')?.contains(a) || $('pbFsBox')?.contains(a))) return null;
@@ -775,17 +866,21 @@
       setF(o); say(`Removed the filter ${ch.textContent.trim()}.`); (X.el.querySelector('[data-pbchip]') || (left ? null : $('pbQ')))?.focus({ preventScroll: true }); return }
     const cl = t.closest('[data-pbclr]'); if (cl) { const k = cl.dataset.pbclr; track('board_filter', { key: k + ':clear' }); if (k === 'sport') { X.sportFrom = 'url'; UI()?.note(X.el, '') } return setF(k === 'more' ? Object.fromEntries(MORE.map(m => [m, B.DEFAULTS[m]])) : { [k]: B.DEFAULTS[k] }) }
     const sp = t.closest('button[data-pbsport]'); if (sp) { X.sportFrom = 'url'; UI()?.note(X.el, ''); UI()?.sport.set(sp.dataset.pbsport); return setF({ sport: sp.dataset.pbsport, stat: 'all', game: 'all', team: 'all' }) }   // "Open now" in an empty sport
-    if (t.closest('[data-pb="allcols"]')) { setCols(COLS.map(c => c[0])); X.el.querySelector('[data-pbdd="cols"]')?.focus(); track('board_cols', { shown: COLS.length }); return }
-    if (t.closest('[data-pb="defcols"]')) { setCols(DEF_COLS); X.el.querySelector('[data-pbdd="cols"]')?.focus(); track('board_cols', { shown: DEF_COLS.length }); return }
+    if (t.closest('[data-pb="cols"]')) { closeDd(false); return colsDialog() }
+    if (t.closest('[data-pb="colsx"]')) { $('pbCols')?.close?.(); return X.el.querySelector('[data-pb="cols"]')?.focus() }
+    if (t.closest('[data-pb="allcols"]')) { setCols(CHOOSE.map(c => c[0])); colsDialog(); $('pbCols')?.querySelector('[data-pb="colsx"]')?.focus(); track('board_cols', { shown: CHOOSE.length }); return }
+    if (t.closest('[data-pb="defcols"]')) { setCols(DEF_COLS); colsDialog(); $('pbCols')?.querySelector('[data-pb="colsx"]')?.focus(); track('board_cols', { shown: DEF_COLS.length }); return }
+    if (t === $('pbCols')) { $('pbCols').close?.(); return X.el.querySelector('[data-pb="cols"]')?.focus() }   // a click on the backdrop
+    if (t.closest('#pbScrim')) return closeDrawer();
     const pr = t.closest('[data-pbpreset]'); if (pr) { const p = B.PRESETS.find(x => x[0] === pr.dataset.pbpreset); const on = B.presetOf(X.f) === p[0];
       const reset = { side: 'all', min: 0, games: 0, streak: 0, soft: false, sort: B.DEFAULTS.sort, dir: 'desc' }; track('board_preset', { preset: p[0] }); X.dd = null; setF(on ? reset : { ...reset, ...p[3] }); X.el.querySelector('[data-pbdd="views"]')?.focus({ preventScroll: true }); say(on ? `Turned off ${p[1]}.` : `Showing ${p[1]}: ${p[2]}.`); return }
     const vw = t.closest('[data-pbview]'); if (vw) { const v = X.views.find(x => x.id === vw.dataset.pbview); if (v) { X.f = B.decode(v.qs); X.dd = null; closeSheetF(false); const vc = colsOf(v.cols); if (vc && vc.length) setCols(vc); syncBar(); apply(); X.el.querySelector('[data-pbdd="views"]')?.focus(); say(`Opened the view ${v.name}${v.cols ? ', with its columns' : ''}.`) } return }
     const ux = t.closest('[data-pbunview]'); if (ux) { const v = X.views.find(x => x.id === ux.dataset.pbunview); X.views = X.views.filter(x => x.id !== ux.dataset.pbunview); store.set('fl.pbViews', X.views); syncBar(); say(v ? `Deleted the saved view ${v.name}.` : ''); return (X.el.querySelector('#pbdd-views [data-pbview], #pbdd-views [data-pb="save"]') || X.el.querySelector('[data-pbdd="views"]'))?.focus() }
-    const qv = t.closest('[data-pbqv]'); if (qv) { const i = +qv.dataset.pbqv; return wide() ? openDrawer(i) : openSheet(i) }
+    const qv = t.closest('[data-pbqv]'); if (qv) return openDrawer(+qv.dataset.pbqv);
     if (t.closest('[data-la]')) return;   // the star: labacts.js handles it (and repaints through fl:labstash)
     const nm = t.closest('[data-pbnm]'); if (nm && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button)) return;   // the name is a real link to the player's page: Cmd, Ctrl or Shift opens it in a new tab
     if (nm) ev.preventDefault();   // a plain click on the name does what the row does
-    const tr = t.closest('tr[data-pbi]'); if (tr && (nm || !t.closest('a,button,select,input,label'))) return openRow(+tr.dataset.pbi);
+    const tr = t.closest('tr[data-pbi]'); if (tr && (nm || !t.closest('a,button,select,input,label'))) return openDrawer(+tr.dataset.pbi);   // v4: a row opens the research drawer (prototype)
     const g = t.closest('[data-pbgone]'); if (g) { try { const o = JSON.parse(g.dataset.pbgone); keepBack(); X.api?.open({ sport: o.sport, player: o.name, name: o.name, kind: 'player', stat: o.stat }) } catch (e) { window.flLog?.('labboard', e) } return }
     if (t.closest('[data-pbrow="open"]')) { track('board_row', { sport: X.rows[X.sel]?.sport, stat: X.rows[X.sel]?.k }); keepBack(); closeSheet(true); closeDrawer(true); return }
     if (t.closest('a.pb-full')) { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault() }   // Cmd-click opens the research in a new tab
@@ -839,6 +934,10 @@
     if (ev.key === 'Tab' && X.fsheet) {   // the sheet is modal: Tab cycles inside it
       const its = [...($('pbFs')?.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex="-1"]#pbFsT') || [])].filter(n => n.getClientRects().length); if (!its.length) return;
       const i = its.indexOf(document.activeElement), j = ev.shiftKey ? (i <= 0 ? its.length - 1 : i - 1) : (i < 0 || i === its.length - 1 ? 0 : i + 1); ev.preventDefault(); return its[j].focus() }
+    if (ev.key === 'Tab' && X.drawer) {   // the research drawer is modal too
+      const its = [...($('pbI')?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),#pbIT') || [])].filter(n => n.getClientRects().length); if (!its.length) return;
+      const i = its.indexOf(document.activeElement), j = ev.shiftKey ? (i <= 0 ? its.length - 1 : i - 1) : (i < 0 || i === its.length - 1 ? 0 : i + 1); ev.preventDefault(); return its[j].focus() }
+    if (ev.key === 'Escape' && $('pbCols')?.open) return;   // the Columns dialog closes itself
     if (ev.key === 'Escape' && X.dd) { ev.preventDefault(); return closeDd(true) }
     if (ev.key === 'Escape') { if (X.sheet) { ev.preventDefault(); return closeSheet() } if (X.drawer) { ev.preventDefault(); return closeDrawer() } if (t.closest?.('.pb-insp')) { ev.preventDefault(); return $('pbT')?.focus({ preventScroll: true }) } if (tipFor) return hideTip(); if (t.id === 'pbQ' && t.value) { ev.preventDefault(); t.value = ''; X.f.q = ''; return apply() } return }
     // arrows move between a dropdown's options
@@ -854,22 +953,26 @@
     if (ev.key === 'k' || (inTable && ev.key === 'ArrowUp')) { ev.preventDefault(); return select(X.sel - 1, { scroll: true }) }
     if (inTable && (ev.key === 'Home' || ev.key === 'End')) { ev.preventDefault(); return select(ev.key === 'Home' ? 0 : X.rows.length - 1, { scroll: true }) }
     if (inTable && (ev.key === 'PageDown' || ev.key === 'PageUp')) { ev.preventDefault(); const step = Math.max(1, Math.floor(($('pbTw').clientHeight - 48) / rh())); return select(X.sel + (ev.key === 'PageDown' ? step : -step), { scroll: true }) }
-    if (ev.key === 'Enter' && (t === $('pbT') || t === document.body)) { ev.preventDefault(); return openRow(X.sel) }
-    if (ev.key === ' ' && t === $('pbT')) { ev.preventDefault(); if (!wide()) return openSheet(X.sel); openDrawer(X.sel); return }
+    if ((ev.key === 'Enter' && (t === $('pbT') || t === document.body)) || (ev.key === ' ' && t === $('pbT'))) { ev.preventDefault(); return openDrawer(X.sel) }
   });
   document.addEventListener('mouseover', ev => { if (!here()) return; const t = ev.target.closest?.('[data-tip]'); if (t && t !== tipFor && inMe(t)) showTip(t); else if (!t && tipFor) hideTip() });
-  document.addEventListener('focusin', ev => { if (!here()) return; const t = ev.target.closest?.('[data-tip]'); if (t && X.el.contains(t)) showTip(t); else hideTip() });
+  document.addEventListener('focusin', ev => { if (!here()) return; const t = ev.target.closest?.('[data-tip]'); if (t && inMe(t)) showTip(t); else hideTip() });
   // a star turned on or off (here or anywhere): the stars follow
-  document.addEventListener('fl:labstash', () => { if (!here() || !X.all) return; if (X.f.sort === 'fav') apply(true); else paint(true) });
+  document.addEventListener('fl:labstash', () => { if (!here() || !X.all) return; if (X.f.sort === 'fav' || V().only === 'watch') apply(true); else paint(true); if (X.drawer) inspect() });
   let rzW = innerWidth;
-  addEventListener('resize', () => { if (!here()) return; hideTip(); paint(true); const was = rzW < 761, now = barPhone(); rzW = innerWidth; if (was !== now) { closeSheetF(false); X.dd = null; syncBar() } if (wide() && X.sheet) { closeSheet(true); openDrawer(X.sel) } else if (!wide() && X.drawer) closeDrawer(true) });
+  addEventListener('resize', () => { if (!here()) return; hideTip(); paint(true); const was = rzW < 761, now = barPhone(); rzW = innerWidth; if (was !== now) { closeSheetF(false); X.dd = null; syncBar() } if (X.drawer && X.sheet === wideBar()) openDrawer(X.sel) });
   // leaving for the Lab or the research panel by any way (a link, the browser) keeps where the board was
-  addEventListener('hashchange', () => { if (X.el?.isConnected && X.all && !/^#\/lab\/explorer/.test(location.hash) && !sess.get('fl.pbBack')) keepBack() });
+  addEventListener('hashchange', () => { if (X.el?.isConnected && X.key === 'explorer' && X.all && !/^#\/lab\/explorer/.test(location.hash) && !sess.get('fl.pbBack')) keepBack() });
   function say(text) { const s = $('pbSub'); if (!s) return; X.said = text; s.textContent = text; clearTimeout(X.sayT); X.sayT = setTimeout(() => { if ($('pbSub')) draw() }, 3500) }
 
-  window.flLabSub?.add('explorer', { title: 'Prop Board', render, onLeave() { hideTip(); closeSheet(true); closeSheetF(false); X.dd = null; const fb = $('pbFsBox'); if (fb) fb.innerHTML = '' },
+  window.flLabSub?.add('explorer', { title: 'Prop Board', board: true, render: (el, qs, api) => render(el, qs, api, 'explorer'), onLeave: leave,
     tile: { name: 'Prop Board', line: 'Every line tonight with its hit rates, sortable', icon: 'bars' },
     count: ctx => ({ n: ctx.rows.length, label: ctx.rows.length === 1 ? 'prop tonight' : 'props tonight' }) });
+  // the prototype's Trends, Streaks, Splits, Matchups and Watchlist: this board with a column of its own (see VARIANTS)
+  const TILE = { trends: ['Trends', 'Last five against last twenty, on tonight’s lines', 'trend'], streaks: ['Streaks', 'Runs on the line’s side, longest first', 'bolt'],
+    splits: ['Splits', 'Home and away averages for every line', 'grid'], matchups: ['Matchups', 'Past meetings with tonight’s opponent', 'versus'], watchlist: ['Watchlist', 'The players and lines you watch', 'star'] };
+  for (const k of ['trends', 'streaks', 'splits', 'matchups', 'watchlist'])
+    window.flLabSub?.add(k, { title: VARIANTS[k].title, board: true, render: (el, qs, api) => render(el, qs, api, k), onLeave: leave, tile: { name: TILE[k][0], line: TILE[k][1], icon: TILE[k][2] } });
   window.flBoard = { state: X, load, select, rows: () => X.rows };
   // the Lab page can open before this file has registered (seen on a slow first load of the plain files): the address
   // asked for the board, so open it now instead of leaving the Lab overview with nothing in it. The Lab's older path

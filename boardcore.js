@@ -1,7 +1,7 @@
 /* Floodlight · the Prop Board's numbers (window.flBoardCore): what the board, the Lab home and other Lab pages share.
    Pure functions over the verified open markets (markets.js) and their game logs. Nothing is fetched or invented:
    every number is counted from the games a market already carries, and every count keeps its sample size.
-   - rowOf(p): one market as a board row: hit rates of the lean side over L5, L10, L20, this season and against tonight's
+   - rowOf(p): one market as a board row: the Floodlight grade (grade.js), hit rates of the lean side over L5, L10, L20, this season and against tonight's
      opponent (labcore.js splits, so they match the research panel), last-10 average against the line, the last 10 games,
      the current streak, our lean and confidence, and the best line a provider posts for that side.
    - rows(markets): every row, with the opponent rank filled in (oppRanks).
@@ -13,6 +13,8 @@
    Tests: tests/boardcore.test.js. Spec: docs/lab-spec.md. */
 (function (root) {
   const LC = () => root.flLabCore || (typeof require === 'function' ? require('./labcore.js') : null);
+  // the Floodlight grade (grade.js), the same module the player workspace uses
+  const GR = () => root.flGrade || (typeof require === 'function' ? (require('./grade.js'), root.flGrade || globalThis.flGrade) : null);
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   const tm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const fmt = v => v == null || !isFinite(v) ? '–' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
@@ -53,6 +55,9 @@
       // Edge (Model, propprior.py): the last-10 rate shrunk toward the stat's usual rate, minus the market's chance from a two-sided price, in points; null with no such price
       edgeM: typeof p.edgeMkt === 'number' ? p.edgeMkt : null, adj10: p.adj?.l10 || null,
       best: best({ ...p, side }), move: move && move.d ? move : null, rank: null, oppRaw: p.opp || '',
+      /* the Floodlight grade, a historical fit (never a chance): 50% the last 10 games played, 30% every game on record,
+         20% the last 5, on this line and side, all venues; DNP and pushes left out (grade.js) */
+      grade: p.yes || !GR() ? null : GR().score([gs.slice(0, 10).map(g => +g.v), gs.map(g => +g.v), gs.slice(0, 5).map(g => +g.v)], +p.line, side),
       // stale: the provider missed its last read, so this is its last good line (kept up to 6 h, never past the start); at: that read
       stale: !!p.stale, at: ms(p.verifiedAt) || ms(p.at) || null };
   }
@@ -147,7 +152,8 @@
   const KEY = { player: r => r.name.toLowerCase(), prop: r => `${r.label} ${r.line}`.toLowerCase(), line: r => r.line, l5: r => rate(r.w.l5), l10: r => rate(r.w.l10), l20: r => rate(r.w.l20),
     season: r => rate(r.w.season), h2h: r => rate(r.w.h2h), avg: r => r.diff == null ? null : r.side === 'under' ? -r.diff : r.diff, streak: r => r.streak, rank: r => r.rank?.fav ?? null,
     lean: r => r.lean.chance, conf: r => CONF_N[r.lean.conf] || null, team: r => String(r.team || '').toLowerCase() || null, opp: r => String(r.opp || '').toLowerCase() || null,
-    stat: r => `${String(r.label || r.k).toLowerCase()} ${r.side}`, fav: r => r.fav ? 1 : 0, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, medge: r => r.lean.edge, mix: r => rate(r.w.l10) };
+    stat: r => `${String(r.label || r.k).toLowerCase()} ${r.side}`, fav: r => r.fav ? 1 : 0, best: r => r.best ? (r.side === 'under' ? r.best.line - r.line : r.line - r.best.line) : null, start: r => r.start, games: r => r.n, edge: r => r.edgeM, medge: r => r.lean.edge, mix: r => rate(r.w.l10),
+    grade: r => r.grade ? r.grade.score : null, spec: r => r.spec ?? null, high: r => r.last10.length ? Math.max(...r.last10) : null, low: r => r.last10.length ? Math.min(...r.last10) : null };
   const SORT_DIR = { player: 'asc', prop: 'asc', line: 'asc', rank: 'asc', start: 'asc', team: 'asc', opp: 'asc', stat: 'asc' };
   /* the default order, "Best mix": the best last-10 hit rates, at most 2 lines a player, and the same prop (say Under 0.5
      goals) never twice in a row while another is within the next 8. Hit rate, or any column, shows every line. */

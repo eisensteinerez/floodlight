@@ -24,17 +24,20 @@ const hashQ = p => p.evaluate(() => location.hash);
 // the redesigned Prop Board (Dec 12 2026, labboard.js + rd-board.css): one toolbar of dropdowns, each opened by its button
 // [data-pbdd="stat"|"side"|"team"|"game"|"sport"|"more"|"sort"|"cols"|"views"], then ticked: [data-pbm] (multi-select),
 // [data-pbr] (one of), [data-pbcol] (columns), [data-pbpreset] and [data-pbview] (Views)
-const dd = async (p, k) => { if (await p.getAttribute(`[data-pbdd="${k}"]`, 'aria-expanded') !== 'true') await p.click(`[data-pbdd="${k}"]`); await p.waitForSelector(`#pbdd-${k}:not([hidden])`, { timeout: 3000 }) };
+// v4 (round v4 labtools, the prototype's board): Game, Team and Side moved into the Filters menu ("more"), the L10 floor has
+// its own menu ("min"), and Columns opens a dialog (#pbCols) from [data-pb="cols"]
+const MENU = { side: 'more', team: 'more', game: 'more' };
+const dd = async (p, k) => { k = MENU[k] || k; if (await p.getAttribute(`[data-pbdd="${k}"]`, 'aria-expanded') !== 'true') await p.click(`[data-pbdd="${k}"]`); await p.waitForSelector(`#pbdd-${k}:not([hidden])`, { timeout: 3000 }) };
 const ddClose = async p => { if (await p.$('.pbx-dd.is-open')) { await p.keyboard.press('Escape'); await p.waitForTimeout(60) } };
 // a multi-select set to this one value alone (its Clear first), as a member would pick it
-const only = async (p, k, v) => { await dd(p, k); const c = await p.$(`#pbdd-${k} [data-pbclr="${k}"]`); if (c) { await c.click(); await p.waitForTimeout(80); await dd(p, k) }
-  await p.check(`#pbdd-${k} [data-pbm="${k}"][value="${v}"]`); await p.waitForTimeout(120) };
-const radio = async (p, k, v, menu = k === 'sort' ? 'sort' : 'more') => { await dd(p, menu); await p.check(`#pbdd-${menu} [data-pbr="${k}"][value="${v}"]`); await p.waitForTimeout(120) };
+const only = async (p, k, v) => { const m = MENU[k] || k; await dd(p, k); const c = await p.$(`#pbdd-${m} [data-pbclr="${k}"]`); if (c) { await c.click(); await p.waitForTimeout(80); await dd(p, k) }
+  await p.check(`#pbdd-${m} [data-pbm="${k}"][value="${v}"]`); await p.waitForTimeout(120) };
+const radio = async (p, k, v, menu = k === 'sort' ? 'sort' : k === 'min' ? 'min' : 'more') => { await dd(p, menu); await p.check(`#pbdd-${menu} [data-pbr="${k}"][value="${v}"]`); await p.waitForTimeout(120) };
 const ticked = (p, k, v) => p.$eval(`[data-pbm="${k}"][value="${v}"]`, i => i.checked);
 // every column on (the board shows 14 by default since the redesign): through the Columns menu, as a member would
-const allCols = async p => { await dd(p, 'cols'); const b = await p.$('#pbdd-cols [data-pb="allcols"]:not([hidden])'); if (b) await b.click(); await ddClose(p); await p.waitForTimeout(80) };
-// the quick view (a drawer on wide screens, a sheet on phones) opens from the row's quick-view button; a row itself opens the Lab
-const qv = async (p, i) => { await p.click(`#pbr-${i} [data-pbqv]`); await p.waitForSelector('#pbI:is(.is-drawer,.is-sheet) h2', { timeout: 3000 }); await p.waitForTimeout(150) };
+const allCols = async p => { await p.click('[data-pb="cols"]'); await p.waitForSelector('#pbCols[open]'); await p.click('#pbCols [data-pb="allcols"]'); await p.keyboard.press('Escape'); await p.waitForTimeout(80) };
+// v4: a row (its name too) opens the research drawer (full width on phones); its Full player page opens the Lab
+const qv = async (p, i) => { await p.click(`#pbr-${i} .pbx-nm`); await p.waitForSelector('#pbI:is(.is-drawer,.is-sheet) h2', { timeout: 3000 }); await p.waitForTimeout(150) };
 const nameOf = (p, i) => p.$eval(`#pbr-${i} .pbx-nm b:not(.pbx-nm-p *)`, b => b.textContent);
 const F_NOW = F.NOW;
 const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
@@ -114,7 +117,9 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const p = await open(B, 1440, '#/lab/explorer'); await allCols(p);
     assert.strictEqual(await p.title(), 'Prop Board · Floodlight');
     // the default, Best mix, keeps 2 lines a player; Hit rate shows every line
-    assert.match(await p.textContent('#pbCount'), /sorted by hit rate vs market$/, 'hit rate vs market is the default order');
+    // v4: the count line is the prototype's ("N player lines · Grade uses … · Select a row for research"); the order is in Sort by
+    assert.match(await p.textContent('#pbCount'), /player lines · Grade uses each line’s side, L10 and all venues · Select a row for research$/);
+    await dd(p, 'sort'); assert.strictEqual(await p.$eval('#pbdd-sort [data-pbr="sort"]:checked', i => i.value), 'edge', 'hit rate vs market is the default order'); await ddClose(p);
     await radio(p, 'sort', 'l10'); await ddClose(p);
     assert.match(await p.$eval('#pbSub', e => e.textContent), new RegExp(`^${total} open lines`));
     const drawn = await p.$$eval('#pbB tr.pb-r', rs => rs.length);
@@ -130,7 +135,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     // scrolling the table draws the rows further down
     await p.$eval('#pbTw', e => { e.scrollTop = e.scrollHeight });
     assert.ok(await p.waitForSelector(`#pbr-${total - 1}`, { state: 'attached', timeout: 3000 }).catch(() => null), 'the last row is drawn after scrolling');
-    for (const k of ['player', 'team', 'opp', 'start', 'stat', 'line', 'edge', 'l5', 'l10', 'l20', 'season', 'h2h', 'avg', 'rank', 'lean', 'best', 'fav']) {
+    for (const k of ['player', 'team', 'opp', 'start', 'stat', 'line', 'edge', 'l5', 'l10', 'l20', 'season', 'h2h', 'avg', 'rank', 'lean', 'best', 'grade', 'medge', 'high', 'low']) {   // v4: the star sits in the player cell (Watched first is in Sort by)
       await p.click(`#pbT th[data-col="${k}"] [data-pbsort]`); await p.waitForTimeout(40);
       assert.notStrictEqual(await p.getAttribute(`th[data-col="${k}"]`, 'aria-sort'), 'none', k) }
     assert.deepStrictEqual(p.errors, []);
@@ -184,7 +189,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const row = await nameOf(p, 1);
     // the quick view (redesign: opened on request with Space or the row's button, no longer on every selection)
     await p.keyboard.press(' '); await p.waitForSelector('#pbI.is-drawer', { timeout: 3000 });
-    assert.strictEqual(await p.$eval('#pbI h2', h => h.textContent), row);
+    assert.strictEqual(await p.$eval('#pbI h2', h => h.textContent), 'Player research'); assert.ok((await p.textContent('#pbI .pbx-dr-row')).includes(row), 'the pick row names the player');
     assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'pbIT', 'Space moves into the detail');
     const why = await p.$$eval('#pbI .pb-why li', ls => ls.map(l => [l.textContent, l.dataset.tip]));
     assert.ok(why.length >= 2 && why.every(([t, tip]) => t && tip), JSON.stringify(why));
@@ -199,7 +204,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const first = await nameOf(p, 0);
     await p.keyboard.press('/'); await p.waitForTimeout(60);
     assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'pbQ', '/ goes to the search');
-    await p.focus('#pbT'); await p.keyboard.press('Enter');
+    await p.focus('#pbT'); await p.keyboard.press('Enter'); await p.waitForSelector('#pbI.is-drawer', { timeout: 3000 }); await p.click('#pbI [data-pb="research"]');   // v4: Enter opens the drawer; Full player page researches it in the Lab
     await p.waitForFunction(w => decodeURIComponent(document.getElementById('labFrame')?.src || '').replace(/\+/g, ' ').includes('player=' + w), first, { timeout: 8000 });
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
@@ -215,7 +220,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     const tips = await p.$$eval('#pbr-0 [data-tip]', es => es.map(e => e.dataset.tip));
     assert.ok(tips.length >= 10, `${tips.length} tips on a row`);
     await p.focus('#pbr-0 [data-pbqv]'); await p.waitForTimeout(50);
-    assert.strictEqual(await p.$eval('#pbTip', e => e.hidden ? '' : e.textContent), 'Quick view', 'keyboard focus shows the tip too');
+    assert.strictEqual(await p.$eval('#pbTip', e => e.hidden ? '' : e.textContent), 'Research drawer', 'keyboard focus shows the tip too');
   });
 
   await t('Saved views (queue 9, in the Views menu since the redesign): a view keeps sport, prop, sort and filters, the Views button names the view on screen, it survives a reload, opens in one tap and can be deleted', async () => {
@@ -260,7 +265,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'no sideways page scroll');
     assert.ok(await p.$eval('#pbTw', e => e.scrollWidth > e.clientWidth), 'the table scrolls sideways inside its frame');
     await shot(p, 'prop-board-390');
-    await p.tap('#pbr-0 [data-pbqv]'); await p.waitForSelector('#pbI.is-sheet', { timeout: 3000 });
+    await p.tap('#pbr-0 .pbx-nm'); await p.waitForSelector('#pbI.is-sheet', { timeout: 3000 });   // v4: a row tap opens the drawer, full width on phones
     assert.strictEqual(await p.getAttribute('#pbI', 'role'), 'dialog');
     assert.ok(await p.$$eval('#pbI .pb-why li', l => l.length) >= 2);
     await p.keyboard.press('Escape'); await p.waitForTimeout(100);
@@ -347,17 +352,17 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await dd(p, 'side'); await p.check('[data-pbm="side"][value="over"]'); await p.waitForTimeout(150);
     assert.ok((await p.$$eval('#pbB tr.pb-r .pbx-c-st .pbx-sd', bs => bs.map(b => b.textContent))).every(x => /^Over$/.test(x)), 'an under after Overs only');
     assert.match(await hashQ(p), /side=over/);
-    assert.ok(await p.isVisible('#pbdd-side'), 'the menu stays open while ticking');
+    assert.ok(await p.isVisible('#pbdd-more'), 'the menu stays open while ticking');
     await radio(p, 'min', '70'); assert.match(await hashQ(p), /min=70/);
     assert.strictEqual(await p.$eval('[data-pbr="min"][value="70"]', i => i.checked), true);
     assert.strictEqual(await p.textContent('[data-pbdd="more"] .pbx-ddv'), '1', 'the More button counts its filters');
     const shown = await p.$$eval('#pbB tr.pb-r', r => r.length);
-    assert.match(await p.textContent('#pbCount'), new RegExp(`^\\d+ of ${total} lines`));
+    assert.match(await p.textContent('#pbCount'), new RegExp(`^\\d+ of ${total} player lines`));
     assert.ok(shown >= 1);
     await radio(p, 'min', '0'); await dd(p, 'side'); await p.uncheck('[data-pbm="side"][value="over"]'); await p.waitForTimeout(150); await ddClose(p);
     assert.ok(!/side=|min=/.test(await hashQ(p)), 'unticked, the filters go back');
     // columns
-    await allCols(p); await dd(p, 'cols'); await p.uncheck('[data-pbcol="season"]'); await p.uncheck('[data-pbcol="best"]'); await p.waitForTimeout(100);
+    await allCols(p); await p.click('[data-pb="cols"]'); await p.uncheck('[data-pbcol="season"]'); await p.uncheck('[data-pbcol="best"]'); await p.waitForTimeout(100); await p.keyboard.press('Escape');   // v4: the Columns dialog
     const vis = () => p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.dataset.col));
     let v = await vis(); assert.ok(!v.includes('season') && !v.includes('best') && v.includes('l10'));
     assert.ok(await p.$eval('[data-pbcol="player"]', i => i.disabled), 'Player cannot be hidden');
@@ -365,11 +370,11 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     v = await vis(); assert.ok(!v.includes('season') && !v.includes('best'), 'the choice is not kept');
     assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('fl.pbCols3')).filter(k => ['season', 'best'].includes(k))), [], 'kept in fl.pbCols3');
     const cells = await p.$eval('#pbB tr.pb-r', tr => [...tr.children].filter(td => td.getClientRects().length).length); assert.strictEqual(cells, v.length, 'rows and headings disagree');
-    await dd(p, 'cols'); await p.click('[data-pb="allcols"]'); await p.waitForTimeout(100); assert.strictEqual((await vis()).length, 19); await ddClose(p);
+    await p.click('[data-pb="cols"]'); await p.click('[data-pb="allcols"]'); await p.waitForTimeout(100); assert.strictEqual((await vis()).length, 22); await p.keyboard.press('Escape');
     // the quick view (it replaced the hover preview)
     await qv(p, 0);
     assert.match(await p.textContent('#pbI .pb-isum'), /^(Cleared the line|Stayed under|Hit) in \d+ of the last 10, \d+ of the last \d+ and \d+ of \d+ this season\. Averages /);
-    assert.match(await p.textContent('#pbI .pb-full'), /^Open full player page/);
+    assert.match(await p.textContent('#pbI .pb-full'), /^Full player page/);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -435,15 +440,17 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   });
 
   const davis = b => b.rows.forEach(r => { if (r.player === 'Anthony Davis') r.espnId = '6583' });
-  await t('A row\'s quick view opens the detail drawer; the drawer\'s Full page is a link to the player\'s own page at #/player/<league>/<name>-<id>; Back returns', async () => {
+  // v4 (prototype): a row opens the research drawer; its Full player page is the one player page from the board (QA P2-20:
+  // the Lab research on this line, at the #/go/ address a search result gives it); Back returns to the board
+  await t('A row opens the research drawer; its Full player page opens the player\'s research on this line; Back returns', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba', mod: davis });
     const i = await p.$$eval('#pbB tr.pb-r', rs => rs.findIndex(r => /Anthony Davis/.test(r.textContent)));
-    await p.click(`#pbB tr.pb-r >> nth=${i} >> [data-pbqv]`); await p.waitForTimeout(400);
-    assert.strictEqual(await hashQ(p).then(h => h.startsWith('#/lab/explorer')), true, 'the quick view opens the detail, not another page');
-    assert.strictEqual(await p.getAttribute('#pbI.is-drawer .pb-ih a.pb-full[data-pbrow="open"]', 'href'), '#/player/nba/anthony-davis-6583');
-    assert.match(await p.textContent('#pbI .pb-ih a.pb-full'), /^Open full player page/);
-    await p.click('#pbI .pb-ih a[data-pbrow="open"]'); await p.waitForTimeout(400);
-    assert.match(await hashQ(p), /^#\/player\/nba\/[a-z-]+-6583$/);
+    await p.click(`#pbB tr.pb-r >> nth=${i} >> td.pbx-c-l10`); await p.waitForTimeout(400);
+    assert.strictEqual(await hashQ(p).then(h => h.startsWith('#/lab/explorer')), true, 'the row opens the drawer, not another page');
+    assert.match(await p.getAttribute('#pbI.is-drawer a.pb-full', 'href'), /^#\/go\/k=lab&.*Anthony\+Davis/);
+    assert.match(await p.textContent('#pbI a.pb-full'), /^Full player page/);
+    await p.click('#pbI a.pb-full'); await p.waitForTimeout(400);
+    assert.ok(!/^#\/lab\/explorer/.test(await hashQ(p)), 'the research opens');
     assert.strictEqual(await p.evaluate(() => document.documentElement.classList.contains('pb-drawer-on')), false, 'the drawer is put away');   // the stand-in ESPN answers with its one player's name, and the address follows it
     await p.goBack(); await p.waitForTimeout(800);
     assert.match(await hashQ(p), /^#\/lab\/explorer/);
@@ -482,14 +489,14 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
   await t('Team and Sort by sample live in the address, the count says what is shown, and a shared address opens the same view', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
-    await dd(p, 'team'); const team = await p.$eval('#pbdd-team [data-pbm="team"]', b => b.value);
+    await dd(p, 'team'); const team = await p.$eval('#pbdd-more [data-pbm="team"]', b => b.value);
     await p.check(`[data-pbm="team"][value="${team}"]`); await p.waitForTimeout(150); await ddClose(p);
     const teams = await p.$$eval('#pbB tr.pb-r', rs => rs.length); assert.ok(teams >= 1);
     assert.ok((await p.$$eval('#pbB tr.pb-r .pbx-c-tm', ts => ts.map(t => t.textContent.trim()))).every(x => x === team), 'only that team');
     assert.match(await hashQ(p), new RegExp(`team=${encodeURIComponent(team)}`));
-    assert.strictEqual(await p.textContent('[data-pbdd="team"] .pbx-ddv'), team);
+    assert.ok(await p.$(`.pbx-chip[data-pbchip="team|${team}"]`), 'the team shows as a chip under the toolbar');   // v4: Team sits in Filters
     await radio(p, 'sort', 'games'); await ddClose(p);
-    assert.match(await hashQ(p), /sort=games/); assert.match(await p.textContent('#pbCount'), new RegExp(`^${teams} of \\d+ NBA lines? · sorted by sample$`));
+    assert.match(await hashQ(p), /sort=games/); assert.match(await p.textContent('#pbCount'), new RegExp(`^${teams} of \\d+ NBA player lines? · `));
     const q = await open(B, 1440, await hashQ(p), { labSport: 'nba' });
     assert.strictEqual(await ticked(q, 'team', team), true);
     assert.strictEqual(await q.$eval('[data-pbr="sort"][value="games"]', i => i.checked), true);
@@ -498,13 +505,15 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close(); await q.context().close();
   });
 
-  await t('The detail pane: Matchup, Home and away, and Last 5 against the season under the chart, each with its n', async () => {
+  // v4 (prototype drawer): Matchup splits (Home, Away, vs tonight's opponent) under the short plot, each with its n
+  await t('The drawer: Matchup splits (Home, Away and against tonight\'s opponent) under the plot, each with its n', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     await qv(p, 0);
-    const m = await p.$$eval('#pbI .pb-mini', ls => ls.map(l => ({ k: l.querySelector('.pb-mk').textContent, t: l.textContent })));
-    assert.deepStrictEqual(m.map(x => x.k.split(',')[0]), ['Matchup', 'Home and away', 'Last 5 against the season']);
-    assert.ok(m.every(x => /n = \d+|No games|Not enough games/.test(x.t)), JSON.stringify(m));
-    assert.ok(await p.$eval('#pbI', I => { const c = I.querySelector('.pb-ic'), l = I.querySelector('.pb-minis'); return !!c && !!l && (c.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'the mini cards sit under the chart');
+    const m = await p.$$eval('#pbI .pbx-facts', ds => ds.map(d => [...d.querySelectorAll(':scope > div')].map(x => ({ k: x.querySelector('dt').textContent, t: x.textContent }))));
+    assert.deepStrictEqual(m[0].map(x => x.k), ['Last 10', 'Average', 'Model estimate']);
+    assert.deepStrictEqual(m[1].map(x => x.k.replace(/ [A-Z]{2,4}$/, ' OPP')), ['Home', 'Away', 'vs OPP']);
+    assert.ok(m[1].every(x => /n = \d+/.test(x.t)), JSON.stringify(m[1]));
+    assert.ok(await p.$eval('#pbI', I => { const c = I.querySelector('.pbx-plot'), l = I.querySelectorAll('.pbx-facts')[1]; return !!c && !!l && (c.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'the splits sit under the plot');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -520,7 +529,6 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await radio(p, 'sort', 'l10'); await ddClose(p);
     assert.strictEqual(await p.getAttribute('#pbT', 'aria-rowcount'), String(total + 1), 'Hit rate shows every line');
     const q = await open(B, 1440, '#/lab/explorer?q=davis&sort=mix', { labSport: 'nba' });
-    assert.match(await q.textContent('#pbCount'), /sorted by L10 hit rate$/, 'a search shows every line of the player it finds');
     assert.strictEqual(+(await q.getAttribute('#pbT', 'aria-rowcount')) - 1, F.ROWS.nba.filter(r => /davis/i.test(r.player)).length, 'every Davis line');
     assert.deepStrictEqual(p.errors, []); await p.context().close(); await q.context().close();
   });
@@ -553,26 +561,24 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.strictEqual(r.labels, 0, `no number on each bar: ${JSON.stringify(r)}`); assert.strictEqual(r.bars, 10); assert.ok(r.line, 'the line is drawn');
     assert.ok(r.z.length >= 8 && r.z.every(h => h >= 1.4), `every 0 is a visible stub: ${JSON.stringify(r.z)}`);
     await qv(p, i);
-    // the quick view's chart is the Lab's flChart (Dec 13): a 0 is a visible stub with its value written above it
-    const d = await p.$$eval('#pbI .flc-c:not([hidden])', cs => cs.filter(c => c.offsetParent && c.querySelector('.flc-v')?.textContent === '0').map(c => ({ h: c.querySelector('.flc-b').getBoundingClientRect().height, label: getComputedStyle(c.querySelector('.flc-v')).visibility !== 'hidden' && !c.classList.contains('no-v') })));
+    // v4: the drawer's short bar plot (prototype): a 0 is a visible stub with its value written above it
+    const d = await p.$$eval('#pbI .pbx-plot .pbx-pb', cs => cs.filter(c => c.querySelector('b')?.textContent === '0').map(c => ({ h: c.getBoundingClientRect().height, label: getComputedStyle(c.querySelector('b')).visibility !== 'hidden' && c.querySelector('b').getBoundingClientRect().height > 0 })));
     assert.ok(d.length >= 8 && d.every(x => x.h >= 2), JSON.stringify(d)); assert.ok(d.every(x => x.label), `every 0 is labelled: ${JSON.stringify(d)}`);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('The chart tooltip goes away when the pointer leaves, on a scroll and on a tap elsewhere', async () => {
+  // v4: the drawer's plot is the prototype's short bar plot: every bar carries its value and opponent, so it needs no tooltip
+  await t('The drawer plot: the last 10 played, each bar with its value and opponent, the line dashed across, and a text summary', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
-    await qv(p, 0); await p.waitForTimeout(250);   // the detail drawer
-    const tipShown = () => p.$eval('#pbI .flc-tip', t => !t.hidden);
-    await p.$eval('#pbI .flc-plot', s => s.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);   // a scroll hides the tip, so none during the hovers
-    await p.hover('#pbI .flc-c.is-hit >> nth=1'); await p.waitForTimeout(400);   // the pointer crossed other rows on its way: let the pane settle
-    await p.hover('#pbI .flc-c.is-hit >> nth=2'); await p.waitForTimeout(80); assert.ok(await tipShown(), 'the tip shows on hover');
-    await p.hover('#pbI h2'); await p.waitForTimeout(80); assert.ok(!(await tipShown()), 'pointer left the chart');
-    await p.hover('#pbI .flc-c.is-hit >> nth=4'); await p.waitForTimeout(80); assert.ok(await tipShown());
-    await p.evaluate(() => { const s = document.querySelector('#pbI .flc-plot'); s.closest('.pb-insp')?.dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')) }); await p.waitForTimeout(80);
-    assert.ok(!(await tipShown()), 'a scroll hides it');
-    await p.hover('#pbI .flc-c.is-hit >> nth=1'); await p.waitForTimeout(80); assert.ok(await tipShown());
-    await p.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(80);
-    assert.ok(!(await tipShown()), 'a tap elsewhere hides it');
+    await qv(p, 0); await p.waitForTimeout(250);
+    const bars = await p.$$eval('#pbI .pbx-plot .pbx-pb', bs => bs.map(b => [b.className, b.querySelector('b')?.textContent, b.querySelector('small')?.textContent]));
+    const played = bars.filter(b => !/is-dnp/.test(b[0]));
+    assert.ok(played.length >= 1 && played.length <= 10, JSON.stringify(bars));
+    assert.ok(played.every(b => /is-(hit|miss|push)/.test(b[0]) && /^\d+(\.\d)?$/.test(b[1])), JSON.stringify(played));
+    assert.ok(bars.filter(b => /is-dnp/.test(b[0])).every(b => b[1] === 'DNP'), 'a missed game is drawn as DNP, never counted');
+    assert.ok(await p.$('#pbI .pbx-plot .pbx-pl-l'), 'the line');
+    assert.match(await p.getAttribute('#pbI .pbx-plot', 'aria-label'), /^Last \d+ games played, oldest first: .*Line [\d.]+: \d+ (over|under)\.$/);
+    assert.strictEqual(await p.getAttribute('#pbI .pbx-plot', 'role'), 'img');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -612,9 +618,8 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('Hit rate vs market, the default order: its column (vs Mkt, one tick away in Columns) in green and red with its n, lines with no market price last; the quick view puts the chart first, then the projection and Why it ranks here; the footer\'s key links to the Glossary', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     assert.strictEqual(await p.$eval('[data-pbr="sort"][value="edge"]', i => i.checked), true);
-    assert.strictEqual(await p.textContent('[data-pbdd="sort"] .pbx-ddv'), 'Hit rate vs market');
     assert.strictEqual(await p.getAttribute('th[data-col="edge"]', 'aria-sort'), 'descending');
-    await dd(p, 'cols'); await p.check('[data-pbcol="edge"]'); await ddClose(p); await p.waitForTimeout(100);
+    await p.click('[data-pb="cols"]'); await p.check('[data-pbcol="edge"]'); await p.keyboard.press('Escape'); await p.waitForTimeout(100);   // v4: the Columns dialog
     assert.ok(await p.isVisible('th[data-col="edge"]'), 'the column is shown');
     const ed = await p.$$eval('#pbB tr.pb-r .pb-ed', es => es.map(e => ({ t: e.querySelector('b')?.textContent || e.textContent, cls: e.className, n: e.querySelector('small')?.textContent || '', tip: e.dataset.tip, vis: !!e.getClientRects().length })));
     assert.ok(ed.every(e => e.vis), 'every edge is on screen in its column');
@@ -628,9 +633,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await qv(p, 0);
     const why = await p.textContent('#pbI .pb-rank');
     assert.match(why, /^Why it ranks here Hit rate vs market [+−]?[\d.]+ \(\d+% against the market’s \d+%, n = \d+\) · L10 .+ \(\d+ of \d+, n = \d+\)/);
-    assert.ok(await p.$eval('#pbI', I => !!(I.querySelector('.pb-ic').compareDocumentPosition(I.querySelector('.pb-proj')) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(I.querySelector('.pb-proj').compareDocumentPosition(I.querySelector('.pb-rank')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'chart, then projection, then why it ranks');
-    const pj = await p.$$eval('#pbI .pb-proj > div', ds => ds.map(d => [d.querySelector('dt').textContent, d.querySelector('small').textContent]));
-    assert.deepStrictEqual(pj.map(x => x[0]), ['Model estimate', 'Market', 'Hit rate vs market', 'L10 average']); assert.match(pj[2][1], /^n = \d+$/); assert.doesNotMatch(pj[0][1], /confidence/i, 'statread wording: no confidence label beside the model estimate (QA)');
+    // v4 (prototype drawer): the plot, then Last 10 / Average / Model estimate, then (further down) why it ranks
+    assert.ok(await p.$eval('#pbI', I => !!(I.querySelector('.pbx-plot').compareDocumentPosition(I.querySelector('.pbx-facts')) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(I.querySelector('.pbx-facts').compareDocumentPosition(I.querySelector('.pb-rank')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'plot, then the facts, then why it ranks');
+    const pj = await p.$$eval('#pbI .pbx-facts >> nth=0', ds => [...ds[0].querySelectorAll(':scope > div')].map(d => [d.querySelector('dt').textContent, d.querySelector('small')?.textContent || '']));
+    assert.deepStrictEqual(pj.map(x => x[0]), ['Last 10', 'Average', 'Model estimate']); assert.doesNotMatch(pj[2][1], /confidence/i, 'statread wording: no confidence label beside the model estimate (QA)');
     await p.keyboard.press('Escape'); await p.waitForTimeout(150); assert.strictEqual(await p.evaluate(() => document.documentElement.classList.contains('pb-drawer-on')), false, 'Esc puts the drawer away');
     // the bars' key became one line under the table that links to the Glossary
     assert.strictEqual(await p.getAttribute('.pbx-foot a', 'href'), '#/lab/glossary?t=hr');
@@ -638,10 +644,10 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('Phones: the Hit rate vs market column, added from the Filters sheet, shows the Edge with its n; nothing runs past the page edge', async () => {
+  await t('Phones: the Hit rate vs market column, added from the Columns dialog, shows the Edge with its n; nothing runs past the page edge', async () => {
     const p = await open(B, 390, '#/lab/explorer', { labSport: 'nba' });
-    await p.click('[data-pb="sheet"]'); await p.waitForSelector('#pbFs:not([hidden])');
-    await p.check('#pbFs [data-pbcol="edge"]'); await p.click('#pbFs .pbx-fs-f .is-primary'); await p.waitForTimeout(150);
+    await p.click('[data-pb="cols"]'); await p.waitForSelector('#pbCols[open]');   // v4: Columns sits in the card on phones too
+    await p.check('#pbCols [data-pbcol="edge"]'); await p.click('#pbCols .fl-dialog__foot [data-pb="colsx"]'); await p.waitForTimeout(150);
     await p.$eval('#pbB tr.pb-r .pbx-c-ed', td => td.scrollIntoView({ inline: 'center', block: 'nearest' })); await p.waitForTimeout(150);
     const e = await p.$eval('#pbB tr.pb-r .pbx-c-ed .pb-ed', x => ({ t: x.textContent, vis: !!x.getClientRects().length }));
     assert.ok(e.vis); assert.match(e.t, /^[+−]?[\d.]+n = \d+$|^—$/);
@@ -662,22 +668,25 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.context().close();
   });
 
-  await t('Filters: search, Sport, Stat, Game, Team, Side and More, then Sort, Columns and Views, stay in view as one toolbar; each opens a menu that counts what is set, stays open while choosing, and closes on Esc or a tap outside; Clear resets', async () => {
+  // v4 (prototype): search, Sport, Stat, Sort by, the L10 floor, Columns (a dialog), Filters (game, team, side, sample,
+  // confidence, streak) and Views, in one card
+  await t('Filters: search, Sport, Stat, Sort, L10, Columns, Filters and Views stay in view as one toolbar; each opens a menu that counts what is set, stays open while choosing, and closes on Esc or a tap outside; Clear resets', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
-    for (const k of ['sport', 'stat', 'game', 'team', 'side', 'more', 'sort', 'cols', 'views']) { assert.ok(await p.isVisible(`[data-pbdd="${k}"]`), k); assert.ok(await p.isHidden(`#pbdd-${k}`), `${k} starts closed`) }
+    assert.ok(await p.isVisible('[data-pb="cols"]'), 'Columns');
+    for (const k of ['sport', 'stat', 'sort', 'min', 'more', 'views']) { assert.ok(await p.isVisible(`[data-pbdd="${k}"]`), k); assert.ok(await p.isHidden(`#pbdd-${k}`), `${k} starts closed`) }
     assert.ok(await p.isVisible('#pbQ'));
     for (const sel of ['[data-pbpreset="hot"]', '[data-pbm="side"][value="over"]', '[data-pbr="min"][value="70"]', '[data-pbr="games"][value="10"]', '[data-pbr="conf"][value="High"]']) assert.ok(!(await p.isVisible(sel)), `${sel} is in a menu`);
     assert.strictEqual(await p.$('[data-pbdd="more"] .pbx-ddv'), null, 'no count with nothing set');
     await dd(p, 'more');
-    await p.check('[data-pbr="games"][value="10"]'); await p.waitForTimeout(120); await p.check('[data-pbr="min"][value="70"]'); await p.waitForTimeout(120);
+    await p.check('[data-pbr="games"][value="10"]'); await p.waitForTimeout(120); await p.check('[data-pbr="conf"][value="High"]'); await p.waitForTimeout(120);
     assert.strictEqual(await p.textContent('[data-pbdd="more"] .pbx-ddv'), '2'); assert.ok(await p.isVisible('#pbdd-more'), 'the menu stays open while choosing');
-    assert.strictEqual(await p.evaluate(() => document.activeElement?.matches('[data-pbr="min"][value="70"]')), true, 'focus stays on the option just chosen');
+    assert.strictEqual(await p.evaluate(() => document.activeElement?.matches('[data-pbr="conf"][value="High"]')), true, 'focus stays on the option just chosen');
     assert.strictEqual(await p.getAttribute('[data-pbdd="more"]', 'aria-expanded'), 'true');
     await p.keyboard.press('Escape'); await p.waitForTimeout(100);
     assert.ok(!(await p.isVisible('#pbdd-more')), 'Esc closes'); assert.ok(await p.evaluate(() => document.activeElement?.matches('[data-pbdd="more"]')), 'and focus returns to its button');
     await p.click('[data-pbdd="more"]'); await p.click('#pbSub'); await p.waitForTimeout(100); assert.ok(!(await p.isVisible('#pbdd-more')), 'a tap outside closes');
     await dd(p, 'more'); await p.click('#pbdd-more [data-pbclr="more"]'); await p.waitForTimeout(150);
-    assert.strictEqual(await p.$('[data-pbdd="more"] .pbx-ddv'), null); assert.ok(!/min=|games=/.test(await hashQ(p)), 'Clear resets them');
+    assert.strictEqual(await p.$('[data-pbdd="more"] .pbx-ddv'), null); assert.ok(!/conf=|games=/.test(await hashQ(p)), 'Clear resets them');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -693,37 +702,39 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     await p.context().close();
   });
 
-  await t('Detail drawer at 1280 x 800: about 500px on the right, chart, projection and Why it ranks here all above the fold; j moves it; Esc closes', async () => {
+  // v4 (prototype drawer): pick row, short plot, Last 10 / Average / Model estimate and the actions above the fold;
+  // Matchup splits, line history and Why it ranks here follow when scrolled
+  await t('Detail drawer at 1280 x 800: about 500px on the right, plot, Model estimate and Full player page all above the fold; j moves it; Esc closes', async () => {
     const p = await open(B, 1280, '#/lab/explorer', { labSport: 'nba' });
     assert.ok(!(await p.isVisible('#pbI')), 'closed until a line is opened');
-    await p.click('#pbr-1 [data-pbqv]');
+    await p.click('#pbr-1 .pbx-nm');
     // the drawer takes focus and the page lifts the bar smoothly: wait for both to settle, not a fixed pause
     await p.waitForFunction(() => document.activeElement?.id === 'pbIT', null, { timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(500);
-    await p.waitForFunction(() => { const y = `${scrollY} ${document.querySelector('#pbI .pb-rank')?.getBoundingClientRect().bottom}`, o = window.__pbY; window.__pbY = y; return y === o }, null, { timeout: 5000, polling: 200 }).catch(() => {});
+    await p.waitForFunction(() => { const y = `${scrollY} ${document.querySelector('#pbI a.pb-full')?.getBoundingClientRect().bottom}`, o = window.__pbY; window.__pbY = y; return y === o }, null, { timeout: 5000, polling: 200 }).catch(() => {});
     const d = await p.evaluate(() => { const I = document.getElementById('pbI'), b = I.getBoundingClientRect(), y = s => I.querySelector(s)?.getBoundingClientRect().bottom ?? 9e9;
-      return { w: Math.round(b.width), right: Math.round(innerWidth - b.right), chart: y('.pb-ic'), proj: y('.pb-proj'), rank: y('.pb-rank'), vh: innerHeight, f: document.activeElement?.id } });
+      return { w: Math.round(b.width), right: Math.round(innerWidth - b.right), chart: y('.pbx-plot'), proj: y('.pbx-facts'), rank: y('a.pb-full'), vh: innerHeight, f: document.activeElement?.id } });
     assert.ok(d.w >= 480 && d.w <= 520, JSON.stringify(d)); assert.ok(d.right <= 32, JSON.stringify(d));
     assert.ok(d.chart <= d.vh && d.proj <= d.vh && d.rank <= d.vh, `above the fold: ${JSON.stringify(d)}`); assert.strictEqual(d.f, 'pbIT');
-    const a = await p.textContent('#pbI h2'); await p.focus('#pbT'); await p.keyboard.press('j'); await p.waitForTimeout(150);
-    assert.notStrictEqual(await p.textContent('#pbI h2'), a, 'j moves the drawer to the next line');
+    const a = await p.textContent('#pbI .pbx-dr-row'); await p.focus('#pbT'); await p.keyboard.press('j'); await p.waitForTimeout(150);
+    assert.notStrictEqual(await p.textContent('#pbI .pbx-dr-row'), a, 'j moves the drawer to the next line');
     await p.keyboard.press('Escape'); await p.waitForTimeout(120); assert.ok(!(await p.isVisible('#pbI'))); assert.strictEqual(await p.evaluate(() => document.activeElement?.id), 'pbT');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
 
   /* ---------- round 8 (live review, msg-21) ---------- */
-  // v3 (Dec 13, Part 10): the compact default replaced the 14 columns; team, opponent and time sit under the name
-  await t('Eight columns by default (v3 brief, Part 10) in 56px rows; the stat and the side in one cell, the line on its own; Model v market, one tick away, reads at 12px or more', async () => {
+  // v4 (round v4 labtools): the prototype's columns (Line, Grade, Edge, L5/L10/L20, Avg, Last 10, Model vs market) beside the
+  // statistic, which stays on because the real board mixes statistics; team, opponent and time sit under the name
+  await t('The prototype\'s columns by default in 66px rows; the stat and the side in one cell, the line on its own; Model vs market reads at 12px or more', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     const v = await p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.textContent.replace(/[▲▼]/g, '').trim()));
-    assert.deepStrictEqual(v, ['Player', 'Statistic', 'Line', 'L5', 'L10', 'L20', 'Last 10', 'Watch']);
+    assert.deepStrictEqual(v, ['Player', 'Statistic', 'Line', 'Grade', 'Edge', 'L5', 'L10', 'L20', 'Avg', 'Last 10', 'Model vs market']);
     const r = await p.$eval('#pbB tr.pb-r', tr => ({ h: Math.round(tr.getBoundingClientRect().height), cells: [...tr.children].filter(td => td.getClientRects().length).length }));
-    assert.strictEqual(r.h, 56, JSON.stringify(r)); assert.strictEqual(r.cells, 8);
-    assert.strictEqual(await p.textContent('[data-pbdd="cols"] .pbx-ddv'), '8');
+    assert.strictEqual(r.h, 66, JSON.stringify(r)); assert.strictEqual(r.cells, 11);
+    assert.match(await p.getAttribute('[data-pb="cols"]', 'aria-label'), /^Columns, 11 of 22 shown$/);
     const prop = await p.$eval('#pbB tr.pb-r', tr => [tr.querySelector('.pbx-st b').textContent, tr.querySelector('.pbx-sd').textContent, tr.querySelector('.pbx-c-li b').textContent]);
     assert.match(prop[1], /^(Over|Under|Yes|No)$/); assert.match(prop[2], /^\d+(\.\d)?$/); assert.ok(!/^(Over|Under)/.test(prop[0]), `Statistic is the stat: ${prop}`);
-    await dd(p, 'cols'); await p.check('[data-pbcol="lean"]'); await ddClose(p);
     const px = await p.$$eval('#pbB tr.pb-r .pbx-c-ln *', es => es.filter(e => e.textContent.trim() && e.getClientRects().length).map(e => parseFloat(getComputedStyle(e).fontSize)));
     assert.ok(px.length && px.every(x => x >= 12), `Model v market sizes: ${px}`);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -732,12 +743,12 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
   await t('The Columns picker adds a column, a saved view keeps its columns, and opening the view brings them back', async () => {
     const p = await open(B, 1440, '#/lab/explorer', { labSport: 'nba' });
     const vis = () => p.$$eval('#pbT thead th', ths => ths.filter(th => th.getClientRects().length).map(th => th.dataset.col));
-    await dd(p, 'cols'); await p.check('[data-pbcol="streak"]'); await p.uncheck('[data-pbcol="l20"]'); await p.waitForTimeout(100);   // v3: team is off by default, so L20 is the one taken off
+    await p.click('[data-pb="cols"]'); await p.check('[data-pbcol="streak"]'); await p.uncheck('[data-pbcol="l20"]'); await p.waitForTimeout(100);   // v4: the Columns dialog
     let v = await vis(); assert.ok(v.includes('streak') && !v.includes('l20'), v.join());
-    assert.strictEqual(await p.textContent('[data-pbdd="cols"] .pbx-ddv'), '8');
-    await ddClose(p);
+    assert.match(await p.getAttribute('[data-pb="cols"]', 'aria-label'), /^Columns, 11 of 22 shown$/);
+    await p.keyboard.press('Escape');
     await p.click('.pbx-acts [data-pb="save"]'); await p.fill('#pbSaveN', 'Streaks view'); await p.press('#pbSaveN', 'Enter'); await p.waitForTimeout(150);
-    await dd(p, 'cols'); await p.click('[data-pb="defcols"]'); await p.waitForTimeout(100); await ddClose(p);
+    await p.click('[data-pb="cols"]'); await p.click('[data-pb="defcols"]'); await p.waitForTimeout(100); await p.keyboard.press('Escape');
     v = await vis(); assert.ok(!v.includes('streak') && v.includes('l20'), `back to the default: ${v}`);
     await dd(p, 'views'); await p.click('[data-pbview]'); await p.waitForTimeout(200);
     v = await vis(); assert.ok(v.includes('streak') && !v.includes('l20'), `the view's columns: ${v}`);
@@ -780,16 +791,19 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
-  await t('The drawer starts below the filter controls, never over them, and its first link opens the full player page', async () => {
+  // v4 (prototype): the research drawer is a full-height panel on the right, over a scrim and above the site header (it
+  // replaced the drawer that sat under the pinned filter bar); the page behind it is locked; Full player page comes first
+  await t('The drawer is full height on the right over a scrim, the page behind is locked, and Full player page is its first action', async () => {
     const p = await open(B, 1280, '#/lab/explorer', { labSport: 'nba' });
-    await p.click('#pbr-2 [data-pbqv]'); await p.waitForTimeout(700);
-    const d = await p.evaluate(() => ({ bar: document.getElementById('pbBar').getBoundingClientRect().bottom, top: document.getElementById('pbI').getBoundingClientRect().top,
-      link: document.querySelector('#pbI .pb-ih .pb-full')?.textContent, above: document.querySelector('#pbI .pb-full').getBoundingClientRect().bottom <= document.querySelector('#pbI .pb-ic').getBoundingClientRect().top }));
-    assert.ok(d.top >= d.bar, JSON.stringify(d)); assert.match(d.link, /^Open full player page/); assert.ok(d.above, 'the link sits above the chart');
-    await p.evaluate(() => scrollBy(0, 600)); await p.waitForTimeout(250);
-    // the bar is pinned while the page scrolls (queue 9): the drawer stays under it, never over it
-    const g = await p.evaluate(() => ({ top: document.getElementById('pbI').getBoundingClientRect().top, bar: document.getElementById('pbBar').getBoundingClientRect().bottom }));
-    assert.ok(g.top >= g.bar && g.top <= g.bar + 24, `with the page scrolled the drawer sits right under the pinned bar: ${JSON.stringify(g)}`);
+    await p.click('#pbr-2 .pbx-nm'); await p.waitForTimeout(700);
+    const d = await p.evaluate(() => { const I = document.getElementById('pbI').getBoundingClientRect(), s = document.getElementById('pbScrim');
+      return { top: Math.round(I.top), h: Math.round(I.height), vh: innerHeight, scrim: !!s && !s.hidden && getComputedStyle(s).display !== 'none', link: document.querySelector('#pbI .pbx-dr-act a, #pbI .pbx-dr-act button')?.textContent,
+        above: document.querySelector('#pbI .pb-full').getBoundingClientRect().top >= document.querySelector('#pbI .pbx-plot').getBoundingClientRect().bottom,
+        onTop: document.elementFromPoint(innerWidth - 40, 30)?.closest('#pbI') != null } });
+    assert.ok(d.top <= 1 && Math.abs(d.h - d.vh) <= 2, JSON.stringify(d)); assert.ok(d.scrim, 'the scrim'); assert.ok(d.onTop, 'over the site header');
+    assert.match(d.link, /^Full player page/); assert.ok(d.above, 'the actions follow the plot and the facts');
+    await p.mouse.click(200, 400); await p.waitForTimeout(300);
+    assert.strictEqual(await p.$('#pbI.is-drawer'), null, 'a click on the scrim closes it');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   });
 
@@ -814,7 +828,7 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
       th = document.querySelector('#pbT thead th').getBoundingClientRect(), tw = document.getElementById('pbTw');
       return { top, bar: Math.round(bar.top), barB: Math.round(bar.bottom), th: Math.round(th.top), twB: Math.round(tw.getBoundingClientRect().bottom), rows: tw.scrollTop, vh: innerHeight } });
     assert.ok(Math.abs(g.bar - g.top) <= 1, `the bar is pinned: ${JSON.stringify(g)}`);
-    assert.ok(g.th >= g.barB && g.th < g.barB + 40, `the header row shows right under the bar: ${JSON.stringify(g)}`);
+    assert.ok(g.th >= g.barB && g.th < g.barB + 80, `the header row shows right under the bar and the count line: ${JSON.stringify(g)}`);   // v4: the prototype's count line sits between them
     assert.ok(g.twB <= g.vh, `the table ends on screen: ${JSON.stringify(g)}`); assert.ok(g.rows > 0, 'the rest of the wheel scrolled the lines');
     for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(100) }
     assert.strictEqual(await p.evaluate(() => scrollY), 0, 'back up past the first line, the page scrolls back to the top');
@@ -836,13 +850,13 @@ const total = Object.values(F.ROWS).reduce((a, r) => a + r.length, 0);
 
   await t('Drawer keys (queue 9): with the drawer open, down and up move to the next and previous line and the drawer follows; Esc closes and focus goes back to the list', async () => {
     const p = await open(B, 1280, '#/lab/explorer', { labSport: 'nba' });
-    await p.click('#pbr-1 [data-pbqv]'); await p.waitForFunction(() => document.activeElement?.id === 'pbIT', null, { timeout: 5000 });
-    const name = i => nameOf(p, i), h2 = () => p.textContent('#pbI h2');
+    await p.click('#pbr-1 .pbx-nm'); await p.waitForFunction(() => document.activeElement?.id === 'pbIT', null, { timeout: 5000 });
+    const name = i => nameOf(p, i), h2 = () => p.textContent('#pbI .pbx-dr-n');   // v4: the drawer is titled "Player research"; the pick row names the player
     assert.strictEqual(await h2(), await name(1));
     assert.strictEqual(await p.getAttribute('#pbI', 'aria-keyshortcuts'), 'ArrowUp ArrowDown Escape');
-    await p.keyboard.press('ArrowDown'); await p.waitForFunction(w => document.querySelector('#pbI h2')?.textContent === w, await name(2), { timeout: 3000 }).catch(() => {});
+    await p.keyboard.press('ArrowDown'); await p.waitForFunction(w => document.querySelector('#pbI .pbx-dr-n')?.textContent === w, await name(2), { timeout: 3000 }).catch(() => {});
     assert.strictEqual(await h2(), await name(2), 'down: the next line');
-    await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await p.waitForFunction(w => document.querySelector('#pbI h2')?.textContent === w, await name(0), { timeout: 3000 }).catch(() => {});
+    await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await p.waitForFunction(w => document.querySelector('#pbI .pbx-dr-n')?.textContent === w, await name(0), { timeout: 3000 }).catch(() => {});
     assert.strictEqual(await h2(), await name(0), 'up twice: the first line');
     assert.ok(await p.$eval('#pbI', I => I.contains(document.activeElement)), 'focus stays in the drawer');
     assert.ok(await p.isVisible('#pbI .pb-full'), 'the drawer links to the full player page');

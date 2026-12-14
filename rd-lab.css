@@ -388,3 +388,7 @@ html:root[data-theme] #pg-lab .lab-nav a:focus-visible{outline:none;box-shadow:v
   html:root[data-theme] #pg-lab .lab-nav.more-l::before{content:none}
 }
 @media (prefers-reduced-motion:reduce){html:root[data-theme] #pg-lab .lab-nav a{transition:none}}
+/* v4: the prototype's rhythm: the chips sit right under the bars, the page title a short step below them */
+html:root[data-theme] #pg-lab > .lab-nav{margin-top:0;margin-bottom:0}
+html:root[data-theme] #pg-lab.lab-sub-on{row-gap:var(--fl-4,16px)}
+html:root[data-theme] #pg-lab .pbx4 .pbx-head{padding:4px 0 18px}

@@ -1269,7 +1269,11 @@
   };
   const frame = (el, key, fb) => { el.innerHTML = `<div class="ld-page ld-p-${key}">${head(PAGES[key].title, PAGES[key].sub, key, fb)}<div class="ld-body"></div></div>`; return el.querySelector('.ld-page') };
   if (window.flLabSub?.add) {
-    for (const [key, P] of Object.entries(PAGES)) window.flLabSub.add(key, { title: P.title, tile: P.tile, count: P.count, render(el, qs, api) { P.render(frame(el, key, false), qs, api, false) } });
+    const reg = key => { const P = PAGES[key]; return { title: P.title, tile: P.tile, count: P.count, render(el, qs, api) { P.render(frame(el, key, false), qs, api, false) } } };
+    // Round v4: the Watchlist opens on the Prop Board's view of the lines you watch (labboard.js); this page, with what
+    // changed since your last visit and the saved boards, is that board's "Changes and boards" view (?view=finder)
+    window.flLabFinder = Object.assign(window.flLabFinder || {}, { watchlist: reg('watchlist') });
+    for (const key of Object.keys(PAGES)) if (!window.flLabSub.get?.(key)?.board) window.flLabSub.add(key, reg(key));
   } else {
     /* before the Lab's registry: the same pages as pages of their own. #/lab/compare first opens the Lab (pages.js and
        routes.js send it there); this takes over at once and keeps the address. */
