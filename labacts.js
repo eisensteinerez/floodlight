@@ -236,7 +236,7 @@
   const glHref = k => `#/lab/glossary?t=${encodeURIComponent(k)}`;
   const glLink = (k, kb) => `<a class="la-bub-g" href="${glHref(k)}" data-labg="${esc(k)}">More in the Glossary${kb ? `<span class="la-bub-k"> · ${kb}</span>` : ''}</a>`;
   const qBtn = (k, l) => `<button type="button" class="la-q" data-latip="${esc(k)}" aria-expanded="false" aria-label="What ${esc(l)} means"><span aria-hidden="true">?</span></button>`;
-  const TP = { el: null, btn: null, pin: false, t: 0 };
+  const TP = { el: null, btn: null, pin: false, t: 0, at: null };
   function showTip(btn, pin) {
     const t = TERM[btn.dataset.latip]; if (!t) return;
     clearTimeout(TP.t);
@@ -244,7 +244,7 @@
     let el = TP.el; if (!el || !el.isConnected) { el = TP.el = document.createElement('div'); el.className = 'la-bub'; el.id = 'laBub'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el) }
     el.innerHTML = `<b>${esc(t.name)}</b><span class="la-bub-s">${esc(t.short)}</span><span class="la-bub-l">${esc(t.long)}</span>${glLink(t.key, pin ? 'Tab' : '')}`;
     TP.btn = btn; TP.pin = TP.pin || !!pin; btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-describedby', 'laBub'); el.hidden = false;
-    const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); el.style.width = w + 'px';
+    const r = btn.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); el.style.width = w + 'px'; TP.at = [r.left, r.top];
     const h = el.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
     el.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))) + 'px';
     el.style.top = Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px';
@@ -272,7 +272,9 @@
   }, true);
   document.addEventListener('focusout', ev => { if (TP.pin || !TP.btn || ev.target !== TP.btn) return; if (!TP.el?.contains(ev.relatedTarget)) hideTip() });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && TP.btn && !TP.el?.hidden) { const b = TP.btn; hideTip(); b.focus?.(); ev.stopPropagation() } }, true);
-  addEventListener('scroll', () => { if (TP.btn && !TP.el?.hidden) hideTip() }, { passive: true, capture: true });
+  // a scroll that moves its "?" closes the meaning; a late scroll event from before it opened (the one that brought the
+  // "?" into view) leaves it alone
+  addEventListener('scroll', () => { if (!TP.btn || TP.el?.hidden) return; const r = TP.btn.getBoundingClientRect(), a = TP.at || [0, 0]; if (!TP.btn.isConnected || Math.abs(r.left - a[0]) > 2 || Math.abs(r.top - a[1]) > 2) hideTip() }, { passive: true, capture: true });
   addEventListener('resize', () => { if (TP.btn) hideTip() });
   // data-laterm="key": the "?" goes after the element's text, or after the element when it is a button or a link itself
   function decorate(rootEl = document) {
