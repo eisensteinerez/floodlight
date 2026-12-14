@@ -347,7 +347,10 @@
     const N = C.win, sumOf = (r, L, side) => window.flChart?.summary ? flChart.summary(sampleOf(chartGames(r), N), L, side) : null;
     const col = r => {
       const L = lineOf(r, rows), side = sideFor(r, rows), sm = r.games.length ? sumOf(r, L, side) : null, pos = posOf(r.d);
-      const who = `<header class="ld-colh">${face(r.photo, r.name, 'avx av-lg')}<span class="ld-coln"><b title="${esc(r.name)}">${esc(r.name)}</b><small>${esc([r.team, pos].filter(Boolean).join(' · ') || SPORT[S.sport] || '')}</small>
+      // v4 (prototype compare): a player select in the card's header switches this column to another player in the sport
+      const swap = (() => { const xs = [r.name, ...namesIn(S.sport).map(x => x.name).filter(nm => !rows.some(y => norm(y.name) === norm(nm)))].filter((v, i, a) => a.findIndex(y => norm(y) === norm(v)) === i).slice(0, 200);
+        return xs.length > 1 ? `<label class="ld-swap"><span class="sr-only">Player in column ${r.i + 1}</span><select class="inp sm" data-ldc="swap" data-name="${esc(r.p.name)}">${xs.map(nm => `<option value="${esc(nm)}"${norm(nm) === norm(r.name) ? ' selected' : ''}>${esc(nm)}</option>`).join('')}</select></label>` : '' })();
+      const who = `<header class="ld-colh">${face(r.photo, r.name, 'avx av-lg')}${swap}<span class="ld-coln"><b title="${esc(r.name)}">${esc(r.name)}</b><small>${esc([r.team, pos].filter(Boolean).join(' · ') || SPORT[S.sport] || '')}</small>
           <small class="ld-colm">${r.mk ? `Tonight${r.opp ? ` ${window.flFmt ? flFmt.vs(r.mk.home ?? null) : r.mk.home === false ? '@' : 'vs'} ${esc(r.opp.abbr || r.opp.name)}` : ''} · line ${fmt(r.mk.line)}${r.mk.side ? `, our pick ${r.mk.side === 'under' ? 'under' : 'over'}` : ''}` : r.posted != null ? `Last posted line ${fmt(r.posted)}` : 'No line posted tonight'}</small></span>
           <button type="button" class="ib ld-x" data-ldc="remove" data-name="${esc(r.p.name)}" aria-label="Remove ${esc(r.name)} from Compare">${ic('x', 16)}</button></header>`;
       let body;
@@ -361,7 +364,7 @@
         const kpi = (k, l, v, small) => `<div class="ld-kpi"><dt>${gloss(k, l)}</dt><dd>${v}${small ? `<small>${small}</small>` : ''}</dd></div>`;
         const log = r.games.slice(0, 5).map(g => { const o = L == null ? '' : g.v === L ? 'push' : (side === 'under' ? g.v < L : g.v > L) ? 'hit' : 'miss';
           return `<li><span class="ld-ld">${esc(shortDate(g.date))}</span><span class="ld-lo">${g.home === false ? '@' : g.home ? 'vs' : ''} ${esc(g.oppAbbr || g.opp || '')}</span><b class="num ld-lv ${o ? 'is-' + o : ''}">${fmt(g.v)}</b><span class="ld-lr">${o === 'hit' ? (side === 'under' ? 'Under' : 'Over') : o === 'miss' ? 'Missed' : o === 'push' ? 'Push' : ''}</span></li>` }).join('');
-        body = `<dl class="ld-kpis">${kpi('avg', 'Average', `<b class="num">${avg1(sm?.avg)}</b>`, L != null && sm?.avg != null ? `${sg(Math.round((sm.avg - L) * 10) / 10)} vs line` : '')}
+        body = `<p class="ld-cs">${esc(label)} · ${N ? `Last ${N}` : 'Season'}</p><dl class="ld-kpis">${kpi('avg', 'Average', `<b class="num">${avg1(sm?.avg)}</b><span class="ld-avgu"> avg</span>`, L != null && sm?.avg != null ? `${sg(Math.round((sm.avg - L) * 10) / 10)} vs line` : '')}
             ${kpi('median', 'Median', `<b class="num">${avg1(sm?.median)}</b>`, `${n} ${n === 1 ? 'game' : 'games'}`)}${kpi('n', 'Hit rate', hr, '')}</dl>
           <div class="ld-fc" data-ldfc="${r.i}" aria-label="${esc(`${r.name}, ${label}`)}"></div>
           <div class="ld-logw"><h3 class="ld-logh">Last 5 games</h3><ol class="ld-log">${log}</ol></div>`;
@@ -1230,6 +1233,9 @@
     const t = ev.target; if (!t.closest?.('.ld-page')) return;
     if (t.dataset.ldw === 'sort') { Wv.sort = t.value; try { localStorage.setItem('fl.labWatchSort', JSON.stringify(t.value)) } catch (e) { /* storage blocked: the sort lasts this visit */ } drawWatch(); return Wv.el.querySelector('#ldWSort')?.focus({ preventScroll: true }) }
     if (t.dataset.ldc === 'stat') { A().compare.set({ k: t.value }); C.lines = {}; C.oneLine = null; return drawCompare() }
+    if (t.dataset.ldc === 'swap') { const S = A().compare.get(), from = t.dataset.name, to = t.value; if (!to || norm(to) === norm(from)) return;
+      A().compare.set({ players: S.players.map(p => norm(p.name) === norm(from) ? { name: to, at: Date.now() } : p) }); delete C.lines[cmpKey(S.sport, from)]; loadCompare(); drawCompare(); say(`Swapped ${from} for ${to}.`);
+      return C.el.querySelector(`[data-ldc="swap"][data-name="${CSS.escape(to)}"]`)?.focus({ preventScroll: true }) }
     if (t.dataset.ldc === 'oneline') { const v = parseFloat(t.value); C.oneLine = isFinite(v) && v >= 0 ? v : null; drawCompare(); return C.el.querySelector('#ldOneLine')?.focus({ preventScroll: true }) }
     if (t.dataset.ldline != null) { const S = A().compare.get(), v = t.value === '' ? null : +t.value; if (v == null || isNaN(v)) delete C.lines[cmpKey(S.sport, t.dataset.ldline)]; else C.lines[cmpKey(S.sport, t.dataset.ldline)] = v; return drawCompare() }
   });

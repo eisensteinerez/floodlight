@@ -48,7 +48,8 @@ async function open(B, w, hash, o = {}) {
 
   await t('Dock: never on the Lab pages (the Lab menu covers them); elsewhere only when it holds something, and it folds to one pill', async () => {
     const watch = [{ key: 'p:nba:anthony edwards', kind: 'player', sport: 'nba', name: 'Anthony Edwards', team: 'MIN', at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } }];
-    const p = await open(B, 1440, '#/lab/watchlist', { watch });
+    // v4 (round v4 labtools): #/lab/watchlist opens the Prop Board's watched lines; the page these tests cover is its ?view=finder
+    const p = await open(B, 1440, '#/lab/watchlist?view=finder', { watch });
     assert.strictEqual(await p.$('.la-dock:not([hidden])'), null);
     await p.evaluate(() => { location.hash = '#/boards' }); await p.waitForTimeout(600);
     await p.waitForSelector('.la-dock:not([hidden])');
@@ -111,7 +112,7 @@ async function open(B, w, hash, o = {}) {
     await p.click('.ld-hr-d [data-ldglt="dvp"]'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'ldterm-dvp');
     await p.evaluate(() => { location.hash = '#/lab/overview' }); await p.evaluate(() => { location.hash = '#/lab/glossary?t=hr' }); await p.waitForTimeout(900);
     assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'ldHrH', '?t=hr opens on How to read a chart');
-    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-v', { timeout: 8000 });
+    await p.evaluate(() => { location.hash = '#/lab/watchlist?view=finder' }); await p.waitForSelector('.ld-v', { timeout: 8000 });
     assert.match(await p.textContent('.ld-v small'), /overs · L10 70%\+/);
     await p.waitForFunction(() => /match/.test(document.querySelector('.ld-v-n')?.textContent || ''), null, { timeout: 8000 });
     assert.strictEqual(await p.getAttribute('.ld-v', 'href'), '#/lab/explorer?side=over&min=70');
@@ -138,7 +139,7 @@ async function open(B, w, hash, o = {}) {
     await p.reload(); await p.waitForSelector('.ld-gl', { timeout: 8000 });
     assert.ok(await p.$('#ldHrEx .kit-bars-svg'), 'drawn at once from the kept example, before the board answers');
     assert.match(await p.textContent('#ldHrEx .ld-foot'), /From the board you last loaded/);
-    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp', { timeout: 8000 });
+    await p.evaluate(() => { location.hash = '#/lab/watchlist?view=finder' }); await p.waitForSelector('.ld-emp', { timeout: 8000 });
     assert.match(await p.textContent('.ld-emp'), /save on the Prop Board/); assert.ok(await p.$('.ld-emp [data-ldc="board"]'));
     assert.match(await p.textContent('.ld-emp .kit-state'), /Star a player line to follow it here/, 'the empty state says what to do (premium v3)');
     const leg = F.ROWS.nba.find(r => r.k === 'pts');
@@ -171,7 +172,7 @@ async function open(B, w, hash, o = {}) {
     const le = await p.$$eval('.ld-ledge', s => s.map(x => x.textContent));
     assert.match(le[0], /\+12\.3/); assert.match(le[0], /n 10/); assert.match(le[1], /other line or side/);
     assert.ok(!/odds|payout|\$/i.test(await p.textContent('.ld-page')), 'no odds or payouts');
-    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
+    await p.evaluate(() => { location.hash = '#/lab/watchlist?view=finder' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
     const td = await p.$$eval('.ld-today', s => s.map(x => x.textContent));
     assert.ok(td.some(x => /on tonight’s board v /i.test(x)), 'the watched player is on tonight’s board');
     assert.ok(td.some(x => /No line posted yet today/.test(x)), 'the other is not');
@@ -194,7 +195,7 @@ async function open(B, w, hash, o = {}) {
     await p.reload(); await p.waitForSelector('.ld-st', { timeout: 8000 });
     assert.strictEqual(await p.$('.ld-exn'), null, 'once cleared, the example stays away');
 
-    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-emp .kit-state', { timeout: 8000 });
+    await p.evaluate(() => { location.hash = '#/lab/watchlist?view=finder' }); await p.waitForSelector('.ld-emp .kit-state', { timeout: 8000 });
     await p.waitForSelector('.ld-sgx', { timeout: 8000 });
     const wl = await p.$$eval('.ld-sgx', b => b.map(x => x.textContent));
     assert.ok(wl.length >= 1 && wl.length <= 3); assert.ok(wl.every(x => /^Watch \S.* (Over|Under) \d/.test(x) && /L10 \d+\/\d+/.test(x)), wl.join(' | '));   // premium v3: the full name and the line in words
@@ -247,7 +248,7 @@ async function open(B, w, hash, o = {}) {
     await p.hover('.ld-leg-h .kit-hr small[data-slt="l10"]'); await p.waitForSelector('#laStb:not([hidden])', { timeout: 2000 });
     assert.match(await p.textContent('#laStb'), /L5, L10, L20/);
 
-    await p.evaluate(() => { location.hash = '#/lab/watchlist' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
+    await p.evaluate(() => { location.hash = '#/lab/watchlist?view=finder' }); await p.waitForSelector('.ld-today', { timeout: 8000 });
     await p.waitForFunction(() => /Next game: v Phoenix Suns/.test(document.querySelector('.ld-today')?.textContent || ''), null, { timeout: 8000 });
     assert.deepStrictEqual(p.errors.filter(e => !/net::|Failed to load/.test(e)), []);
   });
@@ -288,7 +289,7 @@ async function open(B, w, hash, o = {}) {
     assert.ok(await p.$('#ldterm-units'), 'Units is in the Glossary');
 
     const watch = [{ key: 'q:nba:' + a.player.toLowerCase() + ':pts', kind: 'prop', sport: 'nba', name: a.player, team: a.team, k: 'pts', label: 'Points', line: a.line - 1, side: 'over', first: { pts: a.line - 1 }, at: F.NOW - 864e5, seen: { at: F.NOW - 864e5, lines: {}, st: null } }];
-    const q = await open(B, 400, '#/lab/watchlist', { wait: '.ld-page', watch });
+    const q = await open(B, 400, '#/lab/watchlist?view=finder', { wait: '.ld-page', watch });
     await q.waitForSelector('.ld-mv', { timeout: 8000 });
     assert.match(await q.textContent('.ld-mv'), /since added/i);
     assert.match(await q.textContent('.ld-ledge'), /Edge now/);
