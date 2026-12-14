@@ -84,3 +84,11 @@ html:root:has(#pg-lab:not([hidden]):not(.lab-sub-on)){scrollbar-gutter:auto}
 .lab-fs-g .lab-fs-f>span{font-size:12px;color:var(--muted)}
 .lab-fs-n{margin:0;font:400 12px/1.45 var(--font-body);color:var(--muted)}
 .lab-fs .fl-sheet__ft{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+
+/* Fix round v4 (fix-player): on a phone the focused player sits right under the site's bar, as in the prototype's
+   phone shot: the sports row steps aside while a player is open (the player's sport is the page's; Home, Live and the
+   tab bar keep it), so the Lab chart starts inside the first screen of a 390 x 844 phone. The "Some data delayed"
+   notice lives in the bar itself, so it stays. */
+@media (max-width:640px){
+  html:root[data-theme] body:has(#pg-lab.lab-focus:not([hidden])) .tb-row2{display:none}
+}
