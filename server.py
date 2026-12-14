@@ -111,6 +111,7 @@ PUBLIC_FILES |= {"rd-live.css"}   # Live and Match Centre, premium v3 (W4)
 PUBLIC_FILES |= {"flchart.js", "statread.js", "labresearch.css", "rd-base.css", "flchart.css", "rd-shell.css", "rd-home.css", "rd-board.css", "rd-landing.css", "rd-mobile.css"}   # the Dec 12 redesign: chart component, one source of truth for statistical wording, the redesign stylesheets   # Lab Tools: quick actions, glossary, tour (labacts.js); Compare, Watchlist, Slip Builder (labdesk.js)
 PUBLIC_FILES |= {"rd-plans.css"}   # v3 (Dec 13, W7): the plans page
 PUBLIC_FILES |= {"rd-trust.css"}   # v4 (Dec 13, trust): Predictions, Track record, Members, Settings and Parlays in the prototype's layout
+PUBLIC_FILES |= {"labscout.css", "rd-scout.css"}   # Dec 14: the Floodlight Scout look (lab.html workspace, site Lab tabs, Home games strip, Prop Board grades)
 PUBLIC_FILES |= {"trendcore.js", "splits.js", "labtrends.js", "labsplits.js"}   # the Lab's Trend Finder, Streaks, Matchups and splits (labtrends.py); labsplits.js: lab.html's Splits section
 PUBLIC_FILES |= {"rd-lab.css"}   # premium v3: the Lab home, search, Compare and Watchlist (W5)
 PUBLIC_FILES |= {"boardcore.js", "labhub.js", "labboard.js"}   # the Lab home hub and the Prop Board (Lab Core, docs/lab-spec.md)

@@ -57,7 +57,7 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     assert.strictEqual(r.name, 'Ja Morant'); assert.deepStrictEqual(r.ranks, ['2', '3', '4', '5']); assert.strictEqual(new Set([r.name, ...r.names]).size, 5, 'five players');
     assert.ok(r.beside, 'the ranked rows sit beside the featured play; the rail, with the record, under Top plays'); assert.strictEqual(r.grades, 0, 'no letter grades');
     assert.doesNotMatch(r.rec, /Game picks/, 'a kind with nothing graded is left out'); assert.match(r.rec, /Player props 65% 26 wins · 14 losses Of 40 graded · likely \d+–\d+%/); assert.match(r.rec, /Limited sample/);
-    assert.ok(!r.edgeCard, 'the best edge is not repeated in its own card'); assert.ok(r.top < 400, 'top plays start in the first screen: ' + r.top);
+    assert.ok(!r.edgeCard, 'the best edge is not repeated in its own card'); assert.ok(r.top < 560, 'top plays start in the first screen, under today’s games (Floodlight Scout, Dec 14): ' + r.top);
     assert.deepStrictEqual(await clipped(p), []);
     await shot(p, 'home-1280');
     await p.context().close();
@@ -99,19 +99,19 @@ const clipped = p => p.evaluate(() => [...document.querySelectorAll('.hm-ft :is(
     await shot(p, 'home-1440');
     await p.context().close();
   });
-  await t('one clear order: Top plays across the page, then today’s games, then the slate and the stadium hero in the main column; the rail runs the record, your games, the watchlist; the name is "Top plays" everywhere', async () => {
+  await t('one clear order: today’s games, then Top plays across the page (Floodlight Scout, Dec 14), then the slate and the stadium hero in the main column; the rail runs the record, your games, the watchlist; the name is "Top plays" everywhere', async () => {
     const p = await home(B, 1440, { record: graded(26, 14) });
     const r = await p.evaluate(() => { const rec = document.querySelector('.hm-rec'), y = e => e.getBoundingClientRect().top + scrollY, q = s => document.querySelector(s);
       const ys = list => list.map(s => q(s) ? Math.round(y(q(s))) : -1);
       return { cells: [...rec.querySelectorAll('.hm-rec-k')].map(c => c.dataset.rec), units: rec.querySelector('[data-rec="units"]')?.innerText.replace(/\s+/g, ' '),
-        main: ys(['.hm-tp', '.hm-strip', '.hm-hero']), rail: ys(['.hm-rec', '.hm-mine', '.hm-rl-watch']), inMain: !!q('.hm-lead .hm-tp') && !!q('.hm-main .hm-hero'), inRail: !!q('.hm-rail .hm-rec') && !!q('.hm-rail .hm-mine'),
+        main: ys(['.hm-strip', '.hm-tp', '.hm-hero']), rail: ys(['.hm-rec', '.hm-mine', '.hm-rl-watch']), inMain: !!q('.hm-lead .hm-tp') && !!q('.hm-main .hm-hero'), inRail: !!q('.hm-rail .hm-rec') && !!q('.hm-rail .hm-mine'),
         h2: [...document.querySelectorAll('#hub h2')].filter(h => !h.classList.contains('sr-only')).map(h => h.childNodes[0].textContent.trim()), text: document.getElementById('hub').innerText,
         games: document.querySelectorAll('.hm-strip .hm-mt').length, logos: document.querySelectorAll('.hm-strip .hm-mt .hm-tmk').length } });
     assert.deepStrictEqual(r.cells, ['prop'], 'game picks have nothing graded, so only player props show');
     assert.match(r.units, /Units \+[\d.]+ ROI \+[\d.]+% · 1 unit a pick, over 40 priced · Limited sample/);
     assert.ok(r.inMain && r.inRail, 'top plays across the top, the hero in the main column, the record and your games in the rail');
     for (const ys of [r.main, r.rail]) { assert.ok(ys.every(v => v >= 0), 'a block is missing: ' + ys); assert.deepStrictEqual(ys, [...ys].sort((a, b) => a - b), 'order: ' + ys) }
-    assert.deepStrictEqual(r.h2, ['Top plays today', 'Today’s games', 'Track record', 'Your games', 'Watchlist'], 'the headings, top to bottom, main column then rail');
+    assert.deepStrictEqual(r.h2, ['Today’s games', 'Top plays today', 'Track record', 'Your games', 'Watchlist'], 'the headings, top to bottom, main column then rail');
     assert.doesNotMatch(r.text, /best plays|Trending props|Transfer wire|Standout lines|in 60 seconds|Good (morning|afternoon|evening)|Our record/i);
     assert.ok(r.games >= 1 && r.games <= 12, 'games shown: ' + r.games);   // the stand-in feed dates its upcoming games from the real clock, so the count varies
     assert.strictEqual(r.logos, r.games * 2, 'every game shows both clubs’ marks');
