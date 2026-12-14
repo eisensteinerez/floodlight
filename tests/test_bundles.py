@@ -149,7 +149,7 @@ def test_signed_out_visitors_get_the_landing_page_and_members_the_app():
         assert "Cookie" in h["Vary"]
         req = urllib.request.Request(base + "/api/auth/signup", method="POST", headers={"Content-Type": "application/json"},
                                      data=json.dumps({"username": "bundle1", "password": "password123", "email": "bundle1@example.com",
-                                                      "terms": accounts.TERMS_VERSION, "adult": True}).encode())
+                                                      "terms": accounts.TERMS_VERSION}).encode())
         with urllib.request.urlopen(req, timeout=10) as r:
             cookie = r.headers["Set-Cookie"].split(";", 1)[0]
         st, h, body = get(base + "/", {"Cookie": cookie})

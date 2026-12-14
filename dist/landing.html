@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="437d1f38b1">
+<html lang="en" data-build="1d9d7f92cd">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -95,8 +95,8 @@ html:root #flGate.fl-splash .sp-t{margin:6px 0 0;font:italic 900 40px/1 system-u
    access.js waits for it before it shows the app or the landing page, so nothing is ever drawn unstyled */
 window.flCssReady=Promise.all([].map.call(document.querySelectorAll('link[data-fl-css]'),function(l){return l.media==='all'&&l.sheet?0:new Promise(function(r){l.addEventListener('load',r);l.addEventListener('error',r);setTimeout(r,15000)})}));
 </script>
-<script defer src="/dist/boot.fbf133b616.js"></script>
-<script defer src="/dist/public.b29405f04b.js"></script>
+<script defer src="/dist/boot.d019869a21.js"></script>
+<script defer src="/dist/public.7a8d36c4e6.js"></script>
 </head>
 <body>
 <div id="flGate" class="fl-splash">
@@ -173,7 +173,7 @@ document.addEventListener('error', ev => {
 </main>
 <footer class="fl-foot"><span class="fl-foot-mark" aria-hidden="true">Floodlight</span>
 <div class="fl-foot-in">
-  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).</span><span class="fl-foot-ver" data-fl-version></span></div>
+  <div class="fl-foot-brand"><p class="fl-foot-name"><i class="tb-dot" aria-hidden="true"></i>Floodlight</p><span class="fl-foot-line">Research, not a sportsbook. Past hit rates are not guarantees.</span><span class="fl-foot-ver" data-fl-version></span></div>
   <nav class="fl-foot-links" aria-label="Site and policies">
     <div class="fl-foot-col"><h2 class="fl-foot-h">Research</h2><ul><li><a href="#/predictions" data-page="predictions">Predictions</a></li><li><a href="#/lab" data-page="lab">Lab</a></li><li><a href="#/history" data-page="history">Pick history</a></li></ul></div>
     <div class="fl-foot-col"><h2 class="fl-foot-h">Account</h2><ul><li><a href="#/pricing" data-page="pricing">Plans</a></li><li><a href="#/legal/contact" data-page="legal" data-arg="contact">Contact</a></li></ul></div>

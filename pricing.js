@@ -148,7 +148,7 @@
         <div class="cx-row">${(P.plans.gifts || []).map(g => `<button type="button" class="bt ghost" data-pr="gift" data-gift="${g.id}" ${P.busy ? 'disabled' : ''}>Gift ${g.months} month${g.months > 1 ? 's' : ''} · ${money(g.price_cents)}</button>`).join('')}</div></section>
       <section class="pp-sec" aria-labelledby="pp-faq-h"><h2 class="pp-h2" id="pp-faq-h">Questions</h2>
         <div class="pp-faq">${FAQ().map(([q, a]) => `<details class="card flat drw"><summary>${esc(q)}</summary><div class="drw-b"><p>${esc(a)}</p></div></details>`).join('')}</div></section>
-      <p class="pp-foot">Floodlight is a research tool, not a sportsbook. Hit rates and predictions describe past results and our estimates; they are never a guarantee. 18+ (21+ where required). If gambling stops being fun, call 1-800-GAMBLER.</p>
+      <p class="pp-foot">Floodlight is a research tool, not a sportsbook. Hit rates and predictions describe past results and our estimates; they are never a guarantee. If gambling stops being fun, call 1-800-GAMBLER.</p>
     </div>`;
     if (opts.standalone && !P.viewed) { P.viewed = true; track('upgrade_view', { signedIn: !!u }) }   // inside the app, analytics.js counts it on fl:page
   }

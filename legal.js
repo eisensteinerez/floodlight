@@ -21,7 +21,7 @@
   const DOCS = [
     ['terms', 'Terms of Service', 'The agreement for using Floodlight.', () => `
       <h2>1. What Floodlight is</h2><p>Floodlight is a sports research service run by ${BIZ} (“we”). It shows live scores, statistics, player prop lines from third parties, hit rates, and our own estimates (“predictions”). <strong>Floodlight is not a sportsbook.</strong> We don't accept bets, hold your money, or pay prizes.</p>
-      <h2>2. Who can use it</h2><p>You must be at least 18, or 21 where your state or country requires it for sports wagering content, and able to form a binding contract. You are responsible for following the laws where you live, including any rules about sports betting.</p>
+      <h2>2. Who can use it</h2><p>You must be able to form a binding contract. You are responsible for following the laws where you live, including any rules about sports betting.</p>
       <h2>3. Your account</h2><p>Keep your password private and your email current. You're responsible for what happens under your account. Tell us at ${MAIL} if you think someone else has used it. One person per account; Group plans are for the people added to them.</p>
       <h2>4. Plans and payment</h2><p>Free is free. Paid plans are covered by the <a href="#/legal/subscription" data-page="legal" data-arg="subscription">Subscription Terms</a> and the <a href="#/legal/refunds" data-page="legal" data-arg="refunds">Refund Policy</a>, which are part of these terms.</p>
       <h2>5. No guarantee</h2><p>Hit rates describe what already happened. Predictions and “supported edge” are estimates that can be wrong. Lines and data come from third parties and can be late, missing or incorrect. Nothing on Floodlight is financial, betting or legal advice, and you decide what to do with it. See the <a href="#/legal/disclaimer" data-page="legal" data-arg="disclaimer">Prediction Disclaimer</a>.</p>
@@ -45,7 +45,7 @@
       <h2>How long we keep it</h2><p>While your account is open. When you delete it, we delete your account and saved data straight away; backups roll over within ${f('[30]')} days. Receipts and payment records are kept by Stripe for as long as tax law requires.</p>
       <h2>Your choices and rights</h2><p>Download everything we hold about you (Account, Your data, Download), correct it in Account, or delete your account. Depending on where you live (for example the EU, UK or California) you have rights to access, correct, delete and port your data and to object to some uses; email ${MAIL} and we'll answer within 30 days.</p>
       <h2>Security</h2><p>Passwords are hashed with scrypt, a slow, memory-hard method, so a stolen copy can't be turned back into passwords quickly. Sign-in links are single-use and expire, two-step sign-in is available, and the session cookie is HttpOnly, Secure and SameSite=Strict.</p>
-      <h2>Children</h2><p>Floodlight isn't for anyone under 18. We delete accounts we learn belong to a minor.</p>
+      
       <h2>Changes and contact</h2><p>We'll ask you to accept material changes when you next sign in. Questions: ${MAIL}, ${BIZ}, ${ADDR}.</p>`],
     ['cookies', 'Cookie Policy', 'One sign-in cookie and settings saved on your device.', () => `
       <h2>Cookies we set</h2><table class="pr-tbl"><thead><tr><th scope="col">Name</th><th scope="col">Why</th><th scope="col">How long</th></tr></thead><tbody>

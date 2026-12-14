@@ -76,7 +76,7 @@ class Client:
 
 def signup(base, name, email=None, **extra):
     c = Client(base)
-    body = {"username": name, "password": "password123", "email": email or f"{name}@example.com", "terms": accounts.TERMS_VERSION, "adult": True, **extra}
+    body = {"username": name, "password": "password123", "email": email or f"{name}@example.com", "terms": accounts.TERMS_VERSION, **extra}
     st, d = c.call("/api/auth/signup", body)
     return c, st, d
 
@@ -87,13 +87,13 @@ def token_of(link):
 
 # ---------- sign-up ----------
 
-def test_signup_needs_email_terms_and_age(server):
+def test_signup_needs_email_and_terms(server):
     base, _ = server
     c = Client(base)
-    base_body = {"username": "nobody1", "password": "password123", "terms": accounts.TERMS_VERSION, "adult": True}
+    base_body = {"username": "nobody1", "password": "password123", "terms": accounts.TERMS_VERSION}
     assert c.call("/api/auth/signup", base_body)[0] == 400                                   # no email
     assert c.call("/api/auth/signup", {**base_body, "email": "a@b.co", "terms": "old"})[0] == 400
-    assert c.call("/api/auth/signup", {**base_body, "email": "a@b.co", "adult": False})[0] == 400
+    assert c.call("/api/auth/signup", {**base_body, "email": "a@b.co"})[0] == 200          # no age question (Erez, Dec 14)
 
 
 def test_signup_sends_a_verification_link_and_the_link_confirms(server):

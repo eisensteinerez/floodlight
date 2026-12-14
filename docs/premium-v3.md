@@ -27,7 +27,7 @@ Nothing is merged into main or deployed without Erez's go-ahead.
 - 12 px text floor, tabular numbers on changing figures, 44 px touch targets on phones, visible focus, reduced motion.
 - Never invent data: no fake games, scores, live dots, users, testimonials or accuracy. Missing data is said plainly.
 - Keep every working feature, API, saved setting (localStorage keys), auth, billing, legal and age wording.
-  The 18+/21+ wording and the gold "Floodlight" comparison bar are open decisions for Erez: do not change them.
+  Decided by Erez (Dec 14): no age wording or age gate anywhere; the gold "Floodlight" comparison bar stays gold.
 - Look at what you build with `tests/redesign/shoot.js` (stand-in feeds plus real Dec 12 player logs). Check 1440, 1024,
   390 and 320 at least. Save your final screenshots to `/mnt/project-files/design/premium-v3/<area>/` as
   `<screen>-<width>-before.png` / `-after.png`. `/mnt/project-files` is a network mount: use a trailing slash, never

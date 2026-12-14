@@ -122,7 +122,7 @@ html.fl-noresearch .rs-open{display:none!important}
     }));
     return true;
   }
-  const FOOT = `<footer class="flg-foot"><span>Floodlight · research, not a sportsbook. 18+ (21+ where required). Hit rates show past results, not guarantees.</span>
+  const FOOT = `<footer class="flg-foot"><span>Floodlight · research, not a sportsbook. Hit rates show past results, not guarantees.</span>
     <nav aria-label="Policies"><a href="#/pricing">Plans</a> <a href="#/legal/terms">Terms</a> <a href="#/legal/privacy">Privacy</a> <a href="#/legal/cookies">Cookies</a> <a href="#/legal/refunds">Refunds</a> <a href="#/legal/contact">Contact</a></nav></footer>`;
   let signedOut = false;
   window.flGateRedraw = () => gate(null, '', true);

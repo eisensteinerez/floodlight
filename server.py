@@ -2329,8 +2329,6 @@ def signup(body):
         return 400, {"error": "Enter your email address. It's how you get back in if you forget your password.", "field": "email"}
     if body.get("terms") != accounts.TERMS_VERSION:
         return 400, {"error": "Tick the box to accept the Terms and Privacy Policy.", "field": "terms"}
-    if not body.get("adult"):
-        return 400, {"error": "Floodlight is for adults. Confirm you're 18 or older (21 where your state requires it).", "field": "adult"}
     with _acct_lock:
         if key in _users:
             return 409, {"error": "That username is taken. Try another.", "field": "username"}
@@ -2340,7 +2338,6 @@ def signup(body):
                                 rank="owner" if key == ADMIN else inv["rank"] if inv else "member", email=email)
         _users[key]["terms"] = {"version": accounts.TERMS_VERSION, "at": int(time.time())}
         _users[key]["terms_history"] = [_users[key]["terms"]]
-        _users[key]["adult_confirmed"] = int(time.time())
         if body.get("ref") and isinstance(body.get("ref"), str):
             _users[key]["referred_by"] = body["ref"][:40]
         if inv:

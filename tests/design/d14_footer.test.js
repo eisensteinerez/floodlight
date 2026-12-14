@@ -25,7 +25,7 @@ const FOOT = () => {
       assert.ok(f.minH >= 44, '44 px targets');
       assert.deepStrictEqual(f.heads, ['Research', 'Account', 'Policies']);
       for (const l of ['Plans', 'Terms', 'Privacy', 'Refunds', 'Disclaimer', 'Contact', 'All policies']) assert.ok(f.links.includes(l), l);
-      assert.strictEqual(f.line, 'Research, not a sportsbook. Past hit rates are not guarantees. 18+ (21+ where required).');
+      assert.strictEqual(f.line, 'Research, not a sportsbook. Past hit rates are not guarantees.');
       if (w === 1440) assert.strictEqual(f.row, 1, 'the brand and every link on one row (the prototype)');
       const a = await p.$('.fl-foot-col a'); await a.scrollIntoViewIfNeeded(); await a.hover();
       assert.strictEqual(await a.evaluate(x => getComputedStyle(x).textDecorationLine), 'underline', 'underline on hover');

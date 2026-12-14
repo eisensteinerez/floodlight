@@ -1,7 +1,7 @@
 // The redesigned landing page and onboarding (Agent 8, Dec 12 2026), in a real browser.
 // Landing (members-only server, signed out): a compact headline beside the real chart in the first screen; the example is
 // Desmond Bane's real log, labelled as an example; stat, games and side switch in place; the line drags and keys with
-// no popups; sign-in and sign-up open the existing dialog; plans, the record states and the 21+ and responsible-gambling
+// no popups; sign-in and sign-up open the existing dialog; plans, the record states, no age wording, and the responsible-gambling
 // lines are there; no sideways scroll and 44 px targets at 390 and 320.
 // Onboarding (open server): Skip on step 1 lands in the app with defaults; finishing saves what Home reads; no tour
 // opens afterwards; the one-time hints show once and never again.
@@ -72,14 +72,15 @@ const popups = p => p.evaluate(() => [...document.querySelectorAll('dialog[open]
     await p.context().close();
   });
 
-  await t('plans from plans.json, the record (empty and failed), the 21+ and responsible-gambling lines', async () => {
+  await t('plans from plans.json, the record (empty and failed), no age wording, the responsible-gambling line', async () => {
     let p = await B.landing(1440, { status: EMPTY });
     await p.waitForSelector('.lnd-plan', { timeout: 10000 });
     assert.deepStrictEqual(await p.$$eval('.lnd-plan .lnd-cost b', xs => xs.map(x => x.textContent)), ['$0', '$4.99', '$29.99', '$9.99']);
     await p.waitForSelector('#lpRecord .lp-rec-k');
     assert.deepStrictEqual(await p.$$eval('#lpRecord .lp-rec-k', xs => xs.map(x => x.dataset.rec + ':' + x.dataset.n)), ['games:0', 'props:0']);
     const txt = await p.evaluate(() => document.body.innerText);
-    assert.match(txt, /For adults 21 and over/); assert.match(txt, /Floodlight shows research, not betting advice\. Past results don’t guarantee future results\. 21\+\. If gambling stops being fun, call or text 1-800-GAMBLER\./);
+    assert.doesNotMatch(txt, /\b(18|21)\+|adults|or older/i);   // Erez, Dec 14: no age wording anywhere
+    assert.match(txt, /Floodlight shows research, not betting advice\. Past results don’t guarantee future results\. If gambling stops being fun, call or text 1-800-GAMBLER\./);
     await p.context().close();
     p = await B.landing(1440, { status: 'fail' });
     await p.waitForSelector('#lpRecord .lnd-rec-empty', { timeout: 8000 }); assert.match(await p.$eval('#lpRecord', e => e.innerText), /didn’t load/);

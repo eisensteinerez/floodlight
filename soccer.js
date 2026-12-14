@@ -3244,7 +3244,6 @@ function renderProfile(){
           <label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com" required>
           <label for="suPass">Password</label><input id="suPass" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
           <label for="suPass2">Confirm password</label><input id="suPass2" type="password" autocomplete="new-password" required>
-          <label class="fla-check"><input type="checkbox" id="suAdult" required> I'm 18 or older (21 where my state requires it)</label>
           <label class="fla-check"><input type="checkbox" id="suTerms" required> I accept the <a href="#/legal/terms" target="_blank" rel="noopener">Terms</a> and <a href="#/legal/privacy" target="_blank" rel="noopener">Privacy Policy</a></label>
           <button class="btn" type="submit" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Creating…' : 'Create account'}</button>
           ${S.fav.length + S.favPlayers.length ? `<p class="pf-hint">Your ${S.fav.length + S.favPlayers.length} guest favourites will move into the new account.</p>` : ''}</form>`}
@@ -3326,11 +3325,10 @@ async function profileSubmit(form){
       toast(`Welcome back, ${d.user.display}.`);
     } else if (form.id === 'signupForm') {
       if ($('suPass').value !== $('suPass2').value) throw new Error("The two passwords don't match.");
-      if (!$('suAdult').checked) throw new Error("Tick the box to confirm you're 18 or older.");
       if (!$('suTerms').checked) throw new Error('Tick the box to accept the Terms and Privacy Policy.');
       P.busy = true; renderProfile();
       const tv = (await api('/api/me')).terms;
-      const d = await api('/api/auth/signup', { display: $('suName').value || $('suUser').value, username: $('suUser').value, password: $('suPass').value, email: $('suEmail').value, adult: true, terms: tv,
+      const d = await api('/api/auth/signup', { display: $('suName').value || $('suUser').value, username: $('suUser').value, password: $('suPass').value, email: $('suEmail').value, terms: tv,
         prefs: { favTeams: S.fav, favPlayers: S.favPlayers, favLeagues: S.favLeagues, color: COLORS[Math.floor(Math.random() * COLORS.length)] } });
       try { sessionStorage.setItem('fl.newAccount', '1') } catch { /* storage blocked (private browsing): carry on without it */ }
       adoptUser(d.user); toast(`Profile created. Check ${d.user.email} for a link to confirm your email.`);

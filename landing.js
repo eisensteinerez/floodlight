@@ -179,7 +179,6 @@
     ['Where does the data come from?', 'League and team feeds for scores, schedules and box scores; sportsbooks and pick’em apps for lines and prices; official injury reports. Each source’s freshness is shown on the Trust and data page, and corrections are logged there.'],
     ['How are predictions graded?', 'A prediction is saved before its game starts and can’t be changed. After the final, it is graded from the official result as a hit, miss, push or void. If a grade was wrong, the correction is shown next to it.'],
     ['What if I can’t get into my account?', 'Use Help and contact at the bottom of this page. Tell us your username and an email to reach you, and we’ll answer within one business day.'],
-    ['Who can use it?', 'Floodlight is for adults. Where it covers betting lines, you must be 21 or older and follow the law where you live.'],
   ];
   const SPORTS = 'NBA, NFL, MLB, NHL, WNBA, college sports, soccer, tennis, UFC and boxing';
 
@@ -196,7 +195,7 @@
             <h1 id="lpH1">Every line, checked against every game.</h1>
             <p class="lnd-lead">See how a player did against tonight’s line in each recent game, compare the books, and check our predictions, graded in public.</p>
             <div class="lnd-cta"><button type="button" class="fl-btn fl-btn--primary fl-btn--lg" data-g="signup" data-lp-where="hero">Create a free account</button><button type="button" class="fl-btn fl-btn--lg lnd-glass" data-g="login" data-lp-where="hero">Log in</button></div>
-            <p class="lnd-fine">Free to start, no card needed. For adults 21 and over.</p>
+            <p class="lnd-fine">Free to start, no card needed.</p>
           </div>
         </section>
         <section class="lnd-trust" id="lpTrust" aria-labelledby="lpTrustH" tabindex="-1">
@@ -230,11 +229,11 @@
           <h2 id="lpEndH">Start with the free plan</h2>
           <p>Create an account in under a minute and look around before deciding anything.</p>
           <button type="button" class="fl-btn fl-btn--primary fl-btn--lg" data-g="signup" data-lp-where="end">Create a free account</button>
-          <p class="lnd-fine">Free to start, no card needed. For adults 21 and over.</p>
+          <p class="lnd-fine">Free to start, no card needed.</p>
         </section>
       </main>
       <footer class="lnd-foot">
-        <p>Floodlight shows research, not betting advice. Past results don’t guarantee future results. 21+. If gambling stops being fun, call or text 1-800-GAMBLER.</p>
+        <p>Floodlight shows research, not betting advice. Past results don’t guarantee future results. If gambling stops being fun, call or text 1-800-GAMBLER.</p>
         <nav aria-label="Policies and help"><a href="#/legal/terms">Terms</a><a href="#/legal/privacy">Privacy</a><a href="#/legal/cookies">Cookies</a><a href="#/legal/refunds">Refunds</a><a href="#/legal/disclaimer">Prediction disclaimer</a><a href="#/legal/data-sources">Data sources</a><button type="button" data-lp="help">Help and contact</button></nav>
       </footer>
       <dialog class="lp-dlg lnd-dlg" id="flgDlg" aria-labelledby="flgDlgH">
