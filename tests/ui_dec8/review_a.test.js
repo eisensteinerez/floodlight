@@ -96,8 +96,8 @@ let B;
     assert.strictEqual(await p.inputValue('#pbQ'), '', 'an old player name came back');
     assert.ok(!/Old Search Name/.test(await p.evaluate(() => document.querySelector('.pb').innerText)), 'a chip for the old name');
     const f = await p.evaluate(() => window.flBoard.state.f); assert.strictEqual(f.side, 'over'); assert.strictEqual(f.sport, 'nba'); assert.strictEqual(f.stat, 'pts');
-    // side is its own multi-select dropdown in the redesigned toolbar: Over off, Under on
-    await p.click('[data-pbdd="side"]'); assert.ok(await p.$eval('[data-pbm="side"][value="over"]', i => i.checked), 'the address set Over');
+    // side is a multi-select group: in the v4 toolbar it sits under Filters (the prototype's filter row). Over off, Under on
+    await p.click('[data-pbdd="more"]'); assert.ok(await p.$eval('[data-pbm="side"][value="over"]', i => i.checked), 'the address set Over');
     await p.uncheck('[data-pbm="side"][value="over"]'); await p.check('[data-pbm="side"][value="under"]'); await p.waitForTimeout(300);
     assert.match(await p.evaluate(() => location.hash), /^#\/lab\/explorer\?.*side=under/);
     assert.doesNotMatch(await p.evaluate(() => location.hash), /side=over/);
