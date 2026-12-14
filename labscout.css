@@ -1,0 +1,67 @@
+/* labscout.css: the Floodlight Scout look for the Lab's player workspace (lab.html), Dec 14 2026 (Erez: "copy the
+   Floodlight-Scout style into our current website"). Source: ~/Downloads/Floodlight-Scout (focus.css, pro.css,
+   scout.css). Style only: the same markup, data, controls and wording as v1.171. Loaded last in lab.html, so it wins
+   over labresearch.css at the same weight. Reads tokens.css only; text stays at 12 px or more.
+   1. the banner: the stadium photo under a team-colour wash, a bigger name, glass buttons, the portrait on the edge
+   2. stat tabs: gold text and a gold underline for the chosen stat, wider spacing
+   3. the tools row: a darker side switch with a raised grey choice (gold stays for the sample and the line)
+   4. the samples: one row of centred tiles (window, rate, count), the chosen one gold-edged */
+
+/* ---------- 1. the banner ---------- */
+:root[data-theme] .lr.lr4 .lr-head{border-radius:18px;border-color:color-mix(in srgb,var(--text) 8%,transparent);
+  background:linear-gradient(94deg,color-mix(in srgb,var(--team) 52%,var(--bg)) 0%,color-mix(in srgb,var(--bg) 74%,transparent) 51%,color-mix(in srgb,var(--surface) 95%,transparent) 90%),
+    var(--fl-photo-a) center 55%/cover,var(--surface)}
+/* the stripes give way to a soft floor shade, so the name and the season numbers read on any part of the photo */
+:root[data-theme] .lr.lr4 .lr-head::before{background:linear-gradient(0deg,color-mix(in srgb,var(--bg) 55%,transparent),transparent 62%);-webkit-mask-image:none;mask-image:none}
+:root[data-theme] .lr.lr4 .lr-face img{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+:root[data-theme] .lr.lr4 .lr-name{font-weight:750;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+:root[data-theme] .lr.lr4 .lr-meta{color:color-mix(in srgb,var(--text) 86%,var(--team))}
+:root[data-theme] .lr.lr4 .lr-next{color:color-mix(in srgb,var(--text) 84%,var(--team))}
+:root[data-theme] .lr.lr4 .lr-acts .lr-btn{border-radius:9px;border-color:color-mix(in srgb,var(--text) 13%,transparent);
+  background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+:root[data-theme] .lr.lr4 .lr-acts .lr-btn:hover{border-color:color-mix(in srgb,var(--text) 28%,transparent);background:color-mix(in srgb,var(--bg) 70%,transparent)}
+:root[data-theme] .lr.lr4 .lr-szn>div{border-left-color:color-mix(in srgb,var(--text) 14%,transparent)}
+:root[data-theme] .lr.lr4 .lr-szn dd{text-shadow:0 1px 8px rgba(0,0,0,.4)}
+
+/* ---------- 2. stat tabs ---------- */
+:root[data-theme] .lr.lr4 .lr-stats{border-bottom-color:color-mix(in srgb,var(--text) 8%,transparent)}
+:root[data-theme] .lr.lr4 .lr-st[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ---------- 3. the tools row ---------- */
+:root[data-theme] .lr.lr4 .lr-line{border-color:color-mix(in srgb,var(--text) 10%,transparent);background:var(--surface-2)}
+:root[data-theme] .lr.lr4 .lr-seg{border-color:color-mix(in srgb,var(--text) 8%,transparent);background:var(--bg)}
+:root[data-theme] .lr.lr4 .lr-seg button{color:var(--text-2)}
+:root[data-theme] .lr.lr4 .lr-seg button:hover{color:var(--text)}
+:root[data-theme] .lr.lr4 .lr-seg button[aria-pressed="true"]{background:var(--border-2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+/* ---------- 4. the samples ---------- */
+:root[data-theme] .lr.lr4 .lr-hits{background:none}
+:root[data-theme] .lr.lr4 .lr-hit{border:1px solid transparent;background:var(--surface-2)}
+:root[data-theme] .lr.lr4 .lr-hit:hover{background:var(--hover)}
+:root[data-theme] .lr.lr4 .lr-hit[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 7%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+:root[data-theme] .lr.lr4 .lr-hit[aria-pressed="true"] .lr-hit-k{color:var(--accent)}
+
+/* ---------- sizes for tablets and desktops (phones keep their own sizes and 44 px touch targets) ---------- */
+@media (min-width:641px){
+  :root[data-theme] .lr.lr4 .lr-head{min-height:146px}
+  :root[data-theme] .lr.lr4 .lr-face{width:150px;height:140px}
+  :root[data-theme] .lr.lr4 .lr-name{font-size:clamp(30px,3vw,46px);line-height:1.03;letter-spacing:-.045em!important}
+  :root[data-theme] .lr.lr4 .lr-name.is-long{font-size:clamp(26px,2.4vw,36px)}
+  :root[data-theme] .lr.lr4 .lr-acts .lr-btn{height:36px;padding:0 12px}
+  :root[data-theme] .lr.lr4 .lr-acts .lr-btn--icon{width:36px;padding:0}
+  :root[data-theme] .lr.lr4 .lr-stats{gap:clamp(4px,1.4vw,22px)}
+  :root[data-theme] .lr.lr4 .lr-st{padding:0 4px}
+  :root[data-theme] .lr.lr4 .lr-hits{gap:7px;padding:0}
+  /* row one: the window and its rate, side by side and centred; row two: the count and the average */
+  :root[data-theme] .lr.lr4 .lr-hit{grid-template-columns:auto auto;justify-content:center;align-items:baseline;align-content:center;column-gap:7px;row-gap:3px;min-height:56px;padding:8px 6px;text-align:center}
+  :root[data-theme] .lr.lr4 .lr-hit-r{display:contents}
+  :root[data-theme] .lr.lr4 .lr-hit-k{font:600 13px/1.2 var(--font-body);overflow:visible}
+  :root[data-theme] .lr.lr4 .lr-hit-p{font-size:19px;font-weight:650;letter-spacing:-.3px!important}
+  :root[data-theme] .lr.lr4 .lr-hit-c{justify-self:end}
+  :root[data-theme] .lr.lr4 .lr-hit-m{justify-self:start}
+  :root[data-theme] .lr.lr4 .lr-hit:has(.lr-hit-c) .lr-hit-m::before{content:"\00b7";margin-right:7px;color:var(--muted)}
+}
+
+/* ---------- phones: the same photo banner, its corners a step smaller ---------- */
+@media (max-width:640px){:root[data-theme] .lr.lr4 .lr-head{border-radius:16px}}
+@media (prefers-reduced-transparency:reduce){:root[data-theme] .lr.lr4 .lr-acts .lr-btn{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface-2)}}
